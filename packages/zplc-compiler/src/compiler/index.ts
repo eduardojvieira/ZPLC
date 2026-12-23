@@ -281,7 +281,7 @@ export function compilerErrorsOf(
             (each) =>
                 new CompilerError(
                     each.code,
-                    `Compilation of '${label}' failed: ${each.detail}`,
+                    each.detail,
                     each.line,
                     each.column,
                     each.name === 'LexerError' ? 'lexer' : 'parser',

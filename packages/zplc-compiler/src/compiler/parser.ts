@@ -270,8 +270,12 @@ class Parser {
         if (this.check(type)) {
             return this.advance();
         }
-        const curr = this.current();
-        throw this.syntaxError('UNEXPECTED_TOKEN', `${message}, got ${curr.type} '${curr.value}'`);
+        throw this.syntaxError('UNEXPECTED_TOKEN', `${message}, ${this.got()}`);
+    }
+
+    /** What is written where something else was expected: the text of the program, not the name the lexer gives it. */
+    private got(): string {
+        return this.isAtEnd() ? 'got the end of the file' : `got '${this.current().value}'`;
     }
 
     private error(code: ErrorCode, message: string): never {
@@ -332,7 +336,7 @@ class Parser {
                 } else {
                     this.error(
                         'UNEXPECTED_TOKEN',
-                        `Expected VAR_GLOBAL, FUNCTION, FUNCTION_BLOCK, PROGRAM, TYPE or INTERFACE, got ${this.current().type}`,
+                        `Expected VAR_GLOBAL, FUNCTION, FUNCTION_BLOCK, PROGRAM, TYPE or INTERFACE, ${this.got()}`,
                     );
                 }
             } catch (caught) {
@@ -643,7 +647,7 @@ class Parser {
             if (this.check(TokenType.METHOD)) {
                 methods.push(this.parseMethodDecl(true)); // isAbstract = true
             } else {
-                this.error('UNEXPECTED_TOKEN', `Expected METHOD in interface, got ${this.current().type}`);
+                this.error('UNEXPECTED_TOKEN', `Expected METHOD in interface, ${this.got()}`);
             }
         }
 
@@ -1070,7 +1074,7 @@ class Parser {
             return token.value.toUpperCase() === 'WSTRING' ? this.parseStringCapacity(token.value) : token.value;
         }
 
-        this.error('UNEXPECTED_TOKEN', `Expected type name, got ${this.current().type}`);
+        this.error('UNEXPECTED_TOKEN', `Expected type name, ${this.got()}`);
     }
 
     /**
@@ -1301,7 +1305,7 @@ class Parser {
 
         // Must be identifier-based (assignment or FB call) or THIS-based
         if (!this.check(TokenType.IDENTIFIER) && !this.check(TokenType.THIS)) {
-            this.error('UNEXPECTED_TOKEN', `Expected statement, got ${this.current().type}`);
+            this.error('UNEXPECTED_TOKEN', `Expected statement, ${this.got()}`);
         }
 
         const startToken = this.current();
@@ -1363,7 +1367,7 @@ class Parser {
             } as Assignment;
         }
 
-        this.error('UNEXPECTED_TOKEN', `Expected := after assignment target, got ${this.current().type}`);
+        this.error('UNEXPECTED_TOKEN', `Expected := after assignment target, ${this.got()}`);
     }
 
     /**
@@ -2332,7 +2336,7 @@ class Parser {
             } as ReferenceExpr;
         }
 
-        this.error('UNEXPECTED_TOKEN', `Expected expression, got ${this.current().type}`);
+        this.error('UNEXPECTED_TOKEN', `Expected expression, ${this.got()}`);
     }
 
     // ========================================================================
@@ -2462,8 +2466,18 @@ class Parser {
         if (this.atBlockEnd()) {
             const open = this.innermostOpenStatement();
             if (open !== undefined) {
-                const here = this.current();
-                throw this.syntaxError('UNEXPECTED_TOKEN', `Expected ${STATEMENT_CLOSER_OF[open]}, got ${here.type} '${here.value}'`);
+                const { type, line } = this.tokens[open]!;
+                const elseIf = this.tokens.some(
+                    (token, index) =>
+                        index >= open && index < this.pos && token.type === TokenType.IF && this.tokens[index - 1]?.type === TokenType.ELSE,
+                );
+                throw this.syntaxError(
+                    'UNEXPECTED_TOKEN',
+                    `Expected ${STATEMENT_CLOSER_OF[type]} for the ${type} of line ${line}, ${this.got()}` +
+                        (type === TokenType.IF && elseIf
+                            ? '. ELSE IF opens a second IF with its own END_IF: write ELSIF to continue the first one'
+                            : ''),
+                );
             }
             into.push(this.parseStatement());
             return;
@@ -2495,12 +2509,12 @@ class Parser {
         return token.endLine;
     }
 
-    /** The opening word of the innermost compound statement that has not been closed at the current token, if any. */
-    private innermostOpenStatement(): TokenTypeValue | undefined {
-        const open: TokenTypeValue[] = [];
+    /** The place in `tokens` of the word that opens the innermost compound statement not closed at the current token, if any. */
+    private innermostOpenStatement(): number | undefined {
+        const open: number[] = [];
         for (let index = 0; index < this.pos; index++) {
             const type = this.tokens[index]!.type;
-            if (STATEMENT_OPENERS.has(type)) open.push(type);
+            if (STATEMENT_OPENERS.has(type)) open.push(index);
             else if (STATEMENT_CLOSERS.has(type)) open.pop();
             else if (TOP_LEVEL_TOKENS.has(type)) open.length = 0;
         }

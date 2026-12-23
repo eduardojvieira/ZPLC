@@ -15,7 +15,7 @@ Una llamada puede dar las entradas por nombre, en cualquier orden, o por posici�
 
 ## Qué hace la función con el valor
 
-La función termina cuando se ejecutó su última instrucción, o antes, en una instrucción `RETURN;`. `RETURN` no lleva ningún valor: `RETURN X;` se rechaza con "Expected ; after RETURN, got IDENTIFIER 'X'". Una función que asignó su nombre y luego llegó a `RETURN;` dentro de un `IF` entregó a quien la llamó el valor que había asignado.
+La función termina cuando se ejecutó su última instrucción, o antes, en una instrucción `RETURN;`. `RETURN` no lleva ningún valor: `RETURN X;` se rechaza con "Expected ; after RETURN, got 'X'". Una función que asignó su nombre y luego llegó a `RETURN;` dentro de un `IF` entregó a quien la llamó el valor que había asignado.
 
 Si ninguna instrucción ejecutada asignó el nombre, la función devuelve 0, y ZPLC no avisa de nada. Una función que asignaba su nombre solo cuando `X > 10` devolvió 1 con `X := 20`, y en la llamada siguiente, con `X := 5`, devolvió 0, no el 1 de la llamada anterior.
 

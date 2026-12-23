@@ -2716,7 +2716,7 @@ function constantInt(state: CodeGenState, expr: Expression): number {
         const qualified = qualifiedEnumValue(state, expr);
         if (qualified !== undefined) return qualified;
         const sym = resolveSymbol(state, expr.name);
-        if (!sym) fail('UNKNOWN_IDENTIFIER', expr, `Unknown identifier '${expr.name}'`);
+        if (!sym) failUnknownIdentifier(state, expr);
         const initial = sym.initialValue as Expression | null;
         if (sym.section === 'CONSTANT' && initial) {
             const value = constantInteger(initial);
@@ -5059,8 +5059,44 @@ const WIDE_FUNCTIONS = new Set([
     'ROR',
 ]);
 
+/** A name that no variable in reach has, with the nearest ones that are. */
+function failUnknownIdentifier(state: CodeGenState, expr: Identifier): never {
+    const method = state.currentMethod;
+    const reach = [
+        ...(method ? [...method.inputs, ...method.outputs, ...method.locals].map((variable) => variable.name) : []),
+        ...(state.currentFBInstance?.members?.keys() ?? []),
+        ...state.symbols
+            .all()
+            .filter((symbol) => resolveSymbol(state, symbol.name) === symbol)
+            .map((symbol) => symbol.name),
+    ];
+    const near = nearestNames(expr.name, reach);
+    fail(
+        'UNKNOWN_IDENTIFIER',
+        expr,
+        `Unknown identifier '${expr.name}'` + (near.length > 0 ? `. Nearest valid names: ${near.join(', ')}` : ''),
+    );
+}
+
+/** A member that `owner` does not have, with the ones it has. */
+function failUnknownMember(expr: MemberAccess, owner: string, members: Iterable<string>): never {
+    const names = [...members].filter((name) => !name.startsWith('_'));
+    fail(
+        'UNKNOWN_MEMBER',
+        expr,
+        `Unknown member '${expr.member}' on ${owner}. Its members: ${names.slice(0, 12).join(', ')}${names.length > 12 ? ', ...' : ''}`,
+    );
+}
+
 /** The call of a name that is no function: it says so, and lists the nearest valid names (the standard ones and the project's own). */
 function failUnknownFunction(state: CodeGenState, at: { line: number; column: number }, name: string, what: string): never {
+    if (state.symbols.getFBDefinition(name) || getFB(name.toUpperCase() as DataTypeValue))
+        fail(
+            'UNKNOWN_FUNCTION',
+            at,
+            `'${name}' is a function block, not a function: declare an instance of it, for example 'Block1 : ${name};' in VAR, ` +
+                `and call Block1(...)`,
+        );
     const near = nearestNames(name, [...getAllFnNames(), ...state.functionTable.keys()]);
     fail('UNKNOWN_FUNCTION', at, `There is no ${what} '${name}'` + (near.length > 0 ? `. Nearest valid names: ${near.join(', ')}` : ''));
 }
@@ -5433,7 +5469,7 @@ function identifierPlace(state: CodeGenState, expr: Identifier): Place {
 
     // 3. A global, a program variable or the variable of a function
     const sym = state.symbols.get(name);
-    if (!sym) fail('UNKNOWN_IDENTIFIER', expr, `Unknown identifier '${name}'`);
+    if (!sym) failUnknownIdentifier(state, expr);
     return {
         addr: { k: 'const', a: sym.address },
         type: sym.dataType,
@@ -5458,21 +5494,26 @@ function memberPlace(state: CodeGenState, owner: Place, expr: MemberAccess): Pla
     const struct = state.symbols.getStructDefinition(typeName);
     if (struct) {
         const member = struct.members.get(expr.member);
-        if (!member) fail('UNKNOWN_MEMBER', expr, `Unknown member '${expr.member}' on struct '${typeName}'`);
+        if (!member) failUnknownMember(expr, `struct '${typeName}'`, struct.members.keys());
         return placeOfMember(state, owner, member, name);
     }
 
     const fb = state.symbols.getFBDefinition(typeName);
     if (fb) {
         const member = fb.members.get(expr.member);
-        if (!member) fail('UNKNOWN_MEMBER', expr, `Unknown member '${expr.member}' on FB '${typeName}'`);
+        if (!member) failUnknownMember(expr, `FB '${typeName}'`, fb.members.keys());
         return placeOfMember(state, owner, member, name);
     }
 
     const standard = getFB(typeName as DataTypeValue);
     if (standard) {
         const member = standard.members.find((m) => sameName(m.name, expr.member));
-        if (!member) fail('UNKNOWN_MEMBER', expr, `Unknown member '${expr.member}' on FB '${typeName}'`);
+        if (!member)
+            failUnknownMember(
+                expr,
+                `FB '${typeName}'`,
+                standard.members.map((m) => m.name),
+            );
         return { addr: addOffset(owner.addr, member.offset), type: stdlibMemberType(typeName, member), size: member.size, name };
     }
 

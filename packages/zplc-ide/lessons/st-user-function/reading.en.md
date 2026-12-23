@@ -15,7 +15,7 @@ A call can give the inputs by name, in any order, or by position, in the order o
 
 ## What the function does with the value
 
-The function ends when its last statement has run, or earlier at a `RETURN;` statement. `RETURN` carries no value: `RETURN X;` is refused with "Expected ; after RETURN, got IDENTIFIER 'X'". A function that assigned its name and then reached `RETURN;` inside an `IF` gave the caller the value it had assigned.
+The function ends when its last statement has run, or earlier at a `RETURN;` statement. `RETURN` carries no value: `RETURN X;` is refused with "Expected ; after RETURN, got 'X'". A function that assigned its name and then reached `RETURN;` inside an `IF` gave the caller the value it had assigned.
 
 If no statement that ran has assigned the name, the function gives back 0, and ZPLC says nothing about it. A function that assigned its name only when `X > 10` gave back 1 for `X := 20`, and in the next call, with `X := 5`, it gave back 0, not the 1 of the call before.
 

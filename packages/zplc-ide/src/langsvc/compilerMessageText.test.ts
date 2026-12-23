@@ -94,6 +94,17 @@ function scenario(change: Json, condition: Json = { 'Main.Lamp': false }): strin
 const expects = (expectation: Json) =>
   scenario({ expectations: [{ kind: 'AT', atMs: 0, condition: { 'Main.Lamp': false }, ...expectation }] });
 
+/** What a build says of an IL program with these lines; the first is line 6. */
+function il(...lines: string[]): string {
+  const head = 'PROGRAM P\nVAR\n  Start : BOOL; Motor : BOOL; N : INT; T1 : TON;\nEND_VAR\n\n';
+  try {
+    compileSingleFileWithTask(`${head}${lines.join('\n')}\nEND_PROGRAM\n`, 'IL', { programName: 'P' });
+  } catch (error) {
+    return (error as { detail: string }).detail;
+  }
+  return '';
+}
+
 const withOutput = (section: string) =>
   `FUNCTION F : INT\nVAR_INPUT x : INT; END_VAR\n${section} rest : INT; END_VAR\n  F := x; rest := x;\nEND_FUNCTION\n`;
 
@@ -116,22 +127,37 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
     ["El VAR_OUTPUT 'rest' de la FUNCTION F", 'use un FUNCTION_BLOCK'],
   ],
   // the first typing errors
-  'compiler.expectedAfterAtEnd': [() => file('PROGRAM P\nVAR n : INT; END_VAR\n  n := 1'), ['Falta ; antes del final del archivo']],
-  'compiler.expectedAtEnd': [() => file('PROGRAM P\n'), ['Falta END_PROGRAM antes del final del archivo']],
   'compiler.expectedAfter': [() => real('n := 5'), ["Falta ; antes de 'END_PROGRAM'"]],
-  'compiler.expected': [() => real('IF b THEN n := 1;'), ["Falta END_IF antes de 'END_PROGRAM'"]],
-  'compiler.expectedName': [() => declared('IF : BOOL;'), ["Se esperaba un nombre y se encontró 'IF'"]],
+  'compiler.expected': [() => file('PROGRAM P\n'), ['Falta END_PROGRAM antes del final del archivo']],
+  'compiler.expectedCloser': [() => real('IF b THEN n := 1;'), ["Falta END_IF, que cierra el IF de la línea 5, antes de 'END_PROGRAM'"]],
+  'compiler.expectedElsif': [
+    () => real('IF b THEN n := 1; ELSE IF q THEN n := 2; END_IF;'),
+    ['escriba ELSIF para seguir el primero', 'el IF de la línea 5'],
+  ],
+  'compiler.expectedName': [() => declared('IF : BOOL;'), ["se encontró 'IF'", 'empieza con una letra', 'falta END_VAR']],
   'compiler.expectedAssign': [() => real('b = TRUE;'), ['Falta := después del nombre', '= solo compara']],
-  'compiler.expectedValue': [() => real('n := ;'), ['Falta un valor en este lugar']],
-  'compiler.expectedStatement': [() => real(')'), ['Se esperaba una instrucción']],
+  'compiler.expectedValue': [() => real('n := ;'), ["Falta un valor antes de ';'"]],
+  'compiler.expectedStatement': [() => real(')'), ['Se esperaba una instrucción', "se encontró ')'"]],
   'compiler.expectedType': [() => declared('Lamp : ;'), ['Falta el tipo de la variable']],
-  'compiler.expectedUnit': [() => file('PROGRM P\nEND_PROGRAM\n'), ['El archivo debe seguir con VAR_GLOBAL']],
+  'compiler.expectedUnit': [() => file('PROGRM P\nEND_PROGRAM\n'), ['El archivo debe seguir con VAR_GLOBAL', "se encontró 'PROGRM'"]],
   'compiler.unexpectedCharacter': [() => real('n := @;'), ["El carácter '@' no es parte del lenguaje"]],
   'compiler.openComment': [() => real('(* open'), ['El comentario que se abre con (* nunca se cierra con *)']],
   'compiler.openText': [() => real("s := 'open;"), ['Falta el apóstrofo que cierra el texto']],
   'compiler.invalidTime': [() => real('t := T#5x;'), ['5x no es una duración válida', 'T#500ms']],
+  'compiler.timeUnit': [() => real('t := T#500;'), ['500 no tiene unidad: escriba 500ms o 500s']],
+  'compiler.timeOrder': [() => real('t := T#1m1h;'), ['cada unidad una sola vez, de la mayor a la menor']],
+  'compiler.timeFraction': [() => real('t := T#1.5h30m;'), ['solo la última parte puede tener decimales']],
+  'compiler.timeWhole': [() => real('t := T#1.5ms;'), ['no es una cantidad entera de milisegundos']],
+  'compiler.timeNegative': [() => real('t := T#-1s;'), ['es negativo']],
+  'compiler.timeRange': [() => real('t := T#50d;'), ['está fuera de rango']],
   // names
   'compiler.unknownIdentifier': [() => real('n := nobody;'), ["El nombre 'nobody' no está declarado"]],
+  'compiler.unknownIdentifierNear': [
+    () => file('PROGRAM P\nVAR Lamp : BOOL; END_VAR\n  Lampp := TRUE;\nEND_PROGRAM\n'),
+    ["El nombre 'Lampp' no está declarado. Nombres parecidos: Lamp"],
+  ],
+  'compiler.callOfBlock': [() => real('TON(IN := b);'), ["'TON' es un bloque de función, no una función", 'Block1(...)']],
+  'compiler.textLiteral': [() => real('s := "x";'), ["No se puede asignar un texto WSTRING a 's'"]],
   'compiler.unknownType': [() => declared('Lamp : BOOLL;'), ["El tipo 'BOOLL' de la declaración de 'Lamp' no existe"]],
   'compiler.noFunctionNear': [() => real('r := SQR(r);'), ["No existe la función 'SQR'. Nombres parecidos: ", 'SQRT']],
   'compiler.noFunction': [() => real('n := QQQQQQQQQQ(1);'), ["No existe la función 'QQQQQQQQQQ'"]],
@@ -282,6 +308,23 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
   ],
   'compiler.sfcEmptyAction': [() => sfc({ action: { body: ' ' } }), ["La acción 'a1' no tiene instrucciones"]],
   'compiler.sfcStepTwice': [() => sfc({ step: { name: 'Work' } }), ["Hay dos pasos con el nombre 'Work'"]],
+  // IL
+  'compiler.il.undeclared': [() => il('LD Stat', 'ST Motor'), ["Línea 6: 'Stat' no está declarado"]],
+  'compiler.il.mnemonic': [() => il('LDD Start'), ["Línea y columna 6:1: 'LDD' no es un operador de IL"]],
+  'compiler.il.operand': [() => il('LD', 'ST Motor'), ["Falta el operando antes de 'ST'"]],
+  'compiler.il.operator': [() => il('LD Start,'), ["se encontró ','"]],
+  'compiler.il.noLoad': [() => il('AND Start'), ['AND usa el acumulador antes de que un LD lo cargue']],
+  'compiler.il.label': [() => il('JMP fin'), ["JMP salta a la etiqueta 'fin', que no existe"]],
+  'compiler.il.labelTwice': [() => il('a: LD Start', 'a: LD Start'), ["la etiqueta 'a' ya está en la línea 6"]],
+  'compiler.il.boolNeeded': [() => il('LD N', 'JMPC a', 'a: LD Start'), ['JMPC necesita un acumulador BOOL']],
+  'compiler.il.store': [() => il('LD N', 'ST Motor'), ["ST guarda un acumulador INT en 'Motor', que es BOOL"]],
+  'compiler.il.combine': [() => il('LD Start', 'ADD N'), ["ADD no puede combinar un acumulador BOOL con 'N', que es INT"]],
+  'compiler.il.input': [() => il('LD Start', 'CAL T1(INN := Start)'), ["'INN' no es una entrada de 'T1' (TON)"]],
+  'compiler.il.closed': [() => il('LD Start', 'AND( Start', 'ST Motor'), ['nunca se cierra']],
+  'compiler.il.opened': [() => il('LD Start', ')'), ['no cierra ninguno']],
+  'compiler.il.variable': [() => il('LD N', 'ST 5'), ["ST necesita una variable y '5' es un valor"]],
+  'compiler.il.boolVariable': [() => il('LD Start', 'S N'), ["S necesita una variable BOOL y 'N' es INT"]],
+  'compiler.il.openText': [() => il("LD 'abc"), ['Falta el apóstrofo que cierra el texto']],
   // test files
   'compiler.test.signal': [() => scenario({}, { 'Main.Lmap': true }), ['el programa no tiene la señal Main.Lmap']],
   'compiler.test.align': [() => expects({ atMs: 5 }), ['expectations[0].atMs debe ser múltiplo de tickMs']],
@@ -332,7 +375,7 @@ describe('the messages of the compiler in the language of the interface', () => 
   });
 
   it('what a message says about its place is translated too, and one whose place is not known is not half translated', () => {
-    expect(compilerMessageText("Compilation of 'P' failed: Expected expression, got SEMICOLON", 'es')).toStartWith(
+    expect(compilerMessageText("Compilation of 'P' failed: Expected expression, got ';'", 'es')).toStartWith(
       "No se pudo compilar 'P': Falta",
     );
     const condition = sfc({ transition: { condition: '@' } })[0]!;

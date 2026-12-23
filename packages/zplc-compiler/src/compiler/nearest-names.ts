@@ -24,14 +24,14 @@ export function editDistance(a: string, b: string): number {
 
 /**
  * Up to `limit` of `candidates` nearest to `name`, the closest first and, among equals, in alphabetical order. A name
- * farther than a third of its length is not near: nothing is listed for a name that resembles none.
+ * farther than a third of its length, or with no letter in common, is not near: nothing is listed for a name that resembles none.
  */
 export function nearestNames(name: string, candidates: Iterable<string>, limit = 3): string[] {
     const reach = Math.ceil(name.length / 3);
     const near = new Map<string, { name: string; distance: number }>();
     for (const candidate of candidates) {
         const distance = editDistance(name, candidate);
-        if (distance <= reach && distance > 0 && !near.has(candidate.toUpperCase()))
+        if (distance <= reach && distance > 0 && distance < name.length && !near.has(candidate.toUpperCase()))
             near.set(candidate.toUpperCase(), { name: candidate, distance });
     }
     return [...near.values()]

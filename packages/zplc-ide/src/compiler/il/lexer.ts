@@ -246,7 +246,7 @@ export class ILLexerError extends Error {
   column: number;
 
   constructor(message: string, line: number, column: number) {
-    super(`IL Lexer error at ${line}:${column}: ${message}`);
+    super(`IL lexer error at ${line}:${column}: ${message}`);
     this.name = 'ILLexerError';
     this.line = line;
     this.column = column;
@@ -564,11 +564,11 @@ export function tokenizeIL(source: string): ILToken[] {
           addToken(ILTokenType.ARROW, '=>', startColumn);
         } else {
           // Standalone = not typically used in IL, treat as error
-          throw new ILLexerError(`Unexpected character: ${ch}`, line, column);
+          throw new ILLexerError(`Unexpected character: '${ch}'`, line, column);
         }
         break;
       default:
-        throw new ILLexerError(`Unexpected character: ${ch}`, line, startColumn);
+        throw new ILLexerError(`Unexpected character: '${ch}'`, line, startColumn);
     }
   }
 

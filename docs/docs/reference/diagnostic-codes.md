@@ -130,7 +130,7 @@ END_VAR
 END_PROGRAM
 ```
 
-Reported at: `src/Main.st` `6:10`. Message: `Compilation of 'Main' failed: Unexpected character: '@'`
+Reported at: `src/Main.st` `6:10`. Message: `Unexpected character: '@'`
 
 ### UNTERMINATED_COMMENT
 
@@ -147,7 +147,7 @@ END_VAR
 END_PROGRAM
 ```
 
-Reported at: `src/Main.st` `6:3`. Message: `Compilation of 'Main' failed: Unterminated comment: the comment opened by (* is never closed with *)`
+Reported at: `src/Main.st` `6:3`. Message: `Unterminated comment: the comment opened by (* is never closed with *)`
 
 ### UNTERMINATED_STRING_LITERAL
 
@@ -164,7 +164,7 @@ END_VAR
 END_PROGRAM
 ```
 
-Reported at: `src/Main.st` `7:8`. Message: `Compilation of 'Main' failed: Unterminated string literal (newline in string)`
+Reported at: `src/Main.st` `7:8`. Message: `Unterminated string literal (newline in string)`
 
 ### INVALID_NUMBER_LITERAL
 
@@ -180,7 +180,7 @@ END_VAR
 END_PROGRAM
 ```
 
-Reported at: `src/Main.st` `6:8`. Message: `Compilation of 'Main' failed: The number base 3# is not supported: use 2#, 8# or 16#`
+Reported at: `src/Main.st` `6:8`. Message: `The number base 3# is not supported: use 2#, 8# or 16#`
 
 ### INVALID_TYPED_LITERAL
 
@@ -196,7 +196,7 @@ END_VAR
 END_PROGRAM
 ```
 
-Reported at: `src/Main.st` `6:8`. Message: `Compilation of 'Main' failed: INT#1.5: an integer literal has no fraction or exponent`
+Reported at: `src/Main.st` `6:8`. Message: `INT#1.5: an integer literal has no fraction or exponent`
 
 ### UNEXPECTED_TOKEN
 
@@ -212,7 +212,7 @@ END_VAR
 END_PROGRAM
 ```
 
-Reported at: `src/Main.st` `6:8`. Message: `Compilation of 'Main' failed: Expected expression, got SEMICOLON`
+Reported at: `src/Main.st` `6:8`. Message: `Expected expression, got ';'`
 
 ### UNSUPPORTED_CONSTRUCT
 
@@ -225,7 +225,7 @@ PROGRAM Main
 END_PROGRAM
 ```
 
-Reported at: `src/Main.st` `1:1`. Message: `Compilation of 'Main' failed: NAMESPACE ... END_NAMESPACE is not supported`
+Reported at: `src/Main.st` `1:1`. Message: `NAMESPACE ... END_NAMESPACE is not supported`
 
 ### INVALID_ARRAY_DECLARATION
 
@@ -242,7 +242,7 @@ END_VAR
 END_PROGRAM
 ```
 
-Reported at: `src/Main.st` `5:17`. Message: `Compilation of 'Main' failed: Invalid array bounds: 5..1 (upper must be >= lower)`
+Reported at: `src/Main.st` `5:17`. Message: `Invalid array bounds: 5..1 (upper must be >= lower)`
 
 ### CIRCULAR_TYPE_ALIAS
 
@@ -254,7 +254,7 @@ PROGRAM Main
 END_PROGRAM
 ```
 
-Reported at: `src/Main.st` `1:1`. Message: `Compilation of 'Main' failed: The type alias 'A' refers to itself`
+Reported at: `src/Main.st` `1:1`. Message: `The type alias 'A' refers to itself`
 
 ### INVALID_STRING_CAPACITY
 
@@ -271,7 +271,7 @@ END_VAR
 END_PROGRAM
 ```
 
-Reported at: `src/Main.st` `5:14`. Message: `Compilation of 'Main' failed: The capacity of STRING must be an integer constant of 1 or more`
+Reported at: `src/Main.st` `5:14`. Message: `The capacity of STRING must be an integer constant of 1 or more`
 
 ### INVALID_TIME_LITERAL
 
@@ -288,7 +288,7 @@ END_VAR
 END_PROGRAM
 ```
 
-Reported at: `src/Main.st` `7:8`. Message: `Compilation of 'Main' failed: Invalid time literal: 5x`
+Reported at: `src/Main.st` `7:8`. Message: `Invalid time literal: 5x`
 
 ### INVALID_DIRECT_ADDRESS
 
@@ -305,7 +305,7 @@ END_VAR
 END_PROGRAM
 ```
 
-Reported at: `src/Main.st` `5:8`. Message: `Compilation of 'Main' failed: Invalid I/O address: %IW`
+Reported at: `src/Main.st` `5:8`. Message: `Invalid I/O address: %IW`
 
 ### INVALID_BIT_ACCESS
 
@@ -333,7 +333,7 @@ PROGRAM Main
 END_PROGRAM
 ```
 
-Reported at: `src/Main.st` `1:23`. Message: `Compilation of 'Main' failed: Enum value must be an integer literal`
+Reported at: `src/Main.st` `1:23`. Message: `Enum value must be an integer literal`
 
 ### INVALID_FUNCTION_RETURN_TYPE
 
@@ -346,7 +346,7 @@ PROGRAM Main
 END_PROGRAM
 ```
 
-Reported at: `src/Main.st` `2:1`. Message: `Compilation of 'Main' failed: Function return type must be an elementary type, not ARRAY`
+Reported at: `src/Main.st` `2:1`. Message: `Function return type must be an elementary type, not ARRAY`
 
 ### INVALID_OUTPUT_BINDING
 
@@ -364,7 +364,7 @@ END_VAR
 END_PROGRAM
 ```
 
-Reported at: `src/Main.st` `8:33`. Message: `Compilation of 'Main' failed: An output binding names the variable that receives 'Q'`
+Reported at: `src/Main.st` `8:33`. Message: `An output binding names the variable that receives 'Q'`
 
 ### UNKNOWN_IDENTIFIER
 
@@ -398,7 +398,7 @@ END_VAR
 END_PROGRAM
 ```
 
-Reported at: `src/Main.st` `8:8`. Message: `Unknown member 'Nope' on FB 'TON'`
+Reported at: `src/Main.st` `8:8`. Message: `Unknown member 'Nope' on FB 'TON'. Its members: IN, Q, PT, ET`
 
 ### UNKNOWN_TYPE
 
