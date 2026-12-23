@@ -22,6 +22,7 @@ const { usePlantMapProblems } = await import('./plantMapProblems');
 const { createSceneEditor } = await import('../editor/model');
 const { parseScene } = await import('../core/scene');
 const { useIDEStore } = await import('../../store/useIDEStore');
+const { useNotifications } = await import('../../store/notifications');
 const { usePlantChoice } = await import('./usePlantChoice');
 
 registerParts(
@@ -177,6 +178,23 @@ describe('the plant map editor (PLS-006, SCN-012, SCN-013, LNK-002)', () => {
     await view.user.click(dom.screen.getByRole('button', { name: dom.t('plantMap.save') }));
     await dom.waitFor(() => expect(written['plant-map.json']).toContain('Main.X'));
     expect(Object.keys(written)).toEqual(['plant-map.json']);
+  });
+
+  it('a map that cannot be saved is said, with the reason (RB-11)', async () => {
+    const { root } = fakeRoot();
+    const full = { ...root, getFileHandle: async () => Promise.reject(new Error('the disk is full')) };
+    useIDEStore.setState({
+      directoryHandle: full,
+      loadedFiles: new Map([['scene.json', file('scene.json', 'SCENARIO', sceneText)]]),
+      activeFileId: 'scene.json',
+    } as never);
+    const view = dom.render(<PlantMapEditor ioMap={EMPTY} />);
+    await view.user.type(dom.screen.getByRole('textbox', { name: dom.t('plantEditor.point', { signal: first.name }) }), 'Main.X');
+    await view.user.click(dom.screen.getByRole('button', { name: dom.t('plantEditor.bind', { signal: first.name }) }));
+    await view.user.click(dom.screen.getByRole('button', { name: dom.t('plantMap.save') }));
+    await dom.waitFor(() =>
+      expect(useNotifications.getState().items.at(-1)).toMatchObject({ kind: 'save', status: 'error', detail: 'the disk is full' }),
+    );
   });
 
   it('SCN-014 a signal is bound by keyboard with Enter without pointer events', async () => {

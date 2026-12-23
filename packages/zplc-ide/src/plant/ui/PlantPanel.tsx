@@ -16,6 +16,7 @@ import { SCENE_INDEX } from '../../generated/sceneIndex';
 import { saveProjectScene, saveScene, sceneFilePaths, type KnownScene } from '../persistence/sceneFiles';
 import { offerSceneFit } from '../../commands/bind/plant';
 import { offerPlantEditing } from '../../commands/bind/plantEdit';
+import { reportSaveFailure } from '../../store/saveFailure';
 import { useAppSettings } from '../../store/useAppSettings';
 import { useIDEStore } from '../../store/useIDEStore';
 import { announce } from '../../utils/announce';
@@ -288,7 +289,11 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
           : undefined;
   const saveProject = async () => {
     if (!handle || !ready) return;
-    await saveProjectScene(handle, ready.scene, ready.map ? JSON.stringify(ready.map) : undefined, known);
+    try {
+      await saveProjectScene(handle, ready.scene, ready.map ? JSON.stringify(ready.map) : undefined, known);
+    } catch (error) {
+      return reportSaveFailure('scene.json', error, () => void saveProject());
+    }
     markSceneSaved(refKey);
     announce(t('plant.panel.saved', { name: 'scene.json' }));
   };

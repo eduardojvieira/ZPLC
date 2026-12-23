@@ -9,6 +9,7 @@ import { runCommand } from '../../commands/bus';
 import { useT } from '../../i18n';
 import { listIoMap, type IoMap } from '../../runtime/ioMap';
 import { usePlantMapSave } from '../../store/saveAll';
+import { reportSaveFailure } from '../../store/saveFailure';
 import { useIDEStore } from '../../store/useIDEStore';
 import { announce } from '../../utils/announce';
 import { Button, EmptyState } from '../../ui';
@@ -127,6 +128,10 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
       announce(message);
     });
   };
+  const save = () => {
+    const offer = saveTarget && usePlantMapSave.getState().offers[saveTarget];
+    if (offer) offer.save().catch((error: unknown) => reportSaveFailure(offer.name, error, save));
+  };
   const act = (fn: () => ProblemAt | ProblemAt[] | null | void) => {
     if (disabled) return;
     const result = fn();
@@ -205,11 +210,7 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
       />
       {saveTarget && (
         <div>
-          <Button
-            data-plant-map-save
-            disabled={!dirty}
-            onClick={() => void (saveTarget && usePlantMapSave.getState().offers[saveTarget]?.save())}
-          >
+          <Button data-plant-map-save disabled={!dirty} onClick={save}>
             {t('plantMap.save')}
           </Button>
         </div>

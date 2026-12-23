@@ -21,6 +21,7 @@ import { readMapText } from './mapText';
 import { saveProjectScene, saveScene, sceneFilePaths, sceneOfPath, sceneText, type KnownScene } from './persistence/sceneFiles';
 import { unseenOnDisk } from '../store/diskCheck';
 import { registerSaveAllParticipant, takePlantMapOffer, type SaveAllResult } from '../store/saveAll';
+import { logSaveFailure } from '../store/saveFailure';
 import { registerUnsavedSource, useIDEStore } from '../store/useIDEStore';
 import { useConfigEditors } from '../store/useConfigEditors';
 import { usePlantDocument } from '../store/usePlantDocument';
@@ -419,7 +420,7 @@ export async function saveEditedScenes(only?: string): Promise<SaveAllResult & {
       result.saved += 1;
       result.names.push(name);
     } catch (error) {
-      result.failed.push(error instanceof Error ? error.message : String(error));
+      result.failed.push(logSaveFailure(sceneFilePaths(saveNameOf(target.ref, target.file)).scene, error));
     }
   }
   return result;

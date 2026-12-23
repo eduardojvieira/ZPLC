@@ -5,10 +5,11 @@ import { projectLoaderStub } from '../test/projectLoaderStub';
 await mock.module('../utils/projectLoader', () => projectLoaderStub());
 await import('../plant/core/plantCore'); // the shipped parts register when it loads
 const { parseScene } = await import('../plant/core/scene');
-const { usePlantEdit } = await import('../plant/editSession');
+const { saveEditedScenes, usePlantEdit } = await import('../plant/editSession');
 const { followExternalChange, resolveConflict, useExternalConflicts } = await import('./externalChangeWatch');
-const { offerPlantMapSave, saveAllDocuments, usePlantMapSave } = await import('./saveAll');
+const { offerPlantMapSave, saveActiveConfiguration, saveAllDocuments, usePlantMapSave } = await import('./saveAll');
 const { useIDEStore } = await import('./useIDEStore');
+const { useConfigEditors } = await import('./useConfigEditors');
 const { offerPlantMap } = await import('../plant/mapOffer');
 const { readProjectConfig } = await import('../utils/fileSystem');
 const { startRecoveryPersistence, flushRecovery } = await import('./recoveryPersistence');
@@ -473,5 +474,27 @@ describe('a version on disk that the watch did not report (RB-14)', () => {
       useIDEStore.getState().updateProjectConfig({ name: `Line ${saves}` });
       expect(await saveAllDocuments()).toEqual({ saved: 2, failed: [] });
     }
+  });
+});
+
+describe('a save of a scene or of a plant map that fails (RB-11)', () => {
+  it('says in Output which file and why, from Save, from Save all and from the plant map editor', async () => {
+    const full = { ...directory(''), getFileHandle: async () => Promise.reject(new Error('the disk is full')) };
+    useIDEStore.setState({ directoryHandle: full as unknown as FileSystemDirectoryHandle });
+    edit('project', true);
+    expect((await saveEditedScenes('project')).saved).toBe(0);
+    expect(output().filter((line) => line.includes('scene.json') && line.includes('the disk is full'))).toHaveLength(1);
+
+    useIDEStore.setState({ consoleEntries: [] });
+    usePlantEdit.setState({ unsaved: {} });
+    offerPlantMap(full as unknown as FileSystemDirectoryHandle, 'project', '{}', null);
+    expect((await saveAllDocuments()).failed).toHaveLength(1);
+    expect(output().filter((line) => line.includes('plant-map.json') && line.includes('the disk is full'))).toHaveLength(1);
+
+    useIDEStore.setState({ consoleEntries: [] });
+    useConfigEditors.setState({ active: 'plantMap' });
+    expect(await saveActiveConfiguration()).toMatchObject({ saved: false });
+    expect(output().filter((line) => line.includes('plant-map.json') && line.includes('the disk is full'))).toHaveLength(1);
+    useConfigEditors.setState({ active: null });
   });
 });

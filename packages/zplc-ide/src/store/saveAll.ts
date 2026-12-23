@@ -6,6 +6,7 @@
 import { create } from 'zustand';
 import type { KnownText } from './diskCheck';
 import { currentFileId } from './projectTreeActions';
+import { logSaveFailure } from './saveFailure';
 import { useConfigEditors } from './useConfigEditors';
 import { registerUnsavedSource, useIDEStore } from './useIDEStore';
 
@@ -98,7 +99,8 @@ registerSaveAllParticipant(async () => {
     try {
       await offer.save();
       result.saved += 1;
-    } catch {
+    } catch (error) {
+      logSaveFailure(offer.name, error);
       result.failed = [...result.failed, offer.name];
     }
   }
@@ -126,7 +128,8 @@ export async function saveActiveConfiguration(mapKey = 'project'): Promise<{ nam
     try {
       await offer.save();
       return { name: offer.name, saved: true };
-    } catch {
+    } catch (error) {
+      logSaveFailure(offer.name, error);
       return { name: offer.name, saved: false };
     }
   }

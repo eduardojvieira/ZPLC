@@ -7,6 +7,7 @@ import { setupDom, stubProjectLoader } from '../../test/dom';
 const dom = await setupDom();
 await stubProjectLoader();
 const { useIDEStore } = await import('../../store/useIDEStore');
+const { useNotifications } = await import('../../store/notifications');
 const { useAppSettings } = await import('../../store/useAppSettings');
 const { activeTransport } = await import('../../store/useTransport');
 const { announcementsSnapshot } = await import('../../utils/announce');
@@ -811,6 +812,29 @@ describe('the scene of the project itself (CRS-012)', () => {
     expect(JSON.parse(written.get('scene.json')!).name).toBe('Belt to sensor');
     expect(written.has('plant-map.json')).toBe(true);
     expect(asked).not.toContain('scenes');
+  });
+
+  it('a scene that cannot be saved is said, with the reason (RB-11)', async () => {
+    const handle = {
+      getDirectoryHandle: async () => Promise.reject(new Error('not found')),
+      getFileHandle: async () => ({
+        getFile: absentFile,
+        createWritable: async () => Promise.reject(new Error('the disk is full')),
+      }),
+    } as unknown as FileSystemDirectoryHandle;
+    dom.patchStore(useIDEStore, {
+      directoryHandle: handle,
+      loadedFiles: new Map([
+        ['scene', { id: 'scene', name: 'scene.json', path: 'scene.json', content: sceneFiles('belt-to-sensor').scene }],
+      ]) as never,
+    });
+    const r = rig();
+    dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
+    await ready();
+    await dom.act(async () => dom.fireEvent.click(document.querySelector('[data-plant-save-scene]')!));
+    await dom.waitFor(() =>
+      expect(useNotifications.getState().items.at(-1)).toMatchObject({ kind: 'save', status: 'error', detail: 'the disk is full' }),
+    );
   });
 
   it('a project whose root holds scene.json opens it as its scene although no file of it is open', async () => {
