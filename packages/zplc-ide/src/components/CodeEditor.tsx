@@ -514,10 +514,8 @@ export function CodeEditor({ fileId, content, language, onChange, readOnly = fal
       // Create inline decorations for each line
       for (const [lineNum, widgets] of widgetsByLine) {
         // Build combined text for all values on this line
-        const valueParts = widgets.map((w) => {
-          const label = w.label.includes('.') ? w.label.split('.').pop() : w.label;
-          return `${label}=${w.text}`;
-        });
+        // the whole path of a member: a line may name two instances, and Q alone would not say whose it is
+        const valueParts = widgets.map((w) => [w.label, w.text].join('='));
 
         const combinedText = `  ${valueParts.join('  ·  ')}`;
 

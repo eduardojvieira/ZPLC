@@ -9,6 +9,7 @@ import type { Journey } from '../journeys';
 import { LESSON_INDEX } from '../../src/generated/lessonIndex';
 import { courseOrder } from '../../src/learn/course';
 import { practiceFromReading } from './learnReading';
+import { pressCheckOnce } from './pressCheck';
 import {
   holdPushButton,
   openPlantDocument,
@@ -228,34 +229,6 @@ async function startLesson(app: App, id: string): Promise<void> {
   );
 }
 
-const checkStatus = (app: App) => app.eval<string>(`document.querySelector('[data-learn-check-status]')?.textContent ?? ''`);
-const grade = (app: App) =>
-  app.eval<string | null>(`document.querySelector('[data-learn-grade]')?.getAttribute('data-learn-grade') ?? null`);
-
-/** Presses Check and waits for the grade it ends on (`passed` or `failed`), or a refusal in the status line. */
-async function check(app: App): Promise<{ grade: string | null; status: string }> {
-  await app.until(
-    'the Check button to be enabled',
-    async () => (await app.eval<boolean>(`document.querySelector('[data-learn-check]')?.disabled === false`)) || undefined,
-  );
-  const before = await app.eval<number>(`Date.now()`);
-  await app.click(css('[data-learn-check]'), 'the Check button');
-  await app.until(
-    'the Check to end',
-    async () => {
-      const running = await app.eval<boolean>(`document.querySelector('[data-learn-check]')?.getAttribute('aria-disabled') === 'true'`);
-      if (running) return undefined;
-      return (
-        ((await grade(app)) !== 'none' && (await app.eval<number>(`Date.now()`)) - before > 1500) ||
-        (await checkStatus(app)).length > 0 ||
-        undefined
-      );
-    },
-    120_000,
-  );
-  return { grade: await grade(app), status: await checkStatus(app) };
-}
-
 /** The plant document of a lesson workspace: it opens the scene of the project (its root scene.json) by itself. */
 async function openProjectSceneInLesson(app: App): Promise<void> {
   await app.press('Ctrl+Shift+P');
@@ -341,14 +314,14 @@ journeysCourse.push(
       await app.press('Enter');
       await app.until('the plant document', async () => (await app.visible(css('[data-plant-document]'))) || undefined, 30_000);
       // the starter does not pass: the program does nothing yet
-      const before = await check(app);
+      const before = await pressCheckOnce(app);
       assert(before.grade !== 'passed', `The starter of ${first.id} already passes.`);
       // the learner edits the program (the reference solution goes where the program is), Check grades the saved workspace
       writeFileSync(
         join(workspaceOf(root, first.id), entry.starter.program),
         readFileSync(join(packageRoot, 'projects', entry.solution.project, entry.solution.program), 'utf8'),
       );
-      const after = await check(app);
+      const after = await pressCheckOnce(app);
       assert(after.grade === 'passed', `Check of ${first.id} grades "${after.grade}": ${after.status}`);
     },
   },
@@ -365,7 +338,7 @@ journeysCourse.push(
       // the reading covers the workbench until Practice (U3-G4)
       await practiceFromReading(app, Boolean(entry.reading));
       // the starter scene is an empty floor: Check says a part is missing, with the code of the diagnostic
-      const missing = await check(app);
+      const missing = await pressCheckOnce(app);
       assert(
         missing.grade !== 'passed' && missing.status.includes('SCENE_FACT_UNKNOWN'),
         `Check of the starter says: ${JSON.stringify(missing)}`,
@@ -405,7 +378,7 @@ journeysCourse.push(
       assert(!existsSync(join(folder, 'scenes')), 'Saving the project scene must not create scenes/.');
       // the Inspector took the right-hand sidebar for the form of the parts: the lesson, with Check, is one click back
       await app.click(button('Lesson', 'exact'), 'the Lesson view of the secondary sidebar');
-      const after = await check(app);
+      const after = await pressCheckOnce(app);
       assert(after.grade === 'passed', `Check of the built scene grades "${after.grade}": ${after.status}`);
     },
   },

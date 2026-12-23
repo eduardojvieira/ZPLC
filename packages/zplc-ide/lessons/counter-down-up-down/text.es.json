@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario se llama CarPark y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las lámparas Full y Empty después de cada señal de la entrada y de la salida, también cuando llega una señal con el estacionamiento lleno o vacío."
     },
     {
       "key": "observe",
@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza cerca de los {{t:1050}} ms y cerca de los {{t:1450}} ms y lea lo que muestran Full y Empty ahí. Después cuente a mano, señal por señal desde el principio del escenario, cuántos autos tendría un contador que suma uno en cada señal de CarIn y resta uno en cada señal de CarOut, y compare con los autos que de verdad están dentro."
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y lea qué muestran Full y Empty cerca de los {{t:1050}} ms y cerca de los {{t:1450}} ms. Luego cuente a mano desde el inicio del escenario: uno más con cada señal de CarIn, uno menos con cada señal de CarOut. ¿Es siempre ese el número de autos que hay dentro?"
     },
     {
       "level": 2,
-      "text": "Añada VAR Cars : CTUD; END_VAR debajo de las declaraciones de las entradas y de las salidas y escriba Cars(CU := CarIn AND NOT Cars.QU, CD := CarOut AND NOT Cars.QD, R := Clear, LD := FALSE, PV := 3); Full := Cars.QU; Empty := Cars.QD; La llamada va en el programa en cada ciclo de escaneo. PV es la capacidad del estacionamiento. QU está en TRUE mientras la cuenta está en PV o por encima, y QD está en TRUE mientras está en cero o por debajo, así que cada lámpara copia una de ellas. Las dos condiciones de la llamada leen QU y QD como quedaron después de la llamada del ciclo de escaneo anterior, así que CU se queda en FALSE mientras la cuenta estaba en su tope en el ciclo de escaneo anterior, y CD mientras estaba en cero: las señales de los {{t:700}} y {{t:1500}} ms no llegan al contador."
+      "text": "Un CTUD cuenta en los dos sentidos, y sus salidas QU y QD ya dicen lo que muestran las dos lámparas cuando PV es el número de plazas. Queda la señal de más, a los {{t:700}} ms con el estacionamiento lleno y a los {{t:1500}} ms vacío: ahí no se movió ningún auto. ¿Cuándo puede CU ver su señal, y cuándo CD? El bloque responde a las dos, con su valor del ciclo anterior."
     }
   ],
   "faultCases": [

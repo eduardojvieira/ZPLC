@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario requerido se llama MotorPlant y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la orden al motor y la confirmación de que gira: Running debe esperar la velocidad, y nunca debe estar en ON sin la orden."
     },
     {
       "key": "observe",

@@ -104,7 +104,7 @@ export const journeysU2V3: Journey[] = [
         )
         .catch(async (error: Error) => {
           // A target still set was never taken by an editor; none, with every cursor elsewhere, says the click opened nothing.
-          const state = await app.eval<string>(
+          const probe = app.eval<string>(
             `(async () => { const monaco = await ${MONACO_MODULE}; const { useIDEStore } = await import('/src/store/useIDEStore.ts'); ` +
               `const ide = useIDEStore.getState(); return JSON.stringify({ target: ide.compilerNavigationTarget, ` +
               `activeFile: ide.loadedFiles.get(ide.activeFileId)?.path ?? null, editors: monaco.editor.getEditors().map((editor) => ` +
@@ -112,6 +112,7 @@ export const journeysU2V3: Journey[] = [
               `Boolean(editor.getDomNode()?.offsetParent) })), ` +
               `problems: document.querySelector('#console-panel-problems')?.innerText ?? null }); })()`,
           );
+          const state = await probe.catch((reason: Error) => `the state of the window could not be read (${reason.message})`);
           throw new Error(`${error.message}, ${place![0]}: ${state}`);
         });
       // Output at its normal level still shows the failure

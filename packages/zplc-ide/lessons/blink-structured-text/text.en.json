@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario is named EnabledBlink and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the lamp while Enable is ON, where it must change every {{t:300}} ms, and after Enable goes OFF, where it must stay OFF."
     },
     {
       "key": "observe",

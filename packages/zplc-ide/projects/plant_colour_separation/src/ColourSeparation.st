@@ -28,13 +28,13 @@ IF Start THEN
     Active := TRUE;
 END_IF;
 
-(* the workpiece must lie still against the blade before its colour is read; after the
-   release it must have left the blade before the blade holds again *)
+(* the workpiece must lie still against the blade before its colour is read;
+   after the release it must have left the blade before the blade holds again *)
 Settle(IN := Waiting AND State = 0, PT := T#300ms);
 Clear(IN := State = 3 AND NOT Waiting, PT := T#1500ms);
 
-(* one state per step: 0 wait for a workpiece, 1 push it out, 2 pull the plate back,
-   3 let a blue one go by *)
+(* one state per step: 0 wait for a workpiece, 1 push it out, 2 pull the plate
+   back, 3 let a blue one go by *)
 CASE State OF
     0:
         IF Active AND Settle.Q THEN

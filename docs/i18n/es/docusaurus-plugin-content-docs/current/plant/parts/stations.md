@@ -22,31 +22,31 @@ Una estación que escuadra cajas en una capa, levanta la capa completa con una c
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `variant` | enum | `digital`, `numeric` | `digital` |   |
-| `strokeXM` | number | 0.8 a 3 | `1.6` | m |
-| `strokeYM` | number | 0.3 a 1.5 | `0.8` | m |
-| `speedMps` | number | 0.1 a 2 | `0.8` | m/s |
-| `accelMps2` | number | 0.5 a 10 | `3` | m/s2 |
-| `columns` | number | 1 a 3 | `2` |   |
-| `rows` | number | 1 a 3 | `2` |   |
-| `maxLoadKg` | number | 5 a 60 | `40` | kg |
+| `variant` | lista | `digital`, `numeric` | `digital` |   |
+| `strokeXM` | número | 0.8 a 3 | `1.6` | m |
+| `strokeYM` | número | 0.3 a 1.5 | `0.8` | m |
+| `speedMps` | número | 0.1 a 2 | `0.8` | m/s |
+| `accelMps2` | número | 0.5 a 10 | `3` | m/s2 |
+| `columns` | número | 1 a 3 | `2` |   |
+| `rows` | número | 1 a 3 | `2` |   |
+| `maxLoadKg` | número | 5 a 60 | `40` | kg |
 
 ### Señales
 
 | Señal | Dirección | Tipo | Unidad | Rango |
 | --- | --- | --- | --- | --- |
-| `xPlus` | command | BOOL |   |   |
-| `xMinus` | command | BOOL |   |   |
-| `yPlus` | command | BOOL |   |   |
-| `yMinus` | command | BOOL |   |   |
+| `xPlus` | orden | BOOL |   |   |
+| `xMinus` | orden | BOOL |   |   |
+| `yPlus` | orden | BOOL |   |   |
+| `yMinus` | orden | BOOL |   |   |
 | `xAtMin` | sensor | BOOL |   |   |
 | `xAtMax` | sensor | BOOL |   |   |
 | `yAtMin` | sensor | BOOL |   |   |
 | `yAtMax` | sensor | BOOL |   |   |
-| `square` | command | BOOL |   |   |
+| `square` | orden | BOOL |   |   |
 | `squared` | sensor | BOOL |   |   |
 | `layerReady` | sensor | BOOL |   |   |
-| `grip` | command | BOOL |   |   |
+| `grip` | orden | BOOL |   |   |
 | `gripped` | sensor | BOOL |   |   |
 
 ### Acciones de falla
@@ -73,34 +73,34 @@ Una grúa que guarda cajas en un estante y las saca de nuevo. Los ejes siguen al
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `columns` | number | 1 a 8 | `4` |   |
-| `levels` | number | 1 a 4 | `3` |   |
-| `bayPitchM` | number | 0.7 a 1.5 | `1` | m |
-| `levelPitchM` | number | 0.4 a 1 | `0.6` | m |
-| `forkStrokeM` | number | 0.6 a 1 | `0.8` | m |
-| `speedXMps` | number | 0.2 a 1.5 | `1` | m/s |
-| `speedYMps` | number | 0.2 a 1 | `0.5` | m/s |
-| `forkSpeedMps` | number | 0.1 a 0.8 | `0.4` | m/s |
-| `beltSpeedMps` | number | 0.1 a 0.8 | `0.4` | m/s |
-| `accelMps2` | number | 0.5 a 3 | `1.5` | m/s2 |
-| `maxLoadKg` | number | 5 a 30 | `10` | kg |
+| `columns` | número | 1 a 8 | `4` |   |
+| `levels` | número | 1 a 4 | `3` |   |
+| `bayPitchM` | número | 0.7 a 1.5 | `1` | m |
+| `levelPitchM` | número | 0.4 a 1 | `0.6` | m |
+| `forkStrokeM` | número | 0.6 a 1 | `0.8` | m |
+| `speedXMps` | número | 0.2 a 1.5 | `1` | m/s |
+| `speedYMps` | número | 0.2 a 1 | `0.5` | m/s |
+| `forkSpeedMps` | número | 0.1 a 0.8 | `0.4` | m/s |
+| `beltSpeedMps` | número | 0.1 a 0.8 | `0.4` | m/s |
+| `accelMps2` | número | 0.5 a 3 | `1.5` | m/s2 |
+| `maxLoadKg` | número | 5 a 30 | `10` | kg |
 
 ### Señales
 
 | Señal | Dirección | Tipo | Unidad | Rango |
 | --- | --- | --- | --- | --- |
-| `bay` | command | INT | bay | 0 a 4 |
-| `level` | command | INT | level | 0 a 3 |
+| `bay` | orden | INT | bay | 0 a 4 |
+| `level` | orden | INT | level | 0 a 3 |
 | `inPosition` | sensor | BOOL |   |   |
-| `raise` | command | BOOL |   |   |
+| `raise` | orden | BOOL |   |   |
 | `raised` | sensor | BOOL |   |   |
-| `forkLeft` | command | BOOL |   |   |
-| `forkRight` | command | BOOL |   |   |
+| `forkLeft` | orden | BOOL |   |   |
+| `forkRight` | orden | BOOL |   |   |
 | `forkCentre` | sensor | BOOL |   |   |
 | `forkAtLeft` | sensor | BOOL |   |   |
 | `forkAtRight` | sensor | BOOL |   |   |
-| `beltLeft` | command | BOOL |   |   |
-| `beltRight` | command | BOOL |   |   |
+| `beltLeft` | orden | BOOL |   |   |
+| `beltRight` | orden | BOOL |   |   |
 | `loaded` | sensor | BOOL |   |   |
 
 ### Acciones de falla
@@ -117,18 +117,18 @@ Una estación que convierte una pieza en una tapa o en una base. Su posición es
 
 | Ajuste | Tipo | Rango o valores | Valor por defecto | Unidad |
 | --- | --- | --- | --- | --- |
-| `product` | enum | `lid`, `base` | `lid` |   |
-| `cycleMs` | number | 1000 a 30000 | `4000` | ms |
-| `lengthM` | number | 0.8 a 1.4 | `1` | m |
-| `widthM` | number | 0.5 a 0.8 | `0.6` | m |
-| `speedMps` | number | 0.2 a 1 | `0.5` | m/s |
+| `product` | lista | `lid`, `base` | `lid` |   |
+| `cycleMs` | número | 1000 a 30000 | `4000` | ms |
+| `lengthM` | número | 0.8 a 1.4 | `1` | m |
+| `widthM` | número | 0.5 a 0.8 | `0.6` | m |
+| `speedMps` | número | 0.2 a 1 | `0.5` | m/s |
 
 ### Señales
 
 | Señal | Dirección | Tipo | Unidad | Rango |
 | --- | --- | --- | --- | --- |
-| `feed` | command | BOOL |   |   |
-| `start` | command | BOOL |   |   |
+| `feed` | orden | BOOL |   |   |
+| `start` | orden | BOOL |   |   |
 | `ready` | sensor | BOOL |   |   |
 | `busy` | sensor | BOOL |   |   |
 | `done` | sensor | BOOL |   |   |

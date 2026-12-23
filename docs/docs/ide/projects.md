@@ -29,7 +29,7 @@ Evidence level: host. `packages/zplc-ide/electron/recentProjects.test.ts` and `p
 
 ## Files and folders in the project tree
 
-In the Files mode of the navigator, the header has **New File** and **New Folder**. A right click on a file or a folder, or `F2` for a rename, opens its actions:
+In the Files mode of the navigator, the header has the buttons **New file** and **New folder**. A right click on a file or a folder, or `F2` for a rename, opens its actions:
 
 | Action                         | What it does                                                                                                                                                                                                |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -63,11 +63,11 @@ Evidence level: host. `packages/zplc-ide/src/project/libraries.test.ts` and `pac
 
 ## Project archives
 
-**Export Project Archive** (in the Build options menu) writes the open project to one zip file that you choose in the system save dialog. **Import a project archive** (on the Welcome screen) reads one back into an equivalent project:
+**Export project archive** (in the Build options menu and the File menu) writes the open project to one zip file that you choose in the system save dialog. **Import a project archive** (on the Welcome screen) reads one back into an equivalent project:
 
 1. Choosing the archive reads it and writes nothing. A dialog says what it holds (files, folders and size), whose project it is and, for a version 1 project, the lines that migrating it changes in `zplc.json`.
 2. **Choose a folder and import** asks for an empty folder, writes the files there byte for byte and opens the project. A folder that is not empty is refused, and an import that fails leaves the folder empty again.
 
-The archive holds the files as they are on disk, so ZPLC asks you to save modified files first. It leaves out what the project tree hides (`node_modules`, `.git`, `build`, `dist` and `.vscode`) and links. An archive made on one machine is the same bytes as one made on another: entries sorted by path, stored without compression, dated 1980-01-01, names in UTF-8. ZPLC reads archives that other tools wrote, stored or deflated, and refuses one that holds an absolute path, a `..`, a name two systems read differently, a link, an encrypted entry, two files that differ only by case, a file that does not match its checksum, more than 4096 files, a file over 16 MiB or more than 64 MiB in all. **Export Project**, next to it, writes the JSON document of the files and the configuration without its secrets; that document does not import.
+The archive holds the files as they are on disk, so ZPLC asks you to save modified files first. It leaves out what the project tree hides (`node_modules`, `.git`, `build`, `dist` and `.vscode`) and links. An archive made on one machine is the same bytes as one made on another: entries sorted by path, stored without compression, dated 1980-01-01, names in UTF-8. ZPLC reads archives that other tools wrote, stored or deflated, and refuses one that holds an absolute path, a `..`, a name two systems read differently, a link, an encrypted entry, two files that differ only by case, a file that does not match its checksum, more than 4096 files, a file over 16 MiB or more than 64 MiB in all. **Export project**, next to it (**Export the project as JSON** in the File menu), writes the JSON document of the files and the configuration without its secrets; that document does not import.
 
 Evidence level: host. `packages/zplc-ide/electron/projectArchiveZip.test.ts` covers the format, the refusals and a round trip on real folders, and journey 30 of `bun run test:journeys` exports and imports a project in the real application.

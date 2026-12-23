@@ -59,19 +59,19 @@ Cuando `EN` baja, `BUSY`, `DONE` y `ERROR` se borran, y un `PAYLOAD` recibido se
 
 ### Códigos de estado
 
-| `STATUS` | Nombre                   | Significado                                                                                    |
-| -------- | ------------------------ | ---------------------------------------------------------------------------------------------- |
-| 0        | OK                       | La solicitud terminó.                                                                          |
-| 1        | Ocupado                  | La solicitud está en curso.                                                                    |
-| 2        | Tiempo agotado           | El par no respondió, o la solicitud superó su límite de tiempo.                                |
-| 3        | Sin manejador            | Este runtime no tiene manejador para el bloque.                                                |
-| 4        | No conectado             | No hay conexión con el par.                                                                    |
-| 5        | Cola llena               | Todas las ranuras de solicitud están en uso.                                                   |
-| 6        | Dirección no válida      | Un pin tiene un valor con el que no se puede hacer la solicitud.                               |
-| 7        | Desbordamiento de cadena | Una cadena es más larga de lo que el mensaje puede llevar.                                     |
-| 8        | Error de protocolo       | El par respondió algo que el protocolo no permite, o con un error.                             |
-| 9        | Autenticación fallida    | El par rechazó las credenciales.                                                               |
-| 10       | No disponible            | El servicio del bloque no está disponible en este runtime, o está apagado en la configuración. |
+| `STATUS` | Nombre                   | Significado                                                                                                                                |
+| -------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0        | OK                       | La solicitud terminó.                                                                                                                      |
+| 1        | Ocupado                  | La solicitud está en curso.                                                                                                                |
+| 2        | Tiempo agotado           | El par no respondió, o la solicitud superó su límite de tiempo.                                                                            |
+| 3        | Sin manejador            | Este runtime no tiene manejador para el bloque: [la imagen de la placa](./connectivity.md#qué-necesita-una-placa) no incluye su protocolo. |
+| 4        | No conectado             | No hay conexión con el par.                                                                                                                |
+| 5        | Cola llena               | Todas las ranuras de solicitud están en uso.                                                                                               |
+| 6        | Dirección no válida      | Un pin tiene un valor con el que no se puede hacer la solicitud.                                                                           |
+| 7        | Desbordamiento de cadena | Una cadena es más larga de lo que el mensaje puede llevar.                                                                                 |
+| 8        | Error de protocolo       | El par respondió algo que el protocolo no permite, o con un error.                                                                         |
+| 9        | Autenticación fallida    | El par rechazó las credenciales.                                                                                                           |
+| 10       | No disponible            | El servicio del bloque no está disponible en este runtime, o está apagado en la configuración.                                             |
 
 ## Límites de tiempo
 
@@ -111,7 +111,7 @@ Estos bloques leen y escriben un dispositivo remoto sin mapeo automático implí
 - `AWS_FLEET_PROV` ejecuta el aprovisionamiento de flota de AWS IoT. `THING_NAME` es el objeto registrado, y un `TEMPLATE_NAME` no vacío es la plantilla usada.
 - `SPB_REBIRTH` pide a la sesión Sparkplug B que publique de nuevo su certificado de nacimiento (el perfil Sparkplug B).
 
-El compilador registra los doce, así que puede instanciarlos en texto estructurado. No se verificó para esta versión si los editores de diagrama de escalera y de diagrama de bloques de función ofrecen cada bloque.
+El compilador registra los doce, así que usted puede declarar una instancia en texto estructurado, y las paletas de los editores de diagrama de escalera y de diagrama de bloques de función ofrecen cada uno.
 
 ## En simulación
 

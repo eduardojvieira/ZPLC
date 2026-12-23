@@ -2611,7 +2611,7 @@ export const JOURNEYS: Journey[] = [
         'a Trace row with the VM error of the stop',
         async () =>
           (await app.eval<string | null>(
-            `document.querySelector('[id^="console-panel-"] table tbody tr td:nth-child(5)')?.innerText.trim() ?? null`,
+            `document.querySelector('[id^="console-panel-"] table tbody tr td:nth-last-child(2)')?.innerText.trim() ?? null`,
           )) ?? undefined,
       );
       assert(
@@ -2622,8 +2622,9 @@ export const JOURNEYS: Journey[] = [
         `[...document.querySelectorAll('[id^="console-panel-"] table tbody tr:first-child td')].map((cell) => cell.innerText.trim())`,
       );
       assert(
-        cells[2] === 'paused' && cells[3] === '0x68',
-        `The newest Trace row should read state "paused" at PC 0x68: ${JSON.stringify(cells)}`,
+        // the signals of the program are between the time and the scan: state and PC are counted from the end
+        cells.at(-4) === 'Paused' && cells.at(-3) === '0x68',
+        `The newest Trace row should read state "Paused" at PC 0x68: ${JSON.stringify(cells)}`,
       );
 
       // Pressing Start while stopped, then Resume: the scan that was interrupted finishes (its Forward and Reverse lines run) and the
@@ -5513,13 +5514,43 @@ export const JOURNEYS: Journey[] = [
       );
       assert(failures.length > 0, 'Learn lists no failed assertion.');
       assert(
-        failures.every((line) => /Motor\./.test(line) && /(expected|se esperaba)/.test(line) && /(observed|se observó)/.test(line)),
-        `A failed assertion does not say what was expected against what was observed: ${JSON.stringify(failures[0])}`,
+        failures.every((line) => /Motor\./.test(line) && /\d+ ms/.test(line) && !/zplc:|[0-9a-f]{16}/.test(line)),
+        `A failed check does not say what failed and when, in words: ${JSON.stringify(failures)}`,
+      );
+      const files = await app.eval<{ open: boolean; addresses: number }>(
+        `(() => { const files = document.querySelector('[data-guide-files]'); ` +
+          `return { open: files.open, addresses: files.textContent.split('zplc://runtime/snapshot/MotorStartStop/').length - 1 }; })()`,
       );
       assert(
-        failures.every((line) => line.includes('zplc://runtime/snapshot/MotorStartStop/')),
-        `A failed assertion does not give the address of its trace point: ${JSON.stringify(failures[0])}`,
+        !files.open && files.addresses === failures.length,
+        `The closed record of the lesson does not hold the trace addresses: ${JSON.stringify(files)}`,
       );
+      // Wherever the person was reading, the end of a check is on screen at the three reference sizes.
+      const busy = `document.querySelector('[data-learn-check]')?.getAttribute('aria-disabled') === 'true'`;
+      for (const [width, height] of [
+        [1366, 768],
+        [1440, 900],
+        [1920, 1080],
+      ]) {
+        await app.cdp.command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+        await app.eval(`(document.querySelector('[data-learn-grade]').parentElement.scrollTop = 0)`);
+        await app.click(css('[data-learn-check]'), 'the Check button');
+        await app.until('the check to start', async () => (await app.eval<boolean>(busy)) || undefined);
+        await app.until(
+          'the check to end',
+          async () => (await app.eval<boolean>(`!(${busy}) && !!document.querySelector('[data-learn-grade="failed"]')`)) || undefined,
+        );
+        const seen = await app.eval<{ top: number; bottom: number; from: number; to: number }>(
+          `(() => { const verdict = document.querySelector('[data-learn-grade] [data-test-verdict-sentence]').getBoundingClientRect(); ` +
+            `const guide = document.querySelector('[data-learn-grade]').parentElement.getBoundingClientRect(); ` +
+            `return { top: verdict.top, bottom: verdict.bottom, from: guide.top, to: guide.bottom }; })()`,
+        );
+        assert(
+          seen.top >= seen.from && seen.bottom <= seen.to,
+          `At ${width} by ${height} the verdict is not on screen after Check: ${JSON.stringify(seen)}`,
+        );
+      }
+      await app.cdp.command('Emulation.clearDeviceMetricsOverride');
       // The grade record is kept by the main process in the user-data directory, and a failure does not pass the lesson.
       const file = join(root, 'profile', 'zplc-learn-progress.v2.json');
       await app.until('the progress file', () => existsSync(file) || undefined);
@@ -8429,7 +8460,7 @@ export const JOURNEYS: Journey[] = [
         'a Trace row that says paused',
         async () =>
           (await app.eval<boolean>(
-            `document.querySelector('[id^="console-panel-"] table tbody tr:first-child')?.innerText.includes('paused') === true`,
+            `document.querySelector('[id^="console-panel-"] table tbody tr:first-child')?.innerText.includes('Paused') === true`,
           )) || undefined,
       );
       await app.eval(`document.querySelector('[id^="console-panel-"] table')?.scrollIntoView({ block: 'end' })`);

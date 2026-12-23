@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed. With the starting program the first one is at {{t:200}} ms.",
-      "checkpoint": "The scenario is named Alarms and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the siren, the trip and the warning after each alarm, and after Reset, which must clear only part of the alarms."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Give each alarm input its own IF that sets the bit of that alarm and leaves the other bits as they are: IF Overheat THEN Register := Register OR 16#0001; END_IF; IF LowOil THEN Register := Register OR 16#0002; END_IF; IF DoorOpen THEN Register := Register OR 16#0004; END_IF; IF Jam THEN Register := Register OR 16#0008; END_IF; Then write IF Reset THEN Register := Register AND NOT 16#000C; END_IF; which clears bits 2 and 3 with one mask and leaves bits 0 and 1 as they were. Last, write the outputs: Siren := Register <> 0; is ON while any bit is set, Trip := (Register AND 16#0003) = 16#0003; is ON only when both bits of its mask are set, and Warn := (Register AND 16#000C) <> 0; is ON when at least one of the two bits of its mask is set."
+      "text": "Bit 0 is 16#0001, bit 1 is 16#0002, bit 2 is 16#0004 and bit 3 is 16#0008. OR with a mask sets its bits and leaves the others; AND NOT with a mask clears them. One IF per alarm sets its bit, and one mask is enough for Reset. For the outputs, AND with a mask keeps the bits you ask about. When do you compare the result with 0, and when with the whole mask?"
     }
   ],
   "faultCases": ["The starting program writes nothing, so Siren stays OFF at {{t:200}} ms, while the DoorOpen alarm is recorded."]

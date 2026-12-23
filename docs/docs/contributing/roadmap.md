@@ -28,7 +28,7 @@ Each item is merged and backed by a check that CI or a repeatable local command 
 ## Before 2.1 ships
 
 - **Bench records.** A person follows the recorded procedure on the Raspberry Pi Pico and on the ESP32-S3-DevKitC-1, and files a record with the image it ran. Until then every board stays at `cross-build`, and no page may claim more. See [Hardware in the loop](../development/hardware-in-the-loop.md).
-- **Distribution channels.** The installers are unsigned. A Homebrew tap, a Microsoft Store entry and similar channels need accounts that the project has not set up, so [Getting Started](../getting-started/index.md) names no channel that does not exist.
+- **Distribution channels.** The installers are unsigned, and GitHub releases are the only channel. The pipeline can already write a Homebrew cask and an Arch Linux package for each release, but the tap and the AUR account do not exist yet, and the Microsoft Store and winget need an account or a signing identity that the project does not have. The [install page](../getting-started/install.md#channels) says the state of each channel.
 - **Documentation and captures**, updated in English and Spanish with every docs check green, and screenshots taken from the release candidate.
 - **The release gates** on the tagged commit, including candidate sign-off on the packaged installers.
 

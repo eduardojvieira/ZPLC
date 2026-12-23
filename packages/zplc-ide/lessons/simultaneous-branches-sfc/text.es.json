@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
-      "checkpoint": "El escenario se llama MixCell y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la válvula y el calentador, que empiezan juntos y terminan cada uno a su tiempo, y el mezclador, que debe esperar a los dos y nunca funcionar con ninguno de ellos."
     },
     {
       "key": "observe",

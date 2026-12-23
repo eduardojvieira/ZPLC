@@ -101,6 +101,28 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
     if (!lessonCheck.running(lesson.id)) void lessonCheck.run(lesson.id);
   };
   useGuideCheckCommand(runCheck);
+  // The end of a check is brought to the top of the Guide, wherever the person was reading: a jump, so nothing moves under reduced motion,
+  // and the focus stays where it is. It is announced here once; a check that gave no grade is announced by its own status line.
+  const settled = lessonCheck.settled(lesson.id);
+  const seenCheck = useRef(settled);
+  const result = useRef<HTMLElement>(null);
+  const passedCheck = shownGrade.kind === 'passed';
+  const announcement =
+    passedCheck || shownGrade.kind === 'failed'
+      ? [
+          t('u2Tests.verdict.counts', { passed: passedCheck ? 1 : 0, total: 1 }),
+          t(passedCheck ? 'learn.grade.passed.title' : 'learn.grade.failed.title'),
+        ].join('. ')
+      : '';
+  useEffect(() => {
+    if (!settled || seenCheck.current === settled) return;
+    seenCheck.current = settled;
+    // a check that the learner stopped, or that did not start, has no result to go to
+    const stopped = settled.status === 'declined' || (settled.status === 'error' && settled.code === 'cancelled');
+    const scroller = result.current?.parentElement;
+    if (scroller && !stopped) scroller.scrollTop += result.current!.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    announce(announcement);
+  }, [settled, announcement]);
   const workspaceOpen = workspace?.lessonId === lesson.id && workspace.session === projectSession;
   const resetButton = useRef<HTMLButtonElement>(null);
   const resetStarted = useGiveFocusBack(resetStatus === 'working', resetButton);
@@ -122,13 +144,16 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
     note({ lessonId: lesson.id, solution: true });
   };
   const declined = lessonCheck.declined(lesson.id);
+  const noAnswer = lessonCheck.waiting(lesson.id) ? 'u2Tests.waiting' : lessonCheck.failed(lesson.id);
   const refusalText = declined
     ? t(`u3Guide.check.${declined}` as 'u3Guide.check.cancelled')
     : refusal
       ? t('learn.refusal', { reason: refusal.codes.join(', ') || refusal.reason })
-      : lessonCheck.failed(lesson.id)
-        ? t('learn.checkDidNotFinish')
-        : '';
+      : lessonCheck.otherRuns(lesson.id)
+        ? t('u3Guide.check.otherRuns')
+        : noAnswer
+          ? t(noAnswer)
+          : '';
   const startNext = async (id: string) => {
     if (starting || !folderAccess) return;
     setResetStatus('idle');
@@ -243,6 +268,7 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
           key={lesson.id}
           stages={lesson.stages.map((stage, index) => ({ ...stage, key: lesson.stageKeys[index] }))}
           reflectOpen={alreadyPassed || solutionShown}
+          fault={lesson.faultCases.join(' ')}
         />
 
         <section aria-label={t('learn.hints')} className="border-b border-[var(--color-surface-700)] pb-3">
@@ -285,7 +311,12 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
           )}
         </section>
 
-        <GuideResult grade={shownGrade} checkAvailable={checkAvailable} lesson={lesson} locale={locale} />
+        <GuideResult ref={result} grade={shownGrade} checkAvailable={checkAvailable} lesson={lesson} locale={locale} />
+        {checkAvailable && (
+          <p role="status" data-learn-check-status className="text-xs text-[var(--color-surface-400)]">
+            {!lessonCheck.isProjectOpen ? t('learn.openTheExerciseFolder') : refusalText}
+          </p>
+        )}
 
         <details data-guide-files className="border-b border-[var(--color-surface-700)] pb-3 text-xs text-[var(--color-surface-400)]">
           <summary className="cursor-pointer select-none font-medium text-[var(--color-accent-blue)]">{t('u3Guide.files.title')}</summary>
@@ -293,10 +324,31 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
             {lesson.sourcePath} · {lesson.scenarioPath}
           </p>
           <p className="mt-1 break-words font-mono">{t('u3Guide.files.scenario', { scenario })}</p>
+          {lesson.authorScenarioIds.length > 0 && (
+            <p className="mt-1 break-words">
+              {t('learn.includedRegressions')} <span className="font-mono">{lesson.authorScenarioIds.join(', ')}</span>
+            </p>
+          )}
           <p className="mt-1 leading-5">{t('learn.theStarterFailsThis')}</p>
-          <p className="mt-1 leading-5">
-            {record ? t('u3Guide.files.record', { result: record.result, time: record.time }) : t('u3Guide.files.noRecord')}
-          </p>
+          {(record || shownGrade.kind !== 'failed') && (
+            <p className="mt-1 leading-5">
+              {record ? t('u3Guide.files.record', { result: record.result, time: record.time }) : t('u3Guide.files.noRecord')}
+            </p>
+          )}
+          {shownGrade.kind === 'failed' && (
+            <>
+              <p className="mt-1 font-medium">{t('learn.failedAssertions')}</p>
+              <ul data-guide-failure-record className="space-y-1 font-mono">
+                {shownGrade.failures.map((failure) => (
+                  <li key={failure.index} className="break-all">
+                    {[`${failure.index + 1} ${failure.kind}`, ...(failure.atMs === null ? [] : [`${failure.atMs} ms`]), failure.trace?.uri]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </details>
         {lessonEntry?.hardware && (
           <details data-guide-board className="border-b border-[var(--color-surface-700)] pb-3">
@@ -321,11 +373,6 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
                     ? t('learn.workspaceOpen')
                     : t('learn.workspaceClosed')}
         </p>
-        {checkAvailable && (
-          <p role="status" data-learn-check-status className="text-xs text-[var(--color-surface-400)]">
-            {!lessonCheck.isProjectOpen ? t('learn.openTheExerciseFolder') : refusalText}
-          </p>
-        )}
         {projectOpenError && resetStatus === 'failed' && (
           <p role="alert" data-learn-copy-error className="break-words text-xs text-[var(--color-accent-red)]">
             {projectOpenError}
@@ -337,7 +384,7 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
         check={{
           available: checkAvailable,
           running: lessonCheck.running(lesson.id),
-          canRun: lessonCheck.canRun,
+          canRun: lessonCheck.canRun && !lessonCheck.otherRuns(lesson.id),
           onCheck: runCheck,
           onCancel: lessonCheck.cancel,
         }}
@@ -350,6 +397,7 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
             ? { title: nextLesson.title, disabled: nextLesson.state === 'locked' || starting, onNext: () => void startNext(nextLesson.id) }
             : null
         }
+        passed={passedCheck}
         onSolution={hideSolutions || solutionShown ? null : () => setConfirm('solution')}
       />
     </section>

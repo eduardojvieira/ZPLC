@@ -1,13 +1,13 @@
 ---
 slug: /getting-started
 id: index
-title: Getting Started
-sidebar_label: Getting Started
+title: Getting started
+sidebar_label: Getting started
 description: 'What ZPLC is, who it is for, and the two ways to start with it: build a controller, or learn PLC programming. No hardware needed.'
 tags: [quickstart]
 ---
 
-# Getting Started
+# Getting started
 
 ZPLC is a free, open-source way to write, test and run PLC programs. This page says what it is, helps you pick a
 starting path, and gets a program running on your computer in about ten minutes. You need no PLC and no board.
@@ -50,18 +50,18 @@ step and ends with a scenario test.
    choose an empty folder. ZPLC copies the example there and opens it.
 3. Choose **Build**, then **Compile** (Ctrl+B, or Cmd+B on macOS).
 4. Check that the target selector of the command bar says **Simulation**, then press **Run** (F5). Run saves what is unsaved, builds what is out of date and starts the program; a simulation needs no **Connect**.
-5. Open the **Watch** tab, press **+** and enter `LED_Output`. Its value changes between true and false about every
-   half second.
+5. Open the **Watch** tab. In the table below **Live I/O**, press **+**, type `LED_Output` and press **Add**. Its value
+   changes between `TRUE` and `FALSE` about every half second.
 
 The simulator is the ZPLC runtime built for your computer. It runs your program on a timer and does not model the
 electrical side of a board or its real timing, so a result in it is a host result.
 
 ## Take the course instead
 
-On the Welcome screen choose **Learn**. The course needs no folder, no network and no board. Each lesson of the Ladder
-path opens a reading page over the workbench that explains one idea and lets you try it in a small simulation inside the
-page; you then practise in the editor, with the lesson guide beside it, and **Check** grades your program against a scenario. [Learn](../learn/index.md)
-describes the course, and [the release notes](../release-notes/index.md#learn-reading-mode-and-the-ladder-path) say
+On the Welcome screen choose **Learn**. The course needs no folder, no network and no board. Each lesson opens a
+reading page over the workbench that explains one idea and, where it helps, lets you try it in a small simulation inside
+the page; you then practise in the editor, with the lesson guide beside it, and **Check** grades your program against a
+scenario. [Learn](../learn/index.md) describes the course, and [the release notes](../release-notes/index.md#learn-reading-mode-and-the-ladder-path) say
 what is new in 2.0.
 
 ## Going on to hardware
@@ -83,15 +83,15 @@ to feed the board from the plant and run it. Building the firmware from source a
 
 ## Run ZPLC from source
 
-Use this on Linux or macOS if the installer does not start. You need Bun 1.3.14, CMake and a C compiler. The simulator
-is a separate program that you build first and point the application to:
+Use this on Linux or macOS if the installer does not start. You need Git, Bun 1.3.14, CMake 3.20 or
+newer and a C compiler. `bun run setup` installs the dependencies and builds the compiler and the simulator, which is a
+separate program that the application finds in the checkout:
 
 ```bash
-cmake -S firmware/lib/zplc_core -B firmware/lib/zplc_core/build
-cmake --build firmware/lib/zplc_core/build
-bun install --frozen-lockfile
-ZPLC_NATIVE_SIM_BIN="$PWD/firmware/lib/zplc_core/build/zplc_runtime" \
-  bun run --cwd=packages/zplc-ide electron:dev
+git clone https://github.com/eduardojvieira/ZPLC.git
+cd ZPLC
+bun run setup
+bun run dev
 ```
 
 ## Next steps

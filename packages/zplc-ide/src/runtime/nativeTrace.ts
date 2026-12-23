@@ -1,8 +1,11 @@
 import { ZPLC_CONTRACT } from '@zplc/compiler';
-import { MEMORY_MAP, type IDebugAdapter, type RuntimeSnapshot, type VMState } from './debugAdapter';
+import { MEMORY_MAP, bytesToValue, getTypeSize, type IDebugAdapter, type RuntimeSnapshot, type VMState } from './debugAdapter';
 import type { DebugMap, DebugVarInfo } from '../compiler';
+import { readTypeOf, type ReadType } from '../monitoring/debugVariables';
 
 export const NATIVE_TRACE_LIMIT = 200;
+/** How many bytes of each I/O image a snapshot of the native runtime brings. */
+const TRACE_IMAGE_BYTES = 8;
 export const LIVE_NATIVE_OUTPUT_MAX_AGE_MS = 500;
 
 export interface NativeTraceSample {
@@ -35,7 +38,11 @@ export interface LiveNativeMotorControls {
 }
 
 function isByteArray(value: unknown): value is number[] {
-  return Array.isArray(value) && value.length === 8 && value.every((entry) => Number.isInteger(entry) && entry >= 0 && entry <= 0xff);
+  return (
+    Array.isArray(value) &&
+    value.length === TRACE_IMAGE_BYTES &&
+    value.every((entry) => Number.isInteger(entry) && entry >= 0 && entry <= 0xff)
+  );
 }
 
 function hasValidForceEntries(value: unknown): value is RuntimeSnapshot['forceEntries'] {
@@ -390,6 +397,58 @@ export function createNativeTraceBatcher(
   };
 }
 
+/** An output or an input of the program that every trace sample holds the value of. */
+export interface TraceSignal {
+  name: string;
+  image: 'opi' | 'ipi';
+  offset: number;
+  size: number;
+  bitOffset?: number;
+  /** How its bytes are read, and the type it is declared as, which says how the value is written. */
+  readAs: ReadType;
+  type: string;
+}
+
+/**
+ * The outputs of the program, then its inputs, that lie in the bytes of the images a sample keeps, and how many inputs and outputs the
+ * program has in all: the ones past those bytes are not shown, and the note of the table counts them.
+ */
+export function traceSignals(debugMap: DebugMap | null): { signals: TraceSignal[]; total: number } {
+  const found = new Map<string, TraceSignal>();
+  const places = new Set<string>();
+  for (const [pou, { vars }] of Object.entries(debugMap?.pou ?? {}))
+    for (const [variable, info] of Object.entries(vars)) {
+      if (info.region !== 'OPI' && info.region !== 'IPI') continue;
+      const image = info.region === 'OPI' ? 'opi' : 'ipi';
+      const offset = info.addr - MEMORY_MAP[image].baseAddress;
+      const readAs = readTypeOf(info);
+      const place = `${info.addr}:${info.bitOffset ?? ''}`;
+      places.add(place);
+      if (readAs === null || readAs === 'STRING' || offset + info.size > TRACE_IMAGE_BYTES || found.has(place)) continue;
+      found.set(place, { name: `${pou}.${variable}`, image, offset, size: info.size, bitOffset: info.bitOffset, readAs, type: info.type });
+    }
+  const signals = [...found.values()].sort((left, right) => Number(left.image === 'ipi') - Number(right.image === 'ipi'));
+  return { signals, total: places.size };
+}
+
+/** What a sample holds for a signal; null when the sample does not hold all of its bytes. */
+export function traceValue(
+  sample: NativeTraceSample,
+  { image, offset, size, bitOffset, readAs }: TraceSignal,
+): number | boolean | string | null {
+  const bytes = sample[image].slice(offset, offset + size);
+  return bytes.length === size && size >= getTypeSize(readAs) ? bytesToValue(Uint8Array.from(bytes), readAs, bitOffset) : null;
+}
+
+/** The words for the state of the program: the ones of the status bar. */
+export const VM_STATE_KEY = {
+  idle: 'studio.status.state.stopped',
+  running: 'studio.status.state.running',
+  paused: 'studio.status.state.paused',
+  error: 'studio.status.state.fault',
+  disconnected: 'studio.status.state.notConnected',
+} as const satisfies Record<VMState, string>;
+
 export interface VmErrorCode {
   name: string;
   code: number;
@@ -427,9 +486,12 @@ export const VM_ERRORS: readonly VmErrorCode[] = ZPLC_CONTRACT.VM_ERRORS.map((en
       .replace(/_/g, ' '),
 }));
 
-/** What the trace table shows in its Error column: "10 paused" for a known code, the bare number for an unknown one, a dash for none. */
+/**
+ * What the trace table shows in its Error column: "10 paused" for a known code, the bare number for an unknown one, a dash for none.
+ * HALTED is none: it says that the program ended its scan, which a healthy program does every time.
+ */
 export function describeVmError(code: number | null): string {
-  if (code === null) return '—';
   const known = VM_ERRORS.find((entry) => entry.code === code);
+  if (code === null || known?.name === 'ZPLC_VM_HALTED') return '—';
   return known ? `${code} ${known.label}` : String(code);
 }

@@ -27,8 +27,8 @@ Secuencie un carro con pinza usando finales de carrera y la señal de agarre par
 
 ## Objetivos
 
-- Secuenciar un tomar y colocar de modo que cada movimiento empiece solo cuando el anterior haya terminado.
-- Elevar una caja solo cuando la pinza informa que la sostiene, y dejar cada caja sin molestarla.
+- Secuencie un tomar y colocar de modo que cada movimiento empiece solo cuando el anterior haya terminado.
+- Eleve una caja solo cuando la pinza informa que la sostiene, y deje cada caja sin molestarla.
 
 ## Etapas
 

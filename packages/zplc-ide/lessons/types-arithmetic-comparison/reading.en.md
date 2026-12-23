@@ -103,4 +103,4 @@ options:
 
 ## What you will do in the practice
 
-The starting program declares the INT Total and already writes the three bands, Low, Exact and High, but nothing ever changes Total. You will make Total grow by 5 on each press of Step, however long the press lasts, and go back to 0 while Reset is TRUE. The scenario presses Step three times, the first press lasting two scans, and presses Reset at {{t:80}} ms. Then press {{ui:learn.check}}.
+The starting program declares the INT Total and already writes the three bands, Low, Exact and High, but Low stays ON however often Step is pressed. You will make Total grow by 5 on each press of Step, however long the press lasts, and go back to 0 while Reset is TRUE. The scenario presses Step three times, the first press lasting two scans, and presses Reset at {{t:80}} ms. Then press {{ui:learn.check}}.

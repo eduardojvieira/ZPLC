@@ -45,7 +45,7 @@ The grade runs the simulated tank in the simulator on this computer. It tests wh
 
 ## On a board
 
-The diagram of this lesson drives the same simulated tank as the Structured Text loop, and the hardware track of the plant lessons opens in a later release, once its loop timing has been measured through plant I/O mode on a learner board. Complete it in Simulation, where the tank and the loop disturbance are part of the scenario.
+The diagram of this lesson drives the same simulated tank as the Structured Text loop, and a learner board has no tank, valve or level sensor for the loop to control. Complete it in Simulation, where the tank and the loop disturbance are part of the scenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-tank-pid-fbd <<< */}
 

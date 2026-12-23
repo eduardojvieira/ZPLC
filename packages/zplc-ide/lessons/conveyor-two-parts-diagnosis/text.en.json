@@ -36,7 +36,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The required scenario is named ConveyorTwoParts and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the diverter when each of the two parts reaches it: ON for the metal part, OFF for the other one, and never ON with the belt stopped."
     },
     {
       "key": "observe",
@@ -58,7 +58,7 @@
     },
     {
       "level": 2,
-      "text": "Add VAR Requested : BOOL := FALSE; MetalLatched : BOOL := FALSE; END_VAR after the declarations of the inputs and the outputs. Set Requested when Start is TRUE and clear it when Stop is TRUE. Set MetalLatched when PartAtClassifier and MetalDetected are both TRUE. Replace BeltCommand := Start; DiverterCommand := FALSE; by BeltCommand := Requested; and DiverterCommand := BeltCommand AND PartAtDiverter AND MetalLatched; and only after those two statements clear MetalLatched when PartAtDiverter is TRUE. Keep FaultLamp := JamDetected;"
+      "text": "The program needs two memories. Requested holds the request to run: Start sets it and Stop clears it. MetalLatched holds the metal: it is set at the classifier, when the part there is metal, and it is read at the diverter. Decide where to clear it: if the metal is forgotten before the diverter output has used it, the part goes by without being diverted."
     }
   ],
   "faultCases": [

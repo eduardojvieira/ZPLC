@@ -19,6 +19,7 @@ const rows = (text: string) =>
 
 /** The index, with a table for each family; and the whole reference, the index and the pages of the families one after the other. */
 const indexBody = (parts: readonly PartDefinition[], lang: Lang) => pagesFor(parts)[0]!.body(lang);
+const command = (lang: Lang) => (lang === 'es' ? 'orden' : 'command');
 const partsBody = (parts: readonly PartDefinition[], lang: Lang) =>
   pagesFor(parts)
     .map((page) => page.body(lang))
@@ -70,7 +71,7 @@ describe('PRT-002 parts reference generated from the part definitions', () => {
         const sample = { id: 'x', part: part.id, name: 'Name', position: [0, 0, 0], rotationYDeg: 0, config: {} } as const;
         for (const s of part.signals(sample as never)) {
           const short = s.name.replace(/^Name\./, '');
-          expect(body).toContain(`| \`${short}\` | ${s.direction} | ${s.type} |`);
+          expect(body).toContain(`| \`${short}\` | ${s.direction === 'command' ? command(lang) : 'sensor'} | ${s.type} |`);
         }
       }
     }
@@ -85,6 +86,43 @@ describe('PRT-002 parts reference generated from the part definitions', () => {
     expect(staleOutputs(outputsFor(PARTS), root)).toEqual([]);
     const changed: PartDefinition[] = [{ ...PARTS[0]!, actions: [...PARTS[0]!.actions, 'newFault'] }, ...PARTS.slice(1)];
     expect(staleOutputs(outputsFor(changed), root).length).toBe(2);
+  });
+
+  it('SR-19 the Spanish tables name the kind of a setting and the direction of a signal in Spanish', () => {
+    expect(partsBody(PARTS, 'es')).not.toMatch(/\| (?:number|enum|boolean|command) \|/);
+  });
+
+  it('SR-19 the short text of a part in the index says more than its name', () => {
+    for (const lang of LANGS) {
+      for (const part of PARTS) {
+        const row = indexBody([part], lang)
+          .split('\n')
+          .find((line) => line.includes(`\`${part.id}\``))!;
+        const text = row.split(' | ').at(-1)!.replace(/ \|$/, '');
+        const words =
+          text
+            .toLowerCase()
+            .replace(part.names[lang].toLowerCase(), '')
+            .match(/[\p{L}\d.,]{2,}/gu) ?? [];
+        expect({ part: part.id, lang, text, says: words.length > 2 }).toEqual({ part: part.id, lang, text, says: true });
+      }
+    }
+  });
+
+  it('SR-19 the Spanish index calls an item "elemento", keeps "pieza" for a part, and has one name for the pallet', () => {
+    const text = (part: PartDefinition, lang: 'en' | 'es') => indexBody([part], lang).split('\n').at(-1)!.split(' | ').at(-1)!;
+    for (const part of PARTS) {
+      const [en, es] = [text(part, 'en'), text(part, 'es')];
+      if (/\bitems?\b/i.test(en))
+        expect({ part: part.id, es, says: /elementos?\b/i.test(es) && !/piezas?\b/i.test(es) }).toEqual({ part: part.id, es, says: true });
+      expect(es).not.toMatch(/paleta|palé/i);
+    }
+    expect(
+      text(
+        PARTS.find(({ id }) => id === 'aligner')!,
+        'en',
+      ),
+    ).toContain('square');
   });
 
   it('PRT-002 English and Spanish pages have the same table structure', () => {
@@ -199,8 +237,8 @@ describe('PRT-002 parts reference generated from the part definitions', () => {
       expect(body).toContain('| `weight` | sensor | REAL | kg |');
       expect(body).toContain('| `code` | sensor | INT |');
       expect(body).toContain(lang === 'es' ? '15 a 35' : '15 to 35');
-      expect(body).toContain('| `vary` | enum |');
-      expect(body).toContain('| `acceptsCode` | number |');
+      expect(body).toContain(lang === 'es' ? '| `vary` | lista |' : '| `vary` | enum |');
+      expect(body).toContain(lang === 'es' ? '| `acceptsCode` | número |' : '| `acceptsCode` | number |');
     }
   });
 
@@ -220,9 +258,9 @@ describe('PRT-002 parts reference generated from the part definitions', () => {
         expect(body).toContain(`\`${id}\``);
         for (const a of actions) expect(body).toContain(`\`${a}\``);
       }
-      expect(body).toContain('| `bay` | command | INT | bay |');
-      expect(body).toContain('| `level` | command | INT | level |');
-      expect(body).toContain('| `tiltDeg` | number |');
+      expect(body).toContain(`| \`bay\` | ${command(lang)} | INT | bay |`);
+      expect(body).toContain(`| \`level\` | ${command(lang)} | INT | level |`);
+      expect(body).toContain(lang === 'es' ? '| `tiltDeg` | número |' : '| `tiltDeg` | number |');
     }
   });
 });

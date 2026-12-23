@@ -114,7 +114,7 @@ describe('install page: built from the channels and installers that exist today 
     for (const [path, content] of page) {
       for (const command of [
         'sha256sum --ignore-missing -c SHA256SUMS',
-        'shasum -a 256 -c SHA256SUMS',
+        "$' SHA256SUMS | shasum -a 256 -c -",
         'Get-FileHash',
         'gh attestation verify',
       ]) {

@@ -45,15 +45,15 @@ Llevar una tabla de celdas ocupadas y una cola de solicitudes, posicionar dos ej
 | `Crane1.forkAtLeft` | sensor | BOOL | `Warehouse.AtLeft` |
 | `Crane1.forkAtRight` | sensor | BOOL | `Warehouse.AtRight` |
 | `Crane1.loaded` | sensor | BOOL | `Warehouse.Loaded` |
-| `Crane1.bay` | command | INT | `Warehouse.Bay` |
-| `Crane1.level` | command | INT | `Warehouse.Level` |
-| `Crane1.raise` | command | BOOL | `Warehouse.Raise` |
-| `Crane1.forkLeft` | command | BOOL | `Warehouse.ForkLeft` |
-| `Crane1.forkRight` | command | BOOL | `Warehouse.ForkRight` |
-| `Crane1.beltRight` | command | BOOL | `Warehouse.BeltRight` |
-| `Infeed.run` | command | BOOL | `Warehouse.RunIn` |
-| `Outfeed.run` | command | BOOL | `Warehouse.RunOut` |
-| `StackLight1.green` | command | BOOL | `Warehouse.Green` |
+| `Crane1.bay` | orden | INT | `Warehouse.Bay` |
+| `Crane1.level` | orden | INT | `Warehouse.Level` |
+| `Crane1.raise` | orden | BOOL | `Warehouse.Raise` |
+| `Crane1.forkLeft` | orden | BOOL | `Warehouse.ForkLeft` |
+| `Crane1.forkRight` | orden | BOOL | `Warehouse.ForkRight` |
+| `Crane1.beltRight` | orden | BOOL | `Warehouse.BeltRight` |
+| `Infeed.run` | orden | BOOL | `Warehouse.RunIn` |
+| `Outfeed.run` | orden | BOOL | `Warehouse.RunOut` |
+| `StackLight1.green` | orden | BOOL | `Warehouse.Green` |
 
 ## El escenario
 
