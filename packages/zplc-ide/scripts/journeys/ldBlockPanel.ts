@@ -76,7 +76,7 @@ export async function placeContact(app: App, rung: number, key: 'C' | 'N' | 'O',
 
 /**
  * Opens the Element properties panel of the block just placed (the cursor and the focus are on it) with Enter, sets its pins and
- * saves the panel.
+ * closes the panel.
  */
 export async function setPins(app: App, instance: string, pins: Record<string, string>): Promise<void> {
   await app.press('Enter');
@@ -95,12 +95,8 @@ export async function setPins(app: App, instance: string, pins: Record<string, s
       async () => (await app.eval<string>(`document.querySelector(${JSON.stringify(field)}).value`)) === value || undefined,
     );
   }
-  // the Save button of the panel, not the Save of the toolbar
-  await app.click(
-    `[...document.querySelector(${JSON.stringify(INSTANCE_FIELD)}).closest('.zplc-visual-node').querySelectorAll('button')]` +
-      `.find((b) => b.textContent.trim() === 'Save')`,
-    'the Save button of Element properties',
-  );
+  // what is typed is in the diagram already: Enter in a field closes the panel (R4-05)
+  await app.press('Enter');
   await app.until('the Element properties panel to close', async () => !(await app.visible(css(INSTANCE_FIELD))) || undefined);
 }
 

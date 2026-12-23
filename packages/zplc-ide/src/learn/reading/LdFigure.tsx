@@ -20,7 +20,7 @@ export function LdRungs({
   return (
     <div className="space-y-2 overflow-x-auto">
       {loaded.rungs.map((rung) => (
-        <LDRungGrid key={rung.id} rung={rung} readOnly fit elementStates={states} executing={executing} />
+        <LDRungGrid key={rung.id} rung={rung} readOnly fit="columns" elementStates={states} executing={executing} />
       ))}
     </div>
   );
