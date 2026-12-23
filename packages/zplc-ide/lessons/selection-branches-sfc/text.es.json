@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
-      "checkpoint": "El escenario se llama PartRouter y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las dos bahías: la pieza pequeña debe abrir solo la pequeña, la pieza grande solo la grande, y las dos nunca deben estar abiertas a la vez."
     },
     {
       "key": "observe",

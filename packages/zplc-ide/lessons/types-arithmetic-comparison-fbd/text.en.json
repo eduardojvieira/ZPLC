@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario is named TypedSteps and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the three lamps after each press and after Reset: they must say whether the total is below, equal to or above the target."
     },
     {
       "key": "observe",

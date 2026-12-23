@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario se llama EnabledBlink y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la lámpara mientras Enable está en ON, cuando debe cambiar cada medio segundo, y después de que Enable pasa a OFF, cuando debe quedar en OFF."
     },
     {
       "key": "observe",

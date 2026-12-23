@@ -4,8 +4,8 @@
   "summary": "Haga que dos elevadores trabajen a la vez, cada uno en su propio ciclo, y se encuentren solo en la cinta que hay entre ellos.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
-    "Describir cada elevador como un ciclo de pasos propio que vuelve al punto de partida.",
-    "Hacer que ambos elevadores trabajen a la vez y se encuentren solo en la cinta que hay entre ellos."
+    "Describa cada elevador como un ciclo de pasos propio que vuelve al punto de partida.",
+    "Haga que ambos elevadores trabajen a la vez y se encuentren solo en la cinta que hay entre ellos."
   ],
   "stages": [
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario requerido se llama three-level-lifts y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan una caja entregada en el contenedor del nivel superior, ninguna caída, y la luz verde encendida al final."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Copie los cinco pasos del elevador A y renómbrelos de B_LOAD a B_LOWER; el elevador B lee BAtLow, BAtHigh y BoxOnB, y fija BLoading en lugar de RunInfeed. Copie sus acciones y transiciones; B escribe BRun, BUp y BDown donde A escribe ARun, AUp y ADown; B_LOWER vuelve a B_LOAD, y las acciones de B dejan fuera las asignaciones de AUnloading de A. Después arranque ambas cadenas con una transición: dé a la transición de arranque un segundo destino en toSteps, que es B_LOAD, y mantenga las dos cadenas separadas desde ahí."
+      "text": "El elevador B necesita los mismos cinco pasos que el elevador A, con sus propias señales y nombres. Dos cosas cambian: carga desde la cinta de transferencia, así que avisa que está cargando con BLoading en lugar de mover una cinta, y nadie espera su descarga. Luego las dos cadenas deben arrancar con una transición: toSteps admite más de un destino. ¿Qué paso debe ser el segundo, y tienen que volver a juntarse las dos cadenas?"
     }
   ],
   "faultCases": [

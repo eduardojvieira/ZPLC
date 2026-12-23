@@ -544,10 +544,10 @@ export async function followFirstLesson(app: App): Promise<void> {
   await step('run', 'Then press Check', async () => {
     const again = await pressCheck(app, pressed!);
     assert(again.kind === 'passed', `Check says ${again.kind}.`);
-    const [scenario, asserts] = L.checkpoint('run', /The scenario is named (\w+) and contains (\d+) assertions/);
+    const [asserts] = L.checkpoint('run', /The scenario contains (\d+) assertions/);
     assert(
-      again.text.includes(passedSentence(scenario!, asserts!)),
-      `The result does not name the scenario ${scenario} and its ${asserts} assertions: ${again.text}`,
+      again.text.includes(passedSentence(L.entry.scenario.id, asserts!)),
+      `The result does not name the ${asserts} assertions of the text: ${again.text}`,
     );
   });
 
@@ -718,10 +718,10 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
   await step('run', 'Press Check', async () => {
     const result = await pressCheck(app, again!);
     assert(result.kind === 'passed', `Check says ${result.kind}.`);
-    const [scenario, asserts] = L.checkpoint('run', /The required scenario is named ([\w-]+) and contains (\d+) assertions/);
+    const [asserts] = L.checkpoint('run', /The scenario contains (\d+) assertions/);
     assert(
-      result.text.includes(passedSentence(scenario!, asserts!)),
-      `The result does not name ${scenario} and ${asserts}: ${result.text}`,
+      result.text.includes(passedSentence(L.entry.scenario.id, asserts!)),
+      `The result does not name the ${asserts} assertions of the text: ${result.text}`,
     );
   });
   const [run] = L.take('run', /press (Run \(F5\))/);

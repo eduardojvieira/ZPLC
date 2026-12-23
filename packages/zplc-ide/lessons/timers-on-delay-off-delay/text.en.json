@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario is named Delays and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the light, which must stay ON for a while after the button is released, and Confirmed, which must ignore the short signal of the sensor and accept the long one."
     },
     {
       "key": "observe",
