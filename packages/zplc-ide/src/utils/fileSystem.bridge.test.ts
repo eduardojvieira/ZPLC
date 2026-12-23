@@ -74,6 +74,36 @@ function seedProject(): void {
   writeFileSync(path.join(project, 'node_modules', 'ignored.st'), 'ignored');
 }
 
+describe('the copy of a lesson that was cut (R4-19)', () => {
+  const FILES = [
+    { path: 'src/Blink.st', content: 'PROGRAM Blink\nEND_PROGRAM\n' },
+    { path: 'src/globals.gvl', content: 'VAR_GLOBAL\nEND_VAR\n' },
+    { path: 'tests/blink.scenario.json', content: '{}' },
+  ];
+  const at = (relative: string) => path.join(project, relative);
+  const copy = async (resume?: boolean) =>
+    copyProjectToFolder((await openDirectoryPicker())!, { ...DEFAULT_ZPLC_CONFIG, name: 'blink' }, FILES, resume);
+
+  it('is finished on the next start: what is missing or was cut short is written, and zplc.json last', async () => {
+    mkdirSync(at('src'));
+    writeFileSync(at('src/Blink.st'), FILES[0]!.content);
+    writeFileSync(at('src/globals.gvl'), 'VAR_GLO');
+    await copy(true);
+    for (const file of FILES) expect(readFileSync(at(file.path), 'utf8')).toBe(file.content);
+    expect(JSON.parse(readFileSync(at('zplc.json'), 'utf8')).name).toBe('blink');
+  });
+
+  it('never writes over text of the learner, and any other folder with files is still refused', async () => {
+    mkdirSync(at('src'));
+    writeFileSync(at('src/Blink.st'), 'PROGRAM Mine\nEND_PROGRAM\n');
+    await expect(copy()).rejects.toThrow('already exists');
+    expect(existsSync(at('zplc.json'))).toBe(false);
+    await copy(true);
+    expect(readFileSync(at('src/Blink.st'), 'utf8')).toBe('PROGRAM Mine\nEND_PROGRAM\n');
+    expect(existsSync(at('zplc.json'))).toBe(true);
+  });
+});
+
 describe('scenario files in the project tree', () => {
   it('TST-001 a project lists tests/*.scenario.json as SCENARIO documents that open in the code editor', async () => {
     seedProject();

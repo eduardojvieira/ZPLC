@@ -6,6 +6,7 @@
  *
  */
 
+import { t } from '../i18n';
 import type { FileLanguage, FileTreeNode, PLCLanguage, ZPLCProjectConfig, ZPLCProjectV2, ProjectFileWithHandle, POUType } from '../types';
 import { parseAndMigrateProject, type ProjectMigrationChange, type ProjectModelDiagnostic } from '../project/projectModel';
 import { getExtensionForLanguage, getFileLanguage, isFileSystemAccessSupported } from '../types';
@@ -482,11 +483,27 @@ async function assertCopyTargetAbsent(root: FileSystemDirectoryHandle, path: str
   await assertProjectFileAbsent(directory, segments.at(-1)!, path);
 }
 
-/** Copy a validated example into a destination without overwriting user files. */
+/** The text of a file of the destination, or null when it is not there. */
+async function readCopyTarget(root: FileSystemDirectoryHandle, segments: string[]): Promise<string | null> {
+  try {
+    const directory = await directoryForCopy(root, segments.slice(0, -1), false);
+    return await readFileContent(await directory.getFileHandle(segments.at(-1)!));
+  } catch (error) {
+    if (isNotFoundError(error)) return null;
+    throw error;
+  }
+}
+
+/**
+ * Copy a validated example into a destination without overwriting user files. With `resume`, the destination is ZPLC's own folder of a
+ * lesson and holds no project yet, so files in it are a first copy that was cut (R4-19): what is missing, or holds only the beginning of
+ * its text, is written, and any other text stays as it is. `zplc.json` goes last: until it is there, the copy is not finished.
+ */
 export async function copyProjectToFolder(
   dirHandle: FileSystemDirectoryHandle,
   config: ZPLCProjectConfig,
   files: readonly ProjectCopyFile[],
+  resume = false,
 ): Promise<ZPLCProjectV2> {
   const portableConfig = { ...config } as ZPLCProjectConfig & { $schema?: unknown };
   delete portableConfig.$schema;
@@ -503,17 +520,22 @@ export async function copyProjectToFolder(
   }
   if (destinations.has('zplc.json')) throw new Error('Cannot copy example: zplc.json is managed separately');
   destinations.set('zplc.json', 'zplc.json');
-  for (const path of destinations.values()) await assertCopyTargetAbsent(dirHandle, path);
+  if (!resume) for (const path of destinations.values()) await assertCopyTargetAbsent(dirHandle, path);
 
   try {
     for (const file of files) {
       const segments = splitCopyPath(file.path);
+      if (resume) {
+        const there = await readCopyTarget(dirHandle, segments);
+        if (there !== null && (there === file.content || !file.content.startsWith(there))) continue;
+      }
       const directory = await directoryForCopy(dirHandle, segments.slice(0, -1), true);
       await writeFileContent(await directory.getFileHandle(segments.at(-1)!, { create: true }), file.content);
     }
     await writeProjectConfig(dirHandle, parsed.project);
     return parsed.project;
   } catch {
+    if (resume) throw new Error(t('store.lessonCopyFailed'));
     throw new Error('Example copy stopped. The folder may contain incomplete copied files; review the folder before trying again.');
   }
 }

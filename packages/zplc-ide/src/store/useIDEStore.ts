@@ -499,7 +499,8 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
         message: t(chosen.seed ? 'statusText.copyingExample' : 'statusText.reopening', { name: dirHandle.name }),
         source: 'system',
       });
-      if (chosen.seed) await copyProjectToFolder(dirHandle, loaded.zplcConfig, assets);
+      // A folder handed in is ZPLC's own workspace of a lesson: a first copy that was cut is finished in it (R4-19).
+      if (chosen.seed) await copyProjectToFolder(dirHandle, loaded.zplcConfig, assets, folder !== undefined);
       if (!isCurrent()) return false;
       const readResult = await readProjectConfig(dirHandle);
       if (!isCurrent() || readResult.kind !== 'valid') throw new Error('copied project could not be read back');

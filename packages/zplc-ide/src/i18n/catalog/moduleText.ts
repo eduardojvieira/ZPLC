@@ -81,6 +81,7 @@ export const moduleTextEn = {
   'debugger.breakpointHit': 'Breakpoint hit at PC=0x{pc}{line}',
   'store.deleteFailed': 'Could not delete {name}. The file was not removed.',
   'store.createdFile': 'Created: {name}',
+  'store.lessonCopyFailed': 'the files of the lesson could not be written. Check that the disk has room, then start the lesson again.',
   'store.saveWaitsForAnswer': '{path} changed outside ZPLC. Choose which version to keep, then save again.',
   'store.saveFileFailed': 'Failed to save {name}: {message}',
   'store.savedFile': 'Saved: {name}',
@@ -408,6 +409,8 @@ export const moduleTextEs: Record<keyof typeof moduleTextEn, string> = {
   'debugger.breakpointHit': 'Punto de interrupción alcanzado en PC=0x{pc}{line}',
   'store.deleteFailed': 'No se pudo eliminar {name}. No se quitó el archivo.',
   'store.createdFile': 'Creado: {name}',
+  'store.lessonCopyFailed':
+    'no se pudieron escribir los archivos de la lección. Compruebe que haya espacio en el disco e inicie la lección otra vez.',
   'store.saveWaitsForAnswer': '{path} cambió fuera de ZPLC. Elija qué versión conservar y guarde otra vez.',
   'store.saveFileFailed': 'No se pudo guardar {name}: {message}',
   'store.savedFile': 'Guardado: {name}',
