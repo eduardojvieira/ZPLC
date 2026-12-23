@@ -32,7 +32,13 @@ function randomRung(): LDRung {
     for (let col = from; col <= to; col++) if (random() < 0.6) grid[at]![col] = MAKE[int(MAKE.length)]!();
     for (let col = from; col <= to && grid.length < 7; col++) {
       if (random() > 0.35) continue;
-      const branch = { id: `b${branches.length}`, startCol: col, endCol: col + int(to - col + 1), rows: [at, row()], parentBranchId: parent };
+      const branch = {
+        id: `b${branches.length}`,
+        startCol: col,
+        endCol: col + int(to - col + 1),
+        rows: [at, row()],
+        parentBranchId: parent,
+      };
       branches.push(branch);
       fill(branch.rows[1]!, col, branch.endCol, branch.id);
       col = branch.endCol;
@@ -62,10 +68,15 @@ function nets(rung: LDRung, passes: (row: number, col: number) => boolean) {
     size = live.size;
     for (const { element, row, col } of cells) {
       const reached = live.has(find(left(row, col)));
-      if (element?.type === 'function_block' ? passes(row, col) : reached && (!element || passes(row, col))) live.add(find(right(row, col)));
+      if (element?.type === 'function_block' ? passes(row, col) : reached && (!element || passes(row, col)))
+        live.add(find(right(row, col)));
     }
   }
-  return { cells, into: (row: number, col: number) => live.has(find(left(row, col))), outOf: (row: number, col: number) => live.has(find(right(row, col))) };
+  return {
+    cells,
+    into: (row: number, col: number) => live.has(find(left(row, col))),
+    outOf: (row: number, col: number) => live.has(find(right(row, col))),
+  };
 }
 
 it('LNG-006 the power of 400 random rungs is the one of their nets', () => {
@@ -84,7 +95,10 @@ it('LNG-006 the power of 400 random rungs is the one of their nets', () => {
     const power = rungPower(rung, states);
     const net = nets(rung, (row, col) => closed[row]![col]!);
     const said = { cells: net.cells.map(({ row, col }) => power.into(row, col)), end: power.end } as Record<string, unknown>;
-    const wanted = { cells: net.cells.map(({ row, col }) => net.into(row, col)), end: net.outOf(0, rung.gridConfig!.cols - 1) } as typeof said;
+    const wanted = {
+      cells: net.cells.map(({ row, col }) => net.into(row, col)),
+      end: net.outOf(0, rung.gridConfig!.cols - 1),
+    } as typeof said;
     for (const branch of rung.branches!) {
       said[branch.id] = [power.opens(branch), power.closes(branch)];
       wanted[branch.id] = [net.into(branch.rows[0]!, branch.startCol), net.outOf(branch.rows[0]!, branch.endCol)];

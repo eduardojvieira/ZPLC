@@ -24,7 +24,9 @@ const { useIDEStore } = await import('../../store/useIDEStore');
 const PATH = 'src/main.ld.json';
 const cellsOf = (...cells: Array<Record<string, unknown> | null>) => [{ cols: cells.length, grid: [cells] }];
 const [A, C, Y] = [contact('a', 'A'), contact('c', 'C'), coil('k', 'Y')];
-const DECLARED = { local: [variable('A', 'BOOL'), variable('C', 'BOOL'), variable('Y', 'BOOL'), variable('Z', 'BOOL'), variable('L', 'INT')] };
+const DECLARED = {
+  local: [variable('A', 'BOOL'), variable('C', 'BOOL'), variable('Y', 'BOOL'), variable('Z', 'BOOL'), variable('L', 'INT')],
+};
 const BUILT = rungsFile(DECLARED, cellsOf(A, C, Y, null));
 const textOf = (file: unknown) => JSON.stringify(file);
 
@@ -34,7 +36,15 @@ const info = (cycles: number) => publishVmInfo({ pc: 0, sp: 0, halted: false, cy
 /** Opens `file`, builds and loads it, and gives the values the poll read. */
 function session(file: unknown, values: Record<string, Reading>) {
   const content = textOf(file);
-  const open: ProjectFileWithHandle = { id: PATH, name: 'main.ld.json', language: 'LD', content, isModified: false, path: PATH, parentPath: 'src' };
+  const open: ProjectFileWithHandle = {
+    id: PATH,
+    name: 'main.ld.json',
+    language: 'LD',
+    content,
+    isModified: false,
+    path: PATH,
+    parentPath: 'src',
+  };
   useIDEStore.setState({ loadedFiles: new Map([[PATH, open]]), activeFileId: PATH });
   const { debugMap } = compileSingleFileWithTask(content, 'LD', { sourceRef: PATH, programName: 'Main' });
   const store = useIDEStore.getState();
@@ -111,7 +121,14 @@ describe('LNG-006 a rung that is not the one that was built shows no power', () 
   it('a branch that ends elsewhere is a change; a comment, another id and the edit of another rung are not', () => {
     const wired = (endCol: number, comment?: string, second = 'A', id = 'a') => {
       const file = rungsFile(DECLARED, [
-        { cols: 3, grid: [[{ ...A, id }, null, Y], [C, null, null]], branches: [{ id: 'b', startCol: 0, endCol, rows: [0, 1] }] },
+        {
+          cols: 3,
+          grid: [
+            [{ ...A, id }, null, Y],
+            [C, null, null],
+          ],
+          branches: [{ id: 'b', startCol: 0, endCol, rows: [0, 1] }],
+        },
         { cols: 2, grid: [[contact('x', second), coil('z', 'Z')]] },
       ]) as unknown as LDModel;
       for (let col = 0; col <= endCol; col++) file.rungs[0]!.grid![1]![col]!.hasWire = true;
@@ -148,7 +165,8 @@ describe('LNG-006 a rung that is not the one that was built shows no power', () 
 });
 
 describe('LNG-006 a program that does not execute has no power to show', () => {
-  const values = (container: HTMLElement) => [...container.querySelectorAll('[data-ld-cell] [data-signal]')].map((badge) => badge.textContent);
+  const values = (container: HTMLElement) =>
+    [...container.querySelectorAll('[data-ld-cell] [data-signal]')].map((badge) => badge.textContent);
 
   it('after Stop the wires are neutral and the badges keep the last values; paused keeps the power', () => {
     session(BUILT, ON);
