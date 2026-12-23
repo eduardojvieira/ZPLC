@@ -158,6 +158,37 @@ describe('the paths in the course view and the Continue of a path (LRN-043)', ()
   });
 });
 
+describe('Continue stays in the path of the learner (LRN-043)', () => {
+  const after = (last: string, ids: readonly string[]) => {
+    const progress = withNote(passed(...ids), { lessonId: last, last: true }, at);
+    return continueTarget(buildCourseView(LESSON_INDEX, progress, { locale: 'en', unlockAll: false }), progress);
+  };
+  const paths = LESSON_INDEX.course.paths ?? [];
+  const lessonsOf = (id: string) => paths.find((shown) => shown.id === id)!.lessons;
+
+  // The Guide offers the lesson that follows in the path (GDE-008), so both name one next lesson.
+  for (const shown of paths) {
+    it('offers the next lesson of the path after each lesson: ' + shown.id, () => {
+      const offered = shown.lessons.slice(0, -1).map((id, n) => after(id, shown.lessons.slice(0, n + 1)));
+      expect(offered).toEqual(shown.lessons.slice(1));
+    });
+  }
+
+  it('returns to a lesson that was skipped before it leaves the path', () => {
+    const lessons = lessonsOf('ladder');
+    const skipped = lessons[3]!;
+    const rest = lessons.filter((id) => id !== skipped);
+    expect(after(lessons.at(-1)!, rest)).toBe(skipped);
+  });
+
+  it('goes on in course order when the whole path is passed', () => {
+    const lessons = lessonsOf('st');
+    const next = after(lessons.at(-1)!, lessons);
+    expect(next).not.toBeNull();
+    expect(lessons).not.toContain(next!);
+  });
+});
+
 // The topics LRN-044 names, each mapped to the lesson of the Ladder path that teaches it, in the order of the path (D6).
 const LADDER_TOPICS: Array<[topic: string, lesson: string]> = [
   ['what a PLC is, inputs and outputs', 'ld-what-is-a-plc'],
