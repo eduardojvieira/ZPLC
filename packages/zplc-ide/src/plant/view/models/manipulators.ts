@@ -11,15 +11,22 @@ import type { Role } from '../look';
 import {
   AIM,
   aboutZ,
+  airHose,
   box,
+  cable,
   conjugate,
   extrusion,
+  FACING,
   isClear,
   piece,
+  pieceExtent,
   placed,
+  pluggedCable,
   rod,
   rotate,
   slotted,
+  TAG,
+  tagPlate,
   type Aim,
   type ModelBuilder,
   type ModelContext,
@@ -76,6 +83,11 @@ const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v)
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 /** A size without the noise of the sums it comes from: a shape that differs in the last digit would be made again at every step. */
 const tidy = (v: number): number => Math.round(v * 1e6) / 1e6;
+/** A cable with its points so tidied: they are sums too. */
+const steady = (p: Piece): Piece =>
+  p.shape.kind === 'tube'
+    ? { ...p, shape: { ...p.shape, points: p.shape.points.map(([x, y, z]) => [tidy(x), tidy(y), tidy(z)] as const) } }
+    : p;
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Where it stands
@@ -184,15 +196,23 @@ const corner = (toward: 1 | -1): Section => {
 const BESIDE = [0.36, 0.42, 0.48, 0.54, 0.6] as const;
 const INSET = [0, 0.08, 0.16, 0.24] as const;
 
+/** Where a column stands. */
+interface Stand {
+  x: number;
+  z: number;
+}
+
 /** The two columns of a pick and place stand behind its beam, clear of what passes under it, and hold it by an arm each. */
-function cantilever({ u, track, floor, free }: Site): Piece[] {
+function cantilever({ u, track, floor, free }: Site): { pieces: Piece[]; stands: Stand[] } {
   const { column: size, beam, overhang, gusset } = MANIPULATOR;
   const top = track - beam / 2;
   const back = -BEHIND - beam / 2;
-  return ([-1, 1] as const).flatMap((end, i) => {
+  const stands: Stand[] = [];
+  const pieces = ([-1, 1] as const).flatMap((end, i) => {
     const id = 'ab'[i]!;
     const spots = INSET.flatMap((inset) => BESIDE.map((w) => [end < 0 ? u.lo - overhang + inset : u.hi + overhang - inset, -w] as const));
     const [x, z] = spots.find(([a, b]) => free(a, b, top)) ?? spots[0]!;
+    stands.push({ x, z });
     const length = back - (z - size / 2);
     return [
       ...column(id, x, z, top, floor),
@@ -200,6 +220,7 @@ function cantilever({ u, track, floor, free }: Site): Piece[] {
       piece(`gusset-${id}`, extrusion(corner(1), gusset.thick, 'x'), [x, top - gusset.size / 2, z + (size + gusset.size) / 2], 'steel'),
     ];
   });
+  return { pieces, stands };
 }
 
 /** How far out of the stroke a rail of a gantry may lie: the first that lets both of its columns stand clear. */
@@ -440,6 +461,9 @@ function chainArm(carriageTop: number, over: number, place: ChainPlace): Piece {
   );
 }
 
+/** How far in front of the telescope its motor stands. */
+const IN_FRONT = (MANIPULATOR.mast.size + MANIPULATOR.motor.size) / 2 + 0.01;
+
 /** The housing of the telescope: how high its two ends are, and how many stages come out of it. */
 function mastOf({ base, strokeY }: Site): { bottom: number; top: number; count: number; reach: number } {
   const { mast } = MANIPULATOR;
@@ -454,7 +478,6 @@ function telescope(site: Site, headTop: number): Piece[] {
   const { mast, motor } = MANIPULATOR;
   const { bottom, top, count, reach } = mastOf(site);
   const { size } = mast;
-  const inFront = (size + motor.size) / 2 + 0.01;
   const tall = tidy(reach + mast.hold);
   const last = tidy(tall + mast.clear - site.padHalf - headTop);
   return [
@@ -467,7 +490,7 @@ function telescope(site: Site, headTop: number): Piece[] {
       [0, top + mast.cover / 2, (motor.size + 0.01) / 2],
       'housing',
     ),
-    ...servo('y', [0, top, inFront], '-y'),
+    ...servo('y', [0, top, IN_FRONT], '-y'),
     ...Array.from({ length: count - 1 }, (_, i) => {
       const k = i + 1;
       const wide = tidy(mast.slide + mast.step * (count - k));
@@ -581,6 +604,117 @@ function gripMark(view: PartView, deck: number, far: number, near: number): Piec
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
+// What connects it, and what it says: cables, the air, the switches at the ends of its strokes and its name
+// ---------------------------------------------------------------------------------------------------------------------
+
+const CABLE = { motor: 0.0035, supply: 0.006, air: 0.005 } as const;
+/** The middle of the body of a servo motor, out of what it is bolted to. */
+const MOTOR_MIDDLE = MANIPULATOR.motor.flange + MANIPULATOR.motor.length / 2;
+
+/** The last stretch of a cable: down the face of a column at (x, z) from `y` to the plate it stands on. */
+const downTo = (x: number, y: number, z: number, floor: number, radius: number): Vec3[] => [
+  [x, y, z],
+  [x, (y + floor) / 2, z],
+  [x, floor + 0.1, z],
+  [x, floor + MANIPULATOR.foot.thick + radius, z],
+];
+
+/** The cable of the motor at the end of a beam or a rail, whose flange is at `at`: out of its underside and down the column there. */
+function motorCable([x, y, z]: Vec3, stand: Stand, floor: number): Piece[] {
+  const { column: size, motor } = MANIPULATOR;
+  const from = x + MOTOR_MIDDLE;
+  const face = stand.x + size / 2 + CABLE.motor + 0.001;
+  return pluggedCable(
+    'cable-x',
+    [from, y - motor.size / 2, z],
+    '-y',
+    [[from - 0.004, y - 0.12, z], ...downTo(face, y - 0.26, stand.z, floor, CABLE.motor)],
+    CABLE.motor,
+  );
+}
+
+/** In the frame of an axis: the cable of the vertical axis's motor, round the housing to the bracket of the chain, whose top is `end`. */
+function mastCable(site: Site, end: number): Piece[] {
+  const { mast, motor, carriage: car } = MANIPULATOR;
+  const y = mastOf(site).top - MOTOR_MIDDLE;
+  const x = -mast.size / 2 - 0.034;
+  const path: Vec3[] = [
+    [x, y, 0.06],
+    [x, (y + end) / 2 + 0.01, 0],
+    [x + 0.008, end + 0.03, -0.06],
+    [-car.width / 2 + 0.025, end + CABLE.motor, -0.085],
+  ];
+  return pluggedCable('cable-y', [-motor.size / 2, y, IN_FRONT], '-x', path, CABLE.motor);
+}
+
+/** The air of the gripper, which comes down inside the telescope: from the bezel round to the side of the body under it. */
+function gripHose(view: PartView): Piece {
+  const { bezel, clamp, vacuum } = MANIPULATOR;
+  const body = (isClamp(view) ? clamp : vacuum).body;
+  const head = headOf(view);
+  const [low, high] = [head.top + body[1] / 2, head.bezel - bezel.height / 2];
+  const out = bezel.width / 2 + 0.03;
+  return airHose(
+    'hose-grip',
+    [
+      [body[0] / 2, low, 0.02],
+      [out - 0.008, low, 0.02],
+      [out, (low + high) / 2, 0.02],
+      [out - 0.008, high, 0.02],
+      [bezel.width / 2, high, 0.02],
+    ],
+    CABLE.air,
+  );
+}
+
+/** A proximity switch at an end of a stroke, with the lamp that says the carriage is there (PL-23); its lamp looks along `facing`. */
+function endSwitch(view: PartView, axis: 'x' | 'y' | 'z', end: 'Min' | 'Max', at: Vec3, size: Vec3, facing: 1 | -1): Piece[] {
+  const id = `limit-${axis}-${end.toLowerCase()}`;
+  const lit = view.signals[`${axis}At${end}`] === true;
+  return [
+    piece(id, box(size, 0.002), at, 'collar'),
+    piece(`${id}-lamp`, box([0.01, 0.01, 0.006], 0.001), [at[0], at[1], at[2] + facing * (size[2] / 2 + 0.002)], lit ? 'lamp' : 'lampOff'),
+  ];
+}
+
+/** The switches at both ends of `stroke`: `place` says where one stands, `forward` whether the axis grows from `lo` to `hi`. */
+function endSwitches(
+  view: PartView,
+  axis: 'x' | 'z',
+  forward: boolean,
+  place: (end: 'lo' | 'hi') => Vec3,
+  size: Vec3,
+  facing: 1 | -1,
+): Piece[] {
+  return (['Min', 'Max'] as const).flatMap((end) =>
+    endSwitch(view, axis, end, place((end === 'Min') === forward ? 'lo' : 'hi'), size, facing),
+  );
+}
+
+/** In the frame of an axis: the switches under its beam, a few millimetres from the carriage at each end, and those on the telescope. */
+function axisSwitches(view: PartView, site: Site, { axis, stroke, y }: AxisBeam, height: number, forward: boolean): Piece[] {
+  const { carriage: car, beam, mast } = MANIPULATOR;
+  const size: Vec3 = [0.03, 0.02, 0.06];
+  const off = car.width / 2 + 0.004 + size[0] / 2;
+  const { bottom, top } = mastOf(site);
+  const side = mast.size / 2 + 0.006;
+  return [
+    ...endSwitches(
+      view,
+      axis,
+      forward,
+      (end) => [end === 'lo' ? stroke.lo - off : stroke.hi + off, y - height / 2 - size[1] / 2, -BEHIND + beam / 2 + 0.016],
+      size,
+      1,
+    ),
+    ...endSwitch(view, 'y', 'Min', [side, bottom + 0.045, 0], [0.012, 0.03, 0.03], 1),
+    ...endSwitch(view, 'y', 'Max', [side, top - 0.03, 0], [0.012, 0.03, 0.03], 1),
+  ];
+}
+
+const isDigital = (view: PartView): boolean => view.state.variant === 'digital';
+
+// ---------------------------------------------------------------------------------------------------------------------
 // The two machines
 // ---------------------------------------------------------------------------------------------------------------------
 
@@ -589,20 +723,51 @@ function pickPlace(view: PartView, site: Site): Piece[] {
   const { u, track } = site;
   const axis: AxisBeam = { axis: 'x', stroke: u, from: u.lo - overhang - size / 2, to: u.hi + overhang + size / 2, y: track };
   const chain: ChainPlace = { axis: 'x', stroke: u, end: CHAIN_END, bottom: track + beam / 2, across: -BEHIND, shelf: 0 };
+  const { pieces, stands } = cantilever(site);
+  const arm = chainArm(track + car.height / 2, 0, chain);
+  const connect = (): Piece[] => {
+    const [a, b] = [stands[0]!, stands[1]!];
+    const on = track + beam / 2 + CABLE.supply;
+    const start = (u.lo + u.hi) / 2 + CHAIN_END;
+    const behind = a.z - size / 2 - CABLE.supply - 0.001;
+    return [
+      ...cableChain(chain),
+      arm,
+      ...mastCable(site, arm.at[1] + pieceExtent(arm)[1]),
+      ...motorCable([axis.to, track, -BEHIND], b, site.floor),
+      // The supply of the machine: up a column, along its arm and the top of the beam, and into the fixed end of the chain.
+      cable(
+        'supply',
+        [
+          [start - 0.003, chain.bottom + CHAIN_LOW, -BEHIND],
+          [start - 0.05, on, -BEHIND],
+          [start - 0.1, on, -BEHIND],
+          [a.x + 0.04, on, -BEHIND],
+          [a.x, on, -BEHIND - 0.05],
+          [a.x, on, a.z],
+          ...downTo(a.x, track - 0.05, behind, site.floor, CABLE.supply),
+        ],
+        CABLE.supply,
+      ),
+      ...(isDigital(view) ? axisSwitches(view, site, axis, beam, site.side > 0) : []),
+      gripHose(view),
+      ...tagPlate('name', view.name, [axis.from + 0.07, track, -BEHIND + beam / 2], FACING.front, 0.09),
+    ];
+  };
   return [
-    ...cantilever(site),
+    ...pieces,
     piece('beam', slotted(beam, beam, tidy(axis.to - axis.from), 'x'), [(axis.from + axis.to) / 2, track, -BEHIND], 'frame'),
     piece('idler-x', box([0.018, 0.09, 0.086], 0.002), [axis.from - 0.009, track, -BEHIND], 'steel'),
     ...servo('x', [axis.to, track, -BEHIND], '+x'),
     ...carriage(axis),
     ...telescope(site, headOf(view).top),
-    ...(site.dressed ? [...cableChain(chain), chainArm(track + car.height / 2, 0, chain)] : []),
+    ...(site.dressed ? connect() : []),
     ...gripper(view, site),
   ];
 }
 
 function gantry(view: PartView, site: Site): Piece[] {
-  const { beam, bridge, truck, guideRail, rail, tray, mark, carriage: car } = MANIPULATOR;
+  const { beam, bridge, truck, guideRail, rail, tray, mark, motor, bearing, overhang, column: size, carriage: car } = MANIPULATOR;
   const { u, w, track } = site;
   const { pieces, far, near } = portal(site);
   // The bridge hangs between the rails with its top level with their guides, so from above it reads as the bar of an H (C10).
@@ -633,19 +798,78 @@ function gantry(view: PartView, site: Site): Piece[] {
     across: near + (rail + tray.width) / 2,
     shelf: 0,
   };
+  const arm = chainArm(axis.y + car.height / 2, deck + mark.bar.height + 0.006, chainZ);
+  const connect = (): Piece[] => {
+    const end = u.hi + overhang + size / 2; // of the rails
+    const start = (u.lo + u.hi) / 2 + chainX.end;
+    const z = chainX.across;
+    const under = chainX.bottom - 0.03; // it turns back under the tray no tighter than a cable of its size may
+    const face = near + size / 2 + CABLE.supply + 0.001;
+    const truckTop = truckY + truck.height / 2;
+    const plate = { from: u.lo - overhang - size / 2, to: start - 0.09 };
+    return [
+      ...cableChain(chainX),
+      ...motorCable([end + bearing.length, track - rail / 2, near], { x: end - size / 2, z: near }, site.floor),
+      // From the bridge's motor back over the truck, where the chain of the rails ends.
+      ...pluggedCable(
+        'cable-z',
+        [-BEHIND, truckY + motor.size / 2, near + truck.depth / 2 + MOTOR_MIDDLE],
+        '+y',
+        [
+          [-BEHIND, truckTop + 0.045, near + truck.depth / 2 + 0.02],
+          [-BEHIND, truckTop + 0.03, near + 0.05],
+          [-BEHIND, truckTop + CABLE.motor, near + 0.02],
+        ],
+        CABLE.motor,
+      ),
+      // The supply of the machine: up a column, along the underside of the tray and into the fixed end of the chain.
+      cable(
+        'supply',
+        [
+          [start - 0.003, chainX.bottom + CHAIN_LOW, z],
+          [start - 0.04, chainX.bottom + CHAIN_LOW, z],
+          [start - 0.065, (chainX.bottom + CHAIN_LOW + under) / 2, z],
+          [start - 0.04, under, z],
+          [start + 0.02, under, z],
+          [end - 0.15, under, z],
+          ...downTo(end - size / 2, under - 0.04, face, site.floor, CABLE.supply),
+        ],
+        CABLE.supply,
+      ),
+      ...(isDigital(view)
+        ? endSwitches(
+            view,
+            'x',
+            site.side > 0,
+            (at) => [(at === 'lo' ? u.lo + 0.06 : u.hi - 0.06) - BEHIND, deck - 0.014, near - rail / 2 - 0.015],
+            [0.03, 0.02, 0.03],
+            -1,
+          )
+        : []),
+      gripHose(view),
+      ...tagPlate(
+        'name',
+        view.name,
+        [(plate.from + plate.to) / 2, track - rail / 2, near + rail / 2],
+        FACING.front,
+        Math.min(TAG.widest, plate.to - plate.from - 0.06),
+      ),
+    ];
+  };
   // The bridge's own frame turned to face along the rails: its x runs to -w and its face looks to +u.
   const crossed = [
     piece('bridge', box([tidy(axis.to - axis.from), bridge.height, beam], 0.004), [(axis.from + axis.to) / 2, axis.y, -BEHIND], 'painted'),
     ...carriage(axis),
     ...telescope(site, headOf(view).top),
-    ...(site.dressed ? [...cableChain(chainZ), chainArm(axis.y + car.height / 2, deck + mark.bar.height + 0.006, chainZ)] : []),
+    ...(site.dressed ? [...cableChain(chainZ), arm, ...mastCable(site, arm.at[1] + pieceExtent(arm)[1])] : []),
+    ...(site.dressed && isDigital(view) ? axisSwitches(view, site, axis, bridge.height, site.side < 0) : []),
   ];
   return [
     ...pieces,
     piece('truck-a', box([truck.width, truck.height, truck.depth], 0.004), [-BEHIND, truckY, far], 'housing'),
     piece('truck-b', box([truck.width, truck.height, truck.depth], 0.004), [-BEHIND, truckY, near], 'housing'),
     ...servo('z', [-BEHIND, truckY, near + truck.depth / 2], '+z'),
-    ...(site.dressed ? cableChain(chainX) : []),
+    ...(site.dressed ? connect() : []),
     ...placed(crossed, [0, 0, 0], AIM['+x']),
     ...gripper(view, site),
     ...gripMark(view, deck, far, near),
@@ -656,7 +880,7 @@ const build =
   (machine: (view: PartView, site: Site) => Piece[]): ModelBuilder =>
   (view, context) => {
     const site = siteOf(view, context);
-    const pieces = machine(view, site);
+    const pieces = machine(view, site).map(steady);
     return site.side > 0 ? pieces : placed(pieces, [0, 0, 0], AIM['-z']);
   };
 

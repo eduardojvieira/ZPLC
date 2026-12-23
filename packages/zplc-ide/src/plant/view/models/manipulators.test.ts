@@ -3,7 +3,7 @@
  * publishes them. A part view is posed at the head, so the frame is checked in the world, where it must not move.
  */
 import { afterEach, describe, expect, it } from 'bun:test';
-import { CatmullRomCurve3, Vector3 } from 'three';
+import * as THREE from 'three';
 import type { PartView, PlantCore, PlantSceneFile, Vec3 } from '../../contracts';
 import sceneTransfer from '../../../../plant-scenes/belt-to-belt-transfer/scene.json';
 import scene3Axis from '../../../../plant-scenes/three-axis-palletizing/scene.json';
@@ -14,6 +14,8 @@ import { cameraPosition, firstViewCamera, fitCamera } from '../camera';
 import { paletteFor } from '../displayModes';
 import { snapshotBounds } from '../geometry';
 import { roleLook } from '../look';
+import { openingView } from '../opening';
+import { pieceGeometry } from '../renderer';
 import { contextOf, partModel, pieceExtent } from './index';
 import { MANIPULATORS } from './manipulators';
 import { bottom, slot, top } from './models.fixtures';
@@ -331,8 +333,27 @@ const SCENES = {
   'belt-to-belt-transfer': { scene: sceneTransfer, id: 'pick' },
   'three-axis-palletizing': { scene: scene3Axis, id: 'gantry' },
 } as const;
+/** Machines no scene has, at the ends of what a person may set: the longest and the shortest strokes, digital, with either gripper. */
+const lone = (part: string, config: Record<string, string | number>) => ({
+  scene: {
+    schemaVersion: 1,
+    name: part,
+    parts: [{ id: 'it', part, name: 'It', position: [0, 0.4, 0], rotationYDeg: 0, config }],
+    cameras: [],
+  },
+  id: 'it',
+});
+const LONE = {
+  'gantry, long, clamp': lone('gantry', { variant: 'digital', gripper: 'clamp', strokeXM: 3, strokeYM: 0.2, strokeZM: 0.4 }),
+  'gantry, deep, vacuum': lone('gantry', { variant: 'digital', strokeXM: 0.4, strokeYM: 1.2, strokeZM: 3 }),
+  'pick and place, short and tall': lone('pick-place', { variant: 'digital', gripper: 'clamp', strokeXM: 0.4, strokeYM: 1.2 }),
+  'pick and place, long and low': lone('pick-place', { variant: 'digital', strokeXM: 3, strokeYM: 0.2 }),
+} as const;
 type SceneId = keyof typeof SCENES;
+type MachineId = SceneId | keyof typeof LONE;
 const SCENE_IDS = Object.keys(SCENES) as SceneId[];
+const MACHINES = { ...SCENES, ...LONE };
+const MACHINE_IDS = Object.keys(MACHINES) as MachineId[];
 
 type Box = { min: Vec3; max: Vec3 };
 /** A piece and the boxes that hold it in the world: one, or a row of small ones along a cable. */
@@ -387,9 +408,9 @@ function solids(view: PartView, parts: readonly PartView[], scene: PlantSceneFil
       if (p.shape.kind === 'extrusion' && !p.shape.recessDark) return { piece: p, boxes: strips(p, view) };
       if (p.shape.kind !== 'tube') return { piece: p, boxes: [put(p.at, pieceExtent(p))] };
       const { radius, points } = p.shape;
-      const own = points.map((q) => new Vector3(...(p.q ? rotate(p.q, q) : q)).add(new Vector3(...p.at)));
+      const own = points.map((q) => new THREE.Vector3(...(p.q ? rotate(p.q, q) : q)).add(new THREE.Vector3(...p.at)));
       // The same curve the renderer draws a cable along.
-      const along = new CatmullRomCurve3(own, false, 'catmullrom', 0.35).getPoints(points.length * 20);
+      const along = new THREE.CatmullRomCurve3(own, false, 'catmullrom', 0.35).getPoints(points.length * 20);
       return { piece: p, boxes: along.map((q) => put([q.x, q.y, q.z], [radius, radius, radius])) };
     });
 }
@@ -412,15 +433,18 @@ const deepest = (a: Solid, b: Solid) => {
   return Math.max(...a.boxes.flatMap((p) => b.boxes.map((q) => depth(p, q))));
 };
 
-async function inScene(id: SceneId) {
-  const scene = SCENES[id].scene as unknown as PlantSceneFile;
+async function inScene(id: MachineId) {
+  const scene = MACHINES[id].scene as unknown as PlantSceneFile;
   const core = await createPlantCore(scene);
   cores.push(core);
   const parts = core.snapshot().parts;
-  const view = parts.find((p) => p.id === SCENES[id].id)!;
+  const view = parts.find((p) => p.id === MACHINES[id].id)!;
   const [sx, sy, sz] = [view.state.strokeX, view.state.strokeY, view.state.strokeZ] as [number, number, number];
   const ends = [0, sx].flatMap((x) => [0, sy].flatMap((y) => (sz ? [0, sz] : [0]).map((z): Vec3 => [x, y, z])));
   return {
+    view,
+    parts,
+    scene,
     others: () => parts.filter((p) => p.id !== view.id).flatMap((p) => solids(p, parts, scene).map((s) => ({ ...s, of: p.id }))),
     /** Both ends of every stroke, and a place on the way. */
     stops: [...ends, [sx * 0.37, sy * 0.41, sz * 0.53] as Vec3],
@@ -463,7 +487,9 @@ describe('PL-11 a manipulator in its scene', () => {
       }
       expect([...bad]).toEqual([]);
     }, 60000);
+  }
 
+  for (const id of MACHINE_IDS) {
     it(`${id}: what moves passes through nothing of the machine itself`, async () => {
       const { stops, at, drawn } = await inScene(id);
       const all = stops.map((stop) => new Map(drawn(at(stop)).map((s) => [s.piece.slot, s])));
@@ -493,7 +519,9 @@ describe('PL-11 a manipulator in its scene', () => {
         expect(all.filter((s) => !held.has(s)).map((s) => s.piece.slot)).toEqual([]);
       }
     }, 60000);
+  }
 
+  for (const id of SCENE_IDS) {
     it(`${id}: the gripper takes the item from outside, and its rubber is on it`, async () => {
       const { stops, at, drawn } = await inScene(id);
       for (const stop of stops) {
@@ -511,13 +539,141 @@ describe('PL-11 a manipulator in its scene', () => {
     });
   }
 
+  it('PL-10 every motor has its cable, the machine its supply and the gripper its air, and no end of them hangs loose', async () => {
+    for (const id of MACHINE_IDS) {
+      const { stops, at, drawn } = await inScene(id);
+      for (const stop of stops) {
+        const all = drawn(at(stop));
+        const tubes = all.filter((s) => s.piece.shape.kind === 'tube');
+        const motors = all.filter((s) => /^motor-[xyz]$/.test(s.piece.slot)).map((s) => s.piece.slot.at(-1));
+        expect(tubes.map((s) => s.piece.slot).sort()).toEqual([...motors.map((axis) => `cable-${axis}`), 'hose-grip', 'supply'].sort());
+        for (const t of tubes) {
+          const rest = all.filter((s) => s !== t);
+          for (const end of [t.boxes[0]!, t.boxes.at(-1)!]) {
+            const nearest = Math.max(...rest.map((s) => deepest({ piece: t.piece, boxes: [end] }, s)));
+            expect([id, stop, t.piece.slot, end === t.boxes[0], nearest > -0.003 || nearest]).toEqual([
+              id,
+              stop,
+              t.piece.slot,
+              end === t.boxes[0],
+              true,
+            ]);
+          }
+        }
+      }
+    }
+  }, 60000);
+
+  it('PL-20 its name plate stands on what does not move, on the side the scene opens from', async () => {
+    for (const id of SCENE_IDS) {
+      const scene = SCENES[id].scene as unknown as PlantSceneFile;
+      const core = await createPlantCore(scene);
+      cores.push(core);
+      const snapshot = core.snapshot();
+      const view = snapshot.parts.find((p) => p.id === SCENES[id].id)!;
+      const pieces = partModel(view, contextOf(view, snapshot.parts))!;
+      const [plate, text] = [slot(pieces, 'tag-name'), slot(pieces, 'tag-name-text')];
+      expect(text.shape).toMatchObject({ kind: 'text', text: view.name });
+      expect((text.shape as { height: number }).height).toBeGreaterThan(0.018);
+      const eye = cameraPosition(openingView(snapshot, snapshotBounds(snapshot)!, 16 / 9, scene.cameras[0]));
+      const face = rotate(view.pose.q, plate.q ? rotate(plate.q, [0, 0, 1]) : [0, 0, 1]);
+      const to = eye.map((v, i) => v - world(view, plate)[i]!);
+      expect(face[0] * to[0]! + face[1] * to[1]! + face[2] * to[2]!).toBeGreaterThan(0.5);
+      const later = moved(view, [0.3, 0.2, 0]);
+      const after = partModel(later, contextOf(later, snapshot.parts))!;
+      same(world(later, slot(after, 'tag-name')), world(view, plate));
+    }
+  });
+
+  it('PL-23 a digital axis has a switch at each end, which lights when the program reads that end, and a numeric one has none', async () => {
+    for (const part of ['pick-place', 'gantry'] as const) {
+      const lit = async (variant: string, signals: PartView['signals'] = {}) => {
+        const scene: PlantSceneFile = {
+          schemaVersion: 1,
+          name: 'switches',
+          parts: [{ id: 'it', part, name: 'It', position: [0, 0, 0], rotationYDeg: 0, config: { variant } }],
+          cameras: [],
+        };
+        const core = await createPlantCore(scene);
+        cores.push(core);
+        const parts = core.snapshot().parts;
+        const own = parts.find((p) => p.id === 'it')!;
+        const view = { ...own, signals: { ...own.signals, ...signals } };
+        const lamps = partModel(view, contextOf(view, parts))!.filter((p) => p.slot.startsWith('limit-') && p.slot.endsWith('-lamp'));
+        return {
+          all: lamps.length,
+          lit: lamps
+            .filter((p) => p.role === 'lamp')
+            .map((p) => p.slot)
+            .sort(),
+        };
+      };
+      const axes = part === 'gantry' ? ['x', 'y', 'z'] : ['x', 'y'];
+      // At rest the core reads the low end of every axis.
+      expect(await lit('digital')).toEqual({ all: 2 * axes.length, lit: axes.map((l) => `limit-${l}-min-lamp`) as string[] });
+      const away = Object.fromEntries(axes.map((l) => [`${l}AtMin`, false]));
+      expect((await lit('digital', away)).lit).toEqual([]);
+      expect((await lit('digital', { ...away, xAtMax: true })).lit).toEqual(['limit-x-max-lamp']);
+      expect((await lit('numeric')).all).toBe(0);
+    }
+  });
+
+  it('PL-23 the carriage stops a few millimetres from the switch of the end it is at, on a machine turned half round too', async () => {
+    const digital = MACHINE_IDS.filter((id) => id !== 'three-axis-palletizing');
+    for (const id of digital) {
+      const { view, stops, at, drawn } = await inScene(id);
+      const gantry = view.part === 'gantry';
+      const ends = [
+        ['min', stops[0]!],
+        ['max', stops.at(-2)!],
+      ] as const;
+      for (const [end, stop] of ends) {
+        const all = new Map(drawn(at(stop)).map((s) => [s.piece.slot, s]));
+        const gap = (axis: string, name: string) =>
+          -deepest(all.get(`limit-${axis}-${name}`)!, all.get(axis === 'x' && gantry ? 'truck-b' : 'carriage')!);
+        for (const axis of gantry ? ['x', 'z'] : ['x']) {
+          expect(gap(axis, end)).toBeGreaterThan(0.002);
+          expect(gap(axis, end)).toBeLessThan(0.006);
+          expect(gap(axis, end === 'min' ? 'max' : 'min')).toBeGreaterThan(0.05);
+        }
+      }
+    }
+  });
+
+  it('PL-07 what a machine draws stays within its budget of pieces and triangles', async () => {
+    // Before PL-10: 35 pieces and 7,032 triangles, 31 and 7,592, 63 and 15,880.
+    const budget = {
+      'two-axis-assembly': [60, 13500],
+      'belt-to-belt-transfer': [64, 15200],
+      'three-axis-palletizing': [92, 20500],
+    } as const;
+    const { RoundedBoxGeometry } = await import('three/examples/jsm/geometries/RoundedBoxGeometry.js');
+    const triangles = (p: Piece) => {
+      const g = pieceGeometry(THREE, { RoundedBoxGeometry }, p.shape);
+      return (g.index?.count ?? g.getAttribute('position').count) / 3;
+    };
+    for (const id of SCENE_IDS) {
+      const { parts, scene, stops, at } = await inScene(id);
+      for (const stop of stops) {
+        const v = at(stop);
+        const drawn = partModel(v, { ...contextOf(v, parts), scenePart: scene.parts.find((p) => p.id === v.id) })!.filter((p) => p.visible);
+        expect(drawn.length).toBeLessThanOrEqual(budget[id][0]);
+        expect(drawn.reduce((sum, p) => sum + triangles(p), 0)).toBeLessThanOrEqual(budget[id][1]);
+      }
+    }
+  }, 60000);
+
+  it('a machine asked for alone has none of what connects it to the rest', async () => {
+    for (const part of ['pick-place', 'gantry'])
+      expect(model(await rest(part)).filter((p) => /^(tag|cable|supply|hose|chain|tray|limit)/.test(p.slot))).toEqual([]);
+  });
+
   it('PL-10 a cable chain keeps its length: as many links at every place, joined from the fixed end to the carriage', async () => {
-    const chains = { 'two-axis-assembly': ['x'], 'belt-to-belt-transfer': ['x'], 'three-axis-palletizing': ['x', 'z'] } as const;
     /** Links of a run by the size its slot names, and the two ends of the chain's middle line in the plane it bends in. */
     const linksOf = (p: Piece) => Number(p.slot.split('-').at(-1));
-    for (const id of SCENE_IDS) {
-      const { stops, at, drawn } = await inScene(id);
-      for (const axis of chains[id]) {
+    for (const id of MACHINE_IDS) {
+      const { view, stops, at, drawn } = await inScene(id);
+      for (const axis of view.part === 'gantry' ? (['x', 'z'] as const) : (['x'] as const)) {
         const [along, travel] = axis === 'x' ? [0, 0] : [2, 2];
         const counts = new Set<number>();
         const fixed = new Set<string>();
@@ -551,7 +707,7 @@ describe('PL-11 a manipulator in its scene', () => {
   }, 60000);
 
   it('no move makes new geometry: every slot keeps its shape through all the strokes', async () => {
-    for (const id of SCENE_IDS) {
+    for (const id of MACHINE_IDS) {
       const { stops, at, drawn } = await inScene(id);
       const shapes = new Map<string, Set<string>>();
       // Places between the ends too, off the millimetre as the core's are.
