@@ -85,4 +85,4 @@ options:
 
 ## What you will do in the practice
 
-The starting program declares a counter, Count, but never calls it, and stores FALSE in CountReached. You will make CountReached turn on at the third rising edge of PulseInput, at {{t:50}} ms, and turn off when Reset is pressed at {{t:70}} ms. Then press {{ui:learn.check}}.
+The starting program declares a counter, Count, but CountReached stays OFF, however many pulses arrive. You will make CountReached turn on at the third rising edge of PulseInput, at {{t:50}} ms, and turn off when Reset is pressed at {{t:70}} ms. Then press {{ui:learn.check}}.

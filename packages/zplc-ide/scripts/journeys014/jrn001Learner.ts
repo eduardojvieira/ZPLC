@@ -21,6 +21,7 @@ import { assert } from '../run-desktop-smoke';
 import { button, css, NotPossible, notPossible, type App } from '../journeyApp';
 import { pressMod } from '../journeyKeys';
 import type { Journey, JourneyContext } from '../journeys';
+import { RUN_ASSERTIONS } from '../journeys/courseText';
 import { holdPushButton, plantFacts } from '../journeys/plantSupport';
 import { pressCheckOnce } from '../journeys/pressCheck';
 import { persona, type Persona, type Ui } from './persona';
@@ -65,6 +66,14 @@ const starter = (entry: Entry) =>
 const lessonText = (entry: Entry) => entry.text[you.locale];
 const stageBody = (entry: Entry, key: string) => lessonText(entry).stages.find((stage) => stage.key === key)!.body;
 const hint = (entry: Entry, level: number) => lessonText(entry).hints.find((item) => item.level === level)!.text;
+
+/** What the Guide says of a passed Check of `entry`: the count is the one its Run stage gives. */
+export function passedSentence(entry: Entry, locale: Persona['locale']): string {
+  const { checkpoint } = entry.text.en.stages.find((stage) => stage.key === 'run')!;
+  const count = RUN_ASSERTIONS.exec(checkpoint)?.[1];
+  assert(count, `The Run stage of ${entry.id} no longer says how many assertions its scenario contains: ${checkpoint}`);
+  return translatePlural(locale, 'learn.grade.passed.body', Number(count));
+}
 
 async function learnHome(app: App): Promise<void> {
   await app.until('the Learn home', async () => (await app.visible(css('[data-learn-home]'))) || undefined, 30_000);
@@ -267,8 +276,7 @@ export async function followLearner(app: App, { root }: Pick<JourneyContext, 'ro
     check(10, graded.kind === 'passed', `Check says ${graded.kind}: ${graded.text}`);
     check(10, graded.failures.trim() === '', `Check lists failed assertions: ${graded.failures}`);
     await shot(app, '10-check', 'the Guide grades the first lesson: passed');
-    const [, count] = /contains (\d+)/.exec(first.text.en.stages.find((stage) => stage.key === 'run')!.checkpoint)!;
-    const sentence = translatePlural(you.locale, 'learn.grade.passed.body', Number(count));
+    const sentence = passedSentence(first, you.locale);
     check(10, graded.text.includes(sentence), `the grade does not say ${JSON.stringify(sentence)}: ${graded.text}`);
     await app.click(css('[data-activity="learn"]'), 'the Learn item of the rail');
     await learnHome(app);
@@ -367,8 +375,7 @@ export async function followLearner(app: App, { root }: Pick<JourneyContext, 'ro
     const graded = await pressCheck(app);
     check(17, graded.kind === 'passed', `Check says ${graded.kind}: ${graded.text}`);
     await shot(app, '17-check', 'the Guide grades the first plant lesson: passed, its plant running');
-    const [, count] = /contains (\d+)/.exec(plant.text.en.stages.find((stage) => stage.key === 'run')!.checkpoint)!;
-    const sentence = translatePlural(you.locale, 'learn.grade.passed.body', Number(count));
+    const sentence = passedSentence(plant, you.locale);
     check(17, graded.text.includes(sentence), `the grade does not say ${JSON.stringify(sentence)}: ${graded.text}`);
     await app.click(css('[data-activity="learn"]'), 'the Learn item of the rail');
     await learnHome(app);

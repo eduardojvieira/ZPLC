@@ -107,7 +107,7 @@ repository.
   Guide. When a check fails, the Guide names the **Test results** tab and its evidence section and offers a button to
   open **Test results**.
 - The Reflect stage opens once the lesson passes or you choose to see the solution.
-- With the classroom setting that hides solutions on, the last hint, which is the full answer, is hidden in the Guide too.
+- With the classroom setting that hides solutions on, the last hint, which goes closest to the answer, is hidden in the Guide too.
 - The step-bits lesson has a worked example that follows one car wash scan by scan.
 - The Ladder rungs of a reading page and of its try-it lab fit their column: empty cells narrow, so the coil is in view
   without scrolling sideways.

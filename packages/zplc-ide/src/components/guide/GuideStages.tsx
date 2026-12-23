@@ -11,12 +11,14 @@ interface Stage {
 
 /**
  * One stage at a time, with Back, Next and a list to jump to any stage; the stage keeps its expected checkpoint.
+ * Objective and Predict ask the learner to find the fault; the text of Edit says it, and the stages after Edit repeat it here.
  * Reflect, found by its stage key, is listed but locked until `reflectOpen`; the locked item stays focusable so the reason can be read.
  */
-export function GuideStages({ stages, reflectOpen }: { stages: readonly Stage[]; reflectOpen: boolean }) {
+export function GuideStages({ stages, reflectOpen, fault }: { stages: readonly Stage[]; reflectOpen: boolean; fault?: string }) {
   const { t } = useT();
   const [at, setAt] = useState(0);
   const reflectAt = stages.findIndex((candidate) => candidate.key === 'reflect');
+  const editAt = stages.findIndex((candidate) => candidate.key === 'edit');
   const lockedAt = reflectOpen ? -1 : reflectAt;
   const stage = stages[Math.min(at, stages.length - 1)];
   // Next stops before a locked Reflect; a stage after Reflect is reached by Next only once Reflect is open.
@@ -59,6 +61,11 @@ export function GuideStages({ stages, reflectOpen }: { stages: readonly Stage[];
           </summary>
           <p className="mt-1 leading-5">{stage.checkpoint}</p>
         </details>
+        {fault && editAt >= 0 && at > editAt && (
+          <p data-guide-fault className="mt-2 text-xs leading-5 text-[var(--color-surface-400)]">
+            <span className="font-medium text-[var(--color-surface-200)]">{t('learn.faultToCorrect')}</span> {fault}
+          </p>
+        )}
       </div>
       <div className="mt-2 flex gap-2">
         <Button variant="secondary" size="sm" disabled={backAt < 0} onClick={() => setAt(backAt)}>

@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson.",
-      "checkpoint": "The scenario is named ConveyorSfc and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the belt after Start, the diverter when the metal part arrives, and the jam: the belt must stop, the fault lamp must stay ON, and the diverter must never move with the belt stopped."
     },
     {
       "key": "observe",

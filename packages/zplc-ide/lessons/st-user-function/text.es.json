@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló. Con el proyecto inicial la primera de la lista está a los {{t:250}} ms.",
-      "checkpoint": "El escenario se llama Oven y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las lámparas de las dos zonas con cada petición: cero, dentro del rango, por debajo y por encima."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Escriba una función encima de la línea PROGRAM: FUNCTION KeepInRange : INT VAR_INPUT Wanted : INT; Lowest : INT; Highest : INT; END_VAR IF Wanted = 0 THEN KeepInRange := 0; ELSIF Wanted < Lowest THEN KeepInRange := Lowest; ELSIF Wanted > Highest THEN KeepInRange := Highest; ELSE KeepInRange := Wanted; END_IF; END_FUNCTION Luego reemplace en el programa las líneas SetBake := AskBake; y SetDry := AskDry; por SetBake := KeepInRange(Wanted := AskBake, Lowest := 50, Highest := 250); y SetDry := KeepInRange(Wanted := AskDry, Lowest := 20, Highest := 120); La función devuelve lo que contiene su propio nombre cuando termina, así que cada rama asigna KeepInRange. La primera rama deja pasar una petición de 0 como 0, para que no se suba al valor más bajo; las dos siguientes llevan una petición por debajo de Lowest o por encima de Highest al extremo del rango, y la última rama deja pasar la petición."
+      "text": "Escriba una función con tres entradas: el valor pedido, y el mínimo y el máximo del rango. Devuelve lo que contiene su propio nombre cuando termina, así que cada rama tiene que asignar ese nombre. Cuente los casos antes de escribir el IF: una petición de 0, una por debajo del rango, una por encima y una dentro. ¿Cuál debe comprobarse primero, para que 0 siga siendo 0? Luego llámela una vez para cada zona."
     }
   ],
   "faultCases": ["A los {{t:250}} ms BakeAtMax está en OFF con el proyecto inicial, aunque 300 grados supera el valor más alto de Bake."]

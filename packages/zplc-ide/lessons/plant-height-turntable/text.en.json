@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the machine move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The required scenario is named height-sorting-turntable and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the station at rest before the press, a box in each of the three bins, none in the wrong bin or dropped, and the green lamp on at the end."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Latch Start into Active and run RunIn, RunCentre, RunRight and RunLeft while Active. Use an R_TRIG on ArrayBusy to reset Peak to 0, update Peak with HeightCm while ArrayBusy is TRUE, and an F_TRIG to classify into Cls: Peak > 35.0 tall (2), Peak > 25.0 medium (1), otherwise short (0). Then handle one box at a time with an INT State: 1, when AtBlade and AtCentre have been TRUE for 0.3 s, copy Cls into Route so the next measurement cannot change it; 2, lower the blade (Hold FALSE) and run RunTable until OnTable; 3, stop RunTable and wait 0.8 s; 4, set ToRight for Route 1 or ToLeft for Route 2 and wait until AtCentre, AtLeft or AtRight has been TRUE for 0.2 s; 5, run RunTable until OnTable falls; 6, wait 0.7 s; 7, clear ToLeft and ToRight, wait for AtCentre, add one to Sorted and go back to 1. Hold := Active AND State <> 2; Done := Sorted >= 7; Busy := Active AND NOT Done."
+      "text": "Two jobs run side by side. Measuring keeps the highest HeightCm while the box crosses the array, and turns it into a class when the box has left: an F_TRIG on ArrayBusy gives that moment, and the limits lie halfway between 20, 30 and 40. Moving is a sequence of steps: wait for the box, onto the table, stop, turn, out, turn back. Where must you copy the class, so that the next box cannot change it?"
     }
   ],
   "faultCases": ["The starting program drives no output, so no belt moves and no box is sorted."]

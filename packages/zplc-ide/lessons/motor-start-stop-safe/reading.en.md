@@ -84,4 +84,4 @@ options:
 
 ## What you will do in the practice
 
-The starting program declares the inputs Start, Stop, EStop and Overload and the outputs Forward and Reverse, and copies Start to Forward. You will make Forward stay ON after a press of Start, go OFF on EStop at {{t:40}} ms, on Overload at {{t:90}} ms and on Stop at {{t:140}} ms, and come back only after a new press, never while Start is still held, not even at {{t:0}} ms, when the program starts with Start held. Reverse stays FALSE. Declare the memories you need in `VAR`, then press {{ui:learn.check}}.
+The starting program declares the inputs Start, Stop, EStop and Overload and the outputs Forward and Reverse, and its motor runs only while Start is held. You will make Forward stay ON after a press of Start, go OFF on EStop at {{t:40}} ms, on Overload at {{t:90}} ms and on Stop at {{t:140}} ms, and come back only after a new press, never while Start is still held, not even at {{t:0}} ms, when the program starts with Start held. Reverse stays FALSE. Declare the memories you need in `VAR`, then press {{ui:learn.check}}.

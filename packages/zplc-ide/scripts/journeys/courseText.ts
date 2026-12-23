@@ -26,6 +26,9 @@ type Entry = (typeof LESSON_INDEX.lessons)[number];
 // The text of a lesson, and the sentences the journey follows
 // ---------------------------------------------------------------------------------------------------------------------
 
+/** How the Run stage of a lesson says the number of assertions of its scenario. */
+export const RUN_ASSERTIONS = /The scenario contains (\d+) assertions/;
+
 /** The sentence of `body` that holds `fragment` (sentences end at a full stop followed by a space or the end). */
 const sentenceWith = (body: string, fragment: string): string =>
   body.split(/(?<=[.?!])\s+/).find((sentence) => sentence.includes(fragment)) ?? fragment;
@@ -535,11 +538,8 @@ export async function followFirstLesson(app: App): Promise<void> {
   await step('run', 'Then press Check', async () => {
     const again = await pressCheck(app, pressed!);
     assert(again.kind === 'passed', `Check says ${again.kind}.`);
-    const [scenario, asserts] = L.checkpoint('run', /The scenario is named (\w+) and contains (\d+) assertions/);
-    assert(
-      again.text.includes(passedSentence(asserts!)),
-      `The result does not name the scenario ${scenario} and its ${asserts} assertions: ${again.text}`,
-    );
+    const [asserts] = L.checkpoint('run', RUN_ASSERTIONS);
+    assert(again.text.includes(passedSentence(asserts!)), `The result does not name the ${asserts} assertions of the text: ${again.text}`);
   });
 
   // Observe
@@ -709,8 +709,11 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
   await step('run', 'Press Check', async () => {
     const result = await pressCheck(app, again!);
     assert(result.kind === 'passed', `Check says ${result.kind}.`);
-    const [scenario, asserts] = L.checkpoint('run', /The required scenario is named ([\w-]+) and contains (\d+) assertions/);
-    assert(result.text.includes(passedSentence(asserts!)), `The result does not name ${scenario} and ${asserts}: ${result.text}`);
+    const [asserts] = L.checkpoint('run', RUN_ASSERTIONS);
+    assert(
+      result.text.includes(passedSentence(asserts!)),
+      `The result does not name the ${asserts} assertions of the text: ${result.text}`,
+    );
   });
   const [run] = L.take('run', /press (Run \(F5\))/);
   await step('run', `press ${run}`, async () => {

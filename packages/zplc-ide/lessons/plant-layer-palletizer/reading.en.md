@@ -66,6 +66,8 @@ caption: A 0.4 s jog on Palletizer1 comes to rest 0.8 s after it starts, and onl
 
 Notice the gap between `JogDown` turning off and `OpenClamp` turning on. Releasing the jog output only begins braking; the head is still moving until it comes to rest. On `Palletizer1` this 0.4 s jog is a short jog, so the head needs another 0.4 s to stop: it comes to rest 0.8 s after the jog began (`d = 2 * 0.4 * 0.4 = 0.32 m`). The diagram shows an ideal jog of exactly 0.4 s. A jog lasts one scan longer than `PT` when the timer is called before the line that starts the step, because the output turns on one scan before the timer does; the head then stops a little further down.
 
+The boxes need care too: a sensor that sees a box does not say that it has passed. `F_TRIG`, from the lesson Load and unload three boxes, gives one scan of TRUE when the signal of the sensor ends.
+
 ## Worked example
 
 A vertical rack loader has a digital lift with a top limit switch `TopSwitch`, a downward jog output `LiftDown`, top speed `1.0 m/s` and acceleration `4.0 m/s²`. Reaching top speed takes `1.0 / 4.0 = 0.25 s`. Four shelves sit below the top limit: shelf `0` is `0.40 m` down, and each next shelf is `0.25 m` further down (`0.40 m`, `0.65 m`, `0.90 m`, `1.15 m`).

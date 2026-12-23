@@ -76,4 +76,4 @@ options:
 
 ## What you will do in the practice
 
-The chart of the practice already has the steps IDLE, FILL and MIX, their actions, and the transitions out of IDLE and out of MIX. The transition out of FILL is missing, so the valve never closes. You will make the sequence leave FILL for MIX once FILL has been active for {{t:50}} ms, then press {{ui:learn.check}}.
+The chart of the practice already has the steps IDLE, FILL and MIX, their actions, and the transitions out of IDLE and out of MIX. The valve opens and never closes, and the mixer never runs. You will make the sequence leave FILL for MIX once FILL has been active for {{t:50}} ms, then press {{ui:learn.check}}.

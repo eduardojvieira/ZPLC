@@ -45,7 +45,7 @@ The grade runs the simulated tank in the simulator on this computer. It tests wh
 
 ## On a board
 
-The loop of this lesson closes through the simulated tank and its drain disturbance, and the hardware track of the plant lessons opens in a later release, after the loop's scan time has been measured through plant I/O mode on a learner board. Complete it in Simulation, where the tank and the loop disturbance are part of the scenario.
+The loop of this lesson closes through the simulated tank and its drain disturbance, and a learner board has no tank, valve or level sensor for the loop to control. Complete it in Simulation, where the tank and the loop disturbance are part of the scenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-tank-pid <<< */}
 

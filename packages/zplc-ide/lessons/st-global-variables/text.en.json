@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed. With the starting program the first one listed is at {{t:150}} ms. The scenario sees only the three lamps: it does not see where the count lives.",
-      "checkpoint": "The scenario is named PackLine and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the three lamps after each bottle, whichever sensor sees it, and after Clear, when all three must be OFF."
     },
     {
       "key": "observe",
@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace at {{t:150}} ms and near {{t:330}} ms. Which lamps are ON, and which should be ON? Then read the starting program: which variable do the lamps have to follow, and which declaration of src/Globals.st holds it? What does a block write so that a name in its body stands for that declaration? And which statements of your program change that variable on a scan, and in which order? Run the scenario after each change and read the first assertion that still fails."
+      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace at {{t:150}} ms and near {{t:330}} ms: which lamps should be ON? Then read the starting program. Which variable do the lamps have to follow, and which declaration of src/Globals.st holds it? What must a block write so that a name in its body stands for that declaration? Which statements change that variable on a scan, and in which order?"
     },
     {
       "level": 2,
-      "text": "In BottleCounter, add the line VAR_EXTERNAL Packed : INT; END_VAR under the VAR_INPUT line, and under the VAR line write Edge(CLK := Pulse); IF Edge.Q THEN Packed := Packed + 1; END_IF; In PackLine, under the VAR line write these statements in this order: CounterA(Pulse := SensorA); CounterB(Pulse := SensorB); IF Clear THEN Packed := 0; END_IF; AnyBottle := Packed >= 1; HalfFull := Packed >= 3; CartonFull := Packed >= 6; That is the whole change. Each instance adds one for its own sensor to the same Packed. The clear comes after both calls, so a bottle and a clear on one scan leave 0, and the lamps come last, so they show the count of this scan."
+      "text": "BottleCounter reaches the count of src/Globals.st through a VAR_EXTERNAL declaration with the same name and type, and adds one on the rising edge of Pulse. In the program, call the two instances, each with its own sensor: both add to the same Packed. Then think about the order: a bottle and a clear on one scan must leave 0, and the lamps must show the count of this scan."
     }
   ],
   "faultCases": ["At {{t:150}} ms AnyBottle is OFF with the starting program, although a bottle came in front of SensorA at {{t:100}} ms."]

@@ -114,8 +114,8 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   aserciones, sin salir de la Guía. Cuando una comprobación falla, la Guía nombra la pestaña **Resultados de las
   pruebas** y su sección de evidencia, y ofrece un botón para abrir **Resultados de las pruebas**.
 - La etapa Reflexione se abre cuando la lección se aprueba o usted elige ver la solución.
-- Con la opción de clase que oculta las soluciones activada, la última pista, que es la respuesta completa, también se
-  oculta en la Guía.
+- Con la opción de clase que oculta las soluciones activada, la última pista, la que más se acerca a la
+  respuesta, también se oculta en la Guía.
 - La lección de los bits de paso tiene un ejemplo resuelto que sigue un lavado de autos ciclo a ciclo.
 - Los peldaños de escalera de una página de lectura y de su laboratorio de prueba caben en su columna: las celdas vacías
   se estrechan, de modo que la bobina queda a la vista sin desplazarse de lado.

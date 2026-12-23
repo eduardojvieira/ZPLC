@@ -92,9 +92,6 @@ export function GuideResult({ ref, grade, checkAvailable, lesson, locale }: Guid
             </>
           )}
           <p className="mt-2 text-xs leading-5 text-[var(--color-surface-400)]">{lesson.scope}</p>
-          <p className="mt-1 text-xs leading-5 text-[var(--color-surface-400)]">
-            <span className="font-medium text-[var(--color-surface-200)]">{t('learn.faultToCorrect')}</span> {lesson.faultCases.join(' ')}
-          </p>
         </div>
       </div>
     </section>
