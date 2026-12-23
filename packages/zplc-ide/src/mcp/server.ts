@@ -975,7 +975,7 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
     'compiler_check',
     {
       title: 'Check compiler',
-      description: 'Compile the programs the tasks run: pass or fail, size, diagnostics; notCompiled names the files of src left out.',
+      description: 'Compile the programs the tasks run: pass or fail, size, diagnostics; notCompiled names the code of src left out.',
       inputSchema: EMPTY_INPUT,
       annotations: READ_ONLY,
     },

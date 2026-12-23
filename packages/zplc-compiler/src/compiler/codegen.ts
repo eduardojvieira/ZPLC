@@ -283,6 +283,8 @@ interface CodeGenState {
     workMemorySize: number;
     /** The helper routines the program calls; they are appended after the main cycle. */
     helpers: Set<HelperName>;
+    /** The bodies of blocks and methods that some call generated: a body that is not here was not checked (R4-25). */
+    generatedBodies: Set<readonly Statement[]>;
     /** The errors of statements that could not be generated, in the order found (CMP-007). */
     errors: CodegenError[];
     /** Check array indices at run time (CMP-023). */
@@ -421,6 +423,8 @@ export interface GeneratedProject {
     units: CodeUnit[];
     /** The programs of the unit in the order their code is generated, with their lines of the assembly. */
     programs: Array<{ name: string; sourceRef?: string; entryLabel: string; assembly: string }>;
+    /** The bodies of blocks and methods that the code of the unit runs. */
+    generatedBodies: ReadonlySet<readonly Statement[]>;
 }
 
 /**
@@ -502,6 +506,7 @@ function generateUnit(unit: CompilationUnit | Program, options: CodeGenOptions |
         memoryProfile,
         workMemorySize,
         helpers: new Set(),
+        generatedBodies: new Set(),
         errors,
         arrayBoundsCheck: options?.arrayBoundsCheck ?? true,
         warnings: options?.warnings ?? [],
@@ -716,7 +721,7 @@ function generateUnit(unit: CompilationUnit | Program, options: CodeGenOptions |
         entry.assembly = state.output.slice(from, to).join('\n');
     });
 
-    return { assembly: state.output.join('\n'), symbols, programs: entries, units };
+    return { assembly: state.output.join('\n'), symbols, programs: entries, units, generatedBodies: state.generatedBodies };
 }
 
 // ============================================================================
@@ -2926,6 +2931,7 @@ function emitSuperBodyCall(state: CodeGenState, stmt: FBCallStatement): void {
     state.currentBlock = base.name;
     state.returnLabel = newLabel(state, 'fb_return');
     if (base.sourceRef !== undefined) state.sourceRef = base.sourceRef;
+    state.generatedBodies.add(base.body);
     for (const bodyStmt of base.body) {
         emitStatement(state, bodyStmt);
     }
@@ -3054,6 +3060,7 @@ function emitInstanceCall(state: CodeGenState, stmt: FBCallStatement, sym: Symbo
         // Inline FB Body: its statements are the ones of the file the block is declared in
         const oldSourceRef = state.sourceRef;
         if (userFB.sourceRef !== undefined) state.sourceRef = userFB.sourceRef;
+        state.generatedBodies.add(userFB.body);
         for (const bodyStmt of userFB.body) {
             emitStatement(state, bodyStmt);
         }
@@ -6242,6 +6249,7 @@ function emitMethodInline(state: CodeGenState, expr: MethodCall, instanceSym: Sy
     const prevSourceRef = state.sourceRef;
     if ((methodInfo as { sourceRef?: string }).sourceRef !== undefined) state.sourceRef = (methodInfo as { sourceRef?: string }).sourceRef;
     state.expressionDepth++;
+    state.generatedBodies.add(methodInfo.body);
     for (const stmt of methodInfo.body) {
         emitStatement(state, stmt);
     }

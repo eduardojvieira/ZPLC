@@ -675,8 +675,8 @@ export function mcpBody(lang: Lang): string {
       ],
       [
         code('notCompiled'),
-        `The files of ${code('src')} that a build which passed left out, each with the reason: no task runs the program, or no ` +
-          'program uses the block. Their code was not checked.',
+        `The programs, blocks and methods of ${code('src')} whose code a build that passed did not check, each with its file, its ` +
+          'line and the reason: no task runs the program, or nothing calls the block or the method.',
       ],
       [
         code('dropped'),
@@ -718,8 +718,8 @@ export function mcpBody(lang: Lang): string {
       ],
       [
         code('notCompiled'),
-        `Los archivos de ${code('src')} que dejó fuera una compilación que pasó, cada uno con el motivo: ninguna tarea ejecuta ` +
-          'el programa, o ningún programa usa el bloque. Su código no se comprobó.',
+        `Los programas, bloques y métodos de ${code('src')} cuyo código no comprobó una compilación que pasó, cada uno con su archivo, ` +
+          'su línea y el motivo: ninguna tarea ejecuta el programa, o nada llama al bloque o al método.',
       ],
       [
         code('dropped'),

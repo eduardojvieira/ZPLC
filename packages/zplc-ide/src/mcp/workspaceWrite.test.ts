@@ -312,6 +312,20 @@ describe('workspace_write writes what validates, in the stable form of the edito
         ((await call(tool)).notCompiled as Array<{ path: string }>).map((item) => item.path),
         tool,
       ).toContain('src/Bad.st');
+    // one block of a file is enough: the other one is used, and its own code is all that was checked (R4-25)
+    const block = (name: string, body: string) => `FUNCTION_BLOCK ${name}\nVAR x : BOOL; END_VAR\n${body}\nEND_FUNCTION_BLOCK\n`;
+    const main = 'PROGRAM Main\nVAR u : Used; END_VAR\nu();\nEND_PROGRAM\n';
+    const both = [...MANIFEST.tasks, { ...MANIFEST.tasks[0]!, name: 'Second', programs: ['Main.st'] }];
+    const batch = (spare: string) => [
+      { path: 'src/Main.st', content: main },
+      { path: 'src/Two.st', content: block('Used', 'x := TRUE;') + spare },
+      { path: 'zplc.json', content: compact({ ...MANIFEST, tasks: both }) },
+    ];
+    expect(await call('workspace_check_write', { files: batch('') })).toMatchObject({ ok: true, compiled: true });
+    const half = await call('workspace_check_write', { files: batch(block('Spare', 'x := nope;')) });
+    expect(half).toMatchObject({ ok: true, compiled: false });
+    const named = (half.notCompiled as Array<{ path: string; line: number; message: string }>).find((item) => item.path === 'src/Two.st');
+    expect(named).toMatchObject({ line: 5, message: expect.stringContaining("'Spare'") });
     // with a task of its own in the same batch the compiler reads it, and finds the name
     const tasks = [...MANIFEST.tasks, { ...MANIFEST.tasks[0]!, name: 'Second', programs: ['Bad.st'] }];
     const run = await call('workspace_check_write', { files: [stray, { path: 'zplc.json', content: compact({ ...MANIFEST, tasks }) }] });

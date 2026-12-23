@@ -42,7 +42,7 @@ export interface SyntaxIssue extends SourceSpan {
  *  - UNUSED_VARIABLE: a variable that is never read nor written
  *  - WRITE_ONLY_VARIABLE: a variable that is written and never read
  *  - OPTION_IGNORED: a project option, or a value of one, that has no effect on this compiler
- *  - SOURCE_NOT_COMPILED: a program no task runs, a file of `src` whose blocks no program uses, or a source file of
+ *  - SOURCE_NOT_COMPILED: a program no task runs, a function block of `src` that nothing uses, or a source file of
  *    the project folder that is in neither `src` nor a listed library
  *  - WATCHDOG_RESET_NO_EFFECT: a call to WATCHDOG_RESET, which compiles to nothing: the runtime feeds the
  *    hardware watchdog itself after each completed scan (RT-034)

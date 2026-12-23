@@ -7,6 +7,7 @@
 import { mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'bun:test';
 import { parseDebugMap } from '@zplc/compiler';
 import { main } from './index';
@@ -126,6 +127,72 @@ describe('a library folder of the project (CMP-046)', () => {
     const quiet = await compilerCompile(await workspace(files, { compiler: { warnings: 'none' } }));
     expect(quiet.evidence.diagnostics).toEqual([]);
     expect(quiet.notCompiled?.map((item) => item.path)).toEqual(['src/Bad.st', 'src/Idle.st', 'src/Lamp.il']);
+  });
+
+  const block = (name: string, body: string, head = '') =>
+    `FUNCTION_BLOCK ${name}${head}\nVAR x : BOOL; END_VAR\n${body}\nEND_FUNCTION_BLOCK\n`;
+  /** What was left out, and which of it the build warns about. */
+  const leftOut = async (files: Record<string, string>) => {
+    const built = await compilerCompile(await workspace(files));
+    expect(built.ok, messages(built).join('\n')).toBe(true);
+    const said = (list: Array<{ path?: string; line?: number; message: string }>) =>
+      list.map(({ path, line, message }) => `${path}:${line} ${/'([\w.]+)'/.exec(message)![1]}`);
+    return {
+      notCompiled: said(built.notCompiled ?? []),
+      warned: said(built.evidence.diagnostics.filter((diagnostic) => diagnostic.code === 'SOURCE_NOT_COMPILED')),
+    };
+  };
+
+  it('names one unused block of a file whose other block is used (R4-25)', async () => {
+    const main = 'PROGRAM Main\nVAR u : Used; END_VAR\nu();\nEND_PROGRAM\n';
+    const two = block('Used', 'x := TRUE;') + block('Spare', 'x := nope;');
+    const spare = { notCompiled: ['src/Two.st:5 Spare'], warned: ['src/Two.st:5 Spare'] };
+    expect(await leftOut({ 'src/Main.st': main, 'src/Two.st': two })).toEqual(spare);
+    // the same beside the program that a task runs
+    const beside = await leftOut({ 'src/Main.st': main + two });
+    expect(beside).toEqual({ notCompiled: ['src/Main.st:9 Spare'], warned: ['src/Main.st:9 Spare'] });
+    // and a program that no task runs, in the file of a block that is used
+    const mixed = 'PROGRAM Other\nVAR x : BOOL; END_VAR\nx := nope;\nEND_PROGRAM\n' + block('Used', 'x := TRUE;');
+    const other = await leftOut({ 'src/Main.st': main, 'src/Mixed.st': mixed });
+    expect(other).toEqual({ notCompiled: ['src/Mixed.st:1 Other'], warned: ['src/Mixed.st:1 Other'] });
+  });
+
+  it('does not warn about a block that is extended or declared, and still says that nothing checked its code (R4-25)', async () => {
+    const main = 'PROGRAM Main\nVAR d : Derived; END_VAR\nd();\nEND_PROGRAM\n';
+    const derived = block('Derived', 'x := y;', ' EXTENDS Base');
+    const base = (body: string) => `FUNCTION_BLOCK Base\nVAR y : BOOL; END_VAR\n${body}END_FUNCTION_BLOCK\n`;
+    // a base block of declarations alone is all read
+    expect(await leftOut({ 'src/Main.st': main, 'src/Derived.st': derived, 'src/Base.st': base('') })).toEqual({
+      notCompiled: [],
+      warned: [],
+    });
+    // the own code of a base runs with SUPER^() alone
+    const idle = await leftOut({ 'src/Main.st': main, 'src/Derived.st': derived, 'src/Base.st': base('y := nope;\n') });
+    expect(idle).toEqual({ notCompiled: ['src/Base.st:1 Base'], warned: [] });
+    const called = derived.replace('x := y;', 'SUPER^();\nx := y;');
+    expect(await leftOut({ 'src/Main.st': main, 'src/Derived.st': called, 'src/Base.st': base('y := TRUE;\n') })).toEqual({
+      notCompiled: [],
+      warned: [],
+    });
+    const declared = 'PROGRAM Main\nVAR u : Bench; END_VAR\nEND_PROGRAM\n';
+    expect(await leftOut({ 'src/Main.st': declared, 'src/Bench.st': block('Bench', 'x := nope;') })).toEqual({
+      notCompiled: ['src/Bench.st:1 Bench'],
+      warned: [],
+    });
+    const method =
+      'FUNCTION_BLOCK Motor\nVAR x : BOOL; END_VAR\nMETHOD PUBLIC Go\nx := TRUE;\nEND_METHOD\nMETHOD PUBLIC Halt\nx := nope;\nEND_METHOD\nEND_FUNCTION_BLOCK\n';
+    const calls = 'PROGRAM Main\nVAR m : Motor; END_VAR\nm.Go();\nEND_PROGRAM\n';
+    expect(await leftOut({ 'src/Main.st': calls, 'src/Motor.st': method })).toEqual({
+      notCompiled: ['src/Motor.st:6 Motor.Halt'],
+      warned: [],
+    });
+  });
+
+  it('does not greet the learner of st_strings_starter with a warning about its test bench (R4-25)', async () => {
+    const root = fileURLToPath(new URL('../../projects/st_strings_starter', import.meta.url));
+    const built = await compilerCompile(root);
+    expect(built.ok).toBe(true);
+    expect(built.evidence.diagnostics.filter((diagnostic) => diagnostic.code === 'SOURCE_NOT_COMPILED')).toEqual([]);
   });
 
   it.each([

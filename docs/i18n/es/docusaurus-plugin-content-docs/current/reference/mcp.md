@@ -32,7 +32,7 @@ El servidor atiende el apretón de manos de 2025 (`initialize`) además de la re
 | `audit` | Junto a `execution` en cada respuesta que lo lleva: `jobId` y `permission`, iguales a los de `execution`, y `durationMs`, los milisegundos que tardó el trabajo. `workspace_write` y `workspace_check_write` responden `audit` con el permiso `project:write` o `project:read`, y las herramientas `debug_` con `tests:run`. |
 | `validValues` | En el rechazo de un nombre erróneo (un escenario, una señal, un modo, un archivo, una sesión): los nombres válidos en orden alfabético, como máximo 32, con `more` que cuenta el resto. El rechazo también lleva `error`, `message` y `nextStep`. |
 | `sha256` | Junto al texto de un programa, un escenario, `zplc.json`, `scene.json` o `plant-map.json`: la versión que se leyó. Una escritura sobre el archivo la nombra en `expectedBaseSha256`; sin ella responde `MCP_BASE_REQUIRED`, y si el archivo se guardó después, `MCP_WORKSPACE_CHANGED`. Para `zplc.json`, aquí y en `beforeSha256`, `afterSha256` y `expectedBaseSha256`, no es el resumen del archivo sino una marca de la versión, que otro arranque del servidor no conoce. |
-| `notCompiled` | Los archivos de `src` que dejó fuera una compilación que pasó, cada uno con el motivo: ninguna tarea ejecuta el programa, o ningún programa usa el bloque. Su código no se comprobó. |
+| `notCompiled` | Los programas, bloques y métodos de `src` cuyo código no comprobó una compilación que pasó, cada uno con su archivo, su línea y el motivo: ninguna tarea ejecuta el programa, o nada llama al bloque o al método. |
 | `dropped` | En el rechazo `MCP_MANIFEST_DROPS`: lo que tiene el `zplc.json` guardado y no tiene el nuevo. `removeFromManifest` nombra lo que la persona pidió quitar. |
 
 ## Herramientas
@@ -41,7 +41,7 @@ El servidor atiende el apretón de manos de 2025 (`initialize`) además de la re
 | --- | --- | --- | --- | --- |
 | `project_inspect` | Inspect project |   | sí | Read the summary first: task count, target, programs of src. zplc://project/manifest holds the whole zplc.json. |
 | `project_validate` | Validate project |   | sí | Check that zplc.json, the tasks and each LD, FBD and SFC file load; a failure names the place and the accepted values. |
-| `compiler_check` | Check compiler |   | sí | Compile the programs the tasks run: pass or fail, size, diagnostics; notCompiled names the files of src left out. |
+| `compiler_check` | Check compiler |   | sí | Compile the programs the tasks run: pass or fail, size, diagnostics; notCompiled names the code of src left out. |
 | `compiler_compile` | Compile workspace |   | sí | Compile the project to .zplc bytecode and answer its digest, size and diagnostics; the bytes stay on the server. |
 | `symbols_list` | List symbols |   | sí | List the compiled variables with type, region and address; use the exact names in scenarios and plant maps. |
 | `safety_check` | Check declared interlocks |   | sí | Check that each incompatible output pair of zplc.json is covered by a NEVER expectation of a scenario in tests. |
