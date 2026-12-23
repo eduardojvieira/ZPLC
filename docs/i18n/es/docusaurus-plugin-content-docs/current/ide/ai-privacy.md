@@ -63,7 +63,7 @@ El Asistente tiene un solo nombre en toda la interfaz y cuatro formas de entrar.
 
 Los botones aparecen solo mientras haya un proveedor de IA configurado. Usted puede cambiar el modo y editar la solicitud antes de enviarla.
 
-Los botones de modo son **Preguntar**, **Planificar**, **Editar** y **Depurar** (**Ask**, **Plan**, **Edit** y **Debug** en inglés); al pasar el puntero sobre uno se lee cuándo usarlo.
+Los botones de modo son **Preguntar**, **Planificar**, **Editar** y **Depurar** (**Ask**, **Plan**, **Edit** y **Debug** en inglés); al pasar el puntero sobre uno se lee cuándo usarlo. Solo **Editar** ofrece un cambio en sus archivos. Cuando una respuesta de otro modo trae uno, el Asistente muestra la explicación, dice que hubo un cambio y no lo entrega.
 
 Un archivo, una línea o un elemento que la respuesta nombra (`src/Main.st:14`, `rung:r1`) es un botón cuando el proyecto abierto lo tiene, y un clic abre ese lugar. El texto que solo parece un lugar queda como texto. El Asistente nunca dice que una lección está aprobada: eso solo lo hace **Comprobar**.
 

@@ -10,8 +10,12 @@ import { prepareChangeSet, type ProposedChange } from '../../ai/changeSetPrepare
 import type { VisualFileViolation } from '../../models/visualFileLoad';
 import { ERROR_CODES, record, text } from '../aiProviderPresentation';
 
+/** Why the host kept back a change that came with the answer: only Edit offers one (R4-30). */
+export type WithheldChange = 'edit-mode';
+const WITHHELD: readonly unknown[] = ['edit-mode'] satisfies WithheldChange[];
+
 export type AgentResponsePresentation =
-  | { kind: 'answer'; answer: string; changes?: ProposedChange[]; proposals?: AiProposal[] }
+  | { kind: 'answer'; answer: string; changes?: ProposedChange[]; proposals?: AiProposal[]; withheld?: WithheldChange }
   | {
       kind: 'refused';
       answer: string;
@@ -77,7 +81,7 @@ export function presentAgentResponse(value: unknown, expected?: AgentSentProgram
   }
   const keys = Object.keys(item);
   const hasIdentity = IDENTITY.some((key) => keys.includes(key));
-  const allowed = new Set<string>(['ok', 'answer', ...IDENTITY, 'changes', 'proposals']);
+  const allowed = new Set<string>(['ok', 'answer', ...IDENTITY, 'changes', 'proposals', 'withheld']);
   if (item.ok !== true || !text(item.answer, 16 * 1024) || !keys.every((key) => allowed.has(key))) return { kind: 'invalid' };
   if (hasIdentity) {
     if (
@@ -96,6 +100,10 @@ export function presentAgentResponse(value: unknown, expected?: AgentSentProgram
   const proposals = keys.includes('proposals') ? parseProposals(item.proposals) : [];
   if (!proposals) return { kind: 'invalid' };
   const withProposals = proposals.length > 0 ? { proposals } : {};
+  if (keys.includes('withheld')) {
+    if (keys.includes('changes') || !WITHHELD.includes(item.withheld)) return { kind: 'invalid' };
+    return { kind: 'answer', answer: item.answer, ...withProposals, withheld: item.withheld as WithheldChange };
+  }
   if (!keys.includes('changes')) return { kind: 'answer', answer: item.answer, ...withProposals };
   const changes = hasIdentity && expected?.baselineSha256 !== undefined ? proposedChanges(item.changes) : null;
   if (!changes) return { kind: 'invalid' };

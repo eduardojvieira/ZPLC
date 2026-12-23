@@ -11,6 +11,8 @@ import { visualViolationText } from '../../models/visualFileText';
 import { AgentStatus, type AgentState } from '../ConsoleReviewPanels';
 import { providerErrorText, type AiProviderMode, type AiProviderStatusPresentation } from '../aiProviderPresentation';
 
+const WITHHELD_TEXT = { 'edit-mode': 'assistant.withheld.editMode' } as const;
+
 export interface AgentTabProps {
   agentMode: AiProviderMode;
   setAgentMode: (mode: AiProviderMode) => void;
@@ -249,6 +251,9 @@ export function AgentTab({
                   </ul>
                 )}
               </div>
+            )}
+            {agentState.presentation.kind === 'answer' && agentState.presentation.withheld && (
+              <p className="text-xs text-[var(--color-surface-200)]">{t(WITHHELD_TEXT[agentState.presentation.withheld])}</p>
             )}
             {agentState.presentation.kind === 'answer' && agentState.presentation.proposals && (
               <AgentProposals proposals={agentState.presentation.proposals} />

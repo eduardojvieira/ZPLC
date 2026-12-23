@@ -23,6 +23,8 @@ export const assistantPolishEn = {
   'assistant.chip.lesson': 'Lesson: {title}',
   'assistant.chip.selection': 'Selection: {place}',
   'assistant.lessonStance': 'In a lesson the Assistant gives hints. Only Check says whether the lesson is done.',
+  'assistant.withheld.editMode':
+    'The answer came with a change to your files. To review it before you save, choose Edit and send the request again.',
   'assistant.newConversation': 'New conversation',
   'assistant.followUp': 'The Assistant remembers the last {count} exchanges of this conversation.',
   'assistant.places': 'Places named in the answer',
@@ -66,6 +68,8 @@ export const assistantPolishEs: Record<keyof typeof assistantPolishEn, string> =
   'assistant.chip.lesson': 'Lección: {title}',
   'assistant.chip.selection': 'Selección: {place}',
   'assistant.lessonStance': 'En una lección el Asistente da pistas. Solo Comprobar indica si la lección está completa.',
+  'assistant.withheld.editMode':
+    'La respuesta trajo un cambio para sus archivos. Para revisarlo antes de guardarlo, elija Editar y envíe la solicitud de nuevo.',
   'assistant.newConversation': 'Nueva conversación',
   'assistant.followUp': 'El Asistente recuerda los últimos {count} intercambios de esta conversación.',
   'assistant.places': 'Lugares mencionados en la respuesta',

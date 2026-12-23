@@ -621,8 +621,11 @@ describe('optional AI provider (IDE-030)', () => {
         answer: 'x',
         changes: [{ path: 'src/Main.st', content: 'PROGRAM Main\nEND_PROGRAM\n// y\n' }],
       });
-      for (const mode of ['ask', 'plan', 'debug'] as const)
-        expect(await ask(directory, provider, { mode }), mode).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
+      for (const mode of ['ask', 'plan', 'debug'] as const) {
+        const shown = await ask(directory, provider, { mode });
+        expect(shown, mode).toMatchObject({ ok: true, withheld: 'edit-mode' });
+        expect(shown, mode).not.toHaveProperty('changes');
+      }
     });
 
     it('still takes a plain explanation, and the old single replacement is no longer a field', async () => {
@@ -974,11 +977,24 @@ describe('assistant answer shapes (AI-14 / AIX-006)', () => {
     })}\n\`\`\``;
     expect(await replyWith(fencedExtraChangeField)).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
 
+    // outside Edit the explanation is shown and the change is not handed on, only that there was one (R4-30)
     const fencedAskChanges = `\`\`\`json\n${JSON.stringify(VALID_EDIT)}\n\`\`\``;
-    expect(await replyWith(fencedAskChanges, 'ask')).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
-
     const proseAskChanges = `Here is a fix:\n${JSON.stringify(VALID_EDIT)}`;
-    expect(await replyWith(proseAskChanges, 'ask')).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
+    const hostile = JSON.stringify({
+      answer: 'It is the coil.',
+      changes: [{ path: '../../outside.st', content: UPDATED_ST, run: 'deploy' }],
+    });
+    for (const mode of ['ask', 'plan', 'debug'] as const)
+      for (const [content, answer] of [
+        [fencedAskChanges, VALID_EDIT.answer],
+        [proseAskChanges, VALID_EDIT.answer],
+        [hostile, 'It is the coil.'],
+      ] as const) {
+        const shown = await replyWith(content, mode);
+        expect(shown, mode).toMatchObject({ ok: true, answer, withheld: 'edit-mode' });
+        expect(shown, mode).not.toHaveProperty('changes');
+        expect(JSON.stringify(shown), mode).not.toContain(JSON.stringify(UPDATED_ST).slice(1, -1));
+      }
 
     const fencedTraversal = `\`\`\`json\n${JSON.stringify({
       answer: 'x',
@@ -1366,6 +1382,11 @@ describe('the system policy (AIX-005, AI-21, rule 8)', () => {
     expect(SYSTEM_POLICY).toContain('give a solution only when the person asks for it plainly and lesson.solutionsHidden is false');
     expect(SYSTEM_POLICY).toContain('never give a solution when lesson.solutionsHidden is true');
     expect(SYSTEM_POLICY).toContain('never say that a lesson is passed; only the Check control marks it');
+  });
+
+  it('asks for a change set in edit mode only (R4-30)', () => {
+    expect(SYSTEM_POLICY).toContain('Only when "mode" is "edit"');
+    expect(SYSTEM_POLICY).toContain('In any other mode never add "changes"');
   });
 
   it('asks for the reply in the locale of the interface and names the glossary', () => {

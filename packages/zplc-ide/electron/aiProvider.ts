@@ -111,11 +111,12 @@ export const SYSTEM_POLICY =
   'give a hint first, pointing at the concept, the signal or the element; give a solution only when the person asks for ' +
   'it plainly and lesson.solutionsHidden is false; never give a solution when lesson.solutionsHidden is true; never say ' +
   'that a lesson is passed; only the Check control marks it. ' +
-  'To propose a change answer with JSON only: {"answer": "...", "changes": [{"path": "...", "content": "..."}]} with the whole new text ' +
+  'Only when "mode" is "edit" you may propose a change: answer with JSON only: {"answer": "...", "changes": [{"path": "...", "content": "..."}]} with the whole new text ' +
   'of each file ' +
   `and at most ${CANDIDATE_CHANGE_CAP} files. A path is src/<name>.st, .il, .ld.json, .fbd.json or .sfc.json, or zplc.json. ` +
   'A new program file needs a task of its own in a zplc.json change in the same set (a task runs exactly one program). Ladder, FBD and ' +
   'SFC files are the JSON documents of their editors. ' +
+  'In any other mode never add "changes": explain the cause and the change in "answer", and say that Edit proposes it for review. ' +
   'You may also add "proposals" (at most 6): {"type":"openFile","path"}, {"type":"goToLine","path","line"}, ' +
   '{"type":"selectElement","path","element"} ' +
   'with element rung:<id>, block:<id>, step:<id> or transition:<id>, {"type":"compile"}, {"type":"generateSt"}, ' +
@@ -858,6 +859,7 @@ export function createAiProvider(options: AiProviderOptions) {
         if (extracted.kind === 'invalid') return code('AI_RESPONSE_INVALID');
         let answer: string | null = null;
         let changes: Awaited<ReturnType<typeof resolveChanges>> | undefined;
+        let withheld: 'edit-mode' | undefined;
         let proposals: AiProposal[] | undefined;
         if (extracted.kind === 'structured') {
           const parsed = extracted.value;
@@ -874,11 +876,14 @@ export function createAiProvider(options: AiProviderOptions) {
             if (!proposals) return code('AI_RESPONSE_INVALID');
           }
           if (Object.hasOwn(parsed, 'changes')) {
-            // a change set is a proposal for the person to review, and only an edit request asks for one
-            if (request.mode !== 'edit' || !source) return code('AI_RESPONSE_INVALID');
-            changes = await resolveChanges(root, parsed.changes);
-            if (gatewaySignal.aborted) return code('AI_CANCELLED');
-            if (!changes) return code('AI_RESPONSE_INVALID');
+            // a change set is a proposal for the person to review, and only an edit request asks for one: in another mode the
+            // explanation is shown, and of the change only that there was one, never its text or its paths (R4-30)
+            if (request.mode !== 'edit' || !source) withheld = 'edit-mode';
+            else {
+              changes = await resolveChanges(root, parsed.changes);
+              if (gatewaySignal.aborted) return code('AI_CANCELLED');
+              if (!changes) return code('AI_RESPONSE_INVALID');
+            }
           }
         } else {
           answer = compact(message);
@@ -888,6 +893,7 @@ export function createAiProvider(options: AiProviderOptions) {
           ok: true,
           answer,
           ...(changes ? { changes } : {}),
+          ...(withheld ? { withheld } : {}),
           ...(proposals ? { proposals } : {}),
           ...(source && request.activeFile
             ? {

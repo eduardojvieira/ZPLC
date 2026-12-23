@@ -63,7 +63,7 @@ The Assistant has one name in the whole interface and four ways in. Each opens i
 
 The buttons appear only while an AI provider is configured. You can change the mode and edit the request before you send it.
 
-The mode buttons are **Ask**, **Plan**, **Edit** and **Debug** (**Preguntar**, **Planificar**, **Editar** and **Depurar** in Spanish); hover over one to read when to use it.
+The mode buttons are **Ask**, **Plan**, **Edit** and **Debug** (**Preguntar**, **Planificar**, **Editar** and **Depurar** in Spanish); hover over one to read when to use it. Only **Edit** offers a change to your files. When an answer of another mode comes with one, the Assistant shows the explanation, says that there was a change, and does not hand it on.
 
 A file, a line or an element that the answer names (`src/Main.st:14`, `rung:r1`) is a button when the open project has it, and a click opens that place. Text that only looks like a place stays text. The Assistant never says that a lesson is passed: only **Check** does that.
 

@@ -140,6 +140,22 @@ describe('the Assistant opened with a context (AIX-003)', () => {
   });
 });
 
+describe('an explanation that came with a change outside Edit (R4-30)', () => {
+  it('R4-30 shows the explanation and says, in both languages, that Edit offers the change', async () => {
+    for (const locale of ['en', 'es'] as const) {
+      const view = await render(locale);
+      answers.push({ ok: true, answer: 'The coil is never written.', withheld: 'edit-mode' });
+      await view.user.type(view.prompt(), 'why?');
+      await view.user.click(view.send());
+      expect(await view.findByText('The coil is never written.')).toBeTruthy();
+      const notice = view.getByText(dom.tFor(locale)('assistant.withheld.editMode'));
+      expect(notice.textContent).toContain(dom.tFor(locale)('assistant.mode.edit'));
+      expect(view.queryByRole('button', { name: dom.tFor(locale)('console.reviewProposedChange') })).toBeNull();
+      view.unmount();
+    }
+  });
+});
+
 describe('places in an answer open on a click (AIX-004)', () => {
   it('AIX-004 a file and line of the answer is a button that opens that line; an unknown place stays text', async () => {
     const view = await render();
