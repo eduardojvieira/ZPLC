@@ -8,8 +8,11 @@ import { openTryLab, type TryLab } from '../../runtime/tryLab';
 
 const dom = await setupDom();
 
-/** A lab that records what the page asks of it and answers the readings from `values`, by variable name. */
-function fakeLab(values: Record<string, boolean> = {}, powered: Record<string, boolean> = {}) {
+/**
+ * A lab that records what the page asks of it and answers the readings from `values`, by variable name.
+ * `closed` holds the contacts of the rung by element id, and whether each one passes the power that reaches it.
+ */
+function fakeLab(values: Record<string, boolean> = {}, closed: Record<string, boolean> = {}) {
   const calls: string[] = [];
   const lab: TryLab = {
     run: async () => void calls.push('run'),
@@ -18,13 +21,15 @@ function fakeLab(values: Record<string, boolean> = {}, powered: Record<string, b
     press: async (name, on) => void calls.push(`press ${name} ${on}`),
     readings: async () => {
       calls.push('read');
-      const states = new Map(Object.entries(powered).map(([id, power]) => [id, { power, pins: {}, pinFlags: {} }]));
+      const states = new Map(
+        Object.entries(closed).map(([id, value]) => [id, { power: true, powerOut: value, value, pins: {}, pinFlags: {} }]),
+      );
       return { read: (variable) => values[variable], states };
     },
     close: async () => void calls.push('close'),
   };
   const open: typeof openTryLab = () => ({ ok: true, lab });
-  return { open, calls, values, powered };
+  return { open, calls, values, closed };
 }
 
 const DATA: LdTryData = { src: OFF_DELAY_SRC, inputs: [{ name: 'Button', kind: 'push' }], outputs: ['Light'], timing: ['Button', 'Light'] };
@@ -128,12 +133,12 @@ describe('try-it lab (LRN-041)', () => {
   });
 
   it('draws the power flow of the rung from what the session reads', async () => {
-    const fake = fakeLab({}, { 'rung:rung_1/cell:0,6': false });
+    const fake = fakeLab({}, { 'rung:rung_1/cell:0,0': false });
     const { container, user } = lab(fake);
     await run(user);
     const powered = () => container.querySelector('[data-ld-cell="0,6"]')?.getAttribute('data-powered');
     await dom.waitFor(() => expect(powered()).toBe('false'));
-    fake.powered['rung:rung_1/cell:0,6'] = true;
+    fake.closed['rung:rung_1/cell:0,0'] = true;
     await dom.waitFor(() => expect(powered()).toBe('true'));
   });
 
