@@ -32,7 +32,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the broker of the simulation running.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the connection, the subscription, the message sent and the message received: Heard must stay ON after START comes back, with no failure on the way."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the connection, the subscription, the message sent and the message received: Heard must stay ON after START comes back, with no failure on the way. No block fails and no other message arrives in this scenario, so it does not show whether Failed would turn ON or whether another message would be ignored."
     },
     {
       "key": "observe",
