@@ -1,6 +1,6 @@
 /**
- * The text of a scene's `plant-map.json` as the editors take it (R4-16). A map they cannot hold whole (cut short, from a newer version, with
- * a key they do not know) is a problem to show and never a map with nothing bound: saving over it would lose what it says.
+ * The text of a scene's `plant-map.json` as the editors take it (R4-16). A map they cannot hold whole (cut short, from a newer version,
+ * with a key they do not know) is a problem to show and never a map with nothing bound: saving over it would lose what it says.
  */
 import { validatePlantMap, type PlantMapV2 } from '../plants/plantMap';
 
