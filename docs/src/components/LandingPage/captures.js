@@ -24,7 +24,10 @@ export function useCaptures() {
   return { find, run };
 }
 
-/** A capture in the look of the page. `loading="lazy"` keeps the hidden one from being fetched; only the first picture is `eager`. */
+/**
+ * A capture in the look of the page. `loading="lazy"` keeps the hidden one from being fetched; only the first picture is `eager`.
+ * Its class must not set `display`: until the scripts arrive the page holds both looks, and the theme hides one with `display: none`.
+ */
 export function Capture({ sources, alt, width, height, className, eager = false }) {
   return (
     <ThemedImage

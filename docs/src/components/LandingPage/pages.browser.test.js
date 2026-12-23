@@ -4,7 +4,8 @@
 //
 //   - SR-23 of specs/014-zplc-2-1-release-quality/site-redesign.md: a new language enters with files only, its texts and its entry in the
 //     configuration, and nothing is cut or overflows when they are 40 % longer than the English ones;
-//   - the run of the first screen plays once by itself and stops, never with reduced motion, and speaks only once it was asked to play.
+//   - the run of the first screen plays once by itself and stops, never with reduced motion, and speaks only once it was asked to play;
+//   - SR-08: before its scripts drive the page, a visitor sees the pictures of one look only, so nothing jumps when they do.
 //
 // The language is an invented one, `xx`. The test builds the two pages of a copy of docs/ (no documentation pages: they are not what is
 // asked here, and they take minutes) and opens them in headless Chromium, as the browser tests of the IDE do (packages/zplc-ide/src/test/
@@ -166,6 +167,31 @@ for (const [page, width, height] of [
     },
     LIMIT,
   );
+
+test(
+  'before its scripts arrive the page shows the pictures of one look only',
+  async () => {
+    // the script of the head that sets the look still runs: it is in the page itself
+    await cdp.command('Network.enable');
+    await cdp.command('Network.setBlockedURLs', { urls: ['*/assets/js/*'] });
+    try {
+      await cdp.command('Page.navigate', { url: `http://127.0.0.1:${server.port}/ZPLC/xx/?docusaurus-theme=dark` });
+      await pause(1_500);
+      const shown = await cdp.evaluate(`(() => {
+        const pictures = (look) => [...document.querySelectorAll('main img[class*="themedComponent--' + look + '"]')];
+        const width = (look) => pictures(look).map((image) => image.clientWidth);
+        return { look: document.documentElement.dataset.theme, light: width('light'), dark: width('dark') };
+      })()`);
+      expect(shown.look).toBe('dark');
+      expect(shown.dark.length).toBeGreaterThan(1);
+      expect(Math.min(...shown.dark)).toBeGreaterThan(0);
+      expect(Math.max(...shown.light)).toBe(0);
+    } finally {
+      await cdp.command('Network.setBlockedURLs', { urls: [] });
+    }
+  },
+  LIMIT,
+);
 
 /** What a visitor has of the run at this moment. */
 const runNow = () =>

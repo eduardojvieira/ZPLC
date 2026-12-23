@@ -181,7 +181,7 @@
 }
 
 .window img {
-  display: block;
+  vertical-align: top;
   width: 100%;
   height: auto;
   border: 1px solid var(--zplc-rule-strong);
