@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "title": "Verificar mi placa",
   "summary": "Verifique que su placa sea la que eligió, que haga parpadear un LED y que lea un pulsador.",
-  "scope": "La verificación en simulación de esta lección prueba el programa. La verificación de hardware califica una traza registrada desde su placa y se identifica como una ejecución en hardware; no prueba límites eléctricos.",
+  "scope": "La verificación de esta lección califica una traza registrada desde su placa y se identifica como una ejecución en hardware; no prueba límites eléctricos.",
   "objectives": [
     "Verifique que la placa con la que se comunica ZPLC sea la que usted eligió.",
     "Vea parpadear un LED en la placa.",
@@ -31,7 +31,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Cada paso físico es suyo: ni ZPLC ni un asistente de IA cablean, graban, cargan, pulsan {{ui:toolbar.run.label}} ni alimentan nada nunca. Cablear: con el cable USB desconectado, cablee los elementos de la tarjeta de cableado de esta lección para su placa (un LED con su resistencia de 330 Ω en DO0 y un pulsador en DI0) y revise el cableado dos veces. Grabar: grabe el firmware precompilado de ZPLC con los pasos de la tarjeta de firmware de la aplicación ZPLC, después de verificar el SHA-256 del archivo. Conectar: conecte la aplicación ZPLC a la placa por su puerto serie; la placa informa para qué placa se compiló su firmware y la identidad de su descripción de E/S, y ZPLC rechaza la carga cuando no coinciden con la placa que usted eligió. Esa comparación es la verificación de identidad de esta lección. Cargue el programa: queda en la placa y detenido, así que manténgalo detenido (si ya está en marcha, deténgalo desde la barra de herramientas). Pulse {{ui:learn.hardware.check.run}}: la comprobación queda lista para registrar y le pide que pulse {{ui:toolbar.run.label}} en la barra de herramientas. Después pulse {{ui:toolbar.run.label}}.",
-      "checkpoint": "El escenario se llama VerifyBoard y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la lámpara del programa y la luz de la placa: las dos deben cambiar cada medio segundo, siempre juntas, y seguir en ON mientras se mantiene el pulsador."
     },
     {
       "key": "observe",

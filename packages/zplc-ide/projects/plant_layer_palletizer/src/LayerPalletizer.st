@@ -1,36 +1,51 @@
 PROGRAM LayerPalletizer
 VAR_INPUT
     Start      AT %I0.0 : BOOL;  (* StartButton.pressed: start the job *)
-    Eye        AT %I0.1 : BOOL;  (* EyeIn.detect: sees the near box of each pair that passes *)
-    XMin       AT %I0.2 : BOOL;  (* Palletizer1.xAtMin: the head is over the forming zone *)
-    XMax       AT %I0.3 : BOOL;  (* Palletizer1.xAtMax: the head is over the pallet *)
-    YMin       AT %I0.4 : BOOL;  (* Palletizer1.yAtMin: the head is at its lowest *)
-    YMax       AT %I0.5 : BOOL;  (* Palletizer1.yAtMax: the head is at its highest *)
-    Squared    AT %I0.6 : BOOL;  (* Palletizer1.squared: the pusher is fully out *)
-    LayerReady AT %I0.7 : BOOL;  (* Palletizer1.layerReady: four boxes lie at rest in the zone *)
-    Gripped    AT %I1.0 : BOOL;  (* Palletizer1.gripped: the clamp holds a layer *)
+    (* EyeIn.detect: sees the near box of each pair that passes *)
+    Eye        AT %I0.1 : BOOL;
+    (* Palletizer1.xAtMin: the head is over the forming zone *)
+    XMin       AT %I0.2 : BOOL;
+    (* Palletizer1.xAtMax: the head is over the pallet *)
+    XMax       AT %I0.3 : BOOL;
+    (* Palletizer1.yAtMin: the head is at its lowest *)
+    YMin       AT %I0.4 : BOOL;
+    (* Palletizer1.yAtMax: the head is at its highest *)
+    YMax       AT %I0.5 : BOOL;
+    (* Palletizer1.squared: the pusher is fully out *)
+    Squared    AT %I0.6 : BOOL;
+    (* Palletizer1.layerReady: four boxes lie at rest in the zone *)
+    LayerReady AT %I0.7 : BOOL;
+    (* Palletizer1.gripped: the clamp holds a layer *)
+    Gripped    AT %I1.0 : BOOL;
 END_VAR
 VAR_OUTPUT
     Run    AT %Q0.0 : BOOL;  (* Infeed.run: run the infeed belt *)
     Emit1  AT %Q0.1 : BOOL;  (* Emitter1.emit: put one box on the near lane *)
     Emit2  AT %Q0.2 : BOOL;  (* Emitter2.emit: put one box on the far lane *)
-    XPlus  AT %Q0.3 : BOOL;  (* Palletizer1.xPlus: move the head toward the pallet *)
-    XMinus AT %Q0.4 : BOOL;  (* Palletizer1.xMinus: move the head back to the zone *)
+    (* Palletizer1.xPlus: move the head toward the pallet *)
+    XPlus  AT %Q0.3 : BOOL;
+    (* Palletizer1.xMinus: move the head back to the zone *)
+    XMinus AT %Q0.4 : BOOL;
     YPlus  AT %Q0.5 : BOOL;  (* Palletizer1.yPlus: raise the head *)
     YMinus AT %Q0.6 : BOOL;  (* Palletizer1.yMinus: lower the head *)
-    Square AT %Q0.7 : BOOL;  (* Palletizer1.square: push the boxes into a block *)
+    (* Palletizer1.square: push the boxes into a block *)
+    Square AT %Q0.7 : BOOL;
     Grip   AT %Q1.0 : BOOL;  (* Palletizer1.grip: close the clamp *)
     Amber  AT %Q1.1 : BOOL;  (* StackLight1.amber: the job is running *)
-    Green  AT %Q1.2 : BOOL;  (* StackLight1.green: all layers are on the pallet *)
+    (* StackLight1.green: all layers are on the pallet *)
+    Green  AT %Q1.2 : BOOL;
 END_VAR
 
 VAR
-    Step      : INT;   (* 0 idle, 1 raise, 2 load, 3 square, 4 retract, 5 pick jog, 6 settle, 7 grip, 8 lift, 9 travel,
-                          10 lower, 11 settle, 12 release, 13 raise, 14 return, 15 done *)
+    (* 0 idle, 1 raise, 2 load, 3 square, 4 retract, 5 pick jog, 6 settle,
+       7 grip, 8 lift, 9 travel, 10 lower, 11 settle, 12 release, 13 raise,
+       14 return, 15 done *)
+    Step      : INT;
     Layer     : INT;   (* layers already on the pallet, 0 to 3 *)
     PairsOut  : INT;   (* pairs of boxes put on the infeed for this layer *)
     PairsSeen : INT;   (* pairs that have passed EyeIn *)
-    Waiting   : BOOL;  (* a pair is on its way past EyeIn: do not emit the next one yet *)
+    (* a pair is on its way past EyeIn: do not emit the next one yet *)
+    Waiting   : BOOL;
     EyeGone   : F_TRIG;
     ReadyT    : TON;
     SquareT   : TON;
@@ -39,13 +54,15 @@ VAR
     DownT     : TON;
     HoldT     : TON;
     ReleaseT  : TON;
-    JogMs     : ARRAY[0..2] OF INT;  (* per layer: the timed jog down from YMax, in ms; slot 0 is unused, layer 0 goes to YMin *)
+    (* per layer: the timed jog down from YMax, in ms; slot 0 is unused, layer
+       0 goes to YMin *)
+    JogMs     : ARRAY[0..2] OF INT;
     i         : INT;
     DownMs    : TIME;
 END_VAR
 
-(* one Emit1 pulse and one Emit2 pulse put a pair of boxes on the infeed, one on each lane;
-   EyeIn sees the near box of a pair pass *)
+(* one Emit1 pulse and one Emit2 pulse put a pair of boxes on the infeed, one on
+   each lane; EyeIn sees the near box of a pair pass *)
 EyeGone(CLK := Eye);
 Emit1 := FALSE;
 Emit2 := FALSE;
@@ -62,8 +79,9 @@ IF Step = 2 THEN
     END_IF;
 END_IF;
 
-(* the layer height: the head comes down from YMax by a timed jog, one box height (140 ms) less per layer.
-   The first layer is set down at YMin, so its slot is never used. Layer is 0 to 2 while a layer is being set down. *)
+(* the layer height: the head comes down from YMax by a timed jog, one box
+   height (140 ms) less per layer. The first layer is set down at YMin, so its
+   slot is never used. Layer is 0 to 2 while a layer is being set down. *)
 IF Layer < 3 THEN
     DownMs := INT_TO_TIME(JogMs[Layer]);
 END_IF;
@@ -125,7 +143,9 @@ CASE Step OF
         IF XMax THEN
             Step := 10;
         END_IF;
-    10: (* lower onto the pallet: to YMin for the first layer, a timed jog for the others *)
+    (* lower onto the pallet: to YMin for the first layer, a timed jog for the
+       others *)
+    10:
         IF (Layer = 0 AND YMin) OR (Layer > 0 AND DownT.Q) THEN
             Step := 11;
         END_IF;

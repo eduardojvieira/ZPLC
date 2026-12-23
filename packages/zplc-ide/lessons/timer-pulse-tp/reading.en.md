@@ -72,4 +72,4 @@ options:
 
 ## What you will do in the practice
 
-A lubrication pump has a button and a guard switch. The starting program copies the button to the pump. You will make each press give a pulse of {{t:500}} ms, and you will decide what the guard may and may not do, then press {{ui:learn.check}}. The scenario holds the button for {{t:900}} ms and opens and closes the guard in {{t:3400}} ms.
+A lubrication pump has a button and a guard switch. With the starting program the pump runs for as long as the button is held. You will make each press give a pulse of {{t:500}} ms, and you will decide what the guard may and may not do, then press {{ui:learn.check}}. The scenario holds the button for {{t:900}} ms and opens and closes the guard in {{t:3400}} ms.

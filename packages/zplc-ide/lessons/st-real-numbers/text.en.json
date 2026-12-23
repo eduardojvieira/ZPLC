@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed. With the starting program the first one is at {{t:150}} ms.",
-      "checkpoint": "The scenario is named ColdStore and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the two lamps for each set of readings, also when the average lies very close to a limit and when probe C has failed."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Delete the line Mean := (ProbeA + ProbeB + ProbeC) / 3; and write in its place IF ProbeCBad THEN Mean := REAL_TO_INT(INT_TO_REAL(ProbeA + ProbeB) / 2.0); ELSE Mean := REAL_TO_INT(INT_TO_REAL(ProbeA + ProbeB + ProbeC) / 3.0); END_IF; Each sum is converted to REAL before the division, so the division keeps its fraction, and REAL_TO_INT rounds the result back to whole tenths. When probe C has failed only the other two readings are summed and the divisor is 2.0; otherwise all three are summed and the divisor is 3.0."
+      "text": "An INT division drops the fraction. Convert the sum to REAL with INT_TO_REAL, divide by a REAL number, and round the result with REAL_TO_INT, once and at the end. When probe C has failed, two things change and not one: what you add up, and what you divide by. An IF on ProbeCBad with two branches keeps the two cases apart."
     }
   ],
   "faultCases": [

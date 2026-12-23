@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
-      "checkpoint": "El escenario se llama ConveyorSfc y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la cinta después de Start, el desviador cuando llega la pieza metálica, y el atasco: la cinta debe detenerse, la lámpara de falla debe seguir en ON, y el desviador nunca debe moverse con la cinta detenida."
     },
     {
       "key": "observe",

@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson.",
-      "checkpoint": "The scenario is named PackingStationSfc and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the belt, the full batch and the fault through a whole run of the station; the belt must never run with the batch full or with a fault."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "The steps besides IDLE and RUN are SEEN (a part is at the sensor), BATCH_FULL and JAMMED. Declare a local variable Count of type INT with the initial value 0. SEEN runs A_RUN with N and A_COUNT (Count := Count + 1;) with P1. BATCH_FULL runs an N action that writes Belt := FALSE; BatchFull := TRUE; Fault := FALSE; and JAMMED runs an N action that writes Belt := FALSE; BatchFull := FALSE; Fault := TRUE; both steps also clear Count with a P0 action. The chart editor adds the steps, the transitions and the conditions; write the variable, the actions and the priorities in the file src/Station.sfc.json with a text editor. The priority is the field priority of a transition, and the lowest number is checked first. The transition from IDLE to RUN becomes Start AND NOT Stop AND NOT EStop, and the one from RUN to IDLE becomes Stop OR EStop. From SEEN: Stop OR EStop to IDLE (priority 1); SEEN.T >= T#50ms to JAMMED (2); NOT Part AND Count >= 3 to BATCH_FULL (3); NOT Part to RUN (4). RUN goes to SEEN on Part. Reset leaves BATCH_FULL, and Reset AND NOT Part leaves JAMMED, both to IDLE."
+      "text": "Three situations are missing besides IDLE and RUN: a part is at the sensor, the batch is full, and the sensor is blocked. Count the part in an action that runs once, when its step is entered (P1). That step has four ways out: a stop, a part that stays too long, the third part and any other part. Which must win? Write the variable, the actions and the priorities in src/Station.sfc.json with a text editor."
     }
   ],
   "faultCases": [

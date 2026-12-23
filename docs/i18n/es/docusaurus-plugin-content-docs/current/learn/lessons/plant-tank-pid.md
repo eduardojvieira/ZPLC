@@ -27,8 +27,8 @@ Mantenga el nivel de un tanque en una consigna con PID_Compact, consérvelo cuan
 
 ## Objetivos
 
-- Ejecutar un lazo PID con PID_Compact: consigna, variable de proceso, ganancias, tiempo de ciclo y límites de la salida.
-- Ajustar las ganancias a partir de la respuesta del nivel y distinguir el efecto de los términos proporcional, integral y derivativo.
+- Ejecute un lazo PID con PID_Compact: consigna, variable de proceso, ganancias, tiempo de ciclo y límites de la salida.
+- Ajuste las ganancias a partir de la respuesta del nivel y distinga el efecto de los términos proporcional, integral y derivativo.
 
 ## Etapas
 
@@ -45,7 +45,7 @@ La calificación ejecuta el tanque simulado en el simulador de esta computadora.
 
 ## En una placa
 
-El lazo de esta lección se cierra a través del tanque simulado y su perturbación de vaciado, y la ruta de hardware de las lecciones de planta se abre en una versión posterior, cuando el tiempo de ciclo del lazo se haya medido con el modo de E/S de planta en una placa del estudiante. Complétela en Simulación, donde el tanque y la perturbación del lazo forman parte del escenario.
+El lazo de esta lección se cierra a través del tanque simulado y su perturbación de vaciado, y una placa del estudiante no tiene tanque, válvula ni sensor de nivel que el lazo pueda controlar. Complétela en Simulación, donde el tanque y la perturbación del lazo forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-tank-pid <<< */}
 

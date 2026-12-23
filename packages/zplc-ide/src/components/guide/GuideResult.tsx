@@ -69,9 +69,6 @@ export function GuideResult({ grade, checkAvailable, lesson, locale }: GuideResu
           <h3 className="font-medium text-[var(--color-surface-100)]">{copy.title}</h3>
           <p className="mt-1 leading-5 text-[var(--color-surface-300)]">{copy.body}</p>
           <p className="mt-1 text-xs leading-5 text-[var(--color-surface-400)]">{lesson.scope}</p>
-          <p className="mt-1 text-xs leading-5 text-[var(--color-surface-400)]">
-            <span className="font-medium text-[var(--color-surface-200)]">{t('learn.faultToCorrect')}</span> {lesson.faultCases.join(' ')}
-          </p>
           {lesson.authorScenarioIds.length > 0 && (
             <p className="mt-1 text-xs leading-5 text-[var(--color-surface-400)]">
               <span className="font-medium text-[var(--color-surface-200)]">{t('learn.includedRegressions')}</span>{' '}

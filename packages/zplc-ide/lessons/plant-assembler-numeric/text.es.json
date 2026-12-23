@@ -4,8 +4,8 @@
   "summary": "Ordene a un ensamblador de dos ejes con consignas numéricas en centímetros y una tolerancia de posición, en lugar de finales de carrera.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
-    "Enviar un eje a una posición con nombre mediante una consigna y leer su posición de vuelta.",
-    "Decidir que un movimiento terminó cuando la posición está dentro de una tolerancia de la consigna, no cuando es igual a ella."
+    "Envíe un eje a una posición con nombre mediante una consigna y lea su posición de vuelta.",
+    "Decida que un movimiento terminó cuando la posición está dentro de una tolerancia de la consigna, no cuando es igual a ella."
   ],
   "stages": [
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario requerido se llama two-axis-assembly-numeric y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la máquina en reposo antes de la pulsación, un par ensamblado que llega al final de la línea, nada caído, y al final la luz verde encendida con la ventosa apagada."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Escriba XAt := ABS(XPos - XSet) < Tol; y lo mismo para Y, y deje que cada estado cambie solo cuando su indicador At sea TRUE. Suba primero a la altura segura, luego mueva en X, luego baje; fije la consigna al entrar en el estado, no en cada ciclo de un estado que espera. Constantes: LidX 0.0, BaseX 100.0, Down 0.0, Safe 30.0, Tol 0.2. Los pasos, cada uno con su condición de salida y lo que fija: 0 reposo, con Start YSet := Safe, a 1; 1 con YAt, XSet := LidX, a 2; 2 con XAt, a 3; 3 con LidReady y BaseReady y la última base ya salida, a 4; 4 tras un TON SettleT de T#800ms, YSet := Down, a 5; 5 con YAt, a 6; 6 tras un TON GripT de T#400ms y Gripped, YSet := Safe, a 7; 7 con YAt, XSet := BaseX, a 8; 8 con XAt, YSet := Down, a 9; 9 con YAt, a 10; 10 tras un TON LetGoT de T#400ms, YSet := Safe, Cycles := Cycles + 1 y FreeBase := TRUE, a 11; 11 con YAt, XSet := LidX, a 12; 12 con XAt, a 13 cuando Cycles >= 3, si no de vuelta a 3. Salidas: Grip mientras el paso va de 6 a 9; Start memoriza Active, y RunLid, RunBase, RunExit y HoldLid siguen a Active; HoldBase es Active AND NOT FreeBase; Green es el paso 13; Amber es Active y no el paso 13. Alimentación: un R_TRIG Go sobre Start, un F_TRIG LidGone sobre LidReady y un TON BaseLeft de T#600ms sobre FreeBase AND NOT BaseReady; EmitLid := (Go.Q OR LidGone.Q) AND Active AND LidsFed < 3; EmitBase := (Go.Q OR BaseLeft.Q) AND Active AND BasesFed < 3; cuente cada emisión y borre FreeBase cuando BaseLeft.Q sea TRUE. El código de un paso: ELSIF Step = 1 AND YAt THEN XSet := LidX; Step := 2;"
+      "text": "Escriba un indicador para cada eje, en TRUE cuando ABS de la distancia a la consigna es menor que 0,2 cm. Luego numere los movimientos: subir, ir sobre la tapa, bajar, tomar, subir, ir sobre la base, bajar, soltar, subir. Dé la consigna siguiente una vez, al salir de un paso. ¿Qué termina cada paso: un indicador, un temporizador o Gripped? Alimente otra tapa cuando LidReady pase a FALSE; un F_TRIG da ese momento."
     }
   ],
   "faultCases": [

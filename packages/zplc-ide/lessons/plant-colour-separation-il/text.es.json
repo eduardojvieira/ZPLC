@@ -4,8 +4,8 @@
   "summary": "Escriba la lógica de clasificación por color como una lista de instrucciones: un resultado actual, etiquetas y saltos, y dos temporizadores llamados con CAL.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
-    "Convertir los estados de una secuencia de clasificación en bloques de comparar y saltar.",
-    "Llamar a un TON desde Lista de instrucciones con CAL y leer su salida Q."
+    "Convierta los estados de una secuencia de clasificación en bloques de comparar y saltar.",
+    "Llame a un TON desde Lista de instrucciones con CAL y lea su salida Q."
   ],
   "stages": [
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario requerido se llama colour-separation y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las piezas de cada contenedor: las rojas en RedBin, las azules en BlueBin, ninguna en el contenedor equivocado ni en el suelo, y la luz verde encendida al final."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Tome los estados del clasificador en texto estructurado de uno en uno: cada uno se convierte en un bloque que termina en una etiqueta propia. Ponga las etiquetas al inicio de la línea. Un bloque tiene esta forma: LD State, EQ 1, AND Extended, JMPCN next, LD 2, ST State y la etiqueta next:. Condicione los temporizadores: LD State, EQ 0, AND Waiting, ST Gate, CAL Settle(IN := Gate, PT := T#300ms). Lea el resultado con AND Settle.Q. Escriba cada estado como un bloque: LD State, EQ n, AND la condición que lo abandona, JMPCN al bloque siguiente y las instrucciones que cambian State; CAL recibe variables, así que guarde una condición en Gate antes. Los estados, cada uno con su condición de salida y su estado siguiente: 0 espera, con Active y tras Settle.Q (Settle corre mientras State es 0 y Waiting, PT := T#300ms), a 1 si IsRed, si no a 3; 1 empuje, a 2 con Extended; 2 retroceso, con Retracted sume 1 a Handled y vuelva a 0; 3 liberación, tras Clear.Q (Clear corre mientras State es 3 y NOT Waiting, PT := T#1500ms, una elección y no un requisito), sume 1 a Handled y vuelva a 0. Salidas: RunIn, RunOut y RunSide siguen a Active; Hold es State NE 3 AND Active; Push es State EQ 1; Done es Handled GE 8; Busy es Active ANDN Done."
+      "text": "Escriba un bloque para cada estado y termínelo con una etiqueta. Un bloque carga State, lo compara con su número, agrega con AND la condición que abandona el estado y salta a su etiqueta con JMPCN cuando el resultado es FALSE; las instrucciones que cambian State van después del salto. Los estados son los del clasificador en texto estructurado. Un temporizador recibe una variable: guarde su condición en Gate antes de CAL. Escriba las salidas una vez, al final."
     }
   ],
   "faultCases": [

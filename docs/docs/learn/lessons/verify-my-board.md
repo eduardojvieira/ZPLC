@@ -42,7 +42,7 @@ Check that your board is the one you chose, that it blinks an LED and that it re
 
 ## What the evidence covers
 
-The simulation check of this lesson proves the program. The hardware check grades a trace recorded from your board and is labelled a hardware run; it does not prove electrical limits.
+The check of this lesson grades a trace recorded from your board and is labelled a hardware run; it does not prove electrical limits.
 
 ## Wiring
 

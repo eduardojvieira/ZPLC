@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló. Con el proyecto inicial la primera está a los {{t:150}} ms.",
-      "checkpoint": "El escenario se llama TankLevels y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las tres lámparas con cada conjunto de niveles que da el banco, también cuando todos los niveles están por debajo de cero, y en el ciclo de escaneo en que cambia el conjunto."
     },
     {
       "key": "observe",
@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza a los {{t:150}} ms y cerca de los {{t:250}} ms. A los {{t:150}} ms un nivel vale 95 y a los {{t:250}} ms todos los niveles están por debajo de cero: ¿qué salidas deben cambiar entre los dos momentos, y qué valores contienen Largest y Sum en el primer ciclo de escaneo después del cambio, antes de que su bucle haya leído un nivel?"
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza a los {{t:150}} ms y cerca de los {{t:250}} ms. A los {{t:150}} ms un nivel vale 95 y a los {{t:250}} ms todos los niveles están por debajo de cero: ¿qué salidas deben cambiar, y qué contienen Largest y Sum en el primer ciclo de escaneo después del cambio, antes de que su bucle lea un nivel?"
     },
     {
       "level": 2,
-      "text": "Escriba estas líneas antes de la línea AnyHigh := Largest > 80; Largest := Levels[1]; Sum := 0; FOR I := 1 TO 5 DO IF Levels[I] > Largest THEN Largest := Levels[I]; END_IF; Sum := Sum + Levels[I]; END_FOR; Largest empieza en el primer nivel y no en 0, porque todos los niveles pueden estar por debajo de cero, y Sum se pone en 0 en cada ciclo de escaneo, porque una instrucción que no escribe una variable deja el valor del ciclo anterior. El bucle lee los niveles desde el índice 1 hasta el índice 5, guarda el mayor en Largest y suma cada nivel en Sum."
+      "text": "Dé a las dos variables un primer valor en cada ciclo de escaneo, antes del bucle: una variable que ninguna instrucción escribe conserva el valor del ciclo anterior. Sum empieza en 0. ¿Puede Largest empezar también en 0, si todos los niveles están por debajo de cero? Empiécela en uno de los niveles. Luego un bucle FOR sobre los índices 1 a 5 hace dos cosas con cada nivel: lo compara con Largest y lo suma a Sum."
     }
   ],
   "faultCases": ["El proyecto inicial deja Largest y Sum en 0, así que AnyHigh sigue en OFF a los {{t:150}} ms, mientras un nivel vale 95."]

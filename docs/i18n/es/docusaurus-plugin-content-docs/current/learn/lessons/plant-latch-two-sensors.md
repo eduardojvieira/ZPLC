@@ -27,8 +27,8 @@ Secuencie un movimiento con un set y un reset: haga correr la cinta desde el sen
 
 ## Objetivos
 
-- Usar un set y un reset para mantener una salida entre dos eventos.
-- Explicar por qué un sensor que se apaga no puede mantener la salida por sí solo.
+- Use un set y un reset para mantener una salida entre dos eventos.
+- Explique por qué un sensor que se apaga no puede mantener la salida por sí solo.
 
 ## Etapas
 

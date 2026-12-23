@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló. Con el proyecto inicial la primera está a los {{t:150}} ms.",
-      "checkpoint": "El escenario se llama ColdStore y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las dos lámparas con cada conjunto de lecturas, también cuando el promedio queda muy cerca de un límite y cuando la sonda C ha fallado."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Borre la línea Mean := (ProbeA + ProbeB + ProbeC) / 3; y escriba en su lugar IF ProbeCBad THEN Mean := REAL_TO_INT(INT_TO_REAL(ProbeA + ProbeB) / 2.0); ELSE Mean := REAL_TO_INT(INT_TO_REAL(ProbeA + ProbeB + ProbeC) / 3.0); END_IF; Cada suma se convierte a REAL antes de la división, así que la división conserva su fracción, y REAL_TO_INT redondea el resultado de vuelta a décimas enteras. Cuando la sonda C está averiada solo se suman las otras dos lecturas y el divisor es 2.0; en caso contrario se suman las tres y el divisor es 3.0."
+      "text": "Una división de INT pierde la fracción. Convierta la suma a REAL con INT_TO_REAL, divida entre un número REAL y redondee el resultado con REAL_TO_INT, una vez y al final. Cuando la sonda C ha fallado cambian dos cosas y no una: lo que suma y entre cuánto divide. Un IF sobre ProbeCBad con dos ramas mantiene separados los dos casos."
     }
   ],
   "faultCases": [

@@ -27,8 +27,8 @@ Gobierne un pórtico de tres ejes a través de un patrón calculado de 2 por 2 p
 
 ## Objetivos
 
-- Ordenar tres ejes con cuentas enteras y hacer que cada movimiento espere a que cada eje haya llegado.
-- Elegir el lugar de cada caja a partir de su número: el hueco en la capa y la altura de la capa.
+- Ordene tres ejes con cuentas enteras y haga que cada movimiento espere a que cada eje haya llegado.
+- Elija el lugar de cada caja a partir de su número: el hueco en la capa y la altura de la capa.
 
 ## Etapas
 
