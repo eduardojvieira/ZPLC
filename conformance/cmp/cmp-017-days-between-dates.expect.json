@@ -1,0 +1,24 @@
+{
+  "requirement": "CMP-017",
+  "title": "the days between two DATE values, in the integer form the message of the build gives",
+  "note": "the integer form keeps the sign and is right across 2038, for dates up to 24855 days (68 years) apart; the difference of two DT values into a TIME wraps after 49 days",
+  "scans": 1,
+  "scanMs": 10,
+  "expect": [
+    {
+      "at": "%QD0",
+      "type": "DINT",
+      "value": 60
+    },
+    {
+      "at": "%QD1",
+      "type": "DINT",
+      "value": -60
+    },
+    {
+      "at": "%QD2",
+      "type": "DINT",
+      "value": 1095
+    }
+  ]
+}

@@ -45,6 +45,8 @@ import {
   previewSchema,
   aggregateTraceSchema,
 } from './resultSchemas';
+import { manifestView } from '../ai/manifestPrivacy';
+import { opaqueMark } from './fileVersion';
 import * as trace from './traceView';
 import { argumentsRefusal, explained, unknownTool } from './refusals';
 import { workspaceWrite, type WorkspaceWriteArgs } from './workspaceWrite';
@@ -132,8 +134,8 @@ const EXPECTED_BASE = z
   .refine((record) => Object.keys(record).length <= 8)
   .optional()
   .describe(
-    'For each file that exists, by its path, the sha256 that came with its text. A write that omits one, or a file saved since, is ' +
-      'refused.',
+    'For each file that exists, by its path, the sha256 that came with its text; for zplc.json it is a mark of the version, not a ' +
+      'digest you can compute. A write that omits one, or a file saved since, is refused.',
   );
 const REMOVE_FROM_MANIFEST = z
   .array(z.string().min(1).max(256))
@@ -572,6 +574,14 @@ function validArtifacts(tool: McpToolName, ok: boolean, artifacts: Array<{ kind:
   return kinds.length === 0;
 }
 
+/** The name of the project as the filter of zplc.json lets it out: the resource and the two answers with a summary say the same. */
+const shownName = (name: unknown): string => (manifestView({ name }).shown as { name?: string }).name ?? '<name not shown>';
+
+function keyedIdentity(value: unknown): unknown {
+  const { sha256 } = (value ?? {}) as { sha256?: unknown };
+  return typeof sha256 === 'string' && /^[0-9a-f]{64}$/.test(sha256) ? { ...(value as object), sha256: opaqueMark(sha256) } : value;
+}
+
 function publicResult(tool: McpToolName, value: unknown, execution?: unknown): Record<string, unknown> | undefined {
   try {
     if (
@@ -593,8 +603,13 @@ function publicResult(tool: McpToolName, value: unknown, execution?: unknown): R
     const output: Record<string, unknown> = { ok, evidence: safeJson(evidence) };
     const summary = ownValue(value, 'summary');
     if (summary !== undefined) output.summary = safeJson(summary);
+    if (tool === 'project_inspect' && output.summary) {
+      const inspected = output.summary as Record<string, unknown>;
+      output.summary = { ...inspected, name: shownName(inspected.name) };
+    }
     const saved = ownValue(value, 'savedTestInputIdentity');
-    if (saved !== undefined) output.savedTestInputIdentity = safeJson(saved);
+    // it covers the bytes of zplc.json, so it goes out keyed too: equal inputs still give equal marks
+    if (saved !== undefined) output.savedTestInputIdentity = keyedIdentity(safeJson(saved));
     const preview = ownValue(value, 'preview');
     if (preview !== undefined && (tool === 'tests_run' || tool === 'scenario_run')) output.preview = safeJson(preview);
     if (Object.values(output).some((item) => item === undefined)) return undefined;
@@ -845,7 +860,7 @@ export async function mcpSelfCheck(workspace: McpWorkspace | undefined): Promise
   if (workspace && sameIdentity(workspace.identity, await directoryIdentity(workspace.root))) {
     const inspected = await toolApi.projectInspect(workspace.root);
     workspaceValid = inspected.ok && sameIdentity(workspace.identity, await directoryIdentity(workspace.root));
-    if (inspected.ok) workspaceName = inspected.summary.name;
+    if (inspected.ok) workspaceName = shownName(inspected.summary.name);
   }
   return {
     serverVersion: MCP_SERVER_VERSION,
@@ -1001,7 +1016,7 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
     'compiler_check',
     {
       title: 'Check compiler',
-      description: 'Compile the programs the tasks run: pass or fail, size, diagnostics; notCompiled names the files of src left out.',
+      description: 'Compile the programs the tasks run: pass or fail, size, diagnostics; notCompiled names the code of src left out.',
       inputSchema: EMPTY_INPUT,
       annotations: READ_ONLY,
     },
@@ -1237,9 +1252,11 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
     },
     (args, ctx) => dispatch('debug_inspect', args, ctx.mcpReq.signal),
   );
-  const serve = (uri: string, answered: Record<string, unknown>) => {
-    const body = explained(answered);
-    const text = JSON.stringify(body);
+  /** What a resource answers. One about the project says nothing of a folder that took its place, not even beside a refusal. */
+  const serve = async (uri: string, answered: Record<string, unknown>) => {
+    const ofProject = /^zplc:\/\/(?:(?:project|target|lesson)\/|runtime\/\w+\/)/.test(uri);
+    const swapped = ofProject && !sameIdentity(workspace.identity, await directoryIdentity(workspace.root));
+    const text = JSON.stringify(explained(swapped ? { ok: false, error: 'MCP_WORKSPACE_CHANGED' } : answered));
     return {
       contents: [
         {
@@ -1255,7 +1272,7 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
   const resource = (uri: string, title: string, description: string, read: () => Promise<Record<string, unknown>>) =>
     server.registerResource(uri, uri, { title, description, mimeType: 'application/json' }, async () => {
       try {
-        return serve(uri, await read());
+        return await serve(uri, await read());
       } catch {
         return serve(uri, { ok: false, error: 'MCP_INTERNAL_ERROR' });
       }
@@ -1263,7 +1280,7 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
   resource(
     'zplc://project/manifest',
     'Project manifest',
-    'The whole zplc.json in file, with its sha256, and a summary; a field that holds a credential is left out and named in omitted.',
+    'The zplc.json in file, with the version a write names (sha256) and a summary; a field it does not show is named in omitted.',
     async () => resourceProject(workspace, 'manifest'),
   );
   resource(
@@ -1418,7 +1435,7 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
       { title, description, mimeType: 'application/json' },
       async (uri, variables, ctx) => {
         try {
-          return serve(uri.href, await read(variables, ctx.mcpReq.signal));
+          return await serve(uri.href, await read(variables, ctx.mcpReq.signal));
         } catch {
           return serve(uri.href, { ok: false, error: 'MCP_INTERNAL_ERROR' });
         }

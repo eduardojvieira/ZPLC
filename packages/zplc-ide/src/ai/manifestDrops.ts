@@ -3,7 +3,7 @@
  * the interlocks, would go without a word. Places only, never a value.
  */
 import { canonicalManifest } from './changeSetPrepare';
-import { manifestForAssistant, manifestSensitivePaths } from './manifestPrivacy';
+import { manifestView } from './manifestPrivacy';
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isNamed = (list: unknown[]): list is Array<{ name: string }> => list.every((item) => isObject(item) && typeof item.name === 'string');
@@ -45,7 +45,8 @@ export function manifestDrops(saved: string, next: string): string[] {
   // both in the current schema, so a key that the migration renames is not a loss
   const canonical = canonicalManifest(before);
   if ('content' in canonical) before = JSON.parse(canonical.content);
-  return [...new Set([...manifestSensitivePaths(before), ...droppedPlaces(manifestForAssistant(before), JSON.parse(next))])].sort();
+  const { shown, omitted } = manifestView(before);
+  return [...new Set([...omitted, ...droppedPlaces(shown, JSON.parse(next))])].sort();
 }
 
 /** `place` is what `names` allows to go: the same place, or one inside it. */

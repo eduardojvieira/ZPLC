@@ -4,7 +4,7 @@
  * the plant facts, the diagnostics with their message, and in a lesson its goal, stage and hints. The caller reads the saved files
  * with its own bounded reader and hands over their parsed values; this module only picks the fields an assistant may see.
  *
- * It never passes on a credential (the manifest goes through `manifestForAssistant`, a scene part's configuration is left out)
+ * It never passes on a credential (the manifest goes through `manifestView`, a scene part's configuration is left out)
  * nor a lesson's solution. Whether solutions are hidden is the second argument, which the caller reads in the main process from
  * `<userData>` (`electron/learnPolicy.ts`); nothing in the input can change it.
  *
@@ -14,7 +14,7 @@ import path from 'node:path';
 
 import { isLessonId } from '../../shared/learnProgressModel.js';
 import { visibleHints } from '../../shared/lessonHints.js';
-import { manifestForAssistant } from './manifestPrivacy.js';
+import { manifestView } from './manifestPrivacy.js';
 
 export interface FailedCheck {
   signal: string;
@@ -198,7 +198,7 @@ export function buildProjectContext(input: ProjectContextInput, policy?: { solut
   const plant = plantOf(input);
   const lesson = lessonOf(input.lesson, policy?.solutionsHidden !== false);
   return {
-    ...(input.manifest !== undefined ? { manifest: manifestForAssistant(input.manifest) } : {}),
+    ...(input.manifest !== undefined ? { manifest: manifestView(input.manifest).shown } : {}),
     ...(plant ? { plant } : {}),
     scenarios: (input.scenarios ?? []).map(scenarioOf),
     ...(input.failedScenarios

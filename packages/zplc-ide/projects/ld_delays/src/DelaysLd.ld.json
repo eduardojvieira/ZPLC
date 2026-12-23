@@ -48,7 +48,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "Hold: while Button is pressed the timer is fed; after it is released Light stays on for the preset (off-delay).",
+      "comment": "Hold: Light stays on for the preset after Button is released (off-delay).",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -119,7 +119,7 @@
     {
       "id": "rung_2",
       "number": 2,
-      "comment": "Filter: Confirmed turns on only after Sensor has stayed on for the preset (on-delay).",
+      "comment": "Filter: Confirmed waits until Sensor has been on for the preset (on-delay).",
       "branches": [],
       "gridConfig": {
         "cols": 8,

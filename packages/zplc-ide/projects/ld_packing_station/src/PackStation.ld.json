@@ -72,7 +72,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "Each rising edge of Part counts one part; BatchFull follows the counter output once three parts are counted, and Reset clears the count.",
+      "comment": "Each rising edge of Part counts one; BatchFull at three, until Reset.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -281,7 +281,7 @@
     {
       "id": "rung_4",
       "number": 4,
-      "comment": "Seal-in for the belt. StopOK, EStopOK, Fault and BatchFull are in series after the branch, so any of them drops the belt and only a new Start restarts it.",
+      "comment": "Belt: seal-in; any stop after the branch drops it until a new Start.",
       "branches": [
         {
           "id": "branch_1",

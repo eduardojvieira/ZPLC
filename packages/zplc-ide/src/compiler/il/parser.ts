@@ -7,7 +7,7 @@
  * The AST is then used by the IL-to-ST transpiler.
  */
 
-import { tokenizeIL, ILLexerError, ILTokenType } from './lexer';
+import { isILKeyword, tokenizeIL, ILLexerError, ILTokenType } from './lexer';
 import type { ILToken, ILTokenTypeValue } from './lexer';
 
 // =============================================================================
@@ -308,15 +308,18 @@ export function parseIL(source: string): ILProgram {
 
   // Parse variable declaration
   const parseVarDecl = (): ILVarDecl => {
-    const nameTok = expect(ILTokenType.IDENTIFIER, 'Expected variable name');
+    // `a: INT` with no space: the lexer reads `a:` as a label, which holds the name and its colon
+    const tight = check(ILTokenType.LABEL) && !isILKeyword(current().value);
+    const nameTok = tight ? advance() : expect(ILTokenType.IDENTIFIER, 'Expected variable name');
 
     let ioAddress: string | undefined;
-    if (match(ILTokenType.AT)) {
-      const addrTok = expect(ILTokenType.IO_ADDRESS, 'Expected I/O address after AT');
-      ioAddress = addrTok.value;
+    if (!tight) {
+      if (match(ILTokenType.AT)) {
+        const addrTok = expect(ILTokenType.IO_ADDRESS, 'Expected I/O address after AT');
+        ioAddress = addrTok.value;
+      }
+      expect(ILTokenType.COLON, 'Expected : after variable name');
     }
-
-    expect(ILTokenType.COLON, 'Expected : after variable name');
     const dataType = parseDataType();
 
     let initialValue: string | undefined;
@@ -327,11 +330,14 @@ export function parseIL(source: string): ILProgram {
         valTok.type === ILTokenType.INTEGER ||
         valTok.type === ILTokenType.FLOAT ||
         valTok.type === ILTokenType.TIME_LITERAL ||
-        valTok.type === ILTokenType.STRING_LITERAL ||
         valTok.type === ILTokenType.BOOL_TRUE ||
         valTok.type === ILTokenType.BOOL_FALSE
       ) {
         initialValue = advance().value;
+      } else if (valTok.type === ILTokenType.STRING_LITERAL) {
+        // the token holds the text without its quotes
+        const quote = dataType.toUpperCase() === 'WSTRING' ? '"' : "'";
+        initialValue = `${quote}${advance().value}${quote}`;
       } else if (valTok.type === ILTokenType.IDENTIFIER) {
         initialValue = advance().value;
       }
