@@ -30,19 +30,19 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the pump and the alarm through the fault, the reset and the emergency stop, and that both are never ON together."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the pump and the alarm through the fault, the reset and the emergency stop, that both are never ON together, that a fault stops a pump that is running, and that a Reset held down since before the fault does not clear it."
     },
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Relate {{t:80}}, {{t:100}}, {{t:120}} and {{t:140}} ms to the fault, the reset, the emergency stop and the recovery; Pump and Alarm must never be ON together.",
+      "body": "Relate {{t:80}}, {{t:100}}, {{t:120}} and {{t:140}} ms to the fault, the reset, the emergency stop and the recovery; Pump and Alarm must never be ON together. Then look at {{t:370}} ms: the fault stops a pump that is running. Reset is already held down, so Alarm stays ON until Reset is released and pressed again at {{t:420}} ms.",
       "checkpoint": "The recorded matrix in Tests shows every pump and alarm transition."
     },
     {
       "key": "reflect",
       "title": "Reflect",
       "body": "The NEVER assertion covers Pump and Alarm only in this recorded scenario. Try pressing Reset before the fault input has gone away: which rung stops it?",
-      "checkpoint": "The scenario never holds Reset through a fault and does not look at Alarm between {{t:120}} and {{t:140}} ms, so a pass proves neither that a held Reset leaves the fault alone nor that Alarm stays ON after EStop."
+      "checkpoint": "The scenario holds Reset through one fault, from {{t:360}} to {{t:410}} ms, and checks at {{t:130}} ms that Alarm stays ON after EStop. It never holds Reset through an emergency stop, so try that yourself."
     }
   ],
   "hints": [
