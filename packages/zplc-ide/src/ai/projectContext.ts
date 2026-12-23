@@ -81,18 +81,20 @@ export interface ProjectContext {
 }
 
 /** The bounds of what an assistant or an MCP client is handed: the same on both sides (`MCP_CONTEXT_CAPS`, held equal by a test). */
-export const CONTEXT_CAPS = { listItems: 64, textChars: 256, objectKeys: 64, depth: 8 } as const;
+export const CONTEXT_CAPS = { listItems: 64, textChars: 256, hintChars: 2048, objectKeys: 64, depth: 8 } as const;
+/** The bound of the texts under a key: a lesson is written to be read whole, so its texts end where their author ended them (AJ-16). */
+export const textCapUnder = (key: string, current: number): number => (key === 'lesson' ? CONTEXT_CAPS.hintChars : current);
 
 /** The value with every list, text, object and depth cut to CONTEXT_CAPS. */
-export function capContext(value: unknown, depth = 0): unknown {
-  if (typeof value === 'string') return value.slice(0, CONTEXT_CAPS.textChars);
+export function capContext(value: unknown, depth = 0, chars: number = CONTEXT_CAPS.textChars): unknown {
+  if (typeof value === 'string') return value.slice(0, chars);
   if (typeof value !== 'object' || value === null) return value;
   if (depth >= CONTEXT_CAPS.depth) return null;
-  if (Array.isArray(value)) return value.slice(0, CONTEXT_CAPS.listItems).map((item) => capContext(item, depth + 1));
+  if (Array.isArray(value)) return value.slice(0, CONTEXT_CAPS.listItems).map((item) => capContext(item, depth + 1, chars));
   return Object.fromEntries(
     Object.entries(value)
       .slice(0, CONTEXT_CAPS.objectKeys)
-      .map(([key, item]) => [key.slice(0, CONTEXT_CAPS.textChars), capContext(item, depth + 1)]),
+      .map(([key, item]) => [key.slice(0, CONTEXT_CAPS.textChars), capContext(item, depth + 1, textCapUnder(key, chars))]),
   );
 }
 

@@ -218,7 +218,7 @@ describe('AIX-001 scenarios_list and the scenario resources list each scenario a
 
 describe('AIX-001 the context an agent reads is bounded by MCP_CONTEXT_CAPS', () => {
   test('the caps are the ones below', () => {
-    expect(MCP_CONTEXT_CAPS).toEqual({ listItems: 64, textChars: 256, objectKeys: 64, depth: 8 });
+    expect(MCP_CONTEXT_CAPS).toEqual({ listItems: 64, textChars: 256, hintChars: 2048, objectKeys: 64, depth: 8 });
   });
 
   test('a scenario with more expectations, longer texts and more signals than the caps is cut and says truncated', async () => {

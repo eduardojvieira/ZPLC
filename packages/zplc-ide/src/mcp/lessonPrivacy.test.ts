@@ -8,9 +8,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/server';
 import { LEARN_POLICY_FILENAME } from '../../shared/learnPolicyModel';
-import { buildProjectContext } from '../ai/projectContext';
+import { buildProjectContext, capContext } from '../ai/projectContext';
 import { LESSON_INDEX } from '../generated/lessonIndex';
-import { lessonCurrentResource } from './resources';
+import { bounded, lessonCurrentResource } from './resources';
 import { buildMcpServer, openMcpUserData, openMcpWorkspace, type McpWorkspace } from './server';
 
 const LESSON = 'ld-no-nc-contacts';
@@ -58,6 +58,23 @@ describe('AIX-002 zplc://lesson/current reads the lesson goal and never its solu
     // CRS-017: the Guide and the assistant show the same hints, the last one left out.
     expect(lesson.hints.map((hint: { text: string }) => hint.text)).toEqual(entry.text.en.hints.slice(0, -1).map((hint) => hint.text));
     expectNoSolution(body, await solutionText());
+  });
+
+  test('the text of every lesson is whole, for the MCP and for the Assistant (AJ-16)', () => {
+    for (const { id, text, languages } of LESSON_INDEX.lessons)
+      for (const locale of ['en', 'es'] as const) {
+        const { lesson } = buildProjectContext({ lesson: { manifest: { id, languages }, text: text[locale] } }, { solutionsHidden: false });
+        expect(lesson!.hints.map((hint) => hint.text)).toEqual(text[locale].hints.map((hint) => hint.text));
+        expect(capContext({ lesson }), `${id} ${locale}`).toEqual({ lesson });
+        expect(bounded({ lesson }), `${id} ${locale}`).toEqual({ value: { lesson }, truncated: false });
+      }
+  });
+
+  test('the stages are named in order, without their text, and the open one is asked of the person (AJ-17)', async () => {
+    const body = await lessonCurrentResource(await lessonWorkspace());
+    const { stages, stageNote } = (body as { lesson: { stages: Array<{ key: string }>; stageNote: string } }).lesson;
+    expect(stages).toEqual(entry.text.en.stages.map(({ key, title }) => ({ key, title })));
+    expect(stageNote).toContain('ask them');
   });
 
   test('a missing or broken policy file is read as hidden', async () => {
