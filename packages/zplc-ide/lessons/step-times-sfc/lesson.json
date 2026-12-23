@@ -1,13 +1,19 @@
 {
   "schemaVersion": 1,
   "id": "step-times-sfc",
-  "version": 5,
+  "version": 6,
   "order": 64,
   "module": 5,
   "level": "intermediate",
-  "prerequisites": ["sfc-fill-mix-sequence"],
-  "languages": ["SFC"],
-  "tracks": ["simulation"],
+  "prerequisites": [
+    "sfc-fill-mix-sequence"
+  ],
+  "languages": [
+    "SFC"
+  ],
+  "tracks": [
+    "simulation"
+  ],
   "unsupported": {
     "hardware": {
       "reason": {

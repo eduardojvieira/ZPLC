@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Después de RETURNING dé dos transiciones: una a FINISHED cuando la cuenta llegó a 3 y otra a CLEARING en caso contrario. Mantenga cerrado el tope retráctil de la base hasta que la tapa se suelte, ábralo en RAISING y ciérrelo de nuevo en FEEDBASE cuando la base ensamblada ya salió."
+      "text": "Cuando el brazo vuelve a estar sobre la cinta de tapas, dos transiciones salen de ese paso: una a un último paso que enciende Green cuando la cuenta llegó a 3, y otra a un paso que espera a que salga el ensamble terminado. Mantenga cerrado el tope retráctil de la base hasta que la tapa se suelte, ábralo mientras el brazo sube y ciérrelo de nuevo antes de pedir la base siguiente."
     }
   ],
   "faultCases": [

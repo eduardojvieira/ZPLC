@@ -1,13 +1,20 @@
 {
   "schemaVersion": 1,
   "id": "plant-assembler",
-  "version": 10,
+  "version": 11,
   "order": 152,
   "module": 15,
   "level": "advanced",
-  "prerequisites": ["sfc-fill-mix-sequence", "plant-belt-transfer"],
-  "languages": ["SFC"],
-  "tracks": ["simulation"],
+  "prerequisites": [
+    "sfc-fill-mix-sequence",
+    "plant-belt-transfer"
+  ],
+  "languages": [
+    "SFC"
+  ],
+  "tracks": [
+    "simulation"
+  ],
   "unsupported": {
     "hardware": {
       "reason": {

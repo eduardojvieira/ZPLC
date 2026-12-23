@@ -1,13 +1,20 @@
 {
   "schemaVersion": 1,
   "id": "pedestrian-crossing-sfc",
-  "version": 5,
+  "version": 6,
   "order": 61,
   "module": 5,
   "level": "intermediate",
-  "prerequisites": ["pedestrian-crossing-states", "sfc-fill-mix-sequence"],
-  "languages": ["SFC"],
-  "tracks": ["simulation"],
+  "prerequisites": [
+    "pedestrian-crossing-states",
+    "sfc-fill-mix-sequence"
+  ],
+  "languages": [
+    "SFC"
+  ],
+  "tracks": [
+    "simulation"
+  ],
   "unsupported": {
     "hardware": {
       "reason": {

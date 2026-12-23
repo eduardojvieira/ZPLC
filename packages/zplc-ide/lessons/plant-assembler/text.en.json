@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "After RETURNING give two transitions: one to FINISHED when the count reached 3 and one to CLEARING otherwise. Keep the base blade closed until the lid has let go, open it in RAISING, and close it again in FEEDBASE after the assembled base has left."
+      "text": "When the pad is back over the lid belt, two transitions leave that step: one to a last step that lights Green when the count reached 3, and one to a step that waits for the finished assembly to leave. Keep the base blade closed until the lid has let go, open it while the pad rises, and close it again before you ask for the next base."
     }
   ],
   "faultCases": [
