@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { clockDuring, costLine, PHASES, sampleCost, slowest5, type CostPort } from './frameCost';
+import { clockDuring, costLine, paceOf, PHASES, sampleCost, slowest5, type CostPort } from './frameCost';
 
 /**
  * A machine with one clock: `cpu` ms to hand a frame over, then `gpu` ms to draw it, while the processor goes on with the next. With
@@ -28,20 +28,26 @@ const phase = (name: string) => PHASES.find((p) => p.name === name)!;
 
 describe('PL-01 the diagnostic of the first measure', () => {
   test('the calls and the wait of a frame are told apart, and add up to what the first measure charges', async () => {
-    const cost = await sampleCost(machine(4, 7), phase('as measured'));
+    const cost = await sampleCost(machine(4, 7), phase('one at a time'));
     expect(cost.frames).toBe(60);
     expect([cost.calls.median, cost.wait.median, cost.frame.median]).toEqual([4, 7, 11]);
   });
 
-  test('batches of the first measure are 16.7 ms apart, with the pause a 60 Hz display leaves; back to back there is none', async () => {
-    const paced = await sampleCost(machine(2, 2), phase('as measured'));
-    expect(paced.pause.median).toBeCloseTo(1000 / 60 - 8, 5);
-    expect((await sampleCost(machine(2, 2), phase('back to back'))).pause.median).toBe(0);
+  // The batches started 16.7 ms apart, so a scene whose batch took longer than that had no pause at all, and another one had 18 ms.
+  test('the pause after a batch is the same whatever the batch took, and back to back there is none', async () => {
+    for (const [cpu, gpu] of [
+      [1, 2],
+      [3, 4],
+      [4, 9],
+    ] as const)
+      for (const name of ['one at a time', 'three in a row'])
+        expect((await sampleCost(machine(cpu, gpu), phase(name))).pause.median).toBeCloseTo(1000 / 60, 5);
+    expect((await sampleCost(machine(2, 2), phase('one at a time, back to back'))).pause.median).toBe(0);
   });
 
   test('a card that lowers its frequency in the pause shows it: the paced frames wait longer than the ones back to back', async () => {
     const waits = async (name: string) => (await sampleCost(machine(1, 7, 1.5), phase(name))).wait.median;
-    expect([await waits('as measured'), await waits('back to back')]).toEqual([10.5, 7]);
+    expect([await waits('one at a time'), await waits('one at a time, back to back')]).toEqual([10.5, 7]);
   });
 
   test('frames handed over in a row come near what the slower of the two takes, and a frame alone costs the sum', async () => {
@@ -50,7 +56,7 @@ describe('PL-01 the diagnostic of the first measure', () => {
       expect(frames).toBe(60);
       return frame.median;
     };
-    expect(await cost('back to back')).toBeCloseTo(12, 5);
+    expect(await cost('one at a time, back to back')).toBeCloseTo(12, 5);
     expect(await cost('three in a row, back to back')).toBeCloseTo(8, 5);
     expect(await cost('ten in a row, back to back')).toBeCloseTo(6.6, 5);
   });
@@ -68,9 +74,21 @@ describe('PL-01 the diagnostic of the first measure', () => {
   });
 
   test('a line of the report names the calls, the wait, the pause and the frequency', async () => {
-    const cost = await sampleCost(machine(4, 7), phase('as measured'));
-    const line = costLine('as measured', cost, { min: 800, median: 1100, max: 2799, busy: 40 });
+    const cost = await sampleCost(machine(4, 7), phase('one at a time'));
+    const line = costLine('one at a time', cost, { min: 800, median: 1100, max: 2799, busy: 40 });
     for (const part of ['calls 4.0', 'wait 7.0', 'pause', '1100 MHz']) expect(line).toContain(part);
-    expect(costLine('as measured', cost, undefined)).toContain('frequency not readable');
+    expect(costLine('one at a time', cost, undefined)).toContain('frequency not readable');
+  });
+
+  test('counts the frames of the display that no picture came for', () => {
+    const every = (ms: number, n: number) => Array.from({ length: n }, (_, i) => i * ms);
+    const display = every(1000 / 60, 60);
+    expect(paceOf(display, display)).toMatchObject({ lost: 0, lostPercent: 0, lostAt60Percent: 0 });
+    // every fourth picture comes one frame late: three pictures for four frames of the display
+    const late = every(1000 / 60, 81).filter((_, i) => i % 4 !== 3);
+    expect(paceOf(late, display)).toMatchObject({ lost: 20, lostPercent: 25 });
+    // a display of 144 Hz that gets a picture every second frame loses half of its own, and nothing that one of 60 Hz would show
+    const fast = paceOf(every(1000 / 72, 80), every(1000 / 144, 60));
+    expect([Math.round(fast.lostPercent), fast.lostAt60Percent]).toEqual([50, 0]);
   });
 });

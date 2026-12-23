@@ -6,7 +6,8 @@ import { Color } from 'three';
 import type { CameraPreset, PlantSceneFile } from '../../src/plant/contracts';
 import type { DisplayMode } from '../../src/plant/view/displayModes';
 import { chooseInitialQuality, measureQuality, type QualityLevel } from '../../src/plant/view/quality';
-import { PHASES, sampleCost, slowest5, median, type Cost, type Spread } from './frameCost';
+import { paceOf, PHASES, sampleCost, slowest5, median, type Cost, type Pace, type Spread } from './frameCost';
+import { singles } from './singles';
 import { draw, frames, openStage, partRect, pngOf, type Rect, type Stage } from './stage';
 
 export interface ShotSpec {
@@ -204,7 +205,7 @@ export async function automaticLevel(
     const level = await measureQuality(
       {
         setLevel: (next) => stage.renderer.setQuality((current = next)),
-        draw: () => stage.renderer.measureFrame!(snapshot),
+        draw: (frames) => stage.renderer.measureFrame!(snapshot, frames),
         nextFrame: () => frames(1).then(() => true),
         judged: (ms) => (judged[current] ??= []).push(ms),
       },
@@ -221,6 +222,34 @@ export async function automaticLevel(
   }
 }
 
+/**
+ * Sixty frames drawn one at a time in a scene that just opened, the same again at once, and again after the card had nothing to do for
+ * two seconds: whether a frame of the first measure costs more because the scene is new, or because the card is asleep.
+ */
+export async function freshAndAgain(
+  scene: string,
+  width: number,
+  height: number,
+): Promise<Record<'opened' | 'again' | 'rested', { ms: Spread; from: number; to: number }>> {
+  const stage = await openStage(scene, { quality: 'high', mode: 'light', width, height, fullWindow: true });
+  try {
+    await stage.renderer.ready?.();
+    const snapshot = stage.core.snapshot();
+    const now = () => performance.timeOrigin + performance.now();
+    const take = async () => {
+      const from = now();
+      const ms = await singles(() => stage.renderer.measureFrame!(snapshot));
+      return { ms: { median: median(ms), slow: slowest5(ms) }, from, to: now() };
+    };
+    const opened = await take();
+    const again = await take();
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    return { opened, again, rested: await take() };
+  } finally {
+    stage.dispose();
+  }
+}
+
 export interface RunningCost {
   calls: Spread;
   /** The card's own time for a frame (a timer query), or null where the browser does not give it. */
@@ -232,8 +261,8 @@ export interface RunningCost {
 export interface FrameCosts {
   /** The frames of the first measure and its variants (frameCost.ts), by phase. */
   phases: Record<string, Cost>;
-  /** Frames drawn one per animation frame and never waited for, as a view that runs does: at 60 Hz, and as fast as they come. */
-  running: Record<'at 60 Hz' | 'uncapped', RunningCost>;
+  /** Frames drawn one per animation frame and never waited for, as a view that runs does, at the pace of the window. */
+  running: RunningCost;
 }
 
 /** What a frame of a scene costs at the high level on this machine, taken apart. Times of phases are milliseconds since the epoch. */
@@ -259,7 +288,7 @@ export async function frameCosts(scene: string, width: number, height: number): 
 
     const timer = gl.getExtension('EXT_disjoint_timer_query_webgl2') as { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null;
     const spread = (all: number[]): Spread => ({ median: median(all), slow: slowest5(all) });
-    const run = async (everyMs: number): Promise<RunningCost> => {
+    const run = async (): Promise<RunningCost> => {
       await until(now() + 500);
       const [calls, interval, queries]: [number[], number[], WebGLQuery[]] = [[], [], []];
       let from = now();
@@ -279,7 +308,6 @@ export async function frameCosts(scene: string, width: number, height: number): 
           if (query) queries.push(query);
         }
         last = at;
-        if (everyMs > 0) await until(at + everyMs - 1); // the animation frame after it, on a display of any rate
       }
       const to = now();
       const card: number[] = [];
@@ -291,7 +319,7 @@ export async function frameCosts(scene: string, width: number, height: number): 
       const whole = card.length === calls.length && !gl.getParameter(timer!.GPU_DISJOINT_EXT);
       return { calls: spread(calls), card: whole ? spread(card) : null, interval: spread(interval), from, to };
     };
-    return { phases, running: { 'at 60 Hz': await run(1000 / 60), uncapped: await run(0) } };
+    return { phases, running: await run() };
   } finally {
     stage.dispose();
   }
@@ -308,7 +336,7 @@ export async function frameRate(
   seconds: number,
   width: number,
   height: number,
-): Promise<{ gpu: string; frames: number; mean: number; p5: number; current: number; from: number; to: number }> {
+): Promise<{ gpu: string; frames: number; mean: number; p5: number; current: number; from: number; to: number; pace: Pace }> {
   const stage = await openStage(scene, { quality, mode: 'light', width, height, fullWindow: true });
   try {
     await stage.renderer.ready?.();
@@ -316,6 +344,8 @@ export async function frameRate(
     const gl = stage.spy.gl.getContext();
     const info = gl.getExtension('WEBGL_debug_renderer_info');
     const gpu = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    const idle: number[] = [];
+    while (idle.length < 60) idle.push(await new Promise<number>((resolve) => requestAnimationFrame(resolve)));
     let last = performance.now();
     let sinceEmit = 0;
     const times: number[] = [];
@@ -352,6 +382,7 @@ export async function frameRate(
       current: stage.renderer.fps().current,
       from: to - seconds * 1000,
       to,
+      pace: paceOf(times, idle),
     };
   } finally {
     stage.dispose();

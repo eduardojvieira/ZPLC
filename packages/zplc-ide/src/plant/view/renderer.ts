@@ -1,8 +1,8 @@
 import type * as THREE_NS from 'three';
 import type { BodyPose, PartView, PlantSceneFile, PlantSnapshot, Vec3 } from '../contracts';
 import {
-  cameraFromPreset,
   aimCamera,
+  cameraFromPreset,
   firstViewCamera,
   fitCamera,
   FOV_DEG,
@@ -99,7 +99,7 @@ export interface PlantRenderer {
   onContext(listener: (event: ContextEvent) => void): () => void;
   fps(): { current: number; p5: number };
   /** Draws `snapshot` now and gives what it cost in ms, the GPU's work included; null while the context is lost (PL-01). */
-  measureFrame?(snapshot: PlantSnapshot): number | null;
+  measureFrame?(snapshot: PlantSnapshot, frames?: number): number | null;
   /** Where it looks from, or is moving to, for a renderer that takes its place. */
   viewpoint?(): Viewpoint;
   /** The graphics it draws on. */
@@ -1237,12 +1237,14 @@ export function createRenderer(
     webgl2: true,
     gpu: () => probe ?? gpuOf(gl),
     viewpoint: () => ({ camera: goal ?? camState, fitted: autoFit }),
-    measureFrame(snapshot) {
+    measureFrame(snapshot, frames = 1) {
       if (disposed || paused) return null;
       waitForGpu(); // an earlier frame's work is not this one's
       const from = performance.now();
-      api.setSnapshot(snapshot);
-      draw();
+      for (let i = 0; i < frames; i++) {
+        api.setSnapshot(snapshot);
+        draw();
+      }
       waitForGpu();
       const ms = performance.now() - from;
       // A lost context answers at once and says so before its event arrives: that cost is nobody's.

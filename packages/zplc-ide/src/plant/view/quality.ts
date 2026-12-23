@@ -106,9 +106,17 @@ export function chooseInitialQuality(probe: GpuProbe): QualityLevel | 'measure' 
  * the step-down while running is for.
  */
 export const FRAME_BUDGET_MS = 12;
-/** Measured frames per level, and how many of them may be over the budget: the slowest 5 % is judged by its fastest frame. */
-const FRAMES = 60;
-const SLOW_ALLOWED = 2;
+/**
+ * Frames handed over one after another before the wait for the GPU, and judged as one: their time divided by their number. The
+ * processor and the GPU work at once on two frames of a view that runs, so a frame costs the longer of the two; one drawn alone and
+ * waited for costs their sum. A third of that sum is still in a run of three, so a level is judged harder than it runs, never softer.
+ */
+const ROW = 3;
+/** A frame that takes this long alone costs more than the budget in a run of three too, however it divides: 2/3 of it at the least. */
+const HOPELESS_MS = (FRAME_BUDGET_MS * 3) / 2;
+/** Runs judged per level (sixty frames), and how many of them may be over the budget: the slowest 5 %. */
+const ROWS = 20;
+const SLOW_ALLOWED = 1;
 /** Frames that are drawn and not judged: shaders compile, textures upload and an idle GPU raises its clocks. */
 const WARMUP_MS = 250;
 const WARMUP_FRAMES = 2;
@@ -120,11 +128,11 @@ const BATCH_FRAMES = 200;
 export interface QualityPort {
   /** Changes the level; the canvas is empty until the next `draw`. */
   setLevel(level: QualityLevel): void;
-  /** Draws one frame and gives its cost in ms, the GPU's work included; null when the graphics context is lost. */
-  draw(): number | null;
+  /** Draws `frames` one after another and gives the ms until the GPU has done them all; null when the graphics context is lost. */
+  draw(frames: number): number | null;
   /** Waits for the next animation frame; false when the view can no longer be measured. */
   nextFrame(): Promise<boolean>;
-  /** Told the cost of each frame that is judged, and of no other: for a report of what a level was judged by. */
+  /** Told the cost of a frame of each run that is judged, and of no other: for a report of what a level was judged by. */
   judged?(ms: number): void;
 }
 
@@ -139,7 +147,7 @@ export async function measureQuality(port: QualityPort, from: QualityLevel): Pro
     if (passed) return qualityLevels[at];
     // In one go: a cleared canvas must never reach the screen.
     port.setLevel(qualityLevels[at - 1]!);
-    if (port.draw() === null) return undefined;
+    if (port.draw(1) === null) return undefined;
   }
   return 'low';
 }
@@ -149,24 +157,27 @@ async function passes(port: QualityPort): Promise<boolean | undefined> {
   let warmed = 0;
   let judged = 0;
   let slow = 0;
+  let row = 1;
   while (await port.nextFrame()) {
     for (let spent = 0, drawn = 0; spent < BATCH_MS; drawn++) {
       if (drawn === BATCH_FRAMES) {
         if (spent === 0) return undefined;
         break;
       }
-      const ms = port.draw();
+      const ms = port.draw(row);
       if (ms === null || !Number.isFinite(ms) || ms < 0) return undefined;
       spent += ms;
       if (warmed < WARMUP_FRAMES || warmedMs < WARMUP_MS) {
         warmed += 1;
         warmedMs += ms;
+        // A machine that fails anyway is not held for the time of three of its frames.
+        if (warmed >= WARMUP_FRAMES && warmedMs >= WARMUP_MS) row = ms > HOPELESS_MS ? 1 : ROW;
         continue;
       }
       judged += 1;
-      port.judged?.(ms);
-      if (ms > FRAME_BUDGET_MS && ++slow > SLOW_ALLOWED) return false;
-      if (judged === FRAMES) return true;
+      port.judged?.(ms / row);
+      if (ms / row > FRAME_BUDGET_MS && ++slow > SLOW_ALLOWED) return false;
+      if (judged === ROWS) return true;
     }
   }
   return undefined;

@@ -20,18 +20,19 @@ export interface Phase {
   name: string;
   /** Frames handed over one after another before the wait. */
   row: number;
-  /** The least time from the start of a batch to the start of the next: that of a 60 Hz display, or none. */
-  everyMs: number;
+  /** Nothing is asked of the card for this long after a batch: the same in every scene, whatever its batches take. */
+  pauseMs: number;
 }
 
+/** A whole frame of a 60 Hz display: the longest that the product's measure may leave between two of its batches there. */
 const DISPLAY_MS = 1000 / 60;
-/** `as measured` is the product's measure as it runs on a 60 Hz display; each of the others changes one thing of it, or both. */
+/** The product hands over three in a row; each of the others changes one thing of it, or both. */
 export const PHASES: readonly Phase[] = [
-  { name: 'as measured', row: 1, everyMs: DISPLAY_MS },
-  { name: 'back to back', row: 1, everyMs: 0 },
-  { name: 'three in a row', row: 3, everyMs: DISPLAY_MS },
-  { name: 'three in a row, back to back', row: 3, everyMs: 0 },
-  { name: 'ten in a row, back to back', row: 10, everyMs: 0 },
+  { name: 'one at a time', row: 1, pauseMs: DISPLAY_MS },
+  { name: 'one at a time, back to back', row: 1, pauseMs: 0 },
+  { name: 'three in a row', row: 3, pauseMs: DISPLAY_MS },
+  { name: 'three in a row, back to back', row: 3, pauseMs: 0 },
+  { name: 'ten in a row, back to back', row: 10, pauseMs: 0 },
 ];
 
 /** Those of the product's measure (view/quality.ts): time drawing in a batch, frames judged, and what is drawn first and not judged. */
@@ -66,7 +67,7 @@ export const median = (values: readonly number[]): number => sorted(values)[Math
 const spread = (values: readonly number[]): Spread => ({ median: median(values), slow: slowest5(values) });
 
 /** Sixty frames of a phase, each in ms per frame: the calls and the wait of a row are divided among its frames. */
-export async function sampleCost(port: CostPort, { row, everyMs }: Phase): Promise<Cost> {
+export async function sampleCost(port: CostPort, { row, pauseMs }: Phase): Promise<Cost> {
   await port.until(port.now() + REST_MS);
   const [calls, wait, pause]: [number[], number[], number[]] = [[], [], []];
   let warmed = 0;
@@ -95,7 +96,7 @@ export async function sampleCost(port: CostPort, { row, everyMs }: Phase): Promi
       wait.push((done - handed) / row);
     }
     ended = port.now();
-    if (everyMs > 0) await port.until(batch + everyMs);
+    if (pauseMs > 0) await port.until(ended + pauseMs);
   }
   const frame = calls.map((ms, i) => ms + wait[i]!);
   return {
@@ -137,3 +138,30 @@ export const clockText = (clock: Clock | undefined): string =>
 export const costLine = (name: string, cost: Cost, clock: Clock | undefined): string =>
   `${name.padEnd(30)} calls ${ms(cost.calls.median)} (${ms(cost.calls.slow)}), wait ${ms(cost.wait.median)} (${ms(cost.wait.slow)}), ` +
   `frame ${ms(cost.frame.median)} (${ms(cost.frame.slow)}), pause ${ms(cost.pause.median)}; ${clockText(clock)}`;
+
+export interface Pace {
+  /** The time between two frames of the display, in ms, from animation frames in which nothing was drawn. */
+  displayMs: number;
+  /** From one drawn frame to the next. */
+  interval: Spread;
+  /** Frames of the display that no new picture came for, and their share of all of them in percent. */
+  lost: number;
+  lostPercent: number;
+  /** The same for a display of 60 Hz, when this one is faster. */
+  lostAt60Percent: number;
+}
+
+/** What a run lost: `at` are the times of its animation frames, `idle` those of a page that drew nothing. */
+export function paceOf(at: readonly number[], idle: readonly number[]): Pace {
+  const gaps = (times: readonly number[]) => times.slice(1).map((t, i) => t - times[i]!);
+  const displayMs = median(gaps(idle));
+  const intervals = gaps(at);
+  const share = (period: number): [number, number] => {
+    const lost = intervals.reduce((sum, gap) => sum + Math.max(0, Math.round(gap / period) - 1), 0);
+    return [lost, (100 * lost) / Math.max(1, lost + intervals.length)];
+  };
+  const [lost, lostPercent] = share(displayMs);
+  // On a faster display a picture is late for one of 60 Hz only when it took longer than a frame of that one.
+  const lostAt60Percent = displayMs < 15 ? share(DISPLAY_MS)[1] : lostPercent;
+  return { displayMs, interval: spread(intervals), lost, lostPercent, lostAt60Percent };
+}

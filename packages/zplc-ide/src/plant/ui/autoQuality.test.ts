@@ -59,7 +59,7 @@ function rig(cost: Partial<Record<QualityLevel, number>> = {}, gpu = GPU, given?
         levels.push(next);
         note(`set ${next}`);
       },
-      measureFrame: () => (note(`draw ${level}`), (measured += 1), cost[level] ?? FAST),
+      measureFrame: (_, frames = 1) => (note(`draw ${level}`), (measured += frames), (cost[level] ?? FAST) * frames),
     });
     return { auto, first, levels, log, level: () => level, measured: () => measured };
   };
@@ -263,7 +263,7 @@ describe('PL-01 automatic quality of a scene', () => {
     });
     auto.initialQuality(GPU);
     r.view.chosen = 'low';
-    auto.attach({ gpu: () => GPU, setQuality: (level) => void levels.push(level), measureFrame: () => FAST });
+    auto.attach({ gpu: () => GPU, setQuality: (level) => void levels.push(level), measureFrame: (_, frames = 1) => FAST * frames });
     await r.settle();
     expect([levels, r.storage.written()]).toEqual([['low'], false]);
   });

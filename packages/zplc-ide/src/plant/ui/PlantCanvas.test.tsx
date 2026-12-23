@@ -103,7 +103,7 @@ describe('PL-01 the automatic quality of the 3D canvas', () => {
         state.level = level;
         seen.levels.push(level);
       },
-      measureFrame: () => ((state.measured += 1), cost[state.level]),
+      measureFrame: (_: unknown, frames = 1) => ((state.measured += frames), cost[state.level] * frames),
       onContext: () => () => undefined,
       fps: () => ({ current: state.p5, p5: state.p5 }),
       resize: (width: number, height: number) => void seen.sizes.push([width, height]),

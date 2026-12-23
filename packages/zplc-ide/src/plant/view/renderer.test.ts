@@ -461,6 +461,11 @@ describe('display preferences reach the renderer', () => {
       // it was drawn: the frame loop has nothing left to draw
       runFrame(0);
       expect(f.drawn).toHaveLength(1);
+      // several in a row are handed over without waiting between them, and waited for once
+      log.length = 0;
+      log.push('an earlier frame');
+      expect(r.measureFrame?.(snapshot, 3)).toBe(7);
+      expect(log.slice(1)).toEqual(['wait 1', 'wait 4']);
       // a lost context draws nothing and answers at once, and its event comes only after the task: the cost means nothing
       gone = true;
       expect(r.measureFrame?.(snapshot)).toBeNull();

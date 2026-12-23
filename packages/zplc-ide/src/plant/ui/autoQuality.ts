@@ -146,9 +146,9 @@ export function createAutoQuality(host: AutoQualityHost): AutoQuality {
     const result = await measureQuality(
       {
         setLevel: change,
-        draw() {
+        draw(frames) {
           const snapshot = host.snapshot();
-          return snapshot ? (renderer?.measureFrame?.(snapshot) ?? null) : null;
+          return snapshot ? (renderer?.measureFrame?.(snapshot, frames) ?? null) : null;
         },
         async nextFrame() {
           await nextFrame();
