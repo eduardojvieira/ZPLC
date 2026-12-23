@@ -159,7 +159,9 @@ test('desktop smoke exercises real renderer accessibility and packaged isolation
   // the renderer's keys are sorted before they are compared, so the expected list must be sorted too
   expect([...PACKAGED_PRELOAD_SURFACE]).toEqual([...PACKAGED_PRELOAD_SURFACE].sort());
   expect(packagedSmoke).toContain('Packaged renderer opened a new window');
-  expect(packagedSmoke).toContain('select[data-theme-control]');
+  // startPage.ts: PreferencesDocument.dom.test.tsx finds both on the rendered start page
+  expect(packagedSmoke).toContain('focusable(START_PAGE.preferencesEntry)');
+  expect(packagedSmoke).toContain('focusable(START_PAGE.themeControl)');
   expect(packagedSmoke).not.toContain('nativeVirtualKeyCode');
   expect(packagedSmoke).toContain("await waitFor('packaged high-contrast keyboard activation'");
 });

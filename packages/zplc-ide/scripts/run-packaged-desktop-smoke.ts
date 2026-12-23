@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { parseFirmwareImagesResult } from '../electron/firmwareImagesProtocol';
 import { isElectronHeadlessBootstrapQuarantine } from './electronHeadlessQuarantine';
+import { START_PAGE } from './startPage';
 
 const HOST = '127.0.0.1';
 const TIMEOUT_MS = 20_000;
@@ -72,16 +73,6 @@ export function installedExecutable(path: string, platform: NodeJS.Platform = pr
   }
   return executable;
 }
-
-/**
- * What the smoke looks for on the start page. PreferencesDocument.dom.test.tsx renders that page and finds each one, so that a control
- * that moves fails there and not first in a release run.
- */
-export const START_PAGE = {
-  title: 'ZPLC',
-  ready: 'select[data-theme-control]',
-  themeControl: 'select[data-theme-control]',
-} as const;
 
 /** The top-level objects the packaged preload gives the renderer, sorted; the preload unit test holds the preload to it too. */
 export const PACKAGED_PRELOAD_SURFACE = [
@@ -404,14 +395,14 @@ async function main(): Promise<void> {
       async () =>
         (await cdp!.evaluate(`(() => {
       const heading = document.querySelector('h1');
-      const contrast = document.querySelector('select[data-theme-control]');
-      return heading?.textContent === 'ZPLC' && contrast ? true : undefined;
+      const preferences = document.querySelector('${START_PAGE.preferencesEntry}');
+      return heading?.textContent === '${START_PAGE.title}' && preferences ? true : undefined;
     })()`)) as boolean | undefined,
     );
     const rendererBoundary = (await cdp.evaluate(`(() => ({
       node: ['process', 'require', 'module', 'Buffer'].map((key) => [key, typeof window[key]]),
       preload: Object.keys(window.electronAPI ?? {}).sort(),
-      welcome: document.querySelector('h1')?.textContent === 'ZPLC',
+      welcome: document.querySelector('h1')?.textContent === '${START_PAGE.title}',
     }))()`)) as { node: Array<[string, string]>; preload: string[]; welcome: boolean };
     assert(
       rendererBoundary.node.every(([, value]) => value === 'undefined'),
@@ -533,18 +524,26 @@ async function main(): Promise<void> {
         portChoice.unknownRequest === null,
       `Packaged port-choice bridge is not narrow and validated: ${JSON.stringify(portChoice)}`,
     );
-    assert(
-      await cdp.evaluate(
-        `(() => { const control = document.querySelector('select[data-theme-control]'); control?.focus(); return Boolean(control && ` +
+    const focusable = (selector: string) =>
+      cdp!.evaluate(
+        `(() => { const control = document.querySelector('${selector}'); control?.focus(); return Boolean(control && ` +
           `document.activeElement === control && control.matches(':focus-visible') && getComputedStyle(control).outlineStyle !== ` +
           `'none'); })()`,
-      ),
-      'Packaged Welcome theme control is not keyboard focusable.',
+      );
+    assert(await focusable(START_PAGE.preferencesEntry), 'Packaged Welcome Preferences entry is not keyboard focusable.');
+    await press(cdp, 'Enter');
+    // Preferences moves the focus to its heading once it is shown: before that, it would take the focus from the theme control.
+    await waitFor('packaged Preferences with its theme control', async () =>
+      (await cdp!.evaluate(`document.querySelector('${START_PAGE.themeControl}') !== null && document.activeElement?.tagName === 'H1'`)) ===
+      true
+        ? true
+        : undefined,
     );
+    assert(await focusable(START_PAGE.themeControl), 'Packaged Preferences theme control is not keyboard focusable.');
     // The last option of the theme select is High contrast. A closed select on macOS ignores Home and End (release rehearsal
     // 40188578977), so the smoke types the option's first letter, which selects it on every platform.
     const initial = (await cdp.evaluate(
-      `document.querySelector('select[data-theme-control]').lastElementChild.textContent.trim().charAt(0).toLowerCase()`,
+      `document.querySelector('${START_PAGE.themeControl}').lastElementChild.textContent.trim().charAt(0).toLowerCase()`,
     )) as string;
     await press(cdp, initial, `Key${initial.toUpperCase()}`);
     await waitFor('packaged high-contrast keyboard activation', async () =>
