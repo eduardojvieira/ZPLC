@@ -70,7 +70,10 @@ const linksSection = (n: number): Section => {
   ]);
   return [...edge.map(([x, y]) => [x, -y] as const), ...edge.reverse()];
 };
-/** The runs a chain is made of: any number of links up to 63 is a sum of these, so a stroke shows and hides and makes nothing new. */
+/**
+ * The runs a chain is made of: any number of links up to 63 is a sum of these, so a stroke makes nothing new. A run that is not in the sum
+ * is left out and not hidden: the bounds of a model, which place the camera, hold its hidden pieces too.
+ */
 const RUNS = [32, 16, 8, 4, 2, 1] as const;
 const RUN_SHAPES = RUNS.map((n) => extrusion(linksSection(n), CHAIN_GUIDE.width, 'z'));
 /** The bend: half a turn between two runs with a link of each on it, a little thinner than the links it slides over. */
@@ -91,16 +94,13 @@ function cableChain(id: string, moving: number, ends: readonly [number, number],
   const { link, bend, spare } = CHAIN_GUIDE;
   const flat = Math.max(ends[1] - still, still - ends[0]) + 2 * spare; // both runs together: all the chain but its bend
   const turn = (flat + moving + still) / 2;
-  const most = Math.floor((flat - spare) / link + 1e-6);
   const run = (name: string, from: number, y: number): Piece[] => {
     const links = Math.floor((turn - from) / link + 1e-6);
     let at = from;
     return RUNS.flatMap((n, i) => {
-      if (n > most) return [];
-      const shown = (links & n) !== 0;
-      const p = piece(`${id}-${name}-${n}`, RUN_SHAPES[i]!, [at + (n * link) / 2, y, 0], 'collar', shown);
-      if (shown) at += n * link;
-      return [p];
+      if ((links & n) === 0) return [];
+      at += n * link;
+      return [piece(`${id}-${name}-${n}`, RUN_SHAPES[i]!, [at - (n * link) / 2, y, 0], 'collar')];
     });
   };
   return [...run('run', moving, bend), ...run('still', still, -bend), piece(`${id}-bend`, BEND_SHAPE, [turn, 0, 0], 'collar')];
@@ -134,10 +134,10 @@ export const STACKER = {
   mastHead: 0.065,
   shelf: 0.02, // C10: the plate of a cell that carries a load, under the cell rails
   aisleBed: { width: 0.2, height: 0.012 },
-  // C10: the frames that hold the aisle: a line of posts this far across the aisle from the mast's line (past the carriage and
-  // the mast head) and past the end of the fork at the centre of its stroke (PL-11), and an end frame this far beyond each end of the
-  // crane's rail (past the aisle drive and the hoist drive).
-  aisleFrame: { across: 0.38, beyond: 0.15 }, // C10: the rack's floor bed under the crane's rail, tied to the rack's front uprights
+  // C10: the frames that hold the aisle: a line of posts this far across the aisle from the end of the fork at the centre of its stroke,
+  // as it travels the aisle past them (PL-11), and an end frame this far beyond each end of the crane's rail (past the aisle drive and
+  // the hoist drive).
+  aisleFrame: { across: 0.04, beyond: 0.15 }, // C10: the rack's floor bed under the crane's rail, tied to the rack's front uprights
   mastColumnX: 0.19,
   carriage: { width: 0.38, bedHeight: 0.026, sideWidth: 0.08, sideHeight: 0.28, depth: 0.22 },
   fork: { width: 0.05, thickness: 0.04, length: 0.6, offset: 0.055 }, // the fork plate of the core: 0.16 wide, 0.6 long, 0.04 thick
@@ -171,6 +171,13 @@ function diagBrace(slotName: string, p0: Vec3, p1: Vec3, thickness: number, role
   const size: Vec3 = plane === 'xy' ? [len, thickness, thickness] : [thickness, thickness, len];
   return { ...piece(slotName, box(size, 0.002), mid, role), q };
 }
+
+/** The slide of the fork: at full stroke one end is still on the members of the carriage and the other under the fork. */
+const slideLength = (stroke: number): number => tidy(Math.max(STACKER.fork.length, stroke - 0.2));
+/** How far across the aisle its line of posts stands from the mast's line. */
+const aisleAcross = (stroke: number): number => slideLength(stroke) / 2 + STACKER.aisleFrame.across;
+/** The stroke of the fork, from how far across the aisle the core puts the back of the rack. */
+const strokeFrom = (rackZ: number): number => rackZ - STACKER.cellRail.length / 2 - 0.025;
 
 /** Another view of the same crane: its mast, its rack, or itself. */
 function craneView(view: PartView, context: ModelContext, which: 'mast' | 'rack' | ''): PartView | undefined {
@@ -216,7 +223,7 @@ const rack: ModelBuilder = (view, context) => {
   const aisleZ = mastView ? fromView(view, mastView)[2] : -(setting(context, 'forkStrokeM') + rail.length / 2 + 0.025);
   const centreX = (bay * (cols + 1)) / 2;
   const [x0, x1] = [-aisleMargin - centreX, cols * bay + aisleMargin - centreX];
-  const sideZ = aisleZ - aisleFrame.across;
+  const sideZ = aisleZ - aisleAcross(strokeFrom(-aisleZ));
   const ends = [x0 - aisleFrame.beyond, x1 + aisleFrame.beyond] as const;
   const post = (slot: string, x: number, z: number) =>
     out.push(
@@ -530,7 +537,7 @@ function supplyChain(floor: number, top: number, anchor: number, reach: readonly
 
 /** The mast in its scene (PL-10): two columns on bogies and their head, the travel motor, the hoist and the chain of the carriage. */
 function standingMast(view: PartView, carriageView: PartView, rackView: PartView | undefined): Piece[] {
-  const { rail, truck, mastHead, mastColumnX, bogie: b, lift, power, aisleFrame, upright } = STACKER;
+  const { rail, truck, mastHead, mastColumnX, bogie: b, lift, power, upright } = STACKER;
   const floor = tidy(-view.pose.p[1]);
   const top = tidy(view.pose.size[1] / 2);
   const height = fromView(view, carriageView)[1] - floor; // of the fork over the floor
@@ -538,8 +545,8 @@ function standingMast(view: PartView, carriageView: PartView, rackView: PartView
   const columnY = (low + high) / 2;
   // The fork is lowest at level 0, and the core's mast ends 0.5 m over the shelf of the top level.
   const reach = [0.05 + lift.anchor, view.pose.size[1] - 0.5 + 0.05 + 0.06 + lift.anchor] as const;
-  const arm = aisleFrame.across - upright / 2 - power.depth - 0.1; // from the head to the conductor rail
-  const along = rackView ? -fromView(view, rackView)[0] : 0;
+  const [rackX, , rackZ] = rackView ? fromView(view, rackView) : ([0, 0, 0] as const);
+  const arm = tidy(aisleAcross(strokeFrom(rackZ)) - upright / 2 - power.depth - 0.1); // from the head to the conductor rail
   return [
     ...bogie('a', -1, floor),
     ...bogie('b', 1, floor),
@@ -556,7 +563,7 @@ function standingMast(view: PartView, carriageView: PartView, rackView: PartView
     ),
     piece('mast-head', box([0.48, mastHead, 0.2], 0.004), [0, top - mastHead / 2, 0], 'housing'),
     piece('collector', box([0.03, 0.008, arm], 0), [0.1, top - power.below, -0.1 - arm / 2], 'collar'),
-    ...travelDrive(floor, along),
+    ...travelDrive(floor, -rackX),
     ...hoist(floor, top, height),
     ...supplyChain(floor, top, height + lift.anchor, reach),
   ];
@@ -653,15 +660,13 @@ function forkDrive(reach: number): Piece[] {
 /** The fork in three stages (PL-23): the members of the carriage, a slide that goes half as far as the fork, and the two tines on it. */
 function telescope(reach: number, stroke: number): Piece[] {
   const { fork } = STACKER;
-  const length = tidy(Math.max(0.62, stroke * 0.8)); // on the members at one end and under the fork at the other, at full stroke
+  const half = fork.thickness / 2; // the core's plate holds both: the tines above, the slide they run on below
   return [
-    ...[-1, 1].map((side, i) =>
-      piece(`fork-${'ab'[i]}`, box([fork.width, fork.thickness, fork.length]), [side * fork.offset, 0, 0], 'fork'),
-    ),
+    ...[-1, 1].map((side, i) => piece(`fork-${'ab'[i]}`, box([fork.width, half, fork.length]), [side * fork.offset, half / 2, 0], 'fork')),
     ...[-1, 1].map((end, i) =>
-      piece(`fork-tie-${'ab'[i]}`, box([2 * (fork.offset - fork.width / 2), 0.011, 0.03], 0), [0, 0.0135, end * 0.28], 'fork'),
+      piece(`fork-tie-${'ab'[i]}`, box([2 * (fork.offset - fork.width / 2), half - 0.004, 0.03], 0), [0, half / 2, end * 0.28], 'fork'),
     ),
-    piece('slide', box([0.05, 0.026, length], 0), [0, -0.006, -reach / 2], 'steel'),
+    piece('slide', box([2 * fork.offset + 0.04, half - 0.002, slideLength(stroke)], 0.002), [0, -half / 2, -reach / 2], 'steel'),
   ];
 }
 
@@ -746,9 +751,10 @@ export const PALLETIZER = {
     radius: 0.022,
     gap: 0.03,
     fingers: 3,
-    finger: 0.04,
-    slot: 0.064,
-    arm: { width: 0.03, thick: 0.014, bar: 0.02, reach: 0.2 },
+    /** Of the way from one finger to the next: the slot, and of the slot, the finger. The bars between are narrow, so the jaws are seen. */
+    slot: 0.75,
+    finger: 0.6,
+    arm: { width: 0.05, thick: 0.014, bar: 0.02, reach: 0.2 },
   },
   /** From the zone to the end beams of the portal; from the zone to its legs, and the least those stand from the middle. */
   portal: { endBeam: 0.03, legs: 0.26, legsFrom: 0.56 },
@@ -801,9 +807,10 @@ const fingerXs = (width: number): number[] => {
   const { fingers } = PALLETIZER.clamp;
   return Array.from({ length: fingers }, (_, i) => tidy(((i - (fingers - 1) / 2) * width) / fingers));
 };
+const slotWidth = (width: number): number => (PALLETIZER.clamp.slot * width) / PALLETIZER.clamp.fingers;
 /** The strips that a plate is made of, between the slots for those fingers: the middle and the width of each. */
 function strips(width: number): (readonly [number, number])[] {
-  const { slot } = PALLETIZER.clamp;
+  const slot = slotWidth(width);
   const edges = [-width / 2, ...fingerXs(width).flatMap((x) => [x - slot / 2, x + slot / 2]), width / 2];
   return Array.from({ length: edges.length / 2 }, (_, i) => {
     const [from, to] = [edges[2 * i]!, edges[2 * i + 1]!];
@@ -1218,7 +1225,8 @@ const palletizerPlate: ModelBuilder = (view, context) => {
  */
 function clampSide(id: string, side: 1 | -1, [w, , d]: Vec3, close: number): Piece[] {
   const { padThickness, jaw, clamp } = PALLETIZER;
-  const { stroke, radius, gap, finger, arm } = clamp;
+  const { stroke, radius, gap, arm } = clamp;
+  const finger = tidy(clamp.finger * slotWidth(w));
   const [top, open] = [padThickness / 2, stroke * (1 - close)];
   const xs = fingerXs(w);
   const [half, reach] = [xs.at(-1)! + arm.width / 2, Math.min(arm.reach, d / 2 - 0.05)];

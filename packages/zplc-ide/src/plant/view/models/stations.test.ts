@@ -16,6 +16,7 @@ import { roleLook } from '../look';
 import { pieceGeometry } from '../renderer';
 import { contextOf, partModel, pieceExtent, rotate } from './index';
 import { bottom, slot, top } from './models.fixtures';
+import { rasterize, worldBoxes } from './raster.fixtures';
 import type { Piece, PieceShape } from './shared';
 import { STATIONS } from './stations';
 
@@ -707,6 +708,33 @@ function reshaped(poses: readonly (readonly Placed[])[]): string[] {
   return [...out];
 }
 
+/**
+ * The share of a machine's own picture that changes between two snapshots, seen from `eye` with every part of the scene in its place:
+ * the pixels whose depth or piece changes, against those the views that `which` keeps cover in either (VIS-016 asks for 1 %). What it
+ * sees is shape alone: a lamp that only changes its colour changes nothing here.
+ */
+function changed(a: PlantSnapshot, b: PlantSnapshot, which: (v: PartView) => boolean, eye: { position: Vec3; target: Vec3 }): number {
+  const frame = (s: PlantSnapshot, views: readonly PartView[]) => {
+    const depth = new Float64Array(300 * 225);
+    rasterize(
+      worldBoxes(views, (v) => contextOf(v, s.parts)),
+      eye,
+      depth,
+    );
+    return depth;
+  };
+  const own = [a, b].map((s) => frame(s, s.parts.filter(which)));
+  const all = [a, b].map((s) => frame(s, s.parts));
+  let [covered, differ] = [0, 0];
+  own[0]!.forEach((_, i) => {
+    if (!own.some((d) => Number.isFinite(d[i]!))) return;
+    covered++;
+    const [x, y] = [all[0]![i]!, all[1]![i]!];
+    if (x !== y && !(Math.abs(x - y) < 0.01)) differ++;
+  });
+  return (100 * differ) / covered;
+}
+
 /** The snapshots of a scene after each run of commands, one after the other: `[commands by full name, milliseconds]`. */
 async function run(
   scene: PlantSceneFile,
@@ -793,6 +821,14 @@ describe('PL-10 the layer palletizer is a machine', () => {
     expect(lit(all[6]!)).toEqual(['clamp-a-lamp-rear', 'clamp-b-lamp-rear', 'push-lamp-rear', 'x-max-lamp', 'y-max-lamp']);
     const jaw = (pieces: readonly Placed[]) => Math.abs(pieces.find((p) => p.name === 'palletizer/jaw-a')!.at[2]);
     expect(jaw(all[0]!) - jaw(all[4]!)).toBeGreaterThan(0.15);
+  });
+
+  it('PL-23 the jaws are plainly open or closed at the layer, in shape alone, and so is the pusher in or out', async () => {
+    const all = await run(palletizing as unknown as PlantSceneFile, strokes);
+    const eye = { position: [1.6, 2.2, 2.6], target: [0, 0.8, 0] } satisfies { position: Vec3; target: Vec3 };
+    const head = (v: PartView) => v.id === 'palletizer';
+    expect(changed(all[3]!, all[4]!, head, eye)).toBeGreaterThan(5);
+    expect(changed(all[1]!, all[2]!, (v) => v.part === 'layer-pusher', eye)).toBeGreaterThan(5);
   });
 
   it('PL-07 its triangles and draws stay within what they were measured at', async () => {
@@ -915,6 +951,12 @@ describe('PL-10 the stacker crane is a machine', () => {
       return named(standing({ parts }, mine), 'crane/load-eye-lamp').piece.role;
     };
     expect([lamp(false), lamp(true)]).toEqual(['lampOff', 'lamp']);
+  });
+
+  it('PL-23 the fork is plainly out or in, in shape alone', async () => {
+    const all = await run(warehouse as unknown as PlantSceneFile, strokes);
+    const eye = { position: [-2.6, 1.6, -2.4], target: [0, 0.5, 0] } satisfies { position: Vec3; target: Vec3 };
+    expect(changed(all[5]!, all[6]!, (v) => v.id === 'crane', eye)).toBeGreaterThan(5);
   });
 
   it('PL-07 its triangles and draws stay within what they were measured at', async () => {
