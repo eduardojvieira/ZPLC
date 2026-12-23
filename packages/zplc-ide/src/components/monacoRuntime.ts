@@ -10,6 +10,7 @@
  * `DiffEditor` and `Monaco` from here, and nothing outside those modules imports Monaco, so the code editor stays
  * out of the code that shows the Welcome screen.
  */
+import './monacoMessages';
 import { loader } from '@monaco-editor/react';
 import * as monaco from 'monaco-editor/esm/vs/editor/edcore.main';
 // The one language Monaco itself provides that Studio uses: its Structured Text grammar and editing rules.

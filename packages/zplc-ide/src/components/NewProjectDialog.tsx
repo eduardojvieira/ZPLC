@@ -30,7 +30,7 @@ function NewProjectForm({ onClose }: { onClose: () => void }) {
     const unsaved = store.hasUnsavedChanges();
     setRefused(unsaved);
     if (unsaved) {
-      store.reportProjectOpenProblem('warning', 'Save or discard changes before opening another folder.');
+      store.reportProjectOpenProblem('warning', t('store.open.unsaved'));
       return;
     }
     const handle = await openDirectoryPicker().catch(() => null);

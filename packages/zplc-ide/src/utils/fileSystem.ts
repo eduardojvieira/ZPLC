@@ -361,8 +361,8 @@ export async function readProjectConfig(dirHandle: FileSystemDirectoryHandle): P
           changes: parsed.changes,
         }
       : { kind: 'invalid', diagnostics: parsed.diagnostics };
-  } catch {
-    return { kind: 'invalid', diagnostics: [{ path: '$', message: 'Unable to parse project configuration' }] };
+  } catch (error) {
+    return { kind: 'invalid', diagnostics: [{ path: 'zplc.json', message: error instanceof Error ? error.message : String(error) }] };
   }
 }
 

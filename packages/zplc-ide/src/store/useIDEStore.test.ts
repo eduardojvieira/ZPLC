@@ -678,7 +678,7 @@ describe('useIDEStore folder opening', () => {
     expect(current.activeFileId).toBe(before.activeFileId);
     expect(current.openTabs).toBe(before.openTabs);
     expect(current.consoleEntries.at(-1)?.message).toContain('folder was not changed');
-    expect(current.consoleEntries.at(-1)?.message).toContain('New Project');
+    expect(current.consoleEntries.at(-1)?.message).toContain('New project');
   });
 
   it('opens a valid manifest and rejects an invalid one without writing', async () => {

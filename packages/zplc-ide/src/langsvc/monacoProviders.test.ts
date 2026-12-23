@@ -322,7 +322,7 @@ describe('the language service providers (LNG-015, LNG-016)', () => {
 });
 
 describe('the project-wide navigation keys (FND-004)', () => {
-  it('FND-004 F12 and Shift+F12 are editor actions that run the find commands', () => {
+  it('FND-004 F12 and Shift+F12 are editor actions that run the find commands', async () => {
     resetCommandsForTest();
     const ran: string[] = [];
     bindCommands({ 'edit.goToDefinition': () => void ran.push('definition'), 'edit.findAllReferences': () => void ran.push('references') });
@@ -336,7 +336,12 @@ describe('the project-wide navigation keys (FND-004)', () => {
     let created: ((made: typeof editor) => void) | undefined;
     monaco.editor!.onDidCreateEditor = (listener: typeof created) => void (created = listener);
     registerSTProviders(fake.monaco, setup().bridge);
-    created!(editor); // an editor made later gets them too
+    // an editor made later gets them too: Monaco announces it before it can take a key, and announces small ones that never can
+    let ready = false;
+    created!({ addAction: (action) => void (ready && added.push(action)) });
+    created!({} as typeof editor);
+    ready = true;
+    await Promise.resolve();
     // the keyed actions: the context-menu question to the Assistant (AIX-003) takes no key
     const keyed = added.filter((action) => action.keybindings !== undefined);
     expect(keyed.map((action) => [action.id, action.keybindings])).toEqual([

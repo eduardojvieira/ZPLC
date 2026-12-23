@@ -153,6 +153,8 @@ export function registerSTProviders(monaco: Monaco, bridge: ProjectBridge): void
     const keys = { definition: monaco.KeyCode.F12, references: monaco.KeyMod.Shift | monaco.KeyCode.F12 };
     const attach = (shown: MonacoEditor.editor.ICodeEditor): void => {
       const editor = shown as MonacoEditor.editor.IStandaloneCodeEditor;
+      // the small editors inside a peek or a rename field take no action
+      if (typeof editor.addAction !== 'function') return;
       editor.addAction({
         id: 'zplc.goToDefinition',
         label: t('refs.action.definition'),
@@ -175,7 +177,8 @@ export function registerSTProviders(monaco: Monaco, bridge: ProjectBridge): void
       });
     };
     monaco.editor.getEditors().forEach(attach);
-    monaco.editor.onDidCreateEditor(attach);
+    // Monaco tells of an editor from inside its constructor, before the editor can take a key
+    monaco.editor.onDidCreateEditor((made) => queueMicrotask(() => attach(made)));
   }
 
   monaco.languages.registerCompletionItemProvider(language, {

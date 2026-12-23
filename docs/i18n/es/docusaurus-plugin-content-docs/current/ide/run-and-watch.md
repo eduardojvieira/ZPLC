@@ -46,7 +46,7 @@ Nivel de evidencia: host. `packages/zplc-ide/src/components/watchTable.test.ts` 
 
 ## E/S en vivo
 
-La pestaña **Observación** (**Mostrar Observación** en el menú Ver y en la paleta de comandos) empieza con **E/S en vivo**, el panel del programa en ejecución: cada entrada y cada salida de su mapa de E/S, con su propio nombre. Abra usted la pestaña: ejecutar un programa no cambia la pestaña en la que está. Las entradas son cada variable asociada a la imagen de entrada (`AT %IX0.3`, `AT %IW2`) y cada `VAR_INPUT` de un programa; las salidas son cada variable asociada a la imagen de salida (`AT %QX0.5`). Cada fila tiene su tipo, su dirección y su valor en vivo, con el mismo vocabulario que la tabla de observación: TRUE, FALSE y un valor que no se ha leído son cada uno un glifo y una palabra, y un valor forzado dice que está forzado.
+La pestaña **Observación** (**Mostrar “Observación”** en el menú Ver y en la paleta de comandos) empieza con **E/S en vivo**, el panel del programa en ejecución: cada entrada y cada salida de su mapa de E/S, con su propio nombre. Abra usted la pestaña: ejecutar un programa no cambia la pestaña en la que está. Las entradas son cada variable asociada a la imagen de entrada (`AT %IX0.3`, `AT %IW2`) y cada `VAR_INPUT` de un programa; las salidas son cada variable asociada a la imagen de salida (`AT %QX0.5`). Cada fila tiene su tipo, su dirección y su valor en vivo, con el mismo vocabulario que la tabla de observación: TRUE, FALSE y un valor que no se ha leído son cada uno un glifo y una palabra, y un valor forzado dice que está forzado.
 
 Una entrada se opera con el control que corresponde a su tipo:
 
