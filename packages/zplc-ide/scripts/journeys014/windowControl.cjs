@@ -4,6 +4,7 @@
 // application over the window does on some systems: not shown, and its timers slowed.
 const listen = () => {
   const { app, BrowserWindow } = require('electron');
+  if (!app) return; // the workers of the application load this file too
   app.on('web-contents-created', (_event, contents) => {
     contents.on('console-message', ({ message }) => {
       const window = BrowserWindow.fromWebContents(contents);

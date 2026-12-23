@@ -100,6 +100,8 @@ export const journeysFeedBoardClose: Journey[] = [
           page<boolean>(yes ? 'document.hidden' : '!document.hidden'),
         );
 
+      // the harness emulates the focus, and with it a page counts as shown whatever happens to its window
+      await app.cdp.command('Emulation.setFocusEmulationEnabled', { enabled: false });
       // another application over the window: Chromium slows the page, and the board is fed all the same
       await page("console.log('journey: cover')");
       await hidden(true);
