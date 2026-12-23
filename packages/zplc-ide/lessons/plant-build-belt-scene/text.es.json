@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Ponga Belt1, de 2.4 m de largo, en X 0, Z 0, Emitter1 en X -1, Z 0, EyeFar en X 0.75, Z -0.5 y StartButton junto a la cinta. ¿Con qué rotación mira a través de la cinta? Enlace el pulsador y el sensor con las entradas Start y EyeFar, y la cinta y el emisor con las salidas Run y Emit y pulse {{ui:plant.panel.saveToProject}}. El programa necesita una memoria: Start la activa, EyeFar la borra. ¿Cuál gana?"
+      "text": "Ponga Belt1, de 2.4 m de largo, en X 0, Z 0, Emitter1 en X -1, Z 0, EyeFar en X 0.75, Z -0.5 y StartButton junto a la cinta. ¿Con qué rotación mira a través de la cinta? Enlace el pulsador y el sensor con las entradas Start y EyeFar, y la cinta y el emisor con las salidas Run y Emit y pulse {{ui:plant.panel.saveToProject}}. Necesita una memoria: Start la activa, EyeFar la borra. ¿Cuál gana?"
     }
   ],
   "faultCases": [
