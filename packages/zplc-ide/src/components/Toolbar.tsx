@@ -533,7 +533,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
         const canonical = presentWorkspaceCompileResult(response);
         if (!canonical.ok) {
           const first = canonical.diagnostics[0];
-          const words = first && compilerMessageText(first.message, currentLocale());
+          const words = first && compilerMessageText(first.message, currentLocale(), first.code);
           const located = first ? `${first.path ? `${first.path}${first.line ? `:${first.line}` : ''}: ` : ''}${words}` : undefined;
           const place = first?.path && first.line ? { path: first.path, line: first.line, column: first.column ?? 1 } : null;
           finishNotice({

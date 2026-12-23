@@ -2,13 +2,18 @@
  * The messages of the compiler that the application shows in the language of the interface. Every text here is the one the
  * compiler gives now: when its wording changes and the catalog does not, the message stays in English and this file fails.
  */
+import { join } from 'node:path';
 import { describe, expect, it } from 'bun:test';
 import { checkProject } from '@zplc/compiler';
 
-import { box, contact, ldFile, variable } from '../transpiler/ldFunctionFixture';
-import { compileSingleFileWithTask } from '../compiler/index';
-import { compilerMessageEn } from '../i18n/catalog/compilerMessage';
-import { compilerMessageText, matchedTemplate } from './compilerMessageText';
+import { box, coil, contact, ldFile, rungsFile, variable } from '../transpiler/ldFunctionFixture';
+import { compileSingleFileWithTask, transpileToST } from '../compiler/index';
+import { compilerMessageText, matchedTemplate, type TemplateKey } from './compilerMessageText';
+
+// The messages of the reference page, one for each code: the tests of the compiler hold each to what a build says. The package
+// does not export them, and a literal path would put the sources of the compiler under the type rules of this one.
+const EXAMPLES = join(import.meta.dir, '../../../zplc-compiler/src/compiler/error-examples.ts');
+const { ERROR_EXAMPLES } = (await import(EXAMPLES)) as { ERROR_EXAMPLES: Record<string, { message: string }> };
 
 /** The first message of the compiler for `statement`, in a program with a variable of each type. */
 function real(statement: string, before = ''): string {
@@ -20,11 +25,61 @@ function real(statement: string, before = ''): string {
   return found[0]!.message;
 }
 
+/** The first message of the compiler for this whole file. */
+const file = (content: string): string => checkProject([{ ref: 'src/main.st', content }], { reportWarnings: 'all' })[0]!.message;
+const declared = (text: string) => file(`PROGRAM P\nVAR\n  ${text}\nEND_VAR\nEND_PROGRAM\n`);
+
+type Json = Record<string, unknown>;
+const DECLARED = {
+  local: [variable('Go', 'BOOL'), variable('N', 'INT'), variable('Hold', 'TON'), variable('Count', 'CTU')],
+  inputs: [variable('In', 'BOOL')],
+  outputs: [variable('Lamp', 'BOOL')],
+};
+const ld = (...series: Json[]) => transpileToST(JSON.stringify(ldFile(DECLARED, ...series)), 'LD').errors;
+type Rungs = Parameters<typeof rungsFile>[1];
+/** The errors of these rungs; `wires` sets whether a cell of the first one, `row,col`, has a wire. */
+function ldRungs(rungs: Rungs, wires: Record<string, boolean> = {}): string[] {
+  const model = rungsFile(DECLARED, rungs) as { rungs: Array<{ grid: Array<Array<{ hasWire: boolean }>> }> };
+  for (const [cell, hasWire] of Object.entries(wires)) {
+    const [row, col] = cell.split(',').map(Number);
+    model.rungs[0]!.grid[row!]![col!]!.hasWire = hasWire;
+  }
+  return transpileToST(JSON.stringify(model), 'LD').errors;
+}
+const block = (instance: string, fbType: string, parameters: Json) => ({ id: 'fb', type: 'function_block', fbType, instance, parameters });
+const branch = (endCol: number) => [{ id: 'b1', startCol: 0, endCol, rows: [0, 1] }];
+
+function fbd(blocks: Json[], ...wires: Array<[from: string, to: string, port: string]>): string[] {
+  const connections = wires.map(([from, to, port], index) => ({
+    id: `w${index}`,
+    from: { block: from, port: 'OUT' },
+    to: { block: to, port },
+  }));
+  const variables = { local: DECLARED.local, outputs: DECLARED.outputs };
+  const placed = blocks.map((each) => ({ position: { x: 0, y: 0 }, ...each }));
+  return transpileToST(JSON.stringify({ name: 'D', variables, blocks: placed, connections }), 'FBD').errors;
+}
+
+function sfc({ step = {}, transition = {}, action = {} }: { step?: Json; transition?: Json; action?: Json }): string[] {
+  const position = { x: 0, y: 0 };
+  const steps = [
+    { id: 's1', name: 'Wait', isInitial: true, position, actions: [], ...step },
+    { id: 's2', name: 'Work', isInitial: false, position, actions: [] },
+  ];
+  const transitions = [
+    { id: 't1', fromStep: 's1', toStep: 's2', condition: 'TRUE', ...transition },
+    { id: 't2', fromStep: 's2', toStep: 's1', condition: 'TRUE' },
+  ];
+  const actions = [{ id: 'a1', name: 'Turn', type: 'ST', body: 'Lamp := TRUE;', ...action }];
+  const variables = { local: [], outputs: DECLARED.outputs };
+  return transpileToST(JSON.stringify({ name: 'C', variables, steps, transitions, actions }), 'SFC').errors;
+}
+
 const withOutput = (section: string) =>
   `FUNCTION F : INT\nVAR_INPUT x : INT; END_VAR\n${section} rest : INT; END_VAR\n  F := x; rest := x;\nEND_FUNCTION\n`;
 
 /** For each text of the catalog: how the compiler is made to say it, and words its Spanish has to hold. */
-const CASES: Record<Exclude<keyof typeof compilerMessageEn, 'compiler.generatedPosition'>, [message: () => string, spanish: string[]]> = {
+const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: string[]]> = {
   'compiler.dateArithmetic': [
     () => real('t := d - e;'),
     ['El operador - no acepta un DATE', '/ 86400 (hasta 68 años de diferencia)', 'hasta 49 días'],
@@ -41,12 +96,180 @@ const CASES: Record<Exclude<keyof typeof compilerMessageEn, 'compiler.generatedP
     () => real('n := F(1);', withOutput('VAR_OUTPUT')),
     ["El VAR_OUTPUT 'rest' de la FUNCTION F", 'use un FUNCTION_BLOCK'],
   ],
+  // the first typing errors
+  'compiler.expectedAfterAtEnd': [() => file('PROGRAM P\nVAR n : INT; END_VAR\n  n := 1'), ['Falta ; antes del final del archivo']],
+  'compiler.expectedAtEnd': [() => file('PROGRAM P\n'), ['Falta END_PROGRAM antes del final del archivo']],
+  'compiler.expectedAfter': [() => real('n := 5'), ["Falta ; antes de 'END_PROGRAM'"]],
+  'compiler.expected': [() => real('IF b THEN n := 1;'), ["Falta END_IF antes de 'END_PROGRAM'"]],
+  'compiler.expectedName': [() => declared('IF : BOOL;'), ["Se esperaba un nombre y se encontró 'IF'"]],
+  'compiler.expectedAssign': [() => real('b = TRUE;'), ['Falta := después del nombre', '= solo compara']],
+  'compiler.expectedValue': [() => real('n := ;'), ['Falta un valor en este lugar']],
+  'compiler.expectedStatement': [() => real(')'), ['Se esperaba una instrucción']],
+  'compiler.expectedType': [() => declared('Lamp : ;'), ['Falta el tipo de la variable']],
+  'compiler.expectedUnit': [() => file('PROGRM P\nEND_PROGRAM\n'), ['El archivo debe seguir con VAR_GLOBAL']],
+  'compiler.unexpectedCharacter': [() => real('n := @;'), ["El carácter '@' no es parte del lenguaje"]],
+  'compiler.openComment': [() => real('(* open'), ['El comentario que se abre con (* nunca se cierra con *)']],
+  'compiler.openText': [() => real("s := 'open;"), ['Falta el apóstrofo que cierra el texto']],
+  'compiler.invalidTime': [() => real('t := T#5x;'), ['5x no es una duración válida', 'T#500ms']],
+  // names
+  'compiler.unknownIdentifier': [() => real('n := nobody;'), ["El nombre 'nobody' no está declarado"]],
+  'compiler.unknownType': [() => declared('Lamp : BOOLL;'), ["El tipo 'BOOLL' de la declaración de 'Lamp' no existe"]],
+  'compiler.noFunctionNear': [() => real('r := SQR(r);'), ["No existe la función 'SQR'. Nombres parecidos: ", 'SQRT']],
+  'compiler.noFunction': [() => real('n := QQQQQQQQQQ(1);'), ["No existe la función 'QQQQQQQQQQ'"]],
+  'compiler.noCallNear': [() => real('tn(IN := b);'), ["instancia de bloque de función 'tn'. Nombres parecidos: "]],
+  'compiler.noCall': [() => real('QQQQQQQQQQ(IN := b);'), ["instancia de bloque de función 'QQQQQQQQQQ'"]],
+  'compiler.unknownMember': [() => ERROR_EXAMPLES.UNKNOWN_MEMBER!.message, ["'TON' no tiene ningún miembro 'Nope'"]],
+  'compiler.declaredTwice': [() => declared('X : INT; X : INT;'), ["El nombre 'X' ya está declarado"]],
+  'compiler.unusedVariable': [() => declared('Lamp : BOOL;'), ["La variable 'Lamp' de PROGRAM P está declarada y nunca se usa"]],
+  'compiler.missingParameter': [() => ERROR_EXAMPLES.MISSING_ARGUMENT!.message, ["La llamada a la función 'Twice'", "'V'"]],
+  'compiler.noParameter': [() => ERROR_EXAMPLES.UNKNOWN_PARAMETER!.message, ["La función 'Twice'", "'W'"]],
+  'compiler.assignConstant': [() => ERROR_EXAMPLES.ASSIGNMENT_TO_CONSTANT!.message, ["a la constante 'K'"]],
+  // types
+  'compiler.convert': [() => real('b := n;'), ['un valor de tipo DINT donde se espera BOOL', 'DINT_TO_BOOL']],
+  'compiler.convertText': [() => real('n := s;'), ['un valor de tipo STRING donde se espera DINT', 'solo con una función']],
+  'compiler.condition': [() => real('IF n THEN n := 1; END_IF;'), ['Una condición debe ser BOOL y esta es DINT', 'por ejemplo x <> 0']],
+  'compiler.operatorNumbers': [() => real('b := b + b;'), ['El operador + acepta números']],
+  'compiler.operatorBits': [() => real('r := r AND r;'), ['El operador AND acepta BOOL', 'REAL']],
+  'compiler.compareBool': [() => real('b := b > n;'), ['No se puede comparar un BOOL con un valor de tipo DINT']],
+  'compiler.constantRange': [() => ERROR_EXAMPLES.CONSTANT_OUT_OF_RANGE!.message, ['La constante 300 no cabe en SINT (de -128 a 127)']],
+  // Ladder
+  'compiler.contactEmpty': [() => ld(contact('c1', ''), coil('k', 'Lamp')), ["El contacto 'c1' no tiene variable"]],
+  'compiler.contact': [() => ld(contact('c1', 'N'), coil('k', 'Lamp')), ["El contacto 'c1' necesita", "'N' no lo es"]],
+  'compiler.contactOutput': [() => ld(contact('c1', 'Hold.ET'), coil('k', 'Lamp')), ['una salida BOOL', "'Hold.ET'"]],
+  'compiler.coilEmpty': [() => ld(contact('c1', 'Go'), coil('k', '')), ["La bobina 'k' no tiene variable"]],
+  'compiler.coilUndeclared': [() => ld(contact('c1', 'Go'), coil('k', 'Motor')), ["La bobina 'k'", "'Motor' no lo está"]],
+  'compiler.coilType': [() => ld(contact('c1', 'Go'), coil('k', 'N')), ["La bobina 'k'", "'N' es de otro tipo"]],
+  'compiler.coilInput': [() => ld(contact('c1', 'Go'), coil('k', 'In')), ["no puede escribir 'In'"]],
+  'compiler.blockInstance': [() => ld(block('T9', 'TON', {})), ["La instancia 'T9'", 'con el tipo TON']],
+  'compiler.blockTime': [() => ld(block('Hold', 'TON', { PT: '5x' })), ["La entrada 'PT'", 'T#500ms']],
+  'compiler.blockInput': [() => ld(block('Count', 'CTU', { PV: 'x' })), ["La entrada 'PV'", 'de tipo INT']],
+  'compiler.boxOutput': [() => ld(box('f', 'ADD', ['N', 'N'])), ["La caja de función 'f' (ADD) necesita una variable de salida"]],
+  'compiler.operandEmpty': [() => ld(box('f', 'ADD', ['', 'N'], 'N')), ["de la caja de función 'f' (ADD) está vacía"]],
+  'compiler.operandUnknown': [() => ld(box('f', 'ADD', ['Zed', 'N'], 'N')), ["tiene 'Zed', que no es una variable declarada"]],
+  'compiler.coilAndBox': [
+    () =>
+      ldRungs([
+        { cols: 1, grid: [[coil('k', 'Lamp')]] },
+        { cols: 1, grid: [[box('f', 'SEL', ['Go', 'Go', 'Go'], 'Lamp')]] },
+      ]),
+    ["Más de un elemento escribe 'LAMP'", 'una bobina (', 'una caja de función ('],
+  ],
+  'compiler.writtenTwice': [
+    () =>
+      ldRungs([
+        { cols: 1, grid: [[coil('k', 'Lamp')]] },
+        { cols: 1, grid: [[coil('k', 'Lamp')]] },
+      ]),
+    ["Más de un elemento escribe 'LAMP'"],
+  ],
+  'compiler.branchEmpty': [
+    () =>
+      ldRungs([
+        {
+          cols: 2,
+          grid: [
+            [contact('c1', 'Go'), coil('k', 'Lamp')],
+            [null, null],
+          ],
+          branches: branch(0),
+        },
+      ]),
+    ["La rama 'b1' del peldaño 'r1' necesita un elemento en la fila 1"],
+  ],
+  'compiler.branchWire': [
+    () =>
+      ldRungs([
+        {
+          cols: 3,
+          grid: [
+            [contact('c1', 'Go'), null, coil('k', 'Lamp')],
+            [contact('c2', 'Go'), null, null],
+          ],
+          branches: branch(1),
+        },
+      ]),
+    ["La rama 'b1' del peldaño 'r1' debe estar cableada"],
+  ],
+  'compiler.outsideBranch': [
+    () =>
+      ldRungs([
+        {
+          cols: 2,
+          grid: [
+            [contact('c1', 'Go'), coil('k', 'Lamp')],
+            [contact('c2', 'Go'), null],
+          ],
+        },
+      ]),
+    ["El elemento 'c2' de la fila 1 del peldaño 'r1'"],
+  ],
+  'compiler.rungWire': [
+    () => ldRungs([{ cols: 3, grid: [[contact('c1', 'Go'), null, coil('k', 'Lamp')]] }], { '0,1': false }),
+    ["La fila 0 del peldaño 'r1' debe estar cableada"],
+  ],
+  'compiler.looseWire': [
+    () =>
+      ldRungs(
+        [
+          {
+            cols: 2,
+            grid: [
+              [contact('c1', 'Go'), coil('k', 'Lamp')],
+              [null, null],
+            ],
+          },
+        ],
+        { '1,0': true },
+      ),
+    ['tiene un cable suelto en la columna 0'],
+  ],
+  // FBD and SFC
+  'compiler.fbdUnwired': [() => fbd([{ id: 'n1', type: 'NOT' }]), ["La entrada 'IN' del bloque 'n1' (NOT) no está cableada"]],
+  'compiler.fbdNoVariable': [
+    () =>
+      fbd(
+        [
+          { id: 'i1', type: 'input', variableName: 'Go' },
+          { id: 'o1', type: 'output' },
+        ],
+        ['i1', 'o1', 'IN'],
+      ),
+    ["El bloque 'o1' (output) no tiene variable"],
+  ],
+  'compiler.fbdNoInstance': [() => fbd([{ id: 't1', type: 'TON' }]), ["El bloque 't1' (TON) no tiene nombre de instancia"]],
+  'compiler.fbdNoInputs': [() => fbd([{ id: 'a1', type: 'AND', inputs: [] }]), ["El bloque 'a1' (AND) no tiene entradas"]],
+  'compiler.fbdMixed': [
+    () =>
+      fbd(
+        [
+          { id: 'i1', type: 'input', variableName: 'Go' },
+          { id: 'i2', type: 'input', variableName: 'N' },
+          { id: 'a1', type: 'AND' },
+        ],
+        ['i1', 'a1', 'IN1'],
+        ['i2', 'a1', 'IN2'],
+      ),
+    ["Las entradas del bloque 'a1' (AND) mezclan BOOL con INT"],
+  ],
+  'compiler.sfcNoCondition': [() => sfc({ transition: { condition: ' ' } }), ["La transición 't1' no tiene condición"]],
+  'compiler.sfcUnknownStep': [() => sfc({ transition: { toStep: 's9' } }), ["nombra el paso 's9', que no existe"]],
+  'compiler.sfcNoAction': [
+    () => sfc({ step: { actions: [{ actionName: 'a9', qualifier: 'N' }] } }),
+    ["La acción 'a9' del paso 's1' no existe"],
+  ],
+  'compiler.sfcActionTime': [
+    () => sfc({ step: { actions: [{ actionName: 'a1', qualifier: 'L' }] } }),
+    ['El calificador L', 'necesita un tiempo, por ejemplo T#2s'],
+  ],
+  'compiler.sfcEmptyAction': [() => sfc({ action: { body: ' ' } }), ["La acción 'a1' no tiene instrucciones"]],
+  'compiler.sfcStepTwice': [() => sfc({ step: { name: 'Work' } }), ["Hay dos pasos con el nombre 'Work'"]],
 };
 
 describe('the messages of the compiler in the language of the interface', () => {
-  it.each(Object.entries(CASES))('%s is the text the compiler gives, and it is shown in Spanish', (key, [message, spanish]) => {
-    const text = message();
-    expect(matchedTemplate(text)).toBe(key as never);
+  it.each(Object.entries(CASES))('%s is the text the compiler gives, and it is shown in Spanish', (key, [messages, spanish]) => {
+    const said = [messages()].flat();
+    const text = said.find((each) => matchedTemplate(each) === key)!;
+    expect(text, `${key}: ${said.join(' | ')}`).toBeDefined();
     const shown = compilerMessageText(text, 'es');
     for (const words of spanish) expect(shown).toContain(words);
     expect(shown).not.toMatch(/\{\w+\}/);
@@ -71,15 +294,39 @@ describe('the messages of the compiler in the language of the interface', () => 
       text = (error as { detail: string }).detail;
     }
     const shown = compilerMessageText(text, 'es');
-    expect(shown).toStartWith("LD rung 'r1', cell 0,1: ");
+    expect(shown).toStartWith("Peldaño 'r1', celda 0,1: ");
     expect(shown).toContain('El operador - no acepta un DATE');
     expect(shown).toEndWith('(posición en el texto estructurado generado)');
   });
 
-  it('every other message stays as the compiler wrote it', () => {
-    const other = real('n := nobody;');
-    expect(matchedTemplate(other)).toBeUndefined();
+  it('what a message says about its place is translated too, and one whose place is not known is not half translated', () => {
+    expect(compilerMessageText("Compilation of 'P' failed: Expected expression, got SEMICOLON", 'es')).toStartWith(
+      "No se pudo compilar 'P': Falta",
+    );
+    const condition = sfc({ transition: { condition: '@' } })[0]!;
+    expect(compilerMessageText(condition, 'es')).toBe(
+      "La condición de la transición 't1' no es válida: línea y columna 1:1: El carácter '@' no es parte del lenguaje",
+    );
+    const body = sfc({ action: { body: '@' } })[0]!;
+    expect(compilerMessageText(body, 'es')).toBe(
+      "Las instrucciones de la acción 'a1' no son válidas: línea y columna 1:1: El carácter '@' no es parte del lenguaje",
+    );
+    const other = "Somewhere else: Unknown identifier 'x'";
     expect(compilerMessageText(other, 'es')).toBe(other);
+  });
+
+  it('a message with no text of its own shows the Spanish sentence of its code, and the message as it is below', () => {
+    const silent = Object.entries(ERROR_EXAMPLES).filter(([code, { message }]) => {
+      const shown = compilerMessageText(message, 'es', code);
+      if (matchedTemplate(message)) return shown === message || shown.includes('\n');
+      const [sentence, original] = shown.split('\n');
+      return original !== message || sentence!.includes('`') || sentence === message;
+    });
+    expect(silent.map(([code]) => code)).toEqual([]);
+    const { message } = ERROR_EXAMPLES.JUMP_OUTSIDE_LOOP!;
+    expect(compilerMessageText(message, 'es', 'JUMP_OUTSIDE_LOOP')).toEndWith(`\n${message}`);
+    expect(compilerMessageText(message, 'en', 'JUMP_OUTSIDE_LOOP')).toBe(message);
+    expect(compilerMessageText(message, 'es', 'ST_WARNING')).toBe(message);
     expect(compilerMessageText('', 'es')).toBe('');
   });
 });

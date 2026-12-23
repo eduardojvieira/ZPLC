@@ -75,7 +75,10 @@ export function WorkspaceTestResult({
               <AlertCircle size={14} className="mt-0.5 flex-shrink-0 text-[var(--color-accent-yellow)]" aria-hidden="true" />
               <p className="min-w-0">
                 <span className="font-medium text-[var(--color-surface-200)]">{diagnostic.code}</span>
-                <span className="text-[var(--color-surface-400)]"> · {compilerMessageText(diagnostic.message, locale)}</span>
+                <span className="whitespace-pre-line text-[var(--color-surface-400)]">
+                  {' '}
+                  · {compilerMessageText(diagnostic.message, locale, diagnostic.code)}
+                </span>
                 {diagnostic.path && <span className="block break-all text-[var(--text-tertiary)]">{diagnostic.path}</span>}
               </p>
             </div>
