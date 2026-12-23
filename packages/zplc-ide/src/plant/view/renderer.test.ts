@@ -430,6 +430,127 @@ describe('display preferences reach the renderer', () => {
     ReturnType<typeof build>['r']['setSnapshot']
   >[0];
 
+<<<<<<< Updated upstream
+=======
+  it('PL-01 a measured frame draws the snapshot, waits for the GPU before and after it, and gives the time in between', () => {
+    const f = fakeThree();
+    let clock = 0;
+    const log: string[] = [];
+    const now = spyOn(performance, 'now').mockImplementation(() => clock);
+    let gone = false;
+    const gl = {
+      isContextLost: () => gone,
+      // work left over from an earlier frame (50 ms), then this frame's own (7 ms)
+      readPixels: () => {
+        clock += log.length === 0 ? 50 : 7;
+        log.push(`wait ${f.drawn.length}`);
+      },
+    };
+    const lost = fakeCanvas(gl);
+    const r = createRenderer(lost.canvas, { ...scene, cameras }, { quality: 'low' }, f.THREE);
+    try {
+      if ('unavailable' in r) throw new Error(r.unavailable);
+      expect(r.measureFrame?.(snapshot)).toBe(7);
+      expect(log).toEqual(['wait 0', 'wait 1']);
+      expect(f.scenes[0]!.children.some((c) => (c as { userData?: { id?: string } }).userData?.id === 's')).toBe(true);
+      // it was drawn: the frame loop has nothing left to draw
+      runFrame(0);
+      expect(f.drawn).toHaveLength(1);
+      // several in a row are handed over without waiting between them, and waited for once
+      log.length = 0;
+      log.push('an earlier frame');
+      expect(r.measureFrame?.(snapshot, 3)).toBe(7);
+      expect(log.slice(1)).toEqual(['wait 1', 'wait 4']);
+      // a lost context draws nothing and answers at once, and its event comes only after the task: the cost means nothing
+      gone = true;
+      expect(r.measureFrame?.(snapshot)).toBeNull();
+      gone = false;
+      const before = f.drawn.length;
+      lost.handlers.get('webglcontextlost')?.({ preventDefault: () => {} } as Event);
+      expect(r.measureFrame?.(snapshot)).toBeNull();
+      expect(f.drawn).toHaveLength(before);
+    } finally {
+      now.mockRestore();
+      if (!('unavailable' in r)) r.dispose();
+    }
+  });
+
+  it('PL-01 a view opened again on a new canvas looks from where the last one did, and still fits itself if that one did', () => {
+    const again = (from: ReturnType<typeof build>['r']) => {
+      const viewpoint = from.viewpoint!();
+      const r = createRenderer(fakeCanvas({}).canvas, { ...scene, cameras }, { quality: 'medium', viewpoint }, fakeThree().THREE);
+      if ('unavailable' in r) throw new Error(r.unavailable);
+      r.setSnapshot(snapshot);
+      return r;
+    };
+    const { r } = build();
+    r.setSnapshot(snapshot);
+    const opening = r.cameraState();
+    const untouched = again(r);
+    expect(untouched.cameraState()).toEqual(opening);
+    expect(untouched.viewpoint!().fitted).toBe(true);
+    r.orbit(40, 5);
+    r.zoom(1.5);
+    const moved = again(r);
+    expect(moved.cameraState()).toEqual(r.cameraState());
+    expect(moved.viewpoint!().fitted).toBe(false);
+    // a named camera the view was still easing to
+    r.setCameraPreset('b');
+    expect(again(r).cameraState().azimuthDeg).toBeCloseTo(90, 5);
+  });
+
+  it('PL-01 the frame statistics start again when the level changes, so the old level is not held against the new one', () => {
+    const { r } = build();
+    for (let i = 0; i < 5; i++) {
+      r.setSnapshot(snapshot);
+      runFrame(i * 100);
+    }
+    expect(r.fps().p5).toBeCloseTo(10, 5);
+    r.setQuality('medium');
+    expect(r.fps()).toEqual({ current: 0, p5: 0 });
+  });
+
+  it('PL-01 with no level given the renderer asks for one with the graphics it found, and never measures by itself', () => {
+    const real = (name: string) => ({
+      getExtension: () => null,
+      getParameter: (what: number) => (what === 1 ? name : 16384),
+      RENDERER: 1,
+      MAX_TEXTURE_SIZE: 2,
+    });
+    const had = (globalThis as { document?: unknown }).document;
+    const asked: unknown[] = [];
+    const antialias: unknown[] = [];
+    const open = (name: string, initialQuality?: () => 'low' | 'high') => {
+      (globalThis as { document?: unknown }).document = { createElement: () => ({ getContext: () => real(name) }) };
+      const { canvas } = fakeCanvas(real(name));
+      (canvas as { getContext: unknown }).getContext = (_kind: string, options: { antialias: boolean }) => (
+        antialias.push(options.antialias),
+        real(name)
+      );
+      const r = createRenderer(
+        canvas,
+        scene,
+        initialQuality ? { initialQuality: (gpu) => (asked.push(gpu.rendererString), initialQuality()) } : {},
+        fakeThree().THREE,
+      );
+      if ('unavailable' in r) throw new Error(r.unavailable);
+      return r;
+    };
+    try {
+      open('AMD Radeon Graphics', () => 'high');
+      open('AMD Radeon Graphics', () => 'low');
+      open('AMD Radeon Graphics'); // a caller that does not measure gets medium
+      open('llvmpipe'); // and low on a software renderer
+      expect(asked).toEqual(['AMD Radeon Graphics', 'AMD Radeon Graphics']);
+      expect(antialias).toEqual([true, false, true, false]);
+      expect(open('Mystery GPU').gpu?.()).toEqual({ webgl2: true, rendererString: 'Mystery GPU', maxTextureSize: 16384 });
+    } finally {
+      if (had === undefined) delete (globalThis as { document?: unknown }).document;
+      else (globalThis as { document?: unknown }).document = had;
+    }
+  });
+
+>>>>>>> Stashed changes
   it('VIS-009 VIS-018 setPalette recolours the floor and the items, and parts keep their own colours, including ones that exist', () => {
     const { r, colorsSet, mats, scenes } = build();
     r.setSnapshot(snapshot);
