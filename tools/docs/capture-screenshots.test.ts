@@ -238,6 +238,14 @@ describe('a capture still to be taken fails the check until it is taken from the
     if (pending.length > 0) expect(written).toContain(`${pending.length} capture`);
   });
 
+  // the command writes run.json with its 60 pictures or none of them, so one marker stands for the set
+  it('waits for the run of the landing page with the marker of its run.json', () => {
+    const page = 'docs/src/components/LandingPage/recordedRun.js';
+    expect(pendingCaptures([{ page, text: '// capture-pending: landing/run/run.json (SR-17)' }])).toEqual([
+      { where: page, message: 'capture pending: landing/run/run.json is still to be taken from the candidate' },
+    ]);
+  });
+
   it('finds nothing on a page with no marker', () => {
     expect(pendingCaptures([{ page: 'docs/docs/index.md', text: 'No capture is pending here: ![a](/img/a.png)' }])).toEqual([]);
   });

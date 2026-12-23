@@ -802,6 +802,7 @@ async function captureLanding(): Promise<void> {
   const cache = process.env.TMPDIR ?? join(process.env.HOME ?? ROOT, '.cache', 'zplc-doc-shots');
   mkdirSync(cache, { recursive: true });
   const scratch = mkdtempSync(join(cache, 'docs-landing-run-'));
+  let kept = false;
   const trial = process.env.ZPLC_DOC_SHOTS_OUT;
   const out = trial ?? join(ROOT, IMAGE_DIR);
   try {
@@ -854,8 +855,12 @@ async function captureLanding(): Promise<void> {
     console.log(
       `docs-screenshots: ${taken.length} pictures of the run of ${commit.slice(0, 8)} and run.json written to ${LANDING_RUN_DIR}`,
     );
+  } catch (error) {
+    kept = true;
+    console.error(`docs-screenshots: the pictures of the refused run are in ${scratch}`);
+    throw error;
   } finally {
-    rmSync(scratch, { recursive: true, force: true });
+    if (!kept) rmSync(scratch, { recursive: true, force: true });
   }
 }
 

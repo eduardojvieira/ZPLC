@@ -43,11 +43,13 @@ const PLANT = { width: 780, height: 430 };
 /**
  * The 3D view has the size of the picture, so the application fits the scene to it. Left to the window, its size follows the length
  * of the texts around it: another language, or a longer line of facts in the middle of the run, would change the picture. The bar
- * that says how far the plant is behind the wall clock is not shown: a run stepped by hand has no speed.
+ * that says how far the plant is behind the wall clock is not shown: a run stepped by hand has no speed. Nothing answers to the
+ * pointer: that of the virtual display rests somewhere over the window, and a part under it gets a label and an outline.
  */
 const VIEW_STYLE =
   `[data-plant-canvas] { width: ${PLANT.width}px !important; height: ${PLANT.height}px !important } ` +
-  `[data-plant-slowdown] { display: none }`;
+  `[data-plant-slowdown] { display: none } ` +
+  `[data-plant-canvas], [data-ld-rung-id], [data-ld-rung-id] * { pointer-events: none !important }`;
 
 const js = (value: unknown) => JSON.stringify(value);
 const module = (path: string) => `(await import(${js(path)}))`;
@@ -63,24 +65,8 @@ async function picture(app: App, clip: Box): Promise<Buffer> {
   return Buffer.from(shot.data, 'base64');
 }
 
-/**
- * Waits for the textures of the 3D view. While one loads the window stands still too, so equal pictures do not prove that it is
- * whole. The application keeps its renderer in a ref of the component of the canvas and shows it nowhere else.
- */
-const texturesLoaded = (app: App) =>
-  page(
-    app,
-    `const canvas = document.querySelector('[data-plant-canvas]'); ` +
-      `let fiber = canvas[Object.keys(canvas).find((key) => key.startsWith('__reactFiber$'))]; ` +
-      `for (; fiber; fiber = fiber.return) for (let hook = fiber.memoizedState; hook?.next !== undefined; hook = hook.next) { ` +
-      `const renderer = hook.memoizedState?.current; ` +
-      `if (typeof renderer?.ready === 'function') return renderer.ready().then(() => true); } ` +
-      `throw new Error('the renderer of the 3D view was not found');`,
-  );
-
-/** The picture once the textures are in and two in a row are the same: the camera has stopped, the last frame is drawn. */
+/** The picture once two in a row are the same: the camera has stopped, the last frame is drawn. */
 async function still(app: App, clip: Box): Promise<Buffer> {
-  await texturesLoaded(app);
   let last = await picture(app, clip);
   for (let attempt = 0; attempt < 60; attempt++) {
     await page(app, 'await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); return true;');
@@ -94,17 +80,19 @@ async function still(app: App, clip: Box): Promise<Buffer> {
 const boxOf = (element: string) =>
   `(() => { const r = ${element}.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; })()`;
 
-/** The 3D view, which is the picture (VIEW_STYLE): all of it on the screen, with nothing over it. */
+/** The 3D view, which is the picture (VIEW_STYLE): all of it on the screen, with nothing over it and no label. */
 async function plantBox(app: App): Promise<Box> {
   const view = `document.querySelector('[data-plant-canvas]')`;
   const box = await app.eval<Box>(boxOf(view));
   const clear = await app.eval<boolean>(
     `(() => { const r = ${view}.getBoundingClientRect(); const [w, h] = [r.width - 1, r.height - 1]; ` +
       `const points = [[1, 1], [w, 1], [1, h], [w, h], [w / 2, h / 2]]; ` +
-      `return points.every(([x, y]) => document.elementFromPoint(r.x + x, r.y + y) === ${view}); })()`,
+      // the view does not take the pointer (VIEW_STYLE), so what is found where it is free is the element around it
+      `return !document.querySelector('[data-plant-part-label]') && ` +
+      `points.every(([x, y]) => document.elementFromPoint(r.x + x, r.y + y)?.contains(${view})); })()`,
   );
   if (!clear || box.width !== PLANT.width || box.height !== PLANT.height)
-    throw new Error(`the 3D view (${js(box)}) is covered, cut, or not ${PLANT.width}x${PLANT.height}`);
+    throw new Error(`the 3D view (${js(box)}) is covered, cut, labelled, or not ${PLANT.width}x${PLANT.height}`);
   return box;
 }
 
@@ -168,6 +156,10 @@ async function openCopy(app: App, folder: string, locale: Locale, theme: Theme):
   app.answer(folder);
   await app.click(open, 'Open project');
   await app.until('the four rungs', async () => (await app.visible(css('[data-ld-rung-id]'))) || undefined, 45_000);
+  // before the 3D view exists: it never gets a pointer
+  await app.eval(
+    `(() => { const style = document.createElement('style'); style.textContent = ${js(VIEW_STYLE)}; document.head.append(style); })()`,
+  );
   await page(app, `return ${module('/src/commands/bus.ts')}.runCommand('view.plant');`);
   await app.until('the plant beside the program', async () => (await app.visible(css('[data-plant-canvas]'))) || undefined, 60_000);
   await page(
@@ -175,7 +167,7 @@ async function openCopy(app: App, folder: string, locale: Locale, theme: Theme):
     `const shell = ${module('/src/store/useShellLayout.ts')}.useShellLayout.getState(); ` +
       `shell.setPrimaryVisible(false); shell.setSecondaryVisible(false); ` +
       `const ide = ${module('/src/store/useIDEStore.ts')}.useIDEStore.getState(); if (!ide.isConsoleCollapsed) ide.toggleConsole(); ` +
-      `const style = document.createElement('style'); style.textContent = ${js(VIEW_STYLE)}; document.head.append(style); return true;`,
+      `return true;`,
   );
 }
 
@@ -295,7 +287,7 @@ export async function captureLandingRuns(out: string): Promise<Record<string, Ru
   const { harness, scratch, stop } = await startHarness();
   const runs: Record<string, RunRecord> = {};
   try {
-    for (const theme of THEMES)
+    for (const theme of THEMES) {
       for (const locale of LOCALES) {
         const name = `${theme}-${locale}`;
         const folder = join(out, name);
@@ -306,14 +298,14 @@ export async function captureLandingRuns(out: string): Promise<Record<string, Ru
         rmSync(root, { recursive: true, force: true });
         console.log(`docs-screenshots: the run in ${name} took ${Math.round((Date.now() - started) / 1000)} s`);
       }
+      const different = Array.from({ length: LANDING_FRAMES }, (_, frame) => plantFile(theme, frame)).filter((file) => {
+        const [first, ...others] = LOCALES.map((locale) => readFileSync(join(out, `${theme}-${locale}`, file)));
+        return others.some((other) => !other.equals(first!));
+      });
+      if (different.length > 0) throw new Error(`one set of pictures cannot serve both languages, these differ: ${different.join(', ')}`);
+    }
   } finally {
     await stop();
   }
-  for (const theme of THEMES)
-    for (let frame = 0; frame < LANDING_FRAMES; frame++) {
-      const [first, ...others] = LOCALES.map((locale) => readFileSync(join(out, `${theme}-${locale}`, plantFile(theme, frame))));
-      if (others.some((other) => !other.equals(first!)))
-        throw new Error(`${plantFile(theme, frame)} differs between the languages: one set for each theme cannot serve both`);
-    }
   return runs;
 }
