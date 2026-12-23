@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Editar",
-      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial no tiene peldaños, así que ninguna cinta se mueve y ninguna pieza se clasifica; ponga en marcha las cintas tras Start, lea IsRed cuando la pieza esté quieta, empuje las rojas y suelte las azules.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial no tiene peldaños, así que ninguna cinta se mueve y ninguna pieza se clasifica. Ponga en marcha las cintas tras Start, lea IsRed cuando la pieza esté quieta, empuje las rojas y suelte las azules.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario requerido se llama colour-separation y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el tope retráctil y la placa al principio y al final, una pieza en cada contenedor, ninguna en el contenedor equivocado y la lámpara encendida."
     },
     {
       "key": "observe",
@@ -52,10 +52,8 @@
     },
     {
       "level": 2,
-      "text": "Guarde el paso en un número de estado: 0 esperar una pieza quieta, 1 empujar, 2 retraer, 3 dejar pasar una azul. Un TON de T#300ms sobre Waiting da el tiempo de reposo. Salga del estado 0 con dos peldaños: un contacto normalmente abierto de IsRed va al estado 1, uno normalmente cerrado al estado 3. Una pieza empujada queda atendida cuando Retracted es TRUE; una soltada, cuando ha salido del tope (por ejemplo un TON de T#1500ms sobre NOT Waiting; el tiempo es una elección, no un requisito). Gobierne Hold con Active en serie con un bloque NE sobre State y 3, y cuente con un CTU de 8."
+      "text": "Guarde el paso en State: esperar, empujar, retraer, dejar pasar. Un TON sobre Waiting dice que la pieza está quieta; lea entonces IsRed y deje que elija entre dos pasos. Termine cada movimiento de la placa con su propio sensor, no con un tiempo. ¿En qué único paso debe estar abajo el tope retráctil? Cuente una pieza cuando está terminada, no cuando llega."
     }
   ],
-  "faultCases": [
-    "El proyecto inicial no tiene peldaños, así que ninguna cinta se mueve y ninguna pieza se clasifica; ponga en marcha las cintas tras Start, lea IsRed cuando la pieza esté quieta, empuje las rojas y suelte las azules."
-  ]
+  "faultCases": ["El proyecto inicial no tiene peldaños, así que ninguna cinta se mueve y ninguna pieza se clasifica."]
 }

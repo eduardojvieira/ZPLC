@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial no tiene peldaño entre Raw y Level, así que Level se queda en 0 y Warn y HighLevel nunca pasan a ON a los {{t:50}} ms y {{t:80}} ms. Agregue el peldaño que pone Raw como porcentaje de la plena escala, de 0 a 100, en Quot, la variable que ya leen los peldaños de abajo, para que Warn pase a ON al 50 por ciento y HighLevel al 75 por ciento.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. Warn y HighLevel nunca pasan a ON, aunque la entrada supera el 50 por ciento a los {{t:50}} ms y el 75 por ciento a los {{t:80}} ms. Agregue el peldaño que pone Raw como porcentaje de la plena escala, de 0 a 100, en Quot, la variable que ya leen los peldaños de abajo, para que Warn pase a ON al 50 por ciento y HighLevel al 75 por ciento.",
       "checkpoint": "{{ui:learn.check}} informa que el escenario de esta lección pasó."
     },
     {
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario se llama AnalogLevel y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan con qué nivel se enciende cada una de las dos lámparas, y que sigan encendidas hasta el final."
     },
     {
       "key": "observe",
@@ -52,10 +52,10 @@
     },
     {
       "level": 2,
-      "text": "Inserte un bloque MUL con Raw y 100 hacia Scaled, y un bloque DIV con Scaled y 4095 hacia Quot, ambos en el mismo peldaño y en ese orden. Los peldaños de abajo ya leen Quot."
+      "text": "Raw va de 0 a 4095 y el resultado de 0 a 100, así que una caja multiplica y otra divide. Con números enteros, una división hecha primero da 0 para casi todos los valores. Busque en la tabla de variables un tipo en el que quepa el producto más grande."
     }
   ],
   "faultCases": [
-    "El proyecto inicial no tiene peldaño entre Raw y Level, así que Level se queda en 0 y Warn y HighLevel nunca pasan a ON a los {{t:50}} ms y {{t:80}} ms."
+    "Warn y HighLevel nunca pasan a ON, aunque la entrada supera el 50 por ciento a los {{t:50}} ms y el 75 por ciento a los {{t:80}} ms."
   ]
 }

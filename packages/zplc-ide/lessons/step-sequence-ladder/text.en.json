@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario is named PartsWasherLd and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the pump and the fan in each step, after each press of Stop, and that they are never ON together."
     },
     {
       "key": "observe",
@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "Write the program as a list before you draw it: one rung that starts the cycle, two rungs for each change from one step to the next, one rung that ends the last step, one timer rung for each step and one rung for each output. Then ask, for each step bit, which rung resets it, and how a press of Stop can reach that rung."
+      "text": "Write the program as a list before you draw it: what starts the cycle, what ends each step, which step follows and what each step turns on. Then ask, for each step bit, which rung turns it off, and how a press of Stop can reach that rung."
     },
     {
       "level": 2,
-      "text": "Draw eleven rungs. Rung 1: Start, a normally closed contact of StepWash, of StepDrip and of StepDry, and a set coil on StepWash. Rung 2: StepWash and WashTimer.Q, and a set coil on StepDrip. Rung 3: StepWash and WashTimer.Q, with Stop on a parallel branch around those two contacts, and a reset coil on StepWash. Rung 4: StepDrip and DripTimer.Q, and a set coil on StepDry. Rung 5: StepDrip and DripTimer.Q, with Stop on a parallel branch, and a reset coil on StepDrip. Rung 6: StepDry and DryTimer.Q, with Stop on a parallel branch, and a reset coil on StepDry. Rungs 7 to 9: each step bit before a TON bound to its timer, with PT T#300ms for WashTimer, T#200ms for DripTimer and T#300ms for DryTimer. Rung 10: StepWash and the coil SprayPump. Rung 11: StepDry and the coil DryFan. ZPLC accepts one set coil and one reset coil per step bit, so Stop goes into the reset rung of each step as a parallel path, and the set rung of a change comes before its reset rung, so the next step is set while the current one is still on."
+      "text": "A change of step takes two rungs: first the one that sets the next step, then the one that resets the current step. In the other order the second rung no longer sees that the step was on. A step bit accepts one SET coil and one RESET coil, so Stop must reach the reset of each step by a branch in parallel."
     }
   ],
   "faultCases": ["The starting program has no rung, so SprayPump is still OFF at {{t:200}} ms, after Start was pressed at {{t:100}} ms."]

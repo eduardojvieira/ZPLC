@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "step-sequence-ladder",
-  "version": 1,
+  "version": 2,
   "order": 3,
   "module": 5,
   "level": "intermediate",

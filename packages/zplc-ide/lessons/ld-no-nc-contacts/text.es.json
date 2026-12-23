@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/NcStop.ld.json hay dos peldaños dibujados. El primero acciona Motor con StartButton y StopButton. El segundo enciende StopLamp cuando el circuito de parada está abierto. StopButton es un pulsador de parada cableado normalmente cerrado: es TRUE en reposo. Los dos peldaños lo leen de forma equivocada. Haga que Motor funcione solo mientras el circuito de parada está cerrado, y que StopLamp se encienda solo mientras está abierto.",
+      "body": "En src/NcStop.ld.json hay dos peldaños dibujados. El primero acciona Motor con StartButton y StopButton. El segundo enciende StopLamp cuando el circuito de parada está abierto. StopButton es un pulsador de parada cableado normalmente cerrado. Hoy ninguna de las dos salidas hace su trabajo. Haga que Motor funcione solo mientras el circuito de parada está cerrado, y que StopLamp se encienda solo mientras está abierto.",
       "checkpoint": "Puede decir qué valor tiene StopButton en reposo, cuando se pulsa y cuando se corta su cable."
     },
     {
@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial lee StopButton de forma equivocada en los dos peldaños, así que Motor nunca funciona y StopLamp está encendida a los {{t:0}} ms con el circuito de parada intacto. Cámbielo para que, con Start pulsado, Motor funcione mientras StopButton es TRUE y se detenga a los {{t:50}} ms cuando pasa a FALSE, y StopLamp esté en ON justo mientras StopButton es FALSE. Deje StartButton, Motor y StopLamp como están.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. En el proyecto inicial Motor nunca funciona, y StopLamp está encendida a los {{t:0}} ms con el circuito de parada intacto. Cámbielo para que, con Start pulsado, Motor funcione mientras StopButton es TRUE y se detenga a los {{t:50}} ms cuando pasa a FALSE, y StopLamp esté en ON justo mientras StopButton es FALSE. Deje StartButton, Motor y StopLamp como están.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección, que ajusta StartButton y StopButton como lo harían los dispositivos de campo, y enumera cada aserción que falló.",
-      "checkpoint": "El escenario se llama NcStop y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el motor y la lámpara con el circuito de parada cerrado y abierto, y que nunca estén los dos en ON a la vez."
     },
     {
       "key": "observe",
@@ -52,10 +52,10 @@
     },
     {
       "level": 2,
-      "text": "En el peldaño del motor, reemplace el contacto normalmente cerrado de StopButton por uno normalmente abierto. En el peldaño de la lámpara, reemplace el contacto normalmente abierto de StopButton por uno normalmente cerrado. Deje StartButton, Motor y StopLamp como están."
+      "text": "Escriba una tabla pequeña con el valor de StopButton en reposo, pulsado y con el cable cortado. Un contacto normalmente abierto conduce mientras su variable está en TRUE, y uno normalmente cerrado mientras está en FALSE. Elija para cada peldaño el contacto que conduce cuando su salida debe estar en ON."
     }
   ],
   "faultCases": [
-    "El proyecto inicial lee StopButton de forma equivocada en los dos peldaños, así que Motor nunca funciona y StopLamp está encendida a los {{t:0}} ms con el circuito de parada intacto."
+    "En el proyecto inicial Motor nunca funciona, y StopLamp está encendida a los {{t:0}} ms con el circuito de parada intacto."
   ]
 }

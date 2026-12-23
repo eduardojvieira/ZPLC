@@ -27,7 +27,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the machine move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The required scenario is named belt-to-sensor and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the belt at rest before the press, the box seen by the far sensor, the belt stopped at the end, and no box dropped."
     },
     {
       "key": "observe",
@@ -49,7 +49,7 @@
     },
     {
       "level": 2,
-      "text": "Draw a rung from a Start contact to a SET coil on Running, then a rung below it from an EyeFar contact to a RESET coil on Running so EyeFar wins when both are TRUE; then add one rung from a Running contact to the Run coil and one from a Start contact to the Emit coil."
+      "text": "Give the memory two rungs: one turns it on and one turns it off. When Start and EyeFar are both TRUE, the lower rung decides: which one should win? Run then follows the memory. Emit does not need the memory, because the emitter releases a box only when its signal rises."
     }
   ],
   "faultCases": ["The starting program has no rungs, so the belt never moves and no box arrives."]

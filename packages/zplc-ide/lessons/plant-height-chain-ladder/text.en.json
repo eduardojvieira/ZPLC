@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The required scenario is named height-sorting-chain and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the module at rest at the start and down at the end, a box in each of the three bins, none in the wrong bin or dropped, and the lamp on."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Set SawLow and SawHigh with set coils whenever Low and High are TRUE, and decide the direction from them once AtBlade has been TRUE for a second (a TON on AtBlade). Reset both latches right after with reset coils, in rungs that come later in the same scan. One state per step: 1 wait for the box, 2 straight on, 3 lift and wait until Raised has held for T#300ms, 4 slide, 5 lower and wait for Lowered. Never run the module while Lift is TRUE."
+      "text": "Keep what each beam saw in a memory of its own, SawLow and SawHigh. Decide once the box has stood at the blade for a moment, and clear both memories right after: the next box may already be in the beams. Then go step by step: lift, slide, lower. Each step waits for the signal that the last movement has ended. What must be FALSE before the module may lift?"
     }
   ],
   "faultCases": ["The starting project has no rungs, so no belt moves and no box is sorted."]

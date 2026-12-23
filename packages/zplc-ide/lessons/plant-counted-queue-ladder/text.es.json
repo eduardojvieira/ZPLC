@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la máquina, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario requerido se llama counted-queue y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la estación en reposo antes de la pulsación, una caja retirada al final de la cinta, la lámpara encendida con la cinta detenida y ninguna caja caída ni golpeada."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Active Active con Start. Coloque dos bloques CTU con R en FALSE y PV en 3: Loaded alimentado por EyeIn con Q enlazada a LoadedQ, y Unloaded alimentado por EyeOut con Q enlazada a UnloadedQ. Accione Emit desde Start en paralelo con un contacto de flanco descendente sobre EyeIn, en serie con Active y un contacto normalmente cerrado de LoadedQ. Accione Done desde UnloadedQ, y Run desde Active en serie con un contacto normalmente cerrado de UnloadedQ."
+      "text": "Cada contador necesita su sensor, el tamaño del lote como valor preestablecido y una variable BOOL para su Q. Para la caja siguiente, espere a que la última salga de EyeIn: un contacto de flanco descendente conduce solo en el ciclo en que su variable pasa de TRUE a FALSE. ¿Qué otras dos condiciones deben cumplirse para soltar una caja? ¿Y cuál de las dos cuentas detiene la cinta?"
     }
   ],
   "faultCases": ["El proyecto inicial no tiene peldaños, así que no se carga ninguna caja y la cinta nunca se mueve."]

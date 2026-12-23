@@ -11,26 +11,26 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/Blinky.ld.json the two timer rungs are already drawn: OffTimer runs while LED_Output is OFF and OnTimer runs while it is ON. Nothing changes LED_Output yet. Make the LED blink: OFF for about {{t:500}} ms, then ON for about {{t:500}} ms, again and again.",
+      "body": "In src/Blinky.ld.json the rungs of two timers, OffTimer and OnTimer, are already drawn. A contact drawn with a slash conducts while its variable is FALSE; the next lesson explains it. Nothing changes LED_Output yet. Make the LED blink: OFF for about {{t:500}} ms, then ON for about {{t:500}} ms, again and again.",
       "checkpoint": "You can say which timer runs while the LED is OFF, which one runs while it is ON, and why the LED must remember its state between scans."
     },
     {
       "key": "predict",
       "title": "Predict",
-      "body": "Before running, predict LED_Output at {{t:250}}, {{t:750}}, {{t:1250}}, and {{t:1750}} ms.",
+      "body": "A rising edge is the moment when a signal goes from OFF to ON, and a falling edge the moment when it goes from ON to OFF. Before running, predict LED_Output at {{t:250}}, {{t:750}}, {{t:1250}}, and {{t:1750}} ms.",
       "checkpoint": "OFF at {{t:250}} ms, ON at {{t:750}}, OFF at {{t:1250}}, ON at {{t:1750}}; the first rising edge lands between {{t:400}} and {{t:600}} ms."
     },
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. The starting program has the two timers but nothing that changes LED_Output, so the LED stays OFF for ever. Change it so that LED_Output blinks on its own: OFF for about {{t:500}} ms, then ON for about {{t:500}} ms, again and again. Leave the two timer rungs as they are.",
+      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. The LED of the starting program stays OFF for ever. Change it so that LED_Output blinks on its own: OFF for about {{t:500}} ms, then ON for about {{t:500}} ms, again and again. Leave the two timer rungs as they are.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The required scenario is named BlinkyVisual and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check when the LED is OFF, when it is ON, and the moments at which it changes."
     },
     {
       "key": "observe",
@@ -52,8 +52,8 @@
     },
     {
       "level": 2,
-      "text": "Add a rung with a normally open contact on OffTimer.Q and a SET coil on LED_Output, and another with a contact on OnTimer.Q and a RESET coil on LED_Output."
+      "text": "You need two more rungs: one that turns the LED ON and one that turns it OFF. OffTimer.Q and OnTimer.Q say when the time of each timer is over. Between those two moments the LED must keep its state, so use the coils that remember: SET and RESET."
     }
   ],
-  "faultCases": ["The starting program has the two timers but nothing that changes LED_Output, so the LED stays OFF for ever."]
+  "faultCases": ["The LED of the starting program stays OFF for ever."]
 }

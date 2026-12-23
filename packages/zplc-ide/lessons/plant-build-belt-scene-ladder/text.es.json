@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Editar",
-      "body": "Corrija esta omisión del proyecto inicial, guarde la escena, el mapa de la planta y el programa, y pulse {{ui:learn.check}}: La escena inicial es un suelo vacío, así que no hay nada que ejecutar; coloque Belt1, Emitter1, EyeFar y StartButton, enlace sus cuatro señales en el mapa de la planta y escriba el programa que arranca la cinta y la detiene cuando EyeFar ve la caja.",
+      "body": "Corrija esta omisión del proyecto inicial, guarde la escena, el mapa de la planta y el programa, y pulse {{ui:learn.check}}: La escena inicial es un suelo vacío, así que no hay nada que ejecutar. Coloque Belt1, Emitter1, EyeFar y StartButton, enlace sus cuatro señales en el mapa de la planta y escriba el programa que arranca la cinta y la detiene cuando EyeFar ve la caja.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario requerido se llama build-belt-scene y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la cinta en reposo antes de la pulsación, la caja vista por su sensor del extremo, la cinta detenida al final y ninguna caja caída."
     },
     {
       "key": "observe",
@@ -52,10 +52,8 @@
     },
     {
       "level": 2,
-      "text": "Añada una cinta, un emisor, un sensor óptico difuso y un pulsador, y llámelos Belt1, Emitter1, EyeFar y StartButton. Ponga Belt1 en X 0, Z 0, Emitter1 en X -1, Z 0, EyeFar en X 0,75, Z -0,5 con rotación 270 y StartButton junto a la cinta, en X -1, Z -0,75 (en los campos del editor, escriba los valores con punto: 0.75, -0.5). Los ajustes de los elementos pueden quedar en sus valores predeterminados (la escena terminada de la lección usa una cinta de 2,4 m de longitud, una velocidad de cinta de 0,5 m/s y un alcance de sensor de 1 m). Enlace StartButton.pressed con BeltToSensor.Start, EyeFar.detect con BeltToSensor.EyeFar, Belt1.run con BeltToSensor.Run y Emitter1.emit con BeltToSensor.Emit, y luego pulse {{ui:plantEditor.done}} y {{ui:plant.panel.saveToProject}}. En el programa, conserve el peldaño de Start a la bobina Emit y dibuje un peldaño nuevo para la cinta: un contacto normalmente cerrado sobre EyeFar, luego un contacto sobre Start con un contacto sobre Run en paralelo para que la cinta se mantenga encendida, y al final la bobina Run; el contacto de EyeFar abre el peldaño cuando llega la caja."
+      "text": "Ponga Belt1 en X 0, Z 0, y el emisor sobre su extremo cercano, en X -1. El sensor va junto a la cinta, en X 0.75, Z -0.5: ¿con qué rotación mira hacia la cinta? Los ajustes predeterminados bastan. Enlace las cuatro señales como indica el objetivo y guarde la escena y el mapa. En el programa, ¿qué contacto mantiene la cinta en marcha al soltar el pulsador y cuál debe abrir el peldaño?"
     }
   ],
-  "faultCases": [
-    "La escena inicial es un suelo vacío, así que no hay nada que ejecutar; coloque Belt1, Emitter1, EyeFar y StartButton, enlace sus cuatro señales en el mapa de la planta y escriba el programa que arranca la cinta y la detiene cuando EyeFar ve la caja."
-  ]
+  "faultCases": ["La escena inicial es un suelo vacío, así que no hay nada que ejecutar."]
 }

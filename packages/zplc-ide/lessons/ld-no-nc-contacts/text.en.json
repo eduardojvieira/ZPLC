@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/NcStop.ld.json two rungs are drawn. The first drives Motor from StartButton and StopButton. The second lights StopLamp when the stop circuit is open. StopButton is a stop button wired normally closed: it is TRUE at rest. Both rungs read it the wrong way. Make Motor run only while the stop circuit is closed, and StopLamp light only while it is open.",
+      "body": "In src/NcStop.ld.json two rungs are drawn. The first drives Motor from StartButton and StopButton. The second lights StopLamp when the stop circuit is open. StopButton is a stop button wired normally closed. Today neither output does its job. Make Motor run only while the stop circuit is closed, and StopLamp light only while it is open.",
       "checkpoint": "You can say what value StopButton has at rest, when it is pressed and when its wire is cut."
     },
     {
@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. The starting program reads StopButton the wrong way in both rungs, so Motor never runs and StopLamp is lit at {{t:0}} ms with the stop circuit intact. Change it so that, with Start held, Motor runs while StopButton is TRUE and stops at {{t:50}} ms when it goes FALSE, and StopLamp is ON exactly while StopButton is FALSE. Leave StartButton, Motor and StopLamp as they are.",
+      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. In the starting program Motor never runs, and StopLamp is lit at {{t:0}} ms with the stop circuit intact. Change it so that, with Start held, Motor runs while StopButton is TRUE and stops at {{t:50}} ms when it goes FALSE, and StopLamp is ON exactly while StopButton is FALSE. Leave StartButton, Motor and StopLamp as they are.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, which sets StartButton and StopButton the way the field devices would, and lists every assertion that failed.",
-      "checkpoint": "The scenario is named NcStop and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the motor and the lamp with the stop circuit closed and open, and that the two are never ON together."
     },
     {
       "key": "observe",
@@ -52,10 +52,8 @@
     },
     {
       "level": 2,
-      "text": "In the motor rung, replace the normally closed contact on StopButton with a normally open one. In the lamp rung, replace the normally open contact on StopButton with a normally closed one. Leave StartButton, Motor and StopLamp as they are."
+      "text": "Write a small table with the value of StopButton at rest, pressed and with its wire cut. A normally open contact conducts while its variable is TRUE, and a normally closed one while it is FALSE. Choose for each rung the contact that conducts when its output must be ON."
     }
   ],
-  "faultCases": [
-    "The starting program reads StopButton the wrong way in both rungs, so Motor never runs and StopLamp is lit at {{t:0}} ms with the stop circuit intact."
-  ]
+  "faultCases": ["In the starting program Motor never runs, and StopLamp is lit at {{t:0}} ms with the stop circuit intact."]
 }

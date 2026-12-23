@@ -20,14 +20,14 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter has no rungs, so no belt moves and no box is weighed; run the belts after Start, hold each box on the scale and send it to the bin its weight selects.",
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter has no rungs, so no belt moves and no box is weighed. Run the belts after Start, hold each box on the scale and send it to the bin its weight selects.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The required scenario is named weight-sorting and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check that both bins receive boxes, that none ends in the wrong bin or falls, and that the green light is on at the end."
     },
     {
       "key": "observe",
@@ -49,10 +49,8 @@
     },
     {
       "level": 2,
-      "text": "Use a step number: 0 wait for a stable box, 1 push, 2 retract, 3 release. Leave step 0 with two rungs in series with Stable: a GT block of Weight and 3.5 goes to step 1, an LE block to step 3. The blade stays down in step 3 for 2.5 s (a TON); drive Hold from Active in series with an NE block on Step and 3. Count the boxes with a CTU of 12 and drive Green from its Q."
+      "text": "Use a step number: wait, push, retract, release. The decision belongs to one moment, when the first step is active and the scale says Stable. There, a comparison box of Weight with your limit chooses the push, and the opposite comparison chooses the release. No sensor says that a light box has left the scale: what can end that step instead? A counter tells you when twelve boxes are done."
     }
   ],
-  "faultCases": [
-    "The starter has no rungs, so no belt moves and no box is weighed; run the belts after Start, hold each box on the scale and send it to the bin its weight selects."
-  ]
+  "faultCases": ["The starter has no rungs, so no belt moves and no box is weighed."]
 }

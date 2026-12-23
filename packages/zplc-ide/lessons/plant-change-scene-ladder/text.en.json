@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The required scenario is named change-scene and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check both blades closed at the start and at the end, a box taken away at the end of the outfeed, the lamp on, and no box dropped or hit."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "In the Scene editor, press the Duplicate button of EmitterA in the list of parts: the copy keeps its height and its limit of three boxes, and {{ui:plantEditor.add}} would put a new part on the floor, where the form cannot raise it. Rename the copy EmitterB, set Position X to 0, Position Z to 2 and Rotation to 90, so that it stands at the start of feeder B. In the Signals table bind EmitterB.emit, a command, to MergeLines.EmitB, letter by letter, because the {{ui:learn.check}} reads the name exactly. Then press {{ui:plantEditor.done}}, {{ui:plant.panel.saveToProject}} and {{ui:learn.check}}."
+      "text": "Duplicate the emitter of line A in the list of parts: the copy keeps the height and the limit of three boxes, which a new part would not have. Give the copy its own name, and place and turn it to match the start of feeder B. A part does nothing until the program reaches it: see how EmitterA is bound in the Signals table, and bind the copy to the matching output of line B."
     }
   ],
   "faultCases": [

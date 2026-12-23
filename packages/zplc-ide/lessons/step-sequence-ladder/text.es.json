@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario se llama PartsWasherLd y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la bomba y el ventilador en cada paso y después de cada pulsación de Stop, y que nunca estén los dos en ON a la vez."
     },
     {
       "key": "observe",
@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "Escriba el programa como una lista antes de dibujarlo: un peldaño que empieza el ciclo, dos peldaños por cada cambio de un paso al siguiente, un peldaño que termina el último paso, un peldaño de temporizador por cada paso y un peldaño por cada salida. Después pregúntese, para cada bit de paso, qué peldaño lo desactiva y cómo puede llegar a ese peldaño una pulsación de Stop."
+      "text": "Escriba el programa como una lista antes de dibujarlo: qué inicia el ciclo, qué termina cada paso, qué paso sigue y qué enciende cada uno. Después pregúntese, para cada bit de paso, qué peldaño lo apaga y cómo puede llegar una pulsación de Stop a ese peldaño."
     },
     {
       "level": 2,
-      "text": "Dibuje once peldaños. Peldaño 1: Start, un contacto normalmente cerrado de StepWash, de StepDrip y de StepDry, y una bobina de activación (set) sobre StepWash. Peldaño 2: StepWash y WashTimer.Q, y una bobina de activación sobre StepDrip. Peldaño 3: StepWash y WashTimer.Q, con Stop en una rama paralela alrededor de esos dos contactos, y una bobina de desactivación (reset) sobre StepWash. Peldaño 4: StepDrip y DripTimer.Q, y una bobina de activación sobre StepDry. Peldaño 5: StepDrip y DripTimer.Q, con Stop en una rama paralela, y una bobina de desactivación sobre StepDrip. Peldaño 6: StepDry y DryTimer.Q, con Stop en una rama paralela, y una bobina de desactivación sobre StepDry. Peldaños 7 a 9: cada bit de paso delante de un TON asociado a su temporizador, con PT T#300ms para WashTimer, T#200ms para DripTimer y T#300ms para DryTimer. Peldaño 10: StepWash y la bobina SprayPump. Peldaño 11: StepDry y la bobina DryFan. ZPLC acepta una bobina de activación y una de desactivación por bit de paso, así que Stop entra en el peldaño de desactivación de cada paso como un camino paralelo, y el peldaño de activación de un cambio va antes que su peldaño de desactivación, para que el paso siguiente se active mientras el actual sigue activo."
+      "text": "Un cambio de paso lleva dos peldaños: primero el que activa el paso siguiente y después el que desactiva el actual. En el otro orden, el segundo ya no ve que el paso estaba activo. Un bit de paso acepta una bobina SET y una RESET, así que Stop debe llegar al borrado de cada paso por una rama en paralelo."
     }
   ],
   "faultCases": [

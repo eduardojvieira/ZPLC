@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/MergeLines.ld.json, guarde dos memorias de concesión, GrantA y GrantB, como bobinas de activación y de borrado: conceda primero a la línea A cuando ambas esperan, conceda a una línea solo cuando no haya una concesión activa y la zona de fusión esté vacía, y termine la concesión cuando su caja haya salido de la zona.",
+      "body": "En src/MergeLines.ld.json, haga que dos alimentadores compartan una cinta de salida. Una sola línea a la vez recibe el turno, llamado concesión: la línea A primero cuando ambas esperan. Una línea puede recibirla solo mientras la otra no la tiene y la zona de fusión está vacía, y la pierde cuando su caja ha salido de la zona. GrantA y GrantB están declaradas para esto.",
       "checkpoint": "HoldA y HoldB son verdaderas salvo que esa línea tenga la concesión, así que los dos topes retráctiles nunca están abiertos a la vez."
     },
     {
@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Editar",
-      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial no tiene peldaños, así que no se carga nada y ningún tope retráctil se mueve; cargue tres cajas en cada alimentador, abra un tope retráctil a la vez, con la línea A primero cuando ambas esperan y nunca ambos juntos, y abra el siguiente solo cuando la caja anterior haya salido de la zona de fusión.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial no tiene peldaños, así que no se carga nada y ningún tope retráctil se mueve. Cargue tres cajas en cada alimentador, abra un tope retráctil a la vez, con la línea A primero cuando ambas esperan y nunca ambos juntos, y abra el siguiente solo cuando la caja anterior haya salido de la zona de fusión.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario requerido se llama merge-lines y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan los dos topes retráctiles cerrados al principio y al final, una caja retirada al final de la cinta de salida, la lámpara encendida y ninguna caja caída ni golpeada."
     },
     {
       "key": "observe",
@@ -48,14 +48,12 @@
   "hints": [
     {
       "level": 1,
-      "text": "Una concesión es un enclavamiento: un peldaño activa GrantA cuando WaitA es TRUE, nada está concedido y la zona está vacía; el peldaño de GrantB va después, así que la línea A gana cuando ambas esperan."
+      "text": "Una línea debe conservar su turno mientras cruza su caja, aunque la caja ya haya dejado el tope retráctil. ¿Qué debe recordar el programa y cuándo puede olvidarlo? Y cuando las dos líneas esperan en el mismo ciclo, ¿qué hace que gane la línea A?"
     },
     {
       "level": 2,
-      "text": "Recuerde que el sensor de la zona vio la caja con un enclavamiento Seen, y borre ambas concesiones y Seen cuando Zone pase de TRUE a FALSE (un contacto de flanco de bajada sobre Zone); luego HoldA es Active Y NO GrantA y HoldB es Active Y NO GrantB."
+      "text": "Dé a cada línea una concesión con una bobina SET. Antes deben cumplirse tres cosas: su caja espera, ninguna línea tiene la concesión y la zona está vacía. El orden de los dos peldaños da la prioridad. La zona también está vacía justo antes de que llegue la caja, así que no termine la concesión porque Zone sea FALSE: recuerde con Seen que la caja estuvo ahí y espere a que Zone pase de TRUE a FALSE."
     }
   ],
-  "faultCases": [
-    "El proyecto inicial no tiene peldaños, así que no se carga nada y ningún tope retráctil se mueve; cargue tres cajas en cada alimentador, abra un tope retráctil a la vez, con la línea A primero cuando ambas esperan y nunca ambos juntos, y abra el siguiente solo cuando la caja anterior haya salido de la zona de fusión."
-  ]
+  "faultCases": ["El proyecto inicial no tiene peldaños, así que no se carga nada y ningún tope retráctil se mueve."]
 }

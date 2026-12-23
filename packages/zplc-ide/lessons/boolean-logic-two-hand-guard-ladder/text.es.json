@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/TwoHandLd.ld.json hay tres peldaños dibujados: PressEnable, GuardLamp y OneHandWarning. El peldaño de PressEnable revisa las dos manos pero no la protección, así que la prensa se habilita con la protección abierta. Haga que la prensa se habilite solo con las dos manos en los pulsadores y la protección cerrada.",
+      "body": "En src/TwoHandLd.ld.json hay tres peldaños dibujados: PressEnable, GuardLamp y OneHandWarning. Hoy la prensa puede habilitarse cuando no debe. Haga que la prensa se habilite solo con las dos manos en los pulsadores y la protección cerrada.",
       "checkpoint": "Puede nombrar las tres condiciones que deben ser TRUE a la vez para PressEnable, y decir si se combinan como AND o como OR."
     },
     {
@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial habilita la prensa sin mirar la protección: PressEnable está en ON a los {{t:30}} ms aunque GuardClosed está en FALSE. Cámbielo para que PressEnable esté en ON solo mientras LeftHand, RightHand y GuardClosed son TRUE: en ON a los {{t:20}} ms y en OFF a los {{t:30}} ms. Deje como están los peldaños de GuardLamp y OneHandWarning.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. PressEnable está en ON a los {{t:30}} ms aunque GuardClosed está en FALSE. Cámbielo para que PressEnable esté en ON solo mientras LeftHand, RightHand y GuardClosed son TRUE: en ON a los {{t:20}} ms y en OFF a los {{t:30}} ms. Deje como están los peldaños de GuardLamp y OneHandWarning.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario se llama TwoHandLd y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la prensa, la lámpara de la protección y el aviso de una sola mano en cada posición de las manos y de la protección."
     },
     {
       "key": "observe",
@@ -52,10 +52,8 @@
     },
     {
       "level": 2,
-      "text": "Agregue un contacto normalmente abierto en el primer peldaño, a la derecha de RightHand, y asígnele la variable GuardClosed. Deje los peldaños de GuardLamp y OneHandWarning como están."
+      "text": "Cada contacto en serie es una condición más que debe cumplirse. El peldaño de GuardLamp también lee la protección, con un contacto que conduce mientras está abierta. ¿Qué tipo de contacto necesita la prensa, y dónde debe estar para exigir a la vez las dos manos y la protección?"
     }
   ],
-  "faultCases": [
-    "El proyecto inicial habilita la prensa sin mirar la protección: PressEnable está en ON a los {{t:30}} ms aunque GuardClosed está en FALSE."
-  ]
+  "faultCases": ["PressEnable está en ON a los {{t:30}} ms aunque GuardClosed está en FALSE."]
 }

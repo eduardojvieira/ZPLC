@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Editar",
-      "body": "El proyecto inicial no tiene peldaños: la entrada nunca se abre, así que el tanque queda vacío y nunca llega a su banda. Declara las entradas y las salidas. Declare variables REAL locales para los valores convertidos y los metros. Copie cada valor crudo a una variable REAL con un cuadro MOVE y luego divida con un cuadro DIV entre 27648.0 o 1000.0: una división entera daría 0 para todo nivel menor de 1 m. Después escriba FillCmd a partir del error con un cuadro MUL y límitela con un cuadro LIMIT.",
+      "body": "El proyecto inicial no tiene peldaños: la entrada nunca se abre, así que el tanque queda vacío y nunca llega a su banda. Declara las entradas y las salidas. También declara variables REAL para los valores convertidos, los metros y el error. Primero convierta cada valor crudo en metros sin perder la fracción. Después calcule FillCmd a partir del error y manténgala entre 0 y 100.",
       "checkpoint": "El programa tiene las variables REAL convertidas, FillCmd limitada y un peldaño por cada una de las otras tres salidas."
     },
     {
       "key": "run",
       "title": "Ejecutar",
-      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta src/TankLevel.ld.json contra el tanque de la escena tank-level-control, sube la consigna y abre el vaciado, y prueba {{assertions}} aserciones sobre el tanque: se mantiene en su banda en dos ventanas y nunca se derrama.",
-      "checkpoint": "El escenario se llama tank-level-scaling y contiene {{assertions}} aserciones y las pasa todas."
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta src/TankLevel.ld.json con el tanque, sube la consigna y abre el vaciado, y prueba {{assertions}} aserciones sobre el tanque: se mantiene en su banda en dos ventanas y nunca se derrama.",
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan que el nivel se mantenga en su banda antes y después de abrir el vaciado, y que el tanque nunca se derrame."
     },
     {
       "key": "observe",
@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "Un cuadro MOVE de LevelRaw a LevelF, luego un cuadro DIV de LevelF y 27648.0 hacia LevelM; haga lo mismo con SetPointRaw y 1000.0 para SetM; el error es un cuadro SUB de SetM y LevelM, en metros."
+      "text": "El nivel llega como número entero, y una división de enteros pierde la fracción: ¿cuánto da entonces 13824 dividido entre 27648? ¿Qué tipo conserva la fracción y dónde debe cambiar el valor a ese tipo? Después diga en una frase qué es el error, en metros."
     },
     {
       "level": 2,
-      "text": "Un cuadro MUL de 800.0 y el error hacia FillCmd, luego un cuadro LIMIT de 0.0, FillCmd y 100.0 de vuelta a FillCmd; DrainCmd es el valor crudo de vaciado convertido a REAL y dividido entre 10.0; LevelShown es un MOVE de LevelM; para Green, un cuadro GE de LevelM y un borde inferior y un cuadro LE de LevelM y un borde superior, el 5 por ciento de la consigna por debajo y por encima de ella."
+      "text": "Use un bloque por operación: MOVE lleva un valor crudo a una variable REAL, DIV lo convierte en metros, SUB da el error y MUL la apertura. ¿Qué debe hacer LIMIT antes de que la válvula tome esa apertura? Para la luz verde, dos comparaciones en serie dicen que el nivel no está por debajo de la banda ni por encima."
     }
   ],
   "faultCases": ["El proyecto inicial no tiene peldaños: la entrada nunca se abre, así que el tanque queda vacío y nunca llega a su banda."]

@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/MergeLines.ld.json, keep two grant memories, GrantA and GrantB, as set and reset coils: grant line A first when both wait, grant a line only when no grant is active and the merge zone is empty, and end the grant when its box has left the zone.",
+      "body": "In src/MergeLines.ld.json, let two feeders share one outfeed. One line at a time gets the turn, called the grant: line A first when both wait. A line may get it only while the other line does not have it and the merge zone is empty, and it loses it when its box has left the zone. GrantA and GrantB are declared for this.",
       "checkpoint": "HoldA and HoldB are true unless that line has the grant, so the two blades are never open together."
     },
     {
@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter has no rungs, so nothing is loaded and no blade moves; load three boxes on each feeder, open one blade at a time, line A first when both wait, never both together, and open the next only when the previous box has left the merge zone.",
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter has no rungs, so nothing is loaded and no blade moves. Load three boxes on each feeder, open one blade at a time, line A first when both wait, never both together, and open the next only when the previous box has left the merge zone.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The required scenario is named merge-lines and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check both blades closed at the start and at the end, a box taken away at the end of the outfeed, the lamp on, and no box dropped or hit."
     },
     {
       "key": "observe",
@@ -48,14 +48,12 @@
   "hints": [
     {
       "level": 1,
-      "text": "A grant is a latch: one rung sets GrantA when WaitA is TRUE, nothing is granted and the zone is empty; the rung for GrantB comes after it, so line A wins when both wait."
+      "text": "A line must keep its turn while its box crosses, even when the box has already left the blade. What must the program remember, and when may it forget it? And when both lines wait in the same scan, what makes line A win?"
     },
     {
       "level": 2,
-      "text": "Remember that the zone sensor saw the box with a Seen latch, and clear both grants and Seen when Zone goes from TRUE to FALSE (a falling-edge contact on Zone); then HoldA is Active AND NOT GrantA and HoldB is Active AND NOT GrantB."
+      "text": "Give each line a grant with a SET coil. Three things must hold first: its box waits, no line has the grant, and the zone is empty. The order of the two rungs gives the priority. The zone is also empty just before the box arrives, so do not end the grant because Zone is FALSE: remember with Seen that the box was there, and wait until Zone goes from TRUE to FALSE."
     }
   ],
-  "faultCases": [
-    "The starter has no rungs, so nothing is loaded and no blade moves; load three boxes on each feeder, open one blade at a time, line A first when both wait, never both together, and open the next only when the previous box has left the merge zone."
-  ]
+  "faultCases": ["The starter has no rungs, so nothing is loaded and no blade moves."]
 }

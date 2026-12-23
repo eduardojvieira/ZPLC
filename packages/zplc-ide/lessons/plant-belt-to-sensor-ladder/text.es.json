@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la máquina, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario requerido se llama belt-to-sensor y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la cinta en reposo antes de la pulsación, la caja vista por el sensor del extremo, la cinta detenida al final y ninguna caja caída."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Dibuje un peldaño de un contacto Start a una bobina SET sobre Running, luego un peldaño debajo de un contacto EyeFar a una bobina RESET sobre Running para que EyeFar gane cuando ambos sean TRUE; luego agregue un peldaño de un contacto Running a la bobina Run y otro de un contacto Start a la bobina Emit."
+      "text": "Dé a la memoria dos peldaños: uno que la active y otro que la desactive. Cuando Start y EyeFar son TRUE a la vez, decide el peldaño de abajo: ¿cuál debe ganar? Run sigue después a la memoria. Emit no necesita la memoria, porque el emisor suelta una caja solo cuando sube su señal."
     }
   ],
   "faultCases": ["El proyecto inicial no tiene peldaños, así que la cinta nunca se mueve y no llega ninguna caja."]
