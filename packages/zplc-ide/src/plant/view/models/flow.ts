@@ -2,11 +2,17 @@
  * Flow control, sources and sinks (plan-vis C2): the emitter, and the stop blade, pusher, diverter arm, aligner, chute and remover
  * the catalogue step adds here.
  */
-import type { PartView } from '../../contracts';
+import type { PartView, Vec3 } from '../../contracts';
 import { catalogue } from '../../core/catalogue';
 import type { Role } from '../look';
+import { BELT } from './conveyors';
 import {
+  aboutZ,
   box,
+  cable,
+  conjugate,
+  FACING,
+  isClear,
   LEVELLING_FOOT,
   levellingLeg,
   MIN_STAND,
@@ -14,6 +20,7 @@ import {
   rod,
   rotate,
   slotted,
+  tagPlate,
   type ModelContext,
   type ModelFamily,
   type Piece,
@@ -23,13 +30,87 @@ const num = (v: unknown, fallback: number): number => (typeof v === 'number' && 
 const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Emitter: the zone where items appear, marked by four flat corner marks on the surface they appear on, like the zone markings of
-// a factory floor (a simulation device, not a machine)
+// Emitter: the zone where items appear, marked by four flat corner marks on the surface they appear on. It stands for whatever feeds the
+// line, so it is no machine; on a belt, a light frame carries the lamp that throws the marks
 // ---------------------------------------------------------------------------------------------------------------------
 
 export const EMITTER = { size: 0.3, mark: 0.07, bar: 0.012, thickness: 0.002 } as const;
 
-function emitterModel(): Piece[] {
+/** The frame over a belt that carries the lamp of an emitter: how far upstream it stands, how high, and its profile. */
+const GATE = { back: 0.245, height: 0.56, section: 0.03 } as const;
+
+/**
+ * Where a part that lies on a belt has the belt's rails: the width of the band and the height of the rails over the part, in the part's
+ * frame; null when it lies on no belt, or across one, or the frame would stand past the belt's end or in the way of something.
+ */
+function gateRails(view: PartView, parts: readonly PartView[]): { width: number; rail: number } | null {
+  for (const belt of parts) {
+    if (belt.part !== 'belt') continue;
+    const [length, thickness, width] = belt.pose.size;
+    const back = conjugate(belt.pose.q);
+    const at = rotate(back, [0, 1, 2].map((i) => view.pose.p[i]! - belt.pose.p[i]!) as unknown as Vec3);
+    const along = rotate(back, rotate(view.pose.q, [1, 0, 0]));
+    if (Math.abs(at[1] - thickness / 2) > 0.02 || Math.abs(at[2]) > 0.02 || Math.abs(along[0]) < 0.99) continue;
+    if (Math.abs(at[0] - Math.sign(along[0]) * GATE.back) > length / 2 - BELT.drum) return null;
+    const face = width / 2 + BELT.rail.width;
+    const clear = isClear(
+      view,
+      parts.filter((p) => p.id !== belt.id),
+      [-GATE.back - 0.06, 0.02, -face - 0.03],
+      [-GATE.back + 0.06, GATE.height + 0.05, face + 0.03],
+    );
+    return clear ? { width, rail: thickness / 2 - at[1] + BELT.rail.lip } : null;
+  }
+  return null;
+}
+
+/** The gate: two posts on the rails, a bar between them, and a lamp that throws the corner marks on the band; the name on the bar. */
+function emitterGate(view: PartView, { width, rail }: { width: number; rail: number }): Piece[] {
+  const { back, height, section } = GATE;
+  const z = width / 2 + BELT.rail.width / 2;
+  const pieces: Piece[] = [];
+  for (const side of [-1, 1] as const) {
+    pieces.push(
+      piece(`gate-foot-${side}`, box([0.09, 0.006, section], 0.001), [-back, rail + 0.003, side * z], 'steel'),
+      piece(
+        `gate-post-${side}`,
+        slotted(section, section, height - rail - 0.006, 'y'),
+        [-back, (height + rail + 0.006) / 2, side * z],
+        'frame',
+      ),
+      ...[-0.033, 0.033].map((dx, k) =>
+        piece(`gate-bolt-${side}-${k}`, rod(0.006, 0.006, 'y'), [-back + dx, rail + 0.009, side * z], 'steel'),
+      ),
+    );
+  }
+  const tilt = -Math.atan2(height - 0.03, back);
+  const lampAt: Vec3 = [-back + 0.03, height - 0.036, 0];
+  const lamp = { ...piece('gate-lamp', box([0.07, 0.036, 0.05], 0.005), lampAt, 'housing'), q: aboutZ(tilt) };
+  const out = rotate(lamp.q, [0.036, 0, 0]);
+  pieces.push(
+    piece('gate-bar', slotted(section, section, 2 * z + section, 'z'), [-back, height + section / 2, 0], 'frame'),
+    piece('gate-hanger', box([0.02, 0.03, 0.03], 0.001), [-back + 0.004, height - 0.012, 0], 'steel'),
+    lamp,
+    { ...piece('gate-lens', rod(0.013, 0.003, 'x'), [lampAt[0] + out[0], lampAt[1] + out[1], 0], 'zone'), q: aboutZ(tilt) },
+    cable(
+      'gate-cable',
+      [
+        [-back + 0.012, height - 0.004, 0.02],
+        [-back + 0.02, height - 0.03, 0.06],
+        [-back + 0.018, height - 0.012, z * 0.6],
+        [-back + 0.018, height - 0.05, z - 0.004],
+        [-back + 0.018, rail + 0.12, z - 0.002],
+        [-back + 0.018, rail + 0.03, z],
+      ],
+      0.0032,
+    ),
+    ...tagPlate('up', view.name, [-back - section / 2, height + section / 2, 0], FACING.left),
+    ...tagPlate('down', view.name, [-back + section / 2, height + section / 2 + 0.008, 0], FACING.right),
+  );
+  return pieces;
+}
+
+function emitterModel(view: PartView, context: ModelContext): Piece[] {
   const { size, mark, bar, thickness } = EMITTER;
   const h = size / 2;
   const y = 0.001 + thickness / 2; // just above the surface, so the band does not cover it
@@ -45,6 +126,9 @@ function emitterModel(): Piece[] {
       piece(`corner-${i}-z`, box([bar, thickness, mark - bar], 0), [sx * (h - bar / 2), y, sz * (h - bar - (mark - bar) / 2)], 'zone'),
     );
   }
+  // A pallet is wider than the gate and is set down from above.
+  const rails = context.parts && context.scenePart?.config.kind !== 'pallet' ? gateRails(view, context.parts) : null;
+  if (rails) pieces.push(...emitterGate(view, rails));
   return pieces;
 }
 

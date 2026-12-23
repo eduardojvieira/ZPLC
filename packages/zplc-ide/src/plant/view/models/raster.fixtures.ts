@@ -8,7 +8,7 @@ import type { PartView, Quat, Vec3 } from '../../contracts';
 import { FOV_DEG } from '../camera';
 import { paletteFor } from '../displayModes';
 import { roleLook } from '../look';
-import { partModel, type ModelContext, type Piece } from './index';
+import { partModel, pieceExtent, type ModelContext, type Piece } from './index';
 
 export const CELL = { w: 300, h: 225 } as const;
 const PALETTE = paletteFor({ mode: 'light', reducedMotion: false });
@@ -37,6 +37,7 @@ interface Box {
 function ownHalf(p: Piece): Vec3 {
   const s = p.shape;
   if (s.kind === 'box') return [s.size[0] / 2, s.size[1] / 2, s.size[2] / 2];
+  if (s.kind === 'tube' || s.kind === 'text') return pieceExtent({ ...p, yaw: 0, q: undefined });
   const [a, b] =
     s.kind === 'cylinder'
       ? [s.radius, s.radius]

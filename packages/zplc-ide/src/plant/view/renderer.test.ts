@@ -239,6 +239,9 @@ function fakeThree() {
     getAttribute() {
       return undefined;
     }
+    setAttribute() {}
+    setIndex() {}
+    computeVertexNormals() {}
   }
   /** The outline of an extruded profile; no arcs, so a curved conveyor still has no shape here. */
   class Outline {
@@ -323,6 +326,11 @@ function fakeThree() {
       dispose() {}
     },
     PlaneGeometry: Geometry,
+    BufferGeometry: Geometry,
+    BufferAttribute: class {},
+    TubeGeometry: Geometry,
+    CatmullRomCurve3: class {},
+    Vector3: Vec,
     BoxGeometry: Geometry,
     MeshStandardMaterial: Material,
     DynamicDrawUsage: 0,

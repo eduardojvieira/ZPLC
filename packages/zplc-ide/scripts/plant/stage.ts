@@ -9,13 +9,12 @@
  * rate is evidence only in a window with the GPU on.
  */
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { BodyPose, PlantCore, PlantSceneFile, PlantSnapshot } from '../../src/plant/contracts';
 import { createPlantCore } from '../../src/plant/core/plantCore';
 import { applyDisplayPrefs, type DisplayMode, type DisplayTarget } from '../../src/plant/view/displayModes';
 import type { QualityLevel } from '../../src/plant/view/quality';
-import { createRenderer, type PlantRenderer } from '../../src/plant/view/renderer';
+import { ADDONS, createRenderer, type PlantRenderer } from '../../src/plant/view/renderer';
 
 export interface StageOptions {
   quality: QualityLevel;
@@ -98,7 +97,7 @@ export async function openStage(sceneOrId: string | PlantSceneFile, options: Sta
     powerPreference: 'high-performance',
     preserveDrawingBuffer: !options.fullWindow,
   });
-  const built = createRenderer(canvas, scene, { quality: options.quality }, T, { RoomEnvironment, RoundedBoxGeometry });
+  const built = createRenderer(canvas, scene, { quality: options.quality }, T, { RoundedBoxGeometry, ...ADDONS });
   if ('unavailable' in built) throw new Error(`${scene.name}: ${built.unavailable}`);
   const renderer = built;
   applyDisplayPrefs(renderer as PlantRenderer & DisplayTarget, { mode: options.mode, reducedMotion: options.reducedMotion ?? false });

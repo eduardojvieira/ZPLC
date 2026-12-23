@@ -9,6 +9,7 @@
 import type { PartView, Quat, ScenePart, Vec3 } from '../../contracts';
 import type { ControlStation } from '../controlStations';
 import type { Role } from '../look';
+import { engrave } from '../engraving';
 
 export type Axis = 'x' | 'y' | 'z';
 
@@ -27,7 +28,11 @@ export type PieceShape =
    * A `section` extruded `length` along `axis`, centred on the piece: a profile, a channel, a plate with a cut-out. `recessDark`
    * draws the faces that lie inside the box of the section darker, as light does not reach into the slots of a profile.
    */
-  | { kind: 'extrusion'; section: Section; length: number; axis: Axis; recessDark?: boolean };
+  | { kind: 'extrusion'; section: Section; length: number; axis: Axis; recessDark?: boolean }
+  /** A cable or a hose of `radius` through `points` (about the piece's own place), bent smoothly. */
+  | { kind: 'tube'; points: readonly Vec3[]; radius: number }
+  /** Engraved letters with capitals `height` tall, flat in x and y, read from +z (engraving.ts). */
+  | { kind: 'text'; text: string; height: number };
 
 export interface Piece {
   /** Stable per part: the renderer keeps one mesh per slot and only moves it, shows or hides it, or changes its role. */
@@ -54,6 +59,12 @@ export interface ModelContext {
   station?: ControlStation | null;
   /** The scene part this view is drawn for, where the renderer has the scene: its config holds what a view does not publish. */
   scenePart?: ScenePart | null;
+  /** Every part view of the scene: a model leaves out what another part would stand in the way of. */
+  parts?: readonly PartView[];
+  /** The direction of a running conveyor is told by still marks on it: reduced motion and high contrast (PL-24). */
+  stillMarks?: boolean;
+  /** Where the beam of a sensor meets an item, in metres from its lens; absent when it meets none (PL-22). */
+  spot?: number | null;
 }
 
 export type ModelBuilder = (view: PartView, context: ModelContext) => Piece[];
@@ -77,10 +88,74 @@ export const rotate = ([x, y, z, w]: Quat, [vx, vy, vz]: Vec3): Vec3 => {
   return [vx + w * tx + (y * tz - z * ty), vy + w * ty + (z * tx - x * tz), vz + w * tz + (x * ty - y * tx)];
 };
 
+export const conjugate = ([x, y, z, w]: Quat): Quat => [-x, -y, -z, w];
+
+/** Whether no other part of the scene reaches into the box from `lo` to `hi` of the part's own frame (by the box each one publishes). */
+export function isClear(view: PartView, parts: readonly PartView[], lo: Vec3, hi: Vec3): boolean {
+  const back = conjugate(view.pose.q);
+  return parts.every((other) => {
+    if (other.id === view.id) return true;
+    const [p, o, size] = [view.pose.p, other.pose.p, other.pose.size];
+    const centre = rotate(back, [o[0] - p[0], o[1] - p[1], o[2] - p[2]]);
+    const half = [0, 0, 0];
+    for (const axis of [0, 1, 2] as const) {
+      const edge: [number, number, number] = [0, 0, 0];
+      edge[axis] = size[axis] / 2;
+      rotate(back, rotate(other.pose.q, edge)).forEach((v, i) => (half[i]! += Math.abs(v)));
+    }
+    return [0, 1, 2].some((i) => centre[i]! + half[i]! <= lo[i]! || centre[i]! - half[i]! >= hi[i]!);
+  });
+}
+
 /** A bevelled box: edges rounded to `bevel` metres (0: sharp). */
 export const box = (size: Vec3, bevel = 0.004): PieceShape => ({ kind: 'box', size, bevel });
 export const rod = (radius: number, length: number, axis: Axis): PieceShape => ({ kind: 'cylinder', radius, length, axis });
 export const extrusion = (section: Section, length: number, axis: Axis): PieceShape => ({ kind: 'extrusion', section, length, axis });
+/** A cable or a hose through `points` of the part's frame: the piece stands in the middle of the box that holds them. */
+export function cable(slot: string, points: readonly Vec3[], radius: number, role: Role = 'cable'): Piece {
+  const at = [0, 1, 2].map((i) => {
+    const along = points.map((p) => p[i]!);
+    return (Math.min(...along) + Math.max(...along)) / 2;
+  }) as unknown as Vec3;
+  const about = points.map((p) => p.map((v, i) => v - at[i]!) as unknown as Vec3);
+  return piece(slot, { kind: 'tube', points: about, radius }, at, role);
+}
+
+/** A quaternion that turns `angle` radians about the z axis of a part. */
+export const aboutZ = (angle: number): Quat => [0, 0, Math.sin(angle / 2), Math.cos(angle / 2)];
+
+/** The engraved plates (PL-20): how tall their capitals are, the widest a text may be, the thickness and the border of a plate. */
+export const TAG = { capital: 0.03, widest: 0.42, thick: 0.004, border: 0.012 } as const;
+
+/** The height of the capitals of a plate with this name, and the size of the plate. */
+export function tagSize(name: string, widest: number = TAG.widest): { capital: number; width: number; height: number } {
+  const natural = engrave(name, TAG.capital).width;
+  const capital = natural > widest ? (TAG.capital * widest) / natural : TAG.capital;
+  return { capital, width: engrave(name, capital).width + 2 * TAG.border, height: capital * 1.35 + 2 * TAG.border * 0.8 };
+}
+
+/** Where a plate is read from: the way its face looks, as a turn about the vertical (0: from +z). */
+export const FACING = { front: 0, back: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 } as const;
+
+/**
+ * The plate with the name of a part, the middle of its back at `at`, read from where `facing` says: a pale plate with dark letters cut
+ * into it and a screw at each end. Slots `tag-<id>`, `tag-<id>-text` and `tag-<id>-screw-*`.
+ */
+export function tagPlate(id: string, name: string, at: Vec3, facing: number = FACING.front, widest?: number): Piece[] {
+  const { capital, width, height } = tagSize(name, widest);
+  const q: Quat = [0, Math.sin(facing / 2), 0, Math.cos(facing / 2)];
+  const put = (slot: string, shape: PieceShape, along: number, out: number, role: Role): Piece => {
+    const o = rotate(q, [along, 0, out]);
+    return { ...piece(slot, shape, [at[0] + o[0], at[1], at[2] + o[2]], role), ...(facing === 0 ? {} : { q }) };
+  };
+  return [
+    put(`tag-${id}`, box([width + 0.016, height, TAG.thick], 0.0008), 0, TAG.thick / 2, 'plate'),
+    put(`tag-${id}-text`, { kind: 'text', text: name, height: capital }, 0, TAG.thick + 0.0006, 'ink'),
+    ...[-1, 1].map((k) =>
+      put(`tag-${id}-screw-${k > 0 ? 'b' : 'a'}`, rod(0.0035, 0.002, 'z'), k * (width / 2 + 0.002), TAG.thick + 0.001, 'steel'),
+    ),
+  ];
+}
 
 /**
  * The cross-section of a slotted aluminium profile `width` by `height` (a across, b up): T-slots on every face, one per module of
@@ -167,6 +242,8 @@ export function pieceExtent(p: Piece): Vec3 {
   const s = p.shape;
   let half: Vec3;
   if (s.kind === 'box') half = [s.size[0] / 2, s.size[1] / 2, s.size[2] / 2];
+  else if (s.kind === 'tube') half = [0, 1, 2].map((i) => Math.max(...s.points.map((q) => Math.abs(q[i]!))) + s.radius) as unknown as Vec3;
+  else if (s.kind === 'text') half = [engrave(s.text, s.height).width / 2, s.height * 0.75, 0.0005];
   else {
     const along = s.length / 2;
     // A section reaches as far as its farthest point from the centre on each side.
@@ -178,6 +255,14 @@ export function pieceExtent(p: Piece): Vec3 {
   }
   if (p.q) {
     const out = [0, 0, 0];
+    // A turned extrusion reaches as far as the points of its section do, not as far as the corners of the box round them.
+    if (s.kind === 'extrusion')
+      for (const [a, b] of s.section)
+        for (const end of [-s.length / 2, s.length / 2]) {
+          const c = rotate(p.q, s.axis === 'x' ? [end, b, a] : s.axis === 'y' ? [a, end, b] : [a, b, end]);
+          for (let i = 0; i < 3; i++) out[i] = Math.max(out[i]!, Math.abs(c[i]!));
+        }
+    if (s.kind === 'extrusion') return [out[0]!, out[1]!, out[2]!];
     for (const sx of [-1, 1])
       for (const sy of [-1, 1])
         for (const sz of [-1, 1]) {
@@ -189,4 +274,221 @@ export function pieceExtent(p: Piece): Vec3 {
   if (p.yaw === 0) return half;
   const flat = Math.hypot(half[0], half[2]);
   return [flat, half[1], flat];
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// What moves a machine and what feeds it (PL-10): a gear motor, a pneumatic cylinder, an air hose, and a cable with its connector. Each
+// is made in a frame of its own, its shaft or its rod along +z, and `placed` puts it into the part's frame. Geometry only, so they are
+// the same at every quality level and in every display mode.
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** The turn that aims the +z of a component along an axis of the part, keeping its top up where it can. */
+export const AIM = {
+  '+z': [0, 0, 0, 1],
+  '-z': [0, 1, 0, 0],
+  '+x': [0, Math.SQRT1_2, 0, Math.SQRT1_2],
+  '-x': [0, -Math.SQRT1_2, 0, Math.SQRT1_2],
+  '+y': [-Math.SQRT1_2, 0, 0, Math.SQRT1_2],
+  '-y': [Math.SQRT1_2, 0, 0, Math.SQRT1_2],
+} as const satisfies Readonly<Record<string, Quat>>;
+export type Aim = keyof typeof AIM;
+
+const product = ([ax, ay, az, aw]: Quat, [bx, by, bz, bw]: Quat): Quat => [
+  aw * bx + ax * bw + ay * bz - az * by,
+  aw * by - ax * bz + ay * bw + az * bx,
+  aw * bz + ax * by - ay * bx + az * bw,
+  aw * bw - ax * bx - ay * by - az * bz,
+];
+const plus = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+
+/** A point of a component's frame in the part's, for a component that stands at `at` turned by `q`. */
+export const placedPoint = (point: Vec3, at: Vec3, q: Quat): Vec3 => plus(at, rotate(q, point));
+
+/** The pieces of a component moved into the part's frame: turned by `q` about its origin, which goes to `at`. */
+export const placed = (pieces: readonly Piece[], at: Vec3, q: Quat): Piece[] => {
+  if (q[0] === 0 && q[1] === 0 && q[2] === 0) return pieces.map((p) => ({ ...p, at: plus(at, p.at) }));
+  return pieces.map((p) => ({
+    ...p,
+    at: placedPoint(p.at, at, q),
+    yaw: 0,
+    q: product(q, p.q ?? [0, Math.sin(p.yaw / 2), 0, Math.cos(p.yaw / 2)]),
+  }));
+};
+
+/** The section of a housing with cooling fins, `radius` to their tips. */
+const finned = (radius: number): Section =>
+  Array.from({ length: 72 }, (_, i) => {
+    const a = (i / 72) * 2 * Math.PI;
+    const reach = i % 4 < 2 ? radius : radius * 0.88;
+    return [reach * Math.cos(a), reach * Math.sin(a)] as const;
+  });
+
+/** The proportions of a gear motor whose housing has a radius of 1. */
+const MOTOR = { gearbox: 2, flange: 0.22, cover: 0.8, box: [0.9, 1.35, 1.45] } as const;
+
+export interface GearMotorOptions {
+  /** Where its shaft points; its fan is at the other end. */
+  aim?: Aim;
+  /** Radius of the finned housing, in metres; everything else follows it. */
+  radius?: number;
+  /** Length of the finned housing. */
+  body?: number;
+  /** How far the shaft stands out of the gearbox. */
+  shaft?: number;
+  /** The side of the terminal box, looked at along the shaft with the motor's top up: right (1) or left (-1). */
+  boxSide?: 1 | -1;
+  /** How far the shaft has turned, in radians: the fan turns with it, so a motor that runs is seen to run (PL-23). */
+  turned?: number;
+}
+
+/**
+ * A gear motor: the gearbox with its shaft, the finned housing of the motor, the fan under its guard, and the terminal box with the gland
+ * its cable goes into. `at` is the middle of the gearbox. Slots `<id>-*`; only `<id>-fan` moves while it runs. `gland` is where the
+ * cable starts, just under the terminal box, and `length` how far it reaches from the front of the gearbox to its fan's guard.
+ */
+export function gearMotor(id: string, at: Vec3, options: GearMotorOptions = {}): { pieces: Piece[]; gland: Vec3; length: number } {
+  const { aim = '+z', radius: r = 0.055, body = 0.2, shaft = 0.04, boxSide = 1, turned = 0 } = options;
+  const gear = MOTOR.gearbox * r;
+  const bodyZ = -gear / 2 - body / 2;
+  const cover = MOTOR.cover * r;
+  const fanZ = bodyZ - body / 2 - cover / 2;
+  const guard = fanZ - cover / 2;
+  const [bw, bh, bd] = MOTOR.box.map((v) => v * r) as [number, number, number];
+  const boxX = boxSide * (0.88 * r + bw / 2);
+  const blades: Section = Array.from({ length: 12 }, (_, i) => {
+    const a = (i / 12) * 2 * Math.PI;
+    const reach = r * (i % 2 === 0 ? 0.82 : 0.2);
+    return [reach * Math.cos(a), reach * Math.sin(a)] as const;
+  });
+  const bar = r * 1.75;
+  const pieces: Piece[] = [
+    piece(`${id}-gearbox`, box([gear, gear, gear], 0.012), [0, 0, 0], 'motor'),
+    piece(`${id}-shaft`, rod(0.25 * r, shaft + 0.01, 'z'), [0, 0, gear / 2 + shaft / 2 - 0.005], 'steel'),
+    piece(`${id}-seat`, rod(0.55 * r, 0.006, 'z'), [0, 0, gear / 2 + 0.002], 'steel'),
+    piece(`${id}-flange`, rod(0.84 * r, MOTOR.flange * r, 'z'), [0, 0, -gear / 2 - 0.004], 'steel'),
+    piece(`${id}-body`, extrusion(finned(r), body, 'z'), [0, 0, bodyZ], 'motor'),
+    piece(`${id}-cover`, rod(1.04 * r, cover, 'z'), [0, 0, fanZ], 'motor'),
+    piece(`${id}-well`, rod(0.88 * r, 0.001, 'z'), [0, 0, guard - 0.0002], 'lens'),
+    { ...piece(`${id}-fan`, extrusion(blades, 0.002, 'z'), [0, 0, guard - 0.0016], 'plate'), q: aboutZ(-turned) },
+    piece(`${id}-hub`, rod(0.22 * r, 0.004, 'z'), [0, 0, guard - 0.002], 'collar'),
+    ...[-0.36, 0.36].map((d, k) => piece(`${id}-guard-${k}`, box([bar, 0.003, 0.003], 0), [0, d * r, guard - 0.004], 'collar')),
+    ...[-0.36, 0.36].map((d, k) => piece(`${id}-guard-${k + 2}`, box([0.003, bar, 0.003], 0), [d * r, 0, guard - 0.0045], 'collar')),
+    piece(`${id}-box`, box([bw, bh, bd], 0.005), [boxX, 0.22 * r, bodyZ + 0.02], 'motor'),
+    piece(`${id}-lid`, box([0.006, bh * 0.88, bd * 0.88], 0.001), [boxX + boxSide * (bw / 2 + 0.002), 0.22 * r, bodyZ + 0.02], 'collar'),
+    piece(`${id}-gland`, rod(0.16 * r, 0.02, 'y'), [boxX, 0.22 * r - bh / 2 - 0.009, bodyZ + 0.02], 'collar'),
+  ];
+  const q = AIM[aim];
+  const gland: Vec3 = [boxX, 0.22 * r - bh / 2 - 0.018, bodyZ + 0.02];
+  return { pieces: placed(pieces, at, q), gland: placedPoint(gland, at, q), length: gear / 2 - guard + 0.006 };
+}
+
+export interface CylinderOptions {
+  /** Where its rod comes out. */
+  aim?: Aim;
+  /** Half the width of its square end caps; the barrel is as thick. */
+  radius?: number;
+  /** How far its rod travels, in metres: the barrel is as long as that and a little more, as the rod goes back into it. */
+  stroke: number;
+  /** How far the rod is out, 0 to 1 of the stroke. */
+  extended: number;
+  /** How much of the rod shows when it is in. */
+  gap?: number;
+  /** The side the air goes in on, seen with the cylinder's top up. */
+  ports?: 'top' | 'bottom' | 'left' | 'right';
+}
+
+/**
+ * A pneumatic cylinder: a barrel between two square caps with their tie rods, the rod with the nut at its end, a fitting for the air at
+ * each end, and a position switch on the barrel whose lamp says which end the rod is at (PL-23). `at` is the front face of the front
+ * cap, and the rod runs from there along its aim. Slots `<id>-*`; the rod and its nut move and keep their shape, so the picture of a
+ * stroke costs no new geometry. `tip` is the end of the rod, for what it pushes, and `air` the mouth of the rear and front fittings.
+ */
+export function pneumaticCylinder(
+  id: string,
+  at: Vec3,
+  options: CylinderOptions,
+): { pieces: Piece[]; tip: Vec3; air: { rear: Vec3; front: Vec3 }; length: number } {
+  const { aim = '+z', radius: r = 0.032, stroke, gap = 0.03, ports = 'top' } = options;
+  const f = Math.min(1, Math.max(0, options.extended));
+  const cap = 0.9 * r;
+  const barrel = stroke + 0.02;
+  const length = barrel + 2 * cap;
+  const out = f * stroke + gap;
+  // As long as it must be to reach out and still end inside the barrel.
+  const reach = stroke + gap + cap + 0.01;
+  const thick = 0.3 * r;
+  const side: Record<NonNullable<CylinderOptions['ports']>, readonly [number, number]> = {
+    top: [0, 1],
+    bottom: [0, -1],
+    right: [1, 0],
+    left: [-1, 0],
+  };
+  const [ux, uy] = side[ports];
+  const axis: Axis = ux === 0 ? 'y' : 'x';
+  const on = (d: number, z: number): Vec3 => [ux * d, uy * d, z];
+  const fitting = (end: 'rear' | 'front', z: number): Piece[] => [
+    piece(`${id}-fitting-${end}`, rod(0.0085, 0.016, axis), on(r + 0.008, z), 'steel'),
+    piece(`${id}-ring-${end}`, rod(0.0075, 0.005, axis), on(r + 0.0185, z), 'hose'),
+  ];
+  const [rearZ, frontZ] = [-length + cap / 2, -cap / 2];
+  const tie = 0.72 * r;
+  const lamp = (end: 'rear' | 'front', z: number, lit: boolean): Piece[] => [
+    piece(
+      `${id}-switch-${end}`,
+      box([ux === 0 ? 0.012 : 0.03, ux === 0 ? 0.03 : 0.012, 0.028], 0.001),
+      [uy * 0.9 * r, -ux * 0.9 * r, z],
+      'collar',
+    ),
+    piece(
+      `${id}-lamp-${end}`,
+      box([0.006, 0.006, 0.006], 0.001),
+      [uy * (0.9 * r + 0.006), -ux * (0.9 * r + 0.006), z],
+      lit ? 'lamp' : 'lampOff',
+    ),
+  ];
+  const pieces: Piece[] = [
+    piece(`${id}-barrel`, rod(0.82 * r, barrel, 'z'), [0, 0, -length / 2], 'frame'),
+    piece(`${id}-cap-rear`, box([2 * r, 2 * r, cap], 0.004), [0, 0, rearZ], 'housing'),
+    piece(`${id}-cap-front`, box([2 * r, 2 * r, cap], 0.004), [0, 0, frontZ], 'housing'),
+    ...[-1, 1].flatMap((x) =>
+      [-1, 1].map((y) => piece(`${id}-tie-${x}${y}`, rod(0.0035, length + 0.008, 'z'), [x * tie, y * tie, -length / 2], 'steel')),
+    ),
+    piece(`${id}-gland`, rod(thick * 1.7, 0.006, 'z'), [0, 0, 0.003], 'steel'),
+    piece(`${id}-rod`, rod(thick, reach, 'z'), [0, 0, out - reach / 2], 'chrome'),
+    piece(`${id}-nut`, { kind: 'cylinder', radius: thick * 1.8, length: 0.008, axis: 'z', sides: 6 }, [0, 0, out - 0.005], 'steel'),
+    ...fitting('rear', rearZ),
+    ...fitting('front', frontZ),
+    ...lamp('rear', rearZ + cap / 2 + 0.02, f <= 0.02),
+    ...lamp('front', frontZ - cap / 2 - 0.02, f >= 0.98),
+  ];
+  const q = AIM[aim];
+  return {
+    pieces: placed(pieces, at, q),
+    tip: placedPoint([0, 0, out], at, q),
+    air: { rear: placedPoint(on(r + 0.021, rearZ), at, q), front: placedPoint(on(r + 0.021, frontZ), at, q) },
+    length,
+  };
+}
+
+/** An air hose through `points`: from the mouth of a fitting to a valve, a post or the floor. */
+export const airHose = (slot: string, points: readonly Vec3[], radius = 0.004): Piece => cable(slot, points, radius, 'hose');
+
+/**
+ * The connector of a device and its cable: a knurled nut and a moulded plug that stand out of the device at `at` along `aim`, and the
+ * cable from there through `path`. Slots `<id>-nut`, `<id>-plug` and `<id>`.
+ */
+export function pluggedCable(id: string, at: Vec3, aim: Aim, path: readonly Vec3[], radius = 0.0028): Piece[] {
+  const [nut, plug] = [3.2 * radius, 5.7 * radius];
+  const q = AIM[aim];
+  return [
+    ...placed(
+      [
+        piece(`${id}-nut`, rod(2.85 * radius, nut, 'z'), [0, 0, nut / 2], 'steel'),
+        piece(`${id}-plug`, rod(2.3 * radius, plug, 'z'), [0, 0, nut + plug / 2], 'collar'),
+      ],
+      at,
+      q,
+    ),
+    cable(id, [placedPoint([0, 0, nut + plug - radius], at, q), placedPoint([0, 0, nut + plug + 4 * radius], at, q), ...path], radius),
+  ];
 }

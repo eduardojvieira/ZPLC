@@ -480,9 +480,10 @@ export function itemToneOf(item: Partial<Pick<BodyPose, 'kind' | 'tag' | 'colour
   return palette.item;
 }
 
-/** The surface of an item at the textured levels: an item with no colour, a crate or a pallet is cardboard; a coloured, lid or
+/** What an item is drawn as: an item with no colour is a carton (carton.ts); a crate or a pallet is made of boards; a coloured, lid or
  * base item is plastic; a metal item is metal. */
-export function itemSkin(item: Partial<Pick<BodyPose, 'kind' | 'tag' | 'colour' | 'metal'>>): 'cardboard' | 'plastic' | 'metal' {
+export function itemSkin(item: Partial<Pick<BodyPose, 'kind' | 'tag' | 'colour' | 'metal'>>): 'carton' | 'cardboard' | 'plastic' | 'metal' {
   if (item.metal) return 'metal';
-  return item.colour || item.tag === 'lid' || item.tag === 'base' ? 'plastic' : 'cardboard';
+  if (item.colour || item.tag === 'lid' || item.tag === 'base') return 'plastic';
+  return item.tag === 'crate' || item.kind === 'pallet' ? 'cardboard' : 'carton';
 }

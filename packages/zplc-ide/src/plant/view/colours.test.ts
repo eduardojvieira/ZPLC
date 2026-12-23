@@ -7,7 +7,7 @@ import { contrastRatio } from '../../theme/color';
 import type { BodyPose } from '../contracts';
 import { paletteFor, type DisplayMode } from './displayModes';
 import { itemToneOf } from './geometry';
-import { epoxyFloor, partColour, roleLook } from './look';
+import { hallLook, partColour, roleLook } from './look';
 
 const hsl = (hex: number) => {
   const [r, g, b] = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255].map((v) => v / 255) as [number, number, number];
@@ -59,13 +59,25 @@ describe('part colours (VIS-018)', () => {
   });
 });
 
-describe('the floor of the medium and high levels (VIS-015)', () => {
-  it('VIS-015 in light and dark the floor fades into a haze of another tone at the horizon, under a wall of a third tone', () => {
+// The floor was near white with a wall of one colour above it: it read as snow (plant-look-2 T3, T4). It is concrete in a hall now.
+describe('the hall a scene stands in (PL-03, PL-04)', () => {
+  it('PL-03 in light and dark the floor is a neutral grey, neither white nor black, and the far side is lost in a haze of another tone', () => {
     for (const mode of ['light', 'dark'] as const) {
-      const f = epoxyFloor(paletteFor({ mode, reducedMotion: false }))!;
-      expect(new Set([f.floor, f.haze, f.wall]).size).toBe(3);
+      const f = hallLook(paletteFor({ mode, reducedMotion: false }))!;
+      const [r, g, b] = [(f.floor >> 16) & 255, (f.floor >> 8) & 255, f.floor & 255];
+      expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThanOrEqual(16);
+      expect(hsl(f.floor).l).toBeGreaterThan(0.3);
+      expect(hsl(f.floor).l).toBeLessThan(0.75);
+      expect(f.haze).not.toBe(f.floor);
     }
-    expect(epoxyFloor(paletteFor({ mode: 'high-contrast', reducedMotion: false }))).toBeNull(); // flat, as it was
+  });
+
+  it('PL-04 the hall is drawn by night in dark mode, and high contrast has none', () => {
+    const [light, dark, flat] = (['light', 'dark', 'high-contrast'] as const).map((mode) =>
+      hallLook(paletteFor({ mode, reducedMotion: false })),
+    );
+    expect(dark!.brightness).toBeLessThan(light!.brightness / 2);
+    expect(flat).toBeNull();
   });
 });
 

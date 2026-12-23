@@ -20,7 +20,7 @@ import { STATIONS } from './stations';
 export { BELT } from './conveyors';
 export { EMITTER } from './flow';
 export { PUSH_BUTTON } from './operator';
-export { SENSOR, sensorMount } from './sensors';
+export { beamSpot, SENSOR, sensorMount } from './sensors';
 export { pieceExtent, rotate, type ModelContext, type Piece, type PieceShape, type Section } from './shared';
 
 /** The families in the order of plan-vis C1 to C7. */
@@ -30,6 +30,14 @@ export const FAMILIES: readonly ModelFamily[] = [CONVEYORS, FLOW, SENSORS, OPERA
 export const MODELS: ModelFamily = Object.assign({}, ...FAMILIES);
 
 const STILL: ModelContext = { travel: 0 };
+
+/** What the other parts of a scene mean to the model of `view`: where it is mounted, the station it stands in, what is in its way. */
+export const contextOf = (view: PartView, parts: readonly PartView[], travel = 0): ModelContext => ({
+  travel,
+  mount: sensorMount(view, parts),
+  station: controlStation(view, parts),
+  parts,
+});
 
 /** The pieces of a part view, or null for a part kind drawn as a single shape. */
 export function partModel(view: PartView, context: ModelContext = STILL): Piece[] | null {
@@ -41,7 +49,7 @@ export function partModel(view: PartView, context: ModelContext = STILL): Piece[
  * other parts of the snapshot, a sensor is measured on the bracket that mounts it to a belt.
  */
 export function modelBounds(view: PartView, parts: readonly PartView[] = []): { min: Vec3; max: Vec3 } | null {
-  const pieces = partModel(view, { travel: 0, mount: sensorMount(view, parts), station: controlStation(view, parts) });
+  const pieces = partModel(view, contextOf(view, parts));
   if (!pieces || pieces.length === 0) return null;
   const min = [Infinity, Infinity, Infinity];
   const max = [-Infinity, -Infinity, -Infinity];

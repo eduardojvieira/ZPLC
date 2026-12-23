@@ -56,17 +56,16 @@ export function partColour(part: string, palette: Palette): number {
 }
 
 /**
- * The floor of the medium and high levels (VIS-015): an epoxy coat whose finish shows under the light (satin and a little deeper in tone
- * than the plain floor in light mode; matt in dark mode, where a sheen would lift the dark floor to grey), which fades into a haze at
- * the horizon with a far wall of another tone above it, so the scene stands on a floor that ends instead of floating in one colour.
- * `roughness` is scaled by the floor's roughness map. Low and high contrast keep the plain floor as their background: null.
+ * The hall a scene stands in (PL-03, PL-04): the sealed grey concrete of its floor, the haze its far side is lost in, how bright the
+ * hall behind is drawn (by night in dark mode), and the painted line. `roughness` is scaled by the finish of the floor (floor.ts). High
+ * contrast has no hall and keeps the palette's plain floor: null.
  */
-export function epoxyFloor(palette: Palette): { floor: number; haze: number; wall: number; roughness: number } | null {
+export function hallLook(palette: Palette): { floor: number; haze: number; brightness: number; line: number; roughness: number } | null {
   switch (palette.mode) {
     case 'light':
-      return { floor: 0xd8dce1, haze: 0xcbd1d8, wall: 0xe9ecef, roughness: 0.45 };
+      return { floor: 0x8b9094, haze: 0xb9bfc3, brightness: 0.62, line: 0xb9963a, roughness: 0.4 };
     case 'dark':
-      return { floor: palette.floor, haze: 0x263142, wall: 0x0d1421, roughness: 0.9 };
+      return { floor: 0x757c84, haze: 0x222a35, brightness: 0.14, line: 0x9a7a2c, roughness: 0.4 };
     case 'high-contrast':
       return null;
   }
@@ -79,7 +78,10 @@ export type Skin = 'painted-steel' | 'brushed-metal' | 'rubber-belt' | 'plastic'
  * What a piece of a composed part is made of; the model builders name roles, never colours. `frame` is the silver anodised aluminium
  * of slotted profiles, the same on every part; `painted` is painted steel in the part's own colour (a machine body); `steel` is the
  * brushed steel of drums, plates and bolts; `rubber` a pad or a tyre; `safety` the yellow enclosure of an emergency stop;
- * `signal*` the lit and unlit segments of a stack light.
+ * `signal*` the lit and unlit segments of a stack light; `motor` the painted castings of a drive, the same on every part; `cable` its
+ * sheath; `hose` the blue tube of the air; `chrome` the polished rod of a cylinder; `plate` and `ink` an engraved name plate and its letters; `joint` the vulcanised joint of a belt; `bandRun` the band
+ * while it runs, whose weave runs together into a smoother and paler surface, as the eye and a camera see it; `emit` the light source of
+ * a photoelectric sensor and `spot` its light on what it meets.
  */
 export type Role =
   | 'frame'
@@ -87,6 +89,7 @@ export type Role =
   | 'steel'
   | 'rubber'
   | 'band'
+  | 'bandRun'
   | 'mark'
   | 'housing'
   | 'safety'
@@ -105,7 +108,16 @@ export type Role =
   | 'zone'
   | 'glass'
   | 'liquid'
-  | 'fork';
+  | 'fork'
+  | 'motor'
+  | 'cable'
+  | 'hose'
+  | 'chrome'
+  | 'plate'
+  | 'ink'
+  | 'joint'
+  | 'emit'
+  | 'spot';
 
 /** A ramp step of the design tokens (src/theme/tokens.ts) as a colour number; ramps are the same in every theme. */
 const rampColour = (name: string): number => parseInt(TOKENS.find((t) => t.name === name)!.light.slice(1), 16);
@@ -117,17 +129,20 @@ export interface RoleLook {
   colour: number;
   roughness: number;
   metalness: number;
+  /** How deep the relief of its texture is drawn: 1 as the maps give it. Cloth and board seen from a step away are smooth (PL-06). */
+  relief: number;
   /** Lit from inside: a lamp or a beam keeps its colour in the dark. */
   glow: boolean;
   opacity: number;
   castShadow: boolean;
 }
 
-const surface = (skin: Skin | null, colour: number, roughness: number, metalness = 0): RoleLook => ({
+const surface = (skin: Skin | null, colour: number, roughness: number, metalness = 0, relief = 0.6): RoleLook => ({
   skin,
   colour,
   roughness,
   metalness,
+  relief,
   glow: false,
   opacity: 1,
   castShadow: true,
@@ -148,7 +163,9 @@ export function roleLook(role: Role, part: string, palette: Palette): RoleLook {
     case 'rubber':
       return surface('plastic', tone(0x1c1c1f), 0.85);
     case 'band':
-      return surface('rubber-belt', tone(0x2a2a2c), 0.85);
+      return surface('rubber-belt', tone(0x242528), 0.72, 0, 0.3);
+    case 'bandRun':
+      return surface('rubber-belt', tone(0x303135), 0.55, 0, 0.12);
     case 'mark':
       return surface(null, 0xf4f4f5, 0.6);
     case 'housing':
@@ -186,6 +203,24 @@ export function roleLook(role: Role, part: string, palette: Palette): RoleLook {
       return { ...surface(null, tone(0xa5b4c8), 0.2), opacity: 0.45, castShadow: false };
     case 'liquid':
       return { ...surface(null, tone(0x2563eb), 0.3), opacity: 0.85, castShadow: false };
+    case 'motor':
+      return surface('painted-steel', tone(0x3d6485), 0.45, 0.1);
+    case 'cable':
+      return surface(null, tone(0x17181a), 0.6);
+    case 'hose':
+      return surface(null, tone(0x1f66ad), 0.4);
+    case 'chrome':
+      return surface(null, tone(0xd9dde2), 0.16, 1);
+    case 'plate':
+      return surface(null, flat ? 0xffffff : 0xe4e6e4, 0.4);
+    case 'ink':
+      return { ...surface(null, 0x101214, 0.7), castShadow: false };
+    case 'joint':
+      return { ...surface(null, tone(0x55575b), 0.5), castShadow: false };
+    case 'emit':
+      return light(flat ? palette.beam : 0xff3b30);
+    case 'spot':
+      return light(flat ? palette.beam : 0xff5a4a, flat ? 1 : 0.85);
     case 'fork':
       return surface('painted-steel', tone(FORK_COLOUR), 0.5, 0.2);
     case 'zone':

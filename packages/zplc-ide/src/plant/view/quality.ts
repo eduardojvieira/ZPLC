@@ -16,14 +16,43 @@ export interface QualitySettings {
   environment: boolean;
   /** Anisotropic filtering of the textures (1 is none). */
   anisotropy: number;
+  /** The floor mirrors what stands on it: the scene is drawn once more, small, from under it. */
+  reflection: boolean;
 }
 
 // Low keeps the frame-rate budget of integrated graphics (VIS-004, VIS-005): no texture, no environment, no shadow. Medium and high
 // draw the physically based look; high raises the shadow resolution, the filtering and the pixel ratio.
 const SETTINGS: Readonly<Record<QualityLevel, QualitySettings>> = {
-  low: { shadows: false, antialias: false, pixelRatioCap: 1, shadowMapSize: 0, textures: false, environment: false, anisotropy: 1 },
-  medium: { shadows: true, antialias: true, pixelRatioCap: 1, shadowMapSize: 1024, textures: true, environment: true, anisotropy: 4 },
-  high: { shadows: true, antialias: true, pixelRatioCap: 2, shadowMapSize: 2048, textures: true, environment: true, anisotropy: 8 },
+  low: {
+    shadows: false,
+    antialias: false,
+    pixelRatioCap: 1,
+    shadowMapSize: 0,
+    textures: false,
+    environment: false,
+    anisotropy: 1,
+    reflection: false,
+  },
+  medium: {
+    shadows: true,
+    antialias: true,
+    pixelRatioCap: 1,
+    shadowMapSize: 1024,
+    textures: true,
+    environment: true,
+    anisotropy: 4,
+    reflection: false,
+  },
+  high: {
+    shadows: true,
+    antialias: true,
+    pixelRatioCap: 2,
+    shadowMapSize: 2048,
+    textures: true,
+    environment: true,
+    anisotropy: 8,
+    reflection: true,
+  },
 };
 
 export const qualityLevels: readonly QualityLevel[] = ['low', 'medium', 'high'];
@@ -48,6 +77,7 @@ export function lookFor(level: QualityLevel, mode: DisplayMode): Look {
     shadows: s.shadows && !flat,
     textures: s.textures && !flat,
     environment: s.environment && !flat,
+    reflection: s.reflection && !flat,
     toneMapping: flat ? 'none' : 'filmic',
   };
 }

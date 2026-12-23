@@ -1,25 +1,36 @@
 /**
  * Conveyors (plan-vis C1): the belt, the roller conveyor, the curved conveyor, the chain transfer, the turntable and the lift. Every
- * frame is slotted aluminium profile on levelling feet (the shared helpers), and every one of them shows that it runs the same way:
- * white arrow heads on its conveying surface that point its way and travel with it (VIS-016).
+ * frame is slotted aluminium profile on levelling feet (the shared helpers). A running belt is known by its band, the joint that goes
+ * round with it and the fan of its motor (PL-24), with still arrow heads on the band in high contrast and with reduced motion; the
+ * others still show it with arrow heads that travel with the surface (VIS-016).
  */
 import type { PartView, Vec3 } from '../../contracts';
+import type { Role } from '../look';
 import {
+  aboutZ,
   box,
+  cable,
   extrusion,
+  FACING,
+  gearMotor,
+  isClear,
   levellingLeg,
   MIN_STAND,
   piece,
   rod,
   slotted,
+  tagPlate,
+  tagSize,
   type ModelContext,
   type ModelFamily,
   type Piece,
   type PieceShape,
+  type Section,
 } from './shared';
 
 const num = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
 const speedOf = (view: PartView): number => num(view.state.speedMps, 0);
+const isRunning = (view: PartView): boolean => Math.abs(speedOf(view)) > 1e-6;
 
 /** The direction mark of the new conveyors: larger than the belt's, so the change is seen from the first view of a scene (VIS-016). */
 const MARK = { radius: 0.09, pitch: 0.3 } as const;
@@ -97,20 +108,27 @@ export const BELT = {
   /** Radius of the band where it wraps an end drum; the steel drum inside it is one band thinner. */
   drum: 0.05,
   leg: 0.04,
-  /** Distance between two direction marks along the band, and the radius of each arrow head. */
-  markPitch: 0.3,
-  markRadius: 0.065,
+  /** Distance between two still direction marks along the band, and the radius of each arrow head (PL-24). */
+  markPitch: 0.6,
+  markRadius: 0.045,
+  /** The joint of the band: how long it is, how many strips draw it as it bends round a drum, and where it is on a belt that never ran. */
+  joint: { length: 0.07, strips: 2, from: 0.62 },
+  /** The gear motor under the drive end: its axis below the belt's surface, its radius, and how far in from the drum's axis. */
+  motor: { drop: 0.185, radius: 0.055, inset: 0.19 },
+  /** Below this height of the surface over the floor there is no room for the motor under the frame. */
+  motorFrom: 0.32,
 } as const;
 
 /** The band, its return run, the side frames, and the end drums with their caps, of a belt `length` by `width` whose top is `top`. */
-function beltBed(length: number, width: number, top: number): Piece[] {
+function beltBed(length: number, width: number, top: number, running: boolean): Piece[] {
   const { band, rail, drum } = BELT;
+  const cloth: Role = running ? 'bandRun' : 'band';
   const railZ = width / 2 + rail.width / 2;
   const axle = length / 2 - drum; // x of each drum's axis; the band's flat runs lie between the two
   const axleY = top - drum;
   const pieces: Piece[] = [
-    piece('band', box([2 * axle, band, width], 0.002), [0, top - band / 2, 0], 'band'),
-    piece('return', box([2 * axle, band, width], 0.002), [0, axleY - drum + band / 2, 0], 'band'),
+    piece('band', box([2 * axle, band, width], 0.002), [0, top - band / 2, 0], cloth),
+    piece('return', box([2 * axle, band, width], 0.002), [0, axleY - drum + band / 2, 0], cloth),
     piece('rail-a', slotted(rail.width, rail.height, 2 * axle, 'x'), [0, top + rail.lip - rail.height / 2, -railZ], 'frame'),
     piece('rail-b', slotted(rail.width, rail.height, 2 * axle, 'x'), [0, top + rail.lip - rail.height / 2, railZ], 'frame'),
   ];
@@ -118,7 +136,7 @@ function beltBed(length: number, width: number, top: number): Piece[] {
     ['a', -axle],
     ['b', axle],
   ] as const) {
-    pieces.push(piece(`wrap-${end}`, rod(drum, width, 'z'), [x, axleY, 0], 'band'));
+    pieces.push(piece(`wrap-${end}`, rod(drum, width, 'z'), [x, axleY, 0], cloth));
     pieces.push(piece(`drum-${end}`, rod(drum - band, width + 2 * rail.width, 'z'), [x, axleY, 0], 'steel'));
     for (const side of [-1, 1]) {
       const z = side * (railZ + rail.width / 2);
@@ -129,19 +147,240 @@ function beltBed(length: number, width: number, top: number): Piece[] {
   return pieces;
 }
 
+/**
+ * The vulcanised joint where the ends of the band meet (PL-24): a paler strip that goes round with it, over the top, round the drum and
+ * back underneath, so the eye can follow one place of a band that runs. In strips, so it bends round the drum.
+ */
+function beltJoint(length: number, width: number, top: number, travel: number): Piece[] {
+  const { drum, joint } = BELT;
+  const run = length - 2 * drum; // of each flat run
+  const turn = Math.PI * drum;
+  const loop = 2 * (run + turn);
+  const lift = 0.0006; // over the band, and no more
+  const strip = joint.length / joint.strips;
+  return Array.from({ length: joint.strips }, (_, k) => {
+    const s = (((run * joint.from + travel + k * strip) % loop) + loop) % loop;
+    // Where the strip is on the loop, and how far it has turned about the axis of the drums.
+    let at: Vec3;
+    let turned = 0;
+    if (s < run) at = [-run / 2 + s, top + lift, 0];
+    else if (s < run + turn) {
+      turned = -(s - run) / drum;
+      at = [run / 2 + Math.sin(-turned) * (drum + lift), top - drum + Math.cos(turned) * (drum + lift), 0];
+    } else if (s < 2 * run + turn) {
+      turned = Math.PI;
+      at = [run / 2 - (s - run - turn), top - 2 * drum - lift, 0];
+    } else {
+      turned = Math.PI - (s - 2 * run - turn) / drum;
+      at = [-run / 2 + Math.sin(-turned) * (drum + lift), top - drum + Math.cos(turned) * (drum + lift), 0];
+    }
+    const p = piece(`joint-${k}`, box([strip, 0.0012, width - 0.004], 0), at, 'joint');
+    p.q = aboutZ(turned);
+    return p;
+  });
+}
+
+/**
+ * What moves the belt (PL-10): a gear motor slung under the frame at one end, its terminal box with the cable that comes up from the
+ * floor along the leg, its fan under a guard, and the cover of the chain to the drum's shaft. `end` is 1 for the end at +x.
+ */
+function beltDrive(length: number, width: number, top: number, floor: number, end: 1 | -1, travel: number): Piece[] {
+  const { rail, drum, motor } = BELT;
+  const face = width / 2 + rail.width; // the outer face of a rail
+  const axle = length / 2 - drum;
+  const x = end * (axle - motor.inset);
+  const y = top - motor.drop;
+  const under = top + rail.lip - rail.height;
+  const gearZ = width / 2 - motor.radius - 0.02;
+  const made = gearMotor('motor', [x, y, gearZ], {
+    radius: motor.radius,
+    body: Math.min(0.2, width - 0.3),
+    shaft: face - gearZ - motor.radius,
+    boxSide: -end as 1 | -1,
+    turned: travel * 9, // slow enough to be followed
+  });
+  const pieces: Piece[] = [
+    // Hung from both rails by a plate that the gearbox is bolted to.
+    piece('drive-plate', box([0.15, 0.008, 2 * face - 0.004], 0.001), [x, under - 0.004, 0], 'steel'),
+    piece('drive-neck', box([0.088, under - 0.008 - y, 0.078], 0.004), [x, (under - 0.008 + y) / 2, gearZ], 'motor'),
+    ...made.pieces,
+  ];
+  // The chain cover on the outer face, from the gearbox's shaft up to the drum's.
+  const [dx, dy] = [end * motor.inset, top - drum - y];
+  const reach = Math.hypot(dx, dy);
+  const cover = 0.02;
+  const coverZ = face + 0.001 + cover / 2;
+  // One plate with round ends: about the shaft of the gearbox at one end and the drum's at the other.
+  const r = 0.062;
+  const half = Array.from({ length: 13 }, (_, i) => -Math.PI / 2 + (i / 12) * Math.PI);
+  const outline: Section = [
+    ...half.map((t) => [reach / 2 + r * Math.cos(t), r * Math.sin(t)] as const),
+    ...half.map((t) => [-reach / 2 - r * Math.cos(t), -r * Math.sin(t)] as const),
+  ];
+  pieces.push(
+    { ...piece('chain-cover', extrusion(outline, cover, 'z'), [x + dx / 2, y + dy / 2, coverZ], 'painted'), q: aboutZ(Math.atan2(dy, dx)) },
+    piece('chain-cover-bolt', rod(0.007, 0.004, 'z'), [x + dx / 2, y + dy / 2, coverZ + cover / 2 + 0.002], 'steel'),
+  );
+  // The cable: from the terminal box in a sag to the nearest leg and down it to the floor.
+  const legX = end * ((length - 0.3) / 2);
+  const legZ = -(width / 2 + rail.width / 2);
+  const from = made.gland;
+  const side = legX - end * 0.03;
+  pieces.push(
+    cable(
+      'cable',
+      [
+        from,
+        [from[0], from[1] - 0.05, from[2]],
+        [(from[0] + side) / 2, from[1] - 0.075, (from[2] + legZ) / 2],
+        [side, from[1] - 0.07, legZ],
+        [side, floor + 0.05, legZ],
+        [side - end * 0.03, floor + 0.007, legZ],
+      ],
+      0.006,
+    ),
+  );
+  return pieces;
+}
+
+/** What holds the drums and stiffens the frame: a bolted plate with the bearing at each end of each rail, a tensioner at the tail, gussets. */
+function beltHardware(length: number, width: number, top: number, floor: number, drive: 1 | -1 | null): Piece[] {
+  const { rail, drum } = BELT;
+  const face = width / 2 + rail.width;
+  const axle = length / 2 - drum;
+  const axleY = top - drum;
+  const pieces: Piece[] = [];
+  for (const [end, e] of [
+    ['a', -1],
+    ['b', 1],
+  ] as const)
+    for (const side of [-1, 1] as const) {
+      const id = `${end}${side}`;
+      const z = side * (face + 0.003);
+      pieces.push(piece(`plate-${id}`, box([0.15, 0.1, 0.006], 0.001), [e * (axle - 0.075), axleY, z], 'steel'));
+      for (const [k, dx, dy] of [
+        [0, 0.13, 0.032],
+        [1, 0.13, -0.032],
+        [2, 0.085, 0.032],
+      ] as const)
+        pieces.push(
+          piece(`plate-bolt-${id}-${k}`, rod(0.0065, 0.005, 'z'), [e * (axle - dx), axleY + dy, side * (face + 0.0085)], 'steel'),
+        );
+      if (drive === e && side === 1) continue; // the chain cover is over the bearing
+      pieces.push(piece(`bearing-${id}`, rod(0.03, 0.006, 'z'), [e * axle, axleY, side * (face + 0.011)], 'collar'));
+      if (drive === e) continue;
+      // The tail end: a screw that pulls the drum's bearing back and keeps the band tight.
+      pieces.push(
+        piece(
+          `tension-block-${id}`,
+          box([0.016, 0.022, 0.014], 0.002),
+          [e * (axle - 0.108), axleY - 0.004, side * (face + 0.013)],
+          'steel',
+        ),
+        piece(`tension-screw-${id}`, rod(0.0045, 0.085, 'x'), [e * (axle - 0.07), axleY - 0.004, side * (face + 0.013)], 'steel'),
+      );
+    }
+  const railBottom = top + rail.lip - rail.height;
+  if (railBottom - floor > 0.2) {
+    const pairs = Math.max(2, Math.ceil(length / 1.5) + 1);
+    const span = Math.max(0, length - 0.3);
+    const [half, g] = [BELT.leg / 2, 0.075];
+    for (let k = 0; k < pairs; k++)
+      for (const side of [-1, 1] as const)
+        for (const dir of [-1, 1] as const) {
+          const corner: Section =
+            dir === 1
+              ? [
+                  [-g / 2, g / 2],
+                  [-g / 2, -g / 2],
+                  [g / 2, g / 2],
+                ]
+              : [
+                  [g / 2, g / 2],
+                  [-g / 2, g / 2],
+                  [g / 2, -g / 2],
+                ];
+          pieces.push(
+            piece(
+              `gusset-${k}${side}${dir}`,
+              extrusion(corner, 0.006, 'z'),
+              [-span / 2 + (span * k) / (pairs - 1) + dir * (half + g / 2), railBottom - g / 2, side * (width / 2 + rail.width / 2)],
+              'steel',
+            ),
+          );
+        }
+  }
+  return pieces;
+}
+
+/** A low guide along a side of the belt where nothing comes on, goes off or looks across: a strip on posts bolted to the rail. */
+function sideGuide(length: number, width: number, top: number, side: 1 | -1): Piece[] {
+  const { rail, drum } = BELT;
+  const span = length - 2 * drum - 0.2;
+  const z = side * (width / 2 + rail.width / 2);
+  const posts = Math.max(2, Math.round(span / 0.55));
+  const base = top + rail.lip;
+  return [
+    piece(`guide-${side}`, box([span, 0.032, 0.01], 0.003), [0, top + 0.07, z - side * 0.012], 'rubber'),
+    piece(`guide-back-${side}`, box([span, 0.014, 0.006], 0.001), [0, top + 0.07, z - side * 0.004], 'steel'),
+    ...Array.from({ length: posts }, (_, k) =>
+      piece(
+        `guide-post-${side}-${k}`,
+        box([0.018, 0.082, 0.006], 0.001),
+        [-span / 2 + 0.06 + ((span - 0.12) * k) / (posts - 1), base + 0.031, z + side * 0.002],
+        'steel',
+      ),
+    ),
+  ];
+}
+
+/** Which end of a belt drives it: the one its load goes to, or the other where something else is in the way; null for neither. */
+function driveEnd(view: PartView, context: ModelContext): 1 | -1 | null {
+  const [length, thickness, width] = view.pose.size;
+  if (view.pose.p[1] + thickness / 2 < BELT.motorFrom) return null;
+  const configured = context.scenePart?.config.speedMps;
+  const ahead = (typeof configured === 'number' && configured !== 0 ? configured : speedOf(view)) < 0 ? -1 : 1;
+  const free = (end: 1 | -1) => {
+    const [near, far] = [length / 2 - 0.42, length / 2 + 0.02].map((x) => end * x) as [number, number];
+    const bottom = thickness / 2 - 0.3;
+    return isClear(
+      view,
+      context.parts ?? [],
+      [Math.min(near, far), bottom, -width / 2],
+      [Math.max(near, far), thickness / 2 - 0.13, width / 2 + 0.05],
+    );
+  };
+  return free(ahead) ? ahead : free(-ahead as 1 | -1) ? (-ahead as 1 | -1) : null;
+}
+
 function beltModel(view: PartView, context: ModelContext): Piece[] {
   const [length, thickness, width] = view.pose.size;
   const top = thickness / 2;
+  const floor = -view.pose.p[1];
   const { rail, drum } = BELT;
-  return [
-    ...beltBed(length, width, top),
-    ...frameLegs(length, width / 2 + rail.width / 2, top + rail.lip - rail.height, -view.pose.p[1]),
-    ...directionMarks(length, top + 0.002, speedOf(view), context.travel, {
-      margin: drum,
-      radius: BELT.markRadius,
-      pitch: BELT.markPitch,
-    }),
+  const pieces = [
+    ...beltBed(length, width, top, isRunning(view)),
+    ...frameLegs(length, width / 2 + rail.width / 2, top + rail.lip - rail.height, floor),
+    ...beltJoint(length, width, top, context.travel),
   ];
+  if (context.stillMarks)
+    pieces.push(...directionMarks(length, top + 0.002, speedOf(view), 0, { margin: drum, radius: BELT.markRadius, pitch: BELT.markPitch }));
+  // What needs to know the rest of the scene: a belt alone is its band and its frame.
+  if (!context.parts) return pieces;
+  const drive = driveEnd(view, context);
+  pieces.push(...beltHardware(length, width, top, floor, drive));
+  if (drive) pieces.push(...beltDrive(length, width, top, floor, drive, context.travel));
+  const parts = context.parts;
+  for (const side of [-1, 1] as const) {
+    const z = [side * (width / 2), side * (width / 2 + 0.45)].sort((a, b) => a - b) as [number, number];
+    const alone = isClear(view, parts, [-length / 2 - 0.1, top - 0.1, z[0]], [length / 2 + 0.1, top + 0.6, z[1]]);
+    if (alone) pieces.push(...sideGuide(length, width, top, side));
+    // The name plate, on the rail near the end the load comes from.
+    const plate = tagSize(view.name, length * 0.4);
+    const at: Vec3 = [-length / 2 + 0.36 + plate.width / 2, top + rail.lip - rail.height / 2, side * (width / 2 + rail.width)];
+    pieces.push(...tagPlate(side === 1 ? 'front' : 'back', view.name, at, side === 1 ? FACING.front : FACING.back, length * 0.4));
+  }
+  return pieces;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -408,7 +647,7 @@ function liftModel(view: PartView, context: ModelContext): Piece[] {
   const pz = width / 2 + rail.width + gap + post / 2;
   const postTop = levelOne + stroke + headroom;
   const railY = top + rail.lip - rail.height / 2;
-  const pieces: Piece[] = beltBed(length, width, top);
+  const pieces: Piece[] = beltBed(length, width, top, isRunning(view));
   const corners = [
     [-px, -pz],
     [px, -pz],

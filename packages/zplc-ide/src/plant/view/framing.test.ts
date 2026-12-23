@@ -9,8 +9,9 @@ import { join } from 'node:path';
 import type * as THREE from 'three';
 import type { PlantSceneFile, PlantSnapshot, Quat } from '../contracts';
 import '../core/plantCore'; // registers the shipped parts before the catalogue is read
-import { cameraFromPreset, cameraPosition, FIRST_VIEW_POLAR_MAX_DEG, type CameraState } from './camera';
-import { partShape } from './geometry';
+import { cameraFromPreset, cameraPosition, type CameraState } from './camera';
+import { partShape, snapshotBounds } from './geometry';
+import { openingView } from './opening';
 import { createRenderer, type PlantRenderer } from './renderer';
 
 const SCENES = join(import.meta.dir, '../../../plant-scenes');
@@ -142,6 +143,9 @@ function fakeThree() {
     getAttribute() {
       return undefined;
     }
+    setAttribute() {}
+    setIndex() {}
+    computeVertexNormals() {}
   }
   const worlds: Obj[] = [];
   const made = { meshes: 0 };
@@ -193,6 +197,11 @@ function fakeThree() {
       dispose() {}
     },
     PlaneGeometry: Geometry,
+    BufferGeometry: Geometry,
+    BufferAttribute: class {},
+    TubeGeometry: Geometry,
+    CatmullRomCurve3: class {},
+    Vector3: Vec,
     BoxGeometry: Geometry,
     CylinderGeometry: Geometry,
     ExtrudeGeometry: Geometry,
@@ -264,31 +273,18 @@ describe('the first view fits the whole scene (VIS-002)', () => {
     expect(cut).toEqual([]);
   }, 120_000);
 
-  it('VIS-002 the first view keeps the direction of the first camera preset of the scene', async () => {
-    for (const id of ['belt-to-sensor', 'merge-lines', 'stacker-crane-warehouse']) {
-      const scene = loadScene(id);
-      const authored = cameraFromPreset(scene.cameras[0]!);
-      const { r } = build(scene);
-      r.setSnapshot(await snapshotOf(scene));
-      r.resize(720, 800);
-      expect(r.cameraState().azimuthDeg).toBeCloseTo(authored.azimuthDeg, 6);
-      expect(r.cameraState().polarDeg).toBeCloseTo(Math.min(authored.polarDeg, FIRST_VIEW_POLAR_MAX_DEG), 6);
-      r.dispose();
-    }
-  });
-
-  it('VIS-002 S3-10 a first preset that looks lower than the horizon allows opens raised to it; a higher one is kept', async () => {
+  // It kept the direction of the scene's first preset, raised so that no empty horizon showed: from the front and from above, where
+  // boxes hid the button and the sensors (plant-look-2 T5). The view computes it now, and behind the scene there is a hall.
+  it('VIS-002 PL-05 the first view is the computed opening view, and choosing the first preset opens the same one again', async () => {
     for (const id of ['stacker-crane-warehouse', 'three-level-lifts', 'belt-to-sensor']) {
       const scene = loadScene(id);
-      const authored = cameraFromPreset(scene.cameras[0]!);
+      const snapshot = await snapshotOf(scene);
       const { r } = build(scene);
-      r.setSnapshot(await snapshotOf(scene));
+      r.setSnapshot(snapshot);
       r.resize(1280, 720);
       const opened = r.cameraState();
-      // The top edge of the picture stays at or below the horizon.
-      expect(opened.polarDeg + 45 / 2).toBeLessThanOrEqual(90 + 1e-9);
-      if (authored.polarDeg > FIRST_VIEW_POLAR_MAX_DEG) expect(opened.polarDeg).toBeCloseTo(FIRST_VIEW_POLAR_MAX_DEG, 9);
-      else expect(opened.polarDeg).toBeCloseTo(authored.polarDeg, 6);
+      const expected = openingView(snapshot, snapshotBounds(snapshot)!, 1280 / 720, scene.cameras[0]);
+      expect([opened.azimuthDeg, opened.polarDeg]).toEqual([expected.azimuthDeg, expected.polarDeg]);
       // Choosing the first preset again opens the same raised view; another preset keeps its authored framing.
       r.setCameraAnimation?.(false);
       r.orbit(20, 0);

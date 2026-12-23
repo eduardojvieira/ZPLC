@@ -9,10 +9,11 @@
  * Every control faces up and toward +z of its pose, where an operator stands; the first view of a scene looks at it from the front
  * and low, so each state moves or shows something that stands up from the box, not only a change on its top face.
  */
-import type { PartView, Vec3 } from '../../contracts';
+import type { PartView, Quat, Vec3 } from '../../contracts';
 import type { ControlStation } from '../controlStations';
+import { engrave } from '../engraving';
 import type { Role } from '../look';
-import { box, MIN_STAND, piece, rod, rotate, type ModelContext, type ModelFamily, type Piece } from './shared';
+import { box, cable, FACING, MIN_STAND, piece, rod, rotate, tagPlate, type ModelContext, type ModelFamily, type Piece } from './shared';
 
 /** The slots of a control's stand start with this. */
 export const STAND = 'stand-';
@@ -92,7 +93,52 @@ function pushButtonModel(view: PartView, context: ModelContext): Piece[] {
     enclosure!,
     piece('collar', rod(PUSH_BUTTON.radius + 0.007, 0.014, 'y'), [0, collarTop - 0.007, 0], 'collar'),
     ...stand,
+    ...(context.parts ? controlFittings(view, !context.station) : []),
   ];
+}
+
+/**
+ * What a control box has besides its control (PL-10): its lid with four screws, the legend plate under the operator with the name of the
+ * control, and, on a pedestal of its own (`alone`), the conduit of its wires and a name plate to read from afar on both sides.
+ */
+function controlFittings(view: PartView, alone: boolean): Piece[] {
+  const [w, h, d] = ENCLOSURE.size;
+  const top = ENCLOSURE.top;
+  const floor = -view.pose.p[1];
+  const legend = Math.min(0.0085, (0.0085 * 0.092) / engrave(view.name, 0.0085).width);
+  const flat: Quat = [Math.sin(-Math.PI / 4), 0, 0, Math.cos(-Math.PI / 4)]; // lies on its back, read from +z
+  const pieces: Piece[] = [
+    piece('lid', box([w + 0.004, 0.018, d + 0.004], 0.004), [0, top - 0.0085, 0], 'housing'),
+    piece('legend', box([0.1, 0.002, d - 0.008], 0.0008), [0, top + 0.0013, 0], 'collar'),
+    { ...piece('legend-text', { kind: 'text', text: view.name, height: legend }, [0, top + 0.0028, 0.0445], 'plate'), q: flat },
+    ...[-1, 1].flatMap((x) =>
+      [-1, 1].map((z) =>
+        piece(`lid-screw-${x}${z}`, rod(0.0042, 0.003, 'y'), [x * (w / 2 - 0.009), top + 0.001, z * (d / 2 - 0.009)], 'steel'),
+      ),
+    ),
+  ];
+  const under = top - h;
+  if (!alone || under - floor < 0.2) return pieces;
+  const back = -0.041;
+  pieces.push(
+    piece('gland', rod(0.011, 0.016, 'y'), [0, under - 0.008, back], 'collar'),
+    cable(
+      'conduit',
+      [
+        [0, under - 0.012, back],
+        [0, under - 0.1, back],
+        [0, floor + 0.12, back],
+        [0, floor + 0.05, back - 0.008],
+        [0.012, floor + 0.01, back - 0.06],
+        [0.03, floor + 0.008, back - 0.11],
+      ],
+      0.007,
+    ),
+    ...tagPlate('front', view.name, [0, under - 0.04, 0.03], FACING.front, 0.3),
+    ...tagPlate('back', view.name, [0, under - 0.04, back - 0.007], FACING.back, 0.3),
+    piece('tag-stay', box([0.03, 0.03, 0.02], 0.001), [0, under - 0.04, -0.039], 'steel'),
+  );
+  return pieces;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

@@ -5,25 +5,28 @@
  * The retro-reflective, inductive, capacitive and colour sensors publish the same view as the diffuse one (`sensor`); the kind their
  * catalogue entry declares rides in the view's state, and each kind is drawn its own way (owner decision 4).
  */
-import type { PartView, Quat, Vec3 } from '../../contracts';
+import type { BodyPose, PartView, Vec3 } from '../../contracts';
 import { cuesFor } from '../cues';
 import type { Role } from '../look';
 import { BELT } from './conveyors';
 import {
   box,
+  conjugate,
   extrusion,
+  FACING,
   MIN_STAND,
   piece,
+  pluggedCable,
   rod,
   rotate,
   slotted,
+  tagPlate,
   type ModelContext,
   type ModelFamily,
   type Piece,
   type Section,
 } from './shared';
 
-const conjugate = ([x, y, z, w]: Quat): Quat => [-x, -y, -z, w];
 const minus = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const plus = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const lit = (on: boolean): Role => (on ? 'lamp' : 'lampOff');
@@ -220,8 +223,36 @@ function readout(prefix: string, text: string, cells: number, at: Vec3, h: numbe
 // beam crosses (or on a post to the floor when no belt frame is in reach), and its fine beam
 // ---------------------------------------------------------------------------------------------------------------------
 
-/** The beam: a 6 mm line, solid while the sensor detects; while it is clear, a dash every `dash` metres, a sixth of it long. */
-export const SENSOR = { dash: 0.06, beamRadius: 0.003, dashRadius: 0.0018 } as const;
+/** The beam: a 5 mm line, solid while the sensor detects; while it is clear, a dash every `dash` metres, a sixth of it long. */
+export const SENSOR = { dash: 0.06, beamRadius: 0.0025, dashRadius: 0.0018, spot: 0.011 } as const;
+
+/**
+ * How far from its lens the light of a sensor meets the nearest item, or null when it meets none within its range (PL-22): that is where
+ * its spot is seen. The beam runs along the sensor's +x; an item is its box, turned as it lies.
+ */
+export function beamSpot(view: PartView, items: readonly Pick<BodyPose, 'p' | 'q' | 'size'>[]): number | null {
+  const range = num(view.state.beamLength, 0);
+  const along = rotate(view.pose.q, [1, 0, 0]);
+  let nearest: number | null = null;
+  for (const item of items) {
+    const back = conjugate(item.q);
+    const from = rotate(back, minus(view.pose.p, item.p));
+    const way = rotate(back, along);
+    let [near, far] = [0, range];
+    for (const i of [0, 1, 2] as const) {
+      const half = item.size[i] / 2;
+      if (Math.abs(way[i]) < 1e-9) {
+        if (Math.abs(from[i]) > half) far = -1;
+        continue;
+      }
+      const [a, b] = [(-half - from[i]) / way[i], (half - from[i]) / way[i]];
+      near = Math.max(near, Math.min(a, b));
+      far = Math.min(far, Math.max(a, b));
+    }
+    if (near <= far && (nearest === null || near < nearest)) nearest = near;
+  }
+  return nearest;
+}
 
 /**
  * The body of each beam sensor kind, behind the beam's origin (the face of its lens), with its output lamp and the bezel that glows
@@ -290,9 +321,17 @@ function sensorBody(kind: unknown, on: boolean, length: number, floor: number): 
       const back = -0.036;
       const pieces: Piece[] = [
         piece('housing', box([0.07, 0.048, 0.04], 0.005), [back, 0, 0], 'housing'),
-        piece('lens', rod(0.013, 0.004, 'x'), [-0.0005, 0, 0], 'lens'),
+        piece('lens', box([0.002, 0.036, 0.026], 0.0006), [0.0006, 0, 0], 'lens'), // the dark window the light goes out and comes back by
+        piece('emitter', rod(0.0042, 0.001, 'x'), [0.0018, 0, 0], 'emit'), // its light source, which never goes out
+        piece('receiver', rod(0.0065, 0.001, 'x'), [0.0017, -0.0115, 0], 'glass'),
         piece('bezel', box([0.003, 0.044, 0.036], 0.0005), [-0.0015, 0, 0], lit(on)), // a face plate that glows while it detects
         piece('lamp', box([0.05, 0.004, 0.032], 0.001), [back, 0.026, 0], lit(on)), // a lit window over the top of the housing
+        ...[-1, 1].flatMap((side) =>
+          [
+            [back + 0.024, 0.015],
+            [back - 0.024, -0.015],
+          ].map(([sx, sy], k) => piece(`screw-${k}${side}`, rod(0.0038, 0.002, 'z'), [sx!, sy!, side * 0.0205], 'steel')),
+        ),
       ];
       if (kind === 'retro-reflective') {
         pieces.push(
@@ -314,12 +353,49 @@ function sensorModel(view: PartView, context: ModelContext): Piece[] {
   const floor = -view.pose.p[1];
   const body = sensorBody(view.state.kind, detecting, length, floor);
   const pieces: Piece[] = [...body.pieces, ...stand(context.mount, body.x, body.x - 0.035, body.under, floor)];
-  // The beam: a solid line while the sensor detects, a dashed one while it is clear (VIS-003, VIS-016); fine, like light.
-  pieces.push(piece('beam', rod(SENSOR.beamRadius, length, 'x'), [length / 2, 0, 0], 'beam', detecting));
+  const diffuse = view.state.kind === 'diffuse' || view.state.kind === undefined;
+  if (diffuse && context.parts) pieces.push(...sensorCable(context.mount, body.x, body.under, floor));
+  if (diffuse && context.parts) pieces.push(...sensorTag(view, context.mount, body.x, body.under, floor));
+  // The beam: a solid line while the sensor detects, a dashed one while it is clear (VIS-003, VIS-016); fine, like light. It ends on the
+  // item it meets, in a spot: that light, thrown back, is what the sensor sees (PL-22).
+  const spot = diffuse ? (context.spot ?? null) : null;
+  const reach = Math.max(0.002, spot ?? length);
+  pieces.push(piece('beam', rod(SENSOR.beamRadius, reach, 'x'), [reach / 2, 0, 0], 'beam', detecting));
   const dashes = Math.max(1, Math.floor(length / SENSOR.dash));
-  for (let k = 0; k < dashes; k++)
-    pieces.push(piece(`dash-${k}`, rod(SENSOR.dashRadius, SENSOR.dash / 6, 'x'), [(k + 0.5) * SENSOR.dash, 0, 0], 'beam', !detecting));
+  for (let k = 0; k < dashes; k++) {
+    const x = (k + 0.5) * SENSOR.dash;
+    pieces.push(piece(`dash-${k}`, rod(SENSOR.dashRadius, SENSOR.dash / 6, 'x'), [x, 0, 0], 'beam', !detecting && x < reach));
+  }
+  if (diffuse) pieces.push(piece('spot', rod(SENSOR.spot, 0.0012, 'x'), [reach - 0.0008, 0, 0], 'spot', spot !== null));
   return pieces;
+}
+
+/** The connector at the back of a sensor and its cable: into the slot of the rail that carries it, or down its post to the floor. */
+function sensorCable(mount: Vec3 | null | undefined, x: number, under: number, floor: number): Piece[] {
+  const back = x - 0.035;
+  const path: Vec3[] = mount
+    ? [
+        [back - 0.05, -0.022, 0.004],
+        [back - 0.034, under - 0.05, 0.016],
+        [(back + mount[0]) / 2, mount[1] - 0.06, 0.036],
+        [mount[0] - 0.012, mount[1] - 0.05, 0.05],
+        [mount[0] + 0.004, mount[1] - 0.05, 0.075],
+      ]
+    : [
+        [back - 0.045, -0.024, 0],
+        [back - 0.02, under - 0.06, 0.004],
+        [x - 0.015, under - 0.12, 0],
+        [x - 0.015, floor + 0.06, 0],
+        [x - 0.05, floor + 0.006, 0.02],
+      ];
+  return pluggedCable('cable', [back, -0.008, 0], '-x', path);
+}
+
+/** The name plate of a sensor: on the face of the rail that carries it, under its bracket, or on its post. */
+function sensorTag(view: PartView, mount: Vec3 | null | undefined, x: number, under: number, floor: number): Piece[] {
+  if (mount) return tagPlate('side', view.name, [mount[0], mount[1] - 0.096, 0], FACING.left);
+  if (under - floor < 0.2) return [];
+  return tagPlate('side', view.name, [x - 0.008, under - 0.05, 0], FACING.left);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
