@@ -11,7 +11,7 @@ import liftScene from '../../../../plant-scenes/lift-stacking/scene.json';
 import tableScene from '../../../../plant-scenes/height-sorting-turntable/scene.json';
 import { levellingLeg, slotted, type Piece } from './shared';
 import { BELT, CHAIN, CONVEYORS, CURVE, LIFT, ROLLER } from './conveyors';
-import { modelBounds, partModel, pieceExtent } from './index';
+import { contextOf, modelBounds, partModel, pieceExtent } from './index';
 import { beltToSensor, bottom, shown, slot, top } from './models.fixtures';
 
 const plant = beltToSensor();
@@ -91,7 +91,7 @@ describe('conveyor models (VIS-014)', () => {
     // scene stays as it was (VIS-002).
     const railZ = belt.pose.size[2] / 2 + rail.width / 2;
     const bounds = modelBounds(belt)!;
-    const ends = length / 2 + 0.012; // the chain cover at the drive end, 12 mm wider than the drums (PL-10; the end caps were 8)
+    const ends = length / 2; // the end caps stood 8 mm out, into the belt that a belt hands its load to (PL-11)
     const expected = [-ends, ends, -belt.pose.p[1], -railZ - 0.04, railZ + 0.04];
     [bounds.min[0], bounds.max[0], bounds.min[1], bounds.min[2], bounds.max[2]].forEach((v, i) =>
       expect(Math.abs(v - expected[i]!)).toBeLessThanOrEqual(0.0045),
@@ -148,7 +148,7 @@ describe('conveyor models (VIS-014)', () => {
   it('PL-10 a gear motor under the end of the belt drives it: hung from both rails, wired from the floor, its fan turning', async () => {
     const v = await plant.views();
     const belt = v.belt!;
-    const drawn = (travel: number) => partModel(belt, { travel, parts: Object.values(v) })!;
+    const drawn = (travel: number) => partModel(belt, contextOf(belt, Object.values(v), travel))!;
     const pieces = drawn(0);
     const plate = slot(pieces, 'drive-plate');
     expect(top(plate)).toBeCloseTo(bottom(slot(pieces, 'rail-a')), 9);
@@ -165,10 +165,10 @@ describe('conveyor models (VIS-014)', () => {
     expect(slot(drawn(0.05), 'motor-fan').q).not.toEqual(slot(pieces, 'motor-fan').q);
     // A belt too near the floor for it has none.
     const low = { ...belt, pose: { ...belt.pose, p: [0, 0.2, 0] as const } };
-    expect(partModel(low, { travel: 0, parts: [] })!.some((p) => p.slot === 'motor-gearbox')).toBe(false);
+    expect(partModel(low, contextOf(low, []))!.some((p) => p.slot === 'motor-gearbox')).toBe(false);
   });
 
-  it('PL-10 the motor is at the other end where something stands in its way, and a guide only where nothing passes', async () => {
+  it('PL-11 the motor goes to the other end, else to the middle, where something stands in its way', async () => {
     const v = await plant.views();
     const belt = v.belt!;
     const others = Object.values(v);
@@ -178,9 +178,16 @@ describe('conveyor models (VIS-014)', () => {
       part: 'stop-blade',
       pose: { ...belt.pose, id, p, size },
     });
-    const gearbox = (parts: PartView[]) => partModel(belt, { travel: 0, parts })!.find((p) => p.slot === 'motor-gearbox')?.at[0];
+    const gearbox = (parts: PartView[]) => partModel(belt, contextOf(belt, parts))!.find((p) => p.slot === 'motor-gearbox')?.at[0];
     expect(gearbox([...others, block('k', [1, 0.3, 0], [0.1, 0.3, 0.4])])).toBeLessThan(0);
-    expect(gearbox([...others, block('k', [1, 0.3, 0], [0.1, 0.3, 0.4]), block('l', [-1, 0.3, 0], [0.1, 0.3, 0.4])])).toBeUndefined();
+    expect(gearbox([...others, block('k', [1, 0.3, 0], [0.1, 0.3, 0.4]), block('l', [-1, 0.3, 0], [0.1, 0.3, 0.4])])).toBeCloseTo(0.525, 3); // between the legs
+    expect(gearbox([...others, block('k', [0, 0.3, 0], [2, 0.3, 0.6])])).toBeUndefined(); // no room at all
+  });
+
+  it('PL-10 a guide runs only along a side where nothing passes', async () => {
+    const v = await plant.views();
+    const belt = v.belt!;
+    const others = Object.values(v);
     const guides = shown(partModel(belt, { travel: 0, parts: others })!, 'guide-').map((p) => p.slot);
     expect(guides.length).toBeGreaterThan(3);
     expect(guides.every((s) => !s.includes('--1'))).toBe(true); // the sensor looks across from the other side

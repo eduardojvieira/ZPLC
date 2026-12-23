@@ -61,10 +61,22 @@ export interface ModelContext {
   scenePart?: ScenePart | null;
   /** Every part view of the scene: a model leaves out what another part would stand in the way of. */
   parts?: readonly PartView[];
+  /** What drives a belt and from where, chosen clear of the rest of the scene (`layout.ts`); a belt drawn without it shows no motor. */
+  drive?: Drive | null;
   /** The direction of a running conveyor is told by still marks on it: reduced motion and high contrast (PL-24). */
   stillMarks?: boolean;
   /** Where the beam of a sensor meets an item, in metres from its lens; absent when it meets none (PL-22). */
   spot?: number | null;
+}
+
+/** Where a belt is driven from: which end (0: from its middle), which side the gearbox is on, and the way of its cable. */
+export interface Drive {
+  end: 1 | -1 | 0;
+  side: 1 | -1;
+  /** Where the axis of the motor is along the belt, from its middle. */
+  x: number;
+  /** Down which leg the cable goes: how far along the belt, and on which side; null straight down from the motor. */
+  leg: readonly [x: number, side: 1 | -1] | null;
 }
 
 export type ModelBuilder = (view: PartView, context: ModelContext) => Piece[];

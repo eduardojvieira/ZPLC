@@ -21,6 +21,7 @@ import {
   slotted,
   tagPlate,
   tagSize,
+  type Drive,
   type ModelContext,
   type ModelFamily,
   type Piece,
@@ -67,18 +68,22 @@ function directionMarks(length: number, y: number, speed: number, travel: number
   return out;
 }
 
+/** Where the pairs of legs of a straight frame stand along it: at most 1.5 m apart. */
+function legsOf(length: number): number[] {
+  const pairs = Math.max(2, Math.ceil(length / 1.5) + 1);
+  const span = Math.max(0, length - 0.3);
+  return Array.from({ length: pairs }, (_, k) => -span / 2 + (span * k) / (pairs - 1));
+}
+
 /**
  * Legs under a straight frame whose two side rails lie at z = +-`railZ` and end at `railBottom`: pairs of slotted profile legs on
- * levelling feet, at most 1.5 m apart, each pair with a cross brace. None for a frame close to the floor.
+ * levelling feet, each pair with a cross brace. None for a frame close to the floor.
  */
 function frameLegs(length: number, railZ: number, railBottom: number, floor: number): Piece[] {
   const legLength = railBottom - floor;
   if (legLength <= MIN_STAND) return [];
   const out: Piece[] = [];
-  const pairs = Math.max(2, Math.ceil(length / 1.5) + 1);
-  const span = Math.max(0, length - 0.3);
-  for (let k = 0; k < pairs; k++) {
-    const x = -span / 2 + (span * k) / (pairs - 1);
+  for (const [k, x] of legsOf(length).entries()) {
     for (const [side, z] of [
       ['a', -railZ],
       ['b', railZ],
@@ -140,7 +145,7 @@ function beltBed(length: number, width: number, top: number, running: boolean): 
     pieces.push(piece(`drum-${end}`, rod(drum - band, width + 2 * rail.width, 'z'), [x, axleY, 0], 'steel'));
     for (const side of [-1, 1]) {
       const z = side * (railZ + rail.width / 2);
-      pieces.push(piece(`cap-${end}${side}`, rod(drum + 0.008, 0.008, 'z'), [x, axleY, z + side * 0.004], 'steel'));
+      pieces.push(piece(`cap-${end}${side}`, rod(drum, 0.008, 'z'), [x, axleY, z + side * 0.004], 'steel'));
       pieces.push(piece(`nut-${end}${side}`, rod(0.012, 0.01, 'z'), [x, axleY, z + side * 0.013], 'steel'));
     }
   }
@@ -180,24 +185,36 @@ function beltJoint(length: number, width: number, top: number, travel: number): 
   });
 }
 
+/** Half a turn about the vertical: the drive of the other side is this one turned round, never mirrored, as the same motor would be. */
+const turnedRound = (pieces: Piece[]): Piece[] =>
+  pieces.map((p) => {
+    const [x, y, z, w] = p.q ?? [0, 0, 0, 1];
+    return { ...p, at: [-p.at[0], p.at[1], -p.at[2]], q: [z, w, -x, -y] };
+  });
+
 /**
- * What moves the belt (PL-10): a gear motor slung under the frame at one end, its terminal box with the cable that comes up from the
- * floor along the leg, its fan under a guard, and the cover of the chain to the drum's shaft. `end` is 1 for the end at +x.
+ * What moves the belt (PL-10): a gear motor slung under the frame, its terminal box with the cable that comes up from the floor along a
+ * leg, its fan under a guard, and the cover of its chain: outside the rail up to the shaft of the end drum or, for a belt that is
+ * driven from its middle, inside the rails up to the return run.
  */
-function beltDrive(length: number, width: number, top: number, floor: number, end: 1 | -1, travel: number): Piece[] {
+export function drivePieces(view: PartView, drive: Drive, travel = 0): Piece[] {
+  const [length, thickness, width] = view.pose.size;
+  const [top, floor] = [thickness / 2, -view.pose.p[1]];
   const { rail, drum, motor } = BELT;
+  // Drawn with the gearbox on the side of +z, and turned round for the other.
+  const { side } = drive;
+  const end = drive.end * side;
   const face = width / 2 + rail.width; // the outer face of a rail
-  const axle = length / 2 - drum;
-  const x = end * (axle - motor.inset);
+  const x = drive.x * side;
   const y = top - motor.drop;
   const under = top + rail.lip - rail.height;
   const gearZ = width / 2 - motor.radius - 0.02;
   const made = gearMotor('motor', [x, y, gearZ], {
     radius: motor.radius,
     body: Math.max(0.12, Math.min(0.3, width - 0.28)),
-    shaft: face - gearZ - motor.radius,
-    boxSide: -end as 1 | -1,
-    turned: travel * 9, // slow enough to be followed
+    shaft: (end === 0 ? width / 2 - 0.004 : face) - gearZ - motor.radius,
+    boxSide: end === 1 ? -1 : 1,
+    turned: travel * 9 * side, // slow enough to be followed
   });
   const pieces: Piece[] = [
     // Hung from both rails by a plate that the gearbox is bolted to.
@@ -205,46 +222,59 @@ function beltDrive(length: number, width: number, top: number, floor: number, en
     piece('drive-neck', box([0.088, under - 0.008 - y, 0.078], 0.004), [x, (under - 0.008 + y) / 2, gearZ], 'motor'),
     ...made.pieces,
   ];
-  // The chain cover on the outer face, from the gearbox's shaft up to the drum's.
-  const [dx, dy] = [end * motor.inset, top - drum - y];
-  const reach = Math.hypot(dx, dy);
+  // The chain cover: one plate with round ends, about the shaft of the gearbox at one and what the chain drives at the other.
   const cover = 0.02;
-  const coverZ = face + 0.001 + cover / 2;
-  // One plate with round ends: about the shaft of the gearbox at one end and the drum's at the other.
-  const r = 0.062;
+  const r = drum - 0.001;
+  const [dx, dy] = end === 0 ? [0, top - 2 * drum - r - y] : [end * (length / 2 - drum) - x, top - drum - y];
+  const reach = Math.hypot(dx, dy);
   const half = Array.from({ length: 13 }, (_, i) => -Math.PI / 2 + (i / 12) * Math.PI);
   const outline: Section = [
     ...half.map((t) => [reach / 2 + r * Math.cos(t), r * Math.sin(t)] as const),
     ...half.map((t) => [-reach / 2 - r * Math.cos(t), -r * Math.sin(t)] as const),
   ];
+  const coverZ = end === 0 ? width / 2 - 0.004 - cover / 2 : face + 0.001 + cover / 2;
   pieces.push(
     { ...piece('chain-cover', extrusion(outline, cover, 'z'), [x + dx / 2, y + dy / 2, coverZ], 'painted'), q: aboutZ(Math.atan2(dy, dx)) },
     piece('chain-cover-bolt', rod(0.007, 0.004, 'z'), [x + dx / 2, y + dy / 2, coverZ + cover / 2 + 0.002], 'steel'),
   );
-  // The cable: from the terminal box in a sag to the nearest leg and down it to the floor.
-  const legX = end * ((length - 0.3) / 2);
-  const legZ = -(width / 2 + rail.width / 2);
+  // The cable: from the terminal box in a sag to its leg and down it to the floor.
   const from = made.gland;
-  const side = legX - end * 0.03;
-  pieces.push(
-    cable(
-      'cable',
-      [
-        from,
-        [from[0], from[1] - 0.05, from[2]],
-        [(from[0] + side) / 2, from[1] - 0.075, (from[2] + legZ) / 2],
-        [side, from[1] - 0.07, legZ],
-        [side, floor + 0.05, legZ],
-        [side - end * 0.03, floor + 0.007, legZ],
-      ],
-      0.006,
-    ),
-  );
-  return pieces;
+  const path: Vec3[] = [from, [from[0], from[1] - 0.05, from[2]]];
+  if (drive.leg) {
+    const [legX, legZ] = [drive.leg[0] * side, drive.leg[1] * side * (width / 2 + rail.width / 2)];
+    const way = Math.sign(from[0] - legX) || 1; // it goes down on the near side of the leg
+    const at = legX + way * (BELT.leg / 2 + 0.01);
+    path.push(
+      [(from[0] + at) / 2, from[1] - 0.075, (from[2] + legZ) / 2],
+      [at, from[1] - 0.07, legZ],
+      [at, floor + 0.05, legZ],
+      [at + way * 0.03, floor + 0.007, legZ],
+    );
+  } else path.push([from[0], floor + 0.05, from[2]], [from[0], floor + 0.007, from[2] - 0.03]);
+  pieces.push(cable('cable', path, 0.006));
+  return side === 1 ? pieces : turnedRound(pieces);
+}
+
+/** The ways to drive a belt, the best first: from the end its load goes to, from the other end, then from between two pairs of legs. */
+export function drivesOf(view: PartView): Drive[] {
+  const [length, thickness] = view.pose.size;
+  if (view.pose.p[1] + thickness / 2 < BELT.motorFrom) return [];
+  const axle = length / 2 - BELT.drum;
+  const legs = legsOf(length);
+  const out: Drive[] = [];
+  const add = (end: Drive['end'], x: number): void => {
+    const near = [...legs].sort((p, q) => Math.abs(p - x) - Math.abs(q - x)).slice(0, 2);
+    for (const side of [1, -1] as const)
+      for (const leg of [...near.flatMap((at) => [[at, -side] as const, [at, side] as const]), null])
+        out.push({ end, side, x, leg: leg as Drive['leg'] });
+  };
+  for (const end of [1, -1] as const) for (const inset of [BELT.motor.inset, BELT.motor.inset + 0.12]) add(end, end * (axle - inset));
+  for (let k = legs.length - 1; k > 0; k--) for (const share of [0.5, 0.35, 0.65]) add(0, legs[k - 1]! + (legs[k]! - legs[k - 1]!) * share);
+  return out;
 }
 
 /** What holds the drums and stiffens the frame: a bolted plate with the bearing at each end of a rail, a tensioner at the tail, gussets. */
-function beltHardware(length: number, width: number, top: number, floor: number, drive: 1 | -1 | null): Piece[] {
+function beltHardware(length: number, width: number, top: number, floor: number, drive: Drive | null): Piece[] {
   const { rail, drum } = BELT;
   const face = width / 2 + rail.width;
   const axle = length / 2 - drum;
@@ -266,9 +296,9 @@ function beltHardware(length: number, width: number, top: number, floor: number,
         pieces.push(
           piece(`plate-bolt-${id}-${k}`, rod(0.0065, 0.005, 'z'), [e * (axle - dx), axleY + dy, side * (face + 0.0085)], 'steel'),
         );
-      if (drive === e && side === 1) continue; // the chain cover is over the bearing
+      if (drive?.end === e && side === drive.side) continue; // the chain cover is over the bearing
       pieces.push(piece(`bearing-${id}`, rod(0.03, 0.006, 'z'), [e * axle, axleY, side * (face + 0.011)], 'collar'));
-      if (drive === e) continue;
+      if (drive?.end === e) continue;
       // The tail end: a screw that pulls the drum's bearing back and keeps the band tight.
       pieces.push(
         piece(
@@ -334,25 +364,6 @@ function sideGuide(length: number, width: number, top: number, side: 1 | -1): Pi
   ];
 }
 
-/** Which end of a belt drives it: the one its load goes to, or the other where something else is in the way; null for neither. */
-function driveEnd(view: PartView, context: ModelContext): 1 | -1 | null {
-  const [length, thickness, width] = view.pose.size;
-  if (view.pose.p[1] + thickness / 2 < BELT.motorFrom) return null;
-  const configured = context.scenePart?.config.speedMps;
-  const ahead = (typeof configured === 'number' && configured !== 0 ? configured : speedOf(view)) < 0 ? -1 : 1;
-  const free = (end: 1 | -1) => {
-    const [near, far] = [length / 2 - 0.42, length / 2 + 0.02].map((x) => end * x) as [number, number];
-    const bottom = thickness / 2 - 0.32;
-    return isClear(
-      view,
-      context.parts ?? [],
-      [Math.min(near, far), bottom, -width / 2],
-      [Math.max(near, far), thickness / 2 - 0.13, width / 2 + 0.05],
-    );
-  };
-  return free(ahead) ? ahead : free(-ahead as 1 | -1) ? (-ahead as 1 | -1) : null;
-}
-
 function beltModel(view: PartView, context: ModelContext): Piece[] {
   const [length, thickness, width] = view.pose.size;
   const top = thickness / 2;
@@ -367,9 +378,9 @@ function beltModel(view: PartView, context: ModelContext): Piece[] {
     pieces.push(...directionMarks(length, top + 0.002, speedOf(view), 0, { margin: drum, radius: BELT.markRadius, pitch: BELT.markPitch }));
   // What needs to know the rest of the scene: a belt alone is its band and its frame.
   if (!context.parts) return pieces;
-  const drive = driveEnd(view, context);
+  const drive = context.drive ?? null;
   pieces.push(...beltHardware(length, width, top, floor, drive));
-  if (drive) pieces.push(...beltDrive(length, width, top, floor, drive, context.travel));
+  if (drive) pieces.push(...drivePieces(view, drive, context.travel));
   const parts = context.parts;
   for (const side of [-1, 1] as const) {
     const z = [side * (width / 2), side * (width / 2 + 0.45)].sort((a, b) => a - b) as [number, number];

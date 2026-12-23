@@ -9,6 +9,7 @@
 import type { PartView, Vec3 } from '../../contracts';
 import { CONVEYORS } from './conveyors';
 import { FLOW } from './flow';
+import { drivesIn } from './layout';
 import { MANIPULATORS } from './manipulators';
 import { OPERATOR } from './operator';
 import { PROCESS } from './process';
@@ -33,7 +34,12 @@ const STILL: ModelContext = { travel: 0 };
 
 /** What the other parts of a scene mean to the model of `view`: where it is mounted, the station it stands in, what is in its way. */
 export const contextOf = (view: PartView, parts: readonly PartView[], travel = 0): ModelContext => ({
+  ...placeOf(view, parts),
   travel,
+  drive: view.part === 'belt' ? (drivesIn(parts, (v) => partModel(v, placeOf(v, parts))).get(view.id) ?? null) : null,
+});
+const placeOf = (view: PartView, parts: readonly PartView[]): ModelContext => ({
+  travel: 0,
   mount: sensorMount(view, parts),
   station: controlStation(view, parts),
   parts,
