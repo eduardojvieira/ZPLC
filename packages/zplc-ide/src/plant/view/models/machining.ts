@@ -78,17 +78,34 @@ function doorGuides(id: string, out: 1 | -1, x: number, [t, h, w]: Vec3, lo: num
   });
 }
 
-/**
- * The rodless cylinder that lifts a door, on the outside of its front guide, with its valve on the body and the switch at each end
- * (PL-23): `raised` is how far up the door is, and `closed` what the machine says of it.
- */
-function doorLift(id: string, out: 1 | -1, x: number, [, h, w]: Vec3, lo: number, hi: number, raised: number, closed: boolean): Piece[] {
-  const { barrel, barrelX, travel, plate, over, lug } = MACHINING.door;
+/** Where the rodless cylinder of a door is: the middle of it beside the front guide, across the door at `x`. */
+const liftAt = (out: 1 | -1, x: number, [, , w]: Vec3): readonly [number, number] => {
+  const { barrel, barrelX, plate } = MACHINING.door;
+  return [x + out * barrelX, w / 2 + 0.003 + plate + 0.001 + barrel / 2];
+};
+
+/** The switch at each end of that cylinder, and its lamp that says the door is there (PL-23): drawn by the door, whose state it is. */
+function doorSwitches(id: string, out: 1 | -1, x: number, door: Vec3, lo: number, raised: number): Piece[] {
+  const { barrel, travel, over } = MACHINING.door;
+  const [bx, z] = liftAt(out, x, door);
+  const front = z + barrel / 2;
+  return (['low', 'high'] as const).flatMap((end) => {
+    const [y, on] = end === 'low' ? [lo + over + 0.045, raised <= 0] : [lo + over + 0.03 + travel, raised >= 1];
+    return [
+      piece(`${id}-${end}-switch`, box([0.02, 0.026, 0.01], 0), [bx, y, front + 0.005], 'collar'),
+      piece(`${id}-${end}-lamp`, box([0.01, 0.01, 0.004], 0), [bx, y + 0.005, front + 0.012], on ? 'lamp' : 'lampOff'),
+    ];
+  });
+}
+
+/** The rodless cylinder that lifts a door, on the outside of its front guide, with its valve on the body. */
+function doorLift(id: string, out: 1 | -1, x: number, door: Vec3, lo: number, hi: number): Piece[] {
+  const { barrel, over, lug } = MACHINING.door;
+  const [, h, w] = door;
   const { inset, panel } = MACHINING;
   const low = lo + over;
   const high = lo + h + lug + 0.05;
-  const [bx, z] = [x + out * barrelX, w / 2 + 0.003 + plate + 0.001 + barrel / 2];
-  const front = z + barrel / 2;
+  const [bx, z] = liftAt(out, x, door);
   const body = (w * inset) / 2;
   const valve: Vec3 = [x - out * 0.075, hi - 0.06, body + 0.014];
   const hose = (end: 'low' | 'high'): Piece => {
@@ -110,13 +127,6 @@ function doorLift(id: string, out: 1 | -1, x: number, [, h, w]: Vec3, lo: number
     ...[low + 0.01, high - 0.01].map((y, i) =>
       piece(`${id}-cap-${i === 0 ? 'low' : 'high'}`, box([barrel, 0.02, barrel], 0), [bx, y, z], 'housing'),
     ),
-    ...(['low', 'high'] as const).flatMap((end) => {
-      const [y, on] = end === 'low' ? [low + 0.045, raised <= 0] : [low + 0.03 + travel, closed];
-      return [
-        piece(`${id}-${end}-switch`, box([0.02, 0.026, 0.01], 0), [bx, y, front + 0.005], 'collar'),
-        piece(`${id}-${end}-lamp`, box([0.01, 0.01, 0.004], 0), [bx, y + 0.005, front + 0.012], on ? 'lamp' : 'lampOff'),
-      ];
-    }),
     piece(`${id}-valve`, box([0.04, 0.03, 0.028], 0), valve, 'collar'),
     hose('low'),
     hose('high'),
@@ -264,7 +274,8 @@ function machineWorks(view: PartView, context: ModelContext): Piece[] {
   const doors = context.parts!.filter((p) => p.part === 'machining-door' && p.id.startsWith(`${view.id}-`));
   const raised = Math.min(1, ...doors.map((d) => clamp01(num(d.state.fraction))));
   const busy = view.state.busy === true;
-  const grip = busy && doors.length > 0 ? raised : 0; // the clamps and the head come in as the doors close
+  // The clamps and the head come in as the doors close. A cycle publishes its progress at each step, so this view is looked at again too.
+  const grip = busy && doors.length > 0 ? raised : 0;
   const turned = busy && !context.stillMarks ? clamp01(num(view.state.fraction)) * 60 : 0;
   const [cabLow, cabHigh] = [floor + 0.07, lo - 0.03];
   const cabinet = tidy(cabHigh - cabLow);
@@ -294,11 +305,7 @@ function machineWorks(view: PartView, context: ModelContext): Piece[] {
       const x = fromView(view, door)[0];
       const out = x < 0 ? -1 : 1;
       const id = out < 0 ? 'in' : 'out';
-      const up = clamp01(num(door.state.fraction));
-      return [
-        ...doorGuides(id, out, x, door.pose.size, lo),
-        ...doorLift(`lift-${id}`, out, x, door.pose.size, lo, hi, up, view.signals.doorClosed === true),
-      ];
+      return [...doorGuides(id, out, x, door.pose.size, lo), ...doorLift(`lift-${id}`, out, x, door.pose.size, lo, hi)];
     }),
   ];
 }
@@ -475,6 +482,14 @@ export const machiningDoor: ModelBuilder = (view, context) => {
       ...body,
       piece('stem', box([0.02, rise, 0.025], 0), [0, h / 2 + rise / 2, w / 2 - flange - 0.0175], 'steel'),
       piece('lug', extrusion(section, high, 'y'), [0, y + high / 2, 0], 'steel'),
+      ...doorSwitches(
+        `lift-${out < 0 ? 'in' : 'out'}`,
+        out,
+        0,
+        view.pose.size,
+        fromView(view, centre)[1] - centre.pose.size[1] / 2,
+        clamp01(num(view.state.fraction)),
+      ),
     ];
   }
   return [...body, piece('handle', box([0.02, h * 0.3, 0.02]), [t / 2 + 0.01, -h * 0.1, w * 0.4], 'steel')];

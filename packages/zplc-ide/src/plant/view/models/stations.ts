@@ -9,6 +9,8 @@
 import type { PartView, ScenePart, Vec3 } from '../../contracts';
 import { machiningCentre, machiningDoor } from './machining';
 import {
+  fanOnly,
+  withoutFan,
   cableChain,
   CHAIN_GUIDE,
   diagBrace,
@@ -285,8 +287,7 @@ function aisleOrigin(view: PartView, part: ScenePart | null | undefined): Vec3 {
  * mast view id is `<id>-mast`, or catalogue renders), `rail-floor` stays compact under the truck instead of projecting into empty space.
  */
 const mast: ModelBuilder = (view, context) => {
-  const carriageView = craneView(view, context, '');
-  if (carriageView) return standingMast(view, carriageView, craneView(view, context, 'rack'));
+  if (craneView(view, context, '')) return standingMast(view, craneView(view, context, 'rack'));
   const { rail, truck, mastHead, aisleMargin, mastColumnX } = STACKER;
   const [, h] = view.pose.size;
   const floor = -view.pose.p[1];
@@ -372,21 +373,27 @@ function bogie(id: string, side: 1 | -1, floor: number): Piece[] {
   ];
 }
 
+/** The motor of the hoist under the top of the mast, for a carriage at `height` over the floor. */
+const hoistMotor = (top: number, height: number): ReturnType<typeof gearMotor> => {
+  const { x, motor, sprocket } = STACKER.hoist;
+  return gearMotor('hoist', [x, top - 0.045, 0.02 + motor], {
+    ...{ aim: '-z', radius: motor, body: 0.12, shaft: 0.014, boxSide: -1 },
+    turned: height / sprocket,
+  });
+};
+
 /**
  * The hoist: a motor on the head of the mast that turns the upper sprocket of an endless chain, whose inner run lifts the carriage. The
  * whole loop is drawn, so it does not change while the carriage travels: the motor and the carriage tell that it moves.
  */
-function hoist(floor: number, top: number, height: number): Piece[] {
+function hoist(floor: number, top: number): Piece[] {
   const { hoist: h, bogie: b } = STACKER;
   const [upper, lower] = [top - 0.045, floor + h.low];
   const gearZ = 0.02 + h.motor;
-  const motor = gearMotor('hoist', [h.x, upper, gearZ], {
-    ...{ aim: '-z', radius: h.motor, body: 0.12, shaft: 0.014, boxSide: -1 },
-    turned: height / h.sprocket,
-  });
+  const motor = hoistMotor(top, 0);
   const [gx, gy, gz] = motor.gland;
   return [
-    ...motor.pieces,
+    ...withoutFan(motor.pieces),
     piece('hoist-bracket', box([0.012, 0.05, 0.07], 0), [0.243, upper + 0.012, gearZ], 'steel'),
     ...[lower, upper].map((y, i) => piece(`sprocket-${'ab'[i]}`, rod(h.sprocket - 0.002, 0.012, 'z'), [h.x, y, 0], 'steel')),
     piece('sprocket-bracket', box([0.05, 0.02, 0.008], 0), [b.from + b.length + 0.023, lower, -0.011], 'steel'),
@@ -436,33 +443,51 @@ function travelDrive(floor: number, along: number): Piece[] {
   ];
 }
 
-/** The post outside the first column and the cable chain between it and the carriage, whose anchor is at `anchor` over the floor. */
-function supplyChain(floor: number, top: number, anchor: number, reach: readonly [number, number]): Piece[] {
+/** How high the anchor of the carriage's cable chain goes over the floor, from level 0 to the top level of a mast `height` tall. */
+const anchorReach = (height: number): readonly [number, number] => {
+  const { anchor } = STACKER.lift;
+  // The fork is lowest at level 0, and the core's mast ends 0.5 m over the shelf of the top level.
+  return [0.05 + anchor, height - 0.5 + 0.05 + 0.06 + anchor];
+};
+
+/** The post outside the first column, and the clip that holds the still end of the cable chain. */
+function supplyPost(floor: number, top: number): Piece[] {
   const { supply, rail, truck, mastHead } = STACKER;
   const { bend, thick } = CHAIN_GUIDE;
-  const middle = (reach[0] + reach[1]) / 2;
+  const [from, to] = anchorReach(top - floor);
   const postZ = 2 * bend + thick / 2 + supply.post / 2;
   const [low, high] = [floor + rail.height + truck.height, top];
-  const chain = cableChain('chain-y', -anchor, [-reach[1], -reach[0]], -middle);
   return [
-    ...placed(placed(chain, [0, 0, 0], aboutZ(-Math.PI / 2)), [-supply.x, floor, bend], AIM['+x']),
     piece('chain-post', box([supply.post, tidy(high - low), supply.post], 0), [-supply.x, (high + low) / 2, postZ], 'frame'),
     piece('chain-post-foot', box([0.05, 0.012, 0.05], 0), [-supply.x + 0.015, low + 0.006, postZ - 0.02], 'steel'),
     piece('chain-post-head', box([0.05, 0.02, 0.04], 0), [-supply.x + 0.015, top - mastHead / 2, postZ - 0.01], 'steel'),
-    piece('chain-clip', box([0.036, 0.03, 0.008], 0), [-supply.x, floor + middle + 0.015, postZ - supply.post / 2 - 0.004], 'steel'),
+    piece(
+      'chain-clip',
+      box([0.036, 0.03, 0.008], 0),
+      [-supply.x, floor + (from + to) / 2 + 0.015, postZ - supply.post / 2 - 0.004],
+      'steel',
+    ),
+  ];
+}
+
+/** What of the mast the carriage moves, over the foot of the mast: its cable chain and the fan of the hoist. `height` is the fork's. */
+function mastLive(mastHeight: number, height: number): Piece[] {
+  const { supply, lift } = STACKER;
+  const [from, to] = anchorReach(mastHeight);
+  const chain = cableChain('chain-y', -(height + lift.anchor), [-to, -from], -(from + to) / 2);
+  return [
+    ...placed(placed(chain, [0, 0, 0], aboutZ(-Math.PI / 2)), [-supply.x, 0, CHAIN_GUIDE.bend], AIM['+x']),
+    ...fanOnly(hoistMotor(mastHeight, height).pieces),
   ];
 }
 
 /** The mast in its scene (PL-10): two columns on bogies and their head, the travel motor, the hoist and the chain of the carriage. */
-function standingMast(view: PartView, carriageView: PartView, rackView: PartView | undefined): Piece[] {
-  const { rail, truck, mastHead, mastColumnX, bogie: b, lift, power, upright } = STACKER;
+function standingMast(view: PartView, rackView: PartView | undefined): Piece[] {
+  const { rail, truck, mastHead, mastColumnX, bogie: b, power, upright } = STACKER;
   const floor = tidy(-view.pose.p[1]);
   const top = tidy(view.pose.size[1] / 2);
-  const height = fromView(view, carriageView)[1] - floor; // of the fork over the floor
   const [low, high] = [floor + rail.height + truck.height + 0.012, top - mastHead];
   const columnY = (low + high) / 2;
-  // The fork is lowest at level 0, and the core's mast ends 0.5 m over the shelf of the top level.
-  const reach = [0.05 + lift.anchor, view.pose.size[1] - 0.5 + 0.05 + 0.06 + lift.anchor] as const;
   const [rackX, , rackZ] = rackView ? fromView(view, rackView) : ([0, 0, 0] as const);
   const arm = tidy(aisleAcross(strokeFrom(rackZ)) - upright / 2 - power.depth - 0.1); // from the head to the conductor rail
   return [
@@ -482,8 +507,8 @@ function standingMast(view: PartView, carriageView: PartView, rackView: PartView
     piece('mast-head', box([0.48, mastHead, 0.2], 0.004), [0, top - mastHead / 2, 0], 'housing'),
     piece('collector', box([0.03, 0.008, arm], 0), [0.1, top - power.below, -0.1 - arm / 2], 'collar'),
     ...travelDrive(floor, -rackX),
-    ...hoist(floor, top, height),
-    ...supplyChain(floor, top, height + lift.anchor, reach),
+    ...hoist(floor, top),
+    ...supplyPost(floor, top),
   ];
 }
 
@@ -606,7 +631,12 @@ const carriage: ModelBuilder = (view, context) => {
     const stroke = rackView ? strokeFrom(fromView(mastView, rackView)[2]) : setting(context, 'forkStrokeM');
     const reach = -fromView(view, mastView)[2]; // how far the fork stands from the mast
     const carried = [...carriageFrame(), ...forkDrive(reach), ...loadEye(view.signals.loaded === true)];
-    return [...telescope(reach, stroke), ...shifted(carried, [0, 0, -reach])];
+    const height = tidy(view.pose.p[1]);
+    return [
+      ...telescope(reach, stroke),
+      ...shifted(carried, [0, 0, -reach]),
+      ...shifted(mastLive(mastView.pose.size[1], height), [0, -height, -reach]),
+    ];
   }
   const reach = Math.max(-1, Math.min(1, num(view.state.fraction))) * setting(context, 'forkStrokeM');
   // The fork bed stays above the floor even at level 0 (pose.p[1] = 0.05), while side cheeks rise around the twin mast columns.

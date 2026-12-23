@@ -104,6 +104,15 @@ export function cableChain(id: string, moving: number, ends: readonly [number, n
   return [...run('run', moving, bend), ...run('still', still, -bend), piece(`${id}-bend`, BEND_SHAPE, [turn, 0, 0], 'collar')];
 }
 
+/**
+ * The renderer looks again at a part only when its own pose, state or signals change, and keeps a piece merged with its material until it
+ * leaves its place. So each piece is drawn by the view whose own state moves it: a motor stands with what holds it and its fan is drawn
+ * by what it drives; a rod is drawn by what it pushes and its barrel by its stand.
+ */
+const FAN = /-fan$/;
+export const withoutFan = (pieces: readonly Piece[]): Piece[] => pieces.filter((p) => !FAN.test(p.slot));
+export const fanOnly = (pieces: readonly Piece[]): Piece[] => pieces.filter((p) => FAN.test(p.slot));
+
 /** The switch at an end of an axis: its housing and, `lampAt` from it, the lamp that says the axis is there (PL-23). */
 export const endSwitch = (id: string, at: Vec3, lampAt: Vec3, on: boolean): Piece[] => [
   piece(`${id}-switch`, box([0.03, 0.022, 0.022], 0), at, 'housing'),
@@ -235,10 +244,19 @@ function portalFrame({ railY, legZ, floor }: PalletizerCell, [xa, xb]: readonly 
   return out;
 }
 
+/** The motor of the X axis at the end `xb` of the portal, for a head at `x`. */
+const portalMotor = (railY: number, xb: number, x: number): ReturnType<typeof gearMotor> => {
+  const { rail, railGap, drive } = PALLETIZER;
+  return gearMotor('drive-x', [xb, railY + 0.035, railGap + rail / 2 + 0.036 + drive.x], {
+    ...{ aim: '-z', radius: drive.x, body: 0.14, shaft: 0.02, boxSide: -1 },
+    turned: x / drive.pulley,
+  });
+};
+
 /** What pulls the carriage along: a toothed belt on the outer face of the front rail, its pulleys, its motor and its guard. */
 function portalDrive(cell: PalletizerCell, [xa, xb]: readonly [number, number], name: string): Piece[] {
   const { rail, railGap, drive } = PALLETIZER;
-  const { railY, legZ, floor, x, strokeX } = cell;
+  const { railY, legZ, floor, strokeX } = cell;
   const face = railGap + rail / 2;
   const [beltZ, pulleyY, r] = [face + 0.016, railY + 0.035, drive.pulley];
   const out: Piece[] = [];
@@ -253,15 +271,12 @@ function portalDrive(cell: PalletizerCell, [xa, xb]: readonly [number, number], 
       piece(`belt-x-${'ab'[i]}`, box([tidy(xb - xa), 0.003, 0.02], 0), [(xa + xb) / 2, pulleyY + side * (r + 0.0015), beltZ], 'rubber'),
     );
   const gearZ = beltZ + 0.02 + drive.x;
-  const motor = gearMotor('drive-x', [xb, pulleyY, gearZ], {
-    ...{ aim: '-z', radius: drive.x, body: 0.14, shaft: 0.02, boxSide: -1 },
-    turned: x / r,
-  });
+  const motor = portalMotor(railY, xb, 0);
   const [gx, gy, gz] = motor.gland;
   const [seat, under] = [railY - rail / 2, pulleyY - drive.x];
   const down = xb + rail / 2 + 0.008; // the cable follows the outer face of the leg
   out.push(
-    ...motor.pieces,
+    ...withoutFan(motor.pieces),
     piece('drive-x-foot', box([rail, tidy(under - seat), 0.08], 0), [xb, (under + seat) / 2, gearZ], 'steel'),
     steadyCable(
       'drive-x-cable',
@@ -293,12 +308,28 @@ function portalDrive(cell: PalletizerCell, [xa, xb]: readonly [number, number], 
   ];
 }
 
-/** The cable chain of the carriage in its tray on the outer face of the back rail, and the switches under the front one. */
-function portalChain({ railY, strokeX, x, head }: PalletizerCell, name: string): Piece[] {
+/** The height of the cable chain of the carriage: its top touches the arm that holds its end. */
+const chainXY = (railY: number): number => railY + 0.027 - CHAIN_GUIDE.thick / 2 - CHAIN_GUIDE.bend;
+
+/** What of the portal the head moves: the cable chain in the tray, the fan of the motor, and the lamps of the switches under the rail. */
+function portalLive({ railY, strokeX, width, x, head }: PalletizerCell): Piece[] {
+  const { rail, railGap, portal: p } = PALLETIZER;
+  const back = -railGap - rail / 2;
+  const under = railY - rail / 2 - 0.011;
+  return [
+    ...shifted(cableChain('chain-x', x, [0, strokeX], strokeX / 2), [0, chainXY(railY), back - 0.028]),
+    ...fanOnly(portalMotor(railY, strokeX + width / 2 + p.endBeam, x).pieces),
+    ...endSwitch('x-min', [0, under, railGap], [0, 0, 0.016], atEnd(head, 'xAtMin', x <= NEAR)),
+    ...endSwitch('x-max', [strokeX, under, railGap], [0, 0, 0.016], atEnd(head, 'xAtMax', x >= strokeX - NEAR)),
+  ];
+}
+
+/** The tray of that chain, on the outer face of the back rail, with the name of the machine. */
+function portalTray({ railY, strokeX }: PalletizerCell, name: string): Piece[] {
   const { rail, railGap } = PALLETIZER;
   const { bend, thick, spare } = CHAIN_GUIDE;
   const back = -railGap - rail / 2;
-  const y = railY + 0.027 - thick / 2 - bend; // its top touches the arm of the carriage
+  const y = chainXY(railY);
   const tray: Section = [
     [0, 0],
     [0, 0.09],
@@ -311,30 +342,31 @@ function portalChain({ railY, strokeX, x, head }: PalletizerCell, name: string):
   ];
   const trayY = y - bend - thick / 2 - 0.004;
   const [from, to] = [strokeX / 2 - 0.03, strokeX + spare + bend + 0.04];
-  const under = railY - rail / 2 - 0.011;
   return [
-    ...shifted(cableChain('chain-x', x, [0, strokeX], strokeX / 2), [0, y, back - 0.028]),
     piece('tray', extrusion(tray, tidy(to - from), 'x'), [(from + to) / 2, trayY, back], 'steel'),
     ...tagPlate('back', name, [(from + to) / 2, trayY + 0.033, back - 0.056], FACING.back),
-    ...endSwitch('x-min', [0, under, railGap], [0, 0, 0.016], atEnd(head, 'xAtMin', x <= NEAR)),
-    ...endSwitch('x-max', [strokeX, under, railGap], [0, 0, 0.016], atEnd(head, 'xAtMax', x >= strokeX - NEAR)),
   ];
 }
 
-/**
- * The stand behind the pusher: its cylinder, the bushings of its guide rods, and the valve on a shelf between two legs. The portal draws
- * it, as it stands still: what the pusher draws is drawn again for each step it moves.
- */
-function pusherStand({ depth, width, floor }: PalletizerCell, pusher: PartView, z: number): Piece[] {
-  const { yoke, push, squareStroke, hold } = PALLETIZER;
-  const [, h, t] = pusher.pose.size;
-  const squared = clamp01(1 - (z - depth / 2 - t / 2) / squareStroke);
-  const y = h / 2 + push.y;
+/** The pusher's cylinder over the part's origin, for a pusher that is `squared` (0 to 1) of its stroke forward. */
+function pushCylinder(depth: number, [, h, t]: Vec3, squared: number): ReturnType<typeof pneumaticCylinder> & { front: number } {
+  const { yoke, push, squareStroke } = PALLETIZER;
   const front = tidy((depth + t) / 2 + squareStroke + yoke.from + yoke.depth + 0.02 + push.gap);
-  const cylinder = pneumaticCylinder('push', [0, y, front], {
+  const made = pneumaticCylinder('push', [0, h / 2 + push.y, front], {
     ...{ aim: '-z', radius: push.radius, gap: push.gap, stroke: squareStroke },
     extended: squared,
   });
+  return { ...made, front };
+}
+/** What of that cylinder moves with the pusher, or tells where it is: the pusher draws it. */
+const PUSHED = /^push-(rod|nut|lamp)/;
+
+/** The stand behind the pusher: its cylinder, the bushings of its guide rods, and the valve on a shelf between two legs. */
+function pusherStand({ depth, width, floor }: PalletizerCell, size: Vec3): Piece[] {
+  const { push, hold } = PALLETIZER;
+  const y = size[1] / 2 + push.y;
+  const cylinder = pushCylinder(depth, size, 0);
+  const { front } = cylinder;
   const guideX = pushGuide(width);
   const legX = guideX + 0.08;
   const shelfTop = y - push.radius;
@@ -357,7 +389,7 @@ function pusherStand({ depth, width, floor }: PalletizerCell, pusher: PartView, 
   };
   const outer = middle + hold.post / 2 + 0.005;
   return [
-    ...cylinder.pieces,
+    ...cylinder.pieces.filter((p) => !PUSHED.test(p.slot)),
     ...[-1, 1].flatMap((side, i) => [
       piece(`bushing-${'ab'[i]}`, box([0.04, 0.046, 0.05], 0), [side * guideX, shelfTop + 0.023, front + 0.04], 'housing'),
       ...levellingLeg(`push-${'ab'[i]}`, side * legX, middle, y, floor, hold.post),
@@ -393,8 +425,8 @@ export const palletizerRails: ModelBuilder = (view, context) => {
     const pieces = [
       ...portalFrame(cell, ends),
       ...portalDrive(cell, ends, view.name),
-      ...portalChain(cell, view.name),
-      ...(pusher ? pusherStand(cell, pusher, fromView(view, pusher)[2] - cell.origin[2]) : []),
+      ...portalTray(cell, view.name),
+      ...(pusher ? pusherStand(cell, pusher.pose.size) : []),
     ];
     return shifted(pieces, cell.origin);
   }
@@ -556,14 +588,22 @@ const pushGuide = (width: number): number => Math.min(PALLETIZER.push.bushing, w
 export const palletizerPusher: ModelBuilder = (view, context) => {
   const { face, rod: r, rodLength } = PALLETIZER.pusher;
   const [w, h, t] = view.pose.size;
-  if (sibling(view, context, 'layer-palletizer'))
+  const cell = palletizerCell(view, context);
+  if (cell) {
+    const back = -cell.origin[2] - cell.depth / 2 - t / 2; // how far the pusher still stands from the squared layer
+    const cylinder = pushCylinder(cell.depth, view.pose.size, clamp01(1 - back / PALLETIZER.squareStroke));
     return [
       ...strips(w).flatMap(([x, width], i) => [
         piece(`bar-${i}`, box([width, h, t - face]), [x, 0, face / 2], 'painted'),
         piece(`face-${i}`, box([tidy(width - 0.01), h - 0.06, face], 0.002), [x, 0, -(t - face) / 2], 'rubber'),
       ]),
       ...pusherYokes(view.pose.size),
+      ...shifted(
+        cylinder.pieces.filter((p) => PUSHED.test(p.slot)),
+        cell.origin,
+      ),
     ];
+  }
   const out: Piece[] = [
     piece('bar', box([w, h, t - face]), [0, 0, face / 2], 'painted'),
     piece('face', box([w - 0.04, h - 0.06, face]), [0, 0, -(t - face) / 2], 'rubber'),
@@ -701,13 +741,15 @@ export const palletizerHead: ModelBuilder = (view, context) => {
   const [w, , d] = view.pose.size;
   const close = clamp01(num(view.state.closeFraction));
   const pad = piece('pad', box([w, padThickness, d]), [0, 0, 0], 'steel');
-  if (context.parts)
+  const cell = palletizerCell(view, context);
+  if (cell)
     return [
       pad,
       piece('mast-foot', box([0.1, mast.foot, 0.1], 0), [0, (padThickness + mast.foot) / 2, 0], 'steel'),
       piece('valve', box([0.05, 0.07, 0.04], 0), [0, 0.15, -0.045], 'collar'),
       ...clampSide('a', -1, view.pose.size, close),
       ...clampSide('b', 1, view.pose.size, close),
+      ...shifted(portalLive(cell), cell.origin),
     ];
   const out: Piece[] = [pad];
   for (const [i, side] of [-1, 1].entries())

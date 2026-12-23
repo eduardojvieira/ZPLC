@@ -685,23 +685,79 @@ function clashes(own: readonly Placed[], others: readonly Placed[]): string[] {
   return [...out].sort();
 }
 
-/** What a machine costs: its triangles, and how often it is drawn while it moves (each moving piece, and one for each still material). */
-function cost(poses: readonly (readonly Placed[])[]): { triangles: number; draws: number } {
+/** Where a piece is, to a tenth of a millimetre, as the renderer takes one that has not moved. */
+const spot = (p: Placed): string => {
+  const sign = Math.sign(p.q.find((v) => Math.abs(v) > 1e-6) ?? 1); // one turn has two quaternions
+  return [...p.at.map((v) => v.toFixed(4)), ...p.q.map((v) => (v * sign + 0).toFixed(4))].join().replaceAll('-0.0000', '0.0000');
+};
+/** A piece as another one sees it: the same in every pose when the two are one rigid body. */
+const seenFrom = (a: Placed, b: Placed): string => {
+  const inverse = back(a.q);
+  return spot({ ...b, at: rotate(inverse, [b.at[0] - a.at[0], b.at[1] - a.at[1], b.at[2] - a.at[2]]), q: times(inverse, b.q) });
+};
+
+/**
+ * What a machine costs: its triangles, and how often it is drawn while it moves. The renderer draws each piece that ever leaves its place
+ * by itself (`moving`) and the others merged, one mesh for each material (`still`). `bodies` is how many meshes the moving ones would
+ * take with one for each rigid body and material: two pieces are of one body when neither moves as the other sees it, in any pose.
+ */
+function cost(poses: readonly (readonly Placed[])[]): { triangles: number; moving: number; still: number; bodies: number } {
+  const [rest] = poses;
+  const byName = poses.map((pieces) => new Map(pieces.map((p) => [p.name, p])));
   let triangles = 0;
   const still = new Set<string>();
-  let moving = 0;
-  for (const p of poses[0]!) {
+  const loose: Placed[] = [];
+  for (const p of rest!) {
     const g = pieceGeometry(THREE, { RoundedBoxGeometry }, p.piece.shape);
     triangles += (g.index?.count ?? g.getAttribute('position').count) / 3;
-    const moves = poses.some((pieces) => {
-      const other = pieces.find((o) => o.name === p.name);
-      return !other || [...other.at, ...other.q].some((v, i) => Math.abs(v - [...p.at, ...p.q][i]!) > 1e-9);
-    });
-    if (moves) moving++;
+    if (byName.some((m) => !m.has(p.name) || spot(m.get(p.name)!) !== spot(p))) loose.push(p);
     else still.add(p.piece.role);
   }
-  return { triangles, draws: moving + still.size };
+  const bodies: { first: Placed; roles: Set<string> }[] = [];
+  for (const p of loose) {
+    const rigid = (first: Placed) =>
+      byName.every((m) => {
+        const [a, b] = [m.get(first.name), m.get(p.name)];
+        return a && b && seenFrom(a, b) === seenFrom(first, p);
+      });
+    const body = bodies.find(({ first }) => rigid(first));
+    if (body) body.roles.add(p.piece.role);
+    else bodies.push({ first: p, roles: new Set([p.piece.role]) });
+  }
+  return { triangles, moving: loose.length, still: still.size, bodies: bodies.reduce((n, { roles }) => n + roles.size, 0) };
 }
+
+/**
+ * The views that draw something else although nothing that they publish has changed. The renderer looks again only at a part whose own
+ * pose, state or signals changed, so what follows the head of a machine is drawn by the view of its head.
+ */
+function stale(shots: readonly PlantSnapshot[], which: (v: PartView) => boolean): string[] {
+  const out = new Set<string>();
+  const said = (v: PartView) => JSON.stringify([v.pose, v.state, v.signals]);
+  shots.slice(1).forEach((s, i) => {
+    const before = new Map(shots[i]!.parts.map((v) => [v.id, v]));
+    for (const v of s.parts.filter(which)) {
+      const old = before.get(v.id)!;
+      if (said(old) !== said(v)) continue;
+      const [a, b] = [standing(shots[i]!, (o) => o.id === v.id), standing(s, (o) => o.id === v.id)];
+      const was = new Map(a.map((p) => [p.name, p]));
+      if (a.length !== b.length) out.add(v.id);
+      for (const p of b) {
+        const q = was.get(p.name);
+        if (!q || spot(q) !== spot(p) || q.piece.role !== p.piece.role) out.add(p.name);
+      }
+    }
+  });
+  return [...out].sort();
+}
+/** The pieces that a model lists and hides: they are not drawn, and still count in the bounds that place the camera. */
+const hidden = (s: PlantSnapshot, which: (v: PartView) => boolean): string[] =>
+  s.parts
+    .filter(which)
+    .flatMap((v) => (partModel(v, contextOf(v, s.parts)) ?? []).filter((p) => !p.visible).map((p) => `${v.id}/${p.slot}`));
+/** The snapshots of a stroke every `every` ms, so that what changes on the way is seen too. */
+const slowly = (steps: readonly (readonly [Record<string, boolean | number>, number])[], every: number) =>
+  steps.flatMap(([commands, ms]) => Array.from({ length: Math.ceil(ms / every) }, () => [commands, every] as const));
 
 /** The slots whose shape is not the same in every pose: each would make new geometry while the machine moves. */
 function reshaped(poses: readonly (readonly Placed[])[]): string[] {
@@ -840,11 +896,19 @@ describe('PL-10 the layer palletizer is a machine', () => {
     expect(changed(all[1]!, all[2]!, (v) => v.part === 'layer-pusher', eye)).toBeGreaterThan(5);
   });
 
+  it('PL-07 each view draws what it publishes itself, so the renderer may leave alone one that did not change, and hides nothing', async () => {
+    const shots = await run(alone(palletizerPart), slowly(strokes, 100));
+    expect(stale(shots, mine)).toEqual([]);
+    expect(shots.flatMap((s) => hidden(s, mine))).toEqual([]);
+  });
+
   it('PL-07 its triangles and draws stay within what they were measured at', async () => {
     // It was 4 828 triangles, 9 pieces that move and 4 still materials: a rail on legs, a plate on a post and four plates in the air.
     const got = cost(await poses());
     expect(got.triangles).toBeLessThanOrEqual(30000);
-    expect(got.draws).toBeLessThanOrEqual(130);
+    expect(got.moving).toBeLessThanOrEqual(113);
+    expect(got.still).toBeLessThanOrEqual(14);
+    expect(got.bodies).toBeLessThanOrEqual(39); // what the moving ones would take, one mesh for each rigid body and material
   });
 });
 
@@ -936,7 +1000,7 @@ describe('PL-10 the stacker crane is a machine', () => {
       'mast/hoist-body',
       '/drive-fork-body',
       'mast/hoist-chain-a',
-      'mast/chain-y-bend',
+      '/chain-y-bend',
       'rack/power-rail',
     ])
       expect(slots).toContain(want.startsWith('/') ? `crane${want}` : `crane-${want}`);
@@ -968,11 +1032,20 @@ describe('PL-10 the stacker crane is a machine', () => {
     expect(changed(all[5]!, all[6]!, (v) => v.id === 'crane', eye)).toBeGreaterThan(5);
   });
 
+  it('PL-07 each view draws what it publishes itself, so the renderer may leave alone one that did not change, and hides nothing', async () => {
+    const lift = [[C({ bay: 0, level: 1, forkLeft: false }), 5000] as const, [C({ level: 0 }), 5000] as const]; // the carriage alone
+    const shots = await run(alone(scenePart(0)), slowly([...strokes, ...lift], 200));
+    expect(stale(shots, mine)).toEqual([]);
+    expect(shots.flatMap((s) => hidden(s, mine))).toEqual([]);
+  });
+
   it('PL-07 its triangles and draws stay within what they were measured at', async () => {
     // It was 40 348 triangles, 40 pieces that move and 3 still materials; the braces and ties of the rack have lost their round edges.
     const got = cost(await poses());
     expect(got.triangles).toBeLessThanOrEqual(20000);
-    expect(got.draws).toBeLessThanOrEqual(115);
+    expect(got.moving).toBeLessThanOrEqual(105);
+    expect(got.still).toBeLessThanOrEqual(7);
+    expect(got.bodies).toBeLessThanOrEqual(26); // what the moving ones would take, one mesh for each rigid body and material
   });
 });
 
@@ -1096,11 +1169,19 @@ describe('PL-10 the machining centre is a machine', () => {
     expect(changed(shots[3]!, shots[5]!, mine, eye)).toBeGreaterThan(5);
   });
 
+  it('PL-07 each view draws what it publishes itself, so the renderer may leave alone one that did not change, and hides nothing', async () => {
+    const shots = await run(cell, slowly(strokes, 50));
+    expect(stale(shots, mine)).toEqual([]);
+    expect(shots.flatMap((s) => hidden(s, mine))).toEqual([]);
+  });
+
   it('PL-07 its triangles and draws stay within what they were measured at', async () => {
     // It was 13 688 triangles, 10 pieces that move and 14 still materials.
     const got = cost(await poses());
     expect(got.triangles).toBeLessThanOrEqual(22000);
-    expect(got.draws).toBeLessThanOrEqual(40);
+    expect(got.moving).toBeLessThanOrEqual(15);
+    expect(got.still).toBeLessThanOrEqual(23);
+    expect(got.bodies).toBeLessThanOrEqual(9); // what the moving ones would take, one mesh for each rigid body and material
   });
 });
 
