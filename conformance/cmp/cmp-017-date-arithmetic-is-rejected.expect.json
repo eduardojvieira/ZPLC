@@ -1,0 +1,10 @@
+{
+  "requirement": "CMP-017",
+  "title": "a sum and a difference with a DATE are rejected",
+  "matrix": ["data-types.date-minus-date"],
+  "note": "IEC 61131-3 defines DATE minus DATE as a TIME; ZPLC does not implement it: a DATE counts seconds and a TIME milliseconds, so the result was 1000 times too small",
+  "build": "fails",
+  "lines": [7, 8, 9],
+  "codes": ["TYPE_MISMATCH", "TYPE_MISMATCH", "TYPE_MISMATCH"],
+  "messageIncludes": ["does not take a DATE", "use DATE_AND_TIME (DT)"]
+}

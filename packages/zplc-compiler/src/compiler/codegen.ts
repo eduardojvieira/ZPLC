@@ -4260,19 +4260,48 @@ function reportNarrowing(state: CodeGenState, warning: CodegenWarning, value: Ex
 
 /**
  * The type a value has in the language, which is staticType except where the generator tracks the stack
- * instead: the difference of two points in time (DT - DT, TOD - TOD, DATE - DATE) is a TIME, not a DT.
+ * instead: the difference of two points in time (DT - DT, TOD - TOD) is a TIME, not a DT. A sum or a difference
+ * with a DATE has no type: checkOperands refuses it where it is emitted, and that is the one error to give.
  */
 function meaningType(state: CodeGenState, expr: Expression): string {
+    if (isDateArithmetic(state, expr)) return UNKNOWN_TYPE;
     const type = staticType(state, expr);
     if (
         expr.kind === 'BinaryExpr' &&
         expr.operator === 'SUB' &&
-        (type === 'DT' || type === 'TOD' || type === 'DATE') &&
+        (type === 'DT' || type === 'TOD') &&
         staticType(state, expr.left) === staticType(state, expr.right)
     ) {
         return 'TIME';
     }
     return type;
+}
+
+/** Whether `expr` is a sum or a difference with a DATE somewhere among its terms. */
+function isDateArithmetic(state: CodeGenState, expr: Expression): boolean {
+    return (
+        expr.kind === 'BinaryExpr' &&
+        (expr.operator === 'ADD' || expr.operator === 'SUB') &&
+        [expr.left, expr.right].some((term) => staticType(state, term) === 'DATE' || isDateArithmetic(state, term))
+    );
+}
+
+/**
+ * A DATE counts seconds; TIME, TOD and DT count milliseconds. Values of the two units are not compared, combined or
+ * chosen between (CMP-017): the result would be 1000 times wrong. `operands` are the values `what` works on.
+ */
+function checkDateUnits(state: CodeGenState, what: string, operands: Expression[]): void {
+    const typed = operands.map((operand) => ({ operand, type: meaningType(state, operand) }));
+    const date = typed.find(({ type }) => type === 'DATE');
+    const other = typed.find(({ type }) => type === 'TIME' || type === 'TOD' || type === 'DT');
+    if (!date || !other) return;
+    fail(
+        'TYPE_MISMATCH',
+        date.operand,
+        `Type mismatch: ${what} cannot mix a DATE with a ${other.type}: a DATE counts seconds and a ${other.type} counts ` +
+            `milliseconds. Give it DATE values only, or use DATE_AND_TIME (DT) in place of the DATE, for example ` +
+            `DT#2024-01-01-00:00:00`,
+    );
 }
 
 /**
@@ -4802,6 +4831,21 @@ function checkOperands(state: CodeGenState, expr: BinaryExpr): void {
     const text = OPERATOR_TEXT[expr.operator];
     const named = (type: string) => (type === LITERAL_INT ? 'INT' : type);
 
+    if (expr.operator === 'ADD' || expr.operator === 'SUB') {
+        // the difference of two DATE values is a TIME in IEC 61131-3; it is not implemented (a DATE counts seconds)
+        const date = operands.find(([, type]) => type === 'DATE');
+        if (date) {
+            fail(
+                'TYPE_MISMATCH',
+                date[0],
+                `Type mismatch: the operator ${text} does not take a DATE, which counts seconds while TIME counts milliseconds. ` +
+                    `For date arithmetic use DATE_AND_TIME (DT) in place of the DATE, for example DT#2024-01-01-00:00:00`,
+            );
+        }
+    } else {
+        checkDateUnits(state, `the operator ${text}`, [expr.left, expr.right]);
+    }
+
     switch (expr.operator) {
         case 'ADD':
         case 'SUB':
@@ -5174,6 +5218,7 @@ function emitFunctionCall(state: CodeGenState, expr: FunctionCall): void {
     }
 
     checkStringSignature(state, expr);
+    checkDateUnits(state, expr.name, expr.args.map(argumentValue));
 
     emit(state, `    ; ${expr.name}(...)`);
 

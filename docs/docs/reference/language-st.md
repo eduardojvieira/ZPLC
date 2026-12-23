@@ -9,7 +9,7 @@ tags: [reference, generated]
 
 {/* >>> GENERATED (tools/docs/generate_language_reference.ts): reference/language-st. Do not edit. >>> */}
 
-The status of every element on this page is read off the executed conformance tests, not written by hand: an element works when at least one conformance case that names it builds, runs and holds its expected values, and no case of it is on the list of known failures. CI runs the whole suite on every change. This page covers 87 elements: 75 work, 11 are rejected on purpose and 1 are not yet proven.
+The status of every element on this page is read off the executed conformance tests, not written by hand: an element works when at least one conformance case that names it builds, runs and holds its expected values, and no case of it is on the list of known failures. CI runs the whole suite on every change. This page covers 88 elements: 75 work, 12 are rejected on purpose and 1 are not yet proven.
 
 ## Editor
 
@@ -37,6 +37,7 @@ The picture is a real screenshot of this editor, captured by automation from the
 | LREAL | Works | 21 | CMP-015 |
 | TIME | Works | 6 | CMP-017 |
 | DATE, TOD, DT | Works | 5 | CMP-017 |
+| DATE minus DATE | Rejected with a message | 1 | CMP-017 |
 | LTIME, LDATE, LTOD, LDT | Rejected with a message | 4 | CMP-003 |
 | CHAR, WCHAR | Rejected with a message | 2 | CMP-003 |
 | STRING, STRING\[n\] | Works | 4 | CMP-021 |
@@ -175,6 +176,7 @@ These elements do not work today. Each is rejected with a located message or is 
 
 | Element | Status | What happens | Requirement |
 | --- | --- | --- | --- |
+| DATE minus DATE | Rejected with a message | Not supported: the build refuses it with a message that names the position. | CMP-017 |
 | LTIME, LDATE, LTOD, LDT | Rejected with a message | Not supported: the build refuses it with a message that names the position. | CMP-003 |
 | CHAR, WCHAR | Rejected with a message | Not supported: the build refuses it with a message that names the position. | CMP-003 |
 | Arrays of arrays | Rejected with a message, decision open | Not supported: the build refuses it with a message that names the position; whether a later release supports it is an open decision. | CMP-006 |
