@@ -55,6 +55,8 @@ export const moduleTextEn = {
   'archive.duplicate': 'The archive holds two files with the same name, so it was refused.',
   'archive.unsafe-path': 'The archive holds a file that would be written outside the project folder, so it was refused.',
   'archive.unsupported': `The archive uses something ${PRODUCT_NAME} does not read: encryption, a link, or a zip64 archive.`,
+  'archive.inFolder':
+    'The project is inside the folder {folder} of the archive. ZPLC needs zplc.json at the root of the archive: extract it, open the folder {folder} and compress what is in it, or open that folder as a project.',
   'archive.not-a-zip': 'The file is not a ZPLC project archive (a zip file).',
   'archive.invalid-path': 'The project holds a file name that an archive cannot carry on every system.',
   'archive.not-empty': 'The folder is not empty. Choose an empty folder to import into.',
@@ -390,6 +392,8 @@ export const moduleTextEs: Record<keyof typeof moduleTextEn, string> = {
   'archive.unsafe-path':
     'El archivo comprimido contiene un archivo que se escribiría fuera de la carpeta del proyecto, por lo que se rechazó.',
   'archive.unsupported': `El archivo comprimido usa algo que ${PRODUCT_NAME} no lee: cifrado, un enlace o un archivo zip64.`,
+  'archive.inFolder':
+    'El proyecto está dentro de la carpeta {folder} del archivo comprimido. ZPLC necesita zplc.json en la raíz del archivo comprimido: extráigalo, abra la carpeta {folder} y comprima lo que hay en ella, o abra esa carpeta como proyecto.',
   'archive.not-a-zip': 'El archivo no es un archivo comprimido de proyecto de ZPLC (un archivo zip).',
   'archive.invalid-path': 'El proyecto contiene un nombre de archivo que un archivo comprimido no puede llevar en todos los sistemas.',
   'archive.not-empty': 'La carpeta no está vacía. Elija una carpeta vacía en la que importar.',

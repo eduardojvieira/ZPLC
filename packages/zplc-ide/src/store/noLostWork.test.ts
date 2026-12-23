@@ -509,7 +509,10 @@ describe('a file that is not UTF-8 (RB-15)', () => {
       kind: 'file',
       name: 'valve.st',
       // As a browser reads it: Bun's own `text()` follows a UTF-16 mark.
-      getFile: async () => ({ text: async () => new TextDecoder().decode(content), arrayBuffer: async () => new Uint8Array(content).buffer }),
+      getFile: async () => ({
+        text: async () => new TextDecoder().decode(content),
+        arrayBuffer: async () => new Uint8Array(content).buffer,
+      }),
       createWritable: async () => ({ write: async (text: string) => void written.push(text), close: async () => undefined }),
     } as unknown as FileSystemFileHandle;
     const node = { id: 'file:src/valve.st', name: 'valve.st', type: 'file', path: 'src/valve.st', language: 'ST', handle };
