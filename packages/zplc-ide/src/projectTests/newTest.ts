@@ -4,12 +4,14 @@
  * BOOL output, or that does not build, is refused with the way on, and nothing is written. A name that is taken gets a number: an
  * existing test is never overwritten.
  */
-import { compileSingleFileWithTask } from '../compiler';
+import { compileMultiTaskProject } from '../compiler';
 import { t } from '../i18n';
 import { entryProgramPath } from '../project/entryProgram';
+import { configuredLibraries, projectSourceFiles } from '../project/libraries';
 import { compileScenario } from '../test-engine';
-import type { FileLanguage, FileTreeNode, PLCLanguage, ZPLCProjectConfig } from '../types';
+import type { FileLanguage, FileTreeNode, ZPLCProjectConfig } from '../types';
 import { findFileInTree } from '../utils/fileSystem';
+import { buildSources } from '../utils/programSourceResolution';
 
 const TESTS_FOLDER = 'tests';
 const SUFFIX = '.scenario.json';
@@ -29,27 +31,46 @@ export type NewTestResult = { ok: true; path: string; id: string; fileId: string
 
 const refuse = (message: string): NewTestResult => ({ ok: false, message });
 
+const folderOf = (path: string): string => path.slice(0, Math.max(0, path.lastIndexOf('/')));
+
+/** The debug map of the whole project, compiled from the sources that Build compiles; it throws where Build fails. */
+async function buildMap(ctx: NewTestContext, config: ZPLCProjectConfig, tree: FileTreeNode, files: readonly FileTreeNode[]) {
+  const read = new Set([
+    ...files.filter((node) => folderOf(node.path) === 'src' && node.language !== 'SCENARIO'),
+    ...projectSourceFiles(tree, configuredLibraries(config)),
+  ]);
+  const sources = await Promise.all(
+    [...read].map(async ({ name, path, language }) => {
+      const content = await ctx.read(path);
+      if (content === null) throw new Error('unreadable');
+      const folder = folderOf(path);
+      return { name, path, content, language: language ?? 'ST', ...(folder === 'src' ? {} : { library: folder }) };
+    }),
+  );
+  return compileMultiTaskProject(config, buildSources(config.tasks, sources)).debugMap;
+}
+
 export async function createTest(ctx: NewTestContext): Promise<NewTestResult> {
-  const tree = ctx.tree;
+  const { config, tree } = ctx;
   if (!tree) return refuse(t('u2Tests.new.noProgram'));
-  const files: string[] = [];
-  const collect = (node: FileTreeNode): void => (node.type === 'file' ? void files.push(node.path) : node.children?.forEach(collect));
+  const files: FileTreeNode[] = [];
+  const collect = (node: FileTreeNode): void => (node.type === 'file' ? void files.push(node) : node.children?.forEach(collect));
   collect(tree);
-  const programPath = entryProgramPath(ctx.config, files);
-  const language = programPath === null ? undefined : findFileInTree(tree, programPath)?.language;
-  if (programPath === null || language === undefined || language === 'SCENARIO') return refuse(t('u2Tests.new.noProgram'));
+  const programPath = entryProgramPath(
+    config,
+    files.map((node) => node.path),
+  );
+  if (config === null || programPath === null) return refuse(t('u2Tests.new.noProgram'));
   const stem = programPath.slice(programPath.lastIndexOf('/') + 1).replace(/(\.(?:ld|fbd|sfc))?\.[^.]+$/i, '');
 
-  // the outputs come from building the program alone: the debug map names each one with its type and its memory region
-  const source = await ctx.read(programPath);
-  let map: ReturnType<typeof compileSingleFileWithTask>['debugMap'];
+  // the debug map names each output with its type and its memory region
+  let map: Awaited<ReturnType<typeof buildMap>>;
   try {
-    if (source === null) throw new Error('unreadable');
-    map = compileSingleFileWithTask(source, language as PLCLanguage, { programName: stem }).debugMap;
+    map = await buildMap(ctx, config, tree, files);
   } catch {
     return refuse(t('u2Tests.new.noBuild', { program: stem }));
   }
-  const program = Object.entries(map.pou).find(([, pou]) => pou.type === 'PROGRAM');
+  const program = Object.entries(map.pou).find(([, pou]) => pou.type === 'PROGRAM' && pou.sourceRef === programPath);
   const name = program?.[0] ?? stem;
   const output = Object.entries(program?.[1].vars ?? {}).find(
     ([, variable]) => variable.type === 'BOOL' && variable.region === 'OPI' && variable.scope !== 'global',
