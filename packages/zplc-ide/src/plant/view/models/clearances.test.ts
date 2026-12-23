@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import type { PlantSceneFile } from '../../contracts';
 import { createPlantCore } from '../../core/plantCore';
 import { LIGHT } from '../opening';
-import { depthOf, solidsOf, type Solid } from './clearance';
+import { depthOf, grown, solidsOf, type Solid } from './clearance';
 import { contextOf, partModel } from './index';
 
 const SCENES = join(import.meta.dir, '../../../../plant-scenes');
@@ -31,9 +31,13 @@ describe('PL-11 nothing passes through anything else', () => {
           const all = solidsOf(view, partModel(view, contextOf(view, parts)) ?? []);
           if (all.some((solid) => solid.slot === 'motor-gearbox')) driven.add(view.id);
           // Light and paint are not bodies; a name plate is one.
-          return all
-            .filter((solid) => solid.slot.startsWith('tag') || !LIGHT.test(solid.slot))
-            .map((solid) => ({ ...solid, added: MACHINES.has(view.part) && ADDED.test(solid.slot) }));
+          return (
+            all
+              .filter((solid) => solid.slot.startsWith('tag') || !LIGHT.test(solid.slot))
+              // A name plate is thinner than what may touch: with some room round it, one that lies on another is found.
+              .map((solid) => (/^tag-(side|front|back|up|down)$/.test(solid.slot) ? grown(solid, 0.005) : solid))
+              .map((solid) => ({ ...solid, added: MACHINES.has(view.part) && ADDED.test(solid.slot) }))
+          );
         });
         // An item may be turned on its way: only the middle of it, which no turn takes away, is counted.
         const goods = items.map(({ id: item, p, size }): Solid => {

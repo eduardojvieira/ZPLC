@@ -13,7 +13,20 @@ import type { PartView, Quat, Vec3 } from '../../contracts';
 import type { ControlStation } from '../controlStations';
 import { engrave } from '../engraving';
 import type { Role } from '../look';
-import { box, cable, FACING, MIN_STAND, piece, rod, rotate, tagPlate, type ModelContext, type ModelFamily, type Piece } from './shared';
+import {
+  box,
+  cable,
+  FACING,
+  MIN_STAND,
+  piece,
+  rod,
+  rotate,
+  tagPlate,
+  tagSize,
+  type ModelContext,
+  type ModelFamily,
+  type Piece,
+} from './shared';
 
 /** The slots of a control's stand start with this. */
 export const STAND = 'stand-';
@@ -120,6 +133,7 @@ function controlFittings(view: PartView, alone: boolean): Piece[] {
   const under = top - h;
   if (!alone || under - floor < 0.2) return pieces;
   const back = -0.041;
+  const sign = tagSize(view.name, 0.3);
   pieces.push(
     piece('gland', rod(0.011, 0.016, 'y'), [0, under - 0.008, back], 'collar'),
     cable(
@@ -136,7 +150,8 @@ function controlFittings(view: PartView, alone: boolean): Piece[] {
     ),
     ...tagPlate('front', view.name, [0, under - 0.04, 0.03], FACING.front, 0.3),
     ...tagPlate('back', view.name, [0, under - 0.04, back - 0.007], FACING.back, 0.3),
-    piece('tag-stay', box([0.03, 0.03, 0.02], 0.001), [0, under - 0.04, -0.039], 'steel'),
+    // One sign round the post, lettered on both faces: from no side is it the bare back of a plate.
+    piece('tag-body', box([sign.width + 0.012, sign.height - 0.004, 0.037 - back], 0.002), [0, under - 0.04, (0.023 + back) / 2], 'collar'),
   );
   return pieces;
 }

@@ -21,6 +21,7 @@ import {
   rotate,
   slotted,
   tagPlate,
+  tagSize,
   type ModelContext,
   type ModelFamily,
   type Piece,
@@ -355,7 +356,7 @@ function sensorModel(view: PartView, context: ModelContext): Piece[] {
   const pieces: Piece[] = [...body.pieces, ...stand(context.mount, body.x, body.x - 0.035, body.under, floor)];
   const diffuse = view.state.kind === 'diffuse' || view.state.kind === undefined;
   if (diffuse && context.parts) pieces.push(...sensorCable(context.mount, body.x, body.under, floor));
-  if (diffuse && context.parts) pieces.push(...sensorTag(view, context.mount, body.x, body.under, floor));
+  if (diffuse && context.parts) pieces.push(...sensorTag(view, context, body.x, body.under, floor));
   // The beam: a solid line while the sensor detects, a dashed one while it is clear (VIS-003, VIS-016); fine, like light. It ends on the
   // item it meets, in a spot: that light, thrown back, is what the sensor sees (PL-22).
   const spot = diffuse ? (context.spot ?? null) : null;
@@ -392,11 +393,24 @@ function sensorCable(mount: Vec3 | null | undefined, x: number, under: number, f
   return pluggedCable('cable', [back, -0.008, 0], '-x', path);
 }
 
-/** The name plate of a sensor: on the face of the rail that carries it, under its bracket, or on its post. */
-function sensorTag(view: PartView, mount: Vec3 | null | undefined, x: number, under: number, floor: number): Piece[] {
-  if (mount) return tagPlate('side', view.name, [mount[0], mount[1] - 0.096, 0], FACING.left);
+/**
+ * The name plate of a sensor: under its bracket, on a stay that holds it off the rail and over what the rail carries; or on its post,
+ * and on top of the housing of one that stands over another sensor.
+ */
+function sensorTag(view: PartView, { mount, parts = [] }: ModelContext, x: number, under: number, floor: number): Piece[] {
+  if (mount) {
+    const [off, y] = [0.022, mount[1] - 0.096]; // clear of the bearing and the tensioner of an end
+    return [
+      piece('tag-stay', box([off - 0.002, 0.016, 0.03], 0.001), [mount[0] - (off + 0.002) / 2, y, 0], 'steel'),
+      ...tagPlate('side', view.name, [mount[0] - off, y, 0], FACING.left),
+    ];
+  }
   if (under - floor < 0.2) return [];
-  return tagPlate('side', view.name, [x - 0.008, under - 0.05, 0], FACING.left);
+  const [px, py, pz] = view.pose.p;
+  const over = parts.some(
+    ({ part, pose: { p } }) => part === 'sensor' && p[1] < py && p[1] > py - 0.3 && Math.hypot(p[0] - px, p[2] - pz) < 0.1,
+  );
+  return tagPlate('side', view.name, [x - 0.008, over ? 0.028 + tagSize(view.name).height / 2 : under - 0.05, 0], FACING.left);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

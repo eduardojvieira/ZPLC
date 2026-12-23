@@ -141,6 +141,7 @@ export function createSurroundings(
           seen += textureLod(mirrorMap, at + vec2(-0.006, 0.004), 3.0).rgb * 0.16;
           seen += textureLod(mirrorMap, at + vec2(0.0, -0.009), 3.0).rgb * 0.16;
           seen += textureLod(mirrorMap, at + vec2(0.0, 0.012), 3.5).rgb * 0.16;
+          seen *= 1.15 / (1.0 + 0.75 * max(seen.r, max(seen.g, seen.b))); // a sheen of a lamp, never brighter than the thing itself
           float flatness = 1.0 - saturate(dot(normalize(vViewPosition), normal));
           float share = mirrorShare * (0.05 + 0.75 * pow(flatness, 2.6)) * (1.25 - roughnessFactor);
           outgoingLight = mix(outgoingLight, seen, clamp(share, 0.0, 0.85));

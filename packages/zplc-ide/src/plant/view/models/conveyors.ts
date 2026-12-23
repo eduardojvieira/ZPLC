@@ -364,6 +364,22 @@ function sideGuide(length: number, width: number, top: number, side: 1 | -1): Pi
   ];
 }
 
+/** Where the name plate of a belt may be along it: the best is near the end the load comes from. */
+export function platesOf(view: PartView): number[] {
+  const [length] = view.pose.size;
+  const { width } = tagSize(view.name, length * 0.4);
+  const [from, to] = [-length / 2 + 0.36 + width / 2, length / 2 - 0.2 - width / 2];
+  return Array.from({ length: Math.max(1, Math.floor((to - from) / 0.06) + 1) }, (_, k) => from + k * 0.06);
+}
+
+/** The name plate of a belt on the rail of one side, `x` along it. */
+export function beltPlate(view: PartView, side: 1 | -1, x: number): Piece[] {
+  const [length, thickness, width] = view.pose.size;
+  const { rail } = BELT;
+  const at: Vec3 = [x, thickness / 2 + rail.lip - rail.height / 2, side * (width / 2 + rail.width)];
+  return tagPlate(side === 1 ? 'front' : 'back', view.name, at, side === 1 ? FACING.front : FACING.back, length * 0.4);
+}
+
 function beltModel(view: PartView, context: ModelContext): Piece[] {
   const [length, thickness, width] = view.pose.size;
   const top = thickness / 2;
@@ -378,7 +394,7 @@ function beltModel(view: PartView, context: ModelContext): Piece[] {
     pieces.push(...directionMarks(length, top + 0.002, speedOf(view), 0, { margin: drum, radius: BELT.markRadius, pitch: BELT.markPitch }));
   // What needs to know the rest of the scene: a belt alone is its band and its frame.
   if (!context.parts) return pieces;
-  const drive = context.drive ?? null;
+  const drive = context.layout?.drive ?? null;
   pieces.push(...beltHardware(length, width, top, floor, drive));
   if (drive) pieces.push(...drivePieces(view, drive, context.travel));
   const parts = context.parts;
@@ -386,10 +402,7 @@ function beltModel(view: PartView, context: ModelContext): Piece[] {
     const z = [side * (width / 2), side * (width / 2 + 0.45)].sort((a, b) => a - b) as [number, number];
     const alone = isClear(view, parts, [-length / 2 - 0.1, top - 0.1, z[0]], [length / 2 + 0.1, top + 0.6, z[1]]);
     if (alone) pieces.push(...sideGuide(length, width, top, side));
-    // The name plate, on the rail near the end the load comes from.
-    const plate = tagSize(view.name, length * 0.4);
-    const at: Vec3 = [-length / 2 + 0.36 + plate.width / 2, top + rail.lip - rail.height / 2, side * (width / 2 + rail.width)];
-    pieces.push(...tagPlate(side === 1 ? 'front' : 'back', view.name, at, side === 1 ? FACING.front : FACING.back, length * 0.4));
+    pieces.push(...beltPlate(view, side, context.layout?.plates[side === 1 ? 1 : 0] ?? platesOf(view)[0]!));
   }
   return pieces;
 }

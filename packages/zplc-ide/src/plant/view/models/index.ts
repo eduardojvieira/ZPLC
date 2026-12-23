@@ -9,7 +9,7 @@
 import type { PartView, Vec3 } from '../../contracts';
 import { CONVEYORS } from './conveyors';
 import { FLOW } from './flow';
-import { drivesIn } from './layout';
+import { beltLayouts } from './layout';
 import { MANIPULATORS } from './manipulators';
 import { OPERATOR } from './operator';
 import { PROCESS } from './process';
@@ -36,8 +36,12 @@ const STILL: ModelContext = { travel: 0 };
 export const contextOf = (view: PartView, parts: readonly PartView[], travel = 0): ModelContext => ({
   ...placeOf(view, parts),
   travel,
-  drive: view.part === 'belt' ? (drivesIn(parts, (v) => partModel(v, placeOf(v, parts))).get(view.id) ?? null) : null,
+  ...layoutOf(view, parts),
 });
+const layoutOf = (view: PartView, parts: readonly PartView[]): Pick<ModelContext, 'layout'> => {
+  const layout = view.part === 'belt' ? beltLayouts(parts, (v) => partModel(v, placeOf(v, parts))).get(view.id) : undefined;
+  return layout ? { layout } : {};
+};
 const placeOf = (view: PartView, parts: readonly PartView[]): ModelContext => ({
   travel: 0,
   mount: sensorMount(view, parts),
