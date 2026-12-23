@@ -1,3 +1,4 @@
+import { absentFile } from '../../test/absentFile';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it } from 'bun:test';
 import { setupDom, stubProjectLoader } from '../../test/dom';
@@ -43,6 +44,7 @@ describe('the plant session (SCN-006, FLW-005)', () => {
     const handle = {
       getDirectoryHandle: async () => ({
         getFileHandle: async (name: string) => ({
+          getFile: absentFile,
           createWritable: async () => ({ write: async () => void written.push(name), close: async () => {} }),
         }),
       }),
@@ -66,6 +68,7 @@ describe('the plant session (SCN-006, FLW-005)', () => {
     const handle = {
       getDirectoryHandle: async () => ({
         getFileHandle: async (name: string) => ({
+          getFile: absentFile,
           createWritable: async () => ({ write: async () => void written.push(name), close: async () => {} }),
         }),
       }),
@@ -92,6 +95,7 @@ describe('the plant session (SCN-006, FLW-005)', () => {
     const handle = {
       getDirectoryHandle: async () => ({
         getFileHandle: async (name: string) => ({
+          getFile: absentFile,
           createWritable: async () => ({ write: async () => void written.push(name), close: async () => {} }),
         }),
       }),
@@ -116,6 +120,7 @@ describe('the plant session (SCN-006, FLW-005)', () => {
       ({
         getDirectoryHandle: async () => ({
           getFileHandle: async (name: string) => ({
+            getFile: absentFile,
             createWritable: async () => ({ write: async () => void log.push(name), close: async () => {} }),
           }),
         }),

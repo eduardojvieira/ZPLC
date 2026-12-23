@@ -7,6 +7,7 @@
  */
 
 import { t } from '../i18n';
+import { noteSeen } from './seenOnDisk';
 import type { FileLanguage, FileTreeNode, PLCLanguage, ZPLCProjectConfig, ZPLCProjectV2, ProjectFileWithHandle, POUType } from '../types';
 import { parseAndMigrateProject, type ProjectMigrationChange, type ProjectModelDiagnostic } from '../project/projectModel';
 import { getExtensionForLanguage, getFileLanguage, isFileSystemAccessSupported } from '../types';
@@ -353,6 +354,7 @@ export async function readProjectConfig(dirHandle: FileSystemDirectoryHandle): P
     }
     const content = await file.text();
     const parsed = parseAndMigrateProject(JSON.parse(content) as unknown);
+    if (parsed.ok) noteSeen(dirHandle, 'zplc.json', content);
     return parsed.ok
       ? {
           kind: 'valid',
@@ -376,6 +378,7 @@ export async function writeProjectConfig(dirHandle: FileSystemDirectoryHandle, c
   const content = JSON.stringify(parsed.project, null, 2);
   const configHandle = await dirHandle.getFileHandle('zplc.json', { create: true });
   await writeFileContent(configHandle, content);
+  noteSeen(dirHandle, 'zplc.json', content);
   return parsed.project;
 }
 
@@ -485,10 +488,12 @@ async function assertCopyTargetAbsent(root: FileSystemDirectoryHandle, path: str
 
 /** The text of the file at a relative path of a folder, or null when it is not there. */
 export async function readTextAt(root: FileSystemDirectoryHandle, path: string): Promise<string | null> {
-  const segments = path.split('/');
+  const folders = path.split('/');
+  const name = folders.pop()!;
   try {
-    const directory = await directoryForCopy(root, segments.slice(0, -1), false);
-    return await readFileContent(await directory.getFileHandle(segments.at(-1)!));
+    let directory = root;
+    for (const folder of folders) directory = await directory.getDirectoryHandle(folder);
+    return await readFileContent(await directory.getFileHandle(name));
   } catch (error) {
     if (isNotFoundError(error)) return null;
     throw error;

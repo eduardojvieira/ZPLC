@@ -136,13 +136,14 @@ type Load =
   | { phase: 'loading' }
   /** `scene` when the text was read (its schematic can be drawn); `at` where the text stops being JSON when it was not (PLS-009). */
   | { phase: 'failed'; detail: string; scene?: PlantSceneFile | undefined; at?: { line: number; column: number } | undefined }
-  /** `map` is what a run needs, complete; `mapText` what the file holds, for the editors (`plant/mapText.ts`), and `mapFile` its name. */
+  /** `map` is what a run needs, complete; `sceneText` and `mapText` what the files hold, for the editors (`plant/mapText.ts`), and `mapFile` its name. */
   | {
       phase: 'ready';
       engine: PlantEngine;
       scene: PlantSceneFile;
       core: PlantCore;
       map: PlantMapV2 | undefined;
+      sceneText: string;
       mapText: string;
       mapFile: string;
     };
@@ -374,7 +375,16 @@ export function usePlantSession(
       const mapFile = texts.mapFile ?? sceneFilePaths(ref.kind === 'file' ? ref.name : null).map;
       setLoaded({
         key,
-        load: { phase: 'ready', engine, scene: parsed.scene, core, map: parseMap(texts.map), mapText: texts.map, mapFile },
+        load: {
+          phase: 'ready',
+          engine,
+          scene: parsed.scene,
+          core,
+          map: parseMap(texts.map),
+          sceneText: texts.scene,
+          mapText: texts.map,
+          mapFile,
+        },
       });
     })().catch((error: unknown) => {
       if (!cancelled)

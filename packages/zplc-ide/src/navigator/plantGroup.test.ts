@@ -1,3 +1,4 @@
+import { absentFile } from '../test/absentFile';
 import { afterEach, describe, expect, it } from 'bun:test';
 import { SCENE_INDEX } from '../generated/sceneIndex';
 import { setupDom, stubProjectLoader } from '../test/dom';
@@ -14,6 +15,7 @@ function memoryDirectory(files: Map<string, string>, prefix = ''): FileSystemDir
   return {
     getDirectoryHandle: async (name: string) => memoryDirectory(files, `${prefix}${name}/`),
     getFileHandle: async (name: string) => ({
+      getFile: absentFile,
       createWritable: async () => ({
         write: async (text: string) => void files.set(`${prefix}${name}`, text),
         close: async () => undefined,

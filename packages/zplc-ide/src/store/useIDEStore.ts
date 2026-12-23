@@ -38,7 +38,7 @@ import type { Theme, IDEState } from './ideStoreTypes';
 import { firstTreeFile } from './fileTreeLookup';
 import { entryTabs } from '../project/entryProgram';
 import { createFileActions } from './fileActions';
-import { assertAnswered } from './externalConflicts';
+import { assertSettingsSeen } from './settingsCheck';
 import { t } from '../i18n';
 export type { Theme, CompilerNavigationTarget, CloseProjectOptions, DebugMode, LiveValue, DebugState, IDEState } from './ideStoreTypes';
 
@@ -708,7 +708,8 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
         }
       }
 
-      assertAnswered('zplc.json');
+      await assertSettingsSeen(directoryHandle, projectConfig);
+      if (!isCurrentProjectSession()) return;
       const canonicalConfig = await writeProjectConfig(directoryHandle, projectConfig);
       const latest = get();
       if (latest.projectSession === expectedProjectSession && latest.projectConfig === projectConfig) {

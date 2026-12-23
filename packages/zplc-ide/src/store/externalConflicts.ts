@@ -43,6 +43,13 @@ export const useExternalConflicts = create<{ conflicts: ExternalConflict[]; noti
   () => ({ conflicts: [], notices: [], review: null }),
 );
 
+/** Asks about a file, in place of an earlier question about it. */
+export function ask(conflict: ExternalConflict): void {
+  useExternalConflicts.setState((state) => ({
+    conflicts: [...state.conflicts.filter((item) => item.path !== conflict.path), conflict],
+  }));
+}
+
 /** Throws, with the reason to show, while the person has not answered which version of one of `paths` to keep. */
 export function assertAnswered(...paths: string[]): void {
   const asked = useExternalConflicts.getState().conflicts.find((conflict) => paths.includes(conflict.path));

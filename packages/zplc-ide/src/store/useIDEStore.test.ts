@@ -1,3 +1,4 @@
+import { absentFile } from '../test/absentFile';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -1121,6 +1122,7 @@ describe('useIDEStore deferred saves', () => {
     const setup = (onClose: (write: number, id: string) => void) => {
       const writes: string[] = [];
       const handle = {
+        getFile: async () => (writes.length > 0 ? { text: async () => writes.at(-1)! } : absentFile()),
         createWritable: async () => {
           let text = '';
           return {

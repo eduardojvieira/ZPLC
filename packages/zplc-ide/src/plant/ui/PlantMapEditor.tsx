@@ -121,7 +121,7 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
     if (editing) return editing.touch();
     refresh();
     if (!handle || !saveTarget) return;
-    offerPlantMap(handle, saveTarget, JSON.stringify(mapEditor.map()), () => {
+    offerPlantMap(handle, saveTarget, JSON.stringify(mapEditor.map()), shown ? shown.mapOnDisk : (project.map ?? null), () => {
       const message = t('plantMap.saved');
       setStatus(message);
       announce(message);

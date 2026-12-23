@@ -1,3 +1,4 @@
+import { absentFile } from '../../test/absentFile';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'bun:test';
@@ -541,6 +542,7 @@ describe('the plant panel (VIS-001, VIS-006, VIS-010, PLS-003, PLS-004, PLS-010)
     const fake = {
       getDirectoryHandle: async () => ({
         getFileHandle: async (name: string) => ({
+          getFile: absentFile,
           createWritable: async () => ({ write: async () => void written.push(name), close: async () => {} }),
         }),
       }),
@@ -680,7 +682,7 @@ function fakeProject(initial: Record<string, string> = {}) {
       for (const name of files.keys()) yield { kind: 'file', name };
     },
     getFileHandle: async (name: string, options?: { create?: boolean }) => {
-      if (!files.has(name) && !options?.create) throw new Error('not found');
+      if (!files.has(name) && !options?.create) return absentFile();
       return entry(name);
     },
   };
@@ -789,6 +791,7 @@ describe('the scene of the project itself (CRS-012)', () => {
         throw new Error('not found');
       },
       getFileHandle: async (name: string) => ({
+        getFile: absentFile,
         createWritable: async () => ({ write: async (value: string) => void written.set(name, value), close: async () => undefined }),
       }),
     } as unknown as FileSystemDirectoryHandle;
@@ -1019,6 +1022,7 @@ describe('one plant edit session and the plant toolbar (PLS-004, PLS-005, PLS-00
         throw new Error('not found');
       },
       getFileHandle: async (name: string) => ({
+        getFile: absentFile,
         createWritable: async () => ({ write: async () => void written.push(name), close: async () => {} }),
       }),
     } as unknown as FileSystemDirectoryHandle;

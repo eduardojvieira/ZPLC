@@ -9,6 +9,8 @@ const { usePlantEdit } = await import('../plant/editSession');
 const { followExternalChange, resolveConflict, useExternalConflicts } = await import('./externalChangeWatch');
 const { offerPlantMapSave, saveAllDocuments, usePlantMapSave } = await import('./saveAll');
 const { useIDEStore } = await import('./useIDEStore');
+const { offerPlantMap } = await import('../plant/mapOffer');
+const { readProjectConfig } = await import('../utils/fileSystem');
 const { startRecoveryPersistence, flushRecovery } = await import('./recoveryPersistence');
 const { startAutosave } = await import('./autosave');
 const { autosaveDocuments, restoreUnsaved, unsavedDocuments, watchUnsavedDocuments } = await import('./unsavedDocuments');
@@ -62,7 +64,9 @@ function edit(ref: string, done = false): void {
   const parsed = parseScene(sceneText);
   if (!('scene' in parsed)) throw new Error('the shipped scene does not parse');
   usePlantEdit.setState({ running: false });
-  usePlantEdit.getState().begin({ scene: parsed.scene, map: JSON.parse(mapText) }, ref);
+  const own = ref === 'project' || ref.startsWith('file:');
+  const known = own ? { scene: sceneText, map: mapText } : { scene: null, map: null };
+  usePlantEdit.getState().begin({ scene: parsed.scene, map: JSON.parse(mapText), known }, ref);
   const editor = usePlantEdit.getState().editor!;
   const part = editor.toFile().parts[0]!;
   editor.move(part.id, [part.position[0] + 1, part.position[1], part.position[2] + 1]);
@@ -348,6 +352,107 @@ describe('what a crash may take (R4-14)', () => {
     } finally {
       saver.stop();
       useIDEStore.setState({ projectMigrationPreview: null });
+    }
+  });
+});
+
+describe('a version on disk that the watch did not report (RB-14)', () => {
+  const root = () => useIDEStore.getState().directoryHandle!;
+  const theirScene = JSON.stringify({ ...JSON.parse(sceneText), name: 'Theirs' });
+  const theirMap = mapText.replace(/"point": "[^"]*"/, '"point": "Main.Theirs"');
+  const mineMap = mapText.replace(/"point": "[^"]*"/, '"point": "Main.Mine"');
+  const answer = (choice: 'mine' | 'disk') => questions().forEach((path) => resolveConflict(path, choice));
+
+  it('of a text file is asked about by the save itself, and so is a file that is gone', async () => {
+    useIDEStore.getState().updateFileContent(MAIN, 'mine');
+    disk.set('src/main.st', 'theirs');
+    expect(await useIDEStore.getState().saveFile(MAIN)).toBe(false);
+    expect(questions()).toEqual(['src/main.st']);
+    expect(disk.get('src/main.st')).toBe('theirs');
+    answer('mine');
+    expect(await useIDEStore.getState().saveFile(MAIN)).toBe(true);
+    expect(disk.get('src/main.st')).toBe('mine');
+    useIDEStore.getState().updateFileContent(MAIN, 'more');
+    disk.delete('src/main.st');
+    expect(await useIDEStore.getState().saveFile(MAIN)).toBe(false);
+    answer('mine');
+    expect(await useIDEStore.getState().saveFile(MAIN)).toBe(true);
+  });
+
+  it('of the settings is asked about, and one that cannot be read is never written over', async () => {
+    await readProjectConfig(root());
+    useIDEStore.getState().updateProjectConfig({ name: 'Mine' });
+    disk.set('zplc.json', JSON.stringify({ ...CONFIG, name: 'Theirs' }));
+    expect((await saveAllDocuments()).failed).toEqual(['zplc.json']);
+    expect(questions()).toEqual(['zplc.json']);
+    expect(JSON.parse(disk.get('zplc.json')!).name).toBe('Theirs');
+    answer('mine');
+    expect((await saveAllDocuments()).saved).toBe(1);
+
+    useIDEStore.getState().updateProjectConfig({ name: 'Mine again' });
+    disk.set('zplc.json', '{ broken');
+    expect((await saveAllDocuments()).failed).toEqual(['zplc.json']);
+    expect(questions()).toEqual([]);
+    expect(disk.get('zplc.json')).toBe('{ broken');
+    expect(output().at(-1)).toContain('cannot be read');
+    disk.delete('zplc.json');
+    expect((await saveAllDocuments()).saved).toBe(1);
+  });
+
+  it('of a scene of the project is asked about, in scenes/ too, while it is edited and after Done', async () => {
+    for (const [ref, path] of [
+      ['project', 'scene.json'],
+      ['file:second', 'scenes/second.scene.json'],
+    ] as const)
+      for (const done of [false, true])
+        for (const choice of ['mine', 'disk'] as const) {
+          useIDEStore.setState({ directoryHandle: directory('') }); // a project opened again: nothing seen yet
+          disk.set(path, sceneText);
+          edit(ref, done);
+          disk.set(path, theirScene);
+          expect((await saveAllDocuments()).saved).toBe(0);
+          expect(questions()).toEqual([path]);
+          expect(disk.get(path)).toBe(theirScene);
+          answer(choice);
+          expect((await saveAllDocuments()).saved).toBe(choice === 'mine' ? 1 : 0);
+          expect(JSON.parse(disk.get(path)!).name).toBe(choice === 'mine' ? 'Belt to sensor' : 'Theirs');
+          usePlantEdit.getState().end();
+        }
+  });
+
+  it('of a plant map is asked about when only the bindings were edited', async () => {
+    for (const [key, path] of [
+      ['project', 'plant-map.json'],
+      ['file:second', 'scenes/second.plant-map.json'],
+    ] as const) {
+      disk.set(path, mapText);
+      offerPlantMap(root(), key, mineMap, mapText);
+      disk.set(path, theirMap);
+      expect((await saveAllDocuments()).saved).toBe(0);
+      expect(questions()).toEqual([path]);
+      offerPlantMap(root(), key, mineMap, theirMap); // one more binding does not make the other version known
+      answer('mine');
+      expect((await saveAllDocuments()).saved).toBe(1);
+      expect(disk.get(path)).toBe(mineMap);
+    }
+  });
+
+  it('a scene that ships with ZPLC takes a free name, and what ZPLC wrote itself is never asked about', async () => {
+    const name = 'scenes/Belt to sensor.scene.json';
+    disk.set(name, theirScene);
+    for (let saves = 0; saves < 2; saves += 1) {
+      edit('belt-to-sensor', saves === 1);
+      expect(await saveAllDocuments()).toEqual({ saved: 1, failed: [] });
+      usePlantEdit.getState().end();
+    }
+    expect(questions()).toEqual([]);
+    expect(disk.get(name)).toBe(theirScene);
+    expect(disk.has('scenes/Belt to sensor 2.scene.json')).toBe(true);
+    expect(disk.has('scenes/Belt to sensor 3.scene.json')).toBe(false);
+    for (let saves = 0; saves < 3; saves += 1) {
+      useIDEStore.getState().updateFileContent(MAIN, `text ${saves}`);
+      useIDEStore.getState().updateProjectConfig({ name: `Line ${saves}` });
+      expect(await saveAllDocuments()).toEqual({ saved: 2, failed: [] });
     }
   });
 });

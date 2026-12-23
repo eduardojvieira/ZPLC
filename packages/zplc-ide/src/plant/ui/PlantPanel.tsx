@@ -13,7 +13,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { DebugController } from '../../hooks/debugControllerTypes';
 import { useT } from '../../i18n';
 import { SCENE_INDEX } from '../../generated/sceneIndex';
-import { saveProjectScene, saveScene } from '../persistence/sceneFiles';
+import { saveProjectScene, saveScene, sceneFilePaths, type KnownScene } from '../persistence/sceneFiles';
 import { offerSceneFit } from '../../commands/bind/plant';
 import { offerPlantEditing } from '../../commands/bind/plantEdit';
 import { useAppSettings } from '../../store/useAppSettings';
@@ -227,14 +227,20 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
   const mapFile = ready?.mapFile ?? '';
   const reading = useMemo(() => readMapText(ready?.mapText), [ready?.mapText]);
   const shownMap = reading.map ?? undefined;
+  // What the disk held of this scene when it was read (RB-14): edits that were closed and not saved remember it themselves. A scene that
+  // ships with ZPLC has no file of its own yet, and one without a map of its own shows the project's.
+  const own = ref.kind === 'project' || ref.kind === 'file';
+  const ownMap = own && mapFile === sceneFilePaths(ref.kind === 'file' ? ref.name : null).map ? ready?.mapText || null : null;
+  const known: KnownScene = pending?.known ?? { scene: own ? ready?.sceneText : null, map: ownMap };
   useEffect(() => {
     if (!shownScene) return;
+    const mapOnDisk = known.map;
     const unreadable = reading.problem === null ? undefined : { file: mapFile, problem: reading.problem };
-    usePlantChoice.getState().show({ panel: panelId, key: refKey, scene: shownScene, map: shownMap, unreadable });
+    usePlantChoice.getState().show({ panel: panelId, key: refKey, scene: shownScene, map: shownMap, mapOnDisk, unreadable });
     return () => {
       if (usePlantChoice.getState().shown?.panel === panelId) usePlantChoice.getState().show(undefined);
     };
-  }, [panelId, refKey, shownScene, shownMap, reading, mapFile]);
+  }, [panelId, refKey, shownScene, shownMap, reading, mapFile, known.map]);
 
   const stopped = state === 'stopped';
   const { setRunning } = session;
@@ -255,7 +261,7 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
     if (!ready || session.editor) return;
     if (!stopped) return announce(t('plantEditor.running')); // SCN-008: the command says why it did nothing
     setRunning(!stopped, refKey);
-    session.begin({ scene: ready.scene, map: reading.map, unreadableMap: reading.problem === null ? null : ready.mapText }, refKey);
+    session.begin({ scene: ready.scene, map: reading.map, unreadableMap: reading.problem === null ? null : ready.mapText, known }, refKey);
   };
   const finishEditing = () => {
     if (usePlantEdit.getState().sceneRef !== refKey) return;
@@ -282,13 +288,13 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
           : undefined;
   const saveProject = async () => {
     if (!handle || !ready) return;
-    await saveProjectScene(handle, ready.scene, ready.map ? JSON.stringify(ready.map) : undefined);
+    await saveProjectScene(handle, ready.scene, ready.map ? JSON.stringify(ready.map) : undefined, known);
     markSceneSaved(refKey);
     announce(t('plant.panel.saved', { name: 'scene.json' }));
   };
   const saveToProject = async (name: string) => {
     if (!handle || !ready) return;
-    await saveScene(handle, name, ready.scene, ready.map ? JSON.stringify(ready.map) : undefined);
+    await saveScene(handle, name, ready.scene, ready.map ? JSON.stringify(ready.map) : undefined, { scene: null, map: null });
     markSceneSaved(refKey);
     saved.refresh();
     setRef({ kind: 'file', name });

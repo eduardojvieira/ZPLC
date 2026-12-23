@@ -79,7 +79,7 @@ export async function addPlant(root: FileSystemDirectoryHandle, template: string
   if (!texts) throw new Error(template);
   const parsed = parseScene(texts.scene);
   if ('problems' in parsed) throw new Error(parsed.problems.map((problem) => problem.message).join('; '));
-  await saveScene(root, name, parsed.scene, texts.map || undefined);
+  await saveScene(root, name, parsed.scene, texts.map || undefined, { scene: null, map: null });
   deps.open({ kind: 'file', name });
 }
 

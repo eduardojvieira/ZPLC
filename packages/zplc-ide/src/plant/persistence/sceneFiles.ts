@@ -5,7 +5,9 @@
 import { create } from 'zustand';
 import type { PlantSceneFile } from '../contracts';
 import { parseScene } from '../core/scene';
+import { assertDiskSeen, type KnownText } from '../../store/diskCheck';
 import { assertAnswered } from '../../store/externalConflicts';
+import { noteSeen } from '../../utils/seenOnDisk';
 
 /** Plan choice: a scene is data, a megabyte holds thousands of parts. */
 export const MAX_SCENE_BYTES = 1024 * 1024;
@@ -75,59 +77,81 @@ export const sceneText = (scene: PlantSceneFile): string => `${JSON.stringify(sc
 
 const tooLarge = (name: string) => new Error(`The scene "${name}" is larger than ${MAX_SCENE_BYTES} bytes.`);
 
-async function write(folder: FileSystemDirectoryHandle, file: string, text: string): Promise<void> {
-  const writable = await (await folder.getFileHandle(file, { create: true })).createWritable();
-  await writable.write(text);
-  await writable.close();
+async function write(root: FileSystemDirectoryHandle, path: string, text: string): Promise<void> {
+  const name = path.split('/').at(-1)!;
+  const folder = path.includes('/') ? await root.getDirectoryHandle(SCENES_FOLDER, { create: true }) : root;
+  recordOwnWrite(path, text);
+  try {
+    const writable = await (await folder.getFileHandle(name, { create: true })).createWritable();
+    await writable.write(text);
+    await writable.close();
+  } catch (error) {
+    forgetOwnWrite(path);
+    throw error;
+  }
+  noteSeen(root, path, text);
+}
+
+/** What the disk held of a scene when the person's version was made from it (`store/diskCheck.ts`). */
+export interface KnownScene {
+  scene: KnownText;
+  map: KnownText;
+}
+
+/** Writes a scene, and its plant map when one is given, once the disk was seen to hold nothing that would be lost. */
+async function writeScene(
+  root: FileSystemDirectoryHandle,
+  name: string | null,
+  scene: PlantSceneFile,
+  map: string | undefined,
+  known: KnownScene | undefined,
+): Promise<void> {
+  const text = sceneText(scene);
+  if (new TextEncoder().encode(text).length > MAX_SCENE_BYTES) throw tooLarge(name ?? scene.name);
+  const paths = sceneFilePaths(name);
+  assertAnswered(paths.scene, paths.map);
+  await assertDiskSeen(root, paths.scene, known?.scene, text, { scene: { mine: text } });
+  if (map) await assertDiskSeen(root, paths.map, known?.map, map, { scene: { mine: map } });
+  await write(root, paths.scene, text);
+  if (map) await write(root, paths.map, map);
 }
 
 /** Saves the scene, and its plant map next to it (`<name>.plant-map.json`) when one is given. */
-export async function saveScene(root: FileSystemDirectoryHandle, name: string, scene: PlantSceneFile, map?: string): Promise<void> {
-  sceneFilePath(name);
-  const text = sceneText(scene);
-  if (new TextEncoder().encode(text).length > MAX_SCENE_BYTES) throw tooLarge(name);
-  const folder = await root.getDirectoryHandle(SCENES_FOLDER, { create: true });
-  await write(folder, `${name}.scene.json`, text);
-  if (map) await write(folder, `${name}.plant-map.json`, map);
+export async function saveScene(
+  root: FileSystemDirectoryHandle,
+  name: string,
+  scene: PlantSceneFile,
+  map?: string,
+  known?: KnownScene,
+): Promise<void> {
+  await writeScene(root, checkedName(name), scene, map, known);
 }
 
 /**
  * Saves the project's own scene: `scene.json` and `plant-map.json` at the project root, where a scene lesson's Check and the Tool API
  * read them. Creates no folder.
  */
-export async function saveProjectScene(root: FileSystemDirectoryHandle, scene: PlantSceneFile, map?: string): Promise<void> {
-  const text = sceneText(scene);
-  if (new TextEncoder().encode(text).length > MAX_SCENE_BYTES) throw tooLarge(scene.name);
-  assertAnswered('scene.json', 'plant-map.json');
-  recordOwnWrite('scene.json', text);
-  if (map) recordOwnWrite('plant-map.json', map);
-  try {
-    await write(root, 'scene.json', text);
-    if (map) await write(root, 'plant-map.json', map);
-  } catch (error) {
-    forgetOwnWrite('scene.json');
-    forgetOwnWrite('plant-map.json');
-    throw error;
-  }
+export async function saveProjectScene(
+  root: FileSystemDirectoryHandle,
+  scene: PlantSceneFile,
+  map?: string,
+  known?: KnownScene,
+): Promise<void> {
+  await writeScene(root, null, scene, map, known);
 }
 
 /** Saves only the plant map of the project's own scene: `scene.json` is not touched. */
-export async function saveProjectPlantMap(root: FileSystemDirectoryHandle, map: string): Promise<void> {
-  assertAnswered('plant-map.json');
-  recordOwnWrite('plant-map.json', map);
-  try {
-    await write(root, 'plant-map.json', map);
-  } catch (error) {
-    forgetOwnWrite('plant-map.json');
-    throw error;
-  }
+export async function saveProjectPlantMap(root: FileSystemDirectoryHandle, map: string, known?: KnownText): Promise<void> {
+  await assertDiskSeen(root, 'plant-map.json', known, map, { scene: { mine: map } });
+  await write(root, 'plant-map.json', map);
   mapWritten();
 }
 
 /** Saves only the plant map of a scene saved in the project (`scenes/<name>.plant-map.json`). */
-export async function saveScenePlantMap(root: FileSystemDirectoryHandle, name: string, map: string): Promise<void> {
-  sceneFilePath(name);
-  await write(await root.getDirectoryHandle(SCENES_FOLDER, { create: true }), `${name}.plant-map.json`, map);
+export async function saveScenePlantMap(root: FileSystemDirectoryHandle, name: string, map: string, known?: KnownText): Promise<void> {
+  const path = sceneFilePaths(checkedName(name)).map;
+  await assertDiskSeen(root, path, known, map, { scene: { mine: map } });
+  await write(root, path, map);
   mapWritten();
 }
 

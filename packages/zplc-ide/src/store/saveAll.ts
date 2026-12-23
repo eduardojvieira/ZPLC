@@ -4,6 +4,7 @@
  * when it is still modified (the plan's Unconfirmed item, confirmed in `fileActions.ts`).
  */
 import { create } from 'zustand';
+import type { KnownText } from './diskCheck';
 import { currentFileId } from './projectTreeActions';
 import { useConfigEditors } from './useConfigEditors';
 import { registerUnsavedSource, useIDEStore } from './useIDEStore';
@@ -62,6 +63,8 @@ export interface PlantMapSave {
   key: string;
   text: string;
   name: string;
+  /** What the disk held when the first of these bindings was made (`diskCheck.ts`). */
+  known?: KnownText;
   save: () => Promise<void>;
 }
 /**

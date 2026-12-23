@@ -9,6 +9,7 @@ import { createEmptyFileContent } from '../types';
 import {
   readDirectoryRecursive,
   loadFileFromTree,
+  readFileContent,
   writeFileContent,
   toggleDirectoryExpanded,
   findFileInTree,
@@ -28,7 +29,8 @@ import {
   readFollowingRenames,
   renameEntry,
 } from './projectTreeActions';
-import { assertAnswered } from './externalConflicts';
+import { ask, assertAnswered } from './externalConflicts';
+import { knownDiskContent } from './externalChanges';
 import { preserveExpansion } from '../project/treeOperations';
 import type { IDEState } from './ideStoreTypes';
 import { resolveTreeFile, findTreeFileWithParent, pruneTreeFile, appendTreeFile, isSafePathSegment } from './fileTreeLookup';
@@ -38,6 +40,16 @@ let openFileIntent = 0;
 let fileTreeRefreshIntent = 0;
 
 const fileCreationReservations = new Set<string>();
+
+/** What the disk holds now, or null when the file is gone. A file that is there and cannot be read is no file to write over: it throws. */
+async function diskText(handle: FileSystemFileHandle): Promise<string | null> {
+  try {
+    return await readFileContent(handle);
+  } catch (error) {
+    if (error instanceof Error && error.name === 'NotFoundError') return null;
+    throw error;
+  }
+}
 
 export const createFileActions: StateCreator<
   IDEState,
@@ -150,7 +162,13 @@ export const createFileActions: StateCreator<
         let written = file.content;
         let saved = false;
         for (let attempt = 0; attempt < 3 && !saved; attempt++) {
-          assertAnswered(get().loadedFiles.get(fileId)?.path ?? file.path);
+          const now = get().loadedFiles.get(fileId) ?? file;
+          assertAnswered(now.path);
+          // The disk is looked at before it is written: a version nobody here has seen is asked about (RB-14).
+          const known = knownDiskContent(now);
+          const disk = known === undefined ? undefined : await diskText(file.handle);
+          if (disk !== known && disk !== written) ask({ path: now.path, name: now.name, disk: disk ?? null });
+          assertAnswered(now.path);
           await writeFileContent(file.handle, written);
           const latest = get();
           const latestFile = latest.loadedFiles.get(fileId);

@@ -1,3 +1,4 @@
+import { absentFile } from '../../test/absentFile';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
@@ -55,6 +56,7 @@ const fakeRoot = () => {
   const written: Record<string, string> = {};
   const root = {
     getFileHandle: async (name: string) => ({
+      getFile: absentFile,
       createWritable: async () => ({
         write: async (text: string) => void (written[name] = text),
         close: async () => undefined,

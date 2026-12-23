@@ -31,22 +31,23 @@ const BROKEN: Record<string, string> = {
 };
 
 const disk = new Map<string, string>();
-const root = {
-  getFileHandle: async (name: string, options?: { create?: boolean }) => {
-    if (!disk.has(name) && !options?.create) throw Object.assign(new Error('not found'), { name: 'NotFoundError' });
-    return {
-      getFile: async () => ({ size: disk.get(name)!.length, text: async () => disk.get(name)! }),
-      createWritable: async () => ({ write: async (text: string) => void disk.set(name, text), close: async () => undefined }),
-    };
-  },
-} as unknown as FileSystemDirectoryHandle;
+const folder = () =>
+  ({
+    getFileHandle: async (name: string, options?: { create?: boolean }) => {
+      if (!disk.has(name) && !options?.create) throw Object.assign(new Error('not found'), { name: 'NotFoundError' });
+      return {
+        getFile: async () => ({ size: disk.get(name)!.length, text: async () => disk.get(name)! }),
+        createWritable: async () => ({ write: async (text: string) => void disk.set(name, text), close: async () => undefined }),
+      };
+    },
+  }) as unknown as FileSystemDirectoryHandle;
 const realRefreshFileTree = useIDEStore.getState().refreshFileTree;
 
 beforeEach(() => {
   disk.clear();
   disk.set('scene.json', sceneText);
   useIDEStore.setState({
-    directoryHandle: root,
+    directoryHandle: folder(), // a project just opened
     isProjectOpen: true,
     projectConfigDirty: false,
     loadedFiles: new Map(),

@@ -82,6 +82,8 @@ export const moduleTextEn = {
   'store.deleteFailed': 'Could not delete {name}. The file was not removed.',
   'store.createdFile': 'Created: {name}',
   'store.lessonCopyFailed': 'the files of the lesson could not be written. Check that the disk has room, then start the lesson again.',
+  'store.configUnreadable':
+    'zplc.json changed outside ZPLC and cannot be read ({place}: {reason}). ZPLC keeps the settings it had and does not write over the file: correct it, or delete it and save.',
   'store.saveWaitsForAnswer': '{path} changed outside ZPLC. Choose which version to keep, then save again.',
   'store.saveFileFailed': 'Failed to save {name}: {message}',
   'store.savedFile': 'Saved: {name}',
@@ -411,6 +413,8 @@ export const moduleTextEs: Record<keyof typeof moduleTextEn, string> = {
   'store.createdFile': 'Creado: {name}',
   'store.lessonCopyFailed':
     'no se pudieron escribir los archivos de la lección. Compruebe que haya espacio en el disco e inicie la lección otra vez.',
+  'store.configUnreadable':
+    'zplc.json cambió fuera de ZPLC y no se puede leer ({place}: {reason}). ZPLC conserva la configuración que tenía y no escribe sobre el archivo: corríjalo, o elimínelo y guarde.',
   'store.saveWaitsForAnswer': '{path} cambió fuera de ZPLC. Elija qué versión conservar y guarde otra vez.',
   'store.saveFileFailed': 'No se pudo guardar {name}: {message}',
   'store.savedFile': 'Guardado: {name}',

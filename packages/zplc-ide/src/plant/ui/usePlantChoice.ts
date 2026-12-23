@@ -15,6 +15,8 @@ export interface ShownScene {
   key: string;
   scene: PlantSceneFile;
   map: PlantMapV2 | undefined;
+  /** The text of this scene's own plant map file when it was read; null when it has none. */
+  mapOnDisk?: string | null | undefined;
   /** The plant map file that cannot be read, and why (R4-16). */
   unreadable?: { file: string; problem: string } | undefined;
 }
