@@ -74,9 +74,13 @@ async function open(app: BrowserApp): Promise<void> {
 /** Opens the plant document and starts the mode as a person does: the button and the confirmation. */
 async function feed(app: BrowserApp): Promise<void> {
   await command(app, 'view.plant');
-  await app.eval('window.__online()');
   const button = 'button[data-command="plant.feedBoard"]';
-  await app.until('the action', `!!document.querySelector('${button}:not(:disabled)')`, 30_000);
+  // said on every look: the toolbar has no connection of its own here, and says so whenever it draws a change
+  const offered = `(window.__online(), !!document.querySelector('${button}:not(:disabled)'))`;
+  await app.until('the action', offered, 30_000).catch(async (error: Error) => {
+    const shown = await app.eval<string>(`document.querySelector('[data-plant-document]')?.innerText ?? 'no plant document'`);
+    throw new Error(`${error.message}: ${shown.slice(0, 400)}`);
+  });
   await press(app, button);
   await app.until('the question', `!!document.querySelector('${DIALOG}')`, 30_000);
   await app.eval(`[...document.querySelectorAll('${DIALOG} button')].at(-1).click()`);
