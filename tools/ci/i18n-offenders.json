@@ -24,14 +24,6 @@
     "reason": "Not yet moved to the catalogs of src/i18n; the surface's own work package moves it."
   },
   {
-    "file": "packages/zplc-ide/src/components/visualToStructuredText.ts",
-    "rule": "hard-coded-message",
-    "count": 1,
-    "requirement": "UX-029",
-    "added": "2026-10-19",
-    "reason": "Not yet moved to the catalogs of src/i18n; the surface's own work package moves it."
-  },
-  {
     "file": "packages/zplc-ide/src/config/boardProfiles.ts",
     "rule": "hard-coded-message",
     "count": 2,
