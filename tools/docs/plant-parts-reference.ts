@@ -1,6 +1,7 @@
 // The parts reference of the plant simulation, generated from the part definitions (PRT-002).
 //
-//   bun tools/docs/plant-parts-reference.ts [--write]   write docs/docs/plant/parts.md and the Spanish twin
+//   bun tools/docs/plant-parts-reference.ts [--write]   write docs/docs/plant/parts.md, a page for each family in
+//                                                       docs/docs/plant/parts/, and their Spanish twins
 //   bun tools/docs/plant-parts-reference.ts --check     exit 1 when a page is stale
 //
 // The source is the part arrays that plantCore registers. Names, configuration, signals, fault actions and the part text
@@ -52,7 +53,7 @@ export const PARTS: readonly PartDefinition[] = [
 ];
 
 const FAMILY: Record<PartDefinition['family'], L10n> = {
-  items: { en: 'Items', es: 'Piezas' },
+  items: { en: 'Items', es: 'Elementos' },
   sources: { en: 'Sources', es: 'Fuentes' },
   conveyors: { en: 'Conveyors', es: 'Transportadores' },
   flow: { en: 'Flow', es: 'Flujo' },
@@ -85,12 +86,20 @@ const LABEL = {
 } satisfies Record<string, L10n>;
 const INTRO: L10n = {
   en:
-    'Every part of the plant catalogue, with its settings, signals and fault actions. A signal name on a plant is the name given to ' +
-    'the part, a dot and the signal listed here.',
+    'Every part of the plant catalogue, by family. Choose a part to read its settings, signals and fault actions on the page of its ' +
+    'family.',
   es:
-    'Cada pieza del catálogo de la planta, con sus ajustes, señales y acciones de falla. El nombre de una señal en una planta es el ' +
-    'nombre dado a la pieza, un punto y la señal que figura aquí.',
+    'Cada pieza del catálogo de la planta, por familia. Elija una pieza para leer sus ajustes, señales y acciones de falla en la página ' +
+    'de su familia.',
 };
+const NAMING: L10n = {
+  en: 'A signal name on a plant is the name given to the part, a dot and the signal listed here.',
+  es: 'El nombre de una señal en una planta es el nombre dado a la pieza, un punto y la señal que figura aquí.',
+};
+const INDEX_HEAD = {
+  en: ['Part', 'Identifier', 'In short'],
+  es: ['Pieza', 'Identificador', 'En pocas palabras'],
+} as const;
 
 const range = (f: ConfigField): string =>
   f.kind === 'enum' ? (f.values ?? []).map((v) => code(v)).join(', ') : f.kind === 'number' ? `${f.min ?? ''} to ${f.max ?? ''}` : '';
@@ -126,13 +135,13 @@ function partSection(part: PartDefinition, lang: Lang): string {
   const signals = part.signals(sampleOf(part));
   const variants = variantRows(part);
   return [
-    `### ${part.names[lang]}`,
+    `## ${part.names[lang]}`,
     '',
     `${code(part.id)}`,
     '',
     prose(part.doc[lang]),
     '',
-    `#### ${LABEL.config[lang]}`,
+    `### ${LABEL.config[lang]}`,
     '',
     fields.length === 0
       ? LABEL.none[lang]
@@ -147,7 +156,7 @@ function partSection(part: PartDefinition, lang: Lang): string {
           ]),
         ),
     '',
-    `#### ${LABEL.signals[lang]}`,
+    `### ${LABEL.signals[lang]}`,
     '',
     signals.length === 0
       ? LABEL.none[lang]
@@ -156,36 +165,85 @@ function partSection(part: PartDefinition, lang: Lang): string {
           signals.map((s) => [code(short(s.name)), s.direction, s.type, s.unit ?? '', span(s, lang)]),
         ),
     '',
-    `#### ${LABEL.actions[lang]}`,
+    `### ${LABEL.actions[lang]}`,
     '',
     part.actions.length === 0 ? LABEL.none[lang] : part.actions.map((a) => code(a)).join(', '),
-    ...(variants.length === 0 ? [] : ['', `#### ${LABEL.variants[lang]}`, '', table([...HEAD.variants[lang]], variants)]),
-    ...(part.equations ? ['', `#### ${LABEL.equations[lang]}`, '', prose(part.equations[lang])] : []),
+    ...(variants.length === 0 ? [] : ['', `### ${LABEL.variants[lang]}`, '', table([...HEAD.variants[lang]], variants)]),
+    ...(part.equations ? ['', `### ${LABEL.equations[lang]}`, '', prose(part.equations[lang])] : []),
   ].join('\n');
 }
 
-export function partsBody(parts: readonly PartDefinition[], lang: Lang): string {
-  const families = FAMILIES.flatMap((family) => {
-    const own = parts.filter((p) => p.family === family);
-    return own.length === 0 ? [] : [`## ${FAMILY[family][lang]}`, ...own.map((p) => partSection(p, lang))];
-  });
-  return [INTRO[lang], ...families].join('\n\n');
+const familiesOf = (parts: readonly PartDefinition[]) =>
+  FAMILIES.map((family) => ({ family, own: parts.filter((part) => part.family === family) })).filter(({ own }) => own.length > 0);
+
+/** The anchor that the site gives to a heading: `Two-axis pick and place` is `two-axis-pick-and-place`. */
+const anchorOf = (heading: string) =>
+  heading
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s-]/gu, '')
+    .replace(/\s/g, '-');
+const firstSentence = (text: string) => /^.*?[.!?](?=\s|$)/s.exec(text)?.[0] ?? text;
+
+/**
+ * The index: a table for each family. Every part was a section of this page before its family had a page of its own, so the link of a part
+ * carries the anchor that the section had, and an old link to a part lands on its row (SR-20).
+ */
+function indexBody(parts: readonly PartDefinition[], lang: Lang): string {
+  const row = ({ names, id, family, doc }: PartDefinition) => {
+    const anchor = anchorOf(names[lang]);
+    return [
+      `<Section id="${anchor}" to="/docs/plant/parts/${family}#${anchor}">${names[lang]}</Section>`,
+      code(id),
+      prose(firstSentence(doc[lang])),
+    ];
+  };
+  const heading = (family: PartDefinition['family']) =>
+    `## ${FAMILY[family][lang]}${family === 'items' && lang === 'es' ? ' {#piezas}' : ''}`; // the anchor it had under its old name
+  return [
+    INTRO[lang],
+    ...familiesOf(parts).flatMap(({ family, own }) => [heading(family), table([...INDEX_HEAD[lang]], own.map(row))]),
+  ].join('\n\n');
 }
 
 export const pagesFor = (parts: readonly PartDefinition[]): ReferencePage[] => [
   {
     path: 'plant/parts.md',
     title: { en: 'Plant parts reference', es: 'Referencia de piezas de la planta' },
-    label: { en: 'Parts reference', es: 'Referencia de piezas' },
+    label: { en: 'Every part', es: 'Todas las piezas' },
     description: {
-      en: 'Every part of the plant catalogue with its settings, signals and fault actions, generated from the part definitions.',
-      es: 'Cada pieza del catálogo de la planta con sus ajustes, señales y acciones de falla, generada de las definiciones de pieza.',
+      en: 'Every part of the plant catalogue, by family, with a link to its settings, signals and fault actions.',
+      es: 'Cada pieza del catálogo de la planta, por familia, con un enlace a sus ajustes, señales y acciones de falla.',
     },
-    body: (lang) => partsBody(parts, lang),
+    body: (lang) => indexBody(parts, lang),
   },
+  ...familiesOf(parts).map(({ family, own }): ReferencePage => {
+    const names = (lang: Lang) => new Intl.ListFormat(lang).format(own.map((part) => part.names[lang].toLowerCase()));
+    return {
+      path: `plant/parts/${family}.md`,
+      title: { en: `Plant parts: ${FAMILY[family].en.toLowerCase()}`, es: `Piezas de la planta: ${FAMILY[family].es.toLowerCase()}` },
+      label: FAMILY[family],
+      description: {
+        en: `The settings, signals and fault actions of each part of this family: ${names('en')}.`,
+        es: `Los ajustes, las señales y las acciones de falla de cada pieza de esta familia: ${names('es')}.`,
+      },
+      body: (lang) => [NAMING[lang], ...own.map((part) => partSection(part, lang))].join('\n\n'),
+    };
+  }),
 ];
 
-export const outputsFor = (parts: readonly PartDefinition[]) => outputsOf(GENERATOR, pagesFor(parts));
+/** What the index needs to put an anchor on a link: the component of the site, with the margin that keeps the row clear of the top bar. */
+const SECTION_LINK = [
+  "import Link from '@docusaurus/Link';",
+  "export const Section = (props) => <Link {...props} style={{ scrollMarginTop: '6rem' }} />;",
+].join('\n\n');
+
+export const outputsFor = (parts: readonly PartDefinition[]) =>
+  outputsOf(GENERATOR, pagesFor(parts)).map(({ file, content }) => ({
+    file,
+    content: content.includes('<Section ')
+      ? content.replace('\n---\n\n', () => `\n---\n\n${SECTION_LINK}\n\n`)
+      : content.replace('\n---\n', '\ntoc_max_heading_level: 2\n---\n'),
+  }));
 
 if (import.meta.main) {
   process.exit(runGenerator(GENERATOR, outputsFor(PARTS), process.argv.slice(2)));
