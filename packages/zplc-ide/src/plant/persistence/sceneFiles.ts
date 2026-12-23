@@ -5,6 +5,7 @@
 import { create } from 'zustand';
 import type { PlantSceneFile } from '../contracts';
 import { parseScene } from '../core/scene';
+import { assertAnswered } from '../../store/externalConflicts';
 
 /** Plan choice: a scene is data, a megabyte holds thousands of parts. */
 export const MAX_SCENE_BYTES = 1024 * 1024;
@@ -81,6 +82,7 @@ export async function saveScene(root: FileSystemDirectoryHandle, name: string, s
 export async function saveProjectScene(root: FileSystemDirectoryHandle, scene: PlantSceneFile, map?: string): Promise<void> {
   const text = `${JSON.stringify(scene, null, 2)}\n`;
   if (new TextEncoder().encode(text).length > MAX_SCENE_BYTES) throw tooLarge(scene.name);
+  assertAnswered('scene.json', 'plant-map.json');
   recordOwnWrite('scene.json', text);
   if (map) recordOwnWrite('plant-map.json', map);
   try {
@@ -95,6 +97,7 @@ export async function saveProjectScene(root: FileSystemDirectoryHandle, scene: P
 
 /** Saves only the plant map of the project's own scene: `scene.json` is not touched. */
 export async function saveProjectPlantMap(root: FileSystemDirectoryHandle, map: string): Promise<void> {
+  assertAnswered('plant-map.json');
   recordOwnWrite('plant-map.json', map);
   try {
     await write(root, 'plant-map.json', map);

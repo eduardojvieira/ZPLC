@@ -10,7 +10,6 @@
  * `tests/` lists the tests again, and one to `scene.json` or `plant-map.json` reloads the plant document; Studio's own
  * scene saves are not taken for outside changes (`plant/persistence/sceneFiles.ts` records them).
  */
-import { create } from 'zustand';
 import { t } from '../i18n';
 import { parseProjectChange } from '../../electron/projectFilesProtocol';
 import { projectRootId } from '../ipc/projectFilesHandles';
@@ -24,43 +23,9 @@ import { useIDEStore } from './useIDEStore';
 import { usePlantDocument } from './usePlantDocument';
 import { usePlantEdit } from '../plant/editSession';
 import { clearOwnWrites, forgetOwnWrite, hasOwnWrite, recordOwnWrite, takeOwnWrite } from '../plant/persistence/sceneFiles';
-import type { ZPLCProjectV2 } from '../types';
+import { useExternalConflicts, type ExternalConflict, type ExternalNotice } from './externalConflicts';
 
-export interface ExternalConflict {
-  path: string;
-  name: string;
-  /** The text on disk, or null when the file was deleted. */ disk: string | null;
-  /** For `zplc.json` with unsaved Project Settings: the person's settings as text, and the settings on disk to load. */
-  settings?: { mine: string; config: ZPLCProjectV2 };
-  /** For `scene.json` or `plant-map.json` while the Scene Editor is open on the project's scene: the editor's scene as text. */
-  scene?: { mine: string };
-}
-
-/**
- * A file replaced from outside. `before` is what Studio had, when it knew (`kind: 'file'` only): with it the notice shows
- * what changed and can restore it. A `plant` or `project` notice only names the file.
- */
-export interface ExternalNotice {
-  path: string;
-  name: string;
-  kind: 'file' | 'plant' | 'project';
-  before?: string;
-  after?: string;
-  /** Why the last Restore did not happen, as the notice says it. */
-  error?: string;
-}
-
-/** What "What changed" shows: the text Studio had against the text on disk. */
-export interface ExternalReview {
-  path: string;
-  name: string;
-  before: string;
-  after: string;
-}
-
-export const useExternalConflicts = create<{ conflicts: ExternalConflict[]; notices: ExternalNotice[]; review: ExternalReview | null }>(
-  () => ({ conflicts: [], notices: [], review: null }),
-);
+export { useExternalConflicts, type ExternalConflict, type ExternalNotice, type ExternalReview } from './externalConflicts';
 const NOTICE_LIMIT = 8;
 
 const setConflicts = (update: (previous: ExternalConflict[]) => ExternalConflict[]) =>

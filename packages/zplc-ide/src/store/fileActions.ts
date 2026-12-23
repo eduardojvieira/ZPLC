@@ -28,6 +28,7 @@ import {
   readFollowingRenames,
   renameEntry,
 } from './projectTreeActions';
+import { assertAnswered } from './externalConflicts';
 import { preserveExpansion } from '../project/treeOperations';
 import type { IDEState } from './ideStoreTypes';
 import { resolveTreeFile, findTreeFileWithParent, pruneTreeFile, appendTreeFile, isSafePathSegment } from './fileTreeLookup';
@@ -149,6 +150,7 @@ export const createFileActions: StateCreator<
         let written = file.content;
         let saved = false;
         for (let attempt = 0; attempt < 3 && !saved; attempt++) {
+          assertAnswered(get().loadedFiles.get(fileId)?.path ?? file.path);
           await writeFileContent(file.handle, written);
           const latest = get();
           const latestFile = latest.loadedFiles.get(fileId);
