@@ -31,6 +31,9 @@ describe('LNG-031 the rules of a declaration are those of the build', () => {
     expect(refusal(language, 'local', { name: 'Start', type: 'BOOL', initialValue: 'maybe' })?.field).toBe('initialValue');
     expect(refusal(language, 'local', { name: 'Start', type: 'BOOL', comment: 'a *) b' })?.field).toBe('comment');
     expect(refusal(language, 'local', { name: 'Start', type: 'BOLO' })?.reason).toContain('BOLO');
+    expect(refusal('LD', 'inputs', { name: 'Start', type: 'BOOL', address: '%Q0.0' })?.reason).toBe(
+      "inputs variable 'Start' address must use %I",
+    );
   });
 
   it.each(LANGUAGES)('%s refuses a second variable of the same name, whatever its case', (language) => {

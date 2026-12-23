@@ -85,8 +85,9 @@ function refusedFields(
   variable: Declaration,
   project: readonly ProjectSourceFile[],
 ): DeclarationRefusal[] {
+  // the person knows the variable by its own name, not by the one it has in the probe
   const problems = (where: DeclarationSection, candidate: Declaration) =>
-    problemsOf(probe(language, tables(where, candidate)), language, project);
+    problemsOf(probe(language, tables(where, candidate)), language, project).map((each) => each.replaceAll(OTHER_NAME, variable.name));
   if (problems(section, variable).length === 0) return droppedFields(language, section, variable);
   const refused: DeclarationRefusal[] = [];
   const name = problems('local', { name: variable.name, type: 'BOOL' });
