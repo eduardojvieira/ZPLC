@@ -66,7 +66,7 @@ Los puntos de interrupción necesitan un programa con una sola tarea. En un proy
 
 ## 3. Qué conserva cada control
 
-**Pausar** (F6), **Avanzar un ciclo** (F10) y **Reanudar** (F5) conservan las salidas, los forzados y las variables. **Detener** (Mayús+F5) pone las salidas en cero y borra los forzados. **Reiniciar** (F8) detiene el programa y borra más: cada variable vuelve a su valor inicial, también las retentivas, y **Ejecutar** empieza desde el primer ciclo.
+**Pausar** (F6), **Avanzar un ciclo** (F10) y **Reanudar** (F5) conservan las salidas, los forzados y las variables. **Detener** (Mayús+F5) pone las salidas en cero y borra los forzados. **Reiniciar** (F8) detiene el programa y borra más: las variables vuelven a sus valores iniciales, y **Ejecutar** empieza desde el primer ciclo. La diferencia está en las variables retentivas. En la simulación también vuelven a sus valores iniciales. En una placa se conservan: el runtime las almacena cuando detiene el programa y las restaura ([Qué descarta los valores](./retained-variables.md#3-qué-descarta-los-valores)).
 
 [Pausa, reanudación, paso y Stop](../ide/run-and-watch.md#pausa-reanudación-paso-y-stop) tiene la tabla de lo que conserva cada uno, y [la página del planificador](../runtime/scheduler.md#pausa-reanudación-paso-y-parada), las pruebas que la respaldan. En una placa, pausar, avanzar y detener también llevan las salidas físicas a su estado seguro.
 
@@ -80,7 +80,7 @@ Una ejecución manual muestra un solo camino. Una [prueba de escenario](./scenar
 | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------- |
 | Un punto de interrupción se enlaza y detiene el ciclo, y Reanudar termina el ciclo interrumpido | Ejecuciones guionadas de la aplicación real, y las suites del planificador | Host y `native_sim` |
 | Un forzado fijado en un punto de interrupción lo ve el resto del ciclo                          | Una ejecución guionada de la aplicación real                               | Host                |
-| Pausar, avanzar y detener conservan y borran lo que dice la tabla                               | Las suites de Zephyr en `native_sim` y QEMU                                | Destino emulado     |
+| Pausar, avanzar y detener conservan y borran lo que dice la sección 3                           | Las suites de Zephyr en `native_sim` y QEMU                                | Destino emulado     |
 | Las mismas detenciones en una placa                                                             | Sin probar                                                                 | Ninguno             |
 
 ## Vea también

@@ -66,7 +66,7 @@ Breakpoints need a program with one task. In a project with more than one task t
 
 ## 3. What each control keeps
 
-**Pause** (F6), **Step one cycle** (F10) and **Resume** (F5) keep the outputs, the forces and the variables. **Stop** (Shift+F5) zeroes the outputs and clears the forces. **Reset** (F8) stops the program and clears more: every variable is back at its initial value, retained ones too, and **Run** starts from the first cycle.
+**Pause** (F6), **Step one cycle** (F10) and **Resume** (F5) keep the outputs, the forces and the variables. **Stop** (Shift+F5) zeroes the outputs and clears the forces. **Reset** (F8) stops the program and clears more: the variables are back at their initial values, and **Run** starts from the first cycle. The retained variables are the difference. In the simulation they go back to their initial values too. On a board they are kept: the runtime stores them when it stops the program and restores them ([What discards the values](./retained-variables.md#3-what-discards-the-values)).
 
 [Pause, resume, step and Stop](../ide/run-and-watch.md#pause-resume-step-and-stop) has the table of what each one keeps, and [the scheduler page](../runtime/scheduler.md#pause-resume-step-and-stop) the tests behind it. On a board, pause, step and stop also drive the physical outputs to their safe state.
 
@@ -80,7 +80,7 @@ A manual run shows one path. A [scenario test](./scenario-tests.md) says what th
 | --------------------------------------------------------------------------------- | --------------------------------------------------------------- | --------------------- |
 | A breakpoint binds and stops the cycle, and Resume finishes the interrupted cycle | Scripted runs of the real application, and the scheduler suites | Host and `native_sim` |
 | A force set at a breakpoint is seen by the rest of the cycle                      | A scripted run of the real application                          | Host                  |
-| Pause, step and stop keep and clear what the table says                           | The Zephyr suites on `native_sim` and QEMU                      | Emulated target       |
+| Pause, step and stop keep and clear what section 3 says                           | The Zephyr suites on `native_sim` and QEMU                      | Emulated target       |
 | The same stops on a board                                                         | Not tested                                                      | None                  |
 
 ## See also
