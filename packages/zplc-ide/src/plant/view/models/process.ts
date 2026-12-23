@@ -135,6 +135,9 @@ const SWITCHES = [
   ['low', 'lowFraction', 0.2],
   ['high', 'highFraction', 0.8],
 ] as const;
+/** The height a level switch is at. */
+const switchY = ([, key, fallback]: (typeof SWITCHES)[number], { bottom, body }: Vessel, context: ModelContext): number =>
+  bottom + setting<number>(context, key, fallback) * body;
 /** How far from the glass the middle of each valve and of each flow meter is, along its pipe. */
 const [VALVE_AT, METER_AT] = [0.09, 0.19];
 
@@ -179,12 +182,12 @@ function plainFittings(v: Vessel, context: ModelContext): Piece[] {
     );
   } else {
     // The switches sit on the back (-z) wall at the heights of the core's levelLow and levelHigh, as fractions of the vessel.
-    for (const [id, key, fallback] of SWITCHES)
+    for (const s of SWITCHES)
       pieces.push(
         piece(
-          `level-switch-${id}`,
+          `level-switch-${s[0]}`,
           box([0.05, 0.05, 0.04], 0.004),
-          [0, bottom + setting<number>(context, key, fallback) * body, -(r + 0.009)],
+          [0, switchY(s, v, context), -(r + 0.009)],
           'housing',
         ),
       );
@@ -454,10 +457,10 @@ const SIGHT = {
   side: 0.06,
   out: 0.036,
   tube: 0.008,
-  fitting: 0.011,
-  plate: { out: 0.02, thick: 0.003, left: 0.018, right: 0.072 },
+  fitting: 0.0095,
+  plate: { out: 0.02, thick: 0.003, left: 0.018, right: 0.078 },
   number: 0.012,
-  ring: { radius: 0.0125, height: 0.007 },
+  ring: { radius: 0.0115, height: 0.007 },
 } as const;
 
 /** How far apart the characters of a display or of a scale are, and the room of the point, for capitals of 1. */
@@ -581,9 +584,10 @@ function meter(id: Line, view: PartView, v: Vessel): Piece[] {
  * it, and the lamp on the head is the signal the program reads. The low one gives its signal while its float hangs, the high one when its
  * float is up.
  */
-function levelSwitches(view: PartView, context: ModelContext, { r, bottom, body }: Vessel): Piece[] {
-  return SWITCHES.flatMap(([id, key, fallback]) => {
-    const y = bottom + setting<number>(context, key, fallback) * body;
+function levelSwitches(view: PartView, context: ModelContext, v: Vessel): Piece[] {
+  const { r } = v;
+  return SWITCHES.flatMap((s) => {
+    const [id, y] = [s[0], switchY(s, v, context)];
     const on = view.signals[`${view.name}.${id === 'low' ? 'levelLow' : 'levelHigh'}`] === true;
     const up = on === (id === 'high');
     const pivot = -r + 0.014;
@@ -671,12 +675,18 @@ function upperLines(v: Vessel, context: ModelContext): Piece[] {
       ...junction.above(3),
     ]),
     port,
-    airHose('inlet-hose', [air, [air[0], air[1], air[2] - 0.03], [air[0] - 0.015, tap[1] + 0.03, near + 0.02], [tap[0] + 0.025, tap[1] - 0.01, tap[2]], tap]),
+    airHose('inlet-hose', [
+      air,
+      [air[0], air[1], air[2] - 0.03],
+      [air[0] - 0.015, tap[1] + 0.03, near + 0.02],
+      [tap[0] + 0.025, tap[1] - 0.01, tap[2]],
+      tap,
+    ]),
     piece('header-air', rod(0.007, 0.014, 'x'), tap, 'steel'),
   ];
   if (!v.numeric) {
     const head = -r - 0.059;
-    const [low, high] = SWITCHES.map(([, key, fallback]) => v.bottom + setting<number>(context, key, fallback) * v.body) as [number, number];
+    const [low, high] = SWITCHES.map((s) => switchY(s, v, context)) as [number, number];
     return [
       ...pieces,
       ...pluggedCable('level-high-cable', [head, high, 0], '-x', [[head - 0.055, high - 0.02, -0.03], ...junction.above(2)]),
