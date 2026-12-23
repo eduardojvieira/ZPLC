@@ -12,12 +12,12 @@ import { cancelTurn, takeTurn, type WorkspaceOperation } from './workspaceTurn';
 type Bridge = NonNullable<NonNullable<Window['electronAPI']>['workspaceTests']>;
 
 export type ShownProjectBridge = Omit<Bridge, 'run' | 'compile' | 'safetyCheck' | 'lessonCheck' | 'cancel'> & {
-  /** Cancels the operation that is named, whether it runs or waits for its turn, and no other. */
-  cancel(operation: WorkspaceOperation): Promise<{ requested: boolean }>;
+  /** Cancels the operation that is named, and with `owner` only the one it was given with: it runs or waits for its turn. */
+  cancel(operation: WorkspaceOperation, owner?: object): Promise<{ requested: boolean }>;
   run(request: { workspaceId: string; scenarioId?: string }): Promise<unknown>;
-  compile(request: { workspaceId: string }): Promise<unknown>;
+  compile(request: { workspaceId: string }, owner?: object): Promise<unknown>;
   safetyCheck(request: { workspaceId: string }): Promise<unknown>;
-  lessonCheck(request: { workspaceId: string; lessonId: string }): Promise<unknown>;
+  lessonCheck(request: { workspaceId: string; lessonId: string }, owner?: object): Promise<unknown>;
 };
 
 const bound = new WeakMap<object, ShownProjectBridge>();
@@ -34,22 +34,22 @@ export function shownProjectBridge(bridge: Bridge | undefined): ShownProjectBrid
     wrapped = {
       registerProjectFile: (file) => takeTurn(bridge, 'register', () => bridge.registerProjectFile(file)),
       registerProjectRoot: (request) => takeTurn(bridge, 'register', () => bridge.registerProjectRoot(request)),
-      cancel: (operation) => cancelTurn(bridge, operation, () => bridge.cancel()),
+      cancel: (operation, owner) => cancelTurn(bridge, operation, () => bridge.cancel(), owner),
       run: (request) => {
         const sent = { ...request, rootId: shownRootId() };
         return takeTurn(bridge, 'run', () => bridge.run(sent));
       },
-      compile: (request) => {
+      compile: (request, owner) => {
         const sent = { ...request, rootId: shownRootId() };
-        return takeTurn(bridge, 'compile', () => bridge.compile(sent));
+        return takeTurn(bridge, 'compile', () => bridge.compile(sent), owner);
       },
       safetyCheck: (request) => {
         const sent = { ...request, rootId: shownRootId() };
         return takeTurn(bridge, 'safetyCheck', () => bridge.safetyCheck(sent));
       },
-      lessonCheck: (request) => {
+      lessonCheck: (request, owner) => {
         const sent = { ...request, rootId: shownRootId() };
-        return takeTurn(bridge, 'lessonCheck', () => bridge.lessonCheck(sent));
+        return takeTurn(bridge, 'lessonCheck', () => bridge.lessonCheck(sent), owner);
       },
     };
     bound.set(bridge, wrapped);

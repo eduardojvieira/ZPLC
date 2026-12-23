@@ -141,7 +141,13 @@ export function LearnPanel({ workspaceTestPresentation }: { workspaceTestPresent
   };
 
   const noAnswer = lessonCheck.waiting(lesson.id) ? 'u2Tests.waiting' : lessonCheck.failed(lesson.id);
-  const refusalText = refusal ? t('learn.refusal', { reason: refusal.codes.join(', ') || refusal.reason }) : noAnswer ? t(noAnswer) : '';
+  const refusalText = refusal
+    ? t('learn.refusal', { reason: refusal.codes.join(', ') || refusal.reason })
+    : lessonCheck.otherRuns(lesson.id)
+      ? t('u3Guide.check.otherRuns')
+      : noAnswer
+        ? t(noAnswer)
+        : '';
   // The manifest names the reference solution as `src/<file>`; the example loader keys files by their name under src.
   const solutionFile = lesson.solutionProgram.slice('src/'.length);
   const solutionText = /\.(st|il)$/i.test(solutionFile) ? getFileContent(lesson.referenceExampleId, solutionFile) : null;

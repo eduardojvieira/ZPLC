@@ -149,9 +149,11 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
     ? t(`u3Guide.check.${declined}` as 'u3Guide.check.cancelled')
     : refusal
       ? t('learn.refusal', { reason: refusal.codes.join(', ') || refusal.reason })
-      : noAnswer
-        ? t(noAnswer)
-        : '';
+      : lessonCheck.otherRuns(lesson.id)
+        ? t('u3Guide.check.otherRuns')
+        : noAnswer
+          ? t(noAnswer)
+          : '';
   const startNext = async (id: string) => {
     if (starting || !folderAccess) return;
     setResetStatus('idle');
