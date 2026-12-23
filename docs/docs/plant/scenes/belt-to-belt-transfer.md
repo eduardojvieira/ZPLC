@@ -10,7 +10,7 @@ displayed_sidebar: docsSidebar
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/belt-to-belt-transfer. Do not edit. >>> */}
 
-{/* capture-pending: plant/scenes/belt-to-belt-transfer.png (SR-18) */}
+{/* capture-pending: plant/scenes/belt-to-belt-transfer.webp (SR-18) */}
 
 Pick boxes from one belt with a two-axis pick and place and put them on another belt. The receiving belt stops while a box is set down, because a box counts as placed only once it rests.
 

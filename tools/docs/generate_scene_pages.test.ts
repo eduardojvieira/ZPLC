@@ -126,8 +126,8 @@ describe('SR-18 every scene page opens with the picture of its scene', () => {
   it('opens with a marker while its capture is pending, and with the picture once the manifest lists it', () => {
     for (const { id } of scenes) {
       for (const lang of LANGS) {
-        expect(opening(id, lang, new Set())).toBe(`{/* capture-pending: plant/scenes/${id}.png (SR-18) */}`);
-        expect(opening(id, lang, all)).toEqual(expect.stringMatching(new RegExp(`^!\\[[^\\]]+\\]\\(/img/plant/scenes/${id}\\.png\\)$`)));
+        expect(opening(id, lang, new Set())).toBe(`{/* capture-pending: plant/scenes/${id}.webp (SR-18) */}`);
+        expect(opening(id, lang, all)).toEqual(expect.stringMatching(new RegExp(`^!\\[[^\\]]+\\]\\(/img/plant/scenes/${id}\\.webp\\)$`)));
       }
     }
     // one scene taken changes its two pages and no other
@@ -161,7 +161,7 @@ describe('SR-18 every scene page opens with the picture of its scene', () => {
       git('init', '-q');
       write('package.json', '{ "version": "2.1.0" }\n');
       const candidate = commit(new Set());
-      for (const file of all) write(`docs/static/img/${file}`, new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+      for (const file of all) write(`docs/static/img/${file}`, new TextEncoder().encode('RIFF    WEBP'));
       const images = [...all].map((file) => ({ file, commit: candidate }));
       write(MANIFEST, JSON.stringify({ schemaVersion: 1, commit: candidate, productVersion: '2.1.0', images }));
       expect(checkCut(cwd, candidate, commit(all)).problems).toEqual([]);

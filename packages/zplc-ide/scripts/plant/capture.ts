@@ -2,7 +2,7 @@
  * Captures of the 3D plant from the product's own renderer (spec 012 VIS-014, VIS-015, VIS-016), for a person to judge the look:
  *
  *   bun scripts/plant/capture.ts [--out <dir>] [--scenes a,b] [--sizes 480x640,1280x720] [--modes light,dark] [--levels low,high]
- *                                [--no-states] [--no-looks] [--state working]
+ *                                [--no-states] [--no-looks] [--state working] [--webp 82] [--small 320x180]
  *   bun scripts/plant/capture.ts --catalogue [--out <dir>] [--modes light,dark] [--levels low,high]
  *   bun scripts/plant/capture.ts --fps [--uncapped] [--scenes a,b] [--seconds 30]
  *   bun scripts/plant/capture.ts --concepts <dir of the concept images> [--out <dir>]
@@ -12,7 +12,10 @@
  *
  * For each scene: one frame per size, display mode and quality level of the scene at work (belts running, an item on the way), a
  * contact sheet that labels each frame (`<scene>-looks.png`), and for belt-to-sensor the state pairs of VIS-016 in each display mode
- * (`belt-to-sensor-states.png`). `--concepts` instead draws the subjects of the concept images and sets each beside its concept
+ * (`belt-to-sensor-states.png`). `--webp` writes the frames of the scenes as WebP of that quality instead of PNG (the pictures of the
+ * documentation), and `--small` a second one of each in that size, made from the same frame (`<name>-small.webp`).
+ *
+ * `--concepts` instead draws the subjects of the concept images and sets each beside its concept
  * (`concepts.png`). It starts the development server and a window of the application with software GL (SwiftShader,
  * headless): those frames are what the renderer draws, but their timing says nothing about a GPU.
  *
@@ -168,7 +171,17 @@ const save = (name: string, png: string) => {
   return join(out, name);
 };
 
+/** A frame as WebP of that quality, in its own size or drawn again in a smaller one. */
+const asWebp = (page: Cdp, png: string, quality: number, size?: string) =>
+  page.evaluate(
+    `(async () => { const image = new Image(); image.src = ${JSON.stringify(png)}; await image.decode(); ` +
+      `const [w, h] = ${JSON.stringify(size?.split('x').map(Number) ?? [])}; const c = document.createElement('canvas'); ` +
+      `c.width = w ?? image.width; c.height = h ?? image.height; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; ` +
+      `g.drawImage(image, 0, 0, c.width, c.height); return c.toDataURL('image/webp', ${quality / 100}); })()`,
+  ) as Promise<string>;
+
 async function captures(page: Cdp): Promise<void> {
+  const webp = flag('webp') === undefined ? undefined : Number(flag('webp'));
   for (const scene of process.argv.includes('--no-looks') ? [] : scenes) {
     const cells: Array<{ png: string; label: string }> = [];
     for (const [w, h] of sizes)
@@ -176,8 +189,12 @@ async function captures(page: Cdp): Promise<void> {
         for (const quality of LEVELS) {
           const spec = { scene, quality, mode, width: w, height: h, state: flag('state') ?? 'working' };
           const { png } = (await call(page, `m.shot(${JSON.stringify(spec)})`)) as { png: string };
-          const name = `${scene}-${w}x${h}-${mode}-${quality}.png`;
-          save(name, png);
+          const name = `${scene}-${w}x${h}-${mode}-${quality}`;
+          if (webp === undefined) save(`${name}.png`, png);
+          else {
+            save(`${name}.webp`, await asWebp(page, png, webp));
+            if (flag('small')) save(`${name}-small.webp`, await asWebp(page, png, webp, flag('small')));
+          }
           cells.push({ png, label: `${w}x${h} · ${mode} · ${quality}` });
           console.log(`  ${name}`);
         }

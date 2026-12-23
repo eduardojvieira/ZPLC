@@ -26,8 +26,17 @@
 //                                       docs/static/img/whats-new and docs/static/img/landing; the manifest records their commit
 //   bun run docs:screenshots -- --scenes
 //                                       every shipped scene drawn by the renderer of the application in its development window (a
-//                                       display; no journey), one picture for both languages, into docs/static/img/plant/scenes;
+//                                       display; no journey), light and dark, for both languages, into docs/static/img/plant/scenes,
+//                                       and a small one of each scene of the gallery of the landing page, from the same frame;
 //                                       the manifest records their commit and the scene pages are written again to show them
+//   bun run docs:screenshots -- --landing
+//                                       the run of the first screen of the site (landing-run.ts), in the real application (a display,
+//                                       the built runtime and application): one run for each theme and language of a copy of the lesson
+//                                       belt-to-sensor in Ladder, stepped scan by scan. The plant in 24 pictures for each theme, the
+//                                       program in 3 for each theme and language, and run.json with the times and the edges of that
+//                                       run, into docs/static/img/landing/run; the manifest records their commit
+//   ZPLC_DOC_SHOTS_OUT=<folder> with --site, --scenes or --landing
+//                                       writes the pictures below that folder and leaves the manifest and the pages alone (a trial run)
 //   bun tools/docs/capture-screenshots.ts --check
 //                                       exit 1 when a page shows an image that the manifest does not list, a listed image is
 //                                       missing or changed, a picture of the folder is not in the manifest, or a capture is pending
@@ -57,6 +66,18 @@ import { join } from 'node:path';
 
 import { SCENE_INDEX } from '../../packages/zplc-ide/src/generated/sceneIndex.ts';
 import { markdownFiles } from './check_doc_claims';
+import {
+  LANDING_COMMAND,
+  LANDING_RUN_FILES,
+  LOCALES,
+  plantFile,
+  programFile,
+  RUN_JSON,
+  runJson,
+  sameRun,
+  type Theme,
+  THEMES,
+} from './landing-run';
 import { animateWebp } from './webp';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
@@ -159,24 +180,52 @@ export const SITE_PICTURES = [
 export const SITE_MOTION = { shot: 'plant-in-motion', file: 'landing/plant-in-motion', frames: 20, frameMs: 150 } as const;
 
 /**
- * One picture for each shipped scene (SR-18 of spec 014, site-redesign.md): the scene as the renderer of the product draws
+ * The pictures of each shipped scene (SR-18 of spec 014, site-redesign.md): the scene as the renderer of the product draws
  * it, with no label, so one file serves both languages. packages/zplc-ide/scripts/plant/capture.ts draws them; the generator of the
- * scene pages (tools/docs/generate_scene_pages.ts) shows each once the manifest lists it.
+ * scene pages (tools/docs/generate_scene_pages.ts) shows the light one once the manifest lists it, and the gallery of the landing
+ * page shows the one of its theme (SR-17).
  */
 export const SCENES_COMMAND = 'bun run docs:screenshots -- --scenes';
 export const SCENES_DIR = `${IMAGE_DIR}/plant/scenes`;
-export const sceneFile = (id: string): string => `plant/scenes/${id}.png`;
-const SCENE_LOOK = { size: '1280x720', mode: 'light', level: 'high' } as const;
-/** The file capture.ts writes for a scene in that look. */
-export const sceneFrame = (id: string): string => `${id}-${SCENE_LOOK.size}-${SCENE_LOOK.mode}-${SCENE_LOOK.level}.png`;
+/** The scenes of the gallery of machines of the landing page: these also have a small picture, for the buttons that choose one. */
+export const GALLERY_SCENES: readonly string[] = [
+  'colour-separation',
+  'balanced-production-line',
+  'stacker-crane-warehouse',
+  'three-axis-palletizing',
+  'tank-level-control',
+];
+const sizeSuffix = (small: boolean) => (small ? '-small' : '');
+export const sceneFile = (id: string, mode: Theme = 'light', small = false): string =>
+  `plant/scenes/${id}${mode === 'dark' ? '-dark' : ''}${sizeSuffix(small)}.webp`;
+/** WebP: at this size a PNG of a scene weighs 780 to 970 KB, a WebP of this quality 17 to 43 KB. */
+const SCENE_LOOK = { size: '1280x720', small: '320x180', level: 'high', quality: 82 } as const;
+/** The file capture.ts writes for a scene in that look; the small one is the same frame. */
+export const sceneFrame = (id: string, mode: Theme = 'light', small = false): string =>
+  `${id}-${SCENE_LOOK.size}-${mode}-${SCENE_LOOK.level}${sizeSuffix(small)}.webp`;
+const SCENE_PICTURES = SCENE_INDEX.flatMap(({ id, names }) =>
+  THEMES.flatMap((mode) =>
+    (GALLERY_SCENES.includes(id) ? [false, true] : [false]).map((small) => ({
+      name: names.en,
+      mode,
+      file: sceneFile(id, mode, small),
+      frame: sceneFrame(id, mode, small),
+    })),
+  ),
+);
 export const sceneCaptureArguments = (out: string): string[] => [
   ...['scripts/plant/capture.ts', '--out', out, '--scenes', SCENE_INDEX.map(({ id }) => id).join(',')],
-  ...['--sizes', SCENE_LOOK.size, '--modes', SCENE_LOOK.mode, '--levels', SCENE_LOOK.level, '--no-states'],
+  ...['--sizes', SCENE_LOOK.size, '--modes', THEMES.join(','), '--levels', SCENE_LOOK.level, '--no-states'],
+  ...['--webp', String(SCENE_LOOK.quality), '--small', SCENE_LOOK.small],
 ];
+
+/** The run of the first screen of the site (SR-17): landing-run.ts. */
+export const LANDING_RUN_DIR = `${IMAGE_DIR}/landing/run`;
 
 /** The command that takes a picture below docs/static/img, or undefined when no capture command takes it. */
 export function captureCommandOf(file: string): string | undefined {
-  if (SCENE_INDEX.some(({ id }) => sceneFile(id) === file)) return SCENES_COMMAND;
+  if (SCENE_PICTURES.some((scene) => scene.file === file)) return SCENES_COMMAND;
+  if (LANDING_RUN_FILES.includes(file)) return LANDING_COMMAND;
   const site = EDITOR_LOCALES.flatMap((locale) => [
     ...SITE_PICTURES.flatMap(({ files }) => files.map((base) => `${base}-${locale}.png`)),
     `${SITE_MOTION.file}-${locale}.webp`,
@@ -256,6 +305,8 @@ export interface Manifest {
   worktreeClean: boolean;
   productVersion: string;
   images: ManifestImage[];
+  /** What a command wrote with its pictures: the times of the run of the landing page (run.json). */
+  data?: { file: string; step: string; sha256: string; commit: string }[];
 }
 
 /** Width and height of a PNG, from its IHDR chunk. */
@@ -376,6 +427,13 @@ export function checkManifest(
       problems.push({ where: path, message: 'is not a PNG or WebP file' });
     }
   }
+  const data = new Map((manifest.data ?? []).map((entry) => [`${IMAGE_DIR}/${entry.file}`, entry]));
+  for (const [path, entry] of data) {
+    const bytes = readImage(path);
+    if (!bytes) problems.push({ where: MANIFEST, message: `${entry.file} is listed and is not in ${IMAGE_DIR}` });
+    else if (sha256(bytes) !== entry.sha256)
+      problems.push({ where: path, message: `differs from what the command wrote with its pictures: run ${LANDING_COMMAND}` });
+  }
   for (const image of recorded) {
     const bytes = readImage(image.path);
     if (!bytes) {
@@ -402,7 +460,11 @@ export function checkManifest(
         message: 'is a picture that no results.json of the recorded check lists: a published image is a captured one',
       });
   for (const path of listed)
-    if ([PICTURE_DIR, EDITOR_DIR, SCREENS_DIR, SCENES_DIR].some((directory) => path.startsWith(`${directory}/`)) && !known.has(path))
+    if (
+      [PICTURE_DIR, EDITOR_DIR, SCREENS_DIR, SCENES_DIR, LANDING_RUN_DIR].some((directory) => path.startsWith(`${directory}/`)) &&
+      !known.has(path) &&
+      !data.has(path)
+    )
       problems.push({ where: path, message: 'is a picture that the manifest does not list: a published image is a captured one' });
   for (const { page, text } of pages) {
     for (const reference of imagesOf(text)) {
@@ -474,6 +536,7 @@ function capture(): void {
       return { file: `tutorials/${file}`, step, sha256: sha256(bytes), bytes: bytes.length, ...pngSize(bytes) };
     });
     const dirty = git(['status', '--porcelain', '--untracked-files=no', '--', ':!docs/static/img']).length > 0;
+    const before = existsSync(join(ROOT, MANIFEST)) ? (JSON.parse(readFileSync(join(ROOT, MANIFEST), 'utf8')) as Manifest) : undefined;
     const manifest: Manifest = {
       schemaVersion: 1,
       command: 'bun run docs:screenshots',
@@ -481,15 +544,9 @@ function capture(): void {
       commit: git(['rev-parse', 'HEAD']),
       worktreeClean: !dirty,
       productVersion: (JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { version: string }).version,
-      // the editor and Learn pictures keep their own entries and commits
-      images: [
-        ...images,
-        ...(existsSync(join(ROOT, MANIFEST))
-          ? (JSON.parse(readFileSync(join(ROOT, MANIFEST), 'utf8')) as Manifest).images.filter(
-              (image) => !image.file.startsWith('tutorials/'),
-            )
-          : []),
-      ],
+      // what the other commands took keeps its own entries and commits
+      images: [...images, ...(before?.images.filter((image) => !image.file.startsWith('tutorials/')) ?? [])],
+      ...(before?.data ? { data: before.data } : {}),
     };
     writeFileSync(join(ROOT, MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
     console.log(
@@ -697,9 +754,9 @@ function captureSite(): void {
 }
 
 /**
- * The pictures of the scenes (`--scenes`): the plant capture script draws every shipped scene once, this script hashes them into the
- * manifest and then writes the scene pages again, which show them. ZPLC_DOC_SHOTS_OUT writes them below another folder and leaves the
- * manifest and the pages alone, as for `--site`.
+ * The pictures of the scenes (`--scenes`): the plant capture script draws every shipped scene in each theme, this script hashes them
+ * into the manifest and then writes the scene pages again, which show them. ZPLC_DOC_SHOTS_OUT writes them below another folder and
+ * leaves the manifest and the pages alone, as for `--site`.
  */
 function captureScenes(): void {
   const cache = process.env.TMPDIR ?? join(process.env.HOME ?? ROOT, '.cache', 'zplc-doc-shots');
@@ -713,15 +770,15 @@ function captureScenes(): void {
   };
   try {
     bun(join(ROOT, 'packages/zplc-ide'), sceneCaptureArguments(scratch));
-    const missing = SCENE_INDEX.filter(({ id }) => !existsSync(join(scratch, sceneFrame(id))));
-    if (missing.length > 0) throw new Error(`the plant capture drew no ${missing.map(({ id }) => id).join(', ')}`);
+    const missing = SCENE_PICTURES.filter(({ frame }) => !existsSync(join(scratch, frame)));
+    if (missing.length > 0) throw new Error(`the plant capture drew no ${missing.map(({ file }) => file).join(', ')}`);
     const commit = git(['rev-parse', 'HEAD']);
     mkdirSync(join(out, 'plant/scenes'), { recursive: true });
-    const images: ManifestImage[] = SCENE_INDEX.map(({ id, names }) => {
-      const bytes = readFileSync(join(scratch, sceneFrame(id)));
-      writeFileSync(join(out, sceneFile(id)), bytes);
-      const step = `The scene ${names.en}, drawn by the renderer of the application, ${SCENE_LOOK.mode} display`;
-      return { file: sceneFile(id), step, sha256: sha256(bytes), bytes: bytes.length, ...pngSize(bytes), commit };
+    const images: ManifestImage[] = SCENE_PICTURES.map(({ name, mode, file, frame }) => {
+      const bytes = readFileSync(join(scratch, frame));
+      writeFileSync(join(out, file), bytes);
+      const step = `The scene ${name}, drawn by the renderer of the application, ${mode} display`;
+      return { file, step, sha256: sha256(bytes), bytes: bytes.length, ...imageSize(bytes), commit };
     });
     if (trial) {
       console.log(`docs-screenshots: ${images.length} scene pictures written to ${out} (the manifest and the pages are unchanged)`);
@@ -734,6 +791,76 @@ function captureScenes(): void {
     console.log(`docs-screenshots: ${images.length} scene pictures of ${commit.slice(0, 8)} written to ${SCENES_DIR}, and their pages`);
   } finally {
     rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+/**
+ * The run of the first screen of the site (`--landing`): capture-landing-run.ts drives the application and landing-run.ts makes
+ * run.json from what it read, or refuses the runs. ZPLC_DOC_SHOTS_OUT works as for `--site`.
+ */
+async function captureLanding(): Promise<void> {
+  const cache = process.env.TMPDIR ?? join(process.env.HOME ?? ROOT, '.cache', 'zplc-doc-shots');
+  mkdirSync(cache, { recursive: true });
+  const scratch = mkdtempSync(join(cache, 'docs-landing-run-'));
+  let kept = false;
+  const trial = process.env.ZPLC_DOC_SHOTS_OUT;
+  const out = trial ?? join(ROOT, IMAGE_DIR);
+  try {
+    // imported only here: the check of the pages must not need the application
+    const { captureLandingRuns } = await import('./capture-landing-run');
+    const run = runJson(sameRun(await captureLandingRuns(scratch)));
+    const commit = git(['rev-parse', 'HEAD']);
+    const states = ['Start pressed', 'Start released and the belt running', 'EyeFar reached and the belt stopped'];
+    const pictures = [
+      ...THEMES.flatMap((theme) =>
+        run.frames.map((ms, frame) => ({
+          from: `${theme}-en`,
+          file: plantFile(theme, frame),
+          size: run.size.plant,
+          step: `The plant of the lesson belt-to-sensor ${ms} ms into the run, ${theme} theme`,
+        })),
+      ),
+      ...THEMES.flatMap((theme) =>
+        LOCALES.flatMap((locale) =>
+          states.map((state, index) => ({
+            from: `${theme}-${locale}`,
+            file: programFile(theme, locale, index),
+            size: run.size.program,
+            step: `The program of the same run: ${state}, interface in ${locale === 'en' ? 'English' : 'Spanish'}, ${theme} theme`,
+          })),
+        ),
+      ),
+    ];
+    // every picture is read and measured before the first is written: a run that failed leaves the folder as it was
+    const taken = pictures.map(({ from, file, size, step }) => {
+      const bytes = readFileSync(join(scratch, from, file));
+      const { width, height } = imageSize(bytes);
+      if (width !== size[0] || height !== size[1]) throw new Error(`${file} is ${width}x${height}, not ${size.join('x')}`);
+      return { bytes, image: { file, step, sha256: sha256(bytes), bytes: bytes.length, width, height, commit } };
+    });
+    const json = new TextEncoder().encode(`${JSON.stringify(run)}\n`);
+    mkdirSync(join(out, 'landing/run'), { recursive: true });
+    for (const { bytes, image } of taken) writeFileSync(join(out, image.file), bytes);
+    writeFileSync(join(out, RUN_JSON), json);
+    if (trial) {
+      console.log(`docs-screenshots: ${taken.length} pictures of the run and run.json written to ${out} (the manifest is unchanged)`);
+      return;
+    }
+    const manifest = JSON.parse(readFileSync(join(ROOT, MANIFEST), 'utf8')) as Manifest;
+    const other = ({ file }: { file: string }) => !file.startsWith('landing/run/');
+    manifest.images = [...manifest.images.filter(other), ...taken.map(({ image }) => image)];
+    const step = 'The times and the signals of the run, read from the runtime scan by scan';
+    manifest.data = [...(manifest.data ?? []).filter(other), { file: RUN_JSON, step, sha256: sha256(json), commit }];
+    writeFileSync(join(ROOT, MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
+    console.log(
+      `docs-screenshots: ${taken.length} pictures of the run of ${commit.slice(0, 8)} and run.json written to ${LANDING_RUN_DIR}`,
+    );
+  } catch (error) {
+    kept = true;
+    console.error(`docs-screenshots: the pictures of the refused run are in ${scratch}`);
+    throw error;
+  } finally {
+    if (!kept) rmSync(scratch, { recursive: true, force: true });
   }
 }
 
@@ -827,7 +954,7 @@ function check(allowPending: boolean): number {
     page,
     text: readFileSync(join(ROOT, page), 'utf8'),
   }));
-  const listed = [PICTURE_DIR, EDITOR_DIR, LEARN_DIR, SCREENS_DIR, SCENES_DIR].flatMap((directory) =>
+  const listed = [PICTURE_DIR, EDITOR_DIR, LEARN_DIR, SCREENS_DIR, SCENES_DIR, LANDING_RUN_DIR].flatMap((directory) =>
     existsSync(join(ROOT, directory)) ? readdirSync(join(ROOT, directory)).map((name) => `${directory}/${name}`) : [],
   );
   const recorded = recordedImages();
@@ -847,7 +974,7 @@ function check(allowPending: boolean): number {
     const known = spawnSync('git', ['cat-file', '-e', `${manifest.commit}^{commit}`], { cwd: ROOT });
     if (known.status !== 0)
       problems.push({ where: MANIFEST, message: `commit ${manifest.commit} is not in the history of this repository` });
-    for (const image of manifest.images) {
+    for (const image of [...manifest.images, ...(manifest.data ?? [])]) {
       if (image.commit && spawnSync('git', ['cat-file', '-e', `${image.commit}^{commit}`], { cwd: ROOT }).status !== 0)
         problems.push({
           where: MANIFEST,
@@ -887,5 +1014,14 @@ if (import.meta.main) {
   else if (process.argv.includes('--screens')) captureScreens();
   else if (process.argv.includes('--site')) captureSite();
   else if (process.argv.includes('--scenes')) captureScenes();
-  else capture();
+  else if (process.argv.includes('--landing')) {
+    // exits by itself: a socket of the application that outlives it must not keep a finished run open
+    await captureLanding().then(
+      () => process.exit(0),
+      (error: unknown) => {
+        console.error(error);
+        process.exit(1);
+      },
+    );
+  } else capture();
 }
