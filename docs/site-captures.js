@@ -12,7 +12,7 @@ const picturesIn = (img) =>
   FOLDERS.flatMap((folder) => {
     const dir = join(img, folder);
     const names = existsSync(dir) ? readdirSync(dir) : [];
-    return names.filter((name) => /\.(png|webp)$/.test(name)).map((name) => `${folder}/${name}`);
+    return names.filter((name) => /\.(png|webp|webm|mp4)$/.test(name)).map((name) => `${folder}/${name}`);
   });
 
 /** The pictures that a `capture-pending:` marker of the sources still waits for: an old file of that name is not shown. */

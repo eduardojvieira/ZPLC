@@ -4,7 +4,8 @@
 //
 //   - SR-23 of specs/014-zplc-2-1-release-quality/site-redesign.md: a new language enters with files only, its texts and its entry in the
 //     configuration, and nothing is cut or overflows when they are 40 % longer than the English ones;
-//   - the run of the first screen plays once by itself and stops, never with reduced motion, and speaks only once it was asked to play;
+//   - the run of the first screen plays once by itself at its real speed and stops, never with reduced motion, and speaks only once it was
+//     asked to play; the program, the text and the chart follow its video, and without the video the still stays;
 //   - SR-08: before its scripts drive the page, a visitor sees the pictures of one look only, so nothing jumps when they do.
 //
 // The language is an invented one, `xx`. The test builds the two pages of a copy of docs/ (no documentation pages: they are not what is
@@ -20,6 +21,8 @@ import en from '../../texts/en.js';
 
 const DOCS = new URL('../../../', import.meta.url).pathname;
 const LIMIT = 300_000;
+const END = 3800;
+const signals = { Start: [[0, 400]], EyeFar: [[3050, END]], Run: [[0, 3050]] };
 const scratch = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'site-language-'));
 const site = join(scratch, 'docs');
 const preview = join(scratch, 'preview');
@@ -93,14 +96,14 @@ export default {
 
   // the run, with a picture of the repository in the place of each of its captures: what is measured is the page around them. It comes
   // as a preview, which stands for the captures that a marker of the sources still waits for
+  const place = (from, name) => cpSync(from, join(preview, 'img/landing/run', name));
   const picture = join(DOCS, 'static/img/landing/plant-belt-to-sensor-en.png');
-  const place = (name) => cpSync(picture, join(preview, 'img/landing/run', name));
-  const frames = Array.from({ length: 24 }, (_, index) => index * 400);
-  frames.forEach((_, index) => place(`plant-light-${String(index).padStart(2, '0')}.webp`));
-  for (const state of [0, 1, 2]) place(`program-light-en-${state}.webp`);
-  const signals = { Start: [[0, 400]], EyeFar: [[8000, 9200]], Run: [[0, 8000]] };
+  for (const name of ['plant-light', 'program-light-en-0', 'program-light-en-1', 'program-light-en-2']) place(picture, `${name}.webp`);
+  // a video of the length of the real one, in which the grey of a frame says its number: 191 frames of `16 + N`, 50 a second (ffmpeg
+  // -f lavfi -i "color=c=black:s=64x36:r=50:d=3.82,format=yuv420p,geq=lum='16+N':cb=128:cr=128" -c:v libvpx-vp9 -crf 20 -b:v 0 -g 10)
+  for (const kind of ['webm', 'mp4']) place(join(DOCS, 'src/components/PlantVideo/frame-number.webm'), `plant-light.${kind}`);
   const size = { plant: [1400, 624], program: [1400, 624] };
-  writeFileSync(join(preview, 'img/landing/run/run.json'), JSON.stringify({ frames, signals, size, end: 9200 }));
+  writeFileSync(join(preview, 'img/landing/run/run.json'), JSON.stringify({ frames: 191, fps: 50, signals, size, end: END }));
 
   const env = { ...process.env, ZPLC_SITE_PREVIEW: preview, NODE_ENV: 'production' };
   const build = Bun.spawnSync(['node', join(DOCS, 'node_modules/@docusaurus/core/bin/docusaurus.mjs'), 'build'], {
@@ -141,11 +144,11 @@ async function open(page, width, height, motion) {
     await document.fonts.ready;
   })()`);
 }
-/** Moves the slider of the run to a picture, as a person does. */
-const goTo = (frame) =>
+/** Moves the slider of the run to a time, as a person does. */
+const goTo = (at) =>
   cdp.evaluate(`(() => {
     const slider = document.querySelector('main input[type=range]');
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(slider, ${frame});
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(slider, ${at});
     slider.dispatchEvent(new Event('input', { bubbles: true }));
   })()`);
 
@@ -160,7 +163,7 @@ for (const [page, width, height] of [
     async () => {
       await open(page, width, height, 'reduce');
       // the run at its end, where its text is the longest
-      if (!page) await goTo(23);
+      if (!page) await goTo(END);
       await pause(300);
       const [title, text] = await cdp.evaluate(`['main h1', 'main'].map((part) => document.querySelector(part).textContent)`);
       expect(title).toBe(longer(page ? en.downloadPage.title : en.home.title));
@@ -200,9 +203,20 @@ test(
 const runNow = () =>
   cdp.evaluate(`(() => {
     const figure = document.querySelector('main figure');
+    const video = figure.querySelector('video');
+    let frame;
+    if (video?.readyState >= 2) {
+      const canvas = Object.assign(document.createElement('canvas'), { width: 64, height: 36 }).getContext('2d');
+      canvas.drawImage(video, 0, 0);
+      frame = Math.round((canvas.getImageData(32, 18, 1, 1).data[0] * 219) / 255);
+    }
     return {
-      frame: Number(figure.querySelector('input').value),
-      button: figure.querySelector('button').textContent,
+      at: Number(figure.querySelector('input')?.value),
+      cursor: Number(figure.style.getPropertyValue('--at')) * ${END},
+      frame,
+      program: Number(/program-light-en-(\\d)/.exec([...figure.querySelectorAll('img')].map((image) => image.src).join())[1]),
+      text: figure.querySelector('[aria-live]').textContent,
+      button: figure.querySelector('button')?.textContent,
       live: figure.querySelector('[aria-live]').getAttribute('aria-live'),
       invites: Boolean(figure.querySelector('figcaption a')),
       focus: document.activeElement.tagName,
@@ -218,14 +232,20 @@ async function until(done) {
 }
 const words = longer(en.run);
 
+const invited = `${words.moments.stopped} ${words.invite} ${words.inviteLink}`;
+/** Within two frames: the page and the video are read one after the other. */
+const close = (a, b) => expect(Math.abs(a - b)).toBeLessThanOrEqual(2);
+
 test(
   'the run plays once by itself, invites the visitor when it ends, and does not start again when they scroll back to it',
   async () => {
     await open('', 1440, 900, 'no-preference');
     // it runs in silence and takes no focus
-    expect(await until(({ frame }) => frame > 2)).toMatchObject({ button: words.stop, live: 'off', invites: false, focus: 'BODY' });
-    const end = { frame: 23, button: words.again, live: 'off', invites: true, focus: 'BODY' };
-    expect(await until(({ button }) => button !== words.stop)).toEqual(end);
+    expect(await until(({ at }) => at > 100)).toMatchObject({ button: words.stop, live: 'off', invites: false, focus: 'BODY' });
+    const page = { button: words.again, live: 'off', invites: true, focus: 'BODY' };
+    const end = { at: END, cursor: END, frame: 190, program: 2, text: invited, ...page };
+    await until(({ button }) => button !== words.stop);
+    expect(await runNow()).toEqual(end);
     await cdp.evaluate(`window.scrollTo(0, document.documentElement.scrollHeight)`);
     await pause(500);
     await cdp.evaluate(`window.scrollTo(0, 0)`);
@@ -236,20 +256,106 @@ test(
 );
 
 test(
-  'the visitor stops it, plays it again and goes to any moment, and from then on it speaks',
+  'the video is at its real speed, the chart and the program follow it, and only the text waits to be read',
+  async () => {
+    await open('', 1440, 900, 'reduce');
+    await cdp.evaluate(`(() => {
+      window.seen = [];
+      const figure = document.querySelector('main figure');
+      const look = () => {
+        const video = figure.querySelector('video');
+        if (video && !video.paused) window.seen.push({
+          now: performance.now(),
+          video: video.currentTime * 1000,
+          cursor: Number(figure.style.getPropertyValue('--at')) * ${END},
+          program: Number(/program-light-en-(\\d)/.exec([...figure.querySelectorAll('img')].map((image) => image.src).join())[1]),
+          text: figure.querySelector('[aria-live]').textContent,
+        });
+        requestAnimationFrame(look);
+      };
+      look();
+    })()`);
+    await press();
+    await until(({ button }) => button === words.again);
+    const seen = (await cdp.evaluate('window.seen')).filter(({ video }) => video > 0);
+    const [first, last] = [seen[0], seen.at(-1)];
+    const speed = (last.video - first.video) / (last.now - first.now);
+    expect(speed).toBeGreaterThan(0.9);
+    expect(speed).toBeLessThan(1.1);
+    // the cursor is at the time of the video, but for the picture that is being drawn
+    for (const { cursor, video } of seen) expect(Math.abs(cursor - Math.min(END, video))).toBeLessThan(200);
+    // the program changes with the signals: Start released at 0.4 s, the box at EyeFar at 3.05 s
+    const from = (program) => seen.find((moment) => moment.program === program).video;
+    for (const [program, at] of [
+      [1, 400],
+      [2, 3050],
+    ])
+      expect(Math.abs(from(program) - at)).toBeLessThan(200);
+    // the text of the press stays until it can be read, while the video goes on
+    const moving = seen.find(({ text }) => text === words.moments.moving);
+    expect(moving.now - first.now).toBeGreaterThan(1_300);
+    expect(moving.program).toBe(1);
+    expect(seen.at(-1).program).toBe(2);
+  },
+  LIMIT,
+);
+
+test(
+  'the visitor stops it, plays it again and takes the chart to any moment, and from then on it speaks',
   async () => {
     await open('', 1440, 900, 'no-preference');
-    await until(({ frame }) => frame > 2);
+    await until(({ at }) => at > 100);
     await press();
-    const stopped = await runNow();
+    const stopped = await until(({ button }) => button !== words.stop);
     expect(stopped).toMatchObject({ button: words.play, live: 'polite' });
-    await pause(800);
+    await pause(500);
     expect(await runNow()).toEqual(stopped);
     await press();
-    expect(await runNow()).toMatchObject({ frame: 0, button: words.stop });
-    await goTo(10);
+    expect((await until(({ button }) => button === words.stop)).at).toBeLessThan(1_000);
+    // dragged over the whole run faster than the video can follow, it ends where the pointer does
+    for (let at = 0; at <= 3_000; at += 60) await goTo(at);
+    await goTo(1_000);
     await pause(800);
-    expect(await runNow()).toMatchObject({ frame: 10, button: words.play });
+    const there = await runNow();
+    expect(there).toMatchObject({ at: 1_000, cursor: 1_000, program: 1, text: words.moments.moving, button: words.play });
+    close(there.frame, 50);
+    await goTo(END);
+    await pause(500);
+    expect(await runNow()).toMatchObject({ frame: 190, program: 2, text: invited, button: words.again });
+  },
+  LIMIT,
+);
+
+test(
+  'a change of look in the middle of the run goes on with the video of the other look, from the same moment',
+  async () => {
+    await open('', 1440, 900, 'no-preference');
+    await until(({ at }) => at > 1_000);
+    await cdp.evaluate(`document.documentElement.dataset.theme = 'dark'`);
+    await pause(100);
+    const now = await runNow();
+    expect(now.at).toBeGreaterThan(1_000);
+    expect(now.button).toBe(words.stop);
+    expect((await until(({ button }) => button !== words.stop)).at).toBe(END);
+    expect(await cdp.evaluate(`document.querySelector('main video').currentTime`)).toBeGreaterThan(3);
+  },
+  LIMIT,
+);
+
+test(
+  'the arrow keys take the chart through the run',
+  async () => {
+    await open('', 1440, 900, 'reduce');
+    await cdp.evaluate(`document.querySelector('main input[type=range]').focus()`);
+    const key = async (name) => {
+      for (const type of ['keyDown', 'keyUp']) await cdp.command('Input.dispatchKeyEvent', { type, key: name, code: name });
+    };
+    for (let times = 0; times < 5; times++) await key('ArrowRight');
+    await key('ArrowLeft');
+    await pause(800);
+    const there = await runNow();
+    expect(there).toMatchObject({ at: 800, program: 1, button: words.play });
+    close(there.frame, 40);
   },
   LIMIT,
 );
@@ -267,22 +373,45 @@ test(
       }).observe(region, { childList: true, characterData: true, subtree: true, attributes: true });
     })()`);
     await press();
-    await until(({ frame }) => frame === 23);
+    await until(({ button }) => button === words.again);
     await pause(500);
-    const { start, moving, stopped } = words.moments;
-    expect(await cdp.evaluate('window.said')).toEqual([start, moving, `${stopped} ${words.invite} ${words.inviteLink}`]);
+    const { start, moving } = words.moments;
+    expect(await cdp.evaluate('window.said')).toEqual([start, moving, invited]);
   },
   LIMIT,
 );
 
 test(
-  'with reduced motion nothing moves until the visitor presses Start',
+  'with reduced motion nothing moves and no video is fetched until the visitor presses Start',
   async () => {
     await open('', 390, 844, 'reduce');
     await pause(2_500);
-    expect(await runNow()).toMatchObject({ frame: 0, button: words.play, live: 'off' });
+    expect(await runNow()).toMatchObject({ at: 0, button: words.play, live: 'off' });
+    expect(await cdp.evaluate(`document.querySelector('main video')`)).toBeNull();
     await press();
-    expect((await until(({ frame }) => frame > 1)).button).toBe(words.stop);
+    expect((await until(({ at }) => at > 100)).button).toBe(words.stop);
+  },
+  LIMIT,
+);
+
+test(
+  'without its video the page keeps the still picture, and offers nothing that would not work',
+  async () => {
+    await cdp.command('Network.setBlockedURLs', { urls: ['*.webm', '*.mp4'] });
+    try {
+      await open('', 1440, 900, 'no-preference');
+      await until(({ button }) => button === undefined);
+      const left = await cdp.evaluate(`(() => {
+        const figure = document.querySelector('main figure');
+        const still = figure.querySelector('img[src*="plant-light"]').clientWidth;
+        return { controls: figure.querySelectorAll('button, input, video').length, still };
+      })()`);
+      expect(left.controls).toBe(0);
+      expect(left.still).toBeGreaterThan(300);
+      expect(await runNow()).toMatchObject({ program: 0, text: words.moments.start, live: 'off' });
+    } finally {
+      await cdp.command('Network.setBlockedURLs', { urls: [] });
+    }
   },
   LIMIT,
 );

@@ -11,7 +11,7 @@ import { siteCaptures } from '../../../site-captures.js';
 import { over } from '../../texts/over.js';
 import { SYSTEMS } from '../DownloadPage/downloads';
 import { MACHINES } from './machineList.js';
-import { holdOf, isHigh, momentAt, PROGRAM_OF, readRun } from './recordedRun.js';
+import { changeAt, isHigh, momentAt, PROGRAM_OF, readRun, SIGNALS } from './recordedRun.js';
 
 const dir = new URL('.', import.meta.url).pathname;
 const textsDir = join(dir, '../../texts');
@@ -69,9 +69,10 @@ describe('the texts of the landing and the download page', () => {
 });
 
 describe('the recorded run', () => {
-  // Start is pressed at the first picture and the box reaches EyeFar at 4 s; the pictures go on to 5 s
+  // Start is pressed at the first frame and the box reaches EyeFar at 4 s; the video goes on to 5 s
   const recorded = {
-    frames: [0, 1000, 2000, 3000, 4000, 5000],
+    frames: 251,
+    fps: 50,
     signals: { Start: [[0, 500]], EyeFar: [[4000, 5000]], Run: [[0, 4000]] },
     end: 5000,
   };
@@ -79,23 +80,24 @@ describe('the recorded run', () => {
   test('is shown only when its file says the times and every signal', () => {
     expect(readRun(recorded)).toBe(recorded);
     expect(readRun(undefined)).toBeUndefined();
-    expect(readRun({ ...recorded, frames: [0] })).toBeUndefined();
+    expect(readRun({ ...recorded, frames: 1 })).toBeUndefined();
     expect(readRun({ ...recorded, signals: { ...recorded.signals, Run: [] } })).toBeUndefined();
   });
 
-  test('says at each picture what is TRUE and what the program does, the last one included', () => {
-    const at = (tell) => recorded.frames.map(tell);
+  test('says at each time what is TRUE and what the program does, the last one included', () => {
+    const at = (tell) => [0, 1000, 2000, 3000, 4000, 5000].map(tell);
     expect(at((ms) => isHigh(recorded, 'Run', ms))).toEqual([true, true, true, true, false, false]);
     expect(at((ms) => isHigh(recorded, 'EyeFar', ms))).toEqual([false, false, false, false, true, true]);
     expect(at((ms) => momentAt(recorded, ms))).toEqual(['start', 'moving', 'moving', 'moving', 'stopped', 'stopped']);
     expect(at((ms) => PROGRAM_OF[momentAt(recorded, ms)])).toEqual([0, 1, 1, 1, 2, 2]);
   });
 
-  test('is played at the pace of the recording, and holds the pressed button long enough to be read', () => {
-    const holds = (run) => run.frames.map((_, frame) => holdOf(run, frame));
-    expect(holds(recorded)).toEqual([1500, 1000, 1000, 1000, 1000, 0]);
-    // two pictures of the pressed button share the hold
-    expect(holds({ ...recorded, frames: [0, 200, 1000, 4000, 5000] })).toEqual([750, 800, 3000, 1000, 0]);
+  test('says the same from one change of a signal to the next', () => {
+    expect([0, 499, 500, 3999, 4000, 5000].map((ms) => changeAt(recorded, ms))).toEqual([0, 0, 500, 500, 4000, 5000]);
+    for (const ms of [0, 499, 500, 3999, 4000, 5000]) {
+      const said = (at) => [momentAt(recorded, at), ...SIGNALS.map((name) => isHigh(recorded, name, at))];
+      expect(said(changeAt(recorded, ms))).toEqual(said(ms));
+    }
   });
 });
 
@@ -132,19 +134,19 @@ describe('the captures the site has', () => {
   const waiting = { 'src/any/File.js': `// ${'capture'}-pending: learn/lesson-checked-en.png (PUB-003)\n` };
 
   test('are the files below static/img, without those that a marker of the sources still waits for', () => {
-    const recorded = { frames: [0, 1], signals: {} };
+    const recorded = { frames: 2, signals: {} };
     const root = tree({
       ...waiting,
-      'static/img/landing/run/plant-light-00.webp': 'x',
+      'static/img/landing/run/plant-light.webm': 'x',
       'static/img/landing/run/run.json': JSON.stringify(recorded),
       'static/img/learn/lesson-checked-en.png': 'an old one',
     });
-    expect(siteCaptures(root)).toEqual({ files: ['landing/run/plant-light-00.webp'], run: recorded });
+    expect(siteCaptures(root)).toEqual({ files: ['landing/run/plant-light.webm'], run: recorded });
   });
 
   test('are without a run whose record a marker still waits for', () => {
     const waits = `// ${'capture'}-pending: landing/run/run.json (SR-17)\n`;
-    const run = JSON.stringify({ frames: [0, 1], signals: {} });
+    const run = JSON.stringify({ frames: 2, signals: {} });
     const root = tree({ 'src/any/File.js': waits, 'static/img/landing/run/run.json': run, 'preview/img/landing/run/run.json': run });
     expect(siteCaptures(root).run).toBeUndefined();
     expect(siteCaptures(root, join(root, 'preview')).run).toEqual(JSON.parse(run));
@@ -186,26 +188,30 @@ describe('the sections', async () => {
     Object.assign(site, { captures, locale });
     return renderToStaticMarkup(React.createElement((await import(join(dir, `${name}.js`))).default));
   };
-  const frames = Array.from({ length: 24 }, (_, index) => `landing/run/plant-light-${String(index).padStart(2, '0')}.webp`);
+  const plant = ['webp', 'webm', 'mp4'].map((kind) => `landing/run/plant-light.${kind}`);
   const program = [0, 1, 2].map((state) => `landing/run/program-light-en-${state}.webp`);
   const run = {
-    frames: frames.map((_, index) => index * 200),
-    signals: { Start: [[0, 200]], EyeFar: [[4000, 4600]], Run: [[0, 4000]] },
-    end: 4600,
+    frames: 191,
+    fps: 50,
+    signals: { Start: [[0, 400]], EyeFar: [[3050, 3800]], Run: [[0, 3050]] },
+    size: { plant: [1560, 860], program: [924, 1020] },
+    end: 3800,
   };
-  const whole = { files: [...frames, ...program], run };
+  const whole = { files: [...plant, ...program], run };
 
   const still = { files: ['en', 'es'].map((language) => `landing/plant-belt-to-sensor-${language}.png`), run: undefined };
 
-  test('the first screen shows the run once every picture of it is there, and a still of the machine until then', async () => {
+  test('the first screen shows the run once every capture of it is there, and a still of the machine until then', async () => {
     const pending = await render('Hero', still);
     expect(pending).toContain('/img/landing/plant-belt-to-sensor-es.png');
     expect(pending).not.toContain('landing/run/');
-    expect(await render('Hero', { files: frames, run })).not.toContain('landing/run/');
+    for (const missing of whole.files)
+      expect(await render('Hero', { files: whole.files.filter((file) => file !== missing), run })).not.toContain('landing/run/');
     expect(await render('Hero', { ...whole, run: undefined })).not.toContain('landing/run/');
-    // the first picture, in the language that has one, in the light look while the dark one is missing
+    // the still, and no video before it is wanted; in the language that has one, in the light look while the dark one is missing
     const html = await render('Hero', whole);
-    expect(html).toContain('data-look="dark" src="/img/landing/run/plant-light-00.webp"');
+    expect(html).toContain('data-look="dark" src="/img/landing/run/plant-light.webp"');
+    expect(html).not.toContain('<video');
     expect(html).toContain('data-look="light" src="/img/landing/run/program-light-en-0.webp"');
     expect(html).not.toContain('plant-belt-to-sensor');
   });

@@ -93,8 +93,10 @@ and 1 differ. No upper case, no label above a heading.
 
 ## Motion
 
-One thing moves: the run, once, when it is in view and its pictures are there. Then nothing. `prefers-reduced-motion`, and a browser that
-saves data, keep its first picture until the visitor presses Start. Hover and focus change a colour in 150 ms.
+One thing moves: the run, once, when it is in view. It is a video of the simulated time at its real speed, 50 frames a second, and the
+program, the text and the chart follow its time (owner, 2026-12-23). To be read, a text waits; the plant never does. It has no sound and
+does not repeat. `prefers-reduced-motion`, and a browser that saves data, keep its first picture until the visitor presses Start; a video
+that does not load leaves that picture. Hover and focus change a colour in 150 ms.
 
 ## Images
 

@@ -1,23 +1,10 @@
 // The first screen: what ZPLC is, the download, the way to learn, the way to a board, and one recorded run of the product.
 import Link from '@docusaurus/Link';
 import { useTexts } from '../../texts';
-import { Capture, useCaptures } from './captures';
+import { Capture, useCaptures, useRun } from './captures';
 import styles from './Hero.module.css';
 import { BOARD, DOWNLOAD, LESSON } from './links';
-import { PROGRAM_OF, readRun } from './recordedRun';
 import Run from './Run';
-
-const STATES = Object.values(PROGRAM_OF);
-
-/** The run with the addresses of its pictures, or undefined while one of them is missing. */
-function useRun() {
-  const { find, run: record } = useCaptures();
-  const run = readRun(record);
-  if (!run) return undefined;
-  const plant = run.frames.map((_, frame) => find((_language, look) => `landing/run/plant-${look}-${String(frame).padStart(2, '0')}.webp`));
-  const program = STATES.map((state) => find((language, look) => `landing/run/program-${look}-${language}-${state}.webp`));
-  return [...plant, ...program].every(Boolean) ? { ...run, plant, program } : undefined;
-}
 
 export default function Hero() {
   const { home, download, learn } = useTexts();

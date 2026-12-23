@@ -29,6 +29,10 @@ Una escena editada y no guardada cuenta como trabajo sin guardar, igual que un p
 
 {/* capture-pending: whats-new/plant-3d-es.png (PUB-003) */}
 
+import PlantMotion from '@site/src/components/PlantMotion';
+
+<PlantMotion />
+
 Más información en [La planta](../plant/index.md), [Las escenas incluidas](../plant/scenes.md) y la
 [Referencia de piezas de la planta](../plant/parts.md).
 

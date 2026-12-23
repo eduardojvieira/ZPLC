@@ -36,12 +36,18 @@ export default {
     slider: 'Moment of the run',
     signals: { Start: 'button', EyeFar: 'sensor', Run: 'belt' },
     moments: {
-      start: 'Start is pressed. Rung 1 sets Running, and rung 4 puts a box on the belt.',
+      start: 'When Start is pressed, rung 1 sets Running and rung 4 puts a box on the belt.',
       moving: 'Start is released. Running stays true, so rung 3 keeps the belt moving.',
       stopped: 'The box reaches EyeFar. Rung 2 clears Running, and the belt stops.',
     },
     invite: 'Now write one of your own:',
     inviteLink: 'download ZPLC',
+  },
+
+  // the same video in a page of the documentation
+  motion: {
+    caption: 'The plant of the first plant lesson, moved by its program in Ladder. A run recorded in ZPLC, at real speed.',
+    play: 'Play',
   },
 
   steps: {

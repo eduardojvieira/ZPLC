@@ -1,6 +1,9 @@
 import { useBaseUrlUtils } from '@docusaurus/useBaseUrl';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import ThemedImage from '@theme/ThemedImage';
+import { readRun } from './recordedRun';
+
+const STATES = [0, 1, 2];
 
 /**
  * Finds the captures of the page (docs/site-captures.js). `find(name)` takes a function of the language and the look, `light` or `dark`,
@@ -22,6 +25,20 @@ export function useCaptures() {
     return undefined;
   };
   return { find, run };
+}
+
+/**
+ * The recorded run with the addresses of its captures, or undefined while one of them is missing: `still`, the first frame of the plant;
+ * `videos`, the same video for each kind of browser, the first that plays; `program`, the pictures of the program.
+ */
+export function useRun() {
+  const { find, run: record } = useCaptures();
+  const run = readRun(record);
+  if (!run) return undefined;
+  const still = find((_language, look) => `landing/run/plant-${look}.webp`);
+  const videos = ['webm', 'mp4'].map((kind) => find((_language, look) => `landing/run/plant-${look}.${kind}`));
+  const program = STATES.map((state) => find((language, look) => `landing/run/program-${look}-${language}-${state}.webp`));
+  return [still, ...videos, ...program].every(Boolean) ? { ...run, still, videos, program } : undefined;
 }
 
 /**

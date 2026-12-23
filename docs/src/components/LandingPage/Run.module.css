@@ -65,7 +65,8 @@
   min-height: 12rem;
 }
 
-.plantPicture {
+.view img,
+.view video {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -221,13 +222,13 @@
   background: transparent;
 }
 
-/* the line that crosses the traces at the moment of the pictures */
+/* the line that crosses the traces at the moment of the video, which Run.js writes in --at for every picture */
 .cursor {
   --from: calc(var(--name) + var(--value) + 1rem);
   position: absolute;
   top: 0.125rem;
   bottom: 0.125rem;
-  left: calc(var(--from) + (100% - var(--from) - 1.25rem) * var(--at) - 1px);
+  left: calc(var(--from) + (100% - var(--from) - 1.25rem) * var(--at, 0) - 1px);
   width: 2px;
   background: var(--zplc-ink);
   pointer-events: none;
