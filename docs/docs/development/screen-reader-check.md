@@ -65,7 +65,7 @@ The check found these defects, and each was fixed in the same change.
 
 ### Left as they are
 
-- Monaco's own message about Tab ("Pressing Tab will now move focus…") is in English in a Spanish session. A compiler message that has no Spanish text of its own is read after the Spanish sentence of its code.
+- Monaco's own message about Tab ("Pressing Tab will now move focus…") is in English in a Spanish session. A compiler message that has no Spanish text of its own is read in English before the Spanish sentence of its code.
 - The editor shows the sticky line of Monaco as an extra tab stop ("PROGRAM Blinky, list item") when a program is scrolled.
 - A changing Watch value is not announced.
 
