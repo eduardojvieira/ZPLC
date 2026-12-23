@@ -749,8 +749,34 @@ export function Toolbar({ debugController }: ToolbarProps) {
     if (useIDEStore.getState().debug.mpeekEnabled !== on) toggleMpeek();
   };
 
+  /**
+   * What the end of the session does on the board, for the question before it (R4-10, R4-11): the program is not stopped, and the
+   * forces are released. Null when nothing there is in motion or held, and for a simulation, whose program ends with its session.
+   */
+  const boardLeft = (): string | null => {
+    if (adapter?.type !== 'serial') return null;
+    const { forcedValues, forcesUnconfirmed } = useIDEStore.getState().debug;
+    const parts = [
+      ...(isRunning ? [t('studio.flow.leaveBoard.running')] : isPaused ? [t('studio.flow.leaveBoard.paused')] : []),
+      ...(forcedValues.size > 0 || forcesUnconfirmed ? [t('studio.flow.leaveBoard.forces')] : []),
+    ];
+    return parts.length === 0 ? null : parts.join(' ');
+  };
+
   const handleConnect = async () => {
     if (controlsBusy) return;
+    const left = isConnected ? boardLeft() : null;
+    if (
+      left !== null &&
+      !(await confirmAction({
+        title: t('studio.flow.leaveBoard.disconnect.title'),
+        description: left,
+        actionLabel: t('studio.flow.leaveBoard.disconnect.action'),
+        cancelLabel: t('common.cancel'),
+        destructive: true,
+      }))
+    )
+      return;
 
     pendingConnectionFocusRef.current = !isConnected;
     focusOriginRef.current = document.activeElement;
@@ -812,10 +838,11 @@ export function Toolbar({ debugController }: ToolbarProps) {
   /** Changes where Run goes. A running program is asked about first (FLW-007, UX-020): the session ends with the change. */
   const handleExecutionModeChange = async (nextMode: ExecutionMode) => {
     if (nextMode === executionMode || controlsBusy) return;
-    if (isRunning || isPaused) {
+    const left = boardLeft();
+    if (isRunning || isPaused || left !== null) {
       const yes = await confirmAction({
         title: t('studio.flow.target.change.title'),
-        description: t('studio.flow.target.change.description'),
+        description: left ?? t('studio.flow.target.change.description'),
         actionLabel: t('studio.flow.target.change.action'),
         cancelLabel: t('common.cancel'),
         destructive: true,

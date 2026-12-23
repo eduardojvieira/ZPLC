@@ -179,7 +179,7 @@ export function DebugWatchPanel({
   );
   const hasForceEvidence = forcedValues.size > 0 || forcesUnconfirmed;
   const controlsBlocked = debugMode === 'none' || forcesUnconfirmed;
-  const releaseEnabled = canReleaseForces(hasActiveSerialSession, hasForceEvidence, releaseBusy);
+  const releaseEnabled = canReleaseForces(hasActiveSerialSession || debugMode === 'simulation', hasForceEvidence, releaseBusy);
   // Only a real device is asked before a force changes (UX-020); a simulation has nothing physical to protect.
   const device = hasActiveSerialSession ? 'hardware' : 'simulate';
   /** A plant-fed row is set by the plant, so it takes a value only once forced (PLS-007, LNK-006). */
@@ -433,7 +433,9 @@ export function DebugWatchPanel({
                 {forcesUnconfirmed ? t('workbench.watch.forceUnconfirmed') : tn('workbench.watch.activeForces', forcedValues.size)}
               </p>
               <p className="mt-0.5 text-[11px] text-[var(--color-surface-300)]">
-                {forcesUnconfirmed ? t('workbench.watch.mayRetain') : t('workbench.watch.remainActive')}
+                {forcesUnconfirmed
+                  ? t('workbench.watch.mayRetain')
+                  : t(`workbench.watch.remainActive.${hasActiveSerialSession ? 'board' : 'simulation'}`)}
               </p>
             </div>
           </div>

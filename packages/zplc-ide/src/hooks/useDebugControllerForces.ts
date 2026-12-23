@@ -5,7 +5,7 @@
 
 import { useEffect, useCallback, type RefObject } from 'react';
 import { useIDEStore } from '../store/useIDEStore';
-import type { IDebugAdapter, WatchVariable, WatchForceEntry, WatchForceState } from '../runtime/debugAdapter';
+import type { IDebugAdapter, VMState, WatchVariable, WatchForceEntry, WatchForceState } from '../runtime/debugAdapter';
 import { WATCH_FORCE_STATE, bytesToHex, valueToBytes } from '../runtime/debugAdapter';
 import type { DebugMap } from '../compiler';
 import { findVariable } from '../compiler';
@@ -14,12 +14,14 @@ import { isCurrentSerialAdapter, shouldMarkForceCommandFailureUnconfirmed } from
 export function useDebugControllerForces({
   adapter,
   adapterRef,
+  vmState,
   forcesUnconfirmed,
   watchVariables,
   debugMap,
 }: {
   adapter: IDebugAdapter | null;
   adapterRef: RefObject<IDebugAdapter | null>;
+  vmState: VMState;
   forcesUnconfirmed: boolean;
   watchVariables: string[];
   debugMap: DebugMap | null;
@@ -126,6 +128,21 @@ export function useDebugControllerForces({
     }
   }, [adapterRef, clearForcedValues, markForcedValuesUnconfirmed]);
 
+  // Stop, Reset, a load and a fault empty the force table of the runtime (R4-11): when a program ends its run the list is read again.
+  const ended = vmState === 'idle' || vmState === 'error';
+  useEffect(() => {
+    const currentAdapter = adapterRef.current;
+    if (!currentAdapter?.connected || currentAdapter.type === 'serial' || !ended) return;
+    void currentAdapter
+      .listForcedValues()
+      .then((held) => {
+        if (adapterRef.current !== currentAdapter) return;
+        for (const { path, address } of useIDEStore.getState().debug.forcedValues.values())
+          if (!held.some((entry) => entry.address === address)) clearForcedValue(path);
+      })
+      .catch((error) => console.warn('[DebugController] failed to refresh forced values:', error));
+  }, [adapter, adapterRef, clearForcedValue, ended]);
+
   useEffect(() => {
     const currentAdapter = adapterRef.current;
     if (!currentAdapter || currentAdapter.type !== 'serial') {
@@ -168,7 +185,7 @@ export function useDebugControllerForces({
     return () => {
       cancelled = true;
     };
-  }, [adapter, adapterRef, clearForcedValues, debugMap, markForcedValuesUnconfirmed, setForcedValue, watchVariables]);
+  }, [adapter, adapterRef, clearForcedValues, debugMap, ended, markForcedValuesUnconfirmed, setForcedValue, watchVariables]);
 
   return { setValue, toggleForceValue, clearAllForcedValues };
 }

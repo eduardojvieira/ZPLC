@@ -23,7 +23,14 @@ type Api = ReturnType<typeof useDebugControllerForces>;
 const mine: { api?: Api } = {};
 const adapterRef = { current: adapter };
 function Harness({ onApi }: { onApi: (api: Api) => void }) {
-  const forces = useDebugControllerForces({ adapter, adapterRef, forcesUnconfirmed: false, watchVariables: [], debugMap: null });
+  const forces = useDebugControllerForces({
+    adapter,
+    adapterRef,
+    vmState: 'running',
+    forcesUnconfirmed: false,
+    watchVariables: [],
+    debugMap: null,
+  });
   useEffect(() => onApi(forces), [forces, onApi]);
   return null;
 }

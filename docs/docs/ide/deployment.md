@@ -61,7 +61,10 @@ The action button is named by its effect: **Stop PLC and deploy** when the PLC i
 Every destructive or physical action is confirmed in an alert dialog. Its action button names the action, Cancel has the initial focus, Escape cancels, and neither a click outside the dialog nor a stray key dismisses it. The dialog appears for:
 
 - deleting a file or a folder, discarding unsaved changes, and closing a project or a window with unsaved changes;
-- on a real device only: Stop, Reset, forcing a variable, changing a forced value, releasing a force and releasing all forces. A simulation is not asked, because nothing physical is at stake.
+- on a real device only: Stop, Reset, forcing a variable, changing a forced value, releasing a force and releasing all forces;
+- on a real device whose program is running or paused, or with a force active: **Disconnect** and a change of target. The dialog says that the program goes on running with its outputs on, and that the forces are released.
+
+A simulation is not asked, because nothing physical is at stake.
 
 Run, pause and step are not confirmed, because they are your own explicit action. ZPLC never flashes a board, so there is no flash dialog.
 

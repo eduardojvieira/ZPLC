@@ -55,11 +55,7 @@ function Workbench() {
   return (
     <>
       <Toolbar debugController={made} />
-      <DebugWatchPanel
-        setValue={made.setValue}
-        toggleForceValue={made.toggleForceValue}
-        clearAllForcedValues={made.clearAllForcedValues}
-      />
+      <DebugWatchPanel setValue={made.setValue} toggleForceValue={made.toggleForceValue} clearAllForcedValues={made.clearAllForcedValues} />
     </>
   );
 }
@@ -129,6 +125,36 @@ itNative(
     expect(notices().filter(({ status }) => status === 'error')).toEqual([]);
     expect(dom.screen.queryByText(dom.t('fault.lastValues'))).toBeNull();
     expect(useIDEStore.getState().debug.currentLine).toBeNull();
+  },
+  30_000,
+);
+
+itNative(
+  'R4-11 after Stop the list of forces is empty, as it is in the simulator, and a force of a running simulation can be released',
+  async () => {
+    write('PROGRAM Main\nVAR_INPUT Start AT %I0.0 : BOOL; END_VAR\nVAR X : INT; END_VAR\nX := X + 1;\nEND_PROGRAM');
+    const { user } = dom.render(<Workbench />);
+    await user.click(press('toolbar.run.label'));
+    await dom.waitFor(() => expect(controller.vmState).toBe('running'), { timeout: 5_000 });
+    const forces = () => useIDEStore.getState().debug.forcedValues.size;
+    const force = () => dom.act(() => controller.toggleForceValue('Start', 0, true, 'BOOL', true));
+    const releaseAll = () => dom.screen.queryByRole<HTMLButtonElement>('button', { name: dom.t('workbench.watch.releaseAll') });
+
+    await force();
+    expect(forces()).toBe(1);
+    expect(dom.screen.getByText(dom.t('workbench.watch.remainActive.simulation'))).toBeTruthy();
+    expect(releaseAll()!.disabled).toBe(false);
+    await user.click(releaseAll()!);
+    await dom.waitFor(() => expect(forces()).toBe(0));
+    expect(await controller.adapter!.listForcedValues()).toEqual([]);
+
+    await force();
+    expect(forces()).toBe(1);
+    await user.click(press('toolbar.stop.label'));
+    await dom.waitFor(() => expect(controller.vmState).toBe('idle'));
+    expect(await controller.adapter!.listForcedValues()).toEqual([]);
+    await dom.waitFor(() => expect(forces()).toBe(0));
+    expect(releaseAll()).toBeNull();
   },
   30_000,
 );

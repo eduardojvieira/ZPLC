@@ -741,6 +741,7 @@ export function useDebugController(): DebugController {
   const { setValue, toggleForceValue, clearAllForcedValues } = useDebugControllerForces({
     adapter,
     adapterRef,
+    vmState,
     forcesUnconfirmed,
     watchVariables,
     debugMap,

@@ -10,7 +10,10 @@ export const workbenchEn = {
   'workbench.watch.activeForces.one': '{count} active force retained by the PLC.',
   'workbench.watch.activeForces.other': '{count} active forces retained by the PLC.',
   'workbench.watch.mayRetain': 'The device may still retain forced outputs or inputs.',
-  'workbench.watch.remainActive': 'Forces remain active until explicitly released.',
+  'workbench.watch.remainActive.board':
+    'A force holds until you release it. “Stop”, “Reset”, a deploy, a fault, “Disconnect” and a change of target release every force.',
+  'workbench.watch.remainActive.simulation':
+    'A force holds until you release it. “Stop”, “Reset”, a new build that is loaded and a fault release every force.',
   'workbench.watch.releaseAll': 'Release all forces',
   'workbench.watch.pathPlaceholder': 'Variable path (e.g., `Counter`, `Timer1.ET`)',
   'workbench.watch.add': 'Add',
@@ -171,7 +174,10 @@ export const workbenchEs: Record<keyof typeof workbenchEn, string> = {
   'workbench.watch.activeForces.one': '{count} forzado activo retenido por el PLC.',
   'workbench.watch.activeForces.other': '{count} forzados activos retenidos por el PLC.',
   'workbench.watch.mayRetain': 'El dispositivo puede seguir reteniendo salidas o entradas forzadas.',
-  'workbench.watch.remainActive': 'Los forzados siguen activos hasta que se liberen de forma explícita.',
+  'workbench.watch.remainActive.board':
+    'Un forzado se mantiene hasta que usted lo libera. “Detener”, “Reiniciar”, una carga, una falla, “Desconectar” y un cambio de destino liberan todos los forzados.',
+  'workbench.watch.remainActive.simulation':
+    'Un forzado se mantiene hasta que usted lo libera. “Detener”, “Reiniciar”, la carga de una compilación nueva y una falla liberan todos los forzados.',
   'workbench.watch.releaseAll': 'Liberar todos los forzados',
   'workbench.watch.pathPlaceholder': 'Ruta de la variable (p. ej., `Counter`, `Timer1.ET`)',
   'workbench.watch.add': 'Agregar',

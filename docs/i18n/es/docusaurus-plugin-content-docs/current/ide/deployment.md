@@ -61,7 +61,10 @@ El botón de acción se nombra por su efecto: **Detener PLC y cargar** cuando el
 Toda acción destructiva o física se confirma en un diálogo de alerta. Su botón de acción nombra la acción, Cancelar tiene el foco inicial, Escape cancela, y ni un clic fuera del diálogo ni una tecla accidental lo descartan. El diálogo aparece para:
 
 - borrar un archivo o una carpeta, descartar cambios sin guardar, y cerrar un proyecto o una ventana con cambios sin guardar;
-- solo en un dispositivo real: Detener, Reiniciar, forzar una variable, cambiar un valor forzado, liberar un forzado y liberar todos los forzados. Una simulación no pregunta, porque no hay nada físico en juego.
+- solo en un dispositivo real: Detener, Reiniciar, forzar una variable, cambiar un valor forzado, liberar un forzado y liberar todos los forzados;
+- en un dispositivo real con su programa en ejecución o en pausa, o con un forzado activo: **Desconectar** y un cambio de destino. El diálogo dice que el programa sigue en ejecución con sus salidas encendidas y que los forzados se liberan.
+
+Una simulación no pregunta, porque no hay nada físico en juego.
 
 Ejecutar, pausar y avanzar un paso no se confirman, porque son una acción explícita suya. ZPLC nunca graba una placa, así que no hay diálogo de grabación.
 
