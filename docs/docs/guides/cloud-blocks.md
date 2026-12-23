@@ -117,7 +117,7 @@ Code := Register.STATUS;
 END_PROGRAM
 ```
 
-The documentation check runs this program on the bare native runtime, which has no handler for the block, so it ends with `ERROR` TRUE and `STATUS` 3. In a ZPLC session the communication blocks are on, and every cloud block answers `STATUS` 10 (not available), because a simulation has no cloud service. Either way the run shows that the block compiles and reports a status, and nothing more.
+The documentation check runs this program on the bare native runtime, which has no handler for the block, so it ends with `ERROR` TRUE and `STATUS` 3. In a ZPLC session the communication blocks are on, and every cloud block answers `STATUS` 10 (not available), because a simulation has no cloud service; on Windows, where the simulator has no communication blocks, it answers `STATUS` 3. In every case the run shows that the block compiles and reports a status, and nothing more.
 
 The blocks follow the one handshake of the twelve communication blocks ([Communication function blocks](../runtime/communication-function-blocks.md#the-handshake)):
 

@@ -18,7 +18,7 @@ El encuadre y el mapeo del servidor, los manejadores de los bloques de función 
 ## Qué necesita
 
 - Una placa con la interfaz que quiere. Modbus TCP necesita una interfaz de red (Wi-Fi o Ethernet), y Modbus RTU necesita una interfaz serie que provea el perfil de la placa. [Placas](../reference/boards.md) lista la clase de red de cada una.
-- Un proyecto. En el simulador de ZPLC puede escribir y comprobar el programa, y la aplicación y `zplc-cli test` ([línea de comandos](./command-line.md)) también inician un servidor Modbus TCP en la interfaz de loopback, de modo que un bloque cliente puede hacer una solicitud ([En simulación](../runtime/communication-function-blocks.md#en-simulación)). El tráfico Modbus real necesita una placa.
+- Un proyecto. En el simulador de ZPLC puede escribir y comprobar el programa, y la aplicación y `zplc-cli test` ([línea de comandos](./command-line.md)) también inician un servidor Modbus TCP en la interfaz de loopback, de modo que un bloque cliente puede hacer una solicitud ([En simulación](../runtime/communication-function-blocks.md#en-simulación)). El simulador en Windows no tiene Modbus: allí todo bloque responde `STATUS` 3 ([límite conocido](../getting-started/install.md#límite-conocido-en-windows-comunicación-del-simulador)). El tráfico Modbus real necesita una placa.
 
 ## Haga que el controlador sea un servidor
 
@@ -97,7 +97,7 @@ Los servidores arrancan con los ajustes que la placa tiene al iniciar, así que 
 
 Una escritura de un maestro pasa por la interfaz que respeta los forzados y por el intercambio del runtime. Una variable que usted forzó conserva su valor forzado, y el ciclo siguiente aplica la escritura. Ningún mensaje Modbus puede iniciar ni detener el programa, definir ni quitar un forzado, ni descargar un programa ([Qué puede hacer un mensaje de la red](../runtime/connectivity.md#qué-puede-hacer-un-mensaje-de-la-red)).
 
-Las cuatro áreas son cuatro espacios de direcciones, y una variable se sirve en un solo área. Una solicitud de una dirección que ninguna variable tiene en el área solicitada recibe la excepción 2 (dirección de datos ilegal). Las entradas discretas y los registros de entrada se pueden leer y no escribir. Toda variable de WORK y RETAIN se puede vincular, y el servidor sirve todo el rango del cable hasta la dirección 65535 para las direcciones que tienen una variable ([Áreas y direcciones Modbus](../runtime/connectivity.md#áreas-y-direcciones-modbus)).
+Las cuatro áreas son cuatro espacios de direcciones, y una variable se sirve en una sola área. Una solicitud de una dirección que ninguna variable tiene en el área solicitada recibe la excepción 2 (dirección de datos ilegal). Las entradas discretas y los registros de entrada se pueden leer y no escribir. Toda variable de WORK y RETAIN se puede vincular, y el servidor sirve todo el rango del cable hasta la dirección 65535 para las direcciones que tienen una variable ([Áreas y direcciones Modbus](../runtime/connectivity.md#áreas-y-direcciones-modbus)).
 
 ## Leer o escribir otro dispositivo (cliente)
 

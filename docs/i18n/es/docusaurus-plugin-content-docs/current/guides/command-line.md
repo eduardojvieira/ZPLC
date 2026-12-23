@@ -32,13 +32,13 @@ zplc-cli validate packages/zplc-ide/projects/blinky_st
 zplc-cli check packages/zplc-ide/projects/blinky_st
 ```
 
-Cada uno imprime su nombre y `passed` (`inspect passed`, `validate passed`, `check passed`) y termina con 0. La respuesta misma, como la lista de tareas o de símbolos, está en la línea de JSON que imprime `--json`.
+Cada uno imprime su nombre y `passed` (`inspect passed`, `validate passed`, `check passed`) y termina con 0. La respuesta misma, como el número de tareas de `inspect` o la lista de `symbols`, está en la línea de JSON que imprime `--json`.
 
-| Comando    | Qué hace                                                                                   |
-| ---------- | ------------------------------------------------------------------------------------------ |
-| `inspect`  | Lee el archivo del proyecto y enumera sus tareas y fuentes                                 |
-| `validate` | Comprueba el archivo del proyecto y sus fuentes, sin compilar                              |
-| `check`    | Compila y descarta el programa, de modo que solo quedan los diagnósticos de la compilación |
+| Comando    | Qué hace                                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------------------------ |
+| `inspect`  | Lee el archivo del proyecto: su nombre, versión y placa, cuántas tareas tiene, y cada fuente con su lenguaje |
+| `validate` | Comprueba el archivo del proyecto y sus fuentes, sin compilar                                                |
+| `check`    | Compila y descarta el programa, de modo que solo quedan los diagnósticos de la compilación                   |
 
 ## Compilar
 

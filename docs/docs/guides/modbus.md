@@ -18,7 +18,7 @@ The server framing and mapping, the function-block handlers against stand-ins, a
 ## What you need
 
 - A board with the interface you want. Modbus TCP needs a network interface (Wi-Fi or Ethernet), and Modbus RTU needs a serial interface that the board's profile provides. [Boards](../reference/boards.md) lists the network class of each one.
-- A project. In ZPLC's simulator you can write and check the program, and the application and `zplc-cli test` also start a Modbus TCP server on the loopback interface, so a client block can make a request ([In simulation](../runtime/communication-function-blocks.md#in-simulation)). Real Modbus traffic needs a board.
+- A project. In ZPLC's simulator you can write and check the program, and the application and `zplc-cli test` also start a Modbus TCP server on the loopback interface, so a client block can make a request ([In simulation](../runtime/communication-function-blocks.md#in-simulation)). The simulator on Windows has no Modbus: there every block answers `STATUS` 3 ([known limit](../getting-started/install.md#known-limit-on-windows-simulator-communication)). Real Modbus traffic needs a board.
 
 ## Make the controller a server
 

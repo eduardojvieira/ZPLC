@@ -19,7 +19,7 @@ Se ejercitó en el host y en `native_sim`: el cliente frente a temas y contenido
 
 - Una placa con interfaz de red, y un broker que usted opere o en el que confíe.
 - El certificado de la CA del broker en el dispositivo. Un controlador que nunca se configuró usa TLS en el puerto 8883 y comprueba el certificado del broker, y MQTT sigue apagado y sin broker hasta que un operador nombra uno ([Valores por defecto seguros](../runtime/connectivity.md#valores-por-defecto-seguros)).
-- Para probar el programa sin una placa, use la simulación. La aplicación y `zplc-cli test` inician un broker MQTT en la interfaz de loopback para la sesión, de modo que `MQTT_PUBLISH` y `MQTT_SUBSCRIBE` pueden correr contra él ([En simulación](../runtime/communication-function-blocks.md#en-simulación)). Ese broker es para el programa, no una prueba de su broker real.
+- Para probar el programa sin una placa, use la simulación. La aplicación y `zplc-cli test` inician un broker MQTT en la interfaz de loopback para la sesión, de modo que `MQTT_PUBLISH` y `MQTT_SUBSCRIBE` pueden correr contra él ([En simulación](../runtime/communication-function-blocks.md#en-simulación)). Ese broker es para el programa, no una prueba de su broker real. El simulador en Windows no tiene MQTT: allí todo bloque responde `STATUS` 3 ([límite conocido](../getting-started/install.md#límite-conocido-en-windows-comunicación-del-simulador)).
 
 ## 1. Marque las variables
 
@@ -92,6 +92,7 @@ Usted pone los ajustes en la placa: una carga no lleva los ajustes de `communica
 ```bash
 zplc config set mqtt_broker broker.example.org
 zplc config set mqtt_client_id zplc-line-1
+zplc config set mqtt_topic_namespace plant1
 zplc config set mqtt_group_id Plant1
 zplc config set mqtt_protocol 0
 zplc config set mqtt_publish_interval 1000

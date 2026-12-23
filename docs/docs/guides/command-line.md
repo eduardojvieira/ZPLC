@@ -32,13 +32,13 @@ zplc-cli validate packages/zplc-ide/projects/blinky_st
 zplc-cli check packages/zplc-ide/projects/blinky_st
 ```
 
-Each prints its name and `passed` (`inspect passed`, `validate passed`, `check passed`) and exits with 0. The answer itself, such as the list of tasks or of symbols, is in the JSON line that `--json` prints.
+Each prints its name and `passed` (`inspect passed`, `validate passed`, `check passed`) and exits with 0. The answer itself, such as the number of tasks of `inspect` or the list of `symbols`, is in the JSON line that `--json` prints.
 
-| Command    | What it does                                                            |
-| ---------- | ----------------------------------------------------------------------- |
-| `inspect`  | Reads the project file and lists its tasks and sources                  |
-| `validate` | Checks the project file and its sources, without compiling              |
-| `check`    | Compiles and discards the program, so only the build diagnostics remain |
+| Command    | What it does                                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------- |
+| `inspect`  | Reads the project file: its name, version and board, how many tasks it has, and each source with its language |
+| `validate` | Checks the project file and its sources, without compiling                                                    |
+| `check`    | Compiles and discards the program, so only the build diagnostics remain                                       |
 
 ## Build
 
