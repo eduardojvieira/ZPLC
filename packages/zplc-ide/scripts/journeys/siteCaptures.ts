@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { learnLessonCatalog } from '../../src/components/learnLesson';
 import { LESSON_INDEX } from '../../src/generated/lessonIndex';
 import { translate } from '../../src/i18n/translate';
-import { assert, MONACO_MODULE, packageRoot } from '../run-desktop-smoke';
+import { MONACO_MODULE, packageRoot } from '../run-desktop-smoke';
 import { button, css, type App } from '../journeyApp';
 import { pressMod } from '../journeyKeys';
 import { pause } from '../journeyTiming';
