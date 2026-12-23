@@ -1,7 +1,7 @@
 ---
-title: "Kit del estudiante: ESP32-S3-DevKitC-1 (N8R8)"
-sidebar_label: "ESP32-S3-DevKitC-1 (N8R8)"
-description: "El mapa de pines, las piezas, el firmware y el límite de tensión de la ESP32-S3-DevKitC-1 (N8R8) para el curso, generados a partir del manifiesto de E/S de la placa y del kit."
+title: 'Kit del estudiante: ESP32-S3-DevKitC-1 (N8R8)'
+sidebar_label: 'ESP32-S3-DevKitC-1 (N8R8)'
+description: 'El mapa de pines, las piezas, el firmware y el límite de tensión de la ESP32-S3-DevKitC-1 (N8R8) para el curso, generados a partir del manifiesto de E/S de la placa y del kit.'
 tags: [learn, hardware, generated]
 ---
 
@@ -55,7 +55,7 @@ Alimentación: 3V3 en 3V3 · J1-1, GND en GND · J1-22, la tierra de un potenci�
 
 Cada versión publicada tiene una imagen precompilada para esta placa, `zplc-runtime-<versión>-esp32-s3-devkitc.bin`. Su SHA-256 se publica en el archivo `SHA256SUMS` de la versión, y la tarjeta de firmware de la aplicación ZPLC lo muestra junto al archivo. [Grabar el firmware](../../guides/flash-firmware.md) da los pasos. Usted realiza cada uno: ZPLC nunca graba una placa.
 
-## Lecciones de la ruta de hardware
+## Lecciones de la modalidad de hardware
 
 | Lección | Id |
 | --- | --- |

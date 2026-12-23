@@ -113,7 +113,7 @@ export const KEYMAP: readonly KeyAction[] = [
     ['P'],
     'insert',
     'Insert a positive transition contact at the cursor',
-    'Inserta un contacto de flanco positivo en el cursor',
+    'Inserta un contacto de flanco ascendente (P) en el cursor',
   ),
   ld(
     'insertCoil',
@@ -278,7 +278,7 @@ export const KEYMAP: readonly KeyAction[] = [
     ['Ctrl+Alt+A'],
     'cursor',
     'Select every block, to align or delete them together',
-    'Selecciona todos los bloques, para alinearlos o borrarlos juntos',
+    'Selecciona todos los bloques, para alinearlos o eliminarlos juntos',
   ),
   fbd(
     'insertVariable',
@@ -481,7 +481,7 @@ export const KEYMAP: readonly KeyAction[] = [
     ['Ctrl+Alt+A'],
     'cursor',
     'Select every element, to align or delete them together',
-    'Selecciona todos los elementos, para alinearlos o borrarlos juntos',
+    'Selecciona todos los elementos, para alinearlos o eliminarlos juntos',
   ),
   sfc(
     'insertStep',

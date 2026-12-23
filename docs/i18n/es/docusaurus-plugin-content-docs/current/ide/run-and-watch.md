@@ -21,7 +21,7 @@ Las acciones de hardware son aparte: compilar el firmware del runtime, grabarlo,
 
 ## Pausa, reanudación, paso y Detener {#pausa-reanudación-paso-y-stop}
 
-La pausa, la reanudación y el paso mantienen el programa donde está. **Detener** termina el ciclo en curso y pone las salidas a cero, pero las variables conservan sus valores, y el siguiente **Ejecutar** continúa desde ellos. **Reiniciar** hace que el programa empiece de nuevo desde sus valores declarados. La tabla vale para la simulación nativa y para el planificador de Zephyr de una placa conectada.
+La pausa, la reanudación y el paso mantienen el programa donde está. **Detener** termina el ciclo en curso y pone las salidas a cero, pero las variables conservan sus valores, y el siguiente **Ejecutar** continúa desde ellos. **Restablecer** hace que el programa empiece de nuevo desde sus valores declarados. La tabla vale para la simulación nativa y para el planificador de Zephyr de una placa conectada.
 
 | Acción                   | Imagen de salida                          | Forzados     | El ciclo                                                                                                                                   |
 | ------------------------ | ----------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -29,14 +29,14 @@ La pausa, la reanudación y el paso mantienen el programa donde está. **Detener
 | Avanzar un ciclo (`F10`) | Se conserva, y muestra el ciclo ejecutado | Se conservan | Ejecuta un ciclo completo, o termina el ciclo detenido en un punto de interrupción.                                                        |
 | Reanudar (`F5`)          | Se conserva                               | Se conservan | Un ciclo detenido en un punto de interrupción continúa desde allí.                                                                         |
 | Detener (`Mayús+F5`)     | A cero                                    | Se borran    | Cada tarea vuelve a su punto de entrada, y un ciclo detenido en un punto de interrupción se descarta. Las variables conservan sus valores. |
-| Reiniciar (`F8`)         | A cero                                    | Se borran    | El programa espera **Ejecutar**. Su primer ciclo después de eso pone los valores declarados.                                               |
+| Restablecer (`F8`)       | A cero                                    | Se borran    | El programa espera **Ejecutar**. Su primer ciclo después de eso pone los valores declarados.                                               |
 
-**Reiniciar** trata las [variables retentivas](../guides/retained-variables.md) de forma distinta en cada lugar:
+**Restablecer** trata las [variables retentivas](../guides/retained-variables.md) de forma distinta en cada lugar:
 
 - **En la simulación las borra.** Usted no puede recuperar los valores anteriores. **Detener** las conserva.
 - **En una placa las conserva.** La placa las guarda, vuelve a cargar su programa guardado y las restaura. Después de una falla, restaura las últimas guardadas antes de la falla.
 
-Una falla borra la imagen y los forzados igual que Detener. En una placa, la pausa, el paso, Detener y Reiniciar además llevan las salidas físicas a su estado seguro: apagadas, salvo que el proyecto declare otro valor seguro. [Pausa, reanudación, paso y parada](../runtime/scheduler.md#pausa-reanudación-paso-y-parada) muestra las salidas físicas en cada una de esas operaciones y nombra las pruebas de Zephyr que las respaldan, ejecutadas en `native_sim` y QEMU sin medir ninguna placa. Ninguna prueba cubre Reiniciar en una placa: esa fila se leyó en el código del firmware. Para la simulación nativa, las comprobaciones están en `firmware/lib/zplc_core/tests/test_native_runtime_session.c`, donde Detener también pone a cero la imagen de entrada.
+Una falla borra la imagen y los forzados igual que Detener. En una placa, la pausa, el paso, Detener y Restablecer además llevan las salidas físicas a su estado seguro: apagadas, salvo que el proyecto declare otro valor seguro. [Pausa, reanudación, paso y parada](../runtime/scheduler.md#pausa-reanudación-paso-y-parada) muestra las salidas físicas en cada una de esas operaciones y nombra las pruebas de Zephyr que las respaldan, ejecutadas en `native_sim` y QEMU sin medir ninguna placa. Ninguna prueba cubre Restablecer en una placa: esa fila se leyó en el código del firmware. Para la simulación nativa, las comprobaciones están en `firmware/lib/zplc_core/tests/test_native_runtime_session.c`, donde Detener también pone a cero la imagen de entrada.
 
 ## La tabla de observación
 
@@ -46,7 +46,7 @@ Nivel de evidencia: host. `packages/zplc-ide/src/components/watchTable.test.ts` 
 
 ## E/S en vivo
 
-La pestaña **Observación** (**Mostrar las variables vigiladas** en el menú Ver y en la paleta de comandos) empieza con **E/S en vivo**, el panel del programa en ejecución: cada entrada y cada salida de su mapa de E/S, con su propio nombre. Abra usted la pestaña: ejecutar un programa no cambia la pestaña en la que está. Las entradas son cada variable asociada a la imagen de entrada (`AT %IX0.3`, `AT %IW2`) y cada `VAR_INPUT` de un programa; las salidas son cada variable asociada a la imagen de salida (`AT %QX0.5`). Cada fila tiene su tipo, su dirección y su valor en vivo, con el mismo vocabulario que la tabla de observación: TRUE, FALSE y un valor que no se ha leído son cada uno un glifo y una palabra, y un valor forzado dice que está forzado.
+La pestaña **Observación** (**Mostrar Observación** en el menú Ver y en la paleta de comandos) empieza con **E/S en vivo**, el panel del programa en ejecución: cada entrada y cada salida de su mapa de E/S, con su propio nombre. Abra usted la pestaña: ejecutar un programa no cambia la pestaña en la que está. Las entradas son cada variable asociada a la imagen de entrada (`AT %IX0.3`, `AT %IW2`) y cada `VAR_INPUT` de un programa; las salidas son cada variable asociada a la imagen de salida (`AT %QX0.5`). Cada fila tiene su tipo, su dirección y su valor en vivo, con el mismo vocabulario que la tabla de observación: TRUE, FALSE y un valor que no se ha leído son cada uno un glifo y una palabra, y un valor forzado dice que está forzado.
 
 Una entrada se opera con el control que corresponde a su tipo:
 

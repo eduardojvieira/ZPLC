@@ -150,7 +150,7 @@ export const toolbarMsgEs: Record<keyof typeof toolbarMsgEn, string> = {
   'toolbarMsg.stopFailed': 'Falló la detención: {value}',
   'toolbarMsg.deployTheCurrentBuild3': 'Cargue la compilación actual antes de avanzar un ciclo.',
   'toolbarMsg.stepFailed': 'Falló el avance de ciclo: {value}',
-  'toolbarMsg.reset': 'Reiniciado',
-  'toolbarMsg.resetSimulation': 'Reiniciado: la simulación borró las variables retenidas.',
-  'toolbarMsg.resetFailed': 'Falló el reinicio: {value}',
+  'toolbarMsg.reset': 'Restablecido',
+  'toolbarMsg.resetSimulation': 'Restablecido: la simulación borró las variables retenidas.',
+  'toolbarMsg.resetFailed': 'No se pudo restablecer: {value}',
 };

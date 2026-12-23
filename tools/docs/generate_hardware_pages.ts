@@ -33,7 +33,7 @@ const T = {
   pinMap: { en: 'Pin map', es: 'Mapa de pines' },
   bom: { en: 'Bill of materials', es: 'Lista de materiales' },
   firmware: { en: 'Firmware', es: 'Firmware' },
-  lessons: { en: 'Lessons on the hardware track', es: 'Lecciones de la ruta de hardware' },
+  lessons: { en: 'Lessons on the hardware track', es: 'Lecciones de la modalidad de hardware' },
   diagram: { en: 'Diagram', es: 'Diagrama' },
   card: { en: 'Wiring card', es: 'Tarjeta de cableado' },
   wiring: { en: 'Wiring', es: 'Cableado' },

@@ -13,7 +13,7 @@ Una prueba de un proyecto de ZPLC es un archivo de escenario en la carpeta `test
 
 ## La actividad Pruebas
 
-Elija **Pruebas** en la barra de actividades. La barra lateral principal lista las pruebas del proyecto, una fila por archivo de escenario, con su último resultado; al elegir una fila se ven sus expectativas. El resultado es uno de estos: **Sin ejecutar**, **Pasó**, **Falló** o **Anterior a las fuentes**. Un resultado pasa a ser anterior a las fuentes en cuanto cambia un programa; sigue en la lista, marcado, hasta que la prueba se ejecuta de nuevo. Un archivo que no es un escenario válido aparece con "Este archivo no es una prueba válida." Al elegir la actividad Pruebas también se muestra la pestaña **Resultados de las pruebas** del panel de resultados.
+Elija **Pruebas** en la barra de actividades. La barra lateral principal lista las pruebas del proyecto, una fila por archivo de escenario, con su último resultado; al elegir una fila se ven sus expectativas. El resultado es uno de estos: **Sin ejecutar**, **Aprobada**, **Fallida** o **Anterior a las fuentes**. Un resultado pasa a ser anterior a las fuentes en cuanto cambia un programa; sigue en la lista, marcado, hasta que la prueba se ejecuta de nuevo. Un archivo que no es un escenario válido aparece con "Este archivo no es una prueba válida." Al elegir la actividad Pruebas también se muestra la pestaña **Resultados de las pruebas** del panel de resultados.
 
 | Acción                        | Qué hace                                                                                                   |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------- |

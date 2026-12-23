@@ -1,19 +1,19 @@
 ---
 slug: /learn/hardware-track
 id: hardware-track
-title: Ruta de hardware
-sidebar_label: Ruta de hardware
-description: 'La ruta de hardware opcional de Aprender, para una Raspberry Pi Pico o una ESP32-S3-DevKitC-1 propia: cómo elegir la placa, qué muestra una lección, quién inicia cada operación física y cómo se hace y se identifica una comprobación en la placa. Ninguna placa tiene todavía un registro de hardware.'
+title: Modalidad de hardware
+sidebar_label: Modalidad de hardware
+description: 'La modalidad de hardware opcional de Aprender, para una Raspberry Pi Pico o una ESP32-S3-DevKitC-1 propia: cómo elegir la placa, qué muestra una lección, quién inicia cada operación física y cómo se hace y se identifica una comprobación en la placa. Ninguna placa tiene todavía un registro de hardware.'
 tags: [learn, lessons, hardware]
 ---
 
-# Ruta de hardware
+# Modalidad de hardware
 
-Todas las lecciones, salvo `verify-my-board`, que comprueba la propia placa, se pueden aprobar en simulación, sin hardware. La ruta de hardware es opcional: lleva 34 de las lecciones a una placa sobre su mesa, una de las dos placas de aprendizaje, una Raspberry Pi Pico (RP2040) o una ESP32-S3-DevKitC-1. Esta página explica cómo elegir su placa, qué hará y qué no hará ZPLC por usted y hasta dónde se puede confiar en una comprobación en la placa. Todavía no se registró ninguna comprobación en ninguna de las dos placas; véase el final de la página.
+Todas las lecciones, salvo `verify-my-board`, que comprueba la propia placa, se pueden aprobar en simulación, sin hardware. La modalidad de hardware es opcional: lleva 34 de las lecciones a una placa sobre su mesa, una de las dos placas de aprendizaje, una Raspberry Pi Pico (RP2040) o una ESP32-S3-DevKitC-1. Esta página explica cómo elegir su placa, qué hará y qué no hará ZPLC por usted y hasta dónde se puede confiar en una comprobación en la placa. Todavía no se registró ninguna comprobación en ninguna de las dos placas; véase el final de la página.
 
 ## Elija su placa
 
-Al pie del inicio de Aprender, la franja **Ruta de hardware** tiene un grupo **Su placa** con las dos placas, y cada lección de hardware repite el grupo al principio de su sección **En su placa**. Elija la placa que tiene. Con el teclado, Tab llega al grupo, las flechas pasan de una placa a otra y Intro o Espacio eligen. ZPLC dice qué placa eligió y guarda la elección en esta computadora.
+Al pie del inicio de Aprender, la franja **Modalidad de hardware** tiene un grupo **Su placa** con las dos placas, y cada lección de hardware repite el grupo al principio de su sección **En su placa**. Elija la placa que tiene. Con el teclado, Tab llega al grupo, las flechas pasan de una placa a otra y Intro o Espacio eligen. ZPLC dice qué placa eligió y guarda la elección en esta computadora.
 
 ## Qué muestra una lección para su placa
 
@@ -77,7 +77,7 @@ En simulación, el escenario cambia las entradas en tiempos exactos. En una plac
 
 ## Una ejecución en la placa se identifica aparte
 
-Una aprobación en la placa se muestra como **Aprobada en hardware**: en la franja Ruta de hardware, que enumera esas lecciones, y en la línea de progreso de la lección. No aprueba una lección que se puede calificar en simulación, y una aprobación en simulación no es una aprobación en hardware. La única excepción es `verify-my-board`, que solo tiene la ruta de hardware: su comprobación en la placa es su aprobación.
+Una aprobación en la placa se muestra como **Aprobada en hardware**: en la franja Modalidad de hardware, que enumera esas lecciones, y en la línea de progreso de la lección. No aprueba una lección que se puede calificar en simulación, y una aprobación en simulación no es una aprobación en hardware. La única excepción es `verify-my-board`, que solo tiene la modalidad de hardware: su comprobación en la placa es su aprobación.
 
 Su progreso guarda la aprobación en hardware más reciente de cada lección aparte de su calificación en simulación, con el hash del programa (el SHA-256 del artefacto que ZPLC cargó en la placa en esta sesión, o el del mapa de depuración de la compilación cuando ZPLC no lo cargó) y la versión de ZPLC que informó la placa. Un archivo de progreso de una versión anterior se lee y se convierte.
 

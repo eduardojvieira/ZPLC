@@ -41,6 +41,48 @@ describe('one word for one thing', () => {
     expect(saying(/funciones secuenciales/i)).toEqual([]);
   });
 
+  it('each wrong word of the review has gone from the whole catalog, and the word that stays is the one of the glossary', () => {
+    const gone: Record<string, RegExp> = {
+      'agregar, never añadir': /añad[aeií]/i,
+      'enlazar a signal or a variable': /\basoci(ar|e) \{|F2 asigna|\bvínculo$/i,
+      'TRUE and FALSE as the program writes them': /VERDADERO|FALSO|^verdadero$|^falso$/,
+      'runtime, never entorno or tiempo de ejecución': /(entorno|tiempo) de ejecución/i,
+      'trama, never frame': /\bframes?\b/i,
+      'la terminal, el shell, las fuentes': /\bel terminal\b|\bla shell\b|\blos fuentes\b/i,
+      'disposición of the window, never diseño': /\bdiseño\b/i,
+      'paro de emergencia, as the part is called': /parada de emergencia/i,
+      'aprobada and fallida': /superad[ao]/i,
+      'solicitud, never petición': /(?<!re)petici[oó]n/i,
+      'to latch is retener, enclavar is for interlocks': /\benclava[nr]?\b/i,
+      'the simulation is not "el equipo"': /escenarios?( POSIX)? del equipo|equipo anfitrión/i,
+      'Aprender is the name of the activity': /\bLearn\b/,
+      'ciclos excedidos': /sobrepaso/i,
+    };
+    for (const [rule, words] of Object.entries(gone)) expect({ rule, found: saying(words) }).toEqual({ rule, found: [] });
+  });
+
+  it('Reset is "restablecer" and Restart is "reiniciar"', () => {
+    for (const [key, text] of Object.entries(en) as Array<[keyof typeof es, string]>) {
+      if (/\bRestart\b/.test(text)) expect({ key, text: es[key] }).toEqual({ key, text: expect.stringMatching(/reinici/i) });
+      if (/^Reset\b/.test(text) && !/^(ld|editors)\./.test(key))
+        expect({ key, text: es[key] }).toEqual({ key, text: expect.stringMatching(/restable/i) });
+    }
+  });
+
+  it('in the plant, a part of the scene is a "componente" and an item on it is a "pieza"', () => {
+    const parts = Object.keys(en).filter(
+      (key) => /^plant(Editor|Scene)\./.test(key) && /\bparts?\b(?![[}])/i.test(en[key as keyof typeof en]),
+    );
+    expect(parts.length).toBeGreaterThan(10);
+    for (const key of parts) expect({ key, text: es[key as keyof typeof es] }).toEqual({ key, text: expect.stringMatching(/componente/i) });
+    expect(
+      saying(
+        /elemento/i,
+        spanish.filter(([key]) => /^plant(\.|Editor|Scene)/.test(key)),
+      ),
+    ).toEqual([]);
+  });
+
   it('the live plant says the pace it has: PlantLivePanel polls every 100 ms and replays the scans in between', () => {
     expect(readFileSync(join(import.meta.dir, '../plants/PlantLivePanel.tsx'), 'utf8')).toContain('const POLL_MS = 100;');
     for (const text of [en['plant.hint'], es['plant.hint']]) {

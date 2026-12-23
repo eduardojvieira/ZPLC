@@ -1,7 +1,7 @@
 ---
 title: Kits del estudiante
 sidebar_label: Kits del estudiante
-description: "Las dos placas del estudiante del curso, las piezas que se necesitan y cómo una lección declara su ruta de hardware y su cableado."
+description: 'Las dos placas del estudiante del curso, las piezas que se necesitan y cómo una lección declara su modalidad de hardware y su cableado.'
 tags: [learn, hardware, boards]
 ---
 
@@ -9,7 +9,7 @@ tags: [learn, hardware, boards]
 
 Esta página indica qué placa y qué piezas necesita el curso, qué debe declarar una lección de hardware y qué límites de seguridad repite cada página de cableado. Léala antes de comprar piezas o de escribir una lección de hardware.
 
-Todas las lecciones de simulación se califican en su computadora. Las 34 lecciones de la ruta **Hardware** tienen además un archivo de cableado para las placas del estudiante, la Raspberry Pi Pico (RP2040) y la ESP32-S3-DevKitC-1, que comparten las mismas piezas de protoboard. Nivel de evidencia: host. Las verificaciones de cableado de abajo se ejecutan en CI, pero todavía no se ha registrado en una placa ninguna ejecución en hardware de una lección, así que la ruta de hardware es un plan respaldado por esas verificaciones, no por una placa.
+Todas las lecciones de simulación se califican en su computadora. Las 34 lecciones de la ruta **Hardware** tienen además un archivo de cableado para las placas del estudiante, la Raspberry Pi Pico (RP2040) y la ESP32-S3-DevKitC-1, que comparten las mismas piezas de protoboard. Nivel de evidencia: host. Las verificaciones de cableado de abajo se ejecutan en CI, pero todavía no se ha registrado en una placa ninguna ejecución en hardware de una lección, así que la modalidad de hardware es un plan respaldado por esas verificaciones, no por una placa.
 
 ## Los dos kits
 
@@ -46,7 +46,7 @@ Una lección incluye la ruta en su `lesson.json` y agrega un bloque `hardware`:
 
 - `timeMs` es cuánto puede alejarse, en uno u otro sentido, una muestra de una traza registrada desde la placa del instante del escenario que nombra una aserción. No puede ser menor que un ciclo del programa más el margen de variación de una traza del dispositivo.
 - `analogPercent` es cuánto puede desviarse un valor analógico, como porcentaje de su escala completa.
-- Una lección sin la ruta de hardware conserva `unsupported.hardware`, con un motivo y un "en su lugar" en inglés y en español.
+- Una lección sin la modalidad de hardware conserva `unsupported.hardware`, con un motivo y un "en su lugar" en inglés y en español.
 - Una lección que solo se ejecuta en una placa, como "verificar mi placa", incluye `"tracks": ["hardware"]` y explica en `unsupported.simulation` por qué no tiene calificación de simulación.
 
 ## El archivo de cableado
@@ -63,18 +63,18 @@ Una lección incluye la ruta en su `lesson.json` y agrega un bloque `hardware`:
 }
 ```
 
-| Tipo | Cómo se cablea |
-|---|---|
-| `led` | Desde el pin, a través de su resistencia en serie (`resistorOhms`), hasta GND. |
-| `button` | Entre el pin y GND. La placa lo lee con su resistencia de pull-up interna. |
-| `jumper` | Un cable que el estudiante conecta entre el pin y GND para mantener activa una entrada. |
-| `potentiometer` | Extremos en 3V3 y GND, cursor en el pin analógico. |
+| Tipo            | Cómo se cablea                                                                          |
+| --------------- | --------------------------------------------------------------------------------------- |
+| `led`           | Desde el pin, a través de su resistencia en serie (`resistorOhms`), hasta GND.          |
+| `button`        | Entre el pin y GND. La placa lo lee con su resistencia de pull-up interna.              |
+| `jumper`        | Un cable que el estudiante conecta entre el pin y GND para mantener activa una entrada. |
+| `potentiometer` | Extremos en 3V3 y GND, cursor en el pin analógico.                                      |
 
 Una lista `boards` en una pieza la limita a algunas placas del estudiante; sin ella, la pieza se cablea en ambas. Un canal que la placa lleva por sí misma, como el LED integrado de la Pico, no necesita cableado. Toda entrada de ambas placas es una pieza en un pin del conector: el botón BOOT de la ESP32-S3 es un pin de arranque (strapping) y nunca es una de ellas.
 
 El CI de las lecciones rechaza una lección de hardware cuando:
 
-- la lección incluye la ruta de hardware y no tiene bloque `hardware` o no tiene `wiring.json`;
+- la lección incluye la modalidad de hardware y no tiene bloque `hardware` o no tiene `wiring.json`;
 - una pieza nombra un canal que una de las placas del estudiante no tiene, o un canal de dirección contraria;
 - el programa usa una entrada o salida a la que no está cableada ninguna pieza, o una pieza está cableada a un canal que el programa no usa. Una dirección sin canal en una placa solo pasa cuando el proyecto la declara en `io.virtual`.
 

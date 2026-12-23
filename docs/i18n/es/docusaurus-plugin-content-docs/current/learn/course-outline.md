@@ -44,7 +44,7 @@ Cada uno de los cinco lenguajes se presenta en una lección cuyo objetivo lo nom
 
 Fundamentos. Requiere el módulo: ninguno. Rutas: Simulación, Hardware.
 
-Antes de cualquier teoría, se ve algo en movimiento: un recorrido por ZPLC y la simulación que termina en una salida que parpadea en menos de diez minutos y, para la ruta de hardware, una verificación de su placa.
+Antes de cualquier teoría, se ve algo en movimiento: un recorrido por ZPLC y la simulación que termina en una salida que parpadea en menos de diez minutos y, para la modalidad de hardware, una verificación de su placa.
 
 | Lección                                                                                          | Estado     | Lenguajes | Rutas      | Planta | Minutos | Requiere                 |
 | ------------------------------------------------------------------------------------------------ | ---------- | --------- | ---------- | ------ | ------- | ------------------------ |

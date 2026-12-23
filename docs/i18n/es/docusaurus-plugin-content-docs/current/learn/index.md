@@ -3,13 +3,13 @@ slug: /learn
 id: index
 title: Aprender
 sidebar_label: Aprender
-description: 'El curso de ZPLC: 113 lecciones en 20 módulos, una ruta de escalera para quien nunca programó un PLC, páginas de lectura con bloques Pruébelo, solo simulación y una ruta de hardware opcional.'
+description: 'El curso de ZPLC: 113 lecciones en 20 módulos, una ruta de escalera para quien nunca programó un PLC, páginas de lectura con bloques Pruébelo, solo simulación y una modalidad de hardware opcional.'
 tags: [learn, lessons, examples]
 ---
 
 # Aprender
 
-Aprender es un curso de programación de PLC que se ejecuta dentro de la aplicación ZPLC, en español y en inglés. No necesita ninguna placa, ninguna red ni conocimientos previos: todas las lecciones menos una, que comprueba una placa, se ejecutan en el simulador de su computadora y ninguna inicia una operación física. Si tiene una placa de aprendizaje compatible, una [ruta de hardware](./hardware-track.md) opcional repite 34 de las lecciones en ella.
+Aprender es un curso de programación de PLC que se ejecuta dentro de la aplicación ZPLC, en español y en inglés. No necesita ninguna placa, ninguna red ni conocimientos previos: todas las lecciones menos una, que comprueba una placa, se ejecutan en el simulador de su computadora y ninguna inicia una operación física. Si tiene una placa de aprendizaje compatible, una [modalidad de hardware](./hardware-track.md) opcional repite 34 de las lecciones en ella.
 
 ## Qué es el curso
 
@@ -27,7 +27,7 @@ El [esquema del curso](./course-outline.md) enumera cada módulo y cada lección
 
 Si nunca programó un PLC, tome la ruta de escalera, _Diagrama de escalera desde cero_. Se compone de 26 de las lecciones, desde qué es un PLC hasta el programa probado de una máquina, y termina con un proyecto final y una mirada a los otros cuatro lenguajes. El diagrama de escalera se lee como los circuitos de relés que reemplazó, y por eso la mayoría de las personas empieza con él.
 
-Cada lección de la ruta abre con una **página de lectura**, que cubre el entorno de trabajo mientras usted lee. Explica una idea con palabras sencillas, muestra figuras de escalera y diagramas de tiempos, y tiene preguntas **Compruebe lo aprendido** que no se califican ni se guardan. Donde una idea se ve mejor que se lee, la página tiene un bloque **Pruébelo**: un programa de escalera pequeño que corre en vivo junto a su diagrama. Mantenga pulsado un pulsador o cambie un interruptor, pulse **Ejecutar** y observe las lámparas y el peldaño. **Pausar** y **Reiniciar** le permiten empezar de nuevo. El bloque corre en su propia simulación dentro de la página y nunca toca su proyecto.
+Cada lección de la ruta abre con una **página de lectura**, que cubre el entorno de trabajo mientras usted lee. Explica una idea con palabras sencillas, muestra figuras de escalera y diagramas de tiempos, y tiene preguntas **Compruebe lo aprendido** que no se califican ni se guardan. Donde una idea se ve mejor que se lee, la página tiene un bloque **Pruébelo**: un programa de escalera pequeño que corre en vivo junto a su diagrama. Mantenga pulsado un pulsador o cambie un interruptor, pulse **Ejecutar** y observe las lámparas y el peldaño. **Pausar** y **Restablecer** le permiten empezar de nuevo. El bloque corre en su propia simulación dentro de la página y nunca toca su proyecto.
 
 Cuando esté listo, elija **Practicar**: la página se cierra, el programa del proyecto inicial se abre en el editor y, cuando la ventana tiene espacio para ella, la guía de la lección se abre a su lado, en la barra lateral secundaria. **Volver a leer**, en la guía, devuelve la página. La ruta también está en el inicio de Aprender, con cuántas de sus lecciones ha aprobado y un botón para continuar donde se quedó. [La guía de la lección](./guide.md) describe la página de lectura, la guía y sus botones, control por control.
 
@@ -67,7 +67,7 @@ El objetivo es de unas 2 horas y 15 minutos: unos 5 minutos para la instalación
 
 ## Sin conexión
 
-La ruta de simulación no necesita red, y eso incluye el módulo 10: sus bloques Modbus y MQTT hablan con un servidor y un broker que la simulación inicia en su computadora y detiene con ella. El simulador de Windows no tiene los bloques Modbus ni MQTT, así que allí las lecciones que los usan se pueden leer y escribir, pero no comprobar ([límite conocido](../getting-started/install.md#límite-conocido-en-windows-comunicación-del-simulador)). La ventana no carga ninguna fuente, script ni hoja de estilo de otro host, y la única solicitud que ZPLC puede hacer por su cuenta, la comprobación de una versión más nueva, está desactivada hasta que usted la active en las preferencias.
+La modalidad de simulación no necesita red, y eso incluye el módulo 10: sus bloques Modbus y MQTT hablan con un servidor y un broker que la simulación inicia en su computadora y detiene con ella. El simulador de Windows no tiene los bloques Modbus ni MQTT, así que allí las lecciones que los usan se pueden leer y escribir, pero no comprobar ([límite conocido](../getting-started/install.md#límite-conocido-en-windows-comunicación-del-simulador)). La ventana no carga ninguna fuente, script ni hoja de estilo de otro host, y la única solicitud que ZPLC puede hacer por su cuenta, la comprobación de una versión más nueva, está desactivada hasta que usted la active en las preferencias.
 
 Nivel de evidencia: host. Una ejecución guionada de la aplicación en el host de desarrollo en Linux (el recorrido 58 del mismo archivo) inicia, ejecuta y comprueba la primera lección y una lección de Comunicaciones mientras se rechaza toda solicitud a otro host, y una prueba de la compilación de producción no encuentra en ella ninguna carga remota. No se ejecutó un paquete instalado sin red.
 
@@ -79,4 +79,4 @@ Nivel de evidencia: host. Una ejecución guionada de la aplicación en el host d
 
 ## Lo que el curso no muestra
 
-Las lecciones y los ejemplos son ejercicios de host y de simulación: no muestran cómo se comporta un programa en una placa física. Cada lección enumera las rutas que admite y, para una ruta que no admite, dice por qué y qué hacer en su lugar. En la ruta de hardware, una lección muestra el cableado de su placa y una comprobación en la placa que usted inicia; todavía no se ha registrado ninguna ejecución en una placa física. Véase la [ruta de hardware](./hardware-track.md) para saber cómo se elige una placa y cómo se comprueba una ejecución en ella.
+Las lecciones y los ejemplos son ejercicios de host y de simulación: no muestran cómo se comporta un programa en una placa física. Cada lección enumera las rutas que admite y, para una ruta que no admite, dice por qué y qué hacer en su lugar. En la modalidad de hardware, una lección muestra el cableado de su placa y una comprobación en la placa que usted inicia; todavía no se ha registrado ninguna ejecución en una placa física. Véase la [modalidad de hardware](./hardware-track.md) para saber cómo se elige una placa y cómo se comprueba una ejecución en ella.

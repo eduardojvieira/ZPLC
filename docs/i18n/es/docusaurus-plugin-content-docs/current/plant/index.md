@@ -19,7 +19,7 @@ Una planta es un modelo de una máquina pequeña: cintas, cajas, sensores, pulsa
 ## Qué no es la planta
 
 - **La vista 3D es solo una vista.** Dibuja lo que calculó el núcleo de la planta. No decide nada, y una lección se puede completar y calificar sin ella.
-- **No es un controlador.** La planta no tiene Ejecutar, Pausar ni Avanzar un ciclo propios. La barra de comandos es el único transporte y maneja la planta y el programa juntos. **Reiniciar planta**, en el documento de la planta, devuelve solo la planta a su estado inicial.
+- **No es un controlador.** La planta no tiene Ejecutar, Pausar ni Avanzar un ciclo propios. La barra de comandos es el único transporte y maneja la planta y el programa juntos. **Restablecer la planta**, en el documento de la planta, devuelve solo la planta a su estado inicial.
 - **No es evidencia de hardware.** La planta es un modelo. Un resultado en la planta no dice cómo se comporta una máquina, una placa o un enlace reales.
 
 ## La vista 3D y su cámara
@@ -41,7 +41,7 @@ La tasa de cuadros, la latencia del enlace y las placas compatibles son afirmaci
 
 ## Páginas de esta sección
 
-- [La planta en el entorno de trabajo](./workspace.md): la actividad Planta, Añadir una planta, el editor del mapa de la planta, el Inspector de una pieza y el menú Edición.
+- [La planta en el entorno de trabajo](./workspace.md): la actividad Planta, Agregar una planta, el editor del mapa de la planta, el Inspector de una pieza y el menú Edición.
 - [El reloj de la planta](./clock.md): un solo reloj, y qué hace un punto de interrupción con la planta.
 - [Plantas en vivo](./live-plants.md): el motor, la cinta, el tanque y el cruce de las lecciones, y el mapa que los enlaza con su programa.
 - [Formato del archivo de escena](./scene-format.md): los campos, los límites y `schemaVersion`.

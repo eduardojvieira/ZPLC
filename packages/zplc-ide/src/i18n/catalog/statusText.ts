@@ -61,7 +61,7 @@ export const statusTextEs: Record<keyof typeof statusTextEn, string> = {
   'statusText.force.active.one': '{count} forzado activo',
   'statusText.force.active.other': '{count} forzados activos',
   'statusText.browserLimits':
-    'Runtime de software. No disponible: {unavailable}. Degradado: {degraded}. El tiempo sigue la ventana de la aplicación.',
+    'Runtime de software. No disponible: {unavailable}. Degradado: {degraded}. Los tiempos dependen de que la ventana de la aplicación esté activa.',
   'statusText.group.timers': 'Temporizadores',
   'statusText.group.counters': 'Contadores',
   'statusText.group.edgeDetection': 'Detección de flancos',

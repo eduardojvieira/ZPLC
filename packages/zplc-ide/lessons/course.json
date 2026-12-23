@@ -43,7 +43,7 @@
         },
         "instead": {
           "en": "Do the lesson in the Simulation track. Its grade is the same each time and does not need a board.",
-          "es": "Haga la lección en la ruta de Simulación. Su calificación es la misma cada vez y no necesita una placa."
+          "es": "Haga la lección en la modalidad de Simulación. Su calificación es la misma cada vez y no necesita una placa."
         }
       }
     }
@@ -60,7 +60,7 @@
       },
       "why": {
         "en": "You see something move before any theory: a tour of ZPLC and the simulation that ends in a blinking output within ten minutes and, for the hardware track, a check of your board.",
-        "es": "Antes de cualquier teoría, se ve algo en movimiento: un recorrido por ZPLC y la simulación que termina en una salida que parpadea en menos de diez minutos y, para la ruta de hardware, una verificación de su placa."
+        "es": "Antes de cualquier teoría, se ve algo en movimiento: un recorrido por ZPLC y la simulación que termina en una salida que parpadea en menos de diez minutos y, para la modalidad de hardware, una verificación de su placa."
       }
     },
     {

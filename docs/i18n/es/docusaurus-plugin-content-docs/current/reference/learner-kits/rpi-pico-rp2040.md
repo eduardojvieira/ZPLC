@@ -1,7 +1,7 @@
 ---
-title: "Kit del estudiante: Raspberry Pi Pico (RP2040)"
-sidebar_label: "Raspberry Pi Pico (RP2040)"
-description: "El mapa de pines, las piezas, el firmware y el límite de tensión de la Raspberry Pi Pico (RP2040) para el curso, generados a partir del manifiesto de E/S de la placa y del kit."
+title: 'Kit del estudiante: Raspberry Pi Pico (RP2040)'
+sidebar_label: 'Raspberry Pi Pico (RP2040)'
+description: 'El mapa de pines, las piezas, el firmware y el límite de tensión de la Raspberry Pi Pico (RP2040) para el curso, generados a partir del manifiesto de E/S de la placa y del kit.'
 tags: [learn, hardware, generated]
 ---
 
@@ -59,7 +59,7 @@ Alimentación: 3V3 en 3V3(OUT) · pin 36, GND en GND · pin 38, la tierra de un 
 
 Cada versión publicada tiene una imagen precompilada para esta placa, `zplc-runtime-<versión>-rpi-pico-rp2040.uf2`. Su SHA-256 se publica en el archivo `SHA256SUMS` de la versión, y la tarjeta de firmware de la aplicación ZPLC lo muestra junto al archivo. [Grabar el firmware](../../guides/flash-firmware.md) da los pasos. Usted realiza cada uno: ZPLC nunca graba una placa.
 
-## Lecciones de la ruta de hardware
+## Lecciones de la modalidad de hardware
 
 | Lección | Id |
 | --- | --- |

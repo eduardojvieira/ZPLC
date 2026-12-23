@@ -77,7 +77,7 @@ export const studioFlowEs: Record<keyof typeof studioFlowEn, string> = {
   'studio.flow.ask.title': '¿Guardar el proyecto primero?',
   'studio.flow.ask.description': 'Compilar y ejecutar usan el proyecto guardado. Guárdelo, o cancele y no se ejecuta nada.',
   'studio.flow.ask.action': 'Guardar',
-  'studio.flow.savedFirst': 'Se guardó el proyecto antes. Puede cambiarlo en las preferencias.',
+  'studio.flow.savedFirst': 'El proyecto se guardó antes de continuar. Puede cambiar este comportamiento en las preferencias.',
   'studio.flow.savedFirst.action': 'Preferencias',
   'studio.flow.offer.connect': 'Conecte la placa para ejecutar el programa.',
   'studio.flow.offer.connect.action': 'Conectar',

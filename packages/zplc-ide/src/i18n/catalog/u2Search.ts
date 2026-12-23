@@ -74,7 +74,7 @@ export const u2SearchEs: Record<keyof typeof u2SearchEn, string> = {
   'refs.header': 'Referencias a {name}: {count} usos en {files} archivos',
   'refs.definition': 'Definición',
   'refs.build': 'En la última compilación: {path}',
-  'refs.buildOlder': 'En la última compilación, que es anterior a los fuentes: {path}',
+  'refs.buildOlder': 'En la última compilación, que es anterior a las fuentes: {path}',
   'refs.notDeclared': '{name} no está declarado en este proyecto. No hay nada que abrir.',
   'refs.noUses': 'No se encontraron usos de {name}.',
   'refs.truncated': 'Solo se listan los primeros usos. Busque un nombre más específico para ver el resto.',

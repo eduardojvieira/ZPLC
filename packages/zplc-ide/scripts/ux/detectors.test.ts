@@ -219,7 +219,7 @@ describe('the measured defects of a capture (UXV-004)', () => {
       'Trigger',
       // real English prose in a Spanish reading: still reported
       '— High level from 75 percent.',
-      'Lift with stacking: 0 elementos en la planta. Emitidos: 0.',
+      'Lift with stacking: 0 piezas en la planta. Emitidas: 0.',
       'Start',
     ];
     const reading = page(
@@ -285,7 +285,7 @@ describe('the measured defects of a capture (UXV-004)', () => {
           [
             element({ name: placeBar, text: 'Rack' }),
             element({ name: 'div[data-reading-page] > p0', text: '— High level from 75 percent.' }),
-            element({ name: 'div[data-reading-page] > p1', text: 'Lift with stacking: 0 elementos en la planta. Emitidos: 0.' }),
+            element({ name: 'div[data-reading-page] > p1', text: 'Lift with stacking: 0 piezas en la planta. Emitidas: 0.' }),
           ],
           { locale: 'es' },
         ),

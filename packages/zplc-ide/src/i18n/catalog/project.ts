@@ -48,7 +48,7 @@ export const projectEs: Record<keyof typeof projectEn, string> = {
   'project.new.create': 'Crear proyecto',
   // ProjectSettings.tsx
   'project.noProjectConfigurationLoaded': 'No hay ninguna configuración de proyecto cargada',
-  'project.configureHardwareTargetI': 'Configure la placa de destino, la asignación de E/S y el comportamiento del runtime',
+  'project.configureHardwareTargetI': 'Configure la placa de destino, el mapeo de E/S y el comportamiento del runtime',
   'project.saveChangesToZplc': 'Guardar los cambios en zplc.json',
   'project.saveConfig': 'Guardar configuración',
   'project.projectMetadata': 'Metadatos del proyecto',
