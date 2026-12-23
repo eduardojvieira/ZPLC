@@ -73,6 +73,16 @@ export function installedExecutable(path: string, platform: NodeJS.Platform = pr
   return executable;
 }
 
+/**
+ * What the smoke looks for on the start page. PreferencesDocument.dom.test.tsx renders that page and finds each one, so that a control
+ * that moves fails there and not first in a release run.
+ */
+export const START_PAGE = {
+  title: 'ZPLC',
+  ready: 'select[data-theme-control]',
+  themeControl: 'select[data-theme-control]',
+} as const;
+
 /** The top-level objects the packaged preload gives the renderer, sorted; the preload unit test holds the preload to it too. */
 export const PACKAGED_PRELOAD_SURFACE = [
   'aiProvider',
