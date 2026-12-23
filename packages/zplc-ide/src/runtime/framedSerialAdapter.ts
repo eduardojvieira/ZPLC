@@ -203,6 +203,7 @@ export class FramedSerialAdapter extends SerialAdapter {
     this.linkEvents.push(event);
     switch (event.name) {
       case 'EVT_STATUS':
+        this.statusEvents += 1;
         this.setState(vmStateOf((event.values as { state: number }).state));
         break;
       case 'EVT_BREAKPOINT':
@@ -365,8 +366,14 @@ export class FramedSerialAdapter extends SerialAdapter {
   // -------------------------------------------------------------------------------------------------------------
   // Run control
 
+  /** The state changes that the device pushed; `control` compares it across a request. */
+  private statusEvents = 0;
+
   private async control(name: 'RUN' | 'STOP' | 'PAUSE' | 'RESUME' | 'STEP' | 'RESET'): Promise<void> {
+    const eventsBefore = this.statusEvents;
     const answer = await this.changing((link) => link.request(name, {}));
+    // A program that faults or stops in its first scan says so before this reply is read: that event is newer than the `running` in it.
+    if ((name === 'RUN' || name === 'RESUME') && this.statusEvents !== eventsBefore) return;
     this.setState(vmStateOf(answer.state));
   }
 
