@@ -358,14 +358,14 @@ Advanced. Requires module: 3. Tracks: Simulation.
 
 Your first programs now move real parts. Each one reads a sensor and drives a belt or a gate in a plant you can watch, using the set, reset, edge and counter skills of module 3.
 
-| Lesson                                                               | Status    | Languages | Tracks     | Plant                                                       | Minutes | Requires                                         |
-| -------------------------------------------------------------------- | --------- | --------- | ---------- | ----------------------------------------------------------- | ------- | ------------------------------------------------ |
-| `plant-belt-to-sensor` Move a box to a sensor                        | Available | ST        | Simulation | [`belt-to-sensor`](../plant/scenes/belt-to-sensor.md)       | 20      | `motor-start-stop-safe`                          |
-| `plant-belt-to-sensor-ladder` Move a box to a sensor in Ladder       | Available | LD        | Simulation | [`belt-to-sensor`](../plant/scenes/belt-to-sensor.md)       | 20      | `motor-start-stop-safe`                          |
-| `plant-latch-two-sensors` From sensor A to sensor B                  | Available | ST        | Simulation | [`latch-two-sensors`](../plant/scenes/latch-two-sensors.md) | 20      | `plant-belt-to-sensor`                           |
-| `plant-latch-two-sensors-ladder` From sensor A to sensor B in Ladder | Available | LD        | Simulation | [`latch-two-sensors`](../plant/scenes/latch-two-sensors.md) | 20      | `plant-belt-to-sensor`                           |
-| `plant-counted-queue` Load and unload three boxes                    | Available | ST        | Simulation | [`counted-queue`](../plant/scenes/counted-queue.md)         | 30      | `plant-latch-two-sensors`, `edge-counter-pulses` |
-| `plant-counted-queue-ladder` Load and unload three boxes in Ladder   | Available | LD        | Simulation | [`counted-queue`](../plant/scenes/counted-queue.md)         | 30      | `plant-latch-two-sensors`, `edge-counter-pulses` |
+| Lesson | Status | Languages | Tracks | Plant | Minutes | Requires |
+| --- | --- | --- | --- | --- | --- | --- |
+| `plant-belt-to-sensor` Move a box to a sensor | Available | ST | Simulation | [`belt-to-sensor`](../plant/scenes/belt-to-sensor.md) | 20 | `motor-start-stop-safe` |
+| `plant-belt-to-sensor-ladder` Move a box to a sensor in Ladder | Available | LD | Simulation | [`belt-to-sensor`](../plant/scenes/belt-to-sensor.md) | 20 | `motor-start-stop-safe` |
+| `plant-latch-two-sensors` From sensor A to sensor B | Available | ST | Simulation | [`latch-two-sensors`](../plant/scenes/latch-two-sensors.md) | 20 | `plant-belt-to-sensor` |
+| `plant-latch-two-sensors-ladder` From sensor A to sensor B in Ladder | Available | LD | Simulation | [`latch-two-sensors`](../plant/scenes/latch-two-sensors.md) | 20 | `plant-belt-to-sensor` |
+| `plant-counted-queue` Load and unload three boxes | Available | ST | Simulation | [`counted-queue`](../plant/scenes/counted-queue.md) | 30 | `plant-latch-two-sensors`, `edge-counter-pulses` |
+| `plant-counted-queue-ladder` Load and unload three boxes in Ladder | Available | LD | Simulation | [`counted-queue`](../plant/scenes/counted-queue.md) | 30 | `plant-latch-two-sensors`, `edge-counter-pulses` |
 
 Objectives of the available lessons:
 
@@ -382,14 +382,14 @@ Advanced. Requires module: 12. Tracks: Simulation.
 
 Plants have time and continuous values. Timers, analog scaling and a PID loop come after the first plants because they need a plant that moves to be seen at work.
 
-| Lesson                                                         | Status    | Languages | Tracks     | Plant                                                         | Minutes | Requires                                     |
-| -------------------------------------------------------------- | --------- | --------- | ---------- | ------------------------------------------------------------- | ------- | -------------------------------------------- |
-| `plant-timed-tank` Fill and drain with timers                  | Available | ST        | Simulation | [`timed-tank`](../plant/scenes/timed-tank.md)                 | 30      | `timers-on-delay-off-delay`                  |
-| `plant-timed-tank-ladder` Fill and drain with timers in Ladder | Available | LD        | Simulation | [`timed-tank`](../plant/scenes/timed-tank.md)                 | 30      | `timers-on-delay-off-delay`                  |
-| `plant-tank-level-scaling` Read the level                      | Available | ST        | Simulation | [`tank-level-control`](../plant/scenes/tank-level-control.md) | 30      | `analog-scaling-integer`, `plant-timed-tank` |
-| `plant-tank-level-scaling-ladder` Read the level in Ladder     | Available | LD        | Simulation | [`tank-level-control`](../plant/scenes/tank-level-control.md) | 30      | `analog-scaling-integer`, `plant-timed-tank` |
-| `plant-tank-pid` Hold the level with PID                       | Available | ST        | Simulation | [`tank-level-control`](../plant/scenes/tank-level-control.md) | 40      | `plant-tank-level-scaling`                   |
-| `plant-tank-pid-fbd` The same loop in function blocks          | Available | FBD       | Simulation | [`tank-level-control`](../plant/scenes/tank-level-control.md) | 40      | `plant-tank-pid`                             |
+| Lesson | Status | Languages | Tracks | Plant | Minutes | Requires |
+| --- | --- | --- | --- | --- | --- | --- |
+| `plant-timed-tank` Fill and drain with timers | Available | ST | Simulation | [`timed-tank`](../plant/scenes/timed-tank.md) | 30 | `timers-on-delay-off-delay` |
+| `plant-timed-tank-ladder` Fill and drain with timers in Ladder | Available | LD | Simulation | [`timed-tank`](../plant/scenes/timed-tank.md) | 30 | `timers-on-delay-off-delay` |
+| `plant-tank-level-scaling` Read the level | Available | ST | Simulation | [`tank-level-control`](../plant/scenes/tank-level-control.md) | 30 | `analog-scaling-integer`, `plant-timed-tank` |
+| `plant-tank-level-scaling-ladder` Read the level in Ladder | Available | LD | Simulation | [`tank-level-control`](../plant/scenes/tank-level-control.md) | 30 | `analog-scaling-integer`, `plant-timed-tank` |
+| `plant-tank-pid` Hold the level with PID | Available | ST | Simulation | [`tank-level-control`](../plant/scenes/tank-level-control.md) | 40 | `plant-tank-level-scaling` |
+| `plant-tank-pid-fbd` The same loop in function blocks | Available | FBD | Simulation | [`tank-level-control`](../plant/scenes/tank-level-control.md) | 40 | `plant-tank-pid` |
 
 Objectives of the available lessons:
 
@@ -406,11 +406,11 @@ Advanced. Requires module: 12. Tracks: Simulation.
 
 When parts share a path, order matters. State machines and merging two lines organise that flow, building on the first plants.
 
-| Lesson                                               | Status    | Languages | Tracks     | Plant                                                 | Minutes | Requires                                            |
-| ---------------------------------------------------- | --------- | --------- | ---------- | ----------------------------------------------------- | ------- | --------------------------------------------------- |
-| `plant-buffer-release` Accumulate and release        | Available | SFC       | Simulation | [`buffer-release`](../plant/scenes/buffer-release.md) | 45      | `sfc-fill-mix-sequence`, `plant-counted-queue`      |
-| `plant-merge-lines` Merge two lines                  | Available | ST        | Simulation | [`merge-lines`](../plant/scenes/merge-lines.md)       | 45      | `plant-counted-queue`, `interlock-guard-permissive` |
-| `plant-merge-lines-ladder` Merge two lines in Ladder | Available | LD        | Simulation | [`merge-lines`](../plant/scenes/merge-lines.md)       | 45      | `plant-counted-queue`, `interlock-guard-permissive` |
+| Lesson | Status | Languages | Tracks | Plant | Minutes | Requires |
+| --- | --- | --- | --- | --- | --- | --- |
+| `plant-buffer-release` Accumulate and release | Available | SFC | Simulation | [`buffer-release`](../plant/scenes/buffer-release.md) | 45 | `sfc-fill-mix-sequence`, `plant-counted-queue` |
+| `plant-merge-lines` Merge two lines | Available | ST | Simulation | [`merge-lines`](../plant/scenes/merge-lines.md) | 45 | `plant-counted-queue`, `interlock-guard-permissive` |
+| `plant-merge-lines-ladder` Merge two lines in Ladder | Available | LD | Simulation | [`merge-lines`](../plant/scenes/merge-lines.md) | 45 | `plant-counted-queue`, `interlock-guard-permissive` |
 
 Objectives of the available lessons:
 
@@ -424,14 +424,14 @@ Advanced. Requires module: 14. Tracks: Simulation.
 
 Manipulators add steps that must happen in order. Pick, place and assembly use the state machines of flow control.
 
-| Lesson                                                                      | Status    | Languages | Tracks     | Plant                                                                       | Minutes | Requires                                                  |
-| --------------------------------------------------------------------------- | --------- | --------- | ---------- | --------------------------------------------------------------------------- | ------- | --------------------------------------------------------- |
-| `plant-belt-transfer` Pick from one belt, place on another                  | Available | ST        | Simulation | [`belt-to-belt-transfer`](../plant/scenes/belt-to-belt-transfer.md)         | 40      | `plant-counted-queue`                                     |
-| `plant-belt-transfer-ladder` Pick from one belt, place on another in Ladder | Available | LD        | Simulation | [`belt-to-belt-transfer`](../plant/scenes/belt-to-belt-transfer.md)         | 40      | `plant-counted-queue`                                     |
-| `plant-assembler` Assemble lids and bases                                   | Available | SFC       | Simulation | [`two-axis-assembly`](../plant/scenes/two-axis-assembly.md)                 | 50      | `sfc-fill-mix-sequence`, `plant-belt-transfer`            |
-| `plant-assembler-numeric` The same with numeric positions                   | Available | ST        | Simulation | [`two-axis-assembly-numeric`](../plant/scenes/two-axis-assembly-numeric.md) | 40      | `plant-assembler`                                         |
-| `plant-layer-palletizer` Palletize in layers                                | Available | ST        | Simulation | [`layer-palletizer`](../plant/scenes/layer-palletizer.md)                   | 50      | `structures-arrays-call-panel`, `plant-assembler-numeric` |
-| `plant-xyz-palletizing` Palletize with a gantry                             | Available | ST        | Simulation | [`three-axis-palletizing`](../plant/scenes/three-axis-palletizing.md)       | 50      | `plant-layer-palletizer`                                  |
+| Lesson | Status | Languages | Tracks | Plant | Minutes | Requires |
+| --- | --- | --- | --- | --- | --- | --- |
+| `plant-belt-transfer` Pick from one belt, place on another | Available | ST | Simulation | [`belt-to-belt-transfer`](../plant/scenes/belt-to-belt-transfer.md) | 40 | `plant-counted-queue` |
+| `plant-belt-transfer-ladder` Pick from one belt, place on another in Ladder | Available | LD | Simulation | [`belt-to-belt-transfer`](../plant/scenes/belt-to-belt-transfer.md) | 40 | `plant-counted-queue` |
+| `plant-assembler` Assemble lids and bases | Available | SFC | Simulation | [`two-axis-assembly`](../plant/scenes/two-axis-assembly.md) | 50 | `sfc-fill-mix-sequence`, `plant-belt-transfer` |
+| `plant-assembler-numeric` The same with numeric positions | Available | ST | Simulation | [`two-axis-assembly-numeric`](../plant/scenes/two-axis-assembly-numeric.md) | 40 | `plant-assembler` |
+| `plant-layer-palletizer` Palletize in layers | Available | ST | Simulation | [`layer-palletizer`](../plant/scenes/layer-palletizer.md) | 50 | `structures-arrays-call-panel`, `plant-assembler-numeric` |
+| `plant-xyz-palletizing` Palletize with a gantry | Available | ST | Simulation | [`three-axis-palletizing`](../plant/scenes/three-axis-palletizing.md) | 50 | `plant-layer-palletizer` |
 
 Objectives of the available lessons:
 
@@ -448,17 +448,17 @@ Advanced. Requires module: 14. Tracks: Simulation.
 
 Sorting turns sensor combinations into routes. It reuses the flow-control skills and prepares the stations that follow.
 
-| Lesson                                                                  | Status    | Languages | Tracks     | Plant                                                                     | Minutes | Requires                                                 |
-| ----------------------------------------------------------------------- | --------- | --------- | ---------- | ------------------------------------------------------------------------- | ------- | -------------------------------------------------------- |
-| `plant-colour-separation` Send each colour to its belt                  | Available | ST        | Simulation | [`colour-separation`](../plant/scenes/colour-separation.md)               | 45      | `plant-counted-queue`                                    |
-| `plant-colour-separation-ladder` Send each colour to its belt in Ladder | Available | LD        | Simulation | [`colour-separation`](../plant/scenes/colour-separation.md)               | 45      | `plant-counted-queue`                                    |
-| `plant-colour-separation-il` The same sorting in Instruction List       | Available | IL        | Simulation | [`colour-separation`](../plant/scenes/colour-separation.md)               | 50      | `plant-colour-separation`, `instruction-list-door-alarm` |
-| `plant-weight-sorting` Sort by weight                                   | Available | ST        | Simulation | [`weight-sorting`](../plant/scenes/weight-sorting.md)                     | 50      | `plant-colour-separation`, `plant-tank-level-scaling`    |
-| `plant-weight-sorting-ladder` Sort by weight in Ladder                  | Available | LD        | Simulation | [`weight-sorting`](../plant/scenes/weight-sorting.md)                     | 50      | `plant-colour-separation`, `plant-tank-level-scaling`    |
-| `plant-height-chain` Sort by height, chain transfer                     | Available | ST        | Simulation | [`height-sorting-chain`](../plant/scenes/height-sorting-chain.md)         | 60      | `plant-colour-separation`                                |
-| `plant-height-chain-ladder` Sort by height, chain transfer in Ladder    | Available | LD        | Simulation | [`height-sorting-chain`](../plant/scenes/height-sorting-chain.md)         | 60      | `plant-colour-separation`                                |
-| `plant-height-turntable` Sort by height, turntable                      | Available | ST        | Simulation | [`height-sorting-turntable`](../plant/scenes/height-sorting-turntable.md) | 60      | `plant-height-chain`                                     |
-| `plant-vision-sorting` Sort by identity code                            | Available | ST        | Simulation | [`vision-sorting`](../plant/scenes/vision-sorting.md)                     | 50      | `plant-colour-separation`                                |
+| Lesson | Status | Languages | Tracks | Plant | Minutes | Requires |
+| --- | --- | --- | --- | --- | --- | --- |
+| `plant-colour-separation` Send each colour to its belt | Available | ST | Simulation | [`colour-separation`](../plant/scenes/colour-separation.md) | 45 | `plant-counted-queue` |
+| `plant-colour-separation-ladder` Send each colour to its belt in Ladder | Available | LD | Simulation | [`colour-separation`](../plant/scenes/colour-separation.md) | 45 | `plant-counted-queue` |
+| `plant-colour-separation-il` The same sorting in Instruction List | Available | IL | Simulation | [`colour-separation`](../plant/scenes/colour-separation.md) | 50 | `plant-colour-separation`, `instruction-list-door-alarm` |
+| `plant-weight-sorting` Sort by weight | Available | ST | Simulation | [`weight-sorting`](../plant/scenes/weight-sorting.md) | 50 | `plant-colour-separation`, `plant-tank-level-scaling` |
+| `plant-weight-sorting-ladder` Sort by weight in Ladder | Available | LD | Simulation | [`weight-sorting`](../plant/scenes/weight-sorting.md) | 50 | `plant-colour-separation`, `plant-tank-level-scaling` |
+| `plant-height-chain` Sort by height, chain transfer | Available | ST | Simulation | [`height-sorting-chain`](../plant/scenes/height-sorting-chain.md) | 60 | `plant-colour-separation` |
+| `plant-height-chain-ladder` Sort by height, chain transfer in Ladder | Available | LD | Simulation | [`height-sorting-chain`](../plant/scenes/height-sorting-chain.md) | 60 | `plant-colour-separation` |
+| `plant-height-turntable` Sort by height, turntable | Available | ST | Simulation | [`height-sorting-turntable`](../plant/scenes/height-sorting-turntable.md) | 60 | `plant-height-chain` |
+| `plant-vision-sorting` Sort by identity code | Available | ST | Simulation | [`vision-sorting`](../plant/scenes/vision-sorting.md) | 50 | `plant-colour-separation` |
 
 Objectives of the available lessons:
 
@@ -478,12 +478,12 @@ Advanced. Requires module: 16. Tracks: Simulation.
 
 A station groups sorting, transfer and sequencing into one unit. It comes after sorting because it combines its decisions.
 
-| Lesson                                                    | Status    | Languages | Tracks     | Plant                                                                     | Minutes | Requires                                          |
-| --------------------------------------------------------- | --------- | --------- | ---------- | ------------------------------------------------------------------------- | ------- | ------------------------------------------------- |
-| `plant-three-level-lifts` Move boxes between three levels | Available | SFC       | Simulation | [`three-level-lifts`](../plant/scenes/three-level-lifts.md)               | 50      | `plant-buffer-release`                            |
-| `plant-lift-stacking` Gather items into a crate           | Available | ST        | Simulation | [`lift-stacking`](../plant/scenes/lift-stacking.md)                       | 45      | `plant-counted-queue`                             |
-| `plant-warehouse` Store and retrieve                      | Available | SFC       | Simulation | [`stacker-crane-warehouse`](../plant/scenes/stacker-crane-warehouse.md)   | 60      | `plant-three-level-lifts`                         |
-| `plant-production-line` Balance a production line         | Available | ST        | Simulation | [`balanced-production-line`](../plant/scenes/balanced-production-line.md) | 50      | `function-block-pump-pair`, `plant-lift-stacking` |
+| Lesson | Status | Languages | Tracks | Plant | Minutes | Requires |
+| --- | --- | --- | --- | --- | --- | --- |
+| `plant-three-level-lifts` Move boxes between three levels | Available | SFC | Simulation | [`three-level-lifts`](../plant/scenes/three-level-lifts.md) | 50 | `plant-buffer-release` |
+| `plant-lift-stacking` Gather items into a crate | Available | ST | Simulation | [`lift-stacking`](../plant/scenes/lift-stacking.md) | 45 | `plant-counted-queue` |
+| `plant-warehouse` Store and retrieve | Available | SFC | Simulation | [`stacker-crane-warehouse`](../plant/scenes/stacker-crane-warehouse.md) | 60 | `plant-three-level-lifts` |
+| `plant-production-line` Balance a production line | Available | ST | Simulation | [`balanced-production-line`](../plant/scenes/balanced-production-line.md) | 50 | `function-block-pump-pair`, `plant-lift-stacking` |
 
 Objectives of the available lessons:
 
@@ -498,13 +498,13 @@ Advanced. Requires module: 17. Tracks: Simulation.
 
 A machine must stop safely and show what went wrong. Interlocks, modes and fault diagnosis are taught on stations the learner already knows.
 
-| Lesson                                                                  | Status    | Languages | Tracks     | Plant                                                             | Minutes | Requires                                                |
-| ----------------------------------------------------------------------- | --------- | --------- | ---------- | ----------------------------------------------------------------- | ------- | ------------------------------------------------------- |
-| `plant-estop-interlocks` Emergency stop and interlocks                  | Available | ST        | Simulation | [`three-level-lifts`](../plant/scenes/three-level-lifts.md)       | 40      | `plant-three-level-lifts`, `interlock-guard-permissive` |
-| `plant-estop-interlocks-ladder` Emergency stop and interlocks in Ladder | Available | LD        | Simulation | [`three-level-lifts`](../plant/scenes/three-level-lifts.md)       | 40      | `plant-three-level-lifts`, `interlock-guard-permissive` |
-| `plant-manual-auto` Manual and automatic modes                          | Available | ST        | Simulation | [`two-axis-assembly`](../plant/scenes/two-axis-assembly.md)       | 45      | `plant-assembler`, `plant-estop-interlocks`             |
-| `plant-manual-auto-ladder` Manual and automatic modes                   | Available | LD        | Simulation | [`two-axis-assembly`](../plant/scenes/two-axis-assembly.md)       | 45      | `plant-assembler`, `plant-estop-interlocks`             |
-| `plant-fault-actions` Find the fault                                    | Available | ST        | Simulation | [`height-sorting-chain`](../plant/scenes/height-sorting-chain.md) | 45      | `plant-height-chain`                                    |
+| Lesson | Status | Languages | Tracks | Plant | Minutes | Requires |
+| --- | --- | --- | --- | --- | --- | --- |
+| `plant-estop-interlocks` Emergency stop and interlocks | Available | ST | Simulation | [`three-level-lifts`](../plant/scenes/three-level-lifts.md) | 40 | `plant-three-level-lifts`, `interlock-guard-permissive` |
+| `plant-estop-interlocks-ladder` Emergency stop and interlocks in Ladder | Available | LD | Simulation | [`three-level-lifts`](../plant/scenes/three-level-lifts.md) | 40 | `plant-three-level-lifts`, `interlock-guard-permissive` |
+| `plant-manual-auto` Manual and automatic modes | Available | ST | Simulation | [`two-axis-assembly`](../plant/scenes/two-axis-assembly.md) | 45 | `plant-assembler`, `plant-estop-interlocks` |
+| `plant-manual-auto-ladder` Manual and automatic modes | Available | LD | Simulation | [`two-axis-assembly`](../plant/scenes/two-axis-assembly.md) | 45 | `plant-assembler`, `plant-estop-interlocks` |
+| `plant-fault-actions` Find the fault | Available | ST | Simulation | [`height-sorting-chain`](../plant/scenes/height-sorting-chain.md) | 45 | `plant-height-chain` |
 
 Objectives of the available lessons:
 
@@ -520,12 +520,12 @@ Advanced. Requires module: 18. Tracks: Simulation.
 
 The course ends by building the plant itself: parts, signals and a program that runs on them, using everything before it.
 
-| Lesson                                                                  | Status    | Languages | Tracks     | Plant                                                 | Minutes | Requires                                             |
-| ----------------------------------------------------------------------- | --------- | --------- | ---------- | ----------------------------------------------------- | ------- | ---------------------------------------------------- |
-| `plant-build-belt-scene` Build a belt scene from the empty floor        | Available | ST        | Simulation | [`belt-to-sensor`](../plant/scenes/belt-to-sensor.md) | 25      | `plant-belt-to-sensor`, `plant-fault-actions`        |
-| `plant-build-belt-scene-ladder` Build a belt scene from the empty floor | Available | LD        | Simulation | [`belt-to-sensor`](../plant/scenes/belt-to-sensor.md) | 25      | `plant-belt-to-sensor`, `plant-fault-actions`        |
-| `plant-change-scene` Change a scene: feed the second line               | Available | ST        | Simulation | [`merge-lines`](../plant/scenes/merge-lines.md)       | 20      | `plant-build-belt-scene`, `plant-merge-lines`        |
-| `plant-change-scene-ladder` Change a scene: feed the second line        | Available | LD        | Simulation | [`merge-lines`](../plant/scenes/merge-lines.md)       | 20      | `plant-build-belt-scene-ladder`, `plant-merge-lines` |
+| Lesson | Status | Languages | Tracks | Plant | Minutes | Requires |
+| --- | --- | --- | --- | --- | --- | --- |
+| `plant-build-belt-scene` Build a belt scene from the empty floor | Available | ST | Simulation | [`belt-to-sensor`](../plant/scenes/belt-to-sensor.md) | 25 | `plant-belt-to-sensor`, `plant-fault-actions` |
+| `plant-build-belt-scene-ladder` Build a belt scene from the empty floor | Available | LD | Simulation | [`belt-to-sensor`](../plant/scenes/belt-to-sensor.md) | 25 | `plant-belt-to-sensor`, `plant-fault-actions` |
+| `plant-change-scene` Change a scene: feed the second line | Available | ST | Simulation | [`merge-lines`](../plant/scenes/merge-lines.md) | 20 | `plant-build-belt-scene`, `plant-merge-lines` |
+| `plant-change-scene-ladder` Change a scene: feed the second line | Available | LD | Simulation | [`merge-lines`](../plant/scenes/merge-lines.md) | 20 | `plant-build-belt-scene-ladder`, `plant-merge-lines` |
 
 Objectives of the available lessons:
 

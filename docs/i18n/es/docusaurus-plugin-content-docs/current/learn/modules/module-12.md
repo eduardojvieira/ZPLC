@@ -13,7 +13,7 @@ displayed_sidebar: docsSidebar
 Sus primeros programas ahora mueven piezas. Cada uno lee un sensor y gobierna una cinta o una compuerta en una planta que se puede observar, con las habilidades de set, reset, flancos y contadores del módulo 3.
 
 - Nivel: Avanzado
-- Rutas: Simulación
+- Modalidades: Simulación
 - Requiere el módulo: [3](./module-3.md)
 
 ## Lecciones

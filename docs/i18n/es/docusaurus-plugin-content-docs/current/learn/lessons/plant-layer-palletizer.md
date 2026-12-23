@@ -20,7 +20,7 @@ Cargue cuatro cajas en una capa, escuádrela, llévela con un cabezal de pinza y
 - Nivel: Avanzado
 - Tiempo estimado: 50 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Paletizador de capas](../../plant/scenes/layer-palletizer.md)
 - Requisitos previos: [structures-arrays-call-panel](./structures-arrays-call-panel.md), [plant-assembler-numeric](./plant-assembler-numeric.md)

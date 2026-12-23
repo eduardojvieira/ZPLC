@@ -20,7 +20,7 @@ Añada un modo al ensamblaje de dos ejes: avance el brazo a mano en manual, ejec
 - Nivel: Avanzado
 - Tiempo estimado: 45 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Ensamble de dos ejes](../../plant/scenes/two-axis-assembly.md)
 - Requisitos previos: [plant-assembler](./plant-assembler.md), [plant-estop-interlocks](./plant-estop-interlocks.md)

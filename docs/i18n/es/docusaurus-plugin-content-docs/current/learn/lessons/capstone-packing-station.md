@@ -20,7 +20,7 @@ Convierta la descripción escrita de una pequeña estación de empaque en un pro
 - Nivel: Avanzado
 - Tiempo estimado: 60 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [conveyor-two-parts-diagnosis](./conveyor-two-parts-diagnosis.md)

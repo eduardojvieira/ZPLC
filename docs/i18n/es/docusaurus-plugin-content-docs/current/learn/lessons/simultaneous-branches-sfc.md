@@ -20,7 +20,7 @@ Inicie dos ramas a la vez, deje que cada una termine a su tiempo y únalas para 
 - Nivel: Intermedio
 - Tiempo estimado: 30 minutos
 - Lenguajes: SFC
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [sfc-fill-mix-sequence](./sfc-fill-mix-sequence.md)

@@ -13,7 +13,7 @@ displayed_sidebar: docsSidebar
 Un PLC repite un ciclo: leer las entradas, ejecutar el programa y escribir las salidas. Sin el ciclo de escaneo no se entienden la autorretención, los flancos ni los temporizadores, por eso va primero, y enseguida sigue un primer parpadeo en diagrama de escalera y en texto estructurado.
 
 - Nivel: Fundamentos
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 - Requiere el módulo: [0](./module-0.md)
 
 ## Lecciones

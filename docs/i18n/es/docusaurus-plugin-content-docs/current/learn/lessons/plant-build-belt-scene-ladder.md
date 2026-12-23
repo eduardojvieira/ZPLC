@@ -20,7 +20,7 @@ Abra el Editor de escenas sobre un suelo vacío, coloque una cinta, un emisor, u
 - Nivel: Avanzado
 - Tiempo estimado: 25 minutos
 - Lenguajes: LD
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Cinta hasta un sensor](../../plant/scenes/belt-to-sensor.md)
 - Requisitos previos: [plant-belt-to-sensor](./plant-belt-to-sensor.md), [plant-fault-actions](./plant-fault-actions.md)

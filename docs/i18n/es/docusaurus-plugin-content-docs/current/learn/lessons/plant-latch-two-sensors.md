@@ -20,7 +20,7 @@ Secuencie un movimiento con un set y un reset: haga correr la cinta desde el sen
 - Nivel: Avanzado
 - Tiempo estimado: 20 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Biestable entre dos sensores](../../plant/scenes/latch-two-sensors.md)
 - Requisitos previos: [plant-belt-to-sensor](./plant-belt-to-sensor.md)

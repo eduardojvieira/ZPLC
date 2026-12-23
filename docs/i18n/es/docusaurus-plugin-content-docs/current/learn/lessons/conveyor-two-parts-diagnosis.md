@@ -20,7 +20,7 @@ Use el calendario versionado para distinguir una pieza metálica de una no metá
 - Nivel: Avanzado
 - Tiempo estimado: 20 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [conveyor-classification-jam](./conveyor-classification-jam.md)

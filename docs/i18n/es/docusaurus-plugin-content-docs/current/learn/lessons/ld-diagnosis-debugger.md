@@ -20,7 +20,7 @@ Encuentre por qué un motor no se detiene observando sus variables, deteniendo e
 - Nivel: Avanzado
 - Tiempo estimado: 40 minutos
 - Lenguajes: LD
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [ld-function-blocks](./ld-function-blocks.md)

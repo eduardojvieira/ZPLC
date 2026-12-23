@@ -20,7 +20,7 @@ Arbitre dos alimentadores que comparten una salida: dé prioridad a la línea A,
 - Nivel: Avanzado
 - Tiempo estimado: 45 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Fusión de dos líneas](../../plant/scenes/merge-lines.md)
 - Requisitos previos: [plant-counted-queue](./plant-counted-queue.md), [interlock-guard-permissive](./interlock-guard-permissive.md)

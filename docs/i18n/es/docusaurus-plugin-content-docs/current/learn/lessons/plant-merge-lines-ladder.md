@@ -20,7 +20,7 @@ Arbitre con peldaños de enclavamiento dos alimentadores que comparten una salid
 - Nivel: Avanzado
 - Tiempo estimado: 45 minutos
 - Lenguajes: LD
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Fusión de dos líneas](../../plant/scenes/merge-lines.md)
 - Requisitos previos: [plant-counted-queue](./plant-counted-queue.md), [interlock-guard-permissive](./interlock-guard-permissive.md)

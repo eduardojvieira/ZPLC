@@ -20,7 +20,7 @@ Escale una cuenta cruda de 0 a 1000 a un porcentaje con aritmética entera, y ac
 - Nivel: Intermedio
 - Tiempo estimado: 20 minutos
 - Lenguajes: ST
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [types-arithmetic-comparison](./types-arithmetic-comparison.md)

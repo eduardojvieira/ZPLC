@@ -20,7 +20,7 @@ Escriba la secuencia de pasos de una lavadora de piezas a partir de sus declarac
 - Nivel: Intermedio
 - Tiempo estimado: 30 minutos
 - Lenguajes: LD
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [ld-sequence-step-bits](./ld-sequence-step-bits.md)

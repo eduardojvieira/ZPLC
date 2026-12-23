@@ -13,7 +13,7 @@ displayed_sidebar: docsSidebar
 Los manipuladores agregan pasos que deben ocurrir en orden. Tomar, colocar y ensamblar usan las máquinas de estados del control de flujo.
 
 - Nivel: Avanzado
-- Rutas: Simulación
+- Modalidades: Simulación
 - Requiere el módulo: [14](./module-14.md)
 
 ## Lecciones

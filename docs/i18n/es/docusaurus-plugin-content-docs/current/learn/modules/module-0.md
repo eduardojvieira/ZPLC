@@ -13,7 +13,7 @@ displayed_sidebar: docsSidebar
 Antes de cualquier teoría, se ve algo en movimiento: un recorrido por ZPLC y la simulación que termina en una salida que parpadea en menos de diez minutos y, para la modalidad de hardware, una verificación de su placa.
 
 - Nivel: Fundamentos
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 
 ## Lecciones
 

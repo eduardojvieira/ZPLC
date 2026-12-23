@@ -13,7 +13,7 @@ displayed_sidebar: docsSidebar
 El tiempo y los eventos vienen después de la lógica: los temporizadores retrasan o mantienen una señal, los flancos convierten un nivel en un evento y los contadores recuerdan eventos. El diagrama de bloques de función (FBD) llega aquí, porque los temporizadores y los contadores son bloques.
 
 - Nivel: Fundamentos
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 - Requiere el módulo: [2](./module-2.md)
 
 ## Lecciones

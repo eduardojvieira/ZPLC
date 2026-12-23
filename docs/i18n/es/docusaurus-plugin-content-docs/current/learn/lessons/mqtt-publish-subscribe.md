@@ -22,7 +22,7 @@ En Windows puede leer esta lección y escribir su programa, pero no comprobarlo:
 - Nivel: Avanzado
 - Tiempo estimado: 25 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [modbus-register-round-trip](./modbus-register-round-trip.md)

@@ -20,7 +20,7 @@ Ejecute un ciclo de llenado, espera y vaciado de un tanque con temporizadores de
 - Nivel: Avanzado
 - Tiempo estimado: 30 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Tanque temporizado](../../plant/scenes/timed-tank.md)
 - Requisitos previos: [timers-on-delay-off-delay](./timers-on-delay-off-delay.md)

@@ -20,7 +20,7 @@ Abra la escena de fusión terminada y cámbiela, sin tocar el programa que arbit
 - Nivel: Avanzado
 - Tiempo estimado: 20 minutos
 - Lenguajes: LD
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Fusión de dos líneas](../../plant/scenes/merge-lines.md)
 - Requisitos previos: [plant-build-belt-scene-ladder](./plant-build-belt-scene-ladder.md), [plant-merge-lines](./plant-merge-lines.md)

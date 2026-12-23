@@ -20,7 +20,7 @@ Construya una estación de empaque como un diagrama funcional secuencial a parti
 - Nivel: Avanzado
 - Tiempo estimado: 60 minutos
 - Lenguajes: SFC
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [capstone-packing-station](./capstone-packing-station.md), [sfc-fill-mix-sequence](./sfc-fill-mix-sequence.md)

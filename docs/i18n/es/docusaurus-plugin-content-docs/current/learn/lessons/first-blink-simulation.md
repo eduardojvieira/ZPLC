@@ -20,7 +20,7 @@ Haga que una lámpara simulada se encienda y se apague cada medio segundo cambia
 - Nivel: Fundamentos
 - Tiempo estimado: 10 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 

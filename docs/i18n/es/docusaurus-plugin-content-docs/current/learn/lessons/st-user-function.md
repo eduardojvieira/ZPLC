@@ -20,7 +20,7 @@ Escriba una función propia y llámela para las dos zonas de un horno, de modo q
 - Nivel: Intermedio
 - Tiempo estimado: 25 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [types-arithmetic-comparison](./types-arithmetic-comparison.md), [st-if-then-else](./st-if-then-else.md)

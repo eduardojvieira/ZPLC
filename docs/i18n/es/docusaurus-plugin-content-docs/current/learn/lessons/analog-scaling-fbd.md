@@ -20,7 +20,7 @@ Edite un diagrama de bloques de función que escala cuentas analógicas crudas d
 - Nivel: Intermedio
 - Tiempo estimado: 20 minutos
 - Lenguajes: FBD
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [analog-scaling-integer](./analog-scaling-integer.md), [counter-batch-fbd](./counter-batch-fbd.md)

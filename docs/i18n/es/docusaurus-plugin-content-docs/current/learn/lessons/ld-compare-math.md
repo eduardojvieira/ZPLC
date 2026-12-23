@@ -20,7 +20,7 @@ Use cajas de comparación como condiciones y cajas de función matemáticas como
 - Nivel: Intermedio
 - Tiempo estimado: 25 minutos
 - Lenguajes: LD
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [ld-variables-and-types](./ld-variables-and-types.md)

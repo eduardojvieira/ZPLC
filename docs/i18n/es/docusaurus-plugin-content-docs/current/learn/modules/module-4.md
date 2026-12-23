@@ -13,7 +13,7 @@ displayed_sidebar: docsSidebar
 Las señales reales son números, no solo encendido y apagado. Los tipos, la aritmética, la comparación y el escalado analógico preparan para los procesos que siguen.
 
 - Nivel: Intermedio
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 - Requiere el módulo: [3](./module-3.md)
 
 ## Lecciones

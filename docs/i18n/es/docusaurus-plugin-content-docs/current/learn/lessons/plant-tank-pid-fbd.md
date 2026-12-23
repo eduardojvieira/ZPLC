@@ -20,7 +20,7 @@ Cablee el lazo de nivel de un tanque como un diagrama de bloques de función: un
 - Nivel: Avanzado
 - Tiempo estimado: 40 minutos
 - Lenguajes: FBD
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Control de nivel de un tanque](../../plant/scenes/tank-level-control.md)
 - Requisitos previos: [plant-tank-pid](./plant-tank-pid.md)
