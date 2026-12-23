@@ -16,6 +16,8 @@ const { compileSingleFileWithTask } = await import('../compiler');
 const { useIDEStore } = await import('../store/useIDEStore');
 const { useNotifications } = await import('../store/notifications');
 const { useDebugController } = await import('../hooks/useDebugController');
+const { debugMapOfSources } = await import('../store/builtProgram');
+const { runCommand } = await import('../commands/bus');
 const { publishVmInfo } = await import('../store/vmInfo');
 const { Toolbar } = await import('./Toolbar');
 const { DebugWatchPanel } = await import('./DebugWatchPanel');
@@ -155,6 +157,29 @@ itNative(
     expect(await controller.adapter!.listForcedValues()).toEqual([]);
     await dom.waitFor(() => expect(forces()).toBe(0));
     expect(releaseAll()).toBeNull();
+  },
+  30_000,
+);
+
+itNative(
+  'R4-22 a Build says what the current sources declare, and the running program keeps its own map',
+  async () => {
+    write('PROGRAM Main\nVAR X : INT; END_VAR\nX := X + 1;\nEND_PROGRAM');
+    const { user } = dom.render(<Workbench />);
+    await user.click(press('toolbar.run.label'));
+    await dom.waitFor(() => expect(controller.vmState).toBe('running'), { timeout: 5_000 });
+    const loaded = useIDEStore.getState().debug.debugMap;
+    const declared = () => Object.keys(debugMapOfSources(useIDEStore.getState())?.pou.Main?.vars ?? {});
+    expect(declared()).toEqual(['X']);
+
+    dom.act(() => write('PROGRAM Main\nVAR Y : INT; END_VAR\nY := Y + 1;\nEND_PROGRAM'));
+    // not built since the edit: nobody knows what the sources declare
+    expect(debugMapOfSources(useIDEStore.getState())).toBeNull();
+    await dom.act(async () => void (await runCommand('build.compile')));
+    await dom.waitFor(() => expect(declared()).toEqual(['Y']));
+    expect(controller.vmState).toBe('running');
+    expect(useIDEStore.getState().debug.debugMap).toBe(loaded);
+    await dom.waitFor(() => expect(useIDEStore.getState().debug.liveValues.get('X')).toBeGreaterThan(0));
   },
   30_000,
 );

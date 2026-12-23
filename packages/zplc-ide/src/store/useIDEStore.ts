@@ -312,6 +312,7 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
   compilerMessagesChecked: false,
   compilerResultsFromEarlierBuild: false,
   compilerRunId: 0,
+  builtProgram: null,
   compilerNavigationTarget: null,
   stBufferDiagnostics: null,
   canonicalWorkspaceBuildEvidence: null,

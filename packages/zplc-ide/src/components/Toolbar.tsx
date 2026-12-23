@@ -213,6 +213,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const storeCompileResult = (result: LastCompileResult) => {
     lastCompileRef.current = result;
     setLastCompileResult(result);
+    if (result.debugMap) useIDEStore.setState({ builtProgram: { debugMap: result.debugMap, compilerRunId: result.compilerRunId } });
   };
 
   useEffect(() => {
