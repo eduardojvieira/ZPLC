@@ -25,7 +25,9 @@ Elija **Pruebas** en la barra de actividades. La barra lateral principal lista l
 
 Nada pregunta qué `zplc.json` usar: la ejecución toma el proyecto abierto. Un documento modificado no impide la ejecución. La preferencia **Antes de ejecutar y compilar** decide qué ocurre con él: **Guardar el proyecto primero** lo guarda, y **Preguntar antes de guardar** pregunta. Ejecutar pruebas requiere la aplicación de escritorio.
 
-El teclado alcanza todas las acciones: Tab recorre los botones y entra en la lista de pruebas. En la lista, Arriba y Abajo pasan de una prueba a otra, Enter ejecuta la prueba y la barra espaciadora muestra sus expectativas.
+El teclado alcanza todas las acciones: Tab recorre los botones, y Enter o la barra espaciadora pulsa el que tiene el foco.
+
+La lista de pruebas es una sola parada de Tab. En ella, Arriba y Abajo pasan de una prueba a otra, Enter ejecuta la prueba y la barra espaciadora muestra sus expectativas.
 
 ### Nueva prueba {#new-test}
 

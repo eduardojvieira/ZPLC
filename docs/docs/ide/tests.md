@@ -25,7 +25,9 @@ Choose **Tests** in the activity rail. The primary sidebar lists the tests of th
 
 Nothing asks which `zplc.json` to use: the run takes the open project. A modified document does not block a run. The preference **Before running and building** decides what happens to it: **Save the project first** saves it, and **Ask before saving** asks. Running tests needs the desktop application.
 
-The keyboard reaches every action: Tab moves through the buttons and into the list of tests. In the list, Up and Down move from test to test, Enter runs the test and Space shows its expectations.
+The keyboard reaches every action: Tab moves through the buttons, and Enter or Space presses the one that has the focus.
+
+The list of tests is one stop of Tab. In it, Up and Down move from test to test, Enter runs the test and Space shows its expectations.
 
 ### New test
 
