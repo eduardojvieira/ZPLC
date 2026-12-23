@@ -5,7 +5,7 @@
  */
 import { useEffect, useId, useRef } from 'react';
 import { TriangleAlert } from 'lucide-react';
-import { AlertDialog, Button, Checkbox } from '../../ui';
+import { AlertDialog, Button, Checkbox, cx } from '../../ui';
 import { useT } from '../../i18n';
 import { announce } from '../../utils/announce';
 import {
@@ -35,7 +35,7 @@ export function PlantIoMode({ boardConnected, blocked }: { boardConnected: boole
     }
   }, [active, pulse, t]);
   const last = status.ending ?? (status.failure ? { exit: undefined, ...status, failure: status.failure, quiet: false } : null);
-  const ending = !active && last ? { ...ioModeEndingText(last), quiet: last.quiet } : null;
+  const ending = !active && last ? { ...ioModeEndingText(last), quiet: last.quiet, stopped: last.exit === 'CLOSED' } : null;
   if (!boardConnected && !blocked && !active && !ending && !status.confirming) return null;
   return (
     <div className="flex flex-wrap items-center gap-3">
@@ -80,8 +80,15 @@ export function PlantIoMode({ boardConnected, blocked }: { boardConnected: boole
         </div>
       )}
       {ending && (
-        <div {...(ending.quiet ? {} : { role: 'alert' })} data-plant-io-ending className="max-w-prose basis-full text-xs">
-          {ending.what} {ending.board}
+        <div
+          {...(ending.quiet ? {} : { role: 'alert' })}
+          data-plant-io-ending={ending.stopped ? 'stopped' : 'warning'}
+          className={cx('flex basis-full gap-2 text-xs', !ending.stopped && 'border-l-2 border-[var(--tone-warning-border)] px-2')}
+        >
+          {!ending.stopped && <TriangleAlert size={14} aria-hidden="true" className="mt-0.5 shrink-0 text-[var(--tone-warning-fg)]" />}
+          <p className="max-w-prose">
+            {ending.what} {ending.board}
+          </p>
         </div>
       )}
       <AlertDialog
