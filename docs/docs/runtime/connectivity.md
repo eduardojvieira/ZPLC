@@ -22,15 +22,19 @@ Every protocol was exercised on the host and on `native_sim`, against servers an
 
 ## What a board needs
 
-Protocol use depends on the interfaces of the board, and the manifest sorts boards into classes:
+Two things decide which protocols you can use on a board: its interfaces, and what its firmware image includes. The table is read from the configuration and the devicetree of each build in `firmware/app/boards/`. It says what is compiled in, and no exchange was run on any of them.
 
-| Class          | Interface                          | Protocols the firmware is built for | Boards of the manifest                                         |
-| -------------- | ---------------------------------- | ----------------------------------- | -------------------------------------------------------------- |
-| Serial-focused | A UART, optionally an RS-485 stage | Modbus RTU                          | Raspberry Pi Pico, Waveshare RP2040-Zero, Arduino GIGA R1 (M7) |
-| Network, Wi-Fi | A wireless interface               | Modbus TCP, MQTT                    | ESP32-S3-DevKitC-1, Arduino Opta WiFi (M7)                     |
-| Network, wired | An Ethernet interface              | Modbus TCP, MQTT                    | STM32 Nucleo-H743ZI, STM32F746G Discovery                      |
+| Board                  | Modbus RTU               | Modbus TCP   | MQTT and cloud        | Network interface of the image |
+| ---------------------- | ------------------------ | ------------ | --------------------- | ------------------------------ |
+| Raspberry Pi Pico      | Included, on GP4 and GP5 | Not included | Not included          | None                           |
+| STM32F746G Discovery   | Included                 | Included     | Not included          | Ethernet                       |
+| ESP32-S3-DevKitC-1     | Not included             | Included     | Included              | Wi-Fi                          |
+| STM32 Nucleo-H743ZI    | Not included             | Included     | Included, with no TLS | Ethernet                       |
+| Arduino Opta WiFi (M7) | Not included             | Not included | Included, with no TLS | Ethernet                       |
+| Waveshare RP2040-Zero  | Not included             | Not included | Not included          | None                           |
+| Arduino GIGA R1 (M7)   | Not included             | Not included | Not included          | None                           |
 
-ZPLC shows the Wi-Fi or Ethernet settings only for a board that has the hardware. The class of each board is in [Boards](../reference/boards.md).
+Modbus RTU needs a port that the devicetree of the board marks as `zephyr,modbus-serial`; to add one to another board, build the firmware with your own overlay ([Port ZPLC to a new board](../guides/port-to-a-board.md)). The image of the Arduino Opta has no Wi-Fi driver, although [Boards](../reference/boards.md) lists the board as Wi-Fi and ZPLC shows it the Wi-Fi settings: use its Ethernet port. A block of a protocol that the image does not include answers an error in its `STATUS` ([Status codes](./communication-function-blocks.md#status-codes)).
 
 ## Configure it
 
@@ -76,7 +80,7 @@ The security setting only means something on a TLS transport. With plain TCP or 
 
 ### TLS and the random number generator
 
-TLS needs random numbers nobody can predict. A firmware build that enables TLS together with `CONFIG_TEST_RANDOM_GENERATOR`, or with no cryptographic random source, stops at configuration time (`zplc_rule_tls_with_test_random_generator`). The Nucleo-H743ZI and Arduino Opta images used to set that option. They now use the STM32 hardware random generator for the network stack, and **TLS is off in them** until the generator has a record on the board. MQTT on those two boards runs over plain TCP only, and a TLS transport is refused instead of being downgraded. The ESP32-S3 image keeps TLS on, with its hardware generator.
+TLS needs random numbers nobody can predict. A firmware build that enables TLS together with `CONFIG_TEST_RANDOM_GENERATOR`, or with no cryptographic random source, stops at configuration time (`zplc_rule_tls_with_test_random_generator`). The STM32F746G Discovery image sets that option, and has neither TLS nor MQTT. The Nucleo-H743ZI and Arduino Opta images used to set it. They now use the STM32 hardware random generator for the network stack, and **TLS is off in them** until the generator has a record on the board. MQTT on those two boards runs over plain TCP only, and a TLS transport is refused instead of being downgraded. The ESP32-S3 image keeps TLS on, with its hardware generator.
 
 ## Credentials
 

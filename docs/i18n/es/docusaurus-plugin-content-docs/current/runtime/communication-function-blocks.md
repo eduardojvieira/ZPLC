@@ -59,19 +59,19 @@ Cuando `EN` baja, `BUSY`, `DONE` y `ERROR` se borran, y un `PAYLOAD` recibido se
 
 ### Códigos de estado
 
-| `STATUS` | Nombre                   | Significado                                                                                    |
-| -------- | ------------------------ | ---------------------------------------------------------------------------------------------- |
-| 0        | OK                       | La solicitud terminó.                                                                          |
-| 1        | Ocupado                  | La solicitud está en curso.                                                                    |
-| 2        | Tiempo agotado           | El par no respondió, o la solicitud superó su límite de tiempo.                                |
-| 3        | Sin manejador            | Este runtime no tiene manejador para el bloque.                                                |
-| 4        | No conectado             | No hay conexión con el par.                                                                    |
-| 5        | Cola llena               | Todas las ranuras de solicitud están en uso.                                                   |
-| 6        | Dirección no válida      | Un pin tiene un valor con el que no se puede hacer la solicitud.                               |
-| 7        | Desbordamiento de cadena | Una cadena es más larga de lo que el mensaje puede llevar.                                     |
-| 8        | Error de protocolo       | El par respondió algo que el protocolo no permite, o con un error.                             |
-| 9        | Autenticación fallida    | El par rechazó las credenciales.                                                               |
-| 10       | No disponible            | El servicio del bloque no está disponible en este runtime, o está apagado en la configuración. |
+| `STATUS` | Nombre                   | Significado                                                                                                                                |
+| -------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0        | OK                       | La solicitud terminó.                                                                                                                      |
+| 1        | Ocupado                  | La solicitud está en curso.                                                                                                                |
+| 2        | Tiempo agotado           | El par no respondió, o la solicitud superó su límite de tiempo.                                                                            |
+| 3        | Sin manejador            | Este runtime no tiene manejador para el bloque: [la imagen de la placa](./connectivity.md#qué-necesita-una-placa) no incluye su protocolo. |
+| 4        | No conectado             | No hay conexión con el par.                                                                                                                |
+| 5        | Cola llena               | Todas las ranuras de solicitud están en uso.                                                                                               |
+| 6        | Dirección no válida      | Un pin tiene un valor con el que no se puede hacer la solicitud.                                                                           |
+| 7        | Desbordamiento de cadena | Una cadena es más larga de lo que el mensaje puede llevar.                                                                                 |
+| 8        | Error de protocolo       | El par respondió algo que el protocolo no permite, o con un error.                                                                         |
+| 9        | Autenticación fallida    | El par rechazó las credenciales.                                                                                                           |
+| 10       | No disponible            | El servicio del bloque no está disponible en este runtime, o está apagado en la configuración.                                             |
 
 ## Límites de tiempo
 

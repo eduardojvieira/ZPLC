@@ -197,7 +197,7 @@ Evidence level: host. The cases `cmp-017-*` build with the repository compiler a
 - A structure takes an initial value of the form `(x := 1, y := 2)`. A field left out keeps the default of its declaration.
 - An enumeration is stored as an `INT`. A value can be written `Type#Value`, which also tells apart a value name that two enumerations share.
 - An array has one to three dimensions, negative lower bounds and bounds that are constant expressions (`ARRAY[-N .. N * 2] OF INT`). Its elements can be of any type. An initial value is a list `[1, 2, 3]`, nested lists for more dimensions, and repeat counts `[100(0)]`.
-- A constant index outside the bounds is a build error. A variable index outside the bounds ends the scan with the VM fault `ZPLC_VM_OUT_OF_BOUNDS`. The check is on by default; the compiler option `arrayBoundsCheck: false` removes it.
+- A constant index outside the bounds is a build error. A variable index outside the bounds ends the scan with the VM fault `ZPLC_VM_OUT_OF_BOUNDS`. A project always builds with this check.
 
 ### Strings
 

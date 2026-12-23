@@ -50,14 +50,16 @@ To feed a `REAL` to an integer input, convert it first with a conversion functio
 
 ## Common mistakes
 
-| Mistake                                                   | What happens                                              | What to do                                                                                  |
-| --------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| An input pin with no wire                                 | The build refuses it with a message that names the block. | Wire it, or add a constant or variable block.                                               |
-| A feedback loop, an output wired back to an earlier block | The build refuses it and names a block of the loop.       | Restructure the logic so that data flows one way, or write the feedback in Structured Text. |
-| A `BOOL` output into a numeric input                      | The wire is refused.                                      | Convert it, or compare the value instead.                                                   |
-| Two wires into one input                                  | The second is refused.                                    | Combine the sources with a block such as `OR` or `SEL`.                                     |
-| EN and ENO on a block                                     | Not supported. The build refuses it with a message.       | Use a Ladder function box when you need EN and ENO ([Write a Ladder Diagram](./ld.md)).     |
-| A block that no file declares                             | The build refuses it by name.                             | Declare it in a Structured Text file of `src` or of a library folder.                       |
+| Mistake                                                                     | What happens                                                                             | What to do                                                                                  |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| An input pin with no wire, on a gate, a comparison, a function or an output | The build refuses it with a message that names the block.                                | Wire it, or add a constant or variable block.                                               |
+| An input pin with no wire, on a function block                              | It builds, and the input keeps its default: a timer with an open `PT` runs with `T#0s`.  | Wire every input that the block needs.                                                      |
+| `INT` and `REAL` inputs in one numeric block, such as `ADD`                 | The wires are accepted and the build refuses the block: its inputs have different types. | Convert one of them, with `INT_TO_REAL` for example.                                        |
+| A feedback loop, an output wired back to an earlier block                   | The build refuses it and names a block of the loop.                                      | Restructure the logic so that data flows one way, or write the feedback in Structured Text. |
+| A `BOOL` output into a numeric input                                        | The wire is refused.                                                                     | Convert it, or compare the value instead.                                                   |
+| Two wires into one input                                                    | The second is refused.                                                                   | Combine the sources with a block such as `OR` or `SEL`.                                     |
+| EN and ENO on a block                                                       | Not supported. The build refuses it with a message.                                      | Use a Ladder function box when you need EN and ENO ([Write a Ladder Diagram](./ld.md)).     |
+| A block that no file declares                                               | The build refuses it by name.                                                            | Declare it in a Structured Text file of `src` or of a library folder.                       |
 
 ## Arrange and read the diagram
 

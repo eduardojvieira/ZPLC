@@ -22,15 +22,19 @@ Cada protocolo se ejercitó en el anfitrión y en `native_sim`, contra servidore
 
 ## Qué necesita una placa
 
-El uso de un protocolo depende de las interfaces de la placa, y el manifiesto clasifica las placas en clases:
+Dos cosas deciden qué protocolos puede usar en una placa: sus interfaces y lo que incluye su imagen de firmware. La tabla se leyó de la configuración y del devicetree de cada compilación, en `firmware/app/boards/`. Dice qué se compila, y en ninguna se ejecutó un intercambio.
 
-| Clase             | Interfaz                                | Protocolos para los que se compila el firmware | Placas del manifiesto                                          |
-| ----------------- | --------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------- |
-| Enfocada en serie | Un UART, opcionalmente una etapa RS-485 | Modbus RTU                                     | Raspberry Pi Pico, Waveshare RP2040-Zero, Arduino GIGA R1 (M7) |
-| De red, Wi-Fi     | Una interfaz inalámbrica                | Modbus TCP, MQTT                               | ESP32-S3-DevKitC-1, Arduino Opta WiFi (M7)                     |
-| De red, cableada  | Una interfaz Ethernet                   | Modbus TCP, MQTT                               | STM32 Nucleo-H743ZI, STM32F746G Discovery                      |
+| Placa                  | Modbus RTU             | Modbus TCP  | MQTT y nube       | Interfaz de red de la imagen |
+| ---------------------- | ---------------------- | ----------- | ----------------- | ---------------------------- |
+| Raspberry Pi Pico      | Incluido, en GP4 y GP5 | No incluido | No incluido       | Ninguna                      |
+| STM32F746G Discovery   | Incluido               | Incluido    | No incluido       | Ethernet                     |
+| ESP32-S3-DevKitC-1     | No incluido            | Incluido    | Incluido          | Wi-Fi                        |
+| STM32 Nucleo-H743ZI    | No incluido            | Incluido    | Incluido, sin TLS | Ethernet                     |
+| Arduino Opta WiFi (M7) | No incluido            | No incluido | Incluido, sin TLS | Ethernet                     |
+| Waveshare RP2040-Zero  | No incluido            | No incluido | No incluido       | Ninguna                      |
+| Arduino GIGA R1 (M7)   | No incluido            | No incluido | No incluido       | Ninguna                      |
 
-ZPLC muestra los ajustes de Wi-Fi o Ethernet solo para una placa que tiene ese hardware. La clase de cada placa está en [Placas](../reference/boards.md).
+Modbus RTU necesita un puerto que el devicetree de la placa marque como `zephyr,modbus-serial`; para agregarlo a otra placa, compile el firmware con su propio overlay ([Portar ZPLC a una placa nueva](../guides/port-to-a-board.md)). La imagen de la Arduino Opta no tiene controlador de Wi-Fi, aunque [Placas](../reference/boards.md) la clasifica como Wi-Fi y ZPLC le muestra los ajustes de Wi-Fi: use su puerto Ethernet. Un bloque de un protocolo que la imagen no incluye responde un error en su `STATUS` ([Códigos de estado](./communication-function-blocks.md#códigos-de-estado)).
 
 ## Configúrela
 
@@ -76,7 +80,7 @@ El ajuste de seguridad solo tiene sentido en un transporte TLS. Con TCP simple o
 
 ### TLS y el generador de números aleatorios
 
-TLS necesita números aleatorios que nadie pueda predecir. Una compilación de firmware que habilita TLS junto con `CONFIG_TEST_RANDOM_GENERATOR`, o sin una fuente aleatoria criptográfica, se detiene al configurar (`zplc_rule_tls_with_test_random_generator`). Las imágenes de la Nucleo-H743ZI y de la Arduino Opta solían definir esa opción. Ahora usan el generador aleatorio de hardware del STM32 para la pila de red, y **TLS está apagado en ellas** hasta que el generador tenga un registro en la placa. MQTT en esas dos placas corre solo sobre TCP simple, y un transporte TLS se rechaza en lugar de degradarse. La imagen del ESP32-S3 mantiene TLS encendido, con su generador de hardware.
+TLS necesita números aleatorios que nadie pueda predecir. Una compilación de firmware que habilita TLS junto con `CONFIG_TEST_RANDOM_GENERATOR`, o sin una fuente aleatoria criptográfica, se detiene al configurar (`zplc_rule_tls_with_test_random_generator`). La imagen de la STM32F746G Discovery define esa opción, y no tiene TLS ni MQTT. Las imágenes de la Nucleo-H743ZI y de la Arduino Opta solían definirla. Ahora usan el generador aleatorio de hardware del STM32 para la pila de red, y **TLS está apagado en ellas** hasta que el generador tenga un registro en la placa. MQTT en esas dos placas corre solo sobre TCP simple, y un transporte TLS se rechaza en lugar de degradarse. La imagen del ESP32-S3 mantiene TLS encendido, con su generador de hardware.
 
 ## Credenciales
 

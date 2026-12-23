@@ -59,19 +59,19 @@ When `EN` falls, `BUSY`, `DONE` and `ERROR` are cleared, and a received `PAYLOAD
 
 ### Status codes
 
-| `STATUS` | Name                  | Meaning                                                                                    |
-| -------- | --------------------- | ------------------------------------------------------------------------------------------ |
-| 0        | OK                    | The request finished.                                                                      |
-| 1        | Busy                  | The request is in progress.                                                                |
-| 2        | Timeout               | The peer did not answer, or the request outlived its time limit.                           |
-| 3        | No handler            | This runtime has no handler for the block.                                                 |
-| 4        | Not connected         | There is no connection to the peer.                                                        |
-| 5        | Queue full            | Every request slot is in use.                                                              |
-| 6        | Invalid address       | A pin holds a value the request cannot be made with.                                       |
-| 7        | String overflow       | A string is longer than the message can carry.                                             |
-| 8        | Protocol error        | The peer answered with something the protocol does not allow, or with an error.            |
-| 9        | Authentication failed | The peer refused the credentials.                                                          |
-| 10       | Not available         | The service of the block is not available in this runtime, or is off in the configuration. |
+| `STATUS` | Name                  | Meaning                                                                                                                                  |
+| -------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| 0        | OK                    | The request finished.                                                                                                                    |
+| 1        | Busy                  | The request is in progress.                                                                                                              |
+| 2        | Timeout               | The peer did not answer, or the request outlived its time limit.                                                                         |
+| 3        | No handler            | This runtime has no handler for the block: [the image of the board](./connectivity.md#what-a-board-needs) does not include its protocol. |
+| 4        | Not connected         | There is no connection to the peer.                                                                                                      |
+| 5        | Queue full            | Every request slot is in use.                                                                                                            |
+| 6        | Invalid address       | A pin holds a value the request cannot be made with.                                                                                     |
+| 7        | String overflow       | A string is longer than the message can carry.                                                                                           |
+| 8        | Protocol error        | The peer answered with something the protocol does not allow, or with an error.                                                          |
+| 9        | Authentication failed | The peer refused the credentials.                                                                                                        |
+| 10       | Not available         | The service of the block is not available in this runtime, or is off in the configuration.                                               |
 
 ## Time limits
 

@@ -197,7 +197,7 @@ Nivel de evidencia: host. Los casos `cmp-017-*` se compilan con el compilador de
 - Una estructura toma un valor inicial de la forma `(x := 1, y := 2)`. Un campo omitido conserva el valor por defecto de su declaración.
 - Una enumeración se almacena como un `INT`. Un valor se puede escribir `Tipo#Valor`, lo que además distingue un nombre de valor que comparten dos enumeraciones.
 - Un arreglo tiene de una a tres dimensiones, límites inferiores negativos y límites que son expresiones constantes (`ARRAY[-N .. N * 2] OF INT`). Sus elementos pueden ser de cualquier tipo. Un valor inicial es una lista `[1, 2, 3]`, listas anidadas para más dimensiones y conteos de repetición `[100(0)]`.
-- Un índice constante fuera de los límites es un error de compilación. Un índice variable fuera de los límites termina el ciclo con la falla de la VM `ZPLC_VM_OUT_OF_BOUNDS`. La comprobación está activa por defecto; la opción del compilador `arrayBoundsCheck: false` la quita.
+- Un índice constante fuera de los límites es un error de compilación. Un índice variable fuera de los límites termina el ciclo con la falla de la VM `ZPLC_VM_OUT_OF_BOUNDS`. Un proyecto siempre se compila con esta comprobación.
 
 ### Cadenas
 
