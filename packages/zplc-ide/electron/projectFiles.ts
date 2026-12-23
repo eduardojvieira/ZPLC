@@ -254,24 +254,47 @@ export function createProjectFiles(
   /** The native dialogs of the project archives (IDE-022); absent in tests that do not need them. */
   archiveDialogs: ArchiveDialogDeps | null = null,
 ) {
+  /** The folder of the project each window has open. */
   const folders = new Map<number, Folder>();
+  /**
+   * The folder a window chose last, until the project in it opens: only then it replaces the one above. One that holds no project, a New
+   * project that was cancelled or a copy that failed leaves the open project in its own folder (R4-13).
+   */
+  const chosen = new Map<number, Folder>();
   const choosing = new Map<number, Promise<ProjectFolder | null>>();
   const archive = archiveDialogs
     ? createProjectArchive({ rootOf: (ownerId, rootId) => rootOf(ownerId, rootId), dialogs: createArchiveDialogs(archiveDialogs) })
     : null;
   const archiveChannels = new Set<string>(Object.values(PROJECT_ARCHIVE_CHANNEL));
 
-  function rootOf(ownerId: number, rootId: string): string | null {
-    const folder = folders.get(ownerId);
-    return folder !== undefined && folder.id === rootId ? folder.real : null;
+  /** The folder a request names: the one of the open project or the one just chosen. */
+  const held = (ownerId: number, rootId: string): Folder | undefined =>
+    [folders.get(ownerId), chosen.get(ownerId)].find((folder) => folder?.id === rootId);
+
+  function folderOf(ownerId: number, rootId: string): Folder {
+    const folder = held(ownerId, rootId);
+    if (!folder) throw new Refusal('no-folder');
+    return folder;
   }
 
-  /** Makes `real` the window's folder, replacing the previous one. */
+  const rootOf = (ownerId: number, rootId: string): string | null => held(ownerId, rootId)?.real ?? null;
+
+  /** Lets the window work in `real`; the project it has open keeps its folder until the one in `real` opens. */
   function adopt(ownerId: number, real: string): ProjectFolder {
     const folder = { id: randomUUID(), real };
-    watcher?.stop(ownerId); // the previous folder is not the window's any more
-    folders.set(ownerId, folder);
+    (folders.has(ownerId) ? chosen : folders).set(ownerId, folder);
     return { rootId: folder.id, name: path.basename(real) || 'Project' };
+  }
+
+  /** The project in the folder `rootId` opened: that folder is the window's only one from now on. */
+  function opened(ownerId: number, rootId: string): Folder {
+    const folder = folderOf(ownerId, rootId);
+    if (chosen.get(ownerId) === folder) {
+      watcher?.stop(ownerId); // the previous folder is not the window's any more
+      folders.set(ownerId, folder);
+      chosen.delete(ownerId);
+    }
+    return folder;
   }
 
   async function choose(ownerId: number): Promise<ProjectFolder | null> {
@@ -331,24 +354,21 @@ export function createProjectFiles(
         if (channel === PROJECT_FILES_CHANNEL.markOpened) {
           const request = parseRecentRequest('markOpened', args) as RecentRequests['markOpened'] | null;
           if (!request) throw new Refusal('invalid-request');
-          const folder = folders.get(ownerId);
-          if (!folder || folder.id !== request.rootId) throw new Refusal('no-folder');
+          const folder = opened(ownerId, request.rootId);
           await recent()?.record(folder.real);
           return { ok: true, value: null };
         }
         if (channel === PROJECT_FILES_CHANNEL.watch) {
           const request = parseWatchRequest(args);
           if (!request) throw new Refusal('invalid-request');
-          const folder = folders.get(ownerId);
-          if (!folder || folder.id !== request.rootId) throw new Refusal('no-folder');
+          const folder = opened(ownerId, request.rootId);
           watcher?.start(ownerId, folder.id, folder.real);
           return { ok: true, value: null };
         }
         const op = OP_BY_CHANNEL.get(channel);
         const request = op ? parseProjectFilesRequest(op, args) : null;
         if (!op || !request) throw new Refusal('invalid-request');
-        const folder = folders.get(ownerId);
-        if (!folder || folder.id !== request.rootId) throw new Refusal('no-folder');
+        const folder = folderOf(ownerId, request.rootId);
         const run = operations[op] as (root: string, request: unknown) => Promise<unknown>;
         return { ok: true, value: await run(folder.real, request) };
       } catch (error) {
@@ -358,11 +378,11 @@ export function createProjectFiles(
 
     /**
      * The real path of the window's folder, for the main process only: Build, Tests and Simulate register it as their
-     * workspace (IDE-001) without the renderer ever naming a path. Null unless `rootId` is the id of the window's current folder.
+     * workspace (IDE-001) without the renderer ever naming a path. Null unless `rootId` is the id of a folder the window holds.
      */
     rootOf,
 
-    /** The real path of the window's current folder, for the main process only (whatever id the renderer holds). Null when none. */
+    /** The real path of the folder of the open project, for the main process only (whatever id the renderer holds). Null when none. */
     currentRoot(ownerId: number): string | null {
       return folders.get(ownerId)?.real ?? null;
     },
@@ -382,6 +402,7 @@ export function createProjectFiles(
       archive?.revokeOwner(ownerId);
       watcher?.stop(ownerId);
       folders.delete(ownerId);
+      chosen.delete(ownerId);
     },
   };
 }

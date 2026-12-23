@@ -5,6 +5,7 @@ import path from 'node:path';
 
 import { createProjectFiles } from '../../electron/projectFiles';
 import { PROJECT_FILES_CHANNEL, PROJECT_FILES_OPS, type ProjectFilesBridge } from '../../electron/projectFilesProtocol';
+import { markProjectOpened } from '../ipc/projectFilesHandles';
 import { isVisualWorkflow } from '../layout/documentKinds';
 import { DEFAULT_ZPLC_CONFIG } from '../types';
 import {
@@ -32,7 +33,11 @@ function loopbackBridge(): ProjectFilesBridge {
   const files = createProjectFiles(async () => dialogAnswer);
   const send = (channel: string, args: unknown[]) => files.handle(1, channel, args);
   const calls = PROJECT_FILES_OPS.map((op) => [op, (request: object) => send(PROJECT_FILES_CHANNEL[op], [request])] as const);
-  return { chooseFolder: () => send(PROJECT_FILES_CHANNEL.chooseFolder, []), ...Object.fromEntries(calls) } as ProjectFilesBridge;
+  return {
+    chooseFolder: () => send(PROJECT_FILES_CHANNEL.chooseFolder, []),
+    markOpened: (request: object) => send(PROJECT_FILES_CHANNEL.markOpened, [request]),
+    ...Object.fromEntries(calls),
+  } as ProjectFilesBridge;
 }
 
 function installWindow(bridge: ProjectFilesBridge | undefined): void {
@@ -188,7 +193,8 @@ describe('open, edit, save and reopen on a real folder', () => {
     const other = path.join(sandbox, 'other');
     mkdirSync(other);
     dialogAnswer = other;
-    await openDirectoryPicker();
+    const next = await openDirectoryPicker();
+    await markProjectOpened(window.electronAPI!.projectFiles!, next);
     let error: Error | undefined;
     try {
       await stale.getFileHandle('main.st');
