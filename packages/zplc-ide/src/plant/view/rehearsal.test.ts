@@ -36,7 +36,7 @@ describe('PL-11 a scene before it runs', () => {
     for (const id of IDS) {
       const scene = load(id);
       const { parts, strokes } = rehearse(scene)!;
-      const places = Map.groupBy([...parts, ...strokes], (view) => view.id);
+      const places = new Map(parts.map((view) => [view.id, [view, ...strokes.filter((other) => other.id === view.id)]]));
       const core = await createPlantCore(scene);
       try {
         const goods = new Set(core.snapshot().items.map((item) => item.id));

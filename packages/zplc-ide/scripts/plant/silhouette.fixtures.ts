@@ -18,7 +18,7 @@ function corners(p: Piece): Vec3[] {
   if (s.kind === 'box') {
     for (const x of [-1, 1])
       for (const y of [-1, 1]) for (const z of [-1, 1]) out.push([(x * s.size[0]) / 2, (y * s.size[1]) / 2, (z * s.size[2]) / 2]);
-  } else {
+  } else if (s.kind === 'cylinder' || s.kind === 'extrusion') {
     const section: ReadonlyArray<readonly [number, number]> =
       s.kind === 'cylinder'
         ? Array.from({ length: 16 }, (_, i) => [s.radius * Math.cos((i * Math.PI) / 8), s.radius * Math.sin((i * Math.PI) / 8)] as const)

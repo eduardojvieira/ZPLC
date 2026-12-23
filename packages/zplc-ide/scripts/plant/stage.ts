@@ -223,9 +223,26 @@ export function hsl(r: number, g: number, b: number): { h: number; s: number; l:
   return { h: (h * 60 + 360) % 360, s, l };
 }
 
-/** The median colour of a 7 x 7 patch around the projected centre of an item's top face. */
+/** Whether nothing that is drawn stands between the camera and `point`. */
+function inSight(stage: Stage, point: THREE.Vector3): boolean {
+  const { camera, world } = stage.spy;
+  const eye = camera.getWorldPosition(new THREE.Vector3());
+  const ray = new THREE.Raycaster(eye, point.clone().sub(eye).normalize(), 0, eye.distanceTo(point) - 0.02);
+  ray.layers.mask = camera.layers.mask;
+  const drawn = (o: THREE.Object3D | null): boolean => !o || (o.visible && drawn(o.parent));
+  return !ray.intersectObject(world, true).some((hit) => drawn(hit.object));
+}
+
+/**
+ * The median colour of a 7 x 7 patch on an item's top face: round its middle or, when something stands in front of that, round the first
+ * of eight places nearer its edges that the camera sees. Null when it sees none.
+ */
 export function itemColour(stage: Stage, image: ImageData, item: BodyPose): { rgb: [number, number, number]; at: [number, number] } | null {
-  const at = project(stage, new THREE.Vector3(item.p[0], item.p[1] + item.size[1] / 2, item.p[2]));
+  const [w, h, d] = item.size;
+  const places = [0, -0.3, 0.3].flatMap((u) => [0, -0.3, 0.3].map((v) => new THREE.Vector3(u * w, h / 2 + 0.001, v * d)));
+  const seen = places.map((p) => p.applyQuaternion(new THREE.Quaternion(...item.q)).add(new THREE.Vector3(...item.p)));
+  const place = seen.find((p) => inSight(stage, p));
+  const at = place && project(stage, place);
   if (!at) return null;
   const [cx, cy] = at.map(Math.round) as [number, number];
   const channels: [number[], number[], number[]] = [[], [], []];

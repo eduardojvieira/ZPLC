@@ -13,7 +13,7 @@ describe('PL-10 the carton', () => {
 
   it('every triangle faces out', () => {
     for (const [a, b, c] of triangles) {
-      const [p, q, r] = [a!, b!, c!].map((i) => at(position, i)) as [number[], number[], number[]];
+      const [p, q, r] = [a!, b!, c!].map((i) => at(position, i)) as unknown as [number[], number[], number[]];
       const [u, v] = [0, 1].map((k) => [q, r][k]!.map((x, i) => x - p[i]!)) as [number[], number[]];
       const cross = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!];
       const n = at(normal, a!);
