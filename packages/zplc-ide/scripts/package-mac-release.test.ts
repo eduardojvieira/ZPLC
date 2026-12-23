@@ -2,8 +2,9 @@
 // runtime's CMake project and the application build read outside their own folders, or the build fails on the release
 // runner only.
 import { describe, expect, it } from 'bun:test';
-import { readdirSync, readFileSync } from 'node:fs';
-import { dirname, join, posix, relative, sep } from 'node:path';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, dirname, join, posix, relative, sep } from 'node:path';
 import { buildIdentity, STAGED_PATHS } from './package-mac-release.mjs';
 import { treeIdentity } from '../../../tools/wasm-core/build';
 import { WASM_BUILD_SCRIPT } from './wasmRuntimePlugin';
@@ -83,6 +84,37 @@ describe('the macOS stage holds what the host runtime build reads', () => {
       }
     }
   });
+
+  // The script itself, with stand-ins for the tools it starts: each writes down its folder, its arguments and the commit it was given.
+  it.skipIf(process.platform === 'win32')(
+    'hands that commit to the build of the native runtime and to the build of the application',
+    () => {
+      const work = mkdtempSync(join(tmpdir(), 'zplc-mac-stage-test-'));
+      try {
+        const log = join(work, 'log');
+        const note = 'echo "$PWD: ${0##*/} $* [$ZPLC_BUILD_COMMIT $ZPLC_BUILD_DIRTY]" >> "$STAGE_LOG"';
+        const makeFolder = 'for last; do :; done\nmkdir -p "$last"'; // the builds run inside the folders that rsync copies
+        for (const tool of ['rsync', 'ditto', 'xattr', 'bun', 'cmake', 'cp'])
+          writeFileSync(join(work, tool), `#!/bin/sh\n${note}\n${tool === 'rsync' ? makeFolder : ''}\n`, { mode: 0o755 });
+        const env = { ...process.env, PATH: `${work}${delimiter}${process.env.PATH}`, STAGE_LOG: log, TMPDIR: work };
+        const script = join(import.meta.dir, 'package-mac-release.mjs');
+        const done = Bun.spawnSync([process.execPath, script, 'arm64'], {
+          cwd: join(ROOT, PACKAGE),
+          env,
+          stdout: 'ignore',
+          stderr: 'pipe',
+        });
+        expect(done.stderr.toString()).toContain('Missing staged mac app bundle'); // it went through every build, and none made a bundle
+        const { ZPLC_BUILD_COMMIT: commit, ZPLC_BUILD_DIRTY: dirty } = buildIdentity(ROOT);
+        const started = readFileSync(log, 'utf8').split('\n');
+        const configure = started.find((line) => line.includes(': cmake -S '));
+        expect(configure).toContain(` -DZPLC_BUILD_COMMIT=${commit} -DZPLC_BUILD_DIRTY=${dirty} `);
+        expect(started.find((line) => line.includes(`${PACKAGE}: bun run build [`))).toEndWith(`[${commit} ${dirty}]`);
+      } finally {
+        rmSync(work, { recursive: true, force: true });
+      }
+    },
+  );
 
   it('copies every file that the application imports from outside its package', () => {
     const outside = importsOutsidePackage();
