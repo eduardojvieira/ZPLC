@@ -1,6 +1,6 @@
 ---
 title: 'Manipulators and gripping'
-sidebar_label: 'Manipulators and gripping'
+sidebar_label: 'How manipulators work'
 description: 'How a pick and place, a gantry and the layer palletizer move and hold items in the plant: axes, digital and numeric variants, the gripping rules, the facts and the faults.'
 tags: [plant, reference]
 ---

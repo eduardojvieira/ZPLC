@@ -91,6 +91,6 @@ A manual run shows one path. A [scenario test](./scenario-tests.md) says what th
 
 ## See also
 
-- [ZPLC workbench](../ide/features.md#debugging-boundary): what watches, traces and forces show.
+- [Run and watch a program](../ide/run-and-watch.md#debugging-boundary): what watches, traces and forces show.
 - [The ZPLC shell](../operations/shell.md): the debugging commands of a device.
 - [Safety and limitations](../safety-and-limitations.md).

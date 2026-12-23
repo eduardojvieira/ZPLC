@@ -40,7 +40,7 @@ La paleta de bloques de diagrama de bloques de función y de escalera muestra, a
 - **El diagrama de bloques de función** coloca tanto bloques de función (con un nombre de instancia) como funciones. Una función cuyo resultado no usa nada se llama de todos modos.
 - **La escalera** coloca bloques de función en un peldaño, como un temporizador: el elemento nombra el tipo y la instancia, y los parámetros nombran las entradas de la declaración. Una función no se coloca en un peldaño; llámela desde un diagrama de bloques de función o desde texto estructurado.
 - Un bloque que ningún archivo declara se rechaza por su nombre cuando se compila el diagrama. Una declaración del proyecto prevalece sobre un bloque estándar del mismo nombre, como en el compilador.
-- La paleta lista los bloques de los archivos de texto estructurado de `src`, de los archivos de una carpeta de biblioteca (vea [Declaraciones y carpetas de biblioteca](./features.md#declaraciones-y-carpetas-de-biblioteca)) y de cualquier archivo abierto en el editor. La compilación lee los archivos de `src` y los que están directamente en las carpetas de biblioteca que lista `libraries` en `zplc.json`.
+- La paleta lista los bloques de los archivos de texto estructurado de `src`, de los archivos de una carpeta de biblioteca (vea [Declaraciones y carpetas de biblioteca](./projects.md#declaraciones-y-carpetas-de-biblioteca)) y de cualquier archivo abierto en el editor. La compilación lee los archivos de `src` y los que están directamente en las carpetas de biblioteca que lista `libraries` en `zplc.json`.
 
 ## Qué ofrecen las paletas
 

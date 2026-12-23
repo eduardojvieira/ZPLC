@@ -58,5 +58,5 @@ No se escribe nada de un archivo rechazado.
 
 ## Vea también
 
-- [Entorno de trabajo de ZPLC](../ide/features.md#archivos-de-proyecto): la descripción completa.
+- [Proyectos, archivos y bibliotecas](../ide/projects.md#archivos-de-proyecto): la descripción completa.
 - [Migrar un proyecto de versión 1](../ide/migration-v1-to-v2.md): lo que muestra la importación para un proyecto antiguo.

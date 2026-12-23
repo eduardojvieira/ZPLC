@@ -40,7 +40,7 @@ The block palette of Function Block Diagram and Ladder shows, besides the standa
 - **Function Block Diagram** places both function blocks (with an instance name) and functions. A function whose result nothing uses is still called.
 - **Ladder** places function blocks in a rung, like a timer: the element names the type and the instance, and the parameters name the inputs of the declaration. A function is not placed in a rung; call it from a Function Block Diagram or from Structured Text.
 - A block that no file declares is refused by name when the diagram is built. A declaration in the project wins over a standard block of the same name, as in the compiler.
-- The palette lists the blocks of the Structured Text files in `src`, of the files in a library folder (see [Declarations and library folders](./features.md#declarations-and-library-folders)), and of any file open in the editor. The build reads the files in `src` and directly in the library folders that `libraries` of `zplc.json` lists.
+- The palette lists the blocks of the Structured Text files in `src`, of the files in a library folder (see [Declarations and library folders](./projects.md#declarations-and-library-folders)), and of any file open in the editor. The build reads the files in `src` and directly in the library folders that `libraries` of `zplc.json` lists.
 
 ## What the palettes offer
 

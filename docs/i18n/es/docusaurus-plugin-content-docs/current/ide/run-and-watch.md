@@ -1,0 +1,60 @@
+---
+slug: /ide/run-and-watch
+id: run-and-watch
+title: 'Ejecutar y observar un programa'
+sidebar_label: 'Ejecutar y observar'
+description: 'Ejecutar, pausar, avanzar paso a paso y detener un programa, y leer y cambiar sus valores mientras corre.'
+tags: [ide, user-guide]
+---
+
+# Ejecutar y observar un programa
+
+Cómo ejecutar, pausar, avanzar paso a paso y detener un programa desde el entorno de trabajo, y cómo leer y cambiar sus valores mientras corre. Los puntos de interrupción y la traza están en [Simular y depurar](../guides/simulate-and-debug.md).
+
+## Simulación y hardware
+
+La simulación nativa es la forma de ejecutar un programa en su computadora. Necesita la aplicación de escritorio, que incluye el runtime nativo. Donde el runtime nativo no puede arrancar, la simulación se ejecuta en el runtime WebAssembly; la línea de estado lo dice y lista lo que no tiene (sin bloques de comunicación, sin serie, sin pines, el tiempo de la ventana de la aplicación). Vea [Runtime de software](../runtime/browser-runtime.md).
+
+Ejecutar es una sola acción. En simulación, **Ejecutar** (F5) guarda el proyecto, lo compila si la compilación está desactualizada e inicia el programa, y no hay **Conectar**: la sesión de la simulación es implícita. El selector de destino de la barra de comandos, rotulado «Adónde va la ejecución», elige entre la simulación y la placa del proyecto, y pregunta antes de detener un programa en ejecución. **Conectar**, **Desconectar** y **Cargar** aparecen solo para una placa. Que Ejecutar guarde primero o pregunte lo decide la preferencia **Antes de ejecutar y compilar**, y **Guardar todo** (paleta de comandos) guarda de una vez todos los documentos modificados.
+
+Las acciones de hardware son aparte: compilar el firmware del runtime, grabarlo, cargar un programa compilado, y luego ejecutar y depurar. Una persona inicia cada una de ellas. Vea [Cargar un programa](./deployment.md).
+
+## Pausa, reanudación, paso y Stop
+
+La pausa, la reanudación y el paso mantienen el estado lógico del programa donde está, y Detener lo descarta. La tabla vale para la simulación nativa y para el planificador de Zephyr de una placa conectada.
+
+| Acción           | Imagen de salida                          | Forzados     | El ciclo                                                                                            |
+| ---------------- | ----------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------- |
+| Pausar           | Se conserva                               | Se conservan | Pausa entre ciclos.                                                                                 |
+| Avanzar un ciclo | Se conserva, y muestra el ciclo ejecutado | Se conservan | Ejecuta un ciclo completo, o termina el ciclo detenido en un punto de parada.                       |
+| Reanudar         | Se conserva                               | Se conservan | Un ciclo detenido en un punto de parada continúa desde allí.                                        |
+| Detener          | A cero                                    | Se borran    | Cada tarea vuelve a su punto de entrada, y se descarta un ciclo que interrumpió un punto de parada. |
+
+Una falla borra la imagen y los forzados igual que Detener. En una placa, la pausa, el paso y Detener además llevan las salidas físicas a su estado seguro, apagadas. [Pausa, reanudación, paso y parada](../runtime/scheduler.md#pausa-reanudación-paso-y-parada) tiene la tabla completa y las pruebas de Zephyr que la respaldan, ejecutadas en `native_sim` y QEMU sin medir ninguna placa. Para la simulación nativa, las comprobaciones están en `firmware/lib/zplc_core/tests/test_native_runtime_session.c`, donde Detener también pone a cero la imagen de entrada.
+
+## La tabla de observación
+
+Agregue una variable a la tabla de observación escribiendo su nombre; el campo ofrece las variables y los miembros del programa cargado mientras escribe. Para editar un valor, dele el foco y pulse Enter o `F2`, o haga doble clic. **Enter** escribe el valor, **Mayús+Enter** lo prepara, y **Escribir los valores preparados** escribe de una vez todo lo preparado (**Descartar lo preparado** lo descarta). Un valor preparado nunca se escribe por sí solo. La lista **Formato de visualización** muestra los valores por tipo, en decimal, hexadecimal, binario, como real o como tiempo, y un valor escrito como `16#FF`, `2#101` o `T#1s500ms` se lee en esa notación. El encabezado de una columna ordena las filas, y una tercera pulsación restaura el orden en que se agregaron las variables. **Liberar todos los forzados** se ofrece mientras hay forzados activos.
+
+Nivel de evidencia: host. `packages/zplc-ide/src/components/watchTable.test.ts` cubre los formatos, los valores escritos, el orden y el autocompletado.
+
+## E/S en vivo
+
+Durante una simulación nativa, la pestaña **Observación** se abre sola y empieza con **E/S en vivo**, el panel del programa en ejecución. Lee el mapa de E/S del programa cargado, así que lista cada entrada y cada salida con su propio nombre. Las entradas son cada variable asociada a la imagen de entrada (`AT %IX0.3`, `AT %IW2`) y cada `VAR_INPUT` de un programa; las salidas son cada variable asociada a la imagen de salida (`AT %QX0.5`). Cada fila tiene su tipo, su dirección y su valor en vivo, con el mismo vocabulario que la tabla de observación: TRUE, FALSE y un valor que no se ha leído son cada uno un glifo y una palabra, y un valor forzado dice que está forzado.
+
+Una entrada se opera con el control que corresponde a su tipo:
+
+- Un `BOOL` tiene un interruptor (**Poner TRUE** y **Poner FALSE**) que cambia solo su propio bit, y un pulsador (**Mantener**) que lo deja en TRUE mientras se pulsa, con el ratón o con Espacio o Enter.
+- Un entero de hasta 16 bits tiene un control deslizante sobre el rango de su tipo.
+- Cada otro tipo numérico tiene una casilla numérica con **Aplicar**.
+- Un valor que no cabe en el tipo se rechaza con un mensaje antes de escribir nada.
+
+Un cambio llega al programa en un límite de ciclo, nunca dentro de uno: el runtime pone la escritura en cola y la aplica cuando empieza el ciclo siguiente. La fila dice **Pendiente hasta el próximo ciclo** desde que usted actúa hasta que el runtime tiene el valor, y luego **Aplicado** un momento. Cuando el runtime no puede aplicar un cambio (la simulación está detenida, en pausa o en falla, o el simulador no informa la capacidad), los controles se deshabilitan y el panel dice por qué. Un programa en pausa se edita desde la tabla de observación, cuya escritura se toma al instante. **Forzar** mantiene una entrada en su valor actual, y **Aplicar** cambia entonces el valor forzado, en los tipos de hasta 32 bits; liberar el forzado devuelve la entrada.
+
+Ni el agente ni el servidor MCP pueden operar el panel de E/S en vivo. En hardware, las entradas se fuerzan desde la tabla de observación.
+
+Nivel de evidencia: host, simulación POSIX nativa, no hardware. `packages/zplc-ide/src/runtime/declaredInputs.test.ts` y `packages/zplc-ide/src/components/Faceplate.test.tsx` cubren las listas, la codificación de cada tipo numérico y lo que dice el panel, `test_native_runtime_session.c` demuestra que una escritura espera al inicio del ciclo siguiente, y el recorrido 50 de `bun run test:journeys` opera un interruptor, un pulsador y un control deslizante en la aplicación real.
+
+## Límite de la depuración
+
+Las observaciones, las trazas, los puntos de parada y los forzados muestran solo lo que el adaptador conectado puede informar. Una traza del host no es evidencia de hardware, y forzar o ejecutar y detener en un sistema físico necesita autoridad humana explícita y un procedimiento de seguridad de la instalación. Las herramientas de IA y MCP no pueden forzar valores ni cambiar ejecutar y detener en un equipo ni en una sesión que maneja una persona; vea [IA y privacidad](./ai-privacy.md).

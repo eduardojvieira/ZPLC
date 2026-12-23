@@ -1,7 +1,7 @@
 // SR-01: the capture pass keeps the run and the index of one review together. A temporary repository, stub programs on PATH.
 import { afterAll, describe, expect, it } from 'bun:test';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -59,5 +59,20 @@ describe.skipIf(process.platform !== 'linux')('uxv-pass', () => {
     expect(run.stderr).toContain('.cache');
     expect(run.ran).toEqual(['']);
     expect(existsSync(review)).toBe(false);
+  });
+
+  it('refuses a review folder still to be made under a link that leaves .cache', () => {
+    const outside = mkdtempSync('/tmp/pass-outside-');
+    try {
+      mkdirSync(join(root, '.cache'), { recursive: true });
+      symlinkSync(outside, join(root, '.cache', 'link'));
+      const run = pass(join(root, '.cache', 'link', 'review'));
+      expect(run.status).toBe(1);
+      expect(run.stderr).toContain('.cache');
+      expect(run.ran).toEqual(['']);
+      expect(existsSync(join(outside, 'review'))).toBe(false);
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
   });
 });

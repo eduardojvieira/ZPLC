@@ -70,7 +70,21 @@ Un escenario se ejecuta completo, así que **Ejecutar la prueba seleccionada** n
 
 ## El mismo resultado en todas partes
 
-La actividad Pruebas, `zplc-cli test`, `zplc-cli scenario-run` y las herramientas MCP `tests_run` y `scenario_run` llaman a la misma Tool API sobre el mismo runtime con el mismo reloj virtual, así que una prueba pasa o falla de la misma manera desde cada una. Una expectativa que falló también lleva los valores esperado y observado en el resultado que imprimen la línea de comandos y el servidor MCP. Vea [Un resultado desde la aplicación, la CLI y las herramientas MCP](./features.md#un-resultado-desde-la-aplicación-la-cli-y-las-herramientas-mcp).
+La actividad Pruebas, `zplc-cli test`, `zplc-cli scenario-run` y las herramientas MCP `tests_run` y `scenario_run` llaman a la misma Tool API sobre el mismo runtime con el mismo reloj virtual, así que una prueba pasa o falla de la misma manera desde cada una. Una expectativa que falló también lleva los valores esperado y observado en el resultado que imprimen la línea de comandos y el servidor MCP. Vea [Un resultado desde la aplicación, la CLI y las herramientas MCP](#un-resultado-desde-la-aplicación-la-cli-y-las-herramientas-mcp).
+
+## Cobertura de enclavamientos declarados
+
+Un proyecto puede declarar pares de salidas que nunca deben estar activas a la vez, en `safety.incompatibleOutputs` de `zplc.json`. La vista **Enclavamientos** de la actividad Pruebas (**Mostrar los enclavamientos**) comprueba que los escenarios guardados afirmen cada par con un `NEVER` exacto, y lista cada par como **Cubierto** o **Falta la cobertura exacta de NEVER**. Necesita un proyecto guardado abierto en la aplicación de escritorio y dice qué hacer cuando no puede ejecutarse. Comprueba los escenarios, no la máquina: no establece seguridad física, tiempo ni certificación. `zplc-cli safety-check` y la herramienta MCP `safety_check` dan la misma respuesta.
+
+Nivel de evidencia: host. `packages/zplc-ide/src/components/InterlockCoverage.test.tsx` renderiza la vista, y el recorrido 33 de `bun run test:journeys` ejecuta la comprobación en la aplicación real.
+
+## Un resultado desde la aplicación, la CLI y las herramientas MCP
+
+Una prueba de escenario da el mismo resultado se ejecute donde se ejecute. La actividad **Pruebas**, `zplc-cli test`, `zplc-cli scenario-run` y las herramientas MCP `tests_run` y `scenario_run` llaman todas a la misma API de herramientas sobre el mismo runtime nativo con el mismo reloj virtual, de modo que una aserción temporal (`AT`, `WITHIN`, `FOR`, `EVENTUALLY`, `ALWAYS`, `NEVER`, `UNTIL`, `RISING`, `FALLING`) se juzga sobre las mismas muestras. El veredicto, el hash del programa compilado y el hash y la longitud de la traza registrada de cada escenario son iguales, y una aserción que falla falla igual desde cada una, con la CLI saliendo con el código 1.
+
+Un escenario con un bloque `scene` se ejecuta del mismo modo, sin vista: el núcleo de la planta lee el `scene.json` y el `plant-map.json` del proyecto, como lo hace el Check de una lección, y nunca inicia el modo de E/S de planta ni toca una placa. Una escena sobre la que el escenario no puede ejecutarse (falta una pieza que nombra, o una señal no está conectada en el mapa) da un diagnóstico en `scene.json` o `plant-map.json` en lugar de un veredicto.
+
+Nivel de evidencia: host. `packages/zplc-ide/src/cli/scenarioParity.test.ts` ejecuta cada proyecto incluido por la API de herramientas, la CLI, el despachador MCP y el presentador, y compara los resultados. No cubre una placa.
 
 ## Qué está verificado
 

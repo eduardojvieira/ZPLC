@@ -1,6 +1,6 @@
 ---
 title: 'Manipuladores y agarre'
-sidebar_label: 'Manipuladores y agarre'
+sidebar_label: 'Cómo funcionan los manipuladores'
 description: 'Cómo se mueven y sujetan piezas el manipulador de dos ejes, el pórtico y el paletizador de capas en la planta: ejes, variantes digital y numérica, reglas de agarre, hechos y fallas.'
 tags: [plant, reference]
 ---
