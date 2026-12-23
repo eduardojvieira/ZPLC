@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "temporal-assertions-jam-fault",
-  "version": 7,
+  "version": 8,
   "order": 10,
   "module": 8,
   "level": "advanced",
@@ -23,7 +23,7 @@
   "plant": null,
   "estimatedMinutes": 25,
   "starter": {
-    "project": "conveyor_01_starter",
+    "project": "conveyor_jam_timing_starter",
     "program": "src/Conveyor.st"
   },
   "solution": {
@@ -34,7 +34,7 @@
     "file": "scenario.json",
     "id": "ConveyorJamTiming",
     "path": "tests/conveyor-jam-timing.scenario.json",
-    "sha256": "10f2f969755ac7cb863612afbc155279e82884dc1c07482edfe7acae2b23c2bf"
+    "sha256": "d84729babc0754aeb28b939f14cfac32f121852aedb38e0223c01df7e4f18976"
   },
-  "regressionScenarios": ["Conveyor01"]
+  "regressionScenarios": []
 }
