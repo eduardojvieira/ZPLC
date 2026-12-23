@@ -39,14 +39,17 @@ export const journeysFeedBoardClose: Journey[] = [
       await openFolder(app, project);
       await app.until('the program', async () =>
         app.eval<boolean>(
-          `import('/src/store/useIDEStore.ts').then((m) => [...m.useIDEStore.getState().loadedFiles.values()].some((f) => f.name === 'ColourSeparation.st'))`,
+          `import('/src/store/useIDEStore.ts').then((m) => ` +
+            `[...m.useIDEStore.getState().loadedFiles.values()].some((f) => f.name === 'ColourSeparation.st'))`,
         ),
       );
       // counted here and not in the page: the page goes with the window
-      let exits = 0;
+      const told: string[] = [];
+      const exits = () => told.length;
       await app.cdp.command('Runtime.addBinding', { name: '__boardLeft' });
       app.cdp.on('Runtime.bindingCalled', (params) => {
-        if ((params as { name?: string }).name === '__boardLeft') exits += 1;
+        const { name } = params as { name?: string };
+        if (name === '__boardLeft') told.push(name);
       });
       await app.eval(CONNECT);
       const feed = css('button[data-command="plant.feedBoard"]:not(:disabled)');
@@ -65,13 +68,13 @@ export const journeysFeedBoardClose: Journey[] = [
       await app.press('Escape');
       await app.until('the question to go', async () => (await asked()) === '');
       const fed = await app.eval<boolean>(FED);
-      assert(fed && exits === 0, `Keeping the tab open must leave the board fed (fed: ${fed}, told to leave ${exits} times).`);
+      assert(fed && exits() === 0, `Keeping the tab open must leave the board fed (fed: ${fed}, told to leave ${exits()} times).`);
 
       close();
       await question();
       await app.click(css(`${DIALOG} button:last-of-type`), 'Stop feeding the board');
       await app.until('the window to close', async () => (await app.pages().catch(() => 0)) === 0, 30_000);
-      assert(exits === 1, `The board must be told to leave once before the window goes; it was told ${exits} times.`);
+      assert(exits() === 1, `The board must be told to leave once before the window goes; it was told ${exits()} times.`);
     },
   },
 ];
