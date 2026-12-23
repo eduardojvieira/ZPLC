@@ -63,8 +63,24 @@ async function picture(app: App, clip: Box): Promise<Buffer> {
   return Buffer.from(shot.data, 'base64');
 }
 
-/** The picture once two in a row are the same: the camera has stopped, the last frame is drawn. */
+/**
+ * Waits for the textures of the 3D view. While one loads the window stands still too, so equal pictures do not prove that it is
+ * whole. The application keeps its renderer in a ref of the component of the canvas and shows it nowhere else.
+ */
+const texturesLoaded = (app: App) =>
+  page(
+    app,
+    `const canvas = document.querySelector('[data-plant-canvas]'); ` +
+      `let fiber = canvas[Object.keys(canvas).find((key) => key.startsWith('__reactFiber$'))]; ` +
+      `for (; fiber; fiber = fiber.return) for (let hook = fiber.memoizedState; hook?.next !== undefined; hook = hook.next) { ` +
+      `const renderer = hook.memoizedState?.current; ` +
+      `if (typeof renderer?.ready === 'function') return renderer.ready().then(() => true); } ` +
+      `throw new Error('the renderer of the 3D view was not found');`,
+  );
+
+/** The picture once the textures are in and two in a row are the same: the camera has stopped, the last frame is drawn. */
 async function still(app: App, clip: Box): Promise<Buffer> {
+  await texturesLoaded(app);
   let last = await picture(app, clip);
   for (let attempt = 0; attempt < 60; attempt++) {
     await page(app, 'await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); return true;');
