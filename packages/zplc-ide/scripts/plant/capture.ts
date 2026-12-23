@@ -4,7 +4,7 @@
  *   bun scripts/plant/capture.ts [--out <dir>] [--scenes a,b] [--sizes 480x640,1280x720] [--modes light,dark] [--levels low,high]
  *                                [--no-states] [--no-looks] [--state working]
  *   bun scripts/plant/capture.ts --catalogue [--out <dir>] [--modes light,dark] [--levels low,high]
- *   bun scripts/plant/capture.ts --fps [--uncapped] [--scenes a,b] [--seconds 30]
+ *   bun scripts/plant/capture.ts --fps [--uncapped] [--scenes a,b] [--seconds 30] [--no-rates] [--software]
  *   bun scripts/plant/capture.ts --concepts <dir of the concept images> [--out <dir>]
  *   bun scripts/plant/capture.ts --check states [--kinds belt,sensor diffuse] [--out <dir>]
  *   bun scripts/plant/capture.ts --check colours [--out <dir>]
@@ -38,10 +38,14 @@
  *
  * `--fps` instead opens a real window with the GPU on (it needs a display and port 3000 free, which the application's development
  * window uses) and measures, on a 1920 x 1080 canvas, the level Automatic quality picks for each scene with the cost of a frame at each
- * level it tried (PL-01), and then the frame rate of each scene per quality level, with the 1-minute load average before each run. Evidence
+ * level it tried (PL-01), and then the frame rate of each scene per quality level, with the 1-minute load average before each run.
+ * Before them it takes the first measure apart (frameCost.ts): the calls and the wait for the card of its frames, the pause between its
+ * batches, the same frames back to back and several in a row, the card's own time for a frame in a view that runs, and the frequency
+ * of the card meanwhile (Linux with amdgpu; elsewhere it says it cannot be read). `--no-rates` leaves the frame rates out; `--software`
+ * draws headless with software GL, only to see that the command works. Evidence
  * level: the renderer and the plant core in a page of the development build, not the packaged application.
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { Glob } from 'bun';
 import { loadavg } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -55,7 +59,8 @@ import type { ColourRecord, StateRecord } from './e1Checks';
 import { colourProblems, colourWords, stateProblems } from './e1Checks';
 import sensorKindsScene from './sensorKinds.scene.json';
 import { electronFlags } from './launch';
-import type { automaticLevel } from './shots';
+import { clockDuring, clockText, costLine, type ClockSample } from './frameCost';
+import type { automaticLevel, frameCosts, frameRate } from './shots';
 import { onlyShots, runUxvSet } from './uxvSet';
 import {
   assert,
@@ -79,6 +84,9 @@ const catalogueMode = process.argv.includes('--catalogue');
 const uxv = process.argv.includes('--uxv');
 /** Frame rate with no display cap: frames do not wait for vsync or for the compositor, which also holds back a window it does not show. */
 const uncapped = process.argv.includes('--uncapped');
+/** A trial of --fps without the card and without a window: its numbers mean nothing. */
+const software = process.argv.includes('--software');
+const fpsSize = software ? [480, 270] : [1920, 1080];
 const out = resolve(flag('out') ?? join(packageRoot, '..', '..', '.cache', 'claude-ux-review', uxv ? 'uxv-3d' : 'plant-pilot'));
 const scenes = (flag('scenes') ?? (fps ? 'belt-to-sensor,merge-lines' : 'belt-to-sensor')).split(',');
 const sizes = (flag('sizes') ?? '480x640,1280x720,1920x1080').split(',').map((s) => s.split('x').map(Number) as [number, number]);
@@ -333,29 +341,90 @@ async function catalogue(page: Cdp): Promise<void> {
   await page.evaluate(`(window.__cat?.stage.dispose(), true)`);
 }
 
-async function frameRates(page: Cdp): Promise<void> {
+/** The first amdgpu card of the system: the files that give its frequency and its load. */
+function amdCard(): { clock: string; busy: string } | undefined {
+  try {
+    for (const name of readdirSync('/sys/class/drm')) {
+      if (!/^card\d+$/.test(name)) continue;
+      const device = `/sys/class/drm/${name}/device`;
+      for (const hwmon of readdirSync(join(device, 'hwmon'))) {
+        const files = { clock: join(device, 'hwmon', hwmon, 'freq1_input'), busy: join(device, 'gpu_busy_percent') };
+        readFileSync(files.clock);
+        readFileSync(files.busy);
+        return files;
+      }
+    }
+  } catch {
+    // another system, or another card
+  }
+  return undefined;
+}
+
+/** Reads the frequency and the load of the card every 5 ms while `body` runs; no sample where the system does not give them. */
+async function withCardWatched(body: (samples: readonly ClockSample[]) => Promise<void>): Promise<void> {
+  const samples: ClockSample[] = [];
+  const card = amdCard();
+  const read = (file: string) => Number(readFileSync(file, 'utf8'));
+  const timer = card
+    ? setInterval(() => samples.push({ at: Date.now(), mhz: Math.round(read(card.clock) / 1e6), busy: read(card.busy) }), 5)
+    : undefined;
+  try {
+    await body(samples);
+  } finally {
+    clearInterval(timer);
+  }
+}
+
+/** The first measure of Automatic quality taken apart, scene by scene (PL-01). */
+async function measureParts(page: Cdp, card: readonly ClockSample[]): Promise<Array<Record<string, unknown>>> {
+  const out: Array<Record<string, unknown>> = [];
+  const of = (s: { median: number; slow: number } | null) => (s ? `${s.median.toFixed(1)} (${s.slow.toFixed(1)})` : 'not given');
+  console.log('  ms per frame at the high level: the median, and in brackets the slowest 5 %');
+  for (const scene of scenes) {
+    const load = loadavg()[0]!;
+    const cost = await task<Awaited<ReturnType<typeof frameCosts>>>(
+      page,
+      `import('/scripts/plant/shots.ts').then((m) => m.frameCosts(${JSON.stringify(scene)}, ${fpsSize.join(', ')}))`,
+      5,
+    );
+    const phases = Object.entries(cost.phases).map(([name, c]) => ({ name, ...c, clock: clockDuring(card, c.from, c.to) }));
+    const running = Object.entries(cost.running).map(([name, c]) => ({ name, ...c, clock: clockDuring(card, c.from, c.to) }));
+    out.push({ scene, load1: Number(load.toFixed(2)), phases, running });
+    console.log(`  ${scene}, load ${load.toFixed(2)}`);
+    for (const c of phases) console.log(`    ${costLine(c.name, c, c.clock)}`);
+    for (const c of running)
+      console.log(
+        `    ${`running, ${c.name}`.padEnd(30)} calls ${of(c.calls)}, card ${of(c.card)}, frame to frame ${of(c.interval)}; ` +
+          clockText(c.clock),
+      );
+  }
+  return out;
+}
+
+async function measureRates(page: Cdp, card: readonly ClockSample[]): Promise<void> {
   const rows: Array<Record<string, unknown>> = [];
   const automatic: Array<Record<string, unknown>> = [];
+  const parts = await measureParts(page, card);
   for (const scene of scenes) {
     const picked = await task<Awaited<ReturnType<typeof automaticLevel>>>(
       page,
-      `import('/scripts/plant/shots.ts').then((m) => m.automaticLevel(${JSON.stringify(scene)}, 1920, 1080))`,
+      `import('/scripts/plant/shots.ts').then((m) => m.automaticLevel(${JSON.stringify(scene)}, ${fpsSize.join(', ')}))`,
       3,
     );
     automatic.push({ scene, ...picked });
     const costs = Object.entries(picked.costMs).map(([level, ms]) => `${level} ${ms.toFixed(1)} ms`);
     console.log(`  ${scene}: Automatic picks ${picked.level} (a frame at the slowest 5 %: ${costs.join(', ')})`);
   }
-  for (const scene of scenes)
+  for (const scene of process.argv.includes('--no-rates') ? [] : scenes)
     for (const quality of LEVELS) {
       const load = loadavg()[0]!;
       // A page task polled here: a run is longer than one protocol command may take.
       await page.evaluate(
         `(() => { window.__fps = undefined; import('/scripts/plant/shots.ts').then((m) => m.frameRate(${JSON.stringify(scene)}, ` +
-          `${JSON.stringify(quality)}, ${seconds}, 1920, 1080)).then((ok) => { window.__fps = { ok }; }, (e) => { window.__fps = ` +
+          `${JSON.stringify(quality)}, ${seconds}, ${fpsSize.join(', ')})).then((ok) => { window.__fps = { ok }; }, (e) => { window.__fps = ` +
           `{ err: String((e && e.stack) || e) }; }); return true; })()`,
       );
-      let result: { ok?: { gpu: string; frames: number; mean: number; p5: number; current: number }; err?: string } | undefined;
+      let result: { ok?: Awaited<ReturnType<typeof frameRate>>; err?: string } | undefined;
       for (const deadline = Date.now() + (seconds + 120) * 1000; !result && Date.now() < deadline; await Bun.sleep(500))
         result = (await page.evaluate('window.__fps')) as typeof result;
       if (!result?.ok) {
@@ -364,15 +433,25 @@ async function frameRates(page: Cdp): Promise<void> {
       }
       const r = result.ok;
       const window = (await page.evaluate('({ width: innerWidth, height: innerHeight, dpr: devicePixelRatio })')) as Record<string, number>;
-      const row = { scene, quality, ...r, window, cap: uncapped ? 'off' : 'display', load1: Number(load.toFixed(2)), underLoad: load > 4 };
+      const clock = clockDuring(card, r.from, r.to);
+      const row = {
+        scene,
+        quality,
+        ...r,
+        clock,
+        window,
+        cap: uncapped ? 'off' : 'display',
+        load1: Number(load.toFixed(2)),
+        underLoad: load > 4,
+      };
       rows.push(row);
       console.log(
         `  ${scene} ${quality}: ${r.mean.toFixed(1)} fps mean, ${r.p5.toFixed(1)} fps at the slowest 5 %, ${r.frames} frames, ` +
-          `load ${load.toFixed(2)}${load > 4 ? ' (measured under load)' : ''}, ${r.gpu}`,
+          `load ${load.toFixed(2)}${load > 4 ? ' (measured under load)' : ''}, ${clockText(clock)}, ${r.gpu}`,
       );
     }
   const file = join(out, 'frame-rates.json');
-  writeFileSync(file, JSON.stringify({ seconds, size: '1920x1080', automatic, rows }, null, 2));
+  writeFileSync(file, JSON.stringify({ seconds, size: fpsSize.join('x'), parts, automatic, rows }, null, 2));
   console.log(`  ${file}`);
 }
 
@@ -484,9 +563,9 @@ if (uxv) {
     () => false,
     () => true,
   );
-  assert(free, 'Port 3000 is in use: the development window of the application needs it for --fps.');
+  assert(free || software, 'Port 3000 is in use: the development window of the application needs it for --fps.');
   mkdirSync(out, { recursive: true });
-  await withWindow(true, frameRates);
+  await withWindow(!software, (page) => withCardWatched((card) => measureRates(page, card)));
 } else {
   mkdirSync(out, { recursive: true });
   if (catalogueMode) await withWindow(false, catalogue);
