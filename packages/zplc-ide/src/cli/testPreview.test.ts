@@ -4,12 +4,18 @@ import { describe, expect, it } from 'bun:test';
 import { testPreview } from './testPreview';
 
 /** A passed run of `length` scans of 10 ms whose only output changes at the given times. */
-const shownTimes = (length: number, changesAt: readonly number[]) => {
+const shownTimes = (length: number, changesAt: readonly number[], checkedAt: readonly number[] = []) => {
   const trace = Array.from({ length }, (_, scan) => ({
     atMs: scan * 10,
     outputs: { 'P.Lamp': changesAt.filter((at) => at <= scan * 10).length % 2 === 1 },
   }));
-  const run = { id: 'P', path: 'tests/p.scenario.json', passed: true, trace, assertions: [] };
+  const run = {
+    id: 'P',
+    path: 'tests/p.scenario.json',
+    passed: true,
+    trace,
+    assertions: checkedAt.map((atMs) => ({ kind: 'AT' as const, passed: true, atMs })),
+  };
   return testPreview([run], '0'.repeat(64)).scenarios[0]!.samples.map((sample) => sample.atMs);
 };
 
@@ -19,6 +25,12 @@ describe('the samples of the evidence table', () => {
     const shown = shownTimes(200, changes);
     expect(shown).toHaveLength(24);
     for (const at of [0, ...changes, 1990]) expect(shown).toContain(at);
+  });
+
+  it('keeps the instants that the scenario checks, after the changes', () => {
+    const shown = shownTimes(200, [70, 80], [450, 1230]);
+    expect(shown).toHaveLength(24);
+    for (const at of [70, 80, 450, 1230]) expect(shown).toContain(at);
   });
 
   it('spaces the samples evenly when the changes do not fit', () => {
