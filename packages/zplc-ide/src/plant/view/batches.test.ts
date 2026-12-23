@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import * as THREE from 'three';
-import { createBatches, MERGED_LAYER } from './batches';
+import { createBatches, MERGED_LAYER, placeOf, samePlace } from './batches';
 
 const box = (x: number) => {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
@@ -26,6 +26,27 @@ function rig() {
 }
 
 describe('PL-07 the pieces that stand still are drawn together', () => {
+  it('a piece stands still when its place in the world does, whatever its part does: the column of a machine whose head moves', () => {
+    const turned = (angle: number) => [0, Math.sin(angle / 2), 0, Math.cos(angle / 2)] as const;
+    const head = (x: number, angle: number) => ({ p: [x, 1, 0] as const, q: turned(angle) });
+    const column = (x: number, angle: number) => {
+      // Where the column stands, (2, 1, 0), in the frame of a head at x that is turned by `angle`.
+      const d = 2 - x;
+      return { at: [d * Math.cos(angle), 0, d * Math.sin(angle)] as const, yaw: -angle };
+    };
+    const first = placeOf(head(0, 0), column(0, 0));
+    for (const [x, angle] of [
+      [0.3, 0],
+      [0.1 + 0.2, 0],
+      [-1.7, 2.5],
+      [0, 4],
+    ] as const)
+      expect(samePlace(first, placeOf(head(x, angle), column(x, angle)))).toBe(true);
+    expect(samePlace(first, placeOf(head(0.3, 0), column(0, 0)))).toBe(false); // it went with the head
+    expect(samePlace(first, placeOf(head(0, 0), { ...column(0, 0), yaw: 0.01 }))).toBe(false); // it turned where it stands
+    expect(samePlace(first, placeOf(head(0, 0), { ...column(0, 0), at: [2, 0.0005, 0] }))).toBe(false);
+  });
+
   it('pieces of one material and shadow become one mesh, each in its place, and their own meshes stay for picking', () => {
     const { batches, material, pieces, build, drawn, world } = rig();
     for (const piece of pieces) batches.hold(piece, material, true);

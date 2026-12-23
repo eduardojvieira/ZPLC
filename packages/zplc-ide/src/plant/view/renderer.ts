@@ -30,7 +30,7 @@ import {
 import { engravedTriangles } from './engraving';
 import { hallLook, partColour, roleLook, type Role, type Skin } from './look';
 import { LIGHT, openingView, sunDirection } from './opening';
-import { createBatches } from './batches';
+import { createBatches, placeOf, samePlace, type Place } from './batches';
 import type { Footprint } from './floor';
 import { beamSpot, contextOf, partModel, pieceExtent, type Piece, type PieceShape, type Section } from './models';
 import { chooseInitialQuality, lookFor, qualitySettings, type GpuProbe, type Look, type QualityLevel } from './quality';
@@ -402,8 +402,6 @@ interface ItemLayer {
 
 interface PartEntry {
   object: THREE_NS.Object3D;
-  /** The pose it was drawn at last: a part that moves takes its pieces out of the merged meshes. */
-  pose?: BodyPose;
   /** The shape key of a single-shape part, or 'model' for a composed one. */
   key: string;
   decor: Map<string, THREE_NS.Mesh>;
@@ -993,13 +991,8 @@ export function createRenderer(
 
   const loose = new WeakSet<THREE_NS.Mesh>();
   const lastPiece = new WeakMap<THREE_NS.Mesh, Piece>();
-  const samePose = (a: BodyPose, b: BodyPose): boolean => a.p.every((v, i) => v === b.p[i]) && a.q.every((v, i) => v === b.q[i]);
-  /** Whether a piece is where it was; one that only changes its look (a lamp, a band that starts) is merged again with its new kind. */
-  const samePiece = (a: Piece, b: Piece): boolean =>
-    a.visible === b.visible &&
-    a.yaw === b.yaw &&
-    a.at.every((v, i) => v === b.at[i]) &&
-    (a.q === b.q || Boolean(a.q && b.q && a.q.every((v, i) => v === b.q![i])));
+  /** Where each piece that has never moved was first seen: one that only changes its look (a lamp) is merged again with its new kind. */
+  const firstPlace = new WeakMap<THREE_NS.Mesh, Place>();
 
   /** What stands low enough over the floor to darken it (floor.ts). */
   const footprints = (): Footprint[] => {
@@ -1090,8 +1083,6 @@ export function createRenderer(
     }
     entry.object.position.set(...view.pose.p);
     entry.object.quaternion.set(...view.pose.q);
-    const moved = !entry.pose || !samePose(entry.pose, view.pose);
-    entry.pose = view.pose;
     const shown = new Set<string>();
     for (const piece of pieces) {
       shown.add(piece.slot);
@@ -1105,7 +1096,7 @@ export function createRenderer(
       );
       let mesh = entry.pieces.get(piece.slot);
       const before = mesh && lastPiece.get(mesh);
-      const changed = !isNew && (moved || !before || !samePiece(before, piece) || (mesh!.userData as { key: string }).key !== key);
+      let changed = !isNew && (!before || before.visible !== piece.visible || (mesh!.userData as { key: string }).key !== key);
       if (!mesh) {
         mesh = new THREE.Mesh(pieceGeometryFor(piece.shape, key), material);
         entry.object.add(mesh);
@@ -1126,6 +1117,12 @@ export function createRenderer(
       mesh.castShadow = roleLook(piece.role, view.part, palette).castShadow;
       mesh.receiveShadow = true;
       lastPiece.set(mesh, piece);
+      if (!loose.has(mesh)) {
+        const place = placeOf(view.pose, piece);
+        const first = firstPlace.get(mesh);
+        if (!first) firstPlace.set(mesh, place);
+        else changed ||= !samePlace(first, place);
+      }
       // What has moved, or is seen through, draws by itself; the rest is merged with others of its material (batches.ts).
       if (changed) loose.add(mesh);
       if (loose.has(mesh) || !piece.visible || material.transparent) batches?.release(mesh);

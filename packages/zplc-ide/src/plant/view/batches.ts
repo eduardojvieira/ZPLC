@@ -5,11 +5,36 @@
  * itself. The piece's own mesh stays in the scene either way, on a layer the camera does not draw: picking, bounds and outlines read it.
  */
 import type * as THREE_NS from 'three';
+import { rotate, type Piece } from './models/shared';
+import type { BodyPose } from '../contracts';
 
 type Three = typeof THREE_NS;
 
 /** The layer of the pieces that are drawn as part of a merged mesh. */
 export const MERGED_LAYER = 1;
+
+/** Where a piece is in the world: its place, and how it is turned. */
+export type Place = readonly number[];
+
+export function placeOf({ p, q }: Pick<BodyPose, 'p' | 'q'>, piece: Pick<Piece, 'at' | 'yaw' | 'q'>): Place {
+  const at = rotate(q, piece.at);
+  const [bx, by, bz, bw] = piece.q ?? [0, Math.sin(piece.yaw / 2), 0, Math.cos(piece.yaw / 2)];
+  const [ax, ay, az, aw] = q;
+  return [
+    ...at.map((v, i) => v + p[i]!),
+    aw * bx + ax * bw + ay * bz - az * by,
+    aw * by - ax * bz + ay * bw + az * bx,
+    aw * bz + ax * by - ay * bx + az * bw,
+    aw * bw - ax * bx - ay * by - az * bz,
+  ];
+}
+
+/** Less than a tenth of a millimetre, or of a degree, is the rounding of a pose that moves under a piece that does not. */
+export function samePlace(a: Place, b: Place): boolean {
+  for (let i = 0; i < 3; i++) if (Math.abs(a[i]! - b[i]!) > 1e-4) return false;
+  // One turn has two quaternions, of opposite signs; the cosine of half the angle between two turns is their product.
+  return Math.abs(a[3]! * b[3]! + a[4]! * b[4]! + a[5]! * b[5]! + a[6]! * b[6]!) > 1 - 1e-7;
+}
 
 interface Batch {
   material: THREE_NS.Material;
