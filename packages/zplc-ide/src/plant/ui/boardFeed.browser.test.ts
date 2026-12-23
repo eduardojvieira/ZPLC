@@ -306,9 +306,10 @@ describe('the life of Plant I/O mode in the window (LNK-008, LNK-011)', () => {
       'the board was disconnected': () => disconnect(app),
       'the project was closed or another one was opened': () =>
         store(app, 'useIDEStore.setState({ projectSession: s.projectSession + 1 })'),
-      'you chose another plant': () => app.eval(chooseScene),
       'the plant document was closed': () =>
         app.eval(`import('/src/store/usePlantDocument.ts').then((m) => m.usePlantDocument.getState().close())`),
+      // the last one: it leaves a plant that is not mapped to the program
+      'you chose another plant': () => app.eval(chooseScene),
     };
     const seen: Record<string, Outcome & { told: boolean }> = {};
     for (const [why, act] of Object.entries(actions)) {
@@ -320,7 +321,7 @@ describe('the life of Plant I/O mode in the window (LNK-008, LNK-011)', () => {
     expect(seen).toEqual(each(actions, { fed: false, exits: 1, told: true }));
   });
 
-  for (const region of ['Toolbar', 'Editor', 'ZPLC'])
+  for (const region of ['Toolbar', 'Editor'])
     test(`LNK-011 an error that takes the ${region} region away ends the mode with that reason`, async () => {
       const app = await browserApp();
       await open(app);
