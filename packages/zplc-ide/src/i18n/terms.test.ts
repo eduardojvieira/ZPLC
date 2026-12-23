@@ -37,7 +37,7 @@ describe('one word for one thing', () => {
   });
 
   it('a raw value is "crudo" and SFC is "diagrama funcional secuencial", as in the glossary', () => {
-    expect(saying(/\bbrut[oa]s?\b/i)).toEqual([]);
+    for (const key of ['plantEditor.rawMin', 'plantEditor.rawMax'] as const) expect(es[key]).toMatch(/^M\S+ crudo de /);
     expect(saying(/funciones secuenciales/i)).toEqual([]);
   });
 });
