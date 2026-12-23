@@ -669,7 +669,9 @@ export function mcpBody(lang: Lang): string {
         code('sha256'),
         `Beside the text of a program, a scenario, ${code('zplc.json')}, ${code('scene.json')} or ${code('plant-map.json')}: the ` +
           `version that was read. A write over the file names it in ${code('expectedBaseSha256')}; without it the write answers ` +
-          `${code('MCP_BASE_REQUIRED')}, and when the file was saved since, ${code('MCP_WORKSPACE_CHANGED')}.`,
+          `${code('MCP_BASE_REQUIRED')}, and when the file was saved since, ${code('MCP_WORKSPACE_CHANGED')}. ` +
+          `For ${code('zplc.json')}, here and in ${code('beforeSha256')}, ${code('afterSha256')} and ${code('expectedBaseSha256')}, it is ` +
+          'not the digest of the file but a mark of the version, which another start of the server does not know.',
       ],
       [
         code('notCompiled'),
@@ -710,7 +712,9 @@ export function mcpBody(lang: Lang): string {
         code('sha256'),
         `Junto al texto de un programa, un escenario, ${code('zplc.json')}, ${code('scene.json')} o ${code('plant-map.json')}: la ` +
           `versión que se leyó. Una escritura sobre el archivo la nombra en ${code('expectedBaseSha256')}; sin ella responde ` +
-          `${code('MCP_BASE_REQUIRED')}, y si el archivo se guardó después, ${code('MCP_WORKSPACE_CHANGED')}.`,
+          `${code('MCP_BASE_REQUIRED')}, y si el archivo se guardó después, ${code('MCP_WORKSPACE_CHANGED')}. ` +
+          `Para ${code('zplc.json')}, aquí y en ${code('beforeSha256')}, ${code('afterSha256')} y ${code('expectedBaseSha256')}, no es ` +
+          'el resumen del archivo sino una marca de la versión, que otro arranque del servidor no conoce.',
       ],
       [
         code('notCompiled'),

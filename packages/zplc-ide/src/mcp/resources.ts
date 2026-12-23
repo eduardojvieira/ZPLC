@@ -15,6 +15,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
 import { readSolutionsHidden } from '../../shared/learnPolicyModel';
 import { manifestView } from '../ai/manifestPrivacy';
+import { fileVersion } from './fileVersion';
 import { buildProjectContext, lessonOfFolder } from '../ai/projectContext';
 import { directoryIdentity, sameDirectoryIdentity } from '../cli/firmwareBuildRunner';
 import { readWorkspace, readWorkspaceProjectFile, readWorkspaceScenarios } from '../cli/workspace';
@@ -497,8 +498,8 @@ export async function lessonCurrentResource(workspace: McpWorkspace): Promise<Bo
 }
 
 /**
- * zplc.json as saved, every section, with the sha256 a write over it has to name; a field that holds a credential is left out and
- * named in `omitted`, never its value (R4-26).
+ * The fields of zplc.json that may go out (`manifestView`), the version a write over it has to name, and in `omitted` the places
+ * that are left out or shortened, never their value (R4-26).
  */
 export async function manifestFile(workspace: McpWorkspace): Promise<Body> {
   const read = await readWorkspaceProjectFile(workspace.root, 'zplc.json', 128 * 1024);
@@ -506,7 +507,7 @@ export async function manifestFile(workspace: McpWorkspace): Promise<Body> {
   try {
     const value = JSON.parse(Buffer.from(read.bytes).toString('utf8')) as unknown;
     const { shown, omitted } = manifestView(value);
-    return { file: shown, sha256: sha256(read.bytes), ...(omitted.length > 0 ? { omitted } : {}) };
+    return { file: shown, sha256: fileVersion('zplc.json', read.bytes), ...(omitted.length > 0 ? { omitted } : {}) };
   } catch {
     return {};
   }

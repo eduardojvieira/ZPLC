@@ -13,6 +13,7 @@ import { LEARN_POLICY_FILENAME } from '../../shared/learnPolicyModel';
 import { itNative, nativeRuntimeBinary } from '../cli/nativeRuntimeGuard';
 import { LESSON_INDEX } from '../generated/lessonIndex';
 import { McpDebugSessionManager } from './debugSession';
+import { fileVersion } from './fileVersion';
 import * as toolApi from '../cli/toolApi';
 import { buildMcpServer, createMcpDispatcher, MCP_TOOL_NAMES, openMcpUserData, openMcpWorkspace, type McpWorkspace } from './server';
 
@@ -598,7 +599,7 @@ describe('AIX-014 a debug session reports when its source changed', () => {
             { path: 'src/Helper.st', content: helper },
             { path: 'zplc.json', content: manifest },
           ],
-          expectedBaseSha256: { 'zplc.json': await digest(workspace, 'zplc.json') },
+          expectedBaseSha256: { 'zplc.json': fileVersion('zplc.json', await readFile(join(workspace.root, 'zplc.json'))) },
         })
       ).ok,
     ).toBe(true);

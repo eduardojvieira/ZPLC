@@ -17,13 +17,14 @@
  *
  * It opens no device, port, socket or process (AGENTS.md rule 8).
  */
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { lstat, mkdir, mkdtemp, open, readFile, readdir, realpath, rename, rm, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { candidateLanguageOf, isCandidateSourcePath } from '../ai/candidatePaths';
 import { canonicalManifest } from '../ai/changeSetPrepare';
 import { isNamedDrop, manifestDrops } from '../ai/manifestDrops';
+import { fileVersion } from './fileVersion';
 import { manifestSensitivePaths } from '../ai/manifestPrivacy';
 import { directoryIdentity, sameDirectoryIdentity } from '../cli/firmwareBuildRunner';
 import { compilerCheck, projectValidate, scenariosCheck, visualFileDiagnostics } from '../cli/toolApi';
@@ -88,7 +89,6 @@ function surface(path: string): { kind: Kind; maxBytes: number } | undefined {
 
 /** The name the build reads a program under: case does not tell two programs apart, and main.ld is main.ld.json. */
 const sourceNameKey = (name: string): string => name.toLowerCase().replace(/\.(ld|fbd|sfc)$/, '$&.json');
-const sha256 = (bytes: Uint8Array | string) => createHash('sha256').update(bytes).digest('hex');
 const sameBytes = (left: Buffer | undefined, right: Buffer | undefined) => (left && right ? left.equals(right) : left === right);
 const pretty = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
 
@@ -451,12 +451,12 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
     refusal(
       'MCP_WORKSPACE_CHANGED',
       `${path} is not the file you read; nothing was written.`,
-      'It was saved, created or deleted since: its bytes are not those of the sha256 in expectedBaseSha256.',
+      'It was saved, created or deleted since, or zplc-mcp started again: expectedBaseSha256 names another version.',
       `Read ${readAt(path)} again, make your change on that text, and name its sha256 in expectedBaseSha256.`,
     );
   for (const { path, before } of targets) {
     const expected = args.expectedBaseSha256?.[path];
-    if (expected !== undefined && (!before || sha256(before.bytes) !== expected)) return answer(stale(path));
+    if (expected !== undefined && (!before || fileVersion(path, before.bytes) !== expected)) return answer(stale(path));
     if (write && before && expected === undefined)
       return answer(
         refusal(
@@ -504,8 +504,8 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
       ? {}
       : args.expectedBaseSha256?.[target.path] === undefined
         ? { readFirst: readAt(target.path) }
-        : { beforeSha256: sha256(target.before.bytes) }),
-    afterSha256: sha256(target.final),
+        : { beforeSha256: fileVersion(target.path, target.before.bytes) }),
+    afterSha256: fileVersion(target.path, target.final),
     byteLength: Buffer.byteLength(target.final, 'utf8'),
   }));
   const left = together.notCompiled ? { notCompiled: together.notCompiled } : {};

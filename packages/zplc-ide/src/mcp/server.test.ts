@@ -25,6 +25,7 @@ import {
   toMcpToolResult,
   type McpOperations,
 } from './server';
+import { opaqueMark } from './fileVersion';
 
 const temporary: string[] = [];
 async function workspace(): Promise<string> {
@@ -590,8 +591,9 @@ describe('local MCP adapter', () => {
         summary: testSummary,
         evidence: evidence('test'),
         savedTestInputIdentity: { schemaVersion: 1, sha256: hash, fileCount: 1 },
-      }).isError,
-    ).toBeUndefined();
+      }).structuredContent.savedTestInputIdentity,
+      // it covers zplc.json, which the agent does not see whole: the digest itself stays in the server
+    ).toEqual({ schemaVersion: 1, sha256: opaqueMark(hash), fileCount: 1 });
     expect(
       toMcpToolResult('tests_run', {
         ok: true,

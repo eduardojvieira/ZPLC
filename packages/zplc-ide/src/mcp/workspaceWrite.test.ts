@@ -15,6 +15,7 @@ import { formatById, type FormatId } from '../formats';
 import { LESSON_INDEX } from '../generated/lessonIndex';
 import { serializeVisualDocument } from '../models/visualFileFormat';
 import { buildMcpServer, createMcpDispatcher, openMcpUserData, openMcpWorkspace, type McpToolName, type McpWorkspace } from './server';
+import { fileVersion } from './fileVersion';
 import { scenarioResource, sourceResource } from './resources';
 import { __workspaceWriteTestHooks } from './workspaceWrite';
 
@@ -67,7 +68,7 @@ function caller(workspace: McpWorkspace): Call {
       for (const { path } of given.files as Array<{ path: string }>)
         if (/^(?:src|tests)\/[^/]+$|^[^/]+\.json$/.test(path))
           await readFile(join(workspace.root, path)).then(
-            (bytes) => (expectedBaseSha256[path] = sha256(bytes)),
+            (bytes) => (expectedBaseSha256[path] = fileVersion(path, bytes)),
             () => undefined,
           );
       args = { ...given, expectedBaseSha256 };
@@ -202,7 +203,8 @@ describe('workspace_write writes what validates, in the stable form of the edito
     }
     const written = body.written as Array<Record<string, unknown>>;
     expect(written.map((file) => file.canonicalized)).toEqual([false, false, true, true, true]);
-    for (const file of written) expect(file.afterSha256, String(file.path)).toBe(sha256(await readFile(join(root, String(file.path)))));
+    for (const file of written)
+      expect(file.afterSha256, String(file.path)).toBe(fileVersion(String(file.path), await readFile(join(root, String(file.path)))));
   });
 
   test('replaces zplc.json as Studio writes it, and the project still opens for the read tools', async () => {
@@ -415,12 +417,13 @@ describe('an agent reads what it may replace, and drops nothing in silence (R4-2
       await writeFile(join(root, 'zplc.json'), pretty(SAFE));
     });
 
-  test('zplc://project/manifest answers the whole zplc.json with its sha256', async () => {
+  test('zplc://project/manifest answers the whole zplc.json with its version', async () => {
     const { root, workspace } = await safeProject();
     const body = await readResource(workspace, 'zplc://project/manifest');
     expect(body).toMatchObject({ ok: true, manifest: { name: 'MCP write', taskCount: 1 } });
     expect(body.file).toEqual(SAFE);
-    expect(body.sha256).toBe(sha256(await readFile(join(root, 'zplc.json'))));
+    const saved = await readFile(join(root, 'zplc.json'));
+    expect(body.sha256).toBe(fileVersion('zplc.json', saved));
     expect(body.omitted).toBeUndefined();
   });
 
@@ -445,6 +448,28 @@ describe('an agent reads what it may replace, and drops nothing in silence (R4-2
     const back = await caller(workspace)('workspace_write', { files: [{ path: 'zplc.json', content: compact(body.file) }] });
     expect(back).toMatchObject({ ok: false, error: 'MCP_MANIFEST_DROPS', dropped: omitted });
     expect(JSON.stringify(back)).not.toContain('hunter2-secret');
+  });
+
+  test('no answer about zplc.json holds a digest that a guess can be tried against outside the server', async () => {
+    const { root, workspace } = await safeProject();
+    const saved = await readFile(join(root, 'zplc.json'));
+    const call = caller(workspace);
+    const read = await readResource(workspace, 'zplc://project/manifest');
+    const files = [{ path: 'zplc.json', content: pretty({ ...SAFE, name: 'Renamed' }) }];
+    const expectedBaseSha256 = { 'zplc.json': read.sha256 as string };
+    // the digest of the bytes themselves is not a version of the file: only the one the server gave is
+    expect(await call('workspace_write', { files, expectedBaseSha256: { 'zplc.json': sha256(saved) } })).toMatchObject({
+      error: 'MCP_WORKSPACE_CHANGED',
+    });
+    const checked = await call('workspace_check_write', { files, expectedBaseSha256 });
+    const written = await call('workspace_write', { files, expectedBaseSha256 });
+    expect(written).toMatchObject({ ok: true });
+    const plain = [sha256(saved), sha256(await readFile(join(root, 'zplc.json')))];
+    for (const answered of [read, checked, written, await readResource(workspace, 'zplc://project/manifest')])
+      for (const digest of plain) expect(JSON.stringify(answered)).not.toContain(digest);
+    // the answer of the write is the version for the next one
+    const [{ afterSha256 }] = written.written as [{ afterSha256: string }];
+    expect((await readResource(workspace, 'zplc://project/manifest')).sha256).toBe(afterSha256);
   });
 
   test('scene.json, plant-map.json, a scenario and a program answer their whole text or JSON with its sha256', async () => {
