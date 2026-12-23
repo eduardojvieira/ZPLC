@@ -25,19 +25,19 @@ Una variable `BYTE`, `WORD`, `DWORD` o `LWORD` admite un valor inicial comprobad
 
 ## Los elementos de la paleta
 
-| Grupo              | Elementos                                                                                                                                                         |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Contactos          | normalmente abierto, normalmente cerrado, flanco ascendente, flanco descendente                                                                                   |
-| Bobinas            | normal, negada, de activación, de desactivación, flanco ascendente, flanco descendente                                                                            |
-| Estructura         | la rama paralela                                                                                                                                                  |
-| Bloques de función | los temporizadores, contadores, disparadores y biestables de la biblioteca, y los bloques de función que declaran los archivos de texto estructurado del proyecto |
-| Funciones          | toda función del compilador (297, las conversiones de tipo incluidas) como caja con EN y ENO, descrita más abajo                                                  |
+| Grupo              | Elementos                                                                                                                                                                                                  |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Contactos          | normalmente abierto, normalmente cerrado, flanco ascendente, flanco descendente                                                                                                                            |
+| Bobinas            | normal, negada, de activación, de desactivación, flanco ascendente, flanco descendente                                                                                                                     |
+| Estructura         | la rama paralela                                                                                                                                                                                           |
+| Bloques de función | los temporizadores, contadores, disparadores, biestables y bloques de proceso, Modbus, MQTT y nube de la biblioteca, y los bloques de función que declaran los archivos de texto estructurado del proyecto |
+| Funciones          | toda función del compilador (297, las conversiones de tipo incluidas) como caja con EN y ENO, descrita más abajo                                                                                           |
 
 Los bloques de comunicación `COMM_CONNECT`, `COMM_PUBLISH`, `COMM_SUBSCRIBE` y `COMM_MODBUS` no se ofrecen: un archivo de escalera no puede declarar una instancia de ellos. Una función del proyecto no se coloca en un peldaño; llámela desde un diagrama de bloques de función o desde texto estructurado. Los saltos y las etiquetas no se admiten, y la compilación los rechaza con un mensaje.
 
 ## Cómo fluye la energía
 
-Lea un peldaño desde el riel izquierdo hacia el derecho. Los contactos en serie son un AND, los contactos en ramas paralelas son un OR, y una bobina toma la energía que llega a su propia posición. Lo que se coloque después de un bloque de función sigue la salida de ese bloque.
+Lea un peldaño desde el riel izquierdo hacia el derecho. Los contactos en serie son un AND, los contactos en ramas paralelas son un OR, y una bobina toma la energía que llega a su propia posición. Lo que se coloque después de un bloque de función con una salida `Q` (un temporizador, un contador, un detector de flanco, `SR` y `RS`) sigue esa salida. Un bloque sin esa salida, como uno que declara su proyecto, deja pasar la energía que le llega.
 
 ## Pines y alimentación de los bloques de función
 
@@ -87,13 +87,13 @@ Los pines de operandos de los primeros quince bloques son `IN1` e `IN2` para las
 
 ## Quién puede escribir una variable
 
-| Escritores de una variable                                            | Resultado                                                                                        |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Varias cajas de función                                               | Se permite. Cada una escribe mientras su EN está activo, y gana la última en el orden del ciclo. |
-| Una bobina                                                            | Se permite.                                                                                      |
-| Una bobina de activación en un peldaño y una de desactivación en otro | Se permite.                                                                                      |
-| Dos bobinas normales                                                  | Se rechaza: `Multiple writers target ...`.                                                       |
-| Una bobina y una caja de función                                      | Se rechaza, y el mensaje nombra ambas posiciones.                                                |
+| Escritores de una variable                                            | Resultado                                                                                                                              |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Varias cajas de función                                               | Se permite. Cada una escribe mientras su EN está activo, y gana la última en el orden del ciclo.                                       |
+| Una bobina                                                            | Se permite.                                                                                                                            |
+| Una bobina de activación en un peldaño y una de desactivación en otro | Se permite.                                                                                                                            |
+| Dos bobinas normales, o cualquier otro par de bobinas                 | Se rechaza: `Multiple writers target ...`. También una de activación y una de desactivación en el mismo peldaño, y una tercera bobina. |
+| Una bobina y una caja de función                                      | Se rechaza, y el mensaje nombra ambas posiciones.                                                                                      |
 
 ## Errores comunes
 
@@ -108,6 +108,6 @@ Los pines de operandos de los primeros quince bloques son `IN1` e `IN2` para las
 
 ## Verla en ejecución
 
-Mientras un programa se ejecuta en la simulación, un elemento se ilumina cuando le llega energía, y una caja muestra el valor de cada operando que es una variable, de su salida, y de EN y ENO. Un valor que no se leyó se muestra como no disponible, nunca como FALSE. Vea [Editores de texto y visuales](../ide/editors.md#valores-en-línea-desde-el-mapa-de-depuración) para saber qué muestra cada editor, y [Ejecutar y observar un programa](../ide/run-and-watch.md#pausa-reanudación-paso-y-stop) para pausar y avanzar paso a paso.
+Mientras un programa se ejecuta o está en pausa en la simulación, el cable verde y más grueso es continuo desde el riel izquierdo hasta el primer elemento que no deja pasar la energía, y neutro a partir de ahí; cada camino de una rama muestra su propia energía. Los valores se leen después del ciclo, así que un contacto se dibuja con el último valor de su variable. Cuando usted edita un peldaño de un programa en ejecución, sus cables quedan neutros hasta que compile y ejecute de nuevo. Una caja muestra el valor de cada operando que es una variable, de su salida, y de EN y ENO. Un valor que no se leyó se muestra como no disponible, nunca como FALSE. Vea [Editores de texto y visuales](../ide/editors.md#valores-en-línea-desde-el-mapa-de-depuración) para saber qué muestra cada editor, y [Ejecutar y observar un programa](../ide/run-and-watch.md#pausa-reanudación-paso-y-stop) para pausar y avanzar paso a paso.
 
 Nivel de evidencia: host. `packages/zplc-ide/src/transpiler/ldFunctions.test.ts` comprueba las instrucciones de cada caja, las reglas de escritura y los rechazos, y los casos de conformidad de la referencia ejecutan las cajas en el runtime nativo. No se usó ninguna placa.

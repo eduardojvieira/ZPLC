@@ -82,9 +82,9 @@ Todos los lenguajes convergen en la ruta del compilador que produce bytecode `.z
 
 ## Depuración y evidencia
 
-La aplicación ofrece inspección, simulación y depuración según el perfil de capacidades que informa el runtime. En la simulación nativa sobre un host Linux, los recorridos detienen el programa en un punto de parada en una línea de texto estructurado, una línea de lista de instrucciones, un peldaño de escalera, un bloque de diagrama de bloques de función y un paso de diagrama funcional secuencial, y marcan el elemento donde se detuvo. Las mismas ejecuciones pulsan Pausa, Avanzar un ciclo y Reanudar en cada lenguaje y leen el contador de ciclos: se mantiene mientras está en pausa, avanza exactamente uno con cada paso y vuelve a correr después de Reanudar.
+La aplicación ofrece inspección, simulación y depuración según el perfil de capacidades que informa el runtime. En la simulación nativa sobre un host Linux, los recorridos detienen el programa en un punto de interrupción en una línea de texto estructurado, una línea de lista de instrucciones, un peldaño de escalera, un bloque de diagrama de bloques de función y un paso de diagrama funcional secuencial, y marcan el elemento donde se detuvo. Las mismas ejecuciones pulsan Pausa, Avanzar un ciclo y Reanudar en cada lenguaje y leen el contador de ciclos: se mantiene mientras está en pausa, avanza exactamente uno con cada paso y vuelve a correr después de Reanudar.
 
-La simulación nativa es un runtime lógico del lado del host. No prueba el tiempo de hardware ni el comportamiento del destino, y un punto de parada en una placa necesita una ejecución con hardware en el lazo en esa placa.
+La simulación nativa es un runtime lógico del lado del host. No prueba el tiempo de hardware ni el comportamiento del destino, y un punto de interrupción en una placa necesita una ejecución con hardware en el lazo en esa placa.
 
 ## Leer a continuación
 

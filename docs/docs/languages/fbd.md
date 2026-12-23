@@ -11,7 +11,7 @@ An FBD file is a model of blocks and wires, not text. The build checks it and tr
 
 ## Build a diagram
 
-1. Open an FBD file of the project, or create one with **New File**. A new project can also start with a Function Block Diagram program.
+1. Open an FBD file of the project, or create one with **New file**. A new project can also start with a Function Block Diagram program.
 2. Press a block in the palette to insert it beside the selected block, or drag it onto the canvas. Search the palette by typing in its search box.
 3. Add a **variable** block for each input and output the diagram reads or writes, and bind it to a declared variable. Add a **constant** block for a fixed value (`T#2s` is a `TIME`, `0.5` a `REAL`).
 4. Connect an output pin to an input pin. Drag from either end, or press `C` on a block, choose the wire from the list and press Enter. `Shift+C` lists the wires of the block and removes the one you choose.
