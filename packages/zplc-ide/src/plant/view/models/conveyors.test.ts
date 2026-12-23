@@ -180,7 +180,8 @@ describe('conveyor models (VIS-014)', () => {
     });
     const gearbox = (parts: PartView[]) => partModel(belt, contextOf(belt, parts))!.find((p) => p.slot === 'motor-gearbox')?.at[0];
     expect(gearbox([...others, block('k', [1, 0.3, 0], [0.1, 0.3, 0.4])])).toBeLessThan(0);
-    expect(gearbox([...others, block('k', [1, 0.3, 0], [0.1, 0.3, 0.4]), block('l', [-1, 0.3, 0], [0.1, 0.3, 0.4])])).toBeCloseTo(0.525, 3); // between the legs
+    const both = [block('k', [1, 0.3, 0], [0.1, 0.3, 0.4]), block('l', [-1, 0.3, 0], [0.1, 0.3, 0.4])];
+    expect(gearbox([...others, ...both])).toBeCloseTo(0.525, 3); // between two pairs of legs
     expect(gearbox([...others, block('k', [0, 0.3, 0], [2, 0.3, 0.6])])).toBeUndefined(); // no room at all
   });
 

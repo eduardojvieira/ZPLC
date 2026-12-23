@@ -395,7 +395,7 @@ async function measureParts(page: Cdp, card: readonly ClockSample[]): Promise<Ar
     const cost = await task<Awaited<ReturnType<typeof frameCosts>>>(
       page,
       `import('/scripts/plant/shots.ts').then((m) => m.frameCosts(${JSON.stringify(scene)}, ${fpsSize.join(', ')}))`,
-      5,
+      20, // on a software renderer a frame takes a quarter of a second
     );
     const phases = Object.entries(cost.phases).map(([name, c]) => ({ name, ...c, clock: clockDuring(card, c.from, c.to) }));
     const running = Object.entries(cost.running).map(([name, c]) => ({ name, ...c, clock: clockDuring(card, c.from, c.to) }));
