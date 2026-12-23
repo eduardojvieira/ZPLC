@@ -114,7 +114,9 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
           t('u2Tests.verdict.counts', { passed: passedCheck ? 1 : 0, total: 1 }),
           t(passedCheck ? 'learn.grade.passed.title' : 'learn.grade.failed.title'),
         ].join('. ')
-      : '';
+      : shownGrade.kind === 'not-built'
+        ? t('learn.grade.notBuilt.title')
+        : '';
   useEffect(() => {
     if (!settled || seenCheck.current === settled) return;
     seenCheck.current = settled;
@@ -148,7 +150,7 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
   const noAnswer = lessonCheck.waiting(lesson.id) ? 'u2Tests.waiting' : lessonCheck.failed(lesson.id);
   const refusalText = declined
     ? t(`u3Guide.check.${declined}` as 'u3Guide.check.cancelled')
-    : refusal
+    : refusal && shownGrade.kind !== 'not-built'
       ? t('learn.refusal', { reason: refusal.codes.join(', ') || refusal.reason })
       : lessonCheck.otherRuns(lesson.id)
         ? t('u3Guide.check.otherRuns')

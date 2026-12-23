@@ -34,13 +34,15 @@ export function GuideResult({ ref, grade, checkAvailable, lesson, locale }: Guid
           }
         : grade.kind === 'unrelated'
           ? { title: t('learn.grade.unrelated.title'), body: t('learn.grade.unrelated.body', { scenario }) }
-          : grade.kind === 'unavailable'
-            ? { title: t('learn.grade.unavailable.title'), body: t('learn.grade.unavailable.body') }
-            : grade.kind === 'scenario-changed'
-              ? { title: t('learn.grade.changed.title'), body: t('learn.grade.changed.body', { scenario }) }
-              : checkAvailable
-                ? { title: t('learn.grade.notChecked.title'), body: t('learn.grade.notChecked.body') }
-                : { title: t('learn.grade.notRecorded.title'), body: t('learn.grade.notRecorded.body', { scenario }) };
+          : grade.kind === 'not-built'
+            ? { title: t('learn.grade.notBuilt.title'), body: t('learn.grade.notBuilt.body') }
+            : grade.kind === 'unavailable'
+              ? { title: t('learn.grade.unavailable.title'), body: t('learn.grade.unavailable.body') }
+              : grade.kind === 'scenario-changed'
+                ? { title: t('learn.grade.changed.title'), body: t('learn.grade.changed.body', { scenario }) }
+                : checkAvailable
+                  ? { title: t('learn.grade.notChecked.title'), body: t('learn.grade.notChecked.body') }
+                  : { title: t('learn.grade.notRecorded.title'), body: t('learn.grade.notRecorded.body', { scenario }) };
   const graded = grade.kind === 'passed' || grade.kind === 'failed';
   return (
     <section

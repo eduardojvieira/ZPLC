@@ -12,11 +12,13 @@
 import { useEffect } from 'react';
 
 import { parseLessonCheckAnswer } from '../../electron/lessonCheckProtocol';
+import { isMirroredErrorCode } from '../../electron/errorCodes.generated';
 import type { GradeRecord } from '../../shared/learnProgressModel';
 import { workspaceFailure, type WorkspaceRefusal } from '../../shared/workspaceRefusal';
 import type { LearnLessonGrade } from '../components/learnLesson';
 import { LESSON_INDEX } from '../generated/lessonIndex';
 import { shownProjectBridge } from '../ipc/shownProjectBridge';
+import { runCommand } from '../commands/bus';
 import { recordRefusal, refusalWords, useWaitingOperations } from '../ipc/workspaceTurn';
 import { prepareProjectTestRun, type RunRefusal } from '../projectTests/runProjectTests';
 import { sayTests, useProjectTests } from '../projectTests/useProjectTests';
@@ -54,6 +56,12 @@ const stoppedCheck = (code: WorkspaceRefusal): Outcome => ({
   code: recordRefusal('lessonCheck', new Error(workspaceFailure(code))),
 });
 
+/** The check stopped at the errors of the program, which a build finds, with their places. */
+const doesNotBuild = (outcome: Outcome): boolean =>
+  typeof outcome === 'object' &&
+  outcome.status === 'refused' &&
+  outcome.codes.some((code) => code === 'COMPILE_FAILED' || code === 'PROGRAM_NOT_FOUND' || isMirroredErrorCode(code));
+
 /** The Guide says how a check ended; when it was closed before that, a notice says it. */
 function sayWithoutGuide(outcome: Outcome): void {
   if (typeof outcome !== 'object') return;
@@ -68,6 +76,7 @@ function sayWithoutGuide(outcome: Outcome): void {
       );
   } else if (outcome.status === 'error' && outcome.code !== 'cancelled')
     sayTests('error', t('learn.noResult'), t(refusalWords(outcome.code)));
+  else if (doesNotBuild(outcome)) sayTests('error', t('learn.grade.notBuilt.title'), t('learn.grade.notBuilt.body'));
   else if (outcome.status === 'refused')
     sayTests('error', t('learn.noResult'), t('learn.refusal', { reason: outcome.codes.join(', ') || outcome.reason }));
 }
@@ -148,6 +157,8 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
     useLearnUi.setState({ check: { ...mine, outcome } });
     const { selected } = useLearnUi.getState();
     if (perPreference && (guides === 0 || (selected !== null && selected !== lessonId))) sayWithoutGuide(outcome);
+    // the answer holds only codes: the build shows each error with its place, in Problems (SHL-010)
+    if (doesNotBuild(outcome)) runCommand('build.compile');
     if (typeof outcome === 'object' && outcome.status === 'done') {
       onRecord(outcome.record);
       if (outcome.testResult !== undefined && useIDEStore.getState().compilerRunId === runCompilerRunId) {
@@ -179,7 +190,7 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
   const gradeOf = (lessonId: string): LearnLessonGrade | undefined => {
     const outcome = current(lessonId);
     if (outcome === undefined || outcome === 'running' || outcome.status === 'declined') return undefined;
-    if (outcome.status !== 'done') return { kind: 'unavailable' };
+    if (outcome.status !== 'done') return { kind: doesNotBuild(outcome) ? 'not-built' : 'unavailable' };
     const { record } = outcome;
     return record.result === 'passed'
       ? { kind: 'passed', assertions: record.assertions.total }
