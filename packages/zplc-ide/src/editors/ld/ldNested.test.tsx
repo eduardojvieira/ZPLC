@@ -309,7 +309,20 @@ describe('the order of the paths is the order in which their coils and blocks ru
   });
 });
 
-it('the rows that 2.0.1 listed in every outer branch are wires only of the inner one, at any depth', () => {
+const LISTED: number[][][] = [
+  // as the keys of 2.0.1 wrote them, in the branch around; and with a row listed by the outermost branch alone
+  [
+    [0, 1, 2],
+    [1, 2, 3],
+    [2, 3],
+  ],
+  [
+    [0, 1, 2, 3],
+    [1, 2],
+    [2, 3],
+  ],
+];
+it.each(LISTED)('the rows of an inner branch that outer ones list are wires only of the inner one: %j %j %j', (...listed) => {
   const { model, rung } = draw('C:A B C:B Widen Widen Right C:C B C:D Widen Right C:E B C:F Up Up Up End O:Lamp');
   expect(rung.branches!.map((branch) => branch.rows)).toEqual([
     [0, 1],
@@ -319,11 +332,11 @@ it('the rows that 2.0.1 listed in every outer branch are wires only of the inner
   const old = parseLDModel(
     JSON.stringify({
       ...model,
-      rungs: [{ ...rung, branches: rung.branches!.map((branch, depth) => ({ ...branch, rows: [0, 1, 2, 3].slice(depth) })) }],
+      rungs: [{ ...rung, branches: rung.branches!.map((branch, depth) => ({ ...branch, rows: listed[depth] })) }],
     }),
   );
   const before = old.rungs[0]!;
-  expect(before.branches![0]!.rows).toEqual([0, 1, 2, 3]);
+  expect(before.branches!.map((branch) => branch.rows)).toEqual(listed);
   expect(before.branches!.map((branch) => branchPaths(before.branches!, branch).length)).toEqual([2, 2, 2]);
   expect(rungFaults(before)).toEqual([]);
   expect(programOf(old)).toBe(programOf(model));
