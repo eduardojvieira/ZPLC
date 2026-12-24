@@ -27,6 +27,8 @@ describe('the notification list (IDE-021)', () => {
     const html = renderToStaticMarkup(
       <NotificationList items={[item({ detail: 'Motor.zplc, 420 bytes' })]} onOpenDetails={noop} onDismiss={noop} />,
     );
+    // a detail of several lines keeps its lines
+    expect(html).toMatch(/<p class="[^"]*whitespace-pre-line[^"]*">Motor\.zplc, 420 bytes/);
     expect(html).toContain('data-notification="build"');
     expect(html).toContain('data-status="success"');
     expect(html).toContain('Build succeeded');
