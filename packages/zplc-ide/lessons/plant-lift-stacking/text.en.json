@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check workpieces in the crate, the crate delivered at the end of the out belt, nothing dropped, and the green light on at the end."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check five workpieces in the crate, the crate delivered at the end of the out belt, nothing dropped, and the green light on at the end. The lamp that says the job is finished must stay off while an item is still missing."
     },
     {
       "key": "observe",
@@ -41,8 +41,8 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "The assertion on loaded:crate:0, which is the number of workpieces resting in the crate, holds as soon as at least one rests inside, and the delivered assertion proves the crate reached its bin.",
-      "checkpoint": "The grade cannot count the workpieces: it does not tell four from five, because an expectation has no numeric comparison; read the count in the facts."
+      "body": "The assertion on loaded:crate:0, which is the number of workpieces resting in the crate, asks for exactly five at the same time, and the delivered assertion proves the crate reached its bin.",
+      "checkpoint": "The grade counts the workpieces that rest in the crate, so a crate that leaves with four fails."
     }
   ],
   "hints": [

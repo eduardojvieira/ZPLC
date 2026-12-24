@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "Diagnóstico reproducible: dos piezas, una decisión",
-  "summary": "Use el calendario versionado para distinguir una pieza metálica de una no metálica sin inventar observabilidad.",
+  "summary": "Lleve lo que vio el sensor de metal hasta el desviador, para que la pieza metálica se desvíe y la siguiente no.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
     "Distinga una pieza metálica de una no metálica cuando dos sensores ven cada pieza en momentos distintos.",
@@ -23,7 +23,7 @@
     {
       "key": "schedule",
       "title": "Lea el calendario",
-      "body": "El JSON programa clasificador→desviador a {{t:20}}→{{t:30}} ms y {{t:50}}→{{t:70}} ms, con un tick de {{t:10}} ms hasta {{t:80}} ms. Start se pulsa solo a los {{t:0}} ms, y la cinta debe seguir en marcha después.",
+      "body": "La primera pieza está en el clasificador a los {{t:20}} ms y en el desviador a los {{t:30}} ms; la segunda está en el clasificador a los {{t:50}} ms y en el desviador a los {{t:70}} ms. Un ciclo de escaneo dura {{t:10}} ms y la ejecución termina a los {{t:80}} ms. Start se pulsa solo a los {{t:0}} ms, y la cinta debe seguir en marcha después.",
       "checkpoint": "Las tres aserciones son {{v:Conveyor.BeltCommand=true,Conveyor.DiverterCommand=true@30|AT@30 Belt=true/Diverter=true}}, {{v:Conveyor.BeltCommand=true,Conveyor.DiverterCommand=false@70|AT@70 Belt=true/Diverter=false}} y NEVER Diverter=true con Belt=false."
     },
     {
@@ -42,12 +42,12 @@
       "key": "observe",
       "title": "Diagnostique",
       "body": "{{ui:learn.check}} demuestra solo las salidas de la simulación: compare lo que hacen la cinta y el desviador a los {{t:30}} y {{t:70}} ms.",
-      "checkpoint": "No registra las entradas, las piezas físicas ni la memoria interna del programa."
+      "checkpoint": "La ejecución muestra solo las salidas. Lo que guardaba la memoria en cada momento se deduce del calendario."
     },
     {
       "key": "reflect",
       "title": "Límites",
-      "body": "Repita el mismo escenario para tomar una decisión reproducible sobre las salidas de la simulación.",
+      "body": "Quite de su programa la instrucción que borra la memoria y pulse {{ui:learn.check}} otra vez. ¿En qué instante lo nota el escenario, y por qué no con la primera pieza?",
       "checkpoint": "Solo se prueba lo que comprueban las aserciones; nada más."
     }
   ],

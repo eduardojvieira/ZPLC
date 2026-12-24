@@ -133,7 +133,7 @@ Esta máquina no tiene elevador ni cajón, y un tornillo se cuenta cuando llega 
 - No poner a cero un conteo cuando empieza un trabajo nuevo. Una variable conserva su valor entre ciclos de escaneo, así que un conteo pasa de una bolsa a la siguiente.
 
 > [!NOTE]
-> La calificación no puede ver cuántas piezas reposan en el cajón. Ve que al menos una lo hizo y que el cajón llegó a su depósito. Lea usted mismo el conteo en el texto de hechos.
+> La calificación cuenta las piezas que reposan en el cajón, cinco al mismo tiempo, y ve que el cajón llegó a su depósito. El texto de hechos muestra ese mismo conteo mientras usted observa.
 
 ## Compruébelo usted
 

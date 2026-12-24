@@ -91,4 +91,4 @@ options:
 
 ## Qué hará en la práctica
 
-El diagrama de la práctica tiene los pasos IDLE y RUN y las dos transiciones entre ellos. La descripción de la estación de empaque tiene cinco requisitos, y piden más situaciones que las del diagrama inicial. Decida qué comportamientos son pasos y cuáles son transiciones. Complete el diagrama en `src/Station.sfc.json` y luego pulse {{ui:learn.check}}. El escenario dura {{t:640}} ms.
+El diagrama de la práctica tiene los pasos IDLE y RUN y las dos transiciones entre ellos. La descripción de la estación de empaque tiene cinco requisitos, y piden más situaciones que las del diagrama inicial. Decida qué comportamientos son pasos y cuáles son transiciones. Complete el diagrama en `src/Station.sfc.json` y luego pulse {{ui:learn.check}}. El escenario dura {{t:1040}} ms.

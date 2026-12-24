@@ -11,8 +11,8 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "A packing station has a belt, a part sensor and four buttons. Write src/Station.st so that: (1) Start turns Belt on and it stays on after Start is released; Stop or EStop turns it off. (2) Each rising edge of Part counts one part; three parts make a batch, and then BatchFull lights and the belt stops. (3) If Part stays on for {{t:50}} ms or more, the sensor is blocked: Fault lights and the belt stops. (4) Reset clears the count and BatchFull, and clears Fault only when Part is no longer blocked. (5) After any stop, whether by Stop, EStop, a full batch or a fault, the belt stays off until Start is pressed.",
-      "checkpoint": "The belt runs after Start, stops for Stop, EStop, a full batch and a jam, and never restarts while Start is not pressed."
+      "body": "A packing station has a belt, a part sensor and four buttons. Write src/Station.st so that: (1) Start turns Belt on and it stays on after Start is released; Stop or EStop turns it off. (2) Each rising edge of Part counts one part; three parts make a batch, and then BatchFull lights and the belt stops. (3) If Part stays on for {{t:50}} ms or more, the sensor is blocked: Fault lights and the belt stops. (4) Reset clears the count and BatchFull, and clears Fault only when Part is no longer blocked. (5) After any stop, whether by Stop, EStop, a full batch or a fault, the belt stays off until Start is pressed again; a Start that is still held down, or that was pressed before the stop ended, is not a new press.",
+      "checkpoint": "The belt runs after Start, stops for Stop, EStop, a full batch and a jam, and never restarts without a new press of Start."
     },
     {
       "key": "predict",
@@ -30,13 +30,13 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson. Read each failed assertion: it names the instant, the expected value and the observed value.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the belt, the full batch and the fault through a whole run of the station: start, three parts, reset, stop, emergency stop and a blocked sensor."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the belt, the full batch and the fault through a whole run of the station: start, three parts, reset, stop, emergency stop, a blocked sensor, and an emergency stop with Start held down. During each kind of stop Start is also pressed and held until the stop ends: the belt must stay off."
     },
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Compare {{t:270}}, {{t:310}} and {{t:360}} ms: Reset empties the batch at {{t:240}} ms but the belt stays off until a new Start at {{t:280}} ms, and after the emergency stop at {{t:320}} ms the belt stays off at {{t:360}} ms until Start is pressed at {{t:370}} ms. The part that blocks the sensor from {{t:410}} ms raises the fault, and Reset at {{t:480}} ms does not clear it while the sensor is blocked; it clears only after Part falls at {{t:510}} ms and Reset is pressed at {{t:530}} ms.",
-      "checkpoint": "At {{t:490}} ms Fault is on and the belt is off even though Reset was pressed; at {{t:550}} ms Fault is off and the belt is still off."
+      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and follow the three outputs. Reset empties the batch at {{t:240}} ms, but the belt comes back only with the Start of {{t:280}} ms. EStop turns the belt off at {{t:320}} ms, and it waits for the Start of {{t:370}} ms. A part stays in front of the sensor from {{t:410}} ms: Fault comes ON at {{t:460}} ms and the belt stops. Reset at {{t:480}} ms changes nothing, because the sensor is still blocked; Fault goes OFF only with the Reset of {{t:530}} ms. At the end Start is held down from {{t:650}} ms through an emergency stop: the belt stays off until the new press at {{t:720}} ms.",
+      "checkpoint": "Fault is ON in every row from {{t:460}} ms until {{t:530}} ms, and when it goes OFF the belt is still off."
     },
     {
       "key": "reflect",

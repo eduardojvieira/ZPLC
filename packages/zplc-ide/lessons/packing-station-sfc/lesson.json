@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "packing-station-sfc",
-  "version": 5,
+  "version": 8,
   "order": 66,
   "module": 11,
   "level": "advanced",
@@ -34,7 +34,7 @@
     "file": "scenario.json",
     "id": "PackingStationSfc",
     "path": "tests/packing-station-sfc.scenario.json",
-    "sha256": "8b7de7731e341dc387764f6f5574fe496ee57bf5ba4f9440d7eb4176292ee446"
+    "sha256": "508ed13d0bee67932d30ee72abf56f8669fdbf520c7ae433d78bbf6890cca6a5"
   },
   "regressionScenarios": []
 }

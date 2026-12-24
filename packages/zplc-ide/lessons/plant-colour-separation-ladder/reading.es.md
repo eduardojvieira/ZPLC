@@ -123,4 +123,8 @@ options:
 
 ## Qué hará en la práctica
 
-El proyecto inicial declara las entradas y las salidas de la estación y no tiene peldaños. Usted dibujará el programa de la estación: una pulsación del pulsador de inicio, que el escenario da a los {{t:200}} ms, pone en marcha las cintas; toda pieza roja termina en el contenedor rojo, toda pieza azul en el contenedor azul, no se cae ninguna y la lámpara verde se enciende tras la octava. Después pulse {{ui:learn.check}}.
+El proyecto inicial declara las entradas y las salidas de la estación y no tiene peldaños. Usted dibujará el programa de la estación: una pulsación del pulsador de inicio, que el escenario da a los {{t:200}} ms, pone en marcha las cintas; toda pieza roja termina en el contenedor rojo, toda pieza azul en el contenedor azul, no se cae ninguna y la lámpara verde se enciende tras la octava.
+
+Las variables internas también están declaradas. `State` guarda el número del paso: 0 esperar una pieza, 1 empujarla, 2 retraer la placa, 3 dejar pasar una azul. `Active` recuerda que la línea arrancó, el temporizador `Settle` espera a que una pieza quede quieta, el temporizador `Clear` da tiempo a una pieza liberada para dejar el tope, y el contador `Handled` cuenta las piezas.
+
+Después pulse {{ui:learn.check}}.

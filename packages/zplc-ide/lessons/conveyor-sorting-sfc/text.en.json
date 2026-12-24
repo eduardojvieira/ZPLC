@@ -17,7 +17,7 @@
     {
       "key": "predict",
       "title": "Predict",
-      "body": "Start is pressed at {{t:10}} ms. The plant brings a metal part to the classifier and then to the diverter, and raises JamDetected later. Predict BeltCommand, DiverterCommand and FaultLamp at {{t:40}}, {{t:50}} and {{t:70}} ms.",
+      "body": "Start is pressed at {{t:10}} ms. The plant brings a metal part to the classifier and then to the diverter, and raises JamDetected at {{t:60}} ms, on the same scan in which Stop is pressed. Predict BeltCommand, DiverterCommand and FaultLamp at {{t:40}}, {{t:50}} and {{t:70}} ms.",
       "checkpoint": "{{v:Conveyor.BeltCommand=true,Conveyor.DiverterCommand=true@40|Belt and Diverter ON}} at {{t:40}} ms; {{v:Conveyor.BeltCommand=true,Conveyor.DiverterCommand=false@50|Diverter OFF}} at {{t:50}} ms; {{v:Conveyor.BeltCommand=false,Conveyor.FaultLamp=true@70|Belt OFF and FaultLamp ON}} at {{t:70}} ms."
     },
     {
@@ -30,12 +30,12 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the belt after Start, the diverter when the metal part arrives, and the jam: the belt must stop, the fault lamp must stay ON, and the diverter must never move with the belt stopped."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the belt after Start, the diverter when the metal part arrives, and the jam, which comes together with Stop: the belt must stop, the fault lamp must stay ON, and the diverter must never move with the belt stopped."
     },
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Compare {{t:60}}, {{t:70}} and {{t:90}} ms: the plant raises JamDetected at {{t:60}} ms, the chart leaves RUNNING in that scan and FAULT shows its outputs one scan later, at {{t:70}} ms. Reset is pressed at {{t:70}} ms while the jam is still present, and FaultLamp stays on.",
+      "body": "Compare {{t:60}}, {{t:70}} and {{t:90}} ms: the plant raises JamDetected and Stop is pressed at {{t:60}} ms, the jam wins, the chart leaves RUNNING in that scan and FAULT shows its outputs one scan later, at {{t:70}} ms. Reset is pressed at {{t:70}} ms while the jam is still present, and FaultLamp stays on.",
       "checkpoint": "BeltCommand is OFF and FaultLamp is ON from {{t:70}} to {{t:100}} ms, even though Reset was pressed."
     },
     {

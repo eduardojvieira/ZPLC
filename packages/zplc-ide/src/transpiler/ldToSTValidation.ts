@@ -9,6 +9,7 @@ import { getFunctionBlockNamesForVisualEditors } from '../catalog/blockCatalog';
 import { getDefaultPorts } from '../models/fbd';
 import { findProjectBlock, type ProjectBlock } from '../models/projectBlocks';
 import {
+  LD_BRANCH_SHAPE,
   LD_COIL_TYPES,
   LD_CONTACT_TYPES,
   LD_MODBUS_HELPERS,
@@ -862,7 +863,10 @@ function validateGridPowerPath(rung: UnknownRecord, errors: Problems, rungKey: s
       if (!cell.hasWire) errors.push(`Rung '${String(rung.id)}' element '${String(cell.element.id)}' must be on a wire`, here);
       if (rowIndex === 0) requiredEnd = Math.max(requiredEnd, colIndex);
       if (rowIndex > 0 && !branchAt(rowIndex, colIndex)) {
-        errors.push(`Rung '${String(rung.id)}' row ${rowIndex} element '${String(cell.element.id)}' must be inside a branch`, here);
+        errors.push(
+          `Rung '${String(rung.id)}' row ${rowIndex} element '${String(cell.element.id)}' must be inside a branch; ${LD_BRANCH_SHAPE}`,
+          here,
+        );
       }
     });
   });
@@ -969,7 +973,8 @@ function validateBranches(rung: UnknownRecord, errors: Problems): void {
       rows.some((row) => !isInteger(row) || row < 0 || row >= configRows)
     ) {
       errors.push(
-        `Rung '${String(rung.id)}' has an invalid branch${isRecord(branch) && typeof branch.id === 'string' ? ` '${branch.id}'` : ''}`,
+        `Rung '${String(rung.id)}' has an invalid branch${isRecord(branch) && typeof branch.id === 'string' ? ` '${branch.id}'` : ''}; ` +
+          LD_BRANCH_SHAPE,
       );
       continue;
     }

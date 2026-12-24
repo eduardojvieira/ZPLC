@@ -58,7 +58,7 @@ The ZPLC application reads the same file. The I/O mapping editor of the project 
 | ESP32-S3-DevKitC-1 (N8R8) | `esp32-s3-devkitc` | `esp32s3_devkitc` | `esp32s3_devkitc/esp32s3/procpu` | Network-capable (Wi-Fi) | cross-build | 0 |
 | STM32F746G Discovery | `stm32f746g-disco` | `stm32f746g_disco` | `stm32f746g_disco/stm32f746xx` | Network-capable (Ethernet) | cross-build | 0 |
 | STM32 Nucleo-H743ZI | `nucleo-h743zi` | `nucleo_h743zi` | `nucleo_h743zi/stm32h743xx` | Network-capable (Ethernet) | cross-build | 0 |
-| Arduino Opta WiFi (STM32H747 M7) | `arduino-opta-wifi-m7` | `arduino_opta_wifi` | `arduino_opta/stm32h747xx/m7` | Network-capable (Wi-Fi) | cross-build | 0 |
+| Arduino Opta WiFi (STM32H747 M7) | `arduino-opta-wifi-m7` | `arduino_opta_wifi` | `arduino_opta/stm32h747xx/m7` | Network-capable (Ethernet) | cross-build | 0 |
 | Waveshare RP2040-Zero | `waveshare-rp2040-zero` | `waveshare_rp2040_zero` | `rp2040_zero/rp2040` | Serial-focused | cross-build | 0 |
 
 ## Footprint
@@ -236,7 +236,7 @@ Flash and RAM of `firmware/app` per board, from the linker memory table of the C
 - **ZPLC ID:** `arduino_opta_wifi`
 - **Zephyr target:** `arduino_opta/stm32h747xx/m7`
 - **Variant:** `stm32h747xx/m7`
-- **Network:** Network-capable (Wi-Fi)
+- **Network:** Network-capable (Ethernet)
 - **Support level:** cross-build (no hardware record)
 - **Hardware watchdog:** off: no hardware record (HIL-010), the profile keeps it off until the reset timing and the safe outputs are recorded on this board with it enabled
 - **Build command:** `west build -b arduino_opta/stm32h747xx/m7 firmware/app --pristine`

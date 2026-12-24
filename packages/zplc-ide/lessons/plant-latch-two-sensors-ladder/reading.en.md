@@ -95,4 +95,4 @@ options:
 
 ## What you will do in the practice
 
-The starting program declares the inputs EyeA and EyeB and the output Run, and has no rungs yet. A box starts in front of EyeA; you will draw the rungs so the belt starts when EyeA sees the box, keeps running after EyeA goes dark, and stops when EyeB sees the box. Then press {{ui:learn.check}}.
+The starting program declares the inputs EyeA and EyeB and the output Run, and has no rungs yet. A box starts in front of EyeA; you will draw the rungs so the belt starts when EyeA sees the box, keeps running after EyeA goes dark, and stops when EyeB sees the box. At {{t:6000}} ms the scenario puts a second box at EyeA while the first one stands at EyeB. Then press {{ui:learn.check}}.

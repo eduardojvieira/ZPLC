@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check that both sensors saw the box, that the belt is stopped at the end, and that no box was dropped."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check that both sensors saw the box, that the belt stays stopped when a second box arrives at A while the first one stands at B, and that no box was dropped."
     },
     {
       "key": "observe",

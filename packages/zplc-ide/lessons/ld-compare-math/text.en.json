@@ -17,13 +17,13 @@
     {
       "key": "predict",
       "title": "Predict",
-      "body": "Setup is pressed at {{t:10}} ms and released at {{t:20}} ms. Fill is pressed at {{t:30}} ms and released at {{t:90}} ms, so Level grows by 25 on each scan. Drain is pressed at {{t:110}} ms. Predict Configured at {{t:20}} ms and HighAlarm at {{t:70}}, {{t:80}}, {{t:90}} and {{t:110}} ms.",
-      "checkpoint": "{{v:TankMonitor.Configured=true@20|ON}} at {{t:20}} ms; HighAlarm {{v:TankMonitor.HighAlarm=false@70|OFF}} at {{t:70}} ms, {{v:TankMonitor.HighAlarm=true@80|ON}} at {{t:80}} ms, {{v:TankMonitor.HighAlarm=true@90|ON}} at {{t:90}} ms and {{v:TankMonitor.HighAlarm=false@110|OFF}} at {{t:110}} ms."
+      "body": "Fill and Drain are pressed for one scan each, at {{t:10}} and {{t:20}} ms, while Capacity is still 0. Setup is pressed at {{t:40}} ms and released at {{t:50}} ms. Fill is pressed again at {{t:60}} ms and released at {{t:120}} ms, so Level grows by 25 on each scan. Drain is pressed at {{t:140}} ms. Predict Configured at {{t:50}} ms and HighAlarm at {{t:100}}, {{t:110}}, {{t:120}} and {{t:140}} ms.",
+      "checkpoint": "{{v:TankMonitor.Configured=true@50|ON}} at {{t:50}} ms; HighAlarm {{v:TankMonitor.HighAlarm=false@100|OFF}} at {{t:100}} ms, {{v:TankMonitor.HighAlarm=true@110|ON}} at {{t:110}} ms, {{v:TankMonitor.HighAlarm=true@120|ON}} at {{t:120}} ms and {{v:TankMonitor.HighAlarm=false@140|OFF}} at {{t:140}} ms."
     },
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. HighAlarm never turns ON, although the tank reaches 75 percent at {{t:80}} ms. Add the rung that makes Percent the level as a percentage of Capacity, so that the alarm rung turns HighAlarm ON when the tank reaches 75 percent, and make sure no division ever runs while Capacity is still 0. Leave the alarm rung and the other rungs as they are.",
+      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. HighAlarm never turns ON, although the tank reaches 75 percent at {{t:110}} ms. Add the rung that makes Percent the level as a percentage of Capacity, so that the alarm rung turns HighAlarm ON when the tank reaches 75 percent, and make sure no division ever runs while Capacity is still 0. Leave the alarm rung and the other rungs as they are.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
@@ -35,14 +35,14 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Open the {{ui:panel.watch}} tab and compare {{t:80}}, {{t:90}} and {{t:110}} ms. Fill is released at {{t:90}} ms, yet HighAlarm stays ON: the ADD box has no power, so the total keeps its value. Drain takes Level back to 125 liters at {{t:110}} ms, which is 62 percent, and the alarm falls.",
-      "checkpoint": "HighAlarm rises once at {{t:80}} ms and falls once at {{t:110}} ms; Configured stays ON from {{t:10}} ms on, although Setup was released at {{t:20}} ms."
+      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and compare HighAlarm at {{t:110}}, {{t:120}} and {{t:140}} ms. The recorded test holds the outputs, not Level: work Level out from the presses. Fill is released at {{t:120}} ms, yet HighAlarm stays ON: the ADD box has no power, so the total keeps its value. Drain takes Level back to 125 liters at {{t:140}} ms, which is 62 percent, and the alarm falls.",
+      "checkpoint": "HighAlarm rises once at {{t:110}} ms and falls once at {{t:140}} ms; Configured stays ON from {{t:40}} ms on, although Setup was released at {{t:50}} ms."
     },
     {
       "key": "reflect",
       "title": "Reflect",
       "body": "Capacity is 0 until Setup is pressed. What would a division by Capacity do on the first scan, and what in your rung keeps it from running then? What would change if you used GT instead of GE for the alarm?",
-      "checkpoint": "The virtual machine would divide by zero and fault, ending the scan. A box without power does not run, so Percent keeps its value. If the division could run while Capacity is 0, {{ui:learn.check}} could not grade the program, because the run fails on the first scan, when Capacity is still 0. With GT the alarm would wait until the level is above 75 percent, and the scenario would fail at {{t:80}} ms."
+      "checkpoint": "The virtual machine would divide by zero and fault, ending the scan. A box without power does not run, so Percent keeps its value. If the division could run while Capacity is 0, {{ui:learn.check}} could not grade the program, because the run fails. That is also what happens to a guard that looks at Level: Fill puts 25 liters in the tank at {{t:10}} ms, before Setup, so Level is above 0 while Capacity is not. With GT the alarm would wait until the level is above 75 percent, and the scenario would fail at {{t:110}} ms."
     }
   ],
   "hints": [
@@ -55,5 +55,5 @@
       "text": "The rung needs one condition and two calculations. With whole numbers, multiply by 100 before you divide, and keep the product in the variable declared for it. A box runs only while the rung gives it power: which comparison, placed first, keeps the division from running while Capacity is 0?"
     }
   ],
-  "faultCases": ["HighAlarm never turns ON, although the tank reaches 75 percent at {{t:80}} ms."]
+  "faultCases": ["HighAlarm never turns ON, although the tank reaches 75 percent at {{t:110}} ms."]
 }

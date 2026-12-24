@@ -36,7 +36,7 @@ Two things decide which protocols you can use on a board: its interfaces, and wh
 
 ZPLC shows the Modbus and MQTT settings for every board, also for one whose image does not include them, so check the table before you set them.
 
-Modbus RTU needs a port that the devicetree of the board marks as `zephyr,modbus-serial`; to add one to another board, build the firmware with your own overlay ([Port ZPLC to a new board](../guides/port-to-a-board.md)). The image of the Arduino Opta has no Wi-Fi driver, although [Boards](../reference/boards.md) lists the board as Wi-Fi and ZPLC shows it the Wi-Fi settings: use its Ethernet port. A block of a protocol that the image does not include answers an error in its `STATUS` ([Status codes](./communication-function-blocks.md#status-codes)).
+Modbus RTU needs a port that the devicetree of the board marks as `zephyr,modbus-serial`; to add one to another board, build the firmware with your own overlay ([Port ZPLC to a new board](../guides/port-to-a-board.md)). The image of the Arduino Opta has no Wi-Fi driver, so ZPLC shows its Ethernet settings: use its Ethernet port. A block of a protocol that the image does not include answers an error in its `STATUS` ([Status codes](./communication-function-blocks.md#status-codes)).
 
 ## Configure it
 

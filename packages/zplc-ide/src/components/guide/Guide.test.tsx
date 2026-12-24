@@ -278,7 +278,12 @@ describe('The Guide asks the Assistant for a hint (AIX-003)', () => {
     await view.user.click(view.getByRole('button', { name: dom.t('assistant.askHint') }));
     const pending = useAssistantEntry.getState().pending;
     expect(pending?.mode).toBe('ask');
-    expect(pending?.context.fields.lessonContext).toEqual({ lessonId: lesson.id });
+    expect(pending?.context.fields.lessonContext).toEqual({ lessonId: lesson.id, stage: 'objective' });
+    useAssistantEntry.getState().take();
+    // the stage the learner has open goes with the question (AIX-002)
+    await view.user.click(view.getByRole('button', { name: dom.t('u3Guide.jump', { n: 3 }) }));
+    await view.user.click(view.getByRole('button', { name: dom.t('assistant.askHint') }));
+    expect(useAssistantEntry.getState().pending?.context.fields.lessonContext).toEqual({ lessonId: lesson.id, stage: 'edit' });
     useAssistantEntry.getState().take();
   });
 });

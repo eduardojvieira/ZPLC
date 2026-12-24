@@ -43,6 +43,9 @@ describe('the MCP config of one client (AIX-007)', () => {
     const claude = await previewClientConfig('claude-code', folder, withUserData);
     expect(claude.copy).toBe(`claude mcp add zplc -- zplc-mcp --workspace "${folder}" --user-data "/home/a/.config/zplc"`);
     expect(JSON.parse(claude.text).mcpServers.zplc.args).toEqual(['--workspace', folder, '--user-data', '/home/a/.config/zplc']);
+    // a program in a folder with a space is one word of the line, and a folder name is never run (AJ-20)
+    const spaced = await previewClientConfig('claude-code', folder, { command: '/opt/ZPLC Studio/zplc-mcp', userData: '/home/a/$(id)' });
+    expect(spaced.copy).toBe(`claude mcp add zplc -- "/opt/ZPLC Studio/zplc-mcp" --workspace "${folder}" --user-data '/home/a/$(id)'`);
     const cursor = await previewClientConfig('cursor', folder, options);
     expect(JSON.parse(cursor.copy)).toEqual(JSON.parse(cursor.text).mcpServers.zplc);
   });

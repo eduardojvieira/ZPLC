@@ -203,6 +203,14 @@ export class Cdp {
   }
 }
 
+/** The port that a browser started with --remote-debugging-port=0 chose and wrote in its profile folder; undefined until it has. */
+export function activeDebugPort(profile: string): number | undefined {
+  const activePort = join(profile, 'DevToolsActivePort');
+  if (!existsSync(activePort)) return undefined;
+  const port = Number(readFileSync(activePort, 'utf8').split(/\r?\n/, 1)[0]);
+  return Number.isInteger(port) && port > 0 ? port : undefined;
+}
+
 /** Starts headless Chromium on `url` with a private profile folder and returns the process and a connected DevTools session. */
 export async function openPage(url: string, profile: string): Promise<{ browser: OwnedProcess; cdp: Cdp }> {
   const browser = Bun.spawn(
@@ -218,12 +226,7 @@ export async function openPage(url: string, profile: string): Promise<{ browser:
     ],
     { stdout: 'ignore', stderr: 'ignore' },
   );
-  const debugPort = await waitFor('the Chromium DevTools port', () => {
-    const activePort = join(profile, 'DevToolsActivePort');
-    if (!existsSync(activePort)) return undefined;
-    const port = Number(readFileSync(activePort, 'utf8').split(/\r?\n/, 1)[0]);
-    return Number.isInteger(port) && port > 0 ? port : undefined;
-  });
+  const debugPort = await waitFor('the Chromium DevTools port', () => activeDebugPort(profile));
   const target = await waitFor('the Chromium page', async () => {
     const targets: Array<{ type?: string; url?: string; webSocketDebuggerUrl?: string }> = await fetch(
       `http://${HOST}:${debugPort}/json/list`,

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "st-if-then-else",
-  "version": 7,
+  "version": 8,
   "order": 69,
   "module": 1,
   "level": "foundation",
@@ -34,7 +34,7 @@
     "file": "scenario.json",
     "id": "TankLamp",
     "path": "tests/tank-lamp.scenario.json",
-    "sha256": "a57955b0bee479aad94b8eb5ee27ecd976b021d19e83193a2328e04754fbacbc"
+    "sha256": "b7d9897369400601380d5aac348e752081be2a8e23085773c407e32200429651"
   },
   "regressionScenarios": []
 }

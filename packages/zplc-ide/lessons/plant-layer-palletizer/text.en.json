@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the station at rest before the press, boxes set down by the clamp and resting on the pallet, none dropped, and at the end the green light on with the head still."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the station at rest before the press, twelve boxes set down by the clamp, none dropped, and at the end the green light on with the head still. The lamp that says the job is finished must stay off while an item is still missing."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "A single sequence handles every layer because Layer picks the one thing that differs, the jog, from an array that one FOR loop filled. The scenario proves that the clamp placed items, that boxes rest on pallet 0, that no box was dropped and that Green is on at the end. The facts do not count three layers of four exactly, and the jog times are timed, not measured.",
+      "body": "A single sequence handles every layer because Layer picks the one thing that differs, the jog, from an array that one FOR loop filled. The scenario proves that the clamp placed twelve boxes, that no box was dropped and that Green is on at the end. It does not measure how exactly one layer sits on the other: the jogs are timed, not measured, so look at the pallet in the {{ui:plant.panel.view3d}}.",
       "checkpoint": "What the assertions check is tested; nothing else is."
     }
   ],

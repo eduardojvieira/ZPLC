@@ -8,6 +8,7 @@ import { blockNodeData, edgesToConnections, nodesToBlocks } from '../editors/fbd
 import { nodesToSteps, nodesToTransitions, stepNodeData, transitionNodeData } from '../editors/sfc/graphModel';
 import { parseFBDModel, serializeFBDModel } from './fbd';
 import { parseLDModel, serializeLDModel } from './ld';
+import { collectProjectBlocks } from './projectBlocks';
 import { parseSFCModel, serializeSFCModel } from './sfc';
 import { isUnchangedVisualDocument, loadFBDFile, loadLDFile, loadSFCFile } from './visualFileLoad';
 
@@ -64,15 +65,31 @@ describe('LNG-014 the committed visual files', () => {
     // Each of these cases is about the compiler refusing a model the editors cannot hold either (an element of a type the Ladder
     // editor does not draw, a wire to a port the block does not have, an action qualifier the SFC transpiler does not translate:
     // LNG-002, LNG-008, AIX-013): the file is refused when it is opened
-    // and again when it is built.
+    // and again when it is built. The CMP-017 case is another thing: it places a block that its project declares, and this load is not
+    // told the blocks of the project; with them it opens (the test below).
     expect(refused).toEqual([
       'conformance/lng/lng-002-ld-jump-is-rejected.ld.json',
       'conformance/lng/lng-002-ld-unknown-element.ld.json',
+      'conformance/cmp/cmp-017-days-between-dates-in-fbd.fbd.json',
       'conformance/lng/lng-002-fbd-en-input-is-rejected.fbd.json',
       'conformance/lng/lng-008-fbd-calls-a-user-function-block.fbd.json',
       'conformance/lng/lng-008-fbd-calls-a-user-function.fbd.json',
       'conformance/lng/lng-002-sfc-unsupported-qualifier.sfc.json',
     ]);
+  });
+});
+
+describe('CMP-017 a diagram that places a block of its project', () => {
+  it('opens when the load knows that block', () => {
+    const path = 'conformance/cmp/cmp-017-days-between-dates-in-fbd.fbd.json';
+    const name = 'cmp-017-days-between-dates-block.st';
+    const content = readFileSync(join(repositoryRoot, 'conformance/cmp', name), 'utf8');
+    const result = loadFBDFile(
+      path,
+      readFileSync(join(repositoryRoot, path), 'utf8'),
+      collectProjectBlocks([{ name, content, language: 'ST' }]),
+    );
+    expect(result.ok ? [] : result.error.violations).toEqual([]);
   });
 });
 

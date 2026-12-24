@@ -84,7 +84,9 @@ export function NotificationList({
               <Icon status={entry.status} />
               <div className="min-w-0 flex-1">
                 <p className="font-medium break-words">{entry.title}</p>
-                {entry.detail && <p className="mt-0.5 text-xs break-words text-[var(--color-surface-300)]">{entry.detail}</p>}
+                {entry.detail && (
+                  <p className="whitespace-pre-line mt-0.5 text-xs break-words text-[var(--color-surface-300)]">{entry.detail}</p>
+                )}
               </div>
               <IconButton
                 label={t('notifications.dismiss', { title: entry.title })}

@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the station at rest before the press, boxes set down by the gantry and resting on the pallet, none dropped, and at the end the green light on with the vacuum off."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the station at rest before the press, eight boxes set down by the gantry and resting on the pallet in two layers, none dropped, and at the end the green light on with the vacuum off. The lamp that says the job is finished must stay off while an item is still missing."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "A pattern is arithmetic: the slot and the layer come from one counter, so eight boxes need one sequence and not eight. The scenario proves that boxes were placed and rest on pallet 0, that some were sent, that nothing was dropped and that Green is on at the end. It cannot read a position, so it does not check your counts or that the pattern is exactly eight boxes.",
+      "body": "A pattern is arithmetic: the slot and the layer come from one counter, so eight boxes need one sequence and not eight. The scenario proves that exactly eight boxes were sent and placed, that they rest on pallet 0 in two layers, that nothing was dropped and that Green is on at the end. It does not look at the positions, so another pattern that holds eight boxes also passes.",
       "checkpoint": "What the assertions check is tested; nothing else is."
     }
   ],

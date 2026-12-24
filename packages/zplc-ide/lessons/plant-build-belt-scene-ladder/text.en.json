@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the belt at rest before the press, the box seen by your far sensor, the belt stopped at the end, and no box dropped."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the belt at rest before the press, the box seen by your far sensor, the belt still stopped when Start is pressed again at {{t:6000}} ms with the box at the sensor, and no box dropped."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Put Belt1 at X 0, Z 0, and the emitter over its near end, at X -1. The sensor stands beside the belt, at X 0.75, Z -0.5: which rotation turns its beam toward the belt? The default settings are enough. Bind the four signals as the objective lists them, then save the scene and the map. In the program, which contact keeps the belt running after the button is released, and which one must break the rung?"
+      "text": "Put Belt1 at X 0, Z 0, 2.4 m long, and the emitter over its near end, at X -1. EyeFar stands beside the belt, at X 0.75, Z -0.5: which rotation of EyeFar sends its beam across the belt? Bind the four signals as the objective lists them, then save the scene and the map. In the program, which contact keeps the belt running after the button is released, and which breaks the rung?"
     }
   ],
   "faultCases": ["The starter scene is an empty floor, so there is nothing to run."]

@@ -44,6 +44,7 @@ The same run with `GateOpenLamp := OpenSwitch;` put the lamp ON at {{t:20}} ms, 
 - Using the command as the confirmation. The lamp, or the "running" output, comes ON as soon as the motor is told to start, before it has moved.
 - Using the answer alone. An input such as a limit switch or a speed switch can stay TRUE for a moment after the command has gone OFF, and the output that reports it then says the motor is running when it has been told to stop.
 - Treating a push button like a selector. A push button is TRUE only while it is pressed, so a command copied from it goes OFF when the finger lifts.
+- Reading the level of a start button after a stop. If a finger, or a stuck button, still holds it when the stop is released, the level starts the motor again by itself. A new request is a rising edge, which `R_TRIG` gives.
 
 ## Check yourself
 
@@ -67,4 +68,6 @@ options:
 
 The practice has a motor that answers your `Command` with `AtSpeed`, and a push button, `Start`. In the starter `Command` is ON for one scan, at {{t:10}} ms, and goes OFF at {{t:20}} ms when `Start` is released. The motor never reaches speed and `Running` never comes ON.
 
-You will make `Command` stay ON from the press of `Start` at {{t:10}} ms until `Stop` at {{t:40}} ms. The plant reports `AtSpeed` at {{t:30}} ms, two scans after the command, and `Running` must come ON then, not before. At {{t:40}} ms `Stop` arrives: `Command` and `Running` both go OFF in that scan, although `AtSpeed` is still TRUE and falls only at {{t:50}} ms. Then press {{ui:learn.check}}.
+You will make `Command` stay ON from the press of `Start` at {{t:10}} ms until `Stop` at {{t:40}} ms. The plant reports `AtSpeed` at {{t:30}} ms, two scans after the command, and `Running` must come ON then, not before. At {{t:40}} ms `Stop` arrives: `Command` and `Running` both go OFF in that scan, although `AtSpeed` is still TRUE and falls only at {{t:50}} ms.
+
+Then `Start` is pressed at {{t:70}} ms and stays pressed. `Stop` at {{t:100}} ms must stop the motor although `Start` is still down, and when `Stop` is released at {{t:110}} ms the motor must stay stopped. `Start` is let go at {{t:130}} ms, and only the new press at {{t:140}} ms brings `Command` ON. Then press {{ui:learn.check}}.

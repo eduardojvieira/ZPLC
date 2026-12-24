@@ -37,7 +37,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "SetFirst follows Fault. Replace the plain coil with a SET coil and add a RESET rung for Ack.",
+      "comment": "SetFirst follows Fault. Goal: hold until Ack; Fault wins over Ack.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -97,7 +97,7 @@
     {
       "id": "rung_2",
       "number": 2,
-      "comment": "ResetFirst follows Fault. Replace the plain coil with a SET coil and add a RESET rung for Ack.",
+      "comment": "ResetFirst follows Fault. Goal: hold until Ack; Ack wins over Fault.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

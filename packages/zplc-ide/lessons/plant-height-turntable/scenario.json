@@ -29,6 +29,17 @@
       "withinMs": 77000,
       "condition": { "fact:sorted:BinShort": true, "fact:sorted:BinMedium": true, "fact:sorted:BinTall": true }
     },
-    { "kind": "AT", "atMs": 77000, "condition": { "HeightSort.Done": true, "HeightSort.Busy": false } }
+    {
+      "kind": "AT",
+      "atMs": 77000,
+      "condition": {
+        "HeightSort.Done": true,
+        "HeightSort.Busy": false,
+        "fact:sorted:BinShort": 1,
+        "fact:sorted:BinMedium": 5,
+        "fact:sorted:BinTall": 1
+      }
+    },
+    { "kind": "NEVER", "condition": { "HeightSort.Done": true, "fact:count:EyeTable": 6 } }
   ]
 }

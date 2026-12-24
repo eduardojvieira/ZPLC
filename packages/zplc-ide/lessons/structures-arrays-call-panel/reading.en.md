@@ -2,13 +2,11 @@
 
 A machine often has several things of one kind: four parking spaces, three call buttons, eight valves. Each one has the same few values, for example a sensor and a state. Giving every value its own variable and writing the same statements again for each one makes a long program, and a change has to be made in every copy.
 
-Structured Text has three tools for this.
+You have met the three tools for this apart: a **structure** groups the values of one thing under one name, an **array** holds several values of one type, and a **FOR loop** treats its elements one after the other. What is new here is to join them.
 
-- A **structure** groups values under one name. Each value is a **member** with its own name and type. `TYPE Space : STRUCT Car : BOOL; Free : BOOL; END_STRUCT END_TYPE` declares a type `Space` with two members.
-- An **array** holds several values of one type, reached by a number called the **index**. `Spaces : ARRAY[1..4] OF Space;` declares four elements of type `Space`, numbered 1 to 4 as declared. `Spaces[2].Car` is the member `Car` of the second element.
-- A **FOR loop** repeats its statements once for each value of a counter. `FOR i := 1 TO 4 DO ... END_FOR;` runs the statements four times, with `i` equal to 1, then 2, then 3, then 4, and then the program goes on with the next statement. The counter is a variable that the program declares, here an `INT`.
+The type of the elements of an array can be a structure. `TYPE Space : STRUCT Car : BOOL; Free : BOOL; END_STRUCT END_TYPE` declares one parking space, and `Spaces : ARRAY[1..4] OF Space;` declares four of them. To reach one value you say first which element and then which member: `Spaces[2].Car` is the member `Car` of the second space. Without a member, `Spaces[2]` is the whole space, with both of its values.
 
-Put together, `Spaces[i].Free` inside the loop means "the member `Free` of space number `i`", so one set of statements serves every space. The loop finishes inside the scan that runs it.
+Inside the loop the index is the counter, so `Spaces[i].Free` means "the member `Free` of space number `i`", and one set of statements serves every space. The loop finishes inside the scan that runs it.
 
 ## Worked example
 
@@ -65,13 +63,13 @@ options:
 ```
 
 ```quiz
-question: What does FOR i := 1 TO 4 DO do in one scan?
+question: Which expression says whether there is a car in space 3?
 options:
-  - { text: 'It runs its statements four times, with i equal to 1, 2, 3 and 4', correct: true, feedback: 'Yes. That is why Full came ON in the same scan in which the fourth car came in.' }
-  - { text: 'It runs its statements once, and i goes up by one in each scan', feedback: 'Then the count would need four scans. In the run both signs changed in the scan of the fourth car.' }
-  - { text: 'It repeats its statements until a car leaves', feedback: 'A FOR loop ends when the counter passes its last value. The program then goes on with the next statement.' }
+  - { text: 'Spaces[3].Car', correct: true, feedback: 'Yes. The index picks the third space, and the member name picks one of its values.' }
+  - { text: 'Spaces.Car[3]', feedback: 'Spaces is the array, and it has no member Car. Each of its elements has one, so the index comes first.' }
+  - { text: 'Spaces[3]', feedback: 'That is the whole space, with Car and Free. A condition needs one of the two.' }
 ```
 
 ## What you will do in the practice
 
-A ward has three call buttons and one acknowledge button. The starting project keeps the three buttons in an array of structures named `Calls`, and it has no loop. You will write one loop that handles the three calls with the same statements. You will decide how a call is kept after its button is released and how the two outputs are worked out from the three calls, then press {{ui:learn.check}}. The scenario runs for {{t:110}} ms, with four calls and one acknowledgement.
+A ward has three call buttons and one acknowledge button. The starting project keeps the three buttons in an array of structures named `Calls`, and it has no loop. You will write one loop that handles the three calls with the same statements. You will decide how a call is kept after its button is released and how the two outputs are worked out from the three calls, then press {{ui:learn.check}}. The scenario runs for {{t:150}} ms, with five calls and two acknowledgements.

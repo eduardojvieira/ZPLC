@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "Read tests/conveyor-jam-timing.scenario.json next to src/Conveyor.st. Start is pressed at {{t:0}} ms, a jam appears at {{t:30}} ms and clears at {{t:50}} ms, Reset is pressed at {{t:40}} ms (jam present) and at {{t:60}} ms (jam cleared), and Start is pressed again at {{t:80}} ms.",
+      "body": "Read tests/conveyor-jam-timing.scenario.json next to src/Conveyor.st. Start is pressed at {{t:0}} ms, a jam appears at {{t:30}} ms and clears at {{t:50}} ms, Reset is pressed at {{t:40}} ms (jam present) and at {{t:60}} ms (jam cleared), and Start is pressed again at {{t:80}} ms. From {{t:110}} to {{t:170}} ms Start is held down through a second jam and its reset. From {{t:200}} to {{t:230}} ms Stop is held down, and Start is pressed during it. At {{t:280}} ms Start is pressed after a third jam and before its reset.",
       "checkpoint": "The program must keep the fault after the jam has gone, until a Reset releases it, before the scenario can pass."
     },
     {
@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter lets the belt run through a jam and puts the fault lamp out with the jam. The belt must stop with the jam, the fault must stay while the jam is present and after it has cleared, until Reset is ON with no jam present, and the belt must run again only after a new Start.",
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter copies Start to the belt and the jam sensor to the lamp, so the belt drops when Start is released and nothing remembers the jam. The belt must keep running after Start and stop with the jam, the fault must stay while the jam is present and after it has cleared, until Reset is ON with no jam present, and the belt must run again only after a new Start. You write the program from its declarations; the one you wrote for the lesson before is a good place to begin.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the belt and the fault lamp during the jam, after it clears, after the reset and after a new Start; the two must never be ON together."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the belt and the fault lamp during the jam, after it clears, after the reset and after a new Start, and that Stop stops the belt. A Start held down since before the jam, or pressed before the Stop or the fault ended, must not start it; the belt and the lamp must never be ON together."
     },
     {
       "key": "observe",
@@ -52,10 +52,10 @@
     },
     {
       "level": 2,
-      "text": "Two memories are missing. Faulted holds the fault: the jam sets it, and Reset clears it only on a scan without a jam. StartArmed says that Start has been released since the last stop or jam, so that a Start held down does not run the belt again. Handle the jam first, then Stop, then Start. What does the belt need besides the request, and what are the two reasons for the lamp to be ON?"
+      "text": "Besides Requested, the request to run, two memories are needed. Faulted holds the fault: the jam sets it, and Reset clears it only without a jam. StartArmed says that a press of Start counts. Declare it := TRUE; a stop or a jam clears it, and Start released with no fault kept sets it again. Handle the jam first, then Stop, then Start. What does the belt need besides the request, and what turns the lamp ON?"
     }
   ],
   "faultCases": [
-    "The starter lets the belt run through a jam and puts the fault lamp out with the jam. The belt must stop with the jam, the fault must stay while the jam is present and after it has cleared, until Reset is ON with no jam present, and the belt must run again only after a new Start."
+    "The starter copies Start to the belt and the jam sensor to the lamp, so the belt drops when Start is released and nothing remembers the jam. The belt must keep running after Start and stop with the jam, the fault must stay while the jam is present and after it has cleared, until Reset is ON with no jam present, and the belt must run again only after a new Start."
   ]
 }

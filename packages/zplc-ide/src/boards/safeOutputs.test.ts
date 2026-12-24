@@ -34,6 +34,9 @@ describe('the safe values a project declares for its outputs (RT-023)', () => {
       expect(problems).toHaveLength(1);
       expect(problems[0]).toContain("'Relay'");
       expect(problems[0]).toMatch(/true or false/);
+      // the value is of the person: the message names its place alone, also for an assistant that is not shown it
+      expect(problems[0]).toContain('io.outputs[0].safe');
+      expect(problems[0]).toBe("Output 'Relay' (%QX0.0): io.outputs[0].safe is not a safe value, which is true or false");
     }
   });
 

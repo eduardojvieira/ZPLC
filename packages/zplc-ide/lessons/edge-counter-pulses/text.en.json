@@ -17,8 +17,8 @@
     {
       "key": "predict",
       "title": "Predict",
-      "body": "The scenario gives PulseInput three pulses, rising at {{t:10}}, {{t:30}} and {{t:50}} ms, and presses Reset at {{t:70}} ms. Predict CountReached at {{t:0}}, {{t:10}}, {{t:30}}, {{t:50}} and {{t:70}} ms.",
-      "checkpoint": "CountReached stays OFF at {{v:EdgeCounter.CountReached=false@0|0}}, {{v:EdgeCounter.CountReached=false@10|10}}, and {{v:EdgeCounter.CountReached=false@30|30}} ms; turns ON at {{v:EdgeCounter.CountReached=true@50|50}} after the third edge; returns OFF at {{v:EdgeCounter.CountReached=false@70|70}} with Reset."
+      "body": "The scenario gives PulseInput three pulses, rising at {{t:10}}, {{t:30}} and {{t:50}} ms, and presses Reset at {{t:70}} ms. A fourth pulse then stays ON from {{t:90}} to {{t:140}} ms. Predict CountReached at {{t:0}}, {{t:10}}, {{t:30}}, {{t:50}}, {{t:70}} and {{t:140}} ms.",
+      "checkpoint": "CountReached stays OFF at {{v:EdgeCounter.CountReached=false@0|0}}, {{v:EdgeCounter.CountReached=false@10|10}}, and {{v:EdgeCounter.CountReached=false@30|30}} ms; turns ON at {{v:EdgeCounter.CountReached=true@50|50}} after the third edge; returns OFF at {{v:EdgeCounter.CountReached=false@70|70}} with Reset; and is still OFF at {{v:EdgeCounter.CountReached=false@140|140}}, because the long pulse counts once."
     },
     {
       "key": "edit",
@@ -30,12 +30,12 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check CountReached: OFF for the first two pulses, ON from the third one, and OFF again after Reset."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check CountReached: OFF for the first two pulses, ON from the third one, OFF again after Reset, and still OFF during a fourth pulse that lasts several scans."
     },
     {
       "key": "observe",
       "title": "Observe",
-      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and follow CountReached in the trace; PulseInput and Reset follow the scenario's events: nothing changes on the first two pulses, CountReached rises with the third at {{t:50}} ms, and it falls when Reset rises at {{t:70}} ms.",
+      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and follow CountReached in the trace; PulseInput and Reset follow the scenario's events: nothing changes on the first two pulses, CountReached rises with the third at {{t:50}} ms, and it falls when Reset rises at {{t:70}} ms. The long pulse from {{t:90}} ms adds one and changes nothing.",
       "checkpoint": "CountReached rises once, at the third rising edge, and falls once, with Reset."
     },
     {

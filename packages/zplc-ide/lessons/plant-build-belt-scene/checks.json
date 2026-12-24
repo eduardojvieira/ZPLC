@@ -1,6 +1,26 @@
 {
   "schemaVersion": 1,
-  "alsoGreen": [],
+  "alsoGreen": [
+    {
+      "intent": "builds the scene of the second hint, with the belt of 2.4 m and every other setting as it comes",
+      "files": {
+        "scene.json": "{\n  \"schemaVersion\": 1,\n  \"name\": \"Empty floor\",\n  \"parts\": [\n    {\n      \"id\": \"belt1-1\",\n      \"part\": \"belt\",\n      \"name\": \"Belt1\",\n      \"position\": [\n        0,\n        0,\n        0\n      ],\n      \"rotationYDeg\": 0,\n      \"config\": {\n        \"length\": 2.4,\n        \"width\": 0.6,\n        \"speedMps\": 0.5,\n        \"accelMps2\": 1,\n        \"allowReverse\": false\n      }\n    },\n    {\n      \"id\": \"emitter1-1\",\n      \"part\": \"emitter\",\n      \"name\": \"Emitter1\",\n      \"position\": [\n        -1,\n        0,\n        0\n      ],\n      \"rotationYDeg\": 0,\n      \"config\": {\n        \"kind\": \"box\",\n        \"vary\": \"none\",\n        \"codes\": 3,\n        \"colour\": \"red\",\n        \"material\": \"plastic\",\n        \"code\": 0,\n        \"height\": \"0.3\",\n        \"mass\": \"2\",\n        \"intervalMs\": 0,\n        \"maxItems\": 10\n      }\n    },\n    {\n      \"id\": \"eyefar-1\",\n      \"part\": \"sensor-diffuse\",\n      \"name\": \"EyeFar\",\n      \"position\": [\n        0.75,\n        0,\n        -0.5\n      ],\n      \"rotationYDeg\": 270,\n      \"config\": {\n        \"rangeM\": 0.5,\n        \"heightM\": 0.1\n      }\n    },\n    {\n      \"id\": \"startbutton-1\",\n      \"part\": \"push-button\",\n      \"name\": \"StartButton\",\n      \"position\": [\n        -1,\n        0,\n        -0.75\n      ],\n      \"rotationYDeg\": 0,\n      \"config\": {}\n    }\n  ],\n  \"cameras\": []\n}\n",
+        "src/BeltToSensor.st": "PROGRAM BeltToSensor\nVAR_INPUT\n    Start  AT %I0.0 : BOOL;\n    EyeFar AT %I0.1 : BOOL;\nEND_VAR\nVAR_OUTPUT\n    Run  AT %Q0.0 : BOOL;\n    Emit AT %Q0.1 : BOOL;\nEND_VAR\nVAR\n    Running : BOOL;\nEND_VAR\n\nIF Start THEN\n    Running := TRUE;\nEND_IF;\nIF EyeFar THEN\n    Running := FALSE;\nEND_IF;\n\nRun := Running;\nEmit := Start;\n\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "Start asks that the sensor is dark",
+      "files": {
+        "src/BeltToSensor.st": "PROGRAM BeltToSensor\nVAR_INPUT\n    Start  AT %I0.0 : BOOL;\n    EyeFar AT %I0.1 : BOOL;\nEND_VAR\nVAR_OUTPUT\n    Run  AT %Q0.0 : BOOL;\n    Emit AT %Q0.1 : BOOL;\nEND_VAR\nVAR\n    Running : BOOL;\nEND_VAR\n\nIF EyeFar THEN\n    Running := FALSE;\nEND_IF;\nIF Start AND NOT EyeFar THEN\n    Running := TRUE;\nEND_IF;\n\nRun := Running;\nEmit := Start;\n\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "a seal-in",
+      "files": {
+        "src/BeltToSensor.st": "PROGRAM BeltToSensor\nVAR_INPUT\n    Start  AT %I0.0 : BOOL;\n    EyeFar AT %I0.1 : BOOL;\nEND_VAR\nVAR_OUTPUT\n    Run  AT %Q0.0 : BOOL;\n    Emit AT %Q0.1 : BOOL;\nEND_VAR\nVAR\n    Running : BOOL;\nEND_VAR\n\nRunning := (Start OR Running) AND NOT EyeFar;\n\nRun := Running;\nEmit := Start;\n\nEND_PROGRAM\n"
+      }
+    }
+  ],
   "wrong": [
     {
       "intent": "starts the belt but never stops it at the sensor",
@@ -12,6 +32,19 @@
       "intent": "runs the belt only while the start button is held",
       "files": {
         "src/BeltToSensor.st": "PROGRAM BeltToSensor\nVAR_INPUT\n    Start  AT %I0.0 : BOOL;\n    EyeFar AT %I0.1 : BOOL;\nEND_VAR\nVAR_OUTPUT\n    Run  AT %Q0.0 : BOOL;\n    Emit AT %Q0.1 : BOOL;\nEND_VAR\nVAR\n    Running : BOOL;\nEND_VAR\n\nIF Start THEN\n    Running := TRUE;\nEND_IF;\nIF EyeFar THEN\n    Running := FALSE;\nEND_IF;\n\nRun := Start;\nEmit := Start;\n\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "leaves the belt at the length it comes with, 2 m, so the box never reaches the sensor",
+      "files": {
+        "scene.json": "{\n  \"schemaVersion\": 1,\n  \"name\": \"Empty floor\",\n  \"parts\": [\n    {\n      \"id\": \"belt1-1\",\n      \"part\": \"belt\",\n      \"name\": \"Belt1\",\n      \"position\": [\n        0,\n        0,\n        0\n      ],\n      \"rotationYDeg\": 0,\n      \"config\": {\n        \"length\": 2,\n        \"width\": 0.6,\n        \"speedMps\": 0.5,\n        \"accelMps2\": 1,\n        \"allowReverse\": false\n      }\n    },\n    {\n      \"id\": \"emitter1-1\",\n      \"part\": \"emitter\",\n      \"name\": \"Emitter1\",\n      \"position\": [\n        -1,\n        0,\n        0\n      ],\n      \"rotationYDeg\": 0,\n      \"config\": {\n        \"kind\": \"box\",\n        \"vary\": \"none\",\n        \"codes\": 3,\n        \"colour\": \"red\",\n        \"material\": \"plastic\",\n        \"code\": 0,\n        \"height\": \"0.3\",\n        \"mass\": \"2\",\n        \"intervalMs\": 0,\n        \"maxItems\": 10\n      }\n    },\n    {\n      \"id\": \"eyefar-1\",\n      \"part\": \"sensor-diffuse\",\n      \"name\": \"EyeFar\",\n      \"position\": [\n        0.75,\n        0,\n        -0.5\n      ],\n      \"rotationYDeg\": 270,\n      \"config\": {\n        \"rangeM\": 0.5,\n        \"heightM\": 0.1\n      }\n    },\n    {\n      \"id\": \"startbutton-1\",\n      \"part\": \"push-button\",\n      \"name\": \"StartButton\",\n      \"position\": [\n        -1,\n        0,\n        -0.75\n      ],\n      \"rotationYDeg\": 0,\n      \"config\": {}\n    }\n  ],\n  \"cameras\": []\n}\n",
+        "src/BeltToSensor.st": "PROGRAM BeltToSensor\nVAR_INPUT\n    Start  AT %I0.0 : BOOL;\n    EyeFar AT %I0.1 : BOOL;\nEND_VAR\nVAR_OUTPUT\n    Run  AT %Q0.0 : BOOL;\n    Emit AT %Q0.1 : BOOL;\nEND_VAR\nVAR\n    Running : BOOL;\nEND_VAR\n\nIF Start THEN\n    Running := TRUE;\nEND_IF;\nIF EyeFar THEN\n    Running := FALSE;\nEND_IF;\n\nRun := Running;\nEmit := Start;\n\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "lets Start win over the sensor, so a press with the box at the sensor runs the box off the belt",
+      "files": {
+        "src/BeltToSensor.st": "PROGRAM BeltToSensor\nVAR_INPUT\n    Start  AT %I0.0 : BOOL;\n    EyeFar AT %I0.1 : BOOL;\nEND_VAR\nVAR_OUTPUT\n    Run  AT %Q0.0 : BOOL;\n    Emit AT %Q0.1 : BOOL;\nEND_VAR\nVAR\n    Running : BOOL;\nEND_VAR\n\nIF EyeFar THEN\n    Running := FALSE;\nEND_IF;\nIF Start THEN\n    Running := TRUE;\nEND_IF;\n\nRun := Running;\nEmit := Start;\n\nEND_PROGRAM\n"
       }
     }
   ]

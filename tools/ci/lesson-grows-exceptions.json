@@ -6,11 +6,6 @@
       "statements": 2,
       "reason": "The learner adds 2 rungs and 4 elements to the 2 rungs given: OffTimer.Q sets LED_Output and OnTimer.Q resets it, the half of the blinker the module teaches (owner, 2026-12-05)."
     },
-    "conveyor-two-parts-diagnosis": {
-      "path": "st",
-      "statements": 3,
-      "reason": "The learner adds 44 lines to 3 placeholder statements: the learner writes the program (owner, 2026-11-30)."
-    },
     "first-blink-simulation": {
       "path": "st",
       "statements": 5,

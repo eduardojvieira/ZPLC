@@ -52,7 +52,7 @@ You do not need to find that time by trial. The machine's configuration gives th
 - **Long jog (reaches top speed, `t >= v / a`).** The axis ramps up to `v`, cruises at `v`, and coasts to rest at the same rate `a` once the output turns off. The distance lost while accelerating equals the coasting distance while braking, so they cancel out: `d = v * t`, which gives `t = d / v`.
 - **Short jog (never reaches top speed, `t < v / a`).** The axis accelerates for time `t` and coasts to rest for another time `t`, covering `0.5 * a * t * t` on each half. The total distance is `d = a * t * t`, which gives `t = sqrt(d / a)`.
 
-In `Palletizer1`, the vertical axis has a `1.0 m` stroke, top speed `1.5 m/s` and acceleration `2 m/s²`, so reaching top speed takes `0.75 s`. Each standard box is `0.3 m` tall. From those numbers you can work out the distance from `YMax` to each layer and the jog time for each stop, then store the table of times in an `ARRAY` filled by one `FOR` loop so a single sequence handles every layer.
+In `Palletizer1`, the vertical axis has a `1.0 m` stroke, top speed `1.5 m/s` and acceleration `2 m/s²`, so reaching top speed takes `0.75 s`. Each standard box is `0.3 m` tall. The clamp takes the layer in the forming zone from `0.60 m` below `YMax`: held there, the layer touches the pallet just when the head reaches `YMin`. From those numbers you can work out the jog of the pick, the distance from `YMax` to each layer and the jog time for each stop, then store the table of times in an `ARRAY` filled by one `FOR` loop so a single sequence handles every layer.
 
 ```timing
 span: 2400

@@ -94,6 +94,15 @@ describe('the reading view (LRN-039)', () => {
     expect(isFocused(dom.screen.getByRole('heading', { level: 2, name: WITH.text.en.title }))).toBe(true);
   });
 
+  it('LRN-039 the end of the page offers the way on: the last button starts the practice', async () => {
+    const { user } = await open(WITH.id);
+    const buttons = dom.within(dialog()!).getAllByRole('button');
+    expect(buttons.at(-1)!.textContent).toBe(dom.t('learnReading.view.practiceEnd'));
+    await user.click(buttons.at(-1)!);
+    expect(dialog()).toBeNull();
+    expect(isFocused(dom.screen.getByRole('heading', { level: 2, name: WITH.text.en.title }))).toBe(true);
+  });
+
   it('LRN-039 Escape does what Practice does', async () => {
     const { user } = await open(WITH.id);
     await user.keyboard('{Escape}');
@@ -142,8 +151,11 @@ describe('the reading view (LRN-039)', () => {
         expect(view.contains(document.activeElement)).toBe(true);
       }
     }
-    // Check is disabled until an answer is chosen, so TRUE is the last stop: Tab wraps to Back, Shift+Tab reaches Practice.
+    // Check is disabled until an answer is chosen, so the way on follows TRUE and is the last stop: Tab wraps from it to Back.
+    // Shift+Tab from TRUE reaches Practice.
     radio.focus();
+    await user.tab();
+    expect(isFocused(dom.within(view).getByRole('button', { name: dom.t('learnReading.view.practiceEnd') }))).toBe(true);
     await user.tab();
     expect(isFocused(dom.within(view).getByRole('button', { name: dom.t('learnReading.view.back') }))).toBe(true);
     radio.focus();

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-counted-queue-ladder",
-  "version": 7,
+  "version": 9,
   "order": 1123,
   "module": 12,
   "level": "advanced",
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "counted-queue",
     "path": "tests/counted-queue.scenario.json",
-    "sha256": "681b439b42a4844d35c84c8f1aed454f59eaaae194982add56de7c36bb91c092"
+    "sha256": "ad0215a90a41998e5c120abea38190bf728ad7a6c42cf709094d2f771fe40026"
   },
   "regressionScenarios": []
 }

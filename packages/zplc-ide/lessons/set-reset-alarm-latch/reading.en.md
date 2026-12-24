@@ -125,4 +125,4 @@ options:
 
 ## What you will do in the practice
 
-The starting program declares two latches, SetLatch (SR) and ResetLatch (RS), but its two alarms vanish with the fault. You will make SetFirst and ResetFirst stay ON after the fault that starts at {{t:10}} ms, until Ack at {{t:30}} ms, and make them differ when Fault and Ack arrive together at {{t:50}} ms: SetFirst stays ON and ResetFirst goes OFF. Then press {{ui:learn.check}}.
+The starting program declares two latches, SetLatch (SR) and ResetLatch (RS), but its two alarms vanish with the fault. You will make SetFirst and ResetFirst stay ON after the fault that starts at {{t:10}} ms, until Ack at {{t:30}} ms, and make them differ when Fault and Ack arrive together at {{t:50}} ms: SetFirst stays ON and ResetFirst goes OFF. The two arrive together once more at {{t:80}} ms and leave together at {{t:90}} ms, and each output must then keep its value. Then press {{ui:learn.check}}.

@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/Reversing.ld.json two rungs are drawn, one per direction. Each holds its coil on with a seal-in under its pushbutton, and has StopPB and the permissive LubeOk in series. Add the interlock: Forward must never turn ON while Reverse is ON, and Reverse never while Forward is ON.",
+      "body": "In src/Reversing.ld.json two rungs are drawn, one per direction. Each holds its coil on with a seal-in under its pushbutton, and has StopPB and the permissive LubeOk in series. Add the interlock: Forward must never turn ON while Reverse is ON, and Reverse never while Forward is ON. In this exercise StopPB is TRUE while the button is pressed. A real stop button is wired normally closed, so that a broken wire also stops the machine.",
       "checkpoint": "Forward and Reverse are never ON together, a running direction ignores the other pushbutton, and losing LubeOk drops either one."
     },
     {

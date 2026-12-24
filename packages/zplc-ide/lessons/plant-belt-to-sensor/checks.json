@@ -1,6 +1,19 @@
 {
   "schemaVersion": 1,
-  "alsoGreen": [],
+  "alsoGreen": [
+    {
+      "intent": "Start asks that the sensor is dark",
+      "files": {
+        "src/BeltToSensor.st": "PROGRAM BeltToSensor\nVAR_INPUT\n    Start  AT %I0.0 : BOOL;\n    EyeFar AT %I0.1 : BOOL;\nEND_VAR\nVAR_OUTPUT\n    Run  AT %Q0.0 : BOOL;\n    Emit AT %Q0.1 : BOOL;\nEND_VAR\nVAR\n    Running : BOOL;\nEND_VAR\n\nIF EyeFar THEN\n    Running := FALSE;\nEND_IF;\nIF Start AND NOT EyeFar THEN\n    Running := TRUE;\nEND_IF;\n\nRun := Running;\nEmit := Start;\n\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "a seal-in",
+      "files": {
+        "src/BeltToSensor.st": "PROGRAM BeltToSensor\nVAR_INPUT\n    Start  AT %I0.0 : BOOL;\n    EyeFar AT %I0.1 : BOOL;\nEND_VAR\nVAR_OUTPUT\n    Run  AT %Q0.0 : BOOL;\n    Emit AT %Q0.1 : BOOL;\nEND_VAR\nVAR\n    Running : BOOL;\nEND_VAR\n\nRunning := (Start OR Running) AND NOT EyeFar;\n\nRun := Running;\nEmit := Start;\n\nEND_PROGRAM\n"
+      }
+    }
+  ],
   "wrong": [
     {
       "intent": "starts the belt but never stops it at the sensor",
@@ -12,6 +25,12 @@
       "intent": "runs the belt only while the start button is held",
       "files": {
         "src/BeltToSensor.st": "PROGRAM BeltToSensor\nVAR_INPUT\n    Start  AT %I0.0 : BOOL;\n    EyeFar AT %I0.1 : BOOL;\nEND_VAR\nVAR_OUTPUT\n    Run  AT %Q0.0 : BOOL;\n    Emit AT %Q0.1 : BOOL;\nEND_VAR\nVAR\n    Running : BOOL;\nEND_VAR\n\nIF Start THEN\n    Running := TRUE;\nEND_IF;\nIF EyeFar THEN\n    Running := FALSE;\nEND_IF;\n\nRun := Start;\nEmit := Start;\n\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "lets Start win over the sensor, so a press with the box at the sensor runs the box off the belt",
+      "files": {
+        "src/BeltToSensor.st": "PROGRAM BeltToSensor\nVAR_INPUT\n    Start  AT %I0.0 : BOOL;\n    EyeFar AT %I0.1 : BOOL;\nEND_VAR\nVAR_OUTPUT\n    Run  AT %Q0.0 : BOOL;\n    Emit AT %Q0.1 : BOOL;\nEND_VAR\nVAR\n    Running : BOOL;\nEND_VAR\n\nIF EyeFar THEN\n    Running := FALSE;\nEND_IF;\nIF Start THEN\n    Running := TRUE;\nEND_IF;\n\nRun := Running;\nEmit := Start;\n\nEND_PROGRAM\n"
       }
     }
   ]

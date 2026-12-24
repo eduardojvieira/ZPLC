@@ -41,8 +41,8 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "If you wrote one function, the program calls it twice on every scan, once for Bake and once for Dry. What does the second call know of the first? And if you had written the rule as a function block with two instances, what would each instance keep from one scan to the next?",
-      "checkpoint": "You can say that a function keeps nothing from one call to the next, so each call starts from its inputs alone, and that each instance of a function block keeps its own variables between scans."
+      "body": "If you wrote one function, the program calls it twice on every scan, once for Bake and once for Dry. What does the second call know of the first? Then think of the timers you have used: a timer must know on this scan how long it has been running. Could a function do that work?",
+      "checkpoint": "You can say that a function keeps nothing from one call to the next, so each call starts from its inputs alone, and that this is why a timer is a function block: each instance keeps its own variables between scans."
     }
   ],
   "hints": [

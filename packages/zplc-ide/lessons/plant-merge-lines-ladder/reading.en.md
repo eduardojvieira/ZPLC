@@ -104,4 +104,4 @@ options:
 
 ## What you will do in the practice
 
-The starting diagram in `src/MergeLines.ld.json` declares all local variables, counters, inputs and outputs with no rungs. The scenario presses the start button at {{t:200}} ms and checks that all six boxes — three from each feeder — leave the outfeed with no collisions and with `Done` on at {{t:25000}} ms. Draw the feeder loading, priority grant latches and blade interlock rungs, save the file and press {{ui:learn.check}}.
+The starting diagram in `src/MergeLines.ld.json` declares all local variables, counters, inputs and outputs with no rungs. The scenario presses the start button at {{t:200}} ms and checks that all six boxes — three from each feeder — leave the outfeed with no collisions and with `Done` on at {{t:40000}} ms. Draw the feeder loading, priority grant latches and blade interlock rungs, save the file and press {{ui:learn.check}}.

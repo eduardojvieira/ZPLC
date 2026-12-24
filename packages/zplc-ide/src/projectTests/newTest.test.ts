@@ -102,8 +102,36 @@ describe('the New test action (TST-009)', () => {
     const result = await createTest(broken.context);
     expect(result).toEqual({
       ok: false,
-      message: 'Broken did not build, so its outputs are not known: fix the build errors, then try again.',
+      message: 'The project did not build, so the outputs of Broken are not known: fix the build errors, then try again.',
     });
     expect(none.written.size + broken.written.size).toBe(0);
+  });
+
+  it('TST-009 a program that uses a global and a block of other files is compiled with them, as Build does', async () => {
+    const sources: Record<string, string> = {
+      'src/Alarm.st': 'PROGRAM Alarm\nVAR_OUTPUT Horn AT %QX0.1 : BOOL; END_VAR\nHorn := Go;\nEND_PROGRAM\n',
+      'src/Globals.st': 'VAR_GLOBAL Go : BOOL; END_VAR\n',
+      'src/Main.st':
+        'PROGRAM Main\nVAR L : Latch; END_VAR\nVAR_OUTPUT Lamp AT %QX0.0 : BOOL; END_VAR\nL(S := Go);\nLamp := L.Q;\nEND_PROGRAM\n',
+      'lib/Latch.st': 'FUNCTION_BLOCK Latch\nVAR_INPUT S : BOOL; END_VAR\nVAR_OUTPUT Q : BOOL; END_VAR\nQ := S OR Q;\nEND_FUNCTION_BLOCK\n',
+    };
+    const { context, written, tree } = project('', 'Main.st');
+    const inSrc = Object.keys(sources).filter((path) => path.startsWith('src/'));
+    tree.children = [
+      folder(
+        'src',
+        inSrc.map((path) => file(path)),
+      ),
+      folder('lib', [file('lib/Latch.st')]),
+    ];
+    context.read = async (path) => sources[path] ?? null;
+    const main = config('Main.st');
+    const tasks = [...main.tasks, { ...main.tasks[0]!, name: 'Second', programs: ['Alarm.st'] }];
+    context.config = { ...main, tasks, libraries: ['lib'] } as ZPLCProjectConfig;
+    expect(await createTest(context)).toMatchObject({ ok: true, signal: 'Main.Lamp' });
+    expect(written.size).toBe(1);
+    // the build reads no folder that zplc.json does not list, and neither does a new test
+    context.config = { ...main, tasks, libraries: [] } as ZPLCProjectConfig;
+    expect(await createTest(context)).toMatchObject({ ok: false });
   });
 });

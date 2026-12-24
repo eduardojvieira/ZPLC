@@ -18,7 +18,7 @@
       "key": "predict",
       "title": "Predict",
       "body": "The set point is raised to 0.5 m at {{t:200}} ms and the drain potentiometer is turned to 40 percent at {{t:40000}} ms. Predict the level between {{t:30000}} ms and {{t:38000}} ms, and after the drain opens.",
-      "checkpoint": "The level rises to about 0.5 m without ringing and stays in the band from 0.45 m to 0.55 m, before and after the drain opens: the inlet makes up the water the drain takes, with a small offset."
+      "checkpoint": "The level rises to about 0.5 m without ringing and stays in the band from 0.45 m to 0.55 m, before and after the drain opens. The inlet valve closes slowly, so the level passes the set point and stops near 0.54 m. While the drain is closed nothing takes that water out, so green goes off, because 0.54 m is more than 5 percent above, and comes back only when the drain opens. Then the inlet makes up the water the drain takes, with a small offset."
     },
     {
       "key": "edit",
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs src/TankLevel.ld.json with the tank, raises the set point and opens the drain, and tests {{assertions}} assertions on the tank: it stays in its band in two windows and it never spills.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check that the level stays in its band before and after the drain opens, and that the tank never spills."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check that the level stays in its band before and after the drain opens, that the drain takes the level below 0.5 m, that green is off while the level is too low or too high and on at the end, and that the tank never spills. They do not read the display: compare it with the tank yourself."
     },
     {
       "key": "observe",

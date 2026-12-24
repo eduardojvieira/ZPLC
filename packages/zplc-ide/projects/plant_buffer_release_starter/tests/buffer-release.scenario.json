@@ -36,14 +36,19 @@
         "fact:itemsRemoved": false
       }
     },
-    { "kind": "AT", "atMs": 18500, "condition": { "BufferRelease.Hold": true, "fact:count:EyeRelease": true } },
-    { "kind": "AT", "atMs": 36000, "condition": { "BufferRelease.Done": true, "BufferRelease.Hold": true } },
+    { "kind": "AT", "atMs": 18500, "condition": { "BufferRelease.Hold": true, "fact:count:EyeRelease": 1 } },
+    {
+      "kind": "AT",
+      "atMs": 36000,
+      "condition": { "BufferRelease.Done": true, "BufferRelease.Hold": true, "fact:emitted:Emitter1": 5, "fact:count:EyeRelease": 5 }
+    },
     {
       "kind": "EVENTUALLY",
       "fromMs": 0,
       "withinMs": 36000,
       "condition": { "fact:emitted:Emitter1": true, "fact:delivered:Remover1": true }
     },
-    { "kind": "ALWAYS", "condition": { "BufferRelease.Fault": false, "fact:itemsDropped": false, "fact:itemsCollided": false } }
+    { "kind": "ALWAYS", "condition": { "BufferRelease.Fault": false, "fact:itemsDropped": false, "fact:itemsCollided": false } },
+    { "kind": "NEVER", "condition": { "BufferRelease.Done": true, "fact:count:EyeRelease": 4 } }
   ]
 }

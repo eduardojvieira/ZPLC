@@ -17,7 +17,7 @@
     {
       "key": "predict",
       "title": "Predict",
-      "body": "The tank, the scenario and the tuning are those of the previous lesson. Predict what the level does when the set point goes to 0.5 m at {{t:200}} ms, when the drain opens at {{t:40000}} ms and when the set point falls to 0.3 m at {{t:70000}} ms.",
+      "body": "The tank, the scenario and the tuning are those of the previous lesson. Predict what the level does when the set point goes to 0.5 m at {{t:200}} ms, when the drain opens at {{t:40000}} ms and when the set point falls to 0.3 m at {{t:70000}} ms. Think about the green lamp too: until the drain opens nothing lets water out, so a level that goes more than 5 percent past the set point stays there, and green stays off until {{t:40000}} ms.",
       "checkpoint": "The level is in the band from 0.45 m to 0.55 m in the window that starts at {{t:30000}} ms and in the window that starts at {{t:60000}} ms, and out of it at the end."
     },
     {

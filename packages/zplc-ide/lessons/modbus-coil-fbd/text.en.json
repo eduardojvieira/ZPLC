@@ -42,7 +42,7 @@
       "key": "reflect",
       "title": "Reflect",
       "body": "What would the scenario show if Rd read coil 5 instead of coil 4, or if Wr wrote FALSE? Remove the old wire to Rd.ADDR, wire a new constant 5 to it and see which assertion fails.",
-      "checkpoint": "Coil 5 was never written and reads OFF, so Echo never turns ON; writing FALSE does the same. Sharing one constant between the two blocks is what keeps them on the same coil. The scenario shows how the blocks behave against the double that ZPLC starts. It does not show that a real Modbus device accepts the same function codes, addresses or timing: that has to be checked against that device."
+      "checkpoint": "Coil 5 was never written and reads OFF, so Echo never turns ON; writing FALSE does the same. A wire from Send to Rd.EN passes here, because this server answers the requests in the order in which they are sent; with another server the read could come first. Sharing one constant between the two blocks is what keeps them on the same coil. The scenario shows how the blocks behave against the double that ZPLC starts. It does not show that a real Modbus device accepts the same function codes, addresses or timing: that has to be checked against that device."
     }
   ],
   "hints": [

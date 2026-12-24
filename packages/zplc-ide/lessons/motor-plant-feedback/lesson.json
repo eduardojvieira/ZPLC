@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "motor-plant-feedback",
-  "version": 7,
+  "version": 9,
   "order": 6,
   "module": 6,
   "level": "intermediate",
@@ -27,14 +27,14 @@
     "program": "src/MotorPlant.st"
   },
   "solution": {
-    "project": "motor_plant",
+    "project": "motor_plant_feedback",
     "program": "src/MotorPlant.st"
   },
   "scenario": {
     "file": "scenario.json",
     "id": "MotorPlant",
     "path": "tests/motor-plant.scenario.json",
-    "sha256": "8e545033f57a6ec3df9019b295286a575bffd0010d174ffd6683f10a74631468"
+    "sha256": "994c96fe54ee246644033b9268acd1711294f70e504f71eacfad93bd7d0759a8"
   },
   "regressionScenarios": []
 }

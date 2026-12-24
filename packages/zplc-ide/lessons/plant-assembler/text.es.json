@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la máquina en reposo antes de la pulsación, un par ensamblado que llega al final de la línea, nada caído, y al final la luz verde encendida con la ventosa apagada."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la máquina en reposo antes de la pulsación, tres pares ensamblados, uno que llega al final de la línea, nada caído, y al final la luz verde encendida con la ventosa apagada. La lámpara que indica el final del trabajo debe seguir apagada mientras falte una pieza."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflexionar",
-      "body": "El diagrama muestra toda la secuencia; las condiciones de transición son la única forma de pasar de un paso a otro, así que un final de carrera que falta detiene el ensamblador. El escenario prueba que se hizo y se entregó al menos un ensamble, que nada se cayó y que Green está encendido al final. No cuenta que se hagan exactamente tres.",
+      "body": "El diagrama muestra toda la secuencia; las condiciones de transición son la única forma de pasar de un paso a otro, así que un final de carrera que falta detiene el ensamblador. El escenario prueba que se hicieron exactamente tres ensambles, que una pieza llegó al final de la línea, que nada se cayó y que Green está encendido al final.",
       "checkpoint": "Solo se prueba lo que comprueban las aserciones; nada más."
     }
   ],
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Después de RETURNING dé dos transiciones: una a FINISHED cuando la cuenta llegó a 3 y otra a CLEARING en caso contrario. Mantenga cerrado el tope retráctil de la base hasta que la tapa se suelte, ábralo en RAISING y ciérrelo de nuevo en FEEDBASE cuando la base ensamblada ya salió."
+      "text": "Cuando el brazo vuelve a estar sobre la cinta de tapas, dos transiciones salen de ese paso: una a un último paso que enciende Green cuando la cuenta llegó a 3, y otra a un paso que espera a que salga el ensamble terminado. Mantenga cerrado el tope retráctil de la base hasta que la tapa se suelte, ábralo mientras el brazo sube y ciérrelo de nuevo antes de pedir la base siguiente."
     }
   ],
   "faultCases": [

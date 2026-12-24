@@ -1,0 +1,29 @@
+{
+  "requirement": "CMP-017",
+  "title": "the day after a DATE, in the form the message of the build gives",
+  "note": "SEL gives the integer the type of the DATE beside it and compares nothing, so it holds across 1970 and across 19 January 2038",
+  "scans": 1,
+  "scanMs": 10,
+  "expect": [
+    {
+      "at": "%QX0.0",
+      "type": "BOOL",
+      "value": true
+    },
+    {
+      "at": "%QX0.1",
+      "type": "BOOL",
+      "value": true
+    },
+    {
+      "at": "%QX0.2",
+      "type": "BOOL",
+      "value": true
+    },
+    {
+      "at": "%QX0.3",
+      "type": "BOOL",
+      "value": true
+    }
+  ]
+}

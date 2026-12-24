@@ -17,7 +17,8 @@
  * fall.
  *
  * Start only needs a pulse because Requested remembers it until Stop. Stop wins
- * over Start when both are TRUE.
+ * over Start when both are TRUE. Only a new press counts: a Start that is still
+ * held down when Stop is released does not start the motor again.
  *
  * Start-failure timeout: a command that is not followed by AtSpeed must not
  * stay energised for ever. If the motor has been commanded for StartTimeout
@@ -40,6 +41,8 @@ END_VAR
 VAR
     (* start/stop memory: set by Start, cleared by Stop or by a start failure *)
     Requested : BOOL := FALSE;
+    (* TRUE for the one scan in which Start is pressed *)
+    StartPress : R_TRIG;
     (* latched when the feedback did not arrive in time *)
     StartFailed : BOOL := FALSE;
     (* runs while the motor is requested but not at speed *)
@@ -53,6 +56,7 @@ VAR_OUTPUT
     Fault AT %Q0.2 : BOOL;
 END_VAR
 
+StartPress(CLK := Start);
 StartTimer(IN := Requested AND NOT AtSpeed, PT := T#1s);
 
 IF Stop THEN
@@ -62,7 +66,7 @@ IF Stop THEN
 ELSIF StartTimer.Q THEN
     Requested := FALSE;
     StartFailed := TRUE;
-ELSIF Start AND NOT StartFailed THEN
+ELSIF StartPress.Q AND NOT StartFailed THEN
     Requested := TRUE;
 END_IF;
 

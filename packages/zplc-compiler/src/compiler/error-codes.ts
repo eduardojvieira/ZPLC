@@ -378,10 +378,12 @@ export const ERROR_CODE_TABLE = {
         summary: {
             en:
                 'A standard function is given a type it does not accept in this release (a 64-bit or LREAL argument where only 32 bits ' +
-                'are defined, or a WSTRING).',
+                'are defined, or a WSTRING). `SHL`, `SHR`, `ROL` and `ROR` take an integer or a bit string and an integer count: to ' +
+                'multiply or divide a `REAL` by a power of two use `*` or `/`, or convert the value first.',
             es:
                 'A una función estándar se le da un tipo que no acepta en esta versión (un argumento de 64 bits o LREAL donde solo se ' +
-                'definen 32 bits, o un WSTRING).',
+                'definen 32 bits, o un WSTRING). `SHL`, `SHR`, `ROL` y `ROR` aceptan un entero o una cadena de bits y una cantidad ' +
+                'entera: para multiplicar o dividir un `REAL` por una potencia de dos use `*` o `/`, o convierta antes el valor.',
         },
     },
 

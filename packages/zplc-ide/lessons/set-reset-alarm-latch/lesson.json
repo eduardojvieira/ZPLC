@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "set-reset-alarm-latch",
-  "version": 10,
+  "version": 11,
   "order": 40,
   "module": 2,
   "level": "foundation",
@@ -23,7 +23,7 @@
     "file": "scenario.json",
     "id": "AlarmLatch",
     "path": "tests/alarm-latch.scenario.json",
-    "sha256": "1431b6ccd517bc5f2e9fc541d7609544d395bd00d5a701ec9620af6a42a07021"
+    "sha256": "9c09b5c301a0eb3b036f8a6e4e93b4b76d67fba6c25235cf9ad9c7700f28d848"
   },
   "regressionScenarios": [],
   "hardware": {

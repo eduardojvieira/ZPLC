@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-lift-stacking",
-  "version": 5,
+  "version": 8,
   "order": 172,
   "module": 17,
   "level": "advanced",
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "lift-stacking",
     "path": "tests/lift-stacking.scenario.json",
-    "sha256": "55fd209e932064f70ccbc43d5e2fa266d3855ce7f9912ae48f1102da9d038314"
+    "sha256": "f7a803920935e643186be0a51abd6b9f5a8b7a40aea125399d86d2b25fd44161"
   },
   "regressionScenarios": []
 }

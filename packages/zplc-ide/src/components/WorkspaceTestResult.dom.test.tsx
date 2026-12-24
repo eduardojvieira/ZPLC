@@ -55,6 +55,20 @@ const render = (over: Partial<Parameters<typeof WorkspaceTestResult>[0]> = {}) =
     />,
   );
 
+describe('the diagnostics of a run that did not build', () => {
+  it('shows a message of the compiler that has a translation in the language of the interface', () => {
+    const message = 'the count N of SHL must be an integer and this is a value of type DATE: give an integer';
+    const failed = { ...presentation, diagnostics: [{ code: 'UNSUPPORTED_ARGUMENT_TYPE', message, path: 'src/main.st' }] };
+    const ui = (
+      <WorkspaceTestResult presentation={failed} buildLink={verified} onRunScenario={() => undefined} scenarioRunDisabled={false} />
+    );
+    const spanish = dom.render(ui, { locale: 'es' });
+    expect(spanish.getByText(/la cantidad N de SHL debe ser un entero/)).toBeTruthy();
+    spanish.unmount();
+    expect(dom.render(ui).getByText(new RegExp(message))).toBeTruthy();
+  });
+});
+
 describe('the evidence record behind Details (TST-004)', () => {
   it('TST-004 the Details disclosure is closed and holds every field of the 2.0 evidence view', () => {
     render();
@@ -87,6 +101,17 @@ describe('the evidence record behind Details (TST-004)', () => {
     expect(dom.screen.queryByText(presentation.message)).toBeNull();
     expect(dom.screen.queryByText('Host evidence only')).toBeNull();
     expect(dom.screen.queryByText('Recorded during this host test run. It does not update with the live trace panel.')).toBeNull();
+  });
+
+  it('a long run keeps its recorded view and says how many samples it shows', () => {
+    const [scenario] = presentation.preview!.scenarios;
+    const long = {
+      ...presentation,
+      preview: { ...presentation.preview!, scenarios: [{ ...scenario!, truncated: true, totalSamples: 44 }] },
+    } as WorkspaceTestPresentation;
+    const { container } = render({ presentation: long });
+    const notice = container.querySelector('[data-recorded-samples-shown]');
+    expect(notice?.textContent).toBe(dom.t('console.samplesShown', { shown: 2, total: 44 }));
   });
 
   it('TST-004 pointing at a time opens Details and marks that sample in the recorded trace', () => {

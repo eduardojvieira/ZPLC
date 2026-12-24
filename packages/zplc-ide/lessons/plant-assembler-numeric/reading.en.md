@@ -1,6 +1,6 @@
 ## The machine
 
-This is the same assembly station as before—three belts in a line, two emitters, two stop blades, two optical sensors, a remover, a start button and a stack light—with one difference on `Pick1`. Instead of four direction outputs and four limit switches, the two-axis pick-and-place unit takes numeric position setpoints in centimetres (`XSet`, `YSet`) and reports its current position in centimetres (`XPos`, `YPos`).
+This station puts a lid on a base, three times. Lids come on one belt and bases on another, each with its emitter, its stop blade and its optical sensor. `Pick1`, a two-axis pick-and-place unit, carries each lid to its base, and a third belt takes the finished assembly to a remover. A start button and a stack light complete the station. `Pick1` takes its position as numbers: your program writes setpoints in centimetres (`XSet`, `YSet`), and the unit reports where it is in centimetres (`XPos`, `YPos`).
 
 ![The numeric two-axis assembly scene seen from the front. Three belt conveyors stand in a line from left to right: LidBelt with LidEmitter, LidBlade and LidEye on the left; BaseBelt with BaseEmitter, BaseBlade and BaseEye in the middle; and ExitBelt ending at Remover1 on the right. Pick1 bridges LidBelt and BaseBelt and exposes numeric position inputs XPos and YPos and setpoint outputs XSet and YSet instead of limit switches. StartButton sits behind LidBelt and StackLight1 stands beside ExitBelt. Each part has a label with its name, its kind and its wired signals.](images/machine.en.png)
 
@@ -66,6 +66,8 @@ Two habits keep numeric sequences readable and reliable:
 - **Change the setpoint once when entering the move state:** write the new setpoint in the transition that enters a move state, then let that state wait for the tolerance flag before advancing to the next state.
 
 A station that feeds itself also has to know when a part has been taken away. `F_TRIG`, from the lesson Load and unload three boxes, gives one scan of TRUE when a sensor signal ends.
+
+This station needs its parts in pairs, one lid and one base for each assembly. The press of Start asks both emitters for a first part, with a pulse of one scan each. After that each side asks for its own next part: the lid side when the pad has taken the lid, and the base side when the finished assembly has left its blade. A count on each side stops the feeding after three. The raised blades hold both parts still, and the pad goes down only when both sensors see one.
 
 ## Worked example
 

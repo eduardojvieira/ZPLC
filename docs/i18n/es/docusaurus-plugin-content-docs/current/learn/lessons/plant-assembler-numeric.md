@@ -23,7 +23,7 @@ Ordene a un ensamblador de dos ejes con consignas numéricas en centímetros y u
 - Rutas: Simulación
 - Página de lectura: sí
 - Planta: [Ensamble de dos ejes, numérico](../../plant/scenes/two-axis-assembly-numeric.md)
-- Requisitos previos: [plant-assembler](./plant-assembler.md)
+- Requisitos previos: [plant-belt-transfer](./plant-belt-transfer.md)
 
 ## Objetivos
 

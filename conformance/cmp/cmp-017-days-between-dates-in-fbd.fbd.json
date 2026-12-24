@@ -1,0 +1,87 @@
+{
+  "name": "DaysFbd",
+  "variables": {
+    "local": [],
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "Result",
+        "type": "DINT",
+        "address": "%QD0"
+      }
+    ]
+  },
+  "blocks": [
+    {
+      "id": "march",
+      "type": "input",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "variableName": "March"
+    },
+    {
+      "id": "january",
+      "type": "input",
+      "position": {
+        "x": 0,
+        "y": 1
+      },
+      "variableName": "January"
+    },
+    {
+      "id": "count",
+      "type": "DaysBetween",
+      "position": {
+        "x": 1,
+        "y": 0
+      },
+      "instanceName": "Count"
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "position": {
+        "x": 2,
+        "y": 0
+      },
+      "variableName": "Result"
+    }
+  ],
+  "connections": [
+    {
+      "id": "w1",
+      "from": {
+        "block": "march",
+        "port": "OUT"
+      },
+      "to": {
+        "block": "count",
+        "port": "Later"
+      }
+    },
+    {
+      "id": "w2",
+      "from": {
+        "block": "january",
+        "port": "OUT"
+      },
+      "to": {
+        "block": "count",
+        "port": "Earlier"
+      }
+    },
+    {
+      "id": "w3",
+      "from": {
+        "block": "count",
+        "port": "Days"
+      },
+      "to": {
+        "block": "out",
+        "port": "IN"
+      }
+    }
+  ]
+}

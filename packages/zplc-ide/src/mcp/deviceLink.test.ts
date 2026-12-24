@@ -198,7 +198,7 @@ describe('COM-030: the MCP server cannot open the device link', () => {
     // say how much of a recorded trace to read and which program variables to watch in the run (AIX-015, AI-08), or are the
     // project files to check or write with how to check them (AIX-011): a path and a text, never a device, port or session.
     const trace = ['mode', 'signals', 'includeInputs', 'watchSignals', 'fromMs', 'toMs', 'fromSample', 'limit'];
-    const write = ['files', 'compileCheck', 'requireCompile', 'expectedBaseSha256'];
+    const write = ['files', 'compileCheck', 'requireCompile', 'expectedBaseSha256', 'removeFromManifest'];
     // the private debugger (AIX-014): a session the server started, named by its id, and how to step, set and read it
     const debug = ['sessionId', 'withScene', 'inputs', 'plantActions', 'action', 'locations', 'cycles', 'durationMs', 'maxCycles'];
     const debugReads = ['watch', 'includeFacts', 'functionBlocks', 'includeSfc', 'includePlant'];

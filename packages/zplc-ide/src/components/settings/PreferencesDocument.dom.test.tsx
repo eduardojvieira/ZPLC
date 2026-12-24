@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
+import { START_PAGE } from '../../../scripts/startPage';
 import { isFocused, setupDom, stubMonaco, stubProjectLoader } from '../../test/dom';
 
 // SHL-011, SHL-012, FND-001: Preferences is a document of its own, open with or without a project, with the one theme control.
@@ -56,6 +57,24 @@ describe('Preferences (SHL-011, SHL-012) in a DOM', () => {
     expect(dom.screen.getByRole('heading', { level: 1, name: dom.t('welcome.title') })).toBeTruthy();
     expect(runCommand('file.preferences', { respectEnabled: true })).not.toBe('unavailable');
     expect(usePreferencesDocument.getState().active).toBe(true);
+  });
+
+  it('the packaged launch smoke of the release finds the start page and, from its Preferences entry, the theme control', async () => {
+    dom.patchStore(useIDEStore, { isProjectOpen: false, recentProjects: [], refreshRecentProjects: async () => undefined });
+    const { user } = dom.render(
+      <>
+        <Binder />
+        <WelcomeScreen />
+      </>,
+    );
+    expect(document.querySelector('h1')?.textContent).toBe(START_PAGE.title);
+    const entry = document.querySelector<HTMLElement>(START_PAGE.preferencesEntry);
+    expect(entry).not.toBeNull();
+    entry!.focus();
+    await user.keyboard('{Enter}');
+    await dom.waitFor(() => expect(document.querySelector(START_PAGE.themeControl)).not.toBeNull());
+    // the smoke types the first letter of the last option to choose High contrast
+    expect(document.querySelector(START_PAGE.themeControl)!.lastElementChild!.textContent).toBe(dom.t('theme.highContrast'));
   });
 
   it('SHL-011 Preferences holds none of the project fields and Project settings none of the preferences', () => {

@@ -42,9 +42,11 @@ export interface SyntaxIssue extends SourceSpan {
  *  - UNUSED_VARIABLE: a variable that is never read nor written
  *  - WRITE_ONLY_VARIABLE: a variable that is written and never read
  *  - OPTION_IGNORED: a project option, or a value of one, that has no effect on this compiler
- *  - SOURCE_NOT_COMPILED: a source file of the project folder that is in neither `src` nor a listed library
+ *  - SOURCE_NOT_COMPILED: a program no task runs, a function block of `src` that nothing uses, or a source file of
+ *    the project folder that is in neither `src` nor a listed library
  *  - WATCHDOG_RESET_NO_EFFECT: a call to WATCHDOG_RESET, which compiles to nothing: the runtime feeds the
  *    hardware watchdog itself after each completed scan (RT-034)
+ *  - FUNCTION_OUTPUT_NOT_READABLE: a VAR_OUTPUT or a VAR_IN_OUT of a FUNCTION, which no call can bind or read yet
  */
 export const WARNING_CODES = [
     'NON_IEC_HEX_LITERAL',
@@ -56,6 +58,7 @@ export const WARNING_CODES = [
     'OPTION_IGNORED',
     'SOURCE_NOT_COMPILED',
     'WATCHDOG_RESET_NO_EFFECT',
+    'FUNCTION_OUTPUT_NOT_READABLE',
 ] as const;
 
 export type WarningCode = (typeof WARNING_CODES)[number];

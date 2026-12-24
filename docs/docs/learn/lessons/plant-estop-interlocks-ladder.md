@@ -23,7 +23,7 @@ Make a running line stop when the emergency stop is pressed, show it with the re
 - Tracks: Simulation
 - Reading page: yes
 - Plant: [Three-level lifts](../../plant/scenes/three-level-lifts.md)
-- Prerequisites: [plant-three-level-lifts](./plant-three-level-lifts.md), [interlock-guard-permissive](./interlock-guard-permissive.md)
+- Prerequisites: [plant-lift-stacking](./plant-lift-stacking.md), [interlock-guard-permissive](./interlock-guard-permissive.md)
 
 ## Objectives
 

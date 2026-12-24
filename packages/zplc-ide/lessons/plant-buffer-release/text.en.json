@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter loads boxes but never holds them or releases them one at a time; add the steps and transitions that count five boxes in, hold the blade, release one per press, and finish with Done.",
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter loads boxes but never holds them or releases them one at a time; add the steps and transitions that count five boxes in, hold the blade, release one per press, and finish with Done. The five boxes must be waiting at the blade at {{t:15500}} ms, because the first press of the release button comes just after.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the blade holding and no box past it before the first press, a box let through after it, a box taken away at the end of the line, the lamp on at the end, no fault, and no box dropped or hit."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the blade holding and no box past it before the first press, exactly one box let through after it, five let through at the end, a box taken away at the end of the line, the lamp on at the end, no fault, and no box dropped or hit. The lamp that says the job is finished must stay off while an item is still missing."
     },
     {
       "key": "observe",

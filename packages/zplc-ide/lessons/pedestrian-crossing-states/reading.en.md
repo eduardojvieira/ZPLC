@@ -78,13 +78,43 @@ caption: Each event moves the barrier to its next state one scan later
 
 In a second run the top switch never closed. `Raise` came ON at 5.1 s and stayed ON until the end of the run, and the car that drove through at 22 s changed nothing.
 
+## A state that lasts a number of scans
+
+Every state of the barrier ends with an input. Some states end by themselves, after a while, and then the program must measure how long it has been there. The simplest measure is a count of scans: one more variable, which the branch raises by one each time it runs. The program below sounds a buzzer for four scans when a cold-room door opens, and then starts a fan.
+
+```st
+PROGRAM DoorBuzzer
+VAR_INPUT Door AT %I0.0 : BOOL; END_VAR
+VAR_OUTPUT Buzzer AT %Q0.0 : BOOL; Fan AT %Q0.1 : BOOL; END_VAR
+VAR State : INT := 0; Elapsed : INT := 0; END_VAR
+CASE State OF
+    0: (* waiting *)
+        Buzzer := FALSE; Fan := FALSE;
+        IF Door THEN State := 1; Elapsed := 0; END_IF;
+    1: (* the buzzer, for four scans *)
+        Buzzer := TRUE; Fan := FALSE;
+        Elapsed := Elapsed + 1;
+        IF Elapsed >= 4 THEN State := 2; Elapsed := 0; END_IF;
+ELSE (* the fan *)
+    Buzzer := FALSE; Fan := TRUE;
+END_CASE;
+END_PROGRAM
+```
+
+Three things make it work. The count starts at 0 on the way into the state. The branch adds one before it tests, so the test is TRUE on the fourth scan. And the branch that leaves puts the count back to 0, ready for the next state that needs it.
+
+ZPLC ran it with a scan every {{t:10}} ms and the door open from {{t:10}} ms. `Buzzer` came ON at {{t:20}} ms, one scan after the door, was ON in the four scans up to {{t:50}} ms, and went OFF at {{t:60}} ms, when `Fan` came ON.
+
+A `TON` can measure the state too, and a machine that waits seconds should use one. Mind the extra scan: the timer starts in the first scan of the state, and the outputs of that state are still written in the scan in which `Q` comes ON. With the same scan, a `TON` called in the branch with `PT := T#30ms` gave the same four scans, and `T#40ms` gave one more.
+
 ## Common mistakes
 
 - Expecting the outputs of the new state on the same scan as the event. They appear on the next scan.
 - Forgetting that a state is left only by what its own branch tests. If that event never comes, the machine stays in the state for ever, and its outputs stay as they were.
 - Expecting an event to count in a state whose branch does not test it. The second ticket of the example was ignored.
 - Leaving an output out of a branch. A branch that does not write an output leaves it as the previous state set it.
-- Expecting a state to last by itself. A state number does not measure time: a state that has to last a while must be left by a condition that depends on time, and the program has to provide it.
+- Expecting a state to last by itself. A state number does not measure time: a state that has to last a while must be left by a count of scans or by a timer, and the program has to provide it.
+- Leaving a state without putting its count back to 0. The next state that counts then starts with scans that are not its own and ends too soon.
 
 > [!NOTE]
 > Writing the outputs of every state makes the sequence easy to read, but it does not make the machine safe. A scenario checks only the situations it runs.
@@ -109,4 +139,4 @@ options:
 
 ## What you will do in the practice
 
-A pedestrian crossing has five lamps: red, yellow and green for the vehicles, and WALK and STOP for the pedestrians. The starter keeps the vehicles on green and ignores the pedestrians. You will make the crossing run its whole sequence once the plant raises PedRequest at {{t:10}} ms, then press {{ui:learn.check}}. The scenario checks the lamps at {{t:0}}, {{t:20}}, {{t:40}}, {{t:60}}, {{t:90}} and {{t:110}} ms, and that WALK never shows with a green lamp.
+A pedestrian crossing has five lamps: red, yellow and green for the vehicles, and WALK and STOP for the pedestrians. The starter keeps the vehicles on green and ignores the pedestrians. You will make the crossing run its whole sequence, with the lengths of the Objective stage, once the plant raises PedRequest at {{t:10}} ms, then press {{ui:learn.check}}. The scenario checks the lamps at {{t:0}}, {{t:20}}, {{t:40}}, {{t:60}}, {{t:90}} and {{t:110}} ms, and that WALK never shows with a green lamp. After {{t:110}} ms nobody asks again, and the vehicles must keep their green until the end.

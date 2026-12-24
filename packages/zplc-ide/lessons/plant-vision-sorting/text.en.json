@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the machine move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check an item in each of the two bins, none in the wrong bin or dropped, and at the end the green lamp on with the arm back."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the twelve items in their bins (eight in Product1 and four in Product2), none in the wrong bin or dropped, and at the end the green lamp on with the arm back. The lamp that says the job is finished must stay off while an item is still missing."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "The grade sees the two product belts and that nothing was dropped; it cannot see your timing, so a wrong timing shows only as an item in the wrong bin.",
+      "body": "The grade counts the items of the two products and sees that nothing was dropped; it cannot see your timing, so a wrong timing shows only as an item in the wrong bin.",
       "checkpoint": "What the assertions check is tested; nothing else is."
     }
   ],

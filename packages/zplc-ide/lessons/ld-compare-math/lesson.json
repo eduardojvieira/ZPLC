@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "ld-compare-math",
-  "version": 7,
+  "version": 9,
   "order": 20,
   "module": 4,
   "level": "intermediate",
@@ -34,7 +34,7 @@
     "file": "scenario.json",
     "id": "TankMonitor",
     "path": "tests/tank-monitor.scenario.json",
-    "sha256": "1a0773a0ede09d464c644b6bc327e723d4ebcd24b3550b1de3d2978f52a40481"
+    "sha256": "9d6a760c89271111cf75e3330af3b375f1b89c98b82251b2473b4c1bcdb90c2c"
   },
   "regressionScenarios": []
 }

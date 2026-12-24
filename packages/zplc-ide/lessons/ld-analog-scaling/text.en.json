@@ -35,14 +35,14 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Open the {{ui:panel.watch}} tab and compare Ramp, Raw and Level at {{t:80}} and {{t:100}} ms. Level climbs by about 10 percent per scan, and HighLevel rises at {{t:80}} ms. At {{t:100}} ms Ramp is 4100 but Raw is limited to 4095, and Level is 100. Enable falls at {{t:120}} ms, but nothing writes to Ramp, so the stand-in keeps its position and the lamps stay ON.",
+      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and follow Warn and HighLevel. The recorded test holds the outputs, not Ramp, Raw or Level, so work those out: Level climbs by about 10 percent per scan, and HighLevel rises at {{t:80}} ms. At {{t:100}} ms Ramp is 4100 but Raw is limited to 4095, and Level is 100. Enable falls at {{t:120}} ms, but nothing writes to Ramp, so the stand-in keeps its position and the lamps stay ON.",
       "checkpoint": "Warn rises once at {{t:50}} ms and HighLevel rises once at {{t:80}} ms; both stay ON until the end, because the stand-in does not go back down."
     },
     {
       "key": "reflect",
       "title": "Reflect",
       "body": "Does the order of the multiplication and the division matter? Work out, with whole numbers, what each order gives for Raw = 3280. Why is Scaled a DINT? What would the LIMIT box protect against if the sensor reported a value outside 0..4095?",
-      "checkpoint": "You can say what each order gives for Raw = 3280, and what a division does to the part of the value below its divisor. At full scale the product is far above the 32767 that an INT holds, and an INT would wrap with no error. LIMIT keeps Raw inside 0..4095 whatever the input does, so Level stays inside 0..100."
+      "checkpoint": "You can say what each order gives for Raw = 3280, and what a division does to the part of the value below its divisor. At full scale the product is far above the 32767 that an INT holds, and an INT would wrap with no error. LIMIT keeps Raw inside 0..4095 whatever the input does, so Level stays inside 0..100. {{ui:learn.check}} sees only the two lamps: a division by 4096, or lamps that compare raw counts, light them on the same scans and pass, although Level is then wrong or never written."
     }
   ],
   "hints": [

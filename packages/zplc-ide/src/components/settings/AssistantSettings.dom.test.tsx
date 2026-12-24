@@ -37,7 +37,7 @@ const ACTIONS = [
   { name: 'storing the key', button: 'console.storeKey', say: 'assistant.keyStored' },
   { name: 'clearing the key', button: 'console.clearKey', say: 'assistant.keyCleared' },
 ] as const;
-const FAILED = { configEditor: 'assistant.configNotSaved', console: 'assistant.keyNotStored' } as const;
+const FAILED = { configEditor: 'assistant.configNotSavedThrown', console: 'assistant.keyNotStored.vault' } as const;
 
 async function render(answers: Bridge) {
   bridge(answers);
@@ -74,7 +74,7 @@ describe('Assistant provider settings (SHL-011) in a DOM', () => {
     thrown.catch(() => undefined);
     const view = await render({ saveConfig: () => failing, storeKey: () => untrusted, clearKey: () => thrown });
     await press(view, ACTIONS[0]);
-    await dom.waitFor(() => expect(view.getByText(dom.t(`${FAILED.configEditor}`, { code: 'AI_TIMEOUT' }))).toBeTruthy());
+    await dom.waitFor(() => expect(view.getByText(dom.t(FAILED.configEditor))).toBeTruthy());
     await press(view, ACTIONS[1]);
     await dom.waitFor(() => expect(view.getByText(dom.t('assistant.keyStoreUntrusted'))).toBeTruthy());
     await press(view, ACTIONS[2]);
@@ -88,7 +88,7 @@ describe('Assistant provider settings (SHL-011) in a DOM', () => {
       clearKey: () => ok,
     });
     await press(view, ACTIONS[1]);
-    await dom.waitFor(() => expect(view.getByText(dom.t(FAILED.console, { code: 'AI_VAULT_UNAVAILABLE' }))).toBeTruthy());
+    await dom.waitFor(() => expect(view.getByText(dom.t(FAILED.console))).toBeTruthy());
     expect((view.getByLabelText(dom.t('console.apiKey')) as HTMLInputElement).value).toBe('k-1');
   });
 });

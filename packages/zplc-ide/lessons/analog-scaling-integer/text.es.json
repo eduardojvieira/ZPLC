@@ -5,7 +5,7 @@
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no demuestra la exactitud, el ruido ni la calibración de una entrada analógica real.",
   "objectives": [
     "Escale una cuenta en bruto a unidades de ingeniería con números enteros, sin perder la parte del valor que queda por debajo del divisor.",
-    "Vea que la división entera descarta el resto, y elija un tipo entero con rango suficiente para el producto intermedio."
+    "Vea que la división entera descarta el resto, y elija para cada variable un tipo entero con rango suficiente para el valor más grande que se guarda en ella."
   ],
   "stages": [
     {
@@ -41,8 +41,8 @@
     {
       "key": "reflect",
       "title": "Reflexione",
-      "body": "¿Por qué se usa DINT en esta lección? ¿Qué valores forma el programa en su camino a Percent, y cabría cada uno en un INT de 16 bits? ¿Qué cambiaría sumar la mitad del divisor antes de la división, y para qué valores de Raw?",
-      "checkpoint": "Puede enumerar los valores que forma el programa en su camino a Percent y decir cuáles necesitan más de 16 bits. El escenario comprueba solo los dos umbrales; no comprueba el redondeo de otros valores."
+      "body": "¿Qué valores forma el programa en su camino a Percent? Pruebe la misma línea con Raw y Percent como INT, y después guarde el producto en una variable INT propia antes de dividir. ¿Qué hace cada programa? ¿Qué cambiaría sumar la mitad del divisor antes de la división, y para qué valores de Raw?",
+      "checkpoint": "Con variables INT y una sola expresión el escenario sigue pasando, porque ZPLC calcula en 32 bits. Con el producto guardado en un INT falla: 50000 no cabe en 16 bits y se corta. Las variables DINT evitan la pregunta. El escenario comprueba solo los dos umbrales; no comprueba el redondeo de otros valores."
     }
   ],
   "hints": [

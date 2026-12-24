@@ -12,7 +12,7 @@ displayed_sidebar: docsSidebar
 
 This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/download), open it and choose **Learn**. This page says what the lesson is about.
 
-Walk through part classification and the safe jam lockout in the Conveyor 01 example.
+Make a sorting conveyor stop when a part jams, and keep it stopped while the jam lasts.
 
 ## Facts
 
@@ -23,7 +23,7 @@ Walk through part classification and the safe jam lockout in the Conveyor 01 exa
 - Tracks: Simulation
 - Reading page: yes
 - Plant: [`conveyor-v1`](../plants.md)
-- Prerequisites: [motor-plant-feedback](./motor-plant-feedback.md), [tank-level-fault-reset](./tank-level-fault-reset.md)
+- Prerequisites: [conveyor-two-parts-diagnosis](./conveyor-two-parts-diagnosis.md)
 
 ## Objectives
 

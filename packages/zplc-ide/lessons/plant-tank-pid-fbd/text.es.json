@@ -17,7 +17,7 @@
     {
       "key": "predict",
       "title": "Predecir",
-      "body": "El tanque, el escenario y el ajuste son los de la lección anterior. Prediga qué hace el nivel cuando la consigna pasa a 0,5 m en {{t:200}} ms, cuando se abre el vaciado en {{t:40000}} ms y cuando la consigna baja a 0,3 m en {{t:70000}} ms.",
+      "body": "El tanque, el escenario y el ajuste son los de la lección anterior. Prediga qué hace el nivel cuando la consigna pasa a 0,5 m en {{t:200}} ms, cuando se abre el vaciado en {{t:40000}} ms y cuando la consigna baja a 0,3 m en {{t:70000}} ms. Piense también en la lámpara verde: hasta que se abre el vaciado nada deja salir agua, así que un nivel que pasa la consigna en más de un 5 por ciento se queda allí, y el verde sigue apagado hasta los {{t:40000}} ms.",
       "checkpoint": "El nivel está en la banda de 0,45 m a 0,55 m en la ventana que empieza en {{t:30000}} ms y en la que empieza en {{t:60000}} ms, y fuera de ella al final."
     },
     {

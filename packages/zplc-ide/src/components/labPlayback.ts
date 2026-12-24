@@ -18,6 +18,8 @@ interface LabSceneBase {
   label: string;
   passed: boolean;
   assertions: Array<{ kind: string; passed: boolean; atMs?: number }>;
+  /** How many samples the run recorded; a long run shows fewer (`samples`). */
+  totalSamples: number;
 }
 
 export type LabScene =
@@ -58,7 +60,7 @@ export type LabSceneFrame =
       phase: 'APPROACHING' | 'WAITING' | 'CROSSING' | 'CLEARED';
     };
 
-/** Only exposes complete, validated test previews; Lab never fabricates live state. */
+/** Only exposes validated test previews; Lab never fabricates live state. */
 export function recordedLabScenes(presentation: WorkspaceTestPresentation | null): LabScene[] {
   if (!presentation?.preview) return [];
   const scenes: LabScene[] = [];
@@ -72,6 +74,7 @@ export function recordedLabScenes(presentation: WorkspaceTestPresentation | null
         samples: motor.samples,
         passed: scenario.passed,
         assertions: scenario.assertions,
+        totalSamples: scenario.totalSamples,
       });
       continue;
     }
@@ -84,6 +87,7 @@ export function recordedLabScenes(presentation: WorkspaceTestPresentation | null
         samples: conveyor.samples,
         passed: scenario.passed,
         assertions: scenario.assertions,
+        totalSamples: scenario.totalSamples,
       });
       continue;
     }
@@ -96,6 +100,7 @@ export function recordedLabScenes(presentation: WorkspaceTestPresentation | null
         samples: tank.samples,
         passed: scenario.passed,
         assertions: scenario.assertions,
+        totalSamples: scenario.totalSamples,
       });
       continue;
     }
@@ -108,6 +113,7 @@ export function recordedLabScenes(presentation: WorkspaceTestPresentation | null
         samples: pedestrian.samples,
         passed: scenario.passed,
         assertions: scenario.assertions,
+        totalSamples: scenario.totalSamples,
       });
   }
   return scenes;
@@ -115,6 +121,16 @@ export function recordedLabScenes(presentation: WorkspaceTestPresentation | null
 
 export function labSampleIndex(index: number, sampleCount: number): number {
   return sampleCount > 0 ? Math.max(0, Math.min(sampleCount - 1, Math.trunc(index))) : 0;
+}
+
+/**
+ * The place of a shown sample among all the samples of the run, from 1. A run records one sample per tick from 0 ms on and the preview
+ * always keeps the last one, so the time says it: the place jumps where samples were left out.
+ */
+export function labSamplePlace(scene: LabScene, index: number): number {
+  const shown = labSampleIndex(index, scene.samples.length);
+  if (!(scene.totalSamples > scene.samples.length)) return shown + 1;
+  return Math.round((scene.samples[shown]!.atMs / scene.samples.at(-1)!.atMs) * (scene.totalSamples - 1)) + 1;
 }
 
 export function nextLabPlayback(index: number, sampleCount: number): { index: number; playing: boolean } {

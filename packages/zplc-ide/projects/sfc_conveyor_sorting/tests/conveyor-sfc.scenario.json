@@ -26,9 +26,16 @@
       }
     },
     {
+      "atMs": 60,
+      "set": {
+        "Conveyor.Stop": true
+      }
+    },
+    {
       "atMs": 70,
       "set": {
-        "Conveyor.Reset": true
+        "Conveyor.Reset": true,
+        "Conveyor.Stop": false
       }
     },
     {

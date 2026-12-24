@@ -43,7 +43,15 @@
       "kind": "AT",
       "atMs": 80000,
       "condition": {
-        "ThreeLevelLifts.Green": true
+        "ThreeLevelLifts.Green": true,
+        "fact:delivered:TopBin": 5
+      }
+    },
+    {
+      "kind": "NEVER",
+      "condition": {
+        "ThreeLevelLifts.Green": true,
+        "fact:count:EyeTop": 4
       }
     }
   ]

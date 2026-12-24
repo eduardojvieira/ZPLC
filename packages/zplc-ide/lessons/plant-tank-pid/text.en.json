@@ -17,7 +17,7 @@
     {
       "key": "predict",
       "title": "Predict",
-      "body": "The set point goes to 0.5 m at {{t:200}} ms, the drain potentiometer to 40 percent at {{t:40000}} ms and the set point to 0.3 m at {{t:70000}} ms. Predict what the level does in each case. Think about the drain: it takes water out, so the loop has to put in the same flow to hold the level.",
+      "body": "The set point goes to 0.5 m at {{t:200}} ms, the drain potentiometer to 40 percent at {{t:40000}} ms and the set point to 0.3 m at {{t:70000}} ms. Predict what the level does in each case. Think about the drain: it takes water out, so the loop has to put in the same flow to hold the level. Think about the green lamp too: until the drain opens nothing lets water out, so a level that goes more than 5 percent past the set point stays there, and green stays off until {{t:40000}} ms.",
       "checkpoint": "The level is in the band from 0.45 m to 0.55 m in the window that starts at {{t:30000}} ms and in the window that starts at {{t:60000}} ms; after the set point drops to 0.3 m the level leaves that band."
     },
     {

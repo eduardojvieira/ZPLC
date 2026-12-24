@@ -65,8 +65,7 @@ Un archivo IL contiene un solo `PROGRAM`, y la compilación rechaza con un mensa
 
 - una función llamada por su nombre (`SQRT`, `MAX`, `SHL` o una del proyecto): póngala en un bloque de función o en texto estructurado, y llame al bloque con `CAL`;
 - una `FUNCTION` o un `FUNCTION_BLOCK` en el archivo: declárelo en un archivo de texto estructurado, desde donde un programa en IL puede llamar a un bloque de función;
-- las variables `RETAIN`, los arreglos y el valor inicial de un `STRING`. Una `VAR_GLOBAL RETAIN` de un archivo de texto estructurado se puede leer y escribir por su nombre;
-- una declaración sin espacio antes de los dos puntos, `count: INT;`, que se lee como una etiqueta: escriba `count : INT;`;
+- las variables `RETAIN` y los arreglos. Una `VAR_GLOBAL RETAIN` de un archivo de texto estructurado se puede leer y escribir por su nombre;
 - una variable con el nombre de un operador, como `S`, `R` o `LD`.
 
 IL comparte el destino del compilador con todos los lenguajes, pero el costo de ejecución, la disponibilidad de los bloques de la biblioteca, y el avance paso a paso, las observaciones, los puntos de interrupción y el comportamiento en una placa dependen del runtime y de su perfil de capacidades. La simulación nativa es solo evidencia de host; una afirmación sobre un dispositivo físico necesita una ejecución en el destino o con hardware en el lazo.

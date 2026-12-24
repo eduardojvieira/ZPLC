@@ -114,4 +114,8 @@ options:
 
 ## What you will do in the practice
 
-The starting diagram in `src/BeltTransfer.ld.json` declares all inputs and outputs of the station and has no rungs yet. The scenario presses `Start` at {{t:200}} ms and releases it at {{t:400}} ms. You will build the `EQ`/`MOVE` state machine that feeds four boxes one at a time, holds each at the blade, picks and places it onto the stopped outfeed belt, lights `Busy` while the transfer runs, and lights `Done` after the fourth box crosses `EyeOut`. Save the file and press {{ui:learn.check}}.
+The starting diagram in `src/BeltTransfer.ld.json` declares all inputs and outputs of the station and has no rungs yet. The scenario presses `Start` at {{t:200}} ms and releases it at {{t:400}} ms. You will build the `EQ`/`MOVE` state machine that feeds four boxes one at a time, holds each at the blade, picks and places it onto the stopped outfeed belt, lights `Busy` while the transfer runs, and lights `Done` after the fourth box crosses `EyeOut`.
+
+The internal variables are declared too. `State` holds the number of the move: 0 idle, 2 wait for a box, 3 lower, 4 close, 5 lift, 6 carry, 7 lower, 8 open and settle, 9 lift, 10 return, 11 finished. `Active` remembers that the transfer was started. The timer `Settle` waits for a box to stand still at the blade, and `Rest` lets a box that was put down lie still. The counters `Lifts`, `Placed` and `Delivered` count the lifts at the blade, the boxes put down and the boxes that passed `EyeOut`. Write the rungs of one move, run, and go on to the next one.
+
+Save the file and press {{ui:learn.check}}.

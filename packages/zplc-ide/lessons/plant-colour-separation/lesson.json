@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-colour-separation",
-  "version": 8,
+  "version": 11,
   "order": 161,
   "module": 16,
   "level": "advanced",
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "colour-separation",
     "path": "tests/colour-separation.scenario.json",
-    "sha256": "56cc492b39de2608ab1588fe978f76c9a56da800b47a47bce97076a567e33db7"
+    "sha256": "9a9fb8d35a3ca7f7274fca78f7323a8a5d0317b40ed8f852bfe4a34133669c4e"
   },
   "regressionScenarios": []
 }

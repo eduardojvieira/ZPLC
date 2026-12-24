@@ -1419,7 +1419,7 @@
     {
       "id": "rung_18",
       "number": 18,
-      "comment": "The next box passes the beams before this one is done: clear the low latch now, when the decision is made.",
+      "comment": "Decision made: clear the low latch now, before the next box arrives.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -1479,7 +1479,7 @@
     {
       "id": "rung_19",
       "number": 19,
-      "comment": "The next box passes the beams before this one is done: clear the high latch now, when the decision is made.",
+      "comment": "Decision made: clear the high latch now, before the next box arrives.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -1848,7 +1848,7 @@
     {
       "id": "rung_25",
       "number": 25,
-      "comment": "The module carries a box straight on while it is down; with lift it must not run (a conflict).",
+      "comment": "The module carries a box straight on only while it is down.",
       "branches": [
         {
           "id": "branch_25",

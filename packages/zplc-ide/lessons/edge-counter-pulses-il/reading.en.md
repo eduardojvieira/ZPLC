@@ -85,4 +85,4 @@ options:
 
 ## What you will do in the practice
 
-The starting program declares a counter, Count, but CountReached stays OFF, however many pulses arrive. You will make CountReached turn on at the third rising edge of PulseInput, at {{t:50}} ms, and turn off when Reset is pressed at {{t:70}} ms. Then press {{ui:learn.check}}.
+The starting program declares a counter, Count, but CountReached stays OFF, however many pulses arrive. You will make CountReached turn on at the third rising edge of PulseInput, at {{t:50}} ms, and turn off when Reset is pressed at {{t:70}} ms. A fourth pulse then stays ON for several scans, from {{t:90}} to {{t:140}} ms: it is one arrival, so CountReached must stay OFF. Then press {{ui:learn.check}}.

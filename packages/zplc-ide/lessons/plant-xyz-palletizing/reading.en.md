@@ -38,6 +38,15 @@ The station has eight parts. The tables say what each one is in a real plant and
 
 Here every axis is numeric: you write a target in integer counts (`0` to `1000`) and read back the current position in the same scale. No timed jogs are needed.
 
+These are the positions of the station, in metres from the start of each axis. A box is 0.30 m tall, and Y is the height of the pad, which holds the box by its top. So a pad height is always the height of the surface below plus one box.
+
+| Where the pad goes                      | X              | Y       | Z              |
+| --------------------------------------- | -------------- | ------- | -------------- |
+| On a box that waits at the blade        | 0 m            | 0.60 m  | 0 m            |
+| Over the four places of a layer         | 0.88 or 1.32 m | —       | 0.53 or 0.87 m |
+| With the box resting on the pallet      | —              | 0.446 m | —              |
+| With the box resting on the first layer | —              | 0.746 m | —              |
+
 ## Numeric positions, tolerance bands and pattern arithmetic
 
 Driving a numeric gantry through a repeated stack rests on three ideas:

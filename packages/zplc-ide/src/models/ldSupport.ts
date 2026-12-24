@@ -13,6 +13,11 @@ import { t } from '../i18n';
 export const LD_CONTACT_TYPES = ['contact_no', 'contact_nc', 'contact_p', 'contact_n'] as const;
 export const LD_COIL_TYPES = ['coil', 'coil_negated', 'coil_set', 'coil_reset', 'coil_p', 'coil_n'] as const;
 
+/** What a parallel branch looks like in the file: the refusals of the loader and of the build give it, so nobody has to guess (R4-27). */
+export const LD_BRANCH_SHAPE =
+  'a branch of the rung is {"id": "b1", "startCol": 1, "endCol": 1, "rows": [0, 1]}: the columns it spans, and the row it leaves ' +
+  'from followed by its parallel rows';
+
 /** The compile-time Modbus tag helpers: placed like a function block, with no instance of their own. */
 export const LD_MODBUS_HELPERS: ReadonlySet<string> = new Set(['MB_COIL', 'MB_DISCRETE_INPUT', 'MB_INPUT_REGISTER', 'MB_HOLDING_REGISTER']);
 

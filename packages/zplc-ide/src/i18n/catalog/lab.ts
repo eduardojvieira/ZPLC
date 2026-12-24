@@ -18,6 +18,8 @@ export const labEn = {
   'lab.reset': 'Reset',
   'lab.ms': '{atMs} ms · {value}/{length}',
   'lab.playbackIsDisabledWhile': 'Playback is disabled while reduced motion is enabled. Step and the timeline remain available.',
+  'lab.samplesLeftOut':
+    '{shown} of the {total} recorded samples are shown. The replay jumps over the others, so two steps may be far apart in time.',
   'lab.recordedScenarioTimeline': 'Recorded scenario timeline',
   'lab.assertions': 'Assertions',
   'lab.pass': 'PASS',
@@ -107,6 +109,8 @@ export const labEs: Record<keyof typeof labEn, string> = {
   'lab.ms': '{atMs} ms · {value}/{length}',
   'lab.playbackIsDisabledWhile':
     'La reproducción está deshabilitada mientras la reducción de movimiento esté activada. El paso a paso y la línea de tiempo siguen disponibles.',
+  'lab.samplesLeftOut':
+    'Se muestran {shown} de las {total} muestras registradas. La repetición salta las demás, así que dos pasos pueden estar lejos en el tiempo.',
   'lab.recordedScenarioTimeline': 'Línea de tiempo del escenario registrado',
   'lab.assertions': 'Aserciones',
   'lab.pass': 'CORRECTA',

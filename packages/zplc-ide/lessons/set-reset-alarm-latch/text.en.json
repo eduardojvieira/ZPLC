@@ -30,13 +30,13 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the two memories after a fault, after an acknowledge, and when both arrive together: there SetFirst must be ON and ResetFirst must be OFF."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the two memories after a fault, after an acknowledge, and when both arrive together: there SetFirst must be ON and ResetFirst must be OFF, and both must stay so after Fault and Ack have gone."
     },
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Compare {{t:20}}, {{t:30}}, and {{t:50}} ms: the alarm is still ON at {{t:20}} ms after Fault has gone, Ack clears it at {{t:30}} ms, and only the two blocks differ at {{t:50}} ms.",
-      "checkpoint": "The outputs differ only when Fault and Ack arrive together."
+      "body": "Compare {{t:20}}, {{t:30}}, and {{t:50}} ms: the alarm is still ON at {{t:20}} ms after Fault has gone, Ack clears it at {{t:30}} ms, and only the two blocks differ at {{t:50}} ms. At {{t:80}} ms both arrive together again, and at {{t:90}} ms both have gone: each block keeps what it decided.",
+      "checkpoint": "The outputs become different only when Fault and Ack arrive together, and from then on each one is a memory of its own."
     },
     {
       "key": "reflect",

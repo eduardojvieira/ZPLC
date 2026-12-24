@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "Cinta de clasificación y atasco seguro",
-  "summary": "Recorra la clasificación de piezas y el bloqueo seguro por atasco del ejemplo Conveyor 01.",
+  "summary": "Haga que una cinta clasificadora se detenga cuando una pieza se atasca, y que siga detenida mientras dure el atasco.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
     "Detenga la cinta y encienda FaultLamp mientras la planta informa JamDetected.",
@@ -12,7 +12,7 @@
       "key": "objective",
       "title": "Objetivo",
       "body": "En src/Conveyor.st el programa ya clasifica las piezas y maneja el desviador: Requested guarda la solicitud del operador de poner en marcha la cinta, y MetalLatched marca una pieza metálica en camino al desviador. Los sensores pertenecen a la planta. La cinta todavía no reacciona a un atasco.",
-      "checkpoint": "La lógica solo acciona salidas a partir de los sensores registrados por la planta."
+      "checkpoint": "Usted puede decir qué entrada informa el atasco y qué instrucción decide si la cinta funciona."
     },
     {
       "key": "predict",
@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial no tiene el bloqueo determinista por atasco; detenga la cinta y encienda FaultLamp mientras la planta informa JamDetected, y no deje que Reset libere el bloqueo mientras el atasco continúe.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial deja que la cinta siga en marcha durante un atasco; detenga la cinta y encienda FaultLamp mientras la planta informa JamDetected, y no deje que Reset libere la cinta mientras el atasco continúe.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -35,8 +35,8 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Revise la matriz: classifier+metal {{t:20}}, diverter+count=1 a {{t:30}}, jam {{t:50}}.",
-      "checkpoint": "El atasco enciende FaultLamp y detiene Belt."
+      "body": "Siga la pieza metálica: el clasificador la ve a los {{t:20}} ms, y el desviador actúa a los {{t:30}} ms, cuando la pieza llega a él. A los {{t:50}} ms empieza el atasco.",
+      "checkpoint": "En el ciclo del atasco BeltCommand pasa a OFF y FaultLamp a ON, y Reset a los {{t:60}} ms no cambia ninguna de las dos."
     },
     {
       "key": "reflect",
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "El proyecto inicial no tiene el bloqueo determinista por atasco; detenga la cinta y encienda FaultLamp mientras la planta informa JamDetected, y no deje que Reset libere el bloqueo mientras el atasco continúe."
+    "El proyecto inicial deja que la cinta siga en marcha durante un atasco; detenga la cinta y encienda FaultLamp mientras la planta informa JamDetected, y no deje que Reset libere la cinta mientras el atasco continúe."
   ]
 }

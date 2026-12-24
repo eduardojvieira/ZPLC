@@ -23,7 +23,7 @@ Command a two-axis assembler with numeric setpoints in centimetres and a positio
 - Tracks: Simulation
 - Reading page: yes
 - Plant: [Two-axis assembly, numeric](../../plant/scenes/two-axis-assembly-numeric.md)
-- Prerequisites: [plant-assembler](./plant-assembler.md)
+- Prerequisites: [plant-belt-transfer](./plant-belt-transfer.md)
 
 ## Objectives
 

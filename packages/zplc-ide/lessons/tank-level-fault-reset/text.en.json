@@ -30,13 +30,13 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the pump and the alarm through the fault, the reset and the emergency stop, and that both are never ON together."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the pump and the alarm through the fault, the reset and the emergency stop, that both are never ON together, that a fault stops a pump that is running, that a Reset held down since before the fault does not clear it, and that the pump stops when AutoEnable goes OFF."
     },
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Relate {{t:80}}/{{t:100}}/{{t:120}}/{{t:140}} ms to fault, reset, EStop, and recovery; Pump+Alarm must never coexist.",
-      "checkpoint": "The recorded matrix in Tests shows every pump and alarm transition."
+      "body": "Relate {{t:80}}/{{t:100}}/{{t:120}}/{{t:140}} ms to fault, reset, EStop, and recovery; Pump+Alarm must never coexist. Then look at {{t:370}} ms: the fault stops a pump that is running. Reset is already held down, so Alarm stays ON until Reset is released and pressed again at {{t:420}} ms.",
+      "checkpoint": "In the {{ui:u2Panel.testResults}} tab, {{ui:console.scenarioEvidenceRecordedTest}} has a row for every change of the pump and of the alarm."
     },
     {
       "key": "reflect",

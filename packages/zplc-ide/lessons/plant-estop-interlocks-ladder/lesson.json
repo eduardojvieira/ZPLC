@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "id": "plant-estop-interlocks-ladder",
-  "version": 8,
+  "version": 12,
   "order": 1181,
   "module": 18,
   "level": "advanced",
-  "prerequisites": ["plant-three-level-lifts", "interlock-guard-permissive"],
+  "prerequisites": ["plant-lift-stacking", "interlock-guard-permissive"],
   "languages": ["LD"],
   "tracks": ["simulation"],
   "unsupported": {
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "estop-interlocks",
     "path": "tests/estop-interlocks.scenario.json",
-    "sha256": "6ae467a9ecfef06439a046befc16f87327865cad618af0aa7d46fd9b66b76bfe"
+    "sha256": "1bafb904d1d9cfe53766b1f47e8d9caf81327910ea11b92d1edee3ccecbcc1ee"
   },
   "regressionScenarios": []
 }

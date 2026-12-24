@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/Reversing.ld.json hay dos peldaños dibujados, uno por sentido de giro. Cada uno mantiene su bobina con una autorretención bajo su pulsador, y tiene StopPB y el permisivo LubeOk en serie. Agregue el enclavamiento: Forward nunca debe pasar a ON mientras Reverse está en ON, ni Reverse mientras Forward está en ON.",
+      "body": "En src/Reversing.ld.json hay dos peldaños dibujados, uno por sentido de giro. Cada uno mantiene su bobina con una autorretención bajo su pulsador, y tiene StopPB y el permisivo LubeOk en serie. Agregue el enclavamiento: Forward nunca debe pasar a ON mientras Reverse está en ON, ni Reverse mientras Forward está en ON. En este ejercicio StopPB está en TRUE mientras se pulsa el pulsador. Un pulsador de paro real se cablea normalmente cerrado, para que un cable roto también detenga la máquina.",
       "checkpoint": "Forward y Reverse nunca están en ON a la vez, un sentido en marcha ignora el otro pulsador, y la pérdida de LubeOk apaga cualquiera de los dos."
     },
     {

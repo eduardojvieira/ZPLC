@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "id": "conveyor-classification-jam",
-  "version": 7,
+  "version": 8,
   "order": 9,
   "module": 8,
   "level": "advanced",
-  "prerequisites": ["motor-plant-feedback", "tank-level-fault-reset"],
+  "prerequisites": ["conveyor-two-parts-diagnosis"],
   "languages": ["ST"],
   "tracks": ["simulation"],
   "unsupported": {
@@ -27,7 +27,7 @@
     "program": "src/Conveyor.st"
   },
   "solution": {
-    "project": "conveyor_01",
+    "project": "conveyor_jam",
     "program": "src/Conveyor.st"
   },
   "scenario": {

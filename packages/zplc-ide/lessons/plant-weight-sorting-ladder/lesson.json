@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-weight-sorting-ladder",
-  "version": 6,
+  "version": 10,
   "order": 1163,
   "module": 16,
   "level": "advanced",
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "weight-sorting",
     "path": "tests/weight-sorting.scenario.json",
-    "sha256": "5b923d84974efc3d904c835c8b47c150b56daab31f1a3a4108185b41cfda4ab2"
+    "sha256": "702e3fd2a82c43fcae5759cd23dbc1d232eeb9caccb59f9ba1d966412c6f4f58"
   },
   "regressionScenarios": []
 }

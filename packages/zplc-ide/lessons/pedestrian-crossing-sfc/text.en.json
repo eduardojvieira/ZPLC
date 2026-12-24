@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "The four timed transitions are already there; copy their shape for GREEN to YELLOW. Add a transition with fromStep step_green, toStep step_yellow and the condition PedRequest."
+      "text": "Four steps already have a transition that ends them; GREEN has none. Select GREEN and press T: a transition appears below it, already wired to it. Press Enter and write its condition, PedRequest. Then press C and choose the wire that goes to YELLOW."
     }
   ],
   "faultCases": [

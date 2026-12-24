@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-latch-two-sensors-ladder",
-  "version": 7,
+  "version": 8,
   "order": 1122,
   "module": 12,
   "level": "advanced",
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "latch-two-sensors",
     "path": "tests/latch-two-sensors.scenario.json",
-    "sha256": "d65ac93c9aee341b8fb30407768a19321b209fbb19cacd4fd438c8b6bee1b059"
+    "sha256": "95cc21dc8892e0bfe5df8228ca7af77b51b526b97bc7550fa139d8c227924475"
   },
   "regressionScenarios": []
 }

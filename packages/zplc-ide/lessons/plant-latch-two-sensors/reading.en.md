@@ -91,4 +91,4 @@ options:
 
 ## What you will do in the practice
 
-The starting program declares the inputs `EyeA` and `EyeB` and the output `Run`, with an empty body. You will latch the belt ON when `EyeA` sees the crate and reset it when `EyeB` sees the crate, so the crate reaches `EyeB` within {{t:8000}} ms and the belt is stopped at {{t:8000}} ms. Then press {{ui:learn.check}}.
+The starting program declares the inputs `EyeA` and `EyeB` and the output `Run`, with an empty body. You will latch the belt ON when `EyeA` sees the crate and reset it when `EyeB` sees the crate, so the crate reaches `EyeB` within {{t:8000}} ms and the belt is stopped at {{t:8000}} ms. At {{t:6000}} ms the scenario puts a second crate at `EyeA` while the first one stands at `EyeB`, so both sensors are TRUE. Then press {{ui:learn.check}}.

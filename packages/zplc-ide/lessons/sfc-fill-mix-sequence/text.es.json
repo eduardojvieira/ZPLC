@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Como la transición que sale de MIX, la nueva lee el reloj de su propio paso. Agregue una transición con fromStep step_fill, toStep step_mix y la condición step_fill.T >= T#50ms."
+      "text": "Como la transición que sale de MIX, la nueva lee el reloj de su propio paso. Seleccione FILL y pulse T: aparece debajo una transición ya conectada a ese paso. Pulse Enter y escriba su condición, FILL.T >= T#50ms. Después pulse C y elija el cable que va a MIX."
     }
   ],
   "faultCases": [

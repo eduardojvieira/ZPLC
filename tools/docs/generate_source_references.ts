@@ -665,6 +665,34 @@ export function mcpBody(lang: Lang): string {
           `alphabetically, at most 32, with ${code('more')} counting the rest. The refusal also carries ${code('error')}, ` +
           `${code('message')} and ${code('nextStep')}.`,
       ],
+      [
+        code('sha256'),
+        `Beside the text of a program, a scenario, ${code('zplc.json')}, ${code('scene.json')} or ${code('plant-map.json')}: the ` +
+          `version that was read. A write over the file names it in ${code('expectedBaseSha256')}; without it the write answers ` +
+          `${code('MCP_BASE_REQUIRED')}, and when the file was saved since, ${code('MCP_WORKSPACE_CHANGED')}. ` +
+          `For ${code('zplc.json')}, here and in ${code('beforeSha256')}, ${code('afterSha256')} and ${code('expectedBaseSha256')}, ` +
+          'it is not the digest of the file but a mark of the version, which another start of the server does not know.',
+      ],
+      [
+        code('notCompiled'),
+        `The programs, blocks and methods of ${code('src')} whose code a build that passed did not check, each with its file, its ` +
+          'line and the reason: no task runs the program, or nothing calls the block or the method.',
+      ],
+      [
+        code('dropped'),
+        `In the refusal ${code('MCP_MANIFEST_DROPS')}: what the saved ${code('zplc.json')} has and the new one does not. ` +
+          `${code('removeFromManifest')} names what the person asked to remove.`,
+      ],
+      [
+        code('keptInManifest'),
+        `After a write or a check of ${code('zplc.json')}: the fields of ${code('omitted')} that the server put back from the saved ` +
+          `file. ${code('replacedInManifest')} names the ones that the new file gives another value.`,
+      ],
+      [
+        code('preview.samplesNote'),
+        `In ${code('tests_run')} and ${code('scenario_run')}: a scenario that passed is answered with ${code('samples')} empty and ` +
+          `${code('truncated')} true. ${code('trace_get')} answers its recorded samples by its ${code('scenarioId')}.`,
+      ],
     ],
     es: [
       [
@@ -689,6 +717,34 @@ export function mcpBody(lang: Lang): string {
         'En el rechazo de un nombre erróneo (un escenario, una señal, un modo, un archivo, una sesión): los nombres ' +
           `válidos en orden alfabético, como máximo 32, con ${code('more')} que cuenta el resto. El rechazo también lleva ` +
           `${code('error')}, ${code('message')} y ${code('nextStep')}.`,
+      ],
+      [
+        code('sha256'),
+        `Junto al texto de un programa, un escenario, ${code('zplc.json')}, ${code('scene.json')} o ${code('plant-map.json')}: la ` +
+          `versión que se leyó. Una escritura sobre el archivo la nombra en ${code('expectedBaseSha256')}; sin ella responde ` +
+          `${code('MCP_BASE_REQUIRED')}, y si el archivo se guardó después, ${code('MCP_WORKSPACE_CHANGED')}. ` +
+          `Para ${code('zplc.json')}, aquí y en ${code('beforeSha256')}, ${code('afterSha256')} y ${code('expectedBaseSha256')}, no es ` +
+          'el resumen del archivo sino una marca de la versión, que otro arranque del servidor no conoce.',
+      ],
+      [
+        code('notCompiled'),
+        `Los programas, bloques y métodos de ${code('src')} cuyo código no comprobó una compilación que pasó, cada uno con su archivo, ` +
+          'su línea y el motivo: ninguna tarea ejecuta el programa, o nada llama al bloque o al método.',
+      ],
+      [
+        code('dropped'),
+        `En el rechazo ${code('MCP_MANIFEST_DROPS')}: lo que tiene el ${code('zplc.json')} guardado y no tiene el nuevo. ` +
+          `${code('removeFromManifest')} nombra lo que la persona pidió quitar.`,
+      ],
+      [
+        code('keptInManifest'),
+        `Después de una escritura o una comprobación de ${code('zplc.json')}: los campos de ${code('omitted')} que el servidor repuso ` +
+          `desde el archivo guardado. ${code('replacedInManifest')} nombra los que reciben otro valor en el archivo nuevo.`,
+      ],
+      [
+        code('preview.samplesNote'),
+        `En ${code('tests_run')} y ${code('scenario_run')}: un escenario que pasó se responde con ${code('samples')} vacío y ` +
+          `${code('truncated')} en true. ${code('trace_get')} responde sus muestras registradas por su ${code('scenarioId')}.`,
       ],
     ],
   };

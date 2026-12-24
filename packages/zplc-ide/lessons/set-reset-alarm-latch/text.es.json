@@ -30,13 +30,13 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las dos memorias después de una falla, después de un reconocimiento y cuando los dos llegan juntos: ahí SetFirst debe estar en ON y ResetFirst en OFF."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las dos memorias después de una falla, después de un reconocimiento y cuando los dos llegan juntos: ahí SetFirst debe estar en ON y ResetFirst en OFF, y las dos deben seguir así cuando Fault y Ack ya se fueron."
     },
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Compare {{t:20}}, {{t:30}} y {{t:50}} ms: la alarma sigue en ON a los {{t:20}} ms aunque Fault ya desapareció, Ack la borra a los {{t:30}} ms, y los dos bloques solo difieren a los {{t:50}} ms.",
-      "checkpoint": "Las salidas difieren solo cuando Fault y Ack llegan juntos."
+      "body": "Compare {{t:20}}, {{t:30}} y {{t:50}} ms: la alarma sigue en ON a los {{t:20}} ms aunque Fault ya desapareció, Ack la borra a los {{t:30}} ms, y los dos bloques solo difieren a los {{t:50}} ms. A los {{t:80}} ms los dos llegan juntos otra vez, y a los {{t:90}} ms los dos se fueron: cada bloque conserva lo que decidió.",
+      "checkpoint": "Las salidas se vuelven distintas solo cuando Fault y Ack llegan juntos, y desde entonces cada una es una memoria propia."
     },
     {
       "key": "reflect",

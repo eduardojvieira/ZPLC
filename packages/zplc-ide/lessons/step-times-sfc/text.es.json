@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "step_warn.T es el tiempo que el paso WARN lleva activo. Una condición puede compararlo con un literal de tiempo como T#30ms. Escriba en la condición de la transición t_warn_done step_warn.T >= T#30ms."
+      "text": "WARN.T es el tiempo que el paso WARN lleva activo. Una condición puede compararlo con un literal de tiempo como T#30ms. Seleccione la transición entre WARN y OPEN, pulse Enter y escriba la condición WARN.T >= T#30ms."
     }
   ],
   "faultCases": [

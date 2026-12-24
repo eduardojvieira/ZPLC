@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "Conveyor classification and safe jam",
-  "summary": "Walk through part classification and the safe jam lockout in the Conveyor 01 example.",
+  "summary": "Make a sorting conveyor stop when a part jams, and keep it stopped while the jam lasts.",
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
   "objectives": [
     "Stop the belt and light FaultLamp while the plant reports JamDetected.",
@@ -12,7 +12,7 @@
       "key": "objective",
       "title": "Objective",
       "body": "In src/Conveyor.st the program already classifies the parts and works the diverter: Requested holds the operator's request to run the belt, and MetalLatched marks a metal part on its way to the diverter. The sensors belong to the plant. The belt does not react to a jam yet.",
-      "checkpoint": "The logic commands outputs only from plant-recorded sensors."
+      "checkpoint": "You can say which input reports the jam, and which statement decides whether the belt runs."
     },
     {
       "key": "predict",
@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter misses the deterministic jam lockout; stop the belt and light FaultLamp while the plant reports JamDetected, and do not let Reset release it while the jam remains.",
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter lets the belt run through a jam; stop the belt and light FaultLamp while the plant reports JamDetected, and do not let Reset release it while the jam remains.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
@@ -35,8 +35,8 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Review the matrix: classifier+metal {{t:20}}, diverter+count=1 at {{t:30}}, jam {{t:50}}.",
-      "checkpoint": "The jam turns FaultLamp on and stops Belt."
+      "body": "Follow the metal part: the classifier sees it at {{t:20}} ms, and the diverter fires at {{t:30}} ms, when the part gets there. At {{t:50}} ms the jam begins.",
+      "checkpoint": "In the scan of the jam BeltCommand goes OFF and FaultLamp comes ON, and Reset at {{t:60}} ms changes neither."
     },
     {
       "key": "reflect",
@@ -56,6 +56,6 @@
     }
   ],
   "faultCases": [
-    "The starter misses the deterministic jam lockout; stop the belt and light FaultLamp while the plant reports JamDetected, and do not let Reset release it while the jam remains."
+    "The starter lets the belt run through a jam; stop the belt and light FaultLamp while the plant reports JamDetected, and do not let Reset release it while the jam remains."
   ]
 }

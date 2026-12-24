@@ -1515,6 +1515,13 @@ describe('presentRecordedTankLevel', () => {
     ],
   };
 
+  it('keeps the view of a long run that left out only samples, and hides one that lost a signal or an assertion', () => {
+    const long = { ...completeTankScenario, truncated: true, totalSamples: 44 };
+    expect(presentRecordedTankLevel(long)?.samples).toHaveLength(2);
+    expect(presentRecordedTankLevel({ ...long, totalSignals: 9 })).toBeUndefined();
+    expect(presentRecordedTankLevel({ ...long, totalAssertions: 33 })).toBeUndefined();
+  });
+
   it('projects only the exact complete TankLevel timeline into named output states', () => {
     expect(presentRecordedTankLevel(completeTankScenario)).toEqual({
       kind: 'tank-v1',

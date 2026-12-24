@@ -140,7 +140,7 @@ La tabla completa, con un ejemplo para cada tipo de origen, está en la [referen
 
 ### Enteros de 64 bits
 
-`ABS`, `NEG`, `MAX`, `MIN`, `LIMIT`, `SEL`, `MUX`, `SQRT`, `TRUNC` y `ROUND` aceptan los enteros de 64 bits y `LREAL`. `SHL`, `SHR`, `ROL` y `ROR` aceptan los enteros de 64 bits. Las funciones trigonométricas, exponenciales y logarítmicas aceptan ambos y calculan en precisión simple ([Funciones REAL y su precisión](#funciones-real-y-su-precisión)). `NORM_X`, `SCALE_X`, `AND_WORD` y sus parientes, y las funciones de cadena los rechazan con un mensaje.
+`ABS`, `NEG`, `MAX`, `MIN`, `LIMIT`, `SEL`, `MUX`, `SQRT`, `TRUNC` y `ROUND` aceptan los enteros de 64 bits y `LREAL`. `SHL`, `SHR`, `ROL` y `ROR` aceptan enteros y cadenas de bits de cualquier ancho, incluidos los de 64 bits, y la compilación rechaza ahí un `REAL`, un `LREAL` o un `BOOL`, y una cantidad que no sea entera. Las funciones trigonométricas, exponenciales y logarítmicas aceptan ambos y calculan en precisión simple ([Funciones REAL y su precisión](#funciones-real-y-su-precisión)). `NORM_X`, `SCALE_X`, `AND_WORD` y sus parientes, y las funciones de cadena los rechazan con un mensaje.
 
 ## Funciones de sistema
 

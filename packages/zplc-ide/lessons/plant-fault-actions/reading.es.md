@@ -56,7 +56,7 @@ Dos de los tres sensores miden la caja. `BeamLow` mira a través de la cinta de 
 
 Su programa nunca ve una caja. Ve lo que dicen sus sensores, y les cree: cuando `High` está en TRUE, la caja es alta. Eso funciona mientras los sensores dicen la verdad. Un sensor también puede atascarse: sigue leyendo TRUE sea lo que sea lo que tenga delante.
 
-En el escenario de esta lección, la planta provoca la acción de falla `stuckOn` en `BeamHigh` a los 21 s. Desde entonces `High` está en TRUE para siempre, y cada caja que interrumpe `BeamLow` parece interrumpir también `BeamHigh`, así que parece alta.
+En el escenario de esta lección, la planta provoca la acción de falla `stuckOn` en `BeamHigh` a los 21 s. Desde entonces y hasta los 30 s `High` está en TRUE, y cada caja que interrumpe `BeamLow` parece interrumpir también `BeamHigh`, así que parece alta.
 
 ```timing
 span: 30000
@@ -119,4 +119,4 @@ options:
 
 ## Qué hará en la práctica
 
-El proyecto inicial ya clasifica las cajas, y se fía de `BeamHigh` para siempre. Usted añadirá un diagnóstico. El escenario pulsa Start a los {{t:200}} ms y provoca la acción de falla `stuckOn` en `BeamHigh` a los {{t:21000}} ms. Desde entonces la línea debe detenerse, y seguir detenida, antes de que la barrera atascada envíe una caja al contenedor equivocado: la cinta de entrada y el módulo de cadenas apagados, el tope retráctil reteniendo, Busy apagado, y las cajas que ya van de camino llegando igual. Luego pulse {{ui:learn.check}}.
+El proyecto inicial ya clasifica las cajas, y se fía de `BeamHigh` para siempre. Usted añadirá un diagnóstico. El escenario pulsa Start a los {{t:200}} ms y provoca la acción de falla `stuckOn` en `BeamHigh` a los {{t:21000}} ms. A los {{t:30000}} ms la lectura vuelve a FALSE, pero nadie reparó la barrera. Desde la falla la línea debe detenerse, y seguir detenida, antes de que la barrera atascada envíe una caja al contenedor equivocado: la cinta de entrada y el módulo de cadenas apagados, el tope retráctil reteniendo, Busy apagado, y las cajas que ya van de camino llegando igual. Luego pulse {{ui:learn.check}}.

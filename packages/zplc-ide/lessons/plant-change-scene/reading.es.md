@@ -65,7 +65,7 @@ Cada edición se puede deshacer con Deshacer y rehacer con Rehacer. Los ajustes 
 
 La estación de cinta a sensor de la primera lección de planta tiene una cinta llamada `Belt1`, un emisor, un sensor en el extremo y un pulsador de inicio. Su programa está terminado: una pulsación del pulsador de inicio pone una caja en la cinta, y la cinta se detiene cuando el sensor ve la caja. El dueño de la planta instala ahora una cinta más lenta, y nadie quiere tocar el programa.
 
-En el editor, el cambio es un solo campo. Seleccione `Belt1`, escriba `0,25` en `speedMps (m/s)` en lugar de `0,5`, pulse Enter, pulse {{ui:plantEditor.done}} y después {{ui:plant.panel.saveToProject}}. Cambió la escena; el mapa de planta no cambió, y el programa tampoco. Esta tabla sale de ejecutar el programa terminado sobre la escena guardada con el escenario de esa lección, que pulsa el pulsador de inicio a los {{t:200}} ms y pide que el sensor vea la caja antes de 8 segundos:
+En el editor, el cambio es un solo campo. Seleccione `Belt1`, escriba `0.25`, con punto, en `speedMps (m/s)` en lugar de `0.5`, pulse Enter, pulse {{ui:plantEditor.done}} y después {{ui:plant.panel.saveToProject}}. Cambió la escena; el mapa de planta no cambió, y el programa tampoco. Esta tabla sale de ejecutar el programa terminado sobre la escena guardada con el escenario de esa lección, que pulsa el pulsador de inicio a los {{t:200}} ms y pide que el sensor vea la caja antes de 8 segundos:
 
 | Velocidad de la cinta | La cinta se detiene a los               | {{ui:learn.check}} |
 | --------------------- | --------------------------------------- | ------------------ |

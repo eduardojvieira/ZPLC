@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Una divergencia simultánea lista varios pasos en toSteps; una convergencia lista varios pasos en fromSteps. El primero de la lista es también el fromStep o el toStep. Agregue una transición con fromStep step_fill_done, fromSteps [\"step_fill_done\", \"step_heat_done\"], toStep step_mix y la condición TRUE."
+      "text": "La mezcladora espera a las dos ramas: una sola transición sale de FILL_DONE y HEAT_DONE a la vez, va a MIX y tiene la condición TRUE. El editor da un solo origen a cada transición, así que escriba esta con un editor de texto en src/MixCell.sfc.json. La transición que inicia las ramas está allí y muestra la forma: toSteps lista sus destinos. La suya necesita fromSteps, la lista de los pasos que deja; el primero va también en fromStep."
     }
   ],
   "faultCases": [

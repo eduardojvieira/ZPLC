@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-three-level-lifts",
-  "version": 7,
+  "version": 10,
   "order": 171,
   "module": 17,
   "level": "advanced",
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "three-level-lifts",
     "path": "tests/three-level-lifts.scenario.json",
-    "sha256": "297551e51c60a94d09cf633ea7e09a56745856c58d064b8325afbd6681a83d20"
+    "sha256": "ddbd4f10ddfb55b423592969c9bf70dfd63bcd1cbcedfa0e7e3f973733593cf5"
   },
   "regressionScenarios": []
 }
