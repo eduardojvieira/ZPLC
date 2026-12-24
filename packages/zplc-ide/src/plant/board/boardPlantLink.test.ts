@@ -376,6 +376,18 @@ describe('board plant link', () => {
     expect(performance.now() - at).toBeLessThan(500);
     expect([board.state.active, board.state.exits]).toEqual([false, 1]);
   });
+
+  it('LNK-011 a wait between frames that fails ends the mode for its own reason, and the board is told to leave', async () => {
+    const board = createFakeBoard();
+    const { core } = stubCore();
+    const pace = async () => {
+      throw new Error('the worker died');
+    };
+    const mode = createPlantIoController({ link: board.port, core, map, ioMap, scanMs: 10, frameMs: 20, timeoutMs: 500, pace });
+    await mode.start();
+    await until(() => mode.snapshot().phase === 'left', 'the end');
+    expect([mode.snapshot().reason, board.state.active, board.state.exits]).toEqual(['pace', false, 1]);
+  });
 });
 
 function setupPorts() {

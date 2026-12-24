@@ -44,28 +44,54 @@ describe('plant I/O mode in the plant document (PLS-008, LNK-008, LNK-010)', () 
     expect(dom.screen.getByRole('button', { name: feed() })).toBeTruthy();
   });
 
-  for (const [locale, terminals, harm, moves] of [
-    ['en', 'not from its terminals', 'Check that nothing connected to its outputs can cause harm.', 'the real outputs of the board move.'],
-    [
-      'es',
-      'no de sus terminales',
-      'Compruebe que nada conectado a sus salidas pueda causar daño.',
-      'las salidas reales de la placa se mueven.',
-    ],
-  ] as const)
-    it(`LNK-008 the confirmation says what the board stops reading and what to check, the box what moves (${locale})`, async () => {
+  const CONFIRMATION = {
+    en: {
+      all: 'All the inputs of the program take their values from the simulated plant and not from their terminals.',
+      bound: 'The inputs that the plant map binds take their values from the simulated plant and not from their terminals.',
+      others: 'These inputs are not bound and keep reading their terminals: EyeFar (%IX0.1), Door (%IX0.2).',
+      pins: 'The pins of the outputs stay at their safe level, which is not always off, until you turn mirroring on.',
+      harm: 'Check that nothing connected to them can cause harm.',
+      end: 'When the mode ends, for any reason, the board stops its program or leaves it paused.',
+      network: 'This project uses Modbus or MQTT. Only the pins are held: the program runs and can still command other devices over them.',
+      moves: 'the real outputs of the board move.',
+    },
+    es: {
+      all: 'Todas las entradas del programa toman sus valores de la planta simulada y no de sus terminales.',
+      bound: 'Las entradas que enlaza el mapa de la planta toman sus valores de la planta simulada y no de sus terminales.',
+      others: 'Estas entradas no están enlazadas y siguen leyendo sus terminales: EyeFar (%IX0.1), Door (%IX0.2).',
+      pins: 'Los pines de las salidas quedan en su nivel seguro, que no siempre es apagado, hasta que usted active la réplica.',
+      harm: 'Compruebe que nada conectado a ellos pueda causar daño.',
+      end: 'Cuando el modo termina, por cualquier motivo, la placa detiene su programa o lo deja en pausa.',
+      network:
+        'Este proyecto usa Modbus o MQTT. Solo se retienen los pines: el programa se ejecuta y todavía puede mandar a otros equipos por ellos.',
+      moves: 'las salidas reales de la placa se mueven.',
+    },
+  };
+  for (const locale of ['en', 'es'] as const)
+    it(`LNK-008 the confirmation says which inputs leave their terminals, what is held, how it ends and what the network does (${locale})`, async () => {
       const link = createFakeIoModeLink();
       unbind = bindIoModeLink(link);
       const t = dom.tFor(locale);
-      const { user } = dom.render(<PlantIoMode boardConnected />, { locale });
-      await user.click(dom.screen.getByRole('button', { name: t('command.plant.feedBoard') }));
-      const dialog = dom.screen.getByRole('alertdialog');
-      for (const words of [terminals, harm]) expect(dialog.textContent).toContain(words);
-      // a screen reader hears it as the description of the question
-      expect(document.getElementById(dialog.getAttribute('aria-describedby')!)?.textContent).toContain(harm);
-      await user.click(dom.screen.getByRole('button', { name: t('plant.ioMode.confirm') }));
+      const says = CONFIRMATION[locale];
+      const ask = async (facts: { onTerminals: string[]; network: boolean }) => {
+        const view = dom.render(<PlantIoMode boardConnected facts={facts} />, { locale });
+        await view.user.click(dom.screen.getByRole('button', { name: t('command.plant.feedBoard') }));
+        const dialog = dom.screen.getByRole('alertdialog');
+        // the whole of it is the description of the question, which a screen reader reads with it
+        const text = document.getElementById(dialog.getAttribute('aria-describedby')!)!.textContent!;
+        return { text, view };
+      };
+      const plain = await ask({ onTerminals: [], network: false });
+      for (const words of [says.all, says.pins, says.harm, says.end]) expect(plain.text).toContain(words);
+      expect(plain.text).not.toContain('MQTT');
+      await plain.view.user.click(dom.screen.getByRole('button', { name: t('plant.ioMode.cancel') }));
+      plain.view.unmount();
+      const { text, view } = await ask({ onTerminals: ['EyeFar (%IX0.1)', 'Door (%IX0.2)'], network: true });
+      for (const words of [says.bound, says.others, says.pins, says.harm, says.end, says.network]) expect(text).toContain(words);
+      expect(text).not.toContain(says.all);
+      await view.user.click(dom.screen.getByRole('button', { name: t('plant.ioMode.confirm') }));
       const box = dom.screen.getByRole('checkbox', { name: t('plant.ioMode.mirror') });
-      expect(document.getElementById(box.getAttribute('aria-describedby')!)?.textContent).toContain(moves);
+      expect(document.getElementById(box.getAttribute('aria-describedby')!)?.textContent).toContain(says.moves);
     });
 
   it('PLS-008 the dialog confirms before the mode starts and Cancel changes nothing', async () => {
@@ -74,7 +100,6 @@ describe('plant I/O mode in the plant document (PLS-008, LNK-008, LNK-010)', () 
     const { user } = dom.render(<PlantIoMode boardConnected />);
     await user.click(dom.screen.getByRole('button', { name: feed() }));
     const dialog = dom.screen.getByRole('alertdialog');
-    expect(dialog.textContent).toContain(dom.t('plant.ioMode.dialog.description'));
     expect(link.calls).toEqual([]);
     expect(document.activeElement).toBe(dom.screen.getByRole('button', { name: dom.t('plant.ioMode.cancel') }));
     await user.click(dom.screen.getByRole('button', { name: dom.t('plant.ioMode.cancel') }));
@@ -470,6 +495,26 @@ describe('plant I/O mode wired to the board link (PLS-008, LNK-007, LNK-008, LNK
   const later = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
   const pressStop = async (user: { click: (element: Element) => Promise<void> }) =>
     user.click(dom.within(dom.screen.getByRole('alertdialog')).getByRole('button', { name: dom.t('plant.ioMode.stop') }));
+
+  it('LNK-011 a wait between frames that fails is told as what it is, and the mode can start again', async () => {
+    const r = rig();
+    let works = false;
+    const pace = (ms: number) => (works ? later(ms) : Promise.reject(new Error('the worker died')));
+    hardware();
+    const { user } = dom.render(<Harness deps={{ ...r.deps, pace } as never} core={makeCore()} />);
+    const start = async () => {
+      await user.click(dom.screen.getByRole('button', { name: feed() }));
+      await user.click(dom.screen.getByRole('button', { name: dom.t('plant.ioMode.confirm') }));
+    };
+    await start();
+    await dom.waitFor(() => expect(getIoModeStatus().ending?.exit).toBe('pace'));
+    expect(document.querySelector('[data-plant-io-ending]')!.textContent).toContain(dom.t('plantIo.exit.pace'));
+    expect(r.board.state.exits).toBe(1);
+    works = true;
+    await start();
+    await dom.waitFor(() => expect(r.board.state.frames).toBeGreaterThan(3));
+    expect(isFeeding()).toBe(true);
+  });
 
   it('LNK-011 an end that nobody asked for is marked as a warning, and the Stop of the person is not', async () => {
     const mark = () => {
