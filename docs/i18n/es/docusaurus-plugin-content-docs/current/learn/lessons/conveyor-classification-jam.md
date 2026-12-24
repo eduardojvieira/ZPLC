@@ -12,7 +12,7 @@ displayed_sidebar: docsSidebar
 
 Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
-Recorra la clasificación de piezas y el bloqueo seguro por atasco del ejemplo Conveyor 01.
+Haga que una cinta clasificadora se detenga cuando una pieza se atasca, y que siga detenida mientras dure el atasco.
 
 ## Datos
 
@@ -23,7 +23,7 @@ Recorra la clasificación de piezas y el bloqueo seguro por atasco del ejemplo C
 - Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [`conveyor-v1`](../plants.md)
-- Requisitos previos: [motor-plant-feedback](./motor-plant-feedback.md), [tank-level-fault-reset](./tank-level-fault-reset.md)
+- Requisitos previos: [conveyor-two-parts-diagnosis](./conveyor-two-parts-diagnosis.md)
 
 ## Objetivos
 

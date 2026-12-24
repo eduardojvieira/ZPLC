@@ -12,7 +12,7 @@ displayed_sidebar: docsSidebar
 
 Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
-Escale el nivel bruto de un tanque, un número entero de 0 a 27648, a metros, y úselo para mantener el nivel cerca de una consigna con una entrada proporcional.
+Escale el nivel crudo de un tanque, un número entero de 0 a 27648, a metros, y úselo para mantener el nivel cerca de una consigna con una entrada proporcional.
 
 ## Datos
 
@@ -28,7 +28,7 @@ Escale el nivel bruto de un tanque, un número entero de 0 a 27648, a metros, y 
 ## Objetivos
 
 - Escale un valor analógico a unidades de ingeniería de modo que se conserven las fracciones de una unidad.
-- Lea el mapa de la planta para hallar el rango bruto de cada señal, y vea qué hace una escala errónea en el proceso.
+- Lea el mapa de la planta para hallar el rango crudo de cada señal, y vea qué hace una escala errónea en el proceso.
 
 ## Etapas
 

@@ -246,7 +246,7 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
           ],
         },
       ]),
-    ["El elemento 'c2' de la fila 1 del peldaño 'r1'"],
+    ["El elemento 'c2' de la fila 1 del peldaño 'r1'", 'las columnas que abarca'],
   ],
   'compiler.rungWire': [
     () => ldRungs([{ cols: 3, grid: [[contact('c1', 'Go'), null, coil('k', 'Lamp')]] }], { '0,1': false }),

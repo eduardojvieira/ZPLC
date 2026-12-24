@@ -41,8 +41,8 @@
     {
       "key": "reflect",
       "title": "Reflexione",
-      "body": "Si escribió una sola función, el programa la llama dos veces en cada ciclo de escaneo, una para Bake y otra para Dry. ¿Qué sabe la segunda llamada de la primera? Y si hubiera escrito la regla como un bloque de función con dos instancias, ¿qué conservaría cada instancia de un ciclo de escaneo al siguiente?",
-      "checkpoint": "Usted puede decir que una función no conserva nada de una llamada a la siguiente, así que cada llamada parte solo de sus entradas, y que cada instancia de un bloque de función conserva sus propias variables entre ciclos de escaneo."
+      "body": "Si escribió una sola función, el programa la llama dos veces en cada ciclo de escaneo, una para Bake y otra para Dry. ¿Qué sabe la segunda llamada de la primera? Después piense en los temporizadores que ya usó: un temporizador debe saber en este ciclo de escaneo cuánto tiempo lleva contando. ¿Podría hacer ese trabajo una función?",
+      "checkpoint": "Usted puede decir que una función no conserva nada de una llamada a la siguiente, así que cada llamada parte solo de sus entradas, y que por eso un temporizador es un bloque de función: cada instancia conserva sus propias variables entre ciclos de escaneo."
     }
   ],
   "hints": [

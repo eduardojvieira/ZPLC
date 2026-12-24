@@ -73,7 +73,7 @@ Evidence level: host. A scripted run of the application on the development host 
 
 ## Beyond the lessons
 
-- **Example projects.** The Welcome screen bundles 140 examples, grouped by topic (first steps, motors, process control, the five languages and boards) and by level, each showing its language and, for a hardware example, its board. A hardware example either ships a scenario or says why it has none. They live in `packages/zplc-ide/projects/`. Choose one under **Examples** to copy it into a folder of your own, or follow [Blink without hardware](../tutorials/blink-without-hardware.md).
+- **Example projects.** The Welcome screen bundles 143 examples, grouped by topic (first steps, motors, process control, the five languages and boards) and by level, each showing its language and, for a hardware example, its board. A hardware example either ships a scenario or says why it has none. They live in `packages/zplc-ide/projects/`. Choose one under **Examples** to copy it into a folder of your own, or follow [Blink without hardware](../tutorials/blink-without-hardware.md).
 - **Scenario tests.** A scenario is a short script that sets inputs, lets the program run for a fixed time and checks the outputs. [Write and run scenario tests](../guides/scenario-tests.md) shows how, the [scenario file format](../reference/scenario-file.md) lists every field, and the [command line](../reference/cli.md) runs them without the ZPLC application.
 - **Language reference.** The [Structured Text reference](../reference/language-st.md) says, element by element, what works today, and the [language guides](../languages/index.md) cover the five IEC 61131-3 languages.
 

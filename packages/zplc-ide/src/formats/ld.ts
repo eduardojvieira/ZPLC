@@ -42,6 +42,23 @@ const element: JsonSchema = {
   },
 };
 
+const branch: JsonSchema = {
+  type: 'object',
+  required: ['id', 'startCol', 'endCol', 'rows'],
+  properties: {
+    id: { type: 'string', minLength: 1, description: 'Unique in the rung.' },
+    startCol: { type: 'integer', minimum: 0, description: 'The first column of the branch: the power splits before it.' },
+    endCol: { type: 'integer', minimum: 0, description: 'The last column of the branch: the power joins after it.' },
+    rows: {
+      type: 'array',
+      minItems: 2,
+      items: { type: 'integer', minimum: 0 },
+      description: 'The row the branch leaves from, then each parallel row: [0, 1]. Each parallel row holds at least one element.',
+    },
+    parentBranchId: { type: 'string', description: 'For a branch inside another one: the id of the outer branch.' },
+  },
+};
+
 const rung: JsonSchema = {
   type: 'object',
   required: ['id', 'number'],
@@ -69,7 +86,13 @@ const rung: JsonSchema = {
       },
     },
     elements: { type: 'array', items: element },
-    branches: { type: 'array' },
+    branches: {
+      type: 'array',
+      description:
+        'The parallel branches of the rung. The other way for the power is drawn in a row of its own below row 0, with hasWire true ' +
+        'only from startCol to endCol, and gridConfig.rows counts that row.',
+      items: branch,
+    },
   },
 };
 
@@ -99,16 +122,16 @@ function rung1(number: number, comment: string, left: Cell[], right?: Cell) {
   return { id: `rung_${number}`, number, comment, gridConfig: { cols: COLS, rows: 1, cellWidth: 80, cellHeight: 60 }, grid: [row] };
 }
 
-/** Start/stop latch on a belt, a TON that flags a slow box, and a MOVE to a numeric display. */
+/**
+ * A belt that runs while its button is held, a TON that flags a slow box, and a MOVE to a numeric display. An agent reads it in a
+ * lesson that hides its solutions, so no lesson has these rungs for its answer (D-32): formats.test.ts compares them.
+ */
 const belt = {
   name: 'Belt',
-  description: 'Start runs the belt until the box reaches EyeFar; Late comes on if that takes over 5 s.',
+  description: 'The belt runs while Start is held, until the box reaches EyeFar; Late comes on if that takes over 5 s.',
   version: '1.0.0',
   variables: {
-    local: [
-      { name: 'Running', type: 'BOOL', comment: 'Latch: the belt was started and the box has not arrived' },
-      { name: 'RunTimer', type: 'TON', comment: 'Times how long the belt runs' },
-    ],
+    local: [{ name: 'RunTimer', type: 'TON', comment: 'Times how long the belt runs' }],
     inputs: [
       { name: 'Start', type: 'BOOL', address: '%I0.0', comment: 'StartButton.pressed' },
       { name: 'EyeFar', type: 'BOOL', address: '%I0.1', comment: 'EyeFar.detect' },
@@ -116,35 +139,84 @@ const belt = {
     outputs: [
       { name: 'Run', type: 'BOOL', address: '%Q0.0', comment: 'Belt1.run' },
       { name: 'Emit', type: 'BOOL', address: '%Q0.1', comment: 'Emitter1.emit' },
-      { name: 'Late', type: 'BOOL', address: '%Q0.2', comment: 'The box took over 5 s' },
+      { name: 'Late', type: 'BOOL', address: '%Q0.2', comment: 'The box took over 5 s; the next arrival clears it' },
       { name: 'Speed', type: 'REAL', address: '%QD1', comment: 'SpeedShown.value, in percent' },
     ],
   },
   rungs: [
-    rung1(1, 'Start sets the latch.', [{ type: 'contact_no', variable: 'Start' }], { type: 'coil_set', variable: 'Running' }),
-    rung1(2, 'EyeFar resets it; the later rung wins.', [{ type: 'contact_no', variable: 'EyeFar' }], {
-      type: 'coil_reset',
-      variable: 'Running',
-    }),
-    rung1(3, 'The belt follows the latch.', [{ type: 'contact_no', variable: 'Running' }], { type: 'coil', variable: 'Run' }),
-    rung1(4, 'A Start press puts one box on the belt.', [{ type: 'contact_no', variable: 'Start' }], { type: 'coil', variable: 'Emit' }),
-    rung1(5, 'Time the run.', [{ type: 'contact_no', variable: 'Running' }], {
+    rung1(
+      1,
+      'The belt runs while Start is held and no box is at EyeFar.',
+      [
+        { type: 'contact_no', variable: 'Start' },
+        { type: 'contact_nc', variable: 'EyeFar' },
+      ],
+      { type: 'coil', variable: 'Run' },
+    ),
+    rung1(2, 'A Start press puts one box on the belt.', [{ type: 'contact_no', variable: 'Start' }], { type: 'coil', variable: 'Emit' }),
+    rung1(3, 'Time the run.', [{ type: 'contact_no', variable: 'Run' }], {
       type: 'function_block',
       fbType: 'TON',
       instance: 'RunTimer',
       parameters: { IN: 'CONNECTED', PT: 'T#5s' },
     }),
-    rung1(6, 'Five seconds without the box is late.', [{ type: 'contact_no', variable: 'RunTimer.Q' }], { type: 'coil', variable: 'Late' }),
-    rung1(7, 'Show the belt speed.', [{ type: 'function', functionName: 'MOVE', operands: ['50.0'], output: 'Speed' }]),
+    rung1(4, 'Five seconds without the box is late.', [{ type: 'contact_no', variable: 'RunTimer.Q' }], {
+      type: 'coil_set',
+      variable: 'Late',
+    }),
+    rung1(5, 'The box clears it; the later rung wins.', [{ type: 'contact_no', variable: 'EyeFar' }], {
+      type: 'coil_reset',
+      variable: 'Late',
+    }),
+    rung1(6, 'Show the belt speed.', [{ type: 'function', functionName: 'MOVE', operands: ['50.0'], output: 'Speed' }]),
   ],
 };
+
+/** Two contacts in parallel, on rows 0 and 1 of column 1: either fault sounds the horn unless it is muted. */
+const horn = {
+  name: 'Horn',
+  description: 'FaultA or FaultB sounds the horn, unless Mute is on.',
+  version: '1.0.0',
+  variables: {
+    local: [],
+    inputs: [
+      { name: 'Mute', type: 'BOOL', address: '%I0.0' },
+      { name: 'FaultA', type: 'BOOL', address: '%I0.1' },
+      { name: 'FaultB', type: 'BOOL', address: '%I0.2' },
+    ],
+    outputs: [{ name: 'Sound', type: 'BOOL', address: '%Q0.0' }],
+  },
+  rungs: [parallel()],
+};
+function parallel() {
+  const main = rung1(
+    1,
+    'Either fault sounds the horn.',
+    [
+      { type: 'contact_nc', variable: 'Mute' },
+      { type: 'contact_no', variable: 'FaultA' },
+    ],
+    { type: 'coil', variable: 'Sound' },
+  );
+  const below = Array.from({ length: COLS }, (_, col) => ({
+    element: col === 1 ? { id: 'r1_b1', type: 'contact_no', variable: 'FaultB', row: 1, col } : null,
+    hasWire: col === 1,
+  }));
+  return {
+    ...main,
+    gridConfig: { ...main.gridConfig, rows: 2 },
+    grid: [...main.grid, below],
+    branches: [{ id: 'b1', startCol: 1, endCol: 1, rows: [0, 1] }],
+  };
+}
 
 export const ldFormat: FormatModule = {
   id: 'ld',
   title: 'Ladder Diagram',
   summary:
     'A Ladder program: its variables and its rungs. Each rung is a grid of cells; contacts read from the left, and the last ' +
-    'column holds a coil or a function block. A function box (MOVE, ADD, GT...) computes into a variable.',
+    'column holds a coil or a function block. Contacts in parallel are a branch: a second row and an entry of `branches`. A ' +
+    'function box (MOVE, ADD, GT...) computes into a variable.',
   filePattern: 'src/*.ld.json',
   schema,
   acceptedValues: {
@@ -154,5 +226,8 @@ export const ldFormat: FormatModule = {
     functions: Object.keys(LD_FUNCTIONS),
     functionBlocks: ldPaletteFunctionBlocks(),
   },
-  examples: [{ title: 'Start/stop latch, a TON timer rung and a MOVE to a display', content: belt }],
+  examples: [
+    { title: 'Contacts in series, a TON timer rung, a set and a reset coil, and a MOVE to a display', content: belt },
+    { title: 'A parallel branch: one contact or the other', content: horn },
+  ],
 };

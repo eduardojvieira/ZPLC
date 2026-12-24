@@ -1,6 +1,6 @@
 ## La máquina
 
-Esta es la misma estación de ensamble que antes —tres cintas en línea, dos emisores, dos topes retráctiles, dos sensores ópticos, un retirador, un pulsador de inicio y una torre de luces— con una diferencia en `Pick1`. En lugar de cuatro salidas de dirección y cuatro finales de carrera, el manipulador de dos ejes recibe consignas numéricas de posición en centímetros (`XSet`, `YSet`) e informa su posición actual en centímetros (`XPos`, `YPos`).
+Esta estación pone una tapa sobre una base, tres veces. Las tapas llegan por una cinta y las bases por otra, cada una con su emisor, su tope retráctil y su sensor óptico. `Pick1`, un manipulador de dos ejes, lleva cada tapa hasta su base, y una tercera cinta lleva el ensamble terminado a un retirador. Un pulsador de inicio y una torre de luces completan la estación. `Pick1` recibe su posición como números: su programa escribe consignas en centímetros (`XSet`, `YSet`), y el manipulador informa dónde está en centímetros (`XPos`, `YPos`).
 
 ![La escena del ensamblador numérico de dos ejes vista de frente. Tres cintas transportadoras están en línea de izquierda a derecha: LidBelt con LidEmitter, LidBlade y LidEye a la izquierda; BaseBelt con BaseEmitter, BaseBlade y BaseEye en el centro; y ExitBelt terminando en Remover1 a la derecha. Pick1 une LidBelt y BaseBelt y expone las entradas numéricas de posición XPos y YPos y las salidas de consigna XSet y YSet en lugar de finales de carrera. StartButton está detrás de LidBelt y StackLight1 está junto a ExitBelt. Cada componente tiene una etiqueta con su nombre, su tipo y sus señales conectadas.](images/machine.es.png)
 
@@ -66,6 +66,8 @@ Dos hábitos mantienen legibles y fiables las secuencias numéricas:
 - **Cambiar la consigna una sola vez al entrar en el estado de movimiento:** escriba la nueva consigna en la transición que entra en un estado de movimiento y deje que ese estado espere el indicador de tolerancia antes de pasar al siguiente estado.
 
 Una estación que se alimenta sola también tiene que saber cuándo se llevaron una pieza. `F_TRIG`, de la lección Cargar y descargar tres cajas, da un ciclo en TRUE cuando termina la señal de un sensor.
+
+Esta estación necesita sus piezas de a pares, una tapa y una base para cada ensamble. La pulsación de Start pide a los dos emisores una primera pieza, con un pulso de un ciclo a cada uno. Después cada lado pide su propia pieza siguiente: el de las tapas cuando la ventosa se llevó la tapa, y el de las bases cuando el ensamble terminado dejó su tope. Una cuenta en cada lado detiene la alimentación después de tres. Los topes levantados mantienen quietas las dos piezas, y la ventosa baja solo cuando los dos sensores ven una.
 
 ## Ejemplo resuelto
 

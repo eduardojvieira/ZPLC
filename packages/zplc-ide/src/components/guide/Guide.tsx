@@ -72,6 +72,8 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
   const [confirm, setConfirm] = useState<'solution' | 'reset' | null>(null);
   const [resetStatus, setResetStatus] = useState<'idle' | 'working' | 'done' | 'failed'>('idle');
   const [shownHere, setShownHere] = useState<ReadonlySet<string>>(new Set());
+  // the stage open in GuideStages, with its lesson: another lesson starts again at its first stage
+  const openStage = useRef<{ lessonId: string; key: string | undefined }>(undefined);
   const lessons = learnLessonCatalog[locale];
   const lesson = lessons.find((candidate) => candidate.id === lessonId) ?? lessons[0]!;
   const lessonView = ordered.find((candidate) => candidate.id === lesson.id);
@@ -272,6 +274,7 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
           stages={lesson.stages.map((stage, index) => ({ ...stage, key: lesson.stageKeys[index] }))}
           reflectOpen={alreadyPassed || solutionShown}
           fault={lesson.faultCases.join(' ')}
+          onStage={(key) => (openStage.current = { lessonId: lesson.id, key })}
         />
 
         <section aria-label={t('learn.hints')} className="border-b border-[var(--color-surface-700)] pb-3">
@@ -291,7 +294,10 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
           ))}
           <AskAssistantButton
             label={t('assistant.askHint')}
-            intent={() => lessonIntent(lesson.id, lesson.title)}
+            intent={() => {
+              const open = openStage.current;
+              return lessonIntent(lesson.id, lesson.title, open?.lessonId === lesson.id ? open.key : lesson.stageKeys[0]);
+            }}
             className="mt-1 underline underline-offset-2"
           />
           {hideSolutions ? (

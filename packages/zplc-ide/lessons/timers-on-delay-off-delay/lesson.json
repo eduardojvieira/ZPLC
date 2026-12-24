@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "timers-on-delay-off-delay",
-  "version": 11,
+  "version": 12,
   "order": 7,
   "module": 3,
   "level": "foundation",
@@ -23,7 +23,7 @@
     "file": "scenario.json",
     "id": "Delays",
     "path": "tests/delays.scenario.json",
-    "sha256": "423836cfdc574a00a8192742eb0671439833a3e1e3dc4c2e90c550d63a33599d"
+    "sha256": "a3601bca43a2f4b0b45aed65b174908ad0805db410749c4377667b51f47dcd34"
   },
   "regressionScenarios": [],
   "hardware": {

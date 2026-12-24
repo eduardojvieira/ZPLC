@@ -28,7 +28,7 @@ Escale una cuenta cruda de 0 a 1000 a un porcentaje con aritmética entera, y ac
 ## Objetivos
 
 - Escale una cuenta cruda a unidades de ingeniería con números enteros, sin perder la parte del valor que queda por debajo del divisor.
-- Vea que la división entera descarta el resto, y elija un tipo entero con rango suficiente para el producto intermedio.
+- Vea que la división entera descarta el resto, y elija para cada variable un tipo entero con rango suficiente para el valor más grande que se guarda en ella.
 
 ## Etapas
 

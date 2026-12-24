@@ -72,7 +72,35 @@ signals:
 caption: Una sola función limita las solicitudes de las dos válvulas
 ```
 
-Un segundo programa muestra lo que una función no conserva. Tiene una función `Nth` que declara `VAR Count : INT; END_VAR`, suma 1 a `Count` y asigna `Count` a su propio nombre, y un bloque de función `Counter` que hace lo mismo con su variable. El programa llama a los dos en cada ciclo de escaneo mientras `Go` es TRUE. ZPLC lo ejecutó con `Go` en TRUE desde los {{t:100}} ms hasta el final de la ejecución, a los {{t:400}} ms. Una lámpara que muestra si `Nth` devolvió 1 pasó a ON en la primera llamada y siguió en ON en cada ciclo de escaneo posterior: la función partía de 0 cada vez. Una lámpara que muestra si la cuenta del bloque llegó a 3 pasó a ON a los {{t:120}} ms, en la tercera llamada: el bloque conservó su cuenta de un ciclo de escaneo al siguiente.
+Un segundo programa muestra lo que una función no conserva. La función `Nth` suma 1 a una variable propia y la devuelve. `Counter` hace lo mismo, pero es un bloque de función, como los temporizadores y contadores que usted ya usó: el programa declara una instancia, `Tally`, la llama y lee su salida. Aquí solo léalo; la lección siguiente enseña a escribir uno.
+
+```st
+FUNCTION Nth : INT
+VAR Count : INT; END_VAR
+Count := Count + 1;
+Nth := Count;
+END_FUNCTION
+
+FUNCTION_BLOCK Counter
+VAR_OUTPUT Total : INT; END_VAR
+VAR Count : INT; END_VAR
+Count := Count + 1;
+Total := Count;
+END_FUNCTION_BLOCK
+
+PROGRAM Keep
+VAR_INPUT Go AT %I0.0 : BOOL; END_VAR
+VAR_OUTPUT NthIsOne AT %QX0.0 : BOOL; CounterAtThree AT %QX0.1 : BOOL; END_VAR
+VAR Tally : Counter; END_VAR
+IF Go THEN
+    NthIsOne := Nth() = 1;
+    Tally();
+    CounterAtThree := Tally.Total >= 3;
+END_IF;
+END_PROGRAM
+```
+
+El programa llama a los dos en cada ciclo de escaneo mientras `Go` es TRUE. ZPLC lo ejecutó con `Go` en TRUE desde los {{t:100}} ms hasta el final de la ejecución, a los {{t:400}} ms. Una lámpara que muestra si `Nth` devolvió 1 pasó a ON en la primera llamada y siguió en ON en cada ciclo de escaneo posterior: la función partía de 0 cada vez. Una lámpara que muestra si la cuenta del bloque llegó a 3 pasó a ON a los {{t:120}} ms, en la tercera llamada: el bloque conservó su cuenta de un ciclo de escaneo al siguiente.
 
 ```timing
 span: 400

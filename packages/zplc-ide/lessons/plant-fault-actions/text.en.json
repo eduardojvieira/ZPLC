@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/HeightSortChain.st the sorter of lesson 16.4 works while the sensors tell the truth. At {{t:21000}} ms the upper beam, BeamHigh, sticks on and reads TRUE for ever. The line must notice it before it sends a box to the wrong bin: from then on the infeed and the chain module are off, the blade keeps holding, Busy is off, and the boxes already on their way still arrive.",
+      "body": "In src/HeightSortChain.st the sorter of lesson 16.4 works while the sensors tell the truth. At {{t:21000}} ms the upper beam, BeamHigh, sticks on and reads TRUE while no box is there. At {{t:30000}} ms its reading comes back to FALSE, but nobody has repaired it. The line must notice it before it sends a box to the wrong bin: from then on, also after the reading comes back, the infeed and the chain module are off, the blade keeps holding, Busy is off, and the boxes already on their way still arrive.",
       "checkpoint": "After the fault the infeed is off, Busy and Done are off, the blade still holds, and no box has gone to the wrong bin."
     },
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check a box in the medium bin and one in the tall bin, none in the wrong bin or dropped, also after the beam sticks, and at the end the infeed stopped, Busy off and the blade holding."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check a box in the medium bin and one in the tall bin, none in the wrong bin or dropped, also after the beam sticks, and from {{t:29000}} ms to the end the infeed and the chain module stopped, Busy off and the blade holding, also when the reading comes back at {{t:30000}} ms."
     },
     {
       "key": "observe",

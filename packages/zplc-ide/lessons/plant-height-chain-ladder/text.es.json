@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Editar",
-      "body": "Escriba el programa, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial no tiene peldaños, así que ninguna cinta se mueve y no se clasifica ninguna caja. Ponga en marcha las cintas después de Start y envíe cada caja según su altura: derecho, a la derecha o a la izquierda. Declare lo que su programa necesite además.",
+      "body": "Escriba el programa, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial no tiene peldaños, así que ninguna cinta se mueve y no se clasifica ninguna caja. Ponga en marcha las cintas después de Start y envíe cada caja según su altura: derecho, a la derecha o a la izquierda. Declare lo que su programa necesite además. Llega una caja cada 5 s haga lo que haga su programa, y pasa por los sensores de altura antes de llegar al tope. Un programa que tarda más de 5 s con una caja mezcla las alturas de dos cajas, así que no espere más de 1 s, aproximadamente, en el tope.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el módulo en reposo al principio y abajo al final, una caja en cada uno de los tres contenedores, ninguna en el equivocado ni caída, y la lámpara encendida."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el módulo en reposo al principio y abajo al final, las nueve cajas en sus contenedores (dos bajas, seis medias y una alta), ninguna en el equivocado ni caída, y la lámpara encendida. La lámpara que indica el final del trabajo debe seguir apagada mientras falte una pieza."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflexionar",
-      "body": "La calificación ve los tres contenedores y que ninguna caja se desvió ni cayó; no lee su memoria, así que una respuesta errónea solo se nota como una caja mal encaminada.",
+      "body": "La calificación cuenta las cajas de los tres contenedores y ve que ninguna se desvió ni cayó; no lee su memoria, así que una respuesta errónea solo se nota como una caja mal encaminada.",
       "checkpoint": "Solo se prueba lo que comprueban las aserciones; nada más."
     }
   ],

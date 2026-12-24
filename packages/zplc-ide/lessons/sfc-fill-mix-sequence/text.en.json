@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Like the transition out of MIX, the new one reads the clock of its own step. Add a transition with fromStep step_fill, toStep step_mix and the condition step_fill.T >= T#50ms."
+      "text": "Like the transition out of MIX, the new one reads the clock of its own step. Select FILL and press T: a transition appears below it, already wired to it. Press Enter and write its condition, FILL.T >= T#50ms. Then press C and choose the wire that goes to MIX."
     }
   ],
   "faultCases": [

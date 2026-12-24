@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/HeightSortChain.st el clasificador de la lección 16.4 funciona mientras los sensores dicen la verdad. A los {{t:21000}} ms la barrera superior, BeamHigh, se atasca en encendido y lee TRUE para siempre. La línea debe notarlo antes de enviar una caja al contenedor equivocado: desde entonces la cinta de entrada y el módulo de cadenas están apagados, el tope retráctil sigue reteniendo, Busy está apagado, y las cajas que ya van de camino llegan igual.",
+      "body": "En src/HeightSortChain.st el clasificador de la lección 16.4 funciona mientras los sensores dicen la verdad. A los {{t:21000}} ms la barrera superior, BeamHigh, se atasca en encendido y lee TRUE aunque no haya una caja. A los {{t:30000}} ms su lectura vuelve a FALSE, pero nadie la reparó. La línea debe notarlo antes de enviar una caja al contenedor equivocado: desde entonces, también cuando la lectura vuelve, la cinta de entrada y el módulo de cadenas están apagados, el tope retráctil sigue reteniendo, Busy está apagado, y las cajas que ya van de camino llegan igual.",
       "checkpoint": "Tras la falla la cinta de entrada está apagada, Busy y Done están apagados, el tope retráctil sigue reteniendo y ninguna caja ha ido al contenedor equivocado."
     },
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan una caja en el contenedor de las medianas y una en el de las altas, ninguna en el equivocado ni caída, tampoco después de que el sensor se quede pegado, y al final la cinta de entrada detenida, Busy apagada y el tope retráctil reteniendo."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan una caja en el contenedor de las medianas y una en el de las altas, ninguna en el equivocado ni caída, tampoco después de que el sensor se quede pegado, y desde los {{t:29000}} ms hasta el final la cinta de entrada y el módulo de cadenas detenidos, Busy apagada y el tope retráctil reteniendo, también cuando la lectura vuelve a los {{t:30000}} ms."
     },
     {
       "key": "observe",

@@ -106,6 +106,7 @@ describe('the plant map editor (PLS-006, SCN-012, SCN-013, LNK-002)', () => {
     const map = { schemaVersion: 2, target: { scene: scene.name }, signals: { [first.name]: entry } } as never;
     const about = () => usePlantMapProblems.getState().problems.filter((p) => p.signal === first.name);
     const { debug, compilerRunId } = useIDEStore.getState();
+    useIDEStore.setState({ sameSourceRuns: undefined }); // what an earlier test of the process built
     const built = (debugMapRunId: number | null) =>
       useIDEStore.setState({ debug: { ...debug, debugMap: debugMapRunId === null ? null : ({ pou: {} } as never), debugMapRunId } });
     const messages = () => {

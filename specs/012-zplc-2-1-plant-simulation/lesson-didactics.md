@@ -70,8 +70,8 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 50 | `simultaneous-branches-sfc` | 5 | SFC | 30 | yes |  | 9 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 51 | `step-times-sfc` | 5 | SFC | 20 | yes |  | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 52 | `conveyor-sorting-sfc` | 5 | SFC | 30 | yes |  | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 53 | `motor-plant-feedback` | 6 | ST | 20 | yes | 23 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 54 | `interlock-guard-permissive` | 6 | ST | 20 | yes | 1 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 53 | `motor-plant-feedback` | 6 | ST | 20 | yes | 9 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 54 | `interlock-guard-permissive` | 6 | ST | 20 | yes | 3 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 55 | `tank-level-fault-reset` | 6 | ST | 25 | yes | 28 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 56 | `interlock-reversing-ladder` | 6 | LD | 20 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 57 | `tank-level-fault-reset-ladder` | 6 | LD | 30 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
@@ -90,16 +90,16 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 70 | `function-block-valves-fbd` | 7 | FBD | 20 | yes |  | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 71 | `function-block-call-il` | 7 | IL | 25 | yes | 3 | 4 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 72 | `ld-diagnosis-debugger` | 8 | LD | 40 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 73 | `conveyor-classification-jam` | 8 | ST | 25 | yes | 17 | 10 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 74 | `temporal-assertions-jam-fault` | 8 | ST | 25 | yes | 17 | 10 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 75 | `conveyor-two-parts-diagnosis` | 8 | ST | 20 | yes | 30 | 3 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 73 | `conveyor-two-parts-diagnosis` | 8 | ST | 20 | yes | 15 | 3 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 74 | `conveyor-classification-jam` | 8 | ST | 25 | yes | 12 | 10 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 75 | `temporal-assertions-jam-fault` | 8 | ST | 25 | yes | 30 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 76 | `instruction-list-door-alarm` | 9 | IL | 20 | yes | 2 | 3 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 77 | `one-logic-five-languages` | 9 | ST/LD/FBD/SFC/IL | 30 | yes |  | 1 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 78 | `modbus-register-round-trip` | 10 | ST | 25 | yes | 3 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 79 | `mqtt-publish-subscribe` | 10 | ST | 25 | yes | 4 | 4 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 80 | `st-strings` | 10 | ST | 25 | yes | 7 | 29 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 81 | `modbus-coil-fbd` | 10 | FBD | 25 | yes |  | 21 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 82 | `capstone-packing-station` | 11 | ST | 60 | yes | 5 | 1 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 82 | `capstone-packing-station` | 11 | ST | 60 | yes | 7 | 1 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 83 | `packing-station-sfc` | 11 | SFC | 60 | yes |  | 3 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 84 | `ld-final-project` | 11 | LD | 60 | yes |  | 1 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 85 | `plant-belt-to-sensor` | 12 | ST | 20 | yes | 11 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |

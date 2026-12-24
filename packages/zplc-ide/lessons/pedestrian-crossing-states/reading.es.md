@@ -78,13 +78,43 @@ caption: Cada evento lleva a la barrera a su estado siguiente un ciclo de escane
 
 En una segunda ejecución el final de carrera superior nunca se cerró. `Raise` pasó a ON a los 5,1 s y siguió en ON hasta el final de la ejecución, y el auto que pasó a los 22 s no cambió nada.
 
+## Un estado que dura un número de ciclos
+
+Cada estado de la barrera termina con una entrada. Otros estados terminan solos, después de un rato, y entonces el programa debe medir cuánto lleva en ellos. La medida más simple es una cuenta de ciclos de escaneo: una variable más, que la rama aumenta en uno cada vez que se ejecuta. El programa de abajo hace sonar un zumbador durante cuatro ciclos cuando se abre la puerta de una cámara fría, y después pone en marcha un ventilador.
+
+```st
+PROGRAM DoorBuzzer
+VAR_INPUT Door AT %I0.0 : BOOL; END_VAR
+VAR_OUTPUT Buzzer AT %Q0.0 : BOOL; Fan AT %Q0.1 : BOOL; END_VAR
+VAR State : INT := 0; Elapsed : INT := 0; END_VAR
+CASE State OF
+    0: (* esperando *)
+        Buzzer := FALSE; Fan := FALSE;
+        IF Door THEN State := 1; Elapsed := 0; END_IF;
+    1: (* el zumbador, durante cuatro ciclos *)
+        Buzzer := TRUE; Fan := FALSE;
+        Elapsed := Elapsed + 1;
+        IF Elapsed >= 4 THEN State := 2; Elapsed := 0; END_IF;
+ELSE (* el ventilador *)
+    Buzzer := FALSE; Fan := TRUE;
+END_CASE;
+END_PROGRAM
+```
+
+Tres cosas hacen que funcione. La cuenta empieza en 0 al entrar en el estado. La rama suma uno antes de comprobar, así que la comprobación es TRUE en el cuarto ciclo. Y la rama que sale devuelve la cuenta a 0, lista para el próximo estado que la necesite.
+
+ZPLC lo ejecutó con un ciclo de escaneo cada {{t:10}} ms y la puerta abierta desde los {{t:10}} ms. `Buzzer` pasó a ON a los {{t:20}} ms, un ciclo después de la puerta, estuvo en ON en los cuatro ciclos hasta los {{t:50}} ms y pasó a OFF a los {{t:60}} ms, cuando `Fan` pasó a ON.
+
+Un `TON` también puede medir el estado, y una máquina que espera segundos debería usar uno. Cuidado con el ciclo de más: el temporizador arranca en el primer ciclo del estado, y las salidas de ese estado todavía se escriben en el ciclo en que `Q` pasa a ON. Con el mismo ciclo de escaneo, un `TON` llamado en la rama con `PT := T#30ms` dio los mismos cuatro ciclos, y `T#40ms` dio uno más.
+
 ## Errores comunes
 
 - Esperar las salidas del estado nuevo en el mismo ciclo de escaneo que el evento. Aparecen en el ciclo de escaneo siguiente.
 - Olvidar que un estado solo se abandona con lo que comprueba su propia rama. Si ese evento no llega nunca, la máquina se queda en el estado para siempre y sus salidas siguen como estaban.
 - Esperar que un evento cuente en un estado cuya rama no lo comprueba. El segundo boleto del ejemplo se ignoró.
 - Dejar una salida fuera de una rama. Una rama que no escribe una salida la deja como la dejó el estado anterior.
-- Esperar que un estado dure por sí solo. Un número de estado no mide tiempo: un estado que debe durar un rato tiene que abandonarse con una condición que dependa del tiempo, y el programa debe proporcionarla.
+- Esperar que un estado dure por sí solo. Un número de estado no mide tiempo: un estado que debe durar un rato tiene que abandonarse con una cuenta de ciclos o con un temporizador, y el programa debe proporcionarlo.
+- Salir de un estado sin devolver su cuenta a 0. El próximo estado que cuenta empieza entonces con ciclos que no son suyos y termina demasiado pronto.
 
 > [!NOTE]
 > Escribir las salidas de cada estado hace fácil leer la secuencia, pero no hace segura la máquina. Un escenario comprueba solo las situaciones que ejecuta.
@@ -109,4 +139,4 @@ options:
 
 ## Qué hará en la práctica
 
-Un cruce peatonal tiene cinco lámparas: roja, amarilla y verde para los vehículos, y WALK y STOP para los peatones. El proyecto inicial mantiene los vehículos en verde e ignora a los peatones. Usted hará que el cruce recorra su secuencia completa cuando la planta active PedRequest a los {{t:10}} ms, y después pulsará {{ui:learn.check}}. El escenario comprueba las lámparas a los {{t:0}}, {{t:20}}, {{t:40}}, {{t:60}}, {{t:90}} y {{t:110}} ms, y que WALK nunca se muestre con una lámpara verde.
+Un cruce peatonal tiene cinco lámparas: roja, amarilla y verde para los vehículos, y WALK y STOP para los peatones. El proyecto inicial mantiene los vehículos en verde e ignora a los peatones. Usted hará que el cruce recorra su secuencia completa, con las duraciones de la etapa Objetivo, cuando la planta active PedRequest a los {{t:10}} ms, y después pulsará {{ui:learn.check}}. El escenario comprueba las lámparas a los {{t:0}}, {{t:20}}, {{t:40}}, {{t:60}}, {{t:90}} y {{t:110}} ms, y que WALK nunca se muestre con una lámpara verde. Después de los {{t:110}} ms nadie vuelve a pedir el cruce, y los vehículos deben conservar el verde hasta el final.

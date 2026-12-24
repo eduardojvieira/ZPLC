@@ -163,7 +163,7 @@ El esquema, las listas y los ejemplos de abajo se leen de `packages/zplc-ide/src
             "description": "For a constant: its type (BOOL, INT, REAL, TIME)."
           },
           "value": {
-            "description": "For a constant: its value, such as \"T#2s\" or 10."
+            "description": "For a constant: a number for INT or REAL (10, 1.5), true or false for BOOL, and a text for TIME (\"T#2s\"). \"10\" is refused."
           },
           "position": {
             "type": "object",

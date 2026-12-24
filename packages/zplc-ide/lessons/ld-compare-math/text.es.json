@@ -17,13 +17,13 @@
     {
       "key": "predict",
       "title": "Prediga",
-      "body": "Setup se pulsa a los {{t:10}} ms y se suelta a los {{t:20}} ms. Fill se pulsa a los {{t:30}} ms y se suelta a los {{t:90}} ms, así que Level crece 25 en cada ciclo. Drain se pulsa a los {{t:110}} ms. Prediga Configured a los {{t:20}} ms y HighAlarm a los {{t:70}}, {{t:80}}, {{t:90}} y {{t:110}} ms.",
-      "checkpoint": "{{v:TankMonitor.Configured=true@20|ON}} a los {{t:20}} ms; HighAlarm {{v:TankMonitor.HighAlarm=false@70|OFF}} a los {{t:70}} ms, {{v:TankMonitor.HighAlarm=true@80|ON}} a los {{t:80}} ms, {{v:TankMonitor.HighAlarm=true@90|ON}} a los {{t:90}} ms y {{v:TankMonitor.HighAlarm=false@110|OFF}} a los {{t:110}} ms."
+      "body": "Fill y Drain se pulsan durante un ciclo cada uno, a los {{t:10}} y a los {{t:20}} ms, cuando Capacity todavía es 0. Setup se pulsa a los {{t:40}} ms y se suelta a los {{t:50}} ms. Fill se pulsa otra vez a los {{t:60}} ms y se suelta a los {{t:120}} ms, así que Level crece 25 en cada ciclo. Drain se pulsa a los {{t:140}} ms. Prediga Configured a los {{t:50}} ms y HighAlarm a los {{t:100}}, {{t:110}}, {{t:120}} y {{t:140}} ms.",
+      "checkpoint": "{{v:TankMonitor.Configured=true@50|ON}} a los {{t:50}} ms; HighAlarm {{v:TankMonitor.HighAlarm=false@100|OFF}} a los {{t:100}} ms, {{v:TankMonitor.HighAlarm=true@110|ON}} a los {{t:110}} ms, {{v:TankMonitor.HighAlarm=true@120|ON}} a los {{t:120}} ms y {{v:TankMonitor.HighAlarm=false@140|OFF}} a los {{t:140}} ms."
     },
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. HighAlarm nunca pasa a ON, aunque el tanque llega al 75 por ciento a los {{t:80}} ms. Agregue el peldaño que hace de Percent el nivel como porcentaje de Capacity, para que el peldaño de la alarma pase HighAlarm a ON cuando el tanque llegue al 75 por ciento, y asegúrese de que ninguna división se ejecute mientras Capacity todavía vale 0. Deje como están el peldaño de la alarma y los demás peldaños.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. HighAlarm nunca pasa a ON, aunque el tanque llega al 75 por ciento a los {{t:110}} ms. Agregue el peldaño que hace de Percent el nivel como porcentaje de Capacity, para que el peldaño de la alarma pase HighAlarm a ON cuando el tanque llegue al 75 por ciento, y asegúrese de que ninguna división se ejecute mientras Capacity todavía vale 0. Deje como están el peldaño de la alarma y los demás peldaños.",
       "checkpoint": "{{ui:learn.check}} informa que el escenario de esta lección pasó."
     },
     {
@@ -35,14 +35,14 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Abra la pestaña {{ui:panel.watch}} y compare los {{t:80}}, {{t:90}} y {{t:110}} ms. Fill se suelta a los {{t:90}} ms y, aun así, HighAlarm sigue en ON: la caja ADD no tiene energía, así que el total conserva su valor. Drain lleva Level de vuelta a 125 litros a los {{t:110}} ms, que es el 62 por ciento, y la alarma cae.",
-      "checkpoint": "HighAlarm sube una vez a los {{t:80}} ms y cae una vez a los {{t:110}} ms; Configured permanece en ON desde los {{t:10}} ms, aunque Setup se soltó a los {{t:20}} ms."
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y compare HighAlarm a los {{t:110}}, {{t:120}} y {{t:140}} ms. La prueba registrada guarda las salidas, no Level: calcule Level a partir de las pulsaciones. Fill se suelta a los {{t:120}} ms y, aun así, HighAlarm sigue en ON: el bloque ADD no tiene energía, así que el total conserva su valor. Drain lleva Level de vuelta a 125 litros a los {{t:140}} ms, que es el 62 por ciento, y la alarma cae.",
+      "checkpoint": "HighAlarm sube una vez a los {{t:110}} ms y cae una vez a los {{t:140}} ms; Configured permanece en ON desde los {{t:40}} ms, aunque Setup se soltó a los {{t:50}} ms."
     },
     {
       "key": "reflect",
       "title": "Reflexione",
       "body": "Capacity vale 0 hasta que se pulsa Setup. ¿Qué haría una división entre Capacity en el primer ciclo, y qué hay en su peldaño que impide que se ejecute entonces? ¿Qué cambiaría si usara GT en lugar de GE para la alarma?",
-      "checkpoint": "La máquina virtual dividiría entre cero y fallaría, y el ciclo terminaría. Una caja sin energía no se ejecuta, así que Percent conserva su valor. Si la división pudiera ejecutarse mientras Capacity vale 0, {{ui:learn.check}} no podría calificar el programa, porque la ejecución falla en el primer ciclo, cuando Capacity todavía vale 0. Con GT la alarma esperaría a que el nivel supere el 75 por ciento, y el escenario fallaría a los {{t:80}} ms."
+      "checkpoint": "La máquina virtual dividiría entre cero y fallaría, y el ciclo terminaría. Un bloque sin energía no se ejecuta, así que Percent conserva su valor. Si la división pudiera ejecutarse mientras Capacity vale 0, {{ui:learn.check}} no podría calificar el programa, porque la ejecución falla. Lo mismo le pasa a una condición que mira Level: Fill pone 25 litros en el tanque a los {{t:10}} ms, antes de Setup, así que Level es mayor que 0 mientras Capacity no lo es. Con GT la alarma esperaría a que el nivel supere el 75 por ciento, y el escenario fallaría a los {{t:110}} ms."
     }
   ],
   "hints": [
@@ -55,5 +55,5 @@
       "text": "El peldaño necesita una condición y dos cálculos. Con números enteros, multiplique por 100 antes de dividir y guarde el producto en la variable declarada para eso. Una caja se ejecuta solo mientras el peldaño le da energía: ¿qué comparación, puesta al principio, impide que la división se ejecute mientras Capacity es 0?"
     }
   ],
-  "faultCases": ["HighAlarm nunca pasa a ON, aunque el tanque llega al 75 por ciento a los {{t:80}} ms."]
+  "faultCases": ["HighAlarm nunca pasa a ON, aunque el tanque llega al 75 por ciento a los {{t:110}} ms."]
 }

@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "id": "conveyor-two-parts-diagnosis",
-  "version": 6,
+  "version": 7,
   "order": 87,
   "module": 8,
   "level": "advanced",
-  "prerequisites": ["conveyor-classification-jam"],
+  "prerequisites": ["motor-plant-feedback", "tank-level-fault-reset"],
   "languages": ["ST"],
   "tracks": ["simulation"],
   "unsupported": {
@@ -27,7 +27,7 @@
     "program": "src/Conveyor.st"
   },
   "solution": {
-    "project": "conveyor_01",
+    "project": "conveyor_two_parts",
     "program": "src/Conveyor.st"
   },
   "scenario": {

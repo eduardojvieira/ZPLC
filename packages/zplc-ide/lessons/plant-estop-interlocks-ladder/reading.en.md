@@ -62,14 +62,14 @@ When a SET rung and a RESET rung of the same memory both conduct in the same sca
 ```timing
 span: 20000
 signals:
-  - { name: Start, edges: [200, 400, 17500, 17700] }
+  - { name: Start, edges: [200, 400, 16200, 16400, 17500, 17700] }
   - { name: EStop1, edges: [15500, 17000] }
   - { name: Red, edges: [15500, 17500] }
   - { name: RunOutfeed, edges: [200, 15500, 17500] }
-caption: The scenario runs the line, pushes the emergency stop (EStop1 is high while it is pushed), releases it, and presses Start; Red stays lit from the push until Start
+caption: The scenario runs the line, pushes the emergency stop (EStop1 is high while it is pushed), presses Start with the stop still pushed, releases the stop, and presses Start again; Red stays lit from the push until that last press
 ```
 
-The diagram is what a correct program does in the scenario, from a run of the solution on the plant of this lesson. The outfeed belt follows the line: it runs after the first press of `Start`, falls in the scan of the push, stays off after the release, and runs again after the second press. Every time is the scenario's time, give or take one scan.
+The diagram is what a correct program does in the scenario, from a run of the solution on the plant of this lesson. The outfeed belt follows the line: it runs after the first press of `Start`, falls in the scan of the push, stays off while `Start` is pressed at 16.2 s and after the release, and runs again after the last press. Every time is the scenario's time, give or take one scan.
 
 The machine does not stop at once. In that run lift A, which carried the first box and had been rising for about half a second, still rose about 0.1 m after its up output fell, and then stood still until the restart. The box was not dropped: the run delivered all five boxes to the bin and dropped none. The scenario does not measure this coasting; it checks the outputs.
 
@@ -102,8 +102,9 @@ This compressor may start again by itself: the end of its pause is a sensor, not
 ## Common mistakes
 
 - Reading `EStopOk` as "pressed". It is TRUE while the button is released, so a rung that reacts to a normally open contact of `EStopOk` reacts while nobody pushes anything.
-- Letting the line run again at the release. The scenario checks at 17.3 s, 0.3 s after the release, that Red is still lit and the outfeed belt is off.
-- Stopping only some outputs. At 16 s the scenario checks nine outputs: the three belts, and the up, down and run signals of both lifts.
+- Letting the line run again at the release. From the push of the stop until just before the next `Start`, the scenario checks that Red is lit and that all nine outputs are off. Switching the outputs off only while the button is pushed is not enough: the lifts would move again at the release.
+- Letting `Start` win over the stop. The scenario presses `Start` at 16.2 s, with the emergency stop still pushed in, and checks that Red stays lit and that no output turns on.
+- Stopping only some outputs. The scenario checks nine outputs: the three belts, and the up, down and run signals of both lifts.
 - Lighting Red from a contact of `EStopOk`. At 17.3 s the button is released, yet Red must still be lit.
 - Forgetting to declare the memory. Every variable the program uses is declared, and a memory of the program is a local variable.
 
@@ -117,7 +118,7 @@ question: 'At 17.3 s the emergency stop has been released for 0.3 s and Start ha
 options:
   - { text: 'Stay stopped, with Red lit', correct: true, feedback: 'Yes. Releasing the button only says that the cause is gone; a new press of Start asks for the restart.' }
   - { text: 'Run again, because EStopOk is TRUE', feedback: 'A TRUE EStopOk says that the button is released, not that anybody asked for the line to run.' }
-  - { text: 'Run the outfeed belt only, with Red lit', feedback: 'The scenario checks at 17.3 s that the outfeed belt is off; a stopped line is stopped everywhere.' }
+  - { text: 'Run the outfeed belt only, with Red lit', feedback: 'The scenario checks until the next Start that every belt and lift is off; a stopped line is stopped everywhere.' }
 ```
 
 ```quiz
@@ -138,4 +139,4 @@ options:
 
 ## What you will do in the practice
 
-The starting program declares the inputs and outputs of the line, draws the sequences of both lifts as rungs, and has no stop. You will draw the rungs so that the line stops when the emergency stop is pushed, which the scenario does at {{t:15500}} ms, stays stopped when it is released at {{t:17000}} ms, and runs again only after the press of Start at {{t:17500}} ms. Then press {{ui:learn.check}}.
+The starting program declares the inputs and outputs of the line, draws the sequences of both lifts as rungs, and has no stop. You will draw the rungs so that the line stops when the emergency stop is pushed, which the scenario does at {{t:15500}} ms, stays stopped when `Start` is pressed during the stop at {{t:16200}} ms and when the button is released at {{t:17000}} ms, and runs again only after the press of Start at {{t:17500}} ms. At {{t:28100}} ms, with both lifts moving, the scenario pushes the stop once more, releases it at {{t:29000}} ms and presses `Start` at {{t:29500}} ms. Then press {{ui:learn.check}}.

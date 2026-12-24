@@ -122,6 +122,10 @@ export const consoleEn = {
   'console.review': 'Review · {path}',
   'console.acceptedTheChangePassed': 'Accepted: the change passed in an isolated host run.',
   'console.rejectedTheChangeWas': 'Rejected: the change was not accepted.',
+  'console.reviewLostFields':
+    'zplc.json has fields the assistant was not shown, and this change does not keep: {fields}. Write them again by hand, or discard it.',
+  'console.rejectedNotCompiled': 'Rejected: the program does not compile with this change.',
+  'console.rejectedScenario': 'Rejected: a scenario fails with this change.',
   'console.invalidTheReviewResult': 'Invalid: the review result could not be trusted.',
   'console.zplcProgram': 'ZPLC program',
   'console.zplcProgramSha256': 'ZPLC program SHA-256 {sha256}',
@@ -158,7 +162,9 @@ export const consoleEn = {
   'console.logicalSingleTaskScan': 'Simulated time: each task runs at its own interval.',
   'console.passed': 'Passed',
   'console.failed': 'Failed',
-  'console.previewTruncated': 'Preview truncated.',
+  'console.previewTruncated':
+    'Some samples are left out. The ones where an output changes are kept first: as a rule, no output changed at a time that is not listed.',
+  'console.samplesShown': '{shown} of the {total} recorded samples are shown: there may be others between two columns.',
   'console.runAgainOnNative': 'Run {id} again on native POSIX',
   'console.runThisScenarioAgain': 'Run this scenario again',
   'console.recordedAssertionsFor': 'Recorded assertions for {id}.',
@@ -361,6 +367,10 @@ export const consoleEs: Record<keyof typeof consoleEn, string> = {
   'console.review': 'Revisión · {path}',
   'console.acceptedTheChangePassed': 'Aceptado: el cambio superó una ejecución aislada en el host.',
   'console.rejectedTheChangeWas': 'Rechazado: no se aceptó el cambio.',
+  'console.reviewLostFields':
+    'zplc.json tiene campos que el asistente no vio y este cambio no conserva: {fields}. Escríbalos de nuevo a mano, o descártelo.',
+  'console.rejectedNotCompiled': 'Rechazado: el programa no compila con este cambio.',
+  'console.rejectedScenario': 'Rechazado: un escenario falla con este cambio.',
   'console.invalidTheReviewResult': 'No válido: no se pudo confiar en el resultado de la revisión.',
   'console.zplcProgram': 'Programa ZPLC',
   'console.zplcProgramSha256': 'Programa ZPLC SHA-256 {sha256}',
@@ -401,7 +411,9 @@ export const consoleEs: Record<keyof typeof consoleEn, string> = {
   'console.logicalSingleTaskScan': 'Tiempo simulado: cada tarea se ejecuta con su propio intervalo.',
   'console.passed': 'Aprobado',
   'console.failed': 'Fallido',
-  'console.previewTruncated': 'Vista previa truncada.',
+  'console.previewTruncated':
+    'Faltan algunas muestras. Primero se conservan las muestras en que cambia una salida: por lo general, ninguna salida cambió en un instante que no está en la lista.',
+  'console.samplesShown': 'Se muestran {shown} de las {total} muestras registradas: puede haber otras entre dos columnas.',
   'console.runAgainOnNative': 'Ejecutar {id} de nuevo en POSIX nativo',
   'console.runThisScenarioAgain': 'Ejecutar este escenario de nuevo',
   'console.recordedAssertionsFor': 'Aserciones registradas de {id}.',

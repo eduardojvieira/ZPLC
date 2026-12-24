@@ -109,4 +109,8 @@ options:
 
 ## Qué hará en la práctica
 
-El proyecto inicial no tiene peldaños. Declara las entradas de la estación y las salidas de sus cintas, tope, empujador y torre de luces, y no acciona ninguna. Usted construirá los peldaños de la estación: después de la pulsación del pulsador de inicio, que el escenario da a los {{t:200}} ms, la línea funciona, cada una de las doce cajas se pesa y termina en el contenedor que su peso selecciona, y la lámpara verde se enciende cuando las doce están clasificadas. Después pulse {{ui:learn.check}}.
+El proyecto inicial no tiene peldaños. Declara las entradas de la estación y las salidas de sus cintas, tope, empujador y torre de luces, y no acciona ninguna. Usted construirá los peldaños de la estación: después de la pulsación del pulsador de inicio, que el escenario da a los {{t:200}} ms, la línea funciona, cada una de las doce cajas se pesa y termina en el contenedor que su peso selecciona, y la lámpara verde se enciende cuando las doce están clasificadas.
+
+Las variables internas también están declaradas. `Step` guarda el número del paso: 0 esperar una caja estable, 1 empujarla, 2 retraer el empujador, 3 soltarla hacia el contenedor de ligeras. `Active` recuerda que la línea arrancó, el temporizador `Releasing` mantiene el tope abajo el tiempo que una caja ligera necesita para dejar la báscula, y el contador `Boxes` cuenta las cajas.
+
+Después pulse {{ui:learn.check}}.

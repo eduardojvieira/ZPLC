@@ -17,8 +17,8 @@
     {
       "key": "predict",
       "title": "Predecir",
-      "body": "Antes de ejecutar, prediga las salidas en {{t:100}} ms (antes de la pulsación), en {{t:800}} ms (el ciclo ha comenzado) y en {{t:1500}} ms (el paro de emergencia ya se pulsó). Luego prediga dónde está el ciclo en {{t:25000}} ms, después de una segunda pulsación en {{t:4000}} ms.",
-      "checkpoint": "{{v:TimedTank.Fill=false,TimedTank.Drain=false,TimedTank.Green=false,TimedTank.Red=false@100|Todo apagado}} en {{t:100}} ms; {{v:TimedTank.Fill=true,TimedTank.Amber=true,TimedTank.Green=false@800|Fill y Amber encendidas}} en {{t:800}} ms; {{v:TimedTank.Fill=false,TimedTank.Drain=false,TimedTank.Red=true@1500|ambas válvulas cerradas y Red encendida}} en {{t:1500}} ms; {{v:TimedTank.Green=true,TimedTank.Drain=false,TimedTank.Red=false@25000|Green encendida y el vaciado cerrado}} en {{t:25000}} ms."
+      "body": "Antes de ejecutar, prediga las salidas en {{t:100}} ms (antes de la pulsación), en {{t:800}} ms (el ciclo ha comenzado) y en {{t:1500}} ms (el paro de emergencia ya se pulsó). En {{t:2000}} ms se pulsa Start con el paro de emergencia todavía pulsado: prediga qué hacen las válvulas. Luego prediga dónde está el ciclo en {{t:35000}} ms, después de un segundo paro en {{t:16000}} ms y de la pulsación en {{t:18000}} ms.",
+      "checkpoint": "{{v:TimedTank.Fill=false,TimedTank.Drain=false,TimedTank.Green=false,TimedTank.Red=false@100|Todo apagado}} en {{t:100}} ms; {{v:TimedTank.Fill=true,TimedTank.Amber=true,TimedTank.Green=false@800|Fill y Amber encendidas}} en {{t:800}} ms; {{v:TimedTank.Fill=false,TimedTank.Drain=false,TimedTank.Red=true@1500|ambas válvulas cerradas y Red encendida}} en {{t:1500}} ms, y también mientras se pulsa Start en {{t:2000}} ms; {{v:TimedTank.Green=true,TimedTank.Drain=false,TimedTank.Red=false@35000|Green encendida y el vaciado cerrado}} en {{t:35000}} ms."
     },
     {
       "key": "edit",
@@ -30,13 +30,13 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta src/TimedTank.st con el tanque simulado, pulsa Start, acciona el paro de emergencia y vuelve a pulsar Start.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las válvulas y las luces antes de la pulsación, durante el llenado, durante el paro de emergencia y tras el segundo ciclo, y que el tanque nunca se derrame."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las válvulas y las luces antes de la pulsación, durante el llenado, durante los dos paros de emergencia, también mientras se pulsa Start, desde cada liberación hasta la pulsación siguiente, que el llenado, la espera y el vaciado duren su propio tiempo, que una válvula de vaciado que se atasca cerrada a los {{t:36000}} ms no retenga el ciclo más de veinte segundos, y que el tanque nunca se derrame."
     },
     {
       "key": "observe",
       "title": "Observar",
       "body": "Observe cómo se llena el tanque mientras Amber está encendida, espera y luego se vacía hasta el interruptor de nivel bajo. Relacione el paro de emergencia de {{t:1000}} ms con el paso: el ciclo vuelve a reposo, así que la pulsación de {{t:4000}} ms inicia uno nuevo.",
-      "checkpoint": "En {{ui:console.scenarioEvidenceRecordedTest}}, la traza muestra un primer ciclo abortado en la parada y un segundo ciclo que termina en Green."
+      "checkpoint": "En {{ui:console.scenarioEvidenceRecordedTest}}, la traza muestra dos ciclos abortados por el paro, uno mientras el tanque se llena y otro mientras se vacía, un tercero que termina en el interruptor de nivel bajo, y un cuarto con la válvula de vaciado atascada, que termina en el límite de tiempo."
     },
     {
       "key": "reflect",

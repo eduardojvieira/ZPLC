@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "pedestrian-crossing-states",
-  "version": 9,
+  "version": 11,
   "order": 23,
   "module": 5,
   "level": "intermediate",
@@ -34,7 +34,7 @@
     "file": "scenario.json",
     "id": "PedestrianCrossing",
     "path": "tests/pedestrian-crossing.scenario.json",
-    "sha256": "c4119948a8468a29f2530057b85cccd9090e9824331d99fe1dd5858951f67683"
+    "sha256": "8801b9c02bb9ece7ea4884dd7fff1e4428aba5a452d8d9378498722a2443a661"
   },
   "regressionScenarios": []
 }

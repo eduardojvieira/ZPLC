@@ -11,13 +11,13 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "El tanque no tiene una salida pasiva: su nivel solo baja cuando se abre la válvula de descarga. En src/TankLevel.st el nivel y la consigna ya están escalados a metros. Añada la llamada a PID_Compact para que la entrada (FillCmd, de 0 a 100 por ciento) mantenga el nivel en la consigna, pase el potenciómetro de vaciado a la válvula de descarga, muestre el nivel en el indicador numérico y encienda el verde mientras el nivel esté dentro del 5 por ciento de la consigna. Elija usted KP, KI y KD.",
+      "body": "El tanque no tiene una salida pasiva: su nivel solo baja cuando se abre la válvula de descarga. En src/TankLevel.st el nivel y la consigna ya están escalados a metros. Agregue la llamada a PID_Compact para que la entrada (FillCmd, de 0 a 100 por ciento) mantenga el nivel en la consigna, pase el potenciómetro de vaciado a la válvula de descarga, muestre el nivel en el indicador numérico y encienda el verde mientras el nivel esté dentro del 5 por ciento de la consigna. Elija usted KP, KI y KD.",
       "checkpoint": "FillCmd viene de un lazo PID que mantiene el nivel dentro de la banda alrededor de la consigna, también después de que se abra el vaciado."
     },
     {
       "key": "predict",
       "title": "Predecir",
-      "body": "La consigna pasa a 0,5 m en {{t:200}} ms, el potenciómetro de vaciado al 40 por ciento en {{t:40000}} ms y la consigna a 0,3 m en {{t:70000}} ms. Prediga qué hace el nivel en cada caso. Piense en el vaciado: saca agua, así que el lazo debe meter el mismo caudal para mantener el nivel.",
+      "body": "La consigna pasa a 0,5 m en {{t:200}} ms, el potenciómetro de vaciado al 40 por ciento en {{t:40000}} ms y la consigna a 0,3 m en {{t:70000}} ms. Prediga qué hace el nivel en cada caso. Piense en el vaciado: saca agua, así que el lazo debe meter el mismo caudal para mantener el nivel. Piense también en la lámpara verde: hasta que se abre el vaciado nada deja salir agua, así que un nivel que pasa la consigna en más de un 5 por ciento se queda allí, y el verde sigue apagado hasta los {{t:40000}} ms.",
       "checkpoint": "El nivel está en la banda de 0,45 m a 0,55 m en la ventana que empieza en {{t:30000}} ms y en la que empieza en {{t:60000}} ms; cuando la consigna baja a 0,3 m, el nivel sale de esa banda."
     },
     {

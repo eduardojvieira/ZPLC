@@ -114,4 +114,8 @@ options:
 
 ## Qué hará en la práctica
 
-El diagrama inicial en `src/BeltTransfer.ld.json` declara todas las entradas y salidas de la estación y todavía no tiene peldaños. El escenario acciona `Start` a los {{t:200}} ms y lo suelta a los {{t:400}} ms. Usted construirá la máquina de estados con `EQ` y `MOVE` que alimenta cuatro cajas de una en una, detiene cada una en el tope, la toma y la deja sobre la cinta de salida detenida, enciende `Busy` mientras corre el traslado y enciende `Done` cuando la cuarta caja cruza `EyeOut`. Guarde el archivo y pulse {{ui:learn.check}}.
+El diagrama inicial en `src/BeltTransfer.ld.json` declara todas las entradas y salidas de la estación y todavía no tiene peldaños. El escenario acciona `Start` a los {{t:200}} ms y lo suelta a los {{t:400}} ms. Usted construirá la máquina de estados con `EQ` y `MOVE` que alimenta cuatro cajas de una en una, detiene cada una en el tope, la toma y la deja sobre la cinta de salida detenida, enciende `Busy` mientras corre el traslado y enciende `Done` cuando la cuarta caja cruza `EyeOut`.
+
+Las variables internas también están declaradas. `State` guarda el número del movimiento: 0 reposo, 2 esperar una caja, 3 bajar, 4 cerrar, 5 elevar, 6 llevar, 7 bajar, 8 abrir y asentar, 9 elevar, 10 volver, 11 terminado. `Active` recuerda que el traslado empezó. El temporizador `Settle` espera a que una caja quede quieta en el tope, y `Rest` deja reposar la caja que se dejó. Los contadores `Lifts`, `Placed` y `Delivered` cuentan las elevaciones en el tope, las cajas dejadas y las cajas que pasaron por `EyeOut`. Escriba los peldaños de un movimiento, ejecute, y siga con el siguiente.
+
+Guarde el archivo y pulse {{ui:learn.check}}.

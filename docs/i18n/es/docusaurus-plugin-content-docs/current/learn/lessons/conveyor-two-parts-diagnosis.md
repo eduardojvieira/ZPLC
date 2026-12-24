@@ -12,7 +12,7 @@ displayed_sidebar: docsSidebar
 
 Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
-Use el calendario versionado para distinguir una pieza metálica de una no metálica sin inventar observabilidad.
+Lleve lo que vio el sensor de metal hasta el desviador, para que la pieza metálica se desvíe y la siguiente no.
 
 ## Datos
 
@@ -23,7 +23,7 @@ Use el calendario versionado para distinguir una pieza metálica de una no metá
 - Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
-- Requisitos previos: [conveyor-classification-jam](./conveyor-classification-jam.md)
+- Requisitos previos: [motor-plant-feedback](./motor-plant-feedback.md), [tank-level-fault-reset](./tank-level-fault-reset.md)
 
 ## Objetivos
 

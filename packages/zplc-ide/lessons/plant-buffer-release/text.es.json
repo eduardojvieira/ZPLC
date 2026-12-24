@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Editar",
-      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial carga cajas pero nunca las retiene ni las libera de una en una; agregue los pasos y transiciones que cuentan cinco cajas, retienen el tope retráctil, liberan una por pulsación y terminan con Done.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial carga cajas pero nunca las retiene ni las libera de una en una; agregue los pasos y transiciones que cuentan cinco cajas, retienen el tope retráctil, liberan una por pulsación y terminan con Done. Las cinco cajas deben estar esperando en el tope a los {{t:15500}} ms, porque la primera pulsación del pulsador de liberación llega justo después.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el tope retráctil reteniendo y ninguna caja más allá de él antes de la primera pulsación, una caja que pasa después, una caja retirada al final de la línea, la lámpara encendida al final, ninguna falla y ninguna caja caída ni golpeada."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el tope retráctil reteniendo y ninguna caja más allá de él antes de la primera pulsación, exactamente una caja que pasa después, cinco que pasaron al final, una caja retirada al final de la línea, la lámpara encendida al final, ninguna falla y ninguna caja caída ni golpeada. La lámpara que indica el final del trabajo debe seguir apagada mientras falte una pieza."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Añada un paso COUNT tras PASSING para las cajas liberadas; deje el tope retráctil arriba (Hold TRUE) en todos los pasos salvo RELEASING y PASSING."
+      "text": "Agregue un paso COUNT tras PASSING para las cajas liberadas; deje el tope retráctil arriba (Hold TRUE) en todos los pasos salvo RELEASING y PASSING."
     }
   ],
   "faultCases": [

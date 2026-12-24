@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "Lea tests/conveyor-jam-timing.scenario.json junto a src/Conveyor.st. Start se pulsa a los {{t:0}} ms, un atasco aparece a los {{t:30}} ms y se despeja a los {{t:50}} ms, Reset se pulsa a los {{t:40}} ms (con el atasco presente) y a los {{t:60}} ms (con el atasco despejado), y Start se pulsa de nuevo a los {{t:80}} ms.",
+      "body": "Lea tests/conveyor-jam-timing.scenario.json junto a src/Conveyor.st. Start se pulsa a los {{t:0}} ms, un atasco aparece a los {{t:30}} ms y se despeja a los {{t:50}} ms, Reset se pulsa a los {{t:40}} ms (con el atasco presente) y a los {{t:60}} ms (con el atasco despejado), y Start se pulsa de nuevo a los {{t:80}} ms. Desde los {{t:110}} hasta los {{t:170}} ms Start se mantiene pulsado durante un segundo atasco y su reset. Desde los {{t:200}} hasta los {{t:230}} ms Stop se mantiene pulsado, y Start se pulsa mientras tanto. A los {{t:280}} ms Start se pulsa después de un tercer atasco y antes de su reset.",
       "checkpoint": "El programa debe conservar la falla después de que el atasco desaparezca, hasta que un Reset la libere, para que el escenario pueda pasar."
     },
     {
@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial deja que la cinta siga en marcha durante un atasco y apaga la lámpara de falla junto con el atasco. La cinta debe detenerse con el atasco, la falla debe permanecer mientras el atasco está presente y después de que se despeje, hasta que Reset esté en ON sin atasco presente, y la cinta debe volver a funcionar solo después de un nuevo Start.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial copia Start a la cinta y el sensor de atasco a la lámpara, así que la cinta se detiene al soltar Start y nada recuerda el atasco. La cinta debe seguir en marcha después de Start y detenerse con el atasco, la falla debe permanecer mientras el atasco está presente y después de que se despeje, hasta que Reset esté en ON sin atasco presente, y la cinta debe volver a funcionar solo después de un nuevo Start. Usted escribe el programa a partir de sus declaraciones; el que escribió para la lección anterior es un buen punto de partida.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la cinta y la lámpara de falla durante el atasco, cuando desaparece, después del reset y después de un nuevo Start; las dos nunca deben estar en ON a la vez."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la cinta y la lámpara de falla durante el atasco, cuando desaparece, después del reset y después de un nuevo Start, y que Stop detenga la cinta. Un Start mantenido desde antes del atasco, o pulsado antes de que terminen el Stop o la falla, no debe ponerla en marcha; la cinta y la lámpara nunca deben estar en ON a la vez."
     },
     {
       "key": "observe",
@@ -52,10 +52,10 @@
     },
     {
       "level": 2,
-      "text": "Faltan dos memorias. Faulted guarda la falla: el atasco la activa, y Reset la borra solo en un ciclo de escaneo sin atasco. StartArmed dice que Start se soltó desde la última parada o el último atasco, para que un Start mantenido no vuelva a poner en marcha la cinta. Atienda primero el atasco, luego Stop, luego Start. ¿Qué necesita la cinta además de la solicitud, y cuáles son los dos motivos para encender la lámpara?"
+      "text": "Además de Requested, la solicitud de marcha, hacen falta dos memorias. Faulted guarda la falla: el atasco la activa, y Reset la borra solo sin atasco. StartArmed dice que una pulsación de Start cuenta. Declárela := TRUE; una parada o un atasco la borra, y Start suelto sin falla guardada la activa otra vez. Atienda primero el atasco, luego Stop, luego Start. ¿Qué necesita la cinta además de la solicitud, y qué enciende la lámpara?"
     }
   ],
   "faultCases": [
-    "El proyecto inicial deja que la cinta siga en marcha durante un atasco y apaga la lámpara de falla junto con el atasco. La cinta debe detenerse con el atasco, la falla debe permanecer mientras el atasco está presente y después de que se despeje, hasta que Reset esté en ON sin atasco presente, y la cinta debe volver a funcionar solo después de un nuevo Start."
+    "El proyecto inicial copia Start a la cinta y el sensor de atasco a la lámpara, así que la cinta se detiene al soltar Start y nada recuerda el atasco. La cinta debe seguir en marcha después de Start y detenerse con el atasco, la falla debe permanecer mientras el atasco está presente y después de que se despeje, hasta que Reset esté en ON sin atasco presente, y la cinta debe volver a funcionar solo después de un nuevo Start."
   ]
 }

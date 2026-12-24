@@ -1,6 +1,6 @@
 ## La máquina
 
-Esta estación es un tanque de control continuo de nivel: en lugar de interruptores de todo o nada y válvulas fijas, un transmisor de nivel informa la altura del líquido como un número entero bruto, y válvulas proporcionales se abren a cualquier porcentaje de 0 a 100 %. Dos potenciómetros en el panel del operador fijan la consigna de nivel y una perturbación manual de vaciado, un indicador numérico muestra el nivel en metros y una lámpara verde indica cuándo el nivel está en objetivo.
+Esta estación es un tanque de control continuo de nivel: en lugar de interruptores de todo o nada y válvulas fijas, un transmisor de nivel informa la altura del líquido como un número entero crudo, y válvulas proporcionales se abren a cualquier porcentaje de 0 a 100 %. Dos potenciómetros en el panel del operador fijan la consigna de nivel y una perturbación manual de vaciado, un indicador numérico muestra el nivel en metros y una lámpara verde indica cuándo el nivel está en objetivo.
 
 ![La escena de control de nivel del tanque vista de frente. Un tanque alto y transparente sobre cuatro patas está en el centro con válvulas proporcionales de entrada y salida. A la izquierda, dos potenciómetros sobre pedestales ofrecen las perillas SetPoint y DrainPot. A la derecha se encuentran una torre de tres luces y un indicador numérico digital sobre un pedestal. Los recuadros muestran el nombre, el tipo y las señales conectadas de cada componente.](images/machine.es.png)
 
@@ -24,7 +24,7 @@ La estación tiene cinco componentes. Las tablas dicen qué es cada uno en una p
 | `LevelShown`     | `LevelDisplay.value` | Salida del PLC · REAL, 0 a 1 m              | El número que se muestra.                                                      |
 | `Green`          | `StackLight1.green`  | Salida del PLC · BOOL                       | TRUE enciende la lámpara verde.                                                |
 
-Observe los rangos brutos: el transmisor del tanque informa de `0` a `27648` (un rango industrial habitual de entrada analógica) para `0` a `1 m`, mientras que ambos potenciómetros del panel informan de `0` a `1000`. Las válvulas y el indicador esperan valores `REAL` en porcentaje o en metros.
+Observe los rangos crudos: el transmisor del tanque informa de `0` a `27648` (un rango industrial habitual de entrada analógica) para `0` a `1 m`, mientras que ambos potenciómetros del panel informan de `0` a `1000`. Las válvulas y el indicador esperan valores `REAL` en porcentaje o en metros.
 
 ## Tres términos: proporcional, integral, derivativo
 
@@ -59,7 +59,7 @@ El horno no es el tanque: el tanque tiene un vaciado que cambia durante la ejecu
 ## Errores comunes
 
 - Llamar a `PID_Compact` dentro de un `IF`. En los ciclos de escaneo en que no se llama, su suma del error y su último error se detienen, y la salida salta cuando la llamada vuelve.
-- Dar `SP` y `PV` en unidades distintas, como la consigna en metros y el nivel bruto en cuentas.
+- Dar `SP` y `PV` en unidades distintas, como la consigna en metros y el nivel crudo en cuentas.
 - Un `DT` que no es el tiempo entre dos llamadas. Con un `DT` diez veces demasiado grande, el término integral crece diez veces demasiado rápido.
 - Empezar con un `KI` grande. El término integral crece mientras el nivel todavía está lejos de la consigna y lo hace pasarse; empiece con `KP` solo y después agregue un `KI` pequeño.
 - Olvidar `OUT_MIN` y `OUT_MAX`. La entrada admite de 0 a 100 por ciento.

@@ -1,6 +1,6 @@
 ## La máquina
 
-Esta estación es un tanque de control continuo de nivel: en lugar de interruptores de todo o nada y válvulas fijas, un transmisor de nivel informa la altura del líquido como un número entero bruto, y válvulas proporcionales se abren a cualquier porcentaje de 0 a 100 %. Dos potenciómetros en el panel del operador fijan la consigna de nivel y una perturbación manual de vaciado, un indicador numérico muestra el nivel en metros y una lámpara verde indica cuándo el nivel está en objetivo.
+Esta estación es un tanque de control continuo de nivel: en lugar de interruptores de todo o nada y válvulas fijas, un transmisor de nivel informa la altura del líquido como un número entero crudo, y válvulas proporcionales se abren a cualquier porcentaje de 0 a 100 %. Dos potenciómetros en el panel del operador fijan la consigna de nivel y una perturbación manual de vaciado, un indicador numérico muestra el nivel en metros y una lámpara verde indica cuándo el nivel está en objetivo.
 
 ![La escena de control de nivel del tanque vista de frente. Un tanque alto y transparente sobre cuatro patas está en el centro con válvulas proporcionales de entrada y salida. A la izquierda, dos potenciómetros sobre pedestales ofrecen las perillas SetPoint y DrainPot. A la derecha se encuentran una torre de tres luces y un indicador numérico digital sobre un pedestal. Los recuadros muestran el nombre, el tipo y las señales conectadas de cada componente.](images/machine.es.png)
 
@@ -24,7 +24,7 @@ La estación tiene cinco componentes. Las tablas dicen qué es cada uno en una p
 | `LevelShown`     | `LevelDisplay.value` | Salida del PLC · REAL, 0 a 1 m              | El número que se muestra.                                                      |
 | `Green`          | `StackLight1.green`  | Salida del PLC · BOOL                       | TRUE enciende la lámpara verde.                                                |
 
-Observe los rangos brutos: el transmisor del tanque informa de `0` a `27648` (un rango industrial habitual de entrada analógica) para `0` a `1 m`, mientras que ambos potenciómetros del panel informan de `0` a `1000`. Las válvulas y el indicador esperan valores `REAL` en porcentaje o en metros.
+Observe los rangos crudos: el transmisor del tanque informa de `0` a `27648` (un rango industrial habitual de entrada analógica) para `0` a `1 m`, mientras que ambos potenciómetros del panel informan de `0` a `1000`. Las válvulas y el indicador esperan valores `REAL` en porcentaje o en metros.
 
 ## Un lazo dibujado como diagrama
 
@@ -45,7 +45,7 @@ Un diagrama de horno lee su temperatura `TempRaw`, de `0` a `4000` para `0` a `2
 
 | Dónde                         | Valor    | Por qué                                       |
 | ----------------------------- | -------- | --------------------------------------------- |
-| `TempRaw`                     | `2000`   | el número entero bruto del sensor             |
+| `TempRaw`                     | `2000`   | el número entero crudo del sensor             |
 | bloque de variable `TempRawR` | `2000.0` | el mismo valor escrito en una variable `REAL` |
 | DIV de `TempRawR` y `20.0`    | `100.0`  | 20 cuentas por grado, así que 100 °C          |
 | `PV` de `OvenPid`             | `100.0`  | la conexión desde la salida de DIV            |
@@ -59,7 +59,7 @@ El horno tiene un solo bloque entre el sensor y el calentador, y sus valores no 
 ## Errores comunes
 
 - Dejar una ganancia o `DT` sin conectar. El bloque usa cero, y el lazo funciona con menos términos de los que usted quería.
-- Conectar a `PV` el nivel bruto, o `LevelRawR` antes de su división. La consigna está en metros y el nivel estaría en cuentas.
+- Conectar a `PV` el nivel crudo, o `LevelRawR` antes de su división. La consigna está en metros y el nivel estaría en cuentas.
 - Mantener la constante `0.0` en la salida `FillCmd` después de conectar `OUT`. Una salida recibe una conexión; borre primero la anterior.
 - Cruzar dos constantes, como `KI` hacia `KD`. Cada constante debe llegar a la entrada de su nombre.
 

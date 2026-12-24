@@ -38,6 +38,15 @@ La estación tiene ocho componentes. Las tablas dicen qué es cada uno en una pl
 
 Aquí cada eje es numérico: usted escribe un destino en cuentas enteras (`0` a `1000`) y lee de vuelta la posición actual en la misma escala. No hacen falta desplazamientos temporizados.
 
+Estas son las posiciones de la estación, en metros desde el comienzo de cada eje. Una caja mide 0,30 m de alto, e Y es la altura de la ventosa, que sujeta la caja por arriba. Así, la altura de la ventosa es siempre la de la superficie de abajo más una caja.
+
+| Adónde va la ventosa                     | X             | Y       | Z             |
+| ---------------------------------------- | ------------- | ------- | ------------- |
+| Sobre una caja que espera en el tope     | 0 m           | 0,60 m  | 0 m           |
+| Encima de los cuatro lugares de una capa | 0,88 o 1,32 m | —       | 0,53 o 0,87 m |
+| Con la caja apoyada en la tarima         | —             | 0,446 m | —             |
+| Con la caja apoyada en la primera capa   | —             | 0,746 m | —             |
+
 ## Posiciones numéricas, bandas de tolerancia y aritmética de patrón
 
 Gobernar un pórtico numérico a través de una pila repetida se apoya en tres ideas:

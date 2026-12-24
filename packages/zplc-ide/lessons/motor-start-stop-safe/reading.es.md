@@ -14,7 +14,7 @@ Un pulsador está en TRUE solo mientras un dedo lo mantiene. Si la salida copiar
 
 ## La parada siempre gana
 
-Cuando un arranque y una parada están en TRUE en el mismo ciclo, debe ganar la parada. En una autorretención cada parada se une con AND NOT, así que un pulsador de parada pulsado, un paro de emergencia o una sobrecarga disparada ponen toda la condición en FALSE, haga lo que haga el pulsador de arranque. Escrita con sentencias IF, la misma regla significa comprobar primero las paradas: la primera condición que es TRUE ejecuta su rama, y las demás ni siquiera se miran.
+Cuando un arranque y una parada están en TRUE en el mismo ciclo, debe ganar la parada. En una autorretención cada parada se une con AND NOT, así que un pulsador de parada pulsado, un paro de emergencia o una sobrecarga disparada ponen toda la condición en FALSE, haga lo que haga el pulsador de arranque. Escrita con instrucciones IF, la misma regla significa comprobar primero las paradas: la primera condición que es TRUE ejecuta su rama, y las demás ni siquiera se miran.
 
 Un programa en el que gana el arranque mantendría en marcha un motor atascado mientras alguien mantenga el pulsador de arranque. Una parada nunca debe perder frente a un arranque.
 

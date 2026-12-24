@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { mkdtemp, mkdir, realpath, rm, symlink } from 'node:fs/promises';
+import { mkdtemp, mkdir, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -58,6 +58,28 @@ describe('firmware build gateway', () => {
     );
     expect(result).toEqual({ ok: true });
   });
+
+  it.skipIf(!buildOffered)(
+    'builds after a file is saved at the top of the checkout, and not in another folder put in its place',
+    async () => {
+      const candidate = await root();
+      const gateway = createFirmwareBuildGateway();
+      const start = () =>
+        gateway.start(
+          7,
+          { ideId: 'nucleo_h743zi' },
+          async () => ready(),
+          async () => true,
+          async () => ({ ok: true }),
+        );
+      await gateway.inspect(7, candidate, async () => ready());
+      await writeFile(join(candidate, 'notes.txt'), 'a file of the person, or of git');
+      expect(await start()).toEqual({ ok: true });
+      await rm(candidate, { recursive: true });
+      await mkdir(candidate);
+      await expect(start()).rejects.toThrow('Firmware build unavailable');
+    },
+  );
 
   it.skipIf(!buildOffered)('clears the prior selection on invalid, attention, symlink, or replaced roots before any build', async () => {
     const candidate = await root();
