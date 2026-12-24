@@ -40,7 +40,7 @@ La lista de pruebas es una sola parada de Tab. En ella, Arriba y Abajo pasan de 
 La pestaña se abre en la última ejecución, en este orden:
 
 1. **El veredicto, en una oración**: "3 de 3 pruebas pasaron", o "1 de 3 pruebas pasaron" cuando dos fallaron.
-2. **Pruebas que fallaron.** Para cada expectativa que falló: qué exige (por ejemplo "Las señales deben cumplirse en un instante"), su tiempo y, para cada señal, el valor esperado y el valor observado, como en `BeltCommand: se esperaba verdadero, se observó falso`. La siguen dos enlaces: **Paso de la prueba** abre el archivo de escenario en esa expectativa, y **Ese momento en los valores registrados** abre Detalles con esa muestra marcada.
+2. **Pruebas que fallaron.** Para cada expectativa que falló: qué exige (por ejemplo "La condición debe cumplirse"), su tiempo y, para cada señal, el valor esperado y el valor observado, como en `BeltCommand: se esperaba TRUE, se observó FALSE`. La siguen dos enlaces: **Paso de la prueba** abre el archivo de escenario en esa expectativa, y **Ese momento en los valores registrados** abre Detalles con esa muestra marcada.
 3. **Pruebas que pasaron**, plegadas bajo **Pruebas que pasaron (N)**.
 4. **Detalles**, cerrado: el registro completo de la ejecución, con las muestras de la traza registrada, los hash del programa y de la traza (los primeros 8 dígitos, con **Copiar el hash** para el valor completo) y la compilación que usó la ejecución.
 

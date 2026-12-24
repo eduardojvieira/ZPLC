@@ -40,7 +40,7 @@ Una barra de actividades y una barra lateral principal, a la izquierda, contiene
 
 ## Disposición, navegador y editores de configuración
 
-De arriba abajo, la ventana tiene el menú de la aplicación, la barra de comandos (guardar, compilar, el selector de destino, los controles de ejecución, el nombre del proyecto y los botones del Inspector, de la paleta de comandos y de **Configuración del proyecto**), la línea de estado y, una junto a otra, la **barra de actividades**, la **barra lateral principal**, el **área del editor** sobre el **panel de resultados** y la **barra lateral secundaria**.
+De arriba abajo, la ventana tiene el menú de la aplicación, la barra de comandos (guardar, compilar, el selector de destino, los controles de ejecución, el nombre del proyecto y los botones del Inspector, de la paleta de comandos y de las **Preferencias**), la línea de estado y, una junto a otra, la **barra de actividades**, la **barra lateral principal**, el **área del editor** sobre el **panel de resultados** y la **barra lateral secundaria**.
 
 - **Barra de actividades.** Proyecto, Buscar, Pruebas, Planta y Aprender. Al elegir una, cambia la barra lateral principal; la elegida se marca con una barra en su borde y un botón relleno, no solo con el color. Pruebas muestra además la pestaña Resultados de las pruebas del panel de resultados, y Aprender abre además el inicio del curso sobre el área del editor.
 - **Barra lateral principal.** Proyecto muestra el navegador, Buscar encuentra texto y referencias en el proyecto ([Búsqueda y referencias](./find-and-references.md)), Pruebas lista las pruebas del proyecto y las ejecuta ([Pruebas y resultados](./tests.md)), Planta enumera la escena y sus señales ([La planta en el entorno de trabajo](../plant/workspace.md)), y Aprender muestra el índice del curso mientras no hay una lección abierta ([La guía de la lección](../learn/guide.md)).
@@ -60,7 +60,7 @@ En el modo Objetos, el encabezado de cada grupo de objetos del proyecto tiene un
 
 ### Editores de configuración
 
-**Tareas**, **Mapeo de E/S**, **Red**, **Comunicación** y **Destino** se abren cada uno como una pestaña del área del editor, desde el navegador, desde la paleta o desde **Configuración del proyecto**. Todas las pestañas editan un solo documento, `zplc.json`: **Guardar la configuración** lo escribe, y cerrar la última pestaña que lo muestra con ediciones sin guardar pregunta si desea guardar, descartar o seguir editando. **Configuración del proyecto**, desde la raíz del navegador o desde la barra de comandos, conserva los metadatos del proyecto. Contiene solo lo que pertenece al proyecto: el tema, la densidad y el idioma están en las [Preferencias](./preferences.md).
+**Tareas**, **Mapeo de E/S**, **Red**, **Comunicación** y **Destino** se abren cada uno como una pestaña del área del editor, desde el navegador, desde la paleta o desde **Configuración del proyecto**. Todas las pestañas editan un solo documento, `zplc.json`: **Guardar la configuración** lo escribe, y cerrar la última pestaña que lo muestra con ediciones sin guardar pregunta si desea guardar, descartar o seguir editando. **Configuración del proyecto**, desde el botón de la raíz del navegador o desde la paleta, conserva los metadatos del proyecto. Contiene solo lo que pertenece al proyecto: el tema, la densidad y el idioma están en las [Preferencias](./preferences.md).
 
 ### Búsqueda
 
