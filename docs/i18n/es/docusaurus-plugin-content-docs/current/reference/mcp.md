@@ -35,6 +35,7 @@ El servidor atiende el apretón de manos de 2025 (`initialize`) además de la re
 | `notCompiled` | Los programas, bloques y métodos de `src` cuyo código no comprobó una compilación que pasó, cada uno con su archivo, su línea y el motivo: ninguna tarea ejecuta el programa, o nada llama al bloque o al método. |
 | `dropped` | En el rechazo `MCP_MANIFEST_DROPS`: lo que tiene el `zplc.json` guardado y no tiene el nuevo. `removeFromManifest` nombra lo que la persona pidió quitar. |
 | `keptInManifest` | Después de una escritura o una comprobación de `zplc.json`: los campos de `omitted` que el servidor repuso desde el archivo guardado. `replacedInManifest` nombra los que reciben otro valor en el archivo nuevo. |
+| `preview.samplesNote` | En `tests_run` y `scenario_run`: un escenario que pasó se responde con `samples` vacío y `truncated` en true. `trace_get` responde sus muestras registradas por su `scenarioId`. |
 
 ## Herramientas
 
@@ -47,11 +48,11 @@ El servidor atiende el apretón de manos de 2025 (`initialize`) además de la re
 | `symbols_list` | List symbols |   | sí | List the compiled variables with type, region and address; use the exact names in scenarios and plant maps. |
 | `safety_check` | Check declared interlocks |   | sí | Check that each incompatible output pair of zplc.json is covered by a NEVER expectation of a scenario in tests. |
 | `tests_run` | Run workspace tests |   | sí | Run every scenario of tests on the host simulator: pass or fail per scenario, the failed checks, a trace digest. |
-| `scenario_run` | Run one scenario | `scenarioId` | sí | Run one scenario, named by its id from scenarios_list, on the host simulator and answer its result and failed checks. |
-| `simulation_start` | Start recorded simulation | `scenarioId` | sí | Run one scenario on the host simulator and answer its first recorded sample and trace digest; no session is kept. |
-| `simulation_step` | Step recorded simulation | `scenarioId`, `cursor`, `traceSha256` | sí | Answer the recorded sample after cursor of a scenario run, pinned by its trace digest, to walk a run step by step. |
-| `runtime_snapshot` | Read recorded snapshot | `scenarioId`, `cursor`, `traceSha256` | sí | Answer one recorded sample of a scenario run at cursor, pinned by its trace digest; a recording, not a live runtime. |
-| `trace_get` | Get recorded trace | `scenarioId`, `mode`, `signals`, `includeInputs`, `watchSignals`, `fromMs`, `toMs`, `fromSample`, `limit` | sí | Run one scenario and answer its changes by default, a window, a summary, or mode full: the whole trace. |
+| `scenario_run` | Run one scenario |   | sí | Run one scenario of tests by its id: pass or fail and the failed checks; trace_get has the samples of a pass. |
+| `simulation_start` | Start recorded simulation |   | sí | Run one scenario on the host simulator and answer its first recorded sample and trace digest; no session is kept. |
+| `simulation_step` | Step recorded simulation | `cursor`, `traceSha256` | sí | Answer the recorded sample after cursor of a scenario run, pinned by its trace digest, to walk a run step by step. |
+| `runtime_snapshot` | Read recorded snapshot | `cursor`, `traceSha256` | sí | Answer one recorded sample of a scenario run at cursor, pinned by its trace digest; a recording, not a live runtime. |
+| `trace_get` | Get recorded trace | `mode`, `signals`, `includeInputs`, `watchSignals`, `fromMs`, `toMs`, `fromSample`, `limit` | sí | Run one scenario and answer its changes by default, a window, a summary, or mode full: the whole trace. |
 | `boards_list` | List board profiles |   | sí | List the boards the repository declares and their validation level, without probing any hardware. Needs --repository. |
 | `toolchain_inspect` | Inspect toolchain |   | sí | Check the local tools a firmware build needs (west, CMake, Ninja, Zephyr SDK) and which are ready. Needs --repository. |
 | `firmware_build` | Build firmware | `ideId` | no | Run a local ephemeral cross-build of the runtime for one board, answer the image digest; it never flashes or deploys. |
@@ -61,11 +62,11 @@ El servidor atiende el apretón de manos de 2025 (`initialize`) además de la re
 | `workspace_check_write` | Check a write | `files`, `compileCheck` | sí | Check 1 to 8 files to create or replace as workspace_write checks them; it writes nothing and names each problem. |
 | `workspace_write` | Write project files | `files`, `requireCompile` | no | Check and write 1 to 8 files of src, tests, zplc.json, scene.json, plant-map.json; never deletes or renames. |
 | `debug_session_start` | Start a private debug session | `withScene`, `sceneFile`, `mapFile` | no | Compile the project and start a host simulation private to you at 0 ms, with the scene; answers a sessionId. |
-| `debug_session_stop` | Stop a private debug session | `sessionId` | no | Stop a private debug session: its simulator process ends, its plant and temporary state are removed. |
-| `debug_set_inputs` | Set inputs of a private session | `sessionId`, `inputs`, `plantActions` | no | Set program inputs (IPI) by name, or operate, emit or fault in the scene, of a private debug session before stepping. |
-| `debug_breakpoints` | Breakpoints of a private session | `sessionId`, `action`, `locations` | no | List, set, add, remove or clear breakpoints of a private session by file and line (ST, IL) or element (LD, FBD, SFC). |
-| `debug_step` | Step a private session | `sessionId`, `mode`, `cycles`, `durationMs`, `maxCycles`, `watch`, `includeFacts` | no | Run a private session by cycles, by ms of virtual time, or continue until a breakpoint stops it mid-scan. |
-| `debug_inspect` | Inspect a private session | `sessionId`, `signals`, `functionBlocks`, `includeSfc`, `includePlant` | sí | Read a private session by name: variables, function block members, active SFC steps, plant signals and facts. |
+| `debug_session_stop` | Stop a private debug session |   | no | Stop a private debug session: its simulator process ends, its plant and temporary state are removed. |
+| `debug_set_inputs` | Set inputs of a private session | `inputs`, `plantActions` | no | Set program inputs (IPI) by name, or operate, emit or fault in the scene, of a private debug session before stepping. |
+| `debug_breakpoints` | Breakpoints of a private session | `action`, `locations` | no | List, set, add, remove or clear breakpoints of a private session by file and line (ST, IL) or element (LD, FBD, SFC). |
+| `debug_step` | Step a private session | `mode`, `cycles`, `durationMs`, `maxCycles`, `watch`, `includeFacts` | no | Run a private session by cycles, by ms of virtual time, or continue until a breakpoint stops it mid-scan. |
+| `debug_inspect` | Inspect a private session | `signals`, `functionBlocks`, `includeSfc`, `includePlant` | sí | Read a private session by name: variables, function block members, active SFC steps, plant signals and facts. |
 
 ## Recursos
 

@@ -6989,7 +6989,8 @@ export const JOURNEYS: Journey[] = [
       await fromPalette(app, 'view.changes', 'Show changes');
       const refused = await reviewed();
       assert(
-        refused.includes('Rejected: the change was not accepted.') && refused.includes('SCENARIO_ASSERTION_FAILED'),
+        refused.includes('Rejected: a scenario fails with this change.') &&
+          refused.includes('Motor.Forward: expected true, observed false'),
         `The review does not refuse a change that breaks the scenario: ${JSON.stringify(refused)}`,
       );
       assert(

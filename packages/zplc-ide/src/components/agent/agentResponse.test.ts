@@ -22,6 +22,14 @@ describe("what the host answers is shown as the assistant's answer and a change 
     });
     expect(presentAgentResponse({ ok: false, code: 'AI_PROVIDER_RATE_LIMIT', retryAfter: '30' })).toEqual({ kind: 'invalid' });
     expect(presentAgentResponse({ ok: false, code: 'AI_PROVIDER_AUTH', retryAfter: 30 })).toEqual({ kind: 'invalid' });
+    const cut = { code: 'AI_RESPONSE_INVALID', detail: 'cut' };
+    expect(presentAgentResponse({ ok: false, ...cut })).toEqual({ kind: 'error', ...cut } as never);
+    for (const wrong of [
+      { ...cut, detail: 'text of the provider' },
+      { ...cut, code: 'AI_TIMEOUT' },
+      { ...cut, retryAfter: 1 },
+    ])
+      expect(presentAgentResponse({ ok: false, ...wrong })).toEqual({ kind: 'invalid' });
   });
 
   it('takes a change set of up to four files bound to the program that was sent, and keeps what each replaces', () => {

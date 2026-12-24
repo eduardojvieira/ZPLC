@@ -688,6 +688,11 @@ export function mcpBody(lang: Lang): string {
         `After a write or a check of ${code('zplc.json')}: the fields of ${code('omitted')} that the server put back from the saved ` +
           `file. ${code('replacedInManifest')} names the ones that the new file gives another value.`,
       ],
+      [
+        code('preview.samplesNote'),
+        `In ${code('tests_run')} and ${code('scenario_run')}: a scenario that passed is answered with ${code('samples')} empty and ` +
+          `${code('truncated')} true. ${code('trace_get')} answers its recorded samples by its ${code('scenarioId')}.`,
+      ],
     ],
     es: [
       [
@@ -735,6 +740,11 @@ export function mcpBody(lang: Lang): string {
         code('keptInManifest'),
         `Después de una escritura o una comprobación de ${code('zplc.json')}: los campos de ${code('omitted')} que el servidor repuso ` +
           `desde el archivo guardado. ${code('replacedInManifest')} nombra los que reciben otro valor en el archivo nuevo.`,
+      ],
+      [
+        code('preview.samplesNote'),
+        `En ${code('tests_run')} y ${code('scenario_run')}: un escenario que pasó se responde con ${code('samples')} vacío y ` +
+          `${code('truncated')} en true. ${code('trace_get')} responde sus muestras registradas por su ${code('scenarioId')}.`,
       ],
     ],
   };

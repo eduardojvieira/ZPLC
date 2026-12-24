@@ -71,7 +71,10 @@ const schema: JsonSchema = {
           instanceName: { type: 'string', description: 'For a function block (TON, CTU, SR...): its instance.' },
           variableName: { type: 'string', description: 'For constant/variable/input/output blocks: the variable.' },
           dataType: { type: 'string', description: 'For a constant: its type (BOOL, INT, REAL, TIME).' },
-          value: { description: 'For a constant: its value, such as "T#2s" or 10.' },
+          value: {
+            description:
+              'For a constant: a number for INT or REAL (10, 1.5), true or false for BOOL, and a text for TIME ("T#2s"). "10" is refused.',
+          },
           position: { type: 'object', required: ['x', 'y'], properties: { x: { type: 'number' }, y: { type: 'number' } } },
           inputs: { type: 'array', items: port, description: 'Omitted: the standard ports of the type.' },
           outputs: { type: 'array', items: port, description: 'Omitted: the standard ports of the type.' },

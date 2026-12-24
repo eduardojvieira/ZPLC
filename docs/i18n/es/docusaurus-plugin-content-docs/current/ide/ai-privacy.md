@@ -27,7 +27,7 @@ El Asistente se ofrece solo mientras haya un proveedor configurado. Abra **Prefe
 1. Marque **Habilitado**.
 2. Escriba el **Endpoint**: una dirección `https://` de un proveedor alojado, como `https://api.openai.com`, o un modelo en este equipo, como `http://localhost:11434` (Ollama) o `http://localhost:1234` (otro servidor local). ZPLC envía sus solicitudes a `<endpoint>/v1/chat/completions`, así que sirve cualquier proveedor que atienda esa solicitud. [Límite de datos](#límite-de-datos) dice qué direcciones se permiten.
 3. Escriba el **Modelo** que nombra el proveedor y pulse **Guardar la configuración**. La sección dice "Configuración guardada."
-4. Para un proveedor alojado, escriba la clave en **Clave de API** y pulse **Almacenar la clave**. El campo se vacía y la sección dice "Clave guardada." La clave la guarda el almacenamiento seguro del sistema operativo y no se vuelve a mostrar; **Borrar la clave** la quita. En Linux ese almacenamiento es el llavero de GNOME (libsecret) o KWallet: sin uno de ellos, la sección dice "No se guardó la clave: AI_VAULT_UNAVAILABLE." y no se guarda ninguna clave. Un modelo en este equipo no necesita clave.
+4. Para un proveedor alojado, escriba la clave en **Clave de API** y pulse **Almacenar la clave**. El campo se vacía y la sección dice "Clave guardada." La clave la guarda el almacenamiento seguro del sistema operativo y no se vuelve a mostrar; **Borrar la clave** la quita. En Linux ese almacenamiento es el llavero de GNOME (libsecret) o KWallet: sin uno de ellos, la sección dice que este equipo no tiene un almacén seguro para la clave, y no se guarda ninguna. Un modelo en este equipo no necesita clave.
 5. Pulse **Probar la conexión**. Envía la palabra `ping` y ningún dato del proyecto, y responde "La conexión funciona (120 ms)." con el tiempo que tardó, o qué está mal y qué hacer.
 
 Luego abra el Asistente con **Mostrar el Asistente** en la paleta de comandos. Está en la barra lateral secundaria.
@@ -38,13 +38,15 @@ Cada solicitud del asistente integrado (Preguntar, Planificar, Editar y Depurar)
 
 - **El programa abierto**, en cualquiera de los cinco lenguajes: texto estructurado (`.st`), lista de instrucciones (`.il`), diagrama de escalera (`.ld.json`), diagrama de bloques de función (`.fbd.json`) o diagrama funcional secuencial (`.sfc.json`), directamente en `src`, hasta 64 KiB. El modo Editar lo necesita guardado y sin modificar, porque la propuesta se comprueba contra él. En los demás modos, un programa que contiene un patrón sensible conocido se deja fuera y la solicitud sigue sin él.
 - **Un resumen del proyecto**: la lista de programas de `src` (como máximo 128), las tareas y los campos de `zplc.json` que se pueden enviar, con los nombres de los que se dejan fuera.
-- **El contexto del proyecto**, del mismo lector que usa el servidor MCP y con los mismos límites (listas de como máximo 64 elementos, texto de como máximo 256 caracteres):
+- **El contexto del proyecto**, del mismo lector que usa el servidor MCP y con los mismos límites (listas de como máximo 64 elementos, texto de como máximo 256 caracteres, 2.048 en una lección):
   - las piezas de la escena y las señales del mapa de la planta, los escenarios de `tests` con sus tiempos y las señales que lee cada expectativa, no los valores que espera;
   - cuando usted abre el Asistente desde una prueba que falló, las comprobaciones que fallaron (como máximo 4 escenarios, 8 aserciones de cada uno, 8 comprobaciones de cada una), con lo esperado y lo observado;
   - cuando lo abre desde un problema, ese diagnóstico con su mensaje (como máximo 256 caracteres), su lugar y el elemento del diagrama. En el modo Depurar sin un problema adjunto, el código y el lugar de los problemas del programa de texto estructurado abierto, sin su mensaje, como máximo 32;
-  - en una lección, su objetivo, sus metas y sus pistas. No se envía la etapa en que usted va.
+  - en una lección, su objetivo, sus metas y sus pistas, y la etapa que usted tiene abierta cuando pregunta desde la guía de la lección.
 
-  Si la solicitud completa pasara de 128 KiB, ZPLC descarta, en este orden, los turnos anteriores de la conversación, el manifiesto, los escenarios que no fallaron, las piezas de la escena, las muestras de traza más antiguas y las tareas. Se conservan el mensaje, el programa abierto, las comprobaciones fallidas, los diagnósticos y el objetivo de la lección.
+  Cada solicitud lleva además notas que escribe ZPLC, sin nada de su proyecto: el texto estructurado que acepta (menos de 1 KiB) y, cuando está abierto un programa Ladder, FBD o SFC, cómo se escribe ese archivo (hasta 3 KiB en total). En el modo Editar lleva las notas de todos los lenguajes (menos de 6 KiB).
+
+  Si la solicitud completa pasara de 128 KiB, ZPLC descarta, en este orden, los turnos anteriores de la conversación, las notas de los lenguajes que no están abiertos, el manifiesto, los escenarios que no fallaron, las piezas de la escena, las muestras de traza más antiguas y las tareas. Se conservan el mensaje, el programa abierto, las comprobaciones fallidas, los diagnósticos y el objetivo de la lección.
 
 El modo Depurar agrega hasta 32 muestras de la última simulación. Cada una lleva un tiempo y la cantidad de ciclos, y ninguna variable del programa.
 

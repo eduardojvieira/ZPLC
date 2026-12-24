@@ -184,4 +184,4 @@ Evidence level: host, in the real application. Journey 46 opens a Ladder, an FBD
 
 ## AI editing
 
-An AI assistant edits visual models through typed operations, never raw JSON. The resulting candidate change stays isolated in the review document (**Show changes**) until you review it, build and test it, and save it. See [AI and privacy](./ai-privacy.md).
+An AI assistant proposes the whole JSON of a visual file. ZPLC loads it as the editor does, refuses one that the editor could not open, and stores it in the editor's stable form. The candidate change stays isolated in the review document (**Show changes**) until you review it, build and test it, and save it. See [AI and privacy](./ai-privacy.md).

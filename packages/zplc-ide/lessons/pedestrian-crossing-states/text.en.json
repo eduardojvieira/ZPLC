@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Review the recorded matrix in Tests and compare every sample with the prediction.",
+      "body": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and compare the lamps of each row with your prediction.",
       "checkpoint": "The trace shows WALK only during the red state."
     },
     {

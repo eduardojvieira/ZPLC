@@ -14,6 +14,7 @@ import { providerErrorText, type AiProviderMode, type AiProviderStatusPresentati
 const WITHHELD_TEXT = {
   'edit-mode': 'assistant.withheld.editMode',
   'solutions-hidden': 'assistant.withheld.solutionsHidden',
+  'no-change': 'console.proposalNoChange',
 } as const;
 
 export interface AgentTabProps {
@@ -234,7 +235,12 @@ export function AgentTab({
             ) : (
               <p className="whitespace-pre-wrap text-[var(--color-surface-100)]">
                 {agentState.presentation.kind === 'error'
-                  ? providerErrorText(translator, agentState.presentation.code, agentState.presentation.retryAfter)
+                  ? providerErrorText(
+                      translator,
+                      agentState.presentation.code,
+                      agentState.presentation.retryAfter,
+                      agentState.presentation.detail,
+                    )
                   : t('console.providerResponseCouldNot')}
               </p>
             )}

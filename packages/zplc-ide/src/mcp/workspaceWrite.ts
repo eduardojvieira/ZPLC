@@ -243,6 +243,33 @@ function canonicalVisual(target: Target, blocks: ReturnType<typeof collectProjec
   return loaded.ok ? serializeVisualDocument(loaded.model) : target.content;
 }
 
+/**
+ * The library folders the project would list, with the sources of the ones it does not list yet: an empty one has no file that would make
+ * its folder in the copy. A folder that is missing or is a link stays out, and the check of the copy says so.
+ */
+async function libraryFolders(
+  root: string,
+  listed: readonly string[],
+  next: readonly string[],
+): Promise<{ folders: string[]; files: Map<string, Uint8Array> } | { diagnostics: ToolDiagnostic[] }> {
+  const folders: string[] = [];
+  const files = new Map<string, Uint8Array>();
+  for (const library of new Set([...listed, ...next])) {
+    const folder = join(root, ...library.split('/'));
+    if ((await realpath(folder).catch(() => undefined)) !== folder || !(await lstat(folder)).isDirectory()) continue;
+    folders.push(library);
+    if (listed.includes(library)) continue;
+    for (const { name } of await readdir(folder, { withFileTypes: true })) {
+      const path = `${library}/${name}`;
+      if (!/\.(?:st|il|ld|fbd|sfc|json)$/i.test(name)) continue;
+      const read = await readWorkspaceProjectFile(root, path, 256 * KIB);
+      if (!read.ok) return { diagnostics: read.diagnostics };
+      files.set(path, read.bytes);
+    }
+  }
+  return { folders, files };
+}
+
 /** The project as it would be after the batch, in a fresh folder of the temporary directory. */
 async function materialize(root: string, targets: readonly Target[]): Promise<{ copy: string } | { body: Body }> {
   const loaded = await readWorkspace(root);
@@ -266,10 +293,17 @@ async function materialize(root: string, targets: readonly Target[]): Promise<{ 
     const read = await readWorkspaceProjectFile(root, name, 512 * KIB);
     if (read.ok) files.set(name, read.bytes);
   }
+  const manifest = targets.find((target) => target.kind === 'manifest');
+  const listed = loaded.workspace.project.libraries ?? [];
+  const next = manifest ? ((JSON.parse(manifest.final) as { libraries?: string[] }).libraries ?? []) : [];
+  const libraries = await libraryFolders(root, listed, next);
+  if ('diagnostics' in libraries) return { body: invalid(libraries.diagnostics) };
+  for (const [path, bytes] of libraries.files) files.set(path, bytes);
   for (const target of targets) files.set(target.path, target.final);
   const copy = await mkdtemp(join(tmpdir(), 'zplc-mcp-write-check-'));
   await mkdir(join(copy, 'src'), { mode: 0o700 });
   await mkdir(join(copy, 'tests'), { mode: 0o700 });
+  for (const library of libraries.folders) await mkdir(join(copy, library), { recursive: true, mode: 0o700 });
   for (const [path, bytes] of files) {
     await mkdir(dirname(join(copy, path)), { recursive: true, mode: 0o700 });
     await writeFile(join(copy, path), bytes, { mode: 0o600 });
@@ -405,8 +439,14 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
         refusal(
           'MCP_SOLUTIONS_HIDDEN',
           'This is a lesson workspace and the classroom setting hides solutions; nothing was written.',
-          `Lesson ${lesson.lessonId}: hideSolutions is on, or the setting cannot be read (it fails closed).`,
-          'Give the learner hints and let them edit the program in Studio; workspace_check_write still checks their files.',
+          workspace.userData
+            ? `Lesson ${lesson.lessonId}: hideSolutions is on, or the setting cannot be read (it fails closed).`
+            : `Lesson ${lesson.lessonId}: the server was started without --user-data, so it cannot read whether solutions may be shown.`,
+          'Give the learner hints and let them edit the program in Studio; workspace_check_write still checks their files.' +
+            (workspace.userData
+              ? ''
+              : ' If the person wants you to write here, ask them to start zplc-mcp with --user-data <the ZPLC data folder>, the ' +
+                'one that holds learn-workspaces; the setting of the classroom then decides.'),
         ),
       );
   }
@@ -526,9 +566,9 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
         'MCP_MANIFEST_DROPS',
         'The new zplc.json leaves out what the saved one has; nothing was written.',
         `Missing: ${dropped.join(', ')}.`.slice(0, 512),
-        lost.some(({ doubt }) => doubt)
-          ? 'A list has fields that you are not shown, and they cannot be put back in the list you sent. Read zplc://project/manifest ' +
-              'and send that list with its items in the order it was read, each with its name; add new items with a name of their own.'
+        lost.some(({ inList }) => inList)
+          ? 'A list has something you are not shown, and the list you sent does not say where it goes. Read zplc://project/manifest and ' +
+              'send that list as it is there, with new ones at the end. The person changes or renames by hand an item that omitted names.'
           : 'Read zplc://project/manifest and keep every section in the new file. If the person asked to remove one, name it in ' +
               'removeFromManifest. The fields listed in omitted are kept by the server: do not name them.',
         { dropped: dropped.slice(0, MAX_DIAGNOSTICS) },

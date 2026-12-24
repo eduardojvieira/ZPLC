@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "boolean-logic-two-hand-guard",
-  "version": 10,
+  "version": 11,
   "order": 15,
   "module": 2,
   "level": "foundation",
@@ -23,7 +23,7 @@
     "file": "scenario.json",
     "id": "TwoHand",
     "path": "tests/two-hand.scenario.json",
-    "sha256": "960b79d6f460c148242199db15454c0d4be08bae5de73f200a4f2623f0e1b4d4"
+    "sha256": "f53e4d151f5af45c41c8ea7ae0b6cfb8ede98ea41c528f12b2168ffd9ff66f75"
   },
   "regressionScenarios": [],
   "hardware": {

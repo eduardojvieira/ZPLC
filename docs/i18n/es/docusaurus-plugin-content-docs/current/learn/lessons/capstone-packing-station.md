@@ -23,7 +23,7 @@ Convierta la descripción escrita de una pequeña estación de empaque en un pro
 - Rutas: Simulación
 - Página de lectura: sí
 - Planta: ninguna
-- Requisitos previos: [conveyor-two-parts-diagnosis](./conveyor-two-parts-diagnosis.md)
+- Requisitos previos: [temporal-assertions-jam-fault](./temporal-assertions-jam-fault.md)
 
 ## Objetivos
 
