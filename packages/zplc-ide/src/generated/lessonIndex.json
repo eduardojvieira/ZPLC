@@ -25986,7 +25986,7 @@
     },
     {
       "id": "plant-colour-separation-ladder",
-      "version": 12,
+      "version": 13,
       "order": 1161,
       "module": 16,
       "level": "advanced",
@@ -26491,7 +26491,7 @@
     },
     {
       "id": "plant-height-chain-ladder",
-      "version": 10,
+      "version": 11,
       "order": 1164,
       "module": 16,
       "level": "advanced",
