@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { themes as prismThemes } from 'prism-react-renderer';
 
-import { siteCaptures } from './site-captures.js';
+import { previewCaptures, siteCaptures } from './site-captures.js';
 
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 
@@ -31,7 +31,7 @@ const config = {
   favicon: 'img/favicon.png',
   // the release is read by src/theme/Footer/Copyright too, which names it in the translated footer
   customFields: { releaseTag, captures: siteCaptures(fileURLToPath(new URL('.', import.meta.url)), preview) },
-  // copied in this order when the site is built: a provisional capture replaces the published one of its name
+  // the preview is here for `docusaurus start`; a build puts it over the published captures (previewCaptures)
   staticDirectories: ['static', ...(preview ? [preview] : [])],
 
   // Future flags, see https://docusaurus.io/docs/api/docusaurus-config#future
@@ -69,6 +69,7 @@ const config = {
     },
   },
   plugins: [
+    ...(preview ? [previewCaptures(preview)] : []),
     // The pages merged or retired in the 2.0 documentation rewrite keep their published address: each one redirects to the page that
     // took over its content, in English and in Spanish (the plugin runs once per locale and adds the locale to both paths).
     [

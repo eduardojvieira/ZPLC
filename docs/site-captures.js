@@ -1,7 +1,7 @@
 // The captures that the landing page may show, read when the site is built (docusaurus.config.js): a picture appears because its file is
 // there, and a section is whole without it (SR-05 of specs/014-zplc-2-1-release-quality/site-redesign.md). So a new language brings its
 // captures as files, and no list names them (SR-23). The pages look them up in src/components/LandingPage/captures.js.
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** The folders below static/img whose captures the page looks for. */
@@ -39,3 +39,14 @@ export function siteCaptures(root, preview) {
     .find((file) => existsSync(file));
   return { files, run: record && JSON.parse(readFileSync(record, 'utf8')) };
 }
+
+/**
+ * Puts the provisional captures of `preview` in the built site, over the published ones of the same name. Two static folders are not
+ * enough: which of two files of one name the build keeps is not said, and the pages would show the old one.
+ */
+export const previewCaptures = (preview) => () => ({
+  name: 'preview-captures',
+  async postBuild({ outDir }) {
+    cpSync(preview, outDir, { recursive: true });
+  },
+});
