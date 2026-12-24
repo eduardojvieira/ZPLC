@@ -5,16 +5,9 @@
   "order": 142,
   "module": 14,
   "level": "advanced",
-  "prerequisites": [
-    "plant-counted-queue",
-    "interlock-guard-permissive"
-  ],
-  "languages": [
-    "ST"
-  ],
-  "tracks": [
-    "simulation"
-  ],
+  "prerequisites": ["plant-counted-queue", "interlock-guard-permissive"],
+  "languages": ["ST"],
+  "tracks": ["simulation"],
   "unsupported": {
     "hardware": {
       "reason": {
