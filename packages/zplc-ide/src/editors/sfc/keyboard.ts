@@ -42,6 +42,8 @@ export interface SFCOutcome extends SFCState {
   prompt?: SFCPrompt;
   choices?: PickerItem[];
   title?: string;
+  /** The condition the transition has. */
+  initial?: string;
   allowFreeText?: boolean;
   /** The types that a name nobody declared may be declared with (LNG-032). */
   declareTypes?: readonly string[];
@@ -405,6 +407,7 @@ function askName(model: SFCModel, state: SFCState, node: Node, globals: readonly
     };
   }
   // a condition is a BOOL variable, or an expression typed
+  const condition = String(data(node).condition ?? 'TRUE');
   const symbols = availableSymbols(model.variables, globals).filter((symbol) => sameType(symbol.type, 'BOOL'));
   return {
     ...state,
@@ -412,6 +415,8 @@ function askName(model: SFCModel, state: SFCState, node: Node, globals: readonly
     say: t('sfc.condition.say', { name: nodeTitle(node) }),
     prompt: { kind: 'bind', nodeId: node.id },
     choices: symbolItems(symbols),
+    // TRUE is what a new transition has: there is nothing in it to correct
+    ...(condition === 'TRUE' ? {} : { initial: condition }),
     allowFreeText: true,
     declareTypes: ['BOOL'],
     title: t('sfc.condition.title', { name: nodeTitle(node) }),

@@ -459,7 +459,6 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'a11y.ld.fbInstance': 'Instancia del bloque de función',
   'a11y.ld.comment': 'Comentario del peldaño',
   'a11y.sfc.stepName': 'Nombre del paso',
-  'a11y.sfc.transitionCondition': 'Condición de la transición',
   'shell.editor.label': 'Editor',
   'a11y.fbd.node': '{kind} {name}',
   'a11y.sfc.step': 'Paso {name}',

@@ -455,7 +455,6 @@ export const baseEn = {
   'a11y.ld.fbInstance': 'Function block instance',
   'a11y.ld.comment': 'Rung comment',
   'a11y.sfc.stepName': 'Step name',
-  'a11y.sfc.transitionCondition': 'Transition condition',
   'shell.editor.label': 'Editor',
   'a11y.fbd.node': '{kind} {name}',
   'a11y.sfc.step': 'Step {name}',

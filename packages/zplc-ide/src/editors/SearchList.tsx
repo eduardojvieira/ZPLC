@@ -27,6 +27,8 @@ export interface SearchListProps extends PickerOptions {
   placeholder?: string;
   /** What is shown when nothing is listed and nothing may be typed. */
   emptyText?: string;
+  /** What the place holds now: it is in the box, selected, so that it is corrected or typed over. */
+  initial?: string;
   onChoose: (item: PickerItem) => void;
   onCancel: () => void;
 }
@@ -41,17 +43,19 @@ export default function SearchList({
   allowFreeText,
   freeTextLabel,
   declare,
+  initial = '',
   onChoose,
   onCancel,
 }: SearchListProps) {
-  const [state, setState] = useState<PickerState>(INITIAL_PICKER);
+  const [state, setState] = useState<PickerState>({ ...INITIAL_PICKER, query: initial });
   const input = useRef<HTMLInputElement>(null);
   const opener = useRef<Element | null>(null);
   const listId = useId();
-  const shown = useMemo(
-    () => visibleItems(items, state.query, { allowFreeText, freeTextLabel, declare }),
-    [items, state.query, allowFreeText, freeTextLabel, declare],
-  );
+  const shown = useMemo(() => {
+    const found = visibleItems(items, state.query, { allowFreeText, freeTextLabel, declare });
+    // before anything is typed the whole list is there, after what the place holds
+    return initial !== '' && state.query === initial ? [...found, ...items.filter((item) => !found.includes(item))] : found;
+  }, [items, state.query, allowFreeText, freeTextLabel, declare, initial]);
   const active = Math.min(state.active, Math.max(0, shown.length - 1));
 
   // set while the focus is being given back, so that the blur that causes is not taken for the user leaving
@@ -61,6 +65,7 @@ export default function SearchList({
     // where the focus was when the list opened; a second run of this effect (development re-mounts it) must not take the box itself
     opener.current ??= document.activeElement;
     input.current?.focus();
+    input.current?.select();
     return () => {
       const back = opener.current as HTMLElement | null;
       leaving.current = true;

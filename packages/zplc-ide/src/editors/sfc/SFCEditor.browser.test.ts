@@ -115,6 +115,85 @@ describe('Sequential function chart editor in a browser (VF-007, LNG-012)', () =
     await app.axNode('group', t('a11y.sfc.step', { name: 'LED_IDLE' }));
   });
 
+  // external review 4: Tab gave the focus to a step and did not select it, and T then put a transition that nothing leads to
+  test('T on a step reached with Tab puts the transition below that step, wired to it', async () => {
+    const app = await browserApp();
+    await openBlinky(app);
+    await app.eval(`document.querySelector('.react-flow__node[data-id="step_led_off"]').focus()`);
+    expect(await selected(app)).toEqual([]);
+    await app.press('t');
+    await chartSize(app, 2, 3);
+    const added = (await openDocument<Chart>(app)).transitions.at(-1)!;
+    expect(added.fromStep).toBe('step_led_off');
+  });
+
+  test('a double click on a condition asks for it with the list of F2: the condition to correct, and a new name to declare', async () => {
+    const app = await browserApp();
+    await openBlinky(app);
+    const guard = '.react-flow__node[data-id="trans_on_to_off"] [data-sfc-guard]';
+    const condition = 'step_led_on.T >= T#500ms';
+    const ask = async (open: () => Promise<void>) => {
+      await open();
+      const box = await app.axNode('combobox', /condition/i);
+      expect(box.focused).toBe(true);
+      expect(box.value).toBe(condition);
+      await app.type('Go');
+      await app.axNode('option', 'Declare Go as BOOL');
+    };
+    await select(app, 'trans_on_to_off');
+    await ask(() => app.press('F2'));
+    await app.press('Escape');
+    await app.until('the list closed', `!document.querySelector('[data-keyboard-picker]')`);
+    await ask(async () => {
+      await app.click(guard);
+      await app.click(guard, { count: 2 });
+    });
+    await app.press('Enter');
+    await app.until('the list closed', `!document.querySelector('[data-keyboard-picker]')`);
+    const chart = await openDocument<Chart & { variables: { local: Array<{ name: string; type: string }> } }>(app);
+    expect(chart.transitions.find((transition) => transition.id === 'trans_on_to_off')?.condition).toBe('Go');
+    expect(chart.variables.local).toContainEqual({ name: 'Go', type: 'BOOL' });
+  });
+
+  test('a new element is in view, also with the lower panel and the variables open', async () => {
+    const app = await browserApp();
+    await app.cdp.command('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await openBlinky(app);
+    await app.eval(`import('/src/store/useIDEStore.ts').then(({ useIDEStore }) => useIDEStore.setState({ isConsoleCollapsed: false }))`);
+    await app.click('[data-declare-view="variables"]');
+    await select(app, 'trans_off_to_on');
+    for (const [key, steps, transitions, id] of [
+      ['t', 2, 3, 'transition_1'],
+      ['s', 3, 3, 'step_1'],
+      ['t', 3, 4, 'transition_2'],
+      ['s', 4, 4, 'step_2'],
+    ] as const) {
+      await app.press(key);
+      await chartSize(app, steps, transitions);
+      await app.until(
+        `${id} in view`,
+        `(() => { const node = document.querySelector('.react-flow__node[data-id="${id}"]'); if (!node) return false; ` +
+          `const r = node.getBoundingClientRect(), v = document.querySelector('.react-flow').getBoundingClientRect(); ` +
+          `return r.width > 0 && r.top >= v.top && r.bottom <= v.bottom && r.left >= v.left && r.right <= v.right; })()`,
+        10_000,
+      );
+    }
+    await app.cdp.command('Emulation.clearDeviceMetricsOverride');
+  });
+
+  test('D shows the variables and D hides them, from the canvas and back to it', async () => {
+    const app = await browserApp();
+    await openBlinky(app);
+    await select(app, 'step_led_on');
+    await app.press('d');
+    await app.until('the table', `document.querySelector('[data-variable-table]') !== null`);
+    const before = await app.fileContent();
+    await app.press('d');
+    await app.until('no table', `document.querySelector('[data-variable-table]') === null`);
+    expect(await app.fileContent()).toBe(before);
+    await app.until('the canvas with the focus', `document.activeElement?.getAttribute('role') === 'region'`);
+  });
+
   test('i opens the element palette and Enter inserts the chosen element', async () => {
     const app = await browserApp();
     await openBlinky(app);

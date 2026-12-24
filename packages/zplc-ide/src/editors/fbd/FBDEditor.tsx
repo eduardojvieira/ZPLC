@@ -163,7 +163,7 @@ function FBDEditorInner({
   pinFlags,
   onOpenMonitor,
 }: FBDEditorInnerProps) {
-  const { screenToFlowPosition, fitView } = useReactFlow();
+  const { screenToFlowPosition, fitView, getInternalNode, getZoom, setCenter } = useReactFlow();
   const projectBlocks = useProjectBlocks();
   const projectGlobals = useProjectGlobals();
 
@@ -463,6 +463,18 @@ function FBDEditorInner({
 
   const wrapperRef = useRef<HTMLDivElement>(null);
   const commands = useMemo(() => fbdCanvasCommands(model, projectBlocks, projectGlobals), [model, projectBlocks, projectGlobals]);
+  const reveal = useCallback(
+    (id: string) => {
+      const node = getInternalNode(id);
+      if (!node) return;
+      const { x, y } = node.internals.positionAbsolute;
+      void setCenter(x + (node.measured.width ?? 0) / 2, y + (node.measured.height ?? 0) / 2, {
+        zoom: getZoom(),
+        duration: animationMs(200),
+      });
+    },
+    [getInternalNode, getZoom, setCenter],
+  );
   const keyboard = useCanvasKeyboard({
     commands,
     nodesRef,
@@ -473,6 +485,7 @@ function FBDEditorInner({
     show: showGraph,
     decorate,
     editorCommand,
+    reveal,
     commentOf: (node) =>
       typeof (node.data as Record<string, unknown>).comment === 'string'
         ? ((node.data as Record<string, unknown>).comment as string)

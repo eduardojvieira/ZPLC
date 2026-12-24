@@ -56,6 +56,7 @@ import {
   type DebugStepInfo,
   type DebugTransitionInfo,
 } from './debugInfo';
+import { selectOnly } from '../graphNav';
 import { useCanvasKeyboard } from '../useCanvasKeyboard';
 import { useProjectGlobals } from '../useProjectBlocks';
 import { addDeclaration } from '../../models/declarations';
@@ -222,7 +223,7 @@ function SFCEditorInner({
 }: SFCEditorInnerProps) {
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const projectGlobals = useProjectGlobals();
-  const { screenToFlowPosition, fitView } = useReactFlow();
+  const { screenToFlowPosition, fitView, getInternalNode, getZoom, setCenter } = useReactFlow();
 
   const updateNodeDataRef = useRef<((nodeId: string, data: Record<string, unknown>) => void) | undefined>(undefined);
   const [nodes, replaceNodes] = useReducer(
@@ -553,6 +554,18 @@ function SFCEditorInner({
   );
 
   const commands = useMemo(() => sfcCanvasCommands(model, projectGlobals), [model, projectGlobals]);
+  const reveal = useCallback(
+    (id: string) => {
+      const node = getInternalNode(id);
+      if (!node) return;
+      const { x, y } = node.internals.positionAbsolute;
+      void setCenter(x + (node.measured.width ?? 0) / 2, y + (node.measured.height ?? 0) / 2, {
+        zoom: getZoom(),
+        duration: animationMs(200),
+      });
+    },
+    [getInternalNode, getZoom, setCenter],
+  );
   const keyboard = useCanvasKeyboard({
     commands,
     nodesRef,
@@ -563,6 +576,7 @@ function SFCEditorInner({
     show: showGraph,
     decorate,
     editorCommand,
+    reveal,
     commentOf: (node) =>
       typeof (node.data as Record<string, unknown>).comment === 'string'
         ? ((node.data as Record<string, unknown>).comment as string)
@@ -623,6 +637,13 @@ function SFCEditorInner({
             edgesFocusable={!readOnly}
             onDrop={onDrop}
             onDragOver={onDragOver}
+            // the condition of a transition is asked with the list of F2, which declares a name that nobody declared
+            onNodeDoubleClick={(event, node) => {
+              if (readOnly || !(event.target as Element).closest('[data-sfc-guard]')) return;
+              const { nodes: selected, edges: rest } = selectOnly(nodesRef.current, edgesRef.current, node.id);
+              showGraph(selected, rest);
+              keyboard.run('bindVariable');
+            }}
             onNodeContextMenu={menu.onNodeContextMenu}
             onEdgeContextMenu={menu.onEdgeContextMenu}
             onPaneContextMenu={menu.onPaneContextMenu}

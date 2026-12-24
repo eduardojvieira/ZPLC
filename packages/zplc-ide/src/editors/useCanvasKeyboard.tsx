@@ -9,6 +9,7 @@ import { useCallback, useMemo, useState, type KeyboardEvent as ReactKeyboardEven
 import type { Edge, Node } from '@xyflow/react';
 import { announce } from '../utils/announce';
 import { isArrangeCommand } from './arrange';
+import { selectOnly } from './graphNav';
 import { isContextMenuKey, openContextMenuOn } from './contextMenuKey';
 import { actionFor, actionsOf, keysBelongToControl, keysText, type VisualEditor } from './keymap';
 import { freeTextOf, type PickerItem } from './picker';
@@ -28,6 +29,8 @@ export interface CanvasOutcome {
   choices?: PickerItem[];
   title?: string;
   allowFreeText?: boolean;
+  /** What the place that asks holds now. */
+  initial?: string;
   /** The types that a name nobody declared may be declared with, as an answer to the question (LNG-032). */
   declareTypes?: readonly string[];
   /** A variable the command declares, in the same gesture. */
@@ -65,6 +68,7 @@ interface Ask {
   allowFreeText: boolean;
   placeholder?: string;
   declareTypes?: readonly string[];
+  initial?: string;
 }
 
 export interface CanvasKeyboardOptions<Argument> {
@@ -82,6 +86,8 @@ export interface CanvasKeyboardOptions<Argument> {
   decorate: (node: Node) => Node;
   /** The commands that need what only the editor holds. */
   editorCommand: (command: string) => void;
+  /** Brings a node into view: one that a command made where the canvas does not reach. */
+  reveal: (id: string) => void;
   /** Whether a node holds a comment, to offer clearing it. */
   commentOf: (node: Node) => string | undefined;
 }
@@ -94,7 +100,7 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
   overlay: ReactElement | null;
   status: ReactElement;
 } {
-  const { commands, nodesRef, edgesRef, readOnly, wrapperRef, commit, show, decorate, editorCommand, commentOf } = options;
+  const { commands, nodesRef, edgesRef, readOnly, wrapperRef, commit, show, decorate, editorCommand, commentOf, reveal } = options;
   const [ask, setAsk] = useState<Ask | null>(null);
   const [status, setStatus] = useState('');
 
@@ -134,6 +140,7 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
           items: outcome.choices ?? [],
           allowFreeText: outcome.allowFreeText === true,
           declareTypes: outcome.declareTypes,
+          initial: outcome.initial,
         });
       }
       // the focus goes to the element of the cursor, so that a screen reader says it, and the canvas pans to it
@@ -157,7 +164,13 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
               (element) => element.getAttribute('data-id') === id,
             );
             target?.focus();
-            if (document.activeElement === target) return;
+            if (document.activeElement === target) {
+              const seen = wrapper?.getBoundingClientRect();
+              const box = target?.getBoundingClientRect();
+              if (outcome.changed && seen && box)
+                if (box.left < seen.left || box.right > seen.right || box.top < seen.top || box.bottom > seen.bottom) reveal(id);
+              return;
+            }
             // until the node can take it, the canvas holds the focus, so that the next key is still a key of the editor
             if (!wrapper?.contains(document.activeElement)) wrapper?.focus();
             if (target && attempt < 30) focus(attempt + 1);
@@ -165,7 +178,7 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
         focus(0);
       }
     },
-    [commands, commentOf, commit, decorate, show, wrapperRef],
+    [commands, commentOf, commit, decorate, reveal, show, wrapperRef],
   );
 
   const run = useCallback(
@@ -206,9 +219,16 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
       if (readOnly && !commands.readOnlyCommands.has(command)) return;
       if (command === 'toggleBreakpoint' && !(nodesRef.current ?? []).some((node) => node.selected)) return;
       event.preventDefault();
+      // Tab gives the focus to an element and does not select it: the key is about the one that has the focus
+      const focused = (event.target as Element).closest('.react-flow__node')?.getAttribute('data-id');
+      const nodes = nodesRef.current ?? [];
+      if (focused && nodes.some((node) => node.id === focused && !node.selected)) {
+        const moved = selectOnly(nodes, edgesRef.current ?? [], focused);
+        show(moved.nodes, moved.edges);
+      }
       run(command);
     },
-    [commands, nodesRef, readOnly, run, wrapperRef],
+    [commands, edgesRef, nodesRef, readOnly, run, show, wrapperRef],
   );
 
   // React Flow moves the focused node with the arrow keys, whatever the modifiers: a key of the table that is an arrow runs here, first,
@@ -254,6 +274,7 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
       <SearchList
         title={ask.title}
         items={ask.items}
+        initial={ask.initial}
         allowFreeText={ask.allowFreeText}
         declare={declareTypes ? (text) => commands.declareItems(declareTypes, text) : undefined}
         freeTextLabel={
