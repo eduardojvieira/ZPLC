@@ -120,18 +120,19 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
   );
 
   useCollapsible(primaryPanel, primaryVisible);
-  useCollapsible(secondaryPanel, secondaryVisible);
+  const restoreSecondaryWidth = useCollapsible(secondaryPanel, secondaryVisible);
 
   // The lesson moves to the secondary sidebar when the rail leaves Learn (LRN-004); that sidebar opens then, so the lesson never hides.
   const lessonBeside = lessonSurface(activityView, lessonWorkspace !== null && lessonWorkspace.session === projectSession) === 'secondary';
-  // A compact window has no room for it, and the lesson takes the primary sidebar, which hides again with more room if the lesson had
-  // hidden
-  // it (R4 SU-26).
+  // A compact window has no room for it: the lesson takes the primary sidebar. With more room again it is beside the editor, as wide as it
+  // was, and the primary sidebar hides if the lesson had hidden it (R4 SU-26).
   const shownForCompact = useRef(false);
+  const wasCompact = useRef(false);
   useEffect(() => {
     const layout = useShellLayout.getState();
     if (!lessonBeside || layout.maximised) return;
     if (density === 'compact') {
+      wasCompact.current = true;
       shownForCompact.current = layout.lessonHidPrimary;
       layout.setPrimaryVisible(true);
       useSecondaryView.getState().setInPrimary(true);
@@ -140,7 +141,14 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
     layout.setSecondaryVisible(true);
     if (shownForCompact.current && layout.activityView === 'learn') layout.hidePrimaryForLesson();
     shownForCompact.current = false;
-  }, [lessonBeside, density]);
+    if (!wasCompact.current) return;
+    wasCompact.current = false;
+    // The library counted with the width the group had in the narrow window (280 px came out as 209): asked again once it is measured.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(restoreSecondaryWidth);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [lessonBeside, density, restoreSecondaryWidth]);
 
   // A lesson on the Learn activity leaves the primary sidebar nothing to show (the lesson is the Guide beside the editor, `LearnBody`
   // an empty region), so the lesson layout hides it and the editor and the plant get its width (UXV F-029). The rail still opens it;

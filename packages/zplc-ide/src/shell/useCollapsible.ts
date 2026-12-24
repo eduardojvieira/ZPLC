@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { usePanelCallbackRef } from 'react-resizable-panels';
 import { onLayoutSizesReset } from '../utils/layoutStorage';
 
@@ -6,9 +6,10 @@ import { onLayoutSizesReset } from '../utils/layoutStorage';
  * Keeps a collapsible panel and the visibility flag that stands for it the same, whichever one the user changed. A panel is shown
  * again at the width it had when it was hidden, or at the default 280 px if it never had one, or after Reset layout (SHL-015). The
  * width is kept here, not left to the library: it reopens at the size it remembers from a collapse, but forgets that size when the
- * panel registers again (its `defaultSize` follows the flag), and then reopens at minSize (UXV F-076).
+ * panel registers again (its `defaultSize` follows the flag), and then reopens at minSize (UXV F-076). What it returns gives the panel that
+ * width again, for a panel shown before the window was measured.
  */
-export function useCollapsible(panel: ReturnType<typeof usePanelCallbackRef>[0], visible: boolean): void {
+export function useCollapsible(panel: ReturnType<typeof usePanelCallbackRef>[0], visible: boolean): () => void {
   const width = useRef<number | null>(null);
   useEffect(
     () =>
@@ -20,18 +21,8 @@ export function useCollapsible(panel: ReturnType<typeof usePanelCallbackRef>[0],
   useEffect(() => {
     if (!panel) return;
     if (visible && panel.isCollapsed()) {
-      const size = `${width.current ?? 280}px`;
       panel.expand();
-      panel.resize(size);
-      // Shown because the window grew, the library still counts with the width the group had: 280 px came out as 209 (R4 SU-26). It is
-      // asked
-      // again once the group has been measured.
-      let frame = requestAnimationFrame(() => {
-        frame = requestAnimationFrame(() => {
-          if (!panel.isCollapsed()) panel.resize(size);
-        });
-      });
-      return () => cancelAnimationFrame(frame);
+      panel.resize(`${width.current ?? 280}px`);
     }
     if (!visible && !panel.isCollapsed()) {
       // a window not laid out yet reports 0: that is no width to come back to
@@ -40,4 +31,7 @@ export function useCollapsible(panel: ReturnType<typeof usePanelCallbackRef>[0],
       panel.collapse();
     }
   }, [panel, visible]);
+  return useCallback(() => {
+    if (panel && !panel.isCollapsed()) panel.resize(`${width.current ?? 280}px`);
+  }, [panel]);
 }
