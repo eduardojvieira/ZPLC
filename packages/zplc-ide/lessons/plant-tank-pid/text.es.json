@@ -17,7 +17,7 @@
     {
       "key": "predict",
       "title": "Predecir",
-      "body": "La consigna pasa a 0,5 m en {{t:200}} ms, el potenciómetro de vaciado al 40 por ciento en {{t:40000}} ms y la consigna a 0,3 m en {{t:70000}} ms. Prediga qué hace el nivel en cada caso. Piense en el vaciado: saca agua, así que el lazo debe meter el mismo caudal para mantener el nivel.",
+      "body": "La consigna pasa a 0,5 m en {{t:200}} ms, el potenciómetro de vaciado al 40 por ciento en {{t:40000}} ms y la consigna a 0,3 m en {{t:70000}} ms. Prediga qué hace el nivel en cada caso. Piense en el vaciado: saca agua, así que el lazo debe meter el mismo caudal para mantener el nivel. Piense también en la lámpara verde: hasta que se abre el vaciado nada deja salir agua, así que un nivel que pasa la consigna en más de un 5 por ciento se queda allí, y el verde sigue apagado hasta los {{t:40000}} ms.",
       "checkpoint": "El nivel está en la banda de 0,45 m a 0,55 m en la ventana que empieza en {{t:30000}} ms y en la que empieza en {{t:60000}} ms; cuando la consigna baja a 0,3 m, el nivel sale de esa banda."
     },
     {

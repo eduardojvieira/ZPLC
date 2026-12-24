@@ -39,9 +39,9 @@ Una dirección se escribe con un signo de porcentaje, una letra de área, una le
 | `%IX0.0`  | **I**nput (entrada), un bit (**X**): byte 0, bit 0                      |
 | `%QX0.1`  | salida ("Q"), un bit: byte 0, bit 1                                     |
 | `%IW2`    | entrada, una palabra de 16 bits, para un número como un valor analógico |
-| `%MW0`    | **M**emoria, una palabra de 16 bits                                     |
+| `%MW1000` | **M**emoria, una palabra de 16 bits                                     |
 
-La forma corta `%I0.0` significa lo mismo que `%IX0.0`, y verá ambas. En el resto del curso las entradas son `%IX`, las salidas son `%QX` y una palabra de memoria es `%MW`. Una variable `%MW` vive en la memoria de trabajo del runtime, en una dirección que el runtime documenta. Si el compilador coloca otra variable encima de una variable ubicada, la compilación se detiene con un error.
+La forma corta `%I0.0` significa lo mismo que `%IX0.0`, y verá ambas en este curso. Una palabra de memoria es `%MW`: vive en la memoria de trabajo del runtime. El compilador pone las variables que no tienen dirección al comienzo de esa memoria, así que una dirección baja como `%MW0` está ocupada y la compilación se detiene con un error.
 
 ## Bits de memoria frente a E/S física
 
@@ -74,7 +74,7 @@ caption: Un bit de memoria gobierna dos salidas
 ## Errores comunes
 
 - Escribir un tiempo como número suelto. Un TIME necesita el prefijo y la unidad: `T#50ms`, no `50`.
-- Dar la misma dirección de memoria a dos variables. La segunda se superpone con la primera y la compilación lo informa.
+- Dar la misma dirección de memoria a dos variables. Entonces comparten un mismo lugar: un valor escrito en una también cambia la otra. ZPLC compila el programa sin ningún mensaje, así que revise usted las direcciones.
 - Poner un número en un BOOL o un BOOL donde se espera un INT. Elija el tipo según lo que significa el valor.
 - Olvidar el ciclo: una entrada cambia solo entre ciclos, así que el programa ve un valor estable durante una pasada.
 

@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "La salida de un paso de falla es una transición como cualquier otra: un paso de origen, un paso de destino y una condición. La transición de IDLE a FEEDING muestra la forma. Agregue una transición con fromStep step_fault, toStep step_idle y la condición Reset AND NOT Fault."
+      "text": "La salida de un paso de falla es una transición como cualquier otra: un paso de origen, un paso de destino y una condición. Seleccione FAULTED y pulse T: aparece debajo una transición ya conectada a ese paso. Pulse Enter y escriba su condición, Reset AND NOT Fault. Después pulse C y elija el cable que va a IDLE."
     }
   ],
   "faultCases": [

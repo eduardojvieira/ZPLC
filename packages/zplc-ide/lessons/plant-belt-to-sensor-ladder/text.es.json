@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la máquina, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la cinta en reposo antes de la pulsación, la caja vista por el sensor del extremo, la cinta detenida al final y ninguna caja caída."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la cinta en reposo antes de la pulsación, la caja vista por el sensor del extremo, la cinta todavía detenida cuando se pulsa Start otra vez a los {{t:6000}} ms con la caja en el sensor, y ninguna caja caída."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflexione",
-      "body": "El escenario prueba que el sensor vio la caja antes de los {{t:8000}} ms y que la cinta está detenida al final. ¿Qué haría una segunda pulsación de Start mientras la caja avanza? ¿Y con la caja todavía delante del sensor?",
+      "body": "El escenario prueba que el sensor vio la caja antes de los {{t:8000}} ms y que la cinta sigue detenida cuando se pulsa Start otra vez con la caja en el sensor. ¿Qué haría una segunda pulsación de Start mientras la caja avanza? ¿Y qué peldaño suyo mantiene la caja en el sensor?",
       "checkpoint": "Mientras la caja avanza, una segunda pulsación no cambia nada: la cinta ya está en marcha y el emisor de esta estación tiene una sola caja. Con la caja todavía delante del sensor y Start pulsado, usted puede decir qué hace la cinta y qué peldaño suyo lo decide."
     }
   ],

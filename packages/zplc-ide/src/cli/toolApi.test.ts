@@ -59,8 +59,9 @@ const learnExercises = [
   ['motor_plant_starter', 'motor_plant', 'MotorPlant'],
   ['edge_counter_starter', 'edge_counter', 'EdgeCounter'],
   ['scan_snapshot_starter', 'scan_snapshot', 'ScanSnapshot'],
-  ['conveyor_01_starter', 'conveyor_01', 'Conveyor01'],
-  ['conveyor_two_parts_starter', 'conveyor_01', 'ConveyorTwoParts'],
+  ['conveyor_01_starter', 'conveyor_jam', 'Conveyor01'],
+  ['conveyor_two_parts_starter', 'conveyor_two_parts', 'ConveyorTwoParts'],
+  ['motor_plant_starter', 'motor_plant_feedback', 'MotorPlant'],
 ] as const;
 const legacyMotorStartStopFixture = fileURLToPath(new URL('./fixtures/motor_start_stop.v1/zplc.json', import.meta.url));
 
@@ -3052,8 +3053,8 @@ END_PROGRAM`);
         });
         const scenario = first.preview?.scenarios[0];
         expect(first.preview?.scenarios).toHaveLength(1);
-        expect(scenario).toMatchObject({ id: 'EdgeCounter', truncated: false, totalAssertions: 7 });
-        expect(scenario?.assertions).toHaveLength(7);
+        expect(scenario).toMatchObject({ id: 'EdgeCounter', truncated: false, totalAssertions: 8 });
+        expect(scenario?.assertions).toHaveLength(8);
         expect(scenario?.assertions.map((assertion) => assertion.kind)).toEqual(expect.arrayContaining(['AT', 'RISING', 'FALLING']));
         expect(first.evidence.artifacts).toHaveLength(2);
         expect(first.evidence.artifacts).toEqual(
@@ -3114,8 +3115,8 @@ END_PROGRAM`);
         });
         const scenario = first.preview?.scenarios[0];
         expect(first.preview?.scenarios).toHaveLength(1);
-        expect(scenario).toMatchObject({ id: 'ScanSnapshot', truncated: false, totalAssertions: 9 });
-        expect(scenario?.assertions).toHaveLength(9);
+        expect(scenario).toMatchObject({ id: 'ScanSnapshot', truncated: false, totalAssertions: 13 });
+        expect(scenario?.assertions).toHaveLength(13);
         expect(scenario?.assertions.map((assertion) => assertion.kind)).toEqual(
           expect.arrayContaining(['AT', 'RISING', 'FALLING', 'NEVER']),
         );
@@ -3142,6 +3143,10 @@ END_PROGRAM`);
           [10, true, false, true],
           [20, false, true, false],
           [30, false, false, false],
+          [40, true, false, true],
+          [50, true, true, false],
+          [60, false, true, false],
+          [70, false, false, false],
         ]);
         expect(second).toEqual(first);
         expect(JSON.stringify(second)).toEqual(JSON.stringify(first));

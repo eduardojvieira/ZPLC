@@ -74,7 +74,7 @@ En un tablero real, el pulsador de paro es un interruptor cerrado en reposo. Su 
 ## Errores comunes
 
 > [!WARNING]
-> Un enclavamiento en el programa no es un dispositivo de seguridad. Una parada de emergencia se cablea en hardware y nunca depende del programa del PLC, y ZPLC no hace ninguna afirmación de seguridad. Un arrancador reversible real también tiene un bloqueo mecánico o eléctrico en los propios contactores.
+> Un enclavamiento en el programa no es un dispositivo de seguridad. Un paro de emergencia se cablea en hardware y nunca depende del programa del PLC, y ZPLC no hace ninguna afirmación de seguridad. Un arrancador reversible real también tiene un bloqueo mecánico o eléctrico en los propios contactores.
 
 - Probar el bloqueo en un solo sentido. Pruébelo desde los dos sentidos.
 - Usar un contacto normalmente abierto donde hace falta uno normalmente cerrado, o al revés. Compruebe qué estado permite la salida.

@@ -435,7 +435,7 @@ function validateCheckList(value: unknown, path: string, problems: string[]): vo
       problems.push(`${here}.files: must map at least one project path to its content`);
     else
       for (const [file, content] of Object.entries(item.files)) {
-        if (!(file === 'zplc.json' || PROJECT_PATH.test(file)) || typeof content !== 'string')
+        if (!(file === 'zplc.json' || file === 'scene.json' || PROJECT_PATH.test(file)) || typeof content !== 'string')
           problems.push(`${here}.files: "${file}" must be a project path with text content`);
       }
     if ('remove' in item && (!isStringArray(item.remove) || item.remove.some((file) => !PROJECT_PATH.test(file))))

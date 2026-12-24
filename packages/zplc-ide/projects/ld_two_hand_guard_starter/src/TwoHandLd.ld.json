@@ -49,7 +49,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "Press enable: Left and Right in series. Add GuardClosed in series with them.",
+      "comment": "Press enable. Goal: both hands on the buttons and the guard closed.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -115,7 +115,7 @@
     {
       "id": "rung_2",
       "number": 2,
-      "comment": "Guard lamp: the normally closed contact passes power while the guard is open (NOT).",
+      "comment": "Guard lamp: the normally closed contact conducts while the guard is open.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -175,7 +175,7 @@
     {
       "id": "rung_3",
       "number": 3,
-      "comment": "One-hand warning: two parallel paths, Left without Right or Right without Left (XOR).",
+      "comment": "One-hand warning, two paths: Left without Right, or Right without Left.",
       "branches": [
         {
           "id": "branch_1",

@@ -23,7 +23,7 @@ Haga que una línea en marcha se detenga al pulsar el paro de emergencia, muést
 - Rutas: Simulación
 - Página de lectura: sí
 - Planta: [Elevadores de tres niveles](../../plant/scenes/three-level-lifts.md)
-- Requisitos previos: [plant-three-level-lifts](./plant-three-level-lifts.md), [interlock-guard-permissive](./interlock-guard-permissive.md)
+- Requisitos previos: [plant-lift-stacking](./plant-lift-stacking.md), [interlock-guard-permissive](./interlock-guard-permissive.md)
 
 ## Objetivos
 

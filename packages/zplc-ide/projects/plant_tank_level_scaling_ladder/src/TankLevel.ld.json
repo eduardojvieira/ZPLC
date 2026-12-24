@@ -301,7 +301,7 @@
     {
       "id": "rung_4",
       "number": 4,
-      "comment": "The operator disturbance: DrainPot opens the discharge, 0 to 1000 is 0 to 100 percent.",
+      "comment": "DrainPot opens the discharge: 0 to 1000 is 0 to 100 percent.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

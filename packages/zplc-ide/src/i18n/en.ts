@@ -22,6 +22,7 @@ import { studioFlowEn } from './catalog/studioFlow';
 import { studioNoticesEn } from './catalog/studioNotices';
 import { programFaultEn } from './catalog/programFault';
 import { studioStatusEn } from './catalog/studioStatus';
+import { compilerMessageEn } from './catalog/compilerMessage';
 import { editorGesturesEn } from './catalog/editorGestures';
 import { ldEn } from './catalog/ld';
 import { importArchiveEn } from './catalog/importArchive';
@@ -675,6 +676,7 @@ export const en = {
   ...studioNoticesEn,
   ...programFaultEn,
   ...studioStatusEn,
+  ...compilerMessageEn,
   ...plantEditorEn,
   ...plantEditorLearnerEn,
   ...plantCourseEn,

@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the machine move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the station at rest before the press, a box taken away at the end of the belt, the lamp on with the belt stopped, and no box dropped or hit."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the station at rest before the press, exactly three boxes put on the belt and seen at its far end, a box taken away, the lamp on with the belt stopped, and no box dropped or hit. The lamp that says the job is finished must stay off while an item is still missing."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "The scenario checks that a box reached the remover, that nothing was dropped or collided, and that Done is on and Run is off at {{t:20000}} ms. Why does the station need a second counter at EyeOut instead of stopping the belt when the EyeIn count reaches 3?",
+      "body": "The scenario checks that three boxes entered and three reached EyeOut, that a box reached the remover, that nothing was dropped or collided, and that Done is on and Run is off at {{t:20000}} ms. Why does the station need a second counter at EyeOut instead of stopping the belt when the EyeIn count reaches 3?",
       "checkpoint": "When the third box passes EyeIn it is still near the start of the belt; only the EyeOut count tells you that all three boxes have reached EyeOut."
     }
   ],

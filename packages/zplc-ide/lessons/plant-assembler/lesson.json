@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-assembler",
-  "version": 8,
+  "version": 12,
   "order": 152,
   "module": 15,
   "level": "advanced",
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "two-axis-assembly",
     "path": "tests/two-axis-assembly.scenario.json",
-    "sha256": "b9ea78d4cc3b3ca8d2e9be2d24be9d78de22226b4bebee7f90846e05334cbdd1"
+    "sha256": "17054bd9eb1fb10a8d65816da4a0d795190024d9c5009e5680ab829264bd4844"
   },
   "regressionScenarios": []
 }

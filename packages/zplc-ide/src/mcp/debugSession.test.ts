@@ -3,7 +3,8 @@
 // function block members, SFC steps and plant facts by name, holds at most two sessions per connection for 300 s of idleness,
 // keeps each session to itself, and leaves no process behind. Everything goes through the tools as a client calls them.
 import { afterAll, afterEach, beforeAll, describe, expect } from 'bun:test';
-import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +13,7 @@ import { LEARN_POLICY_FILENAME } from '../../shared/learnPolicyModel';
 import { itNative, nativeRuntimeBinary } from '../cli/nativeRuntimeGuard';
 import { LESSON_INDEX } from '../generated/lessonIndex';
 import { McpDebugSessionManager } from './debugSession';
+import { fileVersion } from './fileVersion';
 import * as toolApi from '../cli/toolApi';
 import { buildMcpServer, createMcpDispatcher, MCP_TOOL_NAMES, openMcpUserData, openMcpWorkspace, type McpWorkspace } from './server';
 
@@ -28,6 +30,11 @@ afterAll(() => {
 afterEach(async () => {
   await Promise.all(temporary.splice(0).map((path) => rm(path, { recursive: true, force: true })));
 });
+
+const digest = async (workspace: McpWorkspace, path: string) =>
+  createHash('sha256')
+    .update(await readFile(join(workspace.root, path)))
+    .digest('hex');
 
 /** A copy of a bundled project, or a new one-program ST project. */
 async function project(name: string): Promise<McpWorkspace> {
@@ -541,7 +548,10 @@ describe('AIX-014 a debug session reports when its source changed', () => {
       expect(step1.nextStep).toBeUndefined();
 
       const updated = 'PROGRAM Main\nVAR x : INT; y : INT; z : INT; END_VAR\nx := x + 10;\ny := x * 2;\nz := z + 1;\nEND_PROGRAM\n';
-      const written = await call('workspace_write', { files: [{ path: 'src/Main.st', content: updated }] });
+      const written = await call('workspace_write', {
+        files: [{ path: 'src/Main.st', content: updated }],
+        expectedBaseSha256: { 'src/Main.st': await digest(workspace, 'src/Main.st') },
+      });
       expect(written.ok).toBe(true);
 
       const inspected = await call('debug_inspect', { sessionId: first.sessionId, signals: ['Main.x'] });
@@ -589,6 +599,7 @@ describe('AIX-014 a debug session reports when its source changed', () => {
             { path: 'src/Helper.st', content: helper },
             { path: 'zplc.json', content: manifest },
           ],
+          expectedBaseSha256: { 'zplc.json': fileVersion('zplc.json', await readFile(join(workspace.root, 'zplc.json'))) },
         })
       ).ok,
     ).toBe(true);

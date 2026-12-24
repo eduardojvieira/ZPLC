@@ -8,10 +8,15 @@ import { CANDIDATE_CHANGE_CAP, isCandidateChangePath } from '../../ai/candidateP
 import { parseProposals, type AiProposal } from '../../ai/proposals';
 import { prepareChangeSet, type ProposedChange } from '../../ai/changeSetPrepare';
 import type { VisualFileViolation } from '../../models/visualFileLoad';
-import { ERROR_CODES, record, text } from '../aiProviderPresentation';
+import { ERROR_CODES, isErrorDetail, record, text, type ErrorDetail } from '../aiProviderPresentation';
+
+/** Why the host kept back a change that came with the answer: only Edit offers one (R4-30), none does with solutions hidden
+ * (R4-29), and one that repeats the saved files changes nothing. */
+export type WithheldChange = 'edit-mode' | 'solutions-hidden' | 'no-change';
+const WITHHELD: readonly unknown[] = ['edit-mode', 'solutions-hidden', 'no-change'] satisfies WithheldChange[];
 
 export type AgentResponsePresentation =
-  | { kind: 'answer'; answer: string; changes?: ProposedChange[]; proposals?: AiProposal[] }
+  | { kind: 'answer'; answer: string; changes?: ProposedChange[]; proposals?: AiProposal[]; withheld?: WithheldChange }
   | {
       kind: 'refused';
       answer: string;
@@ -20,7 +25,7 @@ export type AgentResponsePresentation =
       violations: string[];
       details?: VisualFileViolation[];
     }
-  | { kind: 'error'; code: string; retryAfter?: number }
+  | { kind: 'error'; code: string; retryAfter?: number; detail?: ErrorDetail }
   | { kind: 'invalid' };
 
 /** The program a request sent: the host answers with the same identity, and with the baseline it read when the request needs one. */
@@ -65,6 +70,8 @@ export function presentAgentResponse(value: unknown, expected?: AgentSentProgram
   if (item.ok === false && typeof item.code === 'string' && ERROR_CODES.has(item.code)) {
     const keys = Object.keys(item);
     if (keys.length === 2) return { kind: 'error', code: item.code };
+    if (keys.length === 3 && ['AI_RESPONSE_INVALID', 'AI_CONTEXT_REJECTED'].includes(item.code) && isErrorDetail(item.detail))
+      return { kind: 'error', code: item.code, detail: item.detail };
     // only a rate limit carries a number: the seconds the provider asked to wait
     if (
       keys.length === 3 &&
@@ -77,7 +84,7 @@ export function presentAgentResponse(value: unknown, expected?: AgentSentProgram
   }
   const keys = Object.keys(item);
   const hasIdentity = IDENTITY.some((key) => keys.includes(key));
-  const allowed = new Set<string>(['ok', 'answer', ...IDENTITY, 'changes', 'proposals']);
+  const allowed = new Set<string>(['ok', 'answer', ...IDENTITY, 'changes', 'proposals', 'withheld']);
   if (item.ok !== true || !text(item.answer, 16 * 1024) || !keys.every((key) => allowed.has(key))) return { kind: 'invalid' };
   if (hasIdentity) {
     if (
@@ -96,6 +103,10 @@ export function presentAgentResponse(value: unknown, expected?: AgentSentProgram
   const proposals = keys.includes('proposals') ? parseProposals(item.proposals) : [];
   if (!proposals) return { kind: 'invalid' };
   const withProposals = proposals.length > 0 ? { proposals } : {};
+  if (keys.includes('withheld')) {
+    if (keys.includes('changes') || !WITHHELD.includes(item.withheld)) return { kind: 'invalid' };
+    return { kind: 'answer', answer: item.answer, ...withProposals, withheld: item.withheld as WithheldChange };
+  }
   if (!keys.includes('changes')) return { kind: 'answer', answer: item.answer, ...withProposals };
   const changes = hasIdentity && expected?.baselineSha256 !== undefined ? proposedChanges(item.changes) : null;
   if (!changes) return { kind: 'invalid' };

@@ -48,7 +48,6 @@
     "electron/workspaceTestGateway.test.ts": 0,
     "scripts/cdpHarness.test.ts": 0,
     "scripts/electronExecutable.test.ts": 0,
-    "scripts/electronHeadlessQuarantine.test.ts": 0,
     "scripts/galleryBundle.test.ts": 0.8,
     "scripts/generate-scene-index.test.ts": 0,
     "scripts/interfaceBudget.test.ts": 0,

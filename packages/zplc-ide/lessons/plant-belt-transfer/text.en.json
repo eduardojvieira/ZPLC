@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the machine at rest before the press, a box picked up, put down and taken away by the remover, the lamp on at the end, and no box dropped."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the machine at rest before the press, four boxes picked up and put down, a box taken away by the remover, the lamp on at the end, and no box dropped. The lamp that says the job is finished must stay off while an item is still missing."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "The scenario proves that the clamp picked a box and put it down, that a box reached the end of the outfeed, that nothing was dropped and that Done is lit at the end. It does not count that exactly four boxes crossed: that count is in your program.",
+      "body": "The scenario proves that the clamp picked exactly four boxes and put them down, that a box reached the end of the outfeed, that nothing was dropped and that Done is lit at the end. Your program counts four, and the scenario counts them again for itself.",
       "checkpoint": "What the assertions check is tested; nothing else is."
     }
   ],

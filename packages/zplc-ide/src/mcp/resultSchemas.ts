@@ -5,6 +5,7 @@
  */
 import * as z from 'zod/v4';
 import { FAULT_CAUSES } from '../../shared/programFault';
+import type { McpToolName } from './server';
 
 export function logicalPath(value: string): boolean {
   if (
@@ -444,3 +445,77 @@ export const debugInspectResultSchema = z
     ...debugStaleFields,
   })
   .strict();
+
+/** The summary of each tool whose answer is the public result of the Tool API. */
+export function summarySchema(tool: McpToolName): z.ZodType {
+  switch (tool) {
+    case 'project_inspect':
+      return z
+        .object({
+          schemaVersion: z.literal(2),
+          sourceSchemaVersion: z.union([z.literal(1), z.literal(2)]),
+          migrated: z.boolean(),
+          name: shortText,
+          version: z.string().min(1).max(64),
+          taskCount: z.number().int().nonnegative(),
+          sources: z
+            .array(
+              z
+                .object({
+                  name: z.string().min(1).max(128),
+                  language: z.enum(['ST', 'IL', 'LD', 'FBD', 'SFC']),
+                  library: z.string().min(1).max(128).optional(),
+                })
+                .strict(),
+            )
+            .max(256),
+          target: z
+            .object({ board: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/i) })
+            .strict()
+            .optional(),
+        })
+        .strict();
+    case 'project_validate':
+      return z.object({ name: shortText, taskCount: z.number().int().nonnegative() }).strict();
+    case 'compiler_check':
+    case 'compiler_compile':
+      return compilerSummarySchema;
+    case 'symbols_list':
+      return z
+        .object({
+          symbols: z
+            .array(
+              z
+                .object({
+                  pou: identifier,
+                  name: identifier,
+                  type: z.string().min(1).max(64),
+                  region: z.enum(['IPI', 'OPI', 'WORK', 'RETAIN', 'CODE']),
+                  address: z.number().int().nonnegative(),
+                  size: z.number().int().nonnegative(),
+                  sourceRef: logicalPathSchema.refine((path) => path.startsWith('src/')).optional(),
+                  bitOffset: z.number().int().nonnegative().optional(),
+                  declarationLine: z.number().int().positive().optional(),
+                })
+                .strict(),
+            )
+            .max(4096),
+        })
+        .strict();
+    case 'safety_check':
+      return z
+        .object({
+          configured: z.boolean(),
+          declared: z.array(z.object({ outputs: z.tuple([identifier, identifier]) }).strict()).max(128),
+          covered: z.array(z.object({ outputs: z.tuple([identifier, identifier]) }).strict()).max(128),
+          uncovered: z.array(z.object({ outputs: z.tuple([identifier, identifier]) }).strict()).max(128),
+        })
+        .strict();
+    case 'tests_run':
+    case 'scenario_run':
+      return testSummarySchema;
+    // The recorded-replay and repository tools build their own results and never reach the generic public result.
+    default:
+      return z.never();
+  }
+}

@@ -27,7 +27,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check that both bins receive boxes, that none ends in the wrong bin or falls, and that the green light is on at the end."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check that the four heavy boxes and the eight light ones end in their bins, that none ends in the wrong bin or falls, and that the green light is on at the end. The lamp that says the job is finished must stay off while an item is still missing."
     },
     {
       "key": "observe",
@@ -38,7 +38,7 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "The grade cannot compare numbers: it sees which bin each box ended in. Any limit between 2 kg and 5 kg passes, so the limit you chose is yours to justify, not the grade.",
+      "body": "The grade counts the boxes in each bin; it does not look at the limit in your program. Any limit between 2 kg and 5 kg passes, so the limit you chose is yours to justify, not the grade.",
       "checkpoint": "A box that arrives in the wrong bin fails the ALWAYS assertion."
     }
   ],
