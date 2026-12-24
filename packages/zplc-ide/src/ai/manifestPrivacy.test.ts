@@ -57,7 +57,10 @@ const LEAKS: Array<[string, unknown]> = [
   [`${MQTT}.azureDpsEndpoint`, `h.example;SharedAccessKey=${MARK}`],
   [`${MQTT}.username`, `SharedAccessSignature sr=h&sig=${MARK}`],
   [`${MQTT}.username`, MARK],
-  [`${MQTT}.lwtPayload`, `{"password":"${MARK}"}`],
+  [`${MQTT}.lwtPayload`, MARK],
+  [`${MQTT}.websocketPath`, `/mqtt/token/${MARK}`],
+  [`${MQTT}.websocketPath`, `/key-${MARK}/mqtt`],
+  [`${MQTT}.websocketPath`, `/ws/auth/a/${MARK}`],
   [`${MQTT}.caCertPath`, PEM],
   [`${MQTT}.port`, MARK],
   [`${MQTT}.transport`, MARK],
@@ -100,11 +103,11 @@ describe('the manifest an assistant reads or proposes (IDE-030)', () => {
     expect([...AI_SENSITIVE_MANIFEST_PATHS]).toEqual([...SENSITIVE_PROJECT_CONFIG_PATHS]);
   });
 
-  test('every field of the published schema goes out, with each of its words, except the user name of the broker', () => {
+  test('every field of the published schema goes out, with each of its words, except the user name of the broker and its last will', () => {
     const samples = samplesOf(SCHEMA);
     expect(samples.length).toBeGreaterThan(150);
     const cut = samples.filter(({ value }) => JSON.stringify(manifestView(value)) !== JSON.stringify({ shown: value, omitted: [] }));
-    expect(cut.map(({ path }) => path)).toEqual([`${MQTT}.username`]);
+    expect(cut.map(({ path }) => path)).toEqual([`${MQTT}.username`, `${MQTT}.lwtPayload`]);
   });
 
   test('the version the assistant reads has no sensitive field, with or without a value, and keeps the rest', () => {

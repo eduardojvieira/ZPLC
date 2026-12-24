@@ -683,6 +683,11 @@ export function mcpBody(lang: Lang): string {
         `In the refusal ${code('MCP_MANIFEST_DROPS')}: what the saved ${code('zplc.json')} has and the new one does not. ` +
           `${code('removeFromManifest')} names what the person asked to remove.`,
       ],
+      [
+        code('keptInManifest'),
+        `After a write or a check of ${code('zplc.json')}: the fields of ${code('omitted')} that the server put back from the saved ` +
+          `file. ${code('replacedInManifest')} names the ones that the new file gives another value.`,
+      ],
     ],
     es: [
       [
@@ -725,6 +730,11 @@ export function mcpBody(lang: Lang): string {
         code('dropped'),
         `En el rechazo ${code('MCP_MANIFEST_DROPS')}: lo que tiene el ${code('zplc.json')} guardado y no tiene el nuevo. ` +
           `${code('removeFromManifest')} nombra lo que la persona pidió quitar.`,
+      ],
+      [
+        code('keptInManifest'),
+        `Después de una escritura o una comprobación de ${code('zplc.json')}: los campos de ${code('omitted')} que el servidor repuso ` +
+          `desde el archivo guardado. ${code('replacedInManifest')} nombra los que reciben otro valor en el archivo nuevo.`,
       ],
     ],
   };

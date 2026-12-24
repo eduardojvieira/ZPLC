@@ -9,7 +9,7 @@ import {
   type CandidateLanguage,
 } from '../src/ai/candidatePaths.js';
 import { parseProposals, type AiProposal } from '../src/ai/proposals.js';
-import { manifestSensitivePaths, manifestView } from '../src/ai/manifestPrivacy.js';
+import { manifestSensitivePaths, manifestView, restoreHidden } from '../src/ai/manifestPrivacy.js';
 import { buildProjectContext, capContext, lessonOfFolder, type ContextDiagnostic, type FailedScenario } from '../src/ai/projectContext.js';
 import { canonicalAiEndpoint, isLoopbackAiEndpoint } from '../src/ai/providerEndpoint.js';
 
@@ -139,6 +139,15 @@ function manifestIsAllowed(text: string): boolean {
     return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) && manifestSensitivePaths(parsed).length === 0;
   } catch {
     return false;
+  }
+}
+/** A proposed zplc.json with the fields the provider was not sent, unless one is a credential, which no proposal may hold (R4-26). */
+function withHidden(saved: string, content: string): string {
+  try {
+    const { value, kept } = restoreHidden(JSON.parse(saved), JSON.parse(content));
+    return kept.length > 0 && manifestSensitivePaths(value).length === 0 ? JSON.stringify(value, null, 2) : content;
+  } catch {
+    return content;
   }
 }
 const FORBIDDEN_TOOL_KEYS = ['tool_calls', 'function_call', 'tool_call'] as const;
@@ -662,7 +671,7 @@ export function createAiProvider(options: AiProviderOptions) {
         if (!manifestIsAllowed(content)) return null;
         const before = await readProjectFile(root, path, MAX_MANIFEST);
         if (before === null || before === content) return null;
-        resolved.push({ path, kind: 'modify', content, baselineSha256: sha256(before) });
+        resolved.push({ path, kind: 'modify', content: withHidden(before, content), baselineSha256: sha256(before) });
       } else if (entries.has(path)) {
         if (entries.get(path) !== 'file') return null;
         const before = await readProjectFile(root, path, MAX_REPLACE_BASE);

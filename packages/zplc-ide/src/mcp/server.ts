@@ -132,7 +132,10 @@ const REMOVE_FROM_MANIFEST = z
   .array(z.string().min(1).max(256))
   .max(64)
   .optional()
-  .describe('Sections of the saved zplc.json that the person asked to remove, such as libraries; any other one left out is refused.');
+  .describe(
+    'Places of the saved zplc.json that the person asked to remove, such as libraries. Any other one left out is refused; the ones ' +
+      'of omitted are kept without naming them.',
+  );
 const WORKSPACE_CHECK_INPUT = z
   .object({
     files: z.array(WRITE_FILE).min(1).max(8).describe('1 to 8 files to check together against the project.'),
@@ -541,7 +544,7 @@ function validArtifacts(tool: McpToolName, ok: boolean, artifacts: Array<{ kind:
   return kinds.length === 0;
 }
 
-/** The name of the project as the filter of zplc.json lets it out: the resource and the two answers with a summary say the same. */
+/** The name of the project as the filter of zplc.json lets it out: every summary that has one says the same as the resource. */
 const shownName = (name: unknown): string => (manifestView({ name }).shown as { name?: string }).name ?? '<name not shown>';
 
 function keyedIdentity(value: unknown): unknown {
@@ -570,10 +573,8 @@ function publicResult(tool: McpToolName, value: unknown, execution?: unknown): R
     const output: Record<string, unknown> = { ok, evidence: safeJson(evidence) };
     const summary = ownValue(value, 'summary');
     if (summary !== undefined) output.summary = safeJson(summary);
-    if (tool === 'project_inspect' && output.summary) {
-      const inspected = output.summary as Record<string, unknown>;
-      output.summary = { ...inspected, name: shownName(inspected.name) };
-    }
+    const { name } = (output.summary ?? {}) as { name?: unknown };
+    if (typeof name === 'string') output.summary = { ...(output.summary as object), name: shownName(name) };
     const saved = ownValue(value, 'savedTestInputIdentity');
     // it covers the bytes of zplc.json, so it goes out keyed too: equal inputs still give equal marks
     if (saved !== undefined) output.savedTestInputIdentity = keyedIdentity(safeJson(saved));

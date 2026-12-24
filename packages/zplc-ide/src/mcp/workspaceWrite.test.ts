@@ -459,10 +459,139 @@ describe('an agent reads what it may replace, and drops nothing in silence (R4-2
     const omitted = ['communication.mqtt.broker', 'communication.mqtt.username', 'custom', 'description', 'network.wifi.passphrase'];
     expect([...(body.omitted as string[])].sort()).toEqual(omitted);
     expect(JSON.stringify(body)).not.toContain('hunter2-secret');
-    // written back as it was read, they would be lost: the write says so
-    const back = await caller(workspace)('workspace_write', { files: [{ path: 'zplc.json', content: compact(body.file) }] });
-    expect(back).toMatchObject({ ok: false, error: 'MCP_MANIFEST_DROPS', dropped: omitted });
+    // written back as it was read, the server puts them back, and says which without their values
+    const back = await caller(workspace)('workspace_check_write', { files: [{ path: 'zplc.json', content: compact(body.file) }] });
+    expect([...(back.keptInManifest as string[])].sort()).toEqual(omitted);
     expect(JSON.stringify(back)).not.toContain('hunter2-secret');
+  });
+
+  test('no tool answers the name of a project that looks like a credential, nor the value of a field in its messages', async () => {
+    const tools = [
+      'project_inspect',
+      'project_validate',
+      'compiler_check',
+      'compiler_compile',
+      'symbols_list',
+      'safety_check',
+      'tests_run',
+      'plant_inspect',
+      'scenarios_list',
+      'server_self_check',
+    ] as const;
+    const mark = 'ZZMARK7';
+    const saves = [
+      { ...MANIFEST, name: `password=${mark}` },
+      { ...MANIFEST, io: { outputs: [{ name: 'Lamp', address: '%Q0.0', type: 'BOOL', safe: mark }] } },
+    ];
+    for (const saved of saves) {
+      const { root, workspace } = await project();
+      await writeFile(join(root, 'zplc.json'), pretty(saved));
+      let named = 0;
+      for (const tool of tools) {
+        const body = await caller(workspace)(tool);
+        expect(JSON.stringify(body), tool).not.toContain(mark);
+        const { name } = (body.summary ?? {}) as { name?: string };
+        if (name !== undefined) named += 1;
+        if (name !== undefined && saved === saves[0]) expect(name, tool).toBe('<name not shown>');
+      }
+      if (saved === saves[0]) expect(named).toBe(4);
+      expect(JSON.stringify(await readResource(workspace, 'zplc://project/manifest'))).not.toContain(mark);
+    }
+  });
+
+  const HONEST = {
+    ...SAFE,
+    description: 'Press the key 2 times',
+    author: 'Clave de paso',
+    communication: {
+      mqtt: { enabled: false, broker: 'mqtt://h/', username: 'operator', websocketPath: '/mqtt/token/one' },
+      bindings: [
+        { name: 'Ring', symbol: 'Belt.Run', type: 'BOOL', description: 'Token ring demo' },
+        { name: 'Door', symbol: 'Belt.Late', type: 'BOOL', description: 'Password door: enter 4 digits' },
+      ],
+    },
+    custom: { note: 'mine', deep: [1, 2] },
+  };
+  /** What the agent read, changed by `change`, and written with the version it read. */
+  const rewrite = async (change: (file: any) => void, args: Record<string, unknown> = {}, saved: object = HONEST) => {
+    const { root, workspace } = await safeProject();
+    await writeFile(join(root, 'zplc.json'), pretty(saved));
+    const read = await readResource(workspace, 'zplc://project/manifest');
+    change(read.file);
+    const files = [{ path: 'zplc.json', content: compact(read.file) }];
+    const body = await caller(workspace)('workspace_write', { files, expectedBaseSha256: { 'zplc.json': read.sha256 as string }, ...args });
+    return { body, now: JSON.parse(await readFile(join(root, 'zplc.json'), 'utf8')) as Record<string, any> };
+  };
+
+  test('a change of one field keeps every field the agent was not shown, and says so (R4-26)', async () => {
+    const { body, now } = await rewrite((file) => (file.tasks[0].interval_ms = 20));
+    expect(body, JSON.stringify(body)).toMatchObject({ ok: true });
+    expect(now).toEqual({ ...HONEST, tasks: [{ ...HONEST.tasks[0]!, interval_ms: 20 }] });
+    expect([...(body.keptInManifest as string[])].sort()).toEqual([
+      'author',
+      'communication.bindings[0].description',
+      'communication.bindings[1].description',
+      'communication.mqtt.broker',
+      'communication.mqtt.username',
+      'communication.mqtt.websocketPath',
+      'custom',
+      'description',
+    ]);
+    for (const hidden of ['operator', 'Token ring', 'mine']) expect(JSON.stringify(body)).not.toContain(hidden);
+    expect(body.removedFromManifest).toBeUndefined();
+  });
+
+  test('a hidden field follows its item when the agent moves it, and goes with an item that goes (R4-26)', async () => {
+    const { now } = await rewrite((file) => file.communication.bindings.reverse());
+    expect(now.communication.bindings).toEqual([...HONEST.communication.bindings].reverse());
+    const removal = { removeFromManifest: ['communication.bindings[Ring]'] };
+    const gone = await rewrite((file) => file.communication.bindings.shift(), removal);
+    expect(gone.body).toMatchObject({ ok: true, removedFromManifest: ['communication.bindings[Ring]'] });
+    expect(gone.now.communication.bindings).toEqual([HONEST.communication.bindings[1]]);
+  });
+
+  test('a hidden field goes only when the call names it, and a new value stays and is said (R4-26)', async () => {
+    const removed = await rewrite(() => undefined, { removeFromManifest: ['custom', 'communication.mqtt.username'] });
+    expect(removed.body).toMatchObject({ ok: true, removedFromManifest: ['communication.mqtt.username', 'custom'] });
+    expect(removed.now.custom).toBeUndefined();
+    expect(removed.now.communication.mqtt).toEqual({ enabled: false, broker: 'mqtt://h/', websocketPath: '/mqtt/token/one' });
+    const changed = await rewrite((file) => {
+      file.communication.mqtt.broker = 'mqtt://other:1883';
+      file.description = 'A new text';
+    });
+    expect(changed.body).toMatchObject({ ok: true, replacedInManifest: ['communication.mqtt.broker', 'description'] });
+    expect(changed.now).toMatchObject({ description: 'A new text', author: 'Clave de paso' });
+    expect(changed.now.communication.mqtt.broker).toBe('mqtt://other:1883');
+  });
+
+  test('a check does not confirm a guess of a hidden value: a right one and a wrong one get the same answer (R4-26)', async () => {
+    const { root, workspace } = await safeProject();
+    await writeFile(join(root, 'zplc.json'), pretty(HONEST));
+    const read = await readResource(workspace, 'zplc://project/manifest');
+    const answers: unknown[] = [];
+    for (const username of ['operator', 'operatox']) {
+      const file = structuredClone(read.file) as typeof HONEST;
+      file.communication.mqtt.username = username;
+      const files = [{ path: 'zplc.json', content: compact(file) }];
+      const args = { files, expectedBaseSha256: { 'zplc.json': read.sha256 as string } };
+      const { audit: _audit, ...body } = await caller(workspace)('workspace_check_write', args);
+      answers.push(body);
+    }
+    expect(answers[0]).toMatchObject({ ok: true, replacedInManifest: ['communication.mqtt.username'] });
+    expect(answers[1]).toEqual(answers[0]);
+  });
+
+  test('an ordinary text with a colon is written; one with a credential is refused, and the refusal says what to change', async () => {
+    for (const description of ['Auth: operator', 'Signature: J. Perez', 'time 10:30@noon', 'Pass: the box leaves']) {
+      const { body, now } = await rewrite((file) => (file.description = description), {}, SAFE);
+      expect(body, description).toMatchObject({ ok: true });
+      expect(now.description).toBe(description);
+    }
+    for (const description of ['password: swordfish', 'auth=abc', 'sig: Zz9kQ2', 'see mqtt://u:pw@h', 'Pass: hunter2']) {
+      const { body } = await rewrite((file) => (file.description = description), {}, SAFE);
+      expect(body, description).toMatchObject({ ok: false, error: 'MCP_SENSITIVE_FIELD', fields: ['description'] });
+      expect(String(body.nextStep)).toContain('write the text without');
+    }
   });
 
   test('no answer about zplc.json holds a digest that a guess can be tried against outside the server', async () => {

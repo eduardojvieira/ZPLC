@@ -521,6 +521,20 @@ describe('optional AI provider (IDE-030)', () => {
       ]);
     });
 
+    it('a proposal of zplc.json keeps the fields the provider was not sent (R4-26)', async () => {
+      const directory = await fixture();
+      const root = join(directory, 'workspace');
+      const task = { name: 'Main', trigger: 'cyclic', interval_ms: 10, priority: 1, programs: ['Main.st'] };
+      const saved = { name: 'Plant', version: '1.0.0', description: 'Token ring demo', tasks: [task], custom: { note: 'mine' } };
+      await writeFile(join(root, 'zplc.json'), JSON.stringify(saved));
+      const next = { name: 'Plant', version: '1.0.0', tasks: [{ ...task, interval_ms: 20 }] };
+      const answer = JSON.stringify({ answer: 'ok', changes: [{ path: 'zplc.json', content: JSON.stringify(next) }] });
+      const provider = await configured(directory, async () => reply(answer));
+      const asked = { ...request, mode: 'edit' as const };
+      const result = (await provider.request(root, asked, new AbortController().signal)) as { changes: Array<{ content: string }> };
+      expect(JSON.parse(result.changes[0]!.content)).toEqual({ ...saved, tasks: next.tasks });
+    });
+
     it('sends a project without a readable manifest as its list of programs, and never reads a symlinked manifest', async () => {
       const directory = await fixture();
       const root = join(directory, 'workspace');
