@@ -5,7 +5,7 @@
  * `data-applied` says that the field holds what the document holds: Undo and Redo are then those of the diagram, not of the text.
  */
 
-import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { TextField, Textarea } from '../../ui';
 
 export interface CommitFieldProps {
@@ -61,7 +61,13 @@ export function CommitField({ value, onCommit, area = false, readOnly = false, f
     'data-declare-field': field,
     'data-applied': draft === value && !refused ? '' : undefined,
     'aria-invalid': refused || undefined,
-    onChange: (event: { target: { value: string } }) => setDraft(event.target.value),
+    onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      // the browser keeps one undo list for the page, and reaches this field from anywhere: what the document took is undone by the
+      // history of the document, so the field goes on showing it
+      const { inputType = '' } = event.nativeEvent as InputEvent;
+      if (inputType.startsWith('history') && draft === value && !refused) return;
+      setDraft(event.target.value);
+    },
     onBlur: (event: FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => !readOnly && apply(event.currentTarget.value),
     onKeyDown: (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       if (event.key === 'Escape' && (draft !== value || refused)) {
