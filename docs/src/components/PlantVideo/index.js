@@ -8,6 +8,8 @@ const TYPES = ['video/webm; codecs="vp9"', 'video/mp4; codecs="avc1.64002a"'];
 export default function PlantVideo({ run, alt, video }) {
   const { element, look, wanted, onFail, ...events } = video;
   const [width, height] = run.size.plant;
+  // React gives the video the errors of its sources too: only that of the last one says that the browser plays none
+  const fails = ({ target, currentTarget: player }) => (target === player || target === player.lastElementChild) && onFail();
   return (
     <>
       <Capture sources={run.still} alt={alt} width={width} height={height} eager />
@@ -20,12 +22,11 @@ export default function PlantVideo({ run, alt, video }) {
           disablePictureInPicture
           preload="auto"
           aria-hidden="true"
-          onError={onFail}
+          onError={fails}
           {...events}
         >
           {run.videos.map((sources, index) => (
-            // the last source to fail is the end of the list: the browser plays none
-            <source key={TYPES[index]} src={sources[look]} type={TYPES[index]} onError={index === TYPES.length - 1 ? onFail : undefined} />
+            <source key={TYPES[index]} src={sources[look]} type={TYPES[index]} />
           ))}
         </video>
       )}

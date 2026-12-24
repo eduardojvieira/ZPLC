@@ -395,6 +395,21 @@ test(
 );
 
 test(
+  'a browser that cannot take the first file of the video plays the second',
+  async () => {
+    await cdp.command('Network.setBlockedURLs', { urls: ['*.webm'] });
+    try {
+      await open('', 1440, 900, 'no-preference');
+      expect((await until(({ at }) => at > 100)).button).toBe(words.stop);
+      expect(await cdp.evaluate(`document.querySelector('main video').currentSrc`)).toEndWith('/plant-light.mp4');
+    } finally {
+      await cdp.command('Network.setBlockedURLs', { urls: [] });
+    }
+  },
+  LIMIT,
+);
+
+test(
   'without its video the page keeps the still picture, and offers nothing that would not work',
   async () => {
     await cdp.command('Network.setBlockedURLs', { urls: ['*.webm', '*.mp4'] });
