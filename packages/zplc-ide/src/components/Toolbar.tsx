@@ -12,7 +12,7 @@
  * simulation and hardware connection state.
  */
 
-import { useState, useRef, useEffect, useEffectEvent } from 'react';
+import { useState, useRef, useEffect, useEffectEvent, useSyncExternalStore } from 'react';
 import { Settings, Save } from 'lucide-react';
 import { useIDEStore } from '../store/useIDEStore';
 import { useActiveFileInfo, useToolbarState } from '../store/regionSubscriptions';
@@ -44,7 +44,7 @@ import { isWorkspaceTestRunCurrent, presentWorkspaceCompileResult, resolveWorksp
 import { shownProjectBridge } from '../ipc/shownProjectBridge';
 import { recordRefusal, refusalWords, useWaitingOperations } from '../ipc/workspaceTurn';
 import { useNotifications } from '../store/notifications';
-import { vmInfoNow } from '../store/vmInfo';
+import { subscribeVmInfo, vmInfoNow } from '../store/vmInfo';
 import { faultText, locateFault } from '../runtime/programFault';
 import { activeTransport, useRegisteredPlantTransport } from '../store/useTransport';
 import { Notifications } from './Notifications';
@@ -72,6 +72,9 @@ import { usePlantDocument } from '../store/usePlantDocument';
 // =============================================================================
 
 /** The commands whose behaviour lives in the toolbar (UX-015). */
+/** How long the notice of a fault waits for the cause; one request to a board waits 1.2 s for its answer. */
+const FAULT_CAUSE_WAIT_MS = 3_000;
+
 const TOOLBAR_COMMANDS = [
   'file.save',
   'file.saveAll',
@@ -266,17 +269,32 @@ export function Toolbar({ debugController }: ToolbarProps) {
 
   // A program that stopped with a fault says so once, with the cause, the place and the way out (R4-08). A fault of the first scan
   // comes while Run still ends its sequence: it is told after it, so that the notice that stays is not "Running".
+  // A board says its state first and the cause when it is asked: the notice waits for it up to a limit, and a later answer completes it.
   const faultNotice = useRef<string | null>(null);
+  const faultCauseTold = useRef(false);
+  const causeKnown = useSyncExternalStore(subscribeVmInfo, () => vmInfoNow()?.fault !== undefined);
+  const [causeLate, setCauseLate] = useState(false);
+  useEffect(() => {
+    if (vmState !== 'error' || causeKnown) return;
+    const limit = setTimeout(() => setCauseLate(true), FAULT_CAUSE_WAIT_MS);
+    return () => {
+      clearTimeout(limit);
+      setCauseLate(false);
+    };
+  }, [vmState, causeKnown]);
   useEffect(() => {
     const notices = useNotifications.getState();
-    if (vmState !== 'error') {
+    const dismissNotice = () => {
       if (faultNotice.current === null) return;
       for (const item of notices.items) if (item.status === 'error' && item.detail === faultNotice.current) notices.dismiss(item.id);
       faultNotice.current = null;
-      return;
-    }
-    if (isRunPreparing || faultNotice.current !== null) return;
-    const info = vmInfoNow() ?? { pc: 0, error: 0, fault: 'unknown' };
+    };
+    if (vmState !== 'error') return dismissNotice();
+    if (isRunPreparing || !(causeKnown || causeLate)) return;
+    if (faultNotice.current !== null && (!causeKnown || faultCauseTold.current)) return;
+    dismissNotice();
+    faultCauseTold.current = causeKnown;
+    const info = (causeKnown ? vmInfoNow() : null) ?? { pc: 0, error: 0, fault: 'unknown' };
     const fault = faultText(locateFault(info, useIDEStore.getState().debug.debugMap), t);
     const detail =
       controllerRef.current.adapter?.type === 'serial'
@@ -285,7 +303,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     faultNotice.current = detail;
     notices.report({ kind: 'run', status: 'error', title: t('fault.notice.title'), detail, details: 'output' });
     addConsoleEntry({ type: 'error', message: `${t('fault.notice.title')}. ${detail}`, source: 'runtime' });
-  }, [vmState, isRunPreparing, addConsoleEntry, t]);
+  }, [vmState, isRunPreparing, causeKnown, causeLate, addConsoleEntry, t]);
 
   // ==========================================================================
   // File Operations
