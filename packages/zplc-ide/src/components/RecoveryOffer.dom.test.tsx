@@ -59,7 +59,8 @@ async function afterCrash(disk: Record<string, string>, kept: Record<string, str
 describe('the offer after a crash', () => {
   it('opens on Restore: Enter brings the work back and destroys nothing (R4-20)', async () => {
     const { user, entries } = await afterCrash({ 'Motor.st': 'old' }, { 'Motor.st': 'two hours of work' });
-    expect(isFocused(dom.screen.getByRole('button', { name: dom.t('recovery.restoreLabel', { name: 'Motor.st' }) }))).toBe(true);
+    const restore = dom.screen.getByRole('button', { name: dom.t('recovery.restoreLabel', { name: 'Motor.st' }) });
+    await dom.waitFor(() => expect(isFocused(restore)).toBe(true)); // the focus comes in an effect after the dialog is there
     await user.keyboard('{Enter}');
     await dom.waitFor(() => expect(useIDEStore.getState().loadedFiles.get('file:Motor.st')?.content).toBe('two hours of work'));
     expect(entries.has('Motor.st')).toBe(true);
