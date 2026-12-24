@@ -107,7 +107,7 @@ Fíjese en lo que esta báscula le da resuelto y la estación de fusión no. Aqu
 
 ## Errores comunes
 
-- Comprobar `WaitA` y `WaitB` en dos sentencias `IF` separadas en lugar de un único `IF ... ELSIF`. Cuando ambos sensores están en TRUE en el mismo ciclo de escaneo, ambas concesiones se enclavan juntas y dos cajas chocan.
+- Comprobar `WaitA` y `WaitB` en dos instrucciones `IF` separadas en lugar de un único `IF ... ELSIF`. Cuando ambos sensores están en TRUE en el mismo ciclo de escaneo, ambas concesiones se enclavan juntas y dos cajas chocan.
 - Borrar una concesión en cuanto `Zone` está en FALSE. `Zone` ya es FALSE cuando se da la concesión, así que la concesión termina en el mismo ciclo de escaneo, el tope retráctil nunca se abre y las cajas esperan detrás de él.
 - Olvidar que los topes retráctiles retienen mientras su salida está en TRUE. Un tope escrito en FALSE mientras la línea funciona y nada está concedido deja que las cajas rueden directamente hacia la fusión.
 - Mantener Emit en TRUE. El emisor suelta una caja por flanco ascendente, así que una salida mantenida pone una sola caja en el alimentador; cada caja siguiente necesita que la salida pase a FALSE y de nuevo a TRUE.
@@ -130,7 +130,7 @@ question: ¿Por qué la báscula espera a WeighDone para borrar AllowNorth en lu
 options:
   - { text: 'Porque el camión que sale de la barrera de entrada todavía está cruzando la báscula compartida, así que conceder el paso a Sur de inmediato causaría una colisión', correct: true, feedback: 'Correcto. Dejar el sensor de espera solo significa que la pieza empezó a moverse; la concesión debe mantenerse hasta que la zona compartida quede libre.' }
   - { text: 'Porque NorthReq sigue en TRUE hasta que el camión sale de la báscula', feedback: 'NorthReq está en la barrera de entrada y pasa a FALSE en cuanto el camión avanza hacia la báscula.' }
-  - { text: 'Porque AllowNorth no se puede borrar con una sentencia IF', feedback: 'Cualquier variable BOOL en VAR se puede borrar con un IF; la decisión es qué evento demuestra que la zona compartida quedó libre.' }
+  - { text: 'Porque AllowNorth no se puede borrar con una instrucción IF', feedback: 'Cualquier variable BOOL en VAR se puede borrar con un IF; la decisión es qué evento demuestra que la zona compartida quedó libre.' }
 ```
 
 ## Qué hará en la práctica
