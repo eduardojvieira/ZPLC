@@ -21,6 +21,7 @@ import { useFileBreakpoints, useCurrentExecution, formatDebugValue } from '../ho
 import { useTheme } from '../hooks/useTheme';
 import { useT } from '../i18n';
 import { ilInlineTargets, inlineValues, stInlineTargets } from '../monitoring/inlineValues';
+import { signalFlagsOf } from '../monitoring/signalFlags';
 import { useMonitoredVariables } from '../monitoring/useMonitor';
 import type { FileLanguage } from '../types';
 import {
@@ -184,14 +185,21 @@ export function CodeEditor({ fileId, content, language, onChange, readOnly = fal
   }, [content, filePath, inlinePreviewEnabled, language]);
   const inlineVariables = useMemo(() => [...new Set(inlineTargets.map((target) => target.variable))], [inlineTargets]);
   const inlineReadings = useMonitoredVariables(filePath || undefined, inlineVariables, inlinePreviewEnabled);
+  const forcedValues = useIDEStore((state) => state.debug.forcedValues);
+  const isForced = useMemo(
+    () => signalFlagsOf(debugMap, filePath || undefined, forcedValues, new Set()),
+    [debugMap, filePath, forcedValues],
+  );
   const inlineWidgets = useMemo(
     () =>
       inlineValues(
         inlineTargets,
         (variable) => inlineReadings.get(variable),
         (value, type) => formatDebugValue(value, type as Parameters<typeof formatDebugValue>[1]),
+        // forced says so in words, as in the Watch table and in the diagrams (UX-009, SU-38)
+        (variable) => (isForced(variable)?.forced ? ` (${t('panel.watch.forcedSuffix')})` : ''),
       ),
-    [inlineReadings, inlineTargets],
+    [inlineReadings, inlineTargets, isForced, t],
   );
 
   // Handle editor mount
