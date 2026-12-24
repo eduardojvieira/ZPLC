@@ -25,6 +25,8 @@ Si solo falla la página que está dentro de la ventana, ZPLC pregunta si quiere
 
 Límites: un proyecto conserva copias de 256 archivos como máximo y de unos 64 MB de texto. Cuando ZPLC no puede conservar las copias, por ejemplo porque el disco está lleno, un aviso lo dice: guarde entonces su trabajo. Lo que usted hizo en el último segundo antes del cierre inesperado, el historial de deshacer y lo que escribió en un campo o un diálogo y todavía no aplicó no están en las copias.
 
+Hay una copia por archivo. Cuando `zplc.json` tiene cambios sin guardar en su propia pestaña y en **Configuración del proyecto**, la copia guarda los de **Configuración del proyecto**, y un aviso lo dice.
+
 Nivel de evidencia: host. `packages/zplc-ide/electron/recoveryStore.test.ts` cubre el almacén, los mensajes y los tiempos, `packages/zplc-ide/src/store/noLostWork.test.ts` cubre las escenas, los enlaces y la configuración, y dos recorridos de `bun run test:journeys` (19 y R4-14) matan la aplicación real con SIGKILL, la inician de nuevo y restauran un archivo de texto y la configuración del proyecto.
 
 ## Dónde guarda ZPLC las sesiones y las copias de recuperación

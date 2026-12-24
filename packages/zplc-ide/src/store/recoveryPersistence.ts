@@ -171,6 +171,8 @@ export interface RecoveryWiring {
   cancel?: RecoverySaverOptions['cancel'];
   now?: () => number;
   onNotKept?: () => void;
+  /** A file has unsaved changes in its tab and in a document of its own, and only the latter are kept: called once while it lasts. */
+  onTwice?: () => void;
   /** The unsaved work outside the text files (`unsavedDocuments.ts`): the settings, the scenes and their plant maps. */
   documents?: { list: () => ModifiedFile[]; watch: (changed: () => void) => () => void };
 }
@@ -197,6 +199,7 @@ export function startRecoveryPersistence<S extends RecoveryStoreState>(
     },
   };
   const rootIdOf = wiring.rootIdOf ?? ((state: RecoveryStoreState) => projectRootId(state.directoryHandle));
+  let toldTwice = false;
   const saver = createRecoverySaver({
     target,
     take: () => {
@@ -209,8 +212,13 @@ export function startRecoveryPersistence<S extends RecoveryStoreState>(
         if (file.isModified) modified.push({ path: file.path, content: file.content });
         else saved.add(file.path);
       }
-      modified.push(...(wiring.documents?.list() ?? []));
-      return { rootId, modified, saved };
+      // One copy per file: of zplc.json changed in its tab and in Project Settings, the one of the settings is kept.
+      const documents = wiring.documents?.list() ?? [];
+      const paths = new Set(documents.map((document) => document.path));
+      const twice = modified.some((file) => paths.has(file.path));
+      if (twice && !toldTwice) wiring.onTwice?.();
+      toldTwice = twice;
+      return { rootId, modified: [...modified.filter((file) => !paths.has(file.path)), ...documents], saved };
     },
     onNotKept: wiring.onNotKept,
     schedule: wiring.schedule,

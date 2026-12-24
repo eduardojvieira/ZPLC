@@ -96,6 +96,8 @@ export const moduleTextEn = {
   'store.pageGone.later': 'Not now',
   'store.otherEncoding':
     '{name} is not in UTF-8. ZPLC read it as {encoding} and will write it in UTF-8 when you save it. If its letters look wrong, close it without saving.',
+  'store.recoveryKeptOnce':
+    'zplc.json has unsaved changes in its tab and in the project settings. If ZPLC crashes, only the ones of the project settings come back: save or undo one of the two.',
   'store.recoveryNotKept':
     'ZPLC cannot keep recovery copies of your unsaved changes now, so a crash would lose them. The disk may be full: free some space, and save your work.',
   'store.lessonCopyFailed': 'the files of the lesson could not be written. Check that the disk has room, then start the lesson again.',
@@ -443,6 +445,8 @@ export const moduleTextEs: Record<keyof typeof moduleTextEn, string> = {
   'store.pageGone.later': 'Ahora no',
   'store.otherEncoding':
     '{name} no está en UTF-8. ZPLC lo leyó como {encoding} y lo escribirá en UTF-8 cuando usted lo guarde. Si sus letras se ven mal, ciérrelo sin guardar.',
+  'store.recoveryKeptOnce':
+    'zplc.json tiene cambios sin guardar en su pestaña y en la configuración del proyecto. Si ZPLC falla, solo vuelven los de la configuración del proyecto: guarde o deshaga uno de los dos.',
   'store.recoveryNotKept':
     'ZPLC no puede conservar ahora copias de recuperación de sus cambios sin guardar, así que un cierre inesperado los perdería. Puede que el disco esté lleno: libere espacio y guarde su trabajo.',
   'store.lessonCopyFailed':

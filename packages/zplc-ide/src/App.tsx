@@ -35,7 +35,7 @@ import { startSessionPersistence } from './store/sessionPersistence';
 import { startRecoveryPersistence } from './store/recoveryPersistence';
 import { startAutosave } from './store/autosave';
 import { startEncodingNotice } from './store/encodingNotice';
-import { autosaveDocuments, tellRecoveryNotKept, unsavedDocuments, watchUnsavedDocuments } from './store/unsavedDocuments';
+import { autosaveDocuments, tellKeptOnce, tellRecoveryNotKept, unsavedDocuments, watchUnsavedDocuments } from './store/unsavedDocuments';
 import { trackProjectSources } from './store/projectSources';
 import { startExternalChangeWatch } from './store/externalChangeWatch';
 import { initializeSettings, useAppSettings } from './store/useAppSettings';
@@ -144,6 +144,7 @@ function App() {
       startRecoveryPersistence(useIDEStore, {
         documents: { list: unsavedDocuments, watch: watchUnsavedDocuments },
         onNotKept: tellRecoveryNotKept,
+        onTwice: tellKeptOnce,
       }),
     [],
   );

@@ -34,6 +34,11 @@ export function tellRecoveryNotKept(): void {
   useNotifications.getState().report({ kind: 'save', status: 'warning', title: t('store.recoveryNotKept'), details: 'output' });
 }
 
+/** Only the settings of a `zplc.json` that was changed in both places are among the copies. */
+export function tellKeptOnce(): void {
+  useNotifications.getState().report({ kind: 'save', status: 'warning', title: t('store.recoveryKeptOnce'), details: 'output' });
+}
+
 /** Calls `changed` whenever one of those documents may have changed. */
 export function watchUnsavedDocuments(changed: () => void): () => void {
   const stops = [
@@ -54,7 +59,7 @@ export function watchUnsavedDocuments(changed: () => void): () => void {
 
 /** Puts what a recovery copy holds back as unsaved work, in the document or the text file it belongs to. False when it could not. */
 export async function restoreUnsaved(path: string, content: string): Promise<boolean> {
-  if (path === CONFIG) return restoreSettings(content);
+  if (path === CONFIG && restoreSettings(content)) return true; // text that is no settings goes back to its tab
   if (await restoreSceneFile(path, content)) return true;
   const fileId = fileTreeFileId(path);
   await useIDEStore.getState().openFile(fileId);

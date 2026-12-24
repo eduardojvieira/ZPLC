@@ -25,6 +25,8 @@ If only the page inside the window crashes, ZPLC asks whether to reload it. Afte
 
 Limits: a project keeps copies of at most 256 files and about 64 MB of text. When ZPLC cannot keep the copies, for example because the disk is full, a notice says so: save your work then. What you did in the last second before a crash, the undo history, and what you typed in a field or a dialog and did not apply yet are not in the copies.
 
+There is one copy per file. When `zplc.json` has unsaved changes in its own tab and in **Project settings**, the copy holds the ones of **Project settings**, and a notice says so.
+
 Evidence level: host. `packages/zplc-ide/electron/recoveryStore.test.ts` covers the store, the messages and the timing, `packages/zplc-ide/src/store/noLostWork.test.ts` covers the scenes, the bindings and the settings, and two journeys of `bun run test:journeys` (19 and R4-14) kill the real application with SIGKILL, start it again and restore a text file and the project settings.
 
 ## Where ZPLC keeps sessions and recovery copies
