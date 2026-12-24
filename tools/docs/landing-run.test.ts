@@ -85,13 +85,19 @@ const record = (): RunRecord => {
 describe('run.json', () => {
   it('has the times, the states and the edges of the run, in ms from the first frame', () => {
     expect(runJson(record())).toEqual({
-      frames: 191,
+      frames: 190,
       fps: 50,
       program: [0, 400, 3060],
-      signals: { Start: [[0, 400]], EyeFar: [[3050, 3800]], Run: [[0, 3050]] },
+      signals: { Start: [[0, 400]], EyeFar: [[3050, 3780]], Run: [[0, 3050]] },
       size: { plant: [1560, 860], program: [924, 1008] },
-      end: 3800,
+      end: 3780,
     });
+  });
+
+  it('begins at the first frame, not at the press that comes before it', () => {
+    const run = record();
+    const early = [480, 490].map((atMs) => ({ atMs, values: { Start: true, EyeFar: false, Running: true, Run: true, Emit: true } }));
+    expect(runJson({ ...run, scans: [...early, ...run.scans] })).toEqual(runJson(run));
   });
 
   it('refuses a run that does not show the three states in order, or whose video would not be at real speed', () => {

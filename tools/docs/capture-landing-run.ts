@@ -37,6 +37,8 @@ const PROGRAM = SOURCE.program.slice(SOURCE.project.length + 1);
  */
 const SCANS_PER_FRAME = FRAME_MS / 10;
 const SCANS_PRESSED = 40;
+/** The first frame: two scans after the one that reads the press the box is on the belt, as the page says at that moment. */
+const FIRST_SCAN = 3;
 /** Two pixels of the picture for each pixel of the interface. */
 const SCALE = 2;
 /** The window, and the width of the editor, in pixels of the interface: the plant beside it needs PLANT, and the rungs their own. */
@@ -253,8 +255,7 @@ async function oneRun(harness: Harness, root: string, out: string, theme: Theme,
     mkdirSync(join(out, FRAMES), { recursive: true });
     await press(app, true);
     for (let frame = 0; frame < LANDING_FRAMES; frame++) {
-      // the first frame is of the scan in which the program reads the press
-      const until = frame * SCANS_PER_FRAME + 1;
+      const until = frame * SCANS_PER_FRAME + FIRST_SCAN;
       if (scans.length < SCANS_PRESSED && until > SCANS_PRESSED) {
         scans.push(...(await step(app, SCANS_PRESSED - scans.length)));
         await press(app, false);

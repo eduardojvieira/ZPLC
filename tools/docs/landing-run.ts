@@ -20,7 +20,7 @@ export const SOURCE = { project: PROJECT, program: `${PROJECT}/src/BeltToSensor.
 export const FPS = 50;
 export const FRAME_MS = 1000 / FPS;
 /** 3.8 s: the box reaches the sensor about 3 s after the press, and the stopped belt stays a moment in view. */
-export const LANDING_FRAMES = 191;
+export const LANDING_FRAMES = 190;
 /** Start pressed; Start released and running; EyeFar reached and stopped. */
 export const PROGRAM_STATES = 3;
 const DIR = 'landing/run';
@@ -134,7 +134,7 @@ export function runJson({ scans, frames, size }: RunRecord): RunJson {
     SIGNALS.map((name) => {
       const spans: [number, number][] = [];
       let from: number | undefined;
-      for (const { atMs, values } of scans) {
+      for (const { atMs, values } of scans.filter((scan) => scan.atMs >= zero)) {
         if (values[name] && from === undefined) from = atMs - zero;
         if (!values[name] && from !== undefined) {
           spans.push([from, atMs - zero]);
