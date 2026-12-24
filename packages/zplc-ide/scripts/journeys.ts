@@ -6666,7 +6666,7 @@ export const JOURNEYS: Journey[] = [
       );
       for (const row of ['Board', 'Board profile', 'Firmware version', 'ABI version', 'Program', 'Size', 'Tasks'])
         assert(shown.table.includes(row), `The deploy dialog does not compare ${row}: ${shown.table}`);
-      assert(shown.table.includes('Not reported by the device'), 'The deploy dialog must say what the device does not report.');
+      assert(shown.table.includes('Not reported by the board'), 'The deploy dialog must say what the board does not report.');
       assert((await focusText()) === 'Cancel', `Focus must start on Cancel, it is on ${JSON.stringify(await focusText())}`);
 
       // Tab stays inside the dialog and Escape cancels, without touching the running program.
