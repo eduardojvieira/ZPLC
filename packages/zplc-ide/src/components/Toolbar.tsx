@@ -16,7 +16,8 @@ import { useState, useRef, useEffect, useEffectEvent } from 'react';
 import { Settings, Save } from 'lucide-react';
 import { useIDEStore } from '../store/useIDEStore';
 import { useActiveFileInfo, useToolbarState } from '../store/regionSubscriptions';
-import { useT } from '../i18n';
+import { currentLocale, useT } from '../i18n';
+import { compilerMessageText } from '../langsvc/compilerMessageText';
 import { bindCommands, publishCommandState, runCommand } from '../commands/bus';
 import type { CommandId } from '../commands/registry';
 import { withShortcut } from '../commands/shortcutLabels';
@@ -51,6 +52,7 @@ import { Notifications } from './Notifications';
 import { useDropdownMenu } from './useDropdownMenu';
 import { canLinkProjectWorkspace, linkProjectWorkspace, linkRefusal } from '../utils/workspaceTestLink';
 import { performHardwareDeploy } from './deployFlow';
+import { boardLeft, confirmDisconnect } from './leaveBoard';
 import { confirmReset, confirmStop, proceedAfterConfirmation } from './physicalActions';
 import { RunControls } from './ToolbarRunControls';
 import { BuildMenu } from './ToolbarBuildMenu';
@@ -277,7 +279,10 @@ export function Toolbar({ debugController }: ToolbarProps) {
     if (isRunPreparing || faultNotice.current !== null) return;
     const info = vmInfoNow() ?? { pc: 0, error: 0, fault: 'unknown' };
     const fault = faultText(locateFault(info, useIDEStore.getState().debug.debugMap), t);
-    const detail = t(controllerRef.current.adapter?.type === 'serial' ? 'fault.notice.board' : 'fault.notice.simulation', { fault });
+    const detail =
+      controllerRef.current.adapter?.type === 'serial'
+        ? t('fault.notice.board', { fault, reset: t('toolbar.reset.label') })
+        : t('fault.notice.simulation', { fault });
     faultNotice.current = detail;
     notices.report({ kind: 'run', status: 'error', title: t('fault.notice.title'), detail, details: 'output' });
     addConsoleEntry({ type: 'error', message: `${t('fault.notice.title')}. ${detail}`, source: 'runtime' });
@@ -555,7 +560,13 @@ export function Toolbar({ debugController }: ToolbarProps) {
         const canonical = presentWorkspaceCompileResult(response);
         if (!canonical.ok) {
           const first = canonical.diagnostics[0];
-          const located = first ? `${first.path ? `${first.path}${first.line ? `:${first.line}` : ''}: ` : ''}${first.message}` : undefined;
+          // the notice is short: what is wrong; Problems has the rest
+          const [words, more] = first ? compilerMessageText(first.message, currentLocale(), first.code).split('\n') : [];
+          const located = first
+            ? `${
+                first.path ? `${first.path}${first.line ? `:${first.line}` : ''}: ` : ''
+              }${words}${more ? `. ${t('toolbarMsg.buildFailed.more')}` : ''}`
+            : undefined;
           const place = first?.path && first.line ? { path: first.path, line: first.line, column: first.column ?? 1 } : null;
           finishNotice({
             kind: 'build',
@@ -751,19 +762,8 @@ export function Toolbar({ debugController }: ToolbarProps) {
     if (useIDEStore.getState().debug.mpeekEnabled !== on) toggleMpeek();
   };
 
-  /**
-   * What the end of the session does on the board, for the question before it (R4-10, R4-11): the program is not stopped, and the
-   * forces are released. Null when nothing there is in motion or held, and for a simulation, whose program ends with its session.
-   */
-  const boardLeft = (): string | null => {
-    if (adapter?.type !== 'serial') return null;
-    const { forcedValues, forcesUnconfirmed } = useIDEStore.getState().debug;
-    const parts = [
-      ...(isRunning ? [t('studio.flow.leaveBoard.running')] : isPaused ? [t('studio.flow.leaveBoard.paused')] : []),
-      ...(forcedValues.size > 0 || forcesUnconfirmed ? [t('studio.flow.leaveBoard.forces')] : []),
-    ];
-    return parts.length === 0 ? null : parts.join(' ');
-  };
+  /** The session is with a board. A simulation ends with its session, so nothing of it is left behind. */
+  const onBoard = adapter?.type === 'serial';
 
   /** A command that the simulation or the board refused, in Output and where a person looks when Output is closed (WE-07). */
   const reportRefusal = (command: 'run' | 'pause' | 'resume' | 'stop' | 'step' | 'reset' | 'modeChange', error: unknown) => {
@@ -774,18 +774,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
 
   const handleConnect = async () => {
     if (controlsBusy) return;
-    const left = isConnected ? boardLeft() : null;
-    if (
-      left !== null &&
-      !(await confirmAction({
-        title: t('studio.flow.leaveBoard.disconnect.title'),
-        description: left,
-        actionLabel: t('studio.flow.leaveBoard.disconnect.action'),
-        cancelLabel: t('common.cancel'),
-        destructive: true,
-      }))
-    )
-      return;
+    if (isConnected && onBoard && !(await confirmDisconnect(vmState))) return;
 
     pendingConnectionFocusRef.current = !isConnected;
     focusOriginRef.current = document.activeElement;
@@ -847,7 +836,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
   /** Changes where Run goes. A running program is asked about first (FLW-007, UX-020): the session ends with the change. */
   const handleExecutionModeChange = async (nextMode: ExecutionMode) => {
     if (nextMode === executionMode || controlsBusy) return;
-    const left = boardLeft();
+    const left = onBoard ? boardLeft(vmState) : null;
     if (isRunning || isPaused || left !== null) {
       const yes = await confirmAction({
         title: t('studio.flow.target.change.title'),

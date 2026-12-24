@@ -75,6 +75,6 @@ options:
 
 ## Qué hará en la práctica
 
-Un banco de pruebas escribe el número 1234 en el registro 8 cuando `Send` pasa a ON. El proyecto inicial ya hace esa escritura y la muestra en `Written`. Usted leerá el registro de vuelta, sin ningún pulsador, en cuanto termine la escritura. `Match` debe pasar a ON cuando el valor que volvió sea 1234, y `Failed` debe pasar a ON cuando cualquiera de las dos solicitudes informe un error. El escenario dura {{t:20000}} ms y da a `Written` y a `Match` una ventana para pasar a ON, no un ciclo de escaneo exacto. Después pulse {{ui:learn.check}}.
+Un banco de pruebas escribe el número 1234 en el registro 8 cuando `Send` pasa a ON. El proyecto inicial ya hace esa escritura y la muestra en `Written`. Usted leerá el registro de vuelta, sin ningún pulsador, en cuanto termine la escritura. `Match` debe pasar a ON cuando el valor que volvió sea 1234, y `Failed` debe pasar a ON cuando cualquiera de las dos solicitudes informe un error. El escenario dura {{t:20000}} ms y da a `Written` y a `Match` una ventana para pasar a ON, no un ciclo de escaneo exacto. `Written` llega primero: la lectura es un intercambio propio, así que debe haber un momento con `Written` en ON y `Match` todavía en OFF. Después pulse {{ui:learn.check}}.
 
 En Windows el simulador no tiene bloques Modbus ni MQTT, así que {{ui:learn.check}} no puede ejecutar esta lección allí. Puede leerla y escribir el programa. Para ejecutarla, abra la lección en Linux o macOS.

@@ -32,6 +32,12 @@
       "files": {
         "src/EnabledBlink.st": "PROGRAM EnabledBlink\nVAR_INPUT Enable AT %I0.0 : BOOL; END_VAR\nVAR_OUTPUT Lamp AT %Q0.0 : BOOL; END_VAR\nVAR Clock : TON; LampOn : BOOL := FALSE; END_VAR\nClock(IN := Enable, PT := T#300ms);\nIF Clock.Q THEN LampOn := TRUE; Clock(IN := FALSE, PT := T#300ms); END_IF;\nLamp := LampOn AND Enable;\nEND_PROGRAM\n"
       }
+    },
+    {
+      "intent": "copies the memory to Lamp before it reads Enable, so Lamp is still ON on the scan Enable drops",
+      "files": {
+        "src/EnabledBlink.st": "PROGRAM EnabledBlink\nVAR_INPUT Enable AT %I0.0 : BOOL; END_VAR\nVAR_OUTPUT Lamp AT %Q0.0 : BOOL; END_VAR\nVAR Clock : TON; LampOn : BOOL := FALSE; END_VAR\nLamp := LampOn;\nClock(IN := Enable, PT := T#300ms);\nIF Clock.Q THEN LampOn := NOT LampOn; Clock(IN := FALSE, PT := T#300ms); END_IF;\nIF NOT Enable THEN LampOn := FALSE; END_IF;\nEND_PROGRAM\n"
+      }
     }
   ]
 }

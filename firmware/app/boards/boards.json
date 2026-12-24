@@ -835,7 +835,7 @@
     "support_assets": ["firmware/app/boards/arduino_opta_stm32h747xx_m7.conf", "firmware/app/boards/arduino_opta_stm32h747xx_m7.overlay"],
     "build_command": "west build -b arduino_opta/stm32h747xx/m7 firmware/app --pristine",
     "network_class": "network-capable",
-    "network_interface": "wifi",
+    "network_interface": "ethernet",
     "evidence_refs": [],
     "watchdog": {
       "enabled": false,

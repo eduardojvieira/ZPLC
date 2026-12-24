@@ -23,6 +23,7 @@ import { studioNoticesEn } from './catalog/studioNotices';
 import { programFaultEn } from './catalog/programFault';
 import { refusalEn } from './catalog/refusal';
 import { studioStatusEn } from './catalog/studioStatus';
+import { compilerMessageEn } from './catalog/compilerMessage';
 import { editorGesturesEn } from './catalog/editorGestures';
 import { ldEn } from './catalog/ld';
 import { importArchiveEn } from './catalog/importArchive';
@@ -678,6 +679,7 @@ export const en = {
   ...programFaultEn,
   ...refusalEn,
   ...studioStatusEn,
+  ...compilerMessageEn,
   ...plantEditorEn,
   ...plantEditorLearnerEn,
   ...plantCourseEn,

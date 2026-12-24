@@ -42,6 +42,7 @@ const adapter = {
   setValue: async () => undefined,
   forceValue: async (address: number, bytes: Uint8Array) => void held.set(address, Buffer.from(bytes).toString('hex')),
   clearForcedValue: async (address: number) => void held.delete(address),
+  listForcedValues: async () => [...held.keys()].map((address) => ({ address })),
 } as unknown as IDebugAdapter;
 const adapterRef = { current: adapter };
 
@@ -55,6 +56,7 @@ function Harness() {
     forcesUnconfirmed: false,
     watchVariables: [],
     debugMap: DEBUG_MAP,
+    forcesEpoch: 0,
   });
   useEffect(() => {
     mine.api = forces;

@@ -71,7 +71,7 @@ Este horno no pasa ningún potenciómetro a una segunda salida, y su lámpara mi
 - Colocar el peldaño que usa el nivel en metros por encima del peldaño que lo escribe.
 
 > [!NOTE]
-> Una entrada proporcional no tiene memoria: cuando se abre el vaciado, el nivel se estabiliza algo por debajo de la consigna, porque solo un error restante mantiene abierta la entrada. La lección siguiente añade los términos integral y derivativo (`PID_Compact`) para eliminar ese desvío.
+> Una entrada proporcional no tiene memoria: cuando se abre el vaciado, el nivel se estabiliza algo por debajo de la consigna, porque solo un error restante mantiene abierta la entrada. Los términos integral y derivativo del bloque `PID_Compact` eliminan ese desvío; el curso de planta en Texto Estructurado tiene una lección sobre él.
 
 ## Compruébelo usted
 
@@ -93,4 +93,8 @@ options:
 
 ## Qué hará en la práctica
 
-El proyecto inicial `src/TankLevel.ld.json` declara las tres entradas `INT` (`LevelRaw`, `SetPointRaw`, `DrainRaw`) y las cuatro salidas (`FillCmd`, `DrainCmd`, `LevelShown`, `Green`), y no tiene peldaños. Usted escalará el nivel y la consigna a metros con cajas, accionará `FillCmd` a 800 por ciento por cada metro de error, mantenido entre 0 y 100 por ciento, pasará `DrainRaw` a `DrainCmd` en porcentaje, mostrará el nivel en `LevelShown` y encenderá `Green` mientras el nivel esté dentro del 5 por ciento de la consigna. El escenario sube la consigna a 0,5 m a los {{t:200}} ms y abre el potenciómetro de vaciado al 40 por ciento a los {{t:40000}} ms. Guarde su programa y pulse {{ui:learn.check}}.
+El proyecto inicial `src/TankLevel.ld.json` declara las tres entradas `INT` (`LevelRaw`, `SetPointRaw`, `DrainRaw`) y las cuatro salidas (`FillCmd`, `DrainCmd`, `LevelShown`, `Green`), y no tiene peldaños. Usted escalará el nivel y la consigna a metros con cajas, accionará `FillCmd` a 800 por ciento por cada metro de error, mantenido entre 0 y 100 por ciento, pasará `DrainRaw` a `DrainCmd` en porcentaje, mostrará el nivel en `LevelShown` y encenderá `Green` mientras el nivel esté dentro del 5 por ciento de la consigna. El escenario sube la consigna a 0,5 m a los {{t:200}} ms y abre el potenciómetro de vaciado al 40 por ciento a los {{t:40000}} ms.
+
+Hay nueve variables `REAL` declaradas para el trabajo intermedio, así que usted no declara ninguna: `LevelF`, `SetF` y `DrainF` guardan los valores brutos como `REAL`; `LevelM` y `SetM` guardan metros; `Err` es el error; `Band`, `Lo` y `Hi` son el 5 por ciento de la consigna y los dos bordes de la banda verde.
+
+Guarde su programa y pulse {{ui:learn.check}}.

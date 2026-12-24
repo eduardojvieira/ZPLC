@@ -32,7 +32,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección, con el broker de la simulación en marcha.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la conexión, la suscripción, el mensaje enviado y el mensaje recibido: Heard debe seguir en ON después de que START vuelve, sin ningún error en el camino."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la conexión, la suscripción, el mensaje enviado, y que Heard pase a ON después de Send y siga en ON, sin ningún error en el camino. No pueden revisar que Heard venga del mensaje recibido: un Heard que copia Pub.DONE también aprueba, así que revise usted esa instrucción en su programa. En este escenario ningún bloque falla y no llega otro mensaje, así que no muestra si Failed pasaría a ON ni si otro mensaje se ignoraría."
     },
     {
       "key": "observe",

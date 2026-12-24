@@ -109,7 +109,7 @@
         "cellHeight": 60
       },
       "verticalLinks": [],
-      "comment": "A press with the guard closed starts a pulse of 500 ms; the coil follows the pulse, not the button."
+      "comment": "A press with the guard closed starts a pulse of 500 ms, and Pump follows it."
     }
   ],
   "metadata": {

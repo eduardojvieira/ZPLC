@@ -18,6 +18,8 @@ import { useT } from '../i18n';
 import { Terminal, Trash2, Plug, PlugZap } from 'lucide-react';
 import { connectionManager } from '../runtime/connectionManager';
 import { isWebSerialSupported } from '../uploader/webserial';
+import { runCommand } from '../commands/bus';
+import { confirmDisconnect } from './leaveBoard';
 import { terminalDisconnectMessage } from './terminalConnectionPresentation';
 import { isTerminalForceMutation, terminalForceBlockedMessage } from './terminalForceCommandPolicy';
 import { Button, IconButton, TextField } from '../ui';
@@ -124,7 +126,9 @@ export function TerminalTab({ isActive }: TerminalTabProps) {
   // Catches its own errors and prints them in the terminal; the button starts it with `void`.
   const handleConnect = async () => {
     if (isConnected) {
-      // Disconnect
+      // The command bar owns the session it opened: its Disconnect asks, releases the forces and closes (R4-10).
+      if (runCommand('online.disconnect', { respectEnabled: true }) === 'ran') return;
+      if (!(await confirmDisconnect(connectionManager.serialAdapter?.state ?? 'idle'))) return;
       stopReading();
       try {
         await connectionManager.disconnect();

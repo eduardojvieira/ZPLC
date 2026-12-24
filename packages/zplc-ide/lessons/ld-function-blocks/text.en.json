@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "src/PumpCtl.st declares the function block PumpCtl: Start starts the pump and it keeps running after Start is released, Stop stops it, and Ready must be TRUE for the pump to run at all. In src/PumpStation.ld.json pump 1 is a rung with a PumpCtl instance named Pump1Ctl. Pump 2 has no rung yet. Pump 2 must work like pump 1: Start2 starts it, Stop stops it, Ready must be TRUE for it to run, and Pump2 shows that it runs.",
+      "body": "src/PumpCtl.st declares the function block PumpCtl: Start starts the pump and it keeps running after Start is released, Stop stops it, and Ready must be TRUE for the pump to run at all. In src/PumpStation.ld.json pump 1 is a rung with a PumpCtl instance named Pump1Ctl. Pump 2 has no rung yet. Pump 2 must work like pump 1: Start2 starts it, Stop stops it, Ready must be TRUE for it to run, and Pump2 shows that it runs. In this exercise Stop is TRUE while the button is pressed. A real stop button is wired normally closed, so that a broken wire also stops the machine.",
       "checkpoint": "You can say what pump 2 must do."
     },
     {

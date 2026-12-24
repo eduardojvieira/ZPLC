@@ -17,6 +17,7 @@ const adapter = {
   connected: true,
   forceValue: async (address: number) => void held.add(address),
   clearForcedValue: async (address: number) => void held.delete(address),
+  listForcedValues: async () => [...held.keys()].map((address) => ({ address })),
 } as unknown as IDebugAdapter;
 
 type Api = ReturnType<typeof useDebugControllerForces>;
@@ -30,6 +31,7 @@ function Harness({ onApi }: { onApi: (api: Api) => void }) {
     forcesUnconfirmed: false,
     watchVariables: [],
     debugMap: null,
+    forcesEpoch: 0,
   });
   useEffect(() => onApi(forces), [forces, onApi]);
   return null;

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "interlock-guard-permissive-il",
-  "version": 7,
+  "version": 10,
   "order": 75,
   "module": 6,
   "level": "intermediate",
@@ -34,7 +34,7 @@
     "file": "scenario.json",
     "id": "MotorInterlock",
     "path": "tests/motor-interlock.scenario.json",
-    "sha256": "6ffc4a74fd39e3cec015cfce8d79a9860e8fd254f143438bea0d61d1794b8a63"
+    "sha256": "ce194e3bb652f3e00df3934fc8fa147e384c7b293c989102b6b97705cd218f9b"
   },
   "regressionScenarios": []
 }

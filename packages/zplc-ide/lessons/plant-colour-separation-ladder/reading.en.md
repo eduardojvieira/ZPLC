@@ -123,4 +123,8 @@ options:
 
 ## What you will do in the practice
 
-The starting project declares the inputs and the outputs of the station and has no rungs. You will draw the program of the station: a press of the start button, which the scenario gives at {{t:200}} ms, runs the belts; every red workpiece ends in the red bin, every blue one in the blue bin, nothing is dropped, and the green lamp lights after the eighth. Then press {{ui:learn.check}}.
+The starting project declares the inputs and the outputs of the station and has no rungs. You will draw the program of the station: a press of the start button, which the scenario gives at {{t:200}} ms, runs the belts; every red workpiece ends in the red bin, every blue one in the blue bin, nothing is dropped, and the green lamp lights after the eighth.
+
+The internal variables are declared too. `State` holds the number of the step: 0 wait for a workpiece, 1 push it out, 2 pull the plate back, 3 let a blue one go by. `Active` remembers that the line was started, the timer `Settle` waits for a workpiece to lie still, the timer `Clear` gives a released one time to leave the blade, and the counter `Handled` counts the workpieces.
+
+Then press {{ui:learn.check}}.

@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la estación en reposo antes de la pulsación, cajas que el pórtico deja y que descansan sobre la tarima, ninguna caída, y al final la luz verde encendida con el vacío apagado."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la estación en reposo antes de la pulsación, ocho cajas que el pórtico deja y que descansan sobre la tarima en dos capas, ninguna caída, y al final la luz verde encendida con el vacío apagado. La lámpara que indica el final del trabajo debe seguir apagada mientras falte una pieza."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflexionar",
-      "body": "Un patrón es aritmética: el hueco y la capa salen de un solo contador, así que ocho cajas necesitan una secuencia y no ocho. El escenario prueba que se colocaron cajas y que descansan sobre la tarima 0, que se enviaron cajas, que nada se cayó y que Green está encendido al final. No puede leer una posición, así que no comprueba sus cuentas ni que el patrón sea exactamente de ocho cajas.",
+      "body": "Un patrón es aritmética: el hueco y la capa salen de un solo contador, así que ocho cajas necesitan una secuencia y no ocho. El escenario prueba que se enviaron y se colocaron exactamente ocho cajas, que descansan sobre la tarima 0 en dos capas, que nada se cayó y que Green está encendido al final. No mira las posiciones, así que otro patrón que sostenga ocho cajas también pasa.",
       "checkpoint": "Solo se prueba lo que comprueban las aserciones; nada más."
     }
   ],

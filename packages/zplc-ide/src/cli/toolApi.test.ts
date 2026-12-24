@@ -31,6 +31,7 @@ import {
   withToolExecution,
 } from './toolApi';
 import { diagnosticSchema } from '../mcp/resultSchemas';
+import { parseLocatedFault } from '../../shared/programFault';
 import { itNative, nativeRuntimeBinary } from './nativeRuntimeGuard';
 import { fbdPaletteBlocks } from '../editors/fbd/palette';
 import { formatById, type FormatId } from '../formats';
@@ -58,8 +59,9 @@ const learnExercises = [
   ['motor_plant_starter', 'motor_plant', 'MotorPlant'],
   ['edge_counter_starter', 'edge_counter', 'EdgeCounter'],
   ['scan_snapshot_starter', 'scan_snapshot', 'ScanSnapshot'],
-  ['conveyor_01_starter', 'conveyor_01', 'Conveyor01'],
-  ['conveyor_two_parts_starter', 'conveyor_01', 'ConveyorTwoParts'],
+  ['conveyor_01_starter', 'conveyor_jam', 'Conveyor01'],
+  ['conveyor_two_parts_starter', 'conveyor_two_parts', 'ConveyorTwoParts'],
+  ['motor_plant_starter', 'motor_plant_feedback', 'MotorPlant'],
 ] as const;
 const legacyMotorStartStopFixture = fileURLToPath(new URL('./fixtures/motor_start_stop.v1/zplc.json', import.meta.url));
 
@@ -2036,6 +2038,34 @@ describe('testsRun', () => {
     30_000,
   );
 
+  for (const name of ['my-divider', 'División', 'my divider'])
+    itNative(
+      `R4-09 a fault inside a block of the file ${name}.st arrives with its place`,
+      async () => {
+        const root = await workspace(
+          'PROGRAM Motor\nVAR_INPUT Start AT %I0.0 : BOOL; END_VAR\nVAR_OUTPUT Forward AT %Q0.0 : BOOL; END_VAR\n' +
+            'VAR D : Divider; END_VAR\nForward := Start;\nD();\nEND_PROGRAM',
+        );
+        const oldBinary = process.env.ZPLC_NATIVE_SIM_BIN;
+        try {
+          await writeFile(
+            join(root, 'src', `${name}.st`),
+            'FUNCTION_BLOCK Divider\nVAR Zero : INT; Y : INT; END_VAR\nY := 1 / Zero;\nEND_FUNCTION_BLOCK\n',
+          );
+          await writeFile(join(root, 'tests', 'motor.scenario.json'), scenario('Motor'));
+          process.env.ZPLC_NATIVE_SIM_BIN = nativeRuntimeBinary;
+          const { fault } = (await testsRun(root)).evidence.diagnostics[0]! as { fault?: unknown };
+          expect(fault).toMatchObject({ cause: 'divisionByZero', line: 3 });
+          expect(parseLocatedFault(fault)).toEqual(fault as never);
+        } finally {
+          if (oldBinary === undefined) delete process.env.ZPLC_NATIVE_SIM_BIN;
+          else process.env.ZPLC_NATIVE_SIM_BIN = oldBinary;
+          await rm(root, { recursive: true, force: true });
+        }
+      },
+      30_000,
+    );
+
   itNative(
     'drives and observes a global that another file declares, by program or by name alone (CMP-042)',
     async () => {
@@ -3023,8 +3053,8 @@ END_PROGRAM`);
         });
         const scenario = first.preview?.scenarios[0];
         expect(first.preview?.scenarios).toHaveLength(1);
-        expect(scenario).toMatchObject({ id: 'EdgeCounter', truncated: false, totalAssertions: 7 });
-        expect(scenario?.assertions).toHaveLength(7);
+        expect(scenario).toMatchObject({ id: 'EdgeCounter', truncated: false, totalAssertions: 8 });
+        expect(scenario?.assertions).toHaveLength(8);
         expect(scenario?.assertions.map((assertion) => assertion.kind)).toEqual(expect.arrayContaining(['AT', 'RISING', 'FALLING']));
         expect(first.evidence.artifacts).toHaveLength(2);
         expect(first.evidence.artifacts).toEqual(
@@ -3085,8 +3115,8 @@ END_PROGRAM`);
         });
         const scenario = first.preview?.scenarios[0];
         expect(first.preview?.scenarios).toHaveLength(1);
-        expect(scenario).toMatchObject({ id: 'ScanSnapshot', truncated: false, totalAssertions: 9 });
-        expect(scenario?.assertions).toHaveLength(9);
+        expect(scenario).toMatchObject({ id: 'ScanSnapshot', truncated: false, totalAssertions: 13 });
+        expect(scenario?.assertions).toHaveLength(13);
         expect(scenario?.assertions.map((assertion) => assertion.kind)).toEqual(
           expect.arrayContaining(['AT', 'RISING', 'FALLING', 'NEVER']),
         );
@@ -3113,6 +3143,10 @@ END_PROGRAM`);
           [10, true, false, true],
           [20, false, true, false],
           [30, false, false, false],
+          [40, true, false, true],
+          [50, true, true, false],
+          [60, false, true, false],
+          [70, false, false, false],
         ]);
         expect(second).toEqual(first);
         expect(JSON.stringify(second)).toEqual(JSON.stringify(first));

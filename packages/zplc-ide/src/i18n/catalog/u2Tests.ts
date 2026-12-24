@@ -75,7 +75,7 @@ export const u2TestsEn = {
   'u2Tests.runFailed': 'Run failed',
   'u2Tests.new.noProgram': 'This project has no program to test: add one first.',
   'u2Tests.new.noBool': '{program} has no BOOL output to check: add one, or write the test by hand.',
-  'u2Tests.new.noBuild': '{program} did not build, so its outputs are not known: fix the build errors, then try again.',
+  'u2Tests.new.noBuild': 'The project did not build, so the outputs of {program} are not known: fix the build errors, then try again.',
   'u2Tests.new.created': 'Created {file}. It passes only if {signal} starts off.',
   'u2Tests.new.refused': 'No test was created',
   'u2Tests.view.label': 'View of the Tests activity',
@@ -171,7 +171,7 @@ export const u2TestsEs: Record<keyof typeof u2TestsEn, string> = {
   'u2Tests.new.noProgram': 'Este proyecto no tiene ningún programa que probar: agregue uno primero.',
   'u2Tests.new.noBool': '{program} no tiene ninguna salida BOOL que comprobar: agregue una, o escriba la prueba a mano.',
   'u2Tests.new.noBuild':
-    '{program} no se compiló, así que no se conocen sus salidas: corrija los errores de compilación e intente de nuevo.',
+    'El proyecto no se compiló, así que no se conocen las salidas de {program}: corrija los errores de compilación e intente de nuevo.',
   'u2Tests.new.created': 'Se creó {file}. Solo pasa si {signal} empieza apagada.',
   'u2Tests.new.refused': 'No se creó ninguna prueba',
   'u2Tests.view.label': 'Vista de la actividad de pruebas',

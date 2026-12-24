@@ -486,6 +486,29 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     expect(go).toHaveBeenCalledWith('src/main.st', 3, 2);
   });
 
+  it('a build error that has a translation is shown in the language of the interface, and kept as the compiler wrote it', async () => {
+    const message = 'the count N of SHL must be an integer and this is a value of type DATE: give an integer';
+    const failure = { code: 'UNSUPPORTED_ARGUMENT_TYPE', message, path: 'src/main.st', line: 3, column: 2 };
+    openProject({ ok: false, evidence: { outcome: 'failed', diagnostics: [failure], artifacts: [] } });
+    const { user } = dom.render(<Toolbar debugController={debugController} />, { locale: 'es' });
+    await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.tFor('es')('toolbar.build.label')) }));
+    await user.click(dom.screen.getAllByRole('menuitem')[0]!);
+    await dom.waitFor(() => expect(notices().some((n) => n.status === 'error')).toBe(true));
+    expect(notices().find((n) => n.status === 'error')!.detail).toStartWith('src/main.st:3: la cantidad N de SHL debe ser un entero');
+    expect(useIDEStore.getState().compilerMessages.map((each) => each.message)).toEqual([message]);
+  });
+
+  it('a build error with no translation: the notice says what is wrong in one line and sends to Problems', async () => {
+    const message = "Cannot assign a WSTRING literal to 'Word' of type STRING";
+    const failure = { code: 'TYPE_MISMATCH', message, path: 'src/main.st', line: 5, column: 11 };
+    openProject({ ok: false, evidence: { outcome: 'failed', diagnostics: [failure], artifacts: [] } });
+    const { user } = dom.render(<Toolbar debugController={debugController} />, { locale: 'es' });
+    await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.tFor('es')('toolbar.build.label')) }));
+    await user.click(dom.screen.getAllByRole('menuitem')[0]!);
+    await dom.waitFor(() => expect(notices().some((n) => n.status === 'error')).toBe(true));
+    expect(notices().find((n) => n.status === 'error')!.detail).toBe(`src/main.st:5: ${message}. Vea “Problemas”.`);
+  });
+
   it('FLW-004 no refusal is written to Output alone', async () => {
     withBoard();
     const { controller, calls } = simulatorController();
@@ -700,7 +723,7 @@ describe('A program that stopped with a fault (R4-08) in a DOM', () => {
     dom.render(<Toolbar debugController={controller} />);
     const [notice] = notices();
     expect(notice).toMatchObject({ status: 'error', title: dom.t('fault.notice.title') });
-    expect(notice!.detail).toBe(dom.t('fault.notice.board', { fault: 'division by zero' }));
+    expect(notice!.detail).toBe(dom.t('fault.notice.board', { fault: 'division by zero', reset: 'Reset runtime' }));
     expect(notice!.detail).toContain('Reset');
     expect(notice!.recover).toBeUndefined();
     expect(calls).toEqual([]);

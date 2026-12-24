@@ -134,7 +134,7 @@
     {
       "id": "rung_2",
       "number": 2,
-      "comment": "While Fill has power the box adds 25 liters each scan; without power Filled keeps its value.",
+      "comment": "While Fill has power, the box adds 25 liters on each scan.",
       "branches": [],
       "gridConfig": {
         "cols": 6,
@@ -242,7 +242,7 @@
     {
       "id": "rung_4",
       "number": 4,
-      "comment": "No contact: the box has power on every scan, so Level always follows the two totals.",
+      "comment": "No contact: the box has power on every scan, so Level follows both totals.",
       "branches": [],
       "gridConfig": {
         "cols": 6,
@@ -343,7 +343,7 @@
     {
       "id": "rung_6",
       "number": 6,
-      "comment": "Percent = Level x 100 / Capacity. NE in series keeps the DIV from ever seeing a zero divisor.",
+      "comment": "Percent = Level x 100 / Capacity. NE keeps a zero divisor away from DIV.",
       "branches": [],
       "gridConfig": {
         "cols": 6,

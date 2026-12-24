@@ -143,7 +143,14 @@
     {
       "atMs": 550,
       "set": {
-        "PackStation.Part": false
+        "PackStation.Part": false,
+        "PackStation.Start": true
+      }
+    },
+    {
+      "atMs": 560,
+      "set": {
+        "PackStation.Start": false
       }
     },
     {
@@ -282,6 +289,14 @@
       "condition": {
         "PackStation.Fault": true,
         "PackStation.Belt": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 550,
+      "condition": {
+        "PackStation.Belt": false,
+        "PackStation.Fault": true
       }
     },
     {

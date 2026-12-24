@@ -65,7 +65,7 @@ La comprobación encontró estos defectos, y cada uno se corrigió en el mismo c
 
 ### Lo que queda como está
 
-- El mensaje propio de Monaco sobre Tab ("Pressing Tab will now move focus…") y los diagnósticos del compilador están en inglés en una sesión en español.
+- El mensaje propio de Monaco sobre Tab ("Pressing Tab will now move focus…") está en inglés en una sesión en español. Un mensaje del compilador sin texto propio en español se lee en inglés antes de la frase en español de su código.
 - El editor muestra la línea fija de Monaco como una parada de tabulación adicional ("PROGRAM Blinky, list item") cuando se desplaza un programa.
 - Un valor cambiante de la tabla de observación no se anuncia.
 

@@ -20,11 +20,16 @@ export interface FirmwareBuildArtifact {
 export type FirmwareBuildRunResult =
   | { ok: true; artifact: FirmwareBuildArtifact; output: FirmwareBuildOutput }
   | { ok: false; failure: FirmwareBuildFailure; output: FirmwareBuildOutput };
+/**
+ * Which folder this is, not what is in it: a file saved at its top (Studio renames a temporary file over zplc.json) changes the
+ * folder's ctime and leaves this alone. The birth time tells a new folder from the old one when the disk gives it the same inode;
+ * where a file system has none it reads as a constant, and the path, device and inode are what is left.
+ */
 export interface DirectoryIdentity {
   path: string;
   dev: bigint;
   ino: bigint;
-  ctimeNs: bigint;
+  birthtimeNs: bigint;
 }
 
 const TIMEOUT_MS = 12 * 60 * 1000;
@@ -61,14 +66,14 @@ export async function directoryIdentity(path: string): Promise<DirectoryIdentity
     const canonical = await realpath(path);
     const status = await lstat(canonical, { bigint: true });
     return !status.isSymbolicLink() && status.isDirectory()
-      ? { path: canonical, dev: status.dev, ino: status.ino, ctimeNs: status.ctimeNs }
+      ? { path: canonical, dev: status.dev, ino: status.ino, birthtimeNs: status.birthtimeNs }
       : undefined;
   } catch {
     return undefined;
   }
 }
 export function sameDirectoryIdentity(left: DirectoryIdentity, right: DirectoryIdentity | undefined): boolean {
-  return !!right && left.path === right.path && left.dev === right.dev && left.ino === right.ino && left.ctimeNs === right.ctimeNs;
+  return !!right && left.path === right.path && left.dev === right.dev && left.ino === right.ino && left.birthtimeNs === right.birthtimeNs;
 }
 async function sameDirectory(identity: DirectoryIdentity): Promise<boolean> {
   return sameDirectoryIdentity(identity, await directoryIdentity(identity.path));
@@ -191,9 +196,12 @@ export async function runFirmwareBuild(
     return { ok: false, failure: 'cleanup-failed', output: observed };
   }
   const owned = await directoryIdentity(ownedPath);
-  if (!owned) return { ok: false, failure: 'cleanup-failed', output: observed };
+  const build = await directoryIdentity(buildPath);
+  if (!owned || !build) return { ok: false, failure: 'cleanup-failed', output: observed };
+  // nothing is removed when the temporary folder, or the build folder made in it, is no longer the one made here
+  const stillOwned = async () => (await sameDirectory(owned)) && (await sameDirectory(build));
   if (options.signal?.aborted) {
-    if (!(await sameDirectory(owned))) return { ok: false, failure: 'cleanup-failed', output: observed };
+    if (!(await stillOwned())) return { ok: false, failure: 'cleanup-failed', output: observed };
     try {
       await (options.remove ?? rm)(owned.path, { recursive: true, force: true });
     } catch {
@@ -271,7 +279,7 @@ export async function runFirmwareBuild(
   } catch {
     result = { ok: false, failure: 'unavailable', output: observed };
   }
-  if (!(await sameDirectory(owned))) return { ok: false, failure: 'cleanup-failed', output: observed };
+  if (!(await stillOwned())) return { ok: false, failure: 'cleanup-failed', output: observed };
   try {
     await (options.remove ?? rm)(owned.path, { recursive: true, force: true });
   } catch {

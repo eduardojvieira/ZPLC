@@ -47,7 +47,7 @@ La tabla se genera desde `firmware/app/boards/boards.json`, el único manifiesto
 | ESP32-S3-DevKitC-1 (N8R8) | `esp32s3_devkitc` | `esp32s3_devkitc/esp32s3/procpu` | Capacidad de red (Wi-Fi) | `cross-build` | ninguno |
 | STM32F746G Discovery | `stm32f746g_disco` | `stm32f746g_disco/stm32f746xx` | Capacidad de red (Ethernet) | `cross-build` | ninguno |
 | STM32 Nucleo-H743ZI | `nucleo_h743zi` | `nucleo_h743zi/stm32h743xx` | Capacidad de red (Ethernet) | `cross-build` | ninguno |
-| Arduino Opta WiFi (STM32H747 M7) | `arduino_opta_wifi` | `arduino_opta/stm32h747xx/m7` | Capacidad de red (Wi-Fi) | `cross-build` | ninguno |
+| Arduino Opta WiFi (STM32H747 M7) | `arduino_opta_wifi` | `arduino_opta/stm32h747xx/m7` | Capacidad de red (Ethernet) | `cross-build` | ninguno |
 | Waveshare RP2040-Zero | `waveshare_rp2040_zero` | `rp2040_zero/rp2040` | Orientada al puerto serie | `cross-build` | ninguno |
 
 Ninguna placa tiene un registro de hardware: cada fila dice que el firmware compila para esa placa, y nada más.
