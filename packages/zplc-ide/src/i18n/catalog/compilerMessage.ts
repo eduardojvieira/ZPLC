@@ -40,6 +40,7 @@ export const compilerMessageEn = {
     'yet. Return the value as the result of the function, or use a FUNCTION_BLOCK',
   'compiler.expectedElsif':
     "Expected END_IF for the IF of line {line}, got '{found}'. ELSE IF opens a second IF with its own END_IF: write ELSIF to continue the first one",
+  'compiler.splitWord': "Write {word} as one word, not '{found}'",
   'compiler.expectedCloser': "Expected {wanted} for the {word} of line {line}, got '{found}'",
   'compiler.expectedAssign': "Expected := after assignment target, got '{found}'",
   'compiler.expectedValue': "Expected expression, got '{found}'",
@@ -205,6 +206,7 @@ export const compilerMessageEs: Record<keyof typeof compilerMessageEn, string> =
     'enlazarlo ni leerlo. Devuelva el valor como resultado de la función, o use un FUNCTION_BLOCK',
   'compiler.expectedElsif':
     "Falta END_IF, que cierra el IF de la línea {line}, antes de '{found}'. ELSE IF abre un segundo IF con su propio END_IF: escriba ELSIF para seguir el primero",
+  'compiler.splitWord': "Escriba {word} como una sola palabra, no '{found}'",
   'compiler.expectedCloser': "Falta {wanted}, que cierra el {word} de la línea {line}, antes de '{found}'",
   'compiler.expectedAssign': "Falta := después del nombre y se encontró '{found}': := da un valor a una variable; = solo compara",
   'compiler.expectedValue': "Falta un valor antes de '{found}': una variable, un número o una expresión",

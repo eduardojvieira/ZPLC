@@ -131,6 +131,7 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
   'compiler.expectedAfter': [() => real('n := 5'), ["Falta ; antes de 'END_PROGRAM'"]],
   'compiler.expected': [() => file('PROGRAM P\n'), ['Falta END_PROGRAM antes del final del archivo']],
   'compiler.expectedCloser': [() => real('IF b THEN n := 1;'), ["Falta END_IF, que cierra el IF de la línea 5, antes de 'END_PROGRAM'"]],
+  'compiler.splitWord': [() => real('IF b THEN n := 1; END IF;'), ["Escriba END_IF como una sola palabra, no 'END IF'"]],
   'compiler.expectedElsif': [
     () => real('IF b THEN n := 1; ELSE IF q THEN n := 2; END_IF;'),
     ['escriba ELSIF para seguir el primero', 'el IF de la línea 5'],

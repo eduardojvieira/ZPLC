@@ -302,6 +302,45 @@ describe('parser: error recovery reports every independent error (CMP-007)', () 
         expect(errorsOf('PROGRAM P\nVAR x : INT; END_VAR\n  x := 1;')[0]).toMatch(/Expected END_PROGRAM.*got the end of the file$/);
     });
 
+    it('a missing END_VAR is the first thing said, once, and what follows is read as statements', () => {
+        const open = (rest: string) => errorsOf(`PROGRAM P\nVAR\n  a : BOOL;\n${rest}\nEND_PROGRAM\n`);
+        expect(open('\na := TRUE;\na := ;')).toEqual([
+            "5:1 Expected END_VAR for the VAR of line 2, got 'a'",
+            "6:6 Expected expression, got ';'",
+        ]);
+        expect(open('IF a THEN\n  a := FALSE;\nEND_IF;')).toEqual(["4:1 Expected END_VAR for the VAR of line 2, got 'IF'"]);
+        expect(open('T1(IN := a);')).toEqual(["4:1 Expected END_VAR for the VAR of line 2, got 'T1'"]);
+        expect(open('T1.IN := a;')).toEqual(["4:1 Expected END_VAR for the VAR of line 2, got 'T1'"]);
+        expect(open('VAR_INPUT\n  b : BOOL;\nEND_VAR\na := b;')).toEqual(["4:1 Expected END_VAR for the VAR of line 2, got 'VAR_INPUT'"]);
+        expect(open('')).toEqual(["5:1 Expected END_VAR for the VAR of line 2, got 'END_PROGRAM'"]);
+        expect(errorsOf('VAR_GLOBAL\n  g : INT;\nPROGRAM P\nEND_PROGRAM\n')).toEqual([
+            "3:1 Expected END_VAR for the VAR_GLOBAL of line 1, got 'PROGRAM'",
+        ]);
+    });
+
+    it('a declaration with an error in a block that is closed is not a missing END_VAR', () => {
+        expect(errorsOf(program('  a := 5;\n  b : INT;', '  b := 1;'))).toEqual(["3:5 Expected : after variable name, got ':='"]);
+        expect(errorsOf(program('  IF : BOOL;', ''))).toEqual(["3:3 Expected variable name, got 'IF'"]);
+    });
+
+    it('an END word written as two says so, and closes what it was meant to close', () => {
+        for (const [declarations, body, line, column, word] of [
+            ['a : BOOL;', 'IF a THEN\n  a := FALSE;\nEND IF;\na := TRUE;', 7, 1, 'IF'],
+            ['a : INT;', 'FOR a := 1 TO 3 DO ; end for;', 5, 22, 'FOR'],
+            ['a : BOOL;', 'REPEAT\n  a := TRUE;\nUNTIL a END REPEAT;', 7, 9, 'REPEAT'],
+        ] as const) {
+            const [only, ...more] = errorsOf(program(declarations, body));
+            expect(only).toBe(`${line}:${column} Write END_${word} as one word, not 'END ${word}'`);
+            expect(more).toEqual([]);
+        }
+        expect(errorsOf('PROGRAM P\nVAR\n  a : BOOL;\nEND VAR\na := TRUE;\nEND PROGRAM\n')).toEqual([
+            "4:1 Write END_VAR as one word, not 'END VAR'",
+            "6:1 Write END_PROGRAM as one word, not 'END PROGRAM'",
+        ]);
+        // a variable may be named END
+        expect(errorsOf(program('  END : BOOL;', '  END := TRUE;\n  IF END THEN END := FALSE; END_IF;'))).toEqual([]);
+    });
+
     it('does not run a statement list into the next program', () => {
         const source = 'PROGRAM A\nVAR x : INT; END_VAR\nx := 1;\nPROGRAM B\nVAR y : INT; END_VAR\ny := ;\nEND_PROGRAM';
         const outcome = parseWithDiagnostics(source);
