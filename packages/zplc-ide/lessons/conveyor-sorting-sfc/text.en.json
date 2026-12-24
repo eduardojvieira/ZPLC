@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "The transition from FAULT to STOPPED is already there; copy its shape for RUNNING to FAULT. Add a transition with fromStep step_running, toStep step_fault, the condition JamDetected and priority 1."
+      "text": "RUNNING needs a second way out, tested before the one that reads Stop. Select RUNNING and press T: a transition appears below it, already wired to it. Press Enter and write its condition, JamDetected. Press C and choose the wire that goes to FAULT. Then press A and give it Priority 1."
     }
   ],
   "faultCases": [

@@ -9,7 +9,7 @@ La descripción de una máquina no llega como una secuencia. Dice qué hace la m
 
 Así que no toda frase de una descripción se convierte en un paso. Una frase que empieza con "cuando" o "si" suele ser una transición, y las situaciones de antes y de después son los pasos. Una frase sobre lo que hace una salida es la acción de un paso. Todo paso necesita un camino de salida, y cada camino es una transición con una condición que puede pasar a TRUE.
 
-Cuando un paso tiene más de un camino de salida, dos de ellos pueden ser TRUE en el mismo ciclo de escaneo. El diagrama revisa las transiciones de un paso en un orden, y gana la primera que es TRUE. En el archivo del diagrama, cada transición puede llevar un número en su campo `priority`, y se revisa primero el número más bajo. Sin prioridad, decide el orden de las transiciones en el archivo. El editor del diagrama agrega pasos, transiciones y condiciones. Dibuja las acciones de un paso pero no las agrega ni las cambia, no declara variables y no dibuja la prioridad: eso se escribe en el archivo con un editor de texto.
+Cuando un paso tiene más de un camino de salida, dos de ellos pueden ser TRUE en el mismo ciclo de escaneo. El diagrama revisa las transiciones de un paso en un orden, y gana la primera que es TRUE. Cada transición puede llevar un número, su **Prioridad**, y se revisa primero el número más bajo. Sin prioridad, decide el orden de las transiciones en el archivo. Para escribirla, seleccione la transición y pulse A. Para agregar o cambiar las acciones de un paso, seleccione el paso y pulse A: la lista muestra el nombre, el calificador y el cuerpo de cada acción. La tabla de variables se abre con D.
 
 ## Cada cuánto se ejecuta una acción
 

@@ -6,7 +6,7 @@ En un diagrama funcional secuencial, esa elección se dibuja como varias transic
 
 ## Cuando dos condiciones son TRUE a la vez
 
-Las condiciones de las transiciones pueden superponerse, y entonces dos de ellas son TRUE en el mismo ciclo de escaneo. El diagrama necesita una regla para elegir, y la regla es la **prioridad** de cada transición: un número guardado con ella en el archivo del diagrama. El dibujo no lo muestra. La transición con el **número más bajo** se comprueba primero. Si su condición es TRUE, se activa, y las demás que salen del mismo paso no se activan en ese ciclo de escaneo.
+Las condiciones de las transiciones pueden superponerse, y entonces dos de ellas son TRUE en el mismo ciclo de escaneo. El diagrama necesita una regla para elegir, y la regla es la **prioridad** de cada transición: un número que se lee y se escribe al seleccionar la transición y pulsar A. La transición con el **número más bajo** se comprueba primero. Si su condición es TRUE, se activa, y las demás que salen del mismo paso no se activan en ese ciclo de escaneo.
 
 Cuando las transiciones no llevan número, decide el orden en que están guardadas en el archivo del diagrama, y también cuando dos números son iguales. Un número expresa la regla junto a su transición, en lugar de dejarla al orden del archivo.
 
