@@ -83,6 +83,8 @@ interface LDElementProps {
   projectBlocks?: readonly ProjectBlock[];
   onClick?: () => void;
   onDragStart?: (element: LDElementType) => void;
+  /** The rung it is dragged from: its id is of that rung alone. */
+  rungId?: string;
   draggable?: boolean;
 }
 
@@ -547,6 +549,7 @@ export default function LDElement({
   projectBlocks,
   onClick,
   onDragStart,
+  rungId,
   draggable = false,
 }: LDElementProps) {
   const translateX = x * CELL_WIDTH;
@@ -573,7 +576,7 @@ export default function LDElement({
       fbType: element.fbType,
       category: element.type === 'function_block' ? 'function_block' : element.type.startsWith('contact') ? 'contact' : 'coil',
       isMove: true,
-      elementId: element.id,
+      fromRung: rungId,
       fromRow: element.row,
       fromCol: element.col,
     });

@@ -16,6 +16,7 @@ import {
   createNestedBranch,
   DEFAULT_GRID_CONFIG,
   getBranchesAtCell,
+  inPathOrder,
   isCoil,
   isContact,
   isFunctionBlock,
@@ -321,10 +322,9 @@ export function addBranchAt(rung: LDRung, row: number, col: number): LDRung {
     if (!outer) return createBranch(rung, col, col, row);
     if (outer.startCol < outer.endCol) return createNestedBranch(rung, outer.id, col, col, row);
     const wired = addRow(rung);
-    const joined = (branch: LDBranch) => branch.id === outer.id || branch.id === outer.parentBranchId;
     return normalizeGridRung({
       ...wired,
-      branches: (wired.branches ?? []).map((branch) => (joined(branch) ? { ...branch, rows: [...branch.rows, grid.length] } : branch)),
+      branches: (wired.branches ?? []).map((branch) => (branch === outer ? { ...branch, rows: [...branch.rows, grid.length] } : branch)),
     });
   }
   let endCol = cols - 2;
@@ -574,15 +574,15 @@ function insertAt(model: LDModel, cursor: LDCursor | null, item: LDInsert): LDOu
   if (!onWire(place.rung, place.row, place.col)) return refuse(model, cursor, t('ld.refuse.noWire'));
   const at = t('ld.at', { rung: place.rung.number, row: place.row + 1, col: place.col + 1 });
   if (item.category === 'structure') {
-    const rung = addBranchAt(place.rung, place.row, place.col);
+    const { rung, rowOf } = inPathOrder(addBranchAt(place.rung, place.row, place.col));
     if (branchesOverlap(rung)) return refuse(model, cursor, t('ld.refuse.overlap'));
     return {
       model: withRung(model, rung),
       // around an element, what comes next goes on the new row: the cursor is already there
-      cursor: here ? { ...cursorAt(place), row: place.rows } : cursorAt(place),
+      cursor: { ...cursorAt(place), row: rowOf(here ? place.rows : place.row) },
       changed: true,
       selection: { rungId: rung.id, elementId: null },
-      say: here ? t('ld.branchAround', { name: elementName(here), row: place.rows + 1 }) : t('ld.branchStarted', { at }),
+      say: here ? t('ld.branchAround', { name: elementName(here), row: rowOf(place.rows) + 1 }) : t('ld.branchStarted', { at }),
     };
   }
   if (here) return refuse(model, cursor, t('ld.refuse.taken', { name: elementName(here) }));
@@ -673,28 +673,33 @@ function moveElement(model: LDModel, cursor: LDCursor | null, dRow: number, dCol
   const row = place.row + dRow;
   const col = place.col + dCol;
   if (row < 0 || col < 0 || row >= place.rows || col >= place.cols) return refuse(model, cursor, t('ld.refuse.edge'));
-  return moveElementTo(model, cursor, element.id, { rungId: place.rung.id, row, col });
+  return moveElementTo(model, cursor, cursorAt(place), { rungId: place.rung.id, row, col });
 }
 
-/** Moves an element to a cell, of its rung or of another one: what a key and a drag both do. */
-export function moveElementTo(model: LDModel, cursor: LDCursor | null, elementId: string, to: LDCursor): LDOutcome {
-  const rungs = model.rungs.map(asGrid);
-  const cellIn = (rung: LDRung) => rung.grid?.flat().find((cell) => cell.element?.id === elementId)?.element;
-  const from = rungs.find(cellIn);
-  const element = from && cellIn(from);
-  const target = rungs.find((rung) => rung.id === to.rungId);
+/**
+ * Moves the element of a cell to another cell, of its rung or of another one: what a key and a drag both do. The cell says which element:
+ * the ids of a file are of one rung, and another rung may use the same ones.
+ */
+export function moveElementTo(model: LDModel, cursor: LDCursor | null, from: LDCursor, to: LDCursor): LDOutcome {
+  const rungAt = (id: string) => model.rungs.find((rung) => rung.id === id);
+  const [source, target] = [rungAt(from.rungId), rungAt(to.rungId)];
+  const element = source && asGrid(source).grid?.[from.row]?.[from.col]?.element;
   if (!element || !target) return refuse(model, cursor, t('ld.refuse.nothingToMove'));
-  const there = target.grid?.[to.row]?.[to.col]?.element;
-  if (there?.id === elementId) return moved(model, to);
+  if (from.rungId === to.rungId && from.row === to.row && from.col === to.col) return moved(model, to);
+  const there = asGrid(target).grid?.[to.row]?.[to.col]?.element;
   if (there) return refuse(model, cursor, t('ld.refuse.taken', { name: elementName(there) }));
-  if (!onWire(target, to.row, to.col)) return refuse(model, cursor, t('ld.refuse.noWire'));
-  const without = withRung(model, removeElementAt(from, element.row!, element.col!));
-  const rung = placeElement(asGrid(without.rungs.find((candidate) => candidate.id === to.rungId)!), element, to.row, to.col);
+  if (!onWire(asGrid(target), to.row, to.col)) return refuse(model, cursor, t('ld.refuse.noWire'));
+  const without = withRung(model, removeElementAt(asGrid(source), from.row, from.col));
+  const room = asGrid(without.rungs.find((rung) => rung.id === to.rungId)!);
+  const taken = (room.grid ?? []).flat().flatMap((cell) => (cell.element ? [cell.element.id] : []));
+  const same = (id: string) => id.toLowerCase() === element.id.toLowerCase();
+  const id = taken.some(same) ? uniqueId(element.id, taken) : element.id;
+  const rung = placeElement(room, { ...element, id }, to.row, to.col);
   return {
     model: withRung(without, rung),
     cursor: to,
     changed: true,
-    selection: { rungId: rung.id, elementId },
+    selection: { rungId: rung.id, elementId: id },
     say: t('ld.moved', { name: elementName(element), row: to.row + 1, col: to.col + 1 }),
   };
 }
@@ -782,7 +787,7 @@ function endBranchAt(model: LDModel, cursor: LDCursor | null, place: Place, bran
     other.startCol >= branch.startCol &&
     other.endCol <= end &&
     branch.rows.includes(other.rows[0]!);
-  const normal = normalizeGridRung({
+  const { rung: normal, rowOf } = inPathOrder({
     ...place.rung,
     branches: (place.rung.branches ?? []).map((other) =>
       other.id === branch.id ? { ...other, endCol: end } : goesAround(other) ? { ...other, parentBranchId: branch.id } : other,
@@ -790,8 +795,8 @@ function endBranchAt(model: LDModel, cursor: LDCursor | null, place: Place, bran
   });
   if (branchesOverlap(normal)) return refuse(model, cursor, t('ld.refuse.overlap'));
   return {
-    model: withRung(model, normal),
-    cursor: cursorAt(place),
+    model: withRung(model, normalizeGridRung(normal)),
+    cursor: { ...cursorAt(place), row: rowOf(place.row) },
     changed: true,
     selection: { rungId: normal.id, elementId: null },
     say: t('ld.branchSpans', { from: branch.startCol + 1, to: end + 1 }),
