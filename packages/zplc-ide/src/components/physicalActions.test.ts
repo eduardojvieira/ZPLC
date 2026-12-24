@@ -45,7 +45,7 @@ describe('UX-020 physical actions on a device ask first', () => {
     expect(reset.result).toBe(false);
   });
 
-  it('the question of RESET, which only a board is asked, says that the board keeps the retained variables, in both languages', async () => {
+  it('the question of RESET, asked only for a board, says that the board keeps the retained variables, in both languages', async () => {
     const { shown } = await ask(confirmReset, false);
     expect(shown?.description).toContain('The board keeps the retained variables');
     expect(shown?.description).not.toContain('initial state');
