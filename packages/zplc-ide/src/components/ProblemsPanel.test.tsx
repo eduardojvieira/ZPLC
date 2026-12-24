@@ -1,7 +1,11 @@
 // IDE-020: the Problems tab labels the live diagnostics apart from the build's, lists errors first and offers a way to a location.
 import { describe, expect, it } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ProblemsPanel } from './ProblemsPanel';
+import { stubProjectLoader } from '../test/dom';
+
+await stubProjectLoader();
+const { ProblemsPanel } = await import('./ProblemsPanel');
+const { useIDEStore } = await import('../store/useIDEStore');
 
 const tree = {
   name: 'p',
@@ -22,6 +26,45 @@ const render = (patch: Partial<Parameters<typeof ProblemsPanel>[0]> = {}) =>
       {...patch}
     />,
   );
+
+describe('a problem of a diagram (WE-12)', () => {
+  it('says the place and the names the editor shows, and no line of the Structured Text made from it', () => {
+    const chart = {
+      path: 'src/main.sfc.json',
+      content: JSON.stringify({
+        steps: [
+          { id: 'step_1', name: 'IDLE' },
+          { id: 'step_2', name: 'FEED' },
+        ],
+        transitions: [{ id: 't_start', fromStep: 'step_1', toStep: 'step_2' }],
+      }),
+    };
+    const before = useIDEStore.getState().loadedFiles;
+    useIDEStore.setState({ loadedFiles: new Map([['f', chart]]) as never });
+    const html = render({
+      fileTree: {
+        name: 'p',
+        path: '',
+        type: 'directory',
+        children: [{ name: 'main.sfc.json', path: chart.path, type: 'file', language: 'SFC' }],
+      } as never,
+      buildMessages: [
+        {
+          type: 'error',
+          message: "SFC transition 't_start' condition: Unknown identifier 'Strat' (position in the generated Structured Text)",
+          file: chart.path,
+          line: 74,
+          column: 16,
+          element: 'transition:t_start',
+        },
+      ],
+    });
+    useIDEStore.setState({ loadedFiles: before });
+    const text = html.replace(/<[^>]*>/g, '').replaceAll('&#x27;', "'");
+    expect(text).toContain("Unknown identifier 'Strat'src/main.sfc.json · Transition IDLE → FEED");
+    expect(text).not.toMatch(/generated|74|t_start/);
+  });
+});
 
 describe('the Problems tab (IDE-020)', () => {
   it('labels the live diagnostics apart from the latest build and says what to do when nothing was checked', () => {
