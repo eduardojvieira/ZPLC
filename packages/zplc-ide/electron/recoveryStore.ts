@@ -21,7 +21,8 @@ const PROJECT_DIRECTORY = /^[0-9a-f]{64}$/;
 /** What an interrupted write leaves behind: `.<name>.json.<uuid>`. */
 const LEFTOVER = /^\.[0-9a-f]{64}\.json\./;
 
-const fileNameOf = (relative: string) => `${createHash('sha256').update(relative, 'utf8').digest('hex')}.json`;
+const digestOf = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
+const fileNameOf = (relative: string) => `${digestOf(relative)}.json`;
 
 async function isRealDirectory(directory: string): Promise<boolean> {
   try {
@@ -71,9 +72,10 @@ export function createRecoveryStore(userDataPath: string, now: () => number = Da
       return entries.sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0));
     },
 
-    /** Keeps `content` as the recoverable state of `relative`. Rejects, and writes nothing, for anything it cannot keep. */
-    write(realPath: string, relative: string, content: string): Promise<void> {
-      const entry = parseRecoveryEntry({ path: relative, content, savedAt: now() });
+    /** Keeps `content` as the recoverable state of `relative`, made from the text `disk` (null: no file). Rejects, and writes nothing, for anything it cannot keep. */
+    write(realPath: string, relative: string, content: string, disk?: string | null): Promise<void> {
+      const mark = disk === undefined ? {} : { disk: disk === null ? null : digestOf(disk) };
+      const entry = parseRecoveryEntry({ path: relative, content, savedAt: now(), ...mark });
       if (!entry) return Promise.reject(new Error('Invalid recovery entry'));
       return serial(async () => {
         const directory = directoryOf(realPath);

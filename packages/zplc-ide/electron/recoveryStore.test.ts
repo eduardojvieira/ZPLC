@@ -45,6 +45,23 @@ describe('recovery store (IDE-006)', () => {
     },
   );
 
+  test('keeps the digest of the text a copy was made from, null for no file, and reads a copy of an older ZPLC that has none', async () => {
+    const store = createRecoveryStore(await fixture(), () => 7);
+    await store.write(PROJECT, 'src/A.st', 'mine', 'abc');
+    await store.write(PROJECT, 'src/B.st', 'mine', null);
+    await store.write(PROJECT, 'src/C.st', 'mine');
+    const kept = { content: 'mine', savedAt: 7 };
+    await expect(store.list(PROJECT)).resolves.toEqual([
+      { path: 'src/A.st', ...kept, disk: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad' },
+      { path: 'src/B.st', ...kept, disk: null },
+      { path: 'src/C.st', ...kept },
+    ]);
+    const write = { rootId: 'r', path: 'src/A.st', content: 'mine' };
+    expect(parseRecoveryWrite({ ...write, disk: 'abc' })).toEqual({ ...write, disk: 'abc' });
+    expect(parseRecoveryWrite({ ...write, disk: 7 })).toBeNull();
+    expect(parseRecoveryEntry({ path: 'src/A.st', ...kept, disk: 'abc' })).toBeNull();
+  });
+
   test('replaces the entry of a file that is written again, and lists several files by path', async () => {
     const store = createRecoveryStore(await fixture());
     await store.write(PROJECT, 'src/Pump.st', 'one');

@@ -21,13 +21,11 @@ import { planExternalChanges } from './externalChanges';
 import { useProjectSources } from './projectSources';
 import { useIDEStore } from './useIDEStore';
 import { usePlantDocument } from './usePlantDocument';
-import { sceneEditsOf, takeSceneFromDisk } from '../plant/editSession';
-import { sceneOfPath } from '../plant/persistence/sceneFiles';
+import { sceneEditText, sceneEditsOf, takeSceneFromDisk } from '../plant/editSession';
 import { noteSeen } from '../utils/seenOnDisk';
 import { SHOW_OUTPUT } from './consoleEntries';
 import { sameContent } from './diskCheck';
 import { settingsQuestion, unreadableSettings } from './settingsCheck';
-import { usePlantMapSave } from './saveAll';
 import { clearOwnWrites, forgetOwnWrite, hasOwnWrite, recordOwnWrite, takeOwnWrite } from '../plant/persistence/sceneFiles';
 import { ask, useExternalConflicts, type ExternalConflict, type ExternalNotice } from './externalConflicts';
 
@@ -230,7 +228,7 @@ export function resolveConflict(path: string, choice: 'mine' | 'disk'): void {
     if (choice === 'disk' && conflict.disk !== null) {
       takeSceneFromDisk(path, conflict.disk);
       // The question about the other file of the scene goes with the last edit it was about.
-      setConflicts((previous) => previous.filter((item) => !item.scene || editedSceneText(item.path) !== undefined));
+      setConflicts((previous) => previous.filter((item) => !item.scene || sceneEditText(item.path) !== undefined));
     }
     return;
   }
@@ -331,17 +329,6 @@ async function ownWritesIn(paths: readonly string[]): Promise<Set<string>> {
   return own;
 }
 
-/**
- * The person's unsaved version of a file of a scene of the project, as a save would write it: in the Scene Editor, closed with Done, or
- * bindings of the plant map editor. Undefined when no save would write that file.
- */
-function editedSceneText(path: string): string | undefined {
-  const at = sceneOfPath(path);
-  const edits = sceneEditsOf(path);
-  if (!at?.map) return edits?.scene;
-  return edits?.map || usePlantMapSave.getState().offers[at.name === null ? 'project' : `file:${at.name}`]?.text;
-}
-
 /** What one batch of changes made outside Studio does to the open project. */
 export async function followExternalChange(change: { paths: readonly string[]; overflow: boolean }): Promise<void> {
   const { paths, overflow } = change;
@@ -362,7 +349,7 @@ export async function followExternalChange(change: { paths: readonly string[]; o
   const conflicted = new Set(useExternalConflicts.getState().conflicts.map((conflict) => conflict.path));
   // An open scene file with unsaved changes is asked about already.
   let followed = scenes.filter((path) => !own.has(path) && !conflicted.has(path));
-  if (followed.includes('plant-map.json') && sceneEditsOf('plant-map.json') && editedSceneText('plant-map.json') === undefined) {
+  if (followed.includes('plant-map.json') && sceneEditsOf('plant-map.json') && sceneEditText('plant-map.json') === undefined) {
     // The scene has unsaved edits and no map of its own, or one that could not be read: it takes the one on disk.
     const disk = await readProjectText('plant-map.json');
     if (disk !== undefined) {
@@ -372,7 +359,7 @@ export async function followExternalChange(change: { paths: readonly string[]; o
     }
   }
   if (followed.length === 0) return;
-  const edited = followed.map((path) => ({ path, mine: editedSceneText(path) }));
+  const edited = followed.map((path) => ({ path, mine: sceneEditText(path) }));
   if (edited.some((item) => item.mine !== undefined)) {
     // The person has an unsaved version of the project's scene: they choose, and nothing is dropped (§5.2 gap 3a, R4-15).
     const asked: ExternalConflict[] = [];

@@ -19,13 +19,14 @@ import { createSceneEditor, type SceneEditor } from './editor/model';
 import { offerPlantMap } from './mapOffer';
 import { readMapText } from './mapText';
 import { saveProjectScene, saveScene, sceneFilePaths, sceneOfPath, sceneText, type KnownScene } from './persistence/sceneFiles';
-import { registerSaveAllParticipant, takePlantMapOffer, type SaveAllResult } from '../store/saveAll';
+import { registerSaveAllParticipant, takePlantMapOffer, usePlantMapSave, type SaveAllResult } from '../store/saveAll';
 import { logSaveFailure } from '../store/saveFailure';
 import { registerUnsavedSource, useIDEStore } from '../store/useIDEStore';
 import { useConfigEditors } from '../store/useConfigEditors';
 import { usePlantDocument } from '../store/usePlantDocument';
 import { readTextAt } from '../utils/fileSystem';
-import { noteSeen } from '../utils/seenOnDisk';
+import { noteSeen, seenText } from '../utils/seenOnDisk';
+import type { KnownText } from '../store/diskCheck';
 
 export interface PlantEditSession {
   /** Null while no scene is being edited. */
@@ -299,6 +300,15 @@ export function sceneEditsOf(path: string): { scene: string; map: string } | und
     : undefined;
 }
 
+/** The unsaved text of one file of a scene: of the session, of the edits closed with Done, or of the bindings of the plant map editor. */
+export function sceneEditText(path: string): string | undefined {
+  const at = sceneOfPath(path);
+  if (!at) return undefined;
+  const edits = sceneEditsOf(path);
+  if (!at.map) return edits?.scene;
+  return edits?.map || usePlantMapSave.getState().offers[refOfPath(path)!]?.text;
+}
+
 const parsedOrNull = (text: string | null): unknown => {
   try {
     return JSON.parse(text ?? 'null');
@@ -469,13 +479,13 @@ export async function saveEditedScenes(only?: string): Promise<SaveAllResult & {
  * The files that hold edits nobody saved, as Save would write them (R4-14): of a scene the project already has, only the file that
  * changed; of any other, the scene and its map.
  */
-export function unsavedSceneFiles(): Array<{ path: string; content: string }> {
+export function unsavedSceneFiles(): Array<{ path: string; content: string; disk: KnownText }> {
   const handle = useIDEStore.getState().directoryHandle;
-  const { editor, mapEditor, sceneRef, hadMap, baseline, project, unsaved } = usePlantEdit.getState();
+  const { editor, mapEditor, sceneRef, hadMap, baseline, project, known, unsaved } = usePlantEdit.getState();
   const scenes = Object.entries(unsaved).filter(([ref]) => ref !== sceneRef);
   if (editor && mapEditor && sceneRef !== null) {
     const { file, map, text } = textsOf(editor, mapEditor, hadMap);
-    if (text !== baseline) scenes.push([sceneRef, { file, map, baseline, project }]);
+    if (text !== baseline) scenes.push([sceneRef, { file, map, baseline, project, known }]);
   }
   return scenes.flatMap(([ref, scene]) => {
     if (scene.project !== handle) return [];
@@ -485,9 +495,15 @@ export function unsavedSceneFiles(): Array<{ path: string; content: string }> {
     const name = own ? saveNameOf(ref, scene.file) : handle && takenIn(handle).get(ref)?.name;
     if (name === undefined) return []; // the name is being looked for (`begin`): the list is asked again when it is there
     const paths = sceneFilePaths(name);
+    // What ZPLC wrote or the person answered since is newer than what the scene was opened with.
+    const disk = (path: string, known: KnownText) => (handle && seenText(handle, path)) ?? known;
     return [
-      ...(changed(0, scene.file) ? [{ path: paths.scene, content: sceneText(scene.file) }] : []),
-      ...(mapToSave(scene) && changed(1, JSON.parse(scene.map)) ? [{ path: paths.map, content: scene.map }] : []),
+      ...(changed(0, scene.file)
+        ? [{ path: paths.scene, content: sceneText(scene.file), disk: disk(paths.scene, scene.known?.scene) }]
+        : []),
+      ...(mapToSave(scene) && changed(1, JSON.parse(scene.map))
+        ? [{ path: paths.map, content: scene.map, disk: disk(paths.map, scene.known?.map) }]
+        : []),
     ];
   });
 }
@@ -495,8 +511,9 @@ export function unsavedSceneFiles(): Array<{ path: string; content: string }> {
 /**
  * Puts a file of a scene that a crash left unsaved back among the unsaved edits (R4-14), beside what the disk has of the other one:
  * the plant document and the plant map editor show it, and Save writes it. False when `path` is no file of a scene or its text no JSON.
+ * `stranger`: the file on disk is one the copy was not made from, so a save has to ask about it.
  */
-export async function restoreSceneFile(path: string, content: string): Promise<boolean> {
+export async function restoreSceneFile(path: string, content: string, stranger = false): Promise<boolean> {
   const handle = useIDEStore.getState().directoryHandle;
   const at = sceneOfPath(path);
   const value = parsedOrNull(content);
@@ -506,19 +523,24 @@ export async function restoreSceneFile(path: string, content: string): Promise<b
   const [diskScene, diskMap] = await Promise.all([readTextAt(handle, paths.scene), readTextAt(handle, paths.map)]);
   if (useIDEStore.getState().directoryHandle !== handle) return false;
   const pending = usePlantEdit.getState().unsaved[ref];
-  if (at.map && !pending) offerPlantMap(handle, ref, content, diskMap);
+  if (at.map && !pending) offerPlantMap(handle, ref, content, stranger ? null : diskMap);
   else {
     const scene = parsedOrNull(diskScene);
     const { map, problem } = readMapText(diskMap ?? undefined);
     const draft = at.map || pending ? undefined : takePlantMapOffer(ref);
+    const unknown = stranger ? (at.map ? { map: null } : { scene: null }) : {};
     const next: UnsavedScene = pending
-      ? { ...pending, ...(at.map ? { map: content, unreadableMap: false } : { file: value as PlantSceneFile }) }
+      ? {
+          ...pending,
+          ...(at.map ? { map: content, unreadableMap: false } : { file: value as PlantSceneFile }),
+          known: pending.known && { ...pending.known, ...unknown },
+        }
       : {
           file: value as PlantSceneFile,
           map: draft?.text ?? (map ? JSON.stringify(map) : (diskMap ?? '')),
           unreadableMap: !draft && problem !== null,
           baseline: scene ? JSON.stringify([scene, map]) : null,
-          known: { scene: diskScene, map: draft ? draft.known : diskMap },
+          known: { scene: diskScene, map: draft ? draft.known : diskMap, ...unknown },
           project: handle,
         };
     usePlantEdit.setState((state) => ({ unsaved: { ...state.unsaved, [ref]: next } }));

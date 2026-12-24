@@ -18,6 +18,8 @@ export const RECOVERY_MAX_WAIT_MS = 4000;
 export interface ModifiedFile {
   path: string;
   content: string;
+  /** The text the disk had when this version was made from it: null when there was no file, undefined when nobody knows. */
+  disk?: string | null;
 }
 export interface RecoverySnapshot {
   rootId: string;
@@ -31,17 +33,21 @@ export interface RecoveryPlan {
 }
 
 /** What to send: the modified files whose kept content is missing or older, and the kept files that are no longer modified. */
-export function planRecovery(kept: ReadonlyMap<string, string>, modified: readonly ModifiedFile[]): RecoveryPlan {
+export function planRecovery(
+  kept: ReadonlyMap<string, string>,
+  modified: readonly ModifiedFile[],
+  keptDisk: ReadonlyMap<string, string | null | undefined> = new Map(),
+): RecoveryPlan {
   const current = new Set(modified.map((file) => file.path));
   return {
-    write: modified.filter((file) => kept.get(file.path) !== file.content),
+    write: modified.filter((file) => kept.get(file.path) !== file.content || keptDisk.get(file.path) !== file.disk),
     discard: [...kept.keys()].filter((path) => !current.has(path)),
   };
 }
 
 /** Where the entries go; both answer whether the main process did it. */
 export interface RecoveryTarget {
-  write(rootId: string, path: string, content: string): Promise<boolean>;
+  write(rootId: string, path: string, content: string, disk?: string | null): Promise<boolean>;
   discard(rootId: string, path: string): Promise<boolean>;
 }
 
@@ -72,6 +78,7 @@ export function createRecoverySaver({
   /** The project the entries below were sent for, and the content last kept for each of its files. */
   let rootId: string | null = null;
   const kept = new Map<string, string>();
+  const keptDisk = new Map<string, string | null | undefined>();
   let timer: Timer | null = null;
   let firstQueuedAt = 0;
   let chain: Promise<void> = Promise.resolve();
@@ -91,26 +98,32 @@ export function createRecoverySaver({
       const previous = rootId;
       await Promise.all([...kept.keys()].map((path) => target.discard(previous, path)));
       kept.clear();
+      keptDisk.clear();
       rootId = null;
     }
     if (snapshot === null) return;
     rootId = snapshot.rootId;
-    const plan = planRecovery(kept, snapshot.modified);
+    const plan = planRecovery(kept, snapshot.modified, keptDisk);
     // The writes go first: after a rename the old path has the only copy of the text, maybe an older one, until the new path has one.
     // So while a text could not be kept (an entry already there has another text), only the entries of saved files go: any other may be
     // the one it was renamed from.
     let missing = false;
     await Promise.all(
       plan.write.map(async (file) => {
-        if (await target.write(snapshot.rootId, file.path, file.content)) kept.set(file.path, file.content);
-        else missing = true;
+        if (await target.write(snapshot.rootId, file.path, file.content, file.disk)) {
+          kept.set(file.path, file.content);
+          keptDisk.set(file.path, file.disk);
+        } else missing = true;
       }),
     );
     if (missing && !told) onNotKept?.();
     if (plan.write.length > 0) told = missing;
     await Promise.all(
       plan.discard.map(async (path) => {
-        if ((!missing || snapshot.saved?.has(path)) && (await target.discard(snapshot.rootId, path))) kept.delete(path);
+        if ((!missing || snapshot.saved?.has(path)) && (await target.discard(snapshot.rootId, path))) {
+          kept.delete(path);
+          keptDisk.delete(path);
+        }
       }),
     );
   }
@@ -158,7 +171,7 @@ export interface RecoveryStoreState {
   isProjectOpen?: boolean;
   projectSession: number;
   directoryHandle?: unknown;
-  loadedFiles: ReadonlyMap<string, { path: string; content: string; isModified: boolean }>;
+  loadedFiles: ReadonlyMap<string, { path: string; content: string; isModified: boolean; diskContent?: string | null }>;
 }
 export interface RecoveryStoreLike<S extends RecoveryStoreState> {
   getState(): S;
@@ -189,9 +202,9 @@ export function startRecoveryPersistence<S extends RecoveryStoreState>(
 ): () => void {
   const bridge = () => (typeof window === 'undefined' ? undefined : window.electronAPI?.recovery);
   const target: RecoveryTarget = wiring.target ?? {
-    write: async (rootId, path, content) => {
+    write: async (rootId, path, content, disk) => {
       const current = bridge();
-      return current ? writeRecovery(current, rootId, path, content) : false;
+      return current ? writeRecovery(current, rootId, path, content, disk) : false;
     },
     discard: async (rootId, path) => {
       const current = bridge();
@@ -209,7 +222,7 @@ export function startRecoveryPersistence<S extends RecoveryStoreState>(
       const modified: ModifiedFile[] = [];
       const saved = new Set<string>();
       for (const file of state.loadedFiles.values()) {
-        if (file.isModified) modified.push({ path: file.path, content: file.content });
+        if (file.isModified) modified.push({ path: file.path, content: file.content, disk: file.diskContent });
         else saved.add(file.path);
       }
       // One copy per file: of zplc.json changed in its tab and in Project Settings, the one of the settings is kept.

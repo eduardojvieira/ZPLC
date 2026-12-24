@@ -57,7 +57,7 @@ export function RecoveryOffer() {
 
   const restore = useCallback(
     async (row: OfferRow) => {
-      if (!(await restoreUnsaved(row.path, row.content))) return;
+      if (!(await restoreUnsaved(row.path, row.content, row.disk))) return;
       // The main process already holds this text. A copy that could not be restored is not adopted: it would be removed as saved.
       if (rootId !== null) adoptRecovered(rootId, row.path, row.content);
       setRows((previous) => previous.filter((other) => other.path !== row.path));

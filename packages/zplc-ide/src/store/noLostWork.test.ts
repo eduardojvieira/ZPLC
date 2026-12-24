@@ -18,6 +18,7 @@ const { startEncodingNotice } = await import('./encodingNotice');
 const { useNotifications } = await import('./notifications');
 const { startAutosave } = await import('./autosave');
 const { autosaveDocuments, restoreUnsaved, tellKeptOnce, unsavedDocuments, watchUnsavedDocuments } = await import('./unsavedDocuments');
+const { sha256Text } = await import('../components/candidateSources');
 const { readFileSync } = await import('node:fs');
 const { join } = await import('node:path');
 
@@ -76,6 +77,9 @@ function edit(ref: string, done = false): void {
   editor.move(part.id, [part.position[0] + 1, part.position[1], part.position[2] + 1]);
   if (done) usePlantEdit.getState().end();
 }
+
+/** The mark of a copy that was made from what the disk holds now. */
+const markNow = async (path: string) => (disk.has(path) ? await sha256Text(disk.get(path)!) : null);
 
 const outside = async (path: string, text: string) => {
   disk.set(path, text);
@@ -275,7 +279,7 @@ describe('what a crash may take (R4-14)', () => {
       const copies = [...kept];
       crash();
       expect(unsavedDocuments()).toEqual([]);
-      for (const [path, content] of copies) expect(await restoreUnsaved(path, content)).toBe(true);
+      for (const [path, content] of copies) expect(await restoreUnsaved(path, content, await markNow(path))).toBe(true);
       expect(new Map(unsavedDocuments().map(({ path, content }) => [path, content]))).toEqual(before);
       expect(disk.get('scene.json')).toBe(sceneText); // nothing is written before the person saves
       expect(useIDEStore.getState().hasUnsavedChanges()).toBe(true);
@@ -293,10 +297,10 @@ describe('what a crash may take (R4-14)', () => {
 
   it('gives back bindings made in the plant map editor, in any order with their scene', async () => {
     const mine = mapText.replace(/"point": "[^"]*"/, '"point": "Main.Mine"');
-    await restoreUnsaved('plant-map.json', mine);
+    await restoreUnsaved('plant-map.json', mine, await markNow('plant-map.json'));
     expect(Object.keys(usePlantMapSave.getState().offers)).toEqual(['project']);
     const moved = JSON.stringify({ ...JSON.parse(sceneText), name: 'Moved' });
-    await restoreUnsaved('scene.json', moved);
+    await restoreUnsaved('scene.json', moved, await markNow('scene.json'));
     expect(usePlantMapSave.getState().offers).toEqual({});
     expect(await saveAllDocuments()).toEqual({ saved: 1, failed: [] });
     expect(disk.get('plant-map.json')).toContain('Main.Mine');
@@ -669,8 +673,8 @@ describe('what the copies and the saves hold', () => {
     offerPlantMap(root, 'project', mine, mapText);
     offerPlantMap(root, 'file:second', mine, mapText);
     expect(unsavedDocuments()).toEqual([
-      { path: 'plant-map.json', content: mine },
-      { path: 'scenes/second.plant-map.json', content: mine },
+      { path: 'plant-map.json', content: mine, disk: mapText },
+      { path: 'scenes/second.plant-map.json', content: mine, disk: mapText },
     ]);
   });
 
@@ -732,8 +736,132 @@ describe('what the copies and the saves hold', () => {
     };
     const fileTree = { id: 'root', name: 'p', type: 'directory', path: '', children: [node] };
     useIDEStore.setState({ fileTree, openTabs: [] } as never);
-    expect(await restoreUnsaved('zplc.json', '{ "name": "half')).toBe(true);
+    expect(await restoreUnsaved('zplc.json', '{ "name": "half', await markNow('zplc.json'))).toBe(true);
     expect(useIDEStore.getState().loadedFiles.get('file:zplc.json')?.content).toBe('{ "name": "half');
     useIDEStore.setState({ fileTree: null, openTabs: [], activeFileId: null });
+  });
+});
+
+describe('a file that changed on disk between the crash and the Restore', () => {
+  const theirScene = JSON.stringify({ ...JSON.parse(sceneText), name: 'Theirs' });
+  const theirMap = mapText.replace(/"point": "[^"]*"/, '"point": "Main.Theirs"');
+  const mineMap = mapText.replace(/"point": "[^"]*"/, '"point": "Main.Mine"');
+  const theirConfig = JSON.stringify({ ...CONFIG, name: 'Theirs' });
+  const root = () => useIDEStore.getState().directoryHandle!;
+  /** Each kind of file: how the person changes it, what another program writes, and what the disk holds when the person wins. */
+  const KINDS: Array<[path: string, change: () => void, theirs: string, mine: string]> = [
+    ['src/main.st', () => useIDEStore.getState().updateFileContent(MAIN, 'my hour'), 'theirs', 'my hour'],
+    ['zplc.json', () => useIDEStore.getState().updateProjectConfig({ name: 'My hour' }), theirConfig, 'My hour'],
+    ['scene.json', () => edit('project', true), theirScene, 'Belt to sensor'],
+    ['scenes/second.scene.json', () => edit('file:second', true), theirScene, 'Belt to sensor'],
+    ['plant-map.json', () => offerPlantMap(root(), 'project', mineMap, mapText), theirMap, 'Main.Mine'],
+    ['scenes/second.plant-map.json', () => offerPlantMap(root(), 'file:second', mineMap, mapText), theirMap, 'Main.Mine'],
+  ];
+  const main = () => ({ id: MAIN, name: 'main.st', language: 'ST', path: 'src/main.st', handle: fileAt('src/main.st') });
+  /** The application starts again and opens the same folder: nothing in memory, the settings and the text read from the disk. */
+  const start = async () => {
+    const text = disk.get('src/main.st')!;
+    usePlantEdit.setState({ editor: null, mapEditor: null, sceneRef: null, unsaved: {} });
+    usePlantMapSave.setState({ offers: {} });
+    useExternalConflicts.setState({ conflicts: [] });
+    useIDEStore.setState({
+      directoryHandle: directory(''),
+      projectConfigDirty: false,
+      loadedFiles: new Map([[MAIN, { ...main(), content: text, diskContent: text, isModified: false }]]),
+      fileTree: { id: 'root', name: 'p', type: 'directory', path: '', children: [{ ...main(), type: 'file' }] },
+    } as never);
+    const read = await readProjectConfig(root());
+    if (read.kind === 'valid') useIDEStore.setState({ projectConfig: read.config });
+  };
+  type Copy = { path: string; content: string; disk?: string | null };
+  /** The copies the main process holds after the last change, with the mark as `electron/recoveryStore.ts` keeps it. */
+  const copiesNow = async (): Promise<Copy[]> => {
+    const kept = new Map<string, Copy>();
+    const target = {
+      write: async (_root: string, path: string, content: string, base?: string | null) => {
+        kept.set(path, { path, content, disk: typeof base === 'string' ? await sha256Text(base) : base });
+        return true;
+      },
+      discard: async () => true,
+    };
+    const documents = { list: unsavedDocuments, watch: watchUnsavedDocuments };
+    const stop = startRecoveryPersistence(useIDEStore, { target, rootIdOf: () => 'root', documents });
+    await flushRecovery();
+    stop();
+    return [...kept.values()];
+  };
+  const reset = async (path: string) => {
+    disk.set('src/main.st', 'before');
+    disk.set('zplc.json', JSON.stringify(CONFIG));
+    for (const scene of ['scene.json', 'scenes/second.scene.json']) disk.set(scene, sceneText);
+    for (const map of ['plant-map.json', 'scenes/second.plant-map.json']) disk.set(map, mapText);
+    await start();
+    return KINDS.find(([kind]) => kind === path)!;
+  };
+  afterEach(() => useIDEStore.setState({ fileTree: null, openTabs: [], activeFileId: null }));
+
+  for (const [path] of KINDS) {
+    it(`${path}: Restore asks, no save writes before the answer, and a second crash asks again`, async () => {
+      const [, change, theirs, mine] = await reset(path);
+      change();
+      let [copy] = await copiesNow();
+      expect(copy).toMatchObject({ path });
+      disk.set(path, theirs);
+      for (let crash = 0; crash < 2; crash += 1) {
+        await start();
+        expect(await restoreUnsaved(copy!.path, copy!.content, copy!.disk)).toBe(true);
+        expect(questions()).toEqual([path]);
+        await autosaveDocuments();
+        expect((await saveAllDocuments()).saved).toBe(0);
+        expect(disk.get(path)).toBe(theirs);
+        [copy] = await copiesNow(); // the person answered nothing yet
+      }
+      resolveConflict(path, 'mine');
+      expect((await saveAllDocuments()).saved).toBe(1);
+      expect(disk.get(path)).toContain(mine);
+    });
+
+    it(`${path}: the disk's version is there to take, and the disk as it was asks nothing`, async () => {
+      const [, change, theirs] = await reset(path);
+      change();
+      const [copy] = await copiesNow();
+      await start();
+      expect(await restoreUnsaved(copy!.path, copy!.content, copy!.disk)).toBe(true);
+      expect(questions()).toEqual([]);
+      disk.set(path, theirs);
+      await start();
+      await restoreUnsaved(copy!.path, copy!.content, copy!.disk);
+      resolveConflict(path, 'disk');
+      await saveAllDocuments();
+      expect(disk.get(path)).toBe(theirs);
+    });
+
+    it(`${path}: an old copy with no mark asks when the disk has another text`, async () => {
+      const [, change] = await reset(path);
+      change();
+      const [copy] = await copiesNow();
+      await start();
+      await restoreUnsaved(copy!.path, copy!.content);
+      expect(questions()).toEqual([path]);
+    });
+  }
+
+  it('what was saved meanwhile is the base of the next copy, and an open question about the settings leaves none', async () => {
+    await reset('scene.json');
+    edit('project');
+    await saveAllDocuments();
+    const { editor } = usePlantEdit.getState();
+    const part = editor!.toFile().parts[0]!;
+    editor!.move(part.id, [part.position[0] + 2, part.position[1], part.position[2]]);
+    const [scene] = await copiesNow();
+    expect(scene).toMatchObject({ path: 'scene.json', disk: await sha256Text(disk.get('scene.json')!) });
+
+    await reset('zplc.json');
+    useIDEStore.getState().updateProjectConfig({ name: 'My hour' });
+    await outside('zplc.json', theirConfig);
+    const [settings] = await copiesNow();
+    await start();
+    await restoreUnsaved(settings!.path, settings!.content, settings!.disk);
+    expect(questions()).toEqual(['zplc.json']);
   });
 });

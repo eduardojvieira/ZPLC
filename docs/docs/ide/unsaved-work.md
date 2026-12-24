@@ -21,6 +21,8 @@ ZPLC keeps a copy of everything you have not saved in its private user-data dire
 
 If ZPLC was killed or crashed, open the project again. A **Recover unsaved changes** dialog lists each file that had changes, with the time the copy was kept. **Restore**, which has the focus when the dialog opens, puts the changes back, still unsaved: the text in its editor, a scene and its bindings in the plant document and the plant map, the settings in **Project Settings**. **Discard** removes the copy. Closing the dialog decides nothing, and the copies are offered again next time. A copy that equals the file on disk is removed without asking, and so is one of a text file that is gone; a scene that was never saved is offered.
 
+If a file changed on disk after its copy was made, for example because you updated the project with git before you opened it again, **Restore** puts your version back and asks at once which of the two to keep. Nothing is saved over the version on disk before you answer.
+
 If only the page inside the window crashes, ZPLC asks whether to reload it. After **Reload**, open the project again: the same dialog offers the copies.
 
 Limits: a project keeps copies of at most 256 files and about 64 MB of text. When ZPLC cannot keep the copies, for example because the disk is full, a notice says so: save your work then. What you did in the last second before a crash, the undo history, and what you typed in a field or a dialog and did not apply yet are not in the copies.

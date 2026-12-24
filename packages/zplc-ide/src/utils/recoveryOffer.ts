@@ -12,6 +12,8 @@ export interface OfferRow {
   name: string;
   content: string;
   savedAt: number;
+  /** What the disk held when the copy was made (`RecoveryEntry.disk`). */
+  disk?: string | null;
 }
 export interface Offer {
   rows: OfferRow[];
@@ -35,7 +37,13 @@ export function offerRows(
     const current = disk.get(entry.path);
     if (current === undefined) continue; // not readable now: neither offered nor removed, so that the next start can try again
     if (current === null ? document(entry.path) : current !== entry.content)
-      rows.push({ path: entry.path, name: entry.path.split('/').at(-1) ?? entry.path, content: entry.content, savedAt: entry.savedAt });
+      rows.push({
+        path: entry.path,
+        name: entry.path.split('/').at(-1) ?? entry.path,
+        content: entry.content,
+        savedAt: entry.savedAt,
+        disk: entry.disk,
+      });
     else drop.push(entry.path);
   }
   return { rows, drop };

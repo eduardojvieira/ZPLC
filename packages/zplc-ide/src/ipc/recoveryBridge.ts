@@ -7,9 +7,15 @@ import { parseRecoveryEntry, type RecoveryBridge, type RecoveryEntry } from '../
 import { debugLog } from '../utils/debugLog';
 
 /** True when the main process kept the content of the file. */
-export async function writeRecovery(bridge: RecoveryBridge, rootId: string, path: string, content: string): Promise<boolean> {
+export async function writeRecovery(
+  bridge: RecoveryBridge,
+  rootId: string,
+  path: string,
+  content: string,
+  disk?: string | null,
+): Promise<boolean> {
   try {
-    await bridge.write({ rootId, path, content });
+    await bridge.write({ rootId, path, content, ...(disk === undefined ? {} : { disk }) });
     return true;
   } catch (error) {
     debugLog('[Recovery] write failed', error);

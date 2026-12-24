@@ -2,30 +2,37 @@
  * The unsaved work outside the open text files, for what protects it (R4-14): the project settings, the scenes and their plant maps.
  * The recovery copies keep them, a restart after a crash puts them back, and autosave writes them, as "Save all" does.
  */
-import { restoreSceneFile, unsavedSceneFiles, usePlantEdit } from '../plant/editSession';
+import { sha256Text } from '../components/candidateSources';
+import { restoreSceneFile, sceneEditText, unsavedSceneFiles, usePlantEdit } from '../plant/editSession';
 import { sceneFilePaths } from '../plant/persistence/sceneFiles';
 import { t } from '../i18n';
 import { parseAndMigrateProject } from '../project/projectModel';
 import type { ZPLCProjectV2 } from '../types';
-import { fileTreeFileId } from '../utils/fileSystem';
-import { useExternalConflicts } from './externalConflicts';
+import { fileTreeFileId, readProjectConfig, readTextAt } from '../utils/fileSystem';
+import { seenText } from '../utils/seenOnDisk';
+import { sameContent } from './diskCheck';
+import { ask, useExternalConflicts } from './externalConflicts';
 import { useNotifications } from './notifications';
 import type { ModifiedFile } from './recoveryPersistence';
 import { saveAllDocuments, usePlantMapSave } from './saveAll';
+import { settingsQuestion } from './settingsCheck';
 import { useIDEStore } from './useIDEStore';
 
 const CONFIG = 'zplc.json';
 
 /** Each document with unsaved changes, by the path Save gives it and the text it would hold. */
 export function unsavedDocuments(): ModifiedFile[] {
-  const { projectConfig, projectConfigDirty } = useIDEStore.getState();
+  const { projectConfig, projectConfigDirty, directoryHandle } = useIDEStore.getState();
+  // While the question about the settings is open the disk has a version the person did not take: the next start has to ask again.
+  const asked = useExternalConflicts.getState().conflicts.some((conflict) => conflict.path === CONFIG);
+  const settingsDisk = asked ? null : directoryHandle ? seenText(directoryHandle, CONFIG) : undefined;
   return [
-    ...(projectConfig && projectConfigDirty ? [{ path: CONFIG, content: JSON.stringify(projectConfig, null, 2) }] : []),
+    ...(projectConfig && projectConfigDirty ? [{ path: CONFIG, content: JSON.stringify(projectConfig, null, 2), disk: settingsDisk }] : []),
     ...unsavedSceneFiles(),
-    ...Object.values(usePlantMapSave.getState().offers).map(({ key, text }) => ({
-      path: sceneFilePaths(key === 'project' ? null : key.slice('file:'.length)).map,
-      content: text,
-    })),
+    ...Object.values(usePlantMapSave.getState().offers).map(({ key, text, known }) => {
+      const path = sceneFilePaths(key === 'project' ? null : key.slice('file:'.length)).map;
+      return { path, content: text, disk: (directoryHandle && seenText(directoryHandle, path)) ?? known };
+    }),
   ];
 }
 
@@ -57,14 +64,51 @@ export function watchUnsavedDocuments(changed: () => void): () => void {
   return () => stops.forEach((stop) => stop());
 }
 
-/** Puts what a recovery copy holds back as unsaved work, in the document or the text file it belongs to. False when it could not. */
-export async function restoreUnsaved(path: string, content: string): Promise<boolean> {
+/** The text on disk when it is none that the copy was made from (`RecoveryEntry.disk`): a save of the copy would lose it. */
+async function strangerOnDisk(path: string, content: string, mark: string | null | undefined): Promise<string | null> {
+  const { directoryHandle } = useIDEStore.getState();
+  const disk = directoryHandle && (await readTextAt(directoryHandle, path));
+  if (!disk || disk.trim() === '' || sameContent(disk, content)) return null;
+  return mark && (await sha256Text(disk)) === mark ? null : disk;
+}
+
+/**
+ * Puts what a recovery copy holds back as unsaved work, in the document or the text file it belongs to. False when it could not. A file
+ * that changed on disk since the copy was made is asked about at once, and no save writes it before the answer.
+ */
+export async function restoreUnsaved(path: string, content: string, mark?: string | null): Promise<boolean> {
+  const session = useIDEStore.getState().projectSession;
+  const disk = await strangerOnDisk(path, content, mark);
+  if (useIDEStore.getState().projectSession !== session) return false;
+  if (!(await putBack(path, content, disk !== null))) return false;
+  if (disk !== null) await askAboutDisk(path, disk);
+  return true;
+}
+
+/** The question about the version on disk, as the watch of the folder asks it for the same document. */
+async function askAboutDisk(path: string, disk: string): Promise<void> {
+  const { directoryHandle, projectConfig, projectConfigDirty } = useIDEStore.getState();
+  if (path === CONFIG && projectConfigDirty && projectConfig && directoryHandle) {
+    const read = await readProjectConfig(directoryHandle);
+    if (read.kind === 'valid') ask(settingsQuestion(projectConfig, read.config)); // one that cannot be read stops the save by itself
+    return;
+  }
+  const edits = sceneEditText(path);
+  ask({ path, name: path.split('/').at(-1)!, disk, ...(edits === undefined ? {} : { scene: { mine: edits } }) });
+}
+
+/** `stranger`: the disk has a version the copy was not made from, so it is not recorded as the base of what is put back. */
+async function putBack(path: string, content: string, stranger: boolean): Promise<boolean> {
   if (path === CONFIG && restoreSettings(content)) return true; // text that is no settings goes back to its tab
-  if (await restoreSceneFile(path, content)) return true;
+  if (await restoreSceneFile(path, content, stranger)) return true;
   const fileId = fileTreeFileId(path);
   await useIDEStore.getState().openFile(fileId);
   if (!useIDEStore.getState().loadedFiles.has(fileId)) return false;
   useIDEStore.getState().updateFileContent(fileId, content);
+  if (stranger) {
+    const { loadedFiles } = useIDEStore.getState();
+    useIDEStore.setState({ loadedFiles: new Map(loadedFiles).set(fileId, { ...loadedFiles.get(fileId)!, diskContent: null }) });
+  }
   return true;
 }
 

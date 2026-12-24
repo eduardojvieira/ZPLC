@@ -29,10 +29,16 @@ export interface RecoveryEntry {
   path: string;
   content: string;
   savedAt: number;
+  /**
+   * SHA-256 of the text the file had on disk when this version was made from it, null when there was no file. Absent in a copy of an
+   * older ZPLC, or when nobody knew: Restore then treats any other text on disk as one that nobody has seen.
+   */
+  disk?: string | null;
 }
 
 export interface RecoveryRequests {
-  write: { rootId: string; path: string; content: string };
+  /** `disk` is the text the file had on disk when the content was made from it, null for no file; the store keeps only its digest. */
+  write: { rootId: string; path: string; content: string; disk?: string | null };
   list: { rootId: string };
   /** `path: null` removes every entry of the project. */
   discard: { rootId: string; path: string | null };
@@ -54,6 +60,9 @@ function hasExactKeys(value: Record<string, unknown>, keys: readonly string[]): 
   return own.length === keys.length && keys.every((key) => Object.hasOwn(value, key));
 }
 
+/** The optional key of a message: named only when it is there. */
+const diskKey = (value: Record<string, unknown>): string[] => (Object.hasOwn(value, 'disk') ? ['disk'] : []);
+
 const isRootId = (value: unknown): value is string =>
   typeof value === 'string' && value.length >= 1 && value.length <= RECOVERY_LIMITS.maxRootIdChars;
 
@@ -62,11 +71,14 @@ export function isRecoveryContent(value: unknown): value is string {
   return typeof value === 'string' && value.length <= RECOVERY_LIMITS.maxContentChars;
 }
 
-/** Exactly `{ rootId, path, content }`: a relative project path that session documents also accept, and bounded text. */
+/** Exactly `{ rootId, path, content }`, and `disk` when it is known: a relative project path that session documents also accept, and bounded text. */
 export function parseRecoveryWrite(value: unknown): RecoveryRequests['write'] | null {
-  if (!isPlainObject(value) || !hasExactKeys(value, ['rootId', 'path', 'content'])) return null;
-  const { rootId, path, content } = value;
-  return isRootId(rootId) && isSessionPath(path) && isRecoveryContent(content) ? { rootId, path, content } : null;
+  if (!isPlainObject(value) || !hasExactKeys(value, ['rootId', 'path', 'content', ...diskKey(value)])) return null;
+  const { rootId, path, content, disk } = value;
+  if (disk !== undefined && disk !== null && !isRecoveryContent(disk)) return null;
+  return isRootId(rootId) && isSessionPath(path) && isRecoveryContent(content)
+    ? { rootId, path, content, ...(disk === undefined ? {} : { disk }) }
+    : null;
 }
 
 export function parseRecoveryList(value: unknown): RecoveryRequests['list'] | null {
@@ -82,9 +94,10 @@ export function parseRecoveryDiscard(value: unknown): RecoveryRequests['discard'
 
 /** A fresh, validated entry read back from storage or from the main process, or null for anything that is not one. */
 export function parseRecoveryEntry(value: unknown): RecoveryEntry | null {
-  if (!isPlainObject(value) || !hasExactKeys(value, ['path', 'content', 'savedAt'])) return null;
-  const { path, content, savedAt } = value;
+  if (!isPlainObject(value) || !hasExactKeys(value, ['path', 'content', 'savedAt', ...diskKey(value)])) return null;
+  const { path, content, savedAt, disk } = value;
+  if (disk !== undefined && disk !== null && !(typeof disk === 'string' && /^[0-9a-f]{64}$/.test(disk))) return null;
   if (!isSessionPath(path) || !isRecoveryContent(content) || typeof savedAt !== 'number' || !Number.isFinite(savedAt) || savedAt < 0)
     return null;
-  return { path, content, savedAt };
+  return { path, content, savedAt, ...(disk === undefined ? {} : { disk }) };
 }

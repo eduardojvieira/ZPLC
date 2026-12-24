@@ -21,6 +21,8 @@ ZPLC guarda una copia de todo lo que usted no ha guardado en su directorio priva
 
 Si ZPLC se cerró de golpe o falló, abra el proyecto otra vez. Un diálogo **Recuperar cambios sin guardar** lista cada archivo que tenía cambios, con la hora en que se guardó la copia. **Restaurar**, que tiene el foco cuando se abre el diálogo, devuelve los cambios, todavía sin guardar: el texto a su editor, una escena y sus enlaces al documento de la planta y al mapa de la planta, y la configuración a **Configuración del proyecto**. **Descartar** elimina la copia. Cerrar el diálogo no decide nada, y las copias se vuelven a ofrecer la próxima vez. Una copia igual al archivo en disco se elimina sin preguntar, y también la de un archivo de texto que ya no existe; una escena que nunca se guardó sí se ofrece.
 
+Si un archivo cambió en el disco después de hacerse su copia, por ejemplo porque usted actualizó el proyecto con git antes de abrirlo otra vez, **Restaurar** devuelve su versión y pregunta enseguida cuál de las dos conservar. Nada se guarda sobre la versión del disco antes de que usted responda.
+
 Si solo falla la página que está dentro de la ventana, ZPLC pregunta si quiere recargarla. Después de **Recargar**, abra el proyecto otra vez: el mismo diálogo ofrece las copias.
 
 Límites: un proyecto conserva copias de 256 archivos como máximo y de unos 64 MB de texto. Cuando ZPLC no puede conservar las copias, por ejemplo porque el disco está lleno, un aviso lo dice: guarde entonces su trabajo. Lo que usted hizo en el último segundo antes del cierre inesperado, el historial de deshacer y lo que escribió en un campo o un diálogo y todavía no aplicó no están en las copias.
