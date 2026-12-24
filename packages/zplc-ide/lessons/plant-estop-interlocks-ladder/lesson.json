@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "id": "plant-estop-interlocks-ladder",
-  "version": 10,
+  "version": 12,
   "order": 1181,
   "module": 18,
   "level": "advanced",
-  "prerequisites": ["plant-three-level-lifts", "interlock-guard-permissive"],
+  "prerequisites": ["plant-lift-stacking", "interlock-guard-permissive"],
   "languages": ["LD"],
   "tracks": ["simulation"],
   "unsupported": {

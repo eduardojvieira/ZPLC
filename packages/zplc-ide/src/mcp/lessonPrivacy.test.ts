@@ -2,15 +2,15 @@
 // solutions are hidden is read from `<userData>/zplc-learn-policy.v1.json` (shared/learnPolicyModel.ts) and fails closed: no
 // file, a broken file, or no --user-data at all means hidden. No tool, argument or resource can turn it off.
 import { afterEach, describe, expect, test } from 'bun:test';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/server';
 import { LEARN_POLICY_FILENAME } from '../../shared/learnPolicyModel';
-import { buildProjectContext } from '../ai/projectContext';
+import { buildProjectContext, capContext } from '../ai/projectContext';
 import { LESSON_INDEX } from '../generated/lessonIndex';
-import { lessonCurrentResource } from './resources';
+import { bounded, lessonCurrentResource } from './resources';
 import { buildMcpServer, openMcpUserData, openMcpWorkspace, type McpWorkspace } from './server';
 
 const LESSON = 'ld-no-nc-contacts';
@@ -60,11 +60,35 @@ describe('AIX-002 zplc://lesson/current reads the lesson goal and never its solu
     expectNoSolution(body, await solutionText());
   });
 
+  test('the text of every lesson is whole, for the MCP and for the Assistant (AJ-16)', () => {
+    for (const { id, text, languages } of LESSON_INDEX.lessons)
+      for (const locale of ['en', 'es'] as const) {
+        const { lesson } = buildProjectContext({ lesson: { manifest: { id, languages }, text: text[locale] } }, { solutionsHidden: false });
+        expect(lesson!.hints.map((hint) => hint.text)).toEqual(text[locale].hints.map((hint) => hint.text));
+        expect(capContext({ lesson }), `${id} ${locale}`).toEqual({ lesson });
+        expect(bounded({ lesson }), `${id} ${locale}`).toEqual({ value: { lesson }, truncated: false });
+      }
+  });
+
+  test('the stages are named in order, without their text, and the open one is asked of the person (AJ-17)', async () => {
+    const body = await lessonCurrentResource(await lessonWorkspace());
+    const { stages, stageNote } = (body as { lesson: { stages: Array<{ key: string }>; stageNote: string } }).lesson;
+    expect(stages).toEqual(entry.text.en.stages.map(({ key, title }) => ({ key, title })));
+    expect(stageNote).toContain('ask them');
+  });
+
   test('a missing or broken policy file is read as hidden', async () => {
     for (const policy of [undefined, '{', JSON.stringify({ hideSolutions: 'no' }), JSON.stringify({ hideSolutions: false, extra: 1 })]) {
       const body = await lessonCurrentResource(await lessonWorkspace(policy));
       expect((body as { lesson: { solutionsHidden: boolean } }).lesson.solutionsHidden, String(policy)).toBe(true);
     }
+  });
+
+  test('opening a hint saves the progress file in <userData>, and the lesson stays readable (R4-24)', async () => {
+    const workspace = await lessonWorkspace(JSON.stringify({ hideSolutions: false }));
+    await writeFile(join(workspace.userData!.root, '.progress.tmp'), '{}');
+    await rename(join(workspace.userData!.root, '.progress.tmp'), join(workspace.userData!.root, 'zplc-learn-progress.v2.json'));
+    expect(await lessonCurrentResource(workspace)).toMatchObject({ ok: true, lesson: { solutionsHidden: false } });
   });
 
   test('without --user-data the lesson is still found by its folder and its solutions are hidden', async () => {
@@ -83,7 +107,10 @@ describe('AIX-002 zplc://lesson/current reads the lesson goal and never its solu
     temporary.push(root);
     await cp(fileURLToPath(new URL(`../../projects/${entry.starter.project}`, import.meta.url)), root, { recursive: true });
     const workspace = await openMcpWorkspace(root);
-    expect(await lessonCurrentResource(workspace!)).toMatchObject({ ok: false, error: 'MCP_NOT_FOUND' });
+    const body = await lessonCurrentResource(workspace!);
+    expect(body).toMatchObject({ ok: false, error: 'MCP_NOT_FOUND', message: 'This project is not a lesson.' });
+    expect(String(body.nextStep)).toContain('open the lesson in ZPLC');
+    expect(String(body.nextStep)).not.toContain('scenarios_list');
   });
 
   test('no tool takes an argument that turns hideSolutions off, and lesson/current takes none', async () => {

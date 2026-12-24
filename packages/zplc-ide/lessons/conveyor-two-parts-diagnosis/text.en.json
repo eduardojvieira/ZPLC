@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "Reproducible diagnosis: two parts, one decision",
-  "summary": "Use the versioned schedule to distinguish one metal part from one non-metal part without inventing observability.",
+  "summary": "Carry what the metal sensor saw to the diverter, so that the metal part is diverted and the next part is not.",
   "scope": "Passing means your program behaved correctly in the simulator on this computer. It says nothing about a real machine, its timing or its safety.",
   "objectives": [
     "Distinguish a metal part from a non-metal part when two sensors see each part at different moments.",
@@ -23,7 +23,7 @@
     {
       "key": "schedule",
       "title": "Read the schedule",
-      "body": "The JSON schedules classifier→diverter at {{t:20}}→{{t:30}} ms and {{t:50}}→{{t:70}} ms, with a {{t:10}} ms tick through {{t:80}} ms. Start is pressed only at {{t:0}} ms, and the belt must keep running after it.",
+      "body": "The first part is at the classifier at {{t:20}} ms and at the diverter at {{t:30}} ms; the second is at the classifier at {{t:50}} ms and at the diverter at {{t:70}} ms. A scan lasts {{t:10}} ms and the run ends at {{t:80}} ms. Start is pressed only at {{t:0}} ms, and the belt must keep running after it.",
       "checkpoint": "The three assertions are {{v:Conveyor.BeltCommand=true,Conveyor.DiverterCommand=true@30|AT@30 Belt=true/Diverter=true}}, {{v:Conveyor.BeltCommand=true,Conveyor.DiverterCommand=false@70|AT@70 Belt=true/Diverter=false}}, and NEVER Diverter=true with Belt=false."
     },
     {
@@ -42,12 +42,12 @@
       "key": "observe",
       "title": "Diagnose",
       "body": "{{ui:learn.check}} proves only the outputs of the simulation: compare what the belt and the diverter do at {{t:30}} and {{t:70}} ms.",
-      "checkpoint": "It does not record the inputs, the physical parts or the internal memory of the program."
+      "checkpoint": "The run shows the outputs only. What the memory held at each moment you work out from the schedule."
     },
     {
       "key": "reflect",
       "title": "Limits",
-      "body": "Repeat the same scenario for a reproducible decision about the outputs of the simulation.",
+      "body": "Take the statement that clears the memory out of your program and press {{ui:learn.check}} again. At which time does the scenario notice, and why not with the first part?",
       "checkpoint": "What the assertions check is tested; nothing else is."
     }
   ],

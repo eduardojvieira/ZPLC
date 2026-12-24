@@ -62,6 +62,12 @@
       "files": {
         "src/MotorPlant.st": "PROGRAM MotorPlant\nVAR_INPUT Start AT %I0.0 : BOOL; Stop AT %I0.1 : BOOL; AtSpeed AT %I0.2 : BOOL; GuardClosed AT %I0.3 : BOOL; END_VAR\nVAR_OUTPUT Command AT %Q0.0 : BOOL; Running AT %Q0.1 : BOOL; END_VAR\nVAR T : R_TRIG; END_VAR\nT(CLK := Start AND GuardClosed); Command := (T.Q OR Command) AND NOT Stop AND GuardClosed;\nRunning := Command AND AtSpeed;\nEND_PROGRAM\n"
       }
+    },
+    {
+      "intent": "looks for the press of Start only while Stop is not pressed, so a Start pressed during a Stop starts the motor when Stop is released",
+      "files": {
+        "src/MotorPlant.st": "PROGRAM MotorPlant\nVAR_INPUT\n    Start AT %I0.0 : BOOL;\n    Stop AT %I0.1 : BOOL;\n    AtSpeed AT %I0.2 : BOOL;\n    GuardClosed AT %I0.3 : BOOL;\nEND_VAR\nVAR_OUTPUT Command AT %Q0.0 : BOOL; Running AT %Q0.1 : BOOL; END_VAR\nVAR StartPress : R_TRIG; END_VAR\n(* Only a new press starts the motor: a Start that is still held down when the\n   guard closes gives no edge, so the motor stays stopped. *)\nIF Stop THEN Command := FALSE;\nELSE StartPress(CLK := Start); Command := (StartPress.Q OR Command) AND GuardClosed; END_IF;\nRunning := Command AND AtSpeed;\nEND_PROGRAM\n"
+      }
     }
   ]
 }

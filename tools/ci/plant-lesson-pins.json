@@ -1,6 +1,6 @@
 {
   "conveyor-sorting-sfc": {
-    "sha256": "0cb610ab3f754cf939fe1b80356d9629134beeed93a2900b1996000d596562d0",
+    "sha256": "85fd61eace2bfa1298ab5dbd1e9695e47b55985d905058e4804c6bd51a3ded86",
     "starter": "sfc_conveyor_sorting_starter",
     "solution": "sfc_conveyor_sorting"
   },
@@ -15,7 +15,7 @@
     "solution": "pedestrian_crossing"
   },
   "interlock-guard-permissive": {
-    "sha256": "3a519ef22ad95bd88383d37c87553bc0afee52a1de5605596440089c7a069e5a",
+    "sha256": "ce194e3bb652f3e00df3934fc8fa147e384c7b293c989102b6b97705cd218f9b",
     "starter": "interlock_guard_starter",
     "solution": "interlock_guard"
   },
@@ -25,28 +25,28 @@
     "solution": "fbd_interlock_guard"
   },
   "interlock-guard-permissive-il": {
-    "sha256": "6ffc4a74fd39e3cec015cfce8d79a9860e8fd254f143438bea0d61d1794b8a63",
+    "sha256": "ce194e3bb652f3e00df3934fc8fa147e384c7b293c989102b6b97705cd218f9b",
     "starter": "il_interlock_guard_starter",
     "solution": "il_interlock_guard"
   },
   "motor-plant-feedback": {
-    "sha256": "8e545033f57a6ec3df9019b295286a575bffd0010d174ffd6683f10a74631468",
+    "sha256": "994c96fe54ee246644033b9268acd1711294f70e504f71eacfad93bd7d0759a8",
     "starter": "motor_plant_starter",
-    "solution": "motor_plant"
+    "solution": "motor_plant_feedback"
   },
   "tank-level-fault-reset": {
-    "sha256": "c2151bc0235bdd859d77618cec1977d45467f55e8a175a2feb733a1bf8139b6c",
+    "sha256": "d4efdbf4e12ed52f24b4efb0b03facaa434b80c58ba2bf00f4a827e1f4785df6",
     "starter": "tank_level_starter",
     "solution": "tank_level"
   },
   "tank-level-fault-reset-ladder": {
-    "sha256": "881a8c7220930e5be4ad73a8ad6d25d172784b508ee94937c958b60d9f13f81a",
+    "sha256": "a73ed6c535d65fbeec68aa38febbc0f15f3c9f210c02371c9d02ba59be0b3cb4",
     "starter": "ld_tank_level_starter",
     "solution": "ld_tank_level"
   },
   "conveyor-classification-jam": {
     "sha256": "e77da7a6e13e4c5e8b1d3ec2ffdfc050ff4d4d54f9f7b4aadad77dc6263be58d",
     "starter": "conveyor_01_starter",
-    "solution": "conveyor_01"
+    "solution": "conveyor_jam"
   }
 }

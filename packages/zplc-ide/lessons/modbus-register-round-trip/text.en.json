@@ -31,7 +31,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the Modbus server of the simulation running.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the register written and the value read back: both must be confirmed in time, with no failure, and must go OFF when the request ends. There must also be a moment with Written ON and Match still OFF, because the read is an exchange of its own."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check that the write and the read back are both confirmed in time, with no failure, and that both outputs go OFF when the request ends. There must also be a moment with Written ON and Match still OFF, because the read is an exchange of its own. No request fails in this scenario, so it does not show whether Failed would turn ON; and the server always gives back what was written, so it does not show whether your program compares the value."
     },
     {
       "key": "observe",

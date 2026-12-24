@@ -8,6 +8,29 @@ A PLC runs its program over and over, in a loop called the **scan cycle**. Each 
 
 Then the next scan starts. An input that changes in the middle of a scan is seen only at the start of the next one, and an output takes the last value the program gave it during the scan.
 
+## The parts of a program
+
+Before you write a program of your own, here is a small one with every part that the lessons use.
+
+```st
+PROGRAM DoorLamp
+VAR_INPUT DoorOpen AT %I0.0 : BOOL; END_VAR
+VAR_OUTPUT Lamp AT %Q0.0 : BOOL; Quiet AT %Q0.1 : BOOL; END_VAR
+VAR Late : BOOL := FALSE; END_VAR
+(* the lamp follows the door, one scan late *)
+Lamp := Late;
+Quiet := NOT Late AND NOT DoorOpen;
+Late := DoorOpen;
+END_PROGRAM
+```
+
+- **Declarations.** Every name the program uses is declared first, as a name, a colon, a type and a semicolon. `BOOL` is the type of a signal that is either TRUE or FALSE; ON and OFF say the same of an input or an output. `VAR_INPUT` holds what comes in, `VAR_OUTPUT` what goes out, and `VAR` what the program keeps for itself. `END_VAR` closes each group.
+- **A first value.** `:= FALSE` in a declaration is the value the variable has when the program starts.
+- **An address.** `AT %I0.0` ties a name to a place: `%I` is an input, `%Q` an output, and the numbers say which one. Some programs write `%IX0.0` and `%QX0.0`; the X says "one bit", and it is the same place. The declarations of your practice have their addresses already.
+- **Statements.** `Lamp := Late;` works out the right side and stores it in the name on the left. Read `:=` as "becomes". Each statement ends with a semicolon.
+- **AND and NOT.** `NOT` turns TRUE into FALSE and FALSE into TRUE. `A AND B` is TRUE only when both are TRUE, so `A AND NOT B` is TRUE only when A is TRUE and B is FALSE.
+- **Comments.** The text between `(*` and `*)` is for people; the PLC skips it.
+
 ## A variable remembers
 
 A variable declared in `VAR` belongs to the program, not to a wire. It keeps its value from the end of one scan to the start of the next, until a statement gives it a new one. That is the memory of a program.
@@ -65,11 +88,11 @@ This program has one memory and one statement that reads it. The practice asks f
 ## Check yourself
 
 ```quiz
-question: The box counter is written in the other order, EyeBefore := Eye; and then Left := EyeBefore AND NOT Eye;. What does Left do when a box leaves?
+question: The float program is written in the other order, FloatBefore := Float; and then Changed := Float XOR FloatBefore;. What does Changed do when the water rises over the switch?
 options:
-  - { text: 'Nothing: it stays FALSE', correct: true, feedback: 'Yes. EyeBefore already holds the Eye of this scan when Left reads it, so the test compares Eye with itself.' }
-  - { text: 'It is TRUE for one scan', feedback: 'For that, Left must read EyeBefore before EyeBefore is updated.' }
-  - { text: 'It is TRUE while the box is in front of the sensor', feedback: 'Left needs EyeBefore TRUE and Eye FALSE in the same scan, and this order never gives that.' }
+  - { text: 'Nothing: it stays FALSE', correct: true, feedback: 'Yes. FloatBefore already holds the Float of this scan when Changed reads it, so the test compares Float with itself.' }
+  - { text: 'It is TRUE for one scan', feedback: 'For that, Changed must read FloatBefore before FloatBefore is updated.' }
+  - { text: 'It is TRUE while the water is above the switch', feedback: 'Changed needs Float and FloatBefore to differ in the same scan, and this order never gives that.' }
 ```
 
 ```quiz

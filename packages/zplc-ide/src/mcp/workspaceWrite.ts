@@ -17,14 +17,17 @@
  *
  * It opens no device, port, socket or process (AGENTS.md rule 8).
  */
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { lstat, mkdir, mkdtemp, open, readFile, readdir, realpath, rename, rm, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { candidateLanguageOf, isCandidateSourcePath } from '../ai/candidatePaths';
 import { canonicalManifest } from '../ai/changeSetPrepare';
+import { manifestDrops } from '../ai/manifestDrops';
+import { fileVersion } from './fileVersion';
+import { isNamedDrop, restoreHidden, type Restored } from '../ai/hiddenFields';
 import { manifestSensitivePaths } from '../ai/manifestPrivacy';
-import { directoryIdentity, sameDirectoryIdentity, type DirectoryIdentity } from '../cli/firmwareBuildRunner';
+import { directoryIdentity, sameDirectoryIdentity } from '../cli/firmwareBuildRunner';
 import { compilerCheck, projectValidate, scenariosCheck, visualFileDiagnostics } from '../cli/toolApi';
 import { readWorkspace, readWorkspaceProjectFile, readWorkspaceScenarios, type ToolDiagnostic } from '../cli/workspace';
 import { parseScenarioFile } from '../learn/lessonPackage';
@@ -44,10 +47,11 @@ export interface WorkspaceWriteArgs {
   compileCheck?: boolean;
   requireCompile?: boolean;
   expectedBaseSha256?: Record<string, string>;
+  removeFromManifest?: string[];
 }
 
-/** @internal Test seam: runs before each rename of a commit; a throw is a failed rename. */
-export const __workspaceWriteTestHooks: { rename?: (from: string, to: string) => Promise<void> } = {};
+/** @internal Test seams: `rename` runs before each rename of a commit, and a throw is a failed rename; `checked`, after the check. */
+export const __workspaceWriteTestHooks: { rename?: (from: string, to: string) => Promise<void>; checked?: () => Promise<void> } = {};
 
 type Kind = 'ST' | 'IL' | 'LD' | 'FBD' | 'SFC' | 'manifest' | 'scenario' | 'scene' | 'plant-map';
 type Body = Record<string, unknown>;
@@ -86,10 +90,8 @@ function surface(path: string): { kind: Kind; maxBytes: number } | undefined {
 
 /** The name the build reads a program under: case does not tell two programs apart, and main.ld is main.ld.json. */
 const sourceNameKey = (name: string): string => name.toLowerCase().replace(/\.(ld|fbd|sfc)$/, '$&.json');
-const sha256 = (bytes: Uint8Array | string) => createHash('sha256').update(bytes).digest('hex');
+const sameBytes = (left: Buffer | undefined, right: Buffer | undefined) => (left && right ? left.equals(right) : left === right);
 const pretty = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
-const sameRoot = (left: DirectoryIdentity, right: DirectoryIdentity | undefined) =>
-  !!right && left.path === right.path && left.dev === right.dev && left.ino === right.ino;
 
 interface Target {
   path: string;
@@ -133,6 +135,18 @@ async function locate(root: string, path: string): Promise<Omit<Target, 'kind' |
   }
 }
 
+/** The resource that answers the text of a file with the sha256 a write over it has to name. */
+const readAt = (path: string): string =>
+  path === 'zplc.json'
+    ? 'zplc://project/manifest'
+    : path === 'scene.json'
+      ? 'zplc://project/scene'
+      : path === 'plant-map.json'
+        ? 'zplc://project/plant-map'
+        : path.startsWith('tests/')
+          ? 'zplc://project/scenario/{scenarioId}'
+          : `zplc://project/source/${encodeURIComponent(basename(path))}`;
+
 const refusal = (error: string, message: string, cause: string, nextStep: string, extra: Body = {}): Body => ({
   ok: false,
   error,
@@ -154,10 +168,34 @@ const invalid = (diagnostics: readonly ToolDiagnostic[]): Body =>
   );
 
 /** The checks of one file that need no other file; its canonical form for the JSON files the editors do not own. */
+/** Below the 128 KiB of zplc.json, so that what is put back, which is short, does not decide whether the file fits. */
+const MAX_SENT_MANIFEST = 96 * KIB;
+
+/** The zplc.json that was sent with the hidden fields of the saved one; undefined when one is not JSON or nothing is hidden. */
+function restoredManifest(saved: Uint8Array, sent: string, removed: readonly string[]): (Restored & { sentBytes: number }) | undefined {
+  try {
+    const next = JSON.parse(sent) as unknown;
+    const found = restoreHidden(JSON.parse(Buffer.from(saved).toString('utf8')), next, removed);
+    const hides = [found.kept, found.replaced, found.removed, found.unplaced].some((places) => places.length > 0);
+    return hides ? { ...found, sentBytes: Buffer.byteLength(JSON.stringify(next, null, 2)) } : undefined;
+  } catch {
+    return undefined; // checkAlone says it of the new one, and a broken saved one has no field to keep
+  }
+}
+
 function checkAlone(path: string, kind: Kind, content: string, maxBytes: number): { final: string } | { diagnostics: ToolDiagnostic[] } {
   const bytes = Buffer.byteLength(content, 'utf8');
   if (bytes > maxBytes)
-    return { diagnostics: [{ code: 'FILE_TOO_LARGE', path, message: `The file is ${bytes} bytes; the limit is ${maxBytes}` }] };
+    // zplc.json has fields the agent is not shown in it by now, so its size is not said
+    return {
+      diagnostics: [
+        {
+          code: 'FILE_TOO_LARGE',
+          path,
+          message: `The file is ${kind === 'manifest' ? 'too large' : `${bytes} bytes`}; the limit is ${maxBytes}`,
+        },
+      ],
+    };
   if (/\p{Cs}/u.test(content) || content.includes('\0'))
     return { diagnostics: [{ code: 'FILE_NOT_TEXT', path, message: 'The file must be UTF-8 text without NUL characters' }] };
   if (kind === 'ST' || kind === 'IL' || kind === 'LD' || kind === 'FBD' || kind === 'SFC') return { final: content };
@@ -205,6 +243,33 @@ function canonicalVisual(target: Target, blocks: ReturnType<typeof collectProjec
   return loaded.ok ? serializeVisualDocument(loaded.model) : target.content;
 }
 
+/**
+ * The library folders the project would list, with the sources of the ones it does not list yet: an empty one has no file that would make
+ * its folder in the copy. A folder that is missing or is a link stays out, and the check of the copy says so.
+ */
+async function libraryFolders(
+  root: string,
+  listed: readonly string[],
+  next: readonly string[],
+): Promise<{ folders: string[]; files: Map<string, Uint8Array> } | { diagnostics: ToolDiagnostic[] }> {
+  const folders: string[] = [];
+  const files = new Map<string, Uint8Array>();
+  for (const library of new Set([...listed, ...next])) {
+    const folder = join(root, ...library.split('/'));
+    if ((await realpath(folder).catch(() => undefined)) !== folder || !(await lstat(folder)).isDirectory()) continue;
+    folders.push(library);
+    if (listed.includes(library)) continue;
+    for (const { name } of await readdir(folder, { withFileTypes: true })) {
+      const path = `${library}/${name}`;
+      if (!/\.(?:st|il|ld|fbd|sfc|json)$/i.test(name)) continue;
+      const read = await readWorkspaceProjectFile(root, path, 256 * KIB);
+      if (!read.ok) return { diagnostics: read.diagnostics };
+      files.set(path, read.bytes);
+    }
+  }
+  return { folders, files };
+}
+
 /** The project as it would be after the batch, in a fresh folder of the temporary directory. */
 async function materialize(root: string, targets: readonly Target[]): Promise<{ copy: string } | { body: Body }> {
   const loaded = await readWorkspace(root);
@@ -228,10 +293,17 @@ async function materialize(root: string, targets: readonly Target[]): Promise<{ 
     const read = await readWorkspaceProjectFile(root, name, 512 * KIB);
     if (read.ok) files.set(name, read.bytes);
   }
+  const manifest = targets.find((target) => target.kind === 'manifest');
+  const listed = loaded.workspace.project.libraries ?? [];
+  const next = manifest ? ((JSON.parse(manifest.final) as { libraries?: string[] }).libraries ?? []) : [];
+  const libraries = await libraryFolders(root, listed, next);
+  if ('diagnostics' in libraries) return { body: invalid(libraries.diagnostics) };
+  for (const [path, bytes] of libraries.files) files.set(path, bytes);
   for (const target of targets) files.set(target.path, target.final);
   const copy = await mkdtemp(join(tmpdir(), 'zplc-mcp-write-check-'));
   await mkdir(join(copy, 'src'), { mode: 0o700 });
   await mkdir(join(copy, 'tests'), { mode: 0o700 });
+  for (const library of libraries.folders) await mkdir(join(copy, library), { recursive: true, mode: 0o700 });
   for (const [path, bytes] of files) {
     await mkdir(dirname(join(copy, path)), { recursive: true, mode: 0o700 });
     await writeFile(join(copy, path), bytes, { mode: 0o600 });
@@ -245,7 +317,7 @@ async function checkTogether(
   targets: Target[],
   compile: boolean,
   requireCompile: boolean,
-): Promise<Body | { compiled?: boolean; compileDiagnostics: ToolDiagnostic[] }> {
+): Promise<Body | { compiled?: boolean; compileDiagnostics: ToolDiagnostic[]; notCompiled?: ToolDiagnostic[] }> {
   const made = await materialize(workspace.root, targets);
   if ('body' in made) return made.body;
   const { copy } = made;
@@ -272,12 +344,16 @@ async function checkTogether(
     const checked = await compilerCheck(copy);
     const compileDiagnostics = checked.evidence.diagnostics.slice(0, MAX_DIAGNOSTICS);
     if (requireCompile && !checked.ok) return invalid(compileDiagnostics);
+    // a build that passes says nothing of a file it left out: only what it compiled is answered as compiled (R4-25)
+    const notCompiled = (checked.notCompiled ?? []).slice(0, MAX_DIAGNOSTICS);
+    const leftOut = (checked.notCompiled ?? []).filter((item) => item.path !== undefined && paths.has(item.path));
+    if (requireCompile && leftOut.length > 0) return invalid(leftOut);
     const scenarioPaths = targets.filter((target) => target.kind === 'scenario').map((target) => target.path);
     if (checked.ok && scenarioPaths.length > 0) {
       const bound = await scenariosCheck(copy, scenarioPaths);
       if (bound.length > 0) return invalid(bound);
     }
-    return { compiled: checked.ok, compileDiagnostics };
+    return { compiled: checked.ok && leftOut.length === 0, compileDiagnostics, ...(notCompiled.length > 0 ? { notCompiled } : {}) };
   } finally {
     await rm(copy, { recursive: true, force: true });
   }
@@ -308,10 +384,11 @@ async function commit(workspace: McpWorkspace, targets: readonly Target[]): Prom
       temporaries.push({ target, temporary: await writeBeside(target, target.final, target.before?.mode ?? 0o666 & ~mask) });
     }
     // no link swapped in since the check: the root, every folder on the way and every target are still what they were
-    if (!sameRoot(workspace.identity, await directoryIdentity(workspace.root))) throw new Error('workspace changed');
+    if (!sameDirectoryIdentity(workspace.identity, await directoryIdentity(workspace.root))) throw new Error('workspace changed');
     for (const target of targets) {
       const again = await locate(workspace.root, target.path);
-      if ('cause' in again || !again.before !== !target.before || again.folderMissing) throw new Error('target changed');
+      if ('cause' in again || !sameBytes(again.before?.bytes, target.before?.bytes) || again.folderMissing)
+        throw new Error('target changed');
     }
     for (const { target, temporary } of temporaries) {
       await __workspaceWriteTestHooks.rename?.(temporary, target.absolute);
@@ -337,7 +414,7 @@ async function commit(workspace: McpWorkspace, targets: readonly Target[]): Prom
       'MCP_INTERNAL_ERROR',
       'The write failed; the files already written were put back.',
       lost.length > 0 ? `Write failed (${reason}); these files could not be put back: ${lost.join(', ')}.` : `Write failed (${reason}).`,
-      'Compare the files with expectedBaseSha256 from a fresh workspace_check_write and run it again.',
+      'Read the files again and repeat the write on what they hold now.',
     );
   }
 }
@@ -362,8 +439,14 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
         refusal(
           'MCP_SOLUTIONS_HIDDEN',
           'This is a lesson workspace and the classroom setting hides solutions; nothing was written.',
-          `Lesson ${lesson.lessonId}: hideSolutions is on, or the setting cannot be read (it fails closed).`,
-          'Give the learner hints and let them edit the program in ZPLC; workspace_check_write still checks their files.',
+          workspace.userData
+            ? `Lesson ${lesson.lessonId}: hideSolutions is on, or the setting cannot be read (it fails closed).`
+            : `Lesson ${lesson.lessonId}: the server was started without --user-data, so it cannot read whether solutions may be shown.`,
+          'Give the learner hints and let them edit the program in ZPLC; workspace_check_write still checks their files.' +
+            (workspace.userData
+              ? ''
+              : ' If the person wants you to write here, ask them to start zplc-mcp with --user-data <the ZPLC data folder>, the ' +
+                'one that holds learn-workspaces; the setting of the classroom then decides.'),
         ),
       );
   }
@@ -423,10 +506,45 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
           'MCP_SENSITIVE_FIELD',
           'zplc.json would hold a credential; nothing was written.',
           `zplc.json sets ${fields.join(', ')}.`,
-          'Remove the field; set credentials only in ZPLC or in the local environment.',
+          'Remove the field; set credentials only in ZPLC or in the local environment. If it is an ordinary text, write the text ' +
+            'without the word and the sign before the value.',
           { fields },
         ),
       );
+  }
+  // a replaced file is the version the agent read, so what the person saved since is not lost (R4-32)
+  const stale = (path: string) =>
+    refusal(
+      'MCP_WORKSPACE_CHANGED',
+      `${path} is not the file you read; nothing was written.`,
+      'It was saved, created or deleted since, or zplc-mcp started again: expectedBaseSha256 names another version.',
+      `Read ${readAt(path)} again, make your change on that text, and name its sha256 in expectedBaseSha256.`,
+    );
+  for (const { path, before } of targets) {
+    const expected = args.expectedBaseSha256?.[path];
+    if (expected !== undefined && (!before || fileVersion(path, before.bytes) !== expected)) return answer(stale(path));
+    if (write && before && expected === undefined)
+      return answer(
+        refusal(
+          'MCP_BASE_REQUIRED',
+          `${path} already exists, and the call does not say which version of it you read; nothing was written.`,
+          'The person may have changed the file since you read it, and a write replaces the whole of it.',
+          `Read ${readAt(path)}, make your change on that text, and name its sha256 in expectedBaseSha256. After a write of ` +
+            'yours, the version is the afterSha256 it answered.',
+        ),
+      );
+  }
+  // what the agent was not shown of the saved zplc.json is put back before anything is checked: it cannot keep it itself (R4-26)
+  const manifest = targets.find((target) => target.kind === 'manifest');
+  const removable = args.removeFromManifest ?? [];
+  const unseen = manifest?.before && restoredManifest(manifest.before.bytes, manifest.content, removable);
+  if (manifest && unseen) {
+    // the size is the one of what was sent: the refusal of a file with more in it would say how much more
+    if (unseen.sentBytes > MAX_SENT_MANIFEST)
+      return answer(
+        invalid([{ code: 'FILE_TOO_LARGE', path: manifest.path, message: 'The file is too large: send zplc.json under 96 KiB' }]),
+      );
+    if (unseen.kept.length > 0) manifest.content = JSON.stringify(unseen.value, null, 2);
   }
   // 3. each file alone, then the whole project on an isolated copy
   const alone: ToolDiagnostic[] = [];
@@ -436,6 +554,35 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
     else target.final = checked.final;
   }
   if (alone.length > 0) return answer(invalid(alone));
+  // what the saved zplc.json has and the new one does not goes only when the call names it, never in silence (R4-26)
+  const drops = manifest?.before ? manifestDrops(manifest.before.bytes.toString('utf8'), manifest.final) : [];
+  const missing = drops.filter((place) => !isNamedDrop(place, removable)).map(({ alias }) => alias);
+  const lost = unseen?.unplaced ?? [];
+  const inMissing = (place: { path: string; alias: string }) => isNamedDrop(place, missing);
+  const dropped = [...missing, ...lost.filter((place) => !inMissing(place)).map(({ path }) => path)].sort();
+  if (dropped.length > 0)
+    return answer(
+      refusal(
+        'MCP_MANIFEST_DROPS',
+        'The new zplc.json leaves out what the saved one has; nothing was written.',
+        `Missing: ${dropped.join(', ')}.`.slice(0, 512),
+        lost.some(({ inList }) => inList)
+          ? 'A list has something you are not shown, and the list you sent does not say where it goes. Read zplc://project/manifest and ' +
+              'send that list as it is there, with new ones at the end. The person changes or renames by hand an item that omitted names.'
+          : 'Read zplc://project/manifest and keep every section in the new file. If the person asked to remove one, name it in ' +
+              'removeFromManifest. The fields listed in omitted are kept by the server: do not name them.',
+        { dropped: dropped.slice(0, MAX_DIAGNOSTICS) },
+      ),
+    );
+  const gone = drops.map(({ alias }) => alias);
+  gone.push(...(unseen?.removed ?? []).filter((place) => !isNamedDrop(place, gone)).map(({ path }) => path));
+  const said = (field: string, places: readonly string[]) =>
+    places.length > 0 ? { [field]: [...places].sort().slice(0, MAX_DIAGNOSTICS) } : {};
+  const removed = {
+    ...said('keptInManifest', unseen?.kept ?? []),
+    ...said('replacedInManifest', unseen?.replaced ?? []),
+    ...said('removedFromManifest', gone),
+  };
   const together = await checkTogether(workspace, targets, write || args.compileCheck !== false, write && args.requireCompile === true);
   if ('ok' in together) return answer(together);
   const files = targets.map((target) => ({
@@ -443,10 +590,18 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
     action: target.before ? 'replace' : 'create',
     ...(['ST', 'IL', 'LD', 'FBD', 'SFC'].includes(target.kind) ? { language: target.kind } : {}),
     canonicalized: target.final !== target.content,
-    ...(target.before ? { beforeSha256: sha256(target.before.bytes) } : {}),
-    afterSha256: sha256(target.final),
-    byteLength: Buffer.byteLength(target.final, 'utf8'),
+    // the digest of a file that was not read is not given: named back, it would pass for a reading
+    ...(!target.before
+      ? {}
+      : args.expectedBaseSha256?.[target.path] === undefined
+        ? { readFirst: readAt(target.path) }
+        : { beforeSha256: fileVersion(target.path, target.before.bytes) }),
+    // a check costs nothing, and its mark or its size would confirm a guess of a field the agent was not shown: it gives neither of
+    // zplc.json, in any case; a write replaces the value, and gives the mark for the next one
+    ...(!write && target.kind === 'manifest' ? {} : { afterSha256: fileVersion(target.path, target.final) }),
+    ...(target.kind === 'manifest' ? {} : { byteLength: Buffer.byteLength(target.final, 'utf8') }),
   }));
+  const left = together.notCompiled ? { notCompiled: together.notCompiled } : {};
   if (!write)
     return answer({
       ok: true,
@@ -455,26 +610,14 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
       ...(together.compiled === undefined ? {} : { compiled: together.compiled }),
       files,
       diagnostics: together.compileDiagnostics,
+      ...left,
+      ...removed,
     });
-  // 4. the bytes a prior read saw are still there, and the workspace is the one that was checked
-  for (const [path, expected] of Object.entries(args.expectedBaseSha256 ?? {})) {
-    const target = targets.find((item) => item.path === path)!;
-    const current = await locate(workspace.root, path);
-    if (
-      'cause' in current ||
-      !current.before ||
-      sha256(current.before.bytes) !== expected ||
-      !target.before ||
-      !current.before.bytes.equals(target.before.bytes)
-    )
-      return answer(
-        refusal(
-          'MCP_WORKSPACE_CHANGED',
-          `${path} is not the file you read.`,
-          `Its sha256 is not ${expected}.`,
-          'Read the file again and redo the change.',
-        ),
-      );
+  await __workspaceWriteTestHooks.checked?.();
+  // 4. every target is still what it was before the check, and the workspace is the one that was checked
+  for (const target of targets) {
+    const current = await locate(workspace.root, target.path);
+    if ('cause' in current || !sameBytes(current.before?.bytes, target.before?.bytes)) return answer(stale(target.path));
   }
   if (!sameDirectoryIdentity(workspace.identity, await directoryIdentity(workspace.root)))
     return answer(
@@ -482,8 +625,12 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
     );
   const failure = await commit(workspace, targets);
   if (failure) return answer(failure);
-  // a file of the root (zplc.json, a scene, a new tests folder) changes the root's ctime: the server keeps serving this root
-  const after = await directoryIdentity(workspace.root);
-  if (after && sameRoot(workspace.identity, after)) (workspace as { identity: DirectoryIdentity }).identity = after;
-  return answer({ ok: true, written: files, compiled: together.compiled ?? false, compileDiagnostics: together.compileDiagnostics });
+  return answer({
+    ok: true,
+    written: files,
+    compiled: together.compiled ?? false,
+    compileDiagnostics: together.compileDiagnostics,
+    ...left,
+    ...removed,
+  });
 }

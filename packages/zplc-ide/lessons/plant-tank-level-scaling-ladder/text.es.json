@@ -1,36 +1,36 @@
 {
   "schemaVersion": 1,
   "title": "Leer el nivel en diagrama de escalera",
-  "summary": "Escale con cuadros de función el nivel crudo de un tanque, un número entero de 0 a 27648, a metros, y úselo para mantener el nivel cerca de un valor de consigna con una entrada proporcional.",
+  "summary": "Escale con cajas de función el nivel bruto de un tanque, un número entero de 0 a 27648, a metros, y úselo para mantener el nivel cerca de un valor de consigna con una entrada proporcional.",
   "scope": "La calificación ejecuta el tanque simulado en el simulador de esta computadora, con un nivel analógico que sigue las reglas de escala del mapa de la planta. No dice nada sobre la exactitud, el ruido ni la calibración de un transmisor de nivel real, una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
-    "Escale con cuadros un valor analógico a unidades de ingeniería de modo que se conserven las fracciones de una unidad.",
-    "Lea el mapa de planta para hallar el rango crudo de cada señal, y vea qué hace al proceso una escala equivocada."
+    "Escale con cajas un valor analógico a unidades de ingeniería de modo que se conserven las fracciones de una unidad.",
+    "Lea el mapa de planta para hallar el rango bruto de cada señal, y vea qué hace al proceso una escala equivocada."
   ],
   "stages": [
     {
       "key": "objective",
       "title": "Objetivo",
       "body": "El tanque informa su nivel como un número entero: de 0 a 27648 es de 0 a 1 m. El potenciómetro de consigna da de 0 a 1000 para de 0 a 1 m, y el potenciómetro de vaciado de 0 a 1000 para de 0 a 100 por ciento. En src/TankLevel.ld.json, escale el nivel y la consigna a metros; fije la entrada en 800 por ciento por cada metro que el nivel esté por debajo de la consigna, limitada de 0 a 100 por ciento; pase el potenciómetro de vaciado a la válvula de descarga en por ciento; muestre el nivel en metros en la pantalla y encienda el verde mientras el nivel esté a menos del 5 por ciento de la consigna.",
-      "checkpoint": "El programa escala ambos valores crudos una sola vez, en los primeros peldaños, y todos los peldaños siguientes usan metros."
+      "checkpoint": "El programa escala ambos valores brutos una sola vez, en los primeros peldaños, y todos los peldaños siguientes usan metros."
     },
     {
       "key": "predict",
       "title": "Predecir",
       "body": "La consigna sube a 0,5 m en {{t:200}} ms y el potenciómetro de vaciado se gira al 40 por ciento en {{t:40000}} ms. Prediga el nivel entre {{t:30000}} ms y {{t:38000}} ms, y después de que se abra el vaciado.",
-      "checkpoint": "El nivel sube hasta cerca de 0,5 m sin oscilar y se mantiene en la banda de 0,45 m a 0,55 m, antes y después de que se abra el vaciado: la entrada repone el agua que saca el vaciado, con un pequeño desvío."
+      "checkpoint": "El nivel sube hasta cerca de 0,5 m sin oscilar y se mantiene en la banda de 0,45 m a 0,55 m, antes y después de que se abra el vaciado. La válvula de entrada se cierra despacio, así que el nivel pasa la consigna y se detiene cerca de 0,54 m. Mientras el vaciado está cerrado nada saca esa agua, así que el verde se apaga, porque 0,54 m está más de un 5 por ciento por encima, y vuelve solo cuando se abre el vaciado. Entonces la entrada repone el agua que saca el vaciado, con un pequeño desvío."
     },
     {
       "key": "edit",
       "title": "Editar",
-      "body": "El proyecto inicial no tiene peldaños: la entrada nunca se abre, así que el tanque queda vacío y nunca llega a su banda. Declara las entradas y las salidas. También declara variables REAL para los valores convertidos, los metros y el error. Primero convierta cada valor crudo en metros sin perder la fracción. Después calcule FillCmd a partir del error y manténgala entre 0 y 100.",
+      "body": "El proyecto inicial no tiene peldaños: la entrada nunca se abre, así que el tanque queda vacío y nunca llega a su banda. Declara las entradas y las salidas. También declara variables REAL para los valores convertidos, los metros y el error. Primero convierta cada valor bruto en metros sin perder la fracción. Después calcule FillCmd a partir del error y manténgala entre 0 y 100.",
       "checkpoint": "El programa tiene las variables REAL convertidas, FillCmd limitada y un peldaño por cada una de las otras tres salidas."
     },
     {
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta src/TankLevel.ld.json con el tanque, sube la consigna y abre el vaciado, y prueba {{assertions}} aserciones sobre el tanque: se mantiene en su banda en dos ventanas y nunca se derrama.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan que el nivel se mantenga en su banda antes y después de abrir el vaciado, y que el tanque nunca se derrame."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan que el nivel se mantenga en su banda antes y después de abrir el vaciado, que el vaciado lleve el nivel por debajo de 0,5 m, que el verde esté apagado mientras el nivel es demasiado bajo o demasiado alto y encendido al final, y que el tanque nunca se derrame. No leen el visualizador: compárelo usted con el tanque."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Use un bloque por operación: MOVE lleva un valor crudo a una variable REAL, DIV lo convierte en metros, SUB da el error y MUL la apertura. ¿Qué debe hacer LIMIT antes de que la válvula tome esa apertura? Para la luz verde, dos comparaciones en serie dicen que el nivel no está por debajo de la banda ni por encima."
+      "text": "Use una caja por operación: MOVE lleva un valor bruto a una variable REAL, DIV lo convierte en metros, SUB da el error y MUL la apertura. ¿Qué debe hacer LIMIT antes de que la válvula tome esa apertura? Para la luz verde, dos comparaciones en serie dicen que el nivel no está por debajo de la banda ni por encima."
     }
   ],
   "faultCases": ["El proyecto inicial no tiene peldaños: la entrada nunca se abre, así que el tanque queda vacío y nunca llega a su banda."]

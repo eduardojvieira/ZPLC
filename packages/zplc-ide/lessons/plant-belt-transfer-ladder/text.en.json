@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the machine at rest before the press, a box picked up and put down, the lamp on at the end, and no box dropped."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the machine at rest before the press, four boxes picked up and put down, the lamp on at the end, and no box dropped. The lamp that says the job is finished must stay off while an item is still missing."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "The scenario proves that the clamp picked a box and put it down, that a box reached the end of the outfeed, that nothing was dropped and that Done is lit at the end. It does not count that exactly four boxes crossed: that count is in your program.",
+      "body": "The scenario proves that the clamp picked exactly four boxes and put them down, that a box reached the end of the outfeed, that nothing was dropped and that Done is lit at the end. Your program counts four, and the scenario counts them again for itself.",
       "checkpoint": "What the assertions check is tested; nothing else is."
     }
   ],
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "The clamp takes time to close and a box that still moves is not taken: wait for EyePick to hold for a moment before lowering, and wait for Gripped before lifting. Stop the outfeed belt while the box is put down."
+      "text": "Keep the move in State: an EQ box reads it, and a MOVE box writes the next number when the signal of that move arrives. In state 2, a TON on EyePick says that the box stands still. State 4 ends on Gripped, not on a time. In states 7 and 8 the outfeed belt must stand still. Which count sends state 10 back to 2, and which one sends it to 11?"
     }
   ],
   "faultCases": ["The starter has no rungs, so nothing moves."]

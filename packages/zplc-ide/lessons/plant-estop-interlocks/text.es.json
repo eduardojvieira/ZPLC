@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflexionar",
-      "body": "Las aserciones AT fijan el paro a los 16 s, el paro mantenido a los 17,3 s y Red apagada a los 18 s, y dos aserciones FOR miran todas las salidas y Red desde cada paro hasta justo antes del Start siguiente; los enclavamientos que ya estaban en el programa son la misma idea de la lección 2.0 interlock-guard-permissive.",
+      "body": "Las aserciones AT fijan el paro a los 16 s, el paro mantenido a los 17,3 s y Red apagada a los 18 s, y dos aserciones FOR miran todas las salidas y Red desde cada paro hasta justo antes del Start siguiente; los enclavamientos que ya estaban en el programa siguen una sola idea: un movimiento que ahora sería peligroso se rechaza, lo pida quien lo pida.",
       "checkpoint": "Este paro es solo lo que el programa hace con la señal EStopOk: no es un circuito de paro de emergencia y no da tiempo de parada. La calificación no puede ver un elevador que sigue subiendo un poco después del paro."
     }
   ],

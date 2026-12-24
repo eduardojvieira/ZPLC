@@ -20,6 +20,20 @@
           "signal": "StartButton.pressed",
           "value": false
         }
+      },
+      {
+        "atMs": 6000,
+        "operate": {
+          "signal": "StartButton.pressed",
+          "value": true
+        }
+      },
+      {
+        "atMs": 6400,
+        "operate": {
+          "signal": "StartButton.pressed",
+          "value": false
+        }
       }
     ]
   },
@@ -38,6 +52,14 @@
       "withinMs": 8000,
       "condition": {
         "fact:count:EyeFar": true
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 6000,
+      "forMs": 1000,
+      "condition": {
+        "BeltToSensor.Run": false
       }
     },
     {

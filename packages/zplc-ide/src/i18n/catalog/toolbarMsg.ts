@@ -22,6 +22,7 @@ export const toolbarMsgEn = {
   'toolbarMsg.buildingProject': 'Building project',
   'toolbarMsg.buildFailed': 'Build failed',
   'toolbarMsg.buildFailed.action': 'Go to the problem',
+  'toolbarMsg.buildFailed.more': 'See “Problems”.',
   'toolbarMsg.canonicalWorkspaceBuildFailed': 'The project build failed',
   'toolbarMsg.builtSavedWorkspaceLocally': 'Built the project: {length} bytes ({codeSize} code, {tasks}, contract draft {DRAFT_COUNTER})',
   'toolbarMsg.buildSucceeded': 'Build succeeded',
@@ -97,6 +98,7 @@ export const toolbarMsgEs: Record<keyof typeof toolbarMsgEn, string> = {
   'toolbarMsg.buildingProject': 'Compilando el proyecto',
   'toolbarMsg.buildFailed': 'La compilación falló',
   'toolbarMsg.buildFailed.action': 'Ir al problema',
+  'toolbarMsg.buildFailed.more': 'Vea “Problemas”.',
   'toolbarMsg.canonicalWorkspaceBuildFailed': 'Falló la compilación del proyecto',
   'toolbarMsg.builtSavedWorkspaceLocally':
     'Proyecto compilado: {length} bytes ({codeSize} de código, {tasks}, borrador de contrato {DRAFT_COUNTER})',

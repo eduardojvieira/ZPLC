@@ -7,7 +7,8 @@ import { isAllowedFirmwareBuildRequest } from './security.js';
 interface RootIdentity {
   dev: string;
   ino: string;
-  ctimeNs: string;
+  /** Tells another folder in the same place; `ctime` would also change when a file is saved at the top of the checkout. */
+  birthtimeNs: string;
 }
 interface Selection {
   owner: number;
@@ -31,13 +32,13 @@ type Approve = () => Promise<boolean>;
 const UNAVAILABLE = 'Firmware build unavailable';
 const unavailable = (): Error => new Error(UNAVAILABLE);
 const validOwner = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
-const identityOf = (status: { dev: bigint; ino: bigint; ctimeNs: bigint }): RootIdentity => ({
+const identityOf = (status: { dev: bigint; ino: bigint; birthtimeNs: bigint }): RootIdentity => ({
   dev: String(status.dev),
   ino: String(status.ino),
-  ctimeNs: String(status.ctimeNs),
+  birthtimeNs: String(status.birthtimeNs),
 });
 const sameIdentity = (left: RootIdentity, right: RootIdentity): boolean =>
-  left.dev === right.dev && left.ino === right.ino && left.ctimeNs === right.ctimeNs;
+  left.dev === right.dev && left.ino === right.ino && left.birthtimeNs === right.birthtimeNs;
 const plain = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value) && Object.getPrototypeOf(value) === Object.prototype;
 

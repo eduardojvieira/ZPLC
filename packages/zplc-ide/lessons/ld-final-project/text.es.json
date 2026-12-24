@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Compare los {{t:270}}, {{t:310}} y {{t:360}} ms: Reset vacía el lote a los {{t:240}} ms pero la cinta sigue apagada hasta un nuevo Start a los {{t:280}} ms, y tras el paro de emergencia de los {{t:320}} ms la cinta sigue apagada a los {{t:360}} ms hasta que se pulsa Start a los {{t:370}} ms. La pieza que bloquea el sensor desde los {{t:410}} ms provoca la falla, y Reset a los {{t:520}} ms no la borra mientras el sensor está bloqueado; solo se borra después de que Part cae a los {{t:550}} ms y se pulsa Reset a los {{t:570}} ms.",
+      "body": "Compare los {{t:270}}, {{t:310}} y {{t:360}} ms: Reset vacía el lote a los {{t:240}} ms pero la cinta sigue apagada hasta un nuevo Start a los {{t:280}} ms, y tras el paro de emergencia de los {{t:320}} ms la cinta sigue apagada a los {{t:360}} ms hasta que se pulsa Start a los {{t:370}} ms. La pieza que bloquea el sensor desde los {{t:410}} ms provoca la falla, y Reset a los {{t:520}} ms no la borra mientras el sensor está bloqueado; solo se borra después de que Part cae a los {{t:550}} ms y se pulsa Reset a los {{t:570}} ms. Start se pulsa a los {{t:550}} ms, con la falla todavía encendida, y la cinta no debe moverse.",
       "checkpoint": "A los {{t:530}} ms Fault está encendido y la cinta apagada aunque se pulsó Reset; a los {{t:590}} ms Fault está apagado y la cinta sigue apagada."
     },
     {

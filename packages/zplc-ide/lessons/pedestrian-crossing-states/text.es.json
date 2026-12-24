@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Revise la matriz registrada en Pruebas y compare cada muestra con la predicción.",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y compare las lámparas de cada fila con su predicción.",
       "checkpoint": "La traza muestra WALK solo durante el estado en rojo."
     },
     {

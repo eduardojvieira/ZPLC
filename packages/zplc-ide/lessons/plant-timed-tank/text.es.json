@@ -1,42 +1,42 @@
 {
   "schemaVersion": 1,
   "title": "Llenar y vaciar con temporizadores",
-  "summary": "Ejecute un ciclo de llenado, espera y vaciado de un tanque con temporizadores de retardo a la conexión, un arranque desde el panel y una parada de emergencia.",
+  "summary": "Ejecute un ciclo de llenado, espera y vaciado de un tanque con temporizadores de retardo a la conexión, un arranque desde el panel y un paro de emergencia.",
   "scope": "La calificación ejecuta el tanque simulado en el simulador de esta computadora. No dice nada sobre un tanque, una válvula o un sensor reales, sus tiempos ni su seguridad.",
   "objectives": [
     "Temporice los pasos de un proceso de modo que cada paso temporizado dure su propio tiempo.",
-    "Use un temporizador como límite de seguridad en un paso que normalmente termina con un sensor, y deje que la parada de emergencia aborte el ciclo."
+    "Use un temporizador como límite de seguridad en un paso que normalmente termina con un sensor, y deje que el paro de emergencia aborte el ciclo."
   ],
   "stages": [
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "La escena es un tanque con una válvula de llenado, una válvula de vaciado y un interruptor de nivel bajo, un pulsador de arranque, una parada de emergencia y una luz de columna. En src/TimedTank.st, ejecute un ciclo por cada pulsación de Start mientras la parada de emergencia esté liberada y el tanque esté en reposo: ámbar encendido, Fill abierta durante un tiempo fijado por un temporizador (el tanque no tiene un sensor para este nivel, así que el temporizador es la medida), una espera de dos segundos, luego Drain abierta hasta LevelLow o veinte segundos, y después verde encendido. La parada de emergencia cierra ambas válvulas y enciende el rojo.",
+      "body": "La escena es un tanque con una válvula de llenado, una válvula de vaciado y un interruptor de nivel bajo, un pulsador de arranque, un paro de emergencia y una luz de columna. En src/TimedTank.st, ejecute un ciclo por cada pulsación de Start mientras el paro de emergencia esté liberado y el tanque esté en reposo: ámbar encendido, Fill abierta durante un tiempo fijado por un temporizador (el tanque no tiene un sensor para este nivel, así que el temporizador es la medida), una espera de dos segundos, luego Drain abierta hasta LevelLow o veinte segundos, y después verde encendido. El paro de emergencia cierra ambas válvulas y enciende el rojo.",
       "checkpoint": "El ciclo es una cadena de pasos, y cada paso temporizado termina después de su propio tiempo."
     },
     {
       "key": "predict",
       "title": "Predecir",
-      "body": "Antes de ejecutar, prediga las salidas en {{t:100}} ms (antes de la pulsación), en {{t:800}} ms (el ciclo ha comenzado) y en {{t:1500}} ms (la parada de emergencia ya se pulsó). En {{t:2000}} ms se pulsa Start con la parada de emergencia todavía pulsada: prediga qué hacen las válvulas. Luego prediga dónde está el ciclo en {{t:35000}} ms, después de una segunda parada en {{t:16000}} ms y de la pulsación en {{t:18000}} ms.",
+      "body": "Antes de ejecutar, prediga las salidas en {{t:100}} ms (antes de la pulsación), en {{t:800}} ms (el ciclo ha comenzado) y en {{t:1500}} ms (el paro de emergencia ya se pulsó). En {{t:2000}} ms se pulsa Start con el paro de emergencia todavía pulsado: prediga qué hacen las válvulas. Luego prediga dónde está el ciclo en {{t:35000}} ms, después de un segundo paro en {{t:16000}} ms y de la pulsación en {{t:18000}} ms.",
       "checkpoint": "{{v:TimedTank.Fill=false,TimedTank.Drain=false,TimedTank.Green=false,TimedTank.Red=false@100|Todo apagado}} en {{t:100}} ms; {{v:TimedTank.Fill=true,TimedTank.Amber=true,TimedTank.Green=false@800|Fill y Amber encendidas}} en {{t:800}} ms; {{v:TimedTank.Fill=false,TimedTank.Drain=false,TimedTank.Red=true@1500|ambas válvulas cerradas y Red encendida}} en {{t:1500}} ms, y también mientras se pulsa Start en {{t:2000}} ms; {{v:TimedTank.Green=true,TimedTank.Drain=false,TimedTank.Red=false@35000|Green encendida y el vaciado cerrado}} en {{t:35000}} ms."
     },
     {
       "key": "edit",
       "title": "Editar",
-      "body": "Escriba el programa, guárdelo y pulse {{ui:learn.check}}. El código inicial no tiene lógica: ninguna válvula se abre nunca, así que el ciclo no se ejecuta. Declara las entradas y las salidas. Cada pulsación de Start, con la parada de emergencia liberada y el tanque en reposo, ejecuta un ciclo: Fill se abre durante 3,5 segundos, el tanque espera dos segundos, luego Drain se abre hasta LevelLow o durante veinte segundos como máximo; el ámbar está encendido mientras corre el ciclo y el verde cuando ha terminado.",
-      "checkpoint": "El ciclo recorre llenado, espera y vaciado en ese orden, cada uno con su propio tiempo, y la parada de emergencia lo termina en cualquier momento."
+      "body": "Escriba el programa, guárdelo y pulse {{ui:learn.check}}. El código inicial no tiene lógica: ninguna válvula se abre nunca, así que el ciclo no se ejecuta. Declara las entradas y las salidas. Cada pulsación de Start, con el paro de emergencia liberado y el tanque en reposo, ejecuta un ciclo: Fill se abre durante 3,5 segundos, el tanque espera dos segundos, luego Drain se abre hasta LevelLow o durante veinte segundos como máximo; el ámbar está encendido mientras corre el ciclo y el verde cuando ha terminado.",
+      "checkpoint": "El ciclo recorre llenado, espera y vaciado en ese orden, cada uno con su propio tiempo, y el paro de emergencia lo termina en cualquier momento."
     },
     {
       "key": "run",
       "title": "Ejecutar",
-      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta src/TimedTank.st con el tanque simulado, pulsa Start, acciona la parada de emergencia y vuelve a pulsar Start.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las válvulas y las luces antes de la pulsación, durante el llenado, durante las dos paradas de emergencia, también mientras se pulsa Start, desde cada liberación hasta la pulsación siguiente, y tras el último ciclo, y que el tanque nunca se derrame."
+      "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta src/TimedTank.st con el tanque simulado, pulsa Start, acciona el paro de emergencia y vuelve a pulsar Start.",
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las válvulas y las luces antes de la pulsación, durante el llenado, durante los dos paros de emergencia, también mientras se pulsa Start, desde cada liberación hasta la pulsación siguiente, que el llenado, la espera y el vaciado duren su propio tiempo, que una válvula de vaciado que se atasca cerrada a los {{t:36000}} ms no retenga el ciclo más de veinte segundos, y que el tanque nunca se derrame."
     },
     {
       "key": "observe",
       "title": "Observar",
-      "body": "Observe cómo se llena el tanque mientras Amber está encendida, espera y luego se vacía hasta el interruptor de nivel bajo. Relacione la parada de emergencia de {{t:1000}} ms con el paso: el ciclo vuelve a reposo, así que la pulsación de {{t:4000}} ms inicia uno nuevo.",
-      "checkpoint": "En {{ui:console.scenarioEvidenceRecordedTest}}, la traza muestra dos ciclos abortados por la parada, uno mientras el tanque se llena y otro mientras se vacía, y un tercero que termina en Green."
+      "body": "Observe cómo se llena el tanque mientras Amber está encendida, espera y luego se vacía hasta el interruptor de nivel bajo. Relacione el paro de emergencia de {{t:1000}} ms con el paso: el ciclo vuelve a reposo, así que la pulsación de {{t:4000}} ms inicia uno nuevo.",
+      "checkpoint": "En {{ui:console.scenarioEvidenceRecordedTest}}, la traza muestra dos ciclos abortados por el paro, uno mientras el tanque se llena y otro mientras se vacía, un tercero que termina en el interruptor de nivel bajo, y un cuarto con la válvula de vaciado atascada, que termina en el límite de tiempo."
     },
     {
       "key": "reflect",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Guarde el paso en una variable: 0 en reposo, 1 llenar, 2 mantener, 3 vaciar. La parada de emergencia la lleva a 0 antes de mirar nada más. Cada paso con tiempo tiene su propio TON, cuyo IN está en TRUE solo en ese paso y cuyo Q lleva al siguiente; el vaciado también puede terminar con LevelLow. Las válvulas y Amber solo miran el paso. ¿Qué debe recordar Green que el paso no dice?"
+      "text": "Guarde el paso en una variable: 0 en reposo, 1 llenar, 2 mantener, 3 vaciar. El paro de emergencia la lleva a 0 antes de mirar nada más. Cada paso con tiempo tiene su propio TON, cuyo IN está en TRUE solo en ese paso y cuyo Q lleva al siguiente; el vaciado también puede terminar con LevelLow. Las válvulas y Amber solo miran el paso. ¿Qué debe recordar Green que el paso no dice?"
     }
   ],
   "faultCases": ["El código inicial no tiene lógica: ninguna válvula se abre nunca, así que el ciclo no se ejecuta."]

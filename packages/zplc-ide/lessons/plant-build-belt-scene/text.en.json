@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the belt at rest before the press, the box seen by your far sensor, the belt stopped at the end, and no box dropped."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the belt at rest before the press, the box seen by your far sensor, the belt still stopped when Start is pressed again at {{t:6000}} ms with the box at the sensor, and no box dropped."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Put Belt1 at X 0, Z 0, Emitter1 at X -1, Z 0, EyeFar at X 0.75, Z -0.5 and StartButton beside the belt. Which rotation turns the beam of EyeFar across the belt? Bind the button and the sensor to the inputs Start and EyeFar, and the belt and the emitter to the outputs Run and Emit; then press {{ui:plant.panel.saveToProject}}. The program needs one memory: Start sets it and EyeFar clears it. Which one must win?"
+      "text": "Put Belt1, 2.4 m long, at X 0, Z 0, Emitter1 at X -1, Z 0, EyeFar at X 0.75, Z -0.5 and StartButton beside the belt. Which rotation of EyeFar sends its beam across the belt? Bind the button and the sensor to the inputs Start and EyeFar, and the belt and the emitter to the outputs Run and Emit, and press {{ui:plant.panel.saveToProject}}. Start sets the memory and EyeFar clears it. Which must win?"
     }
   ],
   "faultCases": [

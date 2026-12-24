@@ -23,7 +23,7 @@ Turn a written description of a small packing station into a Structured Text pro
 - Tracks: Simulation
 - Reading page: yes
 - Plant: none
-- Prerequisites: [conveyor-two-parts-diagnosis](./conveyor-two-parts-diagnosis.md)
+- Prerequisites: [temporal-assertions-jam-fault](./temporal-assertions-jam-fault.md)
 
 ## Objectives
 

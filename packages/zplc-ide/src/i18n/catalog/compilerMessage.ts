@@ -3,7 +3,7 @@
  * its values as markers: src/langsvc/compilerMessageText.ts recognises a message by it, so the two change together
  * (compilerMessageText.test.ts). The first text that fits is taken, so one that begins like a longer one comes after it.
  * An ellipsis stands for words that the Spanish leaves out. Keys `compiler.*`; those of `compiler.at.*` say where, before a
- * message. A message with no text here is shown under the Spanish sentence of its code (`ERROR_CODE_TABLE`).
+ * message. A message with no text here is shown over the Spanish sentence of its code (`ERROR_CODE_TABLE`).
  */
 export const compilerMessageEn = {
   'compiler.dateArithmetic':
@@ -90,7 +90,9 @@ export const compilerMessageEn = {
   'compiler.writtenTwice': "Multiple writers target '{name}'",
   'compiler.branchEmpty': "Rung '{rung}' branch '{branch}' row {row} must contain an element",
   'compiler.branchWire': "Rung '{rung}' branch '{branch}' must be wired across row {row}",
-  'compiler.outsideBranch': "Rung '{rung}' row {row} element '{id}' must be inside a branch",
+  'compiler.outsideBranch':
+    'Rung \'{rung}\' row {row} element \'{id}\' must be inside a branch; a branch of the rung is {"id": "b1", "startCol": 1, ' +
+    '"endCol": 1, "rows": [0, 1]}: the columns it spans, and the row it leaves from followed by its parallel rows',
   'compiler.rungWire': "Rung '{rung}' row 0 must be wired continuously through column {column}",
   'compiler.looseWire': "Rung '{rung}' row {row} has orphaned wiring at column {column}",
   'compiler.fbdUnwired': "FBD block '{id}' ({type}): input '{port}' is not wired",
@@ -204,7 +206,9 @@ export const compilerMessageEs: Record<keyof typeof compilerMessageEn, string> =
   'compiler.writtenTwice': "Más de un elemento escribe '{name}': deje uno solo",
   'compiler.branchEmpty': "La rama '{branch}' del peldaño '{rung}' necesita un elemento en la fila {row}",
   'compiler.branchWire': "La rama '{branch}' del peldaño '{rung}' debe estar cableada a lo largo de la fila {row}",
-  'compiler.outsideBranch': "El elemento '{id}' de la fila {row} del peldaño '{rung}' debe estar dentro de una rama",
+  'compiler.outsideBranch':
+    'El elemento \'{id}\' de la fila {row} del peldaño \'{rung}\' debe estar dentro de una rama; una rama del peldaño es {"id": "b1", ' +
+    '"startCol": 1, "endCol": 1, "rows": [0, 1]}: las columnas que abarca, y la fila de la que sale seguida de sus filas paralelas',
   'compiler.rungWire': "La fila 0 del peldaño '{rung}' debe estar cableada sin cortes hasta la columna {column}",
   'compiler.looseWire': "La fila {row} del peldaño '{rung}' tiene un cable suelto en la columna {column}",
   'compiler.fbdUnwired': "La entrada '{port}' del bloque '{id}' ({type}) no está cableada",

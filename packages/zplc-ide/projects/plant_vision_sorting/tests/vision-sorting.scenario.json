@@ -13,8 +13,21 @@
   },
   "events": [],
   "expectations": [
-    { "kind": "EVENTUALLY", "fromMs": 0, "withinMs": 78000, "condition": { "fact:sorted:Product1": true, "fact:sorted:Product2": true } },
-    { "kind": "AT", "atMs": 78000, "condition": { "VisionSorting.Done": true, "VisionSorting.Divert": false } },
-    { "kind": "ALWAYS", "condition": { "fact:misrouted:Product1": false, "fact:misrouted:Product2": false, "fact:itemsDropped": false } }
+    {
+      "kind": "EVENTUALLY",
+      "fromMs": 0,
+      "withinMs": 78000,
+      "condition": { "fact:sorted:Product1": true, "fact:sorted:Product2": true }
+    },
+    {
+      "kind": "AT",
+      "atMs": 78000,
+      "condition": { "VisionSorting.Done": true, "VisionSorting.Divert": false, "fact:sorted:Product1": 8, "fact:sorted:Product2": 4 }
+    },
+    {
+      "kind": "ALWAYS",
+      "condition": { "fact:misrouted:Product1": false, "fact:misrouted:Product2": false, "fact:itemsDropped": false }
+    },
+    { "kind": "NEVER", "condition": { "VisionSorting.Done": true, "fact:itemsEmitted": 11 } }
   ]
 }

@@ -57,8 +57,9 @@ const learnExercises = [
   ['motor_plant_starter', 'motor_plant', 'MotorPlant'],
   ['edge_counter_starter', 'edge_counter', 'EdgeCounter'],
   ['scan_snapshot_starter', 'scan_snapshot', 'ScanSnapshot'],
-  ['conveyor_01_starter', 'conveyor_01', 'Conveyor01'],
-  ['conveyor_two_parts_starter', 'conveyor_01', 'ConveyorTwoParts'],
+  ['conveyor_01_starter', 'conveyor_jam', 'Conveyor01'],
+  ['conveyor_two_parts_starter', 'conveyor_two_parts', 'ConveyorTwoParts'],
+  ['motor_plant_starter', 'motor_plant_feedback', 'MotorPlant'],
 ] as const;
 const legacyMotorStartStopFixture = fileURLToPath(new URL('./fixtures/motor_start_stop.v1/zplc.json', import.meta.url));
 

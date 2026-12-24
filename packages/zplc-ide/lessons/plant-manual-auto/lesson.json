@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "id": "plant-manual-auto",
-  "version": 8,
+  "version": 12,
   "order": 182,
   "module": 18,
   "level": "advanced",
-  "prerequisites": ["plant-assembler", "plant-estop-interlocks"],
+  "prerequisites": ["plant-assembler-numeric", "plant-estop-interlocks"],
   "languages": ["ST"],
   "tracks": ["simulation"],
   "unsupported": {
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "plant-manual-auto",
     "path": "tests/plant-manual-auto.scenario.json",
-    "sha256": "9319809d9b034b6725af279f6d051b0723c1b3603d2b13e2a452589c639a9b4e"
+    "sha256": "4f1e3defc42275d7e8a42f84f8b186c3ba81e7cad67cbc3b7c7297c19e0c1839"
   },
   "regressionScenarios": []
 }

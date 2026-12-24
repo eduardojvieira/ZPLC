@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "The AT assertions pin the stop at 16 s, the held stop at 17.3 s and Red off at 18 s, and two FOR assertions look at every output and at Red from each stop until just before the next Start; the interlocks that were already in the program are the same idea as in the 2.0 lesson interlock-guard-permissive.",
+      "body": "The AT assertions pin the stop at 16 s, the held stop at 17.3 s and Red off at 18 s, and two FOR assertions look at every output and at Red from each stop until just before the next Start; the interlocks that were already in the program follow one idea: a movement that would be dangerous now is refused, whatever asks for it.",
       "checkpoint": "This stop is only what the program does with the EStopOk signal: it is not an emergency-stop circuit and it gives no stopping time. The grade cannot see a lift that keeps rising a little after the stop."
     }
   ],

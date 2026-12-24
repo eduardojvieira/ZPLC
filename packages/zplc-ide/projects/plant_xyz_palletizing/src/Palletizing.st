@@ -34,8 +34,8 @@ END_VAR
 
 (* Positions in raw counts. X: 625 counts per m. Y and Z: 833 counts per m.
    Y 500 puts the pad on the top of a box that stands on the belt (0.60 m).
-   Y 917 carries a box above a full second layer. Y 372 and 622 lower a box
-   onto the pallet (0.144 m) and onto the first layer (0.444 m). *)
+   Y 917 carries a box above a full second layer. Y 372 and 622 rest a box
+   on the pallet (pad at 0.446 m) and on the first layer (pad at 0.746 m). *)
 
 Slot := Cycle MOD 4;
 Arrived := XPos >= XCmd - 1 AND XPos <= XCmd + 1 AND YPos >= YCmd - 1 AND YPos <= YCmd + 1 AND ZPos >= ZCmd - 1 AND ZPos <= ZCmd + 1;

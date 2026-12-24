@@ -19,7 +19,7 @@ describe('compilerMarkersForFile', () => {
     expect(compilerMarkersForFile([message], 'src/Motor.st', 1, () => 5, 'es')[0]!.message).toStartWith('la cantidad N de SHL');
     expect(compilerMarkersForFile([message], 'src/Motor.st', 1, () => 5)[0]!.message).toBe(text);
     const coded = { ...message, message: 'EXIT outside of loop', code: 'JUMP_OUTSIDE_LOOP' };
-    expect(compilerMarkersForFile([coded], 'src/Motor.st', 1, () => 5, 'es')[0]!.message).toEndWith('\nEXIT outside of loop');
+    expect(compilerMarkersForFile([coded], 'src/Motor.st', 1, () => 5, 'es')[0]!.message).toStartWith('EXIT outside of loop\n');
   });
 
   it('marks one character when it exists and keeps EOL markers valid', () => {

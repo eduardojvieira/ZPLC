@@ -55,7 +55,7 @@ A build that succeeds can still point at something that deserves a look. Every w
 | `UNUSED_VARIABLE`              | a `VAR` or `VAR_TEMP` variable is never read nor written                                                                                                                  | `default` |
 | `WRITE_ONLY_VARIABLE`          | a `VAR` or `VAR_TEMP` variable is written and never read                                                                                                                  | `all`     |
 | `OPTION_IGNORED`               | an option of `zplc.json` has a value that changes nothing                                                                                                                 | `default` |
-| `SOURCE_NOT_COMPILED`          | a Structured Text file of the project folder is in neither `src` nor a listed library                                                                                     | `default` |
+| `SOURCE_NOT_COMPILED`          | no task runs a program of `src`, nothing uses a function block of `src`, or a Structured Text file is in neither `src` nor a listed library: that code is not checked     | `default` |
 | `WATCHDOG_RESET_NO_EFFECT`     | `WATCHDOG_RESET()` is called: it does nothing, because the runtime feeds the hardware watchdog itself after each completed scan                                           | `default` |
 | `FUNCTION_OUTPUT_NOT_READABLE` | a `FUNCTION` declares a `VAR_OUTPUT` or a `VAR_IN_OUT`: no call can bind or read it. Return the value as the result, or use a `FUNCTION_BLOCK`                            | `default` |
 
