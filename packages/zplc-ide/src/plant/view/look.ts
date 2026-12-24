@@ -218,7 +218,7 @@ export function roleLook(role: Role, part: string, palette: Palette): RoleLook {
     case 'ink':
       return { ...surface(null, 0x101214, 0.7), castShadow: false };
     case 'joint':
-      return { ...surface(null, tone(0x4b4d51), 0.5), castShadow: false };
+      return { ...surface(null, tone(0x6e7177), 0.5), castShadow: false };
     case 'emit':
       return light(flat ? palette.beam : 0xff3b30);
     case 'spot':
