@@ -8,7 +8,7 @@ import type { PlantSceneFile } from '../contracts';
 import { parseScene } from '../core/scene';
 import { assertDiskSeen, type KnownText } from '../../store/diskCheck';
 import { assertAnswered } from '../../store/externalConflicts';
-import { readTextAt } from '../../utils/fileSystem';
+import { decoded, readTextAt } from '../../utils/fileSystem';
 
 /** Plan choice: a scene is data, a megabyte holds thousands of parts. */
 export const MAX_SCENE_BYTES = 1024 * 1024;
@@ -182,7 +182,7 @@ export async function readProjectSceneTexts(root: FileSystemDirectoryHandle): Pr
   const read = async (file: string) => {
     const opened = await (await root.getFileHandle(file)).getFile();
     if (opened.size > MAX_SCENE_BYTES) throw tooLarge(file);
-    return opened.text();
+    return (await decoded(opened)).text;
   };
   try {
     return { scene: await read('scene.json'), map: await read('plant-map.json').catch(() => '') };
@@ -210,7 +210,7 @@ export async function readSceneTexts(root: FileSystemDirectoryHandle, name: stri
   const read = async (file: string) => {
     const opened = await (await folder.getFileHandle(file)).getFile();
     if (opened.size > MAX_SCENE_BYTES) throw tooLarge(name);
-    return opened.text();
+    return (await decoded(opened)).text;
   };
   return { scene: await read(`${name}.scene.json`), map: await read(`${name}.plant-map.json`).catch(() => '') };
 }
@@ -221,5 +221,5 @@ export async function openScene(root: FileSystemDirectoryHandle, name: string): 
   const folder = await root.getDirectoryHandle(SCENES_FOLDER);
   const file = await (await folder.getFileHandle(`${name}.scene.json`)).getFile();
   if (file.size > MAX_SCENE_BYTES) throw tooLarge(name);
-  return parseScene(await file.text());
+  return parseScene((await decoded(file)).text);
 }

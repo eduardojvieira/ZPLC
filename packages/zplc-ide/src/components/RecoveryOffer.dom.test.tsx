@@ -6,11 +6,13 @@ const dom = await setupDom();
 await stubProjectLoader();
 const { RecoveryOffer } = await import('./RecoveryOffer');
 const { useIDEStore } = await import('../store/useIDEStore');
+const { useExternalConflicts } = await import('../store/externalConflicts');
 const { chooseProjectFolder } = await import('../ipc/projectFilesHandles');
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 const saved = (window as { electronAPI?: unknown }).electronAPI;
 afterEach(() => {
+  useExternalConflicts.setState({ conflicts: [] }); // a restored copy can ask about the disk
   (window as { electronAPI?: unknown }).electronAPI = saved;
   useIDEStore.setState({ isProjectOpen: false, directoryHandle: null, fileTree: null, loadedFiles: new Map(), openTabs: [] });
 });

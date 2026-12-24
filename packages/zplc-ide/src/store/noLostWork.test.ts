@@ -513,6 +513,7 @@ describe('a file that is not UTF-8 (RB-15)', () => {
       ['latin1', 'Windows-1252'],
       ['utf16le', 'UTF-16'],
     ] as const) {
+      useIDEStore.setState({ consoleEntries: [] });
       const stop = startEncodingNotice();
       const file = await openBytes(bytes('(* válvula *)', encoding));
       expect(file.content()).toBe('(* válvula *)');
@@ -521,6 +522,8 @@ describe('a file that is not UTF-8 (RB-15)', () => {
       useIDEStore.getState().updateFileContent(file.id, '(* válvula 2 *)');
       expect(await useIDEStore.getState().saveFile(file.id)).toBe(true);
       expect(file.written).toEqual(['(* válvula 2 *)']);
+      useIDEStore.getState().updateFileContent(file.id, 'more');
+      expect(output().filter((line) => line.includes('UTF-8'))).toHaveLength(1);
       expect(notices()).toHaveLength(1);
       stop();
       useIDEStore.setState({ loadedFiles: new Map(), activeFileId: null });
@@ -649,6 +652,38 @@ describe('the work already saved under the name of a scene that ships with ZPLC'
       expect(disk.has(SECOND)).toBe(choice === 'disk');
       forget();
     }
+  });
+
+  it('nor are the bindings made in the saved scene since, when the first edit changed only a binding', async () => {
+    const root = useIDEStore.getState().directoryHandle!;
+    const known = { scene: null, map: null };
+    const begin = () => usePlantEdit.getState().begin({ scene: shipped(), map: JSON.parse(mapText), known }, 'belt-to-sensor');
+    begin();
+    const [signal] = usePlantEdit.getState().editor!.signals();
+    usePlantEdit.getState().mapEditor!.bind(signal!.name, 'Main.First');
+    await saveAllDocuments();
+    usePlantEdit.getState().end();
+    const first = [disk.get(SCENE)!, disk.get(MAP)!];
+    const more = first[1]!.replace('Main.First', 'Main.Second');
+    offerPlantMap(root, 'file:Belt to sensor', more, first[1]);
+    expect((await saveAllDocuments()).saved).toBe(1);
+    begin(); // the shipped scene again
+    move(3);
+    await saveAllDocuments();
+    expect([disk.get(SCENE), disk.get(MAP)]).toEqual([first[0], more]);
+    expect(disk.has(SECOND)).toBe(true);
+    expect(disk.get(SECOND.replace('.scene.', '.plant-map.'))).toBeDefined();
+  });
+
+  it('a name of 64 characters that is taken still gets a free one', async () => {
+    const long = 'L'.repeat(64);
+    disk.set(`scenes/${long}.scene.json`, sceneText);
+    const scene = { ...shipped(), name: long };
+    usePlantEdit.getState().begin({ scene, map: JSON.parse(mapText), known: { scene: null, map: null } }, 'belt-to-sensor');
+    move(1);
+    expect(await saveAllDocuments()).toEqual({ saved: 1, failed: [] });
+    expect(disk.get(`scenes/${long}.scene.json`)).toBe(sceneText);
+    expect(disk.has(`scenes/${'L'.repeat(58)} 2.scene.json`)).toBe(true);
   });
 
   it('nor by a recovery copy of such an edit, restored and saved', async () => {
@@ -942,7 +977,14 @@ describe('"Keep my version" of zplc.json ends the question', () => {
     };
     const root = { ...directory(''), getFileHandle: async () => file } as unknown as FileSystemDirectoryHandle;
     const read = await readProjectConfig(root);
-    expect(read.kind === 'valid' && read.config.name).toBe('V\u00e1lvula');
+    if (read.kind !== 'valid') throw new Error('it does not open');
+    expect(read.config.name).toBe('V\u00e1lvula');
+    // Opened like that, the settings are saved with no question.
+    useIDEStore.setState({ directoryHandle: root, projectConfig: read.config });
+    useIDEStore.getState().updateProjectConfig({ version: '1.0.1' });
+    expect(await saveAllDocuments()).toEqual({ saved: 1, failed: [] });
+    expect(JSON.parse(written!)).toMatchObject({ name: 'V\u00e1lvula', version: '1.0.1' });
+    written = null;
     const other = { ...root } as FileSystemDirectoryHandle; // the settings of the window come from an earlier text
     useIDEStore.setState({ directoryHandle: other });
     useIDEStore.getState().updateProjectConfig({ name: 'Mine' });

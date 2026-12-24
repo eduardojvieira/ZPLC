@@ -5,6 +5,7 @@ const dom = await setupDom();
 await stubProjectLoader();
 await stubMonaco();
 const { useIDEStore } = await import('./store/useIDEStore');
+const { useNotifications } = await import('./store/notifications');
 const { useAppSettings } = await import('./store/useAppSettings');
 const { ask, useExternalConflicts } = await import('./store/externalConflicts');
 const { flushRecovery } = await import('./store/recoveryPersistence');
@@ -74,6 +75,33 @@ describe('what the window starts for the unsaved work (IDE-006, IDE-007)', () =>
     } finally {
       view.unmount();
       window.electronAPI = before;
+    }
+  });
+
+  it('a file that is not UTF-8 is said', async () => {
+    await settingsOnly();
+    useNotifications.setState({ items: [] });
+    const view = dom.render(<App />);
+    try {
+      const file = {
+        id: 'file:a.st',
+        name: 'a.st',
+        path: 'a.st',
+        language: 'ST',
+        content: 'x',
+        isModified: false,
+        encoding: 'Windows-1252',
+      };
+      await dom.act(async () => useIDEStore.setState({ loadedFiles: new Map([[file.id, file]]), activeFileId: file.id } as never));
+      expect(
+        useNotifications
+          .getState()
+          .items.map((item) => item.title)
+          .join(),
+      ).toContain('Windows-1252');
+    } finally {
+      view.unmount();
+      useNotifications.setState({ items: [] });
     }
   });
 

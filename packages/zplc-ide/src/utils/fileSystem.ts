@@ -256,7 +256,7 @@ function detectPOUType(filename: string): POUType | undefined {
  */
 const readDecoded = async (handle: FileSystemFileHandle) => decoded(await handle.getFile());
 
-async function decoded(file: File): Promise<{ text: string; encoding?: string }> {
+export async function decoded(file: File): Promise<{ text: string; encoding?: string }> {
   const text = await file.text();
   if (!text.includes('\uFFFD')) return { text };
   const bytes = new Uint8Array(await file.arrayBuffer());
