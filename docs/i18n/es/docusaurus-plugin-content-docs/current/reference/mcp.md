@@ -34,6 +34,7 @@ El servidor atiende el apretón de manos de 2025 (`initialize`) además de la re
 | `sha256` | Junto al texto de un programa, un escenario, `zplc.json`, `scene.json` o `plant-map.json`: la versión que se leyó. Una escritura sobre el archivo la nombra en `expectedBaseSha256`; sin ella responde `MCP_BASE_REQUIRED`, y si el archivo se guardó después, `MCP_WORKSPACE_CHANGED`. Para `zplc.json`, aquí y en `beforeSha256`, `afterSha256` y `expectedBaseSha256`, no es el resumen del archivo sino una marca de la versión, que otro arranque del servidor no conoce. |
 | `notCompiled` | Los programas, bloques y métodos de `src` cuyo código no comprobó una compilación que pasó, cada uno con su archivo, su línea y el motivo: ninguna tarea ejecuta el programa, o nada llama al bloque o al método. |
 | `dropped` | En el rechazo `MCP_MANIFEST_DROPS`: lo que tiene el `zplc.json` guardado y no tiene el nuevo. `removeFromManifest` nombra lo que la persona pidió quitar. |
+| `keptInManifest` | Después de una escritura o una comprobación de `zplc.json`: los campos de `omitted` que el servidor repuso desde el archivo guardado. `replacedInManifest` nombra los que reciben otro valor en el archivo nuevo. |
 
 ## Herramientas
 

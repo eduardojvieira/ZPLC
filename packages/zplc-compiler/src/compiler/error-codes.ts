@@ -252,14 +252,10 @@ export const ERROR_CODE_TABLE = {
         summary: {
             en:
                 'A value of one type is used where another is required: an assignment, an operand, a condition, an argument or an ' +
-                'initial value. A `DATE` in a sum or a difference, or mixed with a `TIME`, a `TOD` or a `DT`, is one: for the days ' +
-                'between two dates write `(UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / 86400`; use `DATE_AND_TIME` (`DT`) for a date with ' +
-                'its time, where the difference of two is right up to 49 days.',
+                'initial value.',
             es:
                 'Un valor de un tipo se usa donde se requiere otro: una asignación, un operando, una condición, un argumento o un valor ' +
-                'inicial. Un `DATE` en una suma o una resta, o mezclado con un `TIME`, un `TOD` o un `DT`, es uno de esos casos: ' +
-                'para los días entre dos fechas escriba `(UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / 86400`; use `DATE_AND_TIME` (`DT`) ' +
-                'para una fecha con su hora, donde la diferencia de dos es correcta hasta 49 días.',
+                'inicial.',
         },
     },
     NARROWING_NOT_ALLOWED: {

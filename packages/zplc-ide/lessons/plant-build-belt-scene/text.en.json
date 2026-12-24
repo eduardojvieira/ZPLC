@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Put Belt1 at X 0, Z 0, Emitter1 at X -1, Z 0, EyeFar at X 0.75, Z -0.5 and StartButton beside the belt. Which rotation turns the beam of EyeFar across the belt? Bind the button and the sensor to the inputs Start and EyeFar, and the belt and the emitter to the outputs Run and Emit; then press {{ui:plant.panel.saveToProject}}. The program needs one memory: Start sets it and EyeFar clears it. Which one must win?"
+      "text": "Put Belt1, 2.4 m long, at X 0, Z 0, Emitter1 at X -1, Z 0, EyeFar at X 0.75, Z -0.5 and StartButton beside the belt. Which rotation turns its beam across the belt? Bind the button and the sensor to the inputs Start and EyeFar, and the belt and the emitter to the outputs Run and Emit, and press {{ui:plant.panel.saveToProject}}. The program needs a memory: Start sets it and EyeFar clears it. Which must win?"
     }
   ],
   "faultCases": [

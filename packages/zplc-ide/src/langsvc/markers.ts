@@ -38,7 +38,7 @@ export function applyProjectMarkers(
               )
             : Math.min(startColumn + 1, model.getLineMaxColumn(startLineNumber));
         return {
-          message: compilerMessageText(diagnostic.message, locale),
+          message: compilerMessageText(diagnostic.message, locale, diagnostic.errorCode),
           ...(diagnostic.errorCode === undefined ? {} : { code: diagnostic.errorCode }),
           severity: diagnostic.type === 'error' ? monaco.MarkerSeverity.Error : monaco.MarkerSeverity.Warning,
           startLineNumber,

@@ -110,6 +110,9 @@ repository.
 
 ### Learn
 
+- The checks of some lessons are stricter: they now refuse the mistake that the lesson is about, and a program that starts a
+  machine by itself when a stop is released or a guard closes. A lesson that you passed stays passed; if you run **Check** on
+  it again, your old program may fail. **Continue** stays in your learning path.
 - The course has 113 lessons in 20 modules, where 2.0 had 68 in 12, and four paths. The Ladder path has 26 lessons instead
   of 21.
 - An open lesson is no longer in the left sidebar: the Guide has it at the right, and the left sidebar is hidden while the

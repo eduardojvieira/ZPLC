@@ -23,9 +23,9 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { candidateLanguageOf, isCandidateSourcePath } from '../ai/candidatePaths';
 import { canonicalManifest } from '../ai/changeSetPrepare';
-import { isNamedDrop, manifestDrops } from '../ai/manifestDrops';
+import { manifestDrops } from '../ai/manifestDrops';
 import { fileVersion } from './fileVersion';
-import { manifestSensitivePaths } from '../ai/manifestPrivacy';
+import { isNamedDrop, manifestSensitivePaths, restoreHidden } from '../ai/manifestPrivacy';
 import { directoryIdentity, sameDirectoryIdentity } from '../cli/firmwareBuildRunner';
 import { compilerCheck, projectValidate, scenariosCheck, visualFileDiagnostics } from '../cli/toolApi';
 import { readWorkspace, readWorkspaceProjectFile, readWorkspaceScenarios, type ToolDiagnostic } from '../cli/workspace';
@@ -481,7 +481,8 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
           'MCP_SENSITIVE_FIELD',
           'zplc.json would hold a credential; nothing was written.',
           `zplc.json sets ${fields.join(', ')}.`,
-          'Remove the field; set credentials only in Studio or in the local environment.',
+          'Remove the field; set credentials only in Studio or in the local environment. If it is an ordinary text, write the text ' +
+            'without the word and the sign before the value.',
           { fields },
         ),
       );
@@ -508,6 +509,21 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
         ),
       );
   }
+  // what the agent was not shown of the saved zplc.json is put back before anything is checked: it cannot keep it itself (R4-26)
+  const unseen: Body = {};
+  for (const target of targets.filter((item) => item.kind === 'manifest' && item.before)) {
+    try {
+      const saved = JSON.parse(target.before!.bytes.toString('utf8')) as unknown;
+      const { value, kept, replaced } = restoreHidden(saved, JSON.parse(target.content), args.removeFromManifest);
+      if (kept.length > 0) {
+        target.content = JSON.stringify(value, null, 2);
+        unseen.keptInManifest = kept.sort().slice(0, MAX_DIAGNOSTICS);
+      }
+      if (replaced.length > 0) unseen.replacedInManifest = replaced.sort().slice(0, MAX_DIAGNOSTICS);
+    } catch {
+      // one of the two is not JSON: checkAlone says it of the new one, and a broken saved one has no field to keep
+    }
+  }
   // 3. each file alone, then the whole project on an isolated copy
   const alone: ToolDiagnostic[] = [];
   for (const target of targets) {
@@ -527,11 +543,11 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
         'The new zplc.json leaves out what the saved one has; nothing was written.',
         `Missing: ${dropped.join(', ')}.`.slice(0, 512),
         'Read zplc://project/manifest and keep every section in the new file. If the person asked to remove one, name it in ' +
-          'removeFromManifest. Only the person can keep a field listed in omitted, by editing zplc.json in Studio.',
+          'removeFromManifest. The fields listed in omitted are kept by the server: do not name them.',
         { dropped: dropped.slice(0, MAX_DIAGNOSTICS) },
       ),
     );
-  const removed = drops.length > 0 ? { removedFromManifest: drops.slice(0, MAX_DIAGNOSTICS) } : {};
+  const removed = { ...unseen, ...(drops.length > 0 ? { removedFromManifest: drops.slice(0, MAX_DIAGNOSTICS) } : {}) };
   const together = await checkTogether(workspace, targets, write || args.compileCheck !== false, write && args.requireCompile === true);
   if ('ok' in together) return answer(together);
   const files = targets.map((target) => ({
@@ -545,8 +561,12 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
       : args.expectedBaseSha256?.[target.path] === undefined
         ? { readFirst: readAt(target.path) }
         : { beforeSha256: fileVersion(target.path, target.before.bytes) }),
-    afterSha256: fileVersion(target.path, target.final),
-    byteLength: Buffer.byteLength(target.final, 'utf8'),
+    // a check costs nothing, so its mark would confirm a guess of a field the agent was not shown; a write replaces the value
+    ...(!write && target.kind === 'manifest' && Object.keys(unseen).length > 0
+      ? {}
+      : { afterSha256: fileVersion(target.path, target.final) }),
+    // the size of a file with fields the agent was not shown would say how long they are
+    ...(target.kind === 'manifest' && unseen.keptInManifest ? {} : { byteLength: Buffer.byteLength(target.final, 'utf8') }),
   }));
   const left = together.notCompiled ? { notCompiled: together.notCompiled } : {};
   if (!write)

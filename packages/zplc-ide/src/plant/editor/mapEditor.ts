@@ -19,8 +19,11 @@ export interface MapEditor {
    */
   bind(signal: string, point: string, range?: SignalRange, type?: 'INT' | 'REAL'): ProblemAt | null;
   unbind(signal: string): void;
-  /** Unbound signals, unknown points, type mismatches and missing scalings, each located at its signal. */
-  check(ioMap: IoMap): ProblemAt[];
+  /**
+   * Unbound signals, unknown points, type mismatches and missing scalings, each located at its signal. Without the I/O map of the
+   * program (`null`: it was not built since its last change) nothing is said about its points.
+   */
+  check(ioMap: IoMap | null): ProblemAt[];
   /**
    * A schema 1 or 2 map, read through `normalizePlantMap`; entries for signals the scene does not have are kept and reported by `check`.
    */
@@ -68,7 +71,7 @@ export function createMapEditor(signals: readonly PlantSignalDef[], sceneName: s
     check(ioMap) {
       const problems: ProblemAt[] = [];
       for (const name of bindings.keys()) if (!def(name)) problems.push(at(name, `${name} is not a signal of this scene`));
-      const resolved = resolvePlantMap(map(), ioMap).problems;
+      const resolved = ioMap ? resolvePlantMap(map(), ioMap).problems : [];
       for (const s of signals) {
         const b = bindings.get(s.name);
         if (!b) {

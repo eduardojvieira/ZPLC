@@ -3,7 +3,7 @@
  * the interlocks, would go without a word. Places only, never a value.
  */
 import { canonicalManifest } from './changeSetPrepare';
-import { manifestView } from './manifestPrivacy';
+import { manifestView, placeOf } from './manifestPrivacy';
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isNamed = (list: unknown[]): list is Array<{ name: string }> => list.every((item) => isObject(item) && typeof item.name === 'string');
@@ -16,16 +16,19 @@ function droppedPlaces(before: unknown, after: unknown, path = ''): string[] {
   if (isObject(before)) {
     if (!isObject(after)) return [path];
     return Object.keys(before).flatMap((key) => {
-      const place = path ? `${path}.${key}` : key;
+      const place = placeOf(path, key);
       return Object.hasOwn(after, key) ? droppedPlaces(before[key], after[key], place) : [place];
     });
   }
   if (!Array.isArray(before)) return [];
   if (!Array.isArray(after)) return [path];
   if (before.length > 0 && isNamed(before) && isNamed(after))
-    return before.flatMap((item) => {
+    return before.flatMap((item, index) => {
       const kept = after.find((other) => other.name === item.name);
-      return kept ? droppedPlaces(item, kept, `${path}[${item.name}]`) : [`${path}[${item.name}]`];
+      // a name that an assistant is not shown is not said here either
+      const { name } = (manifestView({ tasks: [{ name: item.name }] }).shown as { tasks: [{ name?: string }] }).tasks[0];
+      const place = `${path}[${name ?? index}]`;
+      return kept ? droppedPlaces(item, kept, place) : [place];
     });
   const pairs = path === 'safety.incompatibleOutputs';
   if (!pairs && after.length >= before.length) return [];
@@ -34,7 +37,7 @@ function droppedPlaces(before: unknown, after: unknown, path = ''): string[] {
   return before.flatMap((item, index) => (kept.has(key(item)) ? [] : [`${path}[${index}]`]));
 }
 
-/** The places the saved text has and the new one does not, with the fields an assistant can neither read nor write back. */
+/** The places the saved text has and the new one does not; what an assistant was not shown is in it again by then (`restoreHidden`). */
 export function manifestDrops(saved: string, next: string): string[] {
   let before: unknown;
   try {
@@ -45,10 +48,5 @@ export function manifestDrops(saved: string, next: string): string[] {
   // both in the current schema, so a key that the migration renames is not a loss
   const canonical = canonicalManifest(before);
   if ('content' in canonical) before = JSON.parse(canonical.content);
-  const { shown, omitted } = manifestView(before);
-  return [...new Set([...omitted, ...droppedPlaces(shown, JSON.parse(next))])].sort();
+  return [...new Set(droppedPlaces(before, JSON.parse(next)))].sort();
 }
-
-/** `place` is what `names` allows to go: the same place, or one inside it. */
-export const isNamedDrop = (place: string, names: readonly string[]): boolean =>
-  names.some((name) => place === name || place.startsWith(`${name}.`) || place.startsWith(`${name}[`));

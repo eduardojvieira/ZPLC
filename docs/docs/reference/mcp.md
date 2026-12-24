@@ -34,6 +34,7 @@ The server serves the 2025 handshake (`initialize`) as well as revision 2026-07-
 | `sha256` | Beside the text of a program, a scenario, `zplc.json`, `scene.json` or `plant-map.json`: the version that was read. A write over the file names it in `expectedBaseSha256`; without it the write answers `MCP_BASE_REQUIRED`, and when the file was saved since, `MCP_WORKSPACE_CHANGED`. For `zplc.json`, here and in `beforeSha256`, `afterSha256` and `expectedBaseSha256`, it is not the digest of the file but a mark of the version, which another start of the server does not know. |
 | `notCompiled` | The programs, blocks and methods of `src` whose code a build that passed did not check, each with its file, its line and the reason: no task runs the program, or nothing calls the block or the method. |
 | `dropped` | In the refusal `MCP_MANIFEST_DROPS`: what the saved `zplc.json` has and the new one does not. `removeFromManifest` names what the person asked to remove. |
+| `keptInManifest` | After a write or a check of `zplc.json`: the fields of `omitted` that the server put back from the saved file. `replacedInManifest` names the ones that the new file gives another value. |
 
 ## Tools
 

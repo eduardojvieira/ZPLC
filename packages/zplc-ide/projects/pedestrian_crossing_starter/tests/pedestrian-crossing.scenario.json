@@ -3,7 +3,7 @@
   "id": "PedestrianCrossing",
   "plant": "pedestrian-v1",
   "tickMs": 10,
-  "durationMs": 110,
+  "durationMs": 200,
   "events": [],
   "expectations": [
     { "kind": "AT", "atMs": 0, "condition": { "PedestrianCrossing.VehicleGreen": true, "PedestrianCrossing.PedStop": true } },
@@ -25,6 +25,12 @@
     { "kind": "NEVER", "condition": { "PedestrianCrossing.PedWalk": true, "PedestrianCrossing.PedStop": true } },
     { "kind": "NEVER", "condition": { "PedestrianCrossing.VehicleRed": true, "PedestrianCrossing.VehicleYellow": true } },
     { "kind": "NEVER", "condition": { "PedestrianCrossing.VehicleRed": true, "PedestrianCrossing.VehicleGreen": true } },
-    { "kind": "NEVER", "condition": { "PedestrianCrossing.VehicleYellow": true, "PedestrianCrossing.VehicleGreen": true } }
+    { "kind": "NEVER", "condition": { "PedestrianCrossing.VehicleYellow": true, "PedestrianCrossing.VehicleGreen": true } },
+    {
+      "kind": "FOR",
+      "fromMs": 110,
+      "forMs": 90,
+      "condition": { "PedestrianCrossing.VehicleGreen": true, "PedestrianCrossing.PedStop": true }
+    }
   ]
 }

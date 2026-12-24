@@ -17,8 +17,8 @@
     {
       "key": "predict",
       "title": "Predict",
-      "body": "Before running, predict the four recorded samples as Current, Delayed, RisingPulse.",
-      "checkpoint": "{{v:ScanSnapshot.Current=false,ScanSnapshot.Delayed=false,ScanSnapshot.RisingPulse=false@0|000@0}}, {{v:ScanSnapshot.Current=true,ScanSnapshot.Delayed=false,ScanSnapshot.RisingPulse=true@10|101@10}}, {{v:ScanSnapshot.Current=false,ScanSnapshot.Delayed=true,ScanSnapshot.RisingPulse=false@20|010@20}}, {{v:ScanSnapshot.Current=false,ScanSnapshot.Delayed=false,ScanSnapshot.RisingPulse=false@30|000@30}}."
+      "body": "Before running, predict the eight recorded samples as Current, Delayed, RisingPulse.",
+      "checkpoint": "{{v:ScanSnapshot.Current=false,ScanSnapshot.Delayed=false,ScanSnapshot.RisingPulse=false@0|000@0}}, {{v:ScanSnapshot.Current=true,ScanSnapshot.Delayed=false,ScanSnapshot.RisingPulse=true@10|101@10}}, {{v:ScanSnapshot.Current=false,ScanSnapshot.Delayed=true,ScanSnapshot.RisingPulse=false@20|010@20}}, {{v:ScanSnapshot.Current=false,ScanSnapshot.Delayed=false,ScanSnapshot.RisingPulse=false@30|000@30}}, {{v:ScanSnapshot.Current=true,ScanSnapshot.Delayed=false,ScanSnapshot.RisingPulse=true@40|101@40}}, {{v:ScanSnapshot.Current=true,ScanSnapshot.Delayed=true,ScanSnapshot.RisingPulse=false@50|110@50}}, {{v:ScanSnapshot.Current=false,ScanSnapshot.Delayed=true,ScanSnapshot.RisingPulse=false@60|010@60}}, {{v:ScanSnapshot.Current=false,ScanSnapshot.Delayed=false,ScanSnapshot.RisingPulse=false@70|000@70}}."
     },
     {
       "key": "edit",
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the three outputs on each scan: Current follows the input, RisingPulse lasts one scan, and Delayed comes one scan later, never together with the pulse."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the three outputs on each scan: Current follows the input, RisingPulse lasts one scan, also when the second press lasts two, and Delayed comes one scan later, never together with the pulse."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "evidence",
       "title": "What Check looks at",
-      "body": "The scenario looks at the three outputs at {{t:0}}, {{t:10}}, {{t:20}} and {{t:30}} ms, at the scan in which RisingPulse and Delayed turn on and off, and at one combination that must never happen: Delayed and RisingPulse TRUE in the same scan.",
+      "body": "The scenario looks at the three outputs on every scan from {{t:0}} to {{t:70}} ms, with a press of one scan and a press of two, at the scan in which RisingPulse and Delayed turn on and off, and at one combination that must never happen: Delayed and RisingPulse TRUE in the same scan.",
       "checkpoint": "You can say why Delayed and RisingPulse are never TRUE in the same scan."
     },
     {

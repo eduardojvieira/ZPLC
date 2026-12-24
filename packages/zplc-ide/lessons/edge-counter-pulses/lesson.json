@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "edge-counter-pulses",
-  "version": 9,
+  "version": 10,
   "order": 17,
   "module": 3,
   "level": "foundation",
@@ -23,7 +23,7 @@
     "file": "scenario.json",
     "id": "EdgeCounter",
     "path": "tests/edge-counter.scenario.json",
-    "sha256": "113e7ec465e6bb596e31d2679ba513863e0e8695e12c6713aa5445e9588cdcc0"
+    "sha256": "6ac4a5d12015dc6a479c130dbabc2f74e822e71c8b4439bac2c3e21c0baff334"
   },
   "regressionScenarios": [],
   "hardware": {

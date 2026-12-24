@@ -2,11 +2,13 @@
   "schemaVersion": 1,
   "id": "ScanSnapshot",
   "tickMs": 10,
-  "durationMs": 30,
+  "durationMs": 70,
   "events": [
     { "atMs": 0, "set": { "ScanSnapshot.Button": false } },
     { "atMs": 10, "set": { "ScanSnapshot.Button": true } },
-    { "atMs": 20, "set": { "ScanSnapshot.Button": false } }
+    { "atMs": 20, "set": { "ScanSnapshot.Button": false } },
+    { "atMs": 40, "set": { "ScanSnapshot.Button": true } },
+    { "atMs": 60, "set": { "ScanSnapshot.Button": false } }
   ],
   "expectations": [
     {
@@ -33,6 +35,26 @@
     { "kind": "FALLING", "fromMs": 20, "withinMs": 0, "condition": { "ScanSnapshot.RisingPulse": false } },
     { "kind": "RISING", "fromMs": 20, "withinMs": 0, "condition": { "ScanSnapshot.Delayed": true } },
     { "kind": "FALLING", "fromMs": 30, "withinMs": 0, "condition": { "ScanSnapshot.Delayed": false } },
-    { "kind": "NEVER", "condition": { "ScanSnapshot.RisingPulse": true, "ScanSnapshot.Delayed": true } }
+    { "kind": "NEVER", "condition": { "ScanSnapshot.RisingPulse": true, "ScanSnapshot.Delayed": true } },
+    {
+      "kind": "AT",
+      "atMs": 40,
+      "condition": { "ScanSnapshot.Current": true, "ScanSnapshot.Delayed": false, "ScanSnapshot.RisingPulse": true }
+    },
+    {
+      "kind": "AT",
+      "atMs": 50,
+      "condition": { "ScanSnapshot.Current": true, "ScanSnapshot.Delayed": true, "ScanSnapshot.RisingPulse": false }
+    },
+    {
+      "kind": "AT",
+      "atMs": 60,
+      "condition": { "ScanSnapshot.Current": false, "ScanSnapshot.Delayed": true, "ScanSnapshot.RisingPulse": false }
+    },
+    {
+      "kind": "AT",
+      "atMs": 70,
+      "condition": { "ScanSnapshot.Current": false, "ScanSnapshot.Delayed": false, "ScanSnapshot.RisingPulse": false }
+    }
   ]
 }
