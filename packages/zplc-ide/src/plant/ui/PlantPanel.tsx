@@ -13,7 +13,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { DebugController } from '../../hooks/debugControllerTypes';
 import { useT } from '../../i18n';
 import { SCENE_INDEX } from '../../generated/sceneIndex';
-import { listScenes, saveProjectScene, saveScene, sceneFilePaths, usePlantMapWrites, type KnownScene } from '../persistence/sceneFiles';
+import { createScene, saveProjectScene, sceneFilePaths, usePlantMapWrites, type KnownScene } from '../persistence/sceneFiles';
 import { offerSceneFit } from '../../commands/bind/plant';
 import { offerPlantEditing } from '../../commands/bind/plantEdit';
 import { notifySaveFailure, reportSaveFailure } from '../../store/saveFailure';
@@ -143,11 +143,11 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
   const theme = useIDEStore((state) => state.theme);
   const quality = useAppSettings((state) => state.settings.plantQuality);
   const handle = useIDEStore((state) => state.directoryHandle);
-  const saved = useProjectScenes();
+  const savedNames = useProjectScenes();
   // Until a person chooses, the panel shows the project's own scene, else its first saved one, else the first shipped scene.
   const [choice, setRef] = useState<SceneRef | undefined>();
   const panelId = useId();
-  const first = saved.names[0];
+  const first = savedNames[0];
   const ref: SceneRef =
     choice ??
     (hasProjectScene ? { kind: 'project' } : first ? { kind: 'file', name: first } : { kind: 'shipped', id: SCENE_INDEX[0]?.id ?? '' });
@@ -267,6 +267,7 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
     if (!ready || session.editor) return;
     if (!stopped) return announce(t('plantEditor.running')); // SCN-008: the command says why it did nothing
     setRunning(!stopped, refKey);
+    setRef(ref); // the first save makes a scene of the project: the document stays on the one being edited
     session.begin({ scene: ready.scene, map: reading.map, unreadableMap: reading.problem === null ? null : ready.mapText, known }, refKey);
   };
   const finishEditing = () => {
@@ -311,11 +312,8 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
   };
   const saveToProject = async (name: string) => {
     if (!handle || !ready) return;
-    // The list can be older than the folder (autosave, another program): a new scene never takes the place of a saved one.
-    if ((await listScenes(handle)).includes(name)) throw new Error(t('plant.panel.saveExists', { name }));
-    await saveScene(handle, name, ready.scene, ready.map ? JSON.stringify(ready.map) : undefined, { scene: null, map: null });
+    await createScene(handle, name, ready.scene, ready.map ? JSON.stringify(ready.map) : undefined);
     markSceneSaved(refKey);
-    saved.refresh();
     setRef({ kind: 'file', name });
     announce(t('plant.panel.saved', { name }));
   };
@@ -374,7 +372,7 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
         <SceneChooser
           value={refKey}
           rootScene={hasProjectScene}
-          saved={saved.names}
+          saved={savedNames}
           onChoose={(next) => {
             endOwn();
             setRef(next);
@@ -386,7 +384,7 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
           </Button>
         )}
         {handle && ready && ref.kind !== 'file' && ref.kind !== 'project' && !editing && (
-          <SaveSceneButton initialName={saveName(ready.scene.name)} existing={saved.names} onSave={saveToProject} />
+          <SaveSceneButton initialName={saveName(ready.scene.name)} existing={savedNames} onSave={saveToProject} />
         )}
       </div>
       {editing && (

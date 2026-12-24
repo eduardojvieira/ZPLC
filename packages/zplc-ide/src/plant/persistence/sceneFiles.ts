@@ -3,10 +3,12 @@
  * project file uses, so the main-process rules (containment, size caps) apply unchanged. Only a bare name is accepted, never a path.
  */
 import { create } from 'zustand';
+import { t } from '../../i18n';
 import type { PlantSceneFile } from '../contracts';
 import { parseScene } from '../core/scene';
 import { assertDiskSeen, type KnownText } from '../../store/diskCheck';
 import { assertAnswered } from '../../store/externalConflicts';
+import { readTextAt } from '../../utils/fileSystem';
 
 /** Plan choice: a scene is data, a megabyte holds thousands of parts. */
 export const MAX_SCENE_BYTES = 1024 * 1024;
@@ -14,6 +16,8 @@ export const MAX_SCENE_BYTES = 1024 * 1024;
 /** Counts the plant maps written by the map editor: the views that read a map from the disk read it again after each (FLW-005). */
 export const usePlantMapWrites = create<{ revision: number }>(() => ({ revision: 0 }));
 export const mapWritten = () => usePlantMapWrites.setState(({ revision }) => ({ revision: revision + 1 }));
+/** Counts the writes in `scenes/`: a list of the scenes of the project reads the folder again after each, whoever wrote. */
+export const useSceneWrites = create<{ revision: number }>(() => ({ revision: 0 }));
 const SCENES_FOLDER = 'scenes';
 const NAME = /^[A-Za-z0-9][A-Za-z0-9._ -]{0,63}$/;
 
@@ -111,7 +115,25 @@ async function writeScene(
   await assertDiskSeen(root, paths.scene, known?.scene, text, { scene: { mine: text } });
   if (map) await assertDiskSeen(root, paths.map, known?.map, map, { scene: { mine: map } });
   await write(root, paths.scene, text);
+  if (name !== null) useSceneWrites.setState(({ revision }) => ({ revision: revision + 1 }));
   if (map) await write(root, paths.map, map);
+}
+
+/** Whether the folder has neither a scene nor a map of this name. The folder says it, never a list that was read before. */
+export async function sceneNameFree(root: FileSystemDirectoryHandle, name: string): Promise<boolean> {
+  const paths = sceneFilePaths(checkedName(name));
+  const files = await Promise.all([readTextAt(root, paths.scene), readTextAt(root, paths.map)]);
+  return files.every((text) => text === null);
+}
+
+/**
+ * Makes a scene of the project that is new: the one way in for a name the person types. A name that has files is refused.
+ *
+ * ponytail: another program can still make the file between the look and the write (`store/diskCheck.ts`).
+ */
+export async function createScene(root: FileSystemDirectoryHandle, name: string, scene: PlantSceneFile, map?: string): Promise<void> {
+  if (!(await sceneNameFree(root, name))) throw new Error(t('plant.panel.saveExists', { name }));
+  await writeScene(root, name, scene, map, { scene: null, map: null });
 }
 
 /** Saves the scene, and its plant map next to it (`<name>.plant-map.json`) when one is given. */

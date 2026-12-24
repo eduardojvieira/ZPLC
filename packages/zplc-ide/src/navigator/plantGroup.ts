@@ -6,7 +6,7 @@
 import { SCENE_INDEX } from '../generated/sceneIndex';
 import { runCommand } from '../commands/bus';
 import { parseScene } from '../plant/core/scene';
-import { saveScene } from '../plant/persistence/sceneFiles';
+import { createScene } from '../plant/persistence/sceneFiles';
 import { useIDEStore } from '../store/useIDEStore';
 import { usePlantChoice } from '../plant/ui/usePlantChoice';
 import { EMPTY, type SceneRef } from '../plant/ui/usePlantSession';
@@ -73,13 +73,13 @@ export interface AddPlantDeps {
   open: (ref: SceneRef) => void;
 }
 
-/** Saves the template under `name` into the project (the `saveScene` flow of the plant panel) and opens the plant document on it. */
+/** Makes a scene of the project from the template under `name`, which must be free, and opens the plant document on it. */
 export async function addPlant(root: FileSystemDirectoryHandle, template: string, name: string, deps: AddPlantDeps): Promise<void> {
   const texts = template === EMPTY ? EMPTY_FLOOR : await deps.shippedScene(template);
   if (!texts) throw new Error(template);
   const parsed = parseScene(texts.scene);
   if ('problems' in parsed) throw new Error(parsed.problems.map((problem) => problem.message).join('; '));
-  await saveScene(root, name, parsed.scene, texts.map || undefined, { scene: null, map: null });
+  await createScene(root, name, parsed.scene, texts.map || undefined);
   deps.open({ kind: 'file', name });
 }
 

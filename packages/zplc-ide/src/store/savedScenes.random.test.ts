@@ -20,6 +20,7 @@ const { saveAllDocuments, usePlantMapSave } = await import('./saveAll');
 const { autosaveDocuments, restoreUnsaved, unsavedDocuments } = await import('./unsavedDocuments');
 const { useIDEStore } = await import('./useIDEStore');
 const { sha256Text } = await import('../utils/sha256');
+const { addPlant } = await import('../navigator/plantGroup');
 const { readFileSync } = await import('node:fs');
 const { join } = await import('node:path');
 
@@ -210,9 +211,26 @@ class Person {
     resolveConflict(conflict.path, choice);
     this.log.push(`answer ${choice} about ${conflict.path}`);
     if (conflict.disk === null) return;
-    // Mine: the version may go over that text. Disk: the version of the project takes it; that of a shipped scene has nothing to do with it.
+    // Mine: the version may go over that text. Disk: the version of the project takes it; that of a shipped scene is another one.
     if (this.descends.has(refOf(conflict.path))) this.add(refOf(conflict.path), conflict.path, conflict.disk);
     if (choice === 'mine' && this.descends.has(SHIPPED_ID)) this.add(SHIPPED_ID, conflict.path, conflict.disk);
+  }
+  /** "Add a plant" of the navigator, under a name that is free or that a scene of the project has. */
+  async addPlant() {
+    const saved = [...disk.keys()].filter((path) => path.startsWith('scenes/')).map((path) => refOf(path).slice(5));
+    const name = this.pick([...saved, `line-${(this.changes += 1)}`]);
+    const before = new Map(disk);
+    const added = await addPlant(useIDEStore.getState().directoryHandle!, SHIPPED_ID, name, {
+      shippedScene: async () => ({ scene: sceneText, map: mapText }),
+      open: ({ kind }) => void expect(kind).toBe('file'),
+    }).then(
+      () => true,
+      () => false,
+    );
+    this.log.push(`add a plant as ${name}: ${added ? 'added' : 'refused'}`);
+    for (const [path, text] of before) if (disk.get(path) !== text) throw new Error(`Add a plant replaced ${path}`);
+    expect(added).toBe(!saved.includes(name));
+    if (added) this.choose(`file:${name}`);
   }
   outside() {
     const path = this.pick([...disk.keys()]);
@@ -258,6 +276,7 @@ class Person {
       () => this.done(),
       () => this.answer(),
       () => this.answer(),
+      () => this.addPlant(),
       () => (this.next() < 0.4 ? this.outside() : undefined),
       () => (this.next() < 0.5 ? this.crash() : undefined),
     ];
@@ -268,7 +287,7 @@ class Person {
 describe('no text that a person saved disappears without a question', () => {
   it('in any order of edits, saves, choices, questions and crashes', async () => {
     let replaced = 0;
-    for (let seed = 1; seed <= 400; seed += 1) {
+    for (let seed = 1; seed <= 600; seed += 1) {
       const person = new Person(random(seed));
       try {
         for (let step = 0; step < 40; step += 1) await person.step();

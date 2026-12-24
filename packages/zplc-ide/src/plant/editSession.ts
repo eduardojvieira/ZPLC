@@ -18,7 +18,16 @@ import { createMapEditor, type MapEditor } from './editor/mapEditor';
 import { createSceneEditor, type SceneEditor } from './editor/model';
 import { offerPlantMap, onBindingsOfClosedScene } from './mapOffer';
 import { readMapText } from './mapText';
-import { mapWritten, saveProjectScene, saveScene, sceneFilePaths, sceneOfPath, sceneText, type KnownScene } from './persistence/sceneFiles';
+import {
+  mapWritten,
+  saveProjectScene,
+  saveScene,
+  sceneFilePaths,
+  sceneNameFree,
+  sceneOfPath,
+  sceneText,
+  type KnownScene,
+} from './persistence/sceneFiles';
 import { registerSaveAllParticipant, takePlantMapOffer, usePlantMapSave, type SaveAllResult } from '../store/saveAll';
 import { logSaveFailure } from '../store/saveFailure';
 import { registerUnsavedSource, useIDEStore } from '../store/useIDEStore';
@@ -466,14 +475,12 @@ const saveNameOf = (ref: string, file: PlantSceneFile): string | null =>
 async function freeName(root: FileSystemDirectoryHandle, ref: string, file: PlantSceneFile): Promise<string> {
   const base = saveNameOf(ref, file)!;
   for (let n = 1; ; n += 1) {
-    const name = n === 1 ? base : `${base} ${n}`;
+    const name = n === 1 ? base : `${base.slice(0, 58).trim()} ${n}`; // a name holds 64 characters
     const { sceneRef, taken, unsaved } = usePlantEdit.getState();
     const others = Object.entries(unsaved).filter(([other]) => other !== ref);
     if (sceneRef !== ref && taken?.name === name) continue;
     if (sceneRef === `file:${name}` || others.some(([other, scene]) => other === `file:${name}` || scene.taken?.name === name)) continue;
-    const paths = sceneFilePaths(name);
-    const files = await Promise.all([readTextAt(root, paths.scene), readTextAt(root, paths.map)]);
-    if (files.every((text) => text === null)) return name;
+    if (await sceneNameFree(root, name)) return name;
   }
 }
 

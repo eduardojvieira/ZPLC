@@ -25,7 +25,7 @@ const { PlantPanel } = await import('./PlantPanel');
 const { PlantActivityView } = await import('./PlantActivityView');
 const { usePlantChoice } = await import('./usePlantChoice');
 const { PlantDocument } = await import('../../shell/PlantDocument');
-const { saveProjectPlantMap, saveScene } = await import('../persistence/sceneFiles');
+const { saveProjectPlantMap } = await import('../persistence/sceneFiles');
 import { SCENE_INDEX } from '../../generated/sceneIndex';
 import type { PlantCore, PlantSession, PlantSessionEvent, PlantSnapshot } from '../contracts';
 import type { PlantRenderer } from '../view/renderer';
@@ -770,7 +770,7 @@ describe('opening and saving scenes (SCN-001, SCN-006, SCN-016)', () => {
     const r = rig();
     const { user } = dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
     await ready();
-    await saveScene(project.root, 'line', JSON.parse(sceneFiles('counted-queue').scene)); // autosave wrote it: ZPLC has seen it
+    project.files.set('line.scene.json', sceneFiles('counted-queue').scene); // another program made it: the list is older
     const own = [...project.files];
     await user.click(dom.screen.getByRole('button', { name: dom.t('plant.panel.saveToProject') }));
     const field = dom.screen.getByLabelText(dom.t('plant.panel.saveName'));
@@ -779,6 +779,24 @@ describe('opening and saving scenes (SCN-001, SCN-006, SCN-016)', () => {
     await user.click(dom.screen.getByRole('button', { name: dom.t('plant.panel.saveConfirm') }));
     await dom.waitFor(() => expect(document.querySelector('[role="dialog"] [aria-invalid="true"]')).toBeTruthy());
     expect([...project.files]).toEqual(own);
+  });
+
+  it('the chooser lists the scene that a save has just made, and the document stays on the scene being edited', async () => {
+    const project = fakeProject();
+    dom.patchStore(useIDEStore, { directoryHandle: project.root, loadedFiles: new Map() as never });
+    const { usePlantEdit, saveEditedScenes } = await import('../editSession');
+    const r = rig();
+    dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
+    await ready();
+    const chosen = () => (dom.screen.getByLabelText(dom.t('plant.panel.scene')) as HTMLSelectElement).value;
+    const shipped = chosen();
+    await dom.act(async () => dom.fireEvent.click(document.querySelector('[data-plant-edit-scene]')!));
+    dom.act(() => void usePlantEdit.getState().editor!.place('belt-x', 'belt', [4, 0, 4]));
+    await dom.act(async () => expect((await saveEditedScenes()).failed).toEqual([])); // autosave and Save all go through it
+    const name = [...project.files.keys()].find((file) => file.endsWith('.scene.json'))!.slice(0, -'.scene.json'.length);
+    await dom.waitFor(() => expect(document.querySelector(`option[value="file:${name}"]`)).toBeTruthy());
+    expect(chosen()).toBe(shipped);
+    expect(usePlantEdit.getState().editor).not.toBeNull();
   });
 
   it('SCN-006 a name the project already holds, or a path, is refused and nothing is written', async () => {
