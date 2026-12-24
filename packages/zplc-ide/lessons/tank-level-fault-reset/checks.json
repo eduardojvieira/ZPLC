@@ -40,6 +40,12 @@
       }
     },
     {
+      "intent": "looks at AutoEnable only to start the pump, so the pump goes on filling after AutoEnable goes OFF",
+      "files": {
+        "src/TankLevel.st": "PROGRAM TankLevel\nVAR_INPUT AutoEnable AT %I0.0 : BOOL; LevelLow AT %I0.1 : BOOL; LevelHigh AT %I0.2 : BOOL; PumpFault AT %I0.3 : BOOL; EStop AT %I0.4 : BOOL; Reset AT %I0.5 : BOOL; END_VAR\nVAR_OUTPUT Pump AT %Q0.0 : BOOL; Alarm AT %Q0.1 : BOOL; END_VAR\nVAR PumpLatched : BOOL; FaultLatched : BOOL; ResetPress : R_TRIG; END_VAR\nResetPress(CLK := Reset);\nIF PumpFault OR EStop THEN FaultLatched := TRUE; PumpLatched := FALSE;\nELSIF ResetPress.Q THEN FaultLatched := FALSE; END_IF;\nIF LevelHigh OR FaultLatched THEN PumpLatched := FALSE;\nELSIF LevelLow AND AutoEnable THEN PumpLatched := TRUE; END_IF;\nPump := PumpLatched;\nAlarm := FaultLatched;\nEND_PROGRAM\n"
+      }
+    },
+    {
       "intent": "does not latch the emergency stop, so Alarm goes OFF as soon as EStop is released",
       "files": {
         "src/TankLevel.st": "PROGRAM TankLevel\nVAR_INPUT AutoEnable AT %I0.0 : BOOL; LevelLow AT %I0.1 : BOOL; LevelHigh AT %I0.2 : BOOL; PumpFault AT %I0.3 : BOOL; EStop AT %I0.4 : BOOL; Reset AT %I0.5 : BOOL; END_VAR\nVAR F : BOOL; Fill : BOOL; T : R_TRIG; END_VAR\nVAR_OUTPUT Pump AT %Q0.0 : BOOL; Alarm AT %Q0.1 : BOOL; END_VAR\nT(CLK := Reset);\nIF PumpFault THEN F := TRUE; ELSIF T.Q THEN F := FALSE; END_IF;\nIF LevelHigh OR NOT AutoEnable OR F THEN Fill := FALSE; ELSIF LevelLow THEN Fill := TRUE; END_IF;\nPump := Fill AND NOT EStop; Alarm := F OR EStop;\nEND_PROGRAM\n"

@@ -2,331 +2,93 @@
   "schemaVersion": 1,
   "id": "PackingStationSfc",
   "tickMs": 10,
-  "durationMs": 640,
+  "durationMs": 1040,
   "events": [
     {
       "atMs": 0,
-      "set": {
-        "Station.Start": false,
-        "Station.Stop": false,
-        "Station.EStop": false,
-        "Station.Part": false,
-        "Station.Reset": false
-      }
+      "set": { "Station.Start": false, "Station.Stop": false, "Station.EStop": false, "Station.Part": false, "Station.Reset": false }
     },
-    {
-      "atMs": 20,
-      "set": {
-        "Station.Start": true
-      }
-    },
-    {
-      "atMs": 30,
-      "set": {
-        "Station.Start": false
-      }
-    },
-    {
-      "atMs": 50,
-      "set": {
-        "Station.Part": true
-      }
-    },
-    {
-      "atMs": 70,
-      "set": {
-        "Station.Part": false
-      }
-    },
-    {
-      "atMs": 90,
-      "set": {
-        "Station.Part": true
-      }
-    },
-    {
-      "atMs": 110,
-      "set": {
-        "Station.Part": false
-      }
-    },
-    {
-      "atMs": 150,
-      "set": {
-        "Station.Part": true
-      }
-    },
-    {
-      "atMs": 170,
-      "set": {
-        "Station.Part": false
-      }
-    },
-    {
-      "atMs": 200,
-      "set": {
-        "Station.Start": true
-      }
-    },
-    {
-      "atMs": 210,
-      "set": {
-        "Station.Start": false
-      }
-    },
-    {
-      "atMs": 240,
-      "set": {
-        "Station.Reset": true
-      }
-    },
-    {
-      "atMs": 250,
-      "set": {
-        "Station.Reset": false
-      }
-    },
-    {
-      "atMs": 280,
-      "set": {
-        "Station.Start": true
-      }
-    },
-    {
-      "atMs": 290,
-      "set": {
-        "Station.Start": false
-      }
-    },
-    {
-      "atMs": 320,
-      "set": {
-        "Station.EStop": true
-      }
-    },
-    {
-      "atMs": 340,
-      "set": {
-        "Station.EStop": false
-      }
-    },
-    {
-      "atMs": 370,
-      "set": {
-        "Station.Start": true
-      }
-    },
-    {
-      "atMs": 380,
-      "set": {
-        "Station.Start": false
-      }
-    },
-    {
-      "atMs": 410,
-      "set": {
-        "Station.Part": true
-      }
-    },
-    {
-      "atMs": 480,
-      "set": {
-        "Station.Reset": true
-      }
-    },
-    {
-      "atMs": 500,
-      "set": {
-        "Station.Reset": false
-      }
-    },
-    {
-      "atMs": 510,
-      "set": {
-        "Station.Part": false
-      }
-    },
-    {
-      "atMs": 530,
-      "set": {
-        "Station.Reset": true
-      }
-    },
-    {
-      "atMs": 540,
-      "set": {
-        "Station.Reset": false
-      }
-    },
-    {
-      "atMs": 560,
-      "set": {
-        "Station.Start": true
-      }
-    },
-    {
-      "atMs": 570,
-      "set": {
-        "Station.Start": false
-      }
-    },
-    {
-      "atMs": 600,
-      "set": {
-        "Station.Stop": true
-      }
-    },
-    {
-      "atMs": 610,
-      "set": {
-        "Station.Stop": false
-      }
-    }
+    { "atMs": 20, "set": { "Station.Start": true } },
+    { "atMs": 30, "set": { "Station.Start": false } },
+    { "atMs": 50, "set": { "Station.Part": true } },
+    { "atMs": 70, "set": { "Station.Part": false } },
+    { "atMs": 90, "set": { "Station.Part": true } },
+    { "atMs": 110, "set": { "Station.Part": false } },
+    { "atMs": 150, "set": { "Station.Part": true } },
+    { "atMs": 170, "set": { "Station.Part": false } },
+    { "atMs": 200, "set": { "Station.Start": true } },
+    { "atMs": 240, "set": { "Station.Reset": true } },
+    { "atMs": 250, "set": { "Station.Reset": false } },
+    { "atMs": 260, "set": { "Station.Start": false } },
+    { "atMs": 280, "set": { "Station.Start": true } },
+    { "atMs": 290, "set": { "Station.Start": false } },
+    { "atMs": 320, "set": { "Station.EStop": true } },
+    { "atMs": 330, "set": { "Station.Start": true } },
+    { "atMs": 340, "set": { "Station.EStop": false } },
+    { "atMs": 350, "set": { "Station.Start": false } },
+    { "atMs": 370, "set": { "Station.Start": true } },
+    { "atMs": 380, "set": { "Station.Start": false } },
+    { "atMs": 410, "set": { "Station.Part": true } },
+    { "atMs": 480, "set": { "Station.Reset": true } },
+    { "atMs": 500, "set": { "Station.Reset": false } },
+    { "atMs": 510, "set": { "Station.Part": false } },
+    { "atMs": 520, "set": { "Station.Start": true } },
+    { "atMs": 530, "set": { "Station.Reset": true } },
+    { "atMs": 540, "set": { "Station.Reset": false } },
+    { "atMs": 550, "set": { "Station.Start": false } },
+    { "atMs": 560, "set": { "Station.Start": true } },
+    { "atMs": 570, "set": { "Station.Start": false } },
+    { "atMs": 600, "set": { "Station.Stop": true } },
+    { "atMs": 620, "set": { "Station.Start": true } },
+    { "atMs": 640, "set": { "Station.Stop": false } },
+    { "atMs": 660, "set": { "Station.Start": false } },
+    { "atMs": 680, "set": { "Station.Start": true } },
+    { "atMs": 710, "set": { "Station.EStop": true } },
+    { "atMs": 720, "set": { "Station.EStop": false } },
+    { "atMs": 750, "set": { "Station.Start": false } },
+    { "atMs": 770, "set": { "Station.Start": true } },
+    { "atMs": 780, "set": { "Station.Start": false } },
+    { "atMs": 800, "set": { "Station.Stop": true } },
+    { "atMs": 810, "set": { "Station.Stop": false } },
+    { "atMs": 840, "set": { "Station.Stop": true } },
+    { "atMs": 850, "set": { "Station.Start": true } },
+    { "atMs": 870, "set": { "Station.Stop": false } },
+    { "atMs": 900, "set": { "Station.Start": false } },
+    { "atMs": 920, "set": { "Station.Start": true } },
+    { "atMs": 930, "set": { "Station.Start": false } },
+    { "atMs": 950, "set": { "Station.Part": true } },
+    { "atMs": 970, "set": { "Station.EStop": true } },
+    { "atMs": 980, "set": { "Station.EStop": false } },
+    { "atMs": 990, "set": { "Station.Part": false } }
   ],
   "expectations": [
-    {
-      "kind": "AT",
-      "atMs": 10,
-      "condition": {
-        "Station.Belt": false,
-        "Station.BatchFull": false,
-        "Station.Fault": false
-      }
-    },
-    {
-      "kind": "AT",
-      "atMs": 30,
-      "condition": {
-        "Station.Belt": true
-      }
-    },
-    {
-      "kind": "AT",
-      "atMs": 140,
-      "condition": {
-        "Station.Belt": true,
-        "Station.BatchFull": false
-      }
-    },
-    {
-      "kind": "AT",
-      "atMs": 180,
-      "condition": {
-        "Station.BatchFull": true,
-        "Station.Belt": false
-      }
-    },
-    {
-      "kind": "AT",
-      "atMs": 230,
-      "condition": {
-        "Station.Belt": false,
-        "Station.BatchFull": true
-      }
-    },
-    {
-      "kind": "AT",
-      "atMs": 270,
-      "condition": {
-        "Station.BatchFull": false,
-        "Station.Belt": false
-      }
-    },
-    {
-      "kind": "AT",
-      "atMs": 320,
-      "condition": {
-        "Station.Belt": true
-      }
-    },
-    {
-      "kind": "AT",
-      "atMs": 330,
-      "condition": {
-        "Station.Belt": false
-      }
-    },
-    {
-      "kind": "AT",
-      "atMs": 360,
-      "condition": {
-        "Station.Belt": false
-      }
-    },
-    {
-      "kind": "AT",
-      "atMs": 400,
-      "condition": {
-        "Station.Belt": true
-      }
-    },
-    {
-      "kind": "AT",
-      "atMs": 490,
-      "condition": {
-        "Station.Fault": true,
-        "Station.Belt": false
-      }
-    },
-    {
-      "kind": "AT",
-      "atMs": 530,
-      "condition": {
-        "Station.Fault": true,
-        "Station.Belt": false
-      }
-    },
-    {
-      "kind": "AT",
-      "atMs": 550,
-      "condition": {
-        "Station.Fault": false,
-        "Station.Belt": false
-      }
-    },
-    {
-      "kind": "AT",
-      "atMs": 600,
-      "condition": {
-        "Station.Belt": true
-      }
-    },
-    {
-      "kind": "AT",
-      "atMs": 620,
-      "condition": {
-        "Station.Belt": false
-      }
-    },
-    {
-      "kind": "FOR",
-      "fromMs": 30,
-      "forMs": 140,
-      "condition": {
-        "Station.Belt": true
-      }
-    },
-    {
-      "kind": "RISING",
-      "fromMs": 410,
-      "withinMs": 80,
-      "condition": {
-        "Station.Fault": true
-      }
-    },
-    {
-      "kind": "NEVER",
-      "condition": {
-        "Station.Belt": true,
-        "Station.BatchFull": true
-      }
-    },
-    {
-      "kind": "NEVER",
-      "condition": {
-        "Station.Belt": true,
-        "Station.Fault": true
-      }
-    }
+    { "kind": "AT", "atMs": 10, "condition": { "Station.Belt": false, "Station.BatchFull": false, "Station.Fault": false } },
+    { "kind": "AT", "atMs": 30, "condition": { "Station.Belt": true } },
+    { "kind": "AT", "atMs": 140, "condition": { "Station.Belt": true, "Station.BatchFull": false } },
+    { "kind": "AT", "atMs": 180, "condition": { "Station.BatchFull": true, "Station.Belt": false } },
+    { "kind": "AT", "atMs": 230, "condition": { "Station.Belt": false, "Station.BatchFull": true } },
+    { "kind": "AT", "atMs": 270, "condition": { "Station.BatchFull": false, "Station.Belt": false } },
+    { "kind": "AT", "atMs": 320, "condition": { "Station.Belt": true } },
+    { "kind": "AT", "atMs": 330, "condition": { "Station.Belt": false } },
+    { "kind": "AT", "atMs": 360, "condition": { "Station.Belt": false } },
+    { "kind": "AT", "atMs": 400, "condition": { "Station.Belt": true } },
+    { "kind": "AT", "atMs": 490, "condition": { "Station.Fault": true, "Station.Belt": false } },
+    { "kind": "AT", "atMs": 530, "condition": { "Station.Fault": true, "Station.Belt": false } },
+    { "kind": "AT", "atMs": 550, "condition": { "Station.Fault": false, "Station.Belt": false } },
+    { "kind": "AT", "atMs": 600, "condition": { "Station.Belt": true } },
+    { "kind": "AT", "atMs": 620, "condition": { "Station.Belt": false } },
+    { "kind": "FOR", "fromMs": 30, "forMs": 140, "condition": { "Station.Belt": true } },
+    { "kind": "RISING", "fromMs": 410, "withinMs": 80, "condition": { "Station.Fault": true } },
+    { "kind": "NEVER", "condition": { "Station.Belt": true, "Station.BatchFull": true } },
+    { "kind": "NEVER", "condition": { "Station.Belt": true, "Station.Fault": true } },
+    { "kind": "FOR", "fromMs": 180, "forMs": 100, "condition": { "Station.Belt": false } },
+    { "kind": "FOR", "fromMs": 330, "forMs": 40, "condition": { "Station.Belt": false } },
+    { "kind": "FOR", "fromMs": 610, "forMs": 60, "condition": { "Station.Belt": false } },
+    { "kind": "AT", "atMs": 700, "condition": { "Station.Belt": true } },
+    { "kind": "FOR", "fromMs": 720, "forMs": 50, "condition": { "Station.Belt": false } },
+    { "kind": "AT", "atMs": 790, "condition": { "Station.Belt": true } },
+    { "kind": "FOR", "fromMs": 820, "forMs": 70, "condition": { "Station.Belt": false } },
+    { "kind": "AT", "atMs": 940, "condition": { "Station.Belt": true } },
+    { "kind": "FOR", "fromMs": 980, "forMs": 50, "condition": { "Station.Belt": false } }
   ]
 }

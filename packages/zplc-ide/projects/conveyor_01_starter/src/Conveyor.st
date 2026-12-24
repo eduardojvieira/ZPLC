@@ -21,11 +21,9 @@ VAR_OUTPUT
     FaultLamp AT %Q0.2 : BOOL;
 END_VAR
 
-(* Educational host exercise: this incomplete starter intentionally omits the
-   jam lockout. Lesson 4: stop the belt and light FaultLamp while JamDetected.
-   Lesson 9: also latch the fault, release it only with Reset once the jam has
-   cleared, and do not restart the belt without a new Start. Outputs still
-   default FALSE on reset; never use this program on hardware. *)
+(* This program sorts the parts, but it does not know what to do with a jam: the
+   belt goes on and FaultLamp follows the sensor. The lesson says what to add.
+   It is an exercise for the simulator; never use it on a machine. *)
 IF Stop THEN
     Requested := FALSE;
 ELSIF Start THEN

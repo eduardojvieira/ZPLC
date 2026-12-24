@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "modbus-register-round-trip",
-  "version": 7,
+  "version": 8,
   "order": 27,
   "module": 10,
   "level": "advanced",

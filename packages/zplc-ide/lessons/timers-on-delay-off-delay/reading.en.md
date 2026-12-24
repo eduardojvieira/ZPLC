@@ -88,7 +88,7 @@ Both instances are called on every scan, whatever the inputs are doing, and the 
 
 - Calling a timer inside an IF. When the condition is FALSE the instance is not called, so its clock and its Q freeze where they were. Call every timer on every scan and put the condition in IN.
 - Reading Q before the call. A statement above the call sees the Q of the previous scan, one scan late.
-- Calling one instance twice in a scan with different inputs. Each delay needs its own instance, declared once.
+- Timing two signals with one instance, called twice in a scan with different inputs. Each delay needs its own instance, declared once. The second call with `IN := FALSE` in the blinker lessons is another thing: it times no second signal, it only sets the same timer back to zero in the scan in which Q came ON.
 - Writing the wrong unit: `T#300s` is five minutes, not a third of a second.
 - Expecting a TON to remember a short pulse. If IN falls before the preset, the count is lost.
 

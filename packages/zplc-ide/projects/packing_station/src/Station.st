@@ -11,10 +11,12 @@ VAR_OUTPUT
     BatchFull AT %Q0.1 : BOOL;
     Fault AT %Q0.2 : BOOL;
 END_VAR
-VAR Count : CTU; Stuck : TON; END_VAR
+VAR Count : CTU; Stuck : TON; StartPress : R_TRIG; END_VAR
 Count(CU := Part, R := Reset, PV := 3);
 BatchFull := Count.Q;
 Stuck(IN := Part, PT := T#50ms);
 Fault := (Fault OR Stuck.Q) AND NOT (Reset AND NOT Part);
-Belt := (Start OR Belt) AND NOT Stop AND NOT EStop AND NOT Fault AND NOT BatchFull;
+(* A Start that is still held down after a stop is not a new press. *)
+StartPress(CLK := Start);
+Belt := (StartPress.Q OR Belt) AND NOT Stop AND NOT EStop AND NOT Fault AND NOT BatchFull;
 END_PROGRAM

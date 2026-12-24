@@ -249,9 +249,9 @@ Id `st`, focus language ST (LRN-043, CRS-022). It takes a learner who never prog
 | 24 | `st-structures` | 7 | new | A STRUCT type that groups the signals of one machine. |
 | 25 | `structures-arrays-call-panel` | 7 | | An array of structures handled by one FOR loop. |
 | 26 | `st-global-variables` | 7 | new | VAR_GLOBAL and VAR_EXTERNAL: one value shared by a program and its function blocks; what RETAIN declares. Written from the declarations. Ends. |
-| 27 | `conveyor-classification-jam` | 8 | | Classify parts and lock out a jam safely. |
-| 28 | `temporal-assertions-jam-fault` | 8 | | Prove a timing with AT, WITHIN, FOR, UNTIL, RISING and FALLING. |
-| 29 | `conveyor-two-parts-diagnosis` | 8 | | Tell two parts apart from the trace. Ends. |
+| 27 | `conveyor-two-parts-diagnosis` | 8 | | Tell two parts apart from the trace. |
+| 28 | `conveyor-classification-jam` | 8 | | Classify parts and lock out a jam safely. |
+| 29 | `temporal-assertions-jam-fault` | 8 | | Prove a timing with AT, WITHIN, FOR, UNTIL, RISING and FALLING. Ends. |
 | 30 | `modbus-register-round-trip` | 10 | | Write a holding register and read it back. |
 | 31 | `mqtt-publish-subscribe` | 10 | | Publish a message and keep it when it comes back. |
 | 32 | `st-strings` | 10 | new | STRING: build an alarm text with CONCAT and measure it with LEN, written from the declarations, with a test bench file that is not edited (see A12). Ends. |

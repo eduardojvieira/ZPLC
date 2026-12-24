@@ -30,13 +30,13 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la bomba y la alarma durante la falla, el reset y la parada de emergencia, que nunca estén las dos en ON a la vez, que una falla detenga una bomba en marcha y que un Reset mantenido desde antes de la falla no la borre."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la bomba y la alarma durante la falla, el reset y la parada de emergencia, que nunca estén las dos en ON a la vez, que una falla detenga una bomba en marcha, que un Reset mantenido desde antes de la falla no la borre y que la bomba se detenga cuando AutoEnable pasa a OFF."
     },
     {
       "key": "observe",
       "title": "Observe",
       "body": "Relacione {{t:80}}/{{t:100}}/{{t:120}}/{{t:140}} ms con la falla, el reset, EStop y la recuperación; Pump+Alarm nunca deben coexistir. Luego mire los {{t:370}} ms: la falla detiene una bomba en marcha. Reset ya estaba pulsado, así que Alarm sigue en ON hasta que Reset se suelta y se vuelve a pulsar a los {{t:420}} ms.",
-      "checkpoint": "La matriz registrada en Pruebas muestra cada transición de la bomba y de la alarma."
+      "checkpoint": "En la pestaña {{ui:u2Panel.testResults}}, {{ui:console.scenarioEvidenceRecordedTest}} tiene una fila por cada cambio de la bomba y de la alarma."
     },
     {
       "key": "reflect",
