@@ -85,11 +85,13 @@ const NOTES = {
   LD:
     'A Ladder file is JSON: each rung has a grid of rows of cells that gridConfig counts. The types are contact_no, contact_nc, ' +
     'contact_p, contact_n, coil, coil_negated, coil_set, coil_reset, coil_p, coil_n, function_block (fbType, instance, ' +
-    'parameters) and function. Put the coil or the block in the last column of row 0, as the editor does. A way in parallel is another row and an entry of branches. A whole file: ',
+    'parameters) and function. Put the coil or the block in the last column of row 0, as the editor does. ' +
+    'A way in parallel is another row and an entry of branches. A whole file: ',
   FBD:
     'An FBD file is JSON: blocks and the connections between their ports. A variable block reads, an output block writes. A constant ' +
     'block holds a value: a number or a BOOL as a JSON value, never as a text ("dataType":"INT","value":3; ' +
-    '"dataType":"REAL","value":1.5; "dataType":"BOOL","value":false), and a time as a text ("dataType":"TIME","value":"T#2s"). The ports of the others are the ones of the standard (IN1, IN2, OUT; IN, PT, Q, ET). A whole file: ',
+    '"dataType":"REAL","value":1.5; "dataType":"BOOL","value":false), and a time as a text ("dataType":"TIME","value":"T#2s"). ' +
+    'The ports of the others are the ones of the standard (IN1, IN2, OUT; IN, PT, Q, ET). A whole file: ',
   SFC:
     'An SFC file is JSON: steps, transitions with a condition in Structured Text, and actions in Structured Text that a step names ' +
     'with a qualifier. A variable that an action writes keeps its value when the step ends, so another step writes it back. A whole ' +

@@ -35,6 +35,7 @@ The server serves the 2025 handshake (`initialize`) as well as revision 2026-07-
 | `notCompiled` | The programs, blocks and methods of `src` whose code a build that passed did not check, each with its file, its line and the reason: no task runs the program, or nothing calls the block or the method. |
 | `dropped` | In the refusal `MCP_MANIFEST_DROPS`: what the saved `zplc.json` has and the new one does not. `removeFromManifest` names what the person asked to remove. |
 | `keptInManifest` | After a write or a check of `zplc.json`: the fields of `omitted` that the server put back from the saved file. `replacedInManifest` names the ones that the new file gives another value. |
+| `preview.samplesNote` | In `tests_run` and `scenario_run`: a scenario that passed is answered with `samples` empty and `truncated` true. `trace_get` answers its recorded samples by its `scenarioId`. |
 
 ## Tools
 
@@ -47,7 +48,7 @@ The server serves the 2025 handshake (`initialize`) as well as revision 2026-07-
 | `symbols_list` | List symbols |   | yes | List the compiled variables with type, region and address; use the exact names in scenarios and plant maps. |
 | `safety_check` | Check declared interlocks |   | yes | Check that each incompatible output pair of zplc.json is covered by a NEVER expectation of a scenario in tests. |
 | `tests_run` | Run workspace tests |   | yes | Run every scenario of tests on the host simulator: pass or fail per scenario, the failed checks, a trace digest. |
-| `scenario_run` | Run one scenario |   | yes | Run one scenario, named by its id from scenarios_list, on the host simulator and answer its result and failed checks. |
+| `scenario_run` | Run one scenario |   | yes | Run one scenario of tests by its id: pass or fail and the failed checks; trace_get has the samples of a pass. |
 | `simulation_start` | Start recorded simulation |   | yes | Run one scenario on the host simulator and answer its first recorded sample and trace digest; no session is kept. |
 | `simulation_step` | Step recorded simulation | `cursor`, `traceSha256` | yes | Answer the recorded sample after cursor of a scenario run, pinned by its trace digest, to walk a run step by step. |
 | `runtime_snapshot` | Read recorded snapshot | `cursor`, `traceSha256` | yes | Answer one recorded sample of a scenario run at cursor, pinned by its trace digest; a recording, not a live runtime. |

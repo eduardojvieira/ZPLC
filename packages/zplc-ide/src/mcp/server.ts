@@ -1007,8 +1007,7 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
     'scenario_run',
     {
       title: 'Run one scenario',
-      description:
-        'Run one scenario, by its id from scenarios_list: pass or fail and the failed checks; trace_get has the samples of a pass.',
+      description: 'Run one scenario of tests by its id: pass or fail and the failed checks; trace_get has the samples of a pass.',
       inputSchema: SCENARIO_INPUT,
       annotations: READ_ONLY,
     },

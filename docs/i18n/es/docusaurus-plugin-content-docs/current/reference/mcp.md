@@ -35,6 +35,7 @@ El servidor atiende el apretón de manos de 2025 (`initialize`) además de la re
 | `notCompiled` | Los programas, bloques y métodos de `src` cuyo código no comprobó una compilación que pasó, cada uno con su archivo, su línea y el motivo: ninguna tarea ejecuta el programa, o nada llama al bloque o al método. |
 | `dropped` | En el rechazo `MCP_MANIFEST_DROPS`: lo que tiene el `zplc.json` guardado y no tiene el nuevo. `removeFromManifest` nombra lo que la persona pidió quitar. |
 | `keptInManifest` | Después de una escritura o una comprobación de `zplc.json`: los campos de `omitted` que el servidor repuso desde el archivo guardado. `replacedInManifest` nombra los que reciben otro valor en el archivo nuevo. |
+| `preview.samplesNote` | En `tests_run` y `scenario_run`: un escenario que pasó se responde con `samples` vacío y `truncated` en true. `trace_get` responde sus muestras registradas por su `scenarioId`. |
 
 ## Herramientas
 
@@ -47,7 +48,7 @@ El servidor atiende el apretón de manos de 2025 (`initialize`) además de la re
 | `symbols_list` | List symbols |   | sí | List the compiled variables with type, region and address; use the exact names in scenarios and plant maps. |
 | `safety_check` | Check declared interlocks |   | sí | Check that each incompatible output pair of zplc.json is covered by a NEVER expectation of a scenario in tests. |
 | `tests_run` | Run workspace tests |   | sí | Run every scenario of tests on the host simulator: pass or fail per scenario, the failed checks, a trace digest. |
-| `scenario_run` | Run one scenario |   | sí | Run one scenario, named by its id from scenarios_list, on the host simulator and answer its result and failed checks. |
+| `scenario_run` | Run one scenario |   | sí | Run one scenario of tests by its id: pass or fail and the failed checks; trace_get has the samples of a pass. |
 | `simulation_start` | Start recorded simulation |   | sí | Run one scenario on the host simulator and answer its first recorded sample and trace digest; no session is kept. |
 | `simulation_step` | Step recorded simulation | `cursor`, `traceSha256` | sí | Answer the recorded sample after cursor of a scenario run, pinned by its trace digest, to walk a run step by step. |
 | `runtime_snapshot` | Read recorded snapshot | `cursor`, `traceSha256` | sí | Answer one recorded sample of a scenario run at cursor, pinned by its trace digest; a recording, not a live runtime. |
