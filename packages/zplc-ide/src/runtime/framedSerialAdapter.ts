@@ -372,6 +372,7 @@ export class FramedSerialAdapter extends SerialAdapter {
   private async control(name: 'RUN' | 'STOP' | 'PAUSE' | 'RESUME' | 'STEP' | 'RESET'): Promise<void> {
     const eventsBefore = this.statusEvents;
     const answer = await this.changing((link) => link.request(name, {}));
+    if (name === 'RUN' || name === 'STOP' || name === 'RESET') this.events.onForcesMayHaveChanged?.();
     // A program that faults or stops in its first scan says so before this reply is read: that event is newer than the `running` in it.
     if ((name === 'RUN' || name === 'RESUME') && this.statusEvents !== eventsBefore) return;
     this.setState(vmStateOf(answer.state));
@@ -492,6 +493,8 @@ export class FramedSerialAdapter extends SerialAdapter {
     } catch (error) {
       await this.ask((link) => link.request('PROGRAM_ABORT', {})).catch(() => undefined);
       throw error;
+    } finally {
+      this.events.onForcesMayHaveChanged?.();
     }
     this.setState('idle');
   }

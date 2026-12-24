@@ -55,7 +55,7 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
     await uploadBytecode(this.connection, bytecode, undefined, {
       hasSchedulerSupport: this.systemInfoCache?.capabilities.scheduler ?? false,
       trace: options?.trace,
-    });
+    }).finally(() => this.events.onForcesMayHaveChanged?.());
     this.setState('idle');
   }
 
@@ -73,6 +73,7 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
       throw new Error(response);
     }
 
+    this.events.onForcesMayHaveChanged?.();
     this.setState('running');
   }
 
@@ -85,6 +86,7 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
     if (response.startsWith('ERROR:')) {
       throw new Error(response);
     }
+    this.events.onForcesMayHaveChanged?.();
 
     this.setState('idle');
   }
@@ -145,6 +147,7 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
     if (response.startsWith('ERROR:')) {
       throw new Error(response);
     }
+    this.events.onForcesMayHaveChanged?.();
 
     this.setState('idle');
   }
