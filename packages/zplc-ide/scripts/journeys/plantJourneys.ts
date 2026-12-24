@@ -130,8 +130,8 @@ export const journeysPlant: Journey[] = [
         app.cdp.command('Emulation.setDeviceMetricsOverride', { width: value, height: 900, deviceScaleFactor: 1, mobile: false });
       const rail = () => app.eval<string>(`document.querySelector('[aria-label="Operational status"]')?.innerText ?? ''`);
       try {
-        await width(1440);
         await openScene(app, root, SHIPPED.smallest);
+        await width(1440);
         await runInSimulation(app);
         await holdPushButton(app, 'StartButton', 'keyboard');
         await app.until('an item emitted', async () => (await plantFacts(app)).includes('Emitted: 1') || undefined, 30_000);
