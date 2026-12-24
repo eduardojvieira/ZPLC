@@ -58,7 +58,7 @@ async function cases(adapter: NativeAdapter) {
 }
 
 describe('a refusal of the simulation is a sentence, not an exception (WE-06)', () => {
-  const native = async (use: (adapter: NativeAdapter) => Promise<void>) => {
+  const native = async (body: (adapter: NativeAdapter) => Promise<void>) => {
     const root = await mkdtemp(join(tmpdir(), 'zplc-refusal-'));
     const supervisor = new NativeSimulationSupervisor({
       clientName: 'zplc-refusal-test',
@@ -67,7 +67,7 @@ describe('a refusal of the simulation is a sentence, not an exception (WE-06)', 
     });
     const adapter = new NativeAdapter(throughMain(supervisor));
     try {
-      await use(adapter);
+      await body(adapter);
     } finally {
       await adapter.disconnect().catch(() => undefined);
       await rm(root, { recursive: true, force: true });
