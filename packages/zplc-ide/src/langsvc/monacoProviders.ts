@@ -31,6 +31,10 @@ export interface ProjectBridge {
 }
 
 type Monaco = typeof MonacoEditor;
+/** The part of Monaco that shows a message at the cursor; it has no type of its own in the package. */
+interface MessageController extends MonacoEditor.editor.IEditorContribution {
+  showMessage(message: string, position: MonacoEditor.IPosition): void;
+}
 type Model = MonacoEditor.editor.ITextModel;
 
 const registered = new WeakSet<object>();
@@ -348,23 +352,21 @@ export function registerSTProviders(monaco: Monaco, bridge: ProjectBridge): void
       };
     },
     async provideRenameEdits(model, position, newName, token) {
-      const reject = (reason: string): MonacoEditor.languages.WorkspaceEdit & MonacoEditor.languages.Rejection => ({
-        edits: [],
-        rejectReason: reason,
-      });
-      if (token.isCancellationRequested) return reject('Cancelled.');
+      if (token.isCancellationRequested) return { edits: [] };
+      // Monaco gives the reason of a refused new name to a notification that the standalone editor does not show: it is put at the cursor,
+      // where Monaco itself puts the reason of a name that cannot be renamed (SU-18)
+      const reject = (reason: string): MonacoEditor.languages.WorkspaceEdit & MonacoEditor.languages.Rejection => {
+        const shown = monaco.editor.getEditors().find((editor) => editor.getModel() === model);
+        shown?.getContribution<MessageController>('editor.contrib.messageController')?.showMessage(reason, position);
+        return { edits: [], rejectReason: reason };
+      };
       const here = pathOf(model);
       const index = indexWithBuffer(here, model.getValue());
       const result = renameSymbol(index, here, position.lineNumber, position.column, newName);
       if (!result.ok) return reject(result.reason);
       const outside = bridge.otherFilesMentioning(result.symbol.name);
       if (outside.length > 0) {
-        return reject(
-          `${outside.slice(0, 3).join(', ')}${
-            outside.length > 3 ? ' and others' : ''
-          } mention${outside.length === 1 ? 's' : ''} ${result.symbol.name} and are not Structured Text: ` +
-            `rename it there as well, then here.`,
-        );
+        return reject(t('rename.outside', { name: result.symbol.name, files: outside.slice(0, 3).join(', ') }));
       }
       // The files other than this one are changed through the editor's store, so that they are modified files with the
       // edit in them; this file's edits go back to Monaco, which applies them to the model.
@@ -372,7 +374,7 @@ export function registerSTProviders(monaco: Monaco, bridge: ProjectBridge): void
       const planned = new Map<string, string>();
       for (const file of others) {
         const original = index.files.get(file)?.content ?? (await bridge.readFile(file));
-        if (original === undefined) return reject(`${file} could not be read, so nothing was renamed.`);
+        if (original === undefined) return reject(t('rename.unread', { file }));
         planned.set(
           file,
           applyRenameEdits(
@@ -382,8 +384,7 @@ export function registerSTProviders(monaco: Monaco, bridge: ProjectBridge): void
         );
       }
       for (const [file, content] of planned) {
-        if (!(await bridge.writeFile(file, content)))
-          return reject(`${file} could not be changed, so the rename is incomplete: undo it in the files that changed.`);
+        if (!(await bridge.writeFile(file, content))) return reject(t('rename.incomplete', { file }));
       }
       return {
         edits: result.edits

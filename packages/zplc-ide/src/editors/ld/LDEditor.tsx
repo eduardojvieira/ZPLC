@@ -28,6 +28,7 @@ import LDPrompts, { type LDAsk } from './LDPrompts';
 import { dragBranchEnd, insertRungAfter, moveElementTo, runLDCommand, type LDCursor, type LDInsert, type LDOutcome } from './keyboard';
 import type { LDDropData } from './ldDragData';
 import { actionFor, keysBelongToControl } from '../keymap';
+import { useKeepFocusInside } from '../useKeepFocusInside';
 import { useProjectBlocks } from '../useProjectBlocks';
 import { declaredSymbols } from '../symbols';
 import {
@@ -128,6 +129,7 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
   const [commentRequest, setCommentRequest] = useState({ rungId: '', count: 0 });
   const [focusRequest, setFocusRequest] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
+  useKeepFocusInside(rootRef);
   const projectBlocks = useProjectBlocks();
 
   const lastModelRef = useRef(model);
@@ -707,7 +709,7 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
 
                       {/* Rung controls */}
                       {!readOnly && (
-                        <div className="absolute -top-2 -right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="absolute -top-2 -right-2 flex gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                           {/* Add a parallel branch */}
                           <Button
                             variant="bare"

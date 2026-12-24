@@ -79,6 +79,7 @@ function fakeMonaco() {
       registerDocumentRangeFormattingEditProvider: register('formatRange'),
     },
     editor: {
+      getEditors: () => [],
       getModels: () => models,
       getModel: (uri: { path: string }) => models.find((model) => model.uri.path === uri.path) ?? null,
       createModel: (_content: string, _language: string, uri: { path: string; scheme: string; toString(): string }) => {
@@ -299,14 +300,19 @@ describe('the language service providers (LNG-015, LNG-016)', () => {
   });
 
   it('refuses a rename that could change what a name means, with the reason', async () => {
-    const { providers, written } = setup();
+    const { monaco, providers, written } = setup();
     const model = modelOf('src/main.st', MAIN);
+    // SU-18: Monaco shows the reason of a refused new name nowhere, so it is put at the cursor of the editor of the text
+    const shown: string[] = [];
+    monaco.editor.getEditors = () =>
+      [{ getModel: () => model, getContribution: () => ({ showMessage: (text: string) => shown.push(text) }) }] as never;
     const edit = (await call(providers.rename!, 'provideRenameEdits', model, at(MAIN, 'Count : INT'), 'Run', live)) as {
       edits: unknown[];
       rejectReason?: string;
     };
     expect(edit.edits).toEqual([]);
     expect(edit.rejectReason).toContain('already declared');
+    expect(shown).toEqual([edit.rejectReason!]);
     expect(written.size).toBe(0);
   });
 

@@ -22,6 +22,9 @@ import { studioFlowEn } from './catalog/studioFlow';
 import { studioNoticesEn } from './catalog/studioNotices';
 import { studioStatusEn } from './catalog/studioStatus';
 import { editorGesturesEn } from './catalog/editorGestures';
+import { editorRefusalsEn } from './catalog/editorRefusals';
+import { canvasEn } from './catalog/canvas';
+import { renameEn } from './catalog/rename';
 import { ldEn } from './catalog/ld';
 import { importArchiveEn } from './catalog/importArchive';
 import { faceplateEn } from './catalog/faceplate';
@@ -677,6 +680,9 @@ export const en = {
   ...plantEditorLearnerEn,
   ...plantCourseEn,
   ...editorGesturesEn,
+  ...editorRefusalsEn,
+  ...canvasEn,
+  ...renameEn,
   ...ldEn,
   ...importArchiveEn,
   ...faceplateEn,

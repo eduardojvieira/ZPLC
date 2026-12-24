@@ -3,7 +3,7 @@
  * bind, the command to run. Each is the search list of the visual editors, filled from the document.
  */
 
-import { t } from '../../i18n';
+import { t, useT } from '../../i18n';
 import { useMemo } from 'react';
 import type { LDElement, LDModel } from '../../models/ld';
 import type { ProjectBlock } from '../../models/projectBlocks';
@@ -28,10 +28,11 @@ interface LDPromptsProps {
 }
 
 export default function LDPrompts({ ask, model, element, projectBlocks, onInsert, onBind, onCommand, onClose }: LDPromptsProps) {
+  const { locale } = useT();
   const palette = useMemo(() => paletteItems(projectBlocks), [projectBlocks]);
   const commands = useMemo<PickerItem[]>(
-    () => actionsOf('ld').map((action) => ({ id: action.id, label: action.description.en, detail: keysText(action) })),
-    [],
+    () => actionsOf('ld').map((action) => ({ id: action.id, label: action.description[locale], detail: keysText(action) })),
+    [locale],
   );
 
   if (ask.kind === 'palette') {

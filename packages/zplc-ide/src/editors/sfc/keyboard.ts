@@ -37,6 +37,8 @@ export interface SFCOutcome extends SFCState {
   changed: boolean;
   say: string;
   refused?: boolean;
+  /** Did other than its name says: shown on the screen too. */
+  notice?: boolean;
   prompt?: SFCPrompt;
   choices?: PickerItem[];
   title?: string;
@@ -164,6 +166,7 @@ function insert(state: SFCState, type: 'step' | 'initial_step' | 'transition', a
       nodes: [...deselected, node],
       edges,
       changed: true,
+      notice: true,
       say: t('sfc.inserted.taken', { kind, name: nodeTitle(node), anchor: nodeTitle(anchor) }),
     };
   }
@@ -191,7 +194,7 @@ function wireChoices(state: SFCState, node: Node): PickerItem[] {
       id: JSON.stringify([source.id, 'out', target.id, 'in']),
       label: `${nodeTitle(source)} → ${nodeTitle(target)}`,
       detail: old ? t('keyboard.wireReplaces', { name: nodeTitle(old) }) : t('keyboard.wireNew'),
-      group: 'Wires',
+      group: t('keyboard.group.wires'),
       keywords: [source.id, target.id],
     });
   };
@@ -209,7 +212,7 @@ function wireChoices(state: SFCState, node: Node): PickerItem[] {
     }
   }
   // wires that leave what is free before the ones that replace a wire
-  return choices.sort((first, second) => Number(first.detail?.startsWith('replaces')) - Number(second.detail?.startsWith('replaces')));
+  return choices.sort((first, second) => Number(first.detail !== t('keyboard.wireNew')) - Number(second.detail !== t('keyboard.wireNew')));
 }
 
 function wiresOf(state: SFCState, node: Node): PickerItem[] {
@@ -254,14 +257,14 @@ export function runSFCCommand(model: SFCModel, state: SFCState, command: string,
     case 'focusUp':
     case 'focusDown': {
       const direction = command.slice('focus'.length).toLowerCase() as Direction;
-      if (state.nodes.length === 0) return refuse(state, 'There are no steps or transitions on the chart.');
+      if (state.nodes.length === 0) return refuse(state, t('refuse.noSteps'));
       if (!here) return select(state, firstNode(state.nodes)!);
       const next = nearestNode(state.nodes, here, direction);
       return next ? select(state, next) : { ...state, changed: false, say: t(`sfc.noElement.${direction}`, { name: nodeTitle(here) }) };
     }
     case 'focusFirst': {
       const first = firstNode(state.nodes);
-      return first ? select(state, first) : refuse(state, 'There are no steps or transitions on the chart.');
+      return first ? select(state, first) : refuse(state, t('refuse.noSteps'));
     }
     case 'insertStep':
       return insert(state, 'step');
@@ -273,23 +276,19 @@ export function runSFCCommand(model: SFCModel, state: SFCState, command: string,
       const type = argument.elementType;
       return type === 'step' || type === 'initial_step' || type === 'transition'
         ? insert(state, type, argument.position)
-        : refuse(state, 'Choose the element to insert.');
+        : refuse(state, t('refuse.chooseElement'));
     }
     case 'openPalette':
       return { ...state, changed: false, say: t('keyboard.palette.element'), prompt: { kind: 'palette' } };
     case 'bindVariable': {
-      if (!here) return refuse(state, 'Select a step or a transition first.');
+      if (!here) return refuse(state, t('refuse.selectStep'));
       return argument.name === undefined ? askName(model, state, here) : setName(state, here, argument.name);
     }
     case 'connect': {
-      if (!here) return refuse(state, 'Select a step or a transition first: a wire is drawn from or to it.');
+      if (!here) return refuse(state, t('refuse.selectStepToWire'));
       if (argument.wire === undefined) {
         const choices = wireChoices(state, here);
-        if (choices.length === 0)
-          return refuse(
-            state,
-            `${nodeTitle(here)} has no wire that can be drawn: a step joins a transition, and a transition a step, and there is none free.`,
-          );
+        if (choices.length === 0) return refuse(state, t('refuse.noFreeStep', { name: nodeTitle(here) }));
         return {
           ...state,
           changed: false,
@@ -302,10 +301,10 @@ export function runSFCCommand(model: SFCModel, state: SFCState, command: string,
       return drawWire(state, argument.wire);
     }
     case 'disconnect': {
-      if (!here) return refuse(state, 'Select a step or a transition first.');
+      if (!here) return refuse(state, t('refuse.selectStep'));
       if (argument.edgeId === undefined) {
         const choices = wiresOf(state, here);
-        if (choices.length === 0) return refuse(state, `${nodeTitle(here)} has no wire to remove.`);
+        if (choices.length === 0) return refuse(state, t('refuse.noWire', { name: nodeTitle(here) }));
         return {
           ...state,
           changed: false,
@@ -315,7 +314,7 @@ export function runSFCCommand(model: SFCModel, state: SFCState, command: string,
           title: t('keyboard.removeWireTitle', { name: nodeTitle(here) }),
         };
       }
-      if (!state.edges.some((edge) => edge.id === argument.edgeId)) return refuse(state, 'That wire is not on the chart any more.');
+      if (!state.edges.some((edge) => edge.id === argument.edgeId)) return refuse(state, t('refuse.wireGone'));
       return {
         nodes: state.nodes,
         edges: state.edges.filter((edge) => edge.id !== argument.edgeId),
@@ -324,7 +323,7 @@ export function runSFCCommand(model: SFCModel, state: SFCState, command: string,
       };
     }
     case 'editComment': {
-      if (!here) return refuse(state, 'Select a step or a transition first.');
+      if (!here) return refuse(state, t('refuse.selectStep'));
       if (argument.text === undefined)
         return {
           ...state,
@@ -345,7 +344,7 @@ export function runSFCCommand(model: SFCModel, state: SFCState, command: string,
     case 'deleteSelection': {
       const doomed = new Set(state.nodes.filter((node) => node.selected).map((node) => node.id));
       const wires = state.edges.filter((edge) => edge.selected || doomed.has(edge.source) || doomed.has(edge.target));
-      if (doomed.size === 0 && wires.length === 0) return refuse(state, 'Nothing is selected to delete.');
+      if (doomed.size === 0 && wires.length === 0) return refuse(state, t('refuse.nothingToDelete'));
       const gone = new Set(wires.map((edge) => edge.id));
       return {
         nodes: state.nodes.filter((node) => !doomed.has(node.id)),
@@ -403,14 +402,13 @@ function setName(state: SFCState, node: Node, answer: string): SFCOutcome {
     say,
   });
   if (isStep(node)) {
-    if (!IDENTIFIER.test(text))
-      return refuse(state, `'${text}' is not a name: use letters, digits and underscores, not starting with a digit.`);
+    if (!IDENTIFIER.test(text)) return refuse(state, t('refuse.notAName', { text }));
     const clash = nodesToSteps(state.nodes).find((step) => step.id !== node.id && step.name.toLowerCase() === text.toLowerCase());
-    if (clash) return refuse(state, `${text} is already the name of another step.`);
-    return patch({ name: text }, `Named the step ${text}.`);
+    if (clash) return refuse(state, t('refuse.stepTaken', { name: text }));
+    return patch({ name: text }, t('done.stepNamed', { name: text }));
   }
-  if (text === '') return refuse(state, 'A condition is needed: a BOOL variable or an expression.');
-  return patch({ condition: text }, `Set the condition to ${text}.`);
+  if (text === '') return refuse(state, t('refuse.noCondition'));
+  return patch({ condition: text }, t('done.condition', { text }));
 }
 
 function drawWire(state: SFCState, wire: string): SFCOutcome {
@@ -418,13 +416,13 @@ function drawWire(state: SFCState, wire: string): SFCOutcome {
   try {
     parsed = JSON.parse(wire);
   } catch {
-    return refuse(state, 'That wire is not one of the choices.');
+    return refuse(state, t('refuse.notAChoice'));
   }
   if (!Array.isArray(parsed) || parsed.length !== 4 || parsed.some((part) => typeof part !== 'string'))
-    return refuse(state, 'That wire is not one of the choices.');
+    return refuse(state, t('refuse.notAChoice'));
   const [source, sourceHandle, target, targetHandle] = parsed as [string, string, string, string];
   const edges = connectSFC(state.nodes, state.edges, { source, sourceHandle, target, targetHandle });
-  if (!edges) return refuse(state, 'Wire refused: a wire joins a step to a transition, or a transition to a step.');
+  if (!edges) return refuse(state, t('refuse.wireSfc'));
   return { nodes: state.nodes, edges, changed: true, say: t('keyboard.wireDrawn', { source, target }) };
 }
 

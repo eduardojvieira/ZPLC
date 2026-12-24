@@ -1,0 +1,91 @@
+/**
+ * What builds and is almost surely not what was meant (WE-13): a timer with no time, a rung that writes nothing, a contact after the coil,
+ * two initial steps, a step that nothing reaches. The language allows each, so they are warnings and never stop a build.
+ */
+
+import type { PLCLanguage } from '../compiler/index.ts';
+import {
+  blockElement,
+  cellElement,
+  rungElement,
+  stepElement,
+  type ElementDiagnostic,
+  type SourceElementId,
+} from '../models/sourceElements.ts';
+import { LD_COIL_TYPES, LD_CONTACT_TYPES, ldFunctionSpec } from '../models/ldSupport.ts';
+
+/** The inputs without which a standard block does nothing, or acts at once, and what happens then. */
+const NEEDED: Record<string, Record<string, string>> = {
+  ...Object.fromEntries(
+    ['TON', 'TOF', 'TP'].map((type) => [type, { IN: 'the timer never starts', PT: 'the time is zero, so the timer does not wait' }]),
+  ),
+  CTU: { CU: 'the counter never counts', PV: 'the limit is zero, so Q is TRUE from the start' },
+  CTD: { CD: 'the counter never counts', PV: 'the counter has nothing to load' },
+  CTUD: { PV: 'the limit is zero, so QU is TRUE from the start' },
+  R_TRIG: { CLK: 'the block never sees an edge' },
+  F_TRIG: { CLK: 'the block never sees an edge' },
+};
+
+type Row = Record<string, unknown>;
+type Tell = (message: string, element: SourceElementId) => void;
+const CONTACTS: ReadonlySet<string> = new Set(LD_CONTACT_TYPES);
+const COILS: ReadonlySet<string> = new Set(LD_COIL_TYPES);
+
+function ladder(rungs: Row[], tell: Tell): void {
+  for (const rung of rungs) {
+    if (!Array.isArray(rung.grid)) continue;
+    const here = rungElement(String(rung.id));
+    const cells = (rung.grid as Array<Array<{ element?: Row | null } | null>>).flatMap((line, row) =>
+      line.flatMap((cell, col) => (cell?.element ? [{ element: cell.element, type: String(cell.element.type), row, col }] : [])),
+    );
+    if (cells.length === 0) {
+      tell(`Rung '${String(rung.id)}' is empty: it does nothing`, here);
+      continue;
+    }
+    const writes = ({ type, element }: (typeof cells)[number]): boolean =>
+      COILS.has(type) ||
+      type === 'function_block' ||
+      (type === 'function' && ldFunctionSpec(String(element.functionName))?.kind !== 'compare');
+    if (!cells.some(writes)) tell(`Rung '${String(rung.id)}' writes nothing: it has no coil, so its result is lost`, here);
+    for (const { element, type, row, col } of cells) {
+      const at = cellElement(String(rung.id), row, col);
+      if (CONTACTS.has(type) && cells.some((other) => other.row === row && other.col < col && COILS.has(other.type)))
+        tell(`Contact '${String(element.id)}' is after the coil: it does not act on it. Put the conditions before the coil`, at);
+      if (type !== 'function_block') continue;
+      const given = (element.parameters ?? {}) as Record<string, unknown>;
+      // the power of the rung is the first input: only the values are missed here
+      for (const [pin, effect] of Object.entries(NEEDED[String(element.fbType)] ?? {}))
+        if (pin.startsWith('P') && !given[pin]) tell(`Function block '${String(element.id)}' has no value on ${pin}: ${effect}`, at);
+    }
+  }
+}
+
+function functionBlocks(blocks: Row[], connections: Row[], tell: Tell): void {
+  const wired = new Set(connections.map(({ to }) => `${String((to as Row)?.block)}.${String((to as Row)?.port)}`));
+  for (const { id, type } of blocks)
+    for (const [pin, effect] of Object.entries(NEEDED[String(type)] ?? {}))
+      if (!wired.has(`${String(id)}.${pin}`))
+        tell(`FBD block '${String(id)}' (${String(type)}) has nothing wired to ${pin}: ${effect}`, blockElement(String(id)));
+}
+
+function chart(steps: Row[], transitions: Row[], tell: Tell): void {
+  const entered = new Set(transitions.flatMap(({ toStep, toSteps }) => [toStep, ...(Array.isArray(toSteps) ? toSteps : [])]));
+  const initial = steps.filter((step) => step.isInitial === true);
+  for (const { id } of initial.slice(1))
+    tell(`Step '${String(id)}' is a second initial step: the chart starts with both active`, stepElement(String(id)));
+  for (const { id, isInitial } of steps)
+    if (isInitial !== true && !entered.has(id))
+      tell(`Step '${String(id)}' is never active: no transition leads to it`, stepElement(String(id)));
+}
+
+/** The warnings of a diagram that translated, which has therefore the form of one. */
+export function diagramWarnings(content: string, language: PLCLanguage): ElementDiagnostic[] {
+  if (language !== 'LD' && language !== 'FBD' && language !== 'SFC') return [];
+  const model = JSON.parse(content) as Record<string, Row[] | undefined>;
+  const found: ElementDiagnostic[] = [];
+  const tell: Tell = (message, element) => found.push({ message, element });
+  if (language === 'LD') ladder(model.rungs ?? [], tell);
+  if (language === 'FBD') functionBlocks(model.blocks ?? [], model.connections ?? [], tell);
+  if (language === 'SFC') chart(model.steps ?? [], model.transitions ?? [], tell);
+  return found;
+}

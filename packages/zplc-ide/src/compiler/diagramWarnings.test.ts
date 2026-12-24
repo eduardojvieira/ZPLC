@@ -1,0 +1,98 @@
+// WE-13: a diagram that builds and does nothing, or acts at once, is said in the build, at its element.
+import { describe, expect, it, mock } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { projectLoaderStub } from '../test/projectLoaderStub';
+import type { ZPLCProjectConfig } from '../types';
+
+await mock.module('../utils/projectLoader', () => projectLoaderStub());
+const { compileMultiTaskProject } = await import('.');
+
+const PROJECTS = join(import.meta.dir, '..', '..', 'projects');
+const read = (path: string) => JSON.parse(readFileSync(join(PROJECTS, path), 'utf8'));
+
+const START = { id: 'c', type: 'contact_no', variable: 'Start' };
+const LAMP = { id: 'k', type: 'coil', variable: 'Lamp' };
+const TIMER = { id: 'f', type: 'function_block', fbType: 'TON', instance: 'T1', parameters: { IN: 'CONNECTED' } };
+const ladder = (cells: Array<object | null>) => ({
+  name: 'Main',
+  version: '1.0.0',
+  variables: {
+    inputs: [{ name: 'Start', type: 'BOOL', address: '%I0.0' }],
+    outputs: [{ name: 'Lamp', type: 'BOOL', address: '%Q0.0' }],
+    local: [{ name: 'T1', type: 'TON' }],
+  },
+  rungs: [
+    {
+      id: 'rung_1',
+      number: 1,
+      comment: '',
+      gridConfig: { cols: cells.length, rows: 1, cellWidth: 80, cellHeight: 60 },
+      grid: [cells.map((cell, col) => ({ element: cell ? { ...cell, row: 0, col } : null, hasWire: true }))],
+      branches: [],
+    },
+  ],
+});
+
+function warningsOf(model: object, language: 'LD' | 'FBD' | 'SFC', reportWarnings?: 'none') {
+  const sourceRef = `src/main.${language.toLowerCase()}.json`;
+  const config = {
+    name: 'Test',
+    version: '1.0.0',
+    target: { board: 'posix' },
+    compiler: { ...(reportWarnings ? { warnings: reportWarnings } : {}) },
+    tasks: [{ name: 'Main', trigger: 'cyclic', interval_ms: 10, priority: 1, programs: ['main'] }],
+  } as unknown as ZPLCProjectConfig;
+  return compileMultiTaskProject(config, [{ name: 'main', content: JSON.stringify(model), language, sourceRef }])
+    .warnings.filter((warning) => warning.code === 'DIAGRAM_INCOMPLETE')
+    .map(({ element, message, sourceRef: file }) => {
+      expect(file).toBe(sourceRef);
+      return `${element} ${message}`;
+    });
+}
+
+describe('a diagram that builds without doing what it shows (WE-13)', () => {
+  it('Ladder: a timer with no time, a contact after the coil, a rung that writes nothing, an empty rung', () => {
+    expect(warningsOf(ladder([START, null, TIMER, LAMP]), 'LD')).toEqual([
+      "rung:rung_1/cell:0,2 Function block 'f' has no value on PT: the time is zero, so the timer does not wait",
+    ]);
+    expect(warningsOf(ladder([LAMP, null, START]), 'LD')).toEqual([
+      "rung:rung_1/cell:0,2 Contact 'c' is after the coil: it does not act on it. Put the conditions before the coil",
+    ]);
+    expect(warningsOf(ladder([START, null, null]), 'LD')).toEqual([
+      "rung:rung_1 Rung 'rung_1' writes nothing: it has no coil, so its result is lost",
+    ]);
+    expect(warningsOf(ladder([null, null, null]), 'LD')).toEqual(["rung:rung_1 Rung 'rung_1' is empty: it does nothing"]);
+  });
+
+  it('Ladder: a complete rung has none, and none are reported when the project turns warnings off', () => {
+    const complete = { ...TIMER, parameters: { IN: 'CONNECTED', PT: 'T#1s' } };
+    expect(warningsOf(ladder([START, null, complete, LAMP]), 'LD')).toEqual([]);
+    expect(warningsOf(ladder([START, null, TIMER, LAMP]), 'LD', 'none')).toEqual([]);
+  });
+
+  it('FBD: a timer with IN or PT open', () => {
+    const model = read('fbd_delays/src/Delays.fbd.json');
+    expect(warningsOf(model, 'FBD')).toEqual([]);
+    const timer = model.blocks.find((block: { instanceName?: string }) => block.instanceName === 'HoldTimer');
+    model.connections = model.connections.filter(
+      ({ to }: { to: { block: string; port: string } }) => !(to.block === timer.id && to.port === 'PT'),
+    );
+    expect(warningsOf(model, 'FBD')).toEqual([
+      `block:${timer.id} FBD block '${timer.id}' (${timer.type}) has nothing wired to PT: the time is zero, so the timer does not wait`,
+    ]);
+  });
+
+  it('SFC: a second initial step, and a step that nothing reaches', () => {
+    const model = read('blinky_sfc/src/main.sfc.json');
+    expect(warningsOf(model, 'SFC')).toEqual([]);
+    const [first, second] = model.steps;
+    second.isInitial = true;
+    model.steps.push({ ...second, id: 'step_lost', name: 'LOST', isInitial: false, actions: [] });
+    expect(first.isInitial).toBe(true);
+    expect(warningsOf(model, 'SFC')).toEqual([
+      `step:${second.id} Step '${second.id}' is a second initial step: the chart starts with both active`,
+      "step:step_lost Step 'step_lost' is never active: no transition leads to it",
+    ]);
+  });
+});

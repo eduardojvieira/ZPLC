@@ -13,7 +13,7 @@ import { Handle, Position, type NodeProps } from '@xyflow/react';
 import { Zap } from 'lucide-react';
 import { SignalChip, TextField, Tooltip } from '../../../ui';
 import { useT } from '../../../i18n';
-import { SIGNAL_CUES, SIGNAL_TEXT_CLASS, signalTone } from '../../../theme/signalTone';
+import { SIGNAL_TEXT_CLASS, signalTone } from '../../../theme/signalTone';
 
 interface TransitionData {
   condition: string;
@@ -92,9 +92,9 @@ const SFCTransitionNode = memo(({ id, data, selected }: NodeProps) => {
   const showFired = debugActive && wasFired;
   const resultWord =
     tone === 'forced' || tone === 'fault'
-      ? SIGNAL_CUES[tone].label
+      ? t(`canvas.state.${tone}`)
       : conditionResult === undefined
-        ? 'unavailable'
+        ? t('canvas.state.unavailable').toLowerCase()
         : conditionResult
           ? 'TRUE'
           : 'FALSE';

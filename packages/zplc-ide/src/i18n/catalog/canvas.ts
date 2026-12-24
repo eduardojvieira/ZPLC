@@ -1,0 +1,36 @@
+/** The canvas that the function block and the chart editors share: its buttons, its wires and the state of a step. */
+export const canvasEn = {
+  'canvas.controls': 'View of the diagram',
+  'canvas.zoomIn': 'Zoom in',
+  'canvas.zoomOut': 'Zoom out',
+  'canvas.fitView': 'Fit to view',
+  'canvas.lock': 'Lock or unlock the diagram',
+  'canvas.minimap': 'Map of the diagram',
+  'canvas.pin': 'Pin',
+  'canvas.nodeHelp': 'Press Enter or Space to select it, Delete to remove it and Escape to cancel.',
+  'canvas.wireHelp': 'Press Enter or Space to select the wire, Delete to remove it and Escape to cancel.',
+  'canvas.wire': 'Wire from {from} to {to}',
+  'canvas.state.active': 'ACTIVE',
+  'canvas.state.idle': 'IDLE',
+  'canvas.state.unavailable': 'UNAVAILABLE',
+  'canvas.state.forced': 'FORCED',
+  'canvas.state.fault': 'FAULT',
+} as const;
+
+export const canvasEs: Record<keyof typeof canvasEn, string> = {
+  'canvas.controls': 'Vista del diagrama',
+  'canvas.zoomIn': 'Acercar',
+  'canvas.zoomOut': 'Alejar',
+  'canvas.fitView': 'Ajustar a la vista',
+  'canvas.lock': 'Bloquear o desbloquear el diagrama',
+  'canvas.minimap': 'Mapa del diagrama',
+  'canvas.pin': 'Pin',
+  'canvas.nodeHelp': 'Pulse Intro o Espacio para seleccionarlo, Supr para quitarlo y Escape para cancelar.',
+  'canvas.wireHelp': 'Pulse Intro o Espacio para seleccionar el cable, Supr para quitarlo y Escape para cancelar.',
+  'canvas.wire': 'Cable de {from} a {to}',
+  'canvas.state.active': 'ACTIVO',
+  'canvas.state.idle': 'EN ESPERA',
+  'canvas.state.unavailable': 'SIN DATO',
+  'canvas.state.forced': 'FORZADO',
+  'canvas.state.fault': 'FALLA',
+};

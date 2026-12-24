@@ -122,6 +122,9 @@ export function referenceIndexFor(input: ReferenceInput): ReferenceIndex {
   return lastIndex.index;
 }
 
+/** The text of a file as the last index read it. */
+export const indexedText = (path: string): string | undefined => lastIndex?.input.files.find((file) => file.path === path)?.content;
+
 export async function loadReferenceIndex(): Promise<ReferenceIndex> {
   return referenceIndexFor(await readReferenceInput());
 }

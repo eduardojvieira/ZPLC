@@ -39,7 +39,7 @@ describe('the Search view over diagrams (FND-003) in a DOM', () => {
     const { user } = dom.render(<SearchView />);
     await user.type(dom.screen.getByLabelText(dom.t('search.query')), 'StopPB');
     const row = await dom.screen.findByRole('button', {
-      name: dom.t('search.openPlace', { file: PATH, place: "LD rung 'rung_1', cell 0,0" }),
+      name: dom.t('search.openPlace', { file: PATH, place: 'Rung 1, column 1' }),
     });
     await user.click(row);
     expect(pendingElementSelection(PATH)?.element).toBe('rung:rung_1/cell:0,0');

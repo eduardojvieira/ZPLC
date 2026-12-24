@@ -338,7 +338,7 @@ function validateSFCForTranspilation(model: SFCModel): Problems {
     validateIdentifier(step.name, 'Step name', errors);
     validateComment(step.comment, `Step ${describeId(step.id)} comment`, errors);
     if (stepNames.has(step.name.toUpperCase())) {
-      errors.push(`Duplicate step name '${step.name}' makes .T references ambiguous`);
+      errors.push(`Two steps are called '${step.name}': give each step a name of its own`);
     }
     stepNames.add(step.name.toUpperCase());
     for (const alias of [step.id, step.name]) {
