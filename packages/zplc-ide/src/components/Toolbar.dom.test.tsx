@@ -374,6 +374,34 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     expect(dom.screen.queryAllByRole('tooltip').length).toBe(0);
   });
 
+  it('Stop by the keyboard leaves the focus on Run, because Stop leaves the bar', async () => {
+    openProject(BUILD_OK);
+    const { controller, calls } = simulatorController({ state: 'running', session: true });
+    const { user, rerender } = dom.render(<Toolbar debugController={controller} />);
+    dom.act(() => button('toolbar.stop.label').focus());
+    await user.keyboard('{Enter}');
+    await dom.waitFor(() => expect(calls).toContain('stop'));
+    rerender(<Toolbar debugController={{ ...(controller as object) } as never} />);
+    await dom.waitFor(() => expect(document.activeElement === runButton()).toBe(true));
+    // the program moved the focus, so the hint of Run stays closed
+    expect(dom.screen.queryAllByRole('tooltip').length).toBe(0);
+  });
+
+  it('Stop by its key from the editor leaves the focus in the editor', async () => {
+    openProject(BUILD_OK);
+    const { controller, calls } = simulatorController({ state: 'running', session: true });
+    const editor = document.body.appendChild(document.createElement('textarea'));
+    const { rerender } = dom.render(<Toolbar debugController={controller} />);
+    editor.focus();
+    await dom.act(async () => void runCommand('debug.stop'));
+    await dom.waitFor(() => expect(calls).toContain('stop'));
+    rerender(<Toolbar debugController={{ ...(controller as object) } as never} />);
+    await dom.settle();
+    expect(runButton()).toBeTruthy();
+    expect(document.activeElement === editor).toBe(true);
+    editor.remove();
+  });
+
   it('FLW-001 Run by the keyboard leaves the focus where a dialog that opened meanwhile put it, not on Pause', async () => {
     openProject(BUILD_OK, { modified: true });
     const { controller } = simulatorController();
