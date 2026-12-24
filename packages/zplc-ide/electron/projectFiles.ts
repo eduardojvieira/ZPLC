@@ -193,7 +193,8 @@ const operations: Operations = {
     const temporary = path.join(directory, `.zplc.${randomBytes(6).toString('hex')}.tmp`);
     try {
       await writeFile(temporary, bytes, { flag: 'wx' });
-      if (before) await chmod(temporary, before.mode & 0o777); // a shared file stays writable for its group
+      // A shared file stays writable for its group. A disk that keeps no modes refuses this, and the save goes on.
+      if (before) await chmod(temporary, before.mode & 0o777).catch(() => undefined);
       await rename(temporary, target.real);
     } catch (error) {
       await rm(temporary, { force: true });

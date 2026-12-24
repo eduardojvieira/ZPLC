@@ -19,7 +19,8 @@ describe('close guard window wiring', () => {
     // the only places that reload the window: the guarded request, the answer of the user, and the answer to the dialog about a page
     // that crashed (RB-19), which has no unsaved work left to lose
     expect(mainSource.match(/webContents\.reload\(\)/g)).toHaveLength(3);
-    expect(mainSource).toMatch(/offerReloadAfterCrash\(reason, \{[^}]*reload: \(\) => webContents\.reload\(\),/s);
+    const [, crash] = mainSource.split("webContents.on('render-process-gone', (_event, { reason }) => {");
+    expect(crash).toMatch(/^\s*void offerReloadAfterCrash\(reason, \{[^}]*reload: \(\) => webContents\.reload\(\),/);
   });
 
   it('never relaxes the permission handler and builds the application menu from the template', () => {
