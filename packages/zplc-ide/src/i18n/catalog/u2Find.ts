@@ -37,7 +37,7 @@ export const u2FindEs: Record<keyof typeof u2FindEn, string> = {
   'palette.words.watch': 'forzar forzado valores',
   'palette.words.preferences': 'configuración opciones ajustes',
   'palette.words.fontSize': 'zoom letra agrandar achicar texto',
-  'palette.words.breakpoint': 'punto de interrupción punto de parada puntos breakpoint',
+  'palette.words.breakpoint': 'puntos de interrupción, parada, breakpoint',
   'palette.breakpoint':
     'Puntos de interrupción: haga clic en el margen, a la izquierda del número de línea. En un diagrama, seleccione el elemento y presione F9.',
   'palette.kind.task': 'Tarea',
