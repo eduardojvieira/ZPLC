@@ -91,4 +91,4 @@ options:
 
 ## What you will do in the practice
 
-The chart of the practice has the steps IDLE and RUN and the two transitions between them. The description of the packing station has five requirements, and they ask for more situations than the starting chart has. Decide which behaviours are steps and which are transitions. Complete the chart in `src/Station.sfc.json`, then press {{ui:learn.check}}. The scenario lasts {{t:800}} ms.
+The chart of the practice has the steps IDLE and RUN and the two transitions between them. The description of the packing station has five requirements, and they ask for more situations than the starting chart has. Decide which behaviours are steps and which are transitions. Complete the chart in `src/Station.sfc.json`, then press {{ui:learn.check}}. The scenario lasts {{t:1040}} ms.

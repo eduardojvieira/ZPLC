@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Four situations are missing: Start was released, so its next press counts; a part is at the sensor; the batch is full; the sensor is blocked. Count the part in an action that runs once, when its step is entered (P1). That step has four ways out: a stop, a part that stays too long, the third part and any other. Which must win? Write the variable, the actions and the priorities in src/Station.sfc.json with a text editor."
+      "text": "Four situations are missing: READY, where Start was released and its next press counts (a stop leads back to IDLE); a part at the sensor; a full batch; a blocked sensor. Count the part in an action that runs once, on entering its step (P1). That step has four ways out: a stop, a long stay, the third part, any other. Which wins? Write the variable, the actions and the priorities in src/Station.sfc.json with a text editor."
     }
   ],
   "faultCases": [

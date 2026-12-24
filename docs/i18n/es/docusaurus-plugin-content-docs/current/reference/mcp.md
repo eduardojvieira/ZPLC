@@ -31,14 +31,18 @@ El servidor atiende el apretón de manos de 2025 (`initialize`) además de la re
 | `execution` | El registro del trabajo, como en 2.0: `schemaVersion`, `jobId`, `actor`, `permission`, `operation`, `outcome`, `startedAt`, `finishedAt`. No cambia en 2.1 y está obsoleto: una versión posterior puede quitarlo. |
 | `audit` | Junto a `execution` en cada respuesta que lo lleva: `jobId` y `permission`, iguales a los de `execution`, y `durationMs`, los milisegundos que tardó el trabajo. `workspace_write` y `workspace_check_write` responden `audit` con el permiso `project:write` o `project:read`, y las herramientas `debug_` con `tests:run`. |
 | `validValues` | En el rechazo de un nombre erróneo (un escenario, una señal, un modo, un archivo, una sesión): los nombres válidos en orden alfabético, como máximo 32, con `more` que cuenta el resto. El rechazo también lleva `error`, `message` y `nextStep`. |
+| `sha256` | Junto al texto de un programa, un escenario, `zplc.json`, `scene.json` o `plant-map.json`: la versión que se leyó. Una escritura sobre el archivo la nombra en `expectedBaseSha256`; sin ella responde `MCP_BASE_REQUIRED`, y si el archivo se guardó después, `MCP_WORKSPACE_CHANGED`. Para `zplc.json`, aquí y en `beforeSha256`, `afterSha256` y `expectedBaseSha256`, no es el resumen del archivo sino una marca de la versión, que otro arranque del servidor no conoce. |
+| `notCompiled` | Los programas, bloques y métodos de `src` cuyo código no comprobó una compilación que pasó, cada uno con su archivo, su línea y el motivo: ninguna tarea ejecuta el programa, o nada llama al bloque o al método. |
+| `dropped` | En el rechazo `MCP_MANIFEST_DROPS`: lo que tiene el `zplc.json` guardado y no tiene el nuevo. `removeFromManifest` nombra lo que la persona pidió quitar. |
+| `keptInManifest` | Después de una escritura o una comprobación de `zplc.json`: los campos de `omitted` que el servidor repuso desde el archivo guardado. `replacedInManifest` nombra los que reciben otro valor en el archivo nuevo. |
 
 ## Herramientas
 
 | Herramienta | Título | Entrada | Solo lectura | Descripción |
 | --- | --- | --- | --- | --- |
-| `project_inspect` | Inspect project |   | sí | Read the manifest summary: name, version, tasks, target and the programs of src with their language. Call it first. |
+| `project_inspect` | Inspect project |   | sí | Read the summary first: task count, target, programs of src. zplc://project/manifest holds the whole zplc.json. |
 | `project_validate` | Validate project |   | sí | Check that zplc.json, the tasks and each LD, FBD and SFC file load; a failure names the place and the accepted values. |
-| `compiler_check` | Check compiler |   | sí | Compile every program in memory: pass or fail, the code size and the located diagnostics. Use it after each edit. |
+| `compiler_check` | Check compiler |   | sí | Compile the programs the tasks run: pass or fail, size, diagnostics; notCompiled names the code of src left out. |
 | `compiler_compile` | Compile workspace |   | sí | Compile the project to .zplc bytecode and answer its digest, size and diagnostics; the bytes stay on the server. |
 | `symbols_list` | List symbols |   | sí | List the compiled variables with type, region and address; use the exact names in scenarios and plant maps. |
 | `safety_check` | Check declared interlocks |   | sí | Check that each incompatible output pair of zplc.json is covered by a NEVER expectation of a scenario in tests. |
@@ -55,7 +59,7 @@ El servidor atiende el apretón de manos de 2025 (`initialize`) además de la re
 | `scenarios_list` | List scenarios |   | sí | List every scenario of tests with its id, timing, scene and a summary of each expectation; use the ids to run them. |
 | `server_self_check` | Check this server |   | sí | Answer what this server serves: project name, optional folders, simulator, protocols, counts and the boundary. |
 | `workspace_check_write` | Check a write | `files`, `compileCheck` | sí | Check 1 to 8 files to create or replace as workspace_write checks them; it writes nothing and names each problem. |
-| `workspace_write` | Write project files | `files`, `requireCompile`, `expectedBaseSha256` | no | Check and write 1 to 8 files of src, tests, zplc.json, scene.json, plant-map.json; never deletes or renames. |
+| `workspace_write` | Write project files | `files`, `requireCompile` | no | Check and write 1 to 8 files of src, tests, zplc.json, scene.json, plant-map.json; never deletes or renames. |
 | `debug_session_start` | Start a private debug session | `withScene`, `sceneFile`, `mapFile` | no | Compile the project and start a host simulation private to you at 0 ms, with the scene; answers a sessionId. |
 | `debug_session_stop` | Stop a private debug session | `sessionId` | no | Stop a private debug session: its simulator process ends, its plant and temporary state are removed. |
 | `debug_set_inputs` | Set inputs of a private session | `sessionId`, `inputs`, `plantActions` | no | Set program inputs (IPI) by name, or operate, emit or fault in the scene, of a private debug session before stepping. |

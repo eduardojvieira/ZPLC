@@ -2,7 +2,7 @@
 // solutions are hidden is read from `<userData>/zplc-learn-policy.v1.json` (shared/learnPolicyModel.ts) and fails closed: no
 // file, a broken file, or no --user-data at all means hidden. No tool, argument or resource can turn it off.
 import { afterEach, describe, expect, test } from 'bun:test';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -65,6 +65,13 @@ describe('AIX-002 zplc://lesson/current reads the lesson goal and never its solu
       const body = await lessonCurrentResource(await lessonWorkspace(policy));
       expect((body as { lesson: { solutionsHidden: boolean } }).lesson.solutionsHidden, String(policy)).toBe(true);
     }
+  });
+
+  test('opening a hint saves the progress file in <userData>, and the lesson stays readable (R4-24)', async () => {
+    const workspace = await lessonWorkspace(JSON.stringify({ hideSolutions: false }));
+    await writeFile(join(workspace.userData!.root, '.progress.tmp'), '{}');
+    await rename(join(workspace.userData!.root, '.progress.tmp'), join(workspace.userData!.root, 'zplc-learn-progress.v2.json'));
+    expect(await lessonCurrentResource(workspace)).toMatchObject({ ok: true, lesson: { solutionsHidden: false } });
   });
 
   test('without --user-data the lesson is still found by its folder and its solutions are hidden', async () => {

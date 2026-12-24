@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Faltan cuatro situaciones: Start se soltó y su próxima pulsación cuenta; hay una pieza en el sensor; el lote está completo; el sensor está bloqueado. Cuente la pieza en una acción que corra una vez, al entrar al paso (P1). Ese paso tiene cuatro salidas: una parada, una pieza que se queda demasiado, la tercera pieza y otra. ¿Cuál debe ganar? Escriba la variable, las acciones y las prioridades en src/Station.sfc.json con un editor de texto."
+      "text": "Faltan cuatro situaciones: READY, donde Start se soltó y su próxima pulsación cuenta (una parada devuelve a IDLE); una pieza en el sensor; el lote completo; el sensor bloqueado. Cuente la pieza en una acción que corra una vez, al entrar al paso (P1). Ese paso tiene cuatro salidas: una parada, una estadía demasiado larga, la tercera pieza y otra. ¿Cuál debe ganar? Escriba la variable, las acciones y las prioridades en src/Station.sfc.json con un editor de texto."
     }
   ],
   "faultCases": [
