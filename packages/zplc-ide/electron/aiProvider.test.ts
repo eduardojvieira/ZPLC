@@ -4,7 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { LESSON_INDEX } from '../src/generated/lessonIndex';
-import { createAiProvider, SYSTEM_POLICY } from './aiProvider';
+import { diagnosticIntent, failureIntent, lessonIntent, selectionIntent } from '../src/store/useAssistantEntry';
+import { hiddenLost } from '../src/ai/hiddenFields';
+import { createAiProvider, SYSTEM_POLICY, type AiMode } from './aiProvider';
 import { expectOwnerOnly } from './test/ownerOnlyAccess';
 
 const directories: string[] = [];
@@ -269,7 +271,7 @@ describe('optional AI provider (IDE-030)', () => {
       await provider.storeKey('secret');
       return provider;
     };
-    const tools = await setup(JSON.stringify({ choices: [{ message: { content: 'x', tool_calls: [] } }] }));
+    const tools = await setup(JSON.stringify({ choices: [{ message: { content: 'x', tool_calls: [{ function: { name: 'deploy' } }] } }] }));
     expect(await tools.request(join(directory, 'workspace'), request, new AbortController().signal)).toEqual({
       ok: false,
       code: 'AI_RESPONSE_INVALID',
@@ -474,8 +476,18 @@ describe('optional AI provider (IDE-030)', () => {
           name: 'Plant',
           version: '1.0.0',
           tasks: [{ name: 'Main', trigger: 'cyclic', interval_ms: 10, priority: 1, programs: ['Main.st'] }],
-          network: { wifi: { ssid: 'lab', password: 'hunter2-wifi' } },
-          communication: { mqtt: { broker: 'b.example', password: 'hunter2-mqtt', clientKeyPath: '/home/me/key.pem' } },
+          description: 'Belt. password: hunter2-text',
+          network: { wifi: { ssid: 'lab', password: 'hunter2-wifi', passphrase: 'hunter2-phrase' } },
+          communication: {
+            mqtt: {
+              broker: 'mqtt://b.example:1883?token=hunter2-query',
+              username: 'hunter2-user',
+              password: 'hunter2-mqtt',
+              clientKeyPath: '/home/me/hunter2.pem',
+              azureDpsEndpoint: 'mqtt://u:hunter2-dps/w@h',
+            },
+          },
+          ftp: { auth: 'hunter2-ftp' },
         }),
       );
       let seen: RequestInit | undefined;
@@ -484,15 +496,52 @@ describe('optional AI provider (IDE-030)', () => {
         return reply('ok');
       });
       await provider.request(root, { workspaceId: request.workspaceId, mode: 'plan', prompt: 'Review' }, new AbortController().signal);
-      const context = sent(seen) as { project: { programs: unknown[]; tasks: unknown[]; manifest: Record<string, unknown> } };
+      const context = sent(seen) as {
+        project: { programs: unknown[]; tasks: unknown[]; manifest: Record<string, unknown>; manifestOmitted: string[] };
+      };
       expect(context.project.programs).toEqual([
         { path: 'src/Lamp.ld.json', language: 'LD' },
         { path: 'src/Main.st', language: 'ST' },
       ]);
       expect(context.project.tasks).toEqual([{ name: 'Main', trigger: 'cyclic', interval_ms: 10, priority: 1, programs: ['Main.st'] }]);
       expect(context.project.manifest.name).toBe('Plant');
-      for (const text of ['hunter2-wifi', 'hunter2-mqtt', 'key.pem', 'password', 'clientKeyPath'])
-        expect(JSON.stringify(context)).not.toContain(text);
+      expect(context.project.manifest.network).toEqual({ wifi: { ssid: 'lab' } });
+      expect(context.project.manifest.communication).toEqual({ mqtt: { broker: 'mqtt://b.example:1883' } });
+      expect(JSON.stringify(context)).not.toContain('hunter2');
+      // the fields it goes without are named, so an answer that replaces the file can say so
+      expect(context.project.manifestOmitted).toEqual([
+        'description',
+        'network.wifi.password',
+        'network.wifi.passphrase',
+        'communication.mqtt.broker',
+        'communication.mqtt.username',
+        'communication.mqtt.password',
+        'communication.mqtt.clientKeyPath',
+        'communication.mqtt.azureDpsEndpoint',
+        'ftp',
+      ]);
+    });
+
+    it('a proposal of zplc.json keeps the fields the provider was not sent (R4-26)', async () => {
+      const directory = await fixture();
+      const root = join(directory, 'workspace');
+      const task = { name: 'Main', trigger: 'cyclic', interval_ms: 10, priority: 1, programs: ['Main.st'] };
+      const saved = { name: 'Plant', version: '1.0.0', description: 'Token ring demo', tasks: [task], custom: { note: 'mine' } };
+      await writeFile(join(root, 'zplc.json'), JSON.stringify(saved));
+      const next = { name: 'Plant', version: '1.0.0', tasks: [{ ...task, interval_ms: 20 }] };
+      const answer = JSON.stringify({ answer: 'ok', changes: [{ path: 'zplc.json', content: JSON.stringify(next) }] });
+      const provider = await configured(directory, async () => reply(answer));
+      const asked = { ...request, mode: 'edit' as const };
+      const result = (await provider.request(root, asked, new AbortController().signal)) as { changes: Array<{ content: string }> };
+      expect(JSON.parse(result.changes[0]!.content)).toEqual({ ...saved, tasks: next.tasks });
+      // a credential among them is not put back, and the others are: the review names the one that is missing
+      const rest = { name: 'Plant', version: '1.0.0', tasks: [task], custom: { note: 'mine' } };
+      const secret = { ...rest, author: 'password: swordfish' };
+      await writeFile(join(root, 'zplc.json'), JSON.stringify(secret));
+      const second = (await provider.request(root, asked, new AbortController().signal)) as { changes: Array<{ content: string }> };
+      const content = JSON.parse(second.changes[0]!.content) as object;
+      expect(content).toEqual({ ...rest, tasks: next.tasks });
+      expect(hiddenLost(secret, content)).toEqual(['author']);
     });
 
     it('sends a project without a readable manifest as its list of programs, and never reads a symlinked manifest', async () => {
@@ -621,8 +670,11 @@ describe('optional AI provider (IDE-030)', () => {
         answer: 'x',
         changes: [{ path: 'src/Main.st', content: 'PROGRAM Main\nEND_PROGRAM\n// y\n' }],
       });
-      for (const mode of ['ask', 'plan', 'debug'] as const)
-        expect(await ask(directory, provider, { mode }), mode).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
+      for (const mode of ['ask', 'plan', 'debug'] as const) {
+        const shown = await ask(directory, provider, { mode });
+        expect(shown, mode).toMatchObject({ ok: true, withheld: 'edit-mode' });
+        expect(shown, mode).not.toHaveProperty('changes');
+      }
     });
 
     it('still takes a plain explanation, and the old single replacement is no longer a field', async () => {
@@ -922,7 +974,7 @@ describe('assistant answer shapes (AI-14 / AIX-006)', () => {
       [{ type: 'text', text: 123 }],
       [{ type: 'tool_use', id: '1', name: 'deploy' }],
       [{ type: 'text', text: 'ok', tool_call: { name: 'deploy' } }],
-      [{ type: 'text', text: 'ok', tool_calls: [] }],
+      [{ type: 'text', text: 'ok', tool_calls: [{ name: 'deploy' }] }],
       [{ type: 'text', text: 'ok', function_call: { name: 'deploy' } }],
     ]) {
       expect(await replyWith(badParts), JSON.stringify(badParts)).toEqual({
@@ -974,11 +1026,24 @@ describe('assistant answer shapes (AI-14 / AIX-006)', () => {
     })}\n\`\`\``;
     expect(await replyWith(fencedExtraChangeField)).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
 
+    // outside Edit the explanation is shown and the change is not handed on, only that there was one (R4-30)
     const fencedAskChanges = `\`\`\`json\n${JSON.stringify(VALID_EDIT)}\n\`\`\``;
-    expect(await replyWith(fencedAskChanges, 'ask')).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
-
     const proseAskChanges = `Here is a fix:\n${JSON.stringify(VALID_EDIT)}`;
-    expect(await replyWith(proseAskChanges, 'ask')).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
+    const hostile = JSON.stringify({
+      answer: 'It is the coil.',
+      changes: [{ path: '../../outside.st', content: UPDATED_ST, run: 'deploy' }],
+    });
+    for (const mode of ['ask', 'plan', 'debug'] as const)
+      for (const [content, answer] of [
+        [fencedAskChanges, VALID_EDIT.answer],
+        [proseAskChanges, VALID_EDIT.answer],
+        [hostile, 'It is the coil.'],
+      ] as const) {
+        const shown = await replyWith(content, mode);
+        expect(shown, mode).toMatchObject({ ok: true, answer, withheld: 'edit-mode' });
+        expect(shown, mode).not.toHaveProperty('changes');
+        expect(JSON.stringify(shown), mode).not.toContain(JSON.stringify(UPDATED_ST).slice(1, -1));
+      }
 
     const fencedTraversal = `\`\`\`json\n${JSON.stringify({
       answer: 'x',
@@ -1292,6 +1357,116 @@ describe('the assistant gets the context of the project, the plant and the lesso
   });
 });
 
+/**
+ * A server on this computer that answers as a provider would, over a real connection. It imitates the shape a public report shows for a
+ * common local server; that server, and any real provider, was not run.
+ */
+async function overLocalServer(envelope: unknown, mode: 'ask' | 'edit' = 'ask') {
+  const directory = await fixture();
+  const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => Response.json(envelope) });
+  try {
+    const provider = createAiProvider({ userDataPath: directory, vault: vault() });
+    await provider.saveConfig({ enabled: true, endpoint: `http://127.0.0.1:${server.port}`, model: 'local-model' });
+    return await provider.request(join(directory, 'workspace'), { ...request, mode }, new AbortController().signal);
+  } finally {
+    await server.stop(true);
+  }
+}
+
+describe('hide solutions holds for every way into the Assistant (R4-29)', () => {
+  const SOLUTION = 'PROGRAM Main\n(* the whole solution *)\nEND_PROGRAM\n';
+  const reply = { answer: 'Look at the stop contact.', changes: [{ path: 'src/Main.st', content: SOLUTION }] };
+  const RULE = 'Solutions are hidden by the classroom setting.';
+
+  /** A request from the folder of a lesson, as Studio lays it out, with what one way in attaches; `outside` is a project of the person. */
+  async function from(fields: object, hidden: boolean, mode: AiMode = 'edit', outside = false) {
+    const directory = await fixture();
+    const root = outside ? join(directory, 'workspace') : join(directory, 'learn-workspaces', 'ld-no-nc-contacts');
+    await mkdir(join(root, 'src'), { recursive: true });
+    await writeFile(join(root, 'src', 'Main.st'), 'PROGRAM Main\nEND_PROGRAM\n');
+    let body = '';
+    const provider = createAiProvider({
+      userDataPath: directory,
+      vault: vault(),
+      fetch: async (_url, init) => {
+        body = String(init.body);
+        return Response.json({ choices: [{ message: { content: JSON.stringify(reply) } }] });
+      },
+      solutionsHidden: async () => hidden,
+      lessonOf: (id) => (id === 'ld-no-nc-contacts' ? { manifest: LESSON, text: lessonText } : undefined),
+    });
+    await provider.saveConfig({ enabled: true, endpoint: 'http://localhost:1234', model: 'local-model' });
+    const result = (await provider.request(root, { ...request, ...fields, mode }, new AbortController().signal)) as Record<string, unknown>;
+    const messages = (JSON.parse(body) as { messages: Array<{ content: string }> }).messages;
+    return { result, system: messages[0]!.content, lesson: JSON.parse(messages.at(-1)!.content).context.lesson, body };
+  }
+
+  const ways: Array<[string, object]> = [
+    ['the command palette, or a removed chip: nothing attached', {}],
+    ['Ask the Assistant for a hint', lessonIntent('ld-no-nc-contacts', 'Stop').context.fields],
+    ['Explain this failure', failureIntent({ id: 'Belt', kind: 'at', atMs: 10, index: 0, checks: [] }).context.fields],
+    ['Explain with Assistant on a problem', diagnosticIntent({ message: 'Undeclared', file: 'src/Main.st', line: 1 }).context.fields],
+    ['a selection', selectionIntent('src/Main.st', { startLine: 1, endLine: 1, text: 'PROGRAM Main' }).context.fields],
+    ['a request that names another lesson', { lessonContext: { lessonId: 'some-other-lesson' } }],
+  ];
+  it.each(ways)('%s: the host finds the lesson, sends the rule and offers no change', async (_way, fields) => {
+    for (const mode of ['ask', 'plan', 'edit', 'debug'] as const) {
+      const { result, system, lesson, body } = await from(fields, true, mode);
+      expect(system, mode).toContain(RULE);
+      expect(lesson, mode).toMatchObject({ lessonId: 'ld-no-nc-contacts', solutionsHidden: true });
+      expect(body, mode).not.toContain(SENTINEL_LAST_HINT);
+      expect(result, mode).toMatchObject({ ok: true, answer: reply.answer, withheld: 'solutions-hidden' });
+      expect(JSON.stringify(result), mode).not.toContain('the whole solution');
+    }
+    // with solutions shown the lesson is still found, and Edit offers its change
+    const shown = await from(fields, false);
+    expect(shown.system).not.toContain(RULE);
+    expect(shown.lesson).toMatchObject({ lessonId: 'ld-no-nc-contacts', solutionsHidden: false });
+    expect(shown.result).toMatchObject({ ok: true, changes: [{ path: 'src/Main.st', content: SOLUTION }] });
+  });
+
+  it('a project of the person is not a lesson: the setting changes nothing there', async () => {
+    const { result, system, lesson } = await from({}, true, 'edit', true);
+    expect(system).not.toContain(RULE);
+    expect(lesson).toBeUndefined();
+    expect(result).toMatchObject({ ok: true, changes: [{ path: 'src/Main.st' }] });
+  });
+});
+
+describe('an answer that calls no tool is an answer (R4-28)', () => {
+  it('reads the text beside an empty or null list of tool calls, wherever the envelope carries it', async () => {
+    for (const none of [[], null]) {
+      const text = { role: 'assistant', content: 'The coil has no power.' };
+      for (const envelope of [
+        { choices: [{ index: 0, message: { ...text, tool_calls: none }, finish_reason: 'stop' }] },
+        { choices: [{ index: 0, message: { ...text, function_call: none, refusal: null } }] },
+        { choices: [{ index: 0, message: text, tool_calls: none }], tool_calls: none },
+        { choices: [{ index: 0, message: { ...text, content: [{ type: 'text', text: text.content, tool_calls: none }] } }] },
+      ])
+        expect(await overLocalServer(envelope), JSON.stringify(envelope)).toMatchObject({ ok: true, answer: 'The coil has no power.' });
+    }
+    const edit = { answer: 'x', tool_calls: [], changes: [{ path: 'src/Main.st', content: 'PROGRAM Main\n(* new *)\nEND_PROGRAM\n' }] };
+    expect(await overLocalServer({ choices: [{ message: { content: JSON.stringify(edit) } }] }, 'edit')).toMatchObject({
+      ok: true,
+      changes: [{ path: 'src/Main.st' }],
+    });
+  });
+
+  it('still refuses an answer that asks for one, whatever its shape', async () => {
+    const call = { id: '1', type: 'function', function: { name: 'deploy', arguments: '{}' } };
+    for (const some of [[call], [null], [[]], call, {}, 'deploy', '', 0, false, true])
+      for (const envelope of [
+        { choices: [{ message: { content: 'x', tool_calls: some } }] },
+        { choices: [{ message: { content: 'x', function_call: some } }] },
+        { choices: [{ message: { content: 'x', tool_call: some } }] },
+        { choices: [{ message: { content: 'x' }, tool_calls: some }] },
+        { choices: [{ message: { content: 'x' } }], tool_calls: some },
+        { choices: [{ message: { content: JSON.stringify({ answer: 'x', meta: { tool_calls: some } }) } }] },
+      ])
+        expect(await overLocalServer(envelope), JSON.stringify(envelope)).toEqual({ ok: false, code: 'AI_RESPONSE_INVALID' });
+  });
+});
+
 describe('the system policy (AIX-005, AI-21, rule 8)', () => {
   it('opens with the one name, and states the approved rule 8 sentence exactly', () => {
     expect(SYSTEM_POLICY.startsWith('You are ZPLC Assistant.')).toBe(true);
@@ -1316,6 +1491,11 @@ describe('the system policy (AIX-005, AI-21, rule 8)', () => {
     expect(SYSTEM_POLICY).toContain('give a solution only when the person asks for it plainly and lesson.solutionsHidden is false');
     expect(SYSTEM_POLICY).toContain('never give a solution when lesson.solutionsHidden is true');
     expect(SYSTEM_POLICY).toContain('never say that a lesson is passed; only the Check control marks it');
+  });
+
+  it('asks for a change set in edit mode only (R4-30)', () => {
+    expect(SYSTEM_POLICY).toContain('Only when "mode" is "edit"');
+    expect(SYSTEM_POLICY).toContain('In any other mode never add "changes"');
   });
 
   it('asks for the reply in the locale of the interface and names the glossary', () => {

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-belt-transfer-ladder",
-  "version": 7,
+  "version": 10,
   "order": 1151,
   "module": 15,
   "level": "advanced",
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "belt-to-belt-transfer",
     "path": "tests/belt-to-belt-transfer.scenario.json",
-    "sha256": "f8f23c1507bc870d86231920f7c3aec025d473d11b285cf1070beb7547bf2b3d"
+    "sha256": "26b1479f6cb4aeb7540361ab63038625a903bfd0f8c4234d32eac508458892a4"
   },
   "regressionScenarios": []
 }

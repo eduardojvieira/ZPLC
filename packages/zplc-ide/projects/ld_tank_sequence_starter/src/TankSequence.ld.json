@@ -149,7 +149,7 @@
     {
       "id": "rung_2",
       "number": 2,
-      "comment": "Transition from fill to mix, part 1: when the fill time is over, the next step becomes active.",
+      "comment": "Fill to mix, part 1: the fill time is over, so the mix step begins.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -215,7 +215,7 @@
     {
       "id": "rung_3",
       "number": 3,
-      "comment": "Transition from fill to mix, part 2: the same condition ends the fill step, so that only one step stays active.",
+      "comment": "Fill to mix, part 2: the same condition ends the fill step.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -281,7 +281,7 @@
     {
       "id": "rung_4",
       "number": 4,
-      "comment": "End of the sequence: when the drain time is over, the last step ends and the machine is idle again.",
+      "comment": "End of the sequence: the drain time is over and the machine is idle again.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -347,7 +347,7 @@
     {
       "id": "rung_5",
       "number": 5,
-      "comment": "Time of the fill step: the timer runs only while its step bit is on, so it starts from zero each time the step begins.",
+      "comment": "Time of the fill step: the timer runs only while its step bit is on.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -412,7 +412,7 @@
     {
       "id": "rung_6",
       "number": 6,
-      "comment": "Time of the mix step: the timer runs only while its step bit is on, so it starts from zero each time the step begins.",
+      "comment": "Time of the mix step: the timer runs only while its step bit is on.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -477,7 +477,7 @@
     {
       "id": "rung_7",
       "number": 7,
-      "comment": "Time of the drain step: the timer runs only while its step bit is on, so it starts from zero each time the step begins.",
+      "comment": "Time of the drain step: the timer runs only while its step bit is on.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

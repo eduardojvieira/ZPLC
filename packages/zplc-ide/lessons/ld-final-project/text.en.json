@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Compare {{t:270}}, {{t:310}} and {{t:360}} ms: Reset empties the batch at {{t:240}} ms but the belt stays off until a new Start at {{t:280}} ms, and after the emergency stop at {{t:320}} ms the belt stays off at {{t:360}} ms until Start is pressed at {{t:370}} ms. The part that blocks the sensor from {{t:410}} ms raises the fault, and Reset at {{t:520}} ms does not clear it while the sensor is blocked; it clears only after Part falls at {{t:550}} ms and Reset is pressed at {{t:570}} ms.",
+      "body": "Compare {{t:270}}, {{t:310}} and {{t:360}} ms: Reset empties the batch at {{t:240}} ms but the belt stays off until a new Start at {{t:280}} ms, and after the emergency stop at {{t:320}} ms the belt stays off at {{t:360}} ms until Start is pressed at {{t:370}} ms. The part that blocks the sensor from {{t:410}} ms raises the fault, and Reset at {{t:520}} ms does not clear it while the sensor is blocked; it clears only after Part falls at {{t:550}} ms and Reset is pressed at {{t:570}} ms. Start is pressed at {{t:550}} ms, with the fault still on, and the belt must not move.",
       "checkpoint": "At {{t:530}} ms Fault is on and the belt is off even though Reset was pressed; at {{t:590}} ms Fault is off and the belt is still off."
     },
     {

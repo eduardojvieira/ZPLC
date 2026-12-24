@@ -2,7 +2,12 @@
  * The review of a change set, as the person sees it. The host already reduced the result (security.ts); this accepts it only
  * when it is a passed run whose change set names exactly the files, kinds and hashes that were asked about.
  */
-import type { CandidateChangeSetReviewPresentation } from '../workspaceTestPresentation';
+import {
+  reviewDiagnostic,
+  reviewFailures,
+  type CandidateChangeSetReviewPresentation,
+  type ReviewDiagnostic,
+} from '../workspaceTestPresentation';
 import { record } from '../aiProviderPresentation';
 
 export interface ReviewedFile {
@@ -14,7 +19,16 @@ export interface ReviewedFile {
 
 const SHA256 = /^[a-f0-9]{64}$/;
 const DIAGNOSTIC = /^[A-Z][A-Z0-9_]{0,95}$/;
-const TOP_LEVEL = ['schemaVersion', 'accepted', 'evidenceScope', 'changeSet', 'diagnostics', 'evidence', 'savedTestInputIdentity'];
+const TOP_LEVEL = [
+  'schemaVersion',
+  'accepted',
+  'evidenceScope',
+  'changeSet',
+  'diagnostics',
+  'evidence',
+  'failures',
+  'savedTestInputIdentity',
+];
 
 const invalid = (): CandidateChangeSetReviewPresentation => ({ kind: 'invalid', diagnostics: [], artifacts: [] });
 const only = (item: Record<string, unknown>, keys: readonly string[]) => Object.keys(item).every((key) => keys.includes(key));
@@ -71,7 +85,9 @@ export function presentChangeSetReview(value: unknown, expected: readonly Review
   )
     return invalid();
   const reviewDiagnostics = result.diagnostics === undefined ? [] : list(result.diagnostics, 32);
-  const codes: Array<{ code: string }> = [];
+  const codes: ReviewDiagnostic[] = [];
+  const failures = reviewFailures(result.failures);
+  if (!failures) return invalid();
   for (const item of reviewDiagnostics ?? [null]) {
     const diagnostic = record(item);
     if (!diagnostic || !only(diagnostic, ['code']) || typeof diagnostic.code !== 'string' || !DIAGNOSTIC.test(diagnostic.code))
@@ -90,7 +106,8 @@ export function presentChangeSetReview(value: unknown, expected: readonly Review
       evidence.schemaVersion !== 1 ||
       evidence.operation !== 'test' ||
       (evidence.outcome !== 'passed' && evidence.outcome !== 'failed') ||
-      found.length !== 2
+      // a program that does not compile leaves no artifact; a pass has its program and its trace
+      (evidence.outcome === 'passed' && found.length !== 2)
     )
       return invalid();
     const projected: CandidateChangeSetReviewPresentation['artifacts'] = [];
@@ -100,11 +117,11 @@ export function presentChangeSetReview(value: unknown, expected: readonly Review
       if (!artifact || (artifact.kind !== 'zplc' && artifact.kind !== 'trace') || !sha) return invalid();
       projected.push({ kind: artifact.kind, sha256: sha, byteLength: artifact.byteLength as number });
     }
-    if (new Set(projected.map((artifact) => artifact.kind)).size !== 2) return invalid();
+    if (new Set(projected.map((artifact) => artifact.kind)).size !== found.length) return invalid();
     for (const raw of diagnostics) {
-      const diagnostic = record(raw);
-      if (!diagnostic || typeof diagnostic.code !== 'string' || !DIAGNOSTIC.test(diagnostic.code)) return invalid();
-      codes.push({ code: diagnostic.code });
+      const diagnostic = reviewDiagnostic(raw);
+      if (!diagnostic) return invalid();
+      codes.push(diagnostic);
     }
     artifacts = projected;
     passed = evidence.outcome === 'passed' && diagnostics.length === 0;
@@ -129,5 +146,11 @@ export function presentChangeSetReview(value: unknown, expected: readonly Review
     return passed && savedTestInputIdentity && boundChanges(result.changeSet, expected)
       ? { kind: 'accepted', diagnostics: [], artifacts, savedTestInputIdentity }
       : invalid();
-  return { kind: 'rejected', diagnostics: codes, artifacts, ...(savedTestInputIdentity ? { savedTestInputIdentity } : {}) };
+  return {
+    kind: 'rejected',
+    diagnostics: codes,
+    ...(failures.length > 0 ? { failures } : {}),
+    artifacts,
+    ...(savedTestInputIdentity ? { savedTestInputIdentity } : {}),
+  };
 }

@@ -17,8 +17,8 @@
     {
       "key": "predict",
       "title": "Prediga",
-      "body": "El escenario da a PulseInput tres pulsos, que suben a los {{t:10}}, {{t:30}} y {{t:50}} ms, y pulsa Reset a los {{t:70}} ms. Prediga CountReached a los {{t:0}}, {{t:10}}, {{t:30}}, {{t:50}} y {{t:70}} ms.",
-      "checkpoint": "CountReached permanece en OFF a los {{v:EdgeCounter.CountReached=false@0|0}}, {{v:EdgeCounter.CountReached=false@10|10}} y {{v:EdgeCounter.CountReached=false@30|30}} ms; pasa a ON a los {{v:EdgeCounter.CountReached=true@50|50}}, tras el tercer flanco, y vuelve a OFF a los {{v:EdgeCounter.CountReached=false@70|70}} con Reset."
+      "body": "El escenario da a PulseInput tres pulsos, que suben a los {{t:10}}, {{t:30}} y {{t:50}} ms, y pulsa Reset a los {{t:70}} ms. Un cuarto pulso sigue después en ON desde los {{t:90}} hasta los {{t:140}} ms. Prediga CountReached a los {{t:0}}, {{t:10}}, {{t:30}}, {{t:50}}, {{t:70}} y {{t:140}} ms.",
+      "checkpoint": "CountReached permanece en OFF a los {{v:EdgeCounter.CountReached=false@0|0}}, {{v:EdgeCounter.CountReached=false@10|10}} y {{v:EdgeCounter.CountReached=false@30|30}} ms; pasa a ON a los {{v:EdgeCounter.CountReached=true@50|50}}, tras el tercer flanco, vuelve a OFF a los {{v:EdgeCounter.CountReached=false@70|70}} con Reset, y sigue en OFF a los {{v:EdgeCounter.CountReached=false@140|140}}, porque el pulso largo cuenta una vez."
     },
     {
       "key": "edit",
@@ -30,12 +30,12 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan CountReached: en OFF con los dos primeros pulsos, en ON desde el tercero y otra vez en OFF después de Reset."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan CountReached: en OFF con los dos primeros pulsos, en ON desde el tercero, otra vez en OFF después de Reset, y todavía en OFF durante un cuarto pulso que dura varios ciclos de escaneo."
     },
     {
       "key": "observe",
       "title": "Observe",
-      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y siga CountReached en la traza; PulseInput y Reset siguen los eventos del escenario: nada cambia con los dos primeros pulsos, CountReached sube con el tercero a los {{t:50}} ms y cae cuando Reset sube a los {{t:70}} ms.",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y siga CountReached en la traza; PulseInput y Reset siguen los eventos del escenario: nada cambia con los dos primeros pulsos, CountReached sube con el tercero a los {{t:50}} ms y cae cuando Reset sube a los {{t:70}} ms. El pulso largo desde los {{t:90}} ms suma uno y no cambia nada.",
       "checkpoint": "CountReached sube una vez, en el tercer flanco ascendente, y cae una vez, con Reset."
     },
     {

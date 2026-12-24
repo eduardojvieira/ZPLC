@@ -30,18 +30,18 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan cajas guardadas en las celdas, una caja devuelta al contenedor de salida, un transelevador que nunca se bloquea, ninguna caja caída, y la luz verde encendida al final."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan cajas guardadas en las celdas, dos cajas devueltas al contenedor de salida, un transelevador que nunca se bloquea, ninguna caja caída, y la luz verde encendida al final. La lámpara que indica el final del trabajo debe seguir apagada mientras falte una pieza."
     },
     {
       "key": "observe",
       "title": "Observar",
-      "body": "Observe la horquilla en la {{ui:plant.panel.view3d}} y lea stored: y blocked: en el texto de hechos; blocked se mantiene en cero.",
-      "checkpoint": "stored cuenta las cajas en reposo en la estantería, y blocked se mantiene en cero porque el transelevador nunca se mueve con la horquilla extendida."
+      "body": "Observe la horquilla en la {{ui:plant.panel.view3d}} y lea los hechos: \"Crane1 guarda 2 cajas en el estante.\" Una frase como \"Crane1 rechazó 1 petición de movimiento.\" aparece solo después de un error.",
+      "checkpoint": "La primera frase cuenta las cajas en reposo en la estantería, y el transelevador no rechaza ninguna petición porque el transelevador nunca se mueve con la horquilla extendida."
     },
     {
       "key": "reflect",
       "title": "Reflexionar",
-      "body": "Las aserciones EVENTUALLY prueban que las celdas 1 y 2 tuvieron una caja y que una caja llegó al depósito de salida; la aserción ALWAYS prueba que ningún movimiento fue rechazado y que nada cayó.",
+      "body": "Las aserciones EVENTUALLY prueban que las celdas 1 y 2 tuvieron una caja y que una caja llegó al depósito de salida, y la aserción AT cuenta dos allí al final; la aserción ALWAYS prueba que ningún movimiento fue rechazado y que nada cayó.",
       "checkpoint": "La calificación no puede ver de qué celda salió una caja ni el orden de los trabajos; ve las celdas, el depósito y Green."
     }
   ],

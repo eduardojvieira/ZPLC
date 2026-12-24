@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la máquina en reposo antes de la pulsación, un par ensamblado que llega al final de la línea, nada caído, y al final la luz verde encendida con la ventosa apagada."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la máquina en reposo antes de la pulsación, tres pares ensamblados, uno que llega al final de la línea, nada caído, y al final la luz verde encendida con la ventosa apagada. La lámpara que indica el final del trabajo debe seguir apagada mientras falte una pieza."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflexionar",
-      "body": "Una posición es una medida, así que comparar con una tolerancia es la prueba correcta; una igualdad exacta de dos valores REAL puede fallar siempre. El escenario prueba que se hizo y se entregó un ensamble, que nada se cayó y que Green está encendido al final. No puede leer un valor de posición, así que no comprueba su tolerancia ni sus consignas.",
+      "body": "Una posición es una medida, así que comparar con una tolerancia es la prueba correcta; una igualdad exacta de dos valores REAL puede fallar siempre. El escenario prueba que se hicieron exactamente tres ensambles, que nada se cayó y que Green está encendido al final. No mira las posiciones, así que no comprueba su tolerancia ni sus consignas.",
       "checkpoint": "Solo se prueba lo que comprueban las aserciones; nada más."
     }
   ],

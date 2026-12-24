@@ -39,6 +39,8 @@ export interface TestRunPreview {
   }>;
 }
 
+const SAMPLE_CAP = 24;
+
 function selectIndexes(length: number, cap: number, required: number[] = []): number[] {
   if (length <= cap) return Array.from({ length }, (_, index) => index);
   const selected = new Set([0, length - 1]);
@@ -73,7 +75,12 @@ function previewScenario(scenario: {
   const failureTimes = scenario.assertions.flatMap((assertion) =>
     !assertion.passed && assertion.atMs !== undefined ? [scenario.trace.findIndex((sample) => sample.atMs === assertion.atMs)] : [],
   );
-  const sampleIndexes = selectIndexes(scenario.trace.length, 24, failureTimes);
+  const changes = scenario.trace.flatMap(({ outputs }, index) =>
+    index > 0 && selectedSignals.some((signal) => outputs[signal] !== scenario.trace[index - 1]!.outputs[signal]) ? [index] : [],
+  );
+  // The table shows where the outputs change. When the changes do not fit beside the two ends, even spacing shows more of the run.
+  const required = failureTimes.length + changes.length <= SAMPLE_CAP - 2 ? [...failureTimes, ...changes] : failureTimes;
+  const sampleIndexes = selectIndexes(scenario.trace.length, SAMPLE_CAP, required);
   const samples = sampleIndexes
     .map((index) => scenario.trace[index]!)
     .map((sample) => {

@@ -17,8 +17,8 @@
     {
       "key": "predict",
       "title": "Predict",
-      "body": "Before running, predict the outputs at {{t:100}} ms (before the press), at {{t:800}} ms (the cycle has started) and at {{t:1500}} ms (the emergency stop is pressed). Then predict where the cycle stands at {{t:25000}} ms, after a second press at {{t:4000}} ms.",
-      "checkpoint": "{{v:TimedTank.Fill=false,TimedTank.Drain=false,TimedTank.Green=false,TimedTank.Red=false@100|Everything OFF}} at {{t:100}} ms; {{v:TimedTank.Fill=true,TimedTank.Amber=true,TimedTank.Green=false@800|Fill and Amber ON}} at {{t:800}} ms; {{v:TimedTank.Fill=false,TimedTank.Drain=false,TimedTank.Red=true@1500|both valves closed and Red ON}} at {{t:1500}} ms; {{v:TimedTank.Green=true,TimedTank.Drain=false,TimedTank.Red=false@25000|Green ON and the drain closed}} at {{t:25000}} ms."
+      "body": "Before running, predict the outputs at {{t:100}} ms (before the press), at {{t:800}} ms (the cycle has started) and at {{t:1500}} ms (the emergency stop is pressed). At {{t:2000}} ms Start is pressed with the emergency stop still pushed in: predict what the valves do. Then predict where the cycle stands at {{t:35000}} ms, after a second stop at {{t:16000}} ms and the press at {{t:18000}} ms.",
+      "checkpoint": "{{v:TimedTank.Fill=false,TimedTank.Drain=false,TimedTank.Green=false,TimedTank.Red=false@100|Everything OFF}} at {{t:100}} ms; {{v:TimedTank.Fill=true,TimedTank.Amber=true,TimedTank.Green=false@800|Fill and Amber ON}} at {{t:800}} ms; {{v:TimedTank.Fill=false,TimedTank.Drain=false,TimedTank.Red=true@1500|both valves closed and Red ON}} at {{t:1500}} ms, and still so while Start is pressed at {{t:2000}} ms; {{v:TimedTank.Green=true,TimedTank.Drain=false,TimedTank.Red=false@35000|Green ON and the drain closed}} at {{t:35000}} ms."
     },
     {
       "key": "edit",
@@ -30,13 +30,13 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs src/TimedTank.ld.json with the tank, presses Start, operates the emergency stop and presses Start again, and tests {{assertions}} assertions: the outputs at fixed times, and that the tank never spills.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the valves and the lights before the press, during the fill, during the emergency stop and after the second cycle, and that the tank never spills."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the valves and the lights before the press, during the fill, during the two emergency stops, also while Start is pressed, from each release until the next press, that the fill, the hold and the drain last their own time, that a drain valve that sticks closed at {{t:36000}} ms does not hold the cycle for more than twenty seconds, and that the tank never spills."
     },
     {
       "key": "observe",
       "title": "Observe",
       "body": "Watch the tank fill while Amber is on, hold, then empty until the low switch. Relate the emergency stop at {{t:1000}} ms to the step: the cycle goes back to idle, so the press at {{t:4000}} ms starts a new one.",
-      "checkpoint": "In {{ui:console.scenarioEvidenceRecordedTest}}, the trace shows a first cycle aborted at the stop and a second cycle that ends in Green."
+      "checkpoint": "In {{ui:console.scenarioEvidenceRecordedTest}}, the trace shows two cycles aborted by the stop, one while the tank fills and one while it drains, a third that ends at the low switch, and a fourth whose drain valve is stuck, which ends at the time limit."
     },
     {
       "key": "reflect",

@@ -1,6 +1,6 @@
 {
   "conveyor-sorting-sfc": {
-    "sha256": "0cb610ab3f754cf939fe1b80356d9629134beeed93a2900b1996000d596562d0",
+    "sha256": "85fd61eace2bfa1298ab5dbd1e9695e47b55985d905058e4804c6bd51a3ded86",
     "starter": "sfc_conveyor_sorting_starter",
     "solution": "sfc_conveyor_sorting"
   },
@@ -10,12 +10,12 @@
     "solution": "sfc_pedestrian_crossing"
   },
   "pedestrian-crossing-states": {
-    "sha256": "c4119948a8468a29f2530057b85cccd9090e9824331d99fe1dd5858951f67683",
+    "sha256": "8801b9c02bb9ece7ea4884dd7fff1e4428aba5a452d8d9378498722a2443a661",
     "starter": "pedestrian_crossing_starter",
     "solution": "pedestrian_crossing"
   },
   "interlock-guard-permissive": {
-    "sha256": "6ffc4a74fd39e3cec015cfce8d79a9860e8fd254f143438bea0d61d1794b8a63",
+    "sha256": "3a519ef22ad95bd88383d37c87553bc0afee52a1de5605596440089c7a069e5a",
     "starter": "interlock_guard_starter",
     "solution": "interlock_guard"
   },
@@ -35,12 +35,12 @@
     "solution": "motor_plant"
   },
   "tank-level-fault-reset": {
-    "sha256": "881a8c7220930e5be4ad73a8ad6d25d172784b508ee94937c958b60d9f13f81a",
+    "sha256": "c2151bc0235bdd859d77618cec1977d45467f55e8a175a2feb733a1bf8139b6c",
     "starter": "tank_level_starter",
     "solution": "tank_level"
   },
   "tank-level-fault-reset-ladder": {
-    "sha256": "881a8c7220930e5be4ad73a8ad6d25d172784b508ee94937c958b60d9f13f81a",
+    "sha256": "e6b3767c3175377fdccb294ed0ce526cac0d9471db5066ecba20cdf4cb9ac275",
     "starter": "ld_tank_level_starter",
     "solution": "ld_tank_level"
   },

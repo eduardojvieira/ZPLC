@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-vision-sorting",
-  "version": 6,
+  "version": 9,
   "order": 166,
   "module": 16,
   "level": "advanced",
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "vision-sorting",
     "path": "tests/vision-sorting.scenario.json",
-    "sha256": "5796ba053bfc6aefa46d441a3ee9d02931000473e69beddad44c2e1e9d5f5ee3"
+    "sha256": "213cbe3386a2e5d64ea9a22a36a7ae783773b9a44281c4192adc76d02a9f3efc"
   },
   "regressionScenarios": []
 }

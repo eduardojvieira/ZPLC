@@ -28,6 +28,7 @@ import {
   type ProjectConfig as CoreProjectConfig,
   type ProgramSource as CoreProgramSource,
   type CompilerWarning,
+  type UncheckedCode,
 } from '@zplc/compiler';
 
 export const LANGUAGE_WORKFLOW_STAGE = {
@@ -210,6 +211,8 @@ export interface MultiTaskCompilationResult {
   /** The safe values of the outputs (RT-023): as the artifact holds them, and as a deploy confirmation shows them. */
   safe: DeclaredSafeOutputs['entries'];
   declaredSafe: DeclaredSafeOutput[];
+  /** The programs, blocks and methods whose code the build did not read (R4-25). */
+  unchecked: UncheckedCode[];
 }
 
 /**

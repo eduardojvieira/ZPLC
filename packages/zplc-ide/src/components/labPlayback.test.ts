@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { withEnglishMessages } from '../i18n/inlineMessages';
 import { join } from 'node:path';
 import { describe, expect, test } from 'bun:test';
-import { labSampleIndex, labSceneFrame, nextLabPlayback, recordedLabScenes, type LabScene } from './labPlayback';
+import { labSampleIndex, labSamplePlace, labSceneFrame, nextLabPlayback, recordedLabScenes, type LabScene } from './labPlayback';
 
 describe('Lab playback', () => {
   test('clamps a selected sample', () => {
@@ -22,6 +22,7 @@ describe('Lab playback', () => {
       kind: 'motor',
       passed: true,
       assertions: [],
+      totalSamples: 2,
       samples: [
         { atMs: 100, command: false, running: false, atSpeed: false, speedPermilleAfterTick: 0 },
         { atMs: 900, command: true, running: true, atSpeed: true, speedPermilleAfterTick: 1000 },
@@ -39,6 +40,7 @@ describe('Lab playback', () => {
       kind: 'tank',
       passed: false,
       assertions: [],
+      totalSamples: 2,
       samples: [
         { atMs: 0, pump: 'STOPPED', alarm: 'NORMAL', levelLowInput: true, levelHighInput: false, levelPermilleAfterTick: 120 },
         { atMs: 500, pump: 'RUNNING', alarm: 'ALARM', levelLowInput: false, levelHighInput: true, levelPermilleAfterTick: 870 },
@@ -60,6 +62,22 @@ describe('Lab playback', () => {
       high: true,
       levelPermille: 870,
     });
+  });
+
+  test('the place of a sample counts the samples of the run that are not shown', () => {
+    const scene = (totalSamples: number, times: number[]): LabScene => ({
+      id: 'motor',
+      label: 'Motor',
+      kind: 'motor',
+      passed: true,
+      assertions: [],
+      totalSamples,
+      samples: times.map((atMs) => ({ atMs, command: true, running: true, atSpeed: true, speedPermilleAfterTick: 1000 })),
+    });
+    const cut = scene(31, [0, 10, 100, 300]);
+    expect([0, 1, 2, 3].map((index) => labSamplePlace(cut, index))).toEqual([1, 2, 11, 31]);
+    const whole = scene(3, [0, 10, 20]);
+    expect([0, 1, 2].map((index) => labSamplePlace(whole, index))).toEqual([1, 2, 3]);
   });
 
   test('stops playback on the final recorded sample', () => {

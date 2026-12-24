@@ -1,0 +1,15 @@
+{
+  "requirement": "CMP-014",
+  "title": "a LINT count shifts and rotates a WORD by its value",
+  "matrix": ["functions.shift-rotate-and-word-logic"],
+  "tags": ["arch-sensitive", "shifts", "64-bit"],
+  "note": "the count N is an ANY_INT in IEC 61131-3, so a LINT is a valid count; its two cells were read as two operands and SHL(8, 1) gave 1",
+  "scans": 1,
+  "scanMs": 10,
+  "expect": [
+    { "at": "%QW0", "type": "WORD", "value": 16 },
+    { "at": "%QW1", "type": "WORD", "value": 4 },
+    { "at": "%QW2", "type": "WORD", "value": 3 },
+    { "at": "%QW3", "type": "WORD", "value": 49152 }
+  ]
+}

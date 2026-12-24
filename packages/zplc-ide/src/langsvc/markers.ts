@@ -5,8 +5,10 @@
  */
 
 import type * as MonacoEditor from 'monaco-editor';
+import type { Locale } from '../i18n';
 import type { STLiveDiagnostic } from '../types';
 import { projectPathFromModelPath } from '../utils/sessionState';
+import { compilerMessageText } from './compilerMessageText';
 
 type Monaco = typeof MonacoEditor;
 
@@ -16,6 +18,7 @@ export function applyProjectMarkers(
   owner: string,
   diagnostics: readonly STLiveDiagnostic[],
   fallbackFile: string,
+  locale: Locale = 'en',
 ): () => void {
   const touched: MonacoEditor.editor.ITextModel[] = [];
   for (const model of monaco.editor.getModels()) {
@@ -35,7 +38,7 @@ export function applyProjectMarkers(
               )
             : Math.min(startColumn + 1, model.getLineMaxColumn(startLineNumber));
         return {
-          message: diagnostic.message,
+          message: compilerMessageText(diagnostic.message, locale, diagnostic.errorCode),
           ...(diagnostic.errorCode === undefined ? {} : { code: diagnostic.errorCode }),
           severity: diagnostic.type === 'error' ? monaco.MarkerSeverity.Error : monaco.MarkerSeverity.Warning,
           startLineNumber,

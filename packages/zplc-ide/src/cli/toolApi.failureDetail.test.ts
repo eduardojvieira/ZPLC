@@ -75,9 +75,14 @@ describe('failure detail in the Tool API preview (TST-003, IDE-031)', () => {
         '{"kind":"RISING","passed":true,"atMs":1520},{"kind":"FOR","passed":true,"atMs":2020},{"kind":"FALLING","passed":true,"atMs":2030' +
         '}]',
     );
-    // The whole serialised result, as the 2.0 build produced it for this project (8ae85a67).
+    // The table keeps each instant where the output changes (CS-07), which 2.0 did not: the samples are looked at on their own.
+    const samples = result.preview!.scenarios[0]!.samples;
+    expect(samples).toHaveLength(24);
+    expect(samples.map((sample) => sample.atMs)).toEqual(expect.arrayContaining([0, 500, 1010, 1520, 2030, 2100]));
+    result.preview!.scenarios[0]!.samples = [];
+    // The rest of the serialised result, as the 2.0 build produced it for this project (8ae85a67).
     expect(createHash('sha256').update(JSON.stringify(result)).digest('hex')).toBe(
-      '29a0a362dcd1993e0429da1cecf085d4ee411ec14450f789734814ab74d1862b',
+      'da5f1165cd63f7531fad42d8cf851f5eccc98e28997bdcfa46a156c1ff6f4d79',
     );
   });
 });

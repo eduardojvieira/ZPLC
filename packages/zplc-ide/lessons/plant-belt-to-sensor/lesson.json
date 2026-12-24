@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-belt-to-sensor",
-  "version": 14,
+  "version": 15,
   "order": 121,
   "module": 12,
   "level": "advanced",
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "belt-to-sensor",
     "path": "tests/belt-to-sensor.scenario.json",
-    "sha256": "71033f94eeff085d1585c868aae8aa327c184c5048ec59bad5ad9bc013f02adb"
+    "sha256": "a043de7fd2d5756e531029f33c7f2b680e35e419280998980fb2b616a45ff3f3"
   },
   "regressionScenarios": []
 }

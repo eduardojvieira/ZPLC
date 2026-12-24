@@ -35,14 +35,14 @@
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Abra la pestaña {{ui:panel.watch}} y compare Ramp, Raw y Level a los {{t:80}} y {{t:100}} ms. Level sube cerca de un 10 por ciento por ciclo, y HighLevel sube a los {{t:80}} ms. A los {{t:100}} ms Ramp vale 4100 pero Raw está limitado a 4095, y Level vale 100. Enable cae a los {{t:120}} ms, pero nada escribe en Ramp, así que el sustituto conserva su posición y las lámparas siguen en ON.",
+      "body": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y siga Warn y HighLevel. La prueba registrada guarda las salidas, no Ramp, Raw ni Level, así que calcúlelos: Level sube cerca de un 10 por ciento por ciclo, y HighLevel sube a los {{t:80}} ms. A los {{t:100}} ms Ramp vale 4100 pero Raw está limitado a 4095, y Level vale 100. Enable cae a los {{t:120}} ms, pero nada escribe en Ramp, así que el sustituto conserva su posición y las lámparas siguen en ON.",
       "checkpoint": "Warn sube una vez a los {{t:50}} ms y HighLevel sube una vez a los {{t:80}} ms; ambas siguen en ON hasta el final, porque el sustituto no vuelve a bajar."
     },
     {
       "key": "reflect",
       "title": "Reflexione",
       "body": "¿Importa el orden de la multiplicación y la división? Calcule, con números enteros, qué da cada orden para Raw = 3280. ¿Por qué Scaled es un DINT? ¿De qué protegería el bloque LIMIT si el sensor informara un valor fuera de 0..4095?",
-      "checkpoint": "Puede decir qué da cada orden para Raw = 3280 y qué hace una división con la parte del valor menor que su divisor. A plena escala el producto supera con mucho los 32767 que guarda un INT, y un INT daría la vuelta sin ningún error. LIMIT mantiene Raw dentro de 0..4095 haga lo que haga la entrada, así que Level queda dentro de 0..100."
+      "checkpoint": "Puede decir qué da cada orden para Raw = 3280 y qué hace una división con la parte del valor menor que su divisor. A plena escala el producto supera con mucho los 32767 que guarda un INT, y un INT daría la vuelta sin ningún error. LIMIT mantiene Raw dentro de 0..4095 haga lo que haga la entrada, así que Level queda dentro de 0..100. {{ui:learn.check}} solo ve las dos lámparas: una división por 4096, o lámparas que comparan cuentas brutas, las encienden en los mismos ciclos y aprueban, aunque Level quede mal o nunca se escriba."
     }
   ],
   "hints": [

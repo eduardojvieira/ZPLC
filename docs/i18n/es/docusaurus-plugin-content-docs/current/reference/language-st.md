@@ -9,7 +9,7 @@ tags: [reference, generated]
 
 {/* >>> GENERATED (tools/docs/generate_language_reference.ts): reference/language-st. Do not edit. >>> */}
 
-El estado de cada elemento de esta página se lee de las pruebas de conformidad ejecutadas, no se escribe a mano: un elemento funciona cuando al menos un caso de conformidad que lo nombra se compila, se ejecuta y cumple sus valores esperados, y ningún caso suyo figura en la lista de fallas conocidas. CI ejecuta toda la batería en cada cambio. Esta página cubre 87 elementos: 75 funcionan, 11 se rechazan a propósito y 1 aún no están probados.
+El estado de cada elemento de esta página se lee de las pruebas de conformidad ejecutadas, no se escribe a mano: un elemento funciona cuando al menos un caso de conformidad que lo nombra se compila, se ejecuta y cumple sus valores esperados, y ningún caso suyo figura en la lista de fallas conocidas. CI ejecuta toda la batería en cada cambio. Esta página cubre 88 elementos: 75 funcionan, 12 se rechazan a propósito y 1 aún no están probados.
 
 ## Editor
 
@@ -37,6 +37,7 @@ La imagen es una captura de pantalla real de este editor, tomada de forma autom�
 | LREAL | Funciona | 21 | CMP-015 |
 | TIME | Funciona | 6 | CMP-017 |
 | DATE, TOD, DT | Funciona | 5 | CMP-017 |
+| DATE menos DATE | Se rechaza con un mensaje | 1 | CMP-017 |
 | LTIME, LDATE, LTOD, LDT | Se rechaza con un mensaje | 4 | CMP-003 |
 | CHAR, WCHAR | Se rechaza con un mensaje | 2 | CMP-003 |
 | STRING, STRING\[n\] | Funciona | 4 | CMP-021 |
@@ -80,7 +81,7 @@ La imagen es una captura de pantalla real de este editor, tomada de forma autom�
 | AT %I, AT %Q (bit, byte, palabra, palabra doble) | Funciona | 4 | CMP-047, IO-003 |
 | AT %M | Funciona | 1 | CMP-044 |
 | Varios nombres en una declaración | Funciona | 1 | CMP-030 |
-| Valores iniciales | Funciona | 4 | CMP-025 |
+| Valores iniciales | Funciona | 5 | CMP-025 |
 
 ### Unidades de organización de programa
 
@@ -124,7 +125,7 @@ La imagen es una captura de pantalla real de este editor, tomada de forma autom�
 | Todas las demás conversiones X\_TO\_Y | Funciona | 9 | CMP-057 |
 | ABS, MAX, MIN, LIMIT, SEL, MUX, SQRT | Funciona | 14 | CMP-011, CMP-058 |
 | Funciones trigonométricas, logarítmicas y exponenciales | Funciona | 9 | CMP-058 |
-| SHL, SHR, ROL, ROR y las funciones lógicas de palabra | Funciona | 7 | CMP-014, CMP-058 |
+| SHL, SHR, ROL, ROR y las funciones lógicas de palabra | Funciona | 8 | CMP-014, CMP-058 |
 | Funciones de cadena (14) | Funciona | 10 | CMP-021 |
 | UPTIME, CYCLE\_TIME, WATCHDOG\_RESET | Funciona | 2 | CMP-058, RT-034 |
 | Formas de función de los operadores (ADD, MUL, GT, EQ, MOVE) | Se rechaza con un mensaje, decisión abierta | 1 | CMP-006 |
@@ -175,6 +176,7 @@ Estos elementos no funcionan hoy. Cada uno se rechaza con un mensaje ubicado o a
 
 | Elemento | Estado | Qué ocurre | Requisito |
 | --- | --- | --- | --- |
+| DATE menos DATE | Se rechaza con un mensaje | No admitido: la compilación lo rechaza con un mensaje que indica la posición. | CMP-017 |
 | LTIME, LDATE, LTOD, LDT | Se rechaza con un mensaje | No admitido: la compilación lo rechaza con un mensaje que indica la posición. | CMP-003 |
 | CHAR, WCHAR | Se rechaza con un mensaje | No admitido: la compilación lo rechaza con un mensaje que indica la posición. | CMP-003 |
 | Matrices de matrices | Se rechaza con un mensaje, decisión abierta | No admitido: la compilación lo rechaza con un mensaje que indica la posición; que una versión posterior lo admita es una decisión abierta. | CMP-006 |

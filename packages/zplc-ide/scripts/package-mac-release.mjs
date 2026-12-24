@@ -38,6 +38,18 @@ function run(command, args, cwd, env = process.env) {
   });
 }
 
+/**
+ * The commit of the repository, for the builds that run in the stage: the stage has no .git, and the native runtime and the
+ * WebAssembly runtime would report the commit "unknown" (REL-023).
+ */
+export function buildIdentity(repoRoot) {
+  const git = (...args) => execFileSync('git', ['-C', repoRoot, ...args], { encoding: 'utf8' }).trim();
+  return {
+    ZPLC_BUILD_COMMIT: git('rev-parse', 'HEAD'),
+    ZPLC_BUILD_DIRTY: git('status', '--porcelain', '--untracked-files=no') === '' ? '0' : '1',
+  };
+}
+
 function copyFileArtifacts(sourceDir, destinationDir) {
   mkdirSync(destinationDir, { recursive: true });
 
@@ -99,6 +111,7 @@ function main() {
     : path.join(repoRoot, 'packages', 'zplc-ide', 'dist-electron');
   const stageDir = mkdtempSync(path.join(tmpdir(), 'zplc-ide-mac-stage-'));
   const stagedRepo = path.join(stageDir, 'ZPLC');
+  const identity = buildIdentity(repoRoot);
   const stagedIde = path.join(stagedRepo, 'packages/zplc-ide');
   const stagedDistElectron = path.join(stagedIde, 'dist-electron');
 
@@ -125,6 +138,8 @@ function main() {
         'firmware/lib/zplc_core/build',
         '-DCMAKE_BUILD_TYPE=Release',
         `-DCMAKE_OSX_ARCHITECTURES=${cmakeArch}`,
+        // CMake takes the identity as definitions, tools/wasm-core/build.ts from the environment
+        ...Object.entries(identity).map(([name, value]) => `-D${name}=${value}`),
       ],
       stagedRepo,
     );
@@ -136,7 +151,7 @@ function main() {
     const mcpFrom = process.env.ZPLC_MCP_DIST ? ['--from', process.env.ZPLC_MCP_DIST] : [];
     run('bun', ['run', 'stage:mcp', ...mcpFrom], path.join(stagedRepo, 'packages/zplc-ide'));
     run('bun', ['run', 'build:assets'], path.join(stagedRepo, 'packages/zplc-ide'));
-    run('bun', ['run', 'build'], path.join(stagedRepo, 'packages/zplc-ide'));
+    run('bun', ['run', 'build'], path.join(stagedRepo, 'packages/zplc-ide'), { ...process.env, ...identity });
     run('bun', ['run', 'electron:compile'], path.join(stagedRepo, 'packages/zplc-ide'));
     // The signing settings (explicit ad-hoc identity, hardened runtime) live in electron-builder.yml.
     run('bun', ['x', 'electron-builder', '--mac', `--${arch}`, '--publish', 'never'], path.join(stagedRepo, 'packages/zplc-ide'));

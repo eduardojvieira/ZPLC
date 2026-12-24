@@ -54,7 +54,10 @@ async function until(condition: () => boolean, what: string): Promise<void> {
 describe('runFirmwareBuild', () => {
   it('rejects a directory replacement when only its nanosecond generation changes', () => {
     expect(
-      sameDirectoryIdentity({ path: '/workspace', dev: 1n, ino: 2n, ctimeNs: 3n }, { path: '/workspace', dev: 1n, ino: 2n, ctimeNs: 4n }),
+      sameDirectoryIdentity(
+        { path: '/workspace', dev: 1n, ino: 2n, birthtimeNs: 3n },
+        { path: '/workspace', dev: 1n, ino: 2n, birthtimeNs: 4n },
+      ),
     ).toBe(false);
   });
 

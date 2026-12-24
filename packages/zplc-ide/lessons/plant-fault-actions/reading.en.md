@@ -119,4 +119,4 @@ options:
 
 ## What you will do in the practice
 
-The starting program already sorts the boxes, and it trusts `BeamHigh` for ever. You will add a diagnosis. The scenario presses Start at {{t:200}} ms and triggers the fault action `stuckOn` on `BeamHigh` at {{t:21000}} ms. From then on the line must stop, and stay stopped, before the stuck beam sends a box to the wrong bin: the infeed and the chain module off, the blade still holding, Busy off, and the boxes already on their way still arriving. Then press {{ui:learn.check}}.
+The starting program already sorts the boxes, and it trusts `BeamHigh` for ever. You will add a diagnosis. The scenario presses Start at {{t:200}} ms and triggers the fault action `stuckOn` on `BeamHigh` at {{t:21000}} ms. At {{t:30000}} ms the reading comes back to FALSE, but nobody has repaired the beam. From the fault on the line must stop, and stay stopped, before the stuck beam sends a box to the wrong bin: the infeed and the chain module off, the blade still holding, Busy off, and the boxes already on their way still arriving. Then press {{ui:learn.check}}.

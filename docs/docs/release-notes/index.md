@@ -63,6 +63,19 @@ repository.
   `DWORD` gives `16#FFFFFFFE`, where 2.0 gave 0.
 - A 64-bit typed literal (`LWORD#`, `ULINT#`, `LINT#`) builds as the input of `SHL`, `SHR`, `ROL`, `ROR`, `ABS`, `NEG` and
   the 64-bit conversions.
+- The build refuses `+` and `-` with a `DATE`, and a `DATE` compared or combined with a `TIME`, a `TOD` or a `DT`. Before,
+  most of these gave a wrong value: one day was 86400 ms. A few were right, and [Moving from 2.0](#moving-from-20) gives
+  what to write in their place.
+- With the application in Spanish, the messages of these refusals are in Spanish too. The other messages of the compiler
+  stay in English.
+- The build refuses `SHL`, `SHR`, `ROL` and `ROR` of a `REAL`, an `LREAL` or a `BOOL`, and a count that is not an integer.
+  Before, the result was wrong.
+- A 64-bit count shifts and rotates a value of 32 bits or less correctly.
+
+### Instruction List and boards
+
+- Instruction List accepts `a: INT;` with no space before the colon, a text as an initial value, and negative numbers.
+- The Arduino Opta shows the Ethernet settings, not the Wi-Fi ones: its firmware has no Wi-Fi.
 
 ### Running and debugging
 
@@ -97,6 +110,9 @@ repository.
 
 ### Learn
 
+- The checks of some lessons are stricter: they now refuse the mistake that the lesson is about, and a program that starts a
+  machine by itself when a stop is released or a guard closes. A lesson that you passed stays passed; if you run **Check** on
+  it again, your old program may fail. **Continue** stays in your learning path.
 - The course has 113 lessons in 20 modules, where 2.0 had 68 in 12, and four paths. The Ladder path has 26 lessons instead
   of 21.
 - An open lesson is no longer in the left sidebar: the Guide has it at the right, and the left sidebar is hidden while the
@@ -188,7 +204,19 @@ A 2.0 project opens in 2.1 as it is: what changes is in the build and in `trace_
    line, and the message says what to write instead. For example, join three strings with `CONCAT(CONCAT(a, b), c)`, and
    order two strings with `STRCMP(a, b) < 0`. A `VAR_EXTERNAL` in a function block or a method must now name a
    `VAR_GLOBAL` of the same type, and must not share its name with a variable of the block or the method. A
-   `REF_TO STRING` given to a string function needs `^`: write `LEN(p^)`.
+   `REF_TO STRING` given to a string function needs `^`: write `LEN(p^)`. A project that uses `+` or `-` with a `DATE`, or
+   mixes a `DATE` with a `TIME`, a `TOD` or a `DT`, stops building:
+   - For the days between two dates write `(UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / 86400`. It takes the place of
+     `TIME_TO_DINT(d - e) / 86400`, which was right in 2.0, and holds for dates up to 24855 days (68 years) apart.
+   - For the next day write `SEL(TRUE, d, UDINT_TO_DINT(d) + 86400)`. It takes the place of `d + 86400`, which was right too.
+   - In LD and FBD, place a block written in Structured Text that does it.
+   - For a date with its time use `DATE_AND_TIME` (`DT`). The difference of two is a `TIME`, right up to 49 days; past that
+     it wraps with no message.
+
+   A project that shifts or rotates a `REAL`, an `LREAL` or a `BOOL`, or by a count that is not an integer, stops building
+   too: use `*` or `/`, or convert the value first. In Instruction List, write the initial value of an `INT`, a `BOOL` or a
+   `TIME` without quotes: `n : INT := '5';` built in 2.0 and is refused now.
+
 2. If an MCP client calls `trace_get` with only `scenarioId`, or reads `zplc://runtime/trace/{scenarioId}`, it now gets
    the changes of the run. To get the whole trace as 2.0 answered it, call `trace_get` with `mode: "full"`. `mode: "full"`
    takes no other option: a call that adds `signals`, `watchSignals`, `limit`, `fromSample`, `fromMs`, `toMs` or
@@ -210,6 +238,14 @@ manual.
   an `IF` in Structured Text. Evidence: host.
 - An untyped integer literal is 32 bits wide, so `ROL(16#8000, 1)` into a `WORD` gives 0. Write `ROL(WORD#16#8000, 1)`
   to rotate within 16 bits; the same holds for `ROR`, `SHL` and `SHR`. Evidence: host.
+- No call can read a `VAR_OUTPUT` or a `VAR_IN_OUT` of a `FUNCTION`; the build warns at the declaration. Return the value as
+  the result, or use a `FUNCTION_BLOCK`. Left to 2.2. Evidence: host.
+- A `DATE` after 19 January 2038 compares as earlier than one up to that day: `D#2040-01-01 > D#2037-01-01` is `FALSE`.
+  `MAX`, `MIN` and `LIMIT` choose wrongly for the same reason, and no message says it. `=` and `<>` are right, and so are
+  the days between the two dates. The correction is planned for 2.2. Evidence: host.
+- ZPLC does not send the communication settings of a project (Modbus, MQTT, Wi-Fi, cloud) to a board, as in 2.0.1: a deploy
+  carries the program. Type them in the console of the board; see [Connectivity](../runtime/connectivity.md). An action that sends them is planned
+  for 2.2. Evidence: host (read in the code).
 - A scenario checks only the `BOOL` outputs of a program; a numeric output reaches it only through the plant it drives.
   For the same reason **Check** of the lesson `st-strings` reads only `Fits` and `LineOk`: it can pass a program that does
   not build the alarm text. Compare your text with the reference solution. Left to 2.2. Evidence: host

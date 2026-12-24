@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/SealIn.ld.json one rung is drawn: a normally closed contact on StopPB, a normally open contact on StartPB and the coil Motor. The motor runs only while Start is held. Make the motor keep running once started, until Stop is pressed, and make Stop win when both buttons are pressed together.",
+      "body": "In src/SealIn.ld.json one rung is drawn: a normally closed contact on StopPB, a normally open contact on StartPB and the coil Motor. The motor runs only while Start is held. Make the motor keep running once started, until Stop is pressed, and make Stop win when both buttons are pressed together. In this exercise StopPB is TRUE while the button is pressed. A real stop button is wired normally closed, so that a broken wire also stops the machine.",
       "checkpoint": "You can say what must stay TRUE for the motor to keep running after Start is released, and what must always be able to stop it."
     },
     {
