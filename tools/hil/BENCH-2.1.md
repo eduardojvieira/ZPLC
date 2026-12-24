@@ -297,6 +297,9 @@ what was seen. If something moves that should not, pull the power first and writ
 Steps 8 to 10 need the program running again before each one: every end of the mode stops it. Mirroring is off at every
 start, also when it was on the last time: check it each time.
 
+If you make the window narrow (from 1440 to 1024 pixels wide, for example) while the question of step 1 is open, the
+question closes and nothing starts. That is expected: ask again.
+
 ### Leaving a board, forces and faults (person)
 
 Not plant I/O mode: four corrections of ZPLC that only a board can confirm. They need the ZPLC build that has them (unit B

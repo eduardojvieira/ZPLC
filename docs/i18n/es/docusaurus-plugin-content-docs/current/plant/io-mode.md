@@ -71,7 +71,7 @@ El modo termina cuando usted lo cierra, cuando la placa no recibe un frame a tie
 | `FAULT`       | la placa informó una falla                                                  |
 | `PROTOCOL`    | un frame rompió el protocolo y fue rechazado                                |
 
-Todo motivo termina igual: **el programa se detiene y las salidas pasan a su nivel seguro**, como las deja un comando STOP (imagen de salidas reiniciada, forzados liberados). Un caso es distinto: cuando una pausa o un punto de parada termina el modo, el programa queda en pausa, con los pines en su nivel seguro y con su imagen de salidas y sus forzados conservados. La placa no sigue con valores viejos de la planta ni vuelve sola a sus pines. Para seguir, una persona vuelve a poner el programa en marcha, y este empieza leyendo sus pines.
+Todo motivo termina igual: **el programa se detiene y las salidas pasan a su nivel seguro**, como las deja un comando STOP (imagen de salidas reiniciada, forzados liberados). Un caso es distinto: cuando una pausa o un punto de interrupción termina el modo, el programa queda en pausa, con los pines en su nivel seguro y con su imagen de salidas y sus forzados conservados. La placa no sigue con valores viejos de la planta ni vuelve sola a sus pines. Para seguir, una persona vuelve a poner el programa en marcha, y este empieza leyendo sus pines.
 
 ### Qué lo termina en ZPLC, y qué no
 
