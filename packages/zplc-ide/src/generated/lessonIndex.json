@@ -21254,7 +21254,7 @@
             {
               "key": "edit",
               "title": "Editar",
-              "body": "Escriba el programa, guárdelo y pulse Comprobar. El proyecto inicial no acciona ninguna salida, así que ninguna cinta se mueve y no se clasifica ninguna caja. Ponga en marcha las cintas después de Start y envíe cada caja según su altura: derecho, a la derecha o a la izquierda. Declare lo que su programa necesite además. Llega una caja cada 5 s haga lo que haga su programa, y pasa por los haces antes de llegar al tope. Un programa que tarda más de 5 s con una caja mezcla las alturas de dos cajas, así que no espere más de 1 s, aproximadamente, en el tope.",
+              "body": "Escriba el programa, guárdelo y pulse Comprobar. El proyecto inicial no acciona ninguna salida, así que ninguna cinta se mueve y no se clasifica ninguna caja. Ponga en marcha las cintas después de Start y envíe cada caja según su altura: derecho, a la derecha o a la izquierda. Declare lo que su programa necesite además. Llega una caja cada 5 s haga lo que haga su programa, y pasa por los sensores de altura antes de llegar al tope. Un programa que tarda más de 5 s con una caja mezcla las alturas de dos cajas, así que no espere más de 1 s, aproximadamente, en el tope.",
               "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
             },
             {
@@ -24040,7 +24040,7 @@
             },
             {
               "level": 2,
-              "text": "Ponga Belt1, de 2.4 m de largo, en X 0, Z 0, Emitter1 en X -1, Z 0, EyeFar en X 0.75, Z -0.5 y StartButton junto a la cinta. ¿Qué rotación de EyeFar hace que su haz cruce la cinta? Enlace el pulsador y el sensor con las entradas Start y EyeFar, y la cinta y el emisor con las salidas Run y Emit y pulse Guardar en el proyecto. Start activa la memoria, EyeFar la borra. ¿Cuál gana?"
+              "text": "Ponga Belt1, de 2.4 m de largo, en X 0, Z 0, Emitter1 en X -1, Z 0, EyeFar en X 0.75, Z -0.5 y StartButton junto a la cinta. ¿Qué rotación de EyeFar hace que mire a través de la cinta? Enlace el pulsador y el sensor con las entradas Start y EyeFar, y la cinta y el emisor con las salidas Run y Emit y pulse Guardar en el proyecto. Start activa la memoria, EyeFar la borra. ¿Cuál gana?"
             }
           ],
           "faultCases": [
@@ -26718,7 +26718,7 @@
             {
               "key": "edit",
               "title": "Editar",
-              "body": "Escriba el programa, guárdelo y pulse Comprobar. El proyecto inicial no tiene peldaños, así que ninguna cinta se mueve y no se clasifica ninguna caja. Ponga en marcha las cintas después de Start y envíe cada caja según su altura: derecho, a la derecha o a la izquierda. Declare lo que su programa necesite además. Llega una caja cada 5 s haga lo que haga su programa, y pasa por los haces antes de llegar al tope. Un programa que tarda más de 5 s con una caja mezcla las alturas de dos cajas, así que no espere más de 1 s, aproximadamente, en el tope.",
+              "body": "Escriba el programa, guárdelo y pulse Comprobar. El proyecto inicial no tiene peldaños, así que ninguna cinta se mueve y no se clasifica ninguna caja. Ponga en marcha las cintas después de Start y envíe cada caja según su altura: derecho, a la derecha o a la izquierda. Declare lo que su programa necesite además. Llega una caja cada 5 s haga lo que haga su programa, y pasa por los sensores de altura antes de llegar al tope. Un programa que tarda más de 5 s con una caja mezcla las alturas de dos cajas, así que no espere más de 1 s, aproximadamente, en el tope.",
               "checkpoint": "Comprobar da el escenario de esta lección como aprobado."
             },
             {
@@ -27578,7 +27578,7 @@
             },
             {
               "level": 2,
-              "text": "Ponga Belt1 en X 0, Z 0, de 2.4 m de largo, y el emisor sobre su extremo cercano, en X -1. EyeFar va junto a la cinta, en X 0.75, Z -0.5: ¿qué rotación de EyeFar hace que su haz cruce la cinta? Enlace las cuatro señales como indica el objetivo y guarde la escena y el mapa. En el programa, ¿qué contacto mantiene la cinta en marcha al soltar el pulsador y cuál debe abrir el peldaño?"
+              "text": "Ponga Belt1 en X 0, Z 0, de 2.4 m de largo, y el emisor sobre su extremo cercano, en X -1. EyeFar va junto a la cinta, en X 0.75, Z -0.5: ¿qué rotación de EyeFar hace que mire a través de la cinta? Enlace las cuatro señales como indica el objetivo y guarde la escena y el mapa. En el programa, ¿qué contacto mantiene la cinta en marcha al soltar el pulsador y cuál debe abrir el peldaño?"
             }
           ],
           "faultCases": [
