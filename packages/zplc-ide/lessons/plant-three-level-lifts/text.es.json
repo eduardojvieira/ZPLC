@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "El elevador B necesita los mismos cinco pasos que el elevador A, con sus propias señales y nombres. Dos cosas cambian: carga desde la cinta de transferencia, así que avisa que está cargando con BLoading en lugar de mover una cinta, y nadie espera su descarga. Luego las dos cadenas deben arrancar con una transición: toSteps admite más de un destino. ¿Qué paso debe ser el segundo, y tienen que volver a juntarse las dos cadenas?"
+      "text": "El elevador B necesita los mismos cinco pasos que el elevador A, con sus señales, pero mientras carga activa BLoading en lugar de mover una cinta, y nadie espera su descarga. Una transición que sale de OFF debe iniciar las dos cadenas. El editor da un solo destino a cada transición, así que agregue el segundo con un editor de texto: toSteps lista los dos pasos. ¿Qué paso de B es, y deben volver a juntarse las cadenas?"
     }
   ],
   "faultCases": [
