@@ -105,9 +105,8 @@ export function PlantIoMode({
         open={status.confirming}
         title={t('plant.ioMode.dialog.title')}
         description={[
-          facts.onTerminals.length > 0
-            ? `${t('plantIo.confirm.bound')} ${t('plantIo.confirm.onTerminals', { names: facts.onTerminals.join(', ') })}`
-            : t('plantIo.confirm.allBound'),
+          t('plantIo.confirm.bound'),
+          ...(facts.onTerminals.length > 0 ? [t('plantIo.confirm.onTerminals', { names: facts.onTerminals.join(', ') })] : []),
           t('plantIo.confirm.pins'),
           ...(facts.network ? [t('plantIo.confirm.network')] : []),
           t('plantIo.confirm.end'),

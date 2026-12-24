@@ -63,12 +63,13 @@ describe('plant I/O mode in the plant document (PLS-008, LNK-008, LNK-010)', () 
       harm: 'Compruebe que nada conectado a ellos pueda causar daño.',
       end: 'Cuando el modo termina, por cualquier motivo, la placa detiene su programa o lo deja en pausa.',
       network:
-        'Este proyecto usa Modbus o MQTT. Solo se retienen los pines: el programa se ejecuta y todavía puede mandar a otros equipos por ellos.',
+        'Este proyecto usa Modbus o MQTT. Solo se retienen los pines: ' +
+        'el programa se ejecuta y todavía puede mandar a otros equipos por ellos.',
       moves: 'las salidas reales de la placa se mueven.',
     },
   };
   for (const locale of ['en', 'es'] as const)
-    it(`LNK-008 the confirmation says which inputs leave their terminals, what is held, how it ends and what the network does (${locale})`, async () => {
+    it(`LNK-008 the confirmation says which inputs change, what is held, how it ends and what the network does (${locale})`, async () => {
       const link = createFakeIoModeLink();
       unbind = bindIoModeLink(link);
       const t = dom.tFor(locale);

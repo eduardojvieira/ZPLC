@@ -36,7 +36,6 @@ export const plantBoardEn = {
   'plantIo.warn.pulse.act':
     'The mode goes on. To run the program without this limit of the connection, stop feeding the board and run the scene in simulation.',
   'plantIo.exit.pace': 'Plant I/O mode ended: the timer that paces the frames failed in ZPLC.',
-  'plantIo.confirm.allBound': 'All the inputs of the program take their values from the simulated plant and not from their terminals.',
   'plantIo.confirm.bound': 'The inputs that the plant map binds take their values from the simulated plant and not from their terminals.',
   'plantIo.confirm.onTerminals': 'These inputs are not bound and keep reading their terminals: {names}.',
   'plantIo.confirm.pins':
@@ -85,7 +84,6 @@ export const plantBoardEs = {
     'El modo sigue en marcha. Para ejecutar el programa sin este límite de la conexión, deje de alimentar la placa y ejecute la escena ' +
     'en simulación.',
   'plantIo.exit.pace': 'El modo de E/S de planta terminó: falló en ZPLC el temporizador que marca el ritmo de los frames.',
-  'plantIo.confirm.allBound': 'Todas las entradas del programa toman sus valores de la planta simulada y no de sus terminales.',
   'plantIo.confirm.bound': 'Las entradas que enlaza el mapa de la planta toman sus valores de la planta simulada y no de sus terminales.',
   'plantIo.confirm.onTerminals': 'Estas entradas no están enlazadas y siguen leyendo sus terminales: {names}.',
   'plantIo.confirm.pins':
