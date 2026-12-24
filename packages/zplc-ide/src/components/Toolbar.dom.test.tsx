@@ -729,7 +729,7 @@ describe('A program that stopped with a fault (R4-08) in a DOM', () => {
     expect(calls).toEqual([]);
   });
 
-  it('on a board the state comes before the cause: the notice waits for it, and never says that there is none while it is not known', async () => {
+  it('on a board the state comes before the cause: the notice waits, and never says that there is none before it is known', async () => {
     withBoard();
     publishVmInfo({ pc: 0, sp: 0, halted: false, cycles: 8, error: 0 }); // the last status, of the program that still ran
     const { controller } = simulatorController({ state: 'error', session: true });
