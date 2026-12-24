@@ -103,6 +103,10 @@ options:
   - { text: 'The amount of time the program has been running', feedback: 'Time is handled by timers, which come later in the course.' }
 ```
 
+## How to draw a rung
+
+The editor has its toolbox on the left; in a narrow window the {{ui:editors.ld.toolbox}} button shows it. Click an empty cell of the rung, and then press an item of the toolbox, for example one of the {{ui:editors.ld.contacts}}: it appears in that cell, and a list asks which variable it reads. Choose the variable and press Enter. Click an element to see its properties, where you change its variable or, on a timer, its time. {{ui:ld.addRung}} adds a rung at the end, and Ctrl+Z takes back the last change.
+
 ## What you will do in the practice
 
 The starting program has one rung with the Lamp coil, and the lamp is lit before anyone presses anything. You will make the lamp light only while StartButton is pressed, then press {{ui:learn.check}} to run your program against the plan of the lesson. Your first rung will take only a few minutes.
