@@ -35,9 +35,16 @@ export const plantBoardEn = {
   'plantIo.warn.pulse.title': 'The program can miss a short pulse',
   'plantIo.warn.pulse.act':
     'The mode goes on. To run the program without this limit of the connection, stop feeding the board and run the scene in simulation.',
-  'plantIo.confirm.body':
-    'The board will read its inputs from the simulated plant and not from its terminals, until you close the mode or the link ends. ' +
-    'Check that nothing connected to its outputs can cause harm.',
+  'plantIo.exit.pace': 'Plant I/O mode ended: the timer that paces the frames failed in ZPLC.',
+  'plantIo.confirm.allBound': 'All the inputs of the program take their values from the simulated plant and not from their terminals.',
+  'plantIo.confirm.bound': 'The inputs that the plant map binds take their values from the simulated plant and not from their terminals.',
+  'plantIo.confirm.onTerminals': 'These inputs are not bound and keep reading their terminals: {names}.',
+  'plantIo.confirm.pins':
+    'The pins of the outputs stay at their safe level, which is not always off, until you turn mirroring on. ' +
+    'Check that nothing connected to them can cause harm.',
+  'plantIo.confirm.network':
+    'This project uses Modbus or MQTT. Only the pins are held: the program runs and can still command other devices over them.',
+  'plantIo.confirm.end': 'When the mode ends, for any reason, the board stops its program or leaves it paused.',
 } as const;
 
 export const plantBoardEs = {
@@ -77,7 +84,14 @@ export const plantBoardEs = {
   'plantIo.warn.pulse.act':
     'El modo sigue en marcha. Para ejecutar el programa sin este límite de la conexión, deje de alimentar la placa y ejecute la escena ' +
     'en simulación.',
-  'plantIo.confirm.body':
-    'La placa leerá sus entradas de la planta simulada y no de sus terminales, hasta que cierre el modo o termine el enlace. ' +
-    'Compruebe que nada conectado a sus salidas pueda causar daño.',
+  'plantIo.exit.pace': 'El modo de E/S de planta terminó: falló en ZPLC el temporizador que marca el ritmo de los frames.',
+  'plantIo.confirm.allBound': 'Todas las entradas del programa toman sus valores de la planta simulada y no de sus terminales.',
+  'plantIo.confirm.bound': 'Las entradas que enlaza el mapa de la planta toman sus valores de la planta simulada y no de sus terminales.',
+  'plantIo.confirm.onTerminals': 'Estas entradas no están enlazadas y siguen leyendo sus terminales: {names}.',
+  'plantIo.confirm.pins':
+    'Los pines de las salidas quedan en su nivel seguro, que no siempre es apagado, hasta que usted active la réplica. ' +
+    'Compruebe que nada conectado a ellos pueda causar daño.',
+  'plantIo.confirm.network':
+    'Este proyecto usa Modbus o MQTT. Solo se retienen los pines: el programa se ejecuta y todavía puede mandar a otros equipos por ellos.',
+  'plantIo.confirm.end': 'Cuando el modo termina, por cualquier motivo, la placa detiene su programa o lo deja en pausa.',
 } as const;

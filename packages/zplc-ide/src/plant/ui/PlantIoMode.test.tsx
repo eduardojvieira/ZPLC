@@ -99,7 +99,7 @@ describe('plant I/O mode in the plant document (PLS-008, LNK-008, LNK-010)', () 
     unbind = bindIoModeLink(link);
     const { user } = dom.render(<PlantIoMode boardConnected />);
     await user.click(dom.screen.getByRole('button', { name: feed() }));
-    const dialog = dom.screen.getByRole('alertdialog');
+    dom.screen.getByRole('alertdialog');
     expect(link.calls).toEqual([]);
     expect(document.activeElement).toBe(dom.screen.getByRole('button', { name: dom.t('plant.ioMode.cancel') }));
     await user.click(dom.screen.getByRole('button', { name: dom.t('plant.ioMode.cancel') }));

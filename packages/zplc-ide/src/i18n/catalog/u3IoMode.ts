@@ -9,8 +9,6 @@ export const u3IoModeEn = {
   'status.ioMode.pulse': 'Short pulse can be missed',
   'status.ioMode.pulseValue': '{sceneMs} ms in the scene, {neededMs} ms needed',
   'plant.ioMode.dialog.title': 'Feed the board from the plant?',
-  'plant.ioMode.dialog.description':
-    "The board's outputs are held in their safe state while the plant feeds its inputs. Mirroring is off until you turn it on.",
   'plant.ioMode.confirm': 'Feed the board',
   'plant.ioMode.cancel': 'Cancel',
   'plant.ioMode.mirror': 'Mirror the outputs on the board',
@@ -42,8 +40,6 @@ export const u3IoModeEs: Record<keyof typeof u3IoModeEn, string> = {
   'status.ioMode.pulse': 'Se puede perder un pulso corto',
   'status.ioMode.pulseValue': '{sceneMs} ms en la escena, hacen falta {neededMs} ms',
   'plant.ioMode.dialog.title': '¿Alimentar la placa desde la planta?',
-  'plant.ioMode.dialog.description':
-    'Las salidas de la placa quedan retenidas en su estado seguro mientras la planta alimenta sus entradas. La réplica de las salidas queda desactivada hasta que usted la active.',
   'plant.ioMode.confirm': 'Alimentar la placa',
   'plant.ioMode.cancel': 'Cancelar',
   'plant.ioMode.mirror': 'Replicar las salidas en la placa',

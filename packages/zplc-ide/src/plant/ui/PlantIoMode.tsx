@@ -8,6 +8,7 @@ import { TriangleAlert } from 'lucide-react';
 import { AlertDialog, Button, Checkbox, cx } from '../../ui';
 import { useT } from '../../i18n';
 import { announce } from '../../utils/announce';
+import type { EntryFacts } from '../board/entryFacts';
 import {
   ioModeEndingText,
   pulseValues,
@@ -19,7 +20,16 @@ import {
 } from '../../store/ioModeStatus';
 
 /** `blocked` is why the action is shown but disabled (a board that cannot be fed, no program): the person is told (LNK-012). */
-export function PlantIoMode({ boardConnected, blocked }: { boardConnected: boolean; blocked?: string }) {
+export function PlantIoMode({
+  boardConnected,
+  blocked,
+  facts = { onTerminals: [], network: false },
+}: {
+  boardConnected: boolean;
+  blocked?: string;
+  /** What of this program the plant does not take over, for the confirmation. */
+  facts?: EntryFacts;
+}) {
   const { t } = useT();
   const status = useIoModeStatus();
   const reasonId = useId();
@@ -94,7 +104,18 @@ export function PlantIoMode({ boardConnected, blocked }: { boardConnected: boole
       <AlertDialog
         open={status.confirming}
         title={t('plant.ioMode.dialog.title')}
-        description={`${t('plantIo.confirm.body')} ${t('plant.ioMode.dialog.description')}`}
+        description={[
+          facts.onTerminals.length > 0
+            ? `${t('plantIo.confirm.bound')} ${t('plantIo.confirm.onTerminals', { names: facts.onTerminals.join(', ') })}`
+            : t('plantIo.confirm.allBound'),
+          t('plantIo.confirm.pins'),
+          ...(facts.network ? [t('plantIo.confirm.network')] : []),
+          t('plantIo.confirm.end'),
+        ].map((text) => (
+          <span key={text} className="mb-2 block last:mb-0">
+            {text}{' '}
+          </span>
+        ))}
         actionLabel={t('plant.ioMode.confirm')}
         cancelLabel={t('plant.ioMode.cancel')}
         onAction={() => void startIoMode()}
