@@ -513,14 +513,14 @@ describe('an agent reads what it may replace, and drops nothing in silence (R4-2
     custom: { note: 'mine', deep: [1, 2] },
   };
   /** What the agent read, changed by `change`, and written with the version it read. */
-  const rewrite = async (change: (file: any) => void, args: Record<string, unknown> = {}, saved: object = HONEST) => {
+  const rewrite = async (change: (file: typeof HONEST) => unknown, args: Record<string, unknown> = {}, saved: object = HONEST) => {
     const { root, workspace } = await safeProject();
     await writeFile(join(root, 'zplc.json'), pretty(saved));
     const read = await readResource(workspace, 'zplc://project/manifest');
-    change(read.file);
+    change(read.file as typeof HONEST);
     const files = [{ path: 'zplc.json', content: compact(read.file) }];
     const body = await caller(workspace)('workspace_write', { files, expectedBaseSha256: { 'zplc.json': read.sha256 as string }, ...args });
-    return { body, now: JSON.parse(await readFile(join(root, 'zplc.json'), 'utf8')) as Record<string, any> };
+    return { body, now: JSON.parse(await readFile(join(root, 'zplc.json'), 'utf8')) as typeof HONEST };
   };
 
   test('a change of one field keeps every field the agent was not shown, and says so (R4-26)', async () => {
@@ -554,7 +554,7 @@ describe('an agent reads what it may replace, and drops nothing in silence (R4-2
     const removed = await rewrite(() => undefined, { removeFromManifest: ['custom', 'communication.mqtt.username'] });
     expect(removed.body).toMatchObject({ ok: true, removedFromManifest: ['communication.mqtt.username', 'custom'] });
     expect(removed.now.custom).toBeUndefined();
-    expect(removed.now.communication.mqtt).toEqual({ enabled: false, broker: 'mqtt://h/', websocketPath: '/mqtt/token/one' });
+    expect(removed.now.communication.mqtt as object).toEqual({ enabled: false, broker: 'mqtt://h/', websocketPath: '/mqtt/token/one' });
     const changed = await rewrite((file) => {
       file.communication.mqtt.broker = 'mqtt://other:1883';
       file.description = 'A new text';
@@ -574,8 +574,8 @@ describe('an agent reads what it may replace, and drops nothing in silence (R4-2
       file.communication.mqtt.username = username;
       const files = [{ path: 'zplc.json', content: compact(file) }];
       const args = { files, expectedBaseSha256: { 'zplc.json': read.sha256 as string } };
-      const { audit: _audit, ...body } = await caller(workspace)('workspace_check_write', args);
-      answers.push(body);
+      const body = await caller(workspace)('workspace_check_write', args);
+      answers.push({ ...body, audit: undefined });
     }
     expect(answers[0]).toMatchObject({ ok: true, replacedInManifest: ['communication.mqtt.username'] });
     expect(answers[1]).toEqual(answers[0]);
