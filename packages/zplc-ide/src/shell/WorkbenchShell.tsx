@@ -120,19 +120,17 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
   );
 
   useCollapsible(primaryPanel, primaryVisible);
-  const restoreSecondaryWidth = useCollapsible(secondaryPanel, secondaryVisible);
+  useCollapsible(secondaryPanel, secondaryVisible);
 
   // The lesson moves to the secondary sidebar when the rail leaves Learn (LRN-004); that sidebar opens then, so the lesson never hides.
   const lessonBeside = lessonSurface(activityView, lessonWorkspace !== null && lessonWorkspace.session === projectSession) === 'secondary';
   // A compact window has no room for it: the lesson takes the primary sidebar. With more room again it is beside the editor, as wide as it
   // was, and the primary sidebar hides if the lesson had hidden it (R4 SU-26).
   const shownForCompact = useRef(false);
-  const wasCompact = useRef(false);
   useEffect(() => {
     const layout = useShellLayout.getState();
     if (!lessonBeside || layout.maximised) return;
     if (density === 'compact') {
-      wasCompact.current = true;
       shownForCompact.current = layout.lessonHidPrimary;
       layout.setPrimaryVisible(true);
       useSecondaryView.getState().setInPrimary(true);
@@ -141,14 +139,7 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
     layout.setSecondaryVisible(true);
     if (shownForCompact.current && layout.activityView === 'learn') layout.hidePrimaryForLesson();
     shownForCompact.current = false;
-    if (!wasCompact.current) return;
-    wasCompact.current = false;
-    // The library counted with the width the group had in the narrow window (280 px came out as 209): asked again once it is measured.
-    let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(restoreSecondaryWidth);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [lessonBeside, density, restoreSecondaryWidth]);
+  }, [lessonBeside, density]);
 
   // A lesson on the Learn activity leaves the primary sidebar nothing to show (the lesson is the Guide beside the editor, `LearnBody`
   // an empty region), so the lesson layout hides it and the editor and the plant get its width (UXV F-029). The rail still opens it;
@@ -171,8 +162,18 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
   }, [lessonOpen, lessonWorkspace, lessonStarting]);
 
   // A window as narrow as the minimum has no room for the secondary sidebar (UX-023); it can be shown again from the View menu.
+  // It hides once the panels are laid out for the new width: hidden before, it was remembered 209 px wide, its share of the narrow window.
+  const wasRegular = useRef(false);
   useEffect(() => {
-    if (density === 'compact') useShellLayout.getState().setSecondaryVisible(false);
+    const hide = () => useShellLayout.getState().setSecondaryVisible(false);
+    if (density !== 'compact') wasRegular.current = true;
+    else if (!wasRegular.current) hide();
+    else {
+      let frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(hide);
+      });
+      return () => cancelAnimationFrame(frame);
+    }
   }, [density]);
 
   const follow =
@@ -214,6 +215,7 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
             defaultSize={primaryVisible ? '280px' : 0}
             minSize="200px"
             maxSize="520px"
+            groupResizeBehavior="preserve-pixel-size"
             collapsible
             collapsedSize={0}
             onResize={follow(primaryVisible, setPrimaryVisible)}
@@ -282,6 +284,7 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
             defaultSize={secondaryVisible ? '280px' : 0}
             minSize="200px"
             maxSize="520px"
+            groupResizeBehavior="preserve-pixel-size"
             collapsible
             collapsedSize={0}
             onResize={follow(secondaryVisible, setSecondaryVisible)}
