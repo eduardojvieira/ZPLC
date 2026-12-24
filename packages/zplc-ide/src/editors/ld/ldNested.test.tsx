@@ -61,6 +61,12 @@ describe('a branch inside another', () => {
     expect(programOf(model)).toBe('Start OR (Aux AND (Sensor OR Bypass))');
   });
 
+  it('gets the third path itself when the element it goes around is given one more', () => {
+    const { model, rung } = draw('C:A Right C:B Left B C:D Widen Right C:E B C:F Up B C:G Up Up End O:Lamp');
+    expect(rung.branches!.map((branch) => branchPaths(rung.branches!, branch).length)).toEqual([2, 3]);
+    expect(programOf(model)).toBe('(A AND B) OR (D AND (E OR F OR G))');
+  });
+
   it('is under the path it starts from, and the path that was after it goes further down', () => {
     // three paths, widened, and a branch around the first contact of the second one: its wires crossed the third path
     const { model, rung } = draw('C:A B C:B B C:D Up Widen Right C:E Left B C:F Home Up Up End O:Lamp');
