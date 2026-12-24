@@ -243,7 +243,9 @@ describe('LNG-028 LNG-002 LNG-003 the function box: every fault names its rung a
       ]),
     );
     expect(result.success).toBe(false);
-    expect(result.diagnostics).toEqual([{ message: expect.stringContaining("Multiple writers target 'Lamp': use one coil"), element: 'rung:r2/cell:0,0' }]);
+    expect(result.diagnostics).toEqual([
+      { message: expect.stringContaining("Multiple writers target 'Lamp': use one coil"), element: 'rung:r2/cell:0,0' },
+    ]);
   });
 
   it('literals are accepted: integers, REAL, based, typed and TIME', () => {

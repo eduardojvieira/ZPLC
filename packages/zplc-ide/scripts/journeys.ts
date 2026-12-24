@@ -3461,10 +3461,7 @@ export const JOURNEYS: Journey[] = [
           );
         });
       const text = await app.eval<string>(`document.querySelector('[aria-label="Latest build diagnostics"]')?.innerText ?? ''`);
-      assert(
-        text.includes('Action SET_LED_ON'),
-        `The problem should say that it is in the body of the action: ${JSON.stringify(text)}`,
-      );
+      assert(text.includes('Action SET_LED_ON'), `The problem should say that it is in the body of the action: ${JSON.stringify(text)}`);
     },
   },
   {

@@ -259,8 +259,10 @@ describe('Instruction List editor in a browser (VF-007, LNG-015)', () => {
 });
 
 describe('a rename that is refused says why, on the screen (SU-18, LNG-016)', () => {
-  const messageText = `[...document.querySelectorAll('.monaco-editor .monaco-editor-overlaymessage')].filter((box) => ` +
-    `box.getBoundingClientRect().height > 5 && getComputedStyle(box).visibility !== 'hidden').map((box) => box.textContent).join(' ') || null`;
+  const messageText =
+    `[...document.querySelectorAll('.monaco-editor .monaco-editor-overlaymessage')].filter((box) => ` +
+    `box.getBoundingClientRect().height > 5 && getComputedStyle(box).visibility !== 'hidden')` +
+    `.map((box) => box.textContent).join(' ') || null`;
 
   test('F2 on a name that cannot be renamed', async () => {
     const app = await browserApp();

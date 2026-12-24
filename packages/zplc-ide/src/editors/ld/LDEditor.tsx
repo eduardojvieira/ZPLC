@@ -731,7 +731,10 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
 
                       {/* Rung controls */}
                       {!readOnly && (
-                        <div className="absolute -top-2 -right-2 flex gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                        <div
+                          className="absolute -top-2 -right-2 flex gap-1 opacity-0 transition-opacity
+                            group-hover:opacity-100 focus-within:opacity-100"
+                        >
                           {/* Add a parallel branch */}
                           <Button
                             variant="bare"
