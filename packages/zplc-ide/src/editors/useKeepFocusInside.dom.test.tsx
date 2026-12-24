@@ -6,15 +6,14 @@ import { useKeepFocusInside } from './useKeepFocusInside';
 
 const dom = await setupDom();
 
-let undo: () => void = () => undefined;
 function Editor() {
   const root = useRef<HTMLDivElement>(null);
   const [block, setBlock] = useState(true);
-  undo = () => setBlock(false);
   useKeepFocusInside(root);
   return (
     <>
       <input id="outside" />
+      <button id="undo" onClick={() => setBlock(false)} />
       <div ref={root} id="editor" tabIndex={0}>
         {block && <button id="block">block</button>}
       </div>
@@ -26,7 +25,7 @@ describe('an editor whose focused element is removed', () => {
   it('takes the focus itself', async () => {
     await dom.render(<Editor />);
     document.getElementById('block')!.focus();
-    await dom.act(async () => undo());
+    await dom.act(async () => document.getElementById('undo')!.click());
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(document.activeElement?.id).toBe('editor');
   });
@@ -35,7 +34,7 @@ describe('an editor whose focused element is removed', () => {
     await dom.render(<Editor />);
     document.getElementById('block')!.focus();
     document.getElementById('outside')!.focus();
-    await dom.act(async () => undo());
+    await dom.act(async () => document.getElementById('undo')!.click());
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(document.activeElement?.id).toBe('outside');
   });

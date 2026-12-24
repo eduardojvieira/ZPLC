@@ -11,7 +11,7 @@ import { announce } from '../utils/announce';
 import { isArrangeCommand } from './arrange';
 import { isContextMenuKey, openContextMenuOn } from './contextMenuKey';
 import { actionFor, actionsOf, keysBelongToControl, keysText, type VisualEditor } from './keymap';
-import { useBringIntoView } from './DiagramCanvas';
+import { useBringIntoView } from './canvasView';
 import EditorRefusal from './EditorRefusal';
 import { freeTextOf, type PickerItem } from './picker';
 import SearchList from './SearchList';

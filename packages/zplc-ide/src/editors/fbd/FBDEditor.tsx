@@ -69,7 +69,8 @@ import { ContextMenu } from '../../ui';
 import EditorRefusal from '../EditorRefusal';
 import { useCanvasContextMenu } from '../useCanvasContextMenu';
 import { ZOOM_MAX, ZOOM_MIN } from '../viewBounds';
-import { DiagramTools, namedWires, useCanvasWords, useFitOptions } from '../DiagramCanvas';
+import { namedWires, useCanvasWords, useFitOptions } from '../canvasView';
+import { DiagramTools } from '../DiagramTools';
 
 // =============================================================================
 // Props
