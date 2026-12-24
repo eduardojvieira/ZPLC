@@ -30,12 +30,12 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the command of the motor and the confirmation that it runs: Running must wait for the speed, and must never be ON without the command. They also check a Stop pressed while Start is held down: the motor must stop, and it must wait for a new press."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the command of the motor and the confirmation that it runs: Running must wait for the speed, and must never be ON without the command. They also check a Stop pressed while Start is held down, and a Start pressed while Stop is held down: each time the motor must wait for a new press."
     },
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Compare {{t:10}} with {{t:30}} ms: the plant records the command before AtSpeed; Stop at {{t:40}} turns both off. Then Start is held down from {{t:70}} to {{t:130}} ms: Stop at {{t:100}} ms stops the motor, and it stays stopped until the new press at {{t:140}} ms.",
+      "body": "Compare {{t:10}} with {{t:30}} ms: the plant records the command before AtSpeed; Stop at {{t:40}} turns both off. Then Start is held down from {{t:70}} to {{t:130}} ms: Stop at {{t:100}} ms stops the motor, and it stays stopped until the new press at {{t:140}} ms. At {{t:180}} ms Start is pressed during a Stop: when Stop is released at {{t:200}} ms, the motor stays stopped.",
       "checkpoint": "In {{ui:console.scenarioEvidenceRecordedTest}}, Command comes ON at {{t:10}} ms and Running only at {{t:30}} ms, two scans later: that is the time the motor of the simulation needs to reach its speed."
     },
     {

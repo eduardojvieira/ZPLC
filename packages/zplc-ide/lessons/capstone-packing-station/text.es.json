@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "Una estación de empaque tiene una cinta, un sensor de piezas y cuatro pulsadores. Escriba src/Station.st de modo que: (1) Start encienda Belt y la cinta siga encendida al soltar Start; Stop o EStop la apaguen. (2) Cada flanco ascendente de Part cuente una pieza; tres piezas forman un lote, y entonces BatchFull se enciende y la cinta se detiene. (3) Si Part permanece activa {{t:50}} ms o más, el sensor está bloqueado: Fault se enciende y la cinta se detiene. (4) Reset borre la cuenta y BatchFull, y borre Fault solo cuando Part ya no esté bloqueada. (5) Después de cualquier parada, sea por Stop, EStop, un lote lleno o una falla, la cinta siga apagada hasta que se vuelva a pulsar Start; un Start que sigue pulsado no es una pulsación nueva.",
+      "body": "Una estación de empaque tiene una cinta, un sensor de piezas y cuatro pulsadores. Escriba src/Station.st de modo que: (1) Start encienda Belt y la cinta siga encendida al soltar Start; Stop o EStop la apaguen. (2) Cada flanco ascendente de Part cuente una pieza; tres piezas forman un lote, y entonces BatchFull se enciende y la cinta se detiene. (3) Si Part permanece activa {{t:50}} ms o más, el sensor está bloqueado: Fault se enciende y la cinta se detiene. (4) Reset borre la cuenta y BatchFull, y borre Fault solo cuando Part ya no esté bloqueada. (5) Después de cualquier parada, sea por Stop, EStop, un lote lleno o una falla, la cinta siga apagada hasta que se vuelva a pulsar Start; un Start que sigue pulsado, o que se pulsó antes de que la parada terminara, no es una pulsación nueva.",
       "checkpoint": "La cinta funciona después de Start, se detiene con Stop, EStop, un lote lleno y un atasco, y nunca se reinicia sin una pulsación nueva de Start."
     },
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección. Lea cada aserción fallida: indica el instante, el valor esperado y el valor observado.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la cinta, el lote completo y la falla a lo largo de todo el trabajo de la estación: inicio, tres piezas, reset, parada, parada de emergencia, un sensor bloqueado y una parada de emergencia con Start mantenido."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la cinta, el lote completo y la falla a lo largo de todo el trabajo de la estación: inicio, tres piezas, reset, parada, parada de emergencia, un sensor bloqueado y una parada de emergencia con Start mantenido. Durante cada tipo de parada también se pulsa Start y se mantiene hasta que la parada termina: la cinta debe seguir apagada."
     },
     {
       "key": "observe",

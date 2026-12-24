@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "capstone-packing-station",
-  "version": 7,
+  "version": 8,
   "order": 26,
   "module": 11,
   "level": "advanced",
@@ -34,7 +34,7 @@
     "file": "scenario.json",
     "id": "PackingStation",
     "path": "tests/packing-station.scenario.json",
-    "sha256": "3794da43a90c8157e676a5bb5080e75a96076ebf556e765f0f0d4f92b9bbc751"
+    "sha256": "8db9b95d98baa13593788689e07878b54d9bd75ce34891efb2a79921fedab41a"
   },
   "regressionScenarios": []
 }

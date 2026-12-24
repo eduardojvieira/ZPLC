@@ -30,12 +30,12 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la orden al motor y la confirmación de que gira: Running debe esperar la velocidad, y nunca debe estar en ON sin la orden. También revisan un Stop pulsado mientras Start se mantiene pulsado: el motor debe detenerse y esperar una pulsación nueva."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la orden al motor y la confirmación de que gira: Running debe esperar la velocidad, y nunca debe estar en ON sin la orden. También revisan un Stop pulsado mientras Start se mantiene pulsado, y un Start pulsado mientras Stop se mantiene pulsado: en los dos casos el motor debe esperar una pulsación nueva."
     },
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Compare {{t:10}} con {{t:30}} ms: la planta registra la orden antes de AtSpeed; Stop a los {{t:40}} ms apaga ambos. Luego Start se mantiene pulsado desde los {{t:70}} hasta los {{t:130}} ms: Stop a los {{t:100}} ms detiene el motor, y sigue detenido hasta la pulsación nueva de los {{t:140}} ms.",
+      "body": "Compare {{t:10}} con {{t:30}} ms: la planta registra la orden antes de AtSpeed; Stop a los {{t:40}} ms apaga ambos. Luego Start se mantiene pulsado desde los {{t:70}} hasta los {{t:130}} ms: Stop a los {{t:100}} ms detiene el motor, y sigue detenido hasta la pulsación nueva de los {{t:140}} ms. A los {{t:180}} ms Start se pulsa durante un Stop: cuando Stop se suelta a los {{t:200}} ms, el motor sigue detenido.",
       "checkpoint": "En {{ui:console.scenarioEvidenceRecordedTest}}, Command pasa a ON a los {{t:10}} ms y Running recién a los {{t:30}} ms, dos ciclos después: es el tiempo que el motor de la simulación necesita para alcanzar su velocidad."
     },
     {

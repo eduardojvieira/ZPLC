@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "motor-plant-feedback",
-  "version": 8,
+  "version": 9,
   "order": 6,
   "module": 6,
   "level": "intermediate",
@@ -34,7 +34,7 @@
     "file": "scenario.json",
     "id": "MotorPlant",
     "path": "tests/motor-plant.scenario.json",
-    "sha256": "aaa64204ee129f8ce100601102e263b80eb4a654cb726ef5103e3a83359bb22c"
+    "sha256": "994c96fe54ee246644033b9268acd1711294f70e504f71eacfad93bd7d0759a8"
   },
   "regressionScenarios": []
 }

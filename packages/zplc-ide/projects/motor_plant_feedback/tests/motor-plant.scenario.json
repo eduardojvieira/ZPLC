@@ -3,7 +3,7 @@
   "id": "MotorPlant",
   "plant": "motor-v1",
   "tickMs": 10,
-  "durationMs": 160,
+  "durationMs": 220,
   "events": [
     { "atMs": 0, "set": { "MotorPlant.Start": false, "MotorPlant.Stop": false } },
     { "atMs": 10, "set": { "MotorPlant.Start": true } },
@@ -15,7 +15,10 @@
     { "atMs": 110, "set": { "MotorPlant.Stop": false } },
     { "atMs": 130, "set": { "MotorPlant.Start": false } },
     { "atMs": 140, "set": { "MotorPlant.Start": true } },
-    { "atMs": 150, "set": { "MotorPlant.Start": false } }
+    { "atMs": 150, "set": { "MotorPlant.Start": false } },
+    { "atMs": 170, "set": { "MotorPlant.Stop": true } },
+    { "atMs": 180, "set": { "MotorPlant.Start": true } },
+    { "atMs": 200, "set": { "MotorPlant.Stop": false } }
   ],
   "expectations": [
     { "kind": "AT", "atMs": 0, "condition": { "MotorPlant.Command": false, "MotorPlant.Running": false } },
@@ -27,6 +30,7 @@
     { "kind": "NEVER", "condition": { "MotorPlant.Running": true, "MotorPlant.Command": false } },
     { "kind": "AT", "atMs": 90, "condition": { "MotorPlant.Command": true, "MotorPlant.Running": true } },
     { "kind": "FOR", "fromMs": 100, "forMs": 30, "condition": { "MotorPlant.Command": false, "MotorPlant.Running": false } },
-    { "kind": "FOR", "fromMs": 140, "forMs": 20, "condition": { "MotorPlant.Command": true } }
+    { "kind": "FOR", "fromMs": 140, "forMs": 20, "condition": { "MotorPlant.Command": true } },
+    { "kind": "FOR", "fromMs": 170, "forMs": 50, "condition": { "MotorPlant.Command": false } }
   ]
 }

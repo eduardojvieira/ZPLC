@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "ConveyorJamTiming",
   "tickMs": 10,
-  "durationMs": 200,
+  "durationMs": 330,
   "events": [
     {
       "atMs": 0,
@@ -31,7 +31,16 @@
     { "atMs": 150, "set": { "Conveyor.Reset": false } },
     { "atMs": 170, "set": { "Conveyor.Start": false } },
     { "atMs": 180, "set": { "Conveyor.Start": true } },
-    { "atMs": 190, "set": { "Conveyor.Start": false } }
+    { "atMs": 190, "set": { "Conveyor.Start": false } },
+    { "atMs": 200, "set": { "Conveyor.Stop": true } },
+    { "atMs": 210, "set": { "Conveyor.Start": true } },
+    { "atMs": 230, "set": { "Conveyor.Stop": false } },
+    { "atMs": 250, "set": { "Conveyor.Start": false } },
+    { "atMs": 260, "set": { "Conveyor.JamDetected": true } },
+    { "atMs": 270, "set": { "Conveyor.JamDetected": false } },
+    { "atMs": 280, "set": { "Conveyor.Start": true } },
+    { "atMs": 300, "set": { "Conveyor.Reset": true } },
+    { "atMs": 310, "set": { "Conveyor.Reset": false } }
   ],
   "expectations": [
     { "kind": "AT", "atMs": 20, "condition": { "Conveyor.BeltCommand": true, "Conveyor.FaultLamp": false } },
@@ -45,6 +54,8 @@
     { "kind": "NEVER", "condition": { "Conveyor.BeltCommand": true, "Conveyor.FaultLamp": true } },
     { "kind": "FOR", "fromMs": 120, "forMs": 10, "condition": { "Conveyor.BeltCommand": false, "Conveyor.FaultLamp": true } },
     { "kind": "FOR", "fromMs": 140, "forMs": 30, "condition": { "Conveyor.BeltCommand": false, "Conveyor.FaultLamp": false } },
-    { "kind": "AT", "atMs": 180, "condition": { "Conveyor.BeltCommand": true } }
+    { "kind": "AT", "atMs": 180, "condition": { "Conveyor.BeltCommand": true } },
+    { "kind": "FOR", "fromMs": 200, "forMs": 50, "condition": { "Conveyor.BeltCommand": false, "Conveyor.FaultLamp": false } },
+    { "kind": "FOR", "fromMs": 300, "forMs": 30, "condition": { "Conveyor.BeltCommand": false, "Conveyor.FaultLamp": false } }
   ]
 }

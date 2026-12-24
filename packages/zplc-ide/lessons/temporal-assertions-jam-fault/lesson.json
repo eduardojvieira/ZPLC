@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "temporal-assertions-jam-fault",
-  "version": 8,
+  "version": 9,
   "order": 10,
   "module": 8,
   "level": "advanced",
@@ -34,7 +34,7 @@
     "file": "scenario.json",
     "id": "ConveyorJamTiming",
     "path": "tests/conveyor-jam-timing.scenario.json",
-    "sha256": "d84729babc0754aeb28b939f14cfac32f121852aedb38e0223c01df7e4f18976"
+    "sha256": "9195bc4fd8039326644c95dddefcfd05ce5cfbd1aa4f60114dee7adee71c48f7"
   },
   "regressionScenarios": []
 }
