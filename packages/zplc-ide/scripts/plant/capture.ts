@@ -64,7 +64,8 @@ import { CATALOGUE, catalogueCamera, catalogueKindCells, ITEMS } from './catalog
 import type { ColourRecord, StateRecord } from './e1Checks';
 import { colourProblems, colourWords, stateProblems } from './e1Checks';
 import sensorKindsScene from './sensorKinds.scene.json';
-import { electronFlags } from './launch';
+import { drawWindow, until } from '../journeyApp';
+import { electronFlags, runSteady } from './launch';
 import { clockDuring, clockText, costLine, median, slowest5, type ClockSample } from './frameCost';
 import type { opening } from './openings';
 import type { automaticLevel, frameCosts, frameRate, freshAndAgain } from './shots';
@@ -121,6 +122,22 @@ function around(rect: { x: number; y: number; w: number; h: number }, width: num
   return { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) };
 }
 
+/** How many loads and tasks were started again because the network of the host changed under them: every report says it. */
+let repeated = 0;
+const repeat = (line: string): void => {
+  repeated += 1;
+  console.log(`  ${line}`);
+};
+/** Waits until the page draws the application, after loading it again if asked: a load that the network of the host cut is repeated. */
+const drawn = (page: Cdp, reload: boolean): Promise<void> =>
+  drawWindow(
+    page,
+    (what, check) => until(what, check, 100_000), // three times as long at the most: a loaded machine needs it
+    async <V>(expression: string) => (await page.evaluate(expression)) as V,
+    repeat,
+    reload,
+  );
+
 async function withWindow<T>(gpu: boolean, body: (page: Cdp) => Promise<T>, noLimit = uncapped): Promise<T> {
   const root = join(process.env.TMPDIR ?? '/tmp', `zplc-plant-capture-${process.pid}`);
   mkdirSync(root, { recursive: true });
@@ -159,9 +176,8 @@ async function withWindow<T>(gpu: boolean, body: (page: Cdp) => Promise<T>, noLi
         ?.webSocketDebuggerUrl;
     });
     page = await Cdp.connect(target);
-    for (const method of ['Runtime.enable', 'Page.enable', 'Page.bringToFront']) await page.command(method);
-    for (const deadline = Date.now() + 300_000; Date.now() < deadline; await Bun.sleep(250))
-      if ((await page.evaluate(`document.querySelector('h1')?.textContent`).catch(() => undefined)) === 'ZPLC') break;
+    for (const method of ['Runtime.enable', 'Log.enable', 'Page.enable', 'Page.bringToFront']) await page.command(method);
+    await drawn(page, false);
     // In a worktree that has not served this page yet, Vite finds three and the physics when they are first asked for, prepares them and
     // loads the page again, and whatever ran in it is gone. So a small frame is drawn first, until the page outlives one.
     for (let tries = 0, settled = false; !settled && tries < 10; tries++) {
@@ -426,29 +442,23 @@ async function measureParts(page: Cdp, card: readonly ClockSample[]): Promise<Ar
 }
 
 /** What Automatic quality does each time a scene is opened, and how a scene runs at the level it should pick (PL-01). */
-async function measureOpenings(page: Cdp, card: readonly ClockSample[]): Promise<Record<string, unknown>> {
+async function measureOpenings(page: Cdp, card: readonly ClockSample[], result: Record<string, unknown>, keep: () => void): Promise<void> {
   const opened: Array<Record<string, unknown>> = [];
   const running: Array<Record<string, unknown>> = [];
+  Object.assign(result, { opened, running });
   const size = fpsSize.join(', ');
   const ms = (all: readonly number[]) => (all.length > 0 ? `${median(all).toFixed(1)} (${slowest5(all).toFixed(1)})` : 'nothing');
   console.log('  ms per frame: the median, and in brackets the slowest 5 %, which is what is judged against 12');
   for (const scene of scenes) {
     const picks: string[] = [];
     for (let n = 1; n <= openings; n++) {
-      // The page as a start of Studio finds it: nothing of an earlier measure in memory.
-      await page.evaluate('(window.__settled = true)');
-      await page.command('Page.reload');
-      await waitFor('the page to load again', async () =>
-        (await page.evaluate(`!window.__settled && document.querySelector('h1')?.textContent === 'ZPLC'`).catch(() => false)) === true
-          ? true
-          : undefined,
-      );
-      await Bun.sleep(1500);
       const load = loadavg()[0]!;
-      const r = await task<Awaited<ReturnType<typeof opening>>>(
+      // The page as a start of Studio finds it: nothing of an earlier measure in memory.
+      const r = await steady<Awaited<ReturnType<typeof opening>>>(
         page,
         `import('/scripts/plant/openings.ts').then((m) => m.opening(${JSON.stringify(scene)}, ${size}, ${software}))`,
         5,
+        true,
       );
       const at = r.first.map((c) => c.at);
       const clock = clockDuring(card, Math.min(...at) - 50, Math.max(...at));
@@ -456,6 +466,7 @@ async function measureOpenings(page: Cdp, card: readonly ClockSample[]): Promise
       const high = r.first.filter((c) => c.level === 'high' && c.frames > 1).map((c) => c.ms / c.frames);
       picks.push(r.picked ?? 'nothing');
       opened.push({ scene, opening: n, load1: load, ...r, clock });
+      keep();
       console.log(
         `  ${scene}, opening ${n}: ${r.picked ?? 'no level'}; judged at high ${ms(high)}, the same measure again ${ms(r.again)}, ` +
           `one at a time ${ms(r.single)}, with the plant at work ${ms(r.live)}; ${r.pixels}, load ${load.toFixed(2)}, ${clockText(clock)}`,
@@ -464,13 +475,14 @@ async function measureOpenings(page: Cdp, card: readonly ClockSample[]): Promise
     console.log(`  ${scene}: high ${picks.filter((level) => level === 'high').length} times of ${openings}`);
   }
   for (const scene of scenes) {
-    const r = await task<Awaited<ReturnType<typeof frameRate>>>(
+    const r = await steady<Awaited<ReturnType<typeof frameRate>>>(
       page,
       `import('/scripts/plant/shots.ts').then((m) => m.frameRate(${JSON.stringify(scene)}, 'high', ${seconds}, ${size}))`,
       5,
     );
     const clock = clockDuring(card, r.from, r.to);
     running.push({ scene, ...r, clock });
+    keep();
     const { displayMs, interval, lost, lostPercent, lostAt60Percent } = r.pace;
     console.log(
       `  ${scene} at high, on a display of ${(1000 / displayMs).toFixed(0)} Hz: a picture every ${interval.median.toFixed(1)} ms ` +
@@ -478,14 +490,14 @@ async function measureOpenings(page: Cdp, card: readonly ClockSample[]): Promise
         `${clockText(clock)}, ${r.gpu}`,
     );
   }
-  return { opened, running };
 }
 
 /** Whether a frame costs more in a scene that just opened: sixty of them, the same again, and again after a rest. */
-async function measureFresh(page: Cdp, card: readonly ClockSample[]): Promise<Array<Record<string, unknown>>> {
+async function measureFresh(page: Cdp, card: readonly ClockSample[], result: Record<string, unknown>, keep: () => void): Promise<void> {
   const out: Array<Record<string, unknown>> = [];
+  result.fresh = out;
   for (const scene of scenes) {
-    const r = await task<Awaited<ReturnType<typeof freshAndAgain>>>(
+    const r = await steady<Awaited<ReturnType<typeof freshAndAgain>>>(
       page,
       `import('/scripts/plant/shots.ts').then((m) => m.freshAndAgain(${JSON.stringify(scene)}, ${fpsSize.join(', ')}))`,
       20,
@@ -496,8 +508,8 @@ async function measureFresh(page: Cdp, card: readonly ClockSample[]): Promise<Ar
       out.push({ scene, name, ms, from, to, clock });
       console.log(`    ${name.padEnd(8)} ${ms.median.toFixed(1)} (${ms.slow.toFixed(1)}); ${clockText(clock)}`);
     }
+    keep();
   }
-  return out;
 }
 
 async function measureRates(page: Cdp, card: readonly ClockSample[]): Promise<void> {
@@ -568,6 +580,14 @@ async function task<T>(page: Cdp, expression: string, minutes = 60): Promise<T> 
   }
   throw new Error(`The page task did not finish in ${minutes} minutes.`);
 }
+/** A task on a page loaded again when it must be `fresh` or when the network of the host took its modules (launch.ts). */
+const steady = <T>(page: Cdp, expression: string, minutes: number, fresh = false): Promise<T> => {
+  const reload = async () => {
+    await drawn(page, true);
+    await Bun.sleep(1500);
+  };
+  return runSteady(page, reload, () => task<T>(page, expression, minutes), repeat, fresh);
+};
 const e1 = (expression: string) => `import('/scripts/plant/e1Checks.ts').then((m) => ${expression})`;
 
 async function checkStates(page: Cdp): Promise<void> {
@@ -670,12 +690,16 @@ if (uxv) {
   if (openings) {
     const result: Record<string, unknown> = { size: fpsSize.join('x'), seconds };
     const file = join(out, 'openings.json');
-    const keep = () => writeFileSync(file, JSON.stringify(result, null, 1));
-    await watched(async (page, card) => void Object.assign(result, await measureOpenings(page, card)), false);
-    keep();
-    await watched(async (page, card) => void (result.fresh = await measureFresh(page, card)), true);
-    keep();
-    console.log(`  ${file}`);
+    const keep = () => writeFileSync(file, JSON.stringify({ ...result, repeated }, null, 1));
+    // Written after every opening and every scene: a run that stops keeps what it measured.
+    try {
+      await watched((page, card) => measureOpenings(page, card, result, keep), false);
+      await watched((page, card) => measureFresh(page, card, result, keep), true);
+    } finally {
+      keep();
+      console.log(`  ${repeated} loads or measures started again because the network of this machine changed`);
+      console.log(`  ${file}`);
+    }
   } else await watched(measureRates);
 } else {
   mkdirSync(out, { recursive: true });
