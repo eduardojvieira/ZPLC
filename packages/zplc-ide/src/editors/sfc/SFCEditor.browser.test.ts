@@ -155,7 +155,7 @@ describe('Sequential function chart editor in a browser (VF-007, LNG-012)', () =
     expect(chart.variables.local).toContainEqual({ name: 'Go', type: 'BOOL' });
   });
 
-  test('an element of the palette is in view when it is pressed with the mouse, also with the lower panel and the variables open', async () => {
+  test('an element of the palette pressed with the mouse comes into view, with the lower panel and the variables open', async () => {
     const app = await browserApp();
     await app.cdp.command('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
     await openBlinky(app);
