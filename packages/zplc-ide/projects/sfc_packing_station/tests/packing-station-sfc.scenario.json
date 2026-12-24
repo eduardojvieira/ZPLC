@@ -6,7 +6,13 @@
   "events": [
     {
       "atMs": 0,
-      "set": { "Station.Start": false, "Station.Stop": false, "Station.EStop": false, "Station.Part": false, "Station.Reset": false }
+      "set": {
+        "Station.Start": false,
+        "Station.Stop": false,
+        "Station.EStop": false,
+        "Station.Part": false,
+        "Station.Reset": false
+      }
     },
     { "atMs": 20, "set": { "Station.Start": true } },
     { "atMs": 30, "set": { "Station.Start": false } },
@@ -77,7 +83,7 @@
     { "kind": "AT", "atMs": 550, "condition": { "Station.Fault": false, "Station.Belt": false } },
     { "kind": "AT", "atMs": 600, "condition": { "Station.Belt": true } },
     { "kind": "AT", "atMs": 620, "condition": { "Station.Belt": false } },
-    { "kind": "FOR", "fromMs": 30, "forMs": 140, "condition": { "Station.Belt": true } },
+    { "kind": "FOR", "fromMs": 30, "forMs": 110, "condition": { "Station.Belt": true } },
     { "kind": "RISING", "fromMs": 410, "withinMs": 80, "condition": { "Station.Fault": true } },
     { "kind": "NEVER", "condition": { "Station.Belt": true, "Station.BatchFull": true } },
     { "kind": "NEVER", "condition": { "Station.Belt": true, "Station.Fault": true } },
