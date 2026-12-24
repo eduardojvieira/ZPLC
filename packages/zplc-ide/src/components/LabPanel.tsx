@@ -1,7 +1,7 @@
 import { Pause, Play, RotateCcw, SkipForward } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { WorkspaceTestPresentation } from './workspaceTestPresentation';
-import { labSampleIndex, labSceneFrame, nextLabPlayback, recordedLabScenes, type LabScene } from './labPlayback';
+import { labSampleIndex, labSamplePlace, labSceneFrame, nextLabPlayback, recordedLabScenes, type LabScene } from './labPlayback';
 import { Button, RangeField, Select } from '../ui';
 import { useT } from '../i18n';
 
@@ -217,6 +217,12 @@ export function LabPanel({ presentation }: LabPanelProps) {
 
   const current = labSampleIndex(index, scene.samples.length);
   const sample = scene.samples[current]!;
+  const leftOut = scene.totalSamples > scene.samples.length;
+  const place = t('lab.ms', {
+    atMs: sample.atMs,
+    value: labSamplePlace(scene, current),
+    length: leftOut ? scene.totalSamples : scene.samples.length,
+  });
   // The columns follow the panel's own width: a window breakpoint split a narrow Plant tab and squeezed the Scenario select.
   return (
     <div className="@container">
@@ -286,10 +292,13 @@ export function LabPanel({ presentation }: LabPanelProps) {
               <RotateCcw className="mr-1 inline" size={14} />
               {t('lab.reset')}
             </Button>
-            <output className="font-mono text-xs text-[var(--text-primary)]">
-              {t('lab.ms', { atMs: sample.atMs, value: current + 1, length: scene.samples.length })}
-            </output>
+            <output className="font-mono text-xs text-[var(--text-primary)]">{place}</output>
           </div>
+          {leftOut && (
+            <p data-lab-samples-left-out className="mt-2 text-xs">
+              {t('lab.samplesLeftOut', { shown: scene.samples.length, total: scene.totalSamples })}
+            </p>
+          )}
           {reducedMotion && (
             <p role="status" className="mt-2 text-xs">
               {t('lab.playbackIsDisabledWhile')}
@@ -297,6 +306,7 @@ export function LabPanel({ presentation }: LabPanelProps) {
           )}
           <RangeField
             aria-label={t('lab.recordedScenarioTimeline')}
+            aria-valuetext={place}
             min="0"
             max={Math.max(0, scene.samples.length - 1)}
             value={current}

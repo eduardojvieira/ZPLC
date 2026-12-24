@@ -945,9 +945,22 @@ function previewForFailure(
     : undefined;
 }
 
-/** Projects complete, already-validated scenario evidence; it never represents live output. */
+/**
+ * Whether the preview left out more than samples. A long run keeps the samples where an output changes (testPreview), so its recorded
+ * view still tells the truth as long as it says how many samples it shows; a run that lost a signal or an assertion does not.
+ */
+function evidenceIsCut(scenario: WorkspaceTestPreview['scenarios'][number]): boolean {
+  if (!scenario.truncated) return false;
+  return !(
+    scenario.totalSamples > scenario.samples.length &&
+    scenario.totalAssertions === scenario.assertions.length &&
+    scenario.samples.every((sample) => Object.keys(sample.outputs).length === scenario.totalSignals)
+  );
+}
+
+/** Projects already-validated scenario evidence; it never represents live output. */
 export function presentRecordedMotorOutput(scenario: WorkspaceTestPreview['scenarios'][number]): RecordedMotorOutput | undefined {
-  if (scenario.truncated || scenario.samples.length === 0) return undefined;
+  if (evidenceIsCut(scenario) || scenario.samples.length === 0) return undefined;
   const signals = (['Motor.Forward', 'Motor.Reverse'] as const).filter((signal) => Object.hasOwn(scenario.samples[0]!.outputs, signal));
   if (
     signals.length === 0 ||
@@ -967,10 +980,10 @@ export function presentRecordedMotorOutput(scenario: WorkspaceTestPreview['scena
   };
 }
 
-/** Projects complete, recorded motor-v1 evidence; it never represents a live plant. */
+/** Projects recorded motor-v1 evidence; it never represents a live plant. */
 export function presentRecordedMotorPlant(scenario: WorkspaceTestPreview['scenarios'][number]): RecordedMotorPlant | undefined {
   if (
-    scenario.truncated ||
+    evidenceIsCut(scenario) ||
     scenario.samples.length === 0 ||
     scenario.samples.some(
       (sample) =>
@@ -996,10 +1009,10 @@ export function presentRecordedMotorPlant(scenario: WorkspaceTestPreview['scenar
   };
 }
 
-/** Projects complete, recorded conveyor-v1 evidence; it never represents a live plant. */
+/** Projects recorded conveyor-v1 evidence; it never represents a live plant. */
 export function presentRecordedConveyorPlant(scenario: WorkspaceTestPreview['scenarios'][number]): RecordedConveyorPlant | undefined {
   if (
-    scenario.truncated ||
+    evidenceIsCut(scenario) ||
     scenario.samples.length === 0 ||
     scenario.samples.some(
       (sample) =>
@@ -1030,7 +1043,7 @@ export function presentRecordedConveyorPlant(scenario: WorkspaceTestPreview['sce
   };
 }
 
-/** Projects exact, complete pedestrian-v1 host evidence; it never represents a live crossing. */
+/** Projects exact pedestrian-v1 host evidence; it never represents a live crossing. */
 export function presentRecordedPedestrianCrossing(
   scenario: WorkspaceTestPreview['scenarios'][number],
 ): RecordedPedestrianCrossing | undefined {
@@ -1044,7 +1057,7 @@ export function presentRecordedPedestrianCrossing(
   if (
     scenario.id !== 'PedestrianCrossing' ||
     scenario.path !== 'tests/pedestrian-crossing.scenario.json' ||
-    scenario.truncated ||
+    evidenceIsCut(scenario) ||
     scenario.samples.length === 0 ||
     scenario.samples.some((sample) => {
       const outputs = sample.outputs;
@@ -1095,13 +1108,13 @@ export function presentRecordedPedestrianCrossing(
   return { kind: 'pedestrian-v1', samples };
 }
 
-/** Projects exact, complete tank-v1 host evidence; it never represents live process state. */
+/** Projects exact tank-v1 host evidence; it never represents live process state. */
 export function presentRecordedTankLevel(scenario: WorkspaceTestPreview['scenarios'][number]): RecordedTankLevel | undefined {
   const signals = ['TankLevel.Pump', 'TankLevel.Alarm'] as const;
   if (
     scenario.id !== 'TankLevel' ||
     scenario.path !== 'tests/tank-level.scenario.json' ||
-    scenario.truncated ||
+    evidenceIsCut(scenario) ||
     scenario.samples.length === 0 ||
     scenario.samples.some((sample) => {
       const outputs = sample.outputs;

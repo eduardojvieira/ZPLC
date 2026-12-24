@@ -103,6 +103,17 @@ describe('the evidence record behind Details (TST-004)', () => {
     expect(dom.screen.queryByText('Recorded during this host test run. It does not update with the live trace panel.')).toBeNull();
   });
 
+  it('a long run keeps its recorded view and says how many samples it shows', () => {
+    const [scenario] = presentation.preview!.scenarios;
+    const long = {
+      ...presentation,
+      preview: { ...presentation.preview!, scenarios: [{ ...scenario!, truncated: true, totalSamples: 44 }] },
+    } as WorkspaceTestPresentation;
+    const { container } = render({ presentation: long });
+    const notice = container.querySelector('[data-recorded-samples-shown]');
+    expect(notice?.textContent).toBe(dom.t('console.samplesShown', { shown: 2, total: 44 }));
+  });
+
   it('TST-004 pointing at a time opens Details and marks that sample in the recorded trace', () => {
     render({ detailsOpen: true, highlight: { scenarioId: 'motor', atMs: 10 } });
     const details = document.querySelector('details[data-test-details]') as HTMLDetailsElement;
