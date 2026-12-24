@@ -16,7 +16,6 @@ import {
   createNestedBranch,
   DEFAULT_GRID_CONFIG,
   getBranchesAtCell,
-  inPathOrder,
   isCoil,
   isContact,
   isFunctionBlock,
@@ -34,6 +33,7 @@ import { ldElementKind, ldFunctionLabel, LD_MODBUS_HELPERS } from '../../models/
 import type { ProjectBlock } from '../../models/projectBlocks';
 import type { PickerItem } from '../picker';
 import { boolOutputsOf, declaredSymbols, sameType, symbolItems } from '../symbols';
+import { orderPaths } from './pathOrder';
 import { NO_LD_SELECTION, type LDSelection } from './graphModel';
 import {
   emptyFunction,
@@ -574,7 +574,7 @@ function insertAt(model: LDModel, cursor: LDCursor | null, item: LDInsert): LDOu
   if (!onWire(place.rung, place.row, place.col)) return refuse(model, cursor, t('ld.refuse.noWire'));
   const at = t('ld.at', { rung: place.rung.number, row: place.row + 1, col: place.col + 1 });
   if (item.category === 'structure') {
-    const { rung, rowOf } = inPathOrder(addBranchAt(place.rung, place.row, place.col));
+    const { rung, rowOf } = orderPaths(addBranchAt(place.rung, place.row, place.col));
     if (branchesOverlap(rung)) return refuse(model, cursor, t('ld.refuse.overlap'));
     return {
       model: withRung(model, rung),
@@ -787,7 +787,7 @@ function endBranchAt(model: LDModel, cursor: LDCursor | null, place: Place, bran
     other.startCol >= branch.startCol &&
     other.endCol <= end &&
     branch.rows.includes(other.rows[0]!);
-  const { rung: normal, rowOf } = inPathOrder({
+  const { rung: normal, rowOf } = orderPaths({
     ...place.rung,
     branches: (place.rung.branches ?? []).map((other) =>
       other.id === branch.id ? { ...other, endCol: end } : goesAround(other) ? { ...other, parentBranchId: branch.id } : other,

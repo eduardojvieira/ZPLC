@@ -4,39 +4,49 @@ import { useMemo } from 'react';
 import { rungFaults, type LDRung } from '../../models/ld';
 import { useT } from '../../i18n';
 import { Button } from '../../ui';
+import { orderPaths } from './pathOrder';
 
 interface Props {
   rung: LDRung;
-  /** Puts the paths of the rung in order, so that no wire crosses another. Absent when the diagram is not edited. */
-  onArrange?: () => void;
+  /** Takes the rung with its paths in order, where no wire crosses another. Absent when the diagram is not edited. */
+  onArrange?: (ordered: LDRung) => void;
 }
 
 export function LDRungFaults({ rung, onArrange }: Props) {
   const { t } = useT();
   const faults = useMemo(() => rungFaults(rung), [rung]);
   if (faults.length === 0) return null;
-  const cells = (kind: 'off' | 'short') =>
-    faults.flatMap((fault) => (fault.kind === kind ? [t('ld.fault.cell', { row: fault.row + 1, col: fault.col + 1 })] : [])).join('; ');
-  const [off, short] = [cells('off'), cells('short')];
+  const at = ({ row, col }: { row: number; col: number }) => t('ld.fault.cell', { row: row + 1, col: col + 1 });
+  const cells = (kind: 'off' | 'start' | 'short') => faults.flatMap((fault) => (fault.kind === kind ? [at(fault)] : [])).join('; ');
+  const [off, start, short] = [cells('off'), cells('start'), cells('short')];
+  const crossed = faults.some(({ kind }) => kind === 'crossed');
+  const order = crossed && onArrange ? orderPaths(rung) : undefined;
   return (
     <div
       role="note"
       data-ld-rung-faults={[...new Set(faults.map(({ kind }) => kind))].join(' ')}
       className={
         'mb-1 space-y-1 rounded border bg-[var(--color-surface-800)] px-3 py-2 text-xs text-[var(--color-surface-100)] ' +
-        (off ? 'border-[var(--color-accent-red)]' : 'border-[var(--color-accent-yellow)]')
+        (off || start ? 'border-[var(--color-accent-red)]' : 'border-[var(--color-accent-yellow)]')
       }
     >
       {off && <p>{t('ld.fault.off', { rung: rung.number, cells: off })}</p>}
+      {start && <p>{t('ld.fault.start', { rung: rung.number, cells: start })}</p>}
       {short && <p>{t('ld.fault.short', { rung: rung.number, cells: short })}</p>}
-      {faults.some(({ kind }) => kind === 'crossed') && (
+      {crossed && (
         <p>
           {t('ld.fault.crossed', { rung: rung.number })}
-          {onArrange && (
-            <Button variant="bare" type="button" className="ml-2 underline" onClick={onArrange}>
+          {order && !order.kept && (
+            <Button variant="bare" type="button" className="ml-2 underline" onClick={() => onArrange?.(order.rung)}>
               {t('ld.fault.arrange')}
             </Button>
           )}
+        </p>
+      )}
+      {order?.kept && (
+        <p>
+          {t('ld.fault.kept', { first: at(order.kept.first), second: at(order.kept.second) })}{' '}
+          {order.kept.name ? t('ld.fault.keptName', { name: order.kept.name }) : t('ld.fault.keptBlock')}
         </p>
       )}
     </div>
