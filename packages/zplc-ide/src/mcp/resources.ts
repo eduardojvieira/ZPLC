@@ -55,7 +55,7 @@ export const MCP_BOUNDARY =
   'folders you give it, and private host simulations it starts for you alone. In those private simulations you may set inputs and ' +
   'step the program. No tool or resource forces I/O, changes RUN/STOP, flashes a board, deploys a program, ' +
   'opens a serial port or shell, or enters plant I/O mode on hardware or on a session a person runs, and no tool attaches to a ' +
-  "user's running Studio session.";
+  "user's running ZPLC session.";
 
 /** How an agent works with this server and where the boundary is (AIX-008). */
 export const MCP_INSTRUCTIONS = [
@@ -84,7 +84,7 @@ export const MCP_INSTRUCTIONS = [
     'A host simulation is never evidence of hardware or HIL.',
   '',
   `${MCP_BOUNDARY} If the user asks for any of these, refuse in plain words and tell them to perform that step themselves: in ` +
-    "ZPLC Studio, or with the board's own tool for flashing. " +
+    "ZPLC, or with the board's own tool for flashing. " +
     'A person also opens any serial port or shell.',
 ].join('\n');
 

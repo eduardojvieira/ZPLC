@@ -129,7 +129,7 @@ export const editorGesturesEs: Record<keyof typeof editorGesturesEn, string> = {
   'editor.menu.bind.fbd': 'Enlazar variable…',
   'editor.menu.bind.sfc': 'Nombrar el paso o fijar la condición…',
   'editor.menu.comment': 'Editar comentario…',
-  'editor.menu.breakpoint': 'Poner o quitar punto de parada',
+  'editor.menu.breakpoint': 'Poner o quitar punto de interrupción',
   'editor.menu.instanceMonitor': 'Abrir el monitor de la instancia',
   'editor.menu.copy': 'Copiar',
   'editor.menu.paste': 'Pegar',

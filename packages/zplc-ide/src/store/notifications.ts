@@ -8,7 +8,8 @@
  * list and return one) and the store is a thin holder of it, so the policy is tested without a window.
  *
  *   - a running operation stays until it ends, and shows progress and, when it can be stopped, a cancel action;
- *   - a success goes by itself after `SUCCESS_VISIBLE_MS`; a failure, a warning and a cancellation stay until dismissed;
+ *   - a success, and an information (a normal event that offers something), go by themselves after `SUCCESS_VISIBLE_MS`; a
+ *     failure, a warning and a cancellation stay until dismissed;
  *   - a finished result replaces the earlier finished result of its kind, so repeated saves do not pile up; a success also
  *     replaces any success that is showing (one notice per composite action, FLW-013), and never a failure;
  *   - the list is bounded, oldest finished result first.
@@ -19,7 +20,7 @@ import type { ConsoleTab } from '../types';
 import { announce } from '../utils/announce';
 
 export type NotificationKind = 'build' | 'save' | 'deploy' | 'connection' | 'tests' | 'run' | 'plant';
-export type NotificationStatus = 'running' | 'success' | 'warning' | 'error' | 'cancelled';
+export type NotificationStatus = 'running' | 'success' | 'info' | 'warning' | 'error' | 'cancelled';
 
 /** The way back from a failure: what the button says, and what it does. */
 export interface NotificationRecovery {
@@ -38,7 +39,7 @@ export interface AppNotification {
   details: ConsoleTab;
   /** Present while a long operation runs and can be stopped. */
   cancel?: () => void;
-  /** Present on a failure or a warning that the person can recover from in one step (UX-021). */
+  /** Present on a failure or a warning that the person can recover from in one step (UX-021), and on an information that offers one. */
   recover?: NotificationRecovery;
   startedAt: number;
   finishedAt?: number;
@@ -106,7 +107,7 @@ export function finishNotification(list: AppNotification[], id: string, result: 
     startedAt: existing?.startedAt ?? now,
     finishedAt: now,
     ...(result.detail ? { detail: result.detail } : {}),
-    ...(result.recover && (result.status === 'error' || result.status === 'warning') ? { recover: result.recover } : {}),
+    ...(result.recover && result.status !== 'success' && result.status !== 'cancelled' ? { recover: result.recover } : {}),
   };
   // The latest finished result of a kind replaces the earlier one, except that a success never replaces a failure; and a
   // success replaces the success that is showing, whatever its kind.
@@ -132,9 +133,12 @@ export function dismissNotification(list: AppNotification[], id: string): AppNot
   return list.some((entry) => entry.id === id) ? list.filter((entry) => entry.id !== id) : list;
 }
 
-/** Removes the successes older than `SUCCESS_VISIBLE_MS`; the same list when none is due. */
+/** The results that leave the screen by themselves. */
+export const leavesByItself = (entry: AppNotification) => entry.status === 'success' || entry.status === 'info';
+
+/** Removes the results that leave by themselves and are older than `SUCCESS_VISIBLE_MS`; the same list when none is due. */
 export function expireNotifications(list: AppNotification[], now: number): AppNotification[] {
-  const due = (entry: AppNotification) => entry.status === 'success' && now - (entry.finishedAt ?? now) > SUCCESS_VISIBLE_MS;
+  const due = (entry: AppNotification) => leavesByItself(entry) && now - (entry.finishedAt ?? now) > SUCCESS_VISIBLE_MS;
   return list.some(due) ? list.filter((entry) => !due(entry)) : list;
 }
 

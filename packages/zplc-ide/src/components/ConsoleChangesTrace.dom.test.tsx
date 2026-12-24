@@ -525,8 +525,6 @@ const sample = (uptimeMs: number, cycles: number, over: Record<string, unknown> 
   ipi: [],
   programGeneration: 1,
   forceCount: 0,
-  compilerRunId: 1,
-  receivedAtMs: uptimeMs,
   ...over,
 });
 

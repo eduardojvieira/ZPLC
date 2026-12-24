@@ -197,8 +197,8 @@ and version when the release is cut (see `RELEASING.md`).
   the full path of its input, such as `Mixer.Big`, so inputs with the same name in two programs can be told apart. Each
   self-check question of a reading page is a landmark named by its question, and the title block is no longer an unnamed
   one.
-- Notifications appear at the top right, beside the tabs of the editor and to the left of an open side panel. In 2.0 they
-  covered the lower right corner, the panel on the right included.
+- Notifications, and the notice that says a file changed outside ZPLC, appear in the status rail, under the command bar,
+  and cover no control. In 2.0 they covered the lower right corner, the panel on the right included.
 - Every dialog has one left edge for its title, fields, tables and buttons, and answers that do not fit on one row go on a
   second one. Closing a tab or the project with unsaved changes asks the same question, **Unsaved changes before you
   close**, in the language of the interface, with **Cancel**, **Discard and close** and the save answer.
@@ -337,10 +337,6 @@ loop) or manual.
   from a client outside ZPLC. This is a decision of this release, not a measurement.
 - A teacher cannot set a path for a class: ZPLC has no class list. Tell the class which path to open on the Learn home
   and to choose **Continue the path:**. Left to 2.2. This is a statement of a limit, not a measurement.
-- A notification, or a floating notice such as the one that says a file changed outside ZPLC, can cover a control
-  beside it: a button at the top right of the document, the toolbar, the toolbar of the plant or the simulation badge.
-  Dismiss the notice to reach the control. A fixed place for notifications is left to 2.2. Evidence: host (screen captures
-  in development and of the packaged application on Linux).
 - In a Ladder rung, a function block with more than three outputs shows two of them and a mark such as "+2" while it runs,
   and a function box with four or more operands shortens their names. **Element properties** has them whole. Evidence: host.
 - The opening view of the plant leaves room around some scenes, and _Three-axis palletizing_ opens off centre. Move the
