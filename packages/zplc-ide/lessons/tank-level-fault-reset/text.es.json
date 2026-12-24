@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la bomba y la alarma durante la falla, el reset y la parada de emergencia, que nunca estén las dos en ON a la vez, que una falla detenga una bomba en marcha que un Reset mantenido desde antes de la falla no la borre y que la bomba se detenga cuando AutoEnable pasa a OFF."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la bomba y la alarma durante la falla, el reset y la parada de emergencia, que nunca estén las dos en ON a la vez, que una falla detenga una bomba en marcha, que un Reset mantenido desde antes de la falla no la borre y que la bomba se detenga cuando AutoEnable pasa a OFF."
     },
     {
       "key": "observe",
