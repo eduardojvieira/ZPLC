@@ -22,32 +22,19 @@ interface PowerRailProps {
   side: 'left' | 'right';
   x: number;
   height: number;
-  rows: number;
-  /** Online, the wire of the main row at this rail has power; the other rows do not reach a rail. */
+  /** Online, the wire of the main row at this rail has power. */
   live: boolean;
 }
 
-export function PowerRail({ side, x, height, rows, live }: PowerRailProps) {
-  // Calculate wire connection points for each row
-  const wireConnections = Array.from({ length: rows }, (_, i) => PADDING + i * CELL_HEIGHT + WIRE_Y);
-
+export function PowerRail({ side, x, height, live }: PowerRailProps) {
+  const y = PADDING + WIRE_Y;
   return (
     <g>
       {/* Main vertical rail */}
       <line x1={x} y1={PADDING} x2={x} y2={height - PADDING} stroke={COLORS.fb} strokeWidth={4} />
 
-      {/* Connection stubs to each row */}
-      {wireConnections.map((wy, i) => (
-        <line
-          key={i}
-          x1={x}
-          y1={wy}
-          x2={side === 'left' ? x + 10 : x - 10}
-          y2={wy}
-          {...wireOf(live && i === 0)}
-          data-wire={`rail-${side}${i === 0 ? '' : `:${i}`}`}
-        />
-      ))}
+      {/* Only the main row reaches a rail: a stub at another row would show a contact with no wire as if it were joined (R4-03) */}
+      <line x1={x} y1={y} x2={side === 'left' ? x + 10 : x - 10} y2={y} {...wireOf(live)} data-wire={`rail-${side}`} />
     </g>
   );
 }
