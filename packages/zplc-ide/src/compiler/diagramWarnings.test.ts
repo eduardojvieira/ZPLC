@@ -65,6 +65,20 @@ describe('a diagram that builds without doing what it shows (WE-13)', () => {
     expect(warningsOf(ladder([null, null, null]), 'LD')).toEqual(["rung:rung_1 Rung 'rung_1' is empty: it does nothing"]);
   });
 
+  it('Ladder: a contact beside a bare wire has no effect, and one between two coils acts on the second', () => {
+    const model = ladder([null, null, LAMP]);
+    const rung = model.rungs[0]!;
+    rung.gridConfig.rows = 2;
+    rung.grid.push([{ element: { ...START, row: 1, col: 0 }, hasWire: true }, ...[1, 2].map(() => ({ element: null, hasWire: false }))]);
+    (rung.branches as object[]).push({ id: 'b1', startCol: 0, endCol: 0, rows: [0, 1] });
+    expect(warningsOf(model, 'LD')).toEqual([
+      "rung:rung_1/cell:1,0 Contact 'c' has no effect: a wire with no element runs in parallel with it",
+    ]);
+    const two = ladder([LAMP, START, { id: 'k2', type: 'coil', variable: 'Bell' }]);
+    two.variables.outputs.push({ name: 'Bell', type: 'BOOL', address: '%Q0.1' });
+    expect(warningsOf(two, 'LD')).toEqual([]);
+  });
+
   it('Ladder: a complete rung has none, and none are reported when the project turns warnings off', () => {
     const complete = { ...TIMER, parameters: { IN: 'CONNECTED', PT: 'T#1s' } };
     expect(warningsOf(ladder([START, null, complete, LAMP]), 'LD')).toEqual([]);

@@ -12,6 +12,7 @@ import {
   type ElementDiagnostic,
   type SourceElementId,
 } from '../models/sourceElements.ts';
+import { rungFaults, type LDRung } from '../models/ld.ts';
 import { LD_COIL_TYPES, LD_CONTACT_TYPES, ldFunctionSpec } from '../models/ldSupport.ts';
 
 /** The inputs without which a standard block does nothing, or acts at once, and what happens then. */
@@ -47,9 +48,15 @@ function ladder(rungs: Row[], tell: Tell): void {
       type === 'function_block' ||
       (type === 'function' && ldFunctionSpec(String(element.functionName))?.kind !== 'compare');
     if (!cells.some(writes)) tell(`Rung '${String(rung.id)}' writes nothing: it has no coil, so its result is lost`, here);
+    // the notice over the rung in the editor says the same of a contact that a bare wire goes around (R4-03)
+    const short = rungFaults(rung as unknown as LDRung).flatMap((fault) => (fault.kind === 'short' ? [`${fault.row},${fault.col}`] : []));
     for (const { element, type, row, col } of cells) {
       const at = cellElement(String(rung.id), row, col);
-      if (CONTACTS.has(type) && cells.some((other) => other.row === row && other.col < col && COILS.has(other.type)))
+      if (short.includes(`${row},${col}`))
+        tell(`Contact '${String(element.id)}' has no effect: a wire with no element runs in parallel with it`, at);
+      // one that has another coil or block after it acts on that one
+      const after = cells.filter((other) => other.row === row && other.col > col).some(writes);
+      if (CONTACTS.has(type) && !after && cells.some((other) => other.row === row && other.col < col && COILS.has(other.type)))
         tell(`Contact '${String(element.id)}' is after the coil: it does not act on it. Put the conditions before the coil`, at);
       if (type !== 'function_block') continue;
       const given = (element.parameters ?? {}) as Record<string, unknown>;
