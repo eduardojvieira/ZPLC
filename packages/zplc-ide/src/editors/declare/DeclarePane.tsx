@@ -91,7 +91,7 @@ export function DeclarePane({ file, document, onChange, children }: DeclarePaneP
           {document.language === 'SFC' && button('element', elementLabel, 'A')}
         </div>
         {view !== 'closed' && (
-          <div ref={body} id={`${key}-declare`} className="min-h-0 overflow-auto px-2 pb-2">
+          <div ref={body} id={`${key}-declare`} className="flex min-h-0 flex-col px-2 pb-1">
             {view === 'variables' || document.language !== 'SFC' ? (
               <VariableTable key={key} document={document} readOnly={readOnly} onChange={commit} />
             ) : (

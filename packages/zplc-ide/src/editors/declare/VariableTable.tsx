@@ -23,6 +23,7 @@ import { AlertDialog, Button, DataGrid, IconButton, Select, type DataGridColumn 
 import { announce } from '../../utils/announce';
 import { openProjectFiles, useProjectTypes } from '../useProjectBlocks';
 import { CommitField } from './CommitField';
+import { Refusal } from './Refusal';
 import { declarationRefusal, initialValueText, parseInitialValue, sampleOf, typesOf, type DeclarationField } from './rules';
 
 type Row = DeclarationPlace & { variable: Declaration };
@@ -65,7 +66,13 @@ export function VariableTable({ document, readOnly, onChange }: VariableTablePro
     if (target instanceof HTMLInputElement) target.select();
   });
   const types = useMemo(
-    () => Object.fromEntries(DECLARATION_SECTIONS.map((section) => [section, typesOf(language, section, names === '' ? [] : names.split(' '), openProjectFiles())])),
+    () =>
+      Object.fromEntries(
+        DECLARATION_SECTIONS.map((section) => [
+          section,
+          typesOf(language, section, names === '' ? [] : names.split(' '), openProjectFiles()),
+        ]),
+      ),
     [language, names],
   ) as Record<DeclarationSection, string[]>;
 
@@ -115,9 +122,10 @@ export function VariableTable({ document, readOnly, onChange }: VariableTablePro
   const remove = (row: Row) => {
     setAsked(null);
     setRefusal(null);
+    // after the question closes, which gives the focus back to the button that asked: by then that is the one of the next variable
+    wanted.current = 'add';
     onChange(removeDeclaration(model, row));
     announce(t('declare.done.deleted', { name: row.variable.name }));
-    root.current?.querySelector<HTMLElement>('[data-declare-add]')?.focus();
   };
 
   const nameOf = (row: Row, column: MessageKey) => t('declare.cell', { column: t(column), name: row.variable.name });
@@ -234,25 +242,24 @@ export function VariableTable({ document, readOnly, onChange }: VariableTablePro
   ];
 
   return (
-    <div ref={root} data-variable-table>
-      {rows.length === 0 ? (
-        <p className="px-1 py-2 text-xs text-[var(--text-secondary)]">{t('declare.empty')}</p>
-      ) : (
-        <DataGrid label={t('declare.table')} className={GRID_CLASS} columns={columns} rows={rows} rowId={keyOf} />
-      )}
-      {/* always in view, however many rows there are: what was refused, and the way to add a variable */}
-      <div className="sticky bottom-0 bg-[var(--color-surface-800)] pt-1">
-        {refusal && (
-          <p role="alert" className="px-1.5 pb-1 text-xs text-[var(--color-accent-red)]">
-            {refusal.text}
-          </p>
+    <div ref={root} data-variable-table className="flex min-h-0 flex-col">
+      {/* only the rows scroll; the padding is the height of the header that stays over them: a field that takes the focus clears it */}
+      <div className="min-h-0 scroll-pt-8 scroll-pb-1 overflow-auto pb-1">
+        {rows.length === 0 ? (
+          <p className="px-1 py-2 text-xs text-[var(--text-secondary)]">{t('declare.empty')}</p>
+        ) : (
+          <DataGrid label={t('declare.table')} className={GRID_CLASS} columns={columns} rows={rows} rowId={keyOf} />
         )}
+      </div>
+      {/* under the rows and never over them, however many there are: the way to add a variable, and what was refused */}
+      <div className="flex shrink-0 items-center gap-2 pt-1">
         {!readOnly && (
-          <Button size="sm" data-declare-add onClick={add}>
+          <Button size="sm" className="shrink-0" data-declare-add data-declare-field="add" onClick={add}>
             <Plus size={14} aria-hidden="true" />
             {t('declare.add')}
           </Button>
         )}
+        <Refusal text={refusal?.text} />
       </div>
       <AlertDialog
         open={asked !== null}

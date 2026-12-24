@@ -178,7 +178,7 @@ function StepPanel({ model, step, readOnly, onChange }: PanelProps & { step: SFC
                     value={name}
                     disabled={readOnly}
                     data-applied=""
-                    className="min-w-0 flex-1 font-mono"
+                    className="min-w-[4.5rem] flex-1 font-mono"
                     onChange={(event) => change(changeStepAction(model, step.id, index, { actionName: event.target.value }))}
                   >
                     {!actions.some((other) => other.name === name) && <option value={name}>{name}</option>}
