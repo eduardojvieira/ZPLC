@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test';
-import { setupDom } from '../test/dom';
+import { setupDom, stubProjectLoader } from '../test/dom';
 
 // VF-007: the terminal tab, driven through user events over a fake link. The connection manager is the real object with its
 // serial operations replaced: no port is opened, and what the terminal sends is read back from the replaced `sendRaw`.
 const dom = await setupDom();
+await stubProjectLoader();
 const { connectionManager } = await import('../runtime/connectionManager');
 const { TerminalTab } = await import('./TerminalTab');
 const { ActionConfirmHost } = await import('./ActionConfirmHost');

@@ -642,7 +642,7 @@ describe('A program that stopped with a fault (R4-08) in a DOM', () => {
     dom.render(<Toolbar debugController={controller} />);
     const [notice] = notices();
     expect(notice).toMatchObject({ status: 'error', title: dom.t('fault.notice.title') });
-    expect(notice!.detail).toBe(dom.t('fault.notice.board', { fault: 'division by zero' }));
+    expect(notice!.detail).toBe(dom.t('fault.notice.board', { fault: 'division by zero', reset: 'Reset runtime' }));
     expect(notice!.detail).toContain('Reset');
     expect(notice!.recover).toBeUndefined();
     expect(calls).toEqual([]);

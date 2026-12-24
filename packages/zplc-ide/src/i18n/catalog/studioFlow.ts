@@ -49,6 +49,8 @@ export const studioFlowEn = {
   'studio.flow.leaveBoard.running':
     'The program on the board goes on running, with its outputs on. To stop it, cancel and press “Stop” first.',
   'studio.flow.leaveBoard.paused': 'The program on the board stays paused.',
+  'studio.flow.leaveBoard.breakpoints':
+    'If it reaches a breakpoint that is still on the board, it pauses there and its outputs go to their safe values.',
   'studio.flow.leaveBoard.forces': 'Every forced value is released, and an output can change at once.',
   // Save all (FLW-005).
   'studio.flow.saveAll.saved': 'Saved {count} documents',
@@ -106,6 +108,8 @@ export const studioFlowEs: Record<keyof typeof studioFlowEn, string> = {
   'studio.flow.leaveBoard.running':
     'El programa de la placa sigue en ejecución, con sus salidas encendidas. Para detenerlo, cancele y presione primero “Detener”.',
   'studio.flow.leaveBoard.paused': 'El programa de la placa queda en pausa.',
+  'studio.flow.leaveBoard.breakpoints':
+    'Si llega a un punto de interrupción que sigue en la placa, se pausa allí y sus salidas pasan a su valor seguro.',
   'studio.flow.leaveBoard.forces': 'Se liberan todos los valores forzados, y una salida puede cambiar de inmediato.',
   'studio.flow.saveAll.saved': 'Se guardaron {count} documentos',
   'studio.flow.saveAll.nothing': 'No hay nada que guardar',

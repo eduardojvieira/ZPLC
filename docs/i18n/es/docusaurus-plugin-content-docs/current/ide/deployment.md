@@ -62,7 +62,7 @@ Toda acción destructiva o física se confirma en un diálogo de alerta. Su bot�
 
 - borrar un archivo o una carpeta, descartar cambios sin guardar, y cerrar un proyecto o una ventana con cambios sin guardar;
 - solo en un dispositivo real: Detener, Reiniciar, forzar una variable, cambiar un valor forzado, liberar un forzado y liberar todos los forzados;
-- en un dispositivo real con su programa en ejecución o en pausa, o con un forzado activo: **Desconectar** y un cambio de destino. El diálogo dice que el programa sigue en ejecución con sus salidas encendidas y que los forzados se liberan.
+- en un dispositivo real con su programa en ejecución o en pausa, o con un forzado activo: **Desconectar**, en la barra de comandos o en la Terminal, y un cambio de destino. El diálogo dice que el programa sigue en ejecución con sus salidas encendidas, que se pausa con salidas seguras si llega a un punto de interrupción que quedó en la placa, y que los forzados se liberan. Cerrar la ventana no pregunta por la placa.
 
 Una simulación no pregunta, porque no hay nada físico en juego.
 

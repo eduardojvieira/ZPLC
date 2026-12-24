@@ -62,7 +62,7 @@ Every destructive or physical action is confirmed in an alert dialog. Its action
 
 - deleting a file or a folder, discarding unsaved changes, and closing a project or a window with unsaved changes;
 - on a real device only: Stop, Reset, forcing a variable, changing a forced value, releasing a force and releasing all forces;
-- on a real device whose program is running or paused, or with a force active: **Disconnect** and a change of target. The dialog says that the program goes on running with its outputs on, and that the forces are released.
+- on a real device whose program is running or paused, or with a force active: **Disconnect**, in the command bar or in the Terminal, and a change of target. The dialog says that the program goes on running with its outputs on, that it pauses with safe outputs if it reaches a breakpoint left on the board, and that the forces are released. Closing the window does not ask about the board.
 
 A simulation is not asked, because nothing physical is at stake.
 
