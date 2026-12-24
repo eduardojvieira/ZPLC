@@ -1033,7 +1033,12 @@ async function main(): Promise<void> {
         ? true
         : undefined,
     );
-    await waitFor('an empty Trace', async () => ((await cdp!.evaluate(card)) === null ? true : undefined));
+    await waitFor('the status line to say Stopped', async () =>
+      (await cdp!.evaluate(`document.querySelector('[data-status-line]')?.textContent?.includes('Stopped') === true`)) === true
+        ? true
+        : undefined,
+    );
+    assert((await cdp.evaluate(card)) !== null, 'The trace lost its samples when the simulation stopped.');
     await waitFor('Test results tab', async () =>
       (await cdp!.evaluate(
         `(() => { const tab = [...document.querySelectorAll('button')].find((item) => ` +
