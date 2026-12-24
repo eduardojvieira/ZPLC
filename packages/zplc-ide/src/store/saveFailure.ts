@@ -10,14 +10,19 @@ export function logSaveFailure(name: string, error: unknown): string {
   return message;
 }
 
-/** For a Save button of its own: the failure in Output and in a notification that offers to try again, as Ctrl+S shows it. */
-export function reportSaveFailure(name: string, error: unknown, again: () => void): void {
+/** The notification of a failed save whose reason is in Output already: it offers to try again, as Ctrl+S shows it. */
+export function notifySaveFailure(name: string, reason: string, again: () => void): void {
   useNotifications.getState().report({
     kind: 'save',
     status: 'error',
     title: t('toolbarMsg.couldNotSave', { name }),
-    detail: logSaveFailure(name, error),
+    detail: reason,
     details: 'output',
     recover: { label: t('toolbarMsg.trySavingAgain'), run: again },
   });
+}
+
+/** For a Save button of its own: the failure in Output and in the notification. */
+export function reportSaveFailure(name: string, error: unknown, again: () => void): void {
+  notifySaveFailure(name, logSaveFailure(name, error), again);
 }

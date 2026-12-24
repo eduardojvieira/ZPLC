@@ -9,7 +9,7 @@ import { runCommand } from '../../commands/bus';
 import { useT } from '../../i18n';
 import { listIoMap, type IoMap } from '../../runtime/ioMap';
 import { usePlantMapSave } from '../../store/saveAll';
-import { reportSaveFailure } from '../../store/saveFailure';
+import { notifySaveFailure, reportSaveFailure } from '../../store/saveFailure';
 import { useIDEStore } from '../../store/useIDEStore';
 import { announce } from '../../utils/announce';
 import { Button, EmptyState } from '../../ui';
@@ -19,7 +19,7 @@ import { catalogue } from '../core/catalogue';
 // The shipped parts register when plantCore loads: the map must not wait for the plant document to have been opened.
 import '../core/plantCore';
 import { parseScene } from '../core/scene';
-import { usePlantEdit } from '../editSession';
+import { closedMapOf, saveEditedScenes, usePlantEdit } from '../editSession';
 import { declarationsFor, type DeclarationLanguage } from '../editor/declarations';
 import { createMapEditor } from '../editor/mapEditor';
 import { createSceneEditor } from '../editor/model';
@@ -70,8 +70,8 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
     const signals = createSceneEditor(catalogue, scene).signals();
     const mapEditor = createMapEditor(signals, scene.name);
     // Unsaved bindings of this scene's map, made before its tab was left, are the working copy (FLW-005: never dropped silently).
-    const draft = key === undefined ? undefined : usePlantMapSave.getState().offers[key];
-    if (draft) mapEditor.load(JSON.parse(draft.text) as PlantMap);
+    const draft = key === undefined ? undefined : (usePlantMapSave.getState().offers[key]?.text ?? closedMapOf(key));
+    if (draft) mapEditor.load(JSON.parse(draft) as PlantMap);
     else if (map) mapEditor.load(map);
     return { signals, mapEditor };
   }, [scene, map, key]);
@@ -81,7 +81,8 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
   const mapEditor = editing?.mapEditor ?? local?.mapEditor;
   // A map that cannot be read is no map with nothing bound: nothing is edited or saved over it (R4-16). Bindings that were made before,
   // or that a crash gave back, are the person's own version and stay.
-  const drafted = usePlantMapSave((state) => key !== undefined && key in state.offers);
+  const offered = usePlantMapSave((state) => key !== undefined && key in state.offers);
+  const drafted = offered || (key !== undefined && closedMapOf(key) !== undefined);
   const projectProblem = projectMap.problem === null ? undefined : { file: 'plant-map.json', problem: projectMap.problem };
   const unreadable =
     props.scene || drafted || (editing && editing.unreadableMap === null) ? undefined : shown ? shown.unreadable : projectProblem;
@@ -106,7 +107,7 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
   }, [focusAsk, signals]);
 
   const saveTarget = !editing && !unreadable && handle && key && (key === 'project' || key.startsWith('file:')) ? key : undefined;
-  const dirty = usePlantMapSave((state) => saveTarget !== undefined && saveTarget in state.offers);
+  const dirty = saveTarget !== undefined && (offered || saveTarget in session.unsaved);
 
   if (!scene || !signals || !mapEditor)
     return (
@@ -122,15 +123,26 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
     if (editing) return editing.touch();
     refresh();
     if (!handle || !saveTarget) return;
-    offerPlantMap(handle, saveTarget, JSON.stringify(mapEditor.map()), shown ? shown.mapOnDisk : (project.map ?? null), () => {
-      const message = t('plantMap.saved');
-      setStatus(message);
-      announce(message);
+    const text = JSON.stringify(mapEditor.map());
+    offerPlantMap(handle, saveTarget, text, shown ? shown.mapOnDisk : (project.map ?? null), () => {
+      // The next bindings are made from what was saved now, also while the plant runs and its map is not read again.
+      usePlantChoice.setState((state) => (state.shown?.key === saveTarget ? { shown: { ...state.shown, mapOnDisk: text } } : {}));
+      saidSaved();
     });
+  };
+  const saidSaved = () => {
+    const message = t('plantMap.saved');
+    setStatus(message);
+    announce(message);
   };
   const save = () => {
     const offer = saveTarget && usePlantMapSave.getState().offers[saveTarget];
     if (offer) offer.save().catch((error: unknown) => reportSaveFailure(offer.name, error, save));
+    else if (saveTarget)
+      // The bindings belong to a scene that Done closed and nobody saved: they are saved with it.
+      void saveEditedScenes(saveTarget).then(({ failed }) =>
+        failed[0] === undefined ? saidSaved() : notifySaveFailure(projectProblem?.file ?? 'plant-map.json', failed[0], save),
+      );
   };
   const act = (fn: () => ProblemAt | ProblemAt[] | null | void) => {
     if (disabled) return;

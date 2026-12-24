@@ -354,7 +354,14 @@ export function usePlantSession(
         const saved = await readSceneTexts(handle, ref.name);
         return saved.map ? saved : { scene: saved.scene, map: projectMap ?? '', mapFile: 'plant-map.json' };
       }
-      return projectScene === undefined ? undefined : { scene: projectScene, map: projectMap ?? '' };
+      if (projectScene === undefined) return undefined;
+      // Read now: what this document read when it was opened can be older than what an edit saved since.
+      const { directoryHandle, loadedFiles } = useIDEStore.getState();
+      const now = directoryHandle ? await readProjectSceneTexts(directoryHandle) : undefined;
+      return {
+        scene: fileText(loadedFiles, 'scene.json') ?? now?.scene ?? projectScene,
+        map: fileText(loadedFiles, 'plant-map.json') ?? now?.map ?? projectMap ?? '',
+      };
     };
     let read: PlantSceneFile | undefined;
     let at: { line: number; column: number } | undefined;

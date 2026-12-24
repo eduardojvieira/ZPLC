@@ -5,6 +5,7 @@
 import { t } from '../i18n';
 import type { ZPLCProjectConfig, ZPLCProjectV2 } from '../types';
 import { readProjectConfig, type ProjectConfigReadResult } from '../utils/fileSystem';
+import { seenSettings } from '../utils/seenSettings';
 import { unseenOnDisk } from './diskCheck';
 import { ask, assertAnswered, type ExternalConflict } from './externalConflicts';
 
@@ -27,7 +28,7 @@ export const settingsQuestion = (mine: ZPLCProjectConfig, disk: ZPLCProjectV2): 
 /** Throws, with the reason to show, when saving `mine` would replace settings nobody here has seen; it asks about them when it can. */
 export async function assertSettingsSeen(root: FileSystemDirectoryHandle, mine: ZPLCProjectConfig): Promise<void> {
   assertAnswered(PATH);
-  if ((await unseenOnDisk(root, PATH, undefined, JSON.stringify(mine))) === null) return;
+  if ((await unseenOnDisk(root, PATH, seenSettings(root), JSON.stringify(mine))) === null) return;
   const read = await readProjectConfig(root);
   if (read.kind === 'invalid') throw new Error(unreadableSettings(read));
   if (read.kind === 'valid') ask(settingsQuestion(mine, read.config));

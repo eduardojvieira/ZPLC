@@ -7,14 +7,13 @@ import type { PlantSceneFile } from '../contracts';
 import { parseScene } from '../core/scene';
 import { assertDiskSeen, type KnownText } from '../../store/diskCheck';
 import { assertAnswered } from '../../store/externalConflicts';
-import { noteSeen } from '../../utils/seenOnDisk';
 
 /** Plan choice: a scene is data, a megabyte holds thousands of parts. */
 export const MAX_SCENE_BYTES = 1024 * 1024;
 
 /** Counts the plant maps written by the map editor: the views that read a map from the disk read it again after each (FLW-005). */
 export const usePlantMapWrites = create<{ revision: number }>(() => ({ revision: 0 }));
-const mapWritten = () => usePlantMapWrites.setState(({ revision }) => ({ revision: revision + 1 }));
+export const mapWritten = () => usePlantMapWrites.setState(({ revision }) => ({ revision: revision + 1 }));
 const SCENES_FOLDER = 'scenes';
 const NAME = /^[A-Za-z0-9][A-Za-z0-9._ -]{0,63}$/;
 
@@ -89,7 +88,6 @@ async function write(root: FileSystemDirectoryHandle, path: string, text: string
     forgetOwnWrite(path);
     throw error;
   }
-  noteSeen(root, path, text);
 }
 
 /** What the disk held of a scene when the person's version was made from it (`store/diskCheck.ts`). */

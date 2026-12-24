@@ -7,7 +7,7 @@
  */
 
 import { t } from '../i18n';
-import { noteSeen } from './seenOnDisk';
+import { noteSettings } from './seenSettings';
 import type { FileLanguage, FileTreeNode, PLCLanguage, ZPLCProjectConfig, ZPLCProjectV2, ProjectFileWithHandle, POUType } from '../types';
 import { parseAndMigrateProject, type ProjectMigrationChange, type ProjectModelDiagnostic } from '../project/projectModel';
 import { getExtensionForLanguage, getFileLanguage, isFileSystemAccessSupported } from '../types';
@@ -254,8 +254,9 @@ function detectPOUType(filename: string): POUType | undefined {
  * save would write that over the letters of the person (RB-15): UTF-16 is known by its mark, and the rest is read as Windows-1252, the
  * encoding of the older tools, which gives every byte a character.
  */
-async function readDecoded(handle: FileSystemFileHandle): Promise<{ text: string; encoding?: string }> {
-  const file = await handle.getFile();
+const readDecoded = async (handle: FileSystemFileHandle) => decoded(await handle.getFile());
+
+async function decoded(file: File): Promise<{ text: string; encoding?: string }> {
   const text = await file.text();
   if (!text.includes('\uFFFD')) return { text };
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -369,9 +370,9 @@ export async function readProjectConfig(dirHandle: FileSystemDirectoryHandle): P
     if (file.size > PROJECT_CONFIG_MAX_BYTES) {
       return { kind: 'invalid', diagnostics: [{ path: '$', message: 'Project configuration exceeds the size limit' }] };
     }
-    const content = await file.text();
+    const { text: content } = await decoded(file);
     const parsed = parseAndMigrateProject(JSON.parse(content) as unknown);
-    if (parsed.ok) noteSeen(dirHandle, 'zplc.json', content);
+    if (parsed.ok) noteSettings(dirHandle, content);
     return parsed.ok
       ? {
           kind: 'valid',
@@ -395,7 +396,7 @@ export async function writeProjectConfig(dirHandle: FileSystemDirectoryHandle, c
   const content = JSON.stringify(parsed.project, null, 2);
   const configHandle = await dirHandle.getFileHandle('zplc.json', { create: true });
   await writeFileContent(configHandle, content);
-  noteSeen(dirHandle, 'zplc.json', content);
+  noteSettings(dirHandle, content);
   return parsed.project;
 }
 

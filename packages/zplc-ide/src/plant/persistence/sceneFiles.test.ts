@@ -23,7 +23,7 @@ class FakeDirectory {
   async getDirectoryHandle(name: string, options?: { create?: boolean }) {
     let directory = this.directories.get(name);
     if (!directory && options?.create) this.directories.set(name, (directory = new FakeDirectory()));
-    if (!directory) throw new Error('not found');
+    if (!directory) throw Object.assign(new Error('not found'), { name: 'NotFoundError' });
     return directory;
   }
   async *values() {
@@ -33,7 +33,7 @@ class FakeDirectory {
   async getFileHandle(name: string, options?: { create?: boolean }) {
     let file = this.files.get(name);
     if (!file && options?.create) this.files.set(name, (file = new FakeFile()));
-    if (!file) throw new Error('not found');
+    if (!file) throw Object.assign(new Error('not found'), { name: 'NotFoundError' });
     return file;
   }
 }

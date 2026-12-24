@@ -8,7 +8,7 @@ import { t } from '../i18n';
 import { parseAndMigrateProject } from '../project/projectModel';
 import type { ZPLCProjectV2 } from '../types';
 import { fileTreeFileId, readProjectConfig, readTextAt } from '../utils/fileSystem';
-import { seenText } from '../utils/seenOnDisk';
+import { seenSettings } from '../utils/seenSettings';
 import { sha256Text } from '../utils/sha256';
 import { sameContent } from './diskCheck';
 import { ask, useExternalConflicts } from './externalConflicts';
@@ -25,14 +25,15 @@ export function unsavedDocuments(): ModifiedFile[] {
   const { projectConfig, projectConfigDirty, directoryHandle } = useIDEStore.getState();
   // While the question about the settings is open the disk has a version the person did not take: the next start has to ask again.
   const asked = useExternalConflicts.getState().conflicts.some((conflict) => conflict.path === CONFIG);
-  const settingsDisk = asked ? null : directoryHandle ? seenText(directoryHandle, CONFIG) : undefined;
+  const settingsDisk = asked ? null : directoryHandle ? seenSettings(directoryHandle) : undefined;
   return [
     ...(projectConfig && projectConfigDirty ? [{ path: CONFIG, content: JSON.stringify(projectConfig, null, 2), disk: settingsDisk }] : []),
     ...unsavedSceneFiles(),
-    ...Object.values(usePlantMapSave.getState().offers).map(({ key, text, known }) => {
-      const path = sceneFilePaths(key === 'project' ? null : key.slice('file:'.length)).map;
-      return { path, content: text, disk: (directoryHandle && seenText(directoryHandle, path)) ?? known };
-    }),
+    ...Object.values(usePlantMapSave.getState().offers).map(({ key, text, known }) => ({
+      path: sceneFilePaths(key === 'project' ? null : key.slice('file:'.length)).map,
+      content: text,
+      disk: known,
+    })),
   ];
 }
 

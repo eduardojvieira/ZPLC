@@ -23,6 +23,8 @@ const { createSceneEditor } = await import('../editor/model');
 const { parseScene } = await import('../core/scene');
 const { useIDEStore } = await import('../../store/useIDEStore');
 const { useNotifications } = await import('../../store/notifications');
+const { usePlantMapSave } = await import('../../store/saveAll');
+const { usePlantEdit } = await import('../editSession');
 const { usePlantChoice } = await import('./usePlantChoice');
 
 registerParts(
@@ -71,6 +73,8 @@ const fakeRoot = () => {
 beforeEach(() => usePlantChoice.getState().show(undefined));
 afterEach(() => {
   useIDEStore.setState({ directoryHandle: null } as never);
+  usePlantMapSave.setState({ offers: {} }); // bindings a test left unsaved are not the next file's
+  usePlantEdit.setState({ unsaved: {} });
   usePlantMapProblems.getState().publish([]);
   useIDEStore.setState({ loadedFiles: new Map(), activeFileId: null });
 });
@@ -195,6 +199,36 @@ describe('the plant map editor (PLS-006, SCN-012, SCN-013, LNK-002)', () => {
     await dom.waitFor(() =>
       expect(useNotifications.getState().items.at(-1)).toMatchObject({ kind: 'save', status: 'error', detail: 'the disk is full' }),
     );
+  });
+
+  it('bindings of a scene that Done closed and nobody saved are saved with it, also after the tab was left', async () => {
+    const { root, written } = fakeRoot();
+    useIDEStore.setState({
+      directoryHandle: root,
+      loadedFiles: new Map([
+        ['scene.json', file('scene.json', 'SCENARIO', sceneText)],
+        ['plant-map.json', file('plant-map.json', 'SCENARIO', mapText)],
+      ]),
+      activeFileId: 'scene.json',
+    } as never);
+    const closed = { file: { ...scene, name: 'Edited' }, map: mapText, baseline: null, project: root, known: { scene: null, map: null } };
+    usePlantEdit.setState({ unsaved: { project: closed } });
+    let view = dom.render(<PlantMapEditor ioMap={EMPTY} />);
+    const bind = async (signal: string, point: string) => {
+      await view.user.type(dom.screen.getByRole('textbox', { name: dom.t('plantEditor.point', { signal }) }), point);
+      await view.user.click(dom.screen.getByRole('button', { name: dom.t('plantEditor.bind', { signal }) }));
+    };
+    await bind(first.name, 'Main.X');
+    expect(usePlantMapSave.getState().offers).toEqual({});
+    view.unmount();
+    view = dom.render(<PlantMapEditor ioMap={EMPTY} />);
+    await bind(signals[1]!.name, 'Main.Y');
+    await view.user.click(dom.screen.getByRole('button', { name: dom.t('plantMap.save') }));
+    await dom.waitFor(() => expect(Object.keys(written).sort()).toEqual(['plant-map.json', 'scene.json']));
+    expect(written['plant-map.json']).toContain('Main.X');
+    expect(written['plant-map.json']).toContain('Main.Y');
+    expect(JSON.parse(written['scene.json']!).name).toBe('Edited');
+    expect(usePlantEdit.getState().unsaved).toEqual({});
   });
 
   it('SCN-014 a signal is bound by keyboard with Enter without pointer events', async () => {

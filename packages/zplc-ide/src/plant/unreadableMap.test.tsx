@@ -75,7 +75,7 @@ describe('a plant map that cannot be read (R4-16)', () => {
       disk.set('plant-map.json', text);
       const edit = usePlantEdit.getState;
       for (const done of [false, true]) {
-        edit().begin({ scene, map: null, unreadableMap: text }, 'project');
+        edit().begin({ scene, map: null, unreadableMap: text, known: { scene: disk.get('scene.json')!, map: text } }, 'project');
         const signal = edit().editor!.signals()[0]!.name;
         expect(edit().mapEditor!.bind(signal, 'Main.Start')).not.toBeNull();
         const part = edit().editor!.toFile().parts[0]!;
@@ -101,7 +101,8 @@ describe('a plant map that cannot be read (R4-16)', () => {
   it('is taken as soon as it is corrected outside, and the edits of the scene stay', async () => {
     disk.set('plant-map.json', BROKEN['cut short']!);
     const edit = usePlantEdit.getState;
-    edit().begin({ scene, map: null, unreadableMap: BROKEN['cut short']! }, 'project');
+    const cut = BROKEN['cut short']!;
+    edit().begin({ scene, map: null, unreadableMap: cut, known: { scene: disk.get('scene.json')!, map: cut } }, 'project');
     const part = edit().editor!.toFile().parts[0]!;
     edit().editor!.move(part.id, [part.position[0] + 1, part.position[1], part.position[2] + 1]);
     disk.set('plant-map.json', mapText);

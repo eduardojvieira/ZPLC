@@ -7,7 +7,6 @@
  */
 import { sameJson } from '../project/projectModel';
 import { readTextAt } from '../utils/fileSystem';
-import { seenText } from '../utils/seenOnDisk';
 import { ask, assertAnswered, type ExternalConflict } from './externalConflicts';
 
 /** Whether two texts are the same, or the same JSON written differently. */
@@ -20,16 +19,17 @@ export function sameContent(left: string, right: string): boolean {
   }
 }
 
-/** What the disk held when the person's version was made from it: null when it held no such file, undefined when nobody knows. */
+/**
+ * The text on disk that the person's version was made from: null when there was no such file, undefined when nobody knows. Each unsaved
+ * version has its own. That ZPLC wrote a text says nothing: it may have written it for another version of the person.
+ */
 export type KnownText = string | null | undefined;
 
-/** The text on disk at `path` when it is none that was seen here and not `next` either: what a save would lose. */
+/** The text on disk at `path` when it is neither `known` nor `next`: what a save would lose. */
 export async function unseenOnDisk(root: FileSystemDirectoryHandle, path: string, known: KnownText, next: string): Promise<string | null> {
-  const seen = seenText(root, path);
-  if (known === undefined && seen === undefined) return null;
   const disk = await readTextAt(root, path);
   if (disk === null || disk.trim() === '') return null; // nothing there: nothing to lose
-  return [known, seen, next].some((text) => typeof text === 'string' && sameContent(text, disk)) ? null : disk;
+  return [known, next].some((text) => typeof text === 'string' && sameContent(text, disk)) ? null : disk;
 }
 
 /** Asks about the version on disk and throws, with the reason to show, when a save of `next` would replace one nobody here has seen. */

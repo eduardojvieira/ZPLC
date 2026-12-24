@@ -1187,6 +1187,7 @@ describe('useIDEStore deferred saves', () => {
 
   it('clears a migration preview only after saving its current configuration', async () => {
     const configHandle = {
+      getFile: absentFile,
       createWritable: async () => ({ write: async () => {}, close: async () => {} }),
     } as unknown as FileSystemFileHandle;
     const directoryHandle = {
@@ -1211,6 +1212,7 @@ describe('useIDEStore deferred saves', () => {
 
   it('keeps a migration preview when saving the configuration fails', async () => {
     const configHandle = {
+      getFile: absentFile,
       createWritable: async () => ({
         write: async () => {},
         close: async () => {
@@ -1242,6 +1244,7 @@ describe('useIDEStore deferred saves', () => {
     const closeStarted = deferred<void>();
     const completeWrite = deferred<void>();
     const configHandle = {
+      getFile: absentFile,
       createWritable: async () => ({
         write: async () => {},
         close: () => {
@@ -1273,6 +1276,7 @@ describe('useIDEStore deferred saves', () => {
     const closeStarted = deferred<void>();
     const completeWrite = deferred<void>();
     const configHandle = {
+      getFile: absentFile,
       createWritable: async () => ({
         write: async () => {},
         close: () => {

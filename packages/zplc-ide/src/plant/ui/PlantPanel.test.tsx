@@ -1363,7 +1363,7 @@ describe('a plant map saved by the map editor and the plant shown (FLW-005, SCN-
     const r = rig('ok', 'stopped');
     dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
     await dom.waitFor(() => expect(runPoint()).toBe('BeltToSensor.Run'));
-    await dom.act(async () => saveProjectPlantMap(root, saved));
+    await dom.act(async () => saveProjectPlantMap(root, saved, belt.map));
     await dom.waitFor(() => expect(runPoint()).toBe('BeltToSensor.RunSaved'));
   });
 
@@ -1375,7 +1375,7 @@ describe('a plant map saved by the map editor and the plant shown (FLW-005, SCN-
     const built = r.cores.length;
     const disposed = r.log.filter((line) => line.startsWith('dispose')).length;
     const session = r.sessions.at(-1)!;
-    await dom.act(async () => saveProjectPlantMap(root, saved));
+    await dom.act(async () => saveProjectPlantMap(root, saved, belt.map));
     await dom.settle();
     expect(r.cores.length).toBe(built);
     expect(r.log.filter((line) => line.startsWith('dispose'))).toHaveLength(disposed);
@@ -1384,5 +1384,27 @@ describe('a plant map saved by the map editor and the plant shown (FLW-005, SCN-
     expect(runPoint()).toBe('BeltToSensor.Run');
     await dom.act(async () => session.stop());
     await dom.waitFor(() => expect(runPoint()).toBe('BeltToSensor.RunSaved'));
+  });
+
+  it('an edited scene of the project is shown from its files again once it was saved and its map was written since', async () => {
+    const root = project();
+    const r = rig('ok', 'stopped');
+    const { usePlantEdit, saveEditedScenes } = await import('../editSession');
+    dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
+    await dom.waitFor(() => expect(runPoint()).toBe('BeltToSensor.Run'));
+    await dom.act(async () => dom.fireEvent.click(document.querySelector('[data-plant-edit-scene]')!));
+    dom.act(() => void usePlantEdit.getState().editor!.place('belt-x', 'belt', [4, 0, 4]));
+    await dom.act(async () => dom.fireEvent.click(document.querySelector('[data-plant-edit-done]')!));
+    await dom.act(async () => void (await saveEditedScenes()));
+    const parts = () => usePlantChoice.getState().shown?.scene.parts.length;
+    const edited = parts();
+    await dom.act(async () => saveProjectPlantMap(root, saved, usePlantChoice.getState().shown!.mapOnDisk));
+    await dom.waitFor(() => expect(runPoint()).toBe('BeltToSensor.RunSaved'));
+    expect(parts()).toBe(edited);
+    // and an edit that begins now goes on from the saved bindings, with no question
+    await dom.act(async () => dom.fireEvent.click(document.querySelector('[data-plant-edit-scene]')!));
+    dom.act(() => void usePlantEdit.getState().editor!.place('belt-y', 'belt', [8, 0, 8]));
+    await dom.act(async () => expect((await saveEditedScenes()).failed).toEqual([]));
+    expect(await (await root.getFileHandle('plant-map.json')).getFile().then((file) => file.text())).toContain('RunSaved');
   });
 });

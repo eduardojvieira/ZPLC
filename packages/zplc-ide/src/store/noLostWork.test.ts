@@ -1,5 +1,6 @@
 /** Nothing is overwritten or dropped before the person answers, and what a crash may take is kept (external review 4, unit C). */
 import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
+import { memoryFolder } from '../test/memoryFolder';
 import { projectLoaderStub } from '../test/projectLoaderStub';
 
 await mock.module('../utils/projectLoader', () => projectLoaderStub());
@@ -26,31 +27,7 @@ const SCENES = join(import.meta.dir, '../../plant-scenes/belt-to-sensor');
 const sceneText = readFileSync(join(SCENES, 'scene.json'), 'utf8');
 const mapText = readFileSync(join(SCENES, 'plant-map.json'), 'utf8');
 
-const notFound = () => Object.assign(new Error('not found'), { name: 'NotFoundError' });
-/** A project folder in memory, by path: what an agent or git writes goes straight into `disk`. */
-const disk = new Map<string, string>();
-const fileAt = (path: string): FileSystemFileHandle =>
-  ({
-    kind: 'file',
-    name: path.split('/').at(-1),
-    getFile: async () => {
-      const text = disk.get(path);
-      if (text === undefined) throw notFound();
-      return { size: text.length, text: async () => text };
-    },
-    createWritable: async () => ({ write: async (text: string) => void disk.set(path, text), close: async () => undefined }),
-  }) as unknown as FileSystemFileHandle;
-const directory = (prefix: string): FileSystemDirectoryHandle =>
-  ({
-    kind: 'directory',
-    name: prefix || 'project',
-    queryPermission: async () => 'granted',
-    getDirectoryHandle: async (name: string) => directory(`${prefix}${name}/`),
-    getFileHandle: async (name: string, options?: { create?: boolean }) => {
-      if (!disk.has(prefix + name) && !options?.create) throw notFound();
-      return fileAt(prefix + name);
-    },
-  }) as unknown as FileSystemDirectoryHandle;
+const { disk, notFound, fileAt, directory } = memoryFolder();
 
 const MAIN = 'file:src/main.st';
 const CONFIG = {
@@ -86,7 +63,7 @@ const outside = async (path: string, text: string) => {
   await followExternalChange({ paths: [path], overflow: false });
 };
 
-beforeEach(() => {
+beforeEach(async () => {
   disk.clear();
   disk.set('src/main.st', 'before');
   disk.set('zplc.json', JSON.stringify(CONFIG));
@@ -104,6 +81,7 @@ beforeEach(() => {
     consoleEntries: [],
     loadedFiles: new Map([[MAIN, { ...main, isModified: false, handle: fileAt('src/main.st') }]]),
   } as never);
+  await readProjectConfig(useIDEStore.getState().directoryHandle!); // as opening the project does
 });
 
 afterEach(() => {
@@ -616,6 +594,63 @@ describe('the work already saved under the name of a scene that ships with ZPLC'
     expect(disk.has(SECOND)).toBe(true);
   });
 
+  it('nor is a map alone under that name, and two saves at once write one scene', async () => {
+    disk.set(MAP, ownMap);
+    edit('belt-to-sensor', true);
+    const results = await Promise.all([saveAllDocuments(), autosaveDocuments()]);
+    expect(results[0]).toEqual({ saved: 1, failed: [] });
+    expect(disk.get(MAP)).toBe(ownMap);
+    expect([...disk.keys()].filter((path) => path.startsWith('scenes/Belt')).sort()).toEqual([
+      SECOND.replace('.scene.', '.plant-map.'),
+      SECOND,
+      MAP,
+    ]);
+  });
+
+  it('a save that begins while another one writes goes on in the same files, with no question', async () => {
+    let writing!: () => void;
+    const started = new Promise<void>((resolve) => (writing = resolve));
+    const scenes = directory('scenes/');
+    const slow = async (name: string, options?: { create?: boolean }) => ({
+      ...(await scenes.getFileHandle(name, options)),
+      createWritable: async () => {
+        if (name.includes('plant-map')) writing(); // the scene is on the disk, its map is not
+        await Bun.sleep(2);
+        return fileAt(`scenes/${name}`).createWritable();
+      },
+    });
+    const root = { ...directory(''), getDirectoryHandle: async () => ({ ...scenes, getFileHandle: slow }) };
+    useIDEStore.setState({ directoryHandle: root as unknown as FileSystemDirectoryHandle });
+    edit('belt-to-sensor');
+    const first = autosaveDocuments();
+    await started;
+    move(2);
+    const second = await saveAllDocuments();
+    await first;
+    expect(second).toEqual({ saved: 1, failed: [] });
+    expect(questions()).toEqual([]);
+    expect([...disk.keys()].filter((path) => path.startsWith('scenes/Belt'))).toEqual([SCENE, MAP]);
+    expect(JSON.parse(disk.get(SCENE)!)).toEqual(usePlantEdit.getState().editor!.toFile());
+  });
+
+  it('a file of the session that another program changed is asked about; taking it leaves it, and the edit gets other files', async () => {
+    const theirs = JSON.stringify({ ...shipped(), name: 'Theirs' });
+    for (const choice of ['disk', 'mine'] as const) {
+      for (const path of [...disk.keys()]) if (path.startsWith('scenes/Belt')) disk.delete(path);
+      edit('belt-to-sensor');
+      await saveAllDocuments();
+      disk.set(SCENE, theirs);
+      move(2);
+      expect((await saveAllDocuments()).saved).toBe(0);
+      expect(questions()).toEqual([SCENE]);
+      resolveConflict(SCENE, choice);
+      expect((await saveAllDocuments()).saved).toBe(1);
+      expect(disk.get(SCENE) === theirs).toBe(choice === 'disk');
+      expect(disk.has(SECOND)).toBe(choice === 'disk');
+      forget();
+    }
+  });
+
   it('nor by a recovery copy of such an edit, restored and saved', async () => {
     const before = await own();
     edit('belt-to-sensor', true);
@@ -863,5 +898,74 @@ describe('a file that changed on disk between the crash and the Restore', () => 
     await start();
     await restoreUnsaved(settings!.path, settings!.content, settings!.disk);
     expect(questions()).toEqual(['zplc.json']);
+  });
+});
+
+describe('"Keep my version" of zplc.json ends the question', () => {
+  const legacy = JSON.stringify({
+    name: 'Theirs',
+    version: '1.0.0',
+    tasks: [{ name: 'Main', type: 'CYCLIC', interval: 20, priority: 2, file: 'main.st' }],
+  });
+  const latin1 = Buffer.from(JSON.stringify({ ...CONFIG, name: 'V\u00e1lvula' }), 'latin1');
+
+  it('when the version on disk is of the older schema', async () => {
+    for (const watched of [true, false]) {
+      useIDEStore.getState().updateProjectConfig({ name: 'Mine' });
+      if (watched) await outside('zplc.json', legacy);
+      else {
+        disk.set('zplc.json', legacy);
+        expect((await saveAllDocuments()).saved).toBe(0); // the save asks by itself
+      }
+      expect(questions()).toEqual(['zplc.json']);
+      resolveConflict('zplc.json', 'mine');
+      expect(await saveAllDocuments()).toEqual({ saved: 1, failed: [] });
+      expect(questions()).toEqual([]);
+      expect(JSON.parse(disk.get('zplc.json')!).name).toBe('Mine');
+    }
+  });
+
+  it('when the version on disk is not UTF-8, and its letters are read whole', async () => {
+    let written: string | null = null;
+    const file = {
+      kind: 'file',
+      name: 'zplc.json',
+      getFile: async () =>
+        written === null
+          ? {
+              size: latin1.length,
+              text: async () => new TextDecoder().decode(latin1),
+              arrayBuffer: async () => new Uint8Array(latin1).buffer,
+            }
+          : { size: 1, text: async () => written },
+      createWritable: async () => ({ write: async (text: string) => void (written = text), close: async () => undefined }),
+    };
+    const root = { ...directory(''), getFileHandle: async () => file } as unknown as FileSystemDirectoryHandle;
+    const read = await readProjectConfig(root);
+    expect(read.kind === 'valid' && read.config.name).toBe('V\u00e1lvula');
+    const other = { ...root } as FileSystemDirectoryHandle; // the settings of the window come from an earlier text
+    useIDEStore.setState({ directoryHandle: other });
+    useIDEStore.getState().updateProjectConfig({ name: 'Mine' });
+    expect((await saveAllDocuments()).saved).toBe(0);
+    resolveConflict('zplc.json', 'mine');
+    expect(await saveAllDocuments()).toEqual({ saved: 1, failed: [] });
+    expect(JSON.parse(written!).name).toBe('Mine');
+  });
+});
+
+describe('bindings made to a scene that Done closed and nobody saved', () => {
+  it('belong to that one unsaved version: they are saved with it, and editing again goes on from them', async () => {
+    const root = useIDEStore.getState().directoryHandle!;
+    const mine = mapText.replace(/"point": "[^"]*"/, '"point": "Main.Mine"');
+    edit('project', true);
+    offerPlantMap(root, 'project', mine, mapText);
+    expect(usePlantMapSave.getState().offers).toEqual({});
+    const known = { scene: sceneText, map: mapText };
+    const scene = usePlantEdit.getState().unsaved.project!.file;
+    usePlantEdit.getState().begin({ scene, map: JSON.parse(mapText), known }, 'project'); // the document still draws the older map
+    usePlantEdit.getState().end();
+    expect(await saveAllDocuments()).toEqual({ saved: 1, failed: [] });
+    expect(disk.get('plant-map.json')).toContain('Main.Mine');
+    expect(questions()).toEqual([]);
   });
 });

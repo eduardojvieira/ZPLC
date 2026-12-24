@@ -21,8 +21,7 @@ import { planExternalChanges } from './externalChanges';
 import { useProjectSources } from './projectSources';
 import { useIDEStore } from './useIDEStore';
 import { usePlantDocument } from './usePlantDocument';
-import { sceneEditText, sceneEditsOf, takeSceneFromDisk } from '../plant/editSession';
-import { noteSeen } from '../utils/seenOnDisk';
+import { answerSceneFile, sceneEditText, sceneEditsOf, takeSceneFromDisk } from '../plant/editSession';
 import { SHOW_OUTPUT } from './consoleEntries';
 import { sameContent } from './diskCheck';
 import { settingsQuestion, unreadableSettings } from './settingsCheck';
@@ -221,9 +220,9 @@ export function resolveConflict(path: string, choice: 'mine' | 'disk'): void {
   const state = useIDEStore.getState();
   const file = [...state.loadedFiles.values()].find((candidate) => candidate.path === path);
   setConflicts((previous) => previous.filter((item) => item.path !== path));
-  // Whatever the answer, the person has seen this version: the next save may go over it (RB-14).
-  if (state.directoryHandle && conflict.disk !== null) noteSeen(state.directoryHandle, path, conflict.disk);
+  // Each version keeps the text it may go over (RB-14). That of the settings was noted when the question read the file.
   if (conflict.scene) {
+    if (conflict.disk !== null) answerSceneFile(path, conflict.disk, choice);
     // Loading drops the unsaved edits of this file and reads it again; keeping leaves them as they are.
     if (choice === 'disk' && conflict.disk !== null) {
       takeSceneFromDisk(path, conflict.disk);
