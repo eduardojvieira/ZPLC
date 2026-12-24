@@ -82,13 +82,13 @@ describe('plant I/O mode in the plant document (PLS-008, LNK-008, LNK-010)', () 
         return { text, view };
       };
       const plain = await ask({ onTerminals: [], network: false });
-      for (const words of [says.all, says.pins, says.harm, says.end]) expect(plain.text).toContain(words);
+      for (const words of [says.bound, says.pins, says.harm, says.end]) expect(plain.text).toContain(words);
+      expect(plain.text).not.toContain(says.all); // an input without an address is not fed either
       expect(plain.text).not.toContain('MQTT');
       await plain.view.user.click(dom.screen.getByRole('button', { name: t('plant.ioMode.cancel') }));
       plain.view.unmount();
       const { text, view } = await ask({ onTerminals: ['EyeFar (%IX0.1)', 'Door (%IX0.2)'], network: true });
       for (const words of [says.bound, says.others, says.pins, says.harm, says.end, says.network]) expect(text).toContain(words);
-      expect(text).not.toContain(says.all);
       await view.user.click(dom.screen.getByRole('button', { name: t('plant.ioMode.confirm') }));
       const box = dom.screen.getByRole('checkbox', { name: t('plant.ioMode.mirror') });
       expect(document.getElementById(box.getAttribute('aria-describedby')!)?.textContent).toContain(says.moves);
