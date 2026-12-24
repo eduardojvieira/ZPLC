@@ -159,9 +159,11 @@ describe('Sequential function chart editor in a browser (VF-007, LNG-012)', () =
     const app = await browserApp();
     await app.cdp.command('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
     await openBlinky(app);
+    // chosen before the panels take the height
+    await select(app, 'trans_off_to_on');
     await app.eval(`import('/src/store/useIDEStore.ts').then(({ useIDEStore }) => useIDEStore.setState({ isConsoleCollapsed: false }))`);
     await app.click('[data-declare-view="variables"]');
-    await select(app, 'trans_off_to_on');
+    await app.eval(`document.querySelector('.react-flow__node[data-id="trans_off_to_on"]').focus()`);
     for (const [key, steps, transitions, id] of [
       ['t', 2, 3, 'transition_1'],
       ['s', 3, 3, 'step_1'],
