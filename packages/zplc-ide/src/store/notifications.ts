@@ -162,6 +162,8 @@ interface NotificationState {
   report(result: NotificationResult): void;
   dismiss(id: string): void;
   dismissKind(kind: NotificationKind): void;
+  /** The program built inside another action (a check, the tests): a failed build is over, with no notice of its own. */
+  programBuilt(): void;
   setRecoveryDisabled(kind: NotificationKind, disabled: boolean): void;
   expire(): void;
   clear(): void;
@@ -204,6 +206,11 @@ export const useNotifications = create<NotificationState>((set) => ({
     set((state) => {
       const items = state.items.filter((entry) => entry.kind !== kind);
       return items.length === state.items.length ? state : { items };
+    }),
+  programBuilt: () =>
+    set((state) => {
+      const over = (entry: AppNotification) => isFinished(entry) && entry.status !== 'success' && settles('build', entry);
+      return state.items.some(over) ? { items: state.items.filter((entry) => !over(entry)) } : state;
     }),
   setRecoveryDisabled: (kind, disabled) =>
     set((state) => {

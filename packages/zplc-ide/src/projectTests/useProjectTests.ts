@@ -170,6 +170,7 @@ export const useProjectTests = create<ProjectTestsState>((set, get) => ({
   publishResult: (result, { projectSession, compilerRunId, target, announced }) => {
     const presentation = presentWorkspaceTestResult(result);
     useWorkspaceTestResult.getState().publish(presentation);
+    if (presentation.kind === 'passed' || presentation.kind === 'assertion-failed') useNotifications.getState().programBuilt();
     if (presentation.kind !== 'cancelled' && presentation.kind !== 'infrastructure-unavailable') {
       const at = Date.now();
       const records = { ...get().records };

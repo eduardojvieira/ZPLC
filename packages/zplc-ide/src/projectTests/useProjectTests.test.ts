@@ -8,6 +8,7 @@ await mock.module('../utils/projectLoader', () =>
   projectLoaderStub({ getAvailableProjects: () => [], loadProject: () => null, loadProjectAssets: () => null }),
 );
 const { useIDEStore } = await import('../store/useIDEStore');
+const { useNotifications } = await import('../store/notifications');
 const { useProjectTests, statusOf } = await import('./useProjectTests');
 const { useWorkspaceTestResult } = await import('../shell/workspaceTestResult');
 
@@ -119,6 +120,15 @@ describe('project tests store', () => {
     expect(statusOf(records['tests/a.scenario.json'], current())).toBe('passed');
     expect(statusOf(records['tests/b.scenario.json'], current())).toBe('notRun');
     expect(useProjectTests.getState().running).toBeNull();
+  });
+
+  it('a run of the tests that builds the program ends the notice of the failed build', async () => {
+    useNotifications.getState().clear();
+    useNotifications.getState().report({ kind: 'build', status: 'error', title: 'Build failed', details: 'problems' });
+    await useProjectTests.getState().refresh();
+    await useProjectTests.getState().run(['tests/a.scenario.json']);
+    expect(useNotifications.getState().items.filter((entry) => entry.kind === 'build')).toEqual([]);
+    useNotifications.getState().clear();
   });
 
   it('TST-001 a run of everything records every test and publishes the result for the lessons and the plant', async () => {

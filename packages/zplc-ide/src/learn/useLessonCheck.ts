@@ -24,6 +24,7 @@ import { prepareProjectTestRun, type RunRefusal } from '../projectTests/runProje
 import { sayTests, useProjectTests } from '../projectTests/useProjectTests';
 import { t, tn } from '../i18n';
 import { useSceneUnsaved } from '../plant/editSession';
+import { useNotifications } from '../store/notifications';
 import { useIDEStore } from '../store/useIDEStore';
 import { linkProjectWorkspace } from '../utils/workspaceTestLink';
 import { useLearnUi } from './learnUi';
@@ -161,6 +162,7 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
     if (doesNotBuild(outcome)) runCommand('build.compile');
     if (typeof outcome === 'object' && outcome.status === 'done') {
       onRecord(outcome.record);
+      if (useIDEStore.getState().compilerRunId === runCompilerRunId) useNotifications.getState().programBuilt();
       if (outcome.testResult !== undefined && useIDEStore.getState().compilerRunId === runCompilerRunId) {
         const scenarioPath = LESSON_INDEX.lessons.find((entry) => entry.id === lessonId)?.scenario.path ?? outcome.record.scenarioId;
         useProjectTests.getState().publishResult(outcome.testResult, {
