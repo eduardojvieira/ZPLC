@@ -1054,20 +1054,15 @@ El esquema, las listas y los ejemplos de abajo se leen de `packages/zplc-ide/src
 
 ## Ejemplos resueltos
 
-### Enclavamiento de marcha y paro, un peldaño con temporizador TON y un MOVE a un visualizador
+### Contacts in series, a TON timer rung, a set and a reset coil, and a MOVE to a display
 
 ```json
 {
   "name": "Belt",
-  "description": "Start runs the belt until the box reaches EyeFar; Late comes on if that takes over 5 s.",
+  "description": "The belt runs while Start is held, until the box reaches EyeFar; Late comes on if that takes over 5 s.",
   "version": "1.0.0",
   "variables": {
     "local": [
-      {
-        "name": "Running",
-        "type": "BOOL",
-        "comment": "Latch: the belt was started and the box has not arrived"
-      },
       {
         "name": "RunTimer",
         "type": "TON",
@@ -1105,7 +1100,7 @@ El esquema, las listas y los ejemplos de abajo se leen de `packages/zplc-ide/src
         "name": "Late",
         "type": "BOOL",
         "address": "%Q0.2",
-        "comment": "The box took over 5 s"
+        "comment": "The box took over 5 s; the next arrival clears it"
       },
       {
         "name": "Speed",
@@ -1119,7 +1114,7 @@ El esquema, las listas y los ejemplos de abajo se leen de `packages/zplc-ide/src
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "Start sets the latch.",
+      "comment": "The belt runs while Start is held and no box is at EyeFar.",
       "gridConfig": {
         "cols": 8,
         "rows": 1,
@@ -1139,7 +1134,13 @@ El esquema, las listas y los ejemplos de abajo se leen de `packages/zplc-ide/src
             "hasWire": true
           },
           {
-            "element": null,
+            "element": {
+              "id": "r1_1",
+              "type": "contact_nc",
+              "variable": "EyeFar",
+              "row": 0,
+              "col": 1
+            },
             "hasWire": true
           },
           {
@@ -1165,8 +1166,8 @@ El esquema, las listas y los ejemplos de abajo se leen de `packages/zplc-ide/src
           {
             "element": {
               "id": "r1_out",
-              "type": "coil_set",
-              "variable": "Running",
+              "type": "coil",
+              "variable": "Run",
               "row": 0,
               "col": 7
             },
@@ -1178,7 +1179,7 @@ El esquema, las listas y los ejemplos de abajo se leen de `packages/zplc-ide/src
     {
       "id": "rung_2",
       "number": 2,
-      "comment": "EyeFar resets it; the later rung wins.",
+      "comment": "A Start press puts one box on the belt.",
       "gridConfig": {
         "cols": 8,
         "rows": 1,
@@ -1191,7 +1192,7 @@ El esquema, las listas y los ejemplos de abajo se leen de `packages/zplc-ide/src
             "element": {
               "id": "r2_0",
               "type": "contact_no",
-              "variable": "EyeFar",
+              "variable": "Start",
               "row": 0,
               "col": 0
             },
@@ -1224,8 +1225,8 @@ El esquema, las listas y los ejemplos de abajo se leen de `packages/zplc-ide/src
           {
             "element": {
               "id": "r2_out",
-              "type": "coil_reset",
-              "variable": "Running",
+              "type": "coil",
+              "variable": "Emit",
               "row": 0,
               "col": 7
             },
@@ -1237,7 +1238,7 @@ El esquema, las listas y los ejemplos de abajo se leen de `packages/zplc-ide/src
     {
       "id": "rung_3",
       "number": 3,
-      "comment": "The belt follows the latch.",
+      "comment": "Time the run.",
       "gridConfig": {
         "cols": 8,
         "rows": 1,
@@ -1250,7 +1251,7 @@ El esquema, las listas y los ejemplos de abajo se leen de `packages/zplc-ide/src
             "element": {
               "id": "r3_0",
               "type": "contact_no",
-              "variable": "Running",
+              "variable": "Run",
               "row": 0,
               "col": 0
             },
@@ -1283,124 +1284,6 @@ El esquema, las listas y los ejemplos de abajo se leen de `packages/zplc-ide/src
           {
             "element": {
               "id": "r3_out",
-              "type": "coil",
-              "variable": "Run",
-              "row": 0,
-              "col": 7
-            },
-            "hasWire": true
-          }
-        ]
-      ]
-    },
-    {
-      "id": "rung_4",
-      "number": 4,
-      "comment": "A Start press puts one box on the belt.",
-      "gridConfig": {
-        "cols": 8,
-        "rows": 1,
-        "cellWidth": 80,
-        "cellHeight": 60
-      },
-      "grid": [
-        [
-          {
-            "element": {
-              "id": "r4_0",
-              "type": "contact_no",
-              "variable": "Start",
-              "row": 0,
-              "col": 0
-            },
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": {
-              "id": "r4_out",
-              "type": "coil",
-              "variable": "Emit",
-              "row": 0,
-              "col": 7
-            },
-            "hasWire": true
-          }
-        ]
-      ]
-    },
-    {
-      "id": "rung_5",
-      "number": 5,
-      "comment": "Time the run.",
-      "gridConfig": {
-        "cols": 8,
-        "rows": 1,
-        "cellWidth": 80,
-        "cellHeight": 60
-      },
-      "grid": [
-        [
-          {
-            "element": {
-              "id": "r5_0",
-              "type": "contact_no",
-              "variable": "Running",
-              "row": 0,
-              "col": 0
-            },
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": {
-              "id": "r5_out",
               "type": "function_block",
               "fbType": "TON",
               "instance": "RunTimer",
@@ -1417,8 +1300,8 @@ El esquema, las listas y los ejemplos de abajo se leen de `packages/zplc-ide/src
       ]
     },
     {
-      "id": "rung_6",
-      "number": 6,
+      "id": "rung_4",
+      "number": 4,
       "comment": "Five seconds without the box is late.",
       "gridConfig": {
         "cols": 8,
@@ -1430,7 +1313,7 @@ El esquema, las listas y los ejemplos de abajo se leen de `packages/zplc-ide/src
         [
           {
             "element": {
-              "id": "r6_0",
+              "id": "r4_0",
               "type": "contact_no",
               "variable": "RunTimer.Q",
               "row": 0,
@@ -1464,8 +1347,8 @@ El esquema, las listas y los ejemplos de abajo se leen de `packages/zplc-ide/src
           },
           {
             "element": {
-              "id": "r6_out",
-              "type": "coil",
+              "id": "r4_out",
+              "type": "coil_set",
               "variable": "Late",
               "row": 0,
               "col": 7
@@ -1476,8 +1359,67 @@ El esquema, las listas y los ejemplos de abajo se leen de `packages/zplc-ide/src
       ]
     },
     {
-      "id": "rung_7",
-      "number": 7,
+      "id": "rung_5",
+      "number": 5,
+      "comment": "The box clears it; the later rung wins.",
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "r5_0",
+              "type": "contact_no",
+              "variable": "EyeFar",
+              "row": 0,
+              "col": 0
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "r5_out",
+              "type": "coil_reset",
+              "variable": "Late",
+              "row": 0,
+              "col": 7
+            },
+            "hasWire": true
+          }
+        ]
+      ]
+    },
+    {
+      "id": "rung_6",
+      "number": 6,
       "comment": "Show the belt speed.",
       "gridConfig": {
         "cols": 8,
@@ -1489,7 +1431,7 @@ El esquema, las listas y los ejemplos de abajo se leen de `packages/zplc-ide/src
         [
           {
             "element": {
-              "id": "r7_0",
+              "id": "r6_0",
               "type": "function",
               "functionName": "MOVE",
               "operands": [

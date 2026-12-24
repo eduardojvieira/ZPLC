@@ -59,14 +59,17 @@ export const LANGUAGE_EXAMPLES = {
     version: '1.0.0',
     variables: io(['Start', 'Done'], 'Pump'),
     steps: [
-      { id: 'idle', name: 'Idle', isInitial: true, position: { x: 200, y: 40 }, actions: [] },
+      { id: 'idle', name: 'Idle', isInitial: true, position: { x: 200, y: 40 }, actions: [{ qualifier: 'N', actionName: 'StopPump' }] },
       { id: 'run', name: 'Run', isInitial: false, position: { x: 200, y: 240 }, actions: [{ qualifier: 'N', actionName: 'RunPump' }] },
     ],
     transitions: [
       { id: 't1', fromStep: 'idle', toStep: 'run', condition: 'Start', position: { x: 200, y: 140 } },
       { id: 't2', fromStep: 'run', toStep: 'idle', condition: 'Done OR run.T >= T#10s', position: { x: 200, y: 340 } },
     ],
-    actions: [{ id: 'RunPump', name: 'RunPump', type: 'ST', body: 'Pump := TRUE;' }],
+    actions: [
+      { id: 'StopPump', name: 'StopPump', type: 'ST', body: 'Pump := FALSE;' },
+      { id: 'RunPump', name: 'RunPump', type: 'ST', body: 'Pump := TRUE;' },
+    ],
   },
 } as const;
 
@@ -75,18 +78,20 @@ const NOTES = {
     'Structured Text is IEC 61131-3. A program is PROGRAM Name, VAR blocks, statements, END_PROGRAM, with no CONFIGURATION, RESOURCE or ' +
     'TASK in the text: the tasks are in zplc.json. An input or output is declared with its address: Start AT %I0.0 : BOOL. A timer is an ' +
     'instance, Delay : TON, called by name: Delay(IN := Start, PT := T#2s), and read as Delay.Q. ZPLC refuses POINTER TO and ADR (use ' +
-    'REF_TO and REF()), arrays of arrays (use ARRAY[1..2, 1..3]), LTIME, CHAR and WCHAR, and a call that reads a VAR_OUTPUT of a FUNCTION ' +
-    '(use a FUNCTION_BLOCK).',
+    'REF_TO and REF()), arrays of arrays (use ARRAY[1..2, 1..3]), LTIME, CHAR and WCHAR, and a call that reads a VAR_OUTPUT of a ' +
+    'FUNCTION (use a FUNCTION_BLOCK).',
   LD:
     'A Ladder file is JSON: each rung has a grid of rows of cells that gridConfig counts. The types are contact_no, contact_nc, ' +
-    'contact_p, contact_n, coil, coil_negated, coil_set, coil_reset, coil_p, coil_n, function_block (fbType, instance, parameters) and function. The coil ' +
+    'contact_p, contact_n, coil, coil_negated, coil_set, coil_reset, coil_p, coil_n, function_block (fbType, instance, ' +
+    'parameters) and function. The coil ' +
     'or the block is in the last column of row 0. A way in parallel is another row and an entry of branches. A whole file: ',
   FBD:
     'An FBD file is JSON: blocks and the connections between their ports. A variable block reads, an output block writes, a constant ' +
     'block holds a literal; the ports of the others are the ones of the standard (IN1, IN2, OUT; IN, PT, Q, ET). A whole file: ',
   SFC:
     'An SFC file is JSON: steps, transitions with a condition in Structured Text, and actions in Structured Text that a step names ' +
-    'with a qualifier. A coil an N action writes keeps its value when the step ends unless the program writes it. A whole file: ',
+    'with a qualifier. A variable that an action writes keeps its value when the step ends, so another step writes it back. A whole ' +
+    'file: ',
 } as const;
 
 /** The notes of the language in hand; the ones of all the languages when a new program may be in any of them (Edit). */

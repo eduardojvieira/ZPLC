@@ -32,19 +32,16 @@ import {
 
 import {
   logicalPath,
-  shortText,
-  identifier,
   logicalPathSchema,
   evidenceSchema,
   executionSchema,
-  compilerSummarySchema,
-  testSummarySchema,
   savedInputSchema,
   boardsResultSchema,
   toolchainResultSchema,
   firmwareResultSchema,
   previewSchema,
   aggregateTraceSchema,
+  summarySchema,
 } from './resultSchemas';
 import { manifestView } from '../ai/manifestPrivacy';
 import { opaqueMark } from './fileVersion';
@@ -410,79 +407,6 @@ function safeJson(value: unknown, depth = 0): unknown | undefined {
     return output;
   } catch {
     return undefined;
-  }
-}
-
-function summarySchema(tool: McpToolName): z.ZodType {
-  switch (tool) {
-    case 'project_inspect':
-      return z
-        .object({
-          schemaVersion: z.literal(2),
-          sourceSchemaVersion: z.union([z.literal(1), z.literal(2)]),
-          migrated: z.boolean(),
-          name: shortText,
-          version: z.string().min(1).max(64),
-          taskCount: z.number().int().nonnegative(),
-          sources: z
-            .array(
-              z
-                .object({
-                  name: z.string().min(1).max(128),
-                  language: z.enum(['ST', 'IL', 'LD', 'FBD', 'SFC']),
-                  library: z.string().min(1).max(128).optional(),
-                })
-                .strict(),
-            )
-            .max(256),
-          target: z
-            .object({ board: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/i) })
-            .strict()
-            .optional(),
-        })
-        .strict();
-    case 'project_validate':
-      return z.object({ name: shortText, taskCount: z.number().int().nonnegative() }).strict();
-    case 'compiler_check':
-    case 'compiler_compile':
-      return compilerSummarySchema;
-    case 'symbols_list':
-      return z
-        .object({
-          symbols: z
-            .array(
-              z
-                .object({
-                  pou: identifier,
-                  name: identifier,
-                  type: z.string().min(1).max(64),
-                  region: z.enum(['IPI', 'OPI', 'WORK', 'RETAIN', 'CODE']),
-                  address: z.number().int().nonnegative(),
-                  size: z.number().int().nonnegative(),
-                  sourceRef: logicalPathSchema.refine((path) => path.startsWith('src/')).optional(),
-                  bitOffset: z.number().int().nonnegative().optional(),
-                  declarationLine: z.number().int().positive().optional(),
-                })
-                .strict(),
-            )
-            .max(4096),
-        })
-        .strict();
-    case 'safety_check':
-      return z
-        .object({
-          configured: z.boolean(),
-          declared: z.array(z.object({ outputs: z.tuple([identifier, identifier]) }).strict()).max(128),
-          covered: z.array(z.object({ outputs: z.tuple([identifier, identifier]) }).strict()).max(128),
-          uncovered: z.array(z.object({ outputs: z.tuple([identifier, identifier]) }).strict()).max(128),
-        })
-        .strict();
-    case 'tests_run':
-    case 'scenario_run':
-      return testSummarySchema;
-    // The recorded-replay and repository tools build their own results and never reach the generic public result.
-    default:
-      return z.never();
   }
 }
 
@@ -934,14 +858,16 @@ function dispatcher(
         const replay = replayFromScenario(value, ownValue(args, 'scenarioId') as string, execution);
         if (!replay) return trace.runFailure(toMcpToolResult('scenario_run', value, execution).structuredContent);
         const requestedHash = ownValue(args, 'traceSha256');
-        // scenario_run names the digest of the scenario's own trace, and trace_get the one of the whole record: both are of this run (AJ-12)
+        // scenario_run names the digest of the scenario's own trace, and trace_get the one of the whole record: both are of this
+        // run (AJ-12)
         const ownHash = (value as { summary?: { scenarios?: Array<{ traceSha256?: string }> } }).summary?.scenarios?.[0]?.traceSha256;
         if (requestedHash !== undefined && requestedHash !== replay.traceSha256 && requestedHash !== ownHash)
           return readResult({
             ok: false,
             error: 'MCP_WORKSPACE_CHANGED',
             message:
-              'The scenario does not record that trace now: the program, the scenario or the scene changed since, or the digest is of another run.',
+              'The scenario does not record that trace now: the program, the scenario or the scene changed since, or the digest is of ' +
+              'another run.',
             nextStep: 'Call simulation_start or trace_get again and use the traceSha256 of its answer.',
           });
         if (signal.aborted || !sameIdentity(workspace.identity, await directoryIdentity(workspace.root)))
@@ -1371,7 +1297,8 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
           topic === 'evidence'
             ? 'evidenceLevel says what a result was seen on. host-static: read or compiled on this computer, nothing ran. ' +
               'host-simulation: the program ran in the simulator of this computer, with its virtual clock. local-cross-build: the ' +
-              'firmware was built for a board and not flashed. repository-metadata: read from the files of the ZPLC checkout. No tool of this server gives evidence of a board: that needs a test ' +
+              'firmware was built for a board and not flashed. repository-metadata: read from the files of the ZPLC checkout. ' +
+              'No tool of this server gives evidence of a board: that needs a test ' +
               'with hardware in the loop (HIL), made by a person. Say which level a claim has, and never call a simulated pass a ' +
               'pass on the machine.'
             : topic === 'safety'

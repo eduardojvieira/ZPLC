@@ -464,6 +464,33 @@ describe('optional AI provider (IDE-030)', () => {
       expect(String(seen?.body)).not.toContain('secret');
     });
 
+    it('says which Structured Text ZPLC takes and how a file of the open language is written; in Edit, of all (AJ-22)', async () => {
+      const directory = await fixture();
+      const root = join(directory, 'workspace');
+      await writeFile(join(root, 'src', 'Lamp.ld.json'), ladder);
+      let seen: RequestInit | undefined;
+      const provider = await configured(directory, async (_url, init) => {
+        seen = init;
+        return reply('ok');
+      });
+      const system = async (mode: AiMode, path: string) => {
+        const asked = { workspaceId: request.workspaceId, mode, prompt: 'Review', activeFile: { fileId: `file:${path}`, path } };
+        await provider.request(root, asked, new AbortController().signal);
+        return (JSON.parse(String(seen?.body)) as { messages: Array<{ content: string }> }).messages[0]!.content;
+      };
+      const st = await system('ask', 'src/Main.st');
+      expect(st).toContain('ZPLC refuses POINTER TO');
+      expect(st).not.toContain('gridConfig');
+      const ld = await system('ask', 'src/Lamp.ld.json');
+      for (const word of ['gridConfig', 'branches', 'contact_no']) expect(ld).toContain(word);
+      expect(ld).not.toContain('An SFC file');
+      const edit = await system('edit', 'src/Main.st');
+      for (const word of ['A Ladder file', 'An FBD file', 'An SFC file']) expect(edit).toContain(word);
+      // what the notes add to a request, in bytes: the figures of the privacy page
+      const size = (text: string) => Buffer.byteLength(JSON.stringify(text)) - Buffer.byteLength(JSON.stringify(SYSTEM_POLICY));
+      expect([size(st), size(ld), size(edit)].map((bytes) => Math.ceil(bytes / 1024))).toEqual([1, 3, 5]);
+    });
+
     it('sends the list of programs and tasks and the manifest without a sensitive field, and none of the values', async () => {
       const directory = await fixture();
       const root = join(directory, 'workspace');

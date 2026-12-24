@@ -123,7 +123,7 @@ describe('AIX-013 the worked examples pass the real parsers', () => {
     expect(refused.ok).toBe(false);
   });
 
-  it('ld: no lesson has the rungs of a worked example for its solution: an agent reads the examples while solutions are hidden (AJ-18)', () => {
+  it('ld: no lesson has the rungs of a worked example for its solution, which an agent could then read (AJ-18)', () => {
     type Program = { rungs: Array<{ grid?: Array<Array<{ element?: Record<string, unknown> | null }>> }> };
     /** The rungs of a program with its variables numbered in the order they appear, so a renamed copy is the same. */
     const shapeOf = (program: Program): string => {
@@ -151,7 +151,10 @@ describe('AIX-013 the worked examples pass the real parsers', () => {
       for (const example of formatById('ld').examples) {
         const { rungs } = example.content as Program;
         const from = rungs.map((_, index) => `${shapeOf({ rungs: rungs.slice(index) })}|`);
-        expect(from.filter((shape) => shape.startsWith(`${solution}|`)), file).toEqual([]);
+        expect(
+          from.filter((shape) => shape.startsWith(`${solution}|`)),
+          file,
+        ).toEqual([]);
       }
     }
   });

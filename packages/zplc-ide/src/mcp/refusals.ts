@@ -55,8 +55,11 @@ export function explained(body: Body): Body {
 }
 
 /** A name that asks for a device, a port, a shell or a session of a person. Only the words of the refusal depend on it. */
-const PHYSICAL =
-  /port|serial|baud|device|deploy|flash|force|shell|command|exec|download|upload|connect|(?:^|_|board)(?:run|stop|reset|start|halt)$|plant_?io|mirror|^(?:host|address|session|studioSession)$/i;
+const PHYSICAL = new RegExp(
+  'port|serial|baud|device|deploy|flash|force|shell|command|exec|download|upload|connect|plant_?io|mirror|' +
+    '(?:^|_|board)(?:run|stop|reset|start|halt)$|^(?:host|address|session|studioSession)$',
+  'i',
+);
 
 const BOUNDARY_NEXT_STEP =
   "Tell the person to do that step themselves: in ZPLC, or with the board's own tool for flashing. To try the program, use " +
@@ -92,7 +95,9 @@ export function argumentsRefusal(tool: string, issues: readonly Issue[], accepte
     return {
       ok: false,
       error: 'MCP_BOUNDARY_REFUSED',
-      message: `${tool} takes no ${JSON.stringify(physical.slice(0, 64))}: no tool of this server reaches a device, a port or a session of a person.`,
+      message:
+        `${tool} takes no ${JSON.stringify(physical.slice(0, 64))}: no tool of this server reaches a device, a port or a session of ` +
+        'a person.',
       cause: 'AGENTS.md rule 8: an agent never flashes, deploys, forces, runs or stops a board, or opens a serial port or a shell.',
       nextStep: BOUNDARY_NEXT_STEP,
     };

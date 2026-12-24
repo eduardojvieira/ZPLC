@@ -38,13 +38,15 @@ Every request in the in-app assistant (Ask, Plan, Edit and Debug) can carry thre
 
 - **The open program**, in any of the five languages: Structured Text (`.st`), Instruction List (`.il`), Ladder (`.ld.json`), Function Block Diagram (`.fbd.json`) or Sequential Function Chart (`.sfc.json`), directly in `src`, up to 64 KiB. Edit mode needs it saved and unmodified, because the proposal is checked against it. In the other modes, a program that holds a known sensitive pattern is left out and the request goes on without it.
 - **A project summary**: the list of programs in `src` (at most 128), the tasks, and the fields of `zplc.json` that may be sent, with the names of the ones left out.
-- **The context of the project**, from the same reader the MCP server uses and under the same bounds (lists of at most 64 items, text of at most 256 characters):
+- **The context of the project**, from the same reader the MCP server uses and under the same bounds (lists of at most 64 items, text of at most 256 characters, 2,048 in a lesson):
   - the scene's parts and the plant map's signals, the scenarios of `tests` with their timing and the signals each expectation reads, not the values it expects;
   - when you open the Assistant from a failed test, the checks that failed (at most 4 scenarios, 8 assertions of each, 8 checks of each), with what was expected and observed;
   - when you open it from a problem, that diagnostic with its message (at most 256 characters), its place and the diagram element. In Debug mode without an attached problem, the code and the place of the problems of the open Structured Text program, without their message, at most 32;
-  - in a lesson, its goal, objectives and hints. The stage you are at is not sent.
+  - in a lesson, its goal, objectives and hints, and the stage you have open when you ask from the lesson guide.
 
-  If the whole request would pass 128 KiB, ZPLC drops, in this order, the earlier turns of the conversation, the manifest, the scenarios that did not fail, the parts of the scene, the older trace samples and the tasks. The prompt, the open program, the failed checks, the diagnostics and the lesson goal stay.
+  Each request also carries notes that ZPLC writes, with nothing of your project: the Structured Text it accepts (less than 1 KiB) and, when a Ladder, FBD or SFC program is open, how that file is written (up to 3 KiB in all). In Edit mode it carries the notes of every language (less than 5 KiB).
+
+  If the whole request would pass 128 KiB, ZPLC drops, in this order, the earlier turns of the conversation, the notes of the languages that are not open, the manifest, the scenarios that did not fail, the parts of the scene, the older trace samples and the tasks. The prompt, the open program, the failed checks, the diagnostics and the lesson goal stay.
 
 Debug mode adds up to 32 samples of the last simulation. Each holds a time and the count of scans, and no variable of the program.
 

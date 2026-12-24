@@ -9,6 +9,7 @@ import {
   type CandidateLanguage,
 } from '../src/ai/candidatePaths.js';
 import { parseProposals, type AiProposal } from '../src/ai/proposals.js';
+import { languageNotes } from '../src/ai/languageNotes.js';
 import { manifestSensitivePaths, manifestView, restoreHidden } from '../src/ai/manifestPrivacy.js';
 import { buildProjectContext, capContext, lessonOfFolder, type ContextDiagnostic, type FailedScenario } from '../src/ai/projectContext.js';
 import { canonicalAiEndpoint, isLoopbackAiEndpoint } from '../src/ai/providerEndpoint.js';
@@ -663,7 +664,7 @@ export function createAiProvider(options: AiProviderOptions) {
       return null;
     }
   }
-  /** Where the proposed files stand: the sha256 of the one each replaces, or that it is new; a file sent as it is on the disk is left out. */
+  /** Where the proposed files stand: the sha256 of the one each replaces, or that it is new; one sent as it is on the disk is left out. */
   async function resolveChanges(
     root: string,
     value: unknown,
@@ -814,6 +815,7 @@ export function createAiProvider(options: AiProviderOptions) {
       const context = await projectContext(root, request, lesson);
       if (gatewaySignal.aborted) return code('AI_CANCELLED');
       const state = {
+        notes: languageNotes(source?.language, request.mode === 'edit'),
         project: summary as Record<string, unknown> | undefined,
         context,
         trace: request.trace ?? [],
@@ -825,7 +827,7 @@ export function createAiProvider(options: AiProviderOptions) {
           model: config.model,
           stream: false,
           messages: [
-            { role: 'system', content: lesson?.hidden ? `${SYSTEM_POLICY}\n${HIDDEN_RULE}` : SYSTEM_POLICY },
+            { role: 'system', content: [SYSTEM_POLICY, ...(lesson?.hidden ? [HIDDEN_RULE] : []), state.notes].join('\n') },
             ...state.history.map(({ role, text }) => ({ role, content: text })),
             {
               role: 'user',
@@ -844,6 +846,8 @@ export function createAiProvider(options: AiProviderOptions) {
         });
       const shedding: Array<() => void> = [
         () => (state.history = []),
+        // what the person sent goes before the notes of the languages that are not open
+        () => (state.notes = languageNotes(source?.language, false)),
         () => state.project && delete state.project.manifest && delete state.project.manifestOmitted,
         () => (state.context = { ...state.context, scenarios: [] }),
         () => {
