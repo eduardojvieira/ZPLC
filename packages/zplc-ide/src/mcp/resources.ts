@@ -16,7 +16,9 @@ import * as z from 'zod/v4';
 import { readSolutionsHidden } from '../../shared/learnPolicyModel';
 import { manifestView } from '../ai/manifestPrivacy';
 import { fileVersion } from './fileVersion';
-import { buildProjectContext, lessonOfFolder } from '../ai/projectContext';
+import { validNames } from './refusals';
+import { canonicalJson } from '../learn/lessonPackage';
+import { buildProjectContext, lessonOfFolder, textCapUnder } from '../ai/projectContext';
 import { directoryIdentity, sameDirectoryIdentity } from '../cli/firmwareBuildRunner';
 import { readWorkspace, readWorkspaceProjectFile, readWorkspaceScenarios } from '../cli/workspace';
 import { FORMATS, type FormatId } from '../formats';
@@ -41,7 +43,7 @@ import { withInstalledRuntime } from '../cli/installedRuntime';
 import type { McpToolName, McpWorkspace } from './server';
 
 /** What one answer may hold, at any depth: items of a list, characters of a string, keys of an object, levels of nesting. */
-export const MCP_CONTEXT_CAPS = { listItems: 64, textChars: 256, objectKeys: 64, depth: 8 } as const;
+export const MCP_CONTEXT_CAPS = { listItems: 64, textChars: 256, hintChars: 2048, objectKeys: 64, depth: 8 } as const;
 /** The largest scene or plant map file read, as the scene runner reads them (learn/sceneRun.ts). */
 const SCENE_FILE_MAX_BYTES = 512 * 1024;
 
@@ -229,13 +231,13 @@ export interface McpSelfCheck {
 /** The value cut to MCP_CONTEXT_CAPS, and whether anything was cut. */
 export function bounded(value: unknown): { value: unknown; truncated: boolean } {
   let truncated = false;
-  const text = (item: string): string => {
-    if (item.length <= MCP_CONTEXT_CAPS.textChars) return item;
+  const text = (item: string, chars: number = MCP_CONTEXT_CAPS.textChars): string => {
+    if (item.length <= chars) return item;
     truncated = true;
-    return item.slice(0, MCP_CONTEXT_CAPS.textChars);
+    return item.slice(0, chars);
   };
-  const walk = (item: unknown, depth: number): unknown => {
-    if (typeof item === 'string') return text(item);
+  const walk = (item: unknown, depth: number, chars: number): unknown => {
+    if (typeof item === 'string') return text(item, chars);
     if (typeof item === 'number') return Number.isFinite(item) ? item : null;
     if (item === null || typeof item !== 'object') return typeof item === 'boolean' ? item : null;
     if (depth >= MCP_CONTEXT_CAPS.depth) {
@@ -244,13 +246,15 @@ export function bounded(value: unknown): { value: unknown; truncated: boolean } 
     }
     if (Array.isArray(item)) {
       if (item.length > MCP_CONTEXT_CAPS.listItems) truncated = true;
-      return item.slice(0, MCP_CONTEXT_CAPS.listItems).map((entry) => walk(entry, depth + 1));
+      return item.slice(0, MCP_CONTEXT_CAPS.listItems).map((entry) => walk(entry, depth + 1, chars));
     }
     const entries = Object.entries(item).filter(([, entry]) => entry !== undefined);
     if (entries.length > MCP_CONTEXT_CAPS.objectKeys) truncated = true;
-    return Object.fromEntries(entries.slice(0, MCP_CONTEXT_CAPS.objectKeys).map(([key, entry]) => [text(key), walk(entry, depth + 1)]));
+    return Object.fromEntries(
+      entries.slice(0, MCP_CONTEXT_CAPS.objectKeys).map(([key, entry]) => [text(key), walk(entry, depth + 1, textCapUnder(key, chars))]),
+    );
   };
-  const out = walk(value, 0);
+  const out = walk(value, 0, MCP_CONTEXT_CAPS.textChars);
   return { value: out, truncated };
 }
 
@@ -459,7 +463,7 @@ export async function scenarioResource(workspace: McpWorkspace, scenarioId: stri
   // A scenario file is at most 128 KiB (cli/workspace.ts), so the definition is served whole: an agent edits it.
   if (found) return { ok: true, path: found.path, scenario: found.input, sha256: found.sha256 };
   const ids = files.map((file) => idOf(file.input)).filter((id): id is string => typeof id === 'string');
-  return errorBody('MCP_NOT_FOUND', { validValues: ids });
+  return errorBody('MCP_NOT_FOUND', validNames(ids));
 }
 
 /**
@@ -491,10 +495,48 @@ export async function lessonCurrentResource(workspace: McpWorkspace): Promise<Bo
   const lessonOf = await workspaceLesson(workspace);
   if (lessonOf === 'changed') return { ok: false, error: 'MCP_WORKSPACE_CHANGED' };
   const entry = lessonOf ? LESSON_INDEX.lessons.find((lesson) => lesson.id === lessonOf.lessonId) : undefined;
-  if (!entry || !lessonOf) return { ok: false, error: 'MCP_NOT_FOUND', cause: 'The project is not a lesson workspace of this ZPLC.' };
+  if (!entry || !lessonOf)
+    return {
+      ok: false,
+      error: 'MCP_NOT_FOUND',
+      message: 'This project is not a lesson.',
+      cause: 'Its folder is not one that ZPLC keeps for a lesson, under learn-workspaces.',
+      nextStep:
+        'To work on a lesson, the person has to open the lesson in ZPLC and start zplc-mcp on its folder. Go on without it otherwise.',
+    };
   const { solutionsHidden } = lessonOf;
   const { lesson } = buildProjectContext({ lesson: { manifest: entry, text: entry.text.en } }, { solutionsHidden });
-  return lesson ? okBody({ lesson }) : { ok: false, error: 'MCP_NOT_FOUND', cause: 'The lesson has no text in this ZPLC.' };
+  // the Guide shows one stage at a time and saves nothing of it, so the stages are answered and which one is open is not (AJ-17)
+  const stages = entry.text.en.stages.map(({ key, title }) => ({ key, title }));
+  const stageNote = 'ZPLC does not save the stage that the person has open: ask them which one it is.';
+  return lesson
+    ? okBody({ lesson: { ...lesson, stages, stageNote } })
+    : { ok: false, error: 'MCP_NOT_FOUND', cause: 'The lesson has no text in this ZPLC.' };
+}
+
+/**
+ * What a run in a lesson says about the lesson (AJ-19): an agent may change the scenario of the project, and a pass of a changed one
+ * would read as progress. Check in ZPLC grades with its own copy. Undefined outside a lesson.
+ */
+export async function lessonOfRun(workspace: McpWorkspace, scenarioId?: string): Promise<Body | undefined> {
+  const lesson = await workspaceLesson(workspace);
+  const entry = lesson && lesson !== 'changed' ? LESSON_INDEX.lessons.find((candidate) => candidate.id === lesson.lessonId) : undefined;
+  if (!entry) return undefined;
+  const files = await scenarioFiles(workspace);
+  const idOf = (input: unknown) => String((input as { id?: unknown } | null)?.id).toLowerCase();
+  const ran = (Array.isArray(files) ? files : []).filter(
+    ({ input }) => scenarioId === undefined || idOf(input) === scenarioId.toLowerCase(),
+  );
+  const ownScenario = ran.some(({ input }) => canonicalJson(input) === entry.scenario.canonical);
+  return {
+    lessonId: entry.id,
+    ownScenario,
+    note:
+      (ownScenario
+        ? 'The scenario of the lesson is in this run as the lesson gives it.'
+        : 'The scenario of the lesson is not in this run: it was changed or removed, so the result says nothing about the lesson.') +
+      ' Only Check in ZPLC passes a lesson, with a copy of its own; the person presses it.',
+  };
 }
 
 /**
@@ -598,5 +640,11 @@ export async function sourceResource(workspace: McpWorkspace, name: string): Pro
         source: source.content,
         sha256: sha256(source.bytes),
       }
-    : { ok: false, error: 'MCP_NOT_FOUND' };
+    : {
+        ok: false,
+        error: 'MCP_NOT_FOUND',
+        message: `src has no program ${JSON.stringify(name)}.`,
+        nextStep: 'Use one of validValues, with a space written as %20.',
+        ...validNames(read.sources.map((candidate) => candidate.name)),
+      };
 }

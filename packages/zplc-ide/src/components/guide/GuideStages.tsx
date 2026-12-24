@@ -14,9 +14,24 @@ interface Stage {
  * Objective and Predict ask the learner to find the fault; the text of Edit says it, and the stages after Edit repeat it here.
  * Reflect, found by its stage key, is listed but locked until `reflectOpen`; the locked item stays focusable so the reason can be read.
  */
-export function GuideStages({ stages, reflectOpen, fault }: { stages: readonly Stage[]; reflectOpen: boolean; fault?: string }) {
+export function GuideStages({
+  stages,
+  reflectOpen,
+  fault,
+  onStage,
+}: {
+  stages: readonly Stage[];
+  reflectOpen: boolean;
+  fault?: string;
+  /** Told the key of the stage the learner opens, for a question to the Assistant (AIX-002). */
+  onStage?: (key: string | undefined) => void;
+}) {
   const { t } = useT();
-  const [at, setAt] = useState(0);
+  const [at, setAtIndex] = useState(0);
+  const setAt = (index: number) => {
+    setAtIndex(index);
+    onStage?.(stages[index]?.key);
+  };
   const reflectAt = stages.findIndex((candidate) => candidate.key === 'reflect');
   const editAt = stages.findIndex((candidate) => candidate.key === 'edit');
   const lockedAt = reflectOpen ? -1 : reflectAt;

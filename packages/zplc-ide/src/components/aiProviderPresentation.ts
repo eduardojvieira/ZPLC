@@ -32,15 +32,43 @@ export const ERROR_CODES = new Set([
   'AI_CONTEXT_REJECTED',
 ]);
 
+/** What `aiProvider.ts` adds to a refusal of ZPLC and to an answer it could not use (AiErrorDetail); a test holds the two equal. */
+const DETAIL_KEYS = {
+  'secret-text': 'assistant.error.secretText',
+  'secret-context': 'assistant.error.secretContext',
+  'no-program': 'assistant.error.noProgram',
+  program: 'assistant.error.program',
+  'too-large': 'assistant.error.tooLarge',
+  tool: 'assistant.error.tool',
+  empty: 'assistant.error.empty',
+  cut: 'assistant.error.cut',
+  several: 'assistant.error.several',
+  path: 'assistant.error.path',
+  change: 'assistant.error.change',
+  credential: 'assistant.error.credential',
+  action: 'assistant.error.action',
+} as const;
+export type ErrorDetail = keyof typeof DETAIL_KEYS;
+export const isErrorDetail = (value: unknown): value is ErrorDetail => typeof value === 'string' && Object.hasOwn(DETAIL_KEYS, value);
+
 const PROVIDER_ERROR_KEYS = {
+  AI_UNCONFIGURED: 'assistant.error.unconfigured',
+  AI_VAULT_UNAVAILABLE: 'assistant.test.vault',
+  AI_TIMEOUT: 'assistant.error.timeout',
+  AI_CANCELLED: 'assistant.error.cancelled',
+  AI_PROVIDER_UNAVAILABLE: 'assistant.error.refused',
+  AI_RESPONSE_INVALID: 'assistant.error.format',
+  AI_RESPONSE_LIMIT: 'assistant.error.tooLong',
+  AI_CONTEXT_REJECTED: 'assistant.error.notSent',
   AI_PROVIDER_AUTH: 'console.providerAuth',
   AI_PROVIDER_MODEL: 'console.providerModel',
   AI_PROVIDER_SERVER: 'console.providerServer',
   AI_PROVIDER_UNREACHABLE: 'console.providerUnreachable',
 } as const;
 
-/** One sentence with the cause and the next step for a provider failure; the other codes keep the generic line. */
-export function providerErrorText(translator: Translator, code: string, retryAfter?: number): string {
+/** One sentence with the cause and the next step for each failure; only a code of another version keeps the generic line. */
+export function providerErrorText(translator: Translator, code: string, retryAfter?: number, detail?: ErrorDetail): string {
+  if (detail) return translator.t(DETAIL_KEYS[detail]);
   if (code === 'AI_PROVIDER_RATE_LIMIT')
     return retryAfter
       ? translator.t('console.providerRateLimitSeconds', { seconds: retryAfter })

@@ -123,6 +123,43 @@ describe('AIX-013 the worked examples pass the real parsers', () => {
     expect(refused.ok).toBe(false);
   });
 
+  it('ld: no lesson has the rungs of a worked example for its solution, which an agent could then read (AJ-18)', () => {
+    type Program = { rungs: Array<{ grid?: Array<Array<{ element?: Record<string, unknown> | null }>> }> };
+    /** The rungs of a program with its variables numbered in the order they appear, so a renamed copy is the same. */
+    const shapeOf = (program: Program): string => {
+      const names: string[] = [];
+      const numbered = (value: unknown) => {
+        const [head, ...rest] = String(value ?? '').split('.');
+        if (!names.includes(head!)) names.push(head!);
+        return [names.indexOf(head!), ...rest].join('.');
+      };
+      return program.rungs
+        .map(({ grid }) =>
+          (grid ?? [])
+            .flatMap((row) => row.flatMap(({ element }) => (element ? [element] : [])))
+            .map((element) => `${element.type}:${numbered(element.variable ?? element.instance)}`)
+            .join(' '),
+        )
+        .join('|');
+    };
+    const root = join(import.meta.dir, '../..');
+    const solutions = [...new Bun.Glob('projects/*/src/*.ld.json').scanSync({ cwd: root })].filter((file) => !file.includes('_starter/'));
+    expect(solutions.length).toBeGreaterThan(20);
+    for (const file of solutions) {
+      const solution = shapeOf(JSON.parse(readFileSync(join(root, file), 'utf8')) as Program);
+      // one contact and one coil is how any rung is written, not the answer of a lesson
+      if (!solution.includes('|')) continue;
+      for (const example of formatById('ld').examples) {
+        const { rungs } = example.content as Program;
+        const from = rungs.map((_, index) => `${shapeOf({ rungs: rungs.slice(index) })}|`);
+        expect(
+          from.filter((shape) => shape.startsWith(`${solution}|`)),
+          file,
+        ).toEqual([]);
+      }
+    }
+  });
+
   it('ld: a worked example draws a parallel branch, its schema describes one, and both ways reach the coil (R4-27)', () => {
     const example = formatById('ld').examples.find((candidate) => JSON.stringify(candidate.content).includes('"branches":[{'));
     expect(example).toBeDefined();

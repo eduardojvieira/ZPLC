@@ -16,6 +16,7 @@ import { LESSON_INDEX } from '../generated/lessonIndex';
 import { serializeVisualDocument } from '../models/visualFileFormat';
 import { buildMcpServer, createMcpDispatcher, openMcpUserData, openMcpWorkspace, type McpToolName, type McpWorkspace } from './server';
 import { fileVersion } from './fileVersion';
+import { explained } from './refusals';
 import { scenarioResource, sourceResource } from './resources';
 import { __workspaceWriteTestHooks } from './workspaceWrite';
 
@@ -333,6 +334,26 @@ describe('workspace_write writes what validates, in the stable form of the edito
     expect(compact(run.diagnostics)).toContain('nope');
   });
 
+  test('a project with an empty library folder can be written, and one that starts to list a folder it has', async () => {
+    const { root, workspace } = await project(async (root) => {
+      await mkdir(join(root, 'lib', 'motors'), { recursive: true });
+      await mkdir(join(root, 'more'));
+      await writeFile(join(root, 'more', 'kinds.st'), 'TYPE Kind : (Red, Green); END_TYPE\n');
+      await writeFile(join(root, 'zplc.json'), pretty({ ...MANIFEST, libraries: ['lib/motors'] }));
+    });
+    const call = caller(workspace);
+    expect(await call('workspace_write', { files: [{ path: 'src/Extra.st', content: ST }] })).toMatchObject({ ok: true });
+    const list = (libraries: string[]) => ({ files: [{ path: 'zplc.json', content: compact({ ...MANIFEST, libraries }) }] });
+    expect(await call('workspace_write', list(['lib/motors', 'more']))).toMatchObject({ ok: true });
+    // a folder that is not there, or a link out of the project, is still refused
+    await symlink(tmpdir(), join(root, 'out'));
+    for (const missing of ['nothing', 'out'])
+      expect(await call('workspace_write', list(['lib/motors', 'more', missing])), missing).toMatchObject({
+        ok: false,
+        error: 'MCP_VALIDATION_FAILED',
+      });
+  });
+
   test('a stale expectedBaseSha256 is MCP_WORKSPACE_CHANGED and nothing is written', async () => {
     const { root, workspace } = await project();
     const call = caller(workspace);
@@ -592,6 +613,9 @@ describe('an agent reads what it may replace, and drops nothing in silence (R4-2
       ['untouched', unique, (list) => list],
       ['reversed', unique, (list) => [...list].reverse()],
       ['one added in front', unique, (list) => [added, ...list]],
+      ['one added at the end', twins, (list) => [...list, added]],
+      ['one repeated at the end', unique, (list) => [...list, { ...list[1]!, address: '%M2.0' }]],
+      ['hidden names, one added at the end', hidden, (list) => [...list, added]],
       ['two of one name, untouched', twins, (list) => list],
       ['hidden names, untouched', hidden, (list) => list],
     ];
@@ -602,7 +626,14 @@ describe('an agent reads what it may replace, and drops nothing in silence (R4-2
     }
     const refused: Array<[string, Pin[], (list: Pin[]) => Pin[]]> = [
       ['names exchanged', unique, swap],
-      ['one repeated', unique, (list) => [...list, { ...list[1]!, address: '%M2.0' }]],
+      ['one repeated in front', unique, (list) => [{ ...list[1]!, address: '%M2.0' }, ...list]],
+      [
+        'one renamed, and a new one with its name',
+        unique,
+        (list) => [{ ...list[0]!, name: 'r0' }, ...list.slice(1), { ...added, name: 'a' }],
+      ],
+      ['one deleted, and another with its name', unique, (list) => [{ ...added, name: 'a' }, ...list.slice(1)]],
+      ['the shown fields of one changed', unique, (list) => list.map((item) => (item.name === 'a' ? { ...item, address: '%M3.0' } : item))],
       ['one renamed', unique, (list) => list.map((item) => (item.name === 'b' ? { ...item, name: 'bb' } : item))],
       ['two of one name, reversed', twins, (list) => [...list].reverse()],
       ['two of one name, the first deleted', twins, (list) => list.slice(1)],
@@ -615,7 +646,7 @@ describe('an agent reads what it may replace, and drops nothing in silence (R4-2
     for (const [label, pins, change] of refused) {
       const { body, saved } = await writePins(pins, change);
       expect(body, label).toMatchObject({ ok: false, error: 'MCP_MANIFEST_DROPS' });
-      expect(String(body.nextStep), label).toContain('in the order it was read');
+      expect(String(body.nextStep), label).toContain('new ones at the end');
       expect(saved, label).toEqual(all);
       for (const secret of ['one', 'two', 'three', 'abc']) expect(JSON.stringify(body.dropped), label).not.toContain(secret);
     }
@@ -624,6 +655,35 @@ describe('an agent reads what it may replace, and drops nothing in silence (R4-2
       'io.virtual[b]',
     ]);
     expect(renamed.body).toMatchObject({ ok: false, error: 'MCP_MANIFEST_DROPS' });
+  });
+
+  test('a list of plain values with a hidden one takes additions at the end, and any other change says what to do (R4-26)', async () => {
+    const saved = { ...SAFE, build: { entryPoints: ['Main.st', 'pwd=ZZMARK7'] } };
+    const send = (change: (list: unknown[]) => unknown[]) =>
+      rewrite(
+        (file) => {
+          const { build } = file as unknown as typeof saved;
+          build.entryPoints = change(build.entryPoints) as string[];
+        },
+        {},
+        saved,
+      );
+    const added = await send((list) => [...list, 'more']);
+    expect(added.body).toMatchObject({ ok: true, keptInManifest: ['build.entryPoints[1]'] });
+    expect((added.now as unknown as typeof saved).build.entryPoints).toEqual(['Main.st', 'pwd=ZZMARK7', 'more']);
+    const moved = await send((list) => ['more', ...list]);
+    expect(moved.body).toMatchObject({ error: 'MCP_MANIFEST_DROPS', dropped: ['build.entryPoints[1]'] });
+    expect(String(moved.body.nextStep)).toContain('new ones at the end');
+    expect(String(moved.body.nextStep)).not.toContain('name of their own');
+  });
+
+  test('a parent that becomes a text or null is refused by its own name, and the next step speaks of it and not of a list', async () => {
+    for (const other of ['off', null, 3, []]) {
+      const { body } = await rewrite((file) => Object.assign(file.communication, { mqtt: other }));
+      expect(body, JSON.stringify(other)).toMatchObject({ ok: false, error: 'MCP_MANIFEST_DROPS', dropped: ['communication.mqtt'] });
+      expect(String(body.nextStep)).toContain('keep every section');
+      expect(String(body.nextStep)).not.toContain('at the end');
+    }
   });
 
   test('removeFromManifest takes a place as omitted names it and as dropped names it (R4-26)', async () => {
@@ -791,7 +851,7 @@ describe('an agent reads what it may replace, and drops nothing in silence (R4-2
         expect(JSON.stringify(body), uri).not.toContain(other);
         // the formats, the topics and the two notes on how to read a run are of the server, and the course is of the person
         if (!/^zplc:\/\/(?:formats|docs|course)\/|^zplc:\/\/runtime\/\w+$/.test(uri))
-          expect([uri, body]).toEqual([uri, { ok: false, error: 'MCP_WORKSPACE_CHANGED' }]);
+          expect([uri, body]).toEqual([uri, explained({ ok: false, error: 'MCP_WORKSPACE_CHANGED' })]);
       }
     }
   });

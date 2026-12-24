@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { translatorFor } from '../i18n';
-import { presentAiProviderConfig, presentAiProviderMutation, presentAiProviderStatus, providerErrorText } from './aiProviderPresentation';
+import {
+  ERROR_CODES,
+  isErrorDetail,
+  presentAiProviderConfig,
+  presentAiProviderMutation,
+  presentAiProviderStatus,
+  providerErrorText,
+  type ErrorDetail,
+} from './aiProviderPresentation';
 
 describe('AI provider presenters (IDE-030)', () => {
   it('projects public configuration and status without keys or opaque storage fields', () => {
@@ -75,7 +85,26 @@ describe('a provider failure says its cause and the next step (AI-16)', () => {
     expect(providerErrorText(es, 'AI_PROVIDER_RATE_LIMIT', 30)).toContain('30 s');
     expect(providerErrorText(es, 'AI_PROVIDER_RATE_LIMIT')).toContain('un minuto');
   });
-  it('keeps the old line for the other codes', () => {
-    expect(providerErrorText(en, 'AI_TIMEOUT')).toBe('Provider request failed: AI_TIMEOUT.');
+  it('has words for every code and every detail, in both languages, and no code among them (AJ-11, WE-14)', () => {
+    const host = readFileSync(join(import.meta.dir, '../../electron/aiProvider.ts'), 'utf8');
+    const union = (name: string) =>
+      [
+        ...host
+          .split(`export type ${name} =`)[1]!
+          .split(';')[0]!
+          .matchAll(/'([^']+)'/g),
+      ].map((match) => match[1]!);
+    expect([...ERROR_CODES].sort()).toEqual(union('AiErrorCode').sort());
+    const said = new Set<string>();
+    for (const translator of [en, es]) {
+      for (const code of ERROR_CODES) said.add(providerErrorText(translator, code));
+      for (const detail of union('AiErrorDetail')) {
+        expect(isErrorDetail(detail), detail).toBe(true);
+        said.add(providerErrorText(translator, 'AI_RESPONSE_INVALID', undefined, detail as ErrorDetail));
+      }
+    }
+    expect(said.size).toBe(2 * (ERROR_CODES.size + union('AiErrorDetail').length));
+    for (const sentence of said) expect(sentence).not.toMatch(/AI_|\{/);
+    expect(isErrorDetail('toString')).toBe(false);
   });
 });

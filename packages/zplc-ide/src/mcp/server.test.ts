@@ -1213,7 +1213,7 @@ describe('read-only program source resources (IDE-030)', () => {
   test('refuses a name that is not a program of src, whatever it tries to reach', async () => {
     const { bound } = await projectWithAllLanguages();
     for (const name of ['Missing.st', 'zplc.json', 'smoke.scenario.json'])
-      expect(await sourceResource(bound, name), name).toEqual({ ok: false, error: 'MCP_NOT_FOUND' });
+      expect(await sourceResource(bound, name), name).toMatchObject({ ok: false, error: 'MCP_NOT_FOUND', validValues: expect.any(Array) });
     for (const name of [
       '',
       '../zplc.json',

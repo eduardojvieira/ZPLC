@@ -122,16 +122,16 @@ function rung1(number: number, comment: string, left: Cell[], right?: Cell) {
   return { id: `rung_${number}`, number, comment, gridConfig: { cols: COLS, rows: 1, cellWidth: 80, cellHeight: 60 }, grid: [row] };
 }
 
-/** Start/stop latch on a belt, a TON that flags a slow box, and a MOVE to a numeric display. */
+/**
+ * A belt that runs while its button is held, a TON that flags a slow box, and a MOVE to a numeric display. An agent reads it in a
+ * lesson that hides its solutions, so no lesson has these rungs for its answer (D-32): formats.test.ts compares them.
+ */
 const belt = {
   name: 'Belt',
-  description: 'Start runs the belt until the box reaches EyeFar; Late comes on if that takes over 5 s.',
+  description: 'The belt runs while Start is held, until the box reaches EyeFar; Late comes on if that takes over 5 s.',
   version: '1.0.0',
   variables: {
-    local: [
-      { name: 'Running', type: 'BOOL', comment: 'Latch: the belt was started and the box has not arrived' },
-      { name: 'RunTimer', type: 'TON', comment: 'Times how long the belt runs' },
-    ],
+    local: [{ name: 'RunTimer', type: 'TON', comment: 'Times how long the belt runs' }],
     inputs: [
       { name: 'Start', type: 'BOOL', address: '%I0.0', comment: 'StartButton.pressed' },
       { name: 'EyeFar', type: 'BOOL', address: '%I0.1', comment: 'EyeFar.detect' },
@@ -139,26 +139,36 @@ const belt = {
     outputs: [
       { name: 'Run', type: 'BOOL', address: '%Q0.0', comment: 'Belt1.run' },
       { name: 'Emit', type: 'BOOL', address: '%Q0.1', comment: 'Emitter1.emit' },
-      { name: 'Late', type: 'BOOL', address: '%Q0.2', comment: 'The box took over 5 s' },
+      { name: 'Late', type: 'BOOL', address: '%Q0.2', comment: 'The box took over 5 s; the next arrival clears it' },
       { name: 'Speed', type: 'REAL', address: '%QD1', comment: 'SpeedShown.value, in percent' },
     ],
   },
   rungs: [
-    rung1(1, 'Start sets the latch.', [{ type: 'contact_no', variable: 'Start' }], { type: 'coil_set', variable: 'Running' }),
-    rung1(2, 'EyeFar resets it; the later rung wins.', [{ type: 'contact_no', variable: 'EyeFar' }], {
-      type: 'coil_reset',
-      variable: 'Running',
-    }),
-    rung1(3, 'The belt follows the latch.', [{ type: 'contact_no', variable: 'Running' }], { type: 'coil', variable: 'Run' }),
-    rung1(4, 'A Start press puts one box on the belt.', [{ type: 'contact_no', variable: 'Start' }], { type: 'coil', variable: 'Emit' }),
-    rung1(5, 'Time the run.', [{ type: 'contact_no', variable: 'Running' }], {
+    rung1(
+      1,
+      'The belt runs while Start is held and no box is at EyeFar.',
+      [
+        { type: 'contact_no', variable: 'Start' },
+        { type: 'contact_nc', variable: 'EyeFar' },
+      ],
+      { type: 'coil', variable: 'Run' },
+    ),
+    rung1(2, 'A Start press puts one box on the belt.', [{ type: 'contact_no', variable: 'Start' }], { type: 'coil', variable: 'Emit' }),
+    rung1(3, 'Time the run.', [{ type: 'contact_no', variable: 'Run' }], {
       type: 'function_block',
       fbType: 'TON',
       instance: 'RunTimer',
       parameters: { IN: 'CONNECTED', PT: 'T#5s' },
     }),
-    rung1(6, 'Five seconds without the box is late.', [{ type: 'contact_no', variable: 'RunTimer.Q' }], { type: 'coil', variable: 'Late' }),
-    rung1(7, 'Show the belt speed.', [{ type: 'function', functionName: 'MOVE', operands: ['50.0'], output: 'Speed' }]),
+    rung1(4, 'Five seconds without the box is late.', [{ type: 'contact_no', variable: 'RunTimer.Q' }], {
+      type: 'coil_set',
+      variable: 'Late',
+    }),
+    rung1(5, 'The box clears it; the later rung wins.', [{ type: 'contact_no', variable: 'EyeFar' }], {
+      type: 'coil_reset',
+      variable: 'Late',
+    }),
+    rung1(6, 'Show the belt speed.', [{ type: 'function', functionName: 'MOVE', operands: ['50.0'], output: 'Speed' }]),
   ],
 };
 
@@ -217,7 +227,7 @@ export const ldFormat: FormatModule = {
     functionBlocks: ldPaletteFunctionBlocks(),
   },
   examples: [
-    { title: 'Start/stop latch, a TON timer rung and a MOVE to a display', content: belt },
+    { title: 'Contacts in series, a TON timer rung, a set and a reset coil, and a MOVE to a display', content: belt },
     { title: 'A parallel branch: one contact or the other', content: horn },
   ],
 };
