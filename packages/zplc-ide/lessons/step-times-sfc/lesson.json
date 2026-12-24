@@ -5,15 +5,9 @@
   "order": 64,
   "module": 5,
   "level": "intermediate",
-  "prerequisites": [
-    "sfc-fill-mix-sequence"
-  ],
-  "languages": [
-    "SFC"
-  ],
-  "tracks": [
-    "simulation"
-  ],
+  "prerequisites": ["sfc-fill-mix-sequence"],
+  "languages": ["SFC"],
+  "tracks": ["simulation"],
   "unsupported": {
     "hardware": {
       "reason": {

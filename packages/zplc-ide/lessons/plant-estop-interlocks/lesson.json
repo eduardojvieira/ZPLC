@@ -5,16 +5,9 @@
   "order": 181,
   "module": 18,
   "level": "advanced",
-  "prerequisites": [
-    "plant-lift-stacking",
-    "interlock-guard-permissive"
-  ],
-  "languages": [
-    "ST"
-  ],
-  "tracks": [
-    "simulation"
-  ],
+  "prerequisites": ["plant-lift-stacking", "interlock-guard-permissive"],
+  "languages": ["ST"],
+  "tracks": ["simulation"],
   "unsupported": {
     "hardware": {
       "reason": {

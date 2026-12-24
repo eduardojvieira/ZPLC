@@ -5,16 +5,9 @@
   "order": 182,
   "module": 18,
   "level": "advanced",
-  "prerequisites": [
-    "plant-assembler-numeric",
-    "plant-estop-interlocks"
-  ],
-  "languages": [
-    "ST"
-  ],
-  "tracks": [
-    "simulation"
-  ],
+  "prerequisites": ["plant-assembler-numeric", "plant-estop-interlocks"],
+  "languages": ["ST"],
+  "tracks": ["simulation"],
   "unsupported": {
     "hardware": {
       "reason": {

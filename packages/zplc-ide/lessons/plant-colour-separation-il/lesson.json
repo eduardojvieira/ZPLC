@@ -5,16 +5,9 @@
   "order": 162,
   "module": 16,
   "level": "advanced",
-  "prerequisites": [
-    "plant-colour-separation",
-    "instruction-list-door-alarm"
-  ],
-  "languages": [
-    "IL"
-  ],
-  "tracks": [
-    "simulation"
-  ],
+  "prerequisites": ["plant-colour-separation", "instruction-list-door-alarm"],
+  "languages": ["IL"],
+  "tracks": ["simulation"],
   "unsupported": {
     "hardware": {
       "reason": {

@@ -23,7 +23,7 @@ Complete un programa en lista de instrucciones para que una alarma de puerta se 
 - Rutas: Simulación, Hardware
 - Página de lectura: sí
 - Planta: ninguna
-- Requisitos previos: [function-block-pump-pair](./function-block-pump-pair.md)
+- Requisitos previos: [function-block-pump-pair](./function-block-pump-pair.md), [boolean-logic-two-hand-guard-il](./boolean-logic-two-hand-guard-il.md)
 
 ## Objetivos
 

@@ -5,16 +5,9 @@
   "order": 1192,
   "module": 19,
   "level": "advanced",
-  "prerequisites": [
-    "plant-build-belt-scene-ladder",
-    "plant-merge-lines"
-  ],
-  "languages": [
-    "LD"
-  ],
-  "tracks": [
-    "simulation"
-  ],
+  "prerequisites": ["plant-build-belt-scene-ladder", "plant-merge-lines"],
+  "languages": ["LD"],
+  "tracks": ["simulation"],
   "unsupported": {
     "hardware": {
       "reason": {

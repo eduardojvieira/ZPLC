@@ -5,15 +5,9 @@
   "order": 155,
   "module": 15,
   "level": "advanced",
-  "prerequisites": [
-    "plant-layer-palletizer"
-  ],
-  "languages": [
-    "ST"
-  ],
-  "tracks": [
-    "simulation"
-  ],
+  "prerequisites": ["plant-layer-palletizer"],
+  "languages": ["ST"],
+  "tracks": ["simulation"],
   "unsupported": {
     "hardware": {
       "reason": {

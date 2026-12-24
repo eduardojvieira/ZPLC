@@ -5,16 +5,9 @@
   "order": 141,
   "module": 14,
   "level": "advanced",
-  "prerequisites": [
-    "sfc-fill-mix-sequence",
-    "plant-counted-queue"
-  ],
-  "languages": [
-    "SFC"
-  ],
-  "tracks": [
-    "simulation"
-  ],
+  "prerequisites": ["sfc-fill-mix-sequence", "plant-counted-queue"],
+  "languages": ["SFC"],
+  "tracks": ["simulation"],
   "unsupported": {
     "hardware": {
       "reason": {

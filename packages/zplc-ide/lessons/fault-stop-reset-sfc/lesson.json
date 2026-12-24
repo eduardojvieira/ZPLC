@@ -5,16 +5,9 @@
   "order": 65,
   "module": 6,
   "level": "intermediate",
-  "prerequisites": [
-    "sfc-fill-mix-sequence",
-    "tank-level-fault-reset"
-  ],
-  "languages": [
-    "SFC"
-  ],
-  "tracks": [
-    "simulation"
-  ],
+  "prerequisites": ["sfc-fill-mix-sequence", "tank-level-fault-reset"],
+  "languages": ["SFC"],
+  "tracks": ["simulation"],
   "unsupported": {
     "hardware": {
       "reason": {

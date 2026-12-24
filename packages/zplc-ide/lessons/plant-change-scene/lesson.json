@@ -5,16 +5,9 @@
   "order": 192,
   "module": 19,
   "level": "advanced",
-  "prerequisites": [
-    "plant-build-belt-scene",
-    "plant-merge-lines"
-  ],
-  "languages": [
-    "ST"
-  ],
-  "tracks": [
-    "simulation"
-  ],
+  "prerequisites": ["plant-build-belt-scene", "plant-merge-lines"],
+  "languages": ["ST"],
+  "tracks": ["simulation"],
   "unsupported": {
     "hardware": {
       "reason": {
