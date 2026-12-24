@@ -199,15 +199,24 @@ export function buildCourseView(
   };
 }
 
-/** The lesson Continue resumes: the last one worked on while it is open, else the first open lesson in course order, else none. */
+/**
+ * The lesson Continue resumes: the last one worked on while it is open; else the next open lesson of its path, then one that was
+ * skipped earlier in that path (LRN-043); else the first open lesson in course order; else none.
+ */
 export function continueTarget(view: CourseView, progress: LearnProgress | null): string | null {
   const all = view.modules.flatMap((module) => module.lessons);
   const last = progress?.last?.lessonId;
   const resumable = (lesson: CourseLessonView) => lesson.state === 'available' || lesson.state === 'in-progress';
   const lastLesson = last ? all.find((lesson) => lesson.id === last) : undefined;
   if (lastLesson && resumable(lastLesson)) return lastLesson.id;
+  const path = view.paths.find((candidate) => candidate.lessons.some((lesson) => lesson.id === last))?.lessons ?? [];
+  const here = path.findIndex((lesson) => lesson.id === last);
   // A lesson without a simulation grade (verify my board) is opened on purpose, never offered by Continue (LRN-011).
-  return all.find((lesson) => resumable(lesson) && lesson.tracks.includes('simulation'))?.id ?? null;
+  return (
+    [...path.slice(here + 1), ...path.slice(0, here + 1), ...all].find(
+      (lesson) => resumable(lesson) && lesson.tracks.includes('simulation'),
+    )?.id ?? null
+  );
 }
 
 /** The lesson Continue resumes in a path: the first lesson of the path that is not passed, or none when all are (LRN-043). */

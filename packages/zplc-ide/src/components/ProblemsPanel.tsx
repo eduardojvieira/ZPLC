@@ -9,10 +9,12 @@ import { useT } from '../i18n';
 import { Button } from '../ui';
 import { findFileInTree } from '../utils/fileSystem';
 import type { FileTreeNode } from '../types';
+import { compilerMessageText } from '../langsvc/compilerMessageText';
 import { CommandEmptyState } from './panelStates';
 import { orderProblems } from './consoleAttention';
 import { AskAssistantButton } from './agent/AskAssistantButton';
 import { diagnosticIntent } from '../store/useAssistantEntry';
+import { plantMapProblemText } from '../plant/ui/plantMapProblems';
 import { activatePlantProblem, usePlantProblems } from '../plant/ui/plantProblems';
 
 // The two lists have the shape the compiler reports; the panel reads what it shows.
@@ -46,7 +48,7 @@ export function ProblemsPanel({
   activeFilePath?: string;
   onActivate: (message: Problem) => void;
 }): React.ReactElement {
-  const { t } = useT();
+  const { t, locale } = useT();
   const plant = usePlantProblems();
   return (
     <div className="p-2 space-y-1">
@@ -74,7 +76,9 @@ export function ProblemsPanel({
                     <span className="sr-only">
                       {msg.type === 'info' ? t('console.info') : msg.type === 'warning' ? t('console.warning') : t('console.error')}:{' '}
                     </span>
-                    <span className="text-[var(--color-surface-100)]">{msg.message}</span>
+                    <span className="whitespace-pre-line text-[var(--color-surface-100)]">
+                      {compilerMessageText(msg.message, locale, msg.code)}
+                    </span>
                     {msg.file && (
                       <span className="ml-2 text-[var(--color-surface-400)] text-xs">
                         {msg.file}
@@ -133,7 +137,9 @@ export function ProblemsPanel({
               className="h-auto w-full min-w-0 items-start justify-start whitespace-normal py-1 text-left"
             >
               <AlertCircle size={14} className="text-[var(--color-accent-yellow)] mt-0.5 flex-shrink-0" />
-              <span className="text-[var(--color-surface-100)]">{entry.message}</span>
+              <span className="text-[var(--color-surface-100)]">
+                {entry.kind === 'map' ? plantMapProblemText(entry.problem, t) : entry.message}
+              </span>
               <span className="ml-2 text-[var(--color-surface-400)] text-xs">{t('panel.problems.plant')}</span>
             </Button>
           ))}
@@ -154,7 +160,9 @@ export function ProblemsPanel({
               )}
               <div className="flex-1">
                 <span className="sr-only">{msg.type === 'warning' ? t('console.warning') : t('console.error')}: </span>
-                <span className="text-[var(--color-surface-100)]">{msg.message}</span>
+                <span className="whitespace-pre-line text-[var(--color-surface-100)]">
+                  {compilerMessageText(msg.message, locale, msg.errorCode)}
+                </span>
                 {(msg.file ?? activeFilePath) && (
                   <span className="ml-2 text-[var(--color-surface-400)] text-xs">
                     {msg.file ?? activeFilePath}

@@ -73,7 +73,7 @@ Nivel de evidencia: host. Una ejecución guionada de la aplicación en el host d
 
 ## Más allá de las lecciones
 
-- **Proyectos de ejemplo.** La pantalla de bienvenida incluye 140 ejemplos, agrupados por tema (primeros pasos, motores, control de procesos, los cinco lenguajes y placas) y por nivel, cada uno con su lenguaje y, si es de hardware, su placa. Un ejemplo de hardware trae un escenario o dice por qué no lo tiene. Están en `packages/zplc-ide/projects/`. Elija uno en **Ejemplos** para copiarlo a una carpeta propia, o siga [Blink sin hardware](../tutorials/blink-without-hardware.md).
+- **Proyectos de ejemplo.** La pantalla de bienvenida incluye 143 ejemplos, agrupados por tema (primeros pasos, motores, control de procesos, los cinco lenguajes y placas) y por nivel, cada uno con su lenguaje y, si es de hardware, su placa. Un ejemplo de hardware trae un escenario o dice por qué no lo tiene. Están en `packages/zplc-ide/projects/`. Elija uno en **Ejemplos** para copiarlo a una carpeta propia, o siga [Blink sin hardware](../tutorials/blink-without-hardware.md).
 - **Pruebas de escenario.** Un escenario es un guion corto que fija entradas, deja correr el programa un tiempo fijo y comprueba las salidas. [Escribir y ejecutar pruebas de escenario](../guides/scenario-tests.md) explica cómo, el [formato del archivo de escenario](../reference/scenario-file.md) enumera cada campo y la [línea de comandos](../reference/cli.md) las ejecuta sin la aplicación ZPLC.
 - **Referencia de lenguajes.** La [referencia de texto estructurado](../reference/language-st.md) dice, elemento por elemento, qué funciona hoy, y las [guías de lenguaje](../languages/index.md) cubren los cinco lenguajes de IEC 61131-3.
 

@@ -239,8 +239,11 @@ describe('the plant panel (VIS-001, VIS-006, VIS-010, PLS-003, PLS-004, PLS-010)
     await dom.waitFor(() => expect(text()).toContain('2 items'));
     await dom.act(async () => r.sessions[0]!.emit({ kind: 'scan', scans: 2, snapshot: snapshot(5, 2) }));
     await dom.waitFor(() => expect(text()).toContain('5 items'));
+    // the empty canvas takes no place, so the buttons that work the machine stay on the first screen (SU-14)
+    expect(document.querySelector('[data-plant-canvas]')?.closest('[hidden]')).toBeTruthy();
     dom.screen.getByRole('button', { name: dom.t('plant.panel.showSchematic') }).click();
     await dom.waitFor(() => expect(document.querySelector('[data-plant-schematic]')).toBeTruthy());
+    expect(document.querySelector('[data-plant-schematic]')?.closest('[hidden]')).toBeNull();
     expect(document.querySelector('[data-plant-failure]')).toBeNull();
     expect(text()).toContain('5 items');
   });
@@ -293,6 +296,15 @@ describe('the plant panel (VIS-001, VIS-006, VIS-010, PLS-003, PLS-004, PLS-010)
       'operate StartButton.pressed true',
       'operate StartButton.pressed false',
     ]);
+  });
+
+  it('VIS-010 the buttons that work the machine come right after it, before the choice of the scene (SU-14)', async () => {
+    const r = rig();
+    dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
+    await ready();
+    const marks = ['data-plant-canvas', 'data-plant-press', 'data-plant-scene-file'];
+    const shown = [...document.querySelectorAll('[data-plant-canvas], [data-plant-press], [data-plant-scene-file]')];
+    expect(shown.map((node) => marks.find((mark) => node.hasAttribute(mark)))).toEqual(marks);
   });
 
   it('VIS-010 a fault action is triggered from the menu by keyboard', async () => {

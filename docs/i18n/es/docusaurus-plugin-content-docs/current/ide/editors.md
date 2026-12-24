@@ -184,4 +184,4 @@ Nivel de evidencia: host, en la aplicación real. El recorrido 46 abre un archiv
 
 ## Edición con IA
 
-Un asistente de IA edita los modelos visuales mediante operaciones con tipo, nunca con JSON sin procesar. El cambio candidato resultante queda aislado en el documento de revisión (**Mostrar los cambios**) hasta que usted lo revise, lo compile y lo pruebe, y lo guarde. Vea [IA y privacidad](./ai-privacy.md).
+Un asistente de IA propone el JSON completo de un archivo visual. ZPLC lo carga como lo hace el editor, rechaza uno que el editor no podría abrir y lo guarda en la forma estable del editor. El cambio candidato queda aislado en el documento de revisión (**Mostrar los cambios**) hasta que usted lo revise, lo compile y lo pruebe, y lo guarde. Vea [IA y privacidad](./ai-privacy.md).

@@ -91,4 +91,4 @@ options:
 
 ## Qué hará en la práctica
 
-El proyecto inicial declara las entradas `EyeA` y `EyeB` y la salida `Run`, con el cuerpo vacío. Usted retendrá la cinta en marcha cuando `EyeA` vea la caja y la detendrá cuando `EyeB` vea la caja, para que la caja llegue a `EyeB` dentro de los {{t:8000}} ms y la cinta esté detenida a los {{t:8000}} ms. Después pulse {{ui:learn.check}}.
+El proyecto inicial declara las entradas `EyeA` y `EyeB` y la salida `Run`, con el cuerpo vacío. Usted retendrá la cinta en marcha cuando `EyeA` vea la caja y la detendrá cuando `EyeB` vea la caja, para que la caja llegue a `EyeB` dentro de los {{t:8000}} ms y la cinta esté detenida a los {{t:8000}} ms. A los {{t:6000}} ms el escenario pone un segundo cajón en `EyeA` mientras el primero está en `EyeB`, así que los dos sensores están en TRUE. Después pulse {{ui:learn.check}}.

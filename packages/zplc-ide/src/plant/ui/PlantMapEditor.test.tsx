@@ -107,6 +107,35 @@ describe('the plant map editor (PLS-006, SCN-012, SCN-013, LNK-002)', () => {
     expect(isFocused(row.querySelector('input')!)).toBe(true);
   });
 
+  it('SCN-012 a bound signal is accused only of what the build of the current sources shows, in the language of the interface', () => {
+    const entry = { direction: first.direction, type: first.type, point: 'Main.Missing' };
+    const map = { schemaVersion: 2, target: { scene: scene.name }, signals: { [first.name]: entry } } as never;
+    const about = () => usePlantMapProblems.getState().problems.filter((p) => p.signal === first.name);
+    const { debug, compilerRunId } = useIDEStore.getState();
+    const built = (debugMapRunId: number | null) =>
+      useIDEStore.setState({ debug: { ...debug, debugMap: debugMapRunId === null ? null : ({ pou: {} } as never), debugMapRunId } });
+    const messages = () => {
+      const view = dom.render(<PlantMapEditor scene={scene} map={map} />, { locale: 'es' });
+      const text = view.container.querySelector(`[data-problem-signal="${first.name}"]`)?.textContent;
+      const count = about().length;
+      view.unmount();
+      return { text, count };
+    };
+    try {
+      built(null);
+      expect(messages()).toEqual({ text: undefined, count: 0 });
+      // the program that is loaded is older than the text: what it lacks may be declared by now
+      built(compilerRunId - 1);
+      expect(messages()).toEqual({ text: undefined, count: 0 });
+      built(compilerRunId);
+      const { text, count } = messages();
+      expect(count).toBe(1);
+      expect(text).toContain(`${first.name}: el programa no tiene la ${first.direction === 'command' ? 'salida' : 'entrada'} Main.Missing`);
+    } finally {
+      useIDEStore.setState({ debug });
+    }
+  });
+
   it('SCN-013 Create the declarations adds the variables of the scene to the open program without overwriting its text', async () => {
     const original = 'PROGRAM Main\n  VAR\n    Counter : INT;\n  END_VAR\n  Counter := Counter + 1;\nEND_PROGRAM\n';
     open(file('Main.st', 'ST', original));

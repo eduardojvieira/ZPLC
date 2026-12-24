@@ -74,7 +74,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "A fault (EStop or PumpFault) sets FaultLatched; the latch keeps the fault after the input has gone away.",
+      "comment": "A fault (EStop or PumpFault) sets FaultLatched, which outlasts the input.",
       "branches": [
         {
           "id": "branch_1",
@@ -181,7 +181,7 @@
     {
       "id": "rung_2",
       "number": 2,
-      "comment": "Reset is disarmed while a fault input is present, and once the latch is cleared: it must be released and pressed again after each fault.",
+      "comment": "Disarm Reset while a fault is present and once the latch is cleared.",
       "branches": [
         {
           "id": "branch_1",
@@ -328,7 +328,7 @@
     {
       "id": "rung_3",
       "number": 3,
-      "comment": "Reset seen released while the fault is latched and no fault input is present: arm it.",
+      "comment": "Arm Reset: it was seen released with the fault latched and no fault input.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -406,7 +406,7 @@
     {
       "id": "rung_4",
       "number": 4,
-      "comment": "A fresh Reset press while armed and with no fault input present clears the latch.",
+      "comment": "A new Reset press, while armed and with no fault input, clears the latch.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -490,7 +490,7 @@
     {
       "id": "rung_5",
       "number": 5,
-      "comment": "Pump with seal-in: LevelLow starts the fill and the pump holds itself on until LevelHigh; every stop condition is in series, so none can be bypassed.",
+      "comment": "Pump with seal-in from LevelLow to LevelHigh; every stop is in series.",
       "branches": [
         {
           "id": "branch_1",

@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the machine at rest before the press, an assembled pair that reaches the end of the line, nothing dropped, and at the end the green light on with the vacuum off."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the machine at rest before the press, three assembled pairs, one that reaches the end of the line, nothing dropped, and at the end the green light on with the vacuum off. The lamp that says the job is finished must stay off while an item is still missing."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "A position is a measurement, so a comparison with a tolerance is the correct test; an exact equality of two REAL values can fail forever. The scenario proves that an assembly was made and delivered, that nothing was dropped and that Green is on at the end. It cannot read a position value, so it does not check your tolerance or your setpoints.",
+      "body": "A position is a measurement, so a comparison with a tolerance is the correct test; an exact equality of two REAL values can fail forever. The scenario proves that exactly three assemblies were made, that nothing was dropped and that Green is on at the end. It does not look at the positions, so it does not check your tolerance or your setpoints.",
       "checkpoint": "What the assertions check is tested; nothing else is."
     }
   ],

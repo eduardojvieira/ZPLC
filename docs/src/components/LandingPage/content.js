@@ -393,7 +393,7 @@ const landingPageContent = {
         { label: 'Communication', value: 'Function blocks for Modbus, MQTT with Sparkplug B, and Azure and AWS cloud services.' },
         { label: 'Debugging', value: 'Breakpoints, pause, one-cycle step, watch, force and the live I/O faceplate.' },
         { label: 'Testing', value: 'Scenario tests in the application, and in `zplc-cli` for a CI job.' },
-        { label: 'Examples', value: '140 example projects, bundled on the Welcome screen.' },
+        { label: 'Examples', value: '143 example projects, bundled on the Welcome screen.' },
         { label: 'Application', value: 'A desktop application for Windows, macOS and Linux, in English and Spanish.' },
         {
           label: 'AI assistants',
@@ -865,7 +865,7 @@ const landingPageContent = {
           value: 'Puntos de parada, pausa, avance de un ciclo, observación, forzado y el panel de E/S en vivo.',
         },
         { label: 'Pruebas', value: 'Pruebas de escenario en la aplicación y en `zplc-cli` para un trabajo de CI.' },
-        { label: 'Ejemplos', value: '140 proyectos de ejemplo, incluidos en la pantalla de bienvenida.' },
+        { label: 'Ejemplos', value: '143 proyectos de ejemplo, incluidos en la pantalla de bienvenida.' },
         { label: 'Aplicación', value: 'Una aplicación de escritorio para Windows, macOS y Linux, en inglés y en español.' },
         {
           label: 'Asistentes de IA',

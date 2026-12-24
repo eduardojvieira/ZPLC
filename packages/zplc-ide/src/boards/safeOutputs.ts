@@ -56,11 +56,11 @@ export function declaredSafeOutputs(io: IOConfig | undefined, board: string | un
     }
   }
 
-  for (const row of io?.outputs ?? []) {
+  for (const [index, row] of (io?.outputs ?? []).entries()) {
     const safe: unknown = (row as IOPinConfig & { safe?: unknown }).safe;
     if (safe === undefined) continue;
     if (typeof safe !== 'boolean') {
-      problems.push(`Output '${row.name}' (${row.address}) declares the safe value ${JSON.stringify(safe)}: a safe value is true or false`);
+      problems.push(`Output '${row.name}' (${row.address}): io.outputs[${index}].safe is not a safe value, which is true or false`);
       continue;
     }
     const normal = normalizeAddress(row.address);

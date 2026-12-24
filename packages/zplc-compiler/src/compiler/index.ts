@@ -60,6 +60,7 @@ export { parse, parseWithDiagnostics, ParseError } from './parser.ts';
 export type { ParseOutcome } from './parser.ts';
 export type { SourceSpan, SourceWarning, SyntaxIssue, WarningCode, WarningSelection } from './diagnostics.ts';
 export { WARNING_CODES, parseWarningSelection, selectWarnings } from './diagnostics.ts';
+export type { UncheckedCode } from './unchecked.ts';
 export { ERROR_CODES, ERROR_CODE_TABLE, isErrorCode } from './error-codes.ts';
 export type { ErrorCode, ErrorCodeInfo, ErrorPhase } from './error-codes.ts';
 export { checkProject } from './check.ts';
@@ -184,6 +185,8 @@ import type { AssemblyResult, TaskDef, TaskDepth, TaskType } from '../assembler/
 import type { DebugMap, TypeResolver } from './debug-map.ts';
 import { buildUnitDebugMap } from './debug-map.ts';
 import type { UnitDebugFile } from './debug-map.ts';
+import { uncheckedBlocks, uncheckedProgram } from './unchecked.ts';
+import type { UncheckedCode } from './unchecked.ts';
 import { mergeUnits } from './unit.ts';
 import type { UnitSource } from './unit.ts';
 import { parseStringType, typeToString } from './symbol-table.ts';
@@ -857,6 +860,8 @@ export interface MultiTaskCompilationResult {
     debugMap: DebugMap;
     /** The safe values the artifact declares for its outputs (RT-023); empty when it declares none. */
     safe: SafeEntry[];
+    /** What of the sources the build has no code of, so an error in it was not looked for (R4-25). */
+    unchecked: UncheckedCode[];
 }
 
 /**
@@ -1333,8 +1338,20 @@ export function compileMultiTaskProject(
     });
     debugMap.buildId = buildIdText(readArtifact(zplcFile).buildId);
 
+    const unchecked = [
+        ...files.flatMap(({ ref, runs }) =>
+            runs
+                ? []
+                : parsedFiles
+                      .filter((file) => file.ref === ref)
+                      .flatMap((file) => file.unit.programs.map((program) => uncheckedProgram(program, ref))),
+        ),
+        ...uncheckedBlocks(merged.unit, built.generatedBodies),
+    ].sort((first, second) => fileOrder(first.sourceRef) - fileOrder(second.sourceRef) || first.line - second.line);
+
     return {
         warnings: reported,
+        unchecked,
         zplcFile,
         bytecode: asmResult.bytecode,
         tasks: taskDefs,

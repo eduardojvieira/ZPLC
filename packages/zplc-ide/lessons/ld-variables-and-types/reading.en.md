@@ -34,14 +34,14 @@ A variable that only lives in the program is invisible to the machine. To read a
 
 An address is written with a percent sign, an area letter, a size letter and a position.
 
-| Address  | Meaning                                                      |
-| :------- | :----------------------------------------------------------- |
-| `%IX0.0` | **I**nput, one bit (**X**): byte 0, bit 0                    |
-| `%QX0.1` | **O**utput ("Q"), one bit: byte 0, bit 1                     |
-| `%IW2`   | input, one 16-bit word, for a number such as an analog value |
-| `%MW0`   | **M**emory, one 16-bit word                                  |
+| Address   | Meaning                                                      |
+| :-------- | :----------------------------------------------------------- |
+| `%IX0.0`  | **I**nput, one bit (**X**): byte 0, bit 0                    |
+| `%QX0.1`  | **O**utput ("Q"), one bit: byte 0, bit 1                     |
+| `%IW2`    | input, one 16-bit word, for a number such as an analog value |
+| `%MW1000` | **M**emory, one 16-bit word                                  |
 
-The short form `%I0.0` means the same as `%IX0.0`, and you will see both. In the rest of the course the inputs are `%IX`, the outputs are `%QX`, and a word of memory is `%MW`. A `%MW` variable lives in the work memory of the runtime, at an address that the runtime documents. If the compiler places another variable on top of a located one, the build stops with an error.
+The short form `%I0.0` means the same as `%IX0.0`, and you will see both in this course. A word of memory is `%MW`: it lives in the work memory of the runtime. The compiler puts the variables that have no address at the start of that memory, so a low address such as `%MW0` is taken, and the build stops with an error.
 
 ## Memory bits versus physical I/O
 
@@ -74,7 +74,7 @@ caption: One memory bit drives two outputs
 ## Common mistakes
 
 - Writing a time as a bare number. A TIME needs the prefix and the unit: `T#50ms`, not `50`.
-- Giving two variables the same memory address. The second one overlaps the first, and the build reports it.
+- Giving two variables the same memory address. They then share one place: a value written to one also changes the other. ZPLC builds the program without a message, so check the addresses yourself.
 - Putting a number in a BOOL or a BOOL where an INT is expected. Choose the type from what the value means.
 - Forgetting the scan: an input changes only between scans, so the program sees a steady value during one pass.
 

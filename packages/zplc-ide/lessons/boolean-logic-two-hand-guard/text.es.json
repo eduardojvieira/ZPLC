@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la prensa y las dos lámparas con una mano, con las dos manos y con la protección abierta; la prensa nunca debe habilitarse con la protección abierta."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la prensa y las dos lámparas con una mano, con las dos manos y con la protección abierta, también con una mano mientras la protección está abierta; la prensa nunca debe habilitarse con la protección abierta."
     },
     {
       "key": "observe",
@@ -48,7 +48,7 @@
   "hints": [
     {
       "level": 1,
-      "text": "Lea las tres frases de la etapa Edit una por vez: cada una es la condición completa de una salida. Luego mire el operador que usa el proyecto inicial para PressEnable."
+      "text": "Lea las tres frases de la etapa Edite una por vez: cada una es la condición completa de una salida. Luego mire el operador que usa el proyecto inicial para PressEnable."
     },
     {
       "level": 2,

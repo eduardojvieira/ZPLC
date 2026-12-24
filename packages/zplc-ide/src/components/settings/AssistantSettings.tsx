@@ -137,7 +137,7 @@ export function AssistantSettings() {
                 failed: (code) =>
                   code === 'AI_CONTEXT_REJECTED' && canonicalAiEndpoint(config.endpoint) === null
                     ? t('assistant.test.endpointNotAllowed')
-                    : t('assistant.configNotSaved', { code }),
+                    : t(code === 'AI_CONTEXT_REJECTED' ? 'assistant.configNotSaved.model' : 'assistant.configNotSavedThrown'),
                 untrusted: t('assistant.configUntrusted'),
                 thrown: t('assistant.configNotSavedThrown'),
               });
@@ -155,7 +155,14 @@ export function AssistantSettings() {
                 () => aiProvider.storeKey(key),
                 {
                   ok: t('assistant.keyStored'),
-                  failed: (code) => t('assistant.keyNotStored', { code }),
+                  failed: (code) =>
+                    t(
+                      code === 'AI_CONTEXT_REJECTED'
+                        ? 'assistant.keyNotStored.form'
+                        : code === 'AI_UNCONFIGURED'
+                          ? 'assistant.keyNotStored.unconfigured'
+                          : 'assistant.keyNotStored.vault',
+                    ),
                   untrusted: t('assistant.keyStoreUntrusted'),
                   thrown: t('assistant.keyNotStoredThrown'),
                 },
@@ -173,7 +180,7 @@ export function AssistantSettings() {
               if (!aiProvider) return;
               void mutate(() => aiProvider.clearKey(), {
                 ok: t('assistant.keyCleared'),
-                failed: (code) => t('assistant.keyNotCleared', { code }),
+                failed: () => t('assistant.keyNotCleared'),
                 untrusted: t('assistant.keyClearUntrusted'),
                 thrown: t('assistant.keyNotClearedThrown'),
               });

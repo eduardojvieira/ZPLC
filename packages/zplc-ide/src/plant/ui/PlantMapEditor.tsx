@@ -27,12 +27,10 @@ import { SignalTable } from '../editor/SignalTable';
 import type { ProblemAt } from '../editor/validate';
 import { offerPlantMap } from '../mapOffer';
 import { readMapText } from '../mapText';
-import { applyDeclarations, plantMapProblems, usePlantMapProblems, type PlantMapProblem } from './plantMapProblems';
+import { applyDeclarations, plantMapProblems, plantMapProblemText, usePlantMapProblems, type PlantMapProblem } from './plantMapProblems';
 import { usePlantChoice } from './usePlantChoice';
 import { useProjectSceneTexts } from './usePlantSession';
 import { sceneTitle } from '../text/describe';
-
-const NO_IO: IoMap = { inputs: [], outputs: [] };
 
 export interface PlantMapEditorProps {
   /** What a test or a host gives; by default the scene the plant document shows, else the project's own scene. */
@@ -49,12 +47,13 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
   const shown = usePlantChoice((state) => state.shown);
   const project = useProjectSceneTexts();
   const handle = useIDEStore((state) => state.directoryHandle);
-  const debugMap = useIDEStore((state) => state.debug.debugMap);
+  // The program that is loaded says which points exist only while the text is still the one it was built from.
+  const debugMap = useIDEStore((state) => (state.debug.debugMapRunId === state.compilerRunId ? state.debug.debugMap : null));
   const session = usePlantEdit();
   const focusAsk = usePlantMapProblems((state) => state.row);
   const table = useRef<HTMLDivElement>(null);
 
-  const ioMap = useMemo(() => props.ioMap ?? (debugMap ? listIoMap(debugMap) : NO_IO), [props.ioMap, debugMap]);
+  const ioMap = useMemo(() => props.ioMap ?? (debugMap ? listIoMap(debugMap) : null), [props.ioMap, debugMap]);
   const projectScene = useMemo(() => {
     const parsed = project.scene ? parseScene(project.scene) : undefined;
     return parsed && 'scene' in parsed ? parsed.scene : undefined;
@@ -200,11 +199,7 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
                   data-problem-kind={problem.kind}
                   onClick={() => focusRow(problem.signal)}
                 >
-                  {problem.kind === 'unbound'
-                    ? '○ ' + t('plantMap.problem.unbound', { signal: problem.signal })
-                    : problem.kind === 'mismatch' && problem.detail
-                      ? '⚠ ' + t('plantMap.problem.mismatch', { signal: problem.signal, ...problem.detail })
-                      : '⚠ ' + problem.message}
+                  {(problem.kind === 'unbound' ? '○ ' : '⚠ ') + plantMapProblemText(problem, t)}
                 </Button>
               </li>
             ))}

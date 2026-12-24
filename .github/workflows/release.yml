@@ -145,6 +145,8 @@ jobs:
 
       - name: Build two clean Linux x64 payloads from the exact SHA
         shell: bash
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: |
           set -euo pipefail
           reproducibility_root="$RUNNER_TEMP/zplc-linux-x64-reproducibility"
@@ -354,7 +356,7 @@ jobs:
     needs: [validate-version, verify-release-candidate, assemble-firmware]
     if: ${{ !cancelled() && needs.validate-version.result == 'success' && needs.verify-release-candidate.result == 'success' }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90 # not measured here (macOS packaging): install, Homebrew LLVM, package, sign check, launch checks
+    timeout-minutes: 90 # not measured here (macOS packaging): install, package, sign check, launch checks
     strategy:
       fail-fast: false
       matrix:
@@ -386,12 +388,15 @@ jobs:
 
       # IDE-025: the IDE build embeds the WebAssembly runtime, which tools/wasm-core builds with clang and wasm-ld, and the
       # build fails where CI is set and they are missing. Apple's clang has no WebAssembly target: Homebrew's LLVM goes first.
-      - name: Install the WebAssembly toolchain
+      # It is the llvm@18 that both macOS images carry, with wasm-ld in it, and the version of the Linux runners. Nothing is installed:
+      # Homebrew has no Intel build of llvm any more: rehearsal 51379154641 compiled it until the time limit of the job.
+      - name: Use the WebAssembly toolchain of the runner image
         shell: bash
         run: |
-          brew install llvm lld
-          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
-          echo "$(brew --prefix lld)/bin" >> "$GITHUB_PATH"
+          llvm="$(brew --prefix llvm@18)/bin"
+          "$llvm/clang" --version
+          "$llvm/wasm-ld" --version
+          echo "$llvm" >> "$GITHUB_PATH"
 
       - name: Build dependencies
         run: |
@@ -421,6 +426,8 @@ jobs:
         run: |
           bun run scripts/package-mac-release.mjs ${{ matrix.arch }}
         env:
+          # the IDE build outgrows the 2 GB default heap of the 7 GB arm64 runner (rehearsal 51379154641)
+          NODE_OPTIONS: --max-old-space-size=6144
           ZPLC_MAC_COPY_APP_BUNDLE: '1'
           # the packaging script stages this zplc-mcp (built above) into its copy of the repository
           ZPLC_MCP_DIST: ${{ github.workspace }}/dist-bin
@@ -602,6 +609,7 @@ jobs:
         working-directory: packages/zplc-ide
         shell: pwsh
         env:
+          NODE_OPTIONS: --max-old-space-size=6144
           # 7-Zip picks its ARM64 filter for arm64 executables, which the extractor inside the NSIS setup does not know: the
           # arm64 setup then exits 0 and installs no executable. BCJ is a filter it knows; x64 keeps the default.
           ELECTRON_BUILDER_7Z_FILTER: ${{ matrix.arch == 'arm64' && 'BCJ' || '' }}
@@ -778,6 +786,7 @@ jobs:
           bun run electron:compile
           bun x electron-builder --linux --${{ matrix.arch }} --publish never
         env:
+          NODE_OPTIONS: --max-old-space-size=6144
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Validate Linux build artifacts

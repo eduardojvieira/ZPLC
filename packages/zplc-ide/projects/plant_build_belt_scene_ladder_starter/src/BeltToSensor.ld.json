@@ -37,7 +37,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "Goal: a press of the start button puts a box on the belt and runs it; the belt stops when the box reaches the far sensor. The starter only puts the box on.",
+      "comment": "Start puts a box on the belt; nothing runs the belt yet.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

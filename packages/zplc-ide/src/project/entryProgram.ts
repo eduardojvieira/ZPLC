@@ -4,17 +4,15 @@
 import type { FileTreeNode, ProjectFileWithHandle, ZPLCProjectConfig } from '../types';
 import { sourceNameKey } from '../utils/fileSystem';
 
-const baseName = (path: string): string => path.slice(path.lastIndexOf('/') + 1);
-
 /**
  * The path, among `files`, of the first program of the first task that is on disk; null when the project has no task or none
- * of the programs of its first task is there. A task names a program by file name ("main.ld" is the file main.ld.json), and
- * a program it names that is not on disk is skipped.
+ * of the programs of its first task is there. A task names a program by file name ("main.ld" is the file main.ld.json), a
+ * program is directly in `src`, where the build looks for it, and one that is not on disk is skipped.
  */
 export function entryProgramPath(config: ZPLCProjectConfig | null, files: readonly string[]): string | null {
   for (const program of config?.tasks?.[0]?.programs ?? []) {
-    const key = sourceNameKey(program);
-    const found = files.find((path) => sourceNameKey(baseName(path)) === key);
+    const key = sourceNameKey(`src/${program}`);
+    const found = files.find((path) => sourceNameKey(path) === key);
     if (found !== undefined) return found;
   }
   return null;

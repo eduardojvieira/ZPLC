@@ -368,25 +368,6 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
         )}
         <PlantIoMode boardConnected={feed.available} {...(feed.blocked ? { blocked: feed.blocked } : {})} />
       </div>
-      <div role="group" aria-label={t('plant.panel.sceneFile')} data-plant-scene-file className="flex flex-wrap items-end gap-3 px-2">
-        <SceneChooser
-          value={refKey}
-          rootScene={hasProjectScene}
-          saved={savedNames}
-          onChoose={(next) => {
-            endOwn();
-            setRef(next);
-          }}
-        />
-        {handle && ready && ref.kind === 'project' && !editing && (
-          <Button data-plant-save-scene onClick={() => void saveProject()}>
-            {t('plant.panel.saveToProject')}
-          </Button>
-        )}
-        {handle && ready && ref.kind !== 'file' && ref.kind !== 'project' && !editing && (
-          <SaveSceneButton initialName={saveName(ready.scene.name)} existing={savedNames} onSave={saveToProject} />
-        )}
-      </div>
       {editing && (
         <div data-plant-editor className="flex flex-col gap-3 p-2">
           <div className="flex flex-wrap gap-3">
@@ -445,7 +426,8 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
               {t('plant.panel.dragHint')}
             </p>
           )}
-          <div className="min-h-64 flex-1">
+          {/* Without WebGL the canvas has nothing to show: its place goes to the buttons, so the lesson fits 1366x768 (SU-14). */}
+          <div className="min-h-64 flex-1" hidden={view === '3d' && failure?.kind === 'unavailable'}>
             {view === '3d' ? (
               <PlantCanvas
                 engine={ready.engine}
@@ -486,6 +468,26 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
           )}
         </>
       )}
+      {/* The choice of the scene comes last: at 1366x768 the machine and the buttons that work it share the first screen (SU-14). */}
+      <div role="group" aria-label={t('plant.panel.sceneFile')} data-plant-scene-file className="flex flex-wrap items-end gap-3 p-2">
+        <SceneChooser
+          value={refKey}
+          rootScene={hasProjectScene}
+          saved={savedNames}
+          onChoose={(next) => {
+            endOwn();
+            setRef(next);
+          }}
+        />
+        {handle && ready && ref.kind === 'project' && !editing && (
+          <Button data-plant-save-scene onClick={() => void saveProject()}>
+            {t('plant.panel.saveToProject')}
+          </Button>
+        )}
+        {handle && ready && ref.kind !== 'file' && ref.kind !== 'project' && !editing && (
+          <SaveSceneButton initialName={saveName(ready.scene.name)} existing={savedNames} onSave={saveToProject} />
+        )}
+      </div>
     </div>
   );
 }

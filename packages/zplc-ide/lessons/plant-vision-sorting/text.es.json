@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la máquina, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan una pieza en cada uno de los dos contenedores, ninguna en el equivocado ni caída, y al final la lámpara verde encendida con el brazo retirado."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las doce piezas en sus contenedores (ocho en Product1 y cuatro en Product2), ninguna en el equivocado ni caída, y al final la lámpara verde encendida con el brazo retirado. La lámpara que indica el final del trabajo debe seguir apagada mientras falte una pieza."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflexionar",
-      "body": "La calificación ve las dos cintas de producto y que nada cayó; no ve su temporización, así que un tiempo equivocado solo se nota como una pieza en el contenedor equivocado.",
+      "body": "La calificación cuenta las piezas de los dos productos y ve que nada cayó; no ve su temporización, así que un tiempo equivocado solo se nota como una pieza en el contenedor equivocado.",
       "checkpoint": "Solo se prueba lo que comprueban las aserciones; nada más."
     }
   ],

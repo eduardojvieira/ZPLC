@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/ManualAuto.st el ciclo automático ya está escrito, pero la máquina no tiene modo. Añada uno: arranca en manual, y cada pulsación del pulsador de modo, ModeBtn, cambia entre manual y automático. En manual los pulsadores de avance JogXPlus, JogXMinus, JogYPlus y JogYMinus mueven el brazo y Start no hace nada. En automático el ciclo corre y los pulsadores de avance no hacen nada.",
+      "body": "En src/ManualAuto.st el ciclo automático ya está escrito, pero la máquina no tiene modo. Añada uno: arranca en manual, y cada pulsación del pulsador de modo, ModeBtn, cambia entre manual y automático. En manual los pulsadores de avance JogXPlus, JogXMinus, JogYPlus y JogYMinus mueven el brazo, dos pulsadores opuestos a la vez no mueven nada y Start no hace nada. La vuelta a manual termina el ciclo: en automático empieza otra vez solo con una nueva pulsación de Start. En automático el ciclo corre y los pulsadores de avance no hacen nada.",
       "checkpoint": "La máquina arranca en manual; cada salida del brazo sigue al ciclo en automático y a los pulsadores de avance en manual, nunca a los dos."
     },
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el brazo detenido en los dos extremos de su recorrido y arriba, Start ignorada en manual, el ciclo terminado en automático sin elementos caídos, y las luces y la ventosa apagadas al final."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el brazo detenido en los dos extremos de su recorrido y arriba, Start ignorada en manual, dos pulsadores de avance opuestos que no mueven nada, una vuelta a manual que apaga todas las salidas también en mitad de un ciclo, ningún ciclo que siga solo al volver a automático, tres ensambles terminados en automático sin elementos caídos, y las luces y la ventosa apagadas al final. La lámpara que indica el final del trabajo debe seguir apagada mientras falte una pieza."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflexionar",
-      "body": "Las aserciones AT fijan la máquina en reposo, el brazo en cada final de carrera, el Start silencioso en manual y el ciclo en marcha; los hechos prueban que el ensamblaje terminó sin una pieza caída.",
+      "body": "Las aserciones AT fijan la máquina en reposo, el brazo en cada final de carrera, el Start silencioso en manual y el ciclo en marcha; los hechos prueban que se terminaron exactamente tres ensambles sin una pieza caída.",
       "checkpoint": "Aprobar muestra que los modos cambian y que los avances se detienen en sus límites. Un modo manual real exige además una velocidad de avance protegida y una función de protección, que este escenario no modela."
     }
   ],

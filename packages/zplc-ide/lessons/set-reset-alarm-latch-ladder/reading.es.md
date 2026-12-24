@@ -2,7 +2,7 @@
 
 Piense en el pulsador de llamada junto a una cama de hospital. El paciente lo pulsa medio segundo, y una luz sobre la puerta queda encendida hasta que llega una enfermera y la cancela. La luz debe recordar la llamada aunque el pulsador se soltó hace rato. La misma necesidad aparece en las máquinas: una alarma que debe seguir visible después de que la falla desaparece, un portón que sigue abierto tras el pulso de la orden, un indicador de lote que queda activo hasta que el operador lo borra.
 
-Una bobina simple no puede hacerlo. Una bobina simple muestra la energía que le llega en este momento, ciclo tras ciclo, y la olvida de inmediato. Esta página presenta las dos bobinas que recuerdan: **SET** y **RESET**.
+Una bobina simple no puede hacerlo. Una bobina simple muestra la energía que le llega en este momento, ciclo tras ciclo, y la olvida de inmediato. Dos bobinas recuerdan, **SET** y **RESET**, y esta página las mira de cerca.
 
 ## La idea
 

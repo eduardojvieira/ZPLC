@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/SealIn.ld.json hay un peldaño dibujado: un contacto normalmente cerrado de StopPB, un contacto normalmente abierto de StartPB y la bobina Motor. El motor funciona solo mientras se mantiene pulsado Start. Haga que el motor siga funcionando una vez arrancado, hasta que se pulse Stop, y que Stop gane cuando se pulsan los dos pulsadores a la vez.",
+      "body": "En src/SealIn.ld.json hay un peldaño dibujado: un contacto normalmente cerrado de StopPB, un contacto normalmente abierto de StartPB y la bobina Motor. El motor funciona solo mientras se mantiene pulsado Start. Haga que el motor siga funcionando una vez arrancado, hasta que se pulse Stop, y que Stop gane cuando se pulsan los dos pulsadores a la vez. En este ejercicio StopPB está en TRUE mientras se pulsa el pulsador. Un pulsador de parada real se cablea normalmente cerrado, para que un cable roto también detenga la máquina.",
       "checkpoint": "Puede decir qué debe seguir en TRUE para que el motor siga funcionando al soltar Start, y qué debe poder detenerlo siempre."
     },
     {
