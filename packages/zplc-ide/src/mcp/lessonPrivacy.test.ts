@@ -107,7 +107,10 @@ describe('AIX-002 zplc://lesson/current reads the lesson goal and never its solu
     temporary.push(root);
     await cp(fileURLToPath(new URL(`../../projects/${entry.starter.project}`, import.meta.url)), root, { recursive: true });
     const workspace = await openMcpWorkspace(root);
-    expect(await lessonCurrentResource(workspace!)).toMatchObject({ ok: false, error: 'MCP_NOT_FOUND' });
+    const body = await lessonCurrentResource(workspace!);
+    expect(body).toMatchObject({ ok: false, error: 'MCP_NOT_FOUND', message: 'This project is not a lesson.' });
+    expect(String(body.nextStep)).toContain('open the lesson in ZPLC');
+    expect(String(body.nextStep)).not.toContain('scenarios_list');
   });
 
   test('no tool takes an argument that turns hideSolutions off, and lesson/current takes none', async () => {

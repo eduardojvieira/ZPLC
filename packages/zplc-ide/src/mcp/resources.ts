@@ -495,7 +495,15 @@ export async function lessonCurrentResource(workspace: McpWorkspace): Promise<Bo
   const lessonOf = await workspaceLesson(workspace);
   if (lessonOf === 'changed') return { ok: false, error: 'MCP_WORKSPACE_CHANGED' };
   const entry = lessonOf ? LESSON_INDEX.lessons.find((lesson) => lesson.id === lessonOf.lessonId) : undefined;
-  if (!entry || !lessonOf) return { ok: false, error: 'MCP_NOT_FOUND', cause: 'The project is not a lesson workspace of this ZPLC.' };
+  if (!entry || !lessonOf)
+    return {
+      ok: false,
+      error: 'MCP_NOT_FOUND',
+      message: 'This project is not a lesson.',
+      cause: 'Its folder is not one that ZPLC keeps for a lesson, under learn-workspaces.',
+      nextStep:
+        'To work on a lesson, the person has to open the lesson in ZPLC and start zplc-mcp on its folder. Go on without it otherwise.',
+    };
   const { solutionsHidden } = lessonOf;
   const { lesson } = buildProjectContext({ lesson: { manifest: entry, text: entry.text.en } }, { solutionsHidden });
   // the Guide shows one stage at a time and saves nothing of it, so the stages are answered and which one is open is not (AJ-17)

@@ -489,7 +489,7 @@ describe('optional AI provider (IDE-030)', () => {
       for (const word of ['A Ladder file', 'An FBD file', 'An SFC file']) expect(edit).toContain(word);
       // what the notes add to a request, in bytes: the figures of the privacy page
       const size = (text: string) => Buffer.byteLength(JSON.stringify(text)) - Buffer.byteLength(JSON.stringify(SYSTEM_POLICY));
-      expect([size(st), size(ld), size(edit)].map((bytes) => Math.ceil(bytes / 1024))).toEqual([1, 3, 5]);
+      expect([size(st), size(ld), size(edit)].map((bytes) => Math.ceil(bytes / 1024))).toEqual([1, 3, 6]);
     });
 
     it('sends the list of programs and tasks and the manifest without a sensitive field, and none of the values', async () => {
@@ -1363,6 +1363,32 @@ describe('the assistant gets the context of the project, the plant and the lesso
     expect(context!.context.diagnostics[0].message).toBe('Type mismatch on the coil');
     expect(context!.context.lesson.goal).toBe('Stop the motor when the wire breaks.');
     expect(context!.context.scenarios).toEqual([]);
+  });
+
+  it('drops the notes of the languages that are not open before the manifest, and only when the body is over 128 KiB (AJ-22)', async () => {
+    const send = async (lines: number) => {
+      const activeFile = { fileId: 'file:src/Big.st', path: 'src/Big.st' };
+      const { body, context } = await ask({}, { mode: 'edit', activeFile }, async (root) => {
+        await writeFile(join(root, 'zplc.json'), JSON.stringify({ name: 'Plant', version: '1.0.0' }));
+        await writeFile(join(root, 'src', 'Big.st'), `PROGRAM Big\n${'\n'.repeat(lines)}END_PROGRAM\n`);
+      });
+      const system = body!.messages[0]!.content;
+      return { size: Buffer.byteLength(JSON.stringify(body)), system, project: context!.project as { manifest?: unknown } };
+    };
+    const LIMIT = 128 * 1024;
+    const small = await send(0);
+    expect(small.system).toContain('An FBD file');
+    // each line is `\\n` in the body: three bytes. The first file fills it to the limit, the second passes it by less than the notes
+    const room = Math.floor((LIMIT - small.size) / 3);
+    const full = await send(room);
+    expect(full.size).toBeGreaterThan(LIMIT - 3);
+    expect(full.system).toContain('An FBD file');
+    const over = await send(room + 100);
+    expect(over.size).toBeLessThanOrEqual(LIMIT);
+    expect(over.system).not.toContain('An FBD file');
+    expect(over.system).toContain('ZPLC refuses POINTER TO');
+    expect(over.project.manifest).toEqual(small.project.manifest);
+    expect(over.project.manifest).toBeDefined();
   });
 
   it('refuses a secret-like diagnostic message or selection before calling a provider', async () => {

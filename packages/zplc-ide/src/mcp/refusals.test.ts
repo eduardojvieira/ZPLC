@@ -68,11 +68,12 @@ itNative(
     const root = join(base, 'learn-workspaces', 'plant-belt-to-sensor');
     await cp(fileURLToPath(new URL('../../projects/plant_belt_to_sensor', import.meta.url)), root, { recursive: true });
     const { call } = await open(root);
-    type Run = Json & { lesson: Json; preview: { scenarios: Array<{ samples: unknown[]; assertions: unknown[] }> } };
+    type Run = Json & { lesson: Json; preview: { samplesNote?: string; scenarios: Array<{ samples: unknown[]; assertions: unknown[] }> } };
     const own = (await call('scenario_run', { scenarioId: 'belt-to-sensor' })) as Run;
     expect(own).toMatchObject({ ok: true, lesson: { lessonId: 'plant-belt-to-sensor', ownScenario: true } });
     expect(String(own.lesson.note)).toContain('Only Check in ZPLC passes a lesson');
     expect(own.preview.scenarios[0]!.samples).toEqual([]);
+    expect(own.preview.samplesNote).toContain('trace_get');
     expect(own.preview.scenarios[0]!.assertions).toHaveLength(4);
     expect(JSON.stringify(own).length).toBeLessThan(2600);
 

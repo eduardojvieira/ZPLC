@@ -44,7 +44,7 @@ Cada solicitud del asistente integrado (Preguntar, Planificar, Editar y Depurar)
   - cuando lo abre desde un problema, ese diagnóstico con su mensaje (como máximo 256 caracteres), su lugar y el elemento del diagrama. En el modo Depurar sin un problema adjunto, el código y el lugar de los problemas del programa de texto estructurado abierto, sin su mensaje, como máximo 32;
   - en una lección, su objetivo, sus metas y sus pistas, y la etapa que usted tiene abierta cuando pregunta desde la guía de la lección.
 
-  Cada solicitud lleva además notas que escribe ZPLC, sin nada de su proyecto: el texto estructurado que acepta (menos de 1 KiB) y, cuando está abierto un programa Ladder, FBD o SFC, cómo se escribe ese archivo (hasta 3 KiB en total). En el modo Editar lleva las notas de todos los lenguajes (menos de 5 KiB).
+  Cada solicitud lleva además notas que escribe ZPLC, sin nada de su proyecto: el texto estructurado que acepta (menos de 1 KiB) y, cuando está abierto un programa Ladder, FBD o SFC, cómo se escribe ese archivo (hasta 3 KiB en total). En el modo Editar lleva las notas de todos los lenguajes (menos de 6 KiB).
 
   Si la solicitud completa pasara de 128 KiB, ZPLC descarta, en este orden, los turnos anteriores de la conversación, las notas de los lenguajes que no están abiertos, el manifiesto, los escenarios que no fallaron, las piezas de la escena, las muestras de traza más antiguas y las tareas. Se conservan el mensaje, el programa abierto, las comprobaciones fallidas, los diagnósticos y el objetivo de la lección.
 

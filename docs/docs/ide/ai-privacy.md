@@ -44,7 +44,7 @@ Every request in the in-app assistant (Ask, Plan, Edit and Debug) can carry thre
   - when you open it from a problem, that diagnostic with its message (at most 256 characters), its place and the diagram element. In Debug mode without an attached problem, the code and the place of the problems of the open Structured Text program, without their message, at most 32;
   - in a lesson, its goal, objectives and hints, and the stage you have open when you ask from the lesson guide.
 
-  Each request also carries notes that ZPLC writes, with nothing of your project: the Structured Text it accepts (less than 1 KiB) and, when a Ladder, FBD or SFC program is open, how that file is written (up to 3 KiB in all). In Edit mode it carries the notes of every language (less than 5 KiB).
+  Each request also carries notes that ZPLC writes, with nothing of your project: the Structured Text it accepts (less than 1 KiB) and, when a Ladder, FBD or SFC program is open, how that file is written (up to 3 KiB in all). In Edit mode it carries the notes of every language (less than 6 KiB).
 
   If the whole request would pass 128 KiB, ZPLC drops, in this order, the earlier turns of the conversation, the notes of the languages that are not open, the manifest, the scenarios that did not fail, the parts of the scene, the older trace samples and the tasks. The prompt, the open program, the failed checks, the diagnostics and the lesson goal stay.
 

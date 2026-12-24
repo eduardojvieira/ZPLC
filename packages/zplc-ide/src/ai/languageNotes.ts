@@ -35,23 +35,25 @@ export const LANGUAGE_EXAMPLES = {
     ],
   },
   FBD: {
-    name: 'Guard',
+    name: 'Batch',
     version: '1.0.0',
-    variables: io(['Start', 'Closed'], 'Motor'),
+    variables: io(['Box', 'Reset'], 'Full'),
     blocks: [
-      { id: 'start', type: 'variable', variableName: 'Start', position: { x: 40, y: 40 } },
-      { id: 'closed', type: 'variable', variableName: 'Closed', position: { x: 40, y: 140 } },
-      { id: 'both', type: 'AND', position: { x: 220, y: 80 } },
+      { id: 'box', type: 'variable', variableName: 'Box', position: { x: 40, y: 40 } },
+      { id: 'reset', type: 'variable', variableName: 'Reset', position: { x: 40, y: 140 } },
+      { id: 'three', type: 'constant', dataType: 'INT', value: 3, position: { x: 40, y: 240 } },
+      { id: 'count', type: 'CTU', instanceName: 'Boxes', position: { x: 220, y: 80 } },
       { id: 'delay', type: 'constant', dataType: 'TIME', value: 'T#2s', position: { x: 220, y: 200 } },
-      { id: 'ton', type: 'TON', instanceName: 'StartDelay', position: { x: 380, y: 80 } },
-      { id: 'motor', type: 'output', variableName: 'Motor', position: { x: 560, y: 80 } },
+      { id: 'ton', type: 'TON', instanceName: 'FullDelay', position: { x: 380, y: 80 } },
+      { id: 'full', type: 'output', variableName: 'Full', position: { x: 560, y: 80 } },
     ],
     connections: [
-      { id: 'c1', from: { block: 'start', port: 'OUT' }, to: { block: 'both', port: 'IN1' } },
-      { id: 'c2', from: { block: 'closed', port: 'OUT' }, to: { block: 'both', port: 'IN2' } },
-      { id: 'c3', from: { block: 'both', port: 'OUT' }, to: { block: 'ton', port: 'IN' } },
-      { id: 'c4', from: { block: 'delay', port: 'OUT' }, to: { block: 'ton', port: 'PT' } },
-      { id: 'c5', from: { block: 'ton', port: 'Q' }, to: { block: 'motor', port: 'IN' } },
+      { id: 'c1', from: { block: 'box', port: 'OUT' }, to: { block: 'count', port: 'CU' } },
+      { id: 'c2', from: { block: 'reset', port: 'OUT' }, to: { block: 'count', port: 'R' } },
+      { id: 'c3', from: { block: 'three', port: 'OUT' }, to: { block: 'count', port: 'PV' } },
+      { id: 'c4', from: { block: 'count', port: 'Q' }, to: { block: 'ton', port: 'IN' } },
+      { id: 'c5', from: { block: 'delay', port: 'OUT' }, to: { block: 'ton', port: 'PT' } },
+      { id: 'c6', from: { block: 'ton', port: 'Q' }, to: { block: 'full', port: 'IN' } },
     ],
   },
   SFC: {
@@ -83,11 +85,11 @@ const NOTES = {
   LD:
     'A Ladder file is JSON: each rung has a grid of rows of cells that gridConfig counts. The types are contact_no, contact_nc, ' +
     'contact_p, contact_n, coil, coil_negated, coil_set, coil_reset, coil_p, coil_n, function_block (fbType, instance, ' +
-    'parameters) and function. The coil ' +
-    'or the block is in the last column of row 0. A way in parallel is another row and an entry of branches. A whole file: ',
+    'parameters) and function. Put the coil or the block in the last column of row 0, as the editor does. A way in parallel is another row and an entry of branches. A whole file: ',
   FBD:
-    'An FBD file is JSON: blocks and the connections between their ports. A variable block reads, an output block writes, a constant ' +
-    'block holds a literal; the ports of the others are the ones of the standard (IN1, IN2, OUT; IN, PT, Q, ET). A whole file: ',
+    'An FBD file is JSON: blocks and the connections between their ports. A variable block reads, an output block writes. A constant ' +
+    'block holds a value: a number or a BOOL as a JSON value, never as a text ("dataType":"INT","value":3; ' +
+    '"dataType":"REAL","value":1.5; "dataType":"BOOL","value":false), and a time as a text ("dataType":"TIME","value":"T#2s"). The ports of the others are the ones of the standard (IN1, IN2, OUT; IN, PT, Q, ET). A whole file: ',
   SFC:
     'An SFC file is JSON: steps, transitions with a condition in Structured Text, and actions in Structured Text that a step names ' +
     'with a qualifier. A variable that an action writes keeps its value when the step ends, so another step writes it back. A whole ' +

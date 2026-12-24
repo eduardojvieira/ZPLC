@@ -509,7 +509,9 @@ function briefRun(content: Record<string, unknown>): Record<string, unknown> {
   const preview = content.preview as { scenarios: Array<{ passed: boolean; samples: unknown[] }> } | undefined;
   if (!preview) return content;
   const scenarios = preview.scenarios.map((run) => (run.passed ? { ...run, samples: [], truncated: true } : run));
-  return { ...content, preview: { ...preview, scenarios } };
+  // an empty list with `truncated` does not say where the samples are
+  const samplesNote = 'A scenario that passed has no samples here: call trace_get with its scenarioId to read them.';
+  return { ...content, preview: { ...preview, scenarios, ...(preview.scenarios.some((run) => run.passed) ? { samplesNote } : {}) } };
 }
 
 function keyedIdentity(value: unknown): unknown {
@@ -1005,7 +1007,8 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
     'scenario_run',
     {
       title: 'Run one scenario',
-      description: 'Run one scenario, named by its id from scenarios_list, on the host simulator and answer its result and failed checks.',
+      description:
+        'Run one scenario, by its id from scenarios_list: pass or fail and the failed checks; trace_get has the samples of a pass.',
       inputSchema: SCENARIO_INPUT,
       annotations: READ_ONLY,
     },
