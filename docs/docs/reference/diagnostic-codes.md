@@ -80,7 +80,7 @@ The memory a program can use is limited by the target profile only: the board th
 | `OVERLAPPING_CASE_LABELS` | Two labels of the same `CASE` select the same value. |
 | `INVALID_FOR_COUNTER` | The counter of a `FOR` loop is not a declared integer variable. |
 | `JUMP_OUTSIDE_LOOP` | `EXIT` or `CONTINUE` is written outside a `FOR`, `WHILE` or `REPEAT` loop. |
-| `UNSUPPORTED_ARGUMENT_TYPE` | A standard function is given a type it does not accept in this release (a 64-bit or LREAL argument where only 32 bits are defined, or a WSTRING). |
+| `UNSUPPORTED_ARGUMENT_TYPE` | A standard function is given a type it does not accept in this release (a 64-bit or LREAL argument where only 32 bits are defined, or a WSTRING). `SHL`, `SHR`, `ROL` and `ROR` take an integer or a bit string and an integer count: to multiply or divide a `REAL` by a power of two use `*` or `/`, or convert the value first. |
 | `INVALID_INHERITANCE` | A function block extends a block that is not declared, that is `FINAL`, or that extends it back. |
 | `ABSTRACT_INSTANTIATION` | An instance of an `ABSTRACT` function block is declared. |
 | `INVALID_OVERRIDE` | A method is declared `OVERRIDE` with no base method, overrides a `FINAL` method, changes the return type, or hides an inherited method without `OVERRIDE`. |
@@ -790,7 +790,7 @@ Reported at: `src/Main.st` `6:3`. Message: `EXIT outside of loop`
 
 ### UNSUPPORTED_ARGUMENT_TYPE
 
-A standard function is given a type it does not accept in this release (a 64-bit or LREAL argument where only 32 bits are defined, or a WSTRING).
+A standard function is given a type it does not accept in this release (a 64-bit or LREAL argument where only 32 bits are defined, or a WSTRING). `SHL`, `SHR`, `ROL` and `ROR` take an integer or a bit string and an integer count: to multiply or divide a `REAL` by a power of two use `*` or `/`, or convert the value first.
 
 ```text
 PROGRAM Main

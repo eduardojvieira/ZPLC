@@ -58,7 +58,7 @@ La aplicación ZPLC lee el mismo archivo. El editor de mapeo de E/S de la config
 | ESP32-S3-DevKitC-1 (N8R8) | `esp32-s3-devkitc` | `esp32s3_devkitc` | `esp32s3_devkitc/esp32s3/procpu` | Capacidad de red (Wi-Fi) | cross-build | 0 |
 | STM32F746G Discovery | `stm32f746g-disco` | `stm32f746g_disco` | `stm32f746g_disco/stm32f746xx` | Capacidad de red (Ethernet) | cross-build | 0 |
 | STM32 Nucleo-H743ZI | `nucleo-h743zi` | `nucleo_h743zi` | `nucleo_h743zi/stm32h743xx` | Capacidad de red (Ethernet) | cross-build | 0 |
-| Arduino Opta WiFi (STM32H747 M7) | `arduino-opta-wifi-m7` | `arduino_opta_wifi` | `arduino_opta/stm32h747xx/m7` | Capacidad de red (Wi-Fi) | cross-build | 0 |
+| Arduino Opta WiFi (STM32H747 M7) | `arduino-opta-wifi-m7` | `arduino_opta_wifi` | `arduino_opta/stm32h747xx/m7` | Capacidad de red (Ethernet) | cross-build | 0 |
 | Waveshare RP2040-Zero | `waveshare-rp2040-zero` | `waveshare_rp2040_zero` | `rp2040_zero/rp2040` | Orientada al puerto serie | cross-build | 0 |
 
 ## Huella de memoria
@@ -236,7 +236,7 @@ Flash y RAM de `firmware/app` por placa, de la tabla de memoria del enlazador en
 - **ZPLC ID:** `arduino_opta_wifi`
 - **Zephyr target:** `arduino_opta/stm32h747xx/m7`
 - **Variant:** `stm32h747xx/m7`
-- **Network:** Capacidad de red (Wi-Fi)
+- **Network:** Capacidad de red (Ethernet)
 - **Nivel de compatibilidad:** cross-build (sin registro de hardware)
 - **Watchdog de hardware:** apagado: sin registro de hardware (HIL-010), el perfil lo mantiene apagado hasta que el tiempo de reinicio y las salidas seguras se registren en esta placa con él encendido
 - **Comando de compilación:** `west build -b arduino_opta/stm32h747xx/m7 firmware/app --pristine`

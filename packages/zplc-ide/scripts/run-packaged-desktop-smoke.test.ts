@@ -9,7 +9,11 @@ import {
   installedExecutable,
   isReloadOrDevToolsAccelerator,
   PACKAGED_PRELOAD_SURFACE,
+  packagedRenderer,
+  reloadOrDevToolsAccelerators,
 } from './run-packaged-desktop-smoke';
+import { buildMenuTemplate } from '../electron/appMenu';
+import { menuCategories, menuCommands, menuTranslator } from '../src/commands/menuEntry';
 import { compactSource } from '../src/i18n/inlineMessages';
 
 function unpacked(root: string, platform: NodeJS.Platform, name: string): string {
@@ -144,6 +148,45 @@ test('the packaged menu check refuses the reload and developer-tools keys and on
     expect([accelerator, isReloadOrDevToolsAccelerator(accelerator)]).toEqual([accelerator, false]);
 });
 
+// The menu of the real command registry, as main.ts builds it: a command that takes one of those keys fails here first (rehearsal
+// 51379154641 would have stopped on the F12 of Go to Definition).
+test('the packaged menu check passes the menu of the command registry, and still refuses a second F12', () => {
+  for (const platform of ['linux', 'win32', 'darwin'] as const) {
+    const template = buildMenuTemplate(platform, menuCommands, menuTranslator('en'), {
+      isPackaged: true,
+      appName: 'ZPLC',
+      categories: menuCategories,
+      run: () => undefined,
+      requestReload: () => undefined,
+    });
+    const accelerators = template
+      .flatMap((menu) => (Array.isArray(menu.submenu) ? menu.submenu : []))
+      .flatMap((item) => (item.accelerator ? [String(item.accelerator)] : []));
+    expect(accelerators).toContain('F12');
+    expect(reloadOrDevToolsAccelerators(accelerators)).toEqual([]);
+    expect(reloadOrDevToolsAccelerators([...accelerators, 'F12', 'CmdOrCtrl+R'])).toEqual(['F12', 'CmdOrCtrl+R']);
+  }
+});
+
+test('finds the packaged page through the port that the application wrote in its profile folder', async () => {
+  const profile = mkdtempSync(join(tmpdir(), 'zplc-packaged-smoke-'));
+  const page = { type: 'page', url: 'file:///app.asar/dist/index.html', webSocketDebuggerUrl: 'ws://127.0.0.1/devtools/page/1' };
+  let targets: object[] = [{ ...page, type: 'worker' }];
+  const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => Response.json(targets) });
+  try {
+    expect(await packagedRenderer(profile)).toBeUndefined(); // still unpacking: no file yet
+    writeFileSync(join(profile, 'DevToolsActivePort'), '');
+    expect(await packagedRenderer(profile)).toBeUndefined(); // created, not written yet
+    writeFileSync(join(profile, 'DevToolsActivePort'), `${server.port}\n/devtools/browser/x`);
+    expect(await packagedRenderer(profile)).toBeUndefined(); // listening, no page yet
+    targets = [page];
+    expect(await packagedRenderer(profile)).toEqual({ port: server.port!, url: page.webSocketDebuggerUrl });
+  } finally {
+    await server.stop(true);
+    rmSync(profile, { recursive: true, force: true });
+  }
+});
+
 test('desktop smoke exercises real renderer accessibility and packaged isolation', () => {
   const developmentSmoke = readFileSync(join(import.meta.dir, 'run-desktop-smoke.ts'), 'utf8');
   const packagedSmoke = compactSource(readFileSync(join(import.meta.dir, 'run-packaged-desktop-smoke.ts'), 'utf8'));
@@ -159,7 +202,9 @@ test('desktop smoke exercises real renderer accessibility and packaged isolation
   // the renderer's keys are sorted before they are compared, so the expected list must be sorted too
   expect([...PACKAGED_PRELOAD_SURFACE]).toEqual([...PACKAGED_PRELOAD_SURFACE].sort());
   expect(packagedSmoke).toContain('Packaged renderer opened a new window');
-  expect(packagedSmoke).toContain('select[data-theme-control]');
+  // startPage.ts: PreferencesDocument.dom.test.tsx finds both on the rendered start page
+  expect(packagedSmoke).toContain('focusable(START_PAGE.preferencesEntry)');
+  expect(packagedSmoke).toContain('focusable(START_PAGE.themeControl)');
   expect(packagedSmoke).not.toContain('nativeVirtualKeyCode');
   expect(packagedSmoke).toContain("await waitFor('packaged high-contrast keyboard activation'");
 });

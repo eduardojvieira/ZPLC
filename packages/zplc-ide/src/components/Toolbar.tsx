@@ -16,7 +16,8 @@ import { useState, useRef, useEffect, useEffectEvent } from 'react';
 import { Settings, Save } from 'lucide-react';
 import { useIDEStore } from '../store/useIDEStore';
 import { useActiveFileInfo, useToolbarState } from '../store/regionSubscriptions';
-import { useT } from '../i18n';
+import { currentLocale, useT } from '../i18n';
+import { compilerMessageText } from '../langsvc/compilerMessageText';
 import { bindCommands, publishCommandState, runCommand } from '../commands/bus';
 import type { CommandId } from '../commands/registry';
 import { withShortcut } from '../commands/shortcutLabels';
@@ -532,7 +533,13 @@ export function Toolbar({ debugController }: ToolbarProps) {
         const canonical = presentWorkspaceCompileResult(response);
         if (!canonical.ok) {
           const first = canonical.diagnostics[0];
-          const located = first ? `${first.path ? `${first.path}${first.line ? `:${first.line}` : ''}: ` : ''}${first.message}` : undefined;
+          // the notice is short: what is wrong; Problems has the rest
+          const [words, more] = first ? compilerMessageText(first.message, currentLocale(), first.code).split('\n') : [];
+          const located = first
+            ? `${
+                first.path ? `${first.path}${first.line ? `:${first.line}` : ''}: ` : ''
+              }${words}${more ? `. ${t('toolbarMsg.buildFailed.more')}` : ''}`
+            : undefined;
           const place = first?.path && first.line ? { path: first.path, line: first.line, column: first.column ?? 1 } : null;
           finishNotice({
             kind: 'build',

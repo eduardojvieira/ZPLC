@@ -30,6 +30,8 @@ describe('board network profile mapping', () => {
     expect(getBoardNetworkType('arduino_giga_r1')).toBe('none');
     expect(getBoardNetworkType('stm32f746g_disco')).toBe('ethernet');
     expect(getBoardNetworkType('nucleo_h743zi')).toBe('ethernet');
+    // the image of the Opta WiFi has the Ethernet port only: no driver for the radio of the board is built
+    expect(getBoardNetworkType('arduino_opta_wifi')).toBe('ethernet');
   });
 
   test('keeps board options aligned with the supported-board manifest', () => {

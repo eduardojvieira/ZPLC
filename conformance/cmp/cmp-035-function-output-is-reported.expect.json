@@ -1,0 +1,9 @@
+{
+  "requirement": "CMP-035",
+  "title": "a VAR_OUTPUT of a FUNCTION builds with the warning FUNCTION_OUTPUT_NOT_READABLE and the result is right",
+  "note": "IEC 61131-3 lets a call read the outputs of a function; ZPLC has no form of call that does, so the build says it at the declaration",
+  "scans": 1,
+  "scanMs": 10,
+  "expect": [{ "at": "%QW0", "type": "INT", "value": 4 }],
+  "warnings": [{ "code": "FUNCTION_OUTPUT_NOT_READABLE", "line": 3 }]
+}

@@ -146,6 +146,9 @@ export interface ILToken {
 // Keywords Lookup
 // =============================================================================
 
+/** Whether `name` is a word of the language (a mnemonic, a type, a block), which cannot name a variable. */
+export const isILKeyword = (name: string): boolean => Object.hasOwn(KEYWORDS, name.toUpperCase());
+
 const KEYWORDS: Record<string, ILTokenTypeValue> = {
   // Program structure
   PROGRAM: ILTokenType.PROGRAM,
@@ -321,7 +324,8 @@ export function tokenizeIL(source: string): ILToken[] {
 
   const readNumber = (): void => {
     const startColumn = column;
-    let value = '';
+    // IL has no infix minus: one before a digit is the sign of the literal
+    let value = peek() === '-' ? advance() : '';
 
     // Check for hex/binary prefix
     if (peek() === '1' && peek(1) === '6' && peek(2) === '#') {
@@ -497,7 +501,7 @@ export function tokenizeIL(source: string): ILToken[] {
     }
 
     // Numbers
-    if (isDigit(ch)) {
+    if (isDigit(ch) || (ch === '-' && isDigit(peek(1)))) {
       readNumber();
       continue;
     }

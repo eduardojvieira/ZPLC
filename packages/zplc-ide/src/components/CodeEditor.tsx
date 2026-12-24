@@ -363,24 +363,28 @@ export function CodeEditor({ fileId, content, language, onChange, readOnly = fal
     const monaco = monacoRef.current;
     const model = editor?.getModel();
     if (!editor || !monaco || !model) return;
-    const markers = compilerMarkersForFile(compilerMessages, filePath, model.getLineCount(), (line) => model.getLineMaxColumn(line)).map(
-      (marker) => ({
-        message: marker.message,
-        severity:
-          marker.type === 'error'
-            ? monaco.MarkerSeverity.Error
-            : marker.type === 'warning'
-              ? monaco.MarkerSeverity.Warning
-              : monaco.MarkerSeverity.Info,
-        startLineNumber: marker.line,
-        startColumn: marker.column,
-        endLineNumber: marker.line,
-        endColumn: marker.endColumn,
-      }),
-    );
+    const markers = compilerMarkersForFile(
+      compilerMessages,
+      filePath,
+      model.getLineCount(),
+      (line) => model.getLineMaxColumn(line),
+      locale,
+    ).map((marker) => ({
+      message: marker.message,
+      severity:
+        marker.type === 'error'
+          ? monaco.MarkerSeverity.Error
+          : marker.type === 'warning'
+            ? monaco.MarkerSeverity.Warning
+            : monaco.MarkerSeverity.Info,
+      startLineNumber: marker.line,
+      startColumn: marker.column,
+      endLineNumber: marker.line,
+      endColumn: marker.endColumn,
+    }));
     monaco.editor.setModelMarkers(model, 'zplc.compiler', markers);
     return () => monaco.editor.setModelMarkers(model, 'zplc.compiler', []);
-  }, [compilerMessages, editorReady, filePath]);
+  }, [compilerMessages, editorReady, filePath, locale]);
 
   useEffect(() => {
     if (language !== 'ST' || !filePath) return;
@@ -422,8 +426,8 @@ export function CodeEditor({ fileId, content, language, onChange, readOnly = fal
       current.compilerRunId === compilerRunId &&
       current.fileId === fileId &&
       current.file === filePath;
-    return applyProjectMarkers(monaco, ST_LIVE_MARKER_OWNER, isCurrent ? current.diagnostics : [], filePath);
-  }, [compilerRunId, editorReady, fileId, filePath, language, projectSession, stBufferDiagnostics]);
+    return applyProjectMarkers(monaco, ST_LIVE_MARKER_OWNER, isCurrent ? current.diagnostics : [], filePath, locale);
+  }, [compilerRunId, editorReady, fileId, filePath, language, locale, projectSession, stBufferDiagnostics]);
 
   // A cursor and a scroll restored with the session are put back once, when the editor first shows the file (IDE-008).
   useEffect(() => {
