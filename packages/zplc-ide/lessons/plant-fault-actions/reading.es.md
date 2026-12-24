@@ -56,7 +56,7 @@ Dos de los tres sensores miden la caja. `BeamLow` mira a través de la cinta de 
 
 Su programa nunca ve una caja. Ve lo que dicen sus sensores, y les cree: cuando `High` está en TRUE, la caja es alta. Eso funciona mientras los sensores dicen la verdad. Un sensor también puede atascarse: sigue leyendo TRUE sea lo que sea lo que tenga delante.
 
-En el escenario de esta lección, la planta provoca la acción de falla `stuckOn` en `BeamHigh` a los 21 s. Desde entonces `High` está en TRUE para siempre, y cada caja que interrumpe `BeamLow` parece interrumpir también `BeamHigh`, así que parece alta.
+En el escenario de esta lección, la planta provoca la acción de falla `stuckOn` en `BeamHigh` a los 21 s. Desde entonces y hasta los 30 s `High` está en TRUE, y cada caja que interrumpe `BeamLow` parece interrumpir también `BeamHigh`, así que parece alta.
 
 ```timing
 span: 30000

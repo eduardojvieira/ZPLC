@@ -721,8 +721,7 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
     await app.until(
       'the status rail to say Running',
       async () =>
-        (await app.eval<string>(`document.querySelector('[aria-label="Operational status"]')?.innerText ?? ''`)).includes('Running') ||
-        undefined,
+        (await app.eval<string>(`document.querySelector('[data-status-line]')?.innerText ?? ''`)).includes('Running') || undefined,
       90_000,
     );
   });
@@ -822,9 +821,10 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
       endValue,
       `at the end, at ${end} ms`,
     );
-    // the press itself: the last hint copies it to the output Emit, which the trace lists
+    // the press itself: the last hint copies it to the output Emit, which the trace lists. The scenario presses Start again later,
+    // with the box at the sensor, so only what comes before the sensor sees the box is this press.
     assert(
-      emits.every(({ ms, v }) => v === (ms >= zeroAt! && ms < releasedAt!)),
+      seen > 0 && emits.slice(0, seen).every(({ ms, v }) => v === (ms >= zeroAt! && ms < releasedAt!)),
       `The trace does not show a press from ${zeroAt} to ${releasedAt} ms: ${JSON.stringify(emits)}`,
     );
   });
@@ -836,7 +836,8 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
     // tried during the ride (Observe): the belt already ran and the emitter holds one box, so nothing changed
     assert(secondPress?.emitted && secondPress.running, `The second press changed something: ${secondPress?.facts}`);
   });
-  await step('reflect', 'And with the box still standing in front of the sensor?', async () => {
+  await step('reflect', 'And which statement of yours keeps the box at the sensor?', async () => {
+    // with the box in front of the sensor a press moves nothing, and the statement on the sensor is the reason
     await app.until(
       'the box in front of the sensor',
       async () => (new RegExp(`Active:[^.]*\\b${in2}\\b`).test(await plantFacts(app)) ? true : undefined),

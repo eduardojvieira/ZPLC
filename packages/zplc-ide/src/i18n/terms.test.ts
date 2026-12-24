@@ -4,6 +4,7 @@ import { describe, expect, it } from 'bun:test';
 import { KEY_GROUP_TITLE, KEYMAP } from '../editors/keymap';
 import '../plant/core/plantCore';
 import { catalogue } from '../plant/core/catalogue';
+import { PLANT_POLL_MS } from '../plants/plantLoop';
 import { objectNameProblem } from '../project/newObject';
 import { en } from './en';
 import { es } from './es';
@@ -15,6 +16,7 @@ const saying = (words: RegExp, texts: readonly (readonly [string, string])[] = s
 describe('one word for one thing', () => {
   it('a breakpoint is a "punto de interrupción" in the menus, the messages and the list of keys', () => {
     expect(saying(/puntos? de parada/i)).toEqual([]);
+    expect(KEYMAP.length).toBeGreaterThan(20);
     expect(JSON.stringify([KEYMAP, KEY_GROUP_TITLE])).not.toMatch(/puntos? de parada/i);
   });
 
@@ -108,9 +110,9 @@ describe('one word for one thing', () => {
     expect(wrong(spanish)).toEqual([]);
   });
 
-  it('the live plant says the pace it has: PlantLivePanel polls every 100 ms and replays the scans in between', () => {
+  it('the live plant says the pace it has: it polls at that interval and replays the scans in between', () => {
     for (const text of [en['plant.hint'], es['plant.hint']]) {
-      expect(text).toContain('100 ms');
+      expect(text).toContain(`${PLANT_POLL_MS} ms`);
       expect(text).not.toMatch(/once per scan|una vez por ciclo/);
     }
   });

@@ -77,7 +77,7 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 57 | `tank-level-fault-reset-ladder` | 6 | LD | 30 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 58 | `interlock-guard-permissive-fbd` | 6 | FBD | 25 | yes |  | 6 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 59 | `fault-stop-reset-sfc` | 6 | SFC | 25 | yes |  | 8 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 60 | `interlock-guard-permissive-il` | 6 | IL | 20 | yes | 1 | 6 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 60 | `interlock-guard-permissive-il` | 6 | IL | 20 | yes | 6 | 6 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 61 | `st-user-function` | 7 | ST | 25 | yes | 14 | 29 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 62 | `ld-function-blocks` | 7 | LD | 25 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 63 | `function-block-pump-pair` | 7 | ST | 25 | yes | 1 | 4 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |

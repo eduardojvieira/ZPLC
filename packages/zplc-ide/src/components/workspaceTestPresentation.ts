@@ -1034,7 +1034,7 @@ function evidenceIsCut(scenario: WorkspaceTestPreview['scenarios'][number]): boo
   );
 }
 
-/** Projects complete, recorded motor-v1 evidence; it never represents a live plant. */
+/** Projects recorded motor-v1 evidence; it never represents a live plant. */
 export function presentRecordedMotorPlant(scenario: WorkspaceTestPreview['scenarios'][number]): RecordedMotorPlant | undefined {
   if (
     evidenceIsCut(scenario) ||

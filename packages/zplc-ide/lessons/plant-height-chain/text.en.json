@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Write the program, save it, then press {{ui:learn.check}}. The starting program drives no output, so no belt moves and no box is sorted. Run the belts after Start, then send each box by its height: straight on, to the right or to the left. Declare whatever else your program needs. A box comes every 5 s whatever your program does, and it passes the beams before it reaches the blade. A program that takes longer than 5 s for a box mixes up the heights of two boxes, so do not wait longer than about 1 s at the blade.",
+      "body": "Write the program, save it, then press {{ui:learn.check}}. The starting program drives no output, so no belt moves and no box is sorted. Run the belts after Start, then send each box by its height: straight on, to the right or to the left. Declare whatever else your program needs. A box comes every 5 s whatever your program does. The module must be down again about 4 s after EyeChain sees a box. A slower program falls a little further behind with each box, until one meets the box that is still on the module, is pushed off the side of the belt and never reaches its bin. So do not wait longer than about 1 s at the blade.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {

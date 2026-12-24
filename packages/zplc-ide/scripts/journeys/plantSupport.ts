@@ -155,9 +155,7 @@ export async function runInSimulation(app: DriveApp): Promise<void> {
   await app.click(button('Run (F5)', 'prefix'), 'Run');
   await app.until(
     'the status rail to say Running',
-    async () =>
-      (await app.eval<string>(`document.querySelector('[aria-label="Operational status"]')?.innerText ?? ''`)).includes('Running') ||
-      undefined,
+    async () => (await app.eval<string>(`document.querySelector('[data-status-line]')?.innerText ?? ''`)).includes('Running') || undefined,
     90_000,
   );
 }

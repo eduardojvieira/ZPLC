@@ -165,8 +165,8 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   configuración activo (tareas, E/S, el mapa de la planta) Guardar guarda esa configuración, no el programa.
 - Un comando elegido en la paleta se ejecuta de inmediato, de modo que una tecla pulsada justo después ya no escribe en el
   editor que usted dejó.
-- Las notificaciones aparecen arriba a la derecha, a la izquierda de un panel lateral abierto. En 2.0 tapaban la esquina
-  inferior derecha.
+- Las notificaciones aparecen en la barra de estado, debajo de la barra de comandos, y no tapan ningún control. En 2.0
+  tapaban la esquina inferior derecha.
 - Cuando la barra de herramientas falla, su error ocupa una fila y la barra de actividades queda en la ventana. Las
   respuestas sobre pestañas sin guardar están traducidas, una discrepancia de despliegue se lee mejor en el tema oscuro, y
   las respuestas de un diálogo que no caben en una fila pasan a una segunda.
@@ -283,10 +283,6 @@ lazo) o manual.
   placa está en el nivel `cross-build`: compila, y ninguna placa tiene todavía un registro de hardware aprobado.
 - El Asistente no lleva a cabo varios pasos por sí mismo; eso queda para 2.2. Un agente trabaja por el servidor MCP desde
   un cliente fuera de ZPLC. Es una decisión de esta versión, no una medición.
-- Una notificación, o un aviso flotante como el que dice que un archivo cambió fuera de ZPLC, puede tapar un control
-  que está a su lado: un botón arriba a la derecha del documento, la barra de herramientas o la insignia de simulación.
-  Descarte el aviso para llegar al control. Un lugar fijo para las notificaciones queda para 2.2. Evidencia: host
-  (capturas de pantalla en desarrollo y de la aplicación empaquetada en Linux).
 - En español los proyectos iniciales conservan su nombre en inglés en la barra de título: el nombre de un proyecto es
   suyo una vez creado el proyecto, y ZPLC no lo traduce. Queda para 2.2. Evidencia: host (visto en capturas de
   pantalla, no medido).

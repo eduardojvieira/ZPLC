@@ -54,6 +54,7 @@ import { confirmReset, confirmStop, needsPhysicalConfirmation, proceedAfterConfi
 import { RunControls } from './ToolbarRunControls';
 import { BuildMenu } from './ToolbarBuildMenu';
 import { Button, MenuButton } from '../ui';
+import { focusFromProgram } from '../ui/logic/programFocus';
 import { TargetSelector } from './TargetSelector';
 import { runSequence, type RunActions } from './runSequence';
 import { planRun, type RunOffer, type RunSituation } from '../runtime/runPlan';
@@ -111,7 +112,7 @@ interface ToolbarProps {
 function focusIfStillOnBar(button: HTMLButtonElement | null, origin: Element | null) {
   const active = document.activeElement;
   const moved = active && active !== origin && active !== document.body && !button?.closest('[role="toolbar"]')?.contains(active);
-  if (button && !moved) button.focus();
+  if (button && !moved) focusFromProgram(button);
 }
 
 // =============================================================================

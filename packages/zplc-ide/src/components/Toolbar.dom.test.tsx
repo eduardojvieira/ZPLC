@@ -356,6 +356,10 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     runButton().focus();
     try {
       await user.keyboard('{Enter}');
+      // A browser takes the focus off a button that it disables, which this DOM does not; the bar then moves it to Pause.
+      const elsewhere = document.body.appendChild(document.createElement('button'));
+      dom.act(() => elsewhere.focus());
+      elsewhere.remove();
     } finally {
       await dom.settle();
     }
@@ -366,6 +370,8 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     HTMLButtonElement.prototype.focus = focus;
     expect(focusedWhileDisabled).toEqual([]);
     expect(document.activeElement).toBe(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.pause.label')) }));
+    // The program moved the focus: the hint of Pause stays closed, or it covers the notice of the run.
+    expect(dom.screen.queryAllByRole('tooltip').length).toBe(0);
   });
 
   it('FLW-001 Run by the keyboard leaves the focus where a dialog that opened meanwhile put it, not on Pause', async () => {

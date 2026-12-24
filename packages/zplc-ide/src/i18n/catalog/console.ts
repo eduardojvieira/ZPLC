@@ -164,7 +164,7 @@ export const consoleEn = {
   'console.failed': 'Failed',
   'console.previewTruncated':
     'Some samples are left out. The ones where an output changes are kept first: as a rule, no output changed at a time that is not listed.',
-  'console.samplesShown': '{shown} of the {total} recorded samples are shown: there may be others between two columns.',
+  'console.samplesShown': '{shown} of the {total} recorded samples are shown: there may be others between two of them.',
   'console.runAgainOnNative': 'Run {id} again on native POSIX',
   'console.runThisScenarioAgain': 'Run this scenario again',
   'console.recordedAssertionsFor': 'Recorded assertions for {id}.',
@@ -413,7 +413,7 @@ export const consoleEs: Record<keyof typeof consoleEn, string> = {
   'console.failed': 'Fallido',
   'console.previewTruncated':
     'Faltan algunas muestras. Primero se conservan las muestras en que cambia una salida: por lo general, ninguna salida cambió en un instante que no está en la lista.',
-  'console.samplesShown': 'Se muestran {shown} de las {total} muestras registradas: puede haber otras entre dos columnas.',
+  'console.samplesShown': 'Se muestran {shown} de las {total} muestras registradas: puede haber otras entre dos de ellas.',
   'console.runAgainOnNative': 'Ejecutar {id} de nuevo en POSIX nativo',
   'console.runThisScenarioAgain': 'Ejecutar este escenario de nuevo',
   'console.recordedAssertionsFor': 'Aserciones registradas de {id}.',

@@ -36,7 +36,7 @@ La compilación, la simulación y la carga salen de una sola cadena por lenguaje
 | Texto estructurado | Editar | Recorrido de la aplicación ZPLC en la simulación nativa | `3 Edit Structured Text, save, reopen` |
 | Texto estructurado | Compilar | Recorrido de la aplicación ZPLC en la simulación nativa | `64a Structured Text from a new project to a deployed program that is watched` |
 | Texto estructurado | Simular | Recorrido de la aplicación ZPLC en la simulación nativa | `64a Structured Text from a new project to a deployed program that is watched` |
-| Texto estructurado | Depurar (punto de parada) | Recorrido de la aplicación ZPLC en la simulación nativa | `7 Breakpoint stops execution` |
+| Texto estructurado | Depurar (punto de interrupción) | Recorrido de la aplicación ZPLC en la simulación nativa | `7 Breakpoint stops execution` |
 | Texto estructurado | Pausar, avanzar un ciclo, reanudar | Recorrido de la aplicación ZPLC en la simulación nativa | `53e Pause, step one cycle and resume a Structured Text program` |
 | Texto estructurado | Observar valores en línea | Recorrido de la aplicación ZPLC en la simulación nativa | `28e Inline values in Structured Text come from the debug map` |
 | Texto estructurado | Forzar | Recorrido de la aplicación ZPLC en la simulación nativa | `8 Force an input and release it` |
@@ -44,7 +44,7 @@ La compilación, la simulación y la carga salen de una sola cadena por lenguaje
 | Lista de instrucciones | Editar | Recorrido de la aplicación ZPLC en la simulación nativa | `54 Instruction List is edited, saved and reopened` |
 | Lista de instrucciones | Compilar | Recorrido de la aplicación ZPLC en la simulación nativa | `64b Instruction List from a new project to a deployed program that is watched` |
 | Lista de instrucciones | Simular | Recorrido de la aplicación ZPLC en la simulación nativa | `64b Instruction List from a new project to a deployed program that is watched` |
-| Lista de instrucciones | Depurar (punto de parada) | Recorrido de la aplicación ZPLC en la simulación nativa | `28kc A breakpoint on an IL line stops execution` |
+| Lista de instrucciones | Depurar (punto de interrupción) | Recorrido de la aplicación ZPLC en la simulación nativa | `28kc A breakpoint on an IL line stops execution` |
 | Lista de instrucciones | Pausar, avanzar un ciclo, reanudar | Recorrido de la aplicación ZPLC en la simulación nativa | `53d Pause, step one cycle and resume an Instruction List program` |
 | Lista de instrucciones | Observar valores en línea | Recorrido de la aplicación ZPLC en la simulación nativa | `54b Instruction List values are watched and a variable is forced and released` |
 | Lista de instrucciones | Forzar | Recorrido de la aplicación ZPLC en la simulación nativa | `54b Instruction List values are watched and a variable is forced and released` |
@@ -52,7 +52,7 @@ La compilación, la simulación y la carga salen de una sola cadena por lenguaje
 | Diagrama de escalera | Editar | Recorrido de la aplicación ZPLC en la simulación nativa | `28f A rung is built from the keyboard` |
 | Diagrama de escalera | Compilar | Recorrido de la aplicación ZPLC en la simulación nativa | `64c Ladder Diagram from a new project to a deployed program that is watched` |
 | Diagrama de escalera | Simular | Recorrido de la aplicación ZPLC en la simulación nativa | `64c Ladder Diagram from a new project to a deployed program that is watched` |
-| Diagrama de escalera | Depurar (punto de parada) | Recorrido de la aplicación ZPLC en la simulación nativa | `28 A breakpoint on a rung stops execution` |
+| Diagrama de escalera | Depurar (punto de interrupción) | Recorrido de la aplicación ZPLC en la simulación nativa | `28 A breakpoint on a rung stops execution` |
 | Diagrama de escalera | Pausar, avanzar un ciclo, reanudar | Recorrido de la aplicación ZPLC en la simulación nativa | `53a Pause, step one cycle and resume a Ladder program` |
 | Diagrama de escalera | Observar valores en línea | Recorrido de la aplicación ZPLC en la simulación nativa | `28b Online values of a rung come from the debug map` |
 | Diagrama de escalera | Forzar | Recorrido de la aplicación ZPLC en la simulación nativa | `51d A forced variable is shown as forced in the Ladder` |
@@ -60,7 +60,7 @@ La compilación, la simulación y la carga salen de una sola cadena por lenguaje
 | Diagrama de bloques de función | Editar | Recorrido de la aplicación ZPLC en la simulación nativa | `28g A function block diagram is edited from the keyboard` |
 | Diagrama de bloques de función | Compilar | Recorrido de la aplicación ZPLC en la simulación nativa | `64d Function Block Diagram from a new project to a deployed program that is watched` |
 | Diagrama de bloques de función | Simular | Recorrido de la aplicación ZPLC en la simulación nativa | `64d Function Block Diagram from a new project to a deployed program that is watched` |
-| Diagrama de bloques de función | Depurar (punto de parada) | Recorrido de la aplicación ZPLC en la simulación nativa | `28ka A breakpoint on an FBD block stops execution` |
+| Diagrama de bloques de función | Depurar (punto de interrupción) | Recorrido de la aplicación ZPLC en la simulación nativa | `28ka A breakpoint on an FBD block stops execution` |
 | Diagrama de bloques de función | Pausar, avanzar un ciclo, reanudar | Recorrido de la aplicación ZPLC en la simulación nativa | `53b Pause, step one cycle and resume a function block diagram` |
 | Diagrama de bloques de función | Observar valores en línea | Recorrido de la aplicación ZPLC en la simulación nativa | `28c Online values of an FBD come from the debug map` |
 | Diagrama de bloques de función | Forzar | Recorrido de la aplicación ZPLC en la simulación nativa | `51 A forced variable is shown as forced in the function block diagram` |
@@ -68,7 +68,7 @@ La compilación, la simulación y la carga salen de una sola cadena por lenguaje
 | Diagrama funcional secuencial | Editar | Recorrido de la aplicación ZPLC en la simulación nativa | `28h A sequential function chart is edited from the keyboard` |
 | Diagrama funcional secuencial | Compilar | Recorrido de la aplicación ZPLC en la simulación nativa | `64e Sequential Function Chart from a new project to a deployed program that is watched` |
 | Diagrama funcional secuencial | Simular | Recorrido de la aplicación ZPLC en la simulación nativa | `64e Sequential Function Chart from a new project to a deployed program that is watched` |
-| Diagrama funcional secuencial | Depurar (punto de parada) | Recorrido de la aplicación ZPLC en la simulación nativa | `28kb A breakpoint on an SFC step stops execution` |
+| Diagrama funcional secuencial | Depurar (punto de interrupción) | Recorrido de la aplicación ZPLC en la simulación nativa | `28kb A breakpoint on an SFC step stops execution` |
 | Diagrama funcional secuencial | Pausar, avanzar un ciclo, reanudar | Recorrido de la aplicación ZPLC en la simulación nativa | `53c Pause, step one cycle and resume a sequential function chart` |
 | Diagrama funcional secuencial | Observar valores en línea | Recorrido de la aplicación ZPLC en la simulación nativa | `28d Online state of an SFC comes from the debug map` |
 | Diagrama funcional secuencial | Forzar | Recorrido de la aplicación ZPLC en la simulación nativa | `51b A forced variable is shown as forced in the sequential function chart` |

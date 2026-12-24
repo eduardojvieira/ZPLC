@@ -327,6 +327,7 @@ function ScenarioPreview({
           </tbody>
         </table>
       </div>
+      {!motorPlant && !conveyorPlant && !pedestrianCrossing && !tankLevel && samplesShown}
       {motorPlant && (
         <section
           data-recorded-motor-plant
