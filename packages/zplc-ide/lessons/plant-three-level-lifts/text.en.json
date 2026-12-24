@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Lift B needs the same five steps as lift A, with its own signals and names. Two things differ: it loads from the transfer belt, so it says that it is loading with BLoading instead of running a belt, and no one waits for it to unload. Then both chains must start with one transition: toSteps takes more than one target. Which step must that second target be, and do the two chains ever have to join again?"
+      "text": "Lift B needs the same five steps as lift A, with its own signals, but while it loads it sets BLoading instead of running a belt, and no one waits for it to unload. One transition out of OFF must start both chains. The chart editor gives a transition only one target, so add the second one with a text editor: toSteps lists both steps. Which step of lift B is it, and must the two chains ever join again?"
     }
   ],
   "faultCases": ["The starting program runs only lift A, so the boxes pile up on the transfer belt and none reaches the bin."]

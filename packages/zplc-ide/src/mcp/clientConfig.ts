@@ -97,9 +97,12 @@ export async function previewClientConfig(client: McpClient, folder: string, opt
   if (typeof servers !== 'object' || servers === null || Array.isArray(servers))
     throw new Error(`"${key}" in ${path} must be an object; fix or remove it, it was not changed.`);
   const text = `${JSON.stringify({ ...value, [key]: { ...servers, zplc: entry } }, null, 2)}\n`;
+  // `check` refuses a value with a quote in it; a folder named $(x) stays a name between single quotes
+  const quoted = (value: string) => (/[$`]/.test(value) ? `'${value}'` : `"${value}"`);
+  const program = /^[\w./-]+$/.test(options.command) ? options.command : quoted(options.command);
   const copy =
     client === 'claude-code'
-      ? `claude mcp add zplc -- ${options.command} ${args.map((arg, index) => (index % 2 === 1 ? `"${arg}"` : arg)).join(' ')}`
+      ? `claude mcp add zplc -- ${program} ${args.map((arg, index) => (index % 2 === 1 ? quoted(arg) : arg)).join(' ')}`
       : JSON.stringify(entry, null, 2);
   return { path, exists, text, copy };
 }

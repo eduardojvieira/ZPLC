@@ -77,7 +77,7 @@ La práctica escala una cuenta en bruto, no un promedio. Cómo conserva su líne
 - Esperar que la división redondee. `/` corta el resto; sume antes la mitad del divisor cuando necesite el valor más cercano.
 - Elegir el tipo según la cuenta en bruto. Un INT guarda 4000, pero el producto de 4000 por 250 es 1000000: guárdelo en una variable INT y se corta a un número equivocado.
 - Comparar cuentas en bruto con un límite en unidades. 200 cuentas no son 200 revoluciones por minuto; primero escale, después compare.
-- Confiar en un valor fuera del rango. Un cable cortado o un cortocircuito dan cuentas por debajo de 0 o por encima del tope; mantenga el resultado dentro de su rango con LIMIT, o señale una falla.
+- Confiar en un valor fuera del rango. Un cable cortado o un cortocircuito dan cuentas por debajo de 0 o por encima del tope; mantenga el resultado dentro de su rango, o señale una falla. La función estándar `LIMIT(0, Value, 100)` hace lo primero: da 0 cuando Value está por debajo de 0, 100 cuando está por encima de 100, y el propio Value en el medio.
 - Dividir por un ancho que puede valer cero. Cuando el rango de las cuentas viene de un ajuste, pruébelo antes: una división por cero detiene el programa.
 
 ## Compruébelo usted
@@ -100,4 +100,4 @@ options:
 
 ## Qué hará en la práctica
 
-El escenario solo da entradas BOOL, así que el proyecto inicial fabrica su propia cuenta en bruto: Raw crece 100 en cada ciclo mientras Enable está en TRUE, hasta 1000, y vuelve a 0 cuando Enable está en FALSE. Después escala Raw a Percent, de 0 a 100, pero Percent queda en 0 hasta el tope de la escala. Usted hará que Percent sea el porcentaje correcto, para que Warn pase a ON al 50 por ciento y Alarm al 80 por ciento. Enable sube a los {{t:10}} ms y baja a los {{t:110}} ms. Después pulse {{ui:learn.check}}.
+El escenario solo da entradas BOOL, así que el proyecto inicial fabrica su propia cuenta en bruto: Raw crece 100 en cada ciclo mientras Enable está en TRUE, hasta 1000, y vuelve a 0 cuando Enable está en FALSE. La línea usa `MIN`, una función estándar que da el menor de sus dos valores: `MIN(Raw + 100, 1000)` nunca pasa de 1000. Después escala Raw a Percent, de 0 a 100, pero Percent queda en 0 hasta el tope de la escala. Usted hará que Percent sea el porcentaje correcto, para que Warn pase a ON al 50 por ciento y Alarm al 80 por ciento. Enable sube a los {{t:10}} ms y baja a los {{t:110}} ms. Después pulse {{ui:learn.check}}.

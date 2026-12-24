@@ -75,9 +75,28 @@ export interface WorkspaceTestPresentation {
   savedTestInputIdentity?: SavedTestInputIdentity;
 }
 
+/** A problem of a reviewed change: its code, and for the ones a person can act on, the words and the place (R4-33). */
+export interface ReviewDiagnostic {
+  code: string;
+  message?: string;
+  path?: string;
+  line?: number;
+  column?: number;
+}
+/** A failed expectation of a scenario that the reviewed change was run against. */
+export interface ReviewFailure {
+  id: string;
+  path: string;
+  kind: ScenarioKind;
+  index: number;
+  atMs?: number;
+  checks: Array<{ signal: string; expected: boolean | FactExpect; observed?: boolean | number }>;
+}
+
 export interface CandidateChangeSetReviewPresentation {
   kind: 'accepted' | 'rejected' | 'invalid';
-  diagnostics: Array<{ code: string }>;
+  diagnostics: ReviewDiagnostic[];
+  failures?: ReviewFailure[];
   artifacts: WorkspaceTestArtifact[];
   savedTestInputIdentity?: SavedTestInputIdentity;
 }
@@ -446,6 +465,51 @@ function artifacts(value: unknown): WorkspaceTestArtifact[] | null {
   return result;
 }
 
+/** One problem of a review as the host passes it; null for anything else. Its words are the compiler's, or the ones of its code. */
+export function reviewDiagnostic(value: unknown): ReviewDiagnostic | null {
+  const diagnostic = record(value);
+  if (
+    !diagnostic ||
+    Object.keys(diagnostic).some((key) => !['code', 'message', 'path', 'line', 'column'].includes(key)) ||
+    typeof diagnostic.code !== 'string' ||
+    !/^[A-Z][A-Z0-9_]{0,95}$/.test(diagnostic.code)
+  )
+    return null;
+  const message = isErrorCode(diagnostic.code) ? compilerMessage(diagnostic.message) : diagnosticMessage(diagnostic.code);
+  const [line, column] = [safeCompilerLocation(diagnostic.line), safeCompilerLocation(diagnostic.column)];
+  return {
+    code: diagnostic.code,
+    ...(message ? { message } : {}),
+    ...(safePath(diagnostic.path) ? { path: safePath(diagnostic.path) } : {}),
+    ...(line ? { line } : {}),
+    ...(column ? { column } : {}),
+  };
+}
+
+/** The failed expectations of a review, none when the host sent none; null when one is malformed. */
+export function reviewFailures(value: unknown): ReviewFailure[] | null {
+  if (value === undefined) return [];
+  const items = array(value);
+  if (!items || items.length > 8) return null;
+  const failures: ReviewFailure[] = [];
+  for (const item of items) {
+    const failure = record(item);
+    if (!failure || !safeId(failure.id) || !safePath(failure.path) || !scenarioKind(failure.kind)) return null;
+    if (failure.atMs !== undefined && !boundedInteger(failure.atMs)) return null;
+    const detail = failureDetail({ passed: false, index: failure.index, checks: failure.checks });
+    if (detail?.index === undefined || !detail.checks) return null;
+    failures.push({
+      id: failure.id,
+      path: failure.path as string,
+      kind: failure.kind,
+      index: detail.index,
+      ...(failure.atMs === undefined ? {} : { atMs: failure.atMs }),
+      checks: detail.checks,
+    });
+  }
+  return failures;
+}
+
 const CANDIDATE_DIAGNOSTIC_CODES = new Set([
   'CHANGESET_INVALID',
   'CHANGESET_BASE_INVALID',
@@ -464,7 +528,16 @@ export function presentCandidateChangeSetReview(
     !result ||
     Object.keys(result).some(
       (key) =>
-        !['schemaVersion', 'accepted', 'evidenceScope', 'changeSet', 'diagnostics', 'evidence', 'savedTestInputIdentity'].includes(key),
+        ![
+          'schemaVersion',
+          'accepted',
+          'evidenceScope',
+          'changeSet',
+          'diagnostics',
+          'evidence',
+          'failures',
+          'savedTestInputIdentity',
+        ].includes(key),
     ) ||
     result.schemaVersion !== 1 ||
     typeof result.accepted !== 'boolean' ||
@@ -491,30 +564,25 @@ export function presentCandidateChangeSetReview(
   const rawEvidenceArtifacts = evidence && array(evidence.artifacts);
   const evidenceArtifacts = evidence && artifacts(evidence.artifacts);
   const evidenceDiagnostics = evidence && array(evidence.diagnostics);
-  const safeEvidenceDiagnostics: Array<{ code: string }> = [];
-  if (evidenceDiagnostics)
-    for (const item of evidenceDiagnostics) {
-      const diagnostic = record(item);
-      if (
-        !diagnostic ||
-        Object.keys(diagnostic).some((key) => !['code', 'path', 'line', 'column'].includes(key)) ||
-        typeof diagnostic.code !== 'string' ||
-        !/^[A-Z][A-Z0-9_]{0,95}$/.test(diagnostic.code)
-      )
-        return invalid();
-      safeEvidenceDiagnostics.push({ code: diagnostic.code });
-    }
+  const safeEvidenceDiagnostics: ReviewDiagnostic[] = [];
+  for (const item of evidenceDiagnostics ?? []) {
+    const diagnostic = reviewDiagnostic(item);
+    if (!diagnostic) return invalid();
+    safeEvidenceDiagnostics.push(diagnostic);
+  }
+  const failures = reviewFailures(result.failures);
+  if (!failures) return invalid();
   const validEvidence =
     evidence &&
     onlyKeys(evidence, ['schemaVersion', 'operation', 'outcome', 'diagnostics', 'artifacts']) &&
     evidence.schemaVersion === 1 &&
     evidence.operation === 'test' &&
     (evidence.outcome === 'passed' || evidence.outcome === 'failed') &&
-    rawEvidenceArtifacts?.length === 2 &&
     evidenceDiagnostics !== null &&
-    evidenceArtifacts?.length === 2 &&
-    evidenceArtifacts.filter((artifact) => artifact.kind === 'zplc').length === 1 &&
-    evidenceArtifacts.filter((artifact) => artifact.kind === 'trace').length === 1;
+    // a pass has its program and its trace; a program that does not compile leaves neither
+    (evidence.outcome === 'failed' || evidenceArtifacts?.length === 2) &&
+    evidenceArtifacts?.length === rawEvidenceArtifacts?.length &&
+    new Set(evidenceArtifacts?.map((artifact) => artifact.kind)).size === rawEvidenceArtifacts?.length;
   if (result.evidence !== undefined && !validEvidence) return invalid();
   const passedEvidence = validEvidence && evidence!.outcome === 'passed' && evidenceDiagnostics!.length === 0;
   const identity = savedTestInputIdentity(result.savedTestInputIdentity, { artifacts: evidenceArtifacts ?? [] });
@@ -547,6 +615,7 @@ export function presentCandidateChangeSetReview(
   return {
     kind: 'rejected',
     diagnostics: [...safeDiagnostics, ...safeEvidenceDiagnostics],
+    ...(failures.length > 0 ? { failures } : {}),
     artifacts: validEvidence ? evidenceArtifacts! : [],
     ...(identity ? { savedTestInputIdentity: identity } : {}),
   };

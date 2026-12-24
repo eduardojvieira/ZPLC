@@ -56,7 +56,7 @@ Two of the three sensors measure the box. `BeamLow` looks across the infeed at 0
 
 Your program never sees a box. It sees what its sensors say, and it believes them: when `High` is TRUE, the box is tall. That works while the sensors tell the truth. A sensor can also stick: it goes on reading TRUE whatever is in front of it.
 
-In the scenario of this lesson, the plant triggers the fault action `stuckOn` on `BeamHigh` at 21 s. From then on `High` is TRUE for ever, and every box that breaks `BeamLow` also seems to break `BeamHigh`, so it looks tall.
+In the scenario of this lesson, the plant triggers the fault action `stuckOn` on `BeamHigh` at 21 s. From then until 30 s `High` is TRUE, and every box that breaks `BeamLow` also seems to break `BeamHigh`, so it looks tall.
 
 ```timing
 span: 30000

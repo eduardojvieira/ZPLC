@@ -78,8 +78,15 @@ function previewScenario(scenario: {
   const changes = scenario.trace.flatMap(({ outputs }, index) =>
     index > 0 && selectedSignals.some((signal) => outputs[signal] !== scenario.trace[index - 1]!.outputs[signal]) ? [index] : [],
   );
-  // The table shows where the outputs change. When the changes do not fit beside the two ends, even spacing shows more of the run.
-  const required = failureTimes.length + changes.length <= SAMPLE_CAP - 2 ? [...failureTimes, ...changes] : failureTimes;
+  const judged = scenario.assertions.flatMap(({ kind, atMs }) =>
+    kind === 'AT' && atMs !== undefined ? [scenario.trace.findIndex((sample) => sample.atMs === atMs)] : [],
+  );
+  // The table shows the failures, then where the outputs change, then the instants the scenario names. A group that does not fit
+  // beside the two ends is left out whole: even spacing then shows more of the run.
+  const required = [failureTimes, changes, judged].reduce((kept, group) => {
+    const wider = [...new Set([...kept, ...group])];
+    return wider.length <= SAMPLE_CAP - 2 || group === failureTimes ? wider : kept;
+  }, []);
   const sampleIndexes = selectIndexes(scenario.trace.length, SAMPLE_CAP, required);
   const samples = sampleIndexes
     .map((index) => scenario.trace[index]!)

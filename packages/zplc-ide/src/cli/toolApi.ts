@@ -22,6 +22,7 @@ import {
   type CompilerWarning,
   type DebugMap,
   type DebugVarInfo,
+  type UncheckedCode,
 } from '../compiler';
 import { buildOptionsOf } from '../project/buildOptions';
 import type { ProjectMigrationChange } from '../project/projectModel';
@@ -61,7 +62,10 @@ import {
 } from './workspace';
 
 export type CompilerSummary = { name: string; version: string; taskCount: number; codeSize: number; draftCounter: number };
-export type CompilerCheckResult = ToolResult<CompilerSummary>;
+export type CompilerCheckResult = ToolResult<CompilerSummary> & {
+  /** What a passed build did not check of the files of `src` (R4-25), whatever warnings the project reports; non-enumerable. */
+  notCompiled?: ToolDiagnostic[];
+};
 export interface SymbolSummary {
   symbols: Array<{
     pou: string;
@@ -132,7 +136,12 @@ function unresolvedPrograms(workspace: WorkspaceProject): ToolDiagnostic[] {
           code: 'PROGRAM_NOT_FOUND',
           message: 'Task program could not be resolved from src',
           path: `tasks[${taskIndex}].programs[${programIndex}]`,
-        });
+          ...(typeof program === 'string' ? { found: program.slice(0, 256) } : {}),
+          acceptedValues: programSources(workspace)
+            .map((source) => source.name)
+            .filter((name) => name.length <= 64)
+            .slice(0, 64),
+        } as LocatedDiagnostic);
     }),
   );
   return diagnostics;
@@ -405,6 +414,42 @@ export async function projectValidate(root: string): Promise<ToolResult<{ name: 
     evidence: evidence('validate', 'passed'),
   };
 }
+const UNCHECKED_KIND = { program: 'program', 'function-block': 'function block', method: 'method' } as const;
+/**
+ * What a build that passed did not check of the files of `src`, by program, block and method, with the reason (R4-25). The build
+ * warns of a program no task runs and of a block nothing uses. Of a block that a program declares and does not call yet, or a
+ * method it does not call, it says so only to a caller that asks what was compiled: a program half written is no mistake.
+ */
+function notCompiledCode(
+  workspace: WorkspaceProject,
+  read: ReadonlyArray<{ sourceRef: string }>,
+  unchecked: readonly UncheckedCode[],
+): { all: CompilerWarning[]; warned: CompilerWarning[] } {
+  const own = programSources(workspace);
+  const paths = new Set(own.map((source) => source.path));
+  // of the files that no task runs, the build reads the ones in ST alone, for what they declare
+  const given = new Set(read.map((source) => source.sourceRef));
+  const unread = own
+    .filter((source) => !given.has(source.path))
+    .map(({ name, path }): UncheckedCode => ({ kind: 'program', name, sourceRef: path, line: 0, column: 0, used: false }));
+  const said = [...unchecked, ...unread]
+    .filter(({ sourceRef }) => sourceRef !== undefined && paths.has(sourceRef))
+    .map(({ kind, name, sourceRef, line, column, used }) => {
+      const what = `The ${UNCHECKED_KIND[kind]} '${name}'`;
+      const reason =
+        kind === 'program'
+          ? 'no task runs it; name it in the programs of a task in zplc.json'
+          : 'no program uses it; use it in a program that a task runs';
+      const message = used
+        ? `${what} is used, but nothing calls its own code, so that code was not checked`
+        : `${what} is not compiled, so its code was not checked: ${reason}`;
+      return { used, warning: { code: 'SOURCE_NOT_COMPILED', message, line, column, sourceRef } satisfies CompilerWarning };
+    });
+  said.sort((first, second) =>
+    first.warning.sourceRef! < second.warning.sourceRef! ? -1 : first.warning.sourceRef! > second.warning.sourceRef! ? 1 : 0,
+  );
+  return { all: said.map(({ warning }) => warning), warned: said.filter(({ used }) => !used).map(({ warning }) => warning) };
+}
 type CompileOperation = 'check' | 'compile' | 'symbols-list';
 type CompileResult<Operation extends CompileOperation> = Operation extends 'symbols-list' ? SymbolsListResult : CompilerCompileResult;
 
@@ -455,17 +500,17 @@ async function compile<Operation extends CompileOperation>(root: string, operati
     // What the build accepted that the language reference does not define: it passed, and says so (CMP-031).
     // The files of the project folder that no build reads are reported with the rest (CMP-046).
     const options = buildOptionsOf(loaded.workspace.project);
-    const notCompiled = selectWarnings(
-      loaded.workspace.unlistedSources.map((path): CompilerWarning => ({
-        code: 'SOURCE_NOT_COMPILED',
-        message: `'${path}' is not compiled: it is neither in src nor in a folder listed in libraries of zplc.json`,
-        line: 0,
-        column: 0,
-        sourceRef: path,
-      })),
-      options.reportWarnings,
+    const unlisted = loaded.workspace.unlistedSources.map((path): CompilerWarning => ({
+      code: 'SOURCE_NOT_COMPILED',
+      message: `'${path}' is not compiled: it is neither in src nor in a folder listed in libraries of zplc.json`,
+      line: 0,
+      column: 0,
+      sourceRef: path,
+    }));
+    const notCompiled = notCompiledCode(loaded.workspace, sources, result.unchecked);
+    const warnings = [...selectWarnings([...unlisted, ...notCompiled.warned], options.reportWarnings), ...result.warnings].map(
+      (warning) => compilerWarningDiagnostics([warning])[0]!,
     );
-    const warnings = [...notCompiled, ...result.warnings].map((warning) => compilerWarningDiagnostics([warning])[0]!);
     const response: CompilerCompileResult = {
       ok: true,
       summary: {
@@ -477,6 +522,7 @@ async function compile<Operation extends CompileOperation>(root: string, operati
       },
       evidence: evidence(operation, 'passed', warnings, operation === 'symbols-list' ? [] : [artifact]),
     };
+    Object.defineProperty(response, 'notCompiled', { value: compilerWarningDiagnostics(notCompiled.all), enumerable: false });
     if (operation === 'compile') {
       markProgramInputs(result.debugMap, sources);
       const sourceFingerprints = Object.fromEntries(

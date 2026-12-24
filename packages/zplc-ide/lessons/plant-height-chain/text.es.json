@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Editar",
-      "body": "Escriba el programa, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial no acciona ninguna salida, así que ninguna cinta se mueve y no se clasifica ninguna caja. Ponga en marcha las cintas después de Start y envíe cada caja según su altura: derecho, a la derecha o a la izquierda. Declare lo que su programa necesite además. Llega una caja cada 5 s haga lo que haga su programa, y pasa por los sensores de altura antes de llegar al tope. Un programa que tarda más de 5 s con una caja mezcla las alturas de dos cajas, así que no espere más de 1 s, aproximadamente, en el tope.",
+      "body": "Escriba el programa, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial no acciona ninguna salida, así que ninguna cinta se mueve y no se clasifica ninguna caja. Ponga en marcha las cintas después de Start y envíe cada caja según su altura: derecho, a la derecha o a la izquierda. Declare lo que su programa necesite además. Llega una caja cada 5 s haga lo que haga su programa. El módulo debe estar abajo otra vez unos 4 s después de que EyeChain ve una caja. Un programa más lento se atrasa un poco más con cada caja, hasta que una choca con la que todavía está sobre el módulo, sale por el costado de la cinta y nunca llega a su contenedor. Así que no espere más de 1 s, aproximadamente, en el tope.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {

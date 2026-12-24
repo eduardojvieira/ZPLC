@@ -978,7 +978,47 @@ The schema, the lists and the examples below are read off `packages/zplc-ide/src
             }
           },
           "branches": {
-            "type": "array"
+            "type": "array",
+            "description": "The parallel branches of the rung. The other way for the power is drawn in a row of its own below row 0, with hasWire true only from startCol to endCol, and gridConfig.rows counts that row.",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "startCol",
+                "endCol",
+                "rows"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Unique in the rung."
+                },
+                "startCol": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "The first column of the branch: the power splits before it."
+                },
+                "endCol": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "The last column of the branch: the power joins after it."
+                },
+                "rows": {
+                  "type": "array",
+                  "minItems": 2,
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "description": "The row the branch leaves from, then each parallel row: [0, 1]. Each parallel row holds at least one element."
+                },
+                "parentBranchId": {
+                  "type": "string",
+                  "description": "For a branch inside another one: the id of the outer branch."
+                }
+              }
+            }
           }
         }
       }
@@ -1014,20 +1054,15 @@ The schema, the lists and the examples below are read off `packages/zplc-ide/src
 
 ## Worked examples
 
-### Start/stop latch, a TON timer rung and a MOVE to a display
+### Contacts in series, a TON timer rung, a set and a reset coil, and a MOVE to a display
 
 ```json
 {
   "name": "Belt",
-  "description": "Start runs the belt until the box reaches EyeFar; Late comes on if that takes over 5 s.",
+  "description": "The belt runs while Start is held, until the box reaches EyeFar; Late comes on if that takes over 5 s.",
   "version": "1.0.0",
   "variables": {
     "local": [
-      {
-        "name": "Running",
-        "type": "BOOL",
-        "comment": "Latch: the belt was started and the box has not arrived"
-      },
       {
         "name": "RunTimer",
         "type": "TON",
@@ -1065,7 +1100,7 @@ The schema, the lists and the examples below are read off `packages/zplc-ide/src
         "name": "Late",
         "type": "BOOL",
         "address": "%Q0.2",
-        "comment": "The box took over 5 s"
+        "comment": "The box took over 5 s; the next arrival clears it"
       },
       {
         "name": "Speed",
@@ -1079,7 +1114,7 @@ The schema, the lists and the examples below are read off `packages/zplc-ide/src
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "Start sets the latch.",
+      "comment": "The belt runs while Start is held and no box is at EyeFar.",
       "gridConfig": {
         "cols": 8,
         "rows": 1,
@@ -1099,7 +1134,13 @@ The schema, the lists and the examples below are read off `packages/zplc-ide/src
             "hasWire": true
           },
           {
-            "element": null,
+            "element": {
+              "id": "r1_1",
+              "type": "contact_nc",
+              "variable": "EyeFar",
+              "row": 0,
+              "col": 1
+            },
             "hasWire": true
           },
           {
@@ -1125,8 +1166,8 @@ The schema, the lists and the examples below are read off `packages/zplc-ide/src
           {
             "element": {
               "id": "r1_out",
-              "type": "coil_set",
-              "variable": "Running",
+              "type": "coil",
+              "variable": "Run",
               "row": 0,
               "col": 7
             },
@@ -1138,7 +1179,7 @@ The schema, the lists and the examples below are read off `packages/zplc-ide/src
     {
       "id": "rung_2",
       "number": 2,
-      "comment": "EyeFar resets it; the later rung wins.",
+      "comment": "A Start press puts one box on the belt.",
       "gridConfig": {
         "cols": 8,
         "rows": 1,
@@ -1151,7 +1192,7 @@ The schema, the lists and the examples below are read off `packages/zplc-ide/src
             "element": {
               "id": "r2_0",
               "type": "contact_no",
-              "variable": "EyeFar",
+              "variable": "Start",
               "row": 0,
               "col": 0
             },
@@ -1184,8 +1225,8 @@ The schema, the lists and the examples below are read off `packages/zplc-ide/src
           {
             "element": {
               "id": "r2_out",
-              "type": "coil_reset",
-              "variable": "Running",
+              "type": "coil",
+              "variable": "Emit",
               "row": 0,
               "col": 7
             },
@@ -1197,7 +1238,7 @@ The schema, the lists and the examples below are read off `packages/zplc-ide/src
     {
       "id": "rung_3",
       "number": 3,
-      "comment": "The belt follows the latch.",
+      "comment": "Time the run.",
       "gridConfig": {
         "cols": 8,
         "rows": 1,
@@ -1210,7 +1251,7 @@ The schema, the lists and the examples below are read off `packages/zplc-ide/src
             "element": {
               "id": "r3_0",
               "type": "contact_no",
-              "variable": "Running",
+              "variable": "Run",
               "row": 0,
               "col": 0
             },
@@ -1243,124 +1284,6 @@ The schema, the lists and the examples below are read off `packages/zplc-ide/src
           {
             "element": {
               "id": "r3_out",
-              "type": "coil",
-              "variable": "Run",
-              "row": 0,
-              "col": 7
-            },
-            "hasWire": true
-          }
-        ]
-      ]
-    },
-    {
-      "id": "rung_4",
-      "number": 4,
-      "comment": "A Start press puts one box on the belt.",
-      "gridConfig": {
-        "cols": 8,
-        "rows": 1,
-        "cellWidth": 80,
-        "cellHeight": 60
-      },
-      "grid": [
-        [
-          {
-            "element": {
-              "id": "r4_0",
-              "type": "contact_no",
-              "variable": "Start",
-              "row": 0,
-              "col": 0
-            },
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": {
-              "id": "r4_out",
-              "type": "coil",
-              "variable": "Emit",
-              "row": 0,
-              "col": 7
-            },
-            "hasWire": true
-          }
-        ]
-      ]
-    },
-    {
-      "id": "rung_5",
-      "number": 5,
-      "comment": "Time the run.",
-      "gridConfig": {
-        "cols": 8,
-        "rows": 1,
-        "cellWidth": 80,
-        "cellHeight": 60
-      },
-      "grid": [
-        [
-          {
-            "element": {
-              "id": "r5_0",
-              "type": "contact_no",
-              "variable": "Running",
-              "row": 0,
-              "col": 0
-            },
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": {
-              "id": "r5_out",
               "type": "function_block",
               "fbType": "TON",
               "instance": "RunTimer",
@@ -1377,8 +1300,8 @@ The schema, the lists and the examples below are read off `packages/zplc-ide/src
       ]
     },
     {
-      "id": "rung_6",
-      "number": 6,
+      "id": "rung_4",
+      "number": 4,
       "comment": "Five seconds without the box is late.",
       "gridConfig": {
         "cols": 8,
@@ -1390,7 +1313,7 @@ The schema, the lists and the examples below are read off `packages/zplc-ide/src
         [
           {
             "element": {
-              "id": "r6_0",
+              "id": "r4_0",
               "type": "contact_no",
               "variable": "RunTimer.Q",
               "row": 0,
@@ -1424,8 +1347,8 @@ The schema, the lists and the examples below are read off `packages/zplc-ide/src
           },
           {
             "element": {
-              "id": "r6_out",
-              "type": "coil",
+              "id": "r4_out",
+              "type": "coil_set",
               "variable": "Late",
               "row": 0,
               "col": 7
@@ -1436,8 +1359,67 @@ The schema, the lists and the examples below are read off `packages/zplc-ide/src
       ]
     },
     {
-      "id": "rung_7",
-      "number": 7,
+      "id": "rung_5",
+      "number": 5,
+      "comment": "The box clears it; the later rung wins.",
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "r5_0",
+              "type": "contact_no",
+              "variable": "EyeFar",
+              "row": 0,
+              "col": 0
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "r5_out",
+              "type": "coil_reset",
+              "variable": "Late",
+              "row": 0,
+              "col": 7
+            },
+            "hasWire": true
+          }
+        ]
+      ]
+    },
+    {
+      "id": "rung_6",
+      "number": 6,
       "comment": "Show the belt speed.",
       "gridConfig": {
         "cols": 8,
@@ -1449,7 +1431,7 @@ The schema, the lists and the examples below are read off `packages/zplc-ide/src
         [
           {
             "element": {
-              "id": "r7_0",
+              "id": "r6_0",
               "type": "function",
               "functionName": "MOVE",
               "operands": [
@@ -1490,6 +1472,161 @@ The schema, the lists and the examples below are read off `packages/zplc-ide/src
             "hasWire": true
           }
         ]
+      ]
+    }
+  ]
+}
+```
+
+### A parallel branch: one contact or the other
+
+```json
+{
+  "name": "Horn",
+  "description": "FaultA or FaultB sounds the horn, unless Mute is on.",
+  "version": "1.0.0",
+  "variables": {
+    "local": [],
+    "inputs": [
+      {
+        "name": "Mute",
+        "type": "BOOL",
+        "address": "%I0.0"
+      },
+      {
+        "name": "FaultA",
+        "type": "BOOL",
+        "address": "%I0.1"
+      },
+      {
+        "name": "FaultB",
+        "type": "BOOL",
+        "address": "%I0.2"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "Sound",
+        "type": "BOOL",
+        "address": "%Q0.0"
+      }
+    ]
+  },
+  "rungs": [
+    {
+      "id": "rung_1",
+      "number": 1,
+      "comment": "Either fault sounds the horn.",
+      "gridConfig": {
+        "cols": 8,
+        "rows": 2,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "r1_0",
+              "type": "contact_nc",
+              "variable": "Mute",
+              "row": 0,
+              "col": 0
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "r1_1",
+              "type": "contact_no",
+              "variable": "FaultA",
+              "row": 0,
+              "col": 1
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "r1_out",
+              "type": "coil",
+              "variable": "Sound",
+              "row": 0,
+              "col": 7
+            },
+            "hasWire": true
+          }
+        ],
+        [
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": {
+              "id": "r1_b1",
+              "type": "contact_no",
+              "variable": "FaultB",
+              "row": 1,
+              "col": 1
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          }
+        ]
+      ],
+      "branches": [
+        {
+          "id": "b1",
+          "startCol": 1,
+          "endCol": 1,
+          "rows": [
+            0,
+            1
+          ]
+        }
       ]
     }
   ]

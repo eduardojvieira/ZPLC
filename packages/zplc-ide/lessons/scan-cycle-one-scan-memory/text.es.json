@@ -58,7 +58,7 @@
     },
     {
       "level": 2,
-      "text": "Escriba las sentencias en este orden: Current := Button; Delayed := Previous; RisingPulse := Current AND NOT Delayed; y solo después Previous := Button."
+      "text": "Escriba las instrucciones en este orden: Current := Button; Delayed := Previous; RisingPulse := Current AND NOT Delayed; y solo después Previous := Button."
     }
   ],
   "faultCases": [
