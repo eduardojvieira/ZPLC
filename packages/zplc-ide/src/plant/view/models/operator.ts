@@ -136,7 +136,7 @@ function controlFittings(view: PartView, alone: boolean): Piece[] {
   const back = -0.041;
   const sign = tagSize(view.name, 0.3);
   const signY = under - 0.065; // low enough to be read from higher up, under the box
-  const end: Vec3 = [0.03, floor + 0.009, back - 0.13];
+  const end: Vec3 = [0.03, floor + 0.009, back - 0.102];
   pieces.push(
     piece('gland', rod(0.011, 0.016, 'y'), [0, under - 0.008, back], 'collar'),
     cable(
@@ -146,8 +146,7 @@ function controlFittings(view: PartView, alone: boolean): Piece[] {
         [0, under - 0.1, back],
         [0, floor + 0.12, back],
         [0, floor + 0.05, back - 0.008],
-        [0.012, floor + 0.01, back - 0.06],
-        [end[0], end[1], end[2] + 0.05],
+        [0.012, floor + 0.022, back - 0.045],
         end,
       ],
       0.007,

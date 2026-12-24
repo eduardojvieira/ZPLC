@@ -225,8 +225,8 @@ function readout(prefix: string, text: string, cells: number, at: Vec3, h: numbe
 // beam crosses (or on a post to the floor when no belt frame is in reach), and its fine beam
 // ---------------------------------------------------------------------------------------------------------------------
 
-/** The beam: a 4 mm line, solid while the sensor detects; while it is clear, a dash every `dash` metres, a sixth of it long. */
-export const SENSOR = { dash: 0.06, beamRadius: 0.003, dashRadius: 0.0018, spot: 0.021 } as const;
+/** The beam: a 6 mm line, solid while the sensor detects; while it is clear, a dash every `dash` metres, a sixth of it long. */
+export const SENSOR = { dash: 0.06, beamRadius: 0.003, dashRadius: 0.0018, spot: 0.028 } as const;
 
 /**
  * How far from its lens the light of a sensor meets the nearest item, or null when it meets none within its range (PL-22): that is where

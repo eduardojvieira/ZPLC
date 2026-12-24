@@ -1302,6 +1302,7 @@ export function createRenderer(
         if (opening) {
           const azimuth = (opening.azimuthDeg * Math.PI) / 180;
           eye = [Math.sin(azimuth), 0, Math.cos(azimuth)];
+          planScene(atRest).turnTo(eye);
         }
         if (autoFit) {
           camState = fitted(goal ?? (options.viewpoint ? camState : (opening ?? camState)));

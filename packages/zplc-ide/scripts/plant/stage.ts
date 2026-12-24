@@ -223,14 +223,14 @@ export function hsl(r: number, g: number, b: number): { h: number; s: number; l:
   return { h: (h * 60 + 360) % 360, s, l };
 }
 
-/** Whether nothing that is drawn stands between the camera and `point`. */
+/** Whether no body that is drawn stands between the camera and `point`: the lines of the outlines do not count. */
 function inSight(stage: Stage, point: THREE.Vector3): boolean {
   const { camera, world } = stage.spy;
   const eye = camera.getWorldPosition(new THREE.Vector3());
   const ray = new THREE.Raycaster(eye, point.clone().sub(eye).normalize(), 0, eye.distanceTo(point) - 0.02);
   ray.layers.mask = camera.layers.mask;
   const drawn = (o: THREE.Object3D | null): boolean => !o || (o.visible && drawn(o.parent));
-  return !ray.intersectObject(world, true).some((hit) => drawn(hit.object));
+  return !ray.intersectObject(world, true).some(({ object }) => (object as THREE.Mesh).isMesh && drawn(object));
 }
 
 /**

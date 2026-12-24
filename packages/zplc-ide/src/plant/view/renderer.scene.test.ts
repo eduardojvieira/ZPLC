@@ -304,7 +304,7 @@ describe('PL-22 the light of a sensor', () => {
 
 describe('PL-20 the plates of the devices', () => {
   // F10: the cable of a sensor hung in front of the plate with its name.
-  it('no name of a belt, a sensor or a button is behind another piece of the device, in the first view nor from higher up', async () => {
+  it('no name of a belt, a sensor or a button is behind another piece of it or another name, in the first view nor from higher up', async () => {
     const wrong: string[] = [];
     for (const id of readdirSync(join(import.meta.dir, '../../../plant-scenes'))) {
       const scene = sceneOf(id);
@@ -318,6 +318,9 @@ describe('PL-20 the plates of the devices', () => {
         const eye = view.camera().getWorldPosition(new THREE.Vector3());
         const ray = new THREE.Raycaster();
         ray.layers.enableAll();
+        // The plates of the others too: two names on one rail are read as two.
+        const plates: THREE.Object3D[] = [];
+        view.world().traverseVisible((o) => void ((o.userData as { slot?: string }).slot?.startsWith('tag-') && plates.push(o)));
         view.world().traverseVisible((text) => {
           const { slot, shape } = text.userData as { slot?: string; shape?: { kind: string } };
           const { part, id: device } = (text.parent?.userData ?? {}) as { part?: string; id?: string };
@@ -329,7 +332,7 @@ describe('PL-20 the plates of the devices', () => {
           )
             return;
           const box = new THREE.Box3().setFromBufferAttribute(text.geometry.getAttribute('position') as THREE.BufferAttribute);
-          const others = text.parent!.children.filter((o) => o !== text && o.visible);
+          const others = [...text.parent!.children, ...plates].filter((o) => o !== text && o.visible);
           let [seen, hidden] = [0, 0];
           for (let i = 0; i < 24; i++)
             for (let j = 0; j < 5; j++) {
