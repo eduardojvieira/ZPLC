@@ -125,4 +125,4 @@ options:
 
 ## Qué hará en la práctica
 
-El proyecto inicial declara dos biestables, SetLatch (SR) y ResetLatch (RS), pero sus dos alarmas desaparecen con la falla. Usted hará que SetFirst y ResetFirst sigan en ON después de la falla que empieza a los {{t:10}} ms, hasta Ack a los {{t:30}} ms, y que difieran cuando Fault y Ack llegan juntos a los {{t:50}} ms: SetFirst sigue en ON y ResetFirst pasa a OFF. Después pulse {{ui:learn.check}}.
+El proyecto inicial declara dos biestables, SetLatch (SR) y ResetLatch (RS), pero sus dos alarmas desaparecen con la falla. Usted hará que SetFirst y ResetFirst sigan en ON después de la falla que empieza a los {{t:10}} ms, hasta Ack a los {{t:30}} ms, y que difieran cuando Fault y Ack llegan juntos a los {{t:50}} ms: SetFirst sigue en ON y ResetFirst pasa a OFF. Los dos llegan juntos una vez más a los {{t:80}} ms y se van juntos a los {{t:90}} ms, y cada salida debe conservar entonces su valor. Después pulse {{ui:learn.check}}.

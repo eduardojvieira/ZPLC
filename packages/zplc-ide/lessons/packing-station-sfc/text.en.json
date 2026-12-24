@@ -11,8 +11,8 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "A packing station has a belt, a part sensor and four buttons. Complete the chart in src/Station.sfc.json so that: (1) Start turns Belt on, and Stop or EStop turns it off and returns the chart to IDLE. (2) Each part that reaches the sensor is counted once, and three parts make a batch: BatchFull lights and the belt stops. (3) If Part stays on for {{t:50}} ms or more, the sensor is blocked: Fault lights and the belt stops. (4) After a full batch, Reset clears the count and BatchFull. After a blocked sensor, Reset clears Fault, and only when Part is no longer on. (5) After any stop, the belt stays off until Start is pressed. The starter chart has the steps IDLE and RUN, with a transition from each to the other.",
-      "checkpoint": "The belt runs after Start, stops for Stop, EStop, a full batch and a blocked sensor, and never restarts while Start is not pressed."
+      "body": "A packing station has a belt, a part sensor and four buttons. Complete the chart in src/Station.sfc.json so that: (1) Start turns Belt on, and Stop or EStop turns it off and returns the chart to IDLE. (2) Each part that reaches the sensor is counted once, and three parts make a batch: BatchFull lights and the belt stops. (3) If Part stays on for {{t:50}} ms or more, the sensor is blocked: Fault lights and the belt stops. (4) After a full batch, Reset clears the count and BatchFull. After a blocked sensor, Reset clears Fault, and only when Part is no longer on. (5) After any stop, the belt stays off until Start is pressed again; a Start that is still held down, or that was pressed before the stop ended, is not a new press. The starter chart has the steps IDLE and RUN, with a transition from each to the other.",
+      "checkpoint": "The belt runs after Start, stops for Stop, EStop, a full batch and a blocked sensor, and never restarts without a new press of Start."
     },
     {
       "key": "predict",
@@ -30,12 +30,12 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the belt, the full batch and the fault through a whole run of the station; the belt must never run with the batch full or with a fault."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the belt, the full batch and the fault through a whole run of the station; the belt must never run with the batch full or with a fault. Start is also pressed during each kind of stop, and held down through an emergency stop: the belt must wait for a new press."
     },
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Compare {{t:270}}, {{t:320}}, {{t:330}} and {{t:400}} ms: Reset empties the batch at {{t:240}} ms but the belt stays off until a new Start at {{t:280}} ms, and the emergency stop at {{t:320}} ms stops the belt at {{t:330}} ms, where it stays until Start is pressed at {{t:370}} ms. The part that blocks the sensor from {{t:410}} ms raises the fault, and Reset at {{t:480}} ms does not clear it while the sensor is blocked; it clears only after Part falls at {{t:510}} ms and Reset is pressed at {{t:530}} ms.",
+      "body": "Compare {{t:270}}, {{t:320}}, {{t:330}} and {{t:400}} ms: Reset empties the batch at {{t:240}} ms but the belt stays off until a new Start at {{t:280}} ms, and the emergency stop at {{t:320}} ms stops the belt at {{t:330}} ms, where it stays until the new press of Start at {{t:370}} ms: the one at {{t:330}} ms came during the stop. The part that blocks the sensor from {{t:410}} ms raises the fault, and Reset at {{t:480}} ms does not clear it while the sensor is blocked; it clears only after Part falls at {{t:510}} ms and Reset is pressed at {{t:530}} ms.",
       "checkpoint": "At {{t:490}} ms Fault is on and the belt is off even though Reset was pressed; at {{t:550}} ms Fault is off and the belt is still off."
     },
     {
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Three situations are missing besides IDLE and RUN: a part is at the sensor, the batch is full, and the sensor is blocked. Count the part in an action that runs once, when its step is entered (P1). That step has four ways out: a stop, a part that stays too long, the third part and any other part. Which must win? Write the variable, the actions and the priorities in src/Station.sfc.json with a text editor."
+      "text": "Four situations are missing: Start was released, so its next press counts; a part is at the sensor; the batch is full; the sensor is blocked. Count the part in an action that runs once, when its step is entered (P1). That step has four ways out: a stop, a part that stays too long, the third part and any other. Which must win? Write the variable, the actions and the priorities in src/Station.sfc.json with a text editor."
     }
   ],
   "faultCases": [

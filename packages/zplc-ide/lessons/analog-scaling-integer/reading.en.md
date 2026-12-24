@@ -77,7 +77,7 @@ The practice scales a raw count, not an average. How its line keeps the remainde
 - Expecting the division to round. `/` cuts the remainder; add half the divisor first when you need the nearest value.
 - Choosing the type from the raw count. An INT holds 4000, but the product of 4000 and 250 is 1000000: store it in an INT variable and it is cut to a wrong number.
 - Comparing raw counts with a limit in units. 200 counts are not 200 revolutions per minute; scale first, then compare.
-- Trusting a value outside the range. A broken wire or a short circuit gives counts below 0 or above full scale; keep the result inside its range with LIMIT, or raise a fault.
+- Trusting a value outside the range. A broken wire or a short circuit gives counts below 0 or above full scale; keep the result inside its range, or raise a fault. The standard function `LIMIT(0, Value, 100)` does the first: it gives 0 when Value is below 0, 100 when it is above 100, and Value itself in between.
 - Dividing by a span that can be zero. When the counts' range comes from a setting, test it first: a division by zero stops the program.
 
 ## Check yourself
@@ -100,4 +100,4 @@ options:
 
 ## What you will do in the practice
 
-The scenario sets only BOOL inputs, so the starting program makes its own raw count: Raw grows by 100 on each scan while Enable is TRUE, up to 1000, and goes back to 0 when Enable is FALSE. It then scales Raw to Percent, from 0 to 100, but Percent stays at 0 until full scale. You will make Percent the right percentage, so that Warn turns ON at 50 percent and Alarm at 80 percent. Enable rises at {{t:10}} ms and falls at {{t:110}} ms. Then press {{ui:learn.check}}.
+The scenario sets only BOOL inputs, so the starting program makes its own raw count: Raw grows by 100 on each scan while Enable is TRUE, up to 1000, and goes back to 0 when Enable is FALSE. The line uses `MIN`, a standard function that gives the smaller of its two values: `MIN(Raw + 100, 1000)` never goes above 1000. It then scales Raw to Percent, from 0 to 100, but Percent stays at 0 until full scale. You will make Percent the right percentage, so that Warn turns ON at 50 percent and Alarm at 80 percent. Enable rises at {{t:10}} ms and falls at {{t:110}} ms. Then press {{ui:learn.check}}.
