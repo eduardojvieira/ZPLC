@@ -32,6 +32,12 @@
       "files": {
         "src/EdgeCounter.il": "PROGRAM EdgeCounter\nVAR_INPUT\n    PulseInput AT %I0.0 : BOOL;\n    Reset AT %I0.1 : BOOL;\nEND_VAR\nVAR_OUTPUT\n    CountReached AT %Q0.0 : BOOL;\nEND_VAR\nVAR\n    Count : CTU;\nEND_VAR\n\n        CAL   Count(CU := PulseInput, PV := 3)\n        LD    Count.Q\n        ST    CountReached\nEND_PROGRAM\n"
       }
+    },
+    {
+      "intent": "counts the scans in which PulseInput is ON, not its rising edges",
+      "files": {
+        "src/EdgeCounter.il": "PROGRAM EdgeCounter\nVAR_INPUT\n    PulseInput AT %I0.0 : BOOL;\n    Reset AT %I0.1 : BOOL;\nEND_VAR\nVAR_OUTPUT\n    CountReached AT %Q0.0 : BOOL;\nEND_VAR\nVAR\n    Count : INT := 0;\nEND_VAR\n\n        LD    PulseInput\n        JMPCN clear\n        LD    Count\n        ADD   1\n        ST    Count\nclear:\n        LD    Reset\n        JMPCN show\n        LD    0\n        ST    Count\nshow:\n        LD    Count\n        GE    3\n        ST    CountReached\nEND_PROGRAM\n"
+      }
     }
   ]
 }

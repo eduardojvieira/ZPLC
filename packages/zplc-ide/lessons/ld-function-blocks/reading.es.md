@@ -101,7 +101,7 @@ caption: DelayA y DelayB cuentan al mismo tiempo, cada una desde su propio pulsa
 - Declarar una instancia y no colocarla nunca en un peldaño. Nadie la llama, así que sus salidas nunca cambian.
 
 > [!WARNING]
-> Un bloque de función que arranca una bomba no hace segura a la bomba. Una parada de emergencia se cablea en hardware y nunca depende del programa del PLC, y ZPLC no hace ninguna afirmación de seguridad.
+> Un bloque de función que arranca una bomba no hace segura a la bomba. Un paro de emergencia se cablea en hardware y nunca depende del programa del PLC, y ZPLC no hace ninguna afirmación de seguridad.
 
 ## Compruebe lo aprendido
 

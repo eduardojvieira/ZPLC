@@ -27,6 +27,13 @@
           "part": "BeamHigh",
           "action": "stuckOn"
         }
+      },
+      {
+        "atMs": 30000,
+        "fault": {
+          "part": "BeamHigh",
+          "action": "stuckOff"
+        }
       }
     ]
   },
@@ -48,6 +55,18 @@
       "condition": {
         "fact:sorted:BinMedium": true,
         "fact:sorted:BinTall": true
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 29000,
+      "forMs": 11000,
+      "condition": {
+        "HeightSortChain.RunIn": false,
+        "HeightSortChain.RunChain": false,
+        "HeightSortChain.Busy": false,
+        "HeightSortChain.Done": false,
+        "HeightSortChain.Hold": true
       }
     },
     {

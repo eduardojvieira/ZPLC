@@ -2,7 +2,7 @@
 
 Think of the call button beside a hospital bed. A patient presses it for half a second, and a light stays on above the door until a nurse comes and cancels it. The light must remember the call even though the button was released long ago. The same need appears in machines: an alarm that must stay visible after a fault disappears, a gate that stays open after the command pulse, a batch flag that stays set until the operator clears it.
 
-A plain coil cannot do this. A plain coil shows the power that reaches it right now, scan after scan, and forgets it at once. This page introduces the two coils that remember: **SET** and **RESET**.
+A plain coil cannot do this. A plain coil shows the power that reaches it right now, scan after scan, and forgets it at once. Two coils remember, **SET** and **RESET**, and this page looks at them closely.
 
 ## The idea
 

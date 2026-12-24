@@ -17,7 +17,7 @@
     {
       "key": "predict",
       "title": "Prediga",
-      "body": "Start se pulsa a los {{t:10}} ms. La planta lleva una pieza metálica al clasificador y luego al desviador, y activa JamDetected más tarde. Prediga BeltCommand, DiverterCommand y FaultLamp a los {{t:40}}, {{t:50}} y {{t:70}} ms.",
+      "body": "Start se pulsa a los {{t:10}} ms. La planta lleva una pieza metálica al clasificador y luego al desviador, y activa JamDetected a los {{t:60}} ms, en el mismo ciclo de escaneo en que se pulsa Stop. Prediga BeltCommand, DiverterCommand y FaultLamp a los {{t:40}}, {{t:50}} y {{t:70}} ms.",
       "checkpoint": "{{v:Conveyor.BeltCommand=true,Conveyor.DiverterCommand=true@40|Belt y Diverter en ON}} a los {{t:40}} ms; {{v:Conveyor.BeltCommand=true,Conveyor.DiverterCommand=false@50|Diverter en OFF}} a los {{t:50}} ms; {{v:Conveyor.BeltCommand=false,Conveyor.FaultLamp=true@70|Belt en OFF y FaultLamp en ON}} a los {{t:70}} ms."
     },
     {
@@ -30,12 +30,12 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la cinta después de Start, el desviador cuando llega la pieza metálica, y el atasco: la cinta debe detenerse, la lámpara de falla debe seguir en ON, y el desviador nunca debe moverse con la cinta detenida."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la cinta después de Start, el desviador cuando llega la pieza metálica, y el atasco, que llega junto con Stop: la cinta debe detenerse, la lámpara de falla debe seguir en ON, y el desviador nunca debe moverse con la cinta detenida."
     },
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Compare {{t:60}}, {{t:70}} y {{t:90}} ms: la planta activa JamDetected a los {{t:60}} ms, el diagrama sale de RUNNING en ese ciclo y FAULT muestra sus salidas un ciclo después, a los {{t:70}} ms. Reset se pulsa a los {{t:70}} ms con el atasco todavía presente, y FaultLamp sigue encendida.",
+      "body": "Compare {{t:60}}, {{t:70}} y {{t:90}} ms: la planta activa JamDetected y se pulsa Stop a los {{t:60}} ms, gana el atasco, el diagrama sale de RUNNING en ese ciclo y FAULT muestra sus salidas un ciclo después, a los {{t:70}} ms. Reset se pulsa a los {{t:70}} ms con el atasco todavía presente, y FaultLamp sigue encendida.",
       "checkpoint": "BeltCommand está en OFF y FaultLamp en ON de {{t:70}} a {{t:100}} ms, aunque se pulsó Reset."
     },
     {

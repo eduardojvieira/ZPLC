@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-height-chain",
-  "version": 6,
+  "version": 9,
   "order": 164,
   "module": 16,
   "level": "advanced",
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "height-sorting-chain",
     "path": "tests/height-sorting-chain.scenario.json",
-    "sha256": "ad1c1e7d8a7383a9bda78276cab8bb25109b0a879efa2a42c9dbcb04eff4f125"
+    "sha256": "2a1e55688f7b922a6b52c7d3a8422a0ca3a0734504f2169de0bcef01cd3ce738"
   },
   "regressionScenarios": []
 }

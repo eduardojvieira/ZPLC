@@ -96,7 +96,15 @@
       "kind": "AT",
       "atMs": 90000,
       "condition": {
-        "Warehouse.Green": true
+        "Warehouse.Green": true,
+        "fact:delivered:OutBin": 2
+      }
+    },
+    {
+      "kind": "NEVER",
+      "condition": {
+        "Warehouse.Green": true,
+        "fact:stored:Crane1": 2
       }
     }
   ]

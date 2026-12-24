@@ -1,6 +1,6 @@
 {
   "conveyor-sorting-sfc": {
-    "sha256": "0cb610ab3f754cf939fe1b80356d9629134beeed93a2900b1996000d596562d0",
+    "sha256": "85fd61eace2bfa1298ab5dbd1e9695e47b55985d905058e4804c6bd51a3ded86",
     "starter": "sfc_conveyor_sorting_starter",
     "solution": "sfc_conveyor_sorting"
   },
@@ -40,7 +40,7 @@
     "solution": "tank_level"
   },
   "tank-level-fault-reset-ladder": {
-    "sha256": "881a8c7220930e5be4ad73a8ad6d25d172784b508ee94937c958b60d9f13f81a",
+    "sha256": "e6b3767c3175377fdccb294ed0ce526cac0d9471db5066ecba20cdf4cb9ac275",
     "starter": "ld_tank_level_starter",
     "solution": "ld_tank_level"
   },

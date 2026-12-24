@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Las cuatro transiciones temporizadas ya están; copie su forma para GREEN a YELLOW. Agregue una transición con fromStep step_green, toStep step_yellow y la condición PedRequest."
+      "text": "Cuatro pasos ya tienen una transición que los termina; GREEN no tiene ninguna. Seleccione GREEN y pulse T: aparece debajo una transición ya conectada a ese paso. Pulse Enter y escriba su condición, PedRequest. Después pulse C y elija el cable que va a YELLOW."
     }
   ],
   "faultCases": [

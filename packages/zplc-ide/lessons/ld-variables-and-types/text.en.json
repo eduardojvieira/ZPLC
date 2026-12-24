@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/StartupWarning.ld.json a request is kept in Requested. After a start, WarningLamp must turn on at once and Motor must turn on only after the warning period kept in WarnTime. Stop turns both off.",
+      "body": "In src/StartupWarning.ld.json a request is kept in Requested. After a start, WarningLamp must turn on at once and Motor must turn on only after the warning period kept in WarnTime. Stop turns both off. In this exercise StopButton is TRUE while the button is pressed. A real stop button is wired normally closed, so that a broken wire also stops the machine.",
       "checkpoint": "You can say which variables of the program have an address and which are memory bits, and which type holds the warning period."
     },
     {

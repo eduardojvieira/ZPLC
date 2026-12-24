@@ -218,6 +218,9 @@ describe('lesson package validators (LRN-009, LRN-010, LRN-027)', () => {
     expect(validateText({ ...text, hints: [text.hints[0]] })[0]).toContain('level 1 and level 2');
     const program = { intent: 'does nothing', files: { 'src/A.st': 'PROGRAM A END_PROGRAM' } };
     expect(validateChecks({ schemaVersion: 1, alsoGreen: [], wrong: [program, program] })).toEqual([]);
+    // a scene-building lesson keeps a wrong scene beside its wrong programs
+    const scene = { intent: 'places no part', files: { 'scene.json': '{}' } };
+    expect(validateChecks({ schemaVersion: 1, alsoGreen: [], wrong: [program, scene] })).toEqual([]);
     expect(validateChecks({ schemaVersion: 1, alsoGreen: [], wrong: [program] })[0]).toContain('at least two wrong programs');
     expect(
       validateChecks({ schemaVersion: 1, alsoGreen: [], wrong: [program, { intent: 'x', files: { '../escape': 'x' } }] })[0],

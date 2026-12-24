@@ -3,11 +3,25 @@
   "id": "latch-two-sensors",
   "tickMs": 10,
   "durationMs": 8000,
-  "scene": { "file": "scene.json", "map": "plant-map.json", "script": [] },
+  "scene": {
+    "file": "scene.json",
+    "map": "plant-map.json",
+    "script": [
+      {
+        "atMs": 6000,
+        "emit": {
+          "kind": "box",
+          "at": [-1, 0.75, 0]
+        }
+      }
+    ]
+  },
   "events": [],
   "expectations": [
     { "kind": "EVENTUALLY", "fromMs": 0, "withinMs": 100, "condition": { "fact:count:EyeA": true } },
     { "kind": "EVENTUALLY", "fromMs": 0, "withinMs": 8000, "condition": { "fact:count:EyeB": true } },
+    { "kind": "FOR", "fromMs": 6000, "forMs": 2000, "condition": { "LatchTwoSensors.Run": false } },
+    { "kind": "AT", "atMs": 8000, "condition": { "fact:count:EyeA": 2, "fact:count:EyeB": 1 } },
     { "kind": "AT", "atMs": 8000, "condition": { "LatchTwoSensors.Run": false } },
     { "kind": "ALWAYS", "condition": { "fact:itemsDropped": false } }
   ]

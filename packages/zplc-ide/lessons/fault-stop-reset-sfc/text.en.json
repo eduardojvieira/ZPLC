@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "The way out of a fault step is a transition like any other: a source step, a target step and a condition. The transition from IDLE to FEEDING shows the shape. Add a transition with fromStep step_fault, toStep step_idle and the condition Reset AND NOT Fault."
+      "text": "The way out of a fault step is a transition like any other: a source step, a target step and a condition. Select FAULTED and press T: a transition appears below it, already wired to it. Press Enter and write its condition, Reset AND NOT Fault. Then press C and choose the wire that goes to IDLE."
     }
   ],
   "faultCases": ["The starter enters FAULTED on Fault and stays there for ever, so Alarm stays ON and no new cycle can start."]

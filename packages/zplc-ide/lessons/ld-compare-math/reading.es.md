@@ -101,4 +101,4 @@ options:
 
 ## Qué hará en la práctica
 
-En la práctica tendrá un monitor de tanque. Setup copia la capacidad de 200 litros, Fill y Drain mueven el nivel en pasos de 25, y la lámpara `Configured` indica que la capacidad se conoce. Falta el peldaño del porcentaje. Usted agregará el peldaño que hace de `Percent` el nivel en porcentaje de la capacidad, sin dividir nunca entre una capacidad en cero, de modo que el peldaño de la alarma que ya existe encienda `HighAlarm` a los {{t:80}} ms. Después pulse {{ui:learn.check}}.
+En la práctica tendrá un monitor de tanque. Setup copia la capacidad de 200 litros, Fill y Drain mueven el nivel en pasos de 25, y la lámpara `Configured` indica que la capacidad se conoce. Falta el peldaño del porcentaje. Usted agregará el peldaño que hace de `Percent` el nivel en porcentaje de la capacidad, sin dividir nunca entre una capacidad en cero, de modo que el peldaño de la alarma que ya existe encienda `HighAlarm` a los {{t:110}} ms. Después pulse {{ui:learn.check}}.

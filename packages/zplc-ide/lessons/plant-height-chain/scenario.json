@@ -31,7 +31,10 @@
         "HeightSortChain.Done": true,
         "HeightSortChain.Lift": false,
         "HeightSortChain.MoveRight": false,
-        "HeightSortChain.MoveLeft": false
+        "HeightSortChain.MoveLeft": false,
+        "fact:sorted:BinShort": 2,
+        "fact:sorted:BinMedium": 6,
+        "fact:sorted:BinTall": 1
       }
     },
     {
@@ -42,6 +45,10 @@
         "fact:misrouted:BinTall": false,
         "fact:itemsDropped": false
       }
+    },
+    {
+      "kind": "NEVER",
+      "condition": { "HeightSortChain.Done": true, "fact:count:EyeChain": 8 }
     }
   ]
 }

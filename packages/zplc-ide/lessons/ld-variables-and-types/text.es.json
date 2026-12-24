@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/StartupWarning.ld.json una solicitud se guarda en Requested. Tras un arranque, WarningLamp debe encenderse de inmediato y Motor debe encenderse solo después del período de aviso guardado en WarnTime. Stop apaga ambas.",
+      "body": "En src/StartupWarning.ld.json una solicitud se guarda en Requested. Tras un arranque, WarningLamp debe encenderse de inmediato y Motor debe encenderse solo después del período de aviso guardado en WarnTime. Stop apaga ambas. En este ejercicio StopButton está en TRUE mientras se pulsa el pulsador. Un pulsador de parada real se cablea normalmente cerrado, para que un cable roto también detenga la máquina.",
       "checkpoint": "Usted puede decir qué variables del programa tienen dirección y cuáles son bits de memoria, y qué tipo guarda el período de aviso."
     },
     {

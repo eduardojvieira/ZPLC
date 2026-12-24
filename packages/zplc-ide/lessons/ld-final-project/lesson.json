@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "ld-final-project",
-  "version": 8,
+  "version": 9,
   "order": 88,
   "module": 11,
   "level": "advanced",
@@ -34,7 +34,7 @@
     "file": "scenario.json",
     "id": "PackStation",
     "path": "tests/pack-station.scenario.json",
-    "sha256": "5c3eff36f120dc52679e0393d91962ef1c4f502a24466f1db64ff4b590495ef1"
+    "sha256": "4be3af14d43a82453271fe26c6e606fb602b768fbf12b44e39fe3bf74d36c733"
   },
   "regressionScenarios": []
 }

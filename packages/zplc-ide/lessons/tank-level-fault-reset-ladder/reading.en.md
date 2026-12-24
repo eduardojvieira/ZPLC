@@ -8,7 +8,7 @@ This page explains how to make a program remember a fault, why the reset must be
 
 A sensor reading is **momentary**: it is true only while the condition lasts. A fault you want to keep needs a bit of **memory**, called a **latch**. A latch is a bit that is turned on by the fault and stays on after the fault is gone.
 
-Ladder has two coils made for this.
+The two coils that remember are made for this.
 
 - A **set** coil turns its bit on when power reaches it, and leaves it on, even after the power is gone.
 - A **reset** coil turns its bit off when power reaches it, and leaves it off.
@@ -72,7 +72,7 @@ The same applies to a rung that reads a bit. It sees what the rungs above it wro
 
 - Using a plain coil for a fault. The coil follows the input, so the fault disappears with the input.
 - Letting the reset clear the fault while the cause is still present.
-- Letting a reset button that is already held down clear the latch the moment the fault goes away. In a run of the oven with `Reset` held from 0.5 s, the alarm went OFF at 2 s, when the overheat ended, and nobody had pressed anything after the fault. A good reset needs a fresh press after the fault has gone, which means the button must be released and pressed again.
+- Letting a reset button that is already held down clear the latch the moment the fault goes away. In a run of the oven with `Reset` held from 0.5 s, the alarm went OFF at 2 s, when the overheat ended, and nobody had pressed anything after the fault. A good reset needs a fresh press after the fault has gone, which means the button must be released and pressed again. A contact that conducts only on the scan of the press does that: the P contact, a positive transition contact, on `Reset`.
 - Reading a bit in a rung that is above the rungs that write it. The rung sees the value of the previous scan.
 
 ## Check yourself
@@ -96,4 +96,6 @@ options:
 
 The starting program has a pump rung and an alarm rung. The alarm rung lights `Alarm` while `EStop` or `PumpFault` is on, so `Alarm` falls as soon as the fault input goes away. In the scenario the pump starts at {{t:10}} ms and stops at {{t:70}} ms. `PumpFault` comes on at {{t:80}} ms and goes away at {{t:90}} ms. `Reset` is pressed at {{t:100}} ms, after the fault has gone. `EStop` comes on at {{t:120}} ms and goes away at {{t:130}} ms, and `Reset` is pressed again at {{t:140}} ms.
 
-You will make `Alarm` stay ON from the fault until the press of `Reset` that follows it: ON at {{t:80}} ms, OFF at {{t:100}} ms, ON again at {{t:120}} ms and OFF at {{t:140}} ms. `Pump` and `Alarm` are never ON together. A `Reset` that is held down while a fault is present must not clear it. The oven program with the names of this practice is not enough, even if {{ui:learn.check}} passes: it keeps only one of the two faults, and a held `Reset` clears it the moment the fault goes away. The scenario does not look at `Alarm` between {{t:120}} and {{t:140}} ms and never holds `Reset` through a fault, so try both yourself. Then press {{ui:learn.check}}.
+You will make `Alarm` stay ON from the fault until the press of `Reset` that follows it: ON at {{t:80}} ms, OFF at {{t:100}} ms, ON again at {{t:120}} ms and OFF at {{t:140}} ms. `Pump` and `Alarm` are never ON together. A `Reset` that is held down while a fault is present must not clear it. The oven program with the names of this practice is not enough: it keeps only one of the two faults, and a held `Reset` clears it the moment the fault goes away.
+
+The scenario tries both. At {{t:130}} ms `EStop` has gone and `Alarm` must still be ON. The second pump fault comes at {{t:370}} ms, while the pump runs and with `Reset` held down since {{t:360}} ms: `Pump` must stop and `Alarm` must come ON in that scan. `PumpFault` goes away at {{t:390}} ms with `Reset` still down. That is not a new press, so `Alarm` stays ON. `Reset` is released at {{t:410}} ms, and the press at {{t:420}} ms turns `Alarm` OFF. Then press {{ui:learn.check}}.

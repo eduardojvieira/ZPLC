@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la estación en reposo antes de la pulsación, cajas que la pinza deja y que descansan sobre la tarima, ninguna caída, y al final la luz verde encendida con el cabezal quieto."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la estación en reposo antes de la pulsación, doce cajas que la pinza deja, ninguna caída, y al final la luz verde encendida con el cabezal quieto. La lámpara que indica el final del trabajo debe seguir apagada mientras falte una pieza."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflexionar",
-      "body": "Una sola secuencia atiende todas las capas porque Layer elige lo único que difiere, el descenso, de un arreglo que un solo bucle FOR llenó. El escenario prueba que la pinza colocó elementos, que hay cajas en reposo sobre la tarima 0, que ninguna caja se cayó y que Green está encendido al final. Los hechos no cuentan exactamente tres capas de cuatro, y los tiempos de descenso son temporizados, no medidos.",
+      "body": "Una sola secuencia atiende todas las capas porque Layer elige lo único que difiere, el descenso, de un arreglo que un solo bucle FOR llenó. El escenario prueba que la pinza colocó doce cajas, que ninguna caja se cayó y que Green está encendido al final. No mide con qué exactitud una capa apoya sobre la otra: los descensos son temporizados, no medidos, así que mire la tarima en la {{ui:plant.panel.view3d}}.",
       "checkpoint": "Solo se prueba lo que comprueban las aserciones; nada más."
     }
   ],
