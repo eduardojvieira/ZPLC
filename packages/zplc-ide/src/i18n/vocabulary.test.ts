@@ -31,14 +31,18 @@ describe('MSG-001 the vocabulary', () => {
   });
 
   it('WE-16 from Connect to Run there is one name for the board and one for the simulation', () => {
-    const flow =
-      /^(toolbar|toolbarMsg|connection|deploy|notices|command\.online|confirm|studio\.flow|refusal|fault|controller|workbench\.watch|debugger|link|terminal)\./;
+    const areas = [
+      ...['toolbar', 'toolbarMsg', 'connection', 'deploy', 'notices', 'command.online', 'confirm', 'studio.flow'],
+      ...['refusal', 'fault', 'controller', 'workbench.watch', 'debugger', 'link', 'terminal'],
+    ];
     const others = {
       en: /\b(devices?|hardware|controller|simulator|host|software runtime)\b/i,
       es: /\b(dispositivos?|hardware|controlador|simulador|anfitrión|runtime de software)\b/i,
     };
     const found = (texts: Record<string, string>, word: RegExp) =>
-      Object.entries(texts).filter(([key, text]) => flow.test(key) && word.test(text.replace(/\{\w+\}/g, '')));
+      Object.entries(texts).filter(
+        ([key, text]) => areas.some((area) => key.startsWith(`${area}.`)) && word.test(text.replace(/\{\w+\}/g, '')),
+      );
     expect(found(en, others.en)).toEqual([]);
     expect(found(es, others.es)).toEqual([]);
   });

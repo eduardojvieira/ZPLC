@@ -23,7 +23,8 @@ const PROGRAM = 'PROGRAM Main\nVAR X : INT; END_VAR\nX := X + 1;\nEND_PROGRAM';
 
 /** The requests of an adapter as the window makes them: a rejection is what the main process says, after Electron's prefix. */
 function throughMain(supervisor: NativeSimulationSupervisor): NativeSimulationApi {
-  const table = createIpcHandlers({ nativeSimulation: { request: (_owner: unknown, request: never) => supervisor.request(request) } } as never);
+  const request = (_owner: unknown, asked: never) => supervisor.request(asked);
+  const table = createIpcHandlers({ nativeSimulation: { request } } as never);
   const handler = table[CHANNEL]!;
   return {
     startSession: () => supervisor.startSession(),
@@ -74,7 +75,8 @@ describe('a refusal of the simulation is a sentence, not an exception (WE-06)', 
     }
   };
   itNative('native runtime', () => native(cases), 30_000);
-  itWasm('browser runtime', () => cases(new NativeAdapter(createWasmSimulationApi({ loadModule: async () => builtWasmModule().bytes }))), 60_000);
+  const browser = () => createWasmSimulationApi({ loadModule: async () => builtWasmModule().bytes });
+  itWasm('browser runtime', () => cases(new NativeAdapter(browser())), 60_000);
 
   itNative(
     'SU-30 a breakpoint in a program with two tasks says that it needs one task',
