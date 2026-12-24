@@ -16,8 +16,10 @@ describe('close guard window wiring', () => {
     expect(mainSource).toContain('guardWindowClose(mainWindow, closeGuard, askRendererBeforeLosingWork);');
     expect(mainSource).toContain('guardReloadChord(webContents, { isPackaged: app.isPackaged, requestReload });');
     expect(mainSource).not.toContain("webContents.on('before-input-event'");
-    // the only places that reload the window: the guarded request and the answer of the user
-    expect(mainSource.match(/webContents\.reload\(\)/g)).toHaveLength(2);
+    // the only places that reload the window: the guarded request, the answer of the user, and the answer to the dialog about a page
+    // that crashed (RB-19), which has no unsaved work left to lose
+    expect(mainSource.match(/webContents\.reload\(\)/g)).toHaveLength(3);
+    expect(mainSource).toMatch(/offerReloadAfterCrash\(reason, \{[^}]*reload: \(\) => webContents\.reload\(\),/s);
   });
 
   it('never relaxes the permission handler and builds the application menu from the template', () => {
