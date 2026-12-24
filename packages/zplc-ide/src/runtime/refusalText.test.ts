@@ -97,7 +97,7 @@ describe('a refusal of the simulation is a sentence, not an exception (WE-06)', 
 
 describe('a refusal of the board (WE-07)', () => {
   it('has words for what a person can act on, and names the rest', () => {
-    const reset = t('toolbar.reset.title');
+    const reset = t('toolbar.reset.label');
     expect(refusalText(new LinkError('STOP was refused: STATE', 11, 'STATE'), t)).toBe(t('refusal.board.state', { reset }));
     expect(refusalText(new LinkTimeoutError('No answer to message 9 within 2000 ms'), t)).toBe(t('refusal.board.timeout'));
     expect(refusalText(new Error('Command timeout'), t)).toBe(t('refusal.board.timeout'));

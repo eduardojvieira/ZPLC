@@ -166,7 +166,7 @@ describe('FLW-011 the status rail in one line', () => {
 
   it('IDE-025 the degraded label is visible without opening the details', () => {
     dom.render(<OperationalStatusView indicator={sim} presentation={view({ adapterType: 'wasm' })} />);
-    expect(dom.screen.getByRole('note').textContent).toContain('Software runtime');
+    expect(dom.screen.getByRole('note').textContent).toContain('Simulation, degraded');
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 

@@ -56,7 +56,7 @@ describe('runSequence (FLW-001, FLW-006)', () => {
       'Saving the project',
       'Saving the project',
       'Building the project',
-      'Starting the simulator',
+      'Starting the simulation',
       'Loading the program',
       'Running',
     ]);

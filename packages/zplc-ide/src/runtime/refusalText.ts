@@ -40,7 +40,7 @@ export function refusalText(error: unknown, t: Translator['t']): string {
   const message = error instanceof Error ? error.message : String(error);
   if (error instanceof LinkTimeoutError || message === 'Command timeout') return t('refusal.board.timeout');
   if (error instanceof LinkError) {
-    if (error.errorName === 'STATE') return t('refusal.board.state', { reset: t('toolbar.reset.title') });
+    if (error.errorName === 'STATE') return t('refusal.board.state', { reset: t('toolbar.reset.label') });
     if (error.errorName === 'BUSY') return t('refusal.board.busy');
     return t('refusal.board.other', { code: error.errorName });
   }

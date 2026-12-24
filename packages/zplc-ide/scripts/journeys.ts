@@ -1194,7 +1194,7 @@ async function languageChain(app: App, { root, project, runtime }: JourneyContex
         throw new Error(`${error.message}: the window says ${JSON.stringify((await app.text()).replace(/\s+/g, ' ').slice(-500))}`);
       });
     const facts = await app.eval<string>(`document.querySelector('[role="alertdialog"]').innerText`);
-    assert(facts.includes('Deploy to the device?'), `The deploy dialog does not ask to deploy: ${facts.replace(/\s+/g, ' ')}`);
+    assert(facts.includes('Deploy to the board?'), `The deploy dialog does not ask to deploy: ${facts.replace(/\s+/g, ' ')}`);
     const actions = await app.eval<string[]>(
       `[...document.querySelectorAll('[role="alertdialog"] button')].map((item) => item.textContent.trim())`,
     );
@@ -6657,7 +6657,7 @@ export const JOURNEYS: Journey[] = [
           `dialog.querySelector('table')?.innerText ?? '', modal: dialog.getAttribute('aria-modal') === 'true' }; })()`,
       );
       assert(
-        shown.title === 'Deploy to the device?' && shown.modal,
+        shown.title === 'Deploy to the board?' && shown.modal,
         `The deploy dialog has no title or is not modal: ${JSON.stringify(shown)}`,
       );
       assert(
@@ -6800,7 +6800,7 @@ export const JOURNEYS: Journey[] = [
       await fromPalette(app, 'view.changes', 'Show changes');
       const accepted = await reviewed();
       assert(
-        accepted.includes('Accepted: the change passed in an isolated host run.'),
+        accepted.includes('Accepted: the change passed in a separate simulation.'),
         `The review does not accept a harmless statement: ${JSON.stringify(accepted)}`,
       );
       assert(accepted.includes('No file has been written.') && disk(file) === original, 'Reviewing the change wrote the file.');

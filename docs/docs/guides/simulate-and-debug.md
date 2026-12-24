@@ -19,10 +19,10 @@ The simulator shows what the logic does. It does not model a board's pins, drive
 
 ZPLC picks the simulator for you.
 
-| Simulator      | When                                                                                       | What it is                                                                                                                                                                                          |
-| -------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Native runtime | The default, whenever it can start                                                         | A separate program that the desktop app supervises. The scan cycle, the retained memory and the communication blocks follow the firmware's rules                                                    |
-| WASM fallback  | Only when the native runtime cannot start (its binary is missing, or its handshake failed) | The same session code built to WebAssembly. It is degraded: the target selector says **Simulation, degraded**, and the status line says **Simulation · software runtime** and lists what is missing |
+| Simulator      | When                                                                                       | What it is                                                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Native runtime | The default, whenever it can start                                                         | A separate program that the desktop app supervises. The scan cycle, the retained memory and the communication blocks follow the firmware's rules                                            |
+| WASM fallback  | Only when the native runtime cannot start (its binary is missing, or its handshake failed) | The same session code built to WebAssembly. It is degraded: the target selector says **Simulation, degraded**, and the status line says **Simulation · degraded** and lists what is missing |
 
 The fallback keeps pause, resume, step and breakpoints, but it has no network blocks, no serial and no pins, and its timing follows the app window. Details and evidence: [Software runtime](../runtime/browser-runtime.md). A copy of ZPLC built from source needs the native runtime built once with `bun run build:runtime`.
 

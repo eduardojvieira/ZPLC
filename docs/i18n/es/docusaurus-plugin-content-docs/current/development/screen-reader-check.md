@@ -149,7 +149,7 @@ Escuche el estado cortés «Compilación correcta» (o «La compilación falló�
 1. En la barra de comandos, compruebe que el selector de destino dice **Simulación**. Una simulación no tiene **Conectar**.
 2. Pulse **Ejecutar** (F5).
 
-Escuche «Simulador listo» (cortés) y luego la barra de estado diciendo «En ejecución». «Ejecución iniciada» se escribe solo en el panel Salida; es la barra de estado la que lo dice.
+Escuche «Simulación lista» (cortés) y luego la barra de estado diciendo «En ejecución». «Ejecución iniciada» se escribe solo en el panel Salida; es la barra de estado la que lo dice.
 
 #### 5. Observar
 
@@ -170,7 +170,7 @@ Escuche «Forzado LED_Output» y luego «Se liberó el forzado de LED_Output». 
 El diálogo de carga se muestra para un dispositivo, no para el simulador. Sin una placa no puede abrirlo, así que este paso queda **no ejecutado** en una comprobación en un banco sin hardware. Anótelo, y no lo marque como aprobado. Si una persona en el banco tiene una placa conectada:
 
 1. Elija **Cargar**.
-2. Escuche el título «¿Cargar en el dispositivo?», la descripción (dice que cargar deja el PLC detenido y que Ejecutar es una acción aparte) y la tabla de comparación con su título y los encabezados de columna.
+2. Escuche el título «¿Cargar en la placa?», la descripción (dice que cargar deja el PLC detenido y que Ejecutar es una acción aparte) y la tabla de comparación con su título y los encabezados de columna.
 3. Cierre el diálogo con Escape.
 
 Escuche que el foco entre al diálogo al abrirse, permanezca dentro con Tab y vuelva al botón **Cargar** al cerrarse.

@@ -108,11 +108,11 @@ describe('COM-028 and UX-019 the deploy goes through the dialog and nowhere else
     const { deps, calls, logs } = harness();
     const flow = performHardwareDeploy(deps);
     await answerWhenAsked(false, (request) =>
-      expect(request).toMatchObject({ title: 'Deploy to the device?', actionLabel: 'Deploy', cancelLabel: 'Cancel' }),
+      expect(request).toMatchObject({ title: 'Deploy to the board?', actionLabel: 'Deploy', cancelLabel: 'Cancel' }),
     );
     await flow;
     expect(calls).toEqual([]);
-    expect(logs).toEqual(['info: Hardware deploy cancelled; no program was sent.']);
+    expect(logs).toEqual(['info: Deploy cancelled; no program was sent.']);
     expect(useNotifications.getState().items.some((item) => item.title === 'Deploy cancelled')).toBe(true);
   });
 
@@ -167,7 +167,8 @@ describe('COM-028 and UX-019 the deploy goes through the dialog and nowhere else
     expect(calls).toEqual([]);
     expect(states).toEqual([PROGRAM_LOAD_STATE.EMPTY]);
     expect(logs).toEqual([
-      'error: ZPLC did not send the program. The project is for another board. Choose the board of the project in its settings, or connect the right board.',
+      'error: ZPLC did not send the program. The project is for another board. Choose the board of the project in its settings, or ' +
+        'connect the right board.',
     ]);
   });
 
@@ -206,6 +207,6 @@ describe('COM-028 and UX-019 the deploy goes through the dialog and nowhere else
     const { deps, calls, logs } = harness();
     await performHardwareDeploy(deps);
     expect(calls).toEqual([]);
-    expect(logs).toEqual(['info: Hardware deploy cancelled; no program was sent.']);
+    expect(logs).toEqual(['info: Deploy cancelled; no program was sent.']);
   });
 });

@@ -38,8 +38,8 @@ export const faceplateEn = {
   'faceplate.notConnected': 'Start the simulation to operate the inputs.',
   'faceplate.notRunning': 'The simulation is not running. Start it to operate the inputs.',
   'faceplate.faulted': 'The simulation stopped with a fault. Reset it to operate the inputs.',
-  'faceplate.hardware': 'Inputs are operated in simulation. On hardware, force an input from the watch table.',
-  'faceplate.noCapability': 'This simulator does not apply input changes at a scan boundary, so the inputs are read-only.',
+  'faceplate.hardware': 'Inputs are operated in simulation. On a board, force an input from the watch table.',
+  'faceplate.noCapability': 'This simulation does not apply input changes at a scan boundary, so the inputs are read-only.',
   'faceplate.failed': 'The input could not be changed.',
 } as const;
 
@@ -83,8 +83,7 @@ export const faceplateEs: Record<keyof typeof faceplateEn, string> = {
   'faceplate.notConnected': 'Inicie la simulación para operar las entradas.',
   'faceplate.notRunning': 'La simulación no está en ejecución. Inicie la simulación para operar las entradas.',
   'faceplate.faulted': 'La simulación se detuvo por una falla. Reiníciela para operar las entradas.',
-  'faceplate.hardware': 'Las entradas se operan en simulación. En hardware, fuerce una entrada desde la tabla de observación.',
-  'faceplate.noCapability':
-    'Este simulador no aplica los cambios de entrada en el límite del ciclo, así que las entradas son de solo lectura.',
+  'faceplate.hardware': 'Las entradas se operan en simulación. En una placa, fuerce una entrada desde la tabla de observación.',
+  'faceplate.noCapability': 'Esta simulación no aplica los cambios de entrada en el límite del ciclo, así que las entradas son de solo lectura.',
   'faceplate.failed': 'No se pudo cambiar la entrada.',
 };

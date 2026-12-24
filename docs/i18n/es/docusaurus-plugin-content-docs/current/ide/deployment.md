@@ -22,14 +22,14 @@ Use esta página para poner un programa en un dispositivo con seguridad y para l
 
 La línea de estado bajo la barra de comandos siempre dice a qué está conectado ZPLC, con palabras, un icono y un color. El color nunca es la única señal.
 
-| Indicador                        | Icono y color             | Significado                                                                                                                                                                  |
-| -------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sin conexión                     | Enchufe, gris             | Nada se está ejecutando.                                                                                                                                                     |
-| Simulación                       | Monitor, azul             | El programa se ejecuta en el simulador nativo de esta computadora.                                                                                                           |
-| Simulación · runtime de software | Globo, azul               | El programa se ejecuta en el runtime de software (WebAssembly), que es degradado. La barra lista lo que le falta.                                                            |
-| Conectando con el hardware       | Indicador de carga, ámbar | ZPLC está abriendo el enlace con un dispositivo.                                                                                                                             |
-| Hardware real · placa · enlace   | Chip, ámbar               | ZPLC está conectado a un dispositivo real. La placa es la que el dispositivo informó, y el enlace es el enlace con tramas o el enlace de shell de texto, que es el anterior. |
-| Falla del hardware · placa       | Triángulo de aviso, rojo  | El dispositivo conectado informa una falla.                                                                                                                                  |
+| Indicador                        | Icono y color             | Significado                                                                                                                                                        |
+| -------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Sin conexión                     | Enchufe, gris             | Nada se está ejecutando.                                                                                                                                           |
+| Simulación                       | Monitor, azul             | El programa se ejecuta en el simulador nativo de esta computadora.                                                                                                 |
+| Simulación · limitada            | Globo, azul               | El programa se ejecuta en el runtime de software (WebAssembly), que es degradado. La barra lista lo que le falta.                                                  |
+| Conectando con la placa          | Indicador de carga, ámbar | ZPLC está abriendo el enlace con una placa.                                                                                                                        |
+| Placa conectada · placa · enlace | Chip, ámbar               | ZPLC está conectado a una placa real. El nombre es el que la placa informó, y el enlace es el enlace con tramas o el enlace de shell de texto, que es el anterior. |
+| Falla de la placa · placa        | Triángulo de aviso, rojo  | La placa conectada informa una falla.                                                                                                                              |
 
 En una simulación el indicador nunca dice **Sin conexión**, porque la sesión es implícita; solo una placa se conecta y se desconecta, con **Conectar** y **Desconectar** en la barra de comandos. La línea de estado es una sola línea: el indicador, el estado del programa, el intervalo de ciclo y, si los hay, los forzados y los sobrepasos. **Detalles** abre el runtime, los ciclos, las tareas, el firmware y el protocolo.
 
@@ -37,22 +37,24 @@ Un aviso ámbar permanece bajo el indicador mientras haya forzados activos. Una 
 
 ## El diálogo de carga
 
-Toda carga pasa por un solo diálogo, sin importar si lo inicia desde la barra de herramientas, el menú, la paleta de comandos o el teclado. Nada envía un programa a un dispositivo sin él.
+Toda carga pasa por un solo diálogo, sin importar si lo inicia desde la barra de herramientas, el menú, la paleta de comandos o el teclado. Nada envía un programa a una placa sin él.
 
-El diálogo compara el proyecto con el dispositivo, fila por fila:
+El diálogo compara el proyecto con la placa, fila por fila:
 
-| Fila                    | Qué se compara                                                                                                                            |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Placa y perfil de placa | La placa para la que se compila el proyecto y la placa que informa el dispositivo.                                                        |
-| Versión del firmware    | El firmware que informa el dispositivo. El proyecto no fija uno.                                                                          |
-| Versión de ABI          | La versión del bytecode y el borrador del contrato del programa y del dispositivo.                                                        |
-| Programa                | El nombre y el SHA-256 del programa. El dispositivo no informa qué programa tiene, así que esa celda dice "El dispositivo no lo informa". |
-| Tamaño                  | El tamaño del programa y el programa más grande que acepta el dispositivo, cuando lo dice.                                                |
-| Tareas                  | El número de tareas del programa y el número que admite el dispositivo.                                                                   |
+| Fila                    | Qué se compara                                                                                                                |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Placa y perfil de placa | La placa para la que se compila el proyecto y la placa que informa la placa.                                                  |
+| Versión del firmware    | El firmware que informa la placa. El proyecto no fija uno.                                                                    |
+| Versión de ABI          | La versión del bytecode y el borrador del contrato del programa y de la placa.                                                |
+| Programa                | El nombre y el SHA-256 del programa. La placa no informa qué programa tiene, así que esa celda dice "La placa no lo informa". |
+| Tamaño                  | El tamaño del programa y el programa más grande que acepta la placa, cuando lo dice.                                          |
+| Tareas                  | El número de tareas del programa y el número que admite la placa.                                                             |
 
-Cada fila tiene un veredicto en palabras y un icono: Coincide, No coincide, Sin informar o No se compara. Una fila que no coincide se resalta, y una frase bajo la tabla dice qué está mal y qué hacer. Un dispositivo que no coincide no se puede confirmar. El diálogo se llama entonces "Carga bloqueada", no se envía nada y su único botón es Cerrar.
+Cada fila tiene un veredicto en palabras y un icono: Coincide, No coincide, Sin informar o No se compara. Una fila que no coincide se resalta, y una frase bajo la tabla dice qué está mal y qué hacer. Una placa que no coincide no se puede confirmar. El diálogo se llama entonces "Carga bloqueada", no se envía nada y su único botón es Cerrar. Su primera frase dice por qué ZPLC no envió el programa y qué hacer: el proyecto no tiene placa, es para otra placa, el programa es demasiado grande o el firmware es de otra versión. La placa no rechazó nada: ZPLC compara antes de enviar.
 
 El diálogo también declara qué hacen las salidas. El firmware mantiene cada salida en su valor seguro mientras el programa anterior se detiene, se escribe el nuevo y el PLC permanece detenido. El valor seguro es apagado, salvo que el proyecto declare otro valor para esa salida, que el diálogo entonces lista. Las pruebas en el host y en el simulador comprueban esto. ZPLC no mide los pines de una placa, y solo un registro de hardware en el lazo (HIL) lo hace.
+
+El diálogo dice qué pasa con las [variables retenidas](../guides/retained-variables.md). Conservan sus valores solo si la placa ya tenía esta misma compilación. Tras recompilar, el programa tiene otra identidad, así que vuelven a sus valores declarados.
 
 El botón de acción se nombra por su efecto: **Detener PLC y cargar** cuando el PLC está en ejecución o en pausa, y **Cargar** cuando está detenido. El foco empieza en Cancelar, así que Intro o Espacio no confirman por accidente, y Escape cancela. Ejecutar es una acción aparte después de la carga.
 
@@ -61,8 +63,8 @@ El botón de acción se nombra por su efecto: **Detener PLC y cargar** cuando el
 Toda acción destructiva o física se confirma en un diálogo de alerta. Su botón de acción nombra la acción, Cancelar tiene el foco inicial, Escape cancela, y ni un clic fuera del diálogo ni una tecla accidental lo descartan. El diálogo aparece para:
 
 - borrar un archivo o una carpeta, descartar cambios sin guardar, y cerrar un proyecto o una ventana con cambios sin guardar;
-- solo en un dispositivo real: Detener, Reiniciar, forzar una variable, cambiar un valor forzado, liberar un forzado y liberar todos los forzados;
-- en un dispositivo real con su programa en ejecución o en pausa, o con un forzado activo: **Desconectar**, en la barra de comandos o en la Terminal, y un cambio de destino. El diálogo dice que el programa sigue en ejecución con sus salidas encendidas, que se pausa con salidas seguras si llega a un punto de interrupción que quedó en la placa, y que los forzados se liberan. Cerrar la ventana no pregunta por la placa.
+- solo en una placa real: Detener, Reiniciar, forzar una variable, cambiar un valor forzado, liberar un forzado y liberar todos los forzados;
+- en una placa real con su programa en ejecución o en pausa, o con un forzado activo: **Desconectar**, en la barra de comandos o en la Terminal, y un cambio de destino. El diálogo dice que el programa sigue en ejecución con sus salidas encendidas, que se pausa con salidas seguras si llega a un punto de interrupción que quedó en la placa, y que los forzados se liberan. Cerrar la ventana no pregunta por la placa.
 
 Una simulación no pregunta, porque no hay nada físico en juego.
 

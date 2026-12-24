@@ -1,7 +1,7 @@
 /** The status bar, the block groups of the FBD palette and the system lines of the console, in English and in Spanish (UX-029, UX-030). Keys `statusText.*`. */
 export const statusTextEn = {
   'statusText.mode.simulation': 'SIMULATION',
-  'statusText.mode.hardware': 'HARDWARE',
+  'statusText.mode.hardware': 'BOARD',
   'statusText.runtime.incompatible': 'No compatible runtime session',
   'statusText.runtime.native': 'Simulation',
   'statusText.runtime.serial': 'Serial runtime',
@@ -15,7 +15,7 @@ export const statusTextEn = {
   'statusText.force.unconfirmed': 'Force state unconfirmed — verify and reconnect before operating.',
   'statusText.force.active.one': '{count} active force',
   'statusText.force.active.other': '{count} active forces',
-  'statusText.browserLimits': 'Software runtime. Not available: {unavailable}. Degraded: {degraded}. Timing follows the app window.',
+  'statusText.browserLimits': 'Simulation, degraded. Not available: {unavailable}. Degraded: {degraded}. Timing follows the app window.',
   'statusText.group.timers': 'Timers',
   'statusText.group.counters': 'Counters',
   'statusText.group.edgeDetection': 'Edge detection',
@@ -46,7 +46,7 @@ export const statusTextEn = {
 
 export const statusTextEs: Record<keyof typeof statusTextEn, string> = {
   'statusText.mode.simulation': 'SIMULACIÓN',
-  'statusText.mode.hardware': 'HARDWARE',
+  'statusText.mode.hardware': 'PLACA',
   'statusText.runtime.incompatible': 'Sin sesión de runtime compatible',
   'statusText.runtime.native': 'Simulación',
   'statusText.runtime.serial': 'Runtime serie',
@@ -60,8 +60,7 @@ export const statusTextEs: Record<keyof typeof statusTextEn, string> = {
   'statusText.force.unconfirmed': 'Estado de los forzados sin confirmar — verifique y vuelva a conectar antes de operar.',
   'statusText.force.active.one': '{count} forzado activo',
   'statusText.force.active.other': '{count} forzados activos',
-  'statusText.browserLimits':
-    'Runtime de software. No disponible: {unavailable}. Degradado: {degraded}. El tiempo sigue la ventana de la aplicación.',
+  'statusText.browserLimits': 'Simulación, limitada. No disponible: {unavailable}. Degradado: {degraded}. El tiempo sigue la ventana de la aplicación.',
   'statusText.group.timers': 'Temporizadores',
   'statusText.group.counters': 'Contadores',
   'statusText.group.edgeDetection': 'Detección de flancos',

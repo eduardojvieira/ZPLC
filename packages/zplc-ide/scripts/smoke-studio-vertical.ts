@@ -11,7 +11,7 @@ import { compilerCompile, testsRun, type CompilerCompileResult, type TestRunResu
 /** The test verdict sentence when every test passed (TST-008): "N of N tests passed". */
 const PASSED_VERDICT = /\b(\d+) of \1 tests passed/;
 /** A passed run whose preview was refused has no counts, so the result keeps its own message (TST-008). */
-const PASSED_NO_COUNTS = /Host POSIX scenarios? passed\./;
+const PASSED_NO_COUNTS = /The scenarios? passed in simulation\./;
 /** The disclosure of the recorded scenario evidence, inside the Details of the result (not the Details itself), as page JS. */
 const INNER_DETAILS = "'details:not([data-test-details])'";
 const PASSED_ANY = (text: string) => PASSED_VERDICT.test(text) || PASSED_NO_COUNTS.test(text);
@@ -2286,7 +2286,7 @@ async function main(): Promise<void> {
       (await page().evaluate(
         `(() => { const run = [...document.querySelectorAll('button')].find((item) => item.textContent?.includes('Run tests')); ` +
           `return Boolean(run) && !run.disabled && ` +
-          `!/\\b(\\d+) of \\1 tests passed|Host POSIX scenarios? passed\\./.test(document.body.innerText); })()`,
+          `!/\\b(\\d+) of \\1 tests passed|The scenarios? passed in simulation\\./.test(document.body.innerText); })()`,
       )) === true,
       'Edit must hide evidence and leave the run available',
     );

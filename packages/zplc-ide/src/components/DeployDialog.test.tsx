@@ -42,25 +42,26 @@ describe('UX-019 deploy dialog', () => {
       actionLabel: 'Stop PLC and deploy',
       cancelLabel: 'Cancel',
       destructive: true,
-      title: 'Deploy to the device?',
+      title: 'Deploy to the board?',
     });
     expect(running.description).toContain('Deploy stops it');
     const stopped = deployRequest(facts, { running: false });
     expect(stopped).toMatchObject({ actionLabel: 'Deploy', cancelLabel: 'Cancel', destructive: false });
     expect(stopped.description).toContain('leaves the PLC stopped');
     // WE-19: a rebuilt program has another identity, so the board does not restore the retained values
-    for (const request of [running, stopped]) expect(request.description).toContain('after a rebuild they start again from their declared values');
+    for (const request of [running, stopped])
+      expect(request.description).toContain('after a rebuild they start again from their declared values');
   });
 
   it('UX-019 compares the project and the device in a table with a header, row headers and a verdict in words and icon', () => {
     const out = body(deployRequest(facts, { running: false }));
-    expect(out).toContain('<caption class="ui-visually-hidden">The project compared with the device</caption>');
+    expect(out).toContain('<caption class="ui-visually-hidden">The project compared with the board</caption>');
     for (const label of ['Board', 'Board profile', 'Firmware version', 'ABI version', 'Program', 'Size', 'Tasks'])
       expect(out).toContain(`>${label}</th>`);
     expect(out).toContain('scope="col"');
     expect(out).toContain('1.0.0 (Zephyr 4.0.0)');
     expect(out).toContain('Pump station, SHA-256 a1b2c3d4e5f6');
-    expect(out).toContain('Not reported by the device');
+    expect(out).toContain('Not reported by the board');
     expect(out).toMatch(/data-row="identity" data-status="unreported"/);
     expect(out).toContain('Matches');
     expect(auditMarkup(out)).toEqual([]);
@@ -80,7 +81,7 @@ describe('UX-019 deploy dialog', () => {
     expect(out).toMatch(/data-row="profile" data-status="mismatch"/);
     expect(out).toContain('Does not match');
     expect(out).toMatch(/data-status="mismatch"[\s\S]*?<svg[^>]*aria-hidden="true"/);
-    expect(out).toContain('The project builds for stm32f746g_disco/stm32f746xx and the device reports rpi_pico/rp2040.');
+    expect(out).toContain('The project builds for stm32f746g_disco/stm32f746xx and the board reports rpi_pico/rp2040.');
     expect(out).toContain('data-deploy-problems');
   });
 
