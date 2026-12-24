@@ -427,7 +427,8 @@ describe('two rungs that use the same element ids (R4-03)', () => {
     const typeIn = (tag: string, name: string, text: string) =>
       app
         .eval(
-          `(() => { const el = document.querySelector('${tag}[aria-label=${JSON.stringify(name)}]'); el.focus(); el.select(); return true; })()`,
+          `(() => { const el = document.querySelector('${tag}[aria-label=${JSON.stringify(name)}]'); el.focus(); ` +
+            `el.select(); return true; })()`,
         )
         .then(() => app.type(text));
     await typeIn('input', t('a11y.ld.variable'), 'Other');
