@@ -233,12 +233,19 @@ export const moduleTextEn = {
   'ld.refuse.outerBranch': 'The branch around this one ends before that column: widen it first.',
   'ld.fault.cell': 'row {row}, column {col}',
   'ld.fault.off':
-    'Rung {rung} has an element that no wire reaches ({cells}): it does nothing, and the program does not build. Move it onto a wire, or delete it.',
+    'In rung {rung} no wire reaches the element at {cells}, so the program does not build. ZPLC 2.0.1 ignored a contact there, unless a coil or a block followed it; a coil or a block there did run. Check what the rung has to do. Then move the element onto a wire, or delete it.',
+  'ld.fault.start':
+    'In rung {rung} a branch starts at {cells}, where no wire brings power, so the program does not build. Remove the branch, or start it on a path that has power there.',
   'ld.fault.short':
     'In rung {rung} a wire with no element runs in parallel with a contact ({cells}): the contact has no effect. Put an element on that wire, or remove the branch.',
   'ld.fault.crossed':
     'In rung {rung} a vertical wire crosses the wire of another path and does not join it. The program follows the paths, not the crossing.',
   'ld.fault.arrange': 'Put the paths in order',
+  'ld.fault.kept': 'The paths stay as they are: in order, the element at {second} would run before the one at {first}.',
+  'ld.fault.keptName':
+    'One of the two uses {name}, which the other writes, so a value could come one scan late. To order the paths, put the two in rungs of their own.',
+  'ld.fault.keptBlock':
+    'One of the two is a block that may act on the other, so the program could change. To order the paths, put the two in rungs of their own.',
   'ld.rungAdded': 'Added rung {rung}.',
   'ld.moved': 'Moved {name} to row {row}, column {col}.',
   'ld.bound': 'Bound {name}.',
@@ -589,12 +596,19 @@ export const moduleTextEs: Record<keyof typeof moduleTextEn, string> = {
   'ld.refuse.outerBranch': 'La rama que rodea a esta termina antes de esa columna: ensánchela antes.',
   'ld.fault.cell': 'fila {row}, columna {col}',
   'ld.fault.off':
-    'El peldaño {rung} tiene un elemento que ningún cable alcanza ({cells}): no hace nada y el programa no compila. Muévalo a un cable o elimínelo.',
+    'En el peldaño {rung}, ningún cable llega al elemento de {cells}, así que el programa no compila. ZPLC 2.0.1 ignoraba un contacto en ese lugar, salvo que lo siguiera una bobina o un bloque; una bobina o un bloque en ese lugar sí se ejecutaba. Verifique qué debe hacer el peldaño. Después mueva el elemento a un cable o elimínelo.',
+  'ld.fault.start':
+    'En el peldaño {rung}, una rama comienza en {cells}, donde ningún cable lleva energía, así que el programa no compila. Quite la rama o comiéncela en un camino que tenga energía en ese lugar.',
   'ld.fault.short':
     'En el peldaño {rung}, un cable sin elementos pasa en paralelo a un contacto ({cells}): el contacto no tiene efecto. Ponga un elemento en ese cable o quite la rama.',
   'ld.fault.crossed':
     'En el peldaño {rung}, un cable vertical cruza el cable de otro camino y no se une a él. El programa sigue los caminos, no el cruce.',
   'ld.fault.arrange': 'Ordenar los caminos',
+  'ld.fault.kept': 'Los caminos quedan como están: ordenados, el elemento de {second} se ejecutaría antes que el de {first}.',
+  'ld.fault.keptName':
+    'Uno de los dos usa {name}, que el otro escribe, y un valor podría llegar un ciclo tarde. Para ordenar los caminos, ponga cada uno en su propio peldaño.',
+  'ld.fault.keptBlock':
+    'Uno de los dos es un bloque que puede actuar sobre el otro, y el programa podría cambiar. Para ordenar los caminos, ponga cada uno en su propio peldaño.',
   'ld.rungAdded': 'Se añadió el peldaño {rung}.',
   'ld.moved': 'Se movió {name} a la fila {row}, columna {col}.',
   'ld.bound': 'Se asoció {name}.',

@@ -474,7 +474,9 @@ describe('R4-03 a parallel branch around an element', () => {
         press(session, [pressed.at(-1)!], ['Motor']);
       }
       // a path still to be filled, and the same coil twice, are for the person to finish
-      const wrong = transpileLDToST(session.model).errors.filter((error) => !/must contain an element|Multiple writers/.test(error));
+      const wrong = transpileLDToST(session.model).errors.filter(
+        (error) => !/this path of the branch has no element|Multiple writers/.test(error),
+      );
       expect({ pressed: wrong.length > 0 ? pressed : [], wrong }).toEqual({ pressed: [], wrong: [] });
     }
   });

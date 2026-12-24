@@ -17,7 +17,6 @@ import {
   type LDRung,
   type LDElement as LDElementType,
   removeElementAt,
-  inPathOrder,
   isGridBasedRung,
   convertToGridRung,
 } from '../../models/ld';
@@ -691,10 +690,7 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
                           }`}
                         />
                       </Tooltip>
-                      <LDRungFaults
-                        rung={rung}
-                        onArrange={readOnly ? undefined : () => handleRungChange(rung.id, inPathOrder(rung).rung)}
-                      />
+                      <LDRungFaults rung={rung} onArrange={readOnly ? undefined : (ordered) => handleRungChange(rung.id, ordered)} />
                       <LDRungMenu
                         rungId={rung.id}
                         index={idx}

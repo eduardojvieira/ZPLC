@@ -370,10 +370,10 @@ export default function LDRungGrid({
           )}
 
           {/* Left power rail */}
-          <PowerRail side="left" x={railX} height={totalHeight} rows={rows} live={power.rail} />
+          <PowerRail side="left" x={railX} height={totalHeight} live={power.rail} />
 
           {/* Right power rail */}
-          <PowerRail side="right" x={drawnWidth - railX} height={totalHeight} rows={rows} live={power.end} />
+          <PowerRail side="right" x={drawnWidth - railX} height={totalHeight} live={power.end} />
 
           {/* Horizontal wires connecting to rails */}
           {Array.from({ length: rows }, (_, rowIdx) => {
