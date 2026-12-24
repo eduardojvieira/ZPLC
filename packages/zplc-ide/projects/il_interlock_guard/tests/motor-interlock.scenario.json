@@ -3,7 +3,7 @@
   "id": "MotorInterlock",
   "plant": "motor-v1",
   "tickMs": 10,
-  "durationMs": 300,
+  "durationMs": 350,
   "events": [
     {
       "atMs": 0,
@@ -126,6 +126,30 @@
       "set": {
         "MotorPlant.GuardClosed": true
       }
+    },
+    {
+      "atMs": 290,
+      "set": {
+        "MotorPlant.Start": false
+      }
+    },
+    {
+      "atMs": 300,
+      "set": {
+        "MotorPlant.Stop": true
+      }
+    },
+    {
+      "atMs": 310,
+      "set": {
+        "MotorPlant.Start": true
+      }
+    },
+    {
+      "atMs": 330,
+      "set": {
+        "MotorPlant.Stop": false
+      }
     }
   ],
   "expectations": [
@@ -246,6 +270,14 @@
     {
       "kind": "FOR",
       "fromMs": 250,
+      "forMs": 50,
+      "condition": {
+        "MotorPlant.Command": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 300,
       "forMs": 50,
       "condition": {
         "MotorPlant.Command": false
