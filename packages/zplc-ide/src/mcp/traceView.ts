@@ -3,6 +3,8 @@
  * in mode `changes`; `full` answers as 2.0 did; `changes`, `window` and `summary` read the same recorded trace, and the
  * inputs and watched variables of the run's sidecar, which is never part of the trace, so `traceSha256` stays the 2.0 one.
  */
+import type { LocatedFault } from '../../shared/programFault';
+import { programFaultEn } from '../i18n/catalog/programFault';
 
 /** The largest answer of a tool or a resource, in bytes of its JSON text. */
 export const MAX_OUTPUT_BYTES = 512 * 1024;
@@ -158,12 +160,19 @@ export function traceRefusal(value: unknown, scenarioId: string): McpToolResult 
   return undefined;
 }
 
+/** The words of the interface for a fault, in the English of this server, with its place. */
+function faultWords({ cause, code, unit, line }: LocatedFault): string {
+  const words = programFaultEn[`fault.cause.${cause}`].replace('{code}', String(code));
+  return unit === undefined ? words : `${words} (${unit}${line === undefined ? '' : `, line ${line}`})`;
+}
+
 /**
  * The answer for a run whose trace cannot be replayed (AIX-015). `run` is the public answer of that run: when it says why it
  * failed, its evidence and execution stay beside the cause and the next step.
  */
 export function runFailure(run: Record<string, unknown>): McpToolResult {
-  const first = (run.evidence as { diagnostics?: Array<{ code: string; path?: string }> } | undefined)?.diagnostics?.[0];
+  const first = (run.evidence as { diagnostics?: Array<{ code: string; path?: string; fault?: LocatedFault }> } | undefined)
+    ?.diagnostics?.[0];
   if (run.ok !== false || !first)
     return traceError(
       'MCP_INTERNAL_ERROR',
@@ -183,23 +192,29 @@ export function runFailure(run: Record<string, unknown>): McpToolResult {
             'The host simulator did not start, so there is no trace.',
             'Call the tool again; if it fails again, call server_self_check, which says whether the simulator is found.',
           ]
-        : first.code === 'RUNTIME_FAILED'
+        : first.fault
           ? [
-              'MCP_INTERNAL_ERROR',
-              'The host simulator stopped with an error during the run, so there is no trace.',
-              'Call the tool again; if it fails again, call server_self_check.',
+              'MCP_VALIDATION_FAILED',
+              `The program stopped with a fault: ${faultWords(first.fault)}. There is no trace.`,
+              'Correct the program and call the tool again.',
             ]
-          : first.code === 'SCENARIO_ASSERTION_FAILED'
+          : first.code === 'RUNTIME_FAILED'
             ? [
                 'MCP_INTERNAL_ERROR',
-                'The scenario ran and an expectation failed, but its recorded trace could not be read.',
-                'Call scenario_run for the failed expectations; if trace_get fails again, call server_self_check.',
+                'The host simulator stopped with an error during the run, so there is no trace.',
+                'Call the tool again; if it fails again, call server_self_check.',
               ]
-            : [
-                'MCP_VALIDATION_FAILED',
-                `The scenario did not run: ${first.code}${first.path ? ` in ${first.path}` : ''}.`,
-                'Fix the diagnostics of evidence and call the tool again.',
-              ];
+            : first.code === 'SCENARIO_ASSERTION_FAILED'
+              ? [
+                  'MCP_INTERNAL_ERROR',
+                  'The scenario ran and an expectation failed, but its recorded trace could not be read.',
+                  'Call scenario_run for the failed expectations; if trace_get fails again, call server_self_check.',
+                ]
+              : [
+                  'MCP_VALIDATION_FAILED',
+                  `The scenario did not run: ${first.code}${first.path ? ` in ${first.path}` : ''}.`,
+                  'Fix the diagnostics of evidence and call the tool again.',
+                ];
   return answer({ ...run, error, message, nextStep }, true);
 }
 
