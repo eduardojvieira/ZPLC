@@ -671,6 +671,33 @@ describe('A program that stopped with a fault (R4-08) in a DOM', () => {
     expect(calls).toEqual([]);
   });
 
+  it('on a board the state comes before the cause: the notice waits for it, and never says that there is none while it is not known', async () => {
+    withBoard();
+    publishVmInfo({ pc: 0, sp: 0, halted: false, cycles: 8, error: 0 }); // the last status, of the program that still ran
+    const { controller } = simulatorController({ state: 'error', session: true });
+    (controller as unknown as { adapter: { type: string } }).adapter.type = 'serial';
+    dom.render(<Toolbar debugController={controller} />);
+    await dom.act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(notices()).toEqual([]);
+    dom.act(() => publishVmInfo(fault));
+    expect(notices().map(({ detail }) => detail)).toEqual([
+      dom.t('fault.notice.board', { fault: 'division by zero', reset: 'Reset runtime' }),
+    ]);
+  });
+
+  it('a board that does not answer gets its notice after a limit, and the cause completes it when it comes', async () => {
+    withBoard();
+    publishVmInfo(null);
+    const { controller } = simulatorController({ state: 'error', session: true });
+    (controller as unknown as { adapter: { type: string } }).adapter.type = 'serial';
+    dom.render(<Toolbar debugController={controller} />);
+    await dom.waitFor(() => expect(notices()).toHaveLength(1), { timeout: 5_000 });
+    expect(notices()[0]!.detail).toContain(dom.t('fault.cause.unknown'));
+    dom.act(() => publishVmInfo(fault));
+    expect(notices()).toHaveLength(1);
+    expect(notices()[0]!.detail).toContain('division by zero');
+  }, 10_000);
+
   it('with a plant the rail says the cause too, and Step can start the program again', () => {
     dom.patchStore(useIDEStore, { isProjectOpen: true });
     publishVmInfo(fault);

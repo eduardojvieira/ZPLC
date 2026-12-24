@@ -1,6 +1,6 @@
 // What the window says of a program in motion, with the real controller, command bar and Watch table over the real zplc_runtime (R4-08,
 // R4-11).
-import { afterAll, afterEach, beforeEach, expect } from 'bun:test';
+import { afterAll, afterEach, beforeEach, expect, it, spyOn } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,6 +8,7 @@ import { useEffect } from 'react';
 
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
 import { itNative, nativeRuntimeBinary } from '../cli/nativeRuntimeGuard';
+import type { DebugAdapterEvents } from '../runtime/debugAdapter';
 import { setupDom, stubProjectLoader } from '../test/dom';
 
 const dom = await setupDom();
@@ -19,6 +20,7 @@ const { useDebugController } = await import('../hooks/useDebugController');
 const { debugMapOfSources } = await import('../store/builtProgram');
 const { runCommand } = await import('../commands/bus');
 const { publishVmInfo } = await import('../store/vmInfo');
+const { connectionManager } = await import('../runtime/connectionManager');
 const { Toolbar } = await import('./Toolbar');
 const { DebugWatchPanel } = await import('./DebugWatchPanel');
 
@@ -96,7 +98,8 @@ afterEach(async () => {
   await rm(persistRoot, { recursive: true, force: true });
 });
 
-const press = (key: 'toolbar.run.label' | 'toolbar.stop.label' | 'toolbar.reset.label') => dom.screen.getByRole('button', { name: new RegExp(`^${dom.t(key)}\\b`) });
+const press = (key: 'toolbar.run.label' | 'toolbar.stop.label' | 'toolbar.reset.label') =>
+  dom.screen.getByRole('button', { name: new RegExp(`^${dom.t(key)}\\b`) });
 const rail = () => dom.screen.getByRole('region', { name: dom.t('status.label') }).textContent;
 const notices = () => useNotifications.getState().items.map(({ status, title, detail }) => ({ status, title, detail }));
 
@@ -177,6 +180,87 @@ itNative(
   },
   30_000,
 );
+
+itNative(
+  'R4-11 a force given to a faulted program is gone from the list when Step, or the clock of a plant, resets it',
+  async () => {
+    write(DIVIDES);
+    const { user } = dom.render(<Workbench />);
+    const forces = () => useIDEStore.getState().debug.forcedValues.size;
+    const forceFaulted = async () => {
+      await dom.waitFor(() => expect(controller.vmState).toBe('error'), { timeout: 5_000 });
+      await dom.act(() => controller.toggleForceValue('In', 0, true, 'BOOL', true));
+      await dom.act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+      expect(await controller.adapter!.listForcedValues()).toHaveLength(1);
+      expect(forces()).toBe(1);
+    };
+    await user.click(press('toolbar.run.label'));
+    await forceFaulted();
+    await dom.act(() => controller.step());
+    expect(await controller.adapter!.listForcedValues()).toEqual([]);
+    await dom.waitFor(() => expect(forces()).toBe(0));
+
+    await dom.act(() => controller.resume());
+    await forceFaulted();
+    // what the session of a plant asks for on Run, on the same adapter and past the controller
+    const adapter = controller.adapter as unknown as { setClockMode(mode: 'virtual'): Promise<unknown> };
+    await dom.act(async () => void (await adapter.setClockMode('virtual')));
+    expect(await controller.adapter!.listForcedValues()).toEqual([]);
+    await dom.waitFor(() => expect(forces()).toBe(0));
+  },
+  30_000,
+);
+
+it('R4-08 a board that reports a fault is asked for its cause at once, and the notice says it', async () => {
+  let events: DebugAdapterEvents = {};
+  let state = 'running';
+  let asked = 0;
+  const board = {
+    type: 'serial',
+    connected: true,
+    state,
+    setEventHandlers: (next: DebugAdapterEvents) => void (events = next),
+    listForcedValues: async () => [],
+    clearAllForcedValues: async () => undefined,
+    readWatchVariables: async () => [],
+    getRuntimeSnapshot: async () => ({}),
+    getMqttStatus: async () => null,
+    getStatus: async () => {
+      asked += 1;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      const faulted = state === 'error';
+      return {
+        state,
+        uptime_ms: 1,
+        stats: { cycles: 9 },
+        opi: [],
+        vm: { pc: 0, sp: 0, halted: false, error: faulted ? 3 : 0 },
+        ...(faulted ? { fault: { reason: 'vm_fault' } } : {}),
+      };
+    },
+  };
+  const manager = connectionManager as unknown as { adapter: unknown; connectionPublished: boolean };
+  const connect = spyOn(connectionManager, 'connect').mockImplementation(async () => {
+    Object.assign(manager, { adapter: board, connectionPublished: true });
+  });
+  const disconnect = spyOn(connectionManager, 'disconnect').mockImplementation(async () => {
+    Object.assign(manager, { adapter: null, connectionPublished: false });
+  });
+  try {
+    write(DIVIDES);
+    dom.render(<Workbench />);
+    await dom.act(() => controller.connectHardware());
+    state = 'error';
+    dom.act(() => events.onStateChange!('error'));
+    await dom.waitFor(() => expect(notices()).toHaveLength(1), { timeout: 2_000 });
+    expect(notices()[0]!.detail).toContain('division by zero');
+    expect(asked).toBeGreaterThan(0);
+    await dom.act(() => controller.disconnect());
+  } finally {
+    connect.mockRestore();
+    disconnect.mockRestore();
+  }
+});
 
 itNative(
   'R4-22 a Build says what the current sources declare, and the running program keeps its own map',
