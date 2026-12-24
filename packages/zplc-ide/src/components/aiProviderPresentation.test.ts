@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import type { AiErrorCode, AiErrorDetail } from '../../electron/aiProvider';
 import { translatorFor } from '../i18n';
 import {
   ERROR_CODES,
@@ -11,6 +10,38 @@ import {
   providerErrorText,
   type ErrorDetail,
 } from './aiProviderPresentation';
+
+// What the main process can answer: the type check fails here when it gains or loses one.
+const HOST_CODES: Record<AiErrorCode, true> = {
+  AI_UNCONFIGURED: true,
+  AI_VAULT_UNAVAILABLE: true,
+  AI_TIMEOUT: true,
+  AI_CANCELLED: true,
+  AI_PROVIDER_UNAVAILABLE: true,
+  AI_PROVIDER_AUTH: true,
+  AI_PROVIDER_MODEL: true,
+  AI_PROVIDER_RATE_LIMIT: true,
+  AI_PROVIDER_SERVER: true,
+  AI_PROVIDER_UNREACHABLE: true,
+  AI_RESPONSE_INVALID: true,
+  AI_RESPONSE_LIMIT: true,
+  AI_CONTEXT_REJECTED: true,
+};
+const HOST_DETAILS: Record<AiErrorDetail, true> = {
+  'secret-text': true,
+  'secret-context': true,
+  'no-program': true,
+  program: true,
+  'too-large': true,
+  tool: true,
+  empty: true,
+  cut: true,
+  several: true,
+  path: true,
+  change: true,
+  credential: true,
+  action: true,
+};
 
 describe('AI provider presenters (IDE-030)', () => {
   it('projects public configuration and status without keys or opaque storage fields', () => {
@@ -86,24 +117,16 @@ describe('a provider failure says its cause and the next step (AI-16)', () => {
     expect(providerErrorText(es, 'AI_PROVIDER_RATE_LIMIT')).toContain('un minuto');
   });
   it('has words for every code and every detail, in both languages, and no code among them (AJ-11, WE-14)', () => {
-    const host = readFileSync(join(import.meta.dir, '../../electron/aiProvider.ts'), 'utf8');
-    const union = (name: string) =>
-      [
-        ...host
-          .split(`export type ${name} =`)[1]!
-          .split(';')[0]!
-          .matchAll(/'([^']+)'/g),
-      ].map((match) => match[1]!);
-    expect([...ERROR_CODES].sort()).toEqual(union('AiErrorCode').sort());
+    expect([...ERROR_CODES].sort()).toEqual(Object.keys(HOST_CODES).sort());
     const said = new Set<string>();
     for (const translator of [en, es]) {
       for (const code of ERROR_CODES) said.add(providerErrorText(translator, code));
-      for (const detail of union('AiErrorDetail')) {
+      for (const detail of Object.keys(HOST_DETAILS)) {
         expect(isErrorDetail(detail), detail).toBe(true);
         said.add(providerErrorText(translator, 'AI_RESPONSE_INVALID', undefined, detail as ErrorDetail));
       }
     }
-    expect(said.size).toBe(2 * (ERROR_CODES.size + union('AiErrorDetail').length));
+    expect(said.size).toBe(2 * (ERROR_CODES.size + Object.keys(HOST_DETAILS).length));
     for (const sentence of said) expect(sentence).not.toMatch(/AI_|\{/);
     expect(isErrorDetail('toString')).toBe(false);
   });
