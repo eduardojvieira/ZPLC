@@ -82,4 +82,4 @@ options:
 
 ## What you will do in the practice
 
-The starting program copies Button to Current and holds Delayed and RisingPulse FALSE. You will add a memory of your own so that Delayed shows Button one scan late and RisingPulse is TRUE only on the scan in which Button turns on: Button turns on at {{t:10}} ms and off at {{t:20}} ms. Then press {{ui:learn.check}}.
+The starting program copies Button to Current and holds Delayed and RisingPulse FALSE. You will add a memory of your own so that Delayed shows Button one scan late and RisingPulse is TRUE only on the scan in which Button turns on: Button turns on at {{t:10}} ms and off at {{t:20}} ms, and a second press lasts two scans, from {{t:40}} to {{t:60}} ms. Then press {{ui:learn.check}}.

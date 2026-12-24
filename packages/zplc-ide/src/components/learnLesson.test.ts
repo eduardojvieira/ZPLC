@@ -320,25 +320,28 @@ describe('Learn lesson catalog', () => {
     expect(es[6]?.stages[1]).toEqual({
       title: 'Prediga',
       body:
-        'El escenario da a PulseInput tres pulsos, que suben a los 10, 30 y 50 ms, y pulsa Reset a los 70 ms. Prediga CountReached a ' +
-        'los 0, 10, 30, 50 y 70 ms.',
+        'El escenario da a PulseInput tres pulsos, que suben a los 10, 30 y 50 ms, y pulsa Reset a los 70 ms. Un cuarto pulso sigue ' +
+        'después en ON desde los 90 hasta los 140 ms. Prediga CountReached a los 0, 10, 30, 50, 70 y 140 ms.',
       checkpoint:
-        'CountReached permanece en OFF a los 0, 10 y 30 ms; pasa a ON a los 50, tras el tercer flanco, y vuelve a OFF a los 70 con Reset.',
+        'CountReached permanece en OFF a los 0, 10 y 30 ms; pasa a ON a los 50, tras el tercer flanco, vuelve a OFF a los 70 con ' +
+        'Reset, y sigue en OFF a los 140, porque el pulso largo cuenta una vez.',
     });
     expect(en[6]?.stages[1]).toEqual({
       title: 'Predict',
       body:
-        'The scenario gives PulseInput three pulses, rising at 10, 30 and 50 ms, and presses Reset at 70 ms. Predict CountReached at ' +
-        '0, 10, 30, 50 and 70 ms.',
-      checkpoint: 'CountReached stays OFF at 0, 10, and 30 ms; turns ON at 50 after the third edge; returns OFF at 70 with Reset.',
+        'The scenario gives PulseInput three pulses, rising at 10, 30 and 50 ms, and presses Reset at 70 ms. A fourth pulse then ' +
+        'stays ON from 90 to 140 ms. Predict CountReached at 0, 10, 30, 50, 70 and 140 ms.',
+      checkpoint:
+        'CountReached stays OFF at 0, 10, and 30 ms; turns ON at 50 after the third edge; returns OFF at 70 with Reset; and is ' +
+        'still OFF at 140, because the long pulse counts once.',
     });
     expect(es[6]?.stages[4]).toEqual({
       title: 'Observe',
       body:
         'En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y siga ' +
         'CountReached en la traza; PulseInput y Reset siguen los eventos del escenario: nada cambia con los dos primeros pulsos, ' +
-        'CountReached sube con el tercero a los ' +
-        '50 ms y cae cuando Reset sube a los 70 ms.',
+        'CountReached sube con el tercero a los 50 ms y cae cuando Reset sube a los 70 ms. El pulso largo desde los 90 ms suma uno ' +
+        'y no cambia nada.',
       checkpoint: 'CountReached sube una vez, en el tercer flanco ascendente, y cae una vez, con Reset.',
     });
     expect(en[6]?.stages[4]).toEqual({
@@ -346,8 +349,8 @@ describe('Learn lesson catalog', () => {
       body:
         'In the Test results tab, open Details and Scenario evidence (recorded test result), and follow ' +
         "CountReached in the trace; PulseInput and Reset follow the scenario's events: nothing changes on the first two pulses, " +
-        'CountReached rises with the third ' +
-        'at 50 ms, and it falls when Reset rises at 70 ms.',
+        'CountReached rises with the third at 50 ms, and it falls when Reset rises at 70 ms. The long pulse from 90 ms adds one and ' +
+        'changes nothing.',
       checkpoint: 'CountReached rises once, at the third rising edge, and falls once, with Reset.',
     });
     expect(es[6]?.stages[5]).toEqual({

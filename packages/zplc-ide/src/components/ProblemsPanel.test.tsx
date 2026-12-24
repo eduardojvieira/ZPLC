@@ -55,6 +55,11 @@ describe('the Problems tab (IDE-020)', () => {
       useAppSettings.getState().update({ language: 'es' });
       expect(render({ checked: true, buildMessages: [problem] })).toContain('la cantidad N de SHL debe ser un entero');
       expect(render({ live: [problem] })).toContain('la cantidad N de SHL debe ser un entero');
+      // a message with no text of its own: itself, then the sentence of its code, which a live one carries apart
+      const exit = { ...problem, message: 'EXIT outside of loop' };
+      const both = /EXIT outside of loop\n`?EXIT`? .*/;
+      expect(render({ checked: true, buildMessages: [{ ...exit, code: 'JUMP_OUTSIDE_LOOP' }] })).toMatch(both);
+      expect(render({ live: [{ ...exit, code: 'ST_SEMANTIC', errorCode: 'JUMP_OUTSIDE_LOOP' }] })).toMatch(both);
     } finally {
       useAppSettings.getState().update({ language });
     }

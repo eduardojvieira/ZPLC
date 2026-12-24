@@ -68,7 +68,7 @@ describe('Output, Problems and Tests tabs (IDE-020, IDE-031) in a DOM', () => {
       useIDEStore.setState({
         stBufferDiagnostics: { ...identity, diagnostics: [{ type: 'error', message: 'Live says no', line: 1, column: 6 }] } as never,
       });
-      usePlantMapProblems.setState({ problems: [{ signal: 'run', kind: 'unbound', message: 'Plant says no' }] });
+      usePlantMapProblems.setState({ problems: [{ signal: 'run', kind: 'other', message: 'Plant says no' }] });
     });
     expect(dom.screen.getByText('Live says no')).toBeTruthy();
     expect(dom.screen.getByText('Plant says no')).toBeTruthy();

@@ -533,8 +533,13 @@ export function Toolbar({ debugController }: ToolbarProps) {
         const canonical = presentWorkspaceCompileResult(response);
         if (!canonical.ok) {
           const first = canonical.diagnostics[0];
-          const words = first && compilerMessageText(first.message, currentLocale());
-          const located = first ? `${first.path ? `${first.path}${first.line ? `:${first.line}` : ''}: ` : ''}${words}` : undefined;
+          // the notice is short: what is wrong; Problems has the rest
+          const [words, more] = first ? compilerMessageText(first.message, currentLocale(), first.code).split('\n') : [];
+          const located = first
+            ? `${
+                first.path ? `${first.path}${first.line ? `:${first.line}` : ''}: ` : ''
+              }${words}${more ? `. ${t('toolbarMsg.buildFailed.more')}` : ''}`
+            : undefined;
           const place = first?.path && first.line ? { path: first.path, line: first.line, column: first.column ?? 1 } : null;
           finishNotice({
             kind: 'build',
