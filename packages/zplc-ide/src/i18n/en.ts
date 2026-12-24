@@ -356,8 +356,10 @@ export const baseEn = {
   'deploy.status.mismatch': 'Does not match',
   'deploy.status.unreported': 'Not reported',
   'deploy.status.info': 'Not compared',
-  'deploy.mismatch.profile': 'The project builds for {project} and the board reports {device}. Choose the right target in the project settings or connect the right board.',
-  'deploy.mismatch.abi': 'The program uses ABI {project} and the board runs ABI {device}. Rebuild the program or install matching firmware.',
+  'deploy.mismatch.profile':
+    'The project builds for {project} and the board reports {device}. Choose the right target in the project settings or connect the right board.',
+  'deploy.mismatch.abi':
+    'The program uses ABI {project} and the board runs ABI {device}. Rebuild the program or install matching firmware.',
   'deploy.mismatch.size': 'The program is {size} bytes and the board accepts at most {max}.',
   'deploy.mismatch.tasks': 'The program has {count} tasks and the board supports {max}.',
   'deploy.mismatch.noDevice': 'The board did not report valid system information.',
@@ -367,7 +369,8 @@ export const baseEn = {
   'deploy.safe.scope': `This is checked by tests on the computer and in simulation. The ${PRODUCT_NAME} application does not measure the pins of this board.`,
   'deploy.safe.on': 'on',
   'deploy.safe.off': 'off',
-  'deploy.transfer.framed': 'The chunks go in order. The board reports the size and CRC-32 of what it holds, and they must match what was announced.',
+  'deploy.transfer.framed':
+    'The chunks go in order. The board reports the size and CRC-32 of what it holds, and they must match what was announced.',
   'deploy.transfer.shell': 'This firmware uses the older text shell. The board answers each line and the program is not read back.',
   'status.label': 'Operational status',
   'status.mode': 'Mode',

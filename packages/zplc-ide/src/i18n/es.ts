@@ -357,8 +357,10 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'deploy.status.mismatch': 'No coincide',
   'deploy.status.unreported': 'Sin informar',
   'deploy.status.info': 'No se compara',
-  'deploy.mismatch.profile': 'El proyecto compila para {project} y la placa informa {device}. Elija el destino correcto en los ajustes del proyecto o conecte la placa correcta.',
-  'deploy.mismatch.abi': 'El programa usa la ABI {project} y la placa ejecuta la ABI {device}. Recompile el programa o instale el firmware correspondiente.',
+  'deploy.mismatch.profile':
+    'El proyecto compila para {project} y la placa informa {device}. Elija el destino correcto en los ajustes del proyecto o conecte la placa correcta.',
+  'deploy.mismatch.abi':
+    'El programa usa la ABI {project} y la placa ejecuta la ABI {device}. Recompile el programa o instale el firmware correspondiente.',
   'deploy.mismatch.size': 'El programa pesa {size} bytes y la placa acepta como máximo {max}.',
   'deploy.mismatch.tasks': 'El programa tiene {count} tareas y la placa admite {max}.',
   'deploy.mismatch.noDevice': 'La placa no informó datos válidos del sistema.',
@@ -369,7 +371,8 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'deploy.safe.scope': `Esto se comprueba con pruebas en el equipo y en simulación. La aplicación ${PRODUCT_NAME} no mide los pines de esta placa.`,
   'deploy.safe.on': 'encendida',
   'deploy.safe.off': 'apagada',
-  'deploy.transfer.framed': 'Los fragmentos se envían en orden. La placa informa el tamaño y el CRC-32 de lo que guarda, y deben coincidir con lo anunciado.',
+  'deploy.transfer.framed':
+    'Los fragmentos se envían en orden. La placa informa el tamaño y el CRC-32 de lo que guarda, y deben coincidir con lo anunciado.',
   'deploy.transfer.shell': 'Este firmware usa la shell de texto anterior. La placa responde cada línea y el programa no se lee de vuelta.',
   'status.label': 'Estado operativo',
   'status.mode': 'Modo',
