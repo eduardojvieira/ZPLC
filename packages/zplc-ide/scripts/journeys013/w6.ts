@@ -13,7 +13,7 @@ const NOTICES = 'section[aria-label="Notifications"]';
 const treeItem = (id: string) => css(`[role="treeitem"][data-tree-node-id="${id}"]`);
 const monacoEval = <T>(app: App, body: string) =>
   app.eval<T>(`(async () => { const monaco = await ${MONACO_MODULE}; const editor = monaco.editor.getEditors()[0]; ${body} })()`);
-const status = (app: App) => app.eval<string>(`document.querySelector('[aria-label="Operational status"]')?.innerText ?? ''`);
+const status = (app: App) => app.eval<string>(`document.querySelector('[data-status-line]')?.innerText ?? ''`);
 const cycles = async (app: App) => (await cyclesFromDetails(app)) || 0; // a session that has not started reports no count: zero
 const noticeText = (app: App) => app.eval<string>(`document.querySelector(${JSON.stringify(NOTICES)})?.innerText ?? ''`);
 

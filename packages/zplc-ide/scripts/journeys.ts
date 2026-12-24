@@ -1764,7 +1764,7 @@ export const JOURNEYS: Journey[] = [
       const result = await compile(app);
       assert(result.kind === 'built', `The Motor example does not build: ${result.message}`);
       await connectAndRun(app);
-      const status = await app.eval<string>(`document.querySelector('[aria-label="Operational status"]')?.innerText ?? ''`);
+      const status = await app.eval<string>(`document.querySelector('[aria-label="Operational status"] > [role="note"]')?.innerText ?? ''`);
       // the runtime is in the details of the rail now; what the runtime does not have stays on the rail itself
       const details = await statusDetailsText(app);
       assert(
@@ -6584,7 +6584,7 @@ export const JOURNEYS: Journey[] = [
 
       // UX-018: the status bar says in words and icon that this is a simulation, not real hardware.
       const indicator = await app.eval<{ state: string | null; text: string; icon: boolean }>(
-        `(() => { const el = document.querySelector('[aria-label="Operational status"] [data-connection]'); return { state: ` +
+        `(() => { const el = document.querySelector('[data-status-line] [data-connection]'); return { state: ` +
           `el?.getAttribute('data-connection') ?? null, text: el?.textContent?.trim() ?? '', icon: ` +
           `Boolean(el?.querySelector('svg[aria-hidden="true"]')) }; })()`,
       );
@@ -7280,9 +7280,7 @@ export const JOURNEYS: Journey[] = [
       await app.until('the program to run', async () => (await app.visible(button('Pause (F6)', 'prefix'))) || undefined);
       assert(
         /Running|RUN/i.test(
-          await app.eval<string>(
-            `document.querySelector('[aria-label="Operational status"] [role="status"]:not([data-connection])')?.textContent ?? ''`,
-          ),
+          await app.eval<string>(`document.querySelector('[data-status-line] [role="status"]:not([data-connection])')?.textContent ?? ''`),
         ),
         'The status bar does not say that the program runs.',
       );

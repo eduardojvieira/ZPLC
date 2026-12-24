@@ -721,8 +721,7 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
     await app.until(
       'the status rail to say Running',
       async () =>
-        (await app.eval<string>(`document.querySelector('[aria-label="Operational status"]')?.innerText ?? ''`)).includes('Running') ||
-        undefined,
+        (await app.eval<string>(`document.querySelector('[data-status-line]')?.innerText ?? ''`)).includes('Running') || undefined,
       90_000,
     );
   });
