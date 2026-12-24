@@ -74,7 +74,7 @@ itNative(
     expect(String(own.lesson.note)).toContain('Only Check in ZPLC passes a lesson');
     expect(own.preview.scenarios[0]!.samples).toEqual([]);
     expect(own.preview.samplesNote).toContain('trace_get');
-    expect(own.preview.scenarios[0]!.assertions).toHaveLength(4);
+    expect(own.preview.scenarios[0]!.assertions).toHaveLength(5);
     expect(JSON.stringify(own).length).toBeLessThan(2600);
 
     const weaker = {
