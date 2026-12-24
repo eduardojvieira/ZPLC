@@ -563,7 +563,8 @@ describe('an agent reads what it may replace, and drops nothing in silence (R4-2
   });
 
   test('a hidden field follows its item when the agent moves it, and goes with an item that goes (R4-26)', async () => {
-    const { now } = await rewrite((file) => file.communication.bindings.reverse());
+    const { now, body } = await rewrite((file) => file.communication.bindings.reverse());
+    expect(body, JSON.stringify(body)).toMatchObject({ ok: true });
     expect(now.communication.bindings).toEqual([...HONEST.communication.bindings].reverse());
     const removal = { removeFromManifest: ['communication.bindings[Ring]'] };
     const gone = await rewrite((file) => file.communication.bindings.shift(), removal);
@@ -583,6 +584,140 @@ describe('an agent reads what it may replace, and drops nothing in silence (R4-2
     expect(changed.body).toMatchObject({ ok: true, replacedInManifest: ['communication.mqtt.broker', 'description'] });
     expect(changed.now).toMatchObject({ description: 'A new text', author: 'Clave de paso' });
     expect(changed.now.communication.mqtt.broker).toBe('mqtt://other:1883');
+  });
+
+  type Pin = { name: string; address: string; type: string; description?: string };
+  const pin = (name: string, place: number, secret: string): Pin => ({
+    name,
+    address: `%M0.${place}`,
+    type: 'BOOL',
+    description: `password: ${secret}`,
+  });
+  /** The pins as they were read, changed by `change` and written; what is on the disk after it, by address. */
+  const writePins = async (pins: Pin[], change: (list: Pin[]) => Pin[], names: string[] = []) => {
+    const edit = (file: { io?: { virtual: Pin[] } }) => (file.io!.virtual = change(file.io!.virtual));
+    const args = names.length > 0 ? { removeFromManifest: names } : {};
+    const { body, now } = await rewrite(edit as never, args, { ...SAFE, io: { virtual: pins } });
+    const list = (now as unknown as { io: { virtual: Pin[] } }).io.virtual;
+    return { body, saved: Object.fromEntries(list.map((item) => [item.address, item.description])) };
+  };
+
+  test('a hidden field goes back to its own item or the write is refused, never to another item and never lost (R4-26)', async () => {
+    const unique = [pin('a', 0, 'one'), pin('b', 1, 'two'), pin('c', 2, 'three')];
+    const twins = [pin('a', 0, 'one'), pin('a', 1, 'two'), pin('c', 2, 'three')];
+    const hidden = unique.map((item, index) => ({ ...item, name: `token=${index}abc` }));
+    const added = { name: 'z', address: '%M1.0', type: 'BOOL' };
+    const all = { '%M0.0': 'password: one', '%M0.1': 'password: two', '%M0.2': 'password: three' };
+    const swap = (list: Pin[]) => list.map((item) => ({ ...item, name: { a: 'b', b: 'a' }[item.name] ?? item.name }));
+    const written: Array<[string, Pin[], (list: Pin[]) => Pin[]]> = [
+      ['untouched', unique, (list) => list],
+      ['reversed', unique, (list) => [...list].reverse()],
+      ['one added in front', unique, (list) => [added, ...list]],
+      ['two of one name, untouched', twins, (list) => list],
+      ['hidden names, untouched', hidden, (list) => list],
+    ];
+    for (const [label, pins, change] of written) {
+      const { body, saved } = await writePins(pins, change);
+      expect(body, label).toMatchObject({ ok: true });
+      expect(saved, label).toMatchObject(all);
+    }
+    const refused: Array<[string, Pin[], (list: Pin[]) => Pin[]]> = [
+      ['names exchanged', unique, swap],
+      ['one repeated', unique, (list) => [...list, { ...list[1]!, address: '%M2.0' }]],
+      ['one renamed', unique, (list) => list.map((item) => (item.name === 'b' ? { ...item, name: 'bb' } : item))],
+      ['two of one name, reversed', twins, (list) => [...list].reverse()],
+      ['two of one name, the first deleted', twins, (list) => list.slice(1)],
+      ['two of one name, one added in front', twins, (list) => [added, ...list]],
+      ['two of one name, the first deleted and one added', twins, (list) => [...list.slice(1), added]],
+      ['hidden names, reversed', hidden, (list) => [...list].reverse()],
+      ['hidden names, the first deleted', hidden, (list) => list.slice(1)],
+      ['hidden names, the first deleted and one added', hidden, (list) => [...list.slice(1), added]],
+    ];
+    for (const [label, pins, change] of refused) {
+      const { body, saved } = await writePins(pins, change);
+      expect(body, label).toMatchObject({ ok: false, error: 'MCP_MANIFEST_DROPS' });
+      expect(String(body.nextStep), label).toContain('in the order it was read');
+      expect(saved, label).toEqual(all);
+      for (const secret of ['one', 'two', 'three', 'abc']) expect(JSON.stringify(body.dropped), label).not.toContain(secret);
+    }
+    // a name in removeFromManifest does not turn a new name for an item into the loss of its hidden field
+    const renamed = await writePins(unique, (list) => list.map((item) => (item.name === 'b' ? { ...item, name: 'bb' } : item)), [
+      'io.virtual[b]',
+    ]);
+    expect(renamed.body).toMatchObject({ ok: false, error: 'MCP_MANIFEST_DROPS' });
+  });
+
+  test('removeFromManifest takes a place as omitted names it and as dropped names it (R4-26)', async () => {
+    const pins = [pin('a', 0, 'one'), pin('b', 1, 'two')];
+    for (const name of ['io.virtual[1].description', 'io.virtual[b].description']) {
+      const { body, saved } = await writePins(pins, (list) => list, [name]);
+      expect(body, name).toMatchObject({ ok: true, removedFromManifest: ['io.virtual[1].description'] });
+      expect(saved, name).toEqual({ '%M0.0': 'password: one', '%M0.1': undefined });
+    }
+    for (const name of ['io.virtual[1]', 'io.virtual[b]']) {
+      const { body, saved } = await writePins(pins, (list) => list.slice(0, 1), [name]);
+      expect(body, name).toMatchObject({ ok: true });
+      expect(saved, name).toEqual({ '%M0.0': 'password: one' });
+    }
+  });
+
+  test('no refusal and no list looks inside a hidden place: its name is the one that omitted gives (R4-26)', async () => {
+    const mark = 'ZZMARK7';
+    const cases: Array<[string, object, object, string]> = [
+      ['an object', { notes: { [`k${mark}`]: 1, list: [{ name: `n${mark}` }] } }, { notes: {} }, 'notes'],
+      ['a list, one item right', { notes: [mark, 'b'] }, { notes: [mark] }, 'notes'],
+      ['a list, one item wrong', { notes: [mark, 'b'] }, { notes: ['other'] }, 'notes'],
+      ['a named list', { notes: [{ name: mark }] }, { notes: [{ name: 'q' }] }, 'notes'],
+    ];
+    for (const [label, saved, sent, place] of cases) {
+      const { body } = await rewrite((file) => Object.assign(file, sent), {}, { ...SAFE, ...saved });
+      expect(body, label).toMatchObject({ ok: true, replacedInManifest: [place] });
+      expect(body.removedFromManifest, label).toBeUndefined();
+      if (!JSON.stringify(sent).includes(mark)) expect(JSON.stringify(body), label).not.toContain(mark);
+    }
+    // the hidden name of a pin: right or wrong, the same refusal
+    const answers = await Promise.all(
+      [mark, 'WWMARK7'].map(async (guess) => {
+        const { body } = await writePins([pin(`pwd ${mark}`, 0, 'x')], (list) => [{ ...list[0]!, name: `pwd ${guess}` }]);
+        return { ...body, audit: undefined };
+      }),
+    );
+    expect(answers[0]).toMatchObject({ ok: false, error: 'MCP_MANIFEST_DROPS' });
+    expect(answers[1]).toEqual(answers[0]);
+    expect(JSON.stringify(answers)).not.toContain(mark);
+  });
+
+  test('a check of zplc.json gives neither the mark nor the size of the file, and no refusal gives its size (R4-26)', async () => {
+    const { root, workspace } = await safeProject();
+    const check = async (file: object, args: Record<string, unknown> = {}) => {
+      const body = await caller(workspace)('workspace_check_write', { files: [{ path: 'zplc.json', content: compact(file) }], ...args });
+      return { body, entry: (body.files as Array<Record<string, unknown>> | undefined)?.[0] };
+    };
+    const names = ['communication.mqtt.username'];
+    for (const saved of [SAFE, HONEST]) {
+      await writeFile(join(root, 'zplc.json'), pretty(saved));
+      const { file } = await readResource(workspace, 'zplc://project/manifest');
+      const guess = structuredClone(file) as typeof HONEST;
+      guess.communication.mqtt.username = 'operator';
+      for (const [sent, args] of [
+        [file, {}],
+        [guess, {}],
+        [guess, { removeFromManifest: names }],
+        [guess, { removeFromManifest: ['communication'] }],
+      ] as const) {
+        const { body, entry } = await check(sent as object, args);
+        expect(body, JSON.stringify(body)).toMatchObject({ ok: true });
+        expect(Object.keys(entry!)).not.toContain('afterSha256');
+        expect(Object.keys(entry!)).not.toContain('byteLength');
+      }
+      const large = await check({ ...(file as object), author: 'x '.repeat(66_000) });
+      expect(large.body).toMatchObject({ ok: false });
+      expect(JSON.stringify(large.body)).toContain('too large');
+      expect(JSON.stringify(large.body)).not.toMatch(/\b13\d{4}\b(?<!131072)/);
+    }
+    // another file is all shown, so both are given
+    const { files } = await caller(workspace)('workspace_check_write', { files: [{ path: 'src/Extra.st', content: ST }] });
+    expect(files).toMatchObject([{ byteLength: Buffer.byteLength(ST), afterSha256: sha256(ST) }]);
   });
 
   test('a check does not confirm a guess of a hidden value: a right one and a wrong one get the same answer (R4-26)', async () => {

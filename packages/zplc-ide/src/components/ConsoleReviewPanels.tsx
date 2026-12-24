@@ -9,6 +9,7 @@ import { type CandidateChangeSetReviewPresentation } from './workspaceTestPresen
 import { type AiProviderStatusPresentation } from './aiProviderPresentation';
 import { type AgentResponsePresentation } from './agent/agentResponse';
 import { type ChangeSetSnapshot } from './agent/changeSetReview';
+import { hiddenLost } from '../ai/hiddenFields';
 import { MONACO_THEME_ID } from '../utils/monaco-themes';
 import { Badge, Button, Tooltip } from '../ui';
 import { BoundaryBadge } from './BoundaryBadge';
@@ -60,6 +61,17 @@ function rejection({ diagnostics, failures }: CandidateChangeSetReviewPresentati
   return failures ? 'console.rejectedScenario' : 'console.rejectedTheChangeWas';
 }
 
+/** The fields of zplc.json the assistant was not shown and that its change does not have: it could not say so itself (R4-26). */
+function lostFields(snapshot: CandidateReviewSnapshot | ChangeSetSnapshot): string[] {
+  const manifest = 'files' in snapshot ? snapshot.files.find(({ path }) => path === 'zplc.json') : undefined;
+  if (!manifest) return [];
+  try {
+    return hiddenLost(JSON.parse(manifest.baseline), JSON.parse(manifest.candidate));
+  } catch {
+    return [];
+  }
+}
+
 export function CandidateReviewResult({
   state,
   effectiveTheme,
@@ -74,6 +86,7 @@ export function CandidateReviewResult({
   const { t, tn } = useT();
   const { presentation, snapshot } = state;
   const accepted = presentation.kind === 'accepted';
+  const lost = lostFields(snapshot);
   // the person's own buffer is one file; a change set of the assistant is several, each with its difference
   const files =
     'files' in snapshot
@@ -104,6 +117,11 @@ export function CandidateReviewResult({
             : presentation.kind === 'rejected'
               ? t(rejection(presentation))
               : t('console.invalidTheReviewResult')}
+        </p>
+      )}
+      {lost.length > 0 && (
+        <p data-review-lost-fields className="break-words text-[var(--color-accent-yellow)]">
+          {t('console.reviewLostFields', { fields: lost.join(', ') })}
         </p>
       )}
       <dl className="grid gap-x-4 gap-y-1 border-y border-[var(--color-surface-600)] py-2 text-xs sm:grid-cols-2">

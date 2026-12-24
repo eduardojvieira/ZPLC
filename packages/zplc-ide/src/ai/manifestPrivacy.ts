@@ -238,7 +238,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
 const filled = (value: unknown): boolean => value !== undefined && value !== null && (typeof value !== 'string' || value.trim().length > 0);
 const isRule = (shape: Shape): shape is Rule => typeof shape === 'string' || Array.isArray(shape);
 /** The path of a field. A name is written by the file too, so one that is itself like a secret is not repeated. */
-export function placeOf(path: string, key: string): string {
+function placeOf(path: string, key: string): string {
   const name = key.length > 64 || holdsCredential(key) || looksGenerated(key) ? '<name not shown>' : key;
   return path ? `${path}.${name}` : name;
 }
@@ -254,130 +254,56 @@ function permitted(value: unknown, rule: Rule): unknown {
   return looksSecret(value, rule) ? undefined : value;
 }
 
-type Step = string | number;
+export type Step = string | number;
 /** One place that is left out or shortened: how it is called, the way to it in the file, and what is shown of it. */
-interface Hidden {
+export interface Hidden {
+  /** With the number of each item, as `omitted` names it. */
   path: string;
+  /** With the name of each item whose name is shown. */
+  alias: string;
   steps: Step[];
   shown: unknown;
 }
 
 /** The copy of the manifest that may go out, and the places it leaves out or shortens; their values are in neither. */
 export function manifestView(manifest: unknown): { shown: unknown; omitted: string[] } {
-  const { shown, hidden } = viewOf(manifest);
+  const { shown, hidden } = hiddenPlaces(manifest);
   return { shown, omitted: [...new Set(hidden.map(({ path }) => path))] };
 }
 
-function viewOf(manifest: unknown): { shown: unknown; hidden: Hidden[] } {
+/** The same copy, with the way to each place that is left out: for putting them back (hiddenFields.ts). */
+export function hiddenPlaces(manifest: unknown): { shown: unknown; hidden: Hidden[] } {
   const hidden: Hidden[] = [];
-  const view = (value: unknown, shape: Shape, path: string, steps: Step[]): unknown => {
-    const hide = (at = path, way = steps, shown?: unknown) => void hidden.push({ path: at, steps: way, shown });
+  const view = (value: unknown, shape: Shape, path: string, alias: string, steps: Step[]): unknown => {
     if (value === null) return null;
     if (isRule(shape)) {
       const shown = permitted(value, shape);
-      if (shown !== value && (shape !== 'withheld' || filled(value))) hide(path, steps, shown);
+      if (shown !== value && (shape !== 'withheld' || filled(value))) hidden.push({ path, alias, steps, shown });
       return shown;
     }
     if ('each' in shape && Array.isArray(value)) {
       // an item that is not shown keeps its place, so the ones after it do not take its number
-      return value.map((item, index) => view(item, shape.each as Shape, `${path}[${index}]`, [...steps, index]) ?? null);
+      return value.map((item, index) => {
+        const name = isObject(item) && typeof item.name === 'string' && !looksSecret(item.name, 'name') ? item.name : index;
+        return view(item, shape.each as Shape, `${path}[${index}]`, `${alias}[${name}]`, [...steps, index]) ?? null;
+      });
     }
     if ('each' in shape || !isObject(value)) {
-      hide();
+      hidden.push({ path, alias, steps, shown: undefined });
       return undefined;
     }
     const copy: Record<string, unknown> = {};
     for (const [key, child] of Object.entries(value)) {
       const place = placeOf(path, key);
-      if (!Object.hasOwn(shape, key)) hide(place, [...steps, key]);
+      if (!Object.hasOwn(shape, key)) hidden.push({ path: place, alias: placeOf(alias, key), steps: [...steps, key], shown: undefined });
       else {
-        const shown = view(child, shape[key]!, place, [...steps, key]);
+        const shown = view(child, shape[key]!, place, placeOf(alias, key), [...steps, key]);
         if (shown !== undefined) copy[key] = shown;
       }
     }
     return copy;
   };
-  return { shown: view(manifest, MAY_GO_OUT, '', []), hidden };
-}
-
-const same = (left: unknown, right: unknown): boolean => JSON.stringify(left) === JSON.stringify(right);
-const nameOf = (item: unknown): unknown => (isObject(item) ? item.name : undefined);
-
-/** Where the item `index` of a list is in the list that comes back: by the name that was shown, or by its place in a list as long. */
-function itemAt(shown: unknown[], next: unknown[], index: number): number {
-  const name = nameOf(shown[index]);
-  if (typeof name === 'string') {
-    const [first, second] = next.flatMap((item, at) => (nameOf(item) === name ? [at] : []));
-    if (second === undefined) return first ?? -1;
-  }
-  return next.length === shown.length ? index : -1;
-}
-/** Writes a key where the saved file has it, between the ones that are there. */
-function setInOrder(target: Record<string, unknown>, saved: Record<string, unknown>, key: string): void {
-  const order = Object.keys(saved);
-  const later = new Set(order.slice(order.indexOf(key) + 1));
-  const entries = Object.entries(target).filter(([name]) => name !== key);
-  const at = entries.findIndex(([name]) => later.has(name));
-  entries.splice(at < 0 ? entries.length : at, 0, [key, saved[key]]);
-  for (const name of Object.keys(target)) delete target[name];
-  for (const [name, value] of entries) Object.defineProperty(target, name, { value, enumerable: true, configurable: true, writable: true });
-}
-
-/** `place` is what `names` allows to go: the same place, or one inside it. */
-export const isNamedDrop = (place: string, names: readonly string[]): boolean =>
-  names.some((name) => place === name || place.startsWith(`${name}.`) || place.startsWith(`${name}[`));
-
-/**
- * The manifest an assistant sends back, with what it was not shown put back from the saved file (R4-26): it cannot keep a field it
- * does not know of. `kept` is what was put back; `replaced`, the places where it wrote something else over what it was not shown. A place
- * `removed` names stays out. A field of an item that is gone is not put back: the item is missed instead (manifestDrops.ts).
- */
-export function restoreHidden(
-  saved: unknown,
-  sent: unknown,
-  removed: readonly string[] = [],
-): { value: unknown; kept: string[]; replaced: string[] } {
-  const { shown, hidden } = viewOf(saved);
-  const value = structuredClone(sent);
-  const kept: string[] = [];
-  const replaced: string[] = [];
-  /** The gaps of each list as it was sent: an item that is not shown was given as null, and one gap is put back for each. */
-  const gaps = new Map<unknown[], number[]>();
-  for (const { path, steps, shown: part } of hidden) {
-    if (isNamedDrop(path, removed)) continue;
-    const last = steps.at(-1);
-    let from: unknown = saved;
-    let seen: unknown = shown;
-    let to: unknown = value;
-    for (const step of steps.slice(0, -1)) {
-      const at = typeof step === 'number' && Array.isArray(to) ? itemAt(seen as unknown[], to, step) : step;
-      from = (from as Record<Step, unknown>)[step];
-      seen = (seen as Record<Step, unknown>)[step];
-      to = (Array.isArray(to) || isObject(to)) && Object.hasOwn(to, at) ? (to as Record<Step, unknown>)[at] : undefined;
-    }
-    if (typeof last === 'string' && isObject(to) && isObject(from)) {
-      const sentThere = Object.hasOwn(to, last) ? to[last] : undefined;
-      if (!filled(sentThere) || same(sentThere, part)) {
-        setInOrder(to, from, last);
-        kept.push(path);
-      } else replaced.push(path); // also when it is the saved value: an answer that told the two apart would confirm a guess
-    } else if (typeof last === 'number' && Array.isArray(to) && Array.isArray(from) && Array.isArray(seen)) {
-      if (!gaps.has(to))
-        gaps.set(
-          to,
-          to.flatMap((item, at) => (item === null ? [at] : [])),
-        );
-      const open = gaps.get(to)!;
-      const missing = seen.flatMap((item, at) => (item === null ? [at] : []));
-      const gap = open.length === missing.length ? open[missing.indexOf(last)] : undefined;
-      if (gap === undefined) replaced.push(path);
-      else {
-        to[gap] = from[last];
-        kept.push(path);
-      }
-    }
-  }
-  return { value, kept, replaced };
+  return { shown: view(manifest, MAY_GO_OUT, '', '', []), hidden };
 }
 
 /** The places that hold a credential, by the name of the field or by what the value says: a proposal with one is refused. */

@@ -25,7 +25,8 @@ import { candidateLanguageOf, isCandidateSourcePath } from '../ai/candidatePaths
 import { canonicalManifest } from '../ai/changeSetPrepare';
 import { manifestDrops } from '../ai/manifestDrops';
 import { fileVersion } from './fileVersion';
-import { isNamedDrop, manifestSensitivePaths, restoreHidden } from '../ai/manifestPrivacy';
+import { isNamedDrop, restoreHidden, type Restored } from '../ai/hiddenFields';
+import { manifestSensitivePaths } from '../ai/manifestPrivacy';
 import { directoryIdentity, sameDirectoryIdentity } from '../cli/firmwareBuildRunner';
 import { compilerCheck, projectValidate, scenariosCheck, visualFileDiagnostics } from '../cli/toolApi';
 import { readWorkspace, readWorkspaceProjectFile, readWorkspaceScenarios, type ToolDiagnostic } from '../cli/workspace';
@@ -167,10 +168,34 @@ const invalid = (diagnostics: readonly ToolDiagnostic[]): Body =>
   );
 
 /** The checks of one file that need no other file; its canonical form for the JSON files the editors do not own. */
+/** Below the 128 KiB of zplc.json, so that what is put back, which is short, does not decide whether the file fits. */
+const MAX_SENT_MANIFEST = 96 * KIB;
+
+/** The zplc.json that was sent with the hidden fields of the saved one; undefined when one is not JSON or nothing is hidden. */
+function restoredManifest(saved: Uint8Array, sent: string, removed: readonly string[]): (Restored & { sentBytes: number }) | undefined {
+  try {
+    const next = JSON.parse(sent) as unknown;
+    const found = restoreHidden(JSON.parse(Buffer.from(saved).toString('utf8')), next, removed);
+    const hides = [found.kept, found.replaced, found.removed, found.unplaced].some((places) => places.length > 0);
+    return hides ? { ...found, sentBytes: Buffer.byteLength(JSON.stringify(next, null, 2)) } : undefined;
+  } catch {
+    return undefined; // checkAlone says it of the new one, and a broken saved one has no field to keep
+  }
+}
+
 function checkAlone(path: string, kind: Kind, content: string, maxBytes: number): { final: string } | { diagnostics: ToolDiagnostic[] } {
   const bytes = Buffer.byteLength(content, 'utf8');
   if (bytes > maxBytes)
-    return { diagnostics: [{ code: 'FILE_TOO_LARGE', path, message: `The file is ${bytes} bytes; the limit is ${maxBytes}` }] };
+    // zplc.json has fields the agent is not shown in it by now, so its size is not said
+    return {
+      diagnostics: [
+        {
+          code: 'FILE_TOO_LARGE',
+          path,
+          message: `The file is ${kind === 'manifest' ? 'too large' : `${bytes} bytes`}; the limit is ${maxBytes}`,
+        },
+      ],
+    };
   if (/\p{Cs}/u.test(content) || content.includes('\0'))
     return { diagnostics: [{ code: 'FILE_NOT_TEXT', path, message: 'The file must be UTF-8 text without NUL characters' }] };
   if (kind === 'ST' || kind === 'IL' || kind === 'LD' || kind === 'FBD' || kind === 'SFC') return { final: content };
@@ -510,19 +535,16 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
       );
   }
   // what the agent was not shown of the saved zplc.json is put back before anything is checked: it cannot keep it itself (R4-26)
-  const unseen: Body = {};
-  for (const target of targets.filter((item) => item.kind === 'manifest' && item.before)) {
-    try {
-      const saved = JSON.parse(target.before!.bytes.toString('utf8')) as unknown;
-      const { value, kept, replaced } = restoreHidden(saved, JSON.parse(target.content), args.removeFromManifest);
-      if (kept.length > 0) {
-        target.content = JSON.stringify(value, null, 2);
-        unseen.keptInManifest = kept.sort().slice(0, MAX_DIAGNOSTICS);
-      }
-      if (replaced.length > 0) unseen.replacedInManifest = replaced.sort().slice(0, MAX_DIAGNOSTICS);
-    } catch {
-      // one of the two is not JSON: checkAlone says it of the new one, and a broken saved one has no field to keep
-    }
+  const manifest = targets.find((target) => target.kind === 'manifest');
+  const removable = args.removeFromManifest ?? [];
+  const unseen = manifest?.before && restoredManifest(manifest.before.bytes, manifest.content, removable);
+  if (manifest && unseen) {
+    // the size is the one of what was sent: the refusal of a file with more in it would say how much more
+    if (unseen.sentBytes > MAX_SENT_MANIFEST)
+      return answer(
+        invalid([{ code: 'FILE_TOO_LARGE', path: manifest.path, message: 'The file is too large: send zplc.json under 96 KiB' }]),
+      );
+    if (unseen.kept.length > 0) manifest.content = JSON.stringify(unseen.value, null, 2);
   }
   // 3. each file alone, then the whole project on an isolated copy
   const alone: ToolDiagnostic[] = [];
@@ -533,21 +555,34 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
   }
   if (alone.length > 0) return answer(invalid(alone));
   // what the saved zplc.json has and the new one does not goes only when the call names it, never in silence (R4-26)
-  const manifest = targets.find((target) => target.kind === 'manifest');
   const drops = manifest?.before ? manifestDrops(manifest.before.bytes.toString('utf8'), manifest.final) : [];
-  const dropped = drops.filter((place) => !isNamedDrop(place, args.removeFromManifest ?? []));
+  const missing = drops.filter((place) => !isNamedDrop(place, removable)).map(({ alias }) => alias);
+  const lost = unseen?.unplaced ?? [];
+  const inMissing = (place: { path: string; alias: string }) => isNamedDrop(place, missing);
+  const dropped = [...missing, ...lost.filter((place) => !inMissing(place)).map(({ path }) => path)].sort();
   if (dropped.length > 0)
     return answer(
       refusal(
         'MCP_MANIFEST_DROPS',
         'The new zplc.json leaves out what the saved one has; nothing was written.',
         `Missing: ${dropped.join(', ')}.`.slice(0, 512),
-        'Read zplc://project/manifest and keep every section in the new file. If the person asked to remove one, name it in ' +
-          'removeFromManifest. The fields listed in omitted are kept by the server: do not name them.',
+        lost.some(({ doubt }) => doubt)
+          ? 'A list has fields that you are not shown, and they cannot be put back in the list you sent. Read zplc://project/manifest ' +
+              'and send that list with its items in the order it was read, each with its name; add new items with a name of their own.'
+          : 'Read zplc://project/manifest and keep every section in the new file. If the person asked to remove one, name it in ' +
+              'removeFromManifest. The fields listed in omitted are kept by the server: do not name them.',
         { dropped: dropped.slice(0, MAX_DIAGNOSTICS) },
       ),
     );
-  const removed = { ...unseen, ...(drops.length > 0 ? { removedFromManifest: drops.slice(0, MAX_DIAGNOSTICS) } : {}) };
+  const gone = drops.map(({ alias }) => alias);
+  gone.push(...(unseen?.removed ?? []).filter((place) => !isNamedDrop(place, gone)).map(({ path }) => path));
+  const said = (field: string, places: readonly string[]) =>
+    places.length > 0 ? { [field]: [...places].sort().slice(0, MAX_DIAGNOSTICS) } : {};
+  const removed = {
+    ...said('keptInManifest', unseen?.kept ?? []),
+    ...said('replacedInManifest', unseen?.replaced ?? []),
+    ...said('removedFromManifest', gone),
+  };
   const together = await checkTogether(workspace, targets, write || args.compileCheck !== false, write && args.requireCompile === true);
   if ('ok' in together) return answer(together);
   const files = targets.map((target) => ({
@@ -561,12 +596,10 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
       : args.expectedBaseSha256?.[target.path] === undefined
         ? { readFirst: readAt(target.path) }
         : { beforeSha256: fileVersion(target.path, target.before.bytes) }),
-    // a check costs nothing, so its mark would confirm a guess of a field the agent was not shown; a write replaces the value
-    ...(!write && target.kind === 'manifest' && Object.keys(unseen).length > 0
-      ? {}
-      : { afterSha256: fileVersion(target.path, target.final) }),
-    // the size of a file with fields the agent was not shown would say how long they are
-    ...(target.kind === 'manifest' && unseen.keptInManifest ? {} : { byteLength: Buffer.byteLength(target.final, 'utf8') }),
+    // a check costs nothing, and its mark or its size would confirm a guess of a field the agent was not shown: it gives neither of
+    // zplc.json, in any case; a write replaces the value, and gives the mark for the next one
+    ...(!write && target.kind === 'manifest' ? {} : { afterSha256: fileVersion(target.path, target.final) }),
+    ...(target.kind === 'manifest' ? {} : { byteLength: Buffer.byteLength(target.final, 'utf8') }),
   }));
   const left = together.notCompiled ? { notCompiled: together.notCompiled } : {};
   if (!write)
