@@ -20,7 +20,7 @@
     "solution": "interlock_guard"
   },
   "interlock-guard-permissive-fbd": {
-    "sha256": "6ffc4a74fd39e3cec015cfce8d79a9860e8fd254f143438bea0d61d1794b8a63",
+    "sha256": "3a519ef22ad95bd88383d37c87553bc0afee52a1de5605596440089c7a069e5a",
     "starter": "fbd_interlock_guard_starter",
     "solution": "fbd_interlock_guard"
   },
