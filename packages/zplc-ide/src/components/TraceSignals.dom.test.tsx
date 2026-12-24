@@ -132,7 +132,7 @@ VAR_OUTPUT Forward AT %Q0.0 : BOOL; Reverse AT %Q0.1 : BOOL; END_VAR
 Forward := Start;
 END_PROGRAM`,
       'Motor',
-      [sample(10)],
+      [sample(10, { receivedAtMs: Date.now(), compilerRunId: useIDEStore.getState().compilerRunId })],
     ).unmount();
     const controller = { adapter: { type: 'native', connected: true }, vmState: 'running' } as never;
     dom.render(<Console debugController={controller} />);
