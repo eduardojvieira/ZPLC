@@ -213,7 +213,10 @@ afterEach(async () => {
 });
 
 const text = () => document.querySelector('[data-plant-text]')?.textContent ?? '';
-const ready = () => dom.waitFor(() => expect(document.querySelector('[data-plant-text]')).toBeTruthy());
+const ready = async () => {
+  await dom.waitFor(() => expect(document.querySelector('[data-plant-text]')).toBeTruthy());
+  await dom.act(async () => undefined); // the plant becomes the transport in an effect that runs after the text is there
+};
 
 describe('the plant panel (VIS-001, VIS-006, VIS-010, PLS-003, PLS-004, PLS-010)', () => {
   it('VIS-001 the panel shows the 3D canvas as the content of the plant document', async () => {
