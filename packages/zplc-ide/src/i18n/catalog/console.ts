@@ -123,6 +123,10 @@ export const consoleEn = {
   'console.review': 'Review · {path}',
   'console.acceptedTheChangePassed': 'Accepted: the change passed in an isolated host run.',
   'console.rejectedTheChangeWas': 'Rejected: the change was not accepted.',
+  'console.reviewLostFields':
+    'zplc.json has fields the assistant was not shown, and this change does not keep: {fields}. Write them again by hand, or discard it.',
+  'console.rejectedNotCompiled': 'Rejected: the program does not compile with this change.',
+  'console.rejectedScenario': 'Rejected: a scenario fails with this change.',
   'console.invalidTheReviewResult': 'Invalid: the review result could not be trusted.',
   'console.zplcProgram': 'ZPLC program',
   'console.zplcProgramSha256': 'ZPLC program SHA-256 {sha256}',
@@ -375,6 +379,10 @@ export const consoleEs: Record<keyof typeof consoleEn, string> = {
   'console.review': 'Revisión · {path}',
   'console.acceptedTheChangePassed': 'Aceptado: el cambio superó una ejecución aislada en el host.',
   'console.rejectedTheChangeWas': 'Rechazado: no se aceptó el cambio.',
+  'console.reviewLostFields':
+    'zplc.json tiene campos que el asistente no vio y este cambio no conserva: {fields}. Escríbalos de nuevo a mano, o descártelo.',
+  'console.rejectedNotCompiled': 'Rechazado: el programa no compila con este cambio.',
+  'console.rejectedScenario': 'Rechazado: un escenario falla con este cambio.',
   'console.invalidTheReviewResult': 'No válido: no se pudo confiar en el resultado de la revisión.',
   'console.zplcProgram': 'Programa ZPLC',
   'console.zplcProgramSha256': 'Programa ZPLC SHA-256 {sha256}',

@@ -30,6 +30,19 @@ describe("what the host answers is shown as the assistant's answer and a change 
     expect(presented).toEqual({ kind: 'answer', answer: 'Done', changes });
   });
 
+  it('takes an answer whose change was withheld, and never one that says so and carries it (R4-30)', () => {
+    expect(presentAgentResponse({ ok: true, answer: 'Words', withheld: 'edit-mode' })).toEqual({
+      kind: 'answer',
+      answer: 'Words',
+      withheld: 'edit-mode',
+    });
+    expect(presentAgentResponse({ ok: true, answer: 'Words', withheld: 'solutions-hidden' })).toMatchObject({
+      withheld: 'solutions-hidden',
+    });
+    for (const wrong of [{ withheld: 'other' }, { withheld: undefined }, { withheld: 'edit-mode', changes: [modify('src/Main.st')] }])
+      expect(presentAgentResponse({ ok: true, answer: 'Words', ...identity, ...wrong }, expected)).toEqual({ kind: 'invalid' });
+  });
+
   it('normalizes a ladder, FBD or SFC file and shows the violations of one that does not load, as a refusal', () => {
     const refused = presentAgentResponse(
       { ok: true, answer: 'Here is a ladder', ...identity, changes: [create('src/Seal.ld.json', '{ nope')] },

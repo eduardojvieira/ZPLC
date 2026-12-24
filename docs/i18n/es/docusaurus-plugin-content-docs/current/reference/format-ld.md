@@ -978,7 +978,47 @@ El esquema, las listas y los ejemplos de abajo se leen de `packages/zplc-ide/src
             }
           },
           "branches": {
-            "type": "array"
+            "type": "array",
+            "description": "The parallel branches of the rung. The other way for the power is drawn in a row of its own below row 0, with hasWire true only from startCol to endCol, and gridConfig.rows counts that row.",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "startCol",
+                "endCol",
+                "rows"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Unique in the rung."
+                },
+                "startCol": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "The first column of the branch: the power splits before it."
+                },
+                "endCol": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "The last column of the branch: the power joins after it."
+                },
+                "rows": {
+                  "type": "array",
+                  "minItems": 2,
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "description": "The row the branch leaves from, then each parallel row: [0, 1]. Each parallel row holds at least one element."
+                },
+                "parentBranchId": {
+                  "type": "string",
+                  "description": "For a branch inside another one: the id of the outer branch."
+                }
+              }
+            }
           }
         }
       }
@@ -1490,6 +1530,161 @@ El esquema, las listas y los ejemplos de abajo se leen de `packages/zplc-ide/src
             "hasWire": true
           }
         ]
+      ]
+    }
+  ]
+}
+```
+
+### A parallel branch: one contact or the other
+
+```json
+{
+  "name": "Horn",
+  "description": "FaultA or FaultB sounds the horn, unless Mute is on.",
+  "version": "1.0.0",
+  "variables": {
+    "local": [],
+    "inputs": [
+      {
+        "name": "Mute",
+        "type": "BOOL",
+        "address": "%I0.0"
+      },
+      {
+        "name": "FaultA",
+        "type": "BOOL",
+        "address": "%I0.1"
+      },
+      {
+        "name": "FaultB",
+        "type": "BOOL",
+        "address": "%I0.2"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "Sound",
+        "type": "BOOL",
+        "address": "%Q0.0"
+      }
+    ]
+  },
+  "rungs": [
+    {
+      "id": "rung_1",
+      "number": 1,
+      "comment": "Either fault sounds the horn.",
+      "gridConfig": {
+        "cols": 8,
+        "rows": 2,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "r1_0",
+              "type": "contact_nc",
+              "variable": "Mute",
+              "row": 0,
+              "col": 0
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "r1_1",
+              "type": "contact_no",
+              "variable": "FaultA",
+              "row": 0,
+              "col": 1
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "r1_out",
+              "type": "coil",
+              "variable": "Sound",
+              "row": 0,
+              "col": 7
+            },
+            "hasWire": true
+          }
+        ],
+        [
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": {
+              "id": "r1_b1",
+              "type": "contact_no",
+              "variable": "FaultB",
+              "row": 1,
+              "col": 1
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          }
+        ]
+      ],
+      "branches": [
+        {
+          "id": "b1",
+          "startCol": 1,
+          "endCol": 1,
+          "rows": [
+            0,
+            1
+          ]
+        }
       ]
     }
   ]

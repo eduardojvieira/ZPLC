@@ -117,6 +117,14 @@ async function readTheProject(client: McpClient, lesson: typeof ST_LESSON, forma
   return tools;
 }
 
+/** The version of a program as the agent read it: what a write over it has to name. */
+async function readVersion(client: McpClient, path: string): Promise<Record<string, string>> {
+  const uri = `zplc://project/source/${path.slice('src/'.length)}`;
+  const read = JSON.parse((await client.readResource(uri)).text);
+  assert(read.ok === true && /^[0-9a-f]{64}$/.test(read.sha256), `${uri} gives no sha256: ${JSON.stringify(read).slice(0, 200)}`);
+  return { [path]: read.sha256 };
+}
+
 /** A scenario run and the failed expectation an agent finds the cause in. */
 async function failedExpectation(client: McpClient): Promise<{ signal: string; expected: unknown; observed: unknown }> {
   const run = await client.call('scenario_run', { scenarioId: 'belt-to-sensor' });
@@ -257,6 +265,7 @@ export const journeysJrn005Mcp: Journey[] = [
         const refused = await first.call('workspace_write', {
           files: [{ path: 'src/BeltToSensor.st', content: typo }],
           requireCompile: true,
+          expectedBaseSha256: await readVersion(first, 'src/BeltToSensor.st'),
         });
         assert(
           refused.isError === true && refused.body.error === 'MCP_VALIDATION_FAILED',
@@ -274,7 +283,7 @@ export const journeysJrn005Mcp: Journey[] = [
         const written = await first.call('workspace_write', {
           files: [{ path: 'src/BeltToSensor.st', content: goal }],
           requireCompile: true,
-          expectedBaseSha256: { 'src/BeltToSensor.st': checked.body.files[0].beforeSha256 },
+          expectedBaseSha256: await readVersion(first, 'src/BeltToSensor.st'),
         });
         assert(
           written.body.ok === true && written.body.compiled === true && written.body.written[0].action === 'replace',
@@ -339,6 +348,7 @@ export const journeysJrn005Mcp: Journey[] = [
         const drawn = await second.call('workspace_write', {
           files: [{ path: 'src/BeltToSensor.ld.json', content: diagram }],
           requireCompile: true,
+          expectedBaseSha256: await readVersion(second, 'src/BeltToSensor.ld.json'),
         });
         assert(
           drawn.body.ok === true && drawn.body.compiled === true,

@@ -42,6 +42,23 @@ const element: JsonSchema = {
   },
 };
 
+const branch: JsonSchema = {
+  type: 'object',
+  required: ['id', 'startCol', 'endCol', 'rows'],
+  properties: {
+    id: { type: 'string', minLength: 1, description: 'Unique in the rung.' },
+    startCol: { type: 'integer', minimum: 0, description: 'The first column of the branch: the power splits before it.' },
+    endCol: { type: 'integer', minimum: 0, description: 'The last column of the branch: the power joins after it.' },
+    rows: {
+      type: 'array',
+      minItems: 2,
+      items: { type: 'integer', minimum: 0 },
+      description: 'The row the branch leaves from, then each parallel row: [0, 1]. Each parallel row holds at least one element.',
+    },
+    parentBranchId: { type: 'string', description: 'For a branch inside another one: the id of the outer branch.' },
+  },
+};
+
 const rung: JsonSchema = {
   type: 'object',
   required: ['id', 'number'],
@@ -69,7 +86,13 @@ const rung: JsonSchema = {
       },
     },
     elements: { type: 'array', items: element },
-    branches: { type: 'array' },
+    branches: {
+      type: 'array',
+      description:
+        'The parallel branches of the rung. The other way for the power is drawn in a row of its own below row 0, with hasWire true ' +
+        'only from startCol to endCol, and gridConfig.rows counts that row.',
+      items: branch,
+    },
   },
 };
 
@@ -139,12 +162,51 @@ const belt = {
   ],
 };
 
+/** Two contacts in parallel, on rows 0 and 1 of column 1: either fault sounds the horn unless it is muted. */
+const horn = {
+  name: 'Horn',
+  description: 'FaultA or FaultB sounds the horn, unless Mute is on.',
+  version: '1.0.0',
+  variables: {
+    local: [],
+    inputs: [
+      { name: 'Mute', type: 'BOOL', address: '%I0.0' },
+      { name: 'FaultA', type: 'BOOL', address: '%I0.1' },
+      { name: 'FaultB', type: 'BOOL', address: '%I0.2' },
+    ],
+    outputs: [{ name: 'Sound', type: 'BOOL', address: '%Q0.0' }],
+  },
+  rungs: [parallel()],
+};
+function parallel() {
+  const main = rung1(
+    1,
+    'Either fault sounds the horn.',
+    [
+      { type: 'contact_nc', variable: 'Mute' },
+      { type: 'contact_no', variable: 'FaultA' },
+    ],
+    { type: 'coil', variable: 'Sound' },
+  );
+  const below = Array.from({ length: COLS }, (_, col) => ({
+    element: col === 1 ? { id: 'r1_b1', type: 'contact_no', variable: 'FaultB', row: 1, col } : null,
+    hasWire: col === 1,
+  }));
+  return {
+    ...main,
+    gridConfig: { ...main.gridConfig, rows: 2 },
+    grid: [...main.grid, below],
+    branches: [{ id: 'b1', startCol: 1, endCol: 1, rows: [0, 1] }],
+  };
+}
+
 export const ldFormat: FormatModule = {
   id: 'ld',
   title: 'Ladder Diagram',
   summary:
     'A Ladder program: its variables and its rungs. Each rung is a grid of cells; contacts read from the left, and the last ' +
-    'column holds a coil or a function block. A function box (MOVE, ADD, GT...) computes into a variable.',
+    'column holds a coil or a function block. Contacts in parallel are a branch: a second row and an entry of `branches`. A ' +
+    'function box (MOVE, ADD, GT...) computes into a variable.',
   filePattern: 'src/*.ld.json',
   schema,
   acceptedValues: {
@@ -154,5 +216,8 @@ export const ldFormat: FormatModule = {
     functions: Object.keys(LD_FUNCTIONS),
     functionBlocks: ldPaletteFunctionBlocks(),
   },
-  examples: [{ title: 'Start/stop latch, a TON timer rung and a MOVE to a display', content: belt }],
+  examples: [
+    { title: 'Start/stop latch, a TON timer rung and a MOVE to a display', content: belt },
+    { title: 'A parallel branch: one contact or the other', content: horn },
+  ],
 };

@@ -9,8 +9,9 @@ import {
   type CandidateLanguage,
 } from '../src/ai/candidatePaths.js';
 import { parseProposals, type AiProposal } from '../src/ai/proposals.js';
-import { manifestForAssistant, manifestSensitivePaths } from '../src/ai/manifestPrivacy.js';
-import { buildProjectContext, capContext, type ContextDiagnostic, type FailedScenario } from '../src/ai/projectContext.js';
+import { isNamedDrop, restoreHidden } from '../src/ai/hiddenFields.js';
+import { manifestSensitivePaths, manifestView } from '../src/ai/manifestPrivacy.js';
+import { buildProjectContext, capContext, lessonOfFolder, type ContextDiagnostic, type FailedScenario } from '../src/ai/projectContext.js';
 import { canonicalAiEndpoint, isLoopbackAiEndpoint } from '../src/ai/providerEndpoint.js';
 
 export type AiErrorCode =
@@ -111,11 +112,13 @@ export const SYSTEM_POLICY =
   'give a hint first, pointing at the concept, the signal or the element; give a solution only when the person asks for ' +
   'it plainly and lesson.solutionsHidden is false; never give a solution when lesson.solutionsHidden is true; never say ' +
   'that a lesson is passed; only the Check control marks it. ' +
-  'To propose a change answer with JSON only: {"answer": "...", "changes": [{"path": "...", "content": "..."}]} with the whole new text ' +
+  'Only when "mode" is "edit" you may propose a change: answer with JSON only: ' +
+  '{"answer": "...", "changes": [{"path": "...", "content": "..."}]} with the whole new text ' +
   'of each file ' +
   `and at most ${CANDIDATE_CHANGE_CAP} files. A path is src/<name>.st, .il, .ld.json, .fbd.json or .sfc.json, or zplc.json. ` +
   'A new program file needs a task of its own in a zplc.json change in the same set (a task runs exactly one program). Ladder, FBD and ' +
   'SFC files are the JSON documents of their editors. ' +
+  'In any other mode never add "changes": explain the cause and the change in "answer", and say that Edit proposes it for review. ' +
   'You may also add "proposals" (at most 6): {"type":"openFile","path"}, {"type":"goToLine","path","line"}, ' +
   '{"type":"selectElement","path","element"} ' +
   'with element rung:<id>, block:<id>, step:<id> or transition:<id>, {"type":"compile"}, {"type":"generateSt"}, ' +
@@ -139,7 +142,32 @@ function manifestIsAllowed(text: string): boolean {
     return false;
   }
 }
-const FORBIDDEN_TOOL_KEYS = new Set(['tool_calls', 'function_call', 'tool_call']);
+/**
+ * A proposed zplc.json with the fields the provider was not sent (R4-26). One that is a credential is not put back, because no proposal
+ * may hold one, and one with no place of its own cannot be: the review names both to the person (`hiddenLost`).
+ */
+function withHidden(saved: string, content: string): string {
+  try {
+    const before = JSON.parse(saved) as unknown;
+    const sent = JSON.parse(content) as unknown;
+    const credentials = manifestSensitivePaths(before);
+    const barred = restoreHidden(before, sent).kept.filter((path) =>
+      credentials.some((credential) => isNamedDrop({ path: credential, alias: credential }, [path])),
+    );
+    const { value, kept } = restoreHidden(before, sent, barred);
+    return kept.length > 0 ? JSON.stringify(value, null, 2) : content;
+  } catch {
+    return content;
+  }
+}
+const FORBIDDEN_TOOL_KEYS = ['tool_calls', 'function_call', 'tool_call'] as const;
+/** An object that asks for a tool. A server that asks for none may still send the field, as null or as an empty list (R4-28). */
+function asksForTool(value: object): boolean {
+  return FORBIDDEN_TOOL_KEYS.some((key) => {
+    const field = (value as Record<string, unknown>)[key];
+    return field !== undefined && field !== null && !(Array.isArray(field) && field.length === 0);
+  });
+}
 const MAX_INSPECT_DEPTH = 32;
 const MAX_JSON_SCAN_STEPS = MAX_RESPONSE * 4;
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -149,12 +177,7 @@ function hasForbiddenToolKey(value: unknown, depth = 0): boolean {
   if (depth > MAX_INSPECT_DEPTH) return true;
   if (Array.isArray(value)) return value.some((item) => hasForbiddenToolKey(item, depth + 1));
   if (typeof value !== 'object' || value === null) return false;
-  for (const key of Object.keys(value)) {
-    const field = (value as Record<string, unknown>)[key];
-    if (FORBIDDEN_TOOL_KEYS.has(key) && field !== undefined) return true;
-    if (hasForbiddenToolKey(field, depth + 1)) return true;
-  }
-  return false;
+  return asksForTool(value) || Object.values(value).some((field) => hasForbiddenToolKey(field, depth + 1));
 }
 function hasForbiddenPayloadKey(value: Record<string, unknown>): boolean {
   return Object.hasOwn(value, 'replacement') || hasForbiddenToolKey(value);
@@ -521,8 +544,9 @@ export function createAiProvider(options: AiProviderOptions) {
     const summary: Record<string, unknown> = { programs };
     const text = await readProjectFile(root, 'zplc.json', MAX_MANIFEST);
     let manifest: unknown;
+    let omitted: string[] = [];
     try {
-      manifest = text === null ? undefined : manifestForAssistant(JSON.parse(text));
+      if (text !== null) ({ shown: manifest, omitted } = manifestView(JSON.parse(text)));
     } catch {
       manifest = undefined;
     }
@@ -532,8 +556,11 @@ export function createAiProvider(options: AiProviderOptions) {
     if (Array.isArray(tasks) && Buffer.byteLength(tasksText) <= MAX_MANIFEST_SUMMARY && !hasKnownSecretPattern(tasksText))
       summary.tasks = tasks;
     const manifestText = JSON.stringify(manifest);
-    if (withManifest && Buffer.byteLength(manifestText) <= MAX_MANIFEST_SUMMARY && !hasKnownSecretPattern(manifestText))
+    if (withManifest && Buffer.byteLength(manifestText) <= MAX_MANIFEST_SUMMARY && !hasKnownSecretPattern(manifestText)) {
       summary.manifest = manifest;
+      // named, so an answer that replaces zplc.json can say what it does not know of; never a value
+      if (omitted.length > 0) summary.manifestOmitted = omitted.slice(0, 32);
+    }
     return summary;
   }
   async function readJsonFile(root: string, path: string, limit: number): Promise<unknown> {
@@ -563,17 +590,27 @@ export function createAiProvider(options: AiProviderOptions) {
       return [];
     }
   }
-  /** The one project context (`src/ai/projectContext.ts`): from the saved files, the last run the renderer reports and the lesson. */
-  async function projectContext(root: string, request: AiRequest) {
-    let solutionsHidden = true;
+  /**
+   * The lesson of a request and whether its solutions are hidden. The open folder says which lesson it is, so the rule holds for
+   * every way into the Assistant and a request cannot leave it out (R4-29); the one a request names counts in any other folder.
+   */
+  async function lessonOfRequest(root: string, request: AiRequest): Promise<{ lessonId: string; hidden: boolean } | undefined> {
+    const userData = await realpath(options.userDataPath).catch(() => options.userDataPath);
+    const folder = lessonOfFolder(root, join(userData, 'learn-workspaces'));
+    const lessonId = folder?.lessonId ?? request.lessonContext?.lessonId;
+    if (lessonId === undefined) return undefined;
+    let hidden = true;
     try {
-      if (options.solutionsHidden) solutionsHidden = (await options.solutionsHidden()) !== false;
+      if (folder?.own !== false && options.solutionsHidden) hidden = (await options.solutionsHidden()) !== false;
     } catch {
       /* unreadable: hidden */
     }
-    const lessonEntry = request.lessonContext
-      ? await options.lessonOf?.(request.lessonContext.lessonId, request.locale ?? 'en')
-      : undefined;
+    return { lessonId, hidden };
+  }
+  /** The one project context (`src/ai/projectContext.ts`): from the saved files, the last run the renderer reports and the lesson. */
+  async function projectContext(root: string, request: AiRequest, lesson: { lessonId: string; hidden: boolean } | undefined) {
+    const lessonEntry = lesson && (await options.lessonOf?.(lesson.lessonId, request.locale ?? 'en'));
+    const stage = request.lessonContext?.lessonId === lesson?.lessonId ? request.lessonContext?.stage : undefined;
     const context = buildProjectContext(
       {
         scene: await readJsonFile(root, 'scene.json', CONTEXT_FILE_LIMIT),
@@ -584,11 +621,11 @@ export function createAiProvider(options: AiProviderOptions) {
         diagnostics: (request.diagnostics ?? []).map(
           (diagnostic) => ({ ...diagnostic, message: diagnostic.message ?? '' }) as ContextDiagnostic,
         ),
-        ...(lessonEntry ? { lesson: { ...lessonEntry, stage: request.lessonContext?.stage } } : {}),
+        ...(lessonEntry ? { lesson: { ...lessonEntry, stage } } : {}),
       },
-      { solutionsHidden },
+      { solutionsHidden: lesson?.hidden !== false },
     );
-    return { context: capContext(context) as typeof context, solutionsHidden };
+    return capContext(context) as typeof context;
   }
   async function listPrograms(root: string): Promise<string[] | null> {
     try {
@@ -644,7 +681,7 @@ export function createAiProvider(options: AiProviderOptions) {
         if (!manifestIsAllowed(content)) return null;
         const before = await readProjectFile(root, path, MAX_MANIFEST);
         if (before === null || before === content) return null;
-        resolved.push({ path, kind: 'modify', content, baselineSha256: sha256(before) });
+        resolved.push({ path, kind: 'modify', content: withHidden(before, content), baselineSha256: sha256(before) });
       } else if (entries.has(path)) {
         if (entries.get(path) !== 'file') return null;
         const before = await readProjectFile(root, path, MAX_REPLACE_BASE);
@@ -760,7 +797,8 @@ export function createAiProvider(options: AiProviderOptions) {
       }
       // the project summary and the context are not requirements: they are reduced, in this order, before a request is refused for its size
       const summary = await readProjectSummary(root, true);
-      const { context, solutionsHidden } = await projectContext(root, request);
+      const lesson = await lessonOfRequest(root, request);
+      const context = await projectContext(root, request, lesson);
       if (gatewaySignal.aborted) return code('AI_CANCELLED');
       const state = {
         project: summary as Record<string, unknown> | undefined,
@@ -774,7 +812,7 @@ export function createAiProvider(options: AiProviderOptions) {
           model: config.model,
           stream: false,
           messages: [
-            { role: 'system', content: request.lessonContext && solutionsHidden ? `${SYSTEM_POLICY}\n${HIDDEN_RULE}` : SYSTEM_POLICY },
+            { role: 'system', content: lesson?.hidden ? `${SYSTEM_POLICY}\n${HIDDEN_RULE}` : SYSTEM_POLICY },
             ...state.history.map(({ role, text }) => ({ role, content: text })),
             {
               role: 'user',
@@ -793,7 +831,7 @@ export function createAiProvider(options: AiProviderOptions) {
         });
       const shedding: Array<() => void> = [
         () => (state.history = []),
-        () => state.project && delete state.project.manifest,
+        () => state.project && delete state.project.manifest && delete state.project.manifestOmitted,
         () => (state.context = { ...state.context, scenarios: [] }),
         () => {
           const scene = state.context.plant?.scene;
@@ -845,27 +883,10 @@ export function createAiProvider(options: AiProviderOptions) {
         )
           return code('AI_RESPONSE_INVALID');
         const choice = (payload as { choices: unknown[] }).choices[0];
-        if (
-          (payload as Record<string, unknown>).tool_calls !== undefined ||
-          (payload as Record<string, unknown>).function_call !== undefined ||
-          (payload as Record<string, unknown>).tool_call !== undefined ||
-          typeof choice !== 'object' ||
-          choice === null ||
-          Array.isArray(choice) ||
-          (choice as Record<string, unknown>).tool_calls !== undefined ||
-          (choice as Record<string, unknown>).function_call !== undefined ||
-          (choice as Record<string, unknown>).tool_call !== undefined
-        )
+        if (asksForTool(payload) || typeof choice !== 'object' || choice === null || Array.isArray(choice) || asksForTool(choice))
           return code('AI_RESPONSE_INVALID');
         const messageObject = (choice as Record<string, unknown>).message;
-        if (
-          typeof messageObject !== 'object' ||
-          messageObject === null ||
-          Array.isArray(messageObject) ||
-          (messageObject as Record<string, unknown>).tool_calls !== undefined ||
-          (messageObject as Record<string, unknown>).function_call !== undefined ||
-          (messageObject as Record<string, unknown>).tool_call !== undefined
-        )
+        if (typeof messageObject !== 'object' || messageObject === null || Array.isArray(messageObject) || asksForTool(messageObject))
           return code('AI_RESPONSE_INVALID');
         const message = extractMessageText((messageObject as Record<string, unknown>).content);
         if (message === null) return code('AI_RESPONSE_INVALID');
@@ -873,6 +894,7 @@ export function createAiProvider(options: AiProviderOptions) {
         if (extracted.kind === 'invalid') return code('AI_RESPONSE_INVALID');
         let answer: string | null = null;
         let changes: Awaited<ReturnType<typeof resolveChanges>> | undefined;
+        let withheld: 'edit-mode' | 'solutions-hidden' | undefined;
         let proposals: AiProposal[] | undefined;
         if (extracted.kind === 'structured') {
           const parsed = extracted.value;
@@ -889,11 +911,16 @@ export function createAiProvider(options: AiProviderOptions) {
             if (!proposals) return code('AI_RESPONSE_INVALID');
           }
           if (Object.hasOwn(parsed, 'changes')) {
-            // a change set is a proposal for the person to review, and only an edit request asks for one
-            if (request.mode !== 'edit' || !source) return code('AI_RESPONSE_INVALID');
-            changes = await resolveChanges(root, parsed.changes);
-            if (gatewaySignal.aborted) return code('AI_CANCELLED');
-            if (!changes) return code('AI_RESPONSE_INVALID');
+            // a change set is a proposal for the person to review, and only an edit request asks for one: in another mode the
+            // explanation is shown, and of the change only that there was one, never its text or its paths (R4-30)
+            // Where the classroom hides solutions no mode hands one on, as zplc-mcp writes none (R4-29)
+            if (lesson?.hidden) withheld = 'solutions-hidden';
+            else if (request.mode !== 'edit' || !source) withheld = 'edit-mode';
+            else {
+              changes = await resolveChanges(root, parsed.changes);
+              if (gatewaySignal.aborted) return code('AI_CANCELLED');
+              if (!changes) return code('AI_RESPONSE_INVALID');
+            }
           }
         } else {
           answer = compact(message);
@@ -903,6 +930,7 @@ export function createAiProvider(options: AiProviderOptions) {
           ok: true,
           answer,
           ...(changes ? { changes } : {}),
+          ...(withheld ? { withheld } : {}),
           ...(proposals ? { proposals } : {}),
           ...(source && request.activeFile
             ? {
