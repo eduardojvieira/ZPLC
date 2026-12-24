@@ -3,6 +3,7 @@
 // stops, and invites the visitor to write a program of their own. A button plays it again or stops it, and the chart is a slider that
 // takes the video to any moment.
 import Link from '@docusaurus/Link';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import { useEffect, useRef, useState } from 'react';
 import { useTexts } from '../../texts';
 import PlantVideo from '../PlantVideo';
@@ -49,14 +50,42 @@ function useRead(moment, playing) {
   return read;
 }
 
+/** The times of the slider, as a person of that language says them: what happens then is said beside the chart. */
+function useTime() {
+  const { currentLocale } = useDocusaurusContext().i18n;
+  const digits = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
+  const seconds = new Intl.NumberFormat(currentLocale, { style: 'unit', unit: 'second', unitDisplay: 'long', ...digits });
+  return (at) => seconds.format(at / 1000);
+}
+
+/** What a text of the run says, with the invitation after the last one; `link` makes the way to the download of its words. */
+function Moment({ name, link }) {
+  const { run: texts } = useTexts();
+  return (
+    <>
+      {texts.moments[name]}
+      {name === 'stopped' && (
+        <span className={styles.invite}>
+          {' '}
+          {texts.invite} {link(texts.inviteLink)}
+        </span>
+      )}
+    </>
+  );
+}
+
 export default function Run({ run }) {
   const { run: texts } = useTexts();
+  const timeOf = useTime();
   // the last change of a signal: all that is drawn again while the run plays, but for the cursor, which moves with every picture
   const [change, setChange] = useState(0);
   const slider = useRef(null);
   const show = (at) => {
     figure.current.style.setProperty('--at', at / run.end);
-    if (slider.current) slider.current.value = at;
+    if (slider.current) {
+      slider.current.value = at;
+      slider.current.setAttribute('aria-valuetext', timeOf(at));
+    }
     setChange(changeAt(run, at));
   };
   const { figure, playing, failed, used, play, stop, seek, video } = usePlantVideo(run, show);
@@ -93,7 +122,7 @@ export default function Run({ run }) {
             width={programWidth}
             height={programHeight}
             className={styles.rungsPicture}
-            eager
+            first
           />
         </div>
       </div>
@@ -102,7 +131,7 @@ export default function Run({ run }) {
           <b>{texts.plant}</b> <span>{texts.note}</span>
         </p>
         <div className={styles.view}>
-          <PlantVideo run={run} alt={texts.plantAlt} video={video} />
+          <PlantVideo run={run} alt={texts.plantAlt} video={video} first />
         </div>
       </div>
       <figcaption className={styles.say}>
@@ -110,18 +139,27 @@ export default function Run({ run }) {
         {!failed && (
           <button type="button" className={`button ${styles.press}`} onClick={playing ? stop : start}>
             <span className={playing ? styles.square : styles.cap} aria-hidden="true" />
-            {playing ? texts.stop : read === 'stopped' ? texts.again : texts.play}
+            <span className={styles.stack}>
+              <span>{playing ? texts.stop : read === 'stopped' ? texts.again : texts.play}</span>
+              {[texts.play, texts.stop, texts.again].map((name) => (
+                <span key={name} className={styles.room} aria-hidden="true">
+                  {name}
+                </span>
+              ))}
+            </span>
           </button>
         )}
-        <p aria-live={used ? 'polite' : 'off'}>
-          {texts.moments[read]}
-          {read === 'stopped' && (
-            <span className={styles.invite}>
-              {' '}
-              {texts.invite} <Link to={DOWNLOAD}>{texts.inviteLink}</Link>
-            </span>
-          )}
-        </p>
+        <div className={styles.stack}>
+          <p aria-live={used ? 'polite' : 'off'}>
+            <Moment name={read} link={(words) => <Link to={DOWNLOAD}>{words}</Link>} />
+          </p>
+          {/* the room of the longest text, as in the button: nothing moves when they change, in any language and at any width */}
+          {Object.keys(RUNG_OF).map((name) => (
+            <p key={name} className={styles.room} aria-hidden="true">
+              <Moment name={name} link={(words) => <b>{words}</b>} />
+            </p>
+          ))}
+        </div>
       </figcaption>
       <div className={styles.chart}>
         {SIGNALS.map((name) => (
@@ -143,7 +181,7 @@ export default function Run({ run }) {
             step={1000 / run.fps}
             defaultValue="0"
             aria-label={texts.slider}
-            aria-valuetext={texts.moments[moment]}
+            aria-valuetext={timeOf(0)}
             onChange={(event) => goTo(Number(event.target.value))}
             onKeyDown={(event) => {
               const way = KEYS[event.key];

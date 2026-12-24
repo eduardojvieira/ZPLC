@@ -5,14 +5,14 @@ import { Capture } from '../LandingPage/captures';
 /** What a browser is offered, in this order: the codecs of tools/docs/video.ts, said so that it fetches only one it can play. */
 const TYPES = ['video/webm; codecs="vp9"', 'video/mp4; codecs="avc1.64002a"'];
 
-export default function PlantVideo({ run, alt, video }) {
+export default function PlantVideo({ run, alt, video, first = false }) {
   const { element, look, wanted, onFail, ...events } = video;
   const [width, height] = run.size.plant;
   // React gives the video the errors of its sources too: only that of the last one says that the browser plays none
   const fails = ({ target, currentTarget: player }) => (target === player || target === player.lastElementChild) && onFail();
   return (
     <>
-      <Capture sources={run.still} alt={alt} width={width} height={height} eager />
+      <Capture sources={run.still} alt={alt} width={width} height={height} first={first} />
       {wanted && (
         <video
           key={look}

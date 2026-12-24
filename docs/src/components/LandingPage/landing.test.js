@@ -101,6 +101,16 @@ describe('the recorded run', () => {
   });
 });
 
+test('the note of Linux names every board that the rule of the serial ports covers, and no other', () => {
+  const root = join(dir, '../../../..');
+  const read = (path) => JSON.parse(readFileSync(join(root, path), 'utf8'));
+  // the key of a board, and the name a person reads on it
+  const names = { rpi_pico: 'Raspberry Pi Pico', waveshare_rp2040_zero: 'RP2040-Zero', esp32s3_devkitc: 'ESP32-S3-DevKitC-1' };
+  expect(Object.keys(read('tools/hil/usb-ids.json').boards).sort()).toEqual(Object.keys(names).sort());
+  for (const { downloadPage } of Object.values(texts))
+    for (const name of Object.values(names)) expect(downloadPage.notes.linux).toContain(name);
+});
+
 test('the signals of the gallery are those of the scenes that ship', () => {
   for (const { id, sensors, commands } of MACHINES) {
     const map = JSON.parse(readFileSync(join(dir, '../../../../packages/zplc-ide/plant-scenes', id, 'plant-map.json'), 'utf8'));
@@ -175,6 +185,7 @@ describe('the sections', async () => {
   }));
   mock.module('@docusaurus/useBaseUrl', () => ({ default: (path) => path, useBaseUrlUtils: () => ({ withBaseUrl: (path) => path }) }));
   mock.module('@docusaurus/useBrokenLinks', () => ({ default: () => ({ collectAnchor: () => {} }) }));
+  mock.module('@docusaurus/useIsBrowser', () => ({ default: () => false }));
   mock.module('@docusaurus/router', () => ({ useLocation: () => ({ pathname: '/' }) }));
   mock.module('@theme/ThemedImage', () => ({
     default: ({ sources, ...rest }) =>

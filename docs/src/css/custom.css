@@ -301,6 +301,7 @@ a {
  * Buttons (Infima)
  * ------------------------------------------------------------------------------------------------------------------- */
 .button {
+  font-family: inherit;
   font-weight: 600;
   transition:
     background-color 150ms ease-out,

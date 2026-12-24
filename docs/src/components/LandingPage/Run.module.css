@@ -65,6 +65,11 @@
   min-height: 12rem;
 }
 
+/* the still stays the largest thing painted: the video that covers it is a pixel smaller on each side */
+.view video {
+  clip-path: inset(1px);
+}
+
 .view img,
 .view video {
   position: absolute;
@@ -92,17 +97,34 @@
   line-height: 1.35;
 }
 
+/* one text at a time in the room of all of them */
+.stack {
+  display: grid;
+  align-items: center;
+}
+
+.stack > * {
+  grid-area: 1 / 1;
+}
+
+.room {
+  visibility: hidden;
+}
+
 .invite {
   display: block;
   font-weight: 400;
 }
 
-.invite a {
+.invite :is(a, b) {
   font-weight: 600;
+}
+
+.invite a {
   text-decoration: underline;
 }
 
-/* a push button of a cabinet, as wide as its longest name so that it does not move when it says Stop */
+/* a push button of a cabinet */
 .press {
   display: inline-flex;
   gap: 0.625rem;
@@ -112,7 +134,6 @@
   border-color: var(--zplc-ink);
   background: var(--zplc-ink);
   color: var(--zplc-canvas);
-  font-family: inherit;
 }
 
 .press:hover {
@@ -222,6 +243,11 @@
   background: transparent;
 }
 
+/* before the scripts arrive, or without them, there is nothing that answers: what a person presses waits, and keeps its place */
+[data-has-hydrated="false"] :is(.press, .slider) {
+  visibility: hidden;
+}
+
 /* the line that crosses the traces at the moment of the video, which Run.js writes in --at for every picture */
 .cursor {
   --from: calc(var(--name) + var(--value) + 1rem);
@@ -266,6 +292,13 @@
 
   .wave {
     height: 1.375rem;
+  }
+}
+
+/* the words above the run take one more line in a window this narrow */
+@media (min-width: 997px) and (max-width: 1200px) and (max-height: 820px) {
+  .run {
+    --tall: clamp(25rem, 100svh - 18rem, 37rem);
   }
 }
 
@@ -318,8 +351,6 @@
 
   .say {
     gap: var(--zplc-space-3);
-    /* room for the longest text, the one with the invitation, so that nothing below it moves during the run */
-    min-height: 7.25rem;
     padding: 0.5rem var(--zplc-gutter);
   }
 

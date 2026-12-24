@@ -43,7 +43,7 @@ export default function Hero() {
         </div>
       </header>
       {run && <Run run={run} />}
-      {!run && still && <Capture sources={still} alt={home.stillAlt} width={1400} height={624} className={styles.still} eager />}
+      {!run && still && <Capture sources={still} alt={home.stillAlt} width={1400} height={624} className={styles.still} first />}
     </section>
   );
 }

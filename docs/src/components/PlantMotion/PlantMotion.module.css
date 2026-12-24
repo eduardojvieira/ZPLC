@@ -26,3 +26,8 @@
   color: var(--zplc-ink-2);
   font-size: var(--zplc-text-sm);
 }
+
+/* before the scripts arrive, or without them, there is nothing that answers: what a person presses waits, and keeps its place */
+[data-has-hydrated="false"] .say button {
+  visibility: hidden;
+}

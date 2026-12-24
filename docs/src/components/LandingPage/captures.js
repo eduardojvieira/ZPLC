@@ -1,5 +1,6 @@
 import { useBaseUrlUtils } from '@docusaurus/useBaseUrl';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import useIsBrowser from '@docusaurus/useIsBrowser';
 import ThemedImage from '@theme/ThemedImage';
 import { readRun } from './recordedRun';
 
@@ -41,20 +42,32 @@ export function useRun() {
   return [still, ...videos, ...program].every(Boolean) ? { ...run, still, videos, program } : undefined;
 }
 
+/** Asks for the picture of the look, which the theme has already written on the page, before the style sheet and the scripts arrive. */
+const ASK_FIRST =
+  "(function(s){var l=document.createElement('link');l.rel='preload';l.as='image';l.fetchPriority='high';" +
+  "l.href=s[document.documentElement.dataset.theme==='dark'?'dark':'light'];document.head.appendChild(l)})";
+
 /**
- * A capture in the look of the page. `loading="lazy"` keeps the hidden one from being fetched; only the first picture is `eager`.
- * Its class must not set `display`: until the scripts arrive the page holds both looks, and the theme hides one with `display: none`.
+ * A capture in the look of the page. Until the scripts arrive the page holds both looks, and the theme hides one with `display: none`:
+ * the class must not set `display`, and `loading="lazy"` keeps the hidden one from being fetched. A picture of the first screen is `first`.
  */
-export function Capture({ sources, alt, width, height, className, eager = false }) {
+export function Capture({ sources, alt, width, height, className, first = false }) {
+  const alive = useIsBrowser();
   return (
-    <ThemedImage
-      sources={sources}
-      alt={alt}
-      width={width}
-      height={height}
-      className={className}
-      loading={eager ? 'eager' : 'lazy'}
-      decoding="async"
-    />
+    <>
+      {first && !alive && (
+        <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: `${ASK_FIRST}(${JSON.stringify(sources)})` }} />
+      )}
+      <ThemedImage
+        sources={sources}
+        alt={alt}
+        width={width}
+        height={height}
+        className={className}
+        loading={first && alive ? 'eager' : 'lazy'}
+        fetchPriority={first ? 'high' : undefined}
+        decoding="async"
+      />
+    </>
   );
 }

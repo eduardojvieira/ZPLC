@@ -113,7 +113,7 @@ export default {
     },
     tasks: {
       'colour-separation': 'Aparte las piezas rojas y deje seguir las azules.',
-      'balanced-production-line': 'Reparta el trabajo entre dos estaciones sin que ninguna espere.',
+      'balanced-production-line': 'Haga tantas tapas como bases, con una máquina más rápida que la otra.',
       'stacker-crane-warehouse': 'Guarde cada caja en su lugar y traiga la que le pidan.',
       'three-axis-palletizing': 'Tome cada caja y colóquela en el palé, con tres ejes.',
       'tank-level-control': 'Mantenga el nivel en la consigna mientras cambia el desagüe.',
@@ -183,8 +183,8 @@ export default {
         'La aplicación está firmada solo ad hoc, así que macOS pregunta la primera vez que la abre: elija Done y luego Open Anyway en ' +
         'System Settings, Privacy & Security.',
       linux:
-        'El .deb y el .rpm traen las bibliotecas que ZPLC necesita y la regla de los puertos serie de las placas. Use el AppImage solo ' +
-        'cuando ningún paquete sirva en su distribución.',
+        'El .deb y el .rpm traen las bibliotecas que ZPLC necesita y la regla de los puertos serie de tres placas: Raspberry Pi Pico, ' +
+        'RP2040-Zero y ESP32-S3-DevKitC-1. Use el AppImage solo cuando ningún paquete sirva en su distribución.',
     },
     firstLaunch: { windows: 'Primer inicio en Windows', macos: 'Primer inicio en macOS', linux: 'Instalar en Linux' },
     systems: {

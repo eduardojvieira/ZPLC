@@ -12,7 +12,7 @@
 // asked here, and they take minutes) and opens them in headless Chromium, as the browser tests of the IDE do (packages/zplc-ide/src/test/
 // browser.ts): set ZPLC_CHROMIUM_BIN when `chromium` or `google-chrome` is not on the PATH.
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -86,7 +86,7 @@ export default {
   i18n: { defaultLocale: 'en', locales: ['en', 'xx'], localeConfigs: { ...published.i18n.localeConfigs, xx: { label: 'Zzyzx' } } },
   // only the two pages: no documentation, so no search in it and links that lead nowhere here
   presets: [['classic', { ...classic, docs: false }]],
-  plugins: [],
+  plugins: published.plugins.filter((plugin) => typeof plugin === 'function'),
   themes: [],
   onBrokenLinks: 'ignore',
   onBrokenAnchors: 'ignore',
@@ -98,10 +98,20 @@ export default {
   // as a preview, which stands for the captures that a marker of the sources still waits for
   const place = (from, name) => cpSync(from, join(preview, 'img/landing/run', name));
   const picture = join(DOCS, 'static/img/landing/plant-belt-to-sensor-en.png');
-  for (const name of ['plant-light', 'program-light-en-0', 'program-light-en-1', 'program-light-en-2']) place(picture, `${name}.webp`);
+  for (const look of ['light', 'dark'])
+    for (const name of [`plant-${look}`, ...[0, 1, 2].map((state) => `program-${look}-en-${state}`)]) place(picture, `${name}.webp`);
   // a video of the length of the real one, in which the grey of a frame says its number: 191 frames of `16 + N`, 50 a second (ffmpeg
   // -f lavfi -i "color=c=black:s=64x36:r=50:d=3.82,format=yuv420p,geq=lum='16+N':cb=128:cr=128" -c:v libvpx-vp9 -crf 20 -b:v 0 -g 10)
-  for (const kind of ['webm', 'mp4']) place(join(DOCS, 'src/components/PlantVideo/frame-number.webm'), `plant-light.${kind}`);
+  for (const name of ['plant-light.webm', 'plant-light.mp4', 'plant-dark.webm', 'plant-dark.mp4'])
+    place(join(DOCS, 'src/components/PlantVideo/frame-number.webm'), name);
+  // an old capture that a marker waits to replace, and the provisional one of its name
+  for (const [folder, text] of [
+    [join(site, 'static'), 'old'],
+    [preview, 'provisional'],
+  ]) {
+    mkdirSync(join(folder, 'img/learn'), { recursive: true });
+    writeFileSync(join(folder, 'img/learn/lesson-checked-en.png'), text);
+  }
   const size = { plant: [1400, 624], program: [1400, 624] };
   writeFileSync(join(preview, 'img/landing/run/run.json'), JSON.stringify({ frames: 191, fps: 50, signals, size, end: END }));
 
@@ -153,6 +163,9 @@ const goTo = (at) =>
   })()`);
 
 for (const [page, width, height] of [
+  // WCAG 1.4.10: a page of 1280 px at 400 %
+  ['', 320, 640],
+  ['download/', 320, 640],
   ['', 390, 844],
   ['', 1440, 900],
   ['download/', 390, 844],
@@ -192,12 +205,69 @@ test(
       expect(shown.dark.length).toBeGreaterThan(1);
       expect(Math.min(...shown.dark)).toBeGreaterThan(0);
       expect(Math.max(...shown.light)).toBe(0);
+      // a button and a slider that would do nothing yet are not offered
+      const offered = await cdp.evaluate(
+        `[...document.querySelectorAll('main figure :is(button, input)')].map((one) => getComputedStyle(one).visibility)`,
+      );
+      expect(offered).toEqual(['hidden', 'hidden']);
     } finally {
       await cdp.command('Network.setBlockedURLs', { urls: [] });
     }
   },
   LIMIT,
 );
+
+test('a preview shows the provisional capture, not the old one of its name', () => {
+  for (const folder of ['', 'xx/'])
+    expect(readFileSync(join(site, 'build', folder, 'img/learn/lesson-checked-en.png'), 'utf8')).toBe('provisional');
+});
+
+for (const [width, height] of [
+  [360, 640],
+  [1024, 768],
+])
+  test(
+    `nothing of the run changes its size at ${width} px when its text does`,
+    async () => {
+      await open('', width, height, 'reduce');
+      const sizes = () =>
+        cdp.evaluate(`['main figure', 'main figure img[src*="plant-"]'].map((part) => {
+          const { width, height } = document.querySelector(part).getBoundingClientRect();
+          return [Math.round(width), Math.round(height)];
+        })`);
+      const first = await sizes();
+      for (const at of [1_000, END]) {
+        await goTo(at);
+        await pause(300);
+        expect(await sizes()).toEqual(first);
+      }
+    },
+    LIMIT,
+  );
+
+for (const [look, other] of [
+  ['light', 'dark'],
+  ['dark', 'light'],
+])
+  test(
+    `the page in ${look} fetches no picture of the ${other} look, and asks for its own first`,
+    async () => {
+      await open(`?docusaurus-theme=${look}`, 390, 844, 'reduce');
+      await pause(500);
+      const [names, first] = await cdp.evaluate(`(() => {
+        const file = (address) => address.split('/').at(-1);
+        const fetched = performance.getEntriesByType('resource').map((entry) => entry.name);
+        const asked = [...document.querySelectorAll('link[rel=preload][href*="/landing/run/"]')];
+        return [
+          fetched.filter((name) => name.includes('/landing/run/')).map(file),
+          asked.map((link) => link.fetchPriority + ' ' + file(link.href)),
+        ];
+      })()`);
+      expect([...new Set(names)].sort()).toEqual([`plant-${look}.webp`, `program-${look}-en-0.webp`]);
+      expect(first.sort()).toEqual([`high plant-${look}.webp`, `high program-${look}-en-0.webp`]);
+    },
+    LIMIT,
+  );
 
 /** What a visitor has of the run at this moment. */
 const runNow = () =>
@@ -214,9 +284,9 @@ const runNow = () =>
       at: Number(figure.querySelector('input')?.value),
       cursor: Number(figure.style.getPropertyValue('--at')) * ${END},
       frame,
-      program: Number(/program-light-en-(\\d)/.exec([...figure.querySelectorAll('img')].map((image) => image.src).join())[1]),
+      program: Number(/program-(?:light|dark)-en-(\\d)/.exec([...figure.querySelectorAll('img')].map((image) => image.src).join())[1]),
       text: figure.querySelector('[aria-live]').textContent,
-      button: figure.querySelector('button')?.textContent,
+      button: figure.querySelector('button')?.innerText.trim(),
       live: figure.querySelector('[aria-live]').getAttribute('aria-live'),
       invites: Boolean(figure.querySelector('figcaption a')),
       focus: document.activeElement.tagName,
@@ -268,7 +338,7 @@ test(
           now: performance.now(),
           video: video.currentTime * 1000,
           cursor: Number(figure.style.getPropertyValue('--at')) * ${END},
-          program: Number(/program-light-en-(\\d)/.exec([...figure.querySelectorAll('img')].map((image) => image.src).join())[1]),
+          program: Number(/program-(?:light|dark)-en-(\\d)/.exec([...figure.querySelectorAll('img')].map((image) => image.src).join())[1]),
           text: figure.querySelector('[aria-live]').textContent,
         });
         requestAnimationFrame(look);
@@ -355,6 +425,8 @@ test(
     await pause(800);
     const there = await runNow();
     expect(there).toMatchObject({ at: 800, program: 1, button: words.play });
+    // the slider says the time, and the text beside it what happens then: neither repeats the other
+    expect(await cdp.evaluate(`document.querySelector('main input[type=range]').getAttribute('aria-valuetext')`)).toBe('0.8 seconds');
     close(there.frame, 40);
   },
   LIMIT,
