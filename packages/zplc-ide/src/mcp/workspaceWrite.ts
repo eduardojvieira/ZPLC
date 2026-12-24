@@ -566,9 +566,9 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
         'MCP_MANIFEST_DROPS',
         'The new zplc.json leaves out what the saved one has; nothing was written.',
         `Missing: ${dropped.join(', ')}.`.slice(0, 512),
-        lost.some(({ doubt }) => doubt)
-          ? 'A list has fields that you are not shown, and they cannot be put back in the list you sent. Read zplc://project/manifest ' +
-              'and send that list with its items in the order it was read, each with its name; add new items with a name of their own.'
+        lost.some(({ inList }) => inList)
+          ? 'A list has something you are not shown, and the list you sent does not say where it goes. Read zplc://project/manifest and ' +
+              'send that list as it is there, with new ones at the end. The person changes or renames by hand an item that omitted names.'
           : 'Read zplc://project/manifest and keep every section in the new file. If the person asked to remove one, name it in ' +
               'removeFromManifest. The fields listed in omitted are kept by the server: do not name them.',
         { dropped: dropped.slice(0, MAX_DIAGNOSTICS) },

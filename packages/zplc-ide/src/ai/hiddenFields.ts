@@ -1,9 +1,9 @@
 /**
  * What an assistant was not shown of zplc.json, put back into the file it sends (R4-26): it cannot keep a field it does not know of.
  *
- * A hidden field goes back to its own place or nowhere. The items of a list are told apart by a shown name that is unique in the saved
- * and in the sent list, or by a list that came back as it was shown. Anything else is a doubt, and a doubt is refused: no answer here
- * says what is hidden, nor whether a value that was sent is the hidden one.
+ * A hidden field goes back to its own place or nowhere. An item of a list is the one it was when the list came back as it was shown, with
+ * new items at its end at most, or when it has a name that is unique in both lists and every shown field as it was. Anything else is
+ * a doubt, and a doubt is refused: no answer here says what is hidden, nor whether a value that was sent is the hidden one.
  */
 import { hiddenPlaces, type Hidden, type Step } from './manifestPrivacy.js';
 
@@ -14,46 +14,49 @@ const textOf = (value: unknown): string =>
 export const sameJson = (left: unknown, right: unknown): boolean => textOf(left) === textOf(right);
 
 const nameOf = (item: unknown): string | undefined => (isObject(item) && typeof item.name === 'string' ? item.name : undefined);
-const restOf = (item: unknown): string => (isObject(item) ? textOf({ ...item, name: undefined }) : textOf(item));
+/** Whether an item that was sent has every shown field of `shown` as it was, whatever its name; it may have more. */
+const hasFieldsOf = (shown: unknown, item: unknown): boolean =>
+  isObject(shown) &&
+  isObject(item) &&
+  Object.keys(shown).every((key) => key === 'name' || (Object.hasOwn(item, key) && sameJson(shown[key], item[key])));
 
-/** Where the item `index` of a list went: its place in the list that was sent, or `gone`, `renamed` or `doubt`. */
-function itemIn(shown: readonly unknown[], sent: readonly unknown[], index: number): number | 'gone' | 'renamed' | 'doubt' {
-  if (sameJson(shown, sent)) return index;
+/** Why a hidden place has none in what was sent: its item or its section is gone, came under another name, or cannot be told. */
+type Unfound = 'gone' | 'renamed' | 'doubt' | 'shape';
+
+/** Where the item `index` of a list went. */
+function itemIn(shown: readonly unknown[], sent: readonly unknown[], index: number): number | Unfound {
+  if (sameJson(shown, sent.slice(0, shown.length))) return index;
   const name = nameOf(shown[index]);
   const named = (list: readonly unknown[]) => list.flatMap((item, at) => (nameOf(item) === name ? [at] : []));
   if (name === undefined || named(shown).length !== 1 || named(sent).length > 1) return 'doubt';
-  const own = restOf(shown[index]);
+  // everything of this item under a name the list did not have: it was renamed, also when its name was given to another
+  const names = new Set(shown.map(nameOf));
+  if (sent.some((item) => !names.has(nameOf(item)) && hasFieldsOf(shown[index], item))) return 'renamed';
   const at = named(sent)[0];
-  // the name went to what was another item, or this item came back under another name
-  const isOther = (rest: string) => rest !== own && shown.some((item, place) => place !== index && restOf(item) === rest);
-  if (at !== undefined) return isOther(restOf(sent[at])) ? 'doubt' : at;
-  const renamed = sent.some((item) => restOf(item) === own && !shown.some((other) => nameOf(other) === nameOf(item)));
-  return renamed ? 'renamed' : 'gone';
+  if (at === undefined) return 'gone';
+  // the same name on other fields may be another item: an item that was edited cannot be told from one that took its place
+  return hasFieldsOf(shown[index], sent[at]) ? at : 'doubt';
 }
 
 /** The list or the object that holds a hidden place in what was sent, with its key there; or why there is none. */
-function holderOf(
-  { steps }: Hidden,
-  shown: unknown,
-  sent: unknown,
-): { holder: Record<Step, unknown>; key: Step } | 'gone' | 'renamed' | 'doubt' {
+function holderOf({ steps }: Hidden, shown: unknown, sent: unknown): { holder: Record<Step, unknown>; key: Step } | Unfound {
   let seen: unknown = shown;
   let to: unknown = sent;
   for (const [depth, step] of steps.entries()) {
     let key: Step = step;
     if (typeof step === 'number') {
-      if (!Array.isArray(to) || !Array.isArray(seen)) return 'doubt';
+      if (!Array.isArray(to) || !Array.isArray(seen)) return 'shape';
       const at = itemIn(seen, to, step);
       if (typeof at === 'string') return at;
       key = at;
-    } else if (!isObject(to)) return 'doubt';
+    } else if (!isObject(to)) return 'shape';
     const holder = to as unknown as Record<Step, unknown>;
     if (depth === steps.length - 1) return { holder, key };
     if (!Object.hasOwn(holder, key)) return 'gone';
     to = holder[key];
     seen = (seen as Record<Step, unknown>)[step];
   }
-  return 'doubt';
+  return 'shape';
 }
 
 /** Writes a key where the saved file has it, between the ones that are there. */
@@ -86,8 +89,8 @@ export interface Restored {
   replaced: string[];
   /** The hidden places that `removed` names and that were left out. */
   removed: Array<{ path: string; alias: string }>;
-  /** The hidden places with no place of their own in what was sent; `doubt` when it is the order of a list that does not say. */
-  unplaced: Array<{ path: string; alias: string; doubt: boolean }>;
+  /** The hidden places with no place of their own in what was sent; `inList` when a list does not say which item it is of. */
+  unplaced: Array<{ path: string; alias: string; inList: boolean }>;
 }
 
 export function restoreHidden(saved: unknown, sent: unknown, removed: readonly string[] = []): Restored {
@@ -103,7 +106,7 @@ export function restoreHidden(saved: unknown, sent: unknown, removed: readonly s
     const there = typeof at === 'string' || !Object.hasOwn(at.holder, at.key) ? undefined : at.holder[at.key];
     if (!empty(there) && !sameJson(there, part)) found.replaced.push(path);
     else if (named) found.removed.push({ path, alias });
-    else if (typeof at === 'string') found.unplaced.push({ path, alias, doubt: at !== 'gone' });
+    else if (typeof at === 'string') found.unplaced.push({ path, alias, inList: at === 'doubt' || at === 'renamed' });
     else {
       if (typeof at.key === 'string') setInOrder(at.holder, valueAt(saved, steps.slice(0, -1)) as Record<string, unknown>, at.key);
       else at.holder[at.key] = valueAt(saved, steps);
