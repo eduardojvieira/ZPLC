@@ -4,7 +4,7 @@
     {
       "intent": "the permissive and the stop gathered in one bracket",
       "files": {
-        "src/MotorPlant.il": "PROGRAM MotorPlant\nVAR_INPUT\n    Start AT %I0.0 : BOOL;\n    Stop AT %I0.1 : BOOL;\n    AtSpeed AT %I0.2 : BOOL;\n    GuardClosed AT %I0.3 : BOOL;\nEND_VAR\nVAR_OUTPUT\n    Command AT %Q0.0 : BOOL;\n    Running AT %Q0.1 : BOOL;\nEND_VAR\n\n        LD    Start\n        OR    Command\n        AND(  GuardClosed\n        ANDN  Stop\n        )\n        ST    Command\n        AND   AtSpeed\n        ST    Running\nEND_PROGRAM\n"
+        "src/MotorPlant.il": "PROGRAM MotorPlant\nVAR_INPUT\n    Start AT %I0.0 : BOOL;\n    Stop AT %I0.1 : BOOL;\n    AtSpeed AT %I0.2 : BOOL;\n    GuardClosed AT %I0.3 : BOOL;\nEND_VAR\nVAR_OUTPUT\n    Command AT %Q0.0 : BOOL;\n    Running AT %Q0.1 : BOOL;\nEND_VAR\nVAR\n    StartPress : R_TRIG;\nEND_VAR\n\n        CAL   StartPress(CLK := Start)\n        LD    StartPress.Q\n        OR    Command\n        AND(  GuardClosed\n        ANDN  Stop\n        )\n        ST    Command\n        AND   AtSpeed\n        ST    Running\nEND_PROGRAM\n"
       }
     }
   ],
@@ -31,6 +31,24 @@
       "intent": "copies Command to Running without waiting for AtSpeed",
       "files": {
         "src/MotorPlant.il": "PROGRAM MotorPlant\nVAR_INPUT\n    Start AT %I0.0 : BOOL;\n    Stop AT %I0.1 : BOOL;\n    AtSpeed AT %I0.2 : BOOL;\n    GuardClosed AT %I0.3 : BOOL;\nEND_VAR\nVAR_OUTPUT\n    Command AT %Q0.0 : BOOL;\n    Running AT %Q0.1 : BOOL;\nEND_VAR\n\n        LD    Start\n        OR    Command\n        ANDN  Stop\n        AND   GuardClosed\n        ST    Command\n        ST    Running\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "reads the level of Start, so a held Start restarts the motor when the guard closes",
+      "files": {
+        "src/MotorPlant.il": "PROGRAM MotorPlant\nVAR_INPUT\n    Start AT %I0.0 : BOOL;\n    Stop AT %I0.1 : BOOL;\n    AtSpeed AT %I0.2 : BOOL;\n    GuardClosed AT %I0.3 : BOOL;\nEND_VAR\nVAR_OUTPUT\n    Command AT %Q0.0 : BOOL;\n    Running AT %Q0.1 : BOOL;\nEND_VAR\n\n        LD    Start\n        OR    Command\n        ANDN  Stop\n        AND   GuardClosed\n        ST    Command\n        AND   AtSpeed\n        ST    Running\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "skips R_TRIG while the guard is open, so a Start pressed with the guard open starts the motor when the guard closes",
+      "files": {
+        "src/MotorPlant.il": "PROGRAM MotorPlant\nVAR_INPUT\n    Start AT %I0.0 : BOOL;\n    Stop AT %I0.1 : BOOL;\n    AtSpeed AT %I0.2 : BOOL;\n    GuardClosed AT %I0.3 : BOOL;\nEND_VAR\nVAR_OUTPUT\n    Command AT %Q0.0 : BOOL;\n    Running AT %Q0.1 : BOOL;\nEND_VAR\nVAR\n    StartPress : R_TRIG;\nEND_VAR\n\n        LD    GuardClosed\n        JMPCN Skip\n        CAL   StartPress(CLK := Start)\nSkip:   LD    StartPress.Q\n        OR    Command\n        ANDN  Stop\n        AND   GuardClosed\n        ST    Command\n        AND   AtSpeed\n        ST    Running\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "takes the edge of Start AND GuardClosed, so closing the guard is an edge",
+      "files": {
+        "src/MotorPlant.il": "PROGRAM MotorPlant\nVAR_INPUT\n    Start AT %I0.0 : BOOL;\n    Stop AT %I0.1 : BOOL;\n    AtSpeed AT %I0.2 : BOOL;\n    GuardClosed AT %I0.3 : BOOL;\nEND_VAR\nVAR_OUTPUT\n    Command AT %Q0.0 : BOOL;\n    Running AT %Q0.1 : BOOL;\nEND_VAR\nVAR\n    StartPress : R_TRIG;\n    Both : BOOL;\nEND_VAR\n\n        LD    Start\n        AND   GuardClosed\n        ST    Both\n        CAL   StartPress(CLK := Both)\n        LD    StartPress.Q\n        OR    Command\n        ANDN  Stop\n        AND   GuardClosed\n        ST    Command\n        AND   AtSpeed\n        ST    Running\nEND_PROGRAM\n"
       }
     }
   ]
