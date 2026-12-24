@@ -1149,6 +1149,7 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/gesture.test.ts","test":"one drag is one undo step, and the selection comes back (LNG-010, WP-55)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/gesture.test.ts","test":"which changes of a canvas end a gesture (LNG-010)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/ld/graphModel.test.ts","test":"LD selection (LNG-010)"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/editors/ld/ldNested.test.tsx","test":"LNG-010 the field that an edit changed is part of its gesture, so undo does not join two of them"},
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/sfc/graphModel.test.ts","test":"SFC selection (LNG-010)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/visualHistory.test.ts","test":"visual snapshot history (LNG-010)"},
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"28i An element dropped on a rung is inserted as the keyboard inserts it","partial":true},

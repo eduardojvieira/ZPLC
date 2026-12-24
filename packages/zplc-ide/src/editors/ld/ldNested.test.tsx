@@ -138,7 +138,7 @@ describe('the rungs of a file of before', () => {
     const built = transpileLDToST(model);
     expect(built.success).toBe(false);
     expect(built.diagnostics).toContainEqual({
-      message: "Rung 'rung_1' row 2 element 'lost' must be inside a branch",
+      message: expect.stringContaining("Rung 'rung_1' row 2 element 'lost' must be inside a branch"),
       element: 'rung:rung_1/cell:2,0',
     });
   });

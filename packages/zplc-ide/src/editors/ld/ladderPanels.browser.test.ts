@@ -16,6 +16,11 @@ const t = translatorFor('en').t;
 const project = (path: string) => readFileSync(join(import.meta.dir, '..', '..', '..', 'projects', path), 'utf8');
 const STOP = project('ld_nc_stop/src/NcStop.ld.json');
 const BLINKY = project('blinky/src/main.ld.json');
+const CROSSED = readFileSync(
+  join(import.meta.dir, '..', '..', '..', '..', '..', 'conformance', 'lng', 'lng-021-ld-nested-parallel-branches.ld.json'),
+  'utf8',
+);
+const FIRST = (JSON.parse(CROSSED) as Ladder).rungs[0]!.grid.flat().find((cell) => cell.element !== null)!.element!.id;
 
 interface Ladder {
   variables: { local: Array<{ name: string; type: string }>; outputs: Array<{ name: string; address?: string }> };
@@ -49,6 +54,8 @@ describe('the ladder with its panels open together', () => {
     for (const [name, content, element] of [
       ['a contact', STOP, 'e0_1_1'],
       ['a timer', BLINKY, 'ton_off'],
+      // a notice and its button are over this rung
+      ['a rung with crossed paths', CROSSED, FIRST],
     ] as const)
       test(`${width}x768, ${name}: the rung, a row of the table and a field of the properties are in view`, async () => {
         await open(content, width);
@@ -65,6 +72,17 @@ describe('the ladder with its panels open together', () => {
         );
         expect(seen).toEqual({ element: true, row: true, add: true, property: true });
       });
+
+  test('the button of the notice over a rung is reached with the panels open, and one press puts the paths in order', async () => {
+    await open(CROSSED, 1024);
+    await pick(FIRST);
+    expect(await app.eval<string>(`document.querySelector('[data-ld-rung-faults]').getAttribute('data-ld-rung-faults')`)).toBe('crossed');
+    await app.click('[data-ld-rung-faults] button');
+    await app.until('the notice gone', `document.querySelector('[data-ld-rung-faults]') === null`);
+    await app.press('Ctrl+z');
+    await app.until('the notice back', `document.querySelector('[data-ld-rung-faults]') !== null`);
+    expect(await ladder()).toEqual(JSON.parse(CROSSED));
+  });
 
   test('F2 on an element whose properties are open declares a new name: the table, the properties and the diagram show it', async () => {
     await open(STOP);
