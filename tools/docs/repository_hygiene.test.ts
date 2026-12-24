@@ -87,6 +87,9 @@ describe('repository hygiene: the non-functional items of the requirement are no
   it('ignores no capture of the site, whatever its format', () => {
     const scenes = SCENE_INDEX.flatMap(({ id }) => [sceneFile(id), sceneFile(id, 'dark'), sceneFile(id, 'dark', true)]);
     expect([...LANDING_RUN_FILES, ...scenes].filter((file) => isIgnored(`docs/static/img/${file}`))).toEqual([]);
+    // and no other picture or video of those formats enters by accident
+    const others = ['landing/a.webp', 'landing/run/old/a.webm', 'learn/a.mp4', 'plant/a.webp'];
+    expect(others.filter((file) => !isIgnored(`docs/static/img/${file}`))).toEqual([]);
   });
 });
 
