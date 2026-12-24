@@ -1128,6 +1128,7 @@
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"9 Undo after switching tabs"}
   ],
   "LNG-010": [
+    {"kind":"unit","ref":"packages/zplc-ide/src/editors/declare/DeclarePane.browser.test.ts","test":"what is undone and what is deleted in the table of variables (LNG-010, LNG-031)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/gesture.test.ts","test":"one drag is one undo step, and the selection comes back (LNG-010, WP-55)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/gesture.test.ts","test":"which changes of a canvas end a gesture (LNG-010)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/ld/graphModel.test.ts","test":"LD selection (LNG-010)"},
