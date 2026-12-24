@@ -3,7 +3,7 @@
  * and the Tab key reach the same things; each change is one step of the history, and one the build refuses is not made.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { useT, type MessageKey } from '../../i18n';
 import {
@@ -20,8 +20,10 @@ import {
   type VisualModel,
 } from '../../models/declarations';
 import { AlertDialog, Button, DataGrid, IconButton, Select, type DataGridColumn } from '../../ui';
+import { compilerMessageText } from '../../langsvc/compilerMessageText';
 import { announce } from '../../utils/announce';
 import { openProjectFiles, useProjectTypes } from '../useProjectBlocks';
+import { addressWarnings } from './addresses';
 import { CommitField } from './CommitField';
 import { Refusal } from './Refusal';
 import { declarationRefusal, initialValueText, parseInitialValue, sampleOf, typesOf, type DeclarationField } from './rules';
@@ -37,6 +39,7 @@ const GRID_CLASS =
   '[&_td:nth-child(3)]:w-36 [&_td:nth-child(4)]:w-28 [&_td:nth-child(5)]:w-28 [&_.ui-input]:w-full [&_.ui-input]:min-w-0 ' +
   '[&_.ui-input]:!min-h-7 [&_.ui-input]:!h-7 [&_.ui-input]:!px-1 [&_.ui-input]:!bg-transparent [&_.ui-input]:!border-transparent ' +
   '[&_.ui-input:hover]:!border-[var(--border-color)] [&_.ui-input:focus]:!border-[var(--color-accent-blue)] ' +
+  '[&_.ui-input[data-warned]]:!border-[var(--color-accent-yellow)] ' +
   '[&_.ui-input[aria-invalid=true]]:!border-[var(--color-accent-red)]';
 const keyOf = ({ section, index }: DeclarationPlace) => `${section}:${index}`;
 
@@ -47,13 +50,16 @@ interface VariableTableProps {
 }
 
 export function VariableTable({ document, readOnly, onChange }: VariableTableProps) {
-  const { t, tn } = useT();
+  const { t, tn, locale } = useT();
   const { language, model } = document;
   const rows = declarationsOf(model);
   // the list is new after every edit of any file; the types are asked of the build again only when the project declares others
   const names = useProjectTypes().join(' ');
   const [refusal, setRefusal] = useState<{ at: string; text: string } | null>(null);
   const [asked, setAsked] = useState<{ row: Row; uses: number } | null>(null);
+  const warnings = addressWarnings(model.variables ?? {});
+  const warned = new Set(warnings.map(({ place }) => keyOf(place)));
+  const warningId = useId();
   const root = useRef<HTMLDivElement>(null);
   // a row that is new, or that moved to another section, takes the focus when it is drawn
   const wanted = useRef<string | null>(null);
@@ -89,7 +95,7 @@ export function VariableTable({ document, readOnly, onChange }: VariableTablePro
         refused.field === 'name' && variable.name === ''
           ? t('declare.refused.noName')
           : `${t(`declare.refused.${refused.field}`, { value })} ${t('declare.refused.said', {
-              reason: refused.reason ?? t('declare.noPlace'),
+              reason: refused.reason === undefined ? t('declare.noPlace') : compilerMessageText(refused.reason, locale),
             })}`;
     } else if (renamed && countUses(document, variable.name) > 0) text = t('declare.refused.renameUsed', { name: variable.name });
     if (text !== undefined) {
@@ -146,6 +152,8 @@ export function VariableTable({ document, readOnly, onChange }: VariableTablePro
         value={value}
         readOnly={readOnly}
         field={`${keyOf(row)}:${name}`}
+        aria-describedby={name === 'address' && warned.has(keyOf(row)) ? warningId : undefined}
+        warned={name === 'address' && warned.has(keyOf(row))}
         placeholder={name === 'address' ? `${String(sample).slice(0, 2)}…` : undefined}
         className={name === 'comment' ? 'w-full' : 'w-full font-mono'}
         onRevert={() => setRefusal(null)}
@@ -260,6 +268,29 @@ export function VariableTable({ document, readOnly, onChange }: VariableTablePro
           </Button>
         )}
         <Refusal text={refusal?.text} />
+        {/* in the place of a refusal when there is none: it changes nothing, and it goes when the address does */}
+        {warnings.length > 0 && (
+          <p
+            id={warningId}
+            role="status"
+            hidden={refusal !== null}
+            className="max-h-8 min-w-0 flex-1 overflow-y-auto px-1.5 text-xs text-[var(--color-accent-yellow)]"
+          >
+            {warnings
+              .map((warning) =>
+                warning.kind === 'shared'
+                  ? t('declare.warn.shared', { name: warning.name, other: warning.other, address: warning.address })
+                  : t('declare.warn.size', {
+                      name: warning.name,
+                      type: warning.type,
+                      own: warning.own,
+                      address: warning.address,
+                      bits: warning.bits,
+                    }),
+              )
+              .join(' ')}
+          </p>
+        )}
       </div>
       <AlertDialog
         open={asked !== null}

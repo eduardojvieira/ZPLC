@@ -10,10 +10,10 @@ export type PaneView = 'variables' | 'element' | 'closed';
 
 export const usePaneState = create<{ views: ReadonlyMap<string, PaneView>; focus: number }>(() => ({ views: new Map(), focus: 0 }));
 
-/** Shows the view, and moves the focus into the pane. */
+/** Shows the view, and moves the focus to its button, or back to the diagram when it closes. */
 export function showPane(file: string | null, view: PaneView): void {
   if (file === null) return;
-  usePaneState.setState((state) => ({ views: new Map(state.views).set(file, view), focus: state.focus + (view === 'closed' ? 0 : 1) }));
+  usePaneState.setState((state) => ({ views: new Map(state.views).set(file, view), focus: state.focus + 1 }));
 }
 
 /** The view a file opens with, when nobody chose one yet. The focus stays where it is. */

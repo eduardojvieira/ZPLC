@@ -24,11 +24,22 @@ export interface CommitFieldProps {
   placeholder?: string;
   list?: string;
   className?: string;
+  /** What the field holds is taken, and something is said of it. */
+  warned?: boolean;
   /** Marks the field for the focus: a new row, a new action. */
   field?: string;
 }
 
-export function CommitField({ value, onCommit, area = false, readOnly = false, field, onRevert, ...rest }: CommitFieldProps) {
+export function CommitField({
+  value,
+  onCommit,
+  area = false,
+  readOnly = false,
+  warned = false,
+  field,
+  onRevert,
+  ...rest
+}: CommitFieldProps) {
   const [draft, setDraft] = useState(value);
   const [refused, setRefused] = useState(false);
   const shown = useRef(value);
@@ -59,6 +70,7 @@ export function CommitField({ value, onCommit, area = false, readOnly = false, f
     spellCheck: false,
     autoComplete: 'off',
     'data-declare-field': field,
+    'data-warned': warned ? '' : undefined,
     'data-applied': draft === value && !refused ? '' : undefined,
     'aria-invalid': refused || undefined,
     onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {

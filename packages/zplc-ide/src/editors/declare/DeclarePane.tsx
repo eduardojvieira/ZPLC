@@ -13,11 +13,15 @@ import { useSelection } from '../../shell/useSelection';
 import { useIDEStore } from '../../store/useIDEStore';
 import type { ProjectFileWithHandle } from '../../types';
 import { Button } from '../../ui';
+import { actionFor } from '../keymap';
 import { getVisualSelection, visualFileKey } from '../visualSelection';
 import type { VisualGesture } from '../visualHistory';
 import { ChartElementPanel } from './ChartElementPanel';
 import { openPane, togglePane, usePaneState, type PaneView } from './paneState';
 import { VariableTable } from './VariableTable';
+
+const KEYMAP_OF = { LD: 'ld', FBD: 'fbd', SFC: 'sfc' } as const;
+const CANVAS = '.zplc-visual-editor[role="region"], .zplc-visual-editor [role="region"]';
 
 interface DeclarePaneProps {
   file: ProjectFileWithHandle;
@@ -34,14 +38,16 @@ export function DeclarePane({ file, document, onChange, children }: DeclarePaneP
   const count = declarationsOf(document.model).length;
   const view = usePaneState((state) => state.views.get(key)) ?? 'closed';
   const focus = usePaneState((state) => state.focus);
-  const body = useRef<HTMLDivElement>(null);
+  const section = useRef<HTMLElement>(null);
   const seen = useRef(focus);
   // only when the file is opened: deleting the last variable does not open what the person closed
   useEffect(() => openPane(key, count === 0 ? 'variables' : 'closed'), [key]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (seen.current === focus) return;
     seen.current = focus;
-    body.current?.querySelector<HTMLElement>('input, select, textarea, button:not(:disabled)')?.focus();
+    // on the button of the view, where the same key closes it, and Tab goes on to what it shows; not in a name, that would take the key
+    const button = section.current?.querySelector<HTMLElement>('[data-declare-view][aria-expanded="true"]');
+    (button ?? section.current?.parentElement?.querySelector<HTMLElement>(CANVAS))?.focus({ preventScroll: true });
   }, [focus]);
 
   // what is selected in this chart: one step or one transition
@@ -79,6 +85,15 @@ export function DeclarePane({ file, document, onChange, children }: DeclarePaneP
   return (
     <div className="group/editor flex h-full min-h-0 w-full flex-col [container:studio-editor/size]">
       <section
+        ref={section}
+        onKeyDown={(event) => {
+          // the keys of the canvas that show and hide this pane are its own too, but where a letter is text
+          if (!(event.target instanceof HTMLButtonElement)) return;
+          const command = actionFor(KEYMAP_OF[document.language], event);
+          if (command !== 'showVariables' && command !== 'editElement') return;
+          event.preventDefault();
+          togglePane(key, command === 'showVariables' ? 'variables' : 'element');
+        }}
         aria-label={t('declare.pane')}
         data-declare-pane
         className={
@@ -93,7 +108,7 @@ export function DeclarePane({ file, document, onChange, children }: DeclarePaneP
           {document.language === 'SFC' && button('element', elementLabel, 'A')}
         </div>
         {view !== 'closed' && (
-          <div ref={body} id={`${key}-declare`} className="flex min-h-0 flex-col px-2 pb-1">
+          <div id={`${key}-declare`} className="flex min-h-0 flex-col px-2 pb-1">
             {view === 'variables' || document.language !== 'SFC' ? (
               <VariableTable key={key} document={document} readOnly={readOnly} onChange={commit} />
             ) : (

@@ -16,6 +16,7 @@ import {
   type VisualLanguage,
 } from '../../models/declarations';
 import { collectProjectBlocks, type ProjectSourceFile } from '../../models/projectBlocks';
+import type { SFCAction, SFCModel } from '../../models/sfc';
 import { parseConstant } from '../fbd/constantText';
 
 export type DeclarationField = 'name' | 'type' | 'address' | 'initialValue' | 'comment';
@@ -26,9 +27,10 @@ export interface DeclarationRefusal {
   reason?: string;
 }
 
-const PROBE = 'DeclarationProbe';
+// names that no program has: a variable with the name of a part of the probe would be refused for the probe, not for itself
+const PROBE = 'Zplc_Declaration_Probe_';
 /** The name of a variable of the probe whose own name is not what is asked about. */
-const OTHER_NAME = 'ProbedVariable';
+const OTHER_NAME = 'Zplc_Probed_Variable_';
 
 type Tables = Record<DeclarationSection, Declaration[]>;
 const tables = (section: DeclarationSection, variable: Declaration): Tables => ({
@@ -43,7 +45,11 @@ function probe(language: VisualLanguage, variables: Tables, rest: Record<string,
   const body = {
     LD: { rungs: [] },
     FBD: { blocks: [], connections: [] },
-    SFC: { steps: [{ id: 'probe_step', name: 'ProbeStep', isInitial: true, position: { x: 0, y: 0 } }], transitions: [], actions: [] },
+    SFC: {
+      steps: [{ id: 'zplc_probe_step_', name: 'Zplc_Probe_Step_', isInitial: true, position: { x: 0, y: 0 } }],
+      transitions: [],
+      actions: [],
+    },
   }[language];
   return JSON.stringify({ name: PROBE, variables, ...body, ...rest });
 }
@@ -74,7 +80,9 @@ function problemsOf(content: string, language: VisualLanguage, project: readonly
   } catch (error) {
     if (!(error instanceof CompilerError)) throw error;
     // an error of another file of the project is not about this declaration: the build says it
-    return error.errors.filter((each) => each.sourceRef === PROBE).map((each) => each.detail);
+    return error.errors
+      .filter((each) => each.sourceRef === PROBE)
+      .map((each) => each.detail.replace(/^Compilation of '[^']*' failed: /, ''));
   }
 }
 
@@ -88,7 +96,8 @@ function refusedFields(
   // the person knows the variable by its own name, not by the one it has in the probe
   const problems = (where: DeclarationSection, candidate: Declaration) =>
     problemsOf(probe(language, tables(where, candidate)), language, project).map((each) => each.replaceAll(OTHER_NAME, variable.name));
-  if (problems(section, variable).length === 0) return droppedFields(language, section, variable);
+  if (problems(section, variable).length === 0)
+    return [...droppedFields(language, section, variable), ...contraryAddress(section, variable, project)];
   const refused: DeclarationRefusal[] = [];
   const name = problems('local', { name: variable.name, type: 'BOOL' });
   if (name.length > 0) refused.push({ field: 'name', reason: name[0] });
@@ -102,6 +111,21 @@ function refusedFields(
     if (found.length > 0) refused.push({ field, reason: found[0] });
   }
   return refused.length > 0 ? refused : [{ field: 'name', reason: problems(section, variable)[0] }];
+}
+
+/**
+ * An output at an address of the inputs, or an input at one of the outputs. The translation of FBD and of SFC takes it, and nothing the
+ * program writes arrives: what the one of Ladder says of it is said in the three.
+ */
+function contraryAddress(
+  section: DeclarationSection,
+  { name, address }: Declaration,
+  project: readonly ProjectSourceFile[],
+): DeclarationRefusal[] {
+  const area = /^%([IQ])/i.exec(address ?? '')?.[1]?.toUpperCase();
+  if (!(section === 'outputs' && area === 'I') && !(section === 'inputs' && area === 'Q')) return [];
+  const [reason] = problemsOf(probe('LD', tables(section, { name, type: 'BOOL', address })), 'LD', project);
+  return reason === undefined ? [] : [{ field: 'address', reason }];
 }
 
 /** The fields the translation of the language leaves out without a word: a person would write them and nothing would happen. */
@@ -143,6 +167,30 @@ export function declarationRefusal(
   const named: Tables = { ...others, [section]: [...others[section], variable] };
   const reason = problemsOf(probe(language, named, rest), language, project).find((problem) => !without.has(problem));
   return reason === undefined || (before && before.name === variable.name) ? undefined : { field: 'name', reason };
+}
+
+/**
+ * What the build says of the body of an action (LNG-033), or undefined. The body is judged alone, in a chart with the variables and the
+ * steps of this one: what is wrong elsewhere in the chart is not said here.
+ */
+export function bodyRefusal(model: SFCModel, action: SFCAction, project: readonly ProjectSourceFile[]): string | undefined {
+  const build = (body: string) =>
+    problemsOf(
+      JSON.stringify({
+        ...model,
+        name: PROBE,
+        steps: model.steps.map((step, index) => ({
+          ...step,
+          actions: index === 0 ? [{ qualifier: 'N', actionName: action.id }] : [],
+        })),
+        transitions: [],
+        actions: [{ ...action, body }],
+      }),
+      'SFC',
+      project,
+    );
+  const without = new Set(build(';'));
+  return build(action.body).find((problem) => !without.has(problem));
 }
 
 const SAMPLES: Record<'address' | 'initialValue', readonly unknown[]> = {

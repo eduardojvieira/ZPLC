@@ -47,6 +47,15 @@ describe('LNG-032 a name nobody declared is declared from the picker', () => {
     expect(declarationOf(items[0]!)).toBeUndefined();
   });
 
+  it('does not offer a name that the project uses for a value of an enumeration', () => {
+    const project = [{ name: 'm.st', path: 'm.st', language: 'ST', content: 'TYPE Mode : (Manual, Auto); END_TYPE' }];
+    for (const language of ['LD', 'FBD', 'SFC'] as const) {
+      const document = { language, model: empty(language) } as Parameters<typeof declareItems>[0];
+      expect(declareItems(document, [], ['BOOL'], 'Manual', project)).toEqual([]);
+      expect(declareItems(document, [], ['BOOL'], 'Manually', project)).toHaveLength(1);
+    }
+  });
+
   it('Ladder: a contact and a coil declare what they name, each in one step, and the rung builds', () => {
     let state = runLDCommand(empty<LDModel>('LD'), null, 'addRung');
     state = runLDCommand(state.model, state.cursor, 'insertContact');

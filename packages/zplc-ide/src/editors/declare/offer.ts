@@ -3,7 +3,9 @@
 import { declarationNamed, type VisualDocument } from '../../models/declarations';
 import { findProjectGlobal, type ProjectGlobal } from '../../models/projectGlobals';
 import { t } from '../../i18n';
+import type { ProjectSourceFile } from '../../models/projectBlocks';
 import type { PickerItem } from '../picker';
+import { openProjectFiles } from '../useProjectBlocks';
 import { declarationRefusal } from './rules';
 
 const PREFIX = 'declare:';
@@ -14,10 +16,11 @@ export function declareItems(
   globals: readonly ProjectGlobal[],
   types: readonly string[],
   text: string,
+  project: readonly ProjectSourceFile[] = openProjectFiles(),
 ): PickerItem[] {
   if (declarationNamed(document.model, text) || findProjectGlobal(globals, text)) return [];
   return types
-    .filter((type) => declarationRefusal(document, undefined, 'local', { name: text, type }, []) === undefined)
+    .filter((type) => declarationRefusal(document, undefined, 'local', { name: text, type }, project) === undefined)
     .map((type) => ({
       id: `${PREFIX}${type}:${text}`,
       label: t('declare.pick.declare', { name: text, type }),

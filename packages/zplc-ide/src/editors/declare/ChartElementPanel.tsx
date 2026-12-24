@@ -4,11 +4,12 @@
  * action, which is kept as it is typed, with what the build says of it.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react';
 import { useT } from '../../i18n';
 import { SFC_QUALIFIERS, findAction, type ActionQualifier, type SFCModel, type SFCStep, type SFCTransition } from '../../models/sfc';
 import { Button, IconButton, MenuButton, Select, cx } from '../../ui';
+import { compilerMessageText } from '../../langsvc/compilerMessageText';
 import { announce } from '../../utils/announce';
 import {
   QUALIFIER_LABEL,
@@ -23,8 +24,10 @@ import {
   stepsRunning,
   timeText,
 } from '../sfc/stepActions';
+import { openProjectFiles } from '../useProjectBlocks';
 import { CommitField } from './CommitField';
 import { Refusal } from './Refusal';
+import { bodyRefusal } from './rules';
 
 interface PanelProps {
   model: SFCModel;
@@ -70,7 +73,7 @@ function TransitionPanel({ model, transition, readOnly, onChange }: PanelProps &
 }
 
 function StepPanel({ model, step, readOnly, onChange }: PanelProps & { step: SFCStep }) {
-  const { t, tn } = useT();
+  const { t, tn, locale } = useT();
   const refs = step.actions ?? [];
   const [chosen, setChosen] = useState(0);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -88,14 +91,14 @@ function StepPanel({ model, step, readOnly, onChange }: PanelProps & { step: SFC
   const action = current && findAction(model, current.actionName);
   const actions = model.actions ?? [];
   const others = action ? stepsRunning(model, action).filter((other) => other.id !== step.id).length : 0;
-  const bodyProblem = action && chartProblem({ ...model, actions: actions.filter((other) => other !== action) }, model);
+  const bodyProblem = useMemo(() => action && bodyRefusal(model, action, openProjectFiles()), [model, action]);
   const actionName = (name: string) => findAction(model, name)?.name ?? name;
 
   /** Makes the change when the build accepts it, and says why when it does not. */
   const change = (next: SFCModel, said?: string, refused = t('declare.action.refused')): boolean => {
     const problem = chartProblem(model, next);
     if (problem !== undefined) {
-      setRefusal(`${refused} ${t('declare.refused.said', { reason: problem })}`);
+      setRefusal(`${refused} ${t('declare.refused.said', { reason: compilerMessageText(problem, locale) })}`);
       return false;
     }
     setRefusal(null);
@@ -272,6 +275,7 @@ function StepPanel({ model, step, readOnly, onChange }: PanelProps & { step: SFC
               readOnly={readOnly}
               className="w-full font-mono"
               field="action:body"
+              hint={t('declare.action.bodyHint')}
               placeholder={t('declare.action.bodyExample')}
               onCommit={(text) => {
                 onChange(changeAction(model, action.id, { body: text }));
@@ -280,7 +284,7 @@ function StepPanel({ model, step, readOnly, onChange }: PanelProps & { step: SFC
             />
             {bodyProblem && action.body.trim() !== '' && (
               <p role="alert" className="text-xs text-[var(--color-accent-red)]">
-                {t('declare.refused.said', { reason: bodyProblem })}
+                {t('declare.refused.said', { reason: compilerMessageText(bodyProblem, locale) })}
               </p>
             )}
             {others > 0 && <p className="text-xs text-[var(--text-secondary)]">{tn('declare.action.shared', others)}</p>}

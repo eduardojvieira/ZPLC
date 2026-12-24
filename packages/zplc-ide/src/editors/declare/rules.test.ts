@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { declarationRefusal, parseInitialValue, sampleOf } from './rules';
+import { bodyRefusal, declarationRefusal, parseInitialValue, sampleOf } from './rules';
+import { addressWarnings } from './addresses';
 import {
   declare,
   countUses,
@@ -8,6 +9,7 @@ import {
   type VisualDocument,
   type VisualLanguage,
 } from '../../models/declarations';
+import type { SFCModel } from '../../models/sfc';
 import { createEmptyFileContent } from '../../types';
 import type { ProjectSourceFile } from '../../models/projectBlocks';
 
@@ -74,6 +76,37 @@ describe('LNG-031 the rules of a declaration are those of the build', () => {
     expect(sampleOf('FBD', 'local', 'address')).toBeUndefined();
     expect(sampleOf('SFC', 'outputs', 'initialValue')).toBe(true);
     expect(refusal('FBD', 'local', { name: 'Start', type: 'BOOL', address: '%MX0.0' })).toEqual({ field: 'address' });
+  });
+
+  it.each(['FBD', 'SFC'] as const)(
+    '%s refuses an output at an input address, which its build takes, with the words of Ladder',
+    (language) => {
+      expect(sampleOf(language, 'outputs', 'address')).toBe('%QX0.0');
+      expect(refusal(language, 'outputs', { name: 'Motor', type: 'BOOL', address: '%IX0.0' })).toEqual({
+        field: 'address',
+        reason: "outputs variable 'Motor' address must use %Q",
+      });
+      expect(refusal(language, 'inputs', { name: 'Start', type: 'BOOL', address: '%QX0.0' })?.field).toBe('address');
+      expect(refusal(language, 'outputs', { name: 'Motor', type: 'INT', address: '%QW1' })).toBeUndefined();
+      // a file that already has one is still edited in its other fields
+      const old = withVariable(empty(language), { name: 'Motor', type: 'BOOL', address: '%IX0.0' }, 'outputs');
+      const place = { section: 'outputs', index: 0 } as const;
+      expect(
+        declarationRefusal(old, place, 'outputs', { name: 'Motor', type: 'BOOL', address: '%IX0.0', comment: 'on' }, []),
+      ).toBeUndefined();
+    },
+  );
+
+  it.each(LANGUAGES)('%s says why in words of the program of the person, and takes the names the probe once had', (language) => {
+    for (const variable of [
+      { name: 'IF', type: 'BOOL' },
+      { name: 'A', type: 'BOLO' },
+      { name: 'A', type: 'BOOL', initialValue: 'maybe' },
+      { name: 'A', type: 'BOOL', address: '%Z' },
+    ])
+      expect(refusal(language, 'local', variable)?.reason ?? '').not.toMatch(/Compilation of|Probe/);
+    for (const name of ['ProbeStep', 'probe_step', 'DeclarationProbe', 'ProbedVariable'])
+      expect(refusal(language, 'local', { name, type: 'BOOL' })).toBeUndefined();
   });
 
   it('lets a person correct one field of a declaration that has two wrong', () => {
@@ -150,5 +183,48 @@ describe('LNG-031 a rename follows into the diagram', () => {
       parameters: { IN: 'CONNECTED', PT: 'Go' },
       outputs: { Q: 'Go' },
     });
+  });
+});
+
+describe('LNG-031 what the build takes without a word is said beside the table', () => {
+  const at = (outputs: Declaration[], inputs: Declaration[] = []) => addressWarnings({ inputs, outputs, local: [] });
+  const bit = (name: string, address: string, type = 'BOOL') => ({ name, type, address });
+
+  it('two outputs that share a bit, whatever the way the address is written', () => {
+    expect(at([bit('A', '%QX0.0'), bit('B', '%q0.0'), bit('C', '%QX0.1')])).toEqual([
+      { kind: 'shared', place: { section: 'outputs', index: 1 }, name: 'B', other: 'A', address: '%q0.0' },
+    ]);
+    expect(at([bit('A', '%QX2.3'), bit('B', '%QW1', 'INT')]).map(({ kind }) => kind)).toEqual(['shared']);
+    expect(at([bit('A', '%QX0.0'), bit('B', '%QX1.0'), bit('C', '%Z')])).toEqual([]);
+    // reading one input twice is harmless
+    expect(at([], [bit('A', '%IX0.0'), bit('B', '%IX0.0')])).toEqual([]);
+  });
+
+  it('an address of another size than the type', () => {
+    expect(at([], [bit('A', '%IW0')])).toEqual([
+      { kind: 'size', place: { section: 'inputs', index: 0 }, name: 'A', type: 'BOOL', address: '%IW0', bits: 16, own: 1 },
+    ]);
+    expect(at([], [bit('A', '%IW0', 'INT'), bit('B', '%ID1', 'REAL'), bit('C', '%IB9', 'BYTE'), bit('D', '%I4', 'INT')])).toEqual([]);
+  });
+});
+
+describe('LNG-033 the body of an action is judged as the build does', () => {
+  const chart = withVariable(empty('SFC'), { name: 'Motor', type: 'BOOL' }).model as SFCModel;
+  const said = (body: string, project: ProjectSourceFile[] = []) => bodyRefusal(chart, { id: 'a', name: 'A', type: 'ST', body }, project);
+
+  it('takes what builds, with the steps and the globals of the project', () => {
+    expect(said('Motor := TRUE;')).toBeUndefined();
+    expect(said('Motor := Init.X AND Init.T > T#2s;')).toBeUndefined();
+    const project = [{ name: 'g.st', path: 'g.st', language: 'ST', content: 'VAR_GLOBAL\n Lamp : BOOL;\nEND_VAR' }];
+    expect(said('Lamp := TRUE;', project)).toBeUndefined();
+    expect(said('Lamp := TRUE;')).toContain('Lamp');
+  });
+
+  it('says a missing semicolon, = for := and a name nobody declared', () => {
+    for (const body of ['Motor := TRUE', 'Motor = TRUE;', 'Pump := TRUE;']) {
+      expect(said(body)).toBeString();
+      expect(said(body)).not.toMatch(/Compilation of|Probe/);
+    }
+    expect(said('Pump := TRUE;')).toContain('Pump');
   });
 });

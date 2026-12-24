@@ -121,6 +121,29 @@ describe('LNG-031 the table of variables', () => {
     expect(current.transitions[0].condition).toBe('Start OR NOT Start');
   });
 
+  it('D shows the table and a second D hides it, and no key is typed into a name', async () => {
+    const { user } = show('LD', { variables: { local: [{ name: 'Start', type: 'BOOL' }], outputs: [] } });
+    await user.click(dom.screen.getByRole('button', { name: /Variables \(1\)/ }));
+    expect(field('Name of Start')).toBeDefined();
+    await user.keyboard('d');
+    expect(dom.screen.queryByRole('textbox', { name: 'Name of Start' })).toBeNull();
+    await user.keyboard('d');
+    expect(field('Name of Start').value).toBe('Start');
+    expect(document.activeElement).not.toBe(field('Name of Start'));
+    // in a name the letter is a letter
+    await user.type(field('Name of Start'), 'd{Enter}');
+    expect(current.variables.local[0].name).toBe('Startd');
+  });
+
+  it('says what the build takes without a word: two outputs at one address', async () => {
+    const at = (name: string) => ({ name, type: 'BOOL', address: '%QX0.0' });
+    const { user } = show('FBD', { variables: { local: [], inputs: [], outputs: [at('Motor'), at('Lamp')] } });
+    await user.click(dom.screen.getByRole('button', { name: /Variables \(2\)/ }));
+    expect(dom.screen.getByText('Lamp and Motor write the same output, %QX0.0.')).toBeDefined();
+    expect(field('Address of Lamp').getAttribute('aria-describedby')).toBeTruthy();
+    expect(field('Address of Motor').getAttribute('aria-describedby')).toBeNull();
+  });
+
   it('is in Spanish when the interface is', async () => {
     const { user } = show('FBD', {}, 'es');
     await user.click(dom.screen.getByRole('button', { name: 'Agregar variable' }));
@@ -133,7 +156,7 @@ describe('LNG-033 the selected element of a chart', () => {
   const select = (element: string) => dom.act(() => useSelection.getState().setElement({ file: 'src/main', element, names: [] }));
 
   it('adds an action to a step, names it, writes it, and gives it a qualifier with its time', async () => {
-    const { user } = show('SFC');
+    const { user } = show('SFC', { variables: { local: [{ name: 'Valve', type: 'BOOL' }], outputs: [] } });
     select('step:step_init');
     await user.click(dom.screen.getByRole('button', { name: 'Step Init' }));
     await user.click(dom.screen.getByRole('button', { name: 'Add action' }));
@@ -156,6 +179,7 @@ describe('LNG-033 the selected element of a chart', () => {
 
   it('takes 2s for T#2s, as the build needs it, and says what to write for what is not a time', async () => {
     const { user } = show('SFC', {
+      variables: { local: [{ name: 'X', type: 'INT' }], outputs: [] },
       steps: [
         { id: 's', name: 'Run', isInitial: true, position: { x: 0, y: 0 }, actions: [{ qualifier: 'D', actionName: 'A', time: 'T#1s' }] },
       ],
@@ -180,6 +204,24 @@ describe('LNG-033 the selected element of a chart', () => {
       expect(dom.screen.getByRole('alert').textContent).toContain(`${text} is not a time. Write a number and its unit: T#2s`);
       expect(current.steps[0].actions[0].time).toBe('T#2s');
     }
+  });
+
+  it('says under the body what the build would refuse in it, and how to turn off what it turns on', async () => {
+    const { user } = show('SFC', {
+      variables: { local: [{ name: 'Motor', type: 'BOOL' }], outputs: [] },
+      steps: [{ id: 's', name: 'Run', isInitial: true, position: { x: 0, y: 0 }, actions: [{ qualifier: 'N', actionName: 'A' }] }],
+      actions: [{ id: 'a', name: 'A', type: 'ST', body: 'Motor := TRUE;' }],
+    });
+    select('step:s');
+    await user.click(dom.screen.getByRole('button', { name: 'Step Run' }));
+    expect(dom.screen.getByText(/stays when the action stops.*P0/)).toBeDefined();
+    expect(dom.screen.queryByRole('alert')).toBeNull();
+    const body = field('Body (structured text)');
+    await user.clear(body);
+    await user.type(body, 'Pump := TRUE;');
+    await user.tab();
+    expect(dom.screen.getByRole('alert').textContent).toContain('Pump');
+    expect(current.actions[0].body).toBe('Pump := TRUE;');
   });
 
   it('orders and removes the actions of a step', async () => {
