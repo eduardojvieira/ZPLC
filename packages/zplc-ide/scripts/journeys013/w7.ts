@@ -72,10 +72,11 @@ export const journeysW7: Journey[] = [
         assert(!/cycles|ciclos/i.test(running.text), `[${locale}] Cycles stayed in the line: ${running.text}`);
 
         // The details open by keyboard: focus the control and press Enter; they list runtime, cycles, tasks, firmware, protocol.
-        await app.eval(
-          `(() => { const details = document.querySelector('button[data-command="view.statusDetails"]'); ` +
-            `if (!details?.textContent?.includes(${JSON.stringify(t('studio.status.details'))})) throw new Error('no Details in the rail'); details.focus(); })()`,
+        const label = await app.eval<string>(
+          `(() => { const details = document.querySelector('button[data-command="view.statusDetails"]'); details?.focus(); ` +
+            `return details?.textContent ?? ''; })()`,
         );
+        assert(label.includes(t('studio.status.details')), `[${locale}] The rail has no Details button: ${label}`);
         await app.press('Enter');
         await app.until('the details', async () => (await app.visible(css('[role="dialog"]'))) || undefined);
         const details = await app.eval<string>(`document.querySelector('[role="dialog"]')?.innerText ?? ''`);
