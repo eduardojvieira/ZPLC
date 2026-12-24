@@ -74,7 +74,7 @@ export const learnHardwareEs: Record<keyof typeof learnHardwareEn, string> = {
   'learn.hardware.voltage.link': 'Lea el límite de tensión antes de cablear',
   'learn.hardware.voltage.title': 'Límite de tensión',
   'learn.hardware.pins.title': 'Mapa de pines de esta lección',
-  'learn.hardware.pins.part': 'Pieza',
+  'learn.hardware.pins.part': 'Componente',
   'learn.hardware.pins.channel': 'Canal',
   'learn.hardware.pins.pin': 'Pin',
   'learn.hardware.pins.where': 'Ubicación',

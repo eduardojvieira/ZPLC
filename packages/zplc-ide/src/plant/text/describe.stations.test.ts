@@ -23,7 +23,7 @@ describe('describePlant M5 station facts', () => {
         'en',
       );
       expect(told.text).toBe(
-        'Warehouse: 0 items on the plant. Crane1 holds 1 box in the rack. Crane1 refused 2 move requests. Mill1 finished 1 part. ' +
+        'Warehouse: 0 items on the plant. Crane1 holds 1 box in the rack. Crane1 refused 2 move requests. Mill1 finished 1 item. ' +
           'Mill1 refused 3 starts. Crate 2 holds 2 items.',
       );
       expect(told.text).not.toContain('stored:');
