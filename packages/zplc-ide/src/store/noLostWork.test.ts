@@ -11,12 +11,13 @@ const { offerPlantMapSave, saveActiveConfiguration, saveAllDocuments, usePlantMa
 const { useIDEStore } = await import('./useIDEStore');
 const { useConfigEditors } = await import('./useConfigEditors');
 const { offerPlantMap } = await import('../plant/mapOffer');
+const { saveProjectPlantMap, saveScene } = await import('../plant/persistence/sceneFiles');
 const { readProjectConfig } = await import('../utils/fileSystem');
 const { startRecoveryPersistence, flushRecovery } = await import('./recoveryPersistence');
 const { startEncodingNotice } = await import('./encodingNotice');
 const { useNotifications } = await import('./notifications');
 const { startAutosave } = await import('./autosave');
-const { autosaveDocuments, restoreUnsaved, unsavedDocuments, watchUnsavedDocuments } = await import('./unsavedDocuments');
+const { autosaveDocuments, restoreUnsaved, tellKeptOnce, unsavedDocuments, watchUnsavedDocuments } = await import('./unsavedDocuments');
 const { readFileSync } = await import('node:fs');
 const { join } = await import('node:path');
 
@@ -304,6 +305,7 @@ describe('what a crash may take (R4-14)', () => {
 
   it('keeps a scene that was never saved, under the name Save gives it', async () => {
     edit('empty', true);
+    await Bun.sleep(5); // the name is looked for on the disk
     const [scene, map] = unsavedDocuments();
     expect([scene?.path, map?.path]).toEqual(['scenes/Belt to sensor.scene.json', 'scenes/Belt to sensor.plant-map.json']);
     crash();
@@ -470,7 +472,7 @@ describe('a version on disk that the watch did not report (RB-14)', () => {
     expect(questions()).toEqual([]);
     expect(disk.get(name)).toBe(theirScene);
     expect(disk.has('scenes/Belt to sensor 2.scene.json')).toBe(true);
-    expect(disk.has('scenes/Belt to sensor 3.scene.json')).toBe(false);
+    expect(disk.has('scenes/Belt to sensor 3.scene.json')).toBe(true); // the second edit began again from the shipped scene
     for (let saves = 0; saves < 3; saves += 1) {
       useIDEStore.getState().updateFileContent(MAIN, `text ${saves}`);
       useIDEStore.getState().updateProjectConfig({ name: `Line ${saves}` });
@@ -550,5 +552,188 @@ describe('a file that is not UTF-8 (RB-15)', () => {
       expect(notices()).toEqual([]);
     }
     stop();
+  });
+});
+
+describe('the work already saved under the name of a scene that ships with ZPLC', () => {
+  const SCENE = 'scenes/Belt to sensor.scene.json';
+  const MAP = 'scenes/Belt to sensor.plant-map.json';
+  const SECOND = 'scenes/Belt to sensor 2.scene.json';
+  const THIRD = 'scenes/Belt to sensor 3.scene.json';
+  const ownMap = mapText.replace(/"point": "[^"]*"/, '"point": "Main.Own"');
+  const shipped = () => {
+    const parsed = parseScene(sceneText);
+    if (!('scene' in parsed)) throw new Error('the shipped scene does not parse');
+    return parsed.scene;
+  };
+  const move = (by: number) => {
+    const { editor } = usePlantEdit.getState();
+    const part = editor!.toFile().parts[0]!;
+    editor!.move(part.id, [part.position[0] + by, part.position[1], part.position[2]]);
+  };
+  const forget = () => usePlantEdit.setState({ editor: null, mapEditor: null, sceneRef: null, unsaved: {} });
+  /** The person saved this scene from ZPLC itself in the same session, so ZPLC has seen both files. */
+  const own = async () => {
+    for (const path of [...disk.keys()]) if (path.startsWith('scenes/Belt')) disk.delete(path);
+    await saveScene(useIDEStore.getState().directoryHandle!, 'Belt to sensor', { ...shipped(), name: 'Own work' }, ownMap);
+    return [disk.get(SCENE), disk.get(MAP)];
+  };
+
+  it('is never replaced by an edit of the shipped one: autosave and Save all, while it is edited and after Done', async () => {
+    for (const save of [autosaveDocuments, saveAllDocuments])
+      for (const done of [false, true]) {
+        const before = await own();
+        edit('belt-to-sensor', done);
+        await save();
+        expect([disk.get(SCENE), disk.get(MAP)]).toEqual(before);
+        expect(disk.has(SECOND)).toBe(true);
+        if (!done) {
+          const saved = disk.get(SECOND);
+          move(3);
+          await save(); // the same edit goes on in the same file
+          expect(disk.get(SECOND)).not.toBe(saved!);
+          expect(disk.has(THIRD)).toBe(false);
+          expect([disk.get(SCENE), disk.get(MAP)]).toEqual(before);
+        }
+        forget();
+      }
+    expect(questions()).toEqual([]);
+  });
+
+  it('nor is what a first edit of the shipped one saved, by a second that starts from the shipped one again', async () => {
+    edit('belt-to-sensor', true);
+    await saveAllDocuments();
+    const first = disk.get(SCENE);
+    const known = { scene: null, map: null };
+    usePlantEdit.getState().begin({ scene: shipped(), map: JSON.parse(mapText), known }, 'belt-to-sensor');
+    move(7);
+    await saveAllDocuments();
+    expect(disk.get(SCENE)).toBe(first!);
+    expect(disk.has(SECOND)).toBe(true);
+  });
+
+  it('nor by a recovery copy of such an edit, restored and saved', async () => {
+    const before = await own();
+    edit('belt-to-sensor', true);
+    await Bun.sleep(5); // the name is looked for on the disk
+    const copies = unsavedDocuments();
+    expect(copies.map((copy) => copy.path)).toEqual([SECOND, SECOND.replace('.scene.', '.plant-map.')]);
+    forget();
+    for (const { path, content } of copies) expect(await restoreUnsaved(path, content)).toBe(true);
+    expect((await saveAllDocuments()).saved).toBe(1);
+    expect([disk.get(SCENE), disk.get(MAP)]).toEqual(before);
+    expect(disk.has(SECOND)).toBe(true);
+  });
+});
+
+describe('a question about a scene of the project that is open', () => {
+  const theirs = JSON.stringify({ ...JSON.parse(sceneText), name: 'Theirs' });
+  const theirMap = mapText.replace(/"point": "[^"]*"/, '"point": "Main.Theirs"');
+  const mineMap = mapText.replace(/"point": "[^"]*"/, '"point": "Main.Mine"');
+  const SECOND = 'scenes/second.scene.json';
+
+  it('comes from autosave for a scene in scenes/ that changed outside, and autosave writes nothing until the answer', async () => {
+    for (const done of [false, true]) {
+      useIDEStore.setState({ directoryHandle: directory(''), consoleEntries: [] }); // nothing seen yet
+      disk.set(SECOND, sceneText);
+      edit('file:second', done);
+      disk.set(SECOND, theirs);
+      await autosaveDocuments();
+      expect(questions()).toEqual([SECOND]);
+      await autosaveDocuments();
+      await autosaveDocuments();
+      expect(disk.get(SECOND)).toBe(theirs);
+      expect(output()).toHaveLength(1); // it waits: it does not fail again and again
+      resolveConflict(SECOND, 'mine');
+      await autosaveDocuments();
+      expect(JSON.parse(disk.get(SECOND)!).name).toBe('Belt to sensor');
+      usePlantEdit.setState({ editor: null, mapEditor: null, sceneRef: null, unsaved: {} });
+    }
+  });
+
+  it('stops the save of a plant map even when the disk has the known text again', async () => {
+    const root = useIDEStore.getState().directoryHandle!;
+    offerPlantMap(root, 'project', mineMap, mapText);
+    await outside('plant-map.json', theirMap);
+    expect(questions()).toEqual(['plant-map.json']);
+    disk.set('plant-map.json', mapText);
+    await expect(saveProjectPlantMap(root, mineMap, mapText)).rejects.toThrow('plant-map.json');
+    expect(disk.get('plant-map.json')).toBe(mapText);
+  });
+});
+
+describe('what the copies and the saves hold', () => {
+  it('the bindings of the plant map editor that were not saved are among the recovery copies', () => {
+    const root = useIDEStore.getState().directoryHandle!;
+    const mine = mapText.replace(/"point": "[^"]*"/, '"point": "Main.Mine"');
+    offerPlantMap(root, 'project', mine, mapText);
+    offerPlantMap(root, 'file:second', mine, mapText);
+    expect(unsavedDocuments()).toEqual([
+      { path: 'plant-map.json', content: mine },
+      { path: 'scenes/second.plant-map.json', content: mine },
+    ]);
+  });
+
+  it('a save of a scene never writes the text of a map that cannot be read', async () => {
+    const broken = '{ "schemaVersion": 2,';
+    const parsed = parseScene(sceneText);
+    if (!('scene' in parsed)) throw new Error('the shipped scene does not parse');
+    usePlantEdit.setState({ running: false });
+    for (const done of [false, true]) {
+      disk.set('scene.json', sceneText);
+      disk.set('plant-map.json', broken);
+      useIDEStore.setState({ directoryHandle: directory('') });
+      const known = { scene: sceneText, map: broken };
+      usePlantEdit.getState().begin({ scene: parsed.scene, map: null, unreadableMap: broken, known }, 'project');
+      const { editor } = usePlantEdit.getState();
+      const part = editor!.toFile().parts[0]!;
+      editor!.move(part.id, [part.position[0] + 1, part.position[1], part.position[2]]);
+      if (done) usePlantEdit.getState().end();
+      disk.delete('plant-map.json'); // taken away outside: a save that wrote the text would bring it back
+      expect(await saveAllDocuments()).toEqual({ saved: 1, failed: [] });
+      expect(disk.has('plant-map.json')).toBe(false);
+      usePlantEdit.setState({ editor: null, mapEditor: null, sceneRef: null, unsaved: {} });
+    }
+  });
+
+  it('zplc.json changed in its tab and in Project Settings has one copy, of the settings, and the person is told once', async () => {
+    const written: string[] = [];
+    const target = {
+      write: async (_root: string, path: string, content: string) => (written.push(`${path} ${content}`), true),
+      discard: async () => true,
+    };
+    const tab = { id: 'file:zplc.json', name: 'zplc.json', path: 'zplc.json', content: '{ "name": "Tab" }', isModified: true };
+    useNotifications.setState({ items: [] });
+    const documents = { list: unsavedDocuments, watch: watchUnsavedDocuments };
+    const stop = startRecoveryPersistence(useIDEStore, { target, rootIdOf: () => 'root', documents, onTwice: tellKeptOnce });
+    try {
+      useIDEStore.setState({ loadedFiles: new Map([[tab.id, tab]]) } as never);
+      useIDEStore.getState().updateProjectConfig({ name: 'Settings' });
+      await flushRecovery();
+      await flushRecovery();
+      expect(written).toHaveLength(1);
+      expect(written[0]).toContain('Settings');
+      const notices = useNotifications.getState().items.map((item) => item.title);
+      expect(notices).toHaveLength(1);
+      expect(notices[0]).toContain('zplc.json');
+    } finally {
+      stop();
+    }
+  });
+
+  it('a copy of zplc.json that is no settings yet goes back to its tab', async () => {
+    const node = {
+      id: 'file:zplc.json',
+      name: 'zplc.json',
+      type: 'file',
+      path: 'zplc.json',
+      language: 'JSON',
+      handle: fileAt('zplc.json'),
+    };
+    const fileTree = { id: 'root', name: 'p', type: 'directory', path: '', children: [node] };
+    useIDEStore.setState({ fileTree, openTabs: [] } as never);
+    expect(await restoreUnsaved('zplc.json', '{ "name": "half')).toBe(true);
+    expect(useIDEStore.getState().loadedFiles.get('file:zplc.json')?.content).toBe('{ "name": "half');
+    useIDEStore.setState({ fileTree: null, openTabs: [], activeFileId: null });
   });
 });

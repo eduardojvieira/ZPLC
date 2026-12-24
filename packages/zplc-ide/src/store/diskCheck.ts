@@ -40,7 +40,6 @@ export async function assertDiskSeen(
   next: string,
   question: Pick<ExternalConflict, 'settings' | 'scene'>,
 ): Promise<void> {
-  assertAnswered(path);
   const disk = await unseenOnDisk(root, path, known, next);
   if (disk !== null) ask({ path, name: path, disk, ...question });
   assertAnswered(path);

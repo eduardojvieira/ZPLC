@@ -31,6 +31,8 @@ Las preferencias son suyas, no de un proyecto: se aplican a todos los proyectos 
 
 El autoguardado escribe lo mismo que **Guardar todo** (los archivos modificados, las escenas, sus mapas de la planta y la configuración del proyecto), sin una línea en Salida por cada guardado. Un archivo que no se puede escribir sigue modificado y se informa. El autoguardado espera mientras ZPLC le pregunta por un archivo que cambió fuera, y le deja a usted la configuración que todavía no es válida y la de un proyecto cuya migración no ha aplicado. Junto con las copias de recuperación, un cierre inesperado cuesta como máximo lo escrito en los últimos segundos.
 
+Cuando usted edita una planta incluida en ZPLC, o construye una desde el suelo vacío, el autoguardado crea sus archivos en la carpeta `scenes` de su proyecto, igual que **Guardar todo**: `scenes/<nombre>.scene.json` y, cuando hay algo enlazado, `scenes/<nombre>.plant-map.json`. Nunca toma el nombre de una escena que usted ya tiene: la nueva recibe un número, como `Belt to sensor 2`.
+
 La búsqueda de actualizaciones consulta las versiones de GitHub de este proyecto para obtener la última versión publicada e indica si es más reciente que la compilación en ejecución. No envía nada sobre usted, no descarga nada y no instala nada; la respuesta es una versión y un enlace. No se ejecuta nunca hasta que usted la activa o pulsa **Buscar ahora**.
 
 Nivel de evidencia: host. `packages/zplc-ide/src/utils/appSettings.test.ts`, `packages/zplc-ide/src/store/autosave.test.ts` y `packages/zplc-ide/electron/updateCheck.test.ts` cubren los ajustes, el autoguardado y la búsqueda de actualizaciones, y el recorrido 21 de `bun run test:journeys` los cambia en la aplicación real y la reinicia.

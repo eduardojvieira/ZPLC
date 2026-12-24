@@ -19,7 +19,6 @@ import { createSceneEditor, type SceneEditor } from './editor/model';
 import { offerPlantMap } from './mapOffer';
 import { readMapText } from './mapText';
 import { saveProjectScene, saveScene, sceneFilePaths, sceneOfPath, sceneText, type KnownScene } from './persistence/sceneFiles';
-import { unseenOnDisk } from '../store/diskCheck';
 import { registerSaveAllParticipant, takePlantMapOffer, type SaveAllResult } from '../store/saveAll';
 import { logSaveFailure } from '../store/saveFailure';
 import { registerUnsavedSource, useIDEStore } from '../store/useIDEStore';
@@ -219,6 +218,15 @@ export const usePlantEdit = create<PlantEditSession & PlantEditActions>()((set, 
       if (ready.map) mapEditor.load(ready.map);
       const hadMap = ready.map !== null;
       const fresh = textsOf(editor, mapEditor, hadMap).text;
+      const root = useIDEStore.getState().directoryHandle;
+      if (root && ref !== 'project' && !ref.startsWith('file:')) {
+        // Edits that start again from the shipped scene are no newer version of what an earlier edit saved.
+        const taken = takenIn(root);
+        const saved = taken.get(ref)?.text;
+        if (saved && !(ref in get().unsaved) && saved !== sceneText(ready.scene)) taken.delete(ref);
+        // The recovery copies need the name before the first save.
+        freeSaveName(root, ref, ready.scene).then(touch, () => undefined);
+      }
       // Bindings made in the plant map editor and not saved become this session's (one owner of them): an edit, not the baseline.
       const draft = takePlantMapOffer(ref);
       unreadable = draft ? null : (ready.unreadableMap ?? null);
@@ -371,16 +379,43 @@ const sceneFileName = (name: string) => name.replace(/[^A-Za-z0-9._ -]/g, '-').s
 const saveNameOf = (ref: string, file: PlantSceneFile): string | null =>
   ref === 'project' ? null : ref.startsWith('file:') ? ref.slice('file:'.length) : sceneFileName(file.name);
 
+/** The name taken for the edits of a scene that is not of the project yet, and the text Save last wrote under it (null: nothing yet). */
+interface TakenName {
+  base: string;
+  name: string;
+  text: string | null;
+}
+const takenNames = new WeakMap<FileSystemDirectoryHandle, Map<string, TakenName>>();
+const takenIn = (root: FileSystemDirectoryHandle): Map<string, TakenName> => {
+  const taken = takenNames.get(root) ?? new Map<string, TakenName>();
+  takenNames.set(root, taken);
+  return taken;
+};
+
 /**
  * The name Save gives the scene now. One that is not of the project yet (it ships with ZPLC, or is the empty floor) never takes the name
- * of another scene of the project: that is no newer version of the same file to ask about, so it gets a name of its own (RB-14).
+ * of a scene of the project, also not of one that ZPLC wrote itself: it gets a name with no file of its own, and keeps it while the disk
+ * has what its last save wrote.
  */
 async function freeSaveName(root: FileSystemDirectoryHandle, ref: string, file: PlantSceneFile): Promise<string | null> {
-  const name = saveNameOf(ref, file);
-  if (name === null || ref.startsWith('file:')) return name;
+  const base = saveNameOf(ref, file);
+  if (base === null || ref.startsWith('file:')) return base;
+  const taken = takenIn(root);
+  const free = async (name: string, own: string | null) => {
+    const { sceneRef, unsaved } = usePlantEdit.getState();
+    if (sceneRef === `file:${name}` || `file:${name}` in unsaved) return false;
+    if ([...taken].some(([other, entry]) => other !== ref && entry.name === name)) return false;
+    const paths = sceneFilePaths(name);
+    const [scene, map] = await Promise.all([readTextAt(root, paths.scene), readTextAt(root, paths.map)]);
+    return scene === null ? map === null : scene === own;
+  };
+  const mine = taken.get(ref);
+  if (mine?.base === base && (await free(mine.name, mine.text))) return mine.name;
   for (let n = 1; ; n += 1) {
-    const candidate = n === 1 ? name : `${name} ${n}`;
-    if ((await unseenOnDisk(root, sceneFilePaths(candidate).scene, null, sceneText(file))) === null) return candidate;
+    const name = n === 1 ? base : `${base} ${n}`;
+    if (!(await free(name, null))) continue;
+    if (taken.get(ref)?.name !== name) taken.set(ref, { base, name, text: null }); // `begin` and a save can both be here
+    return name;
   }
 }
 
@@ -415,7 +450,11 @@ export async function saveEditedScenes(only?: string): Promise<SaveAllResult & {
       const name = savedAs === null ? 'scene.json' : `${savedAs}.scene.json`;
       const map = target.map || undefined;
       if (savedAs === null) await saveProjectScene(handle, target.file, map, target.known);
-      else await saveScene(handle, savedAs, target.file, map, target.known);
+      else {
+        await saveScene(handle, savedAs, target.file, map, target.known);
+        const mine = takenIn(handle).get(target.ref);
+        if (mine) mine.text = sceneText(target.file);
+      }
       target.done();
       result.saved += 1;
       result.names.push(name);
@@ -442,7 +481,10 @@ export function unsavedSceneFiles(): Array<{ path: string; content: string }> {
     if (scene.project !== handle) return [];
     const before = ref === 'project' || ref.startsWith('file:') ? parsedOrNull(scene.baseline) : null;
     const changed = (index: 0 | 1, now: unknown) => !(Array.isArray(before) && sameJson(before[index], now));
-    const paths = sceneFilePaths(saveNameOf(ref, scene.file));
+    const own = ref === 'project' || ref.startsWith('file:');
+    const name = own ? saveNameOf(ref, scene.file) : handle && takenIn(handle).get(ref)?.name;
+    if (name === undefined) return []; // the name is being looked for (`begin`): the list is asked again when it is there
+    const paths = sceneFilePaths(name);
     return [
       ...(changed(0, scene.file) ? [{ path: paths.scene, content: sceneText(scene.file) }] : []),
       ...(mapToSave(scene) && changed(1, JSON.parse(scene.map)) ? [{ path: paths.map, content: scene.map }] : []),

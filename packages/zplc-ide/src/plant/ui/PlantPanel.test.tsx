@@ -7,6 +7,7 @@ import { setupDom, stubProjectLoader } from '../../test/dom';
 const dom = await setupDom();
 await stubProjectLoader();
 const { useIDEStore } = await import('../../store/useIDEStore');
+const { ask, useExternalConflicts } = await import('../../store/externalConflicts');
 const { useNotifications } = await import('../../store/notifications');
 const { useAppSettings } = await import('../../store/useAppSettings');
 const { activeTransport } = await import('../../store/useTransport');
@@ -24,7 +25,7 @@ const { PlantPanel } = await import('./PlantPanel');
 const { PlantActivityView } = await import('./PlantActivityView');
 const { usePlantChoice } = await import('./usePlantChoice');
 const { PlantDocument } = await import('../../shell/PlantDocument');
-const { saveProjectPlantMap } = await import('../persistence/sceneFiles');
+const { saveProjectPlantMap, saveScene } = await import('../persistence/sceneFiles');
 import { SCENE_INDEX } from '../../generated/sceneIndex';
 import type { PlantCore, PlantSession, PlantSessionEvent, PlantSnapshot } from '../contracts';
 import type { PlantRenderer } from '../view/renderer';
@@ -760,6 +761,23 @@ describe('opening and saving scenes (SCN-001, SCN-006, SCN-016)', () => {
     expect(document.querySelector('[data-plant-save-scene]')).toBeNull();
   });
 
+  it('a scene written after the list was read is not replaced by a save under its name', async () => {
+    const project = fakeProject();
+    dom.patchStore(useIDEStore, { directoryHandle: project.root });
+    const r = rig();
+    const { user } = dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
+    await ready();
+    await saveScene(project.root, 'line', JSON.parse(sceneFiles('counted-queue').scene)); // autosave wrote it: ZPLC has seen it
+    const own = [...project.files];
+    await user.click(dom.screen.getByRole('button', { name: dom.t('plant.panel.saveToProject') }));
+    const field = dom.screen.getByLabelText(dom.t('plant.panel.saveName'));
+    await user.clear(field);
+    await user.type(field, 'line');
+    await user.click(dom.screen.getByRole('button', { name: dom.t('plant.panel.saveConfirm') }));
+    await dom.waitFor(() => expect(document.querySelector('[role="dialog"] [aria-invalid="true"]')).toBeTruthy());
+    expect([...project.files]).toEqual(own);
+  });
+
   it('SCN-006 a name the project already holds, or a path, is refused and nothing is written', async () => {
     const project = fakeProject({ 'line.scene.json': sceneFiles('counted-queue').scene });
     dom.patchStore(useIDEStore, { directoryHandle: project.root });
@@ -835,6 +853,36 @@ describe('the scene of the project itself (CRS-012)', () => {
     await dom.waitFor(() =>
       expect(useNotifications.getState().items.at(-1)).toMatchObject({ kind: 'save', status: 'error', detail: 'the disk is full' }),
     );
+  });
+
+  it('Save to project while a question about the scene is open says that it waits for the answer', async () => {
+    const written: string[] = [];
+    const handle = {
+      getDirectoryHandle: async () => Promise.reject(new Error('not found')),
+      getFileHandle: async (name: string) => ({
+        getFile: absentFile,
+        createWritable: async () => ({ write: async () => void written.push(name), close: async () => undefined }),
+      }),
+    } as unknown as FileSystemDirectoryHandle;
+    dom.patchStore(useIDEStore, {
+      directoryHandle: handle,
+      loadedFiles: new Map([
+        ['scene', { id: 'scene', name: 'scene.json', path: 'scene.json', content: sceneFiles('belt-to-sensor').scene }],
+      ]) as never,
+    });
+    const r = rig();
+    dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
+    await ready();
+    useNotifications.setState({ items: [] });
+    ask({ path: 'scene.json', name: 'scene.json', disk: '{}', scene: { mine: '{}' } });
+    try {
+      await dom.act(async () => dom.fireEvent.click(document.querySelector('[data-plant-save-scene]')!));
+      await dom.waitFor(() => expect(useNotifications.getState().items.at(-1)).toMatchObject({ kind: 'save', status: 'error' }));
+      expect(useNotifications.getState().items.at(-1)?.detail).toContain('scene.json');
+      expect(written).toEqual([]);
+    } finally {
+      useExternalConflicts.setState({ conflicts: [] });
+    }
   });
 
   it('a project whose root holds scene.json opens it as its scene although no file of it is open', async () => {

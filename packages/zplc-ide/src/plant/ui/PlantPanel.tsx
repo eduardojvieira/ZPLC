@@ -13,7 +13,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { DebugController } from '../../hooks/debugControllerTypes';
 import { useT } from '../../i18n';
 import { SCENE_INDEX } from '../../generated/sceneIndex';
-import { saveProjectScene, saveScene, sceneFilePaths, type KnownScene } from '../persistence/sceneFiles';
+import { listScenes, saveProjectScene, saveScene, sceneFilePaths, type KnownScene } from '../persistence/sceneFiles';
 import { offerSceneFit } from '../../commands/bind/plant';
 import { offerPlantEditing } from '../../commands/bind/plantEdit';
 import { reportSaveFailure } from '../../store/saveFailure';
@@ -299,6 +299,8 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
   };
   const saveToProject = async (name: string) => {
     if (!handle || !ready) return;
+    // The list can be older than the folder (autosave, another program): a new scene never takes the place of a saved one.
+    if ((await listScenes(handle)).includes(name)) throw new Error(t('plant.panel.saveExists', { name }));
     await saveScene(handle, name, ready.scene, ready.map ? JSON.stringify(ready.map) : undefined, { scene: null, map: null });
     markSceneSaved(refKey);
     saved.refresh();
