@@ -289,6 +289,100 @@ describe('the Ladder editor publishes its selection (SHL-009)', () => {
   });
 });
 
+/** Gives the editor the width it has in a layout: 1024 alone at 1366, 684 alone at 1024, 509 beside the plant at 1366. */
+async function editorWidth(app: BrowserApp, width: number, height = 400): Promise<void> {
+  await app.eval(
+    `(async () => { const region = document.querySelector('.zplc-visual-editor'); region.style.flex = 'none'; ` +
+      `region.style.width = '${width}px'; region.style.height = '${height}px'; ` +
+      `await new Promise((r) => setTimeout(r, 300)); return true; })()`,
+  );
+}
+
+describe('the Ladder editor in the room it has (R4-03 to R4-06)', () => {
+  test('one click on an element shows its properties, and the element stays on the screen beside them', async () => {
+    const app = await browserApp();
+    for (const width of [1024, 684, 509]) {
+      await openBlinky(app);
+      await editorWidth(app, width);
+      await app.click('[data-ld-element-id="off_done"]');
+      await app.axNode('combobox', t('a11y.ld.variable'));
+      await Bun.sleep(300);
+      const seen = await app.eval<{ element: boolean; diagram: number }>(
+        `(() => { const el = document.querySelector('[data-ld-element-id="off_done"]'); const r = el.getBoundingClientRect(); ` +
+          `const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); let box = el.parentElement; ` +
+          `while (!/auto|scroll/.test(getComputedStyle(box).overflowY) || !box.querySelector('[data-ld-rung-id="rung_1"]')) ` +
+          `box = box.parentElement; ` +
+          `return { element: el.contains(hit), diagram: Math.round(box.getBoundingClientRect().height) }; })()`,
+      );
+      expect({ width, element: seen.element, roomForARung: seen.diagram >= 120 }).toEqual({ width, element: true, roomForARung: true });
+    }
+  });
+
+  test('a preset typed in the properties is in the file at once, and the undo of the editor takes it back', async () => {
+    const app = await browserApp();
+    await openBlinky(app);
+    const before = await app.fileContent();
+    await app.click('[data-ld-element-id="ton_off"]');
+    const label = t('ld.fbInputPin', { pin: 'PT', type: 'TIME' });
+    await app.axNode('combobox', label);
+    await app.eval(
+      `(() => { const el = document.querySelector('input[aria-label=${JSON.stringify(label)}]'); el.focus(); ` +
+        `el.select(); return true; })()`,
+    );
+    await app.type('T#700ms');
+    expect(await app.fileContent()).toContain('"T#700ms"');
+    await app.press('Enter');
+    await app.until('the properties to close', `!document.querySelector('[data-ld-properties]')`);
+    await app.press('Ctrl+z');
+    await app.until('the preset of before', `!document.querySelector('.zplc-visual-editor').textContent.includes('700')`);
+    expect(JSON.parse(await app.fileContent())).toEqual(JSON.parse(before));
+  });
+
+  test('beside the plant the coil of every rung is in view, and Fit to view draws a rung whole at any width', async () => {
+    const app = await browserApp();
+    const outside = () =>
+      app.eval<string[]>(
+        `[...document.querySelectorAll('[data-ld-rung-id]')].filter((rung) => { const view = ` +
+          `rung.querySelector('.overflow-x-auto').getBoundingClientRect(); return [...rung.querySelectorAll('[data-ld-element-id]')]` +
+          `.some((el) => el.getBoundingClientRect().right > view.right + 0.5); }).map((rung) => rung.getAttribute('data-ld-rung-id'))`,
+      );
+    for (const lesson of ['plant_change_scene_ladder/src/MergeLines', 'plant_manual_auto_ladder/src/ManualAuto']) {
+      const content = readFileSync(join(import.meta.dir, '..', '..', '..', 'projects', `${lesson}.ld.json`), 'utf8');
+      await app.open({ name: 'main.ld.json', language: 'LD', content });
+      await editorWidth(app, 496); // 509, less the scroll bar and a margin
+      expect({ lesson, outside: await outside() }).toEqual({ lesson, outside: [] });
+    }
+    await editorWidth(app, 380);
+    expect(await outside()).not.toEqual([]);
+    await app.eval(
+      `[...document.querySelectorAll('.zplc-visual-editor button')].find((b) => b.textContent === ` +
+        `${JSON.stringify(t('editor.fit.button'))}).click()`,
+    );
+    await Bun.sleep(300);
+    expect(await outside()).toEqual([]);
+  });
+
+  test('Add parallel branch goes around the selected contact, and with nothing selected it says on the screen what to do', async () => {
+    const app = await browserApp();
+    await openBlinky(app);
+    const add = async (rung: string) =>
+      app.eval(
+        `document.querySelector('[data-ld-rung-id="${rung}"] button[aria-label=${JSON.stringify(t('ld.addParallelBranch'))}]').click()`,
+      );
+    await add('rung_3');
+    expect(await app.eval<string>(`document.querySelector('[data-editor-refused]')?.textContent ?? ''`)).toContain(
+      t('ld.refuse.branchWhere'),
+    );
+    await app.click('[data-ld-element-id="off_done"]');
+    await add('rung_3');
+    await app.until('the branch', `document.querySelector('[data-ld-rung-id="rung_3"] .branch-connector') !== null`);
+    const rung = (JSON.parse(await app.fileContent()) as { rungs: Array<{ branches: unknown[] }> }).rungs[2]!;
+    expect(rung.branches).toMatchObject([{ startCol: 0, endCol: 0, rows: [0, 1] }]);
+    await waitCursor(app, 'rung_3:1,0');
+    expect(await app.eval(`document.querySelector('[data-editor-refused]')`)).toBeNull();
+  });
+});
+
 describe('the Ladder editor header in a narrow editor (UXV-004)', () => {
   test('Fit to view and Add rung stay whole inside the editor when the editor is narrower than its header', async () => {
     const app = await browserApp();

@@ -69,7 +69,8 @@ import { blockElement, parseElement, type SourceElementId } from '../../models/s
 import { t } from '../../i18n';
 import { usePublishSelectedElement } from '../../shell/useSelection';
 import { announce } from '../../utils/announce';
-import { Button, ContextMenu } from '../../ui';
+import { ContextMenu } from '../../ui';
+import EditorRefusal from '../EditorRefusal';
 import { useCanvasContextMenu } from '../useCanvasContextMenu';
 import { FIT_VIEW_OPTIONS, ZOOM_MAX, ZOOM_MIN } from '../viewBounds';
 
@@ -583,20 +584,7 @@ function FBDEditorInner({
             <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="var(--color-surface-500)" />
             {refusal && (
               <Panel position="top-center">
-                <div
-                  role="alert"
-                  data-wire-refused
-                  className={
-                    'max-w-xl rounded border border-[var(--color-accent-red)] bg-[var(--color-surface-800)] px-3 py-2 text-xs ' +
-                    'text-[var(--color-surface-100)]'
-                  }
-                >
-                  <span className="font-semibold">{t('editors.fbd.wireRefused')} </span>
-                  {refusal}
-                  <Button variant="bare" type="button" className="ml-2 underline" onClick={() => setRefusal(null)}>
-                    {t('editors.fbd.dismiss')}
-                  </Button>
-                </div>
+                <EditorRefusal lead={t('editors.fbd.wireRefused')} reason={refusal} onDismiss={() => setRefusal(null)} />
               </Panel>
             )}
             <Controls

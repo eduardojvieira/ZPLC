@@ -16,7 +16,7 @@ A Ladder file is a model of rungs, not text. The build checks it and translates 
 3. Choose **Add rung**. The cursor is a blue frame on a cell of the rung.
 4. Put a contact on the left and a coil on the right. Press an item of the toolbox to insert it at the cursor, drag it onto the grid, or use the keys: `C` inserts a contact, `N` an inverted contact and `O` a coil; `Insert` or `I` opens the palette as a search list.
 5. Press `F2` on an element to bind a declared variable, or a new one that the list declares. A contact or coil dropped from the toolbox shows `???` until it is bound.
-6. Use **Add parallel branch** to give the rung a second path, and **Move rung up**, **Move rung down** and **Delete rung** to arrange the rungs.
+6. To give the power a second way around a contact, select the contact and press **Add parallel branch** on the rung, the `B` key or **Branch** in the toolbox. The new path is joined at both sides of the contact and the cursor waits on it for the next element. `Alt+Right` widens the branch over the next column, and `Shift+B` removes it with what is on its path. Use **Move rung up**, **Move rung down** and **Delete rung** to arrange the rungs.
 7. Build the project (`Ctrl+B`) and read the Problems tab. A problem names the rung and cell it is about, and activating it selects that element.
 
 Every action also works from the keyboard; the [keyboard reference](../reference/visual-editor-keyboard.md) lists the keys.
@@ -59,7 +59,7 @@ Read a rung from the left rail to the right. Contacts in series are an AND, cont
 
 A function block placed on a rung receives the rung's power through its default input (`IN` on `TON`, `TOF` and `TP`; `CLK` on `R_TRIG` and `F_TRIG`; `CU` on `CTU` and `CTUD`; `CD` on `CTD`; `S1` on `SR`; `S` on `RS`; `EN` on communication blocks) whenever that input is not set and no other input is `CONNECTED`.
 
-In the **Element properties** panel, every input and output pin of the selected function block is editable (including project function blocks):
+In the **Element properties** panel, every input and output pin of the selected function block is editable (including project function blocks). What you type is in the diagram at once, so saving, building and running use it, and **Undo** takes it back:
 
 - For any input pin, leave it empty (the default power input takes the rung's power), enter `CONNECTED` on a `BOOL` input to drive it from the rung, or enter a literal or declared variable. Clearing a field removes it. A timer whose `PT` is left empty runs with `T#0s`, so set the preset before you run it.
 - For any output pin, enter a declared variable to store that output (`Q`, `ET`, `QU`, `QD`, `CV`, and so on).

@@ -16,7 +16,7 @@ Un archivo de escalera es un modelo de peldaños, no texto. La compilación lo v
 3. Elija **Agregar peldaño**. El cursor es un marco azul sobre una celda del peldaño.
 4. Ponga un contacto a la izquierda y una bobina a la derecha. Pulse un elemento de la caja de herramientas para insertarlo en el cursor, arrástrelo a la cuadrícula o use las teclas: `C` inserta un contacto, `N` un contacto invertido y `O` una bobina; `Insert` o `I` abre la paleta como una lista de búsqueda.
 5. Pulse `F2` sobre un elemento para asociarle una variable declarada, o una nueva que la lista declara. Un contacto o una bobina soltados desde la caja de herramientas muestran `???` hasta que se asocian.
-6. Use **Agregar una rama paralela** para dar al peldaño un segundo camino, y **Subir el peldaño**, **Bajar el peldaño** y **Eliminar el peldaño** para ordenar los peldaños.
+6. Para dar a la energía un segundo camino alrededor de un contacto, seleccione el contacto y pulse **Agregar una rama paralela** en el peldaño, la tecla `B` o **Rama** en la caja de herramientas. El camino nuevo queda unido a ambos lados del contacto y el cursor espera en él el elemento siguiente. `Alt+Derecha` ensancha la rama sobre la columna siguiente, y `Mayús+B` la quita con lo que hay en su camino. Use **Subir el peldaño**, **Bajar el peldaño** y **Eliminar el peldaño** para ordenar los peldaños.
 7. Compile el proyecto (`Ctrl+B`) y lea la pestaña Problemas. Un problema nombra el peldaño y la celda a los que se refiere, y al activarlo se selecciona ese elemento.
 
 Cada acción también se puede hacer con el teclado; la [referencia de teclado](../reference/visual-editor-keyboard.md) lista las teclas.
@@ -59,7 +59,7 @@ Lea un peldaño desde el riel izquierdo hacia el derecho. Los contactos en serie
 
 Un bloque de función colocado en un peldaño recibe la energía del peldaño por su entrada predeterminada (`IN` en `TON`, `TOF` y `TP`; `CLK` en `R_TRIG` y `F_TRIG`; `CU` en `CTU` y `CTUD`; `CD` en `CTD`; `S1` en `SR`; `S` en `RS`; `EN` en los bloques de comunicación) siempre que esa entrada no tenga un valor asignado y ninguna otra entrada sea `CONNECTED`.
 
-En el panel **Propiedades del elemento**, se pueden editar todos los pines de entrada y salida del bloque de función seleccionado (incluidos los bloques de función del proyecto):
+En el panel **Propiedades del elemento**, se pueden editar todos los pines de entrada y salida del bloque de función seleccionado (incluidos los bloques de función del proyecto). Lo que escribe queda en el diagrama al momento, así que guardar, compilar y ejecutar lo usan, y **Deshacer** lo quita:
 
 - En cada pin de entrada, puede dejarlo vacío (la entrada predeterminada toma la energía del peldaño), escribir `CONNECTED` en una entrada `BOOL` para alimentarla desde el peldaño, o escribir un literal o una variable declarada. Al vaciar un campo, el valor se elimina. Un temporizador con `PT` vacío funciona con `T#0s`, así que fije el tiempo antes de ejecutarlo.
 - En cada pin de salida, puede escribir una variable declarada para guardar esa salida (`Q`, `ET`, `QU`, `QD`, `CV`, etc.).

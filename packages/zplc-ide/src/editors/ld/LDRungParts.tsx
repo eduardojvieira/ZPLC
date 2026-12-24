@@ -91,14 +91,16 @@ export function VerticalLink({ col, fromRow, toRow, gridOffsetX, position }: Ver
 
 interface BranchConnectorProps {
   branch: LDBranch;
-  gridOffsetX: number;
+  /** The left edge of its first column and the right edge of its last one. */
+  startX: number;
+  endX: number;
   /** Online, the power on the wires of the rung. */
   power: RungPower;
   readOnly?: boolean;
   onDelete?: (branchId: string) => void;
 }
 
-export function BranchConnector({ branch, gridOffsetX, power, readOnly, onDelete }: BranchConnectorProps) {
+export function BranchConnector({ branch, startX, endX, power, readOnly, onDelete }: BranchConnectorProps) {
   const sortedRows = [...branch.rows].sort((a, b) => a - b);
   const minRow = sortedRows[0];
   const maxRow = sortedRows[sortedRows.length - 1];
@@ -107,12 +109,10 @@ export function BranchConnector({ branch, gridOffsetX, power, readOnly, onDelete
   const [isHovered, setIsHovered] = useState(false);
 
   // Start column vertical line (left side of cells at startCol)
-  const startX = gridOffsetX + branch.startCol * CELL_WIDTH;
   const startY1 = PADDING + minRow * CELL_HEIGHT + WIRE_Y;
   const startY2 = PADDING + maxRow * CELL_HEIGHT + WIRE_Y;
 
   // End column vertical line (right side of cells at endCol)
-  const endX = gridOffsetX + (branch.endCol + 1) * CELL_WIDTH;
   const endY1 = startY1;
   const endY2 = startY2;
 
@@ -219,7 +219,8 @@ export function BranchConnector({ branch, gridOffsetX, power, readOnly, onDelete
 interface DropZoneProps {
   col: number;
   row: number;
-  gridOffsetX: number;
+  x: number;
+  width: number;
   isOver: boolean;
   onDragOver: (col: number, row: number) => void;
   onDragLeave: () => void;
@@ -229,8 +230,7 @@ interface DropZoneProps {
   onPick?: (col: number, row: number) => void;
 }
 
-export function DropZone({ col, row, gridOffsetX, isOver, onDragOver, onDragLeave, hasElement, isDragging, onPick }: DropZoneProps) {
-  const x = gridOffsetX + col * CELL_WIDTH;
+export function DropZone({ col, row, x, width, isOver, onDragOver, onDragLeave, hasElement, isDragging, onPick }: DropZoneProps) {
   const y = PADDING + row * CELL_HEIGHT;
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -259,7 +259,7 @@ export function DropZone({ col, row, gridOffsetX, isOver, onDragOver, onDragLeav
     <rect
       x={x}
       y={y}
-      width={CELL_WIDTH}
+      width={width}
       height={CELL_HEIGHT}
       fill={fillColor}
       stroke={strokeColor}

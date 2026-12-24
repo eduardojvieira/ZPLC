@@ -124,7 +124,13 @@ export const KEYMAP: readonly KeyAction[] = [
   ),
   ld('insertCoilSet', ['S'], 'insert', 'Insert a set coil at the cursor', 'Inserta una bobina de activación (set) en el cursor'),
   ld('insertCoilReset', ['R'], 'insert', 'Insert a reset coil at the cursor', 'Inserta una bobina de desactivación (reset) en el cursor'),
-  ld('insertBranch', ['B'], 'insert', 'Start a parallel branch at the cursor', 'Inicia una rama paralela en el cursor'),
+  ld(
+    'insertBranch',
+    ['B'],
+    'insert',
+    'Add a parallel branch around the element under the cursor, or start one on an empty cell',
+    'Agrega una rama paralela alrededor del elemento bajo el cursor, o la inicia en una celda vacía',
+  ),
   ld(
     'openPalette',
     ['Insert', 'I'],
@@ -183,13 +189,6 @@ export const KEYMAP: readonly KeyAction[] = [
     'Mueve el elemento bajo el cursor una fila abajo',
   ),
   ld('addRung', ['Ctrl+Enter'], 'structure', 'Add a rung after the rung of the cursor', 'Agrega un peldaño después del peldaño del cursor'),
-  ld(
-    'addRow',
-    ['Ctrl+Shift+Enter'],
-    'structure',
-    'Add an empty row to the rung of the cursor',
-    'Agrega una fila vacía al peldaño del cursor',
-  ),
   ld('moveRungUp', ['Alt+ArrowUp'], 'structure', 'Move the rung of the cursor up', 'Mueve el peldaño del cursor hacia arriba'),
   ld('moveRungDown', ['Alt+ArrowDown'], 'structure', 'Move the rung of the cursor down', 'Mueve el peldaño del cursor hacia abajo'),
   ld(
@@ -224,7 +223,13 @@ export const KEYMAP: readonly KeyAction[] = [
     'Set or clear the breakpoint of the selected rung',
     'Pone o quita el punto de parada del peldaño seleccionado',
   ),
-  ld('fitView', ['Ctrl+Alt+0'], 'other', 'Show every rung from its left edge', 'Muestra cada peldaño desde su borde izquierdo'),
+  ld(
+    'fitView',
+    ['Ctrl+Alt+0'],
+    'other',
+    'Show every rung whole, or at its own size again',
+    'Muestra cada peldaño entero, o de nuevo a su tamaño',
+  ),
   ld(
     'showCommands',
     ['F1'],

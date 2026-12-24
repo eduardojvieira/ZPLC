@@ -22,9 +22,60 @@ afterEach(() => {
 
 const coilTransform = (container: HTMLElement) => container.querySelector('[data-ld-cell="0,7"] g[transform]')!.getAttribute('transform');
 
-describe('the Ladder editor keeps its 80-px cells in a narrow view (previous behaviour of the rung width)', () => {
+describe('a rung in the Ladder editor beside the plant (R4-06)', () => {
+  /** The right edge of the coil of a rung of `elements` contacts and a coil, on the screen, in a view of VIEW pixels. */
+  const coilEdge = async (contacts: number, fit: 'editor' | 'view') => {
+    const cells = rung.grid![0]!.map((_, col) => {
+      const type = col === 7 ? 'coil' : 'contact_no';
+      return { element: col < contacts || col === 7 ? { id: `e${col}`, type, variable: 'A', row: 0, col } : null, hasWire: true };
+    });
+    const drawn = { ...rung, grid: [cells] } as LDRung;
+    const { container } = dom.render(<LDRungGrid rung={drawn} onChange={() => undefined} fit={fit} />);
+    await dom.waitFor(() => expect(container.querySelector('svg')!.getAttribute('width')).not.toBe('700'));
+    const svg = container.querySelector('svg')!;
+    const box = svg.getAttribute('viewBox')?.split(' ').map(Number);
+    const scale = box ? Number(svg.getAttribute('width')) / box[2]! : 1;
+    return { scale, edge: (16 + Number(/translate\(([\d.]+)/.exec(coilTransform(container)!)![1]) + 80) * scale };
+  };
+
+  it('narrows its empty columns, and nothing is smaller, while the elements fit', async () => {
+    const { scale, edge } = await coilEdge(4, 'editor');
+    expect(scale).toBe(1);
+    expect(edge).toBeLessThanOrEqual(VIEW);
+  });
+
+  it('is drawn a little smaller when they do not, and Fit to view draws any rung whole', async () => {
+    for (const fit of ['editor', 'view'] as const) {
+      const { scale, edge } = await coilEdge(7, fit);
+      expect(scale).toBeLessThan(1);
+      expect(edge).toBeLessThanOrEqual(VIEW);
+    }
+  });
+});
+
+describe('an item dropped on a taken cell (R4-03)', () => {
+  it('reaches the editor with that cell: a branch goes around the element, and the rest is refused there', () => {
+    const dropped: unknown[] = [];
+    const { container } = dom.render(
+      <LDRungGrid rung={rung} onChange={() => undefined} onInsert={(item, row, col) => dropped.push([item.type, row, col])} />,
+    );
+    const contact = container.querySelector('[data-ld-cell="0,0"] [data-ld-element-id]')!;
+    const drag = (type: string) => {
+      const event = new window.Event(type, { bubbles: true, cancelable: true });
+      const data = JSON.stringify({ type: 'branch', category: 'structure' });
+      const getData = (kind: string) => (kind === 'application/zplc-ld-element' ? data : '');
+      Object.assign(event, { dataTransfer: { types: ['application/zplc-ld-element'], getData, dropEffect: 'copy' } });
+      dom.act(() => void contact.dispatchEvent(event));
+    };
+    drag('dragover');
+    drag('drop');
+    expect(dropped).toEqual([['branch', 0, 0]]);
+  });
+});
+
+describe('a rung drawn with no fit', () => {
   for (const readOnly of [false, true]) {
-    it(`a ${readOnly ? 'read-only' : 'editable'} editor rung stays as wide as its content and scrolls`, async () => {
+    it(`a ${readOnly ? 'read-only' : 'editable'} rung stays as wide as its content and scrolls`, async () => {
       const { container } = dom.render(<LDRungGrid rung={rung} readOnly={readOnly} onChange={() => undefined} />);
       await dom.waitFor(() => expect(container.querySelector('svg')!.getAttribute('width')).toBe('700'));
       const svg = container.querySelector('svg')!;
@@ -37,7 +88,7 @@ describe('the Ladder editor keeps its 80-px cells in a narrow view (previous beh
 
 describe('a rung fitted to its view (the Learn figures)', () => {
   const coilX = async (fitted: LDRung) => {
-    const { container } = dom.render(<LDRungGrid rung={fitted} readOnly fit />);
+    const { container } = dom.render(<LDRungGrid rung={fitted} readOnly fit="columns" />);
     await dom.waitFor(() => expect(container.querySelector('svg')!.getAttribute('width')).toBe(String(VIEW)));
     return coilTransform(container);
   };
