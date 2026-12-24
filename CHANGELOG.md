@@ -38,14 +38,16 @@ and version when the release is cut (see `RELEASING.md`).
   menu act on the scene, bindings included; its problems are in the **Problems** tab under Plant; and an edited scene
   counts as unsaved work when you save all, close the project or the window, run a lesson **Check** or export the project.
 - The **Plant** activity of the rail lists the parts and signals of the open plant, and **Show the plant** opens the plant.
-- **Feed the board from the plant** (the Online menu and a button of the plant document) works with a connected board whose
-  firmware offers plant I/O: it asks for confirmation first, the status bar shows the mode with its mirroring mark and
-  response time, and beside it the way back to the plant and the stop. The layout of the window, the theme, the language and
-  the density do not end the mode. Closing the tab of the plant, the project or the window, and opening another project or a
-  lesson, ask first. Over anything that covers the plant, the status bar keeps the mark of the mode and its stop. A change of the scene, the plant map or the loaded program, another plant, a
-  disconnection and a minimised window end it. Every end leaves the program stopped, or paused after a pause, with the
-  outputs safe, and a message says so. While the link can miss the shortest sensor pulse of the scene, the plant document
-  and the details of the status bar say so, and the mode goes on. No physical board has proven it yet: see the known limits.
+- **Feed the board from the plant** (the Online menu and a button of the plant document) works with a connected board
+  whose firmware offers plant I/O: it asks for confirmation first, names the inputs that keep reading their terminals and
+  says that only the pins are held, not Modbus or MQTT. The status bar shows the mode with its mirroring mark and response
+  time, and beside it the way back to the plant and the stop. The layout of the window, the theme, the language and the
+  density do not end the mode. Closing the tab of the plant, the project or the window, and opening another project or a
+  lesson, ask first. Over anything that covers the plant, the status bar keeps the mark of the mode and its stop. A change
+  of the scene, the plant map or the loaded program, another plant, a disconnection and a minimised window end it. Every
+  end leaves the program stopped, or paused after a pause, with the outputs safe, and a message says so. While the link
+  can miss the shortest sensor pulse of the scene, the plant document and the details of the status bar say so, and the
+  mode goes on. No physical board has proven it yet: see the known limits.
 - A scenario can run on a plant scene, press its panel and check its facts: true or false, an exact count, or a range.
 - **The course grew.** It has 113 lessons in 20 modules, 14 of them in Structured Text and in Ladder, where 2.0 had 68 in 12
   modules. Modules 12 to 19 teach with simulated plants, and three new paths join the Ladder one: _Structured Text from
