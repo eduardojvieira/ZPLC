@@ -1,22 +1,29 @@
 /**
  * The other half of a rename (LNG-016): the files of the project that are not Structured Text. A global is named in
- * diagrams and instruction lists, and a variable of a program in the scenarios, the plant map and the tags of
- * `zplc.json`, as `Program.Variable`. What names the variable is changed in the text as written; a file whose own
- * variable has the same name is left alone. A file that names it in a way this cannot change is reported, and the rename
- * is refused with its path: a rename that leaves one use behind breaks the program.
+ * diagrams and instruction lists, and a variable of a program in the JSON documents that `pathPlaces.ts` lists. What
+ * names the variable is changed in the text as written; a file whose own variable has the same name is left alone. A
+ * file that names it in a way this cannot change is reported, and the rename is refused with its path: a rename that
+ * leaves one use behind breaks the program.
+ *
+ * The code of a diagram (a contact, an operand, a condition, an action) is Structured Text: it is resolved by the same
+ * `ProjectIndex` as the files of the language, so a label of a call or a member of an instance is never taken for the global.
  */
 
-import { tokenizeWithErrors, TokenType } from '@zplc/compiler';
+import { tokenizeWithErrors } from '@zplc/compiler';
 import { diagramOccurrences } from '../refs/diagramText';
 import { ilOccurrences } from '../refs/ilText';
 import { ilScope, programName } from '../refs/referenceIndex';
-import type { IndexedSymbol, ProjectIndex } from './projectIndex';
+import { PLANT_SIGNALS } from '../test-engine/plantSignals';
+import { documentKind, holdsPath } from './pathPlaces';
+import { buildProjectIndex, type IndexedSymbol, type ProjectIndex } from './projectIndex';
 
 /** `language` is IL, LD, FBD or SFC; anything else is a JSON document of the project. */
 export interface OtherFile {
   path: string;
   language: string;
   content: string;
+  /** A document that is being edited elsewhere, with a copy of its own: it can be read and not changed. */
+  locked?: boolean;
 }
 
 export interface OtherChanges {
@@ -27,8 +34,9 @@ export interface OtherChanges {
 }
 
 type Diagram = 'LD' | 'FBD' | 'SFC';
+type Place = { line: number; column: number };
 
-interface JsonString {
+export interface JsonString {
   /** Where the literal is in the text, quotes included. */
   start: number;
   end: number;
@@ -43,7 +51,7 @@ const isDiagram = (language: string): language is Diagram => language === 'LD' |
 const mentions = (text: string, name: string): boolean => new RegExp(`(^|[^A-Za-z0-9_])${name}($|[^A-Za-z0-9_])`, 'i').test(text);
 
 /** The string literals of a JSON text that parses, with the place of each. */
-function jsonStrings(text: string): JsonString[] {
+export function jsonStrings(text: string): JsonString[] {
   const found: JsonString[] = [];
   const stack: Array<{ array: boolean; key: string }> = [];
   for (const match of text.matchAll(/"(?:[^"\\]|\\.)*"|[{}[\],]/g)) {
@@ -80,7 +88,7 @@ function rewrite(text: string, change: (string: JsonString) => string | undefine
 }
 
 /** `text` with the name at each place (1-based) replaced. */
-function replaceAt(text: string, places: ReadonlyArray<{ line: number; column: number }>, from: string, to: string): string {
+function replaceAt(text: string, places: readonly Place[], from: string, to: string): string {
   const lines = text.split('\n');
   for (const { line, column } of [...places].sort((a, b) => b.line - a.line || b.column - a.column)) {
     const row = lines[line - 1]!;
@@ -89,44 +97,29 @@ function replaceAt(text: string, places: ReadonlyArray<{ line: number; column: n
   return lines.join('\n');
 }
 
-/** `code` with every use of `from` written as `to`; a member after a dot and what is in a string or a comment stay. */
-function renameInCode(code: string, from: string, to: string): string {
-  const { tokens } = tokenizeWithErrors(code);
-  const uses = tokens.filter(
-    (token, i) => token.type === TokenType.IDENTIFIER && same(token.value, from) && tokens[i - 1]?.type !== TokenType.DOT,
-  );
-  return replaceAt(code, uses, from, to);
-}
-
-const NAMING_FIELDS = new Set(['variable', 'instance', 'output', 'instanceName', 'variableName', 'condition', 'body']);
-const NAMING_GROUPS = new Set(['parameters', 'outputs', 'operands']);
-
-/** The diagram with the global renamed, the same text when it does not name it, or undefined when it cannot be changed. */
-function inDiagram(file: OtherFile, language: Diagram, from: string, to: string): string | undefined {
-  const read = (content: string) => diagramOccurrences({ path: file.path, language, content });
-  const count = (all: ReturnType<typeof read>, name: string): number =>
-    all.occurrences.filter((one) => one.place.kind === 'element' && same(one.text, name)).length;
-  const before = read(file.content);
-  if (!before.ok) return mentions(file.content, from) ? undefined : file.content;
-  const uses = before.declared.has(from.toUpperCase()) ? 0 : count(before, from);
-  if (uses === 0) return file.content;
-  if (before.declared.has(to.toUpperCase())) return undefined;
-  const next = rewrite(file.content, ({ value, isKey, path }) =>
-    !isKey && (NAMING_FIELDS.has(path[path.length - 1] ?? '') || NAMING_GROUPS.has(path[path.length - 2] ?? ''))
-      ? renameInCode(value, from, to)
-      : undefined,
-  );
-  // the reader of the diagram is the judge: every use has the new name
-  const after = read(next);
-  const renamed = same(from, to) || (count(after, from) === 0 && count(after, to) === count(before, to) + uses);
-  return after.ok && renamed ? next : undefined;
+/** The instruction list with the global renamed, or undefined when some use of it is not understood. `own` holds what hides it. */
+function inIL(content: string, own: ReadonlySet<string>, from: string, to: string): string | undefined {
+  if (own.has(from.toUpperCase())) return content;
+  const places: Place[] = [];
+  for (const { place, text } of ilOccurrences('', content)) {
+    if (!same(text, from)) continue;
+    if (place.kind === 'text') places.push(place);
+    // `line:<n>` and `operand:<column>`
+    else if (place.kind === 'element')
+      places.push({ line: Number(place.element.split(':').pop()), column: Number(place.field.split(':').pop()) });
+  }
+  if (places.length > 0 && own.has(to.toUpperCase())) return undefined;
+  const next = replaceAt(content, places, from, to);
+  // what the reader of the list passes over: comments, texts, members and the parameters of a call are no use of the global
+  const code = next.replace(/\(\*[\s\S]*?(\*\)|$)|'[^'\n]*'|;.*|\.\s*\w+|\w+\s*:=/g, ' ');
+  return !same(from, to) && mentions(code, from) ? undefined : next;
 }
 
 /** The names a file of Instruction List declares as its own: a VAR_EXTERNAL and a VAR_GLOBAL name the global. */
-function ownOfIL(path: string, content: string): Set<string> {
+function ownOfIL(content: string): Set<string> {
   const lines = content.split('\n');
   const own = new Set<string>();
-  for (const { role, place, text } of ilOccurrences(path, content)) {
+  for (const { role, place, text } of ilOccurrences('', content)) {
     if (role !== 'declaration' || place.kind !== 'text') continue;
     let at = place.line - 1;
     while (at > 0 && !/^\s*VAR/i.test(lines[at]!)) at--;
@@ -135,29 +128,94 @@ function ownOfIL(path: string, content: string): Set<string> {
   return own;
 }
 
-function inIL(file: OtherFile, from: string, to: string): string | undefined {
-  const own = ownOfIL(file.path, file.content);
-  if (own.has(from.toUpperCase())) return file.content;
-  const places: Array<{ line: number; column: number }> = [];
-  for (const { place, text } of ilOccurrences(file.path, file.content)) {
-    if (!same(text, from)) continue;
-    if (place.kind === 'text') places.push(place);
-    // `line:<n>` and `operand:<column>`
-    else if (place.kind === 'element')
-      places.push({ line: Number(place.element.split(':').pop()), column: Number(place.field.split(':').pop()) });
-  }
-  if (places.length > 0 && own.has(to.toUpperCase())) return undefined;
-  const next = replaceAt(file.content, places, from, to);
-  // what the reader of the list passes over: comments, texts, members and the parameters of a call are no use of the global
-  const code = next.replace(/\(\*[\s\S]*?(\*\)|$)|'[^'\n]*'|;.*|\.\s*\w+|\w+\s*:=/g, ' ');
-  return !same(from, to) && mentions(code, from) ? undefined : next;
+// What holds code in a diagram. The instance of an FBD block is not here: a block without a declaration makes its own.
+const CODE_FIELDS = new Set(['variable', 'instance', 'output', 'variableName', 'condition', 'body']);
+const CODE_GROUPS = new Set(['parameters', 'outputs', 'operands']);
+const holdsCode = ({ isKey, path }: JsonString): boolean =>
+  !isKey && (CODE_FIELDS.has(path[path.length - 1] ?? '') || CODE_GROUPS.has(path[path.length - 2] ?? ''));
+
+interface DiagramDocument {
+  blocks?: Array<{ instanceName?: unknown; type?: unknown }>;
+  steps?: Array<{ id?: unknown; name?: unknown }>;
+  actions?: Array<{ type?: unknown }>;
 }
 
-/** Where a JSON document of the project holds the path of a variable, and not a label that may read the same. */
-function holdsPath({ isKey, path }: JsonString): boolean {
-  const last = path[path.length - 1] ?? '';
-  if (isKey) return last === 'set' || last === 'condition';
-  return last === 'signal' || last === 'point' || last === 'symbol' || path[0] === 'reads' || path[0] === 'drives';
+/**
+ * The diagrams with the global renamed; undefined for one that cannot be changed. Each becomes a program that declares what the diagram
+ * declares and has its code as statements, one after the other, and one index of the project resolves them all.
+ */
+function inDiagrams(index: ProjectIndex, files: readonly OtherFile[], from: string, to: string): Map<string, string | undefined> {
+  const results = new Map<string, string | undefined>();
+  const read: Array<{ file: OtherFile; own: Set<string>; unit: string; source: string; lines: Map<number, number>; il: Set<number> }> = [];
+  for (const file of files) {
+    const { declared, ok } = diagramOccurrences({ path: file.path, language: file.language as Diagram, content: file.content });
+    if (!ok) {
+      results.set(file.path, mentions(file.content, from) ? undefined : file.content);
+      continue;
+    }
+    const document = JSON.parse(file.content) as DiagramDocument;
+    const types = new Map([...declared.values()].map(({ name, type }) => [name, type] as const));
+    for (const { instanceName, type } of document.blocks ?? [])
+      if (typeof instanceName === 'string' && /^\w+$/.test(instanceName) && !declared.has(instanceName.toUpperCase()))
+        types.set(instanceName, String(type));
+    const own = new Set([...types.keys()].map((name) => name.toUpperCase()));
+    if (own.has(from.toUpperCase())) {
+      results.set(file.path, file.content);
+      continue;
+    }
+    const unit = `rename:${read.length}`;
+    let source = `PROGRAM Renamed_${read.length}\nVAR\n${[...types].map(([name, type]) => `${name} : ${type};`).join('\n')}\nEND_VAR\n`;
+    /** The line of the source where the code of each string starts, by the place of the string. */
+    const lines = new Map<number, number>();
+    const il = new Set<number>();
+    let understood = true;
+    for (const string of jsonStrings(file.content).filter(holdsCode)) {
+      const [group, at] = string.path;
+      if (group === 'actions' && document.actions?.[Number(at)]?.type === 'IL') il.add(string.start);
+      else if (tokenizeWithErrors(string.value).errors.length > 0) understood &&= !mentions(string.value, from);
+      else {
+        lines.set(string.start, source.split('\n').length);
+        source += `${string.value}\n;\n`;
+      }
+    }
+    if (understood) read.push({ file, own, unit, source: `${source}END_PROGRAM\n`, lines, il });
+    else results.set(file.path, undefined);
+  }
+  if (read.length === 0) return results;
+  const resolved = buildProjectIndex([
+    ...[...index.files.values()].map(({ path, content }) => ({ path, content })),
+    ...read.map(({ unit, source }) => ({ path: unit, content: source })),
+  ]);
+  for (const { file, own, unit, lines, il } of read) {
+    const uses = resolved.files.get(unit)!.references.filter(({ symbol }) => {
+      const found = resolved.symbol(symbol);
+      return found?.kind === 'global' && same(found.name, from);
+    });
+    // `Name.T` is how long the step of that name has been active, whatever else has the name
+    const steps = (JSON.parse(file.content) as DiagramDocument).steps ?? [];
+    const isStep = steps.some(({ id, name }) => same(String(id), from) || same(String(name), from));
+    let refused = uses.length > 0 && own.has(to.toUpperCase());
+    const next = rewrite(file.content, ({ start, value }) => {
+      if (il.has(start)) {
+        const list = inIL(value, own, from, to);
+        refused ||= list === undefined;
+        return list;
+      }
+      const first = lines.get(start);
+      if (first === undefined) return undefined;
+      const count = value.split('\n').length;
+      const rows = value.split('\n');
+      const places = uses
+        .map(({ line, column }) => ({ line: line - first + 1, column }))
+        .filter(
+          ({ line, column }) =>
+            line >= 1 && line <= count && !(isStep && /^\s*\.\s*T\b/i.test(rows[line - 1]!.slice(column - 1 + from.length))),
+        );
+      return replaceAt(value, places, from, to);
+    });
+    results.set(file.path, refused ? undefined : next);
+  }
+  return results;
 }
 
 export function renameElsewhere(index: ProjectIndex, symbol: IndexedSymbol, newName: string, files: readonly OtherFile[]): OtherChanges {
@@ -166,64 +224,78 @@ export function renameElsewhere(index: ProjectIndex, symbol: IndexedSymbol, newN
   const { name } = symbol;
   const owner = index.symbol(symbol.container);
   const isGlobal = symbol.kind === 'global' || symbol.kind === 'external';
-  // what a function or a method keeps for itself has no name outside it
-  if ((owner?.kind === 'function' || owner?.kind === 'method') && (symbol.kind === 'variable' || symbol.kind === 'temp'))
-    return { changed, refused };
+  const ofProgram = isGlobal || owner?.kind === 'program';
+  // what a function or a method keeps for itself has no name in a diagram, and what a block keeps can only be read through an instance
+  const kept = symbol.kind === 'variable' || symbol.kind === 'temp';
+  const inFunction = kept && (owner?.kind === 'function' || owner?.kind === 'method');
+  const inBlock = kept && owner?.kind === 'functionBlock';
 
   /** The programs of the other languages, and whether each has a variable of its own with this name. */
   const others = new Map<string, boolean>();
   for (const { path, language, content } of files) {
     const key = name.toUpperCase();
-    if (language === 'IL') others.set(ilScope(path, content).program.toUpperCase(), ownOfIL(path, content).has(key));
+    if (language === 'IL') others.set(ilScope(path, content).program.toUpperCase(), ownOfIL(content).has(key));
     else if (isDiagram(language))
       others.set(programName(path).toUpperCase(), diagramOccurrences({ path, language, content }).declared.has(key));
   }
-  const seesGlobal = (program: string): boolean => {
+  const isIn = (program: string): boolean => {
+    if (!isGlobal) return owner?.kind === 'program' && same(program, owner.name);
     const declared = index.declaration(program);
     if (declared?.kind !== 'program') return others.get(program.toUpperCase()) === false;
     return !index.membersOfSymbol(declared.id).some((member) => same(member.name, name) && member.kind !== 'external');
   };
   /** `Program.Variable`, or the name of a global alone, with the variable renamed when it is the one. */
   const inPath = (path: string): string | undefined => {
-    const [first = '', second = ''] = path.split('.');
-    const bare = (part: string): string => part.replace(/\[.*$/, '');
-    if (same(bare(second), name) && (isGlobal ? seesGlobal(first) : same(first, owner!.name)))
-      return `${first}.${newName}${path.slice(first.length + 1 + name.length)}`;
-    return isGlobal && same(bare(first), name) ? newName + path.slice(name.length) : undefined;
+    const [first = '', second] = path.split('.');
+    if (second !== undefined)
+      return same(second, name) && isIn(first) ? `${first}.${newName}${path.slice(first.length + 1 + name.length)}` : undefined;
+    return isGlobal && same(first, name) ? newName : undefined;
   };
 
-  const ofProgram = isGlobal || owner?.kind === 'program';
-  const renamed = (file: OtherFile): string | undefined => {
-    const { language, content } = file;
-    const untouched = mentions(content, name) ? undefined : content;
-    if (isDiagram(language) || language === 'IL') {
-      if (isGlobal) return isDiagram(language) ? inDiagram(file, language, name, newName) : inIL(file, name, newName);
-      if (ofProgram) return content;
-      // a member of a block, a type or a function: this cannot tell which of the words is it. What a block keeps for itself can only be
-      // read through an instance
-      const inner = owner?.kind === 'functionBlock' && (symbol.kind === 'variable' || symbol.kind === 'temp');
-      return inner && !new RegExp(`\\.\\s*${name}\\b`, 'i').test(content) ? content : untouched;
-    }
+  const inJson = ({ path, content }: OtherFile): string | undefined => {
+    const kind = documentKind(path);
+    let document: unknown;
     try {
-      JSON.parse(content);
+      document = JSON.parse(content);
     } catch {
-      return untouched;
+      return mentions(content, name) ? undefined : content;
     }
-    if (!ofProgram) {
-      const ofInstance = ({ value }: JsonString): boolean =>
-        value
-          .split(/[.[]/)
-          .slice(2)
-          .some((part) => same(part, name));
-      return owner && jsonStrings(content).some((string) => holdsPath(string) && ofInstance(string)) ? undefined : content;
+    if (kind === 'project') {
+      // the build puts the tag on the first declaration of that name, whatever declares it; the configuration has its own editor and saving
+      const named = jsonStrings(content).some(
+        (string) =>
+          holdsPath(kind, string) &&
+          (string.path[0] === 'communication' ? same(string.value.split('.').pop()!, name) : inPath(string.value) !== undefined),
+      );
+      return named ? undefined : content;
     }
-    const next = rewrite(content, (string) => (holdsPath(string) ? inPath(string.value) : undefined));
-    // the configuration has an editor and a saving of its own
-    return next !== content && file.path === 'zplc.json' ? undefined : next;
+    // a scenario on a plant of 2.0 names no signal: the test reads and writes the ones of that plant, by names that are fixed
+    const plant = kind === 'scenario' ? (document as { plant?: string } | null)?.plant : undefined;
+    const fixed = plant !== undefined && Object.hasOwn(PLANT_SIGNALS, plant) ? PLANT_SIGNALS[plant as keyof typeof PLANT_SIGNALS] : {};
+    if (Object.values<string>(fixed).some((signal) => inPath(signal) !== undefined)) return undefined;
+    return rewrite(content, (string) => (kind && holdsPath(kind, string) ? inPath(string.value) : undefined));
+  };
+
+  const diagrams = isGlobal
+    ? inDiagrams(
+        index,
+        files.filter((file) => isDiagram(file.language)),
+        name,
+        newName,
+      )
+    : undefined;
+  const renamed = (file: OtherFile): string | undefined => {
+    const { path, language, content } = file;
+    if (!isDiagram(language) && language !== 'IL') return inJson(file);
+    if (isGlobal) return isDiagram(language) ? diagrams!.get(path) : inIL(content, ownOfIL(content), name, newName);
+    if (ofProgram || inFunction) return content;
+    // a member of a block, a type or a function: this cannot tell which of the words is it
+    if (inBlock && !new RegExp(`\\.\\s*${name}\\b`, 'i').test(content)) return content;
+    return mentions(content, name) ? undefined : content;
   };
   for (const file of files) {
     const next = renamed(file);
-    if (next === undefined) refused.push(file.path);
+    if (next === undefined || (file.locked && next !== file.content)) refused.push(file.path);
     else if (next !== file.content) changed.set(file.path, next);
   }
   return { changed, refused };

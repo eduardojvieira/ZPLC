@@ -341,7 +341,7 @@ describe('the language service providers (LNG-015, LNG-016)', () => {
   });
 
   it('follows a variable into the scenarios of the project, and undo takes them back', async () => {
-    const scenario = '{ "condition": { "Main.Count": { "min": 1 }, "Other.Count": true } }';
+    const scenario = '{ "expectations": [{ "condition": { "Main.Count": true, "Other.Count": true } }] }';
     const texts: Record<string, string> = { 'tests/a.scenario.json': scenario };
     const { providers, written } = setup({
       otherFiles: async () => [{ path: 'tests/a.scenario.json', language: 'JSON', content: scenario }],

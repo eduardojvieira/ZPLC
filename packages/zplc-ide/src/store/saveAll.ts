@@ -65,9 +65,13 @@ export interface PlantMapSave {
 }
 /**
  * The offers by scene key, in a store, so a view that shows the modified mark (the window close guard) re-renders when they come and
- * go, and the editor finds its scene's working copy again after its tab or its scene was left.
+ * go, and the editor finds its scene's working copy again after its tab or its scene was left. `rewritten` counts the maps changed from
+ * outside the editor (a rename), which then shows the new text.
  */
-export const usePlantMapSave = create<{ offers: Readonly<Record<string, PlantMapSave>> }>(() => ({ offers: {} }));
+export const usePlantMapSave = create<{ offers: Readonly<Record<string, PlantMapSave>>; rewritten: number }>(() => ({
+  offers: {},
+  rewritten: 0,
+}));
 
 const withoutOffer = (key: string) =>
   usePlantMapSave.setState(({ offers }) => ({ offers: Object.fromEntries(Object.entries(offers).filter(([k]) => k !== key)) }));

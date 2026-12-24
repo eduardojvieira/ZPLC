@@ -71,6 +71,7 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
   const projectMap = useMemo(() => parseMap(project.map), [project.map]);
   const map = props.map ?? (props.scene ? undefined : shown ? shown.map : projectMap);
   const key = props.scene ? undefined : (shown?.key ?? 'project');
+  const rewritten = usePlantMapSave((state) => state.rewritten);
 
   const local = useMemo(() => {
     if (!scene) return undefined;
@@ -81,7 +82,8 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
     if (draft) mapEditor.load(JSON.parse(draft.text) as PlantMap);
     else if (map) mapEditor.load(map);
     return { signals, mapEditor };
-  }, [scene, map, key]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `rewritten`: a rename changed the working copy
+  }, [scene, map, key, rewritten]);
   // While the scene is being edited the session's map editor is the one every view shows (PLS-005).
   const editing = !props.scene && session.editor && session.mapEditor && shown && session.sceneRef === shown.key ? session : undefined;
   const signals = editing?.editor ? editing.editor.signals() : local?.signals;

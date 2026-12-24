@@ -52,7 +52,7 @@ const ladder = (variable: string, extra: object = {}) =>
   });
 const IL =
   'PROGRAM Lister\nVAR_EXTERNAL\n  Packed : INT;\nEND_VAR\nVAR\n  Out : INT;\nEND_VAR\n  LD Packed (* Packed *)\n  ST Out\nEND_PROGRAM\n';
-const file = (path: string, language: string, content: string): OtherFile => ({ path, language, content });
+const file = (path: string, language: string, content: string, locked = false): OtherFile => ({ path, language, content, locked });
 
 /** Rename what is at the first `at` of `path`, in every file. */
 function rename(path: string, at: string, to: string, others: OtherFile[]) {
@@ -117,7 +117,12 @@ describe('the rename of a global', () => {
       json({
         id: 'Packed',
         events: [{ atMs: 0, set: { 'Other.Packed': true } }],
-        expect: [{ kind: 'AT', atMs: 9, condition: { [`PackLine.${one}`]: { min: 2 }, [one]: { min: 2 } } }],
+        // the name of a part of the scene is no variable of the program, and the end of an UNTIL is
+        scene: { file: 'scene.json', map: 'plant-map.json', script: [{ atMs: 0, operate: { signal: 'Packed.pressed', value: true } }] },
+        expectations: [
+          { kind: 'AT', atMs: 9, condition: { [`PackLine.${one}`]: true, [one]: true, 'fact:count:Packed': 1 } },
+          { kind: 'UNTIL', fromMs: 0, condition: { 'PackLine.Full': true }, until: { [`PackLine.${one}`]: true } },
+        ],
       });
     const map = (one: string) => json({ schemaVersion: 2, signals: { 'Packed.value': { point: `PackLine.${one}` } } });
     const { changed, refused } = rename('src/Globals.st', 'Packed', 'Cartons', [
@@ -132,24 +137,62 @@ describe('the rename of a global', () => {
   it('names the files it cannot change: a tag of the configuration, a diagram that has the new name, one that does not open', () => {
     const { refused, changed } = rename('src/Globals.st', 'Packed', 'Cartons', [
       file('zplc.json', 'JSON', json({ communication: { tags: [{ name: 'Packed', symbol: 'PackLine.Packed' }] } })),
+      file('plant-map.json', 'JSON', json({ reads: { a: 'PackLine.Packed' } }), true),
       file('src/Has.ld.json', 'LD', ladder('Packed', { local: [{ name: 'Cartons', type: 'INT' }] })),
       file('src/Cut.ld.json', 'LD', '{ "rungs": [ "Packed"'),
       file('src/Free.ld.json', 'LD', ladder('Other')),
     ]);
-    expect(refused).toEqual(['zplc.json', 'src/Has.ld.json', 'src/Cut.ld.json']);
+    expect(refused).toEqual(['zplc.json', 'plant-map.json', 'src/Has.ld.json', 'src/Cut.ld.json']);
     expect(changed.size).toBe(0);
+  });
+
+  it('an interlock of the configuration that names it refuses the rename, and one of another variable does not', () => {
+    const project = (output: string) => file('zplc.json', 'JSON', json({ safety: { incompatibleOutputs: [[output, 'PackLine.Full']] } }));
+    expect(rename('src/Globals.st', 'Packed', 'Cartons', [project('PackLine.Packed')]).refused).toEqual(['zplc.json']);
+    expect(rename('src/Globals.st', 'Packed', 'Cartons', [project('Other.Packed')]).refused).toEqual([]);
+  });
+
+  it('in the actions of a chart, the label of a call, a member and the time of a step of that name are not the global', () => {
+    const chart = (one: string) =>
+      json({
+        name: 'Seq',
+        variables: { local: [{ name: 'B2', type: 'BottleCounter' }], outputs: [{ name: 'Lamp', type: 'BOOL' }] },
+        steps: [
+          { id: 's1', name: 'Packed', isInitial: true, position: { x: 0, y: 0 }, actions: [{ actionName: 'a1', qualifier: 'N' }] },
+          { id: 's2', name: 'Done', isInitial: false, position: { x: 0, y: 0 }, actions: [{ actionName: 'a2', qualifier: 'N' }] },
+        ],
+        transitions: [
+          { id: 't1', fromStep: 's1', toStep: 's2', condition: `Packed.T > T#1s AND ${one} > 2` },
+          { id: 't2', fromStep: 's2', toStep: 's1', condition: 'TRUE' },
+        ],
+        actions: [
+          { id: 'a1', name: 'Turn', type: 'ST', body: `B2(packed := TRUE);\n(* Packed *) ${one} := ${one} + 1;\nLamp := B2.Packed;` },
+          { id: 'a2', name: 'List', type: 'IL', body: `LD ${one}\nCAL B2(Packed := Lamp)` },
+        ],
+      });
+    const { changed, refused } = rename('src/Globals.st', 'Packed', 'Cartons', [file('src/Seq.sfc.json', 'SFC', chart('Packed'))]);
+    expect(refused).toEqual([]);
+    expect(changed.get('src/Seq.sfc.json')).toBe(chart('Cartons'));
+  });
+
+  it('is refused by a test on a plant of 2.0 when the plant binds the variable by its name', () => {
+    const plant = file('tests/m.scenario.json', 'JSON', json({ plant: 'motor-v1' }));
+    const motor = [{ path: 'src/m.st', content: 'PROGRAM MotorPlant\nVAR_OUTPUT Command : BOOL; Other : BOOL; END_VAR\nEND_PROGRAM\n' }];
+    const index = buildProjectIndex(motor);
+    const named = (name: string) => index.symbols.find((symbol) => symbol.name === name)!;
+    expect(renameElsewhere(index, named('Command'), 'Go', [plant]).refused).toEqual(['tests/m.scenario.json']);
+    expect(renameElsewhere(index, named('Other'), 'Go', [plant]).refused).toEqual([]);
   });
 });
 
 describe('the rename of a member of a block', () => {
   const files = [
-    file('tests/a.scenario.json', 'JSON', json({ id: 'Pulse', condition: { 'PackLine.Counter.Pulse': true } })),
-    file('tests/b.scenario.json', 'JSON', json({ id: 'Pulse', condition: { 'PackLine.Full': true } })),
+    file('tests/b.scenario.json', 'JSON', json({ id: 'Pulse', expectations: [{ condition: { 'PackLine.Full': true } }] })),
     file('src/Lamp.ld.json', 'LD', ladder('Pulse')),
   ];
-  it('is refused where it is read through an instance or by a word that may be it', () => {
+  it('is refused by a diagram that has a word that may be it, and not by a label of a test', () => {
     const { refused } = rename('src/PackLine.st', 'Pulse', 'Edge', files);
-    expect(refused).toEqual(['tests/a.scenario.json', 'src/Lamp.ld.json']);
+    expect(refused).toEqual(['src/Lamp.ld.json']);
   });
 });
 
