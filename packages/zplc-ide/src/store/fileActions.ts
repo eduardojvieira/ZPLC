@@ -94,8 +94,8 @@ export const createFileActions: StateCreator<
   // File Actions
   // ==========================================================================
 
-  openFile: async (askedId: string) => {
-    const intent = ++openFileIntent;
+  openFile: async (askedId: string, { behind = false } = {}) => {
+    const intent = behind ? -1 : ++openFileIntent;
     const { fileTree, directoryHandle, projectSession } = get();
     if (!fileTree) return;
     const node = resolveTreeFile(fileTree, askedId);

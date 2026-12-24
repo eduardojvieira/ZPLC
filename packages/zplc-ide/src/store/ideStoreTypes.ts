@@ -224,7 +224,8 @@ export interface IDEState {
   refreshFileTree: () => Promise<void>;
 
   // Actions - Files
-  openFile: (fileId: string) => Promise<void>;
+  /** `behind` opens the tab and leaves the active document where it is. */
+  openFile: (fileId: string, options?: { behind?: boolean }) => Promise<void>;
   /** `quiet` (autosave) writes the file without the "Saved" line in Output; a failure is always reported. */
   saveFile: (fileId: string, options?: { quiet?: boolean }) => Promise<boolean>;
   saveAllFiles: (options?: { quiet?: boolean }) => Promise<void>;

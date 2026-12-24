@@ -24,11 +24,7 @@ export const ideBridge: ProjectBridge = {
     if (loaded) return loaded.content;
     const node = state.fileTree ? findFileInTree(state.fileTree, path) : null;
     if (!node || node.type !== 'file') return undefined;
-    const active = state.activeFileId;
-    await state.openFile(node.id);
-    const opened = useIDEStore.getState().loadedFiles.get(node.id);
-    if (active) useIDEStore.getState().setActiveFile(active);
-    return opened?.content;
+    return (await loadFileFromTree(node))?.content;
   },
 
   async writeFile(path, content) {
@@ -37,9 +33,8 @@ export const ideBridge: ProjectBridge = {
     if (!file) {
       const node = state.fileTree ? findFileInTree(state.fileTree, path) : null;
       if (!node || node.type !== 'file') return false;
-      const active = state.activeFileId;
-      await state.openFile(node.id);
-      if (active) useIDEStore.getState().setActiveFile(active);
+      // behind: showing a diagram, even for a moment, closes the text editor that asked for the rename, and its own edits are lost
+      await state.openFile(node.id, { behind: true });
       state = useIDEStore.getState();
       file = state.loadedFiles.get(node.id);
     }
