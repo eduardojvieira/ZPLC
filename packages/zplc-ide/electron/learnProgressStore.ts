@@ -7,9 +7,11 @@ import {
   LEARN_PROGRESS_LEGACY_FILENAME,
   LEARN_PROGRESS_MAX_BYTES,
   LEARN_PROGRESS_MAX_LESSONS,
+  LEARN_PROGRESS_NEWER,
   emptyProgress,
   exportProgress,
   isLessonId,
+  isNewerProgress,
   mergeProgress,
   migrateLegacyMastery,
   parseGradeRecord,
@@ -36,10 +38,17 @@ class Damaged extends Error {
   }
 }
 
+/** The stored progress is of a newer ZPLC: a person who went back to this one keeps it whole. */
+export class NewerProgress extends Error {
+  constructor() {
+    super(LEARN_PROGRESS_NEWER);
+  }
+}
+
 /**
  * Main-process owner of the per-user Learn progress (LRN-031): one versioned file in the user-data directory, never inside a
  * project. A change is validated, merged with what is stored, and written atomically (temporary file, then rename), one at
- * a time. A file that is linked is refused. One that is damaged, oversized or of a newer version reads as a
+ * a time. A file that is linked, or of a newer version, is refused and left as it is. One that is damaged or oversized reads as a
  * failure and is never overwritten: the first change after it sets the file aside, under a name that says so, and begins a new record
  * (RB-08), so a pass or an import is kept.
  *
@@ -94,7 +103,7 @@ export function createLearnProgressStore(userDataPath: string, now: () => Date =
     const current = await readBounded(file, LEARN_PROGRESS_MAX_BYTES);
     if (current !== undefined) {
       const parsed = parseProgress(current);
-      if (!parsed) throw new Damaged();
+      if (!parsed) throw isNewerProgress(current) ? new NewerProgress() : new Damaged();
       return parsed;
     }
     const legacy = await readBounded(legacyFile, LEGACY_MAX_BYTES);
