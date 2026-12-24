@@ -138,6 +138,16 @@ describe('UX-033 context menu of a rung', () => {
     };
   };
 
+  it('asked on an element, offers what the keys do on it before what they do on the rung (SU-38)', () => {
+    const { items, ran } = rung({ element: true });
+    expect(items.slice(0, 5).map((item) => item.id)).toEqual(['activate', 'bindVariable', 'insertBranch', 'deleteElement', 'addRung']);
+    items[3]!.onSelect?.();
+    expect(ran).toEqual(['deleteElement']);
+    const inBranch = rung({ element: true, branches: true }).items.map((item) => item.id);
+    expect(inBranch.slice(3, 7)).toEqual(['widenBranch', 'narrowBranch', 'removeBranch', 'deleteElement']);
+    expect(rung({ element: true, readOnly: true }).items[0]!.disabled).toBe(true);
+  });
+
   it('names the commands of the key table that act on a rung, with the keys of the table', () => {
     const { items, ran } = rung();
     expect(items.map((item) => item.id)).toEqual([

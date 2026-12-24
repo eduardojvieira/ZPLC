@@ -352,6 +352,8 @@ function CoilSymbol({ type, variable, selected, energized, energizedOut, valueDi
 interface FBSymbolProps {
   fbType?: string;
   instance?: string;
+  /** The preset of a timer or a counter (PT, PV): drawn under the instance while no value is, if a row is left. */
+  preset?: string;
   selected?: boolean;
   energized?: boolean;
   energizedOut?: boolean;
@@ -360,7 +362,7 @@ interface FBSymbolProps {
   projectBlocks?: readonly ProjectBlock[];
 }
 
-function FBSymbol({ fbType, instance, selected, energized, energizedOut, debugValues, projectBlocks }: FBSymbolProps) {
+function FBSymbol({ fbType, instance, preset, selected, energized, energizedOut, debugValues, projectBlocks }: FBSymbolProps) {
   const strokeColor = selected ? COLORS.selected : COLORS.fb;
 
   // Get ports for this FB type from the shared FBD/LD block spec
@@ -380,14 +382,18 @@ function FBSymbol({ fbType, instance, selected, energized, energizedOut, debugVa
   const outputRows = FB_ROWS - typeLines.length - instanceLines.length;
   const outputs = showsOutputValues ? (ports.outputs.length > outputRows ? ports.outputs.slice(0, outputRows - 1) : ports.outputs) : [];
   const others = showsOutputValues ? ports.outputs.slice(outputs.length) : [];
-  const used = typeLines.length + instanceLines.length + outputs.length + (others.length > 0 ? 1 : 0);
+  const showsPreset = Boolean(preset) && !showsOutputValues && typeLines.length + instanceLines.length < FB_ROWS;
+  const used = typeLines.length + instanceLines.length + outputs.length + (others.length > 0 || showsPreset ? 1 : 0);
   const rowY = (row: number) => FB_BOX_Y + 11 + (row + Math.floor((FB_ROWS - used) / 2)) * FB_ROW;
   const headerRows = typeLines.length + instanceLines.length;
 
   // Get debug value for a port
   const getPortDebug = (portName: string): DebugValueResult | undefined => {
     if (!debugValues || !instance) return undefined;
-    return debugValues.get(`${instance}.${portName}`);
+    const info = debugValues.get(`${instance}.${portName}`);
+    // the monitor may give a time as the number it is stored in: the pin says that it is a time (SU-38)
+    const isTime = ports.outputs.some((port) => port.name === portName && port.type === 'TIME');
+    return info && isTime ? { ...info, type: 'TIME' } : info;
   };
   /** Ports and their values as a person reads them whole: `Q = ● T, ET = 1.5s`. */
   const portValues = (list: readonly { name: string }[]) =>
@@ -434,7 +440,21 @@ function FBSymbol({ fbType, instance, selected, energized, energizedOut, debugVa
       ))}
 
       {/* Instance name remains inside the fixed IEC block. */}
-      <title>{instance || fbType || t('editors.ld.fb')}</title>
+      <title>{[instance || fbType || t('editors.ld.fb'), preset].filter(Boolean).join(', ')}</title>
+      {showsPreset && (
+        <text
+          x={CELL_WIDTH / 2}
+          y={rowY(headerRows)}
+          fill={COLORS.textDim}
+          fontSize={LABEL_FONT_SIZE}
+          textAnchor="middle"
+          fontFamily="monospace"
+          data-ld-preset=""
+          {...(fitLabel(preset!) === preset ? {} : { 'aria-label': preset })}
+        >
+          {fitLabel(preset!)}
+        </text>
+      )}
       {instanceLines.map((line, index) => (
         <text
           key={`instance-${line}-${index}`}
@@ -638,6 +658,7 @@ export default function LDElement({
         <FBSymbol
           fbType={element.fbType}
           instance={element.instance}
+          preset={element.parameters?.PT || element.parameters?.PV}
           selected={selected}
           energized={energized}
           energizedOut={energizedOut}
