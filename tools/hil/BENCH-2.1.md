@@ -203,7 +203,7 @@ python3 tools/hil/validate_plant_io_evidence.py --level hil $EV/plant-io-*-usb-s
 and the measured worst gap per board goes into `docs/docs/plant/io-mode.md` (both languages) and `tools/hil/README.md`
 (LNK-014: "the worst case per transport MUST be published as evidence").
 
-## Studio's plant I/O mode (Task P8, the owner's session)
+## ZPLC's plant I/O mode (Task P8, the owner's session)
 
 The same session also tries the Studio action that drives the link, on one board at a time. **[agent]**: nothing. The
 agent never opens Studio against a board, never presses the action and never records the result (rule 8). Studio's tests
@@ -212,7 +212,8 @@ only run against a real one. Windows and macOS stay "not measured" unless the ow
 
 **[person]** What to connect: the board of the run flashed with the echo program as in the bench above, its USB data
 cable to the computer, the LEDs on DO0 and DO1, nothing on the inputs, and no bench script holding the port (free
-ports, above). Then:
+ports, above). These steps are the short pass with the echo program; the section after this one is the full session with
+a shipped scene. Then:
 
 1. Open Studio on the project of the echo program and a scene whose plant map binds `%IX0.0` to `%IX0.3`. Choose
    hardware mode and **Connect**. Open the plant document.
@@ -221,8 +222,10 @@ ports, above). Then:
    it is absent; with a board that lacks the capability it is disabled and says why. The Online menu entry never looks
    disabled (the application menu does not grey items): in those cases pressing it must open nothing. The LEDs are off
    and the status bar says Board.
-3. Press **Feed the board from the plant**. Read the dialog: it says the outputs stay safe and mirroring is off. The
-   focus is on **Cancel**. Press **Cancel**: nothing changes on the board (LEDs off, status bar still Board).
+3. Press **Feed the board from the plant**. Read the dialog: it says that all the inputs of the program take their values
+   from the simulated plant, or names the ones that keep reading their terminals; that the pins of the outputs stay at
+   their safe level until mirroring is on; and that the board stops its program when the mode ends. The focus is on
+   **Cancel**. Press **Cancel**: nothing changes on the board (LEDs off, status bar still Board).
 4. Press the action again and **Feed the board** (confirm). Watch the status bar: **Plant I/O mode starting**, then **Plant I/O mode**
    (running), a different text, icon and colour from Board. Open its details and read the **last** and **worst**
    response time. The LEDs stay **off**: mirroring is off by default.
@@ -231,17 +234,136 @@ ports, above). Then:
 6. Press **Stop feeding the board**: the status bar returns to Board, the action is offered again. Read the board:
    `zplc sched status --json` must be `idle` (the program is stopped) and the output image all zero. Run the program
    again by hand if you want it back.
-7. Repeat 4, with mirroring on, and end the mode three other ways, one each time: **pull the data cable**, press
-   **Disconnect**, and close Studio. After each, the LEDs must be **off** and the board stopped as in step 6; with the
-   cable pulled, the status bar must leave the running state and the plant document must name the reason (the board
-   left the mode, or no answer within the timeout). **Disconnect** and closing the window close the connection before
-   the exit can go out, so the board ends these two by its own timeout (`TIMEOUT`, 500 ms; LNK-011): the LEDs go off
-   within about half a second, not at once. Record how long they took.
+7. Repeat 4, with mirroring on, and end the mode four other ways, one each time: **pull the data cable**, press
+   **Disconnect**, **minimise** the window, and **close** ZPLC. After each, the LEDs must be **off** and the board stopped
+   as in step 6, and ZPLC must say why the mode ended.
+   - Cable pulled, and **Disconnect**: the exit cannot go out, so the board ends the mode by its own timeout (`TIMEOUT`,
+     500 ms; LNK-011). The LEDs go off within about half a second, not at once. Record how long they took.
+   - Minimise: ZPLC sends the exit, and the notification says that the window was minimised or hidden.
+   - Close: ZPLC asks **Stop feeding the board?** first. **Keep the window open** is the default and changes nothing. With
+     **Stop feeding the board** ZPLC sends the exit and the window closes when the board has left the mode.
 
 **Record** (the owner, by hand): the board id, the transport, the date, the commit of the Studio and firmware builds, the
 operating system, and for every step yes or no. For steps 4 and 7 also the last and worst response time of the status bar
 and how each ending was shown. A "no" or a missing step means no hardware evidence; do not round it up. Until this record
 exists, `docs/docs/plant/io-mode.md` says the proof on a board is pending, and the page cites no time.
+
+## The full session with a shipped scene
+
+One board at a time, after the echo runs. **[agent]**: nothing. **[person]**: every step. For each step write yes or no and
+what was seen. If something moves that should not, pull the power first and write it down afterwards.
+
+### Prepare it (person)
+
+- **Wiring.** Three LEDs, each with a 330 Ω resistor in series, from the output to GND. Nothing else on the outputs: no
+  relay, no motor, no lamp. Nothing on the inputs.
+
+  | Output        | Signal of the program | ESP32-S3-DevKitC-1 | Raspberry Pi Pico  |
+  | ------------- | --------------------- | ------------------ | ------------------ |
+  | DO0, `%QX0.0` | `Run` (belt)          | GPIO15 (J1 pin 8)  | GP0 (header pin 1) |
+  | DO1, `%QX0.1` | `Emit` (emitter)      | GPIO16 (J1 pin 9)  | GP1 (header pin 2) |
+  | DO2, `%QX0.2` | `Done` (light)        | GPIO17 (J1 pin 10) | GP2 (header pin 4) |
+
+- **Second power source.** Needed, so that the data cable does not switch the board off (see the checklist at the end).
+  Check it first: with a program running and an LED on, pull the data cable. The LED must stay on.
+- **The project.** A copy, never the shipped folder. Its scene asks for a pulse of 20 ms, because no shipped project shows
+  the pulse warning on a board: the shortest pulse of the ones that build for a board is 200 ms, and this one declares 800.
+
+  ```bash
+  cp -r "$REPO/packages/zplc-ide/projects/plant_counted_queue_ladder" "$BENCH/queue"
+  sd '"shortestPulseMs": 800' '"shortestPulseMs": 20' "$BENCH/queue/scene.json"
+  rg shortestPulseMs "$BENCH/queue/scene.json"   # must print 20
+  ```
+
+- **ZPLC.** Open `$BENCH/queue`, choose the board in **Project settings**, **Target**, and save. Then, one at a time,
+  **Build**, **Connect**, **Deploy** and **Run**. Open the plant. If ZPLC refuses the pulse of the scene, stop and report it.
+
+### The mode (person)
+
+| #   | Do                                                                                                                | Must be seen                                                                                                                                                                                                                           |
+| --- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Press **Feed the board from the plant**, read the question, press **Cancel**                                      | It says that all the inputs come from the plant (this map binds the three), that the pins stay at their safe level, and that the board stops its program at the end. It does not speak of Modbus or MQTT. After Cancel nothing changed |
+| 2   | Feed again and confirm with **Feed the board**                                                                    | The status bar goes to **Plant I/O mode**. The three LEDs stay **off**                                                                                                                                                                 |
+| 3   | Press the start button of the plant                                                                               | The belt and the boxes move on the screen. The LEDs stay **off**: the pins are held                                                                                                                                                    |
+| 4   | Read the plant document and the details of the status bar                                                         | **The program can miss a short pulse**, with 20 ms for the scene and at least 30 ms needed. Write down the four times. The mode goes on                                                                                                |
+| 5   | Tick **Mirror the outputs on the board** and start a batch again                                                  | **Mirroring on** in the status bar. DO0 is on while the belt runs, DO1 lights as each box is asked for, DO2 is on when the third box is out                                                                                            |
+| 6   | With DO0 on, open the Learn home and a lesson with **Read** (do not start it), then come back                     | The mode goes on, the LEDs still follow, and the status bar keeps its mark, **Show the plant** and **Stop feeding the board** on the reading page                                                                                      |
+| 7   | Press **Stop feeding the board**                                                                                  | The LEDs go off at once. `zplc sched status --json` says `idle`. ZPLC says that you closed the mode                                                                                                                                    |
+| 8   | Run, feed, mirror, start a batch. With DO0 on, **pull the data cable**                                            | DO0 goes off within about half a second. ZPLC says that the board was disconnected or that the connection was lost. Write down the time and the text. Plug the cable, connect: the program is stopped                                  |
+| 9   | The same as 8, but **minimise** the window instead                                                                | The LEDs go off. When you restore the window, a notification says that it was minimised or hidden                                                                                                                                      |
+| 10  | The same as 8, but press **Stop feeding the board**, pull the cable at once and close the window                  | The LEDs go off within about half a second. The window closes and does not hang. If ZPLC says something before it closes, write it down                                                                                                |
+| 11  | The same as 8, but **close the window**. Answer **Keep the window open**. Close again: **Stop feeding the board** | The first answer changes nothing: the LEDs still follow. With the second, the LEDs go off and the window closes                                                                                                                        |
+
+Steps 8 to 10 need the program running again before each one: every end of the mode stops it. Mirroring is off at every
+start, also when it was on the last time: check it each time.
+
+### Leaving a board, forces and faults (person)
+
+Not plant I/O mode: four corrections of ZPLC that only a board can confirm. They need the ZPLC build that has them (unit B
+of review 4, `fix/r4-b-running`). Keep the three LEDs. Save this program as `$BENCH/b.st` and put it in a project for the
+board, with a task of 10 ms:
+
+```text
+PROGRAM BenchB
+
+VAR
+    Wait : INT := 1000;
+    Scans : INT;
+    Zero : INT;
+    Result : INT;
+END_VAR
+
+VAR_OUTPUT
+    Out0 AT %QX0.0 : BOOL;
+    Out1 AT %QX0.1 : BOOL;
+END_VAR
+
+Out0 := TRUE;
+IF Scans < Wait THEN
+    Scans := Scans + 1;
+ELSE
+    Result := 10 / Zero;
+END_IF;
+
+END_PROGRAM
+```
+
+It turns DO0 on and divides by zero after 1000 scans, about 10 s. For checks 1, 2 and 4 give yourself time: `Wait : INT := 30000`
+(about 5 minutes).
+
+1. **Disconnect with an output on.** Run, wait for DO0, press **Disconnect**. ZPLC asks first and says that the program goes
+   on running with its outputs on. Cancel: still connected. Again, and accept: DO0 **stays on**. Connect: the program is running.
+2. **Disconnect with a force.** Run, force `Out1` to TRUE from the Watch table: DO1 goes on. Press **Disconnect**. The question
+   says also that every forced value is released and that an output can change at once. Accept: DO1 goes **off** and DO0 stays on.
+3. **Division by zero.** With `Wait` at 1000: build, deploy, run and wait. DO0 goes off, and ZPLC says that the program
+   faulted, which fault and where. **Run** starts it again. Then the first scan: `Wait : INT := 0`, build, deploy, run. ZPLC must
+   say the same fault, although it comes before the answer to Run, and DO0 must not stay on.
+4. **Empty list of forces.** Force `Out1`, then press **Stop**: the list of forces is empty and DO1 is off. Repeat with
+   **Reset**, and with a **Deploy** of the same program. In the three cases run again: `Out1` is FALSE and DO1 stays off.
+
+**The RETAIN question.** Does **Reset** keep a `RETAIN` variable on a board? The pages say yes, from reading the firmware:
+no test runs a reset on Zephyr. In the simulation it erases them. Program, with a task of 100 ms:
+
+```text
+PROGRAM BenchRetain
+
+VAR RETAIN
+    Kept : DINT;
+END_VAR
+
+VAR
+    Lost : DINT;
+END_VAR
+
+Kept := Kept + 1;
+Lost := Lost + 1;
+
+END_PROGRAM
+```
+
+Run it for a minute, press **Stop** and write down both values. Press **Reset**, read what the question of ZPLC says, accept,
+and run. Expected: `Kept` goes on from the value written down and `Lost` starts from 0. Write down what the question said
+and both values: if they disagree with each other or with the pages, that is the finding.
 
 ## What the owner must have ready
 
@@ -249,9 +371,10 @@ exists, `docs/docs/plant/io-mode.md` says the proof on a board is pending, and t
       and does not start on the N8 or N8R2) and a Raspberry Pi Pico (RP2040; not a Pico W or a Pico 2).
 - [ ] **Cables.** USB data cables, not charge-only: two for the DevKitC-1 (USB-C or micro-USB by revision; one into
       **USB** for the shell, one into **UART** for power only), one micro-USB for the Pico.
-- [ ] **LEDs, no loopback.** Per board two LEDs, each with a 330 Ω resistor in series, to a GND pin (about 4 mA each):
-      ESP32-S3: DO0 = GPIO15 (header J1 pin 8) and DO1 = GPIO16 (J1 pin 9), GND on J1 pin 22.
-      Pico: DO0 = GP0 (header pin 1) and DO1 = GP1 (header pin 2), GND on pin 38.
+- [ ] **LEDs, no loopback.** Per board three LEDs, each with a 330 Ω resistor in series, to a GND pin (about 4 mA each):
+      ESP32-S3: DO0 = GPIO15 (header J1 pin 8), DO1 = GPIO16 (J1 pin 9) and DO2 = GPIO17 (J1 pin 10), GND on J1 pin 22.
+      Pico: DO0 = GP0 (header pin 1), DO1 = GP1 (header pin 2) and DO2 = GP2 (header pin 4), GND on pin 38.
+      The echo runs use the first two; the session with a scene uses the three.
       Not the on-board LED: the echo program drives `%QX0.0` and `%QX0.1`. Nothing on the inputs: in plant mode the
       plant feeds `%IX0.0` to `%IX0.3`. No jumper or loopback wire is needed.
 - [ ] **Power while the cable is out (required).** The DevKitC-1 stays powered from its UART port while the USB cable
@@ -264,4 +387,5 @@ exists, `docs/docs/plant/io-mode.md` says the proof on a board is pending, and t
 - [ ] **Free ports.** No Studio connected to the board, no serial monitor (screen, minicom, picocom, the monitor of
       west), no other HIL script on the port. One learner board on USB at a time is simplest.
 - [ ] **Time.** About 20 minutes per board after the wiring: flash and deploy about 5, the three runs about 2, 2 and 5
-      minutes of streaming plus the sequences, and three cable pulls per board. About 45 minutes for both.
+      minutes of streaming plus the sequences, and three cable pulls per board. About 45 minutes for both. The full session
+      with a scene, the four checks and the RETAIN question: not measured, count on another hour per board.
