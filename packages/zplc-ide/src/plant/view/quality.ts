@@ -237,8 +237,11 @@ export function sceneIdentity(scene: { name: string; parts: readonly unknown[] }
 
 export const PLANT_QUALITY_STORAGE_KEY = 'zplc-ide-plant-quality';
 
-/** Raise it with every change to what a level draws that changes its cost: the results measured on the old look are thrown away. */
-export const LOOK_REVISION = 2;
+/**
+ * Raise it with every change to what a level draws that changes its cost, and to the rule that judges it: the results that were measured
+ * on the old look or judged by the old rule are thrown away. 3: a level is judged by runs of three frames, and no more by single ones.
+ */
+export const LOOK_REVISION = 3;
 
 /** What a kept result is true for: these graphics, this version of Studio, this look. */
 export const machineKey = (gpu: string, version: string, look = LOOK_REVISION): string => `${gpu}|${version}|${look}`;

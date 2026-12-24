@@ -61,6 +61,14 @@ describe('PL-11 a scene before it runs', () => {
     expect(moved).toBeGreaterThan(1000);
   }, 120_000);
 
+  it('knows the tallest item that the belts may carry, also when an emitter draws its height at random', () => {
+    const goods = (id: string) => rehearse(load(id))!.goods;
+    // Three heights at random, one chosen, the height of a workpiece, and a tank with no item at all.
+    expect(['height-sorting-chain', 'belt-to-belt-transfer', 'colour-separation', 'tank-level-control'].map(goods)).toEqual([
+      0.4, 0.2, 0.1, 0,
+    ]);
+  });
+
   it('takes no longer than a scene may take to open', () => {
     for (const id of IDS) rehearse(load(id)); // warm
     const from = performance.now();

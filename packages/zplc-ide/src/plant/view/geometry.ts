@@ -422,8 +422,18 @@ export function snapshotBounds(snapshot: { parts: readonly PartView[]; items: re
   return Number.isFinite(min[0]) ? { min: min as unknown as Vec3, max: max as unknown as Vec3 } : null;
 }
 
-/** The corners of every piece a snapshot draws, and of every part and item: what the view is fitted to (PL-05). */
-export function drawnPoints(snapshot: { parts: readonly PartView[]; items: readonly BodyPose[] }): Vec3[] {
+/** A scene as it is drawn, with the height of the tallest item its belts may carry when that is known (rehearsal.ts). */
+export interface Drawn {
+  parts: readonly PartView[];
+  items: readonly BodyPose[];
+  goods?: number;
+}
+
+/**
+ * The corners of every piece a snapshot draws, and of every part and item: what the view is fitted to (PL-05). A belt at rest is empty:
+ * the room of the goods over it is in too, or a box that comes by would stand out of the picture.
+ */
+export function drawnPoints(snapshot: Drawn): Vec3[] {
   const points: Vec3[] = [];
   const add = ({ p, q }: BodyPose, at: Vec3, half: Vec3) => {
     for (const corner of boxCorners({ min: [-half[0], -half[1], -half[2]], max: half })) {
@@ -436,6 +446,10 @@ export function drawnPoints(snapshot: { parts: readonly PartView[]; items: reado
     const pieces = partModel(view, contextOf(view, snapshot.parts));
     for (const piece of pieces ?? []) if (piece.visible) add(view.pose, piece.at, pieceExtent(piece));
     add(view.pose, [0, 0, 0], halves(shapeExtent(partShape(view)))); // what the part is in the plant: a tank to its brim
+    if (view.part === 'belt' && snapshot.goods) {
+      const [length, thickness, width] = view.pose.size;
+      add(view.pose, [0, (thickness + snapshot.goods) / 2, 0], [length / 2, snapshot.goods / 2, width / 2]);
+    }
   }
   for (const item of snapshot.items) add(item, [0, 0, 0], halves(item.size));
   return points;

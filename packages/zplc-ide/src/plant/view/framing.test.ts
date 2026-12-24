@@ -288,6 +288,49 @@ describe('the first view fits the whole scene (VIS-002)', () => {
     expect(cut).toEqual([]);
   }, 120_000);
 
+  // The view is fitted to the scene at rest, which has no goods yet: a box on the far belt of merge-lines stood out of the picture.
+  it('VIS-002 the goods that the belts carry are in the first view too, at the four sizes, in the 21 scenes', async () => {
+    const { createPlantCore } = await import('../core/plantCore');
+    const cut = new Map<string, number>();
+    let carried = 0;
+    for (const id of IDS) {
+      const scene = loadScene(id);
+      const core = await createPlantCore(scene);
+      const { r } = build(scene);
+      r.setSnapshot(core.snapshot());
+      const cameras = SIZES.map(([w, h]) => {
+        r.resize(w, h);
+        return { size: `${w}x${h}`, aspect: w / h, state: r.cameraState() };
+      });
+      const commands = (end: string) => core.signals.filter((s) => s.direction === 'command' && s.name.endsWith(end)).map((s) => s.name);
+      core.apply(Object.fromEntries(commands('.run').map((name) => [name, true])));
+      for (let ms = 0; ms < 20_000; ms += 250) {
+        core.apply(Object.fromEntries(commands('.emit').map((name) => [name, ms % 3000 === 0])));
+        core.advance(250);
+        const now = core.snapshot();
+        // What the belts carry: an item that ran off the last one is on its way to the floor.
+        const items = now.items.filter(({ p, size }) =>
+          now.parts.some(
+            ({ part, pose }) =>
+              part === 'belt' &&
+              Math.abs(rot([-pose.q[0], -pose.q[1], -pose.q[2], pose.q[3]], sub(p, pose.p))[0]) <= pose.size[0] / 2 &&
+              Math.abs(rot([-pose.q[0], -pose.q[1], -pose.q[2], pose.q[3]], sub(p, pose.p))[2]) <= pose.size[2] / 2 &&
+              Math.abs(p[1] - size[1] / 2 - pose.p[1] - pose.size[1] / 2) < 0.03,
+          ),
+        );
+        carried += items.length;
+        for (const { size, aspect, state } of cameras) {
+          const out = outside(state, aspect, { ...now, parts: [], items }).length;
+          if (out > 0) cut.set(`${id} ${size}`, (cut.get(`${id} ${size}`) ?? 0) + out);
+        }
+      }
+      r.dispose();
+      core.dispose();
+    }
+    expect(carried).toBeGreaterThan(1000);
+    expect([...cut]).toEqual([]);
+  }, 180_000);
+
   it('PL-05 the machine takes 75 % of the width or of the height of the first view or more, in its middle, in the 21 scenes', async () => {
     const small: string[] = [];
     for (const id of IDS) {

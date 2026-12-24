@@ -1293,7 +1293,7 @@ export function createRenderer(
 
       const first = !sceneBounds;
       if (!sceneBounds) {
-        const rest = rehearse(scene) ?? { ...snapshot, strokes: [] };
+        const rest = rehearse(scene) ?? { ...snapshot, strokes: [], goods: 0 };
         atRest = rest.parts;
         planScene(atRest, rest.strokes);
         sceneBounds = snapshotBounds(rest);

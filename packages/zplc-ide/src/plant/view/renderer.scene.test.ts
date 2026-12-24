@@ -12,7 +12,9 @@ import { createPlantCore } from '../core/plantCore';
 import { createBatches } from './batches';
 import { applyDisplayPrefs } from './displayModes';
 import { stream } from './hall';
+import { planScene } from './models';
 import { randomDrive } from './randomDrive.fixtures';
+import { rehearse } from './rehearsal';
 import { createRenderer, type PlantRenderer } from './renderer';
 
 const sceneOf = (id: string) =>
@@ -214,6 +216,33 @@ describe('PL-07 what is merged and what is not looked at again draws as if every
       plain.renderer.dispose();
     }
   });
+
+  it('PL-11 the renderer lays a scene out with the strokes of what moves: a guide has no place where a machine reaches', async () => {
+    let told = 0;
+    for (const id of readdirSync(join(import.meta.dir, '../../../plant-scenes'))) {
+      const scene = sceneOf(id);
+      const core = await createPlantCore(scene);
+      const view = open(scene, false);
+      view.renderer.setSnapshot(core.snapshot());
+      drawFrame();
+      const drawn: string[] = [];
+      view.world().traverseVisible((o) => {
+        const { slot } = o.userData as { slot?: string };
+        const { id: belt, part } = (o.parent?.userData ?? {}) as { id?: string; part?: string };
+        if (part === 'belt' && (slot === 'guide-1' || slot === 'guide--1')) drawn.push(`${belt} ${slot}`);
+      });
+      const guides = (strokes: boolean) => {
+        const rest = rehearse(scene)!;
+        const { belts } = planScene(rest.parts, strokes ? rest.strokes : []);
+        return [...belts].flatMap(([belt, { guides: sides }]) => sides.flatMap((has, i) => (has ? [`${belt} guide-${i ? 1 : -1}`] : [])));
+      };
+      expect([id, drawn.sort()]).toEqual([id, guides(true).sort()]);
+      if (guides(false).length !== drawn.length) told += 1;
+      core.dispose();
+      view.renderer.dispose();
+    }
+    expect(told).toBeGreaterThan(0); // there are scenes where the strokes decide
+  }, 60_000);
 
   it('a look that changes while the plant is paused shows at once: the still arrows of high contrast and of reduced motion', async () => {
     const scene = sceneOf('merge-lines'); // several belts: their arrows are merged, and leave the merged mesh again
