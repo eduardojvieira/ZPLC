@@ -73,7 +73,7 @@ const count = async () => (await openDocument<Program>(app)).variables.local.len
 for (const language of ['LD', 'FBD', 'SFC'] as const)
   describe(`the table of variables in a real window, ${language} (LNG-031)`, () => {
     for (const [width, height, locale] of WINDOWS)
-      test(`${width}x${height}, ${locale}: the field in use is in view with 5 and with 12 variables, by mouse and by keyboard`, async () => {
+      test(`${width}x${height}, ${locale}: the field in use is in view with 5 and 12 variables, by mouse and by keyboard`, async () => {
         await app.cdp.command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
         await app.open({ name: 'main', language, content: withVariables(language, 4) }, locale);
         await app.eval(

@@ -77,12 +77,14 @@ export function DeclarePane({ file, document, onChange, children }: DeclarePaneP
   );
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col">
+    <div className="group/editor flex h-full min-h-0 w-full flex-col [container:studio-editor/size]">
       <section
         aria-label={t('declare.pane')}
         data-declare-pane
         className={
           'flex max-h-[45%] shrink-0 flex-col border-b border-[var(--border-color)] bg-[var(--color-surface-800)] ' +
+          // in a short editor with the properties of an element open, the table gives way: a rung, a row and a field stay in view
+          '[@container_studio-editor_(max-height:30rem)]:group-has-[[data-ld-properties]]/editor:max-h-[35%] ' +
           'text-[var(--text-primary)]'
         }
       >

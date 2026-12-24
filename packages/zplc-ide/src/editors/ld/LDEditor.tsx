@@ -168,7 +168,11 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
   // unavailable otherwise
   const debugValues = useMemo(() => debugValuesOf(monitor), [monitor]);
 
-  const symbolNames = useMemo(() => declaredSymbols(normalizedModel.variables).map((symbol) => symbol.name), [normalizedModel.variables]);
+  // what the fields of the properties suggest: the names of the program, and then the globals of the project (LNG-032)
+  const symbolNames = useMemo(
+    () => [...new Set([...declaredSymbols(normalizedModel.variables), ...projectGlobals].map((symbol) => symbol.name))],
+    [normalizedModel.variables, projectGlobals],
+  );
   const askedElement = useMemo<LDElementType | null>(() => {
     if (ask?.kind !== 'bind') return null;
     return (
@@ -797,11 +801,11 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
           )}
         </div>
 
-        {/* Legend: in a narrow editor the open properties take its place */}
+        {/* Legend: in a narrow or a short editor the open properties take its place */}
         <div
           className={
             'px-4 py-2 bg-[var(--color-surface-800)] border-t border-[var(--border-color)] ' +
-            (propertiesOpen ? 'hidden @[52rem]:block' : '')
+            (propertiesOpen ? 'hidden @[52rem]:block [@container_studio-editor_(max-height:30rem)]:hidden!' : '')
           }
         >
           {/* a symbol and its name stay on one line; the keyboard hint goes to a second line when the row is too narrow */}

@@ -4,7 +4,7 @@
  * use it; the letters typed into one element are one step of the undo history.
  */
 
-import { useId, useMemo, useState, type ReactNode } from 'react';
+import { useId, useMemo, useState, type ChangeEvent, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import type { LDElement, LDVariables } from '../../models/ld';
 import { getDefaultPorts } from '../../models/fbd';
@@ -66,20 +66,23 @@ interface PropertyFieldProps {
 function PropertyField({ label, name = label, value = '', placeholder, list, multiline, onEdit }: PropertyFieldProps) {
   const id = useId();
   const [draft, setDraft] = useDraft(value);
-  const edit = (text: string) => {
+  const edit = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    // what is typed is in the document: its history undoes it, and not that of the browser, which reaches this field from anywhere
+    if (((event.nativeEvent as InputEvent).inputType ?? '').startsWith('history')) return;
+    const text = event.target.value;
     setDraft(text);
     if (text.trim() !== value) onEdit(text.trim());
   };
-  const shared = { bare: true, id, 'aria-label': name, value: draft, placeholder } as const;
+  const shared = { bare: true, id, 'aria-label': name, value: draft, placeholder, 'data-applied': '' } as const;
   return (
     <div>
       <label htmlFor={id} className="block text-xs text-[var(--text-tertiary)] mb-1">
         {label}
       </label>
       {multiline ? (
-        <Textarea {...shared} rows={2} onChange={(e) => edit(e.target.value)} className={`${FIELD} resize-none`} />
+        <Textarea {...shared} rows={2} onChange={edit} className={`${FIELD} resize-none`} />
       ) : (
-        <TextField {...shared} type="text" list={list} onChange={(e) => edit(e.target.value)} className={`${FIELD} font-mono`} />
+        <TextField {...shared} type="text" list={list} onChange={edit} className={`${FIELD} font-mono`} />
       )}
     </div>
   );
@@ -262,7 +265,10 @@ export function ElementProperties({
         </span>
         <IconButton className="ml-auto shrink-0" size="sm" label={t('ld.closeProperties')} icon={<X size={14} />} onClick={onClose} />
       </div>
-      <p className="mb-2 text-xs text-[var(--text-tertiary)]">{t('ld.propertiesApply')}</p>
+      {/* a short editor keeps its height for the first field */}
+      <p className="mb-2 text-xs text-[var(--text-tertiary)] [@container_studio-editor_(max-height:30rem)]:hidden">
+        {t('ld.propertiesApply')}
+      </p>
       {errors.length > 0 && (
         <div
           role="alert"
