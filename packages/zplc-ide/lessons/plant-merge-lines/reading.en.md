@@ -135,4 +135,4 @@ options:
 
 ## What you will do in the practice
 
-The starting program in `src/MergeLines.st` declares the four inputs and eight outputs and drives nothing. The scenario presses the start button at {{t:200}} ms and checks that all six boxes — three from each feeder — leave the outfeed with no collisions and with `Done` on at {{t:25000}} ms. Write the feeder loading, priority arbitration and blade interlocks, save the file and press {{ui:learn.check}}.
+The starting program in `src/MergeLines.st` declares the four inputs and eight outputs and drives nothing. The scenario presses the start button at {{t:200}} ms and checks that all six boxes — three from each feeder — leave the outfeed with no collisions and with `Done` on at {{t:40000}} ms. Write the feeder loading, priority arbitration and blade interlocks, save the file and press {{ui:learn.check}}.

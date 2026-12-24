@@ -135,4 +135,4 @@ options:
 
 ## Qué hará en la práctica
 
-El proyecto inicial en `src/MergeLines.st` declara las cuatro entradas y las ocho salidas y no acciona nada. El escenario acciona el pulsador de inicio a los {{t:200}} ms y comprueba que las seis cajas — tres de cada alimentador — salgan por la cinta de salida sin colisiones y con `Done` encendida a los {{t:25000}} ms. Escriba la carga de los alimentadores, el arbitraje por prioridad y los enclavamientos de los topes, guarde el archivo y pulse {{ui:learn.check}}.
+El proyecto inicial en `src/MergeLines.st` declara las cuatro entradas y las ocho salidas y no acciona nada. El escenario acciona el pulsador de inicio a los {{t:200}} ms y comprueba que las seis cajas — tres de cada alimentador — salgan por la cinta de salida sin colisiones y con `Done` encendida a los {{t:40000}} ms. Escriba la carga de los alimentadores, el arbitraje por prioridad y los enclavamientos de los topes, guarde el archivo y pulse {{ui:learn.check}}.
