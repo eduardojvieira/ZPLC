@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "merge-lines",
   "tickMs": 10,
-  "durationMs": 40000,
+  "durationMs": 50000,
   "scene": {
     "file": "scene.json",
     "map": "plant-map.json",
@@ -16,12 +16,28 @@
     { "kind": "AT", "atMs": 100, "condition": { "MergeLines.HoldA": false, "MergeLines.HoldB": false, "MergeLines.Done": false } },
     { "kind": "AT", "atMs": 1000, "condition": { "MergeLines.HoldA": true, "MergeLines.HoldB": true, "fact:itemsRemoved": false } },
     {
-      "kind": "EVENTUALLY",
-      "fromMs": 0,
-      "withinMs": 40000,
-      "condition": { "fact:delivered:Remover1": true, "fact:emitted:EmitterA": true, "fact:emitted:EmitterB": true }
+      "kind": "AT",
+      "atMs": 50000,
+      "condition": {
+        "MergeLines.Done": true,
+        "MergeLines.HoldA": true,
+        "MergeLines.HoldB": true,
+        "fact:emitted:EmitterA": 3,
+        "fact:emitted:EmitterB": 3,
+        "fact:delivered:Remover1": 6
+      }
     },
-    { "kind": "AT", "atMs": 40000, "condition": { "MergeLines.Done": true, "MergeLines.HoldA": true, "MergeLines.HoldB": true } },
-    { "kind": "ALWAYS", "condition": { "fact:itemsDropped": false, "fact:itemsCollided": false } }
+    { "kind": "ALWAYS", "condition": { "fact:itemsDropped": false, "fact:itemsCollided": false } },
+    {
+      "kind": "NEVER",
+      "condition": {
+        "MergeLines.RunA": true,
+        "MergeLines.RunB": true,
+        "MergeLines.RunOut": true,
+        "MergeLines.HoldA": false,
+        "MergeLines.HoldB": false
+      }
+    },
+    { "kind": "NEVER", "condition": { "fact:count:EyeB": 2, "fact:count:EyeZone": 1, "MergeLines.HoldB": false } }
   ]
 }

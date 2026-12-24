@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter has no rungs, so nothing is loaded and no blade moves. Load three boxes on each feeder, open one blade at a time, line A first when both wait, never both together, and open the next only when the previous box has left the merge zone.",
+      "body": "Correct this starter omission, save it, then press {{ui:learn.check}}: The starter has no rungs, so nothing is loaded and no blade moves. Load three boxes on each feeder, open one blade at a time, close it behind its box so that only one goes through, line A first when both wait, never both together, and open the next only when the previous box has left the merge zone.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check both blades at rest before the press, both holding their lines once the station has started and at the end, a box taken away at the end of the outfeed, the lamp on, and no box dropped or hit."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check both blades at rest before the press, both holding their lines once the station has started and at the end, three boxes loaded on each feeder and all six taken away at the end of the outfeed, the lamp on, no box dropped or hit, the two blades never open together, and the second box of line B held until the waiting box of line A has gone through."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "The ALWAYS assertion on collisions is the interlock check: it fails the run if two boxes ever meet in the merge.",
+      "body": "The ALWAYS assertion on collisions is the interlock check: it fails the run if two boxes ever meet in the merge. The two NEVER assertions check what a collision may not show: both blades open together, and a second box of line B let through before the one that waits on line A.",
       "checkpoint": "What the assertions check is tested; nothing else is."
     }
   ],

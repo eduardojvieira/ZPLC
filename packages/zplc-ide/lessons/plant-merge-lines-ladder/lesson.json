@@ -1,13 +1,20 @@
 {
   "schemaVersion": 1,
   "id": "plant-merge-lines-ladder",
-  "version": 8,
+  "version": 9,
   "order": 1142,
   "module": 14,
   "level": "advanced",
-  "prerequisites": ["plant-counted-queue", "interlock-guard-permissive"],
-  "languages": ["LD"],
-  "tracks": ["simulation"],
+  "prerequisites": [
+    "plant-counted-queue",
+    "interlock-guard-permissive"
+  ],
+  "languages": [
+    "LD"
+  ],
+  "tracks": [
+    "simulation"
+  ],
   "unsupported": {
     "hardware": {
       "reason": {
@@ -35,7 +42,7 @@
     "file": "scenario.json",
     "id": "merge-lines",
     "path": "tests/merge-lines.scenario.json",
-    "sha256": "3278d2b9c22e232c81fcb45ad82e754ae5423d23785f06324c634ae405704b78"
+    "sha256": "e7571f71dbcbc7456cc1e0dacef98dd762559cae5ee4f7fa023b9f05645e9cbc"
   },
   "regressionScenarios": []
 }
