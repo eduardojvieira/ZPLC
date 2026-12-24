@@ -22,7 +22,7 @@
 //                                       journey 73 in the real application (a display, the built runtime and application), in English and
 //                                       Spanish: the course outline, the Guide, the plant running, the Plant activity, the plant map and
 //                                       the MCP connection; and journey 72 for the board picture. Into docs/static/img/screens,
-//                                       docs/static/img/whats-new and docs/static/img/landing; the manifest records their commit
+//                                       docs/static/img/whats-new; the manifest records their commit
 //   bun run docs:screenshots -- --scenes
 //                                       every shipped scene drawn by the renderer of the application in its development window (a
 //                                       display; no journey), light and dark, for both languages, into docs/static/img/plant/scenes,
@@ -172,7 +172,6 @@ export const SITE_PICTURES = [
   },
   { shot: 'guide', files: ['screens/guide', 'whats-new/guide'], step: 'The first lesson of the plant path, its Guide beside the program' },
   { shot: 'plant-3d', files: ['whats-new/plant-3d'], step: 'The plant in 3D beside the program, running the solution of the lesson' },
-  { shot: 'plant-at-speed', files: ['landing/plant-at-speed'], step: 'The program running the plant, with its live values' },
   { shot: 'plant-activity', files: ['screens/plant-activity', 'whats-new/plant-activity'], step: 'The Plant activity with the signals' },
   { shot: 'plant-map-editor', files: ['screens/plant-map-editor'], step: 'The plant map, a tab of the editor area' },
   { shot: 'assistant-mcp', files: ['whats-new/assistant-mcp'], step: 'The MCP connection of Preferences' },

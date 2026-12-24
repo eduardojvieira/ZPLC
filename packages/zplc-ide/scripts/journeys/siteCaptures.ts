@@ -131,7 +131,6 @@ export const journeysSiteCaptures: Journey[] = [
       await pause(2_000);
       await holdPushButton(app, 'StartButton', 'keyboard');
       await pause(500);
-      await take('plant-at-speed');
       await take('plant-3d');
 
       // the Plant activity with the signals of the scene, the plant map, and the MCP connection of Preferences
