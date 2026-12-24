@@ -1165,6 +1165,42 @@ async function runDrawnProgram(app: App, created: string, file: string): Promise
   await app.until('Motor to turn TRUE with Start', () => reads('TRUE'), 45_000);
 }
 
+/** Presses Tab, or Shift+Tab, until the element that has the focus matches, as a person who has no mouse does. */
+async function tabTo(app: App, selector: string, back = false): Promise<void> {
+  for (let presses = 0; presses < 120; presses += 1) {
+    if (await app.eval<boolean>(`document.activeElement?.matches(${JSON.stringify(selector)}) === true`)) return;
+    await app.press(back ? 'Shift+Tab' : 'Tab');
+  }
+  throw new Error(
+    `Tab does not reach ${selector}; the focus is on ${await app.eval<string>(`document.activeElement?.outerHTML.slice(0, 160) ?? ''`)}`,
+  );
+}
+
+/** The seal-in of a motor: Start and Motor side by side, then the stop button and the coil. Saved, built and run in the simulation. */
+async function runSealIn(app: App, created: string): Promise<void> {
+  await app.click(saveButton, 'the Save button');
+  await app.until('the drawn program on disk', () => disk(join(created, 'src', 'main.ld.json')).includes('"coil"') || undefined);
+  const built = await compile(app);
+  assert(built.kind === 'built', `The seal-in does not build: ${built.message}: ${await problemsText(app)}`);
+  await connectAndRun(app);
+  await app.click(tab('Watch', 'prefix'));
+  const motor = async (text: string) =>
+    (await app.eval<string>(`document.querySelector('[data-output$=".Motor"] [data-output-value]')?.textContent ?? ''`)).includes(text) ||
+    undefined;
+  const push = (name: string) => app.click(css(`[data-input$=".${name}"] button[role="switch"]`), `the ${name} switch`);
+  await app.until('Motor to be FALSE', () => motor('FALSE'), 45_000);
+  await push('Start');
+  await app.until('Motor to turn TRUE with Start', () => motor('TRUE'), 45_000);
+  await push('Start');
+  await Bun.sleep(1_000);
+  assert(await motor('TRUE'), 'Motor does not stay on after Start is released: the branch does not hold it.');
+  await push('Stop');
+  await app.until('Motor to turn FALSE with Stop', () => motor('FALSE'), 45_000);
+  await push('Stop');
+  await Bun.sleep(1_000);
+  assert(await motor('FALSE'), 'Motor starts again by itself after Stop is released.');
+}
+
 /**
  * LNG-001 for one language: a person creates a program in a new project, edits an example, saves it, reopens it, builds it,
  * simulates it, pauses and steps it, watches a value change, then deploys the build by clicking Deploy and confirming, to a
@@ -3872,6 +3908,106 @@ export const JOURNEYS: Journey[] = [
       await answerSearchList(app, 'Motor', 'declare:BOOL:Motor');
       await placeInTable(app, 'Motor', 'Output', '%QX0.0');
       await runDrawnProgram(app, created, 'main.ld.json');
+    },
+  },
+  {
+    // The task of review 4: the seal-in of a motor from an empty program, once with the mouse and once with the keyboard alone.
+    name: '28p The seal-in of a motor is written from zero with the mouse',
+    example: 'none',
+    proves: [],
+    partly: ['LNG-031'],
+    run: async (app, { root }) => {
+      const created = await createProject(app, root, CHAINS.LD);
+      await openDiagram(app, 'src/main.ld.json', '[data-variable-table]');
+      await declareInTable(app, 'Start', 'Input', '%IX0.0');
+      await declareInTable(app, 'Stop', 'Input', '%IX0.1');
+      await declareInTable(app, 'Motor', 'Output', '%QX0.0');
+      await app.click(button('Add your first rung'), 'the first rung');
+      const cell = (row: number, column: number) => css(`[data-ld-rung-id] [data-ld-drop-zone="${row},${column}"]`);
+      const placedAt = (row: number, column: number) => css(`[data-ld-rung-id] [data-ld-cell="${row},${column}"] [data-ld-element-id]`);
+      const placed = (count: number) =>
+        app.until(
+          `${count} elements on the rung`,
+          async () => (await app.eval<number>(`document.querySelectorAll('[data-ld-element-id]').length`)) === count || undefined,
+        );
+      const bind = async (name: string) => {
+        const field = css('[data-ld-properties] input[aria-label="Variable"]');
+        await app.click(field, 'the variable of the element');
+        await app.type(name);
+        await app.until(
+          `${name} on the element`,
+          async () =>
+            (await app.eval<boolean>(
+              `[...document.querySelectorAll('[data-ld-element-id]')].some((element) => ` +
+                `element.getAttribute('aria-label')?.endsWith(' ${name}'))`,
+            )) || undefined,
+        );
+      };
+      let count = 0;
+      const put = async (item: string, name: string, row: number, column: number) => {
+        await app.click(cell(row, column), `the cell ${row},${column}`);
+        await app.click(button(`Insert ${item}`), `${item} of the toolbox`);
+        await placed((count += 1));
+        await app.click(placedAt(row, column), `the element of ${name}`);
+        await bind(name);
+      };
+      await put('NO contact', 'Start', 0, 0);
+      await app.click(placedAt(0, 0), 'the contact of Start');
+      await app.click(button('Add parallel branch'), 'Add parallel branch');
+      await app.until('the branch', async () => (await app.visible(cell(1, 0))) || undefined);
+      await put('NO contact', 'Motor', 1, 0);
+      await put('NC contact', 'Stop', 0, 1);
+      await put('Coil', 'Motor', 0, 2);
+      await runSealIn(app, created);
+    },
+  },
+  {
+    name: '28q The seal-in of a motor is written from zero with the keyboard alone',
+    example: 'none',
+    proves: [],
+    partly: ['LNG-012', 'LNG-031', 'LNG-032'],
+    run: async (app, { root }) => {
+      const created = await createProject(app, root, CHAINS.LD);
+      await openDiagram(app, 'src/main.ld.json', '[data-variable-table]');
+      // from here to the drawn rung there is no click
+      for (const [name, up, address] of [
+        ['Start', 2, '%IX0.0'],
+        ['Stop', 2, '%IX0.1'],
+        ['Motor', 1, '%QX0.0'],
+      ] as const) {
+        await tabTo(app, '[data-declare-add]');
+        await app.press('Enter');
+        await app.until(
+          'the name of the new variable to have the focus',
+          async () =>
+            (await app.eval<boolean>(`document.activeElement?.getAttribute('data-declare-field')?.endsWith(':name') === true`)) ||
+            undefined,
+        );
+        await app.type(name);
+        await app.press('Enter');
+        await tabTo(app, `[aria-label="Section of ${name}"]`);
+        for (let press = 0; press < up; press += 1) await app.press('ArrowUp');
+        await tabTo(app, `[aria-label="Address of ${name}"]`);
+        await app.type(address);
+        await app.press('Enter');
+      }
+      await tabTo(app, '.zplc-visual-editor[role="region"]');
+      await app.press('Ctrl+Enter');
+      await app.until('the rung', async () => (await app.visible(css('[data-ld-rung-id]'))) || undefined);
+      await app.press('Ctrl+Home');
+      await app.press('C');
+      await answerSearchList(app, 'Start', 'Start');
+      await app.press('B');
+      await app.press('C');
+      await answerSearchList(app, 'Motor', 'Motor');
+      await app.press('ArrowUp');
+      await app.press('ArrowRight');
+      await app.press('N');
+      await answerSearchList(app, 'Stop', 'Stop');
+      await app.press('ArrowRight');
+      await app.press('O');
+      await answerSearchList(app, 'Motor', 'Motor');
+      await runSealIn(app, created);
     },
   },
   {
