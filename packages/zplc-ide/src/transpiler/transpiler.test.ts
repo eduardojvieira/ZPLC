@@ -1974,7 +1974,7 @@ describe('LD power flow (LNG-021, LNG-022, LNG-002)', () => {
       branches: [{ id: 'ghost', startCol: 1, endCol: 1, rows: [1, 0] }],
     };
     const errors = rejected(model([rung]));
-    expect(errors.join('\n')).toContain("Rung 'r1' branch 'ghost' starts on row 1, which no power reaches at column 1");
+    expect(errors.join('\n')).toContain('Rung 1, row 2, column 2: a branch starts here, where no wire brings power');
   });
 
   it('names the element and rung of one it does not know', () => {

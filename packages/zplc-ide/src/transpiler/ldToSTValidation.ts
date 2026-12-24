@@ -20,7 +20,7 @@ import {
 } from '../models/ldSupport';
 import { GENERIC_CLASSES, oneGenericType, outsideClass, selectsNoString } from '../models/pinTypes';
 import type { StdFunction } from '../catalog/stdFunctions';
-import { walkRung } from './ldPower';
+import { rungPlace, unpoweredMessage, walkRung } from './ldPower';
 import { Problems, cellElement, rungElement, rungItemElement, type SourceElementId } from '../models/sourceElements';
 
 export type UnknownRecord = Record<string, unknown>;
@@ -876,14 +876,11 @@ function validateGridPowerPath(rung: UnknownRecord, errors: Problems, rungKey: s
       const here = cellElement(rungKey, rowIndex, colIndex);
       if (cell.element.type === 'left_rail' || cell.element.type === 'right_rail')
         errors.push(`Rung '${String(rung.id)}' rails are not allowed in a grid`, here);
-      if (!cell.hasWire) errors.push(`Rung '${String(rung.id)}' element '${String(cell.element.id)}' must be on a wire`, here);
       if (rowIndex === 0) requiredEnd = Math.max(requiredEnd, colIndex);
-      if (rowIndex > 0 && !pathAt(rowIndex, colIndex)) {
-        errors.push(
-          `Rung '${String(rung.id)}' row ${rowIndex} element '${String(cell.element.id)}' must be inside a branch; ${LD_BRANCH_SHAPE}`,
-          here,
-        );
-      }
+      const lost = rowIndex > 0 && !pathAt(rowIndex, colIndex);
+      // a lower row in a rung with no branch is what an agent writes who does not know the shape of one: it is given (R4-27)
+      const shape = lost && branches.length === 0 ? `; ${LD_BRANCH_SHAPE}` : '';
+      if (!cell.hasWire || lost) errors.push(unpoweredMessage(rung, 'element', rowIndex, colIndex) + shape, here);
     });
   });
   for (const branch of branches) {
@@ -894,7 +891,10 @@ function validateGridPowerPath(rung: UnknownRecord, errors: Problems, rungKey: s
       if (!Array.isArray(row)) continue;
       const inside = row.slice(branch.startCol, branch.endCol + 1);
       if (rowIndex !== branch.rows[0] && !inside.some((cell) => isRecord(cell) && isRecord(cell.element))) {
-        errors.push(`Rung '${String(rung.id)}' branch '${String(branch.id)}' row ${rowIndex} must contain an element`);
+        errors.push(
+          `${rungPlace(rung, rowIndex)}: this path of the branch has no element. Put one on it, or remove the branch`,
+          cellElement(rungKey, rowIndex, branch.startCol),
+        );
       }
       // The power of a parallel row reaches the join only over a wire the whole way across the branch
       const lastCol =
@@ -906,7 +906,7 @@ function validateGridPowerPath(rung: UnknownRecord, errors: Problems, rungKey: s
           : branch.endCol;
       for (let col = branch.startCol; col <= lastCol; col++) {
         if (!isRecord(row[col]) || row[col].hasWire !== true) {
-          errors.push(`Rung '${String(rung.id)}' branch '${String(branch.id)}' must be wired across row ${rowIndex}`);
+          errors.push(`${rungPlace(rung, rowIndex, col)}: the path of the branch has no wire here`, cellElement(rungKey, rowIndex, col));
           break;
         }
       }
@@ -916,7 +916,7 @@ function validateGridPowerPath(rung: UnknownRecord, errors: Problems, rungKey: s
   if (Array.isArray(primaryRow)) {
     for (let col = 0; col <= requiredEnd; col++) {
       if (!isRecord(primaryRow[col]) || primaryRow[col].hasWire !== true)
-        errors.push(`Rung '${String(rung.id)}' row 0 must be wired continuously through column ${col}`);
+        errors.push(`${rungPlace(rung, 0, col)}: the first row has no wire here`, cellElement(rungKey, 0, col));
     }
   }
   for (let rowIndex = 1; rowIndex < grid.length; rowIndex++) {
@@ -925,7 +925,7 @@ function validateGridPowerPath(rung: UnknownRecord, errors: Problems, rungKey: s
     row.forEach((cell, colIndex) => {
       if (isRecord(cell) && (cell.hasWire === true || cell.element !== null) && !branchAt(rowIndex, colIndex))
         errors.push(
-          `Rung '${String(rung.id)}' row ${rowIndex} has orphaned wiring at column ${colIndex}`,
+          `${rungPlace(rung, rowIndex, colIndex)}: this cell is on no branch, so it must have no wire and no element`,
           cellElement(rungKey, rowIndex, colIndex),
         );
     });
@@ -937,11 +937,7 @@ function validateGridPowerPath(rung: UnknownRecord, errors: Problems, rungKey: s
       rail: true,
       join: (values: boolean[]) => values.some(Boolean),
       element: (_element, _row, _col, power) => power,
-      unpowered: (what, row, col) =>
-        errors.push(
-          `Rung '${String(rung.id)}' ${what}`,
-          row === undefined || col === undefined ? undefined : cellElement(rungKey, row, col),
-        ),
+      unpowered: (what, row, col) => errors.push(unpoweredMessage(rung, what, row, col), cellElement(rungKey, row, col)),
     });
   }
 }

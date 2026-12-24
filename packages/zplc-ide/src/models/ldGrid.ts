@@ -343,6 +343,14 @@ export function branchPaths(branches: readonly LDBranch[], branch: LDBranch): nu
   return branch.rows.filter((row) => !added.has(row));
 }
 
+/** How many branches are around a branch; one of a file whose branches name each other as parents has an end too. */
+export function branchDepth(branches: readonly LDBranch[], branch: LDBranch): number {
+  let found = 0;
+  for (let id = branch.parentBranchId; id !== undefined && found <= branches.length; found++)
+    id = branches.find((other) => other.id === id)?.parentBranchId;
+  return found;
+}
+
 /**
  * The rung with the paths of every branch under the row it starts from, the ones of an inner branch first: drawn in this order no
  * vertical wire passes over a wire that it does not join. `rowOf` tells where a row went.
@@ -351,12 +359,7 @@ export function inPathOrder(rung: LDRung): { rung: LDRung; rowOf: (row: number) 
   const branches = rung.branches ?? [];
   const grid = rung.grid ?? [];
   const width = (branch: LDBranch) => branch.endCol - branch.startCol;
-  const depth = (branch: LDBranch): number => {
-    let found = 0;
-    for (let id = branch.parentBranchId; id !== undefined && found <= branches.length; found++)
-      id = branches.find((other) => other.id === id)?.parentBranchId;
-    return found;
-  };
+  const depth = (branch: LDBranch) => branchDepth(branches, branch);
   const order: number[] = [];
   const visit = (row: number): void => {
     if (order.includes(row) || row >= grid.length) return;
@@ -380,19 +383,27 @@ export function inPathOrder(rung: LDRung): { rung: LDRung; rowOf: (row: number) 
 
 /**
  * What a person would read wrong in the drawing of a rung (R4-03):
- *  - `off`: no wire reaches the element of the cell, as files of before may hold it. It does nothing, and the rung does not build;
+ *  - `off`: no wire reaches the element of the cell, as files of before may hold it. The rung does not build;
+ *  - `start`: a branch starts at the cell, where no wire brings power. The rung does not build;
  *  - `short`: a path beside it is a bare wire, so the contact of the cell has no effect;
  *  - `crossed`: a vertical wire passes over a wire of another path, which is no joint. The rows are not in path order.
  */
-export type RungFault = { kind: 'off' | 'short'; row: number; col: number } | { kind: 'crossed' };
+export type RungFault = { kind: 'off' | 'start' | 'short'; row: number; col: number } | { kind: 'crossed' };
 
 export function rungFaults(rung: LDRung): RungFault[] {
   const grid = rung.grid ?? [];
   const branches = rung.branches ?? [];
   const found: RungFault[] = [];
   const paths = new Map(branches.map((branch) => [branch, branchPaths(branches, branch)]));
+  /** A branch has power when its first path has it where the branch starts, and it brings it to the paths it added. */
+  const fed: LDBranch[] = [];
   const wired = (row: number, col: number): boolean =>
-    row === 0 || branches.some((branch) => col >= branch.startCol && col <= branch.endCol && paths.get(branch)!.includes(row));
+    row === 0 || fed.some((branch) => col >= branch.startCol && col <= branch.endCol && paths.get(branch)!.indexOf(row) > 0);
+  // in the order in which the program starts them (`walkRung`)
+  const asRun = [...branches].sort((a, b) => a.startCol - b.startCol || branchDepth(branches, a) - branchDepth(branches, b));
+  for (const branch of asRun)
+    if (wired(branch.rows[0]!, branch.startCol)) fed.push(branch);
+    else found.push({ kind: 'start', row: branch.rows[0]!, col: branch.startCol });
 
   grid.forEach((cells, row) => cells.forEach(({ element }, col) => element && !wired(row, col) && found.push({ kind: 'off', row, col })));
 

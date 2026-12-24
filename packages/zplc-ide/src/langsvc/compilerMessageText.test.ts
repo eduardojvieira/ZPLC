@@ -174,7 +174,7 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
           branches: branch(0),
         },
       ]),
-    ["La rama 'b1' del peldaño 'r1' necesita un elemento en la fila 1"],
+    ['Peldaño 1, fila 2: este camino de la rama no tiene ningún elemento'],
   ],
   'compiler.branchWire': [
     () =>
@@ -188,9 +188,42 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
           branches: branch(1),
         },
       ]),
-    ["La rama 'b1' del peldaño 'r1' debe estar cableada"],
+    ['Peldaño 1, fila 2, columna 2: el camino de la rama no tiene cable aquí'],
   ],
   'compiler.outsideBranch': [
+    () =>
+      ldRungs([
+        {
+          cols: 3,
+          grid: [
+            [contact('c1', 'Go'), null, coil('k', 'Lamp')],
+            [contact('c2', 'Go'), null, contact('c3', 'Go')],
+          ],
+          branches: branch(0),
+        },
+      ]),
+    ['Peldaño 1, fila 2, columna 3: ningún cable llega a este elemento'],
+  ],
+  // a branch that names no parent and leaves from a row that another one has already joined
+  'compiler.branchDead': [
+    () =>
+      ldRungs(
+        [
+          {
+            cols: 3,
+            grid: [
+              [contact('c1', 'Go'), null, coil('k', 'Lamp')],
+              [contact('c2', 'Go'), contact('c3', 'Go'), null],
+              [null, contact('c4', 'Go'), null],
+            ],
+            branches: [...branch(0), { id: 'b2', startCol: 1, endCol: 1, rows: [1, 2] }],
+          },
+        ],
+        { '1,1': true, '2,1': true },
+      ),
+    ['Peldaño 1, fila 2, columna 2: aquí comienza una rama y ningún cable lleva energía'],
+  ],
+  'compiler.outsideBranchShape': [
     () =>
       ldRungs([
         {
@@ -201,11 +234,11 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
           ],
         },
       ]),
-    ["El elemento 'c2' de la fila 1 del peldaño 'r1'", 'las columnas que abarca'],
+    ['Peldaño 1, fila 2, columna 1: ningún cable llega a este elemento', 'las columnas que abarca'],
   ],
   'compiler.rungWire': [
     () => ldRungs([{ cols: 3, grid: [[contact('c1', 'Go'), null, coil('k', 'Lamp')]] }], { '0,1': false }),
-    ["La fila 0 del peldaño 'r1' debe estar cableada"],
+    ['Peldaño 1, fila 1, columna 2: la primera fila no tiene cable aquí'],
   ],
   'compiler.looseWire': [
     () =>
@@ -221,7 +254,7 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
         ],
         { '1,0': true },
       ),
-    ['tiene un cable suelto en la columna 0'],
+    ['Peldaño 1, fila 2, columna 1: esta celda no está en ninguna rama'],
   ],
   // FBD and SFC
   'compiler.fbdUnwired': [() => fbd([{ id: 'n1', type: 'NOT' }]), ["La entrada 'IN' del bloque 'n1' (NOT) no está cableada"]],

@@ -88,13 +88,18 @@ export const compilerMessageEn = {
   'compiler.operandUnknown': "Function '{id}' ({name}) operand {pin} '{operand}' is neither a declared variable nor a literal",
   'compiler.coilAndBox': "Multiple writers target '{name}': a coil ({coil}) and a function box ({box})",
   'compiler.writtenTwice': "Multiple writers target '{name}'",
-  'compiler.branchEmpty': "Rung '{rung}' branch '{branch}' row {row} must contain an element",
-  'compiler.branchWire': "Rung '{rung}' branch '{branch}' must be wired across row {row}",
-  'compiler.outsideBranch':
-    'Rung \'{rung}\' row {row} element \'{id}\' must be inside a branch; a branch of the rung is {"id": "b1", "startCol": 1, ' +
-    '"endCol": 1, "rows": [0, 1]}: the columns it spans, and the row it leaves from followed by its parallel rows',
-  'compiler.rungWire': "Rung '{rung}' row 0 must be wired continuously through column {column}",
-  'compiler.looseWire': "Rung '{rung}' row {row} has orphaned wiring at column {column}",
+  'compiler.branchEmpty': 'Rung {rung}, row {row}: this path of the branch has no element. Put one on it, or remove the branch',
+  'compiler.branchWire': 'Rung {rung}, row {row}, column {column}: the path of the branch has no wire here',
+  'compiler.outsideBranchShape':
+    'Rung {rung}, row {row}, column {column}: no wire reaches this element. Move it onto a wire, or delete it; a branch of the rung ' +
+    'is {"id": "b1", "startCol": 1, "endCol": 1, "rows": [0, 1]}: the columns it spans, and the row it leaves from followed by its ' +
+    'parallel rows',
+  'compiler.outsideBranch': 'Rung {rung}, row {row}, column {column}: no wire reaches this element. Move it onto a wire, or delete it',
+  'compiler.branchDead':
+    'Rung {rung}, row {row}, column {column}: a branch starts here, where no wire brings power. Remove the branch, or start it on a ' +
+    'path that has power',
+  'compiler.rungWire': 'Rung {rung}, row 1, column {column}: the first row has no wire here',
+  'compiler.looseWire': 'Rung {rung}, row {row}, column {column}: this cell is on no branch, so it must have no wire and no element',
   'compiler.fbdUnwired': "FBD block '{id}' ({type}): input '{port}' is not wired",
   'compiler.fbdNoVariable': "FBD block '{id}' ({type}): it has no variable name",
   'compiler.fbdNoInstance': "FBD block '{id}' ({type}): it has no instance name",
@@ -204,13 +209,20 @@ export const compilerMessageEs: Record<keyof typeof compilerMessageEn, string> =
     "La entrada {pin} de la caja de función '{id}' ({name}) tiene '{operand}', que no es una variable declarada ni un valor",
   'compiler.coilAndBox': "Más de un elemento escribe '{name}': una bobina ({coil}) y una caja de función ({box})",
   'compiler.writtenTwice': "Más de un elemento escribe '{name}': deje uno solo",
-  'compiler.branchEmpty': "La rama '{branch}' del peldaño '{rung}' necesita un elemento en la fila {row}",
-  'compiler.branchWire': "La rama '{branch}' del peldaño '{rung}' debe estar cableada a lo largo de la fila {row}",
+  'compiler.branchEmpty': 'Peldaño {rung}, fila {row}: este camino de la rama no tiene ningún elemento. Ponga uno o quite la rama',
+  'compiler.branchWire': 'Peldaño {rung}, fila {row}, columna {column}: el camino de la rama no tiene cable aquí',
+  'compiler.outsideBranchShape':
+    'Peldaño {rung}, fila {row}, columna {column}: ningún cable llega a este elemento. Muévalo a un cable o elimínelo; una rama del ' +
+    'peldaño es {"id": "b1", "startCol": 1, "endCol": 1, "rows": [0, 1]}: las columnas que abarca, y la fila de la que sale seguida ' +
+    'de sus filas paralelas',
   'compiler.outsideBranch':
-    'El elemento \'{id}\' de la fila {row} del peldaño \'{rung}\' debe estar dentro de una rama; una rama del peldaño es {"id": "b1", ' +
-    '"startCol": 1, "endCol": 1, "rows": [0, 1]}: las columnas que abarca, y la fila de la que sale seguida de sus filas paralelas',
-  'compiler.rungWire': "La fila 0 del peldaño '{rung}' debe estar cableada sin cortes hasta la columna {column}",
-  'compiler.looseWire': "La fila {row} del peldaño '{rung}' tiene un cable suelto en la columna {column}",
+    'Peldaño {rung}, fila {row}, columna {column}: ningún cable llega a este elemento. Muévalo a un cable o elimínelo',
+  'compiler.branchDead':
+    'Peldaño {rung}, fila {row}, columna {column}: aquí comienza una rama y ningún cable lleva energía. Quite la rama o comiéncela ' +
+    'en un camino que tenga energía',
+  'compiler.rungWire': 'Peldaño {rung}, fila 1, columna {column}: la primera fila no tiene cable aquí',
+  'compiler.looseWire':
+    'Peldaño {rung}, fila {row}, columna {column}: esta celda no está en ninguna rama, así que no debe tener cable ni elemento',
   'compiler.fbdUnwired': "La entrada '{port}' del bloque '{id}' ({type}) no está cableada",
   'compiler.fbdNoVariable': "El bloque '{id}' ({type}) no tiene variable",
   'compiler.fbdNoInstance': "El bloque '{id}' ({type}) no tiene nombre de instancia",

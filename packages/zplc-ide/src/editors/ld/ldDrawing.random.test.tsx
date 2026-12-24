@@ -201,10 +201,10 @@ it(`R4-03 the program of ${SESSIONS} random rungs is the one that is drawn`, () 
     }
     // a path with nothing on it is for the person to finish, and the build says so: it is finished here
     for (let guard = 0; guard < 20; guard++) {
-      const row = /row (\d+) must contain an element/.exec(transpileLDToST(model).errors.join('\n'))?.[1];
+      const row = /row (\d+): this path of the branch has no element/.exec(transpileLDToST(model).errors.join('\n'))?.[1];
       if (row === undefined) break;
-      const col = rung().grid![Number(row)]!.findIndex((cell) => cell.hasWire);
-      cursor = { rungId: 'rung_1', row: Number(row), col };
+      const col = rung().grid![Number(row) - 1]!.findIndex((cell) => cell.hasWire);
+      cursor = { rungId: 'rung_1', row: Number(row) - 1, col };
       key('insertContact');
       key('bindVariable', `V${contacts++ % CONTACTS}`);
     }

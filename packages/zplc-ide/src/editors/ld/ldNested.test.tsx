@@ -3,14 +3,25 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { branchPaths, createEmptyRung, inPathOrder, parseLDModel, rungFaults, type LDModel, type LDRung } from '../../models/ld';
+import {
+  branchPaths,
+  createEmptyRung,
+  inPathOrder,
+  normalizeGridRung,
+  parseLDModel,
+  rungFaults,
+  type LDModel,
+  type LDRung,
+} from '../../models/ld';
 import { stubProjectLoader } from '../../test/dom';
 import { transpileLDToST } from '../../transpiler/ldToST';
 import { changedField } from './graphModel';
 
 await stubProjectLoader();
 const { LDRungFaults } = await import('./LDRungFaults');
-const { moveElementTo, runLDCommand } = await import('./keyboard');
+const { default: LDRungGrid } = await import('./LDRungGrid');
+const { dragBranchEnd, moveElementTo, runLDCommand } = await import('./keyboard');
+const { orderPaths } = await import('./pathOrder');
 type LDCursor = import('./keyboard').LDCursor;
 
 const ROOT = join(import.meta.dir, '../../../../..');
@@ -134,11 +145,14 @@ describe('the rungs of a file of before', () => {
     const model = old();
     expect(rungFaults(model.rungs[0]!)).toEqual([{ kind: 'off', row: 2, col: 0 }]);
     const shown = renderToStaticMarkup(<LDRungFaults rung={model.rungs[0]!} />);
-    expect(shown).toContain('Rung 1 has an element that no wire reaches (row 3, column 1)');
+    expect(shown).toContain('no wire reaches the element at row 3, column 1');
+    // 2.0.1 left a contact out and ran a coil: who deletes a coil removes an output that worked
+    expect(shown).toContain('ZPLC 2.0.1');
+    expect(shown).not.toContain('does nothing');
     const built = transpileLDToST(model);
     expect(built.success).toBe(false);
     expect(built.diagnostics).toContainEqual({
-      message: expect.stringContaining("Rung 'rung_1' row 2 element 'lost' must be inside a branch"),
+      message: 'Rung 1, row 3, column 1: no wire reaches this element. Move it onto a wire, or delete it',
       element: 'rung:rung_1/cell:2,0',
     });
   });
@@ -181,6 +195,158 @@ describe('the rungs of a file of before', () => {
     expect(rungFaults(round)).toBeDefined();
     expect(inPathOrder(round).rung.grid).toHaveLength(rung.grid!.length);
   });
+});
+
+describe('the order of the paths is the order in which their coils and blocks run', () => {
+  const cell = (row: number, col: number, type: string, variable: string, more = {}) => ({
+    element: { id: `e${row}_${col}`, type, variable, row, col, ...more },
+    hasWire: true,
+  });
+  /** Rows of 8 columns, wired between two columns, with the cells that are given in their place. */
+  const rung = (rows: Array<{ from: number; to: number; cells: ReturnType<typeof cell>[] }>, branches: LDRung['branches']): LDRung =>
+    ({
+      ...createEmptyRung(1),
+      grid: rows.map(({ from, to, cells }) =>
+        Array.from(
+          { length: 8 },
+          (_, col) => cells.find(({ element }) => element.col === col) ?? { element: null, hasWire: col >= from && col <= to },
+        ),
+      ),
+      gridConfig: { rows: rows.length, cols: 8, cellWidth: 80, cellHeight: 60 },
+      branches,
+    }) as LDRung;
+  const modelOf = (each: LDRung): LDModel =>
+    ({
+      name: 'Main',
+      variables: { local: [...'ABCDMXYZ'].map((name) => ({ name, type: 'BOOL' })), inputs: [], outputs: [] },
+      rungs: [each],
+    }) as LDModel;
+  const main = { from: 0, to: 7, cells: [cell(0, 0, 'contact_no', 'A'), cell(0, 1, 'contact_no', 'B'), cell(0, 7, 'coil', 'Y')] };
+  /** M is written on the second row and read by the third one, in the same column: the wires cross, and the order must stay. */
+  const crossed = (reads = 'M') =>
+    rung(
+      [
+        main,
+        { from: 0, to: 3, cells: [cell(1, 0, 'contact_no', 'C'), cell(1, 2, 'coil', 'M')] },
+        { from: 0, to: 3, cells: [cell(2, 1, 'contact_no', reads), cell(2, 2, 'coil', 'X')] },
+      ],
+      [
+        { id: 'p', startCol: 0, endCol: 3, rows: [0, 1, 2] },
+        { id: 'q', startCol: 1, endCol: 2, rows: [0, 2], parentBranchId: 'p' },
+      ],
+    );
+  const written = (model: LDModel): string[] => {
+    const built = transpileLDToST(model);
+    expect(built.errors).toEqual([]);
+    return [...built.source.matchAll(/^\s*([MXY]) :=/gm)].map(([, name]) => name!);
+  };
+
+  it('keeps two rows whose exchange would make X come one scan late, and says why instead of the button', () => {
+    const each = crossed();
+    expect(written(modelOf(each))).toEqual(['M', 'X', 'Y']);
+    expect(orderPaths(each)).toMatchObject({ rung: each, kept: { first: { row: 1, col: 2 }, second: { row: 2, col: 2 }, name: 'M' } });
+    const shown = renderToStaticMarkup(<LDRungFaults rung={each} onArrange={() => undefined} />);
+    expect(shown).not.toContain('Put the paths in order');
+    expect(shown).toContain('row 2, column 3');
+    expect(shown).toContain('row 3, column 3');
+    expect(shown).toContain('one scan');
+  });
+
+  it('exchanges them when neither uses what the other writes', () => {
+    const each = crossed('D');
+    const { rung: ordered, kept } = orderPaths(each);
+    expect(kept).toBeUndefined();
+    expect(rungFaults(ordered)).toEqual([]);
+    expect(written(modelOf(ordered))).toEqual(['X', 'M', 'Y']);
+  });
+
+  it('keeps the rows of a timer that reads what a coil of the same column writes, and of a block of the project', () => {
+    const with_ = (more: object) => {
+      const each = crossed('D');
+      each.grid![2]![2] = cell(2, 2, 'function_block', '', more) as never;
+      return orderPaths(each).kept;
+    };
+    expect(with_({ fbType: 'TON', instance: 'T1', parameters: { PT: 'T#1s' } })).toBeUndefined();
+    expect(with_({ fbType: 'TON', instance: 'T1', parameters: { IN: 'M', PT: 'T#1s' } })).toMatchObject({ name: 'M' });
+    expect(with_({ fbType: 'Mixer', instance: 'Mix' })).toBeDefined();
+  });
+
+  it('a new branch does not exchange them either', () => {
+    const outcome = runLDCommand(modelOf(crossed()), { rungId: 'rung_1', row: 0, col: 5 }, 'insertBranch');
+    expect(outcome.refused).toBeFalsy();
+    const grid = outcome.model.rungs[0]!.grid!;
+    expect(grid.map((row) => row.flatMap(({ element }) => (element?.type === 'coil' ? [element.variable] : [])).join())).toEqual([
+      'Y',
+      'M',
+      'X',
+      '',
+    ]);
+    expect(outcome.cursor).toMatchObject({ row: 0, col: 5 });
+  });
+
+  it('nor does a branch that is widened', () => {
+    const outcome = dragBranchEnd(modelOf(crossed()), null, 'rung_1', 'p', 4);
+    expect(outcome.refused).toBeFalsy();
+    expect(written(outcome.model)).toEqual(['M', 'X', 'Y']);
+    // the crossing that is left is said over the rung
+    expect(rungFaults(outcome.model.rungs[0]!)).toContainEqual({ kind: 'crossed' });
+  });
+
+  it('a branch that starts where no wire brings power is said over the rung, at the cell the build refuses', () => {
+    const each = rung(
+      [main, { from: 0, to: 1, cells: [cell(1, 0, 'contact_no', 'C')] }, { from: 3, to: 4, cells: [cell(2, 3, 'contact_no', 'D')] }],
+      [
+        { id: 'p', startCol: 0, endCol: 1, rows: [0, 1] },
+        { id: 'late', startCol: 3, endCol: 4, rows: [1, 2] },
+      ],
+    );
+    each.grid![1]![3]!.hasWire = each.grid![1]![4]!.hasWire = true;
+    expect(rungFaults(each)).toContainEqual({ kind: 'start', row: 1, col: 3 });
+    const shown = renderToStaticMarkup(<LDRungFaults rung={each} />);
+    expect(shown).toContain('row 2, column 4');
+    const first = transpileLDToST(modelOf(each)).diagnostics?.[0];
+    expect(first).toMatchObject({ element: 'rung:rung_1/cell:1,3', message: expect.stringContaining('Rung 1, row 2, column 4') });
+  });
+});
+
+const LISTED: number[][][] = [
+  // as the keys of 2.0.1 wrote them, in the branch around; and with a row listed by the outermost branch alone
+  [
+    [0, 1, 2],
+    [1, 2, 3],
+    [2, 3],
+  ],
+  [
+    [0, 1, 2, 3],
+    [1, 2],
+    [2, 3],
+  ],
+];
+it.each(LISTED)('the rows of an inner branch that outer ones list are wires only of the inner one: %j %j %j', (...listed) => {
+  const { model, rung } = draw('C:A B C:B Widen Widen Right C:C B C:D Widen Right C:E B C:F Up Up Up End O:Lamp');
+  expect(rung.branches!.map((branch) => branch.rows)).toEqual([
+    [0, 1],
+    [1, 2],
+    [2, 3],
+  ]);
+  const old = parseLDModel(
+    JSON.stringify({
+      ...model,
+      rungs: [{ ...rung, branches: rung.branches!.map((branch, depth) => ({ ...branch, rows: listed[depth] })) }],
+    }),
+  );
+  const before = old.rungs[0]!;
+  expect(before.branches!.map((branch) => branch.rows)).toEqual(listed);
+  expect(before.branches!.map((branch) => branchPaths(before.branches!, branch).length)).toEqual([2, 2, 2]);
+  expect(rungFaults(before)).toEqual([]);
+  expect(programOf(old)).toBe(programOf(model));
+  // the picture, and the wires that the file is given back with, are those of the rung of today
+  expect(renderToStaticMarkup(<LDRungGrid rung={before} />)).toBe(renderToStaticMarkup(<LDRungGrid rung={rung} />));
+  expect(normalizeGridRung(before).grid!.map((row) => row.map(({ hasWire }) => hasWire))).toEqual(
+    rung.grid!.map((row) => row.map(({ hasWire }) => hasWire)),
+  );
+  const refused = runLDCommand(old, { rungId: 'rung_1', row: 3, col: 0 }, 'insertContact');
+  expect(refused.refused).toBe(true);
 });
 
 it('LNG-010 the field that an edit changed is part of its gesture, so undo does not join two of them', () => {

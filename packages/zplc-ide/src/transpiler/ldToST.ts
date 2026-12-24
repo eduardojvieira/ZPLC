@@ -28,7 +28,7 @@ import {
   validateLDForTranspilation,
   type UnknownRecord,
 } from './ldToSTValidation';
-import { TRUE_POWER, and, atom, or, powerExpr, printPower, walkRung, type Power } from './ldPower';
+import { TRUE_POWER, and, atom, or, powerExpr, printPower, unpoweredMessage, walkRung, type Power } from './ldPower';
 import {
   ElementError,
   Listing,
@@ -317,10 +317,7 @@ function generateRungCode(rung: LDRung, rungKey: string): RungCode {
     rail: TRUE_POWER,
     join: or,
     unpowered: (what, row, col) => {
-      throw new ElementError(
-        `Rung '${rung.id}' ${what}`,
-        row === undefined || col === undefined ? rungElement(rungKey) : cellElement(rungKey, row, col),
-      );
+      throw new ElementError(unpoweredMessage(rung, what, row, col), cellElement(rungKey, row, col));
     },
     element: (element, row, col, power) => {
       const out = emit(element, row, col, power);

@@ -403,7 +403,7 @@ describe('two rungs that use the same element ids (R4-03)', () => {
   test('a drag moves the element that was taken, and the first rung keeps its own', async () => {
     const app = await browserApp();
     await open(app);
-    await app.until('the ladder', cell('rung_2', '0,0'));
+    await app.until('the ladder', `${cell('rung_2', '0,0')} !== null`);
     await app.eval(
       `(async () => { const data = new DataTransfer(); const send = (el, type) => el.dispatchEvent(new DragEvent(type, { bubbles: true, ` +
         `cancelable: true, dataTransfer: data })); const wait = () => new Promise((r) => setTimeout(r, 50)); ` +
@@ -411,7 +411,7 @@ describe('two rungs that use the same element ids (R4-03)', () => {
         `const zone = () => document.querySelector('[data-ld-rung-id="rung_2"] [data-ld-drop-zone="0,3"]'); ` +
         `send(zone(), 'dragover'); await wait(); send(zone(), 'drop'); await wait(); return true; })()`,
     );
-    await app.until('the contact in its new cell', cell('rung_2', '0,3'));
+    await app.until('the contact in its new cell', `${cell('rung_2', '0,3')} !== null`);
     expect((await rungsOf(app)).map((rung) => rung.elements)).toEqual([
       ['contact_no/BoxSensor', 'coil/BoxArrived'],
       ['contact_no/BoxSensor', 'coil/BoxLeft'],
@@ -421,7 +421,7 @@ describe('two rungs that use the same element ids (R4-03)', () => {
   test('the properties and F2 are of the element of the second rung, and undo takes back one field at a time', async () => {
     const app = await browserApp();
     await open(app);
-    await app.until('the ladder', cell('rung_2', '0,0'));
+    await app.until('the ladder', `${cell('rung_2', '0,0')} !== null`);
     await app.click('[data-ld-rung-id="rung_2"] [data-ld-cell="0,0"] [data-ld-element-id]');
     await app.axNode('combobox', t('a11y.ld.variable'));
     const typeIn = (tag: string, name: string, text: string) =>
@@ -438,7 +438,7 @@ describe('two rungs that use the same element ids (R4-03)', () => {
     expect(await first()).toMatchObject([{ variable: 'BoxSensor' }, { variable: 'Other', comment: 'seen' }]);
     await app.eval(`document.querySelector('.zplc-visual-editor').focus()`);
     await app.press('Ctrl+z');
-    await app.until('the comment gone', `!document.querySelector('[data-ld-properties]')?.textContent.includes('seen')`);
+    await app.until('the comment gone', `document.querySelector('textarea[aria-label=${JSON.stringify(t('ld.comment'))}]')?.value === ''`);
     expect(await first()).toMatchObject([{ variable: 'BoxSensor' }, { variable: 'Other' }]);
     expect((await first())[1].comment).toBeUndefined();
   });
