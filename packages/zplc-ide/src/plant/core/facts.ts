@@ -69,29 +69,49 @@ function lowestPoint(p: Vec3, q: Quat, size: Vec3): number {
   return p[1] - reach / 2;
 }
 
+interface Body {
+  id: string;
+  p: Vec3;
+  q: Quat;
+}
+
+/**
+ * Whether the centre of `b` is inside the open box `crate`, read in the frame of the crate, so that a crate that leans still carries its
+ * load. A crate whose opening faces down carries nothing: what is under it lies on the floor.
+ */
+function inCrate(b: Body, crate: Body, size: Vec3): boolean {
+  const [x, y, z, w] = crate.q;
+  const up = 1 - 2 * (x * x + z * z);
+  if (up < -0.5) return false;
+  const [dx, dy, dz] = [b.p[0] - crate.p[0], b.p[1] - crate.p[1], b.p[2] - crate.p[2]];
+  const along = (1 - 2 * (y * y + z * z)) * dx + 2 * (x * y + z * w) * dy + 2 * (x * z - y * w) * dz;
+  const height = 2 * (x * y - z * w) * dx + up * dy + 2 * (y * z + x * w) * dz;
+  const across = 2 * (x * z + y * w) * dx + 2 * (y * z - x * w) * dy + (1 - 2 * (x * x + y * y)) * dz;
+  return Math.abs(along) < size[0] / 2 && Math.abs(height) < size[1] / 2 && Math.abs(across) < size[2] / 2;
+}
+
 /**
  * Counts the dropped items (PLT-010): an item is dropped when it lands on the floor and no part holds it. Each one counts once, however
- * often it bounces. An item that has stood on the floor since it appeared has not landed, and one that rests on a pallet, in a crate, on a
- * part or on another item does not touch the floor. A pallet belongs on the floor: only one that falls outside it counts, as an item does.
+ * often it bounces. An item that has stood on the floor since it appeared has not landed, and one that rests on a pallet, on a part or on
+ * another item does not touch the floor. One in a crate can come within a few millimetres of it, because the physics lets a loaded crate
+ * sink up to 2 cm: the crate carries it, so it does not count until it leaves the crate. A pallet belongs on the floor: only one that
+ * falls outside it counts, as an item does.
  */
 export function createDropTracker() {
   const aloft = new Set<string>(); // seen clear of the floor and not dropped yet
   const dropped = new Set<string>();
   return {
     /** Every body, once per plant step, before the core takes away those below `lostY`. */
-    update(
-      bodies: readonly { id: string; p: Vec3; q: Quat }[],
-      items: ReadonlyMap<string, ItemInfo>,
-      held: (id: string) => boolean,
-      lostY: number,
-    ): void {
+    update(bodies: readonly Body[], items: ReadonlyMap<string, ItemInfo>, held: (id: string) => boolean, lostY: number): void {
+      const carried = (b: Body) =>
+        bodies.some((c) => c.id !== b.id && items.get(c.id)?.tag === 'crate' && inCrate(b, c, items.get(c.id)!.size));
       for (const b of bodies) {
         const info = items.get(b.id);
         if (!info || dropped.has(b.id)) continue;
         if (b.p[1] < lostY) dropped.add(b.id);
         else if (info.kind === 'pallet') continue;
         else if (lowestPoint(b.p, b.q, info.size) > FLOOR_GAP_M) aloft.add(b.id);
-        else if (aloft.has(b.id) && !held(b.id)) dropped.add(b.id);
+        else if (aloft.has(b.id) && !held(b.id) && !carried(b)) dropped.add(b.id);
       }
     },
     count: () => dropped.size,
