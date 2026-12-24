@@ -10,7 +10,7 @@ import { useIDEStore } from '../store/useIDEStore';
 import { listSceneFiles } from '../utils/fileSystem';
 import { Dialog, TextField, cx } from '../ui';
 import { listedCommands, runCommand, useCommandState } from './bus';
-import { nextIndex, rankGroups, type GroupedEntry } from './palette';
+import { filterEntries, nextIndex, rankGroups, type GroupedEntry } from './palette';
 import type { PaletteGroup } from './paletteSources/contracts';
 import { buildPaletteSnapshot, paletteItems } from './paletteSources';
 import { COMMAND_LIST, MENU_TITLE_KEYS, isCommandEnabled, type CommandId } from './registry';
@@ -83,6 +83,9 @@ function PaletteBody() {
     [t, state, snapshot],
   );
   const groups = useMemo(() => rankGroups(query, rows, expanded), [query, rows, expanded]);
+  // Breakpoints have no command, only a place in the editor: the search says where.
+  const isBreakpoint =
+    query.trim().length > 4 && filterEntries(query, [{ id: '', title: '', category: '', words: t('palette.words.breakpoint') }]).length > 0;
   // The options in the order the arrow keys walk them: each group's rows, then its "show all" row when it was cut.
   const flat = useMemo(
     () =>
@@ -150,11 +153,12 @@ function PaletteBody() {
         }}
         onKeyDown={onKeyDown}
       />
-      {flat.length === 0 ? (
+      {(isBreakpoint || flat.length === 0) && (
         <p role="status" className="mt-3 text-sm text-[var(--text-secondary)]">
-          {t('palette.empty', { query })}
+          {isBreakpoint ? t('palette.breakpoint') : t('palette.empty', { query })}
         </p>
-      ) : (
+      )}
+      {flat.length > 0 && (
         <div id={listId} role="listbox" aria-label={t('palette.list')} className="mt-3 max-h-80 overflow-y-auto">
           {groups.map((group, at) => {
             const title = t(`palette.group.${group.group}` as const);

@@ -14,6 +14,8 @@ export const u2FindEn = {
   'palette.words.watch': 'force unforce values',
   'palette.words.preferences': 'settings options configuration',
   'palette.words.fontSize': 'zoom bigger smaller letters text',
+  'palette.words.breakpoint': 'breakpoint breakpoints',
+  'palette.breakpoint': 'Breakpoints: click the margin at the left of the line number. On a diagram, select the element and press F9.',
   'palette.kind.task': 'Task',
   'palette.more': 'Show all {count} in {group}',
   'placeBar.label': 'Place of the document',
@@ -35,6 +37,9 @@ export const u2FindEs: Record<keyof typeof u2FindEn, string> = {
   'palette.words.watch': 'forzar forzado valores',
   'palette.words.preferences': 'configuración opciones ajustes',
   'palette.words.fontSize': 'zoom letra agrandar achicar texto',
+  'palette.words.breakpoint': 'punto de interrupción punto de parada puntos breakpoint',
+  'palette.breakpoint':
+    'Puntos de interrupción: haga clic en el margen, a la izquierda del número de línea. En un diagrama, seleccione el elemento y presione F9.',
   'palette.kind.task': 'Tarea',
   'palette.more': 'Mostrar los {count} de {group}',
   'placeBar.label': 'Ubicación del documento',
