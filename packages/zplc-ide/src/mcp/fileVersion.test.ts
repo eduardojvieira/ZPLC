@@ -6,7 +6,8 @@ import { fileVersion, opaqueMark } from './fileVersion';
 
 /** The marks of the same bytes in another process. */
 function elsewhere(): { version: string; mark: string } {
-  const code = `const { fileVersion, opaqueMark } = await import(${JSON.stringify(fileURLToPath(new URL('./fileVersion.ts', import.meta.url)))});
+  const file = fileURLToPath(new URL('./fileVersion.ts', import.meta.url));
+  const code = `const { fileVersion, opaqueMark } = await import(${JSON.stringify(file)});
     console.log(JSON.stringify({ version: fileVersion('zplc.json', '{}'), mark: opaqueMark('{}') }));`;
   const run = Bun.spawnSync([process.execPath, '-e', code]);
   expect(run.exitCode, run.stderr.toString()).toBe(0);
