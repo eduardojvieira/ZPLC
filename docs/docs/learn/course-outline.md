@@ -285,9 +285,9 @@ Testing comes once you have programs worth testing. Scenario tests, temporal ass
 | Lesson                                                                                                | Status    | Languages | Tracks     | Plant       | Minutes | Requires                                         |
 | ----------------------------------------------------------------------------------------------------- | --------- | --------- | ---------- | ----------- | ------- | ------------------------------------------------ |
 | `ld-diagnosis-debugger` Diagnosing a Ladder program in simulation: watch, breakpoint, force and trace | Available | LD        | Simulation | -           | 40      | `ld-function-blocks`                             |
-| `conveyor-classification-jam` Conveyor classification and safe jam                                    | Available | ST        | Simulation | conveyor-v1 | 25      | `motor-plant-feedback`, `tank-level-fault-reset` |
+| `conveyor-two-parts-diagnosis` Reproducible diagnosis: two parts, one decision                        | Available | ST        | Simulation | -           | 20      | `motor-plant-feedback`, `tank-level-fault-reset` |
+| `conveyor-classification-jam` Conveyor classification and safe jam                                    | Available | ST        | Simulation | conveyor-v1 | 25      | `conveyor-two-parts-diagnosis`                   |
 | `temporal-assertions-jam-fault` Temporal assertions and jam fault                                     | Available | ST        | Simulation | -           | 25      | `conveyor-classification-jam`                    |
-| `conveyor-two-parts-diagnosis` Reproducible diagnosis: two parts, one decision                        | Available | ST        | Simulation | -           | 20      | `conveyor-classification-jam`                    |
 
 Objectives of the available lessons:
 
@@ -342,7 +342,7 @@ The course ends with a small machine taken from a written description to a teste
 
 | Lesson                                                                                            | Status    | Languages | Tracks     | Plant | Minutes | Requires                                            |
 | ------------------------------------------------------------------------------------------------- | --------- | --------- | ---------- | ----- | ------- | --------------------------------------------------- |
-| `capstone-packing-station` Capstone: a packing station, from description to tested program        | Available | ST        | Simulation | -     | 60      | `conveyor-two-parts-diagnosis`                      |
+| `capstone-packing-station` Capstone: a packing station, from description to tested program        | Available | ST        | Simulation | -     | 60      | `temporal-assertions-jam-fault`                     |
 | `packing-station-sfc` Capstone: a packing station as a chart                                      | Available | SFC       | Simulation | -     | 60      | `capstone-packing-station`, `sfc-fill-mix-sequence` |
 | `ld-final-project` Final project in Ladder: a packing station, from description to tested program | Available | LD        | Simulation | -     | 60      | `ld-diagnosis-debugger`                             |
 

@@ -70,6 +70,9 @@ and version when the release is cut (see `RELEASING.md`).
   the **Lesson layout** command place the program, the plant and the Guide side by side. The primary sidebar is hidden
   while a lesson is open there, comes back when you leave the lesson unless you changed it yourself, and this hide is not
   saved as your choice.
+- The checks of some lessons are stricter: they now refuse the mistake that the lesson is about, and a program that starts a
+  machine by itself when a stop is released or a guard closes. A lesson that you passed stays passed; if you run **Check** on
+  it again, your old program may fail. **Continue** stays in your learning path.
 - The Reflect stage of a lesson opens once the lesson passes or you choose to see the solution. With the classroom setting
   that hides solutions on, the last hint, which goes closest to the answer, is hidden too.
 - **Check** publishes its scenario run to the **Test results** tab, with the recorded signals and assertions under
@@ -200,8 +203,8 @@ and version when the release is cut (see `RELEASING.md`).
   the full path of its input, such as `Mixer.Big`, so inputs with the same name in two programs can be told apart. Each
   self-check question of a reading page is a landmark named by its question, and the title block is no longer an unnamed
   one.
-- Notifications appear at the top right, beside the tabs of the editor and to the left of an open side panel. In 2.0 they
-  covered the lower right corner, the panel on the right included.
+- Notifications, and the notice that says a file changed outside ZPLC, appear in the status rail, under the command bar,
+  and cover no control. In 2.0 they covered the lower right corner, the panel on the right included.
 - Every dialog has one left edge for its title, fields, tables and buttons, and answers that do not fit on one row go on a
   second one. Closing a tab or the project with unsaved changes asks the same question, **Unsaved changes before you
   close**, in the language of the interface, with **Cancel**, **Discard and close** and the save answer.
@@ -226,10 +229,14 @@ and version when the release is cut (see `RELEASING.md`).
 - The documentation gives the way from the install to the first plant lesson, with a time target of about 2 hours 15
   minutes. In Spanish, the navbar of the site shows "ZPLC" whole at 1024 px, and the search box, the search page, the
   color mode name, the admonition titles and the new-tab link label are translated.
+- A 64-bit count (`LINT`, `ULINT` or `LWORD`) now shifts and rotates a value of 32 bits or less correctly.
+- Instruction List accepts `a: INT;` with no space before the colon, a text as an initial value, and negative numbers.
+- The Arduino Opta shows the Ethernet settings, not the Wi-Fi ones: its firmware has no Wi-Fi.
 
 ### Breaking changes
 
-Each of the forms of Structured Text below built in 2.0 into a program that did something else. The build now stops, with
+Almost every form below built in 2.0 into a program that did something else; the entry of a form that was right says so.
+The build now stops, with
 the line and column of the form and a message that names it. No example project, lesson or documentation example of 2.0.1
 uses any of them, and the bytecode of every one is unchanged. The last two entries are about the MCP server.
 
@@ -257,6 +264,18 @@ uses any of them, and the bytecode of every one is unchanged. The last two entri
   global without declaring it is still accepted, as in a program.
 - A `VAR_EXTERNAL` in a `FUNCTION_BLOCK` or `METHOD` with the name of a variable of the block or of the method is
   `DUPLICATE_DECLARATION`: the variable was used in place of the global. Rename one of them.
+- `+` and `-` with a `DATE`, and a `DATE` compared or combined with a `TIME`, a `TOD` or a `DT`, are refused. A project that
+  uses them stops building; before, it built and most of these gave a wrong value (one day was 86400 ms). Two forms were
+  right and stop building too. In place of `d + 86400`, the next day, write `SEL(TRUE, d, UDINT_TO_DINT(d) + 86400)`. In
+  place of `TIME_TO_DINT(d - e) / 86400`, the days between two dates, write
+  `(UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / 86400`, which is right for dates up to 24855 days (68 years) apart. In LD and
+  FBD, place a block written in Structured Text that does it. For a date with its time use `DATE_AND_TIME` (`DT`): the
+  difference of two is a `TIME`, right up to 49 days; past that it wraps with no message.
+- `SHL`, `SHR`, `ROL` and `ROR` of a `REAL`, an `LREAL` or a `BOOL`, and a count that is not an integer, are refused. A
+  project that uses them stops building; before, the result was wrong. Use `*` or `/`, or convert the value first.
+- In Instruction List, a quoted text as the initial value of a variable that is not a `STRING` (`n : INT := '5';`,
+  `b : BOOL := 'TRUE';`, `t : TIME := 'T#1s';`) is refused: 2.0 dropped the quotes and it built. Write the value without
+  quotes.
 - `trace_get` without `mode` now answers in mode `changes`; the 2.0 answer is `mode: "full"`. Before, a call with only
   `scenarioId` answered the whole recorded trace; now it answers the first sample, every change of a program signal, the
   failed expectations and the last sample. To get the whole trace as 2.0 answered it, byte for byte, pass
@@ -288,6 +307,14 @@ are accepted as before.
 Each limit says the evidence it holds: host (tests or screen captures on a computer), QEMU, target, HIL (hardware in the
 loop) or manual.
 
+- No call can read a `VAR_OUTPUT` or a `VAR_IN_OUT` of a `FUNCTION`; the build warns at the declaration
+  (`FUNCTION_OUTPUT_NOT_READABLE`). Return the value as the result, or use a `FUNCTION_BLOCK`. Left to 2.2. Evidence: host.
+- A `DATE` after 19 January 2038 compares as earlier than one up to that day: `D#2040-01-01 > D#2037-01-01` is `FALSE`.
+  `MAX`, `MIN` and `LIMIT` choose wrongly for the same reason, and no message says it. `=` and `<>` are right, and so are
+  the days between the two dates. The correction is planned for 2.2. Evidence: host.
+- ZPLC does not send the communication settings of a project (Modbus, MQTT, Wi-Fi, cloud) to a board, as in 2.0.1: a deploy
+  carries the program. Type them in the console of the board; see `docs/docs/runtime/connectivity.md`. An action that sends them is planned
+  for 2.2. Evidence: host (read in the code).
 - No board has a passing hardware record: every board is at the `cross-build` level, which says that the firmware builds.
   **Feed the board from the plant** is tested on the host with a fake board and in the native simulator; its proof on a
   physical board is pending, and on Windows and macOS it is not measured.
@@ -315,10 +342,6 @@ loop) or manual.
   from a client outside ZPLC. This is a decision of this release, not a measurement.
 - A teacher cannot set a path for a class: ZPLC has no class list. Tell the class which path to open on the Learn home
   and to choose **Continue the path:**. Left to 2.2. This is a statement of a limit, not a measurement.
-- A notification, or a floating notice such as the one that says a file changed outside ZPLC, can cover a control
-  beside it: a button at the top right of the document, the toolbar, the toolbar of the plant or the simulation badge.
-  Dismiss the notice to reach the control. A fixed place for notifications is left to 2.2. Evidence: host (screen captures
-  in development and of the packaged application on Linux).
 - In a Ladder rung, a function block with more than three outputs shows two of them and a mark such as "+2" while it runs,
   and a function box with four or more operands shortens their names. **Element properties** has them whole. Evidence: host.
 - The opening view of the plant leaves room around some scenes, and _Three-axis palletizing_ opens off centre. Move the

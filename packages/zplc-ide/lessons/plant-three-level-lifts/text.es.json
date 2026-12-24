@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan una caja entregada en el contenedor del nivel superior, ninguna caída, y la luz verde encendida al final."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las cinco cajas entregadas en el contenedor del nivel superior, ninguna caída, y la luz verde encendida al final. La lámpara que indica el final del trabajo debe seguir apagada mientras falte una pieza."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflexionar",
-      "body": "La aserción EVENTUALLY prueba que una caja llegó al depósito superior, la aserción AT prueba que Green está encendida al final y la aserción ALWAYS prueba que no cayó ninguna caja.",
+      "body": "La aserción AT prueba que exactamente cinco cajas llegaron al depósito superior y que Green está encendida al final y la aserción ALWAYS prueba que no cayó ninguna caja.",
       "checkpoint": "La calificación no puede ver el orden de los pasos de cada elevador ni si un elevador se movió con su superficie en marcha; solo ve qué llegó y qué cayó."
     }
   ],
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "El elevador B necesita los mismos cinco pasos que el elevador A, con sus propias señales y nombres. Dos cosas cambian: carga desde la cinta de transferencia, así que avisa que está cargando con BLoading en lugar de mover una cinta, y nadie espera su descarga. Luego las dos cadenas deben arrancar con una transición: toSteps admite más de un destino. ¿Qué paso debe ser el segundo, y tienen que volver a juntarse las dos cadenas?"
+      "text": "El elevador B necesita los mismos cinco pasos que el elevador A, con sus señales, pero mientras carga activa BLoading en lugar de mover una cinta, y nadie espera su descarga. Una transición que sale de OFF debe iniciar las dos cadenas. El editor da un solo destino a cada transición, así que agregue el segundo con un editor de texto: toSteps lista los dos pasos. ¿Qué paso de B es, y deben volver a juntarse las cadenas?"
     }
   ],
   "faultCases": [

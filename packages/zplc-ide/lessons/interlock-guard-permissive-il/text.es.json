@@ -30,13 +30,13 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el motor cuando la protección se abre y cuando vuelve a cerrarse: debe detenerse de inmediato y no debe volver a funcionar hasta un nuevo Start."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el motor cuando la protección se abre y cuando vuelve a cerrarse: debe detenerse de inmediato y no debe volver a funcionar hasta un nuevo Start, tampoco cuando Start se mantiene pulsado mientras la protección se abre y se cierra, ni cuando se pulsa con la protección abierta y se mantiene hasta que se cierra. Un Start pulsado durante un Stop tampoco debe ponerlo en marcha."
     },
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Compare {{t:30}}, {{t:50}} y {{t:80}} ms: el motor está a velocidad a los {{t:30}} ms, se detiene cuando la protección se abre a los {{t:50}} ms, y no se reinicia a los {{t:80}} ms cuando la protección se cierra, porque Start ya se soltó.",
-      "checkpoint": "Command queda en OFF de los {{t:60}} a los {{t:80}} ms y sube de nuevo solo a los {{t:90}} ms, con un nuevo Start."
+      "body": "Compare {{t:30}}, {{t:50}} y {{t:80}} ms: el motor está a velocidad a los {{t:30}} ms, se detiene cuando la protección se abre a los {{t:50}} ms, y no se reinicia a los {{t:80}} ms cuando la protección se cierra, porque Start ya se soltó. Luego compare {{t:190}} y {{t:230}} ms: la protección se cierra con Start todavía pulsado desde los {{t:140}} ms, y el motor espera la pulsación nueva. A los {{t:280}} ms la protección se cierra con un Start que se pulsó mientras estaba abierta, y el motor sigue detenido. Lo mismo ocurre a los {{t:330}} ms, cuando Stop se suelta con un Start que se pulsó mientras tanto.",
+      "checkpoint": "Command queda en OFF de los {{t:60}} a los {{t:80}} ms y sube de nuevo solo a los {{t:90}} ms, con un nuevo Start. A los {{t:190}} ms un Start mantenido no es uno nuevo."
     },
     {
       "key": "reflect",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "La condición de Command termina en la línea justo antes de ST Command, y cada línea se combina con todo lo que tiene encima. LD Start, OR Command, ANDN Stop, AND GuardClosed, ST Command, AND AtSpeed, ST Running. No ponga AND GuardClosed antes de OR Command."
+      "text": "Un Start nuevo es el flanco ascendente de Start. Declare StartPress : R_TRIG y llámelo en cada ciclo: CAL StartPress(CLK := Start). Después cada línea se combina con todo lo que tiene encima: LD StartPress.Q, OR Command, ANDN Stop, AND GuardClosed, ST Command, AND AtSpeed, ST Running. No ponga AND GuardClosed antes de OR Command."
     }
   ],
   "faultCases": [

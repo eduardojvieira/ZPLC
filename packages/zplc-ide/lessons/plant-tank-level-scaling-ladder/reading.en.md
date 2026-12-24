@@ -71,7 +71,7 @@ This oven passes no knob on to a second output, and its lamp looks at one side o
 - Placing the rung that uses the level in metres above the rung that writes it.
 
 > [!NOTE]
-> A proportional inlet has no memory: when the drain opens, the level settles a little below the set point, because only a remaining error keeps the inlet open. The next lesson adds integral and derivative terms (`PID_Compact`) to remove that offset.
+> A proportional inlet has no memory: when the drain opens, the level settles a little below the set point, because only a remaining error keeps the inlet open. The integral and derivative terms of the `PID_Compact` block remove that offset; the plant course in Structured Text has a lesson about it.
 
 ## Check yourself
 
@@ -93,4 +93,8 @@ options:
 
 ## What you will do in the practice
 
-The starter `src/TankLevel.ld.json` declares the three `INT` inputs (`LevelRaw`, `SetPointRaw`, `DrainRaw`) and the four outputs (`FillCmd`, `DrainCmd`, `LevelShown`, `Green`), and has no rungs. You will scale the level and the set point to metres with boxes, drive `FillCmd` at 800 percent for each metre of error, held between 0 and 100 percent, pass `DrainRaw` to `DrainCmd` in percent, show the level on `LevelShown`, and light `Green` while the level is within 5 percent of the set point. The scenario raises the set point to 0.5 m at {{t:200}} ms and opens the drain potentiometer to 40 percent at {{t:40000}} ms. Save your program and press {{ui:learn.check}}.
+The starter `src/TankLevel.ld.json` declares the three `INT` inputs (`LevelRaw`, `SetPointRaw`, `DrainRaw`) and the four outputs (`FillCmd`, `DrainCmd`, `LevelShown`, `Green`), and has no rungs. You will scale the level and the set point to metres with boxes, drive `FillCmd` at 800 percent for each metre of error, held between 0 and 100 percent, pass `DrainRaw` to `DrainCmd` in percent, show the level on `LevelShown`, and light `Green` while the level is within 5 percent of the set point. The scenario raises the set point to 0.5 m at {{t:200}} ms and opens the drain potentiometer to 40 percent at {{t:40000}} ms.
+
+Nine `REAL` variables are declared for the work in between, so you declare none: `LevelF`, `SetF` and `DrainF` hold the raw values as `REAL`; `LevelM` and `SetM` hold metres; `Err` is the error; `Band`, `Lo` and `Hi` are the 5 percent of the set point and the two edges of the green band.
+
+Save your program and press {{ui:learn.check}}.

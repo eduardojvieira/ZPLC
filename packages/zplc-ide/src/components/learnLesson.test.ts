@@ -144,8 +144,8 @@ describe('Learn lesson catalog', () => {
       'verde+STOP 0 ms; amarillo+STOP 20; rojo+STOP 40; rojo+WALK 60; rojo+STOP 90; verde+STOP 110.',
     );
     expect(en[1]?.stages[1]?.checkpoint).toBe('green+STOP 0 ms; yellow+STOP 20; red+STOP 40; red+WALK 60; red+STOP 90; green+STOP 110.');
-    expect(es[1]?.stages[4]?.body).toContain('matriz registrada en Pruebas');
-    expect(en[1]?.stages[4]?.body).toContain('recorded matrix in Tests');
+    expect(es[1]?.stages[4]?.body).toContain('compare las lámparas de cada fila con su predicción');
+    expect(en[1]?.stages[4]?.body).toContain('compare the lamps of each row with your prediction');
     expect(es[1]?.stages[5]?.body).toContain('NEVER');
     expect(en[1]?.stages[5]?.body).toContain('NEVER');
     expect(es[1]?.scope).toBe(`${passingEs}.`);
@@ -174,7 +174,7 @@ describe('Learn lesson catalog', () => {
     expect(es[2]?.stages[4]?.body).toContain('80/100/120/140');
     expect(en[2]?.stages[4]?.body).toContain('80/100/120/140');
     expect(es[3]).toMatchObject({
-      exampleId: 'conveyor_01',
+      exampleId: 'conveyor_jam',
       requiredScenario: 'Conveyor01',
       sourcePath: 'src/Conveyor.st',
       scenarioPath: 'tests/conveyor-01.scenario.json',
@@ -192,8 +192,8 @@ describe('Learn lesson catalog', () => {
     );
     for (const name of ['Requested', 'MetalLatched']) expect(es[3]?.stages[0]?.body).toContain(name);
     for (const lesson of [es[3], en[3]]) expect(lesson?.hints.at(-1)).toContain('Faulted');
-    expect(es[3]?.stages[4]?.body).toContain('classifier+metal 20, diverter+count=1 a 30, jam 50');
-    expect(en[3]?.stages[4]?.body).toContain('classifier+metal 20, diverter+count=1 at 30, jam 50');
+    expect(es[3]?.stages[4]?.body).toContain('el clasificador la ve a los 20 ms, y el desviador actúa a los 30 ms');
+    expect(en[3]?.stages[4]?.body).toContain('the classifier sees it at 20 ms, and the diverter fires at 30 ms');
     expect(es[3]?.stages[5]?.body).toBe('La aserción NEVER cubre DiverterCommand ON con BeltCommand OFF solo en este escenario.');
     expect(en[3]?.stages[5]?.body).toBe('The NEVER assertion covers DiverterCommand ON with BeltCommand OFF only in this scenario.');
     expect(es[4]).toMatchObject({
@@ -247,7 +247,7 @@ describe('Learn lesson catalog', () => {
     expect(starter.rungs).toHaveLength(2);
     for (const lesson of [es[4]!, en[4]!]) expect(lesson.faultCases.join(' ')).not.toMatch(/OFF y ON|OFF and ON half/);
     expect(es[5]).toMatchObject({
-      exampleId: 'motor_plant',
+      exampleId: 'motor_plant_feedback',
       requiredScenario: 'MotorPlant',
       sourcePath: 'src/MotorPlant.st',
       scenarioPath: 'tests/motor-plant.scenario.json',
@@ -265,10 +265,12 @@ describe('Learn lesson catalog', () => {
     expect(es[5]?.stages[1]?.checkpoint).toBe('0 ms: Command/Running OFF; 10: Command ON y Running OFF; 30: ambos ON; 40: ambos OFF.');
     expect(en[5]?.stages[1]?.checkpoint).toBe('0 ms: Command/Running OFF; 10: Command ON and Running OFF; 30: both ON; 40: both OFF.');
     expect(es[5]?.stages[4]?.checkpoint).toBe(
-      'En Evidencia de escenarios (resultado de prueba registrado), la matriz y la traza registradas muestran el avance discreto ' +
-        'de speed/AtSpeed.',
+      'En Evidencia de escenarios (resultado de prueba registrado), Command pasa a ON a los 10 ms y Running recién a los 30 ms, dos ' +
+        'ciclos después: es el tiempo que el motor de la simulación necesita para alcanzar su velocidad.',
     );
-    expect(en[5]?.stages[0]?.checkpoint).toBe('Command stays ON from Start until Stop; Running also needs AtSpeed.');
+    expect(en[5]?.stages[0]?.checkpoint).toBe(
+      'Command stays ON from a press of Start until Stop, and only a new press brings it back; Running also needs AtSpeed.',
+    );
     expect(es[5]?.hints.at(-1)).toContain('Requested');
     expect(en[5]?.hints.at(-1)).toContain('Requested');
     expect(es[5]?.stages[4]?.body).toContain('10 con 30 ms');
@@ -320,25 +322,28 @@ describe('Learn lesson catalog', () => {
     expect(es[6]?.stages[1]).toEqual({
       title: 'Prediga',
       body:
-        'El escenario da a PulseInput tres pulsos, que suben a los 10, 30 y 50 ms, y pulsa Reset a los 70 ms. Prediga CountReached a ' +
-        'los 0, 10, 30, 50 y 70 ms.',
+        'El escenario da a PulseInput tres pulsos, que suben a los 10, 30 y 50 ms, y pulsa Reset a los 70 ms. Un cuarto pulso sigue ' +
+        'después en ON desde los 90 hasta los 140 ms. Prediga CountReached a los 0, 10, 30, 50, 70 y 140 ms.',
       checkpoint:
-        'CountReached permanece en OFF a los 0, 10 y 30 ms; pasa a ON a los 50, tras el tercer flanco, y vuelve a OFF a los 70 con Reset.',
+        'CountReached permanece en OFF a los 0, 10 y 30 ms; pasa a ON a los 50, tras el tercer flanco, vuelve a OFF a los 70 con ' +
+        'Reset, y sigue en OFF a los 140, porque el pulso largo cuenta una vez.',
     });
     expect(en[6]?.stages[1]).toEqual({
       title: 'Predict',
       body:
-        'The scenario gives PulseInput three pulses, rising at 10, 30 and 50 ms, and presses Reset at 70 ms. Predict CountReached at ' +
-        '0, 10, 30, 50 and 70 ms.',
-      checkpoint: 'CountReached stays OFF at 0, 10, and 30 ms; turns ON at 50 after the third edge; returns OFF at 70 with Reset.',
+        'The scenario gives PulseInput three pulses, rising at 10, 30 and 50 ms, and presses Reset at 70 ms. A fourth pulse then ' +
+        'stays ON from 90 to 140 ms. Predict CountReached at 0, 10, 30, 50, 70 and 140 ms.',
+      checkpoint:
+        'CountReached stays OFF at 0, 10, and 30 ms; turns ON at 50 after the third edge; returns OFF at 70 with Reset; and is ' +
+        'still OFF at 140, because the long pulse counts once.',
     });
     expect(es[6]?.stages[4]).toEqual({
       title: 'Observe',
       body:
         'En la pestaña Resultados de las pruebas, abra Detalles y Evidencia de escenarios (resultado de prueba registrado), y siga ' +
         'CountReached en la traza; PulseInput y Reset siguen los eventos del escenario: nada cambia con los dos primeros pulsos, ' +
-        'CountReached sube con el tercero a los ' +
-        '50 ms y cae cuando Reset sube a los 70 ms.',
+        'CountReached sube con el tercero a los 50 ms y cae cuando Reset sube a los 70 ms. El pulso largo desde los 90 ms suma uno ' +
+        'y no cambia nada.',
       checkpoint: 'CountReached sube una vez, en el tercer flanco ascendente, y cae una vez, con Reset.',
     });
     expect(en[6]?.stages[4]).toEqual({
@@ -346,8 +351,8 @@ describe('Learn lesson catalog', () => {
       body:
         'In the Test results tab, open Details and Scenario evidence (recorded test result), and follow ' +
         "CountReached in the trace; PulseInput and Reset follow the scenario's events: nothing changes on the first two pulses, " +
-        'CountReached rises with the third ' +
-        'at 50 ms, and it falls when Reset rises at 70 ms.',
+        'CountReached rises with the third at 50 ms, and it falls when Reset rises at 70 ms. The long pulse from 90 ms adds one and ' +
+        'changes nothing.',
       checkpoint: 'CountReached rises once, at the third rising edge, and falls once, with Reset.',
     });
     expect(es[6]?.stages[5]).toEqual({
@@ -417,14 +422,14 @@ describe('Learn lesson catalog', () => {
       'Belt ON and FaultLamp OFF at 20; Belt OFF and FaultLamp ON at 30 and still at 50 (Reset at 40 is ignored and the jam clearing ' +
         'does not release the fault); both OFF at 60; Belt ON again at 80 only after the new Start.',
     );
-    // Lessons 4 and 9 share a starter but no longer a graded scenario or a fault to fix.
-    expect(es[3]?.starterExampleId).toBe(es[8]?.starterExampleId);
+    // Lessons 4 and 9 share neither a starter nor a graded scenario nor a fault to fix.
+    expect(es[3]?.starterExampleId).not.toBe(es[8]?.starterExampleId);
     expect(es[3]?.requiredScenario).not.toBe(es[8]?.requiredScenario);
     expect(es[3]?.scenarioPath).not.toBe(es[8]?.scenarioPath);
     expect(es[3]?.faultCases).not.toEqual(es[8]?.faultCases);
     expect(en[3]?.faultCases).not.toEqual(en[8]?.faultCases);
     expect(es[9]).toMatchObject({
-      exampleId: 'conveyor_01',
+      exampleId: 'conveyor_two_parts',
       requiredScenario: 'ConveyorTwoParts',
       sourcePath: 'src/Conveyor.st',
       scenarioPath: 'tests/conveyor-two-parts.scenario.json',
@@ -474,9 +479,9 @@ describe('Learn lesson catalog', () => {
       expect(lesson.faultCases.length).toBeGreaterThan(0);
     }
     expect(es[8]).toMatchObject({
-      starterExampleId: 'conveyor_01_starter',
+      starterExampleId: 'conveyor_jam_timing_starter',
       referenceExampleId: 'conveyor_01',
-      authorScenarioIds: ['Conveyor01'],
+      authorScenarioIds: [],
     });
     expect(es[3]?.authorScenarioIds).toEqual([]);
     expect(allEs.every((lesson) => lesson.starterExampleId !== lesson.referenceExampleId)).toBe(true);

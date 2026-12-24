@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "plant-manual-auto",
   "tickMs": 10,
-  "durationMs": 56000,
+  "durationMs": 66000,
   "scene": {
     "file": "scene.json",
     "map": "plant-map.json",
@@ -118,6 +118,118 @@
           "signal": "ModeButton.pressed",
           "value": false
         }
+      },
+      {
+        "atMs": 56500,
+        "operate": {
+          "signal": "JogXPlus.pressed",
+          "value": true
+        }
+      },
+      {
+        "atMs": 56500,
+        "operate": {
+          "signal": "JogXMinus.pressed",
+          "value": true
+        }
+      },
+      {
+        "atMs": 57500,
+        "operate": {
+          "signal": "JogXPlus.pressed",
+          "value": false
+        }
+      },
+      {
+        "atMs": 57500,
+        "operate": {
+          "signal": "JogXMinus.pressed",
+          "value": false
+        }
+      },
+      {
+        "atMs": 58000,
+        "operate": {
+          "signal": "JogYPlus.pressed",
+          "value": true
+        }
+      },
+      {
+        "atMs": 58000,
+        "operate": {
+          "signal": "JogYMinus.pressed",
+          "value": true
+        }
+      },
+      {
+        "atMs": 59000,
+        "operate": {
+          "signal": "JogYPlus.pressed",
+          "value": false
+        }
+      },
+      {
+        "atMs": 59000,
+        "operate": {
+          "signal": "JogYMinus.pressed",
+          "value": false
+        }
+      },
+      {
+        "atMs": 60000,
+        "operate": {
+          "signal": "ModeButton.pressed",
+          "value": true
+        }
+      },
+      {
+        "atMs": 60400,
+        "operate": {
+          "signal": "ModeButton.pressed",
+          "value": false
+        }
+      },
+      {
+        "atMs": 61000,
+        "operate": {
+          "signal": "StartButton.pressed",
+          "value": true
+        }
+      },
+      {
+        "atMs": 61400,
+        "operate": {
+          "signal": "StartButton.pressed",
+          "value": false
+        }
+      },
+      {
+        "atMs": 62400,
+        "operate": {
+          "signal": "ModeButton.pressed",
+          "value": true
+        }
+      },
+      {
+        "atMs": 62800,
+        "operate": {
+          "signal": "ModeButton.pressed",
+          "value": false
+        }
+      },
+      {
+        "atMs": 64000,
+        "operate": {
+          "signal": "ModeButton.pressed",
+          "value": true
+        }
+      },
+      {
+        "atMs": 64400,
+        "operate": {
+          "signal": "ModeButton.pressed",
+          "value": false
+        }
       }
     ]
   },
@@ -218,7 +330,7 @@
     {
       "kind": "EVENTUALLY",
       "fromMs": 0,
-      "withinMs": 56000,
+      "withinMs": 66000,
       "condition": {
         "fact:itemsAssembled": true
       }
@@ -226,7 +338,7 @@
     {
       "kind": "EVENTUALLY",
       "fromMs": 0,
-      "withinMs": 56000,
+      "withinMs": 66000,
       "condition": {
         "fact:delivered:Remover1": true
       }
@@ -247,7 +359,25 @@
         "ManualAuto.XMinus": false,
         "ManualAuto.YPlus": false,
         "ManualAuto.YMinus": false,
-        "ManualAuto.Grip": false
+        "ManualAuto.Grip": false,
+        "fact:itemsAssembled": 3
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 54020,
+      "forMs": 2460,
+      "condition": {
+        "ManualAuto.XPlus": false,
+        "ManualAuto.XMinus": false,
+        "ManualAuto.YPlus": false,
+        "ManualAuto.YMinus": false,
+        "ManualAuto.Grip": false,
+        "ManualAuto.RunLid": false,
+        "ManualAuto.RunBase": false,
+        "ManualAuto.RunExit": false,
+        "ManualAuto.Green": false,
+        "ManualAuto.Amber": false
       }
     },
     {
@@ -260,6 +390,66 @@
         "ManualAuto.XPlus": false,
         "ManualAuto.YMinus": false,
         "ManualAuto.Grip": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 56520,
+      "forMs": 2480,
+      "condition": {
+        "ManualAuto.XPlus": false,
+        "ManualAuto.XMinus": false,
+        "ManualAuto.YPlus": false,
+        "ManualAuto.YMinus": false
+      }
+    },
+    {
+      "kind": "AT",
+      "atMs": 62000,
+      "condition": {
+        "ManualAuto.Amber": true,
+        "ManualAuto.RunLid": true
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 62420,
+      "forMs": 1560,
+      "condition": {
+        "ManualAuto.XPlus": false,
+        "ManualAuto.XMinus": false,
+        "ManualAuto.YPlus": false,
+        "ManualAuto.YMinus": false,
+        "ManualAuto.Grip": false,
+        "ManualAuto.RunLid": false,
+        "ManualAuto.RunBase": false,
+        "ManualAuto.RunExit": false,
+        "ManualAuto.Green": false,
+        "ManualAuto.Amber": false
+      }
+    },
+    {
+      "kind": "FOR",
+      "fromMs": 64020,
+      "forMs": 1980,
+      "condition": {
+        "ManualAuto.XPlus": false,
+        "ManualAuto.XMinus": false,
+        "ManualAuto.YPlus": false,
+        "ManualAuto.YMinus": false,
+        "ManualAuto.Grip": false,
+        "ManualAuto.RunLid": false,
+        "ManualAuto.RunBase": false,
+        "ManualAuto.RunExit": false,
+        "ManualAuto.Green": false,
+        "ManualAuto.Amber": false
+      }
+    },
+    {
+      "kind": "NEVER",
+      "condition": {
+        "ManualAuto.Green": true,
+        "fact:itemsAssembled": 2
       }
     }
   ]

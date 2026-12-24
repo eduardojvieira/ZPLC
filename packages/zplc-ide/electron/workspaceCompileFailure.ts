@@ -52,7 +52,7 @@ const ABSOLUTE_PATH = /(?<![\w.)\]\\/])(?:[A-Za-z]:[\\/]|\\\\|\/(?=[\w.~@+-]))[^
 /**
  * The compiler's own message as plain text: no control character, no absolute path, at most 300 characters; undefined when nothing is left.
  */
-function safeMessage(value: unknown): string | undefined {
+export function safeMessage(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
   const text = value
     .slice(0, 4096)

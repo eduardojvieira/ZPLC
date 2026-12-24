@@ -39,6 +39,8 @@ export interface TestRunPreview {
   }>;
 }
 
+const SAMPLE_CAP = 24;
+
 function selectIndexes(length: number, cap: number, required: number[] = []): number[] {
   if (length <= cap) return Array.from({ length }, (_, index) => index);
   const selected = new Set([0, length - 1]);
@@ -73,7 +75,19 @@ function previewScenario(scenario: {
   const failureTimes = scenario.assertions.flatMap((assertion) =>
     !assertion.passed && assertion.atMs !== undefined ? [scenario.trace.findIndex((sample) => sample.atMs === assertion.atMs)] : [],
   );
-  const sampleIndexes = selectIndexes(scenario.trace.length, 24, failureTimes);
+  const changes = scenario.trace.flatMap(({ outputs }, index) =>
+    index > 0 && selectedSignals.some((signal) => outputs[signal] !== scenario.trace[index - 1]!.outputs[signal]) ? [index] : [],
+  );
+  const judged = scenario.assertions.flatMap(({ kind, atMs }) =>
+    kind === 'AT' && atMs !== undefined ? [scenario.trace.findIndex((sample) => sample.atMs === atMs)] : [],
+  );
+  // The table shows the failures, then where the outputs change, then the instants the scenario names. A group that does not fit
+  // beside the two ends is left out whole: even spacing then shows more of the run.
+  const required = [failureTimes, changes, judged].reduce((kept, group) => {
+    const wider = [...new Set([...kept, ...group])];
+    return wider.length <= SAMPLE_CAP - 2 || group === failureTimes ? wider : kept;
+  }, []);
+  const sampleIndexes = selectIndexes(scenario.trace.length, SAMPLE_CAP, required);
   const samples = sampleIndexes
     .map((index) => scenario.trace[index]!)
     .map((sample) => {

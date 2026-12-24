@@ -115,7 +115,7 @@ async function palette(app: App, command: string, filter: string): Promise<void>
 }
 
 const running = async (app: App) =>
-  (await app.eval<string>(`document.querySelector('[aria-label="Operational status"]')?.innerText ?? ''`)).includes('Running');
+  (await app.eval<string>(`document.querySelector('[data-status-line]')?.innerText ?? ''`)).includes('Running');
 const editorText = (app: App) =>
   app.eval<string>(`(async () => { const m = await ${MONACO_MODULE}; return m.editor.getEditors()[0]?.getModel()?.getValue() ?? ''; })()`);
 const squash = (text: string) => text.replace(/\s+/g, ' ').trim();
@@ -410,8 +410,7 @@ export const journeysU3Q1: Journey[] = [
         }
       });
       await step('Run', async () => {
-        const rail = () =>
-          app.eval<string>(`document.querySelector('[aria-label="Operational status"]')?.innerText.replace(/\\s+/g, ' ') ?? ''`);
+        const rail = () => app.eval<string>(`document.querySelector('[data-status-line]')?.innerText.replace(/\\s+/g, ' ') ?? ''`);
         const focus = await app.eval<string>(FOCUS);
         await app.press('F5');
         const byF5 = await app.until('F5 to run', async () => (await running(app)) || undefined, 15_000).catch(() => false);

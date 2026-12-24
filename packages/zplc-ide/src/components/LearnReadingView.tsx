@@ -133,12 +133,20 @@ function ReadingSurface({ lessonId }: { lessonId: string }) {
           </h1>
         </div>
         {parsed && parsed.errors.length === 0 && entry.reading ? (
-          <ReadingPage
-            lessonId={lessonId}
-            blocks={parsed.blocks}
-            files={entry.reading.files}
-            resolveImage={(src) => lessonImageUrl(lessonId, src)}
-          />
+          <>
+            <ReadingPage
+              lessonId={lessonId}
+              blocks={parsed.blocks}
+              files={entry.reading.files}
+              resolveImage={(src) => lessonImageUrl(lessonId, src)}
+            />
+            {/* A long page scrolls its header away, so the way on is offered again where the reading ends. */}
+            <div className="mt-8 flex justify-end border-t border-[var(--color-surface-600)] pb-4 pt-4">
+              <Button variant="primary" data-learn-reading-practice-end onClick={practice}>
+                {t('learnReading.view.practiceEnd')}
+              </Button>
+            </div>
+          </>
         ) : (
           <p role="alert" className="mt-4 text-xs text-[var(--color-accent-red)]">
             {t('learnReading.view.error')}

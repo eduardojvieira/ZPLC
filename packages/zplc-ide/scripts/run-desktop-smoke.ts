@@ -4,7 +4,6 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { killTree } from './cdpHarness';
-import { isElectronHeadlessBootstrapQuarantine } from './electronHeadlessQuarantine';
 import {
   DEFAULT_DEVELOPMENT_RENDERER_PORT,
   parseTrustedDevelopmentRendererPort,
@@ -453,13 +452,7 @@ async function main(): Promise<void> {
     console.log(`Window set-up observed: ${windowReport.replace('[zplc] ', '')}; renderer canvas ${rendererSurface}`);
     const frame = (await cdp.command('Page.getFrameTree')) as { frameTree?: { frame?: { id?: string } } };
     const mainFrameId = frame.frameTree?.frame?.id ?? '';
-    const electronVersion = JSON.parse(readFileSync(join(packageRoot, 'node_modules', 'electron', 'package.json'), 'utf8'))
-      .version as string;
-    // Electron 43.4.1 headless/CDP bootstrap quarantine; remove when Electron changes.
-    assert(
-      isElectronHeadlessBootstrapQuarantine(electronVersion, cdp.errorDetails, mainFrameId),
-      `Unexpected initial CDP diagnostics: ${cdp.errorDetails.join(' | ')}`,
-    );
+    assert(cdp.errorDetails.length === 0, `Unexpected initial CDP diagnostics: ${cdp.errorDetails.join(' | ')}`);
     cdp.errors.splice(0);
     cdp.errorDetails.splice(0);
     let rendererText = '';
@@ -1040,7 +1033,12 @@ async function main(): Promise<void> {
         ? true
         : undefined,
     );
-    await waitFor('an empty Trace', async () => ((await cdp!.evaluate(card)) === null ? true : undefined));
+    await waitFor('the status line to say Stopped', async () =>
+      (await cdp!.evaluate(`document.querySelector('[data-status-line]')?.textContent?.includes('Stopped') === true`)) === true
+        ? true
+        : undefined,
+    );
+    assert((await cdp.evaluate(card)) !== null, 'The trace lost its samples when the simulation stopped.');
     await waitFor('Test results tab', async () =>
       (await cdp!.evaluate(
         `(() => { const tab = [...document.querySelectorAll('button')].find((item) => ` +

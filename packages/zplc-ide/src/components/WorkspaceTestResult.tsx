@@ -16,6 +16,7 @@ import {
 import { Button, SIGNAL_TEXT_CLASS, Tooltip } from '../ui';
 import { useT } from '../i18n';
 import { formatHash } from '../i18n/vocabulary';
+import { compilerMessageText } from '../langsvc/compilerMessageText';
 import { announce } from '../utils/announce';
 
 /** A sample of a recorded trace to point at: the time a failed expectation names (TST-003). */
@@ -63,7 +64,7 @@ export function WorkspaceTestResult({
   onDetailsToggle?: (open: boolean) => void;
   highlight?: TraceHighlight | null;
 }) {
-  const { t, tn } = useT();
+  const { t, tn, locale } = useT();
   return (
     <div className="space-y-3" data-workspace-test-result>
       {presentation.diagnostics.length > 0 && (
@@ -73,7 +74,10 @@ export function WorkspaceTestResult({
               <AlertCircle size={14} className="mt-0.5 flex-shrink-0 text-[var(--color-accent-yellow)]" aria-hidden="true" />
               <p className="min-w-0">
                 <span className="font-medium text-[var(--color-surface-200)]">{diagnostic.code}</span>
-                <span className="text-[var(--color-surface-400)]"> · {diagnostic.message}</span>
+                <span className="whitespace-pre-line text-[var(--color-surface-400)]">
+                  {' '}
+                  · {compilerMessageText(diagnostic.message, locale, diagnostic.code)}
+                </span>
                 {diagnostic.path && <span className="block break-all text-[var(--text-tertiary)]">{diagnostic.path}</span>}
               </p>
             </div>
@@ -228,6 +232,11 @@ function ScenarioPreview({
   const conveyorPlant = presentRecordedConveyorPlant(scenario);
   const pedestrianCrossing = presentRecordedPedestrianCrossing(scenario);
   const tankLevel = presentRecordedTankLevel(scenario);
+  const samplesShown = scenario.totalSamples > scenario.samples.length && (
+    <p data-recorded-samples-shown className="text-xs text-[var(--color-surface-200)]">
+      {t('console.samplesShown', { shown: scenario.samples.length, total: scenario.totalSamples })}
+    </p>
+  );
   return (
     <section className="space-y-2">
       <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -313,6 +322,7 @@ function ScenarioPreview({
           </tbody>
         </table>
       </div>
+      {!motorPlant && !conveyorPlant && !pedestrianCrossing && !tankLevel && samplesShown}
       {motorPlant && (
         <section
           data-recorded-motor-plant
@@ -371,6 +381,7 @@ function ScenarioPreview({
             </div>
           </div>
           <p className="text-xs text-[var(--color-surface-200)]">{t('console.recordedNativePosixScenario')}</p>
+          {samplesShown}
         </section>
       )}
       {conveyorPlant && (
@@ -472,6 +483,7 @@ function ScenarioPreview({
             </div>
           </div>
           <p className="text-[11px] text-[var(--color-surface-200)]">{t('console.recordedNativePosixScenario')}</p>
+          {samplesShown}
         </section>
       )}
       {pedestrianCrossing && (
@@ -561,6 +573,7 @@ function ScenarioPreview({
             </div>
           </div>
           <p className="text-[11px] text-[var(--color-surface-200)]">{t('console.recordedNativePosixScenario')}</p>
+          {samplesShown}
         </section>
       )}
       {tankLevel && (
@@ -616,6 +629,7 @@ function ScenarioPreview({
             </div>
           </div>
           <p className="text-[11px] text-[var(--color-surface-200)]">{t('console.recordedNativePosixScenario')}</p>
+          {samplesShown}
         </section>
       )}
     </section>

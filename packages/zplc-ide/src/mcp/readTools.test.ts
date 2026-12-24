@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/server';
 import { FORMATS } from '../formats';
 import { runMcpEntrypoint } from './index';
-import { MCP_CONTEXT_CAPS } from './resources';
+import { EVIDENCE_LEVEL, MCP_CONTEXT_CAPS } from './resources';
 import {
   MAX_OUTPUT_BYTES,
   MCP_BOUNDARY,
@@ -199,7 +199,7 @@ describe('AIX-001 scenarios_list and the scenario resources list each scenario a
     const { read } = captured(await bind(await copyProject('plant_belt_to_sensor')));
     const found = await read('project-scenario', 'zplc://project/scenario/belt-to-sensor');
     expect(found).toMatchObject({ ok: true, path: 'tests/belt-to-sensor.scenario.json', scenario: { id: 'belt-to-sensor', tickMs: 10 } });
-    expect(await read('project-scenario', 'zplc://project/scenario/belt-1')).toEqual({
+    expect(await read('project-scenario', 'zplc://project/scenario/belt-1')).toMatchObject({
       ok: false,
       error: 'MCP_NOT_FOUND',
       validValues: ['belt-to-sensor'],
@@ -218,7 +218,7 @@ describe('AIX-001 scenarios_list and the scenario resources list each scenario a
 
 describe('AIX-001 the context an agent reads is bounded by MCP_CONTEXT_CAPS', () => {
   test('the caps are the ones below', () => {
-    expect(MCP_CONTEXT_CAPS).toEqual({ listItems: 64, textChars: 256, objectKeys: 64, depth: 8 });
+    expect(MCP_CONTEXT_CAPS).toEqual({ listItems: 64, textChars: 256, hintChars: 2048, objectKeys: 64, depth: 8 });
   });
 
   test('a scenario with more expectations, longer texts and more signals than the caps is cut and says truncated', async () => {
@@ -411,6 +411,18 @@ describe('AIX-007 server_self_check and zplc-mcp --self-check report the folder,
 });
 
 describe('AIX-008 every tool and resource says in plain words what it returns, and the server tells an agent how to work', () => {
+  test('every parameter of every tool says what to give, and the evidence topic explains every level (AJ-23)', async () => {
+    const { tools, read } = captured(await bind(await copyProject('plant_belt_to_sensor')));
+    const silent = [...tools].flatMap(([name, config]) =>
+      Object.entries((config.inputSchema as { shape: Record<string, { description?: string }> }).shape)
+        .filter(([, field]) => (field.description ?? '').length < 15)
+        .map(([key]) => `${name}.${key}`),
+    );
+    expect(silent).toEqual([]);
+    const { text } = (await read('zplc://docs/evidence')) as { text: string };
+    for (const level of new Set(Object.values(EVIDENCE_LEVEL))) expect(text).toContain(`${level}: `);
+  });
+
   test('every tool description and every resource description is a plain sentence of some length', async () => {
     const { tools, resources } = captured(await bind(await plain()));
     expect([...tools.keys()].sort()).toEqual([...MCP_TOOL_NAMES].sort());

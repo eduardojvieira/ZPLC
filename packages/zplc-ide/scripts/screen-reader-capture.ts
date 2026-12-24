@@ -278,12 +278,12 @@ async function stepSimulate({ app, recorder: rec, language }: Session): Promise<
   await rec.expectAnnounced('the build is announced', w.buildOk, 30_000);
   await rec.key('F5', 'Run');
   await rec.expectAnnounced('running is announced, in the interface language', w.running);
-  const status = await app.eval<string>(`document.querySelector('[aria-label="Operational status"], [role="status"]')?.textContent ?? ''`);
+  const status = await app.eval<string>(`document.querySelector('[data-status-line], [role="status"]')?.textContent ?? ''`);
   rec.fact('statusBar', status.replace(/\s+/g, ' ').slice(0, 120));
   rec.check(
     'the status bar says that the program runs',
     /RUN|Running|En ejecuci|Ejecut/i.test(
-      await app.eval<string>(`document.querySelector('[aria-label="Operational status"]')?.innerText ?? document.body.innerText`),
+      await app.eval<string>(`document.querySelector('[data-status-line]')?.innerText ?? document.body.innerText`),
     ),
     status.slice(0, 80),
   );

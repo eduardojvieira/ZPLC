@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "A simultaneous divergence lists several steps in toSteps; a convergence lists several steps in fromSteps. The first of the list is also the fromStep or the toStep. Add a transition with fromStep step_fill_done, fromSteps [\"step_fill_done\", \"step_heat_done\"], toStep step_mix and the condition TRUE."
+      "text": "The mixer waits for both branches: one transition leaves FILL_DONE and HEAT_DONE together, goes to MIX and has the condition TRUE. The chart editor gives a transition only one source, so write this one with a text editor in src/MixCell.sfc.json. The transition that starts both branches is there and shows the form: toSteps lists the steps it goes to. Yours needs fromSteps, the list of the steps it leaves; the first of them also stands in fromStep."
     }
   ],
   "faultCases": [

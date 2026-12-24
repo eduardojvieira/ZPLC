@@ -26,6 +26,7 @@ import { listIoMap } from '../runtime/ioMap';
 import { findSignalVariable, readWatch, resolveWatch, watchableSignals, type ResolvedWatch } from '../test-engine';
 import { validateSceneScript, type SceneScriptEvent } from '../test-engine/scenePort';
 import { nativeSimulatorReady, workspaceLesson } from './resources';
+import { validNames } from './refusals';
 import { audit } from './traceView';
 import type { McpWorkspace } from './server';
 
@@ -48,7 +49,6 @@ export const DEBUG_LIMITS = {
   durationMs: 60_000,
   maxCycles: 5000,
   callDeadlineMs: 15_000,
-  validValues: 64,
 } as const;
 
 type Body = Record<string, unknown>;
@@ -112,7 +112,6 @@ async function sha256File(path: string): Promise<string | undefined> {
 function failure(error: string, message: string, cause: string, nextStep: string, extra: Body = {}): Body {
   return { ok: false, error, message, cause, nextStep, ...extra };
 }
-const values = (list: readonly string[]) => [...new Set(list)].slice(0, DEBUG_LIMITS.validValues);
 
 /** The answer to arguments that failed the strict schema of a debug tool: the field, what was expected and the accepted values. */
 export function debugArgumentsError(
@@ -440,9 +439,7 @@ export class McpDebugSessionManager {
           'No program input has this name.',
           `'${name}' is not an input (IPI) variable of the program`,
           'Use one of validValues (Program.Variable).',
-          {
-            validValues: values(this.inputNames(session)),
-          },
+          validNames(this.inputNames(session)),
         );
       const sensor = session.plant?.layout.sensors.find(
         (slot) => session.plant!.layout.inputBase + slot.byte === watch.address && (slot.bit ?? 0) === (watch.bitOffset ?? 0),
@@ -453,9 +450,7 @@ export class McpDebugSessionManager {
           'The plant drives this input.',
           `'${name}' is written by the scene sensor ${sensor.name} every scan`,
           `Use plantActions instead, for example { "kind": "operate", "signal": "${sensor.name}", "value": true }.`,
-          {
-            validValues: values(session.plant!.layout.sensors.map((slot) => slot.name)),
-          },
+          validNames(session.plant!.layout.sensors.map((slot) => slot.name)),
         );
       const problem = encodeProblem(watch, value);
       if (problem)
@@ -495,7 +490,7 @@ export class McpDebugSessionManager {
           problems.join('; ').slice(0, 512),
           'Use a panel signal or a part of validValues.',
           {
-            validValues: values([...panel, ...parts]),
+            ...validNames([...panel, ...parts]),
           },
         );
       }
@@ -548,7 +543,7 @@ export class McpDebugSessionManager {
           'No program of this build was compiled from the file.',
           `unknown file ${location.file}`,
           'Use one of validValues.',
-          { validValues: values(files) },
+          validNames(files),
         );
       const element = location.element ?? `line:${location.line}`;
       const found = resolveElementPc(session.debugMap, location.file, element);
@@ -557,10 +552,8 @@ export class McpDebugSessionManager {
           'MCP_NOT_FOUND',
           'Execution cannot stop at this place.',
           found.message,
-          'Use one of validValues: the places of the file execution stops at.',
-          {
-            validValues: values(elementPcMap(session.debugMap, location.file).map((entry) => entry.element)),
-          },
+          'Use one of validValues: the places of the file execution stops at. In Ladder that is the rung or its last cell, not a contact.',
+          validNames(elementPcMap(session.debugMap, location.file).map((entry) => entry.element)),
         );
       wanted.push({ file: location.file, element, ...(location.line !== undefined ? { line: location.line } : {}), pc: found.pc });
     }
@@ -698,7 +691,7 @@ export class McpDebugSessionManager {
           `unknown variable '${name}'`,
           'Use one of validValues (Program.Variable or Program.Instance.Member).',
           {
-            validValues: values(watchableSignals(session.debugMap)),
+            ...validNames(watchableSignals(session.debugMap)),
           },
         );
       reads.push(watch);
@@ -741,7 +734,7 @@ export class McpDebugSessionManager {
           `unknown function block instance '${name}'`,
           'Use one of validValues.',
           {
-            validValues: values(
+            ...validNames(
               programs.flatMap((pou) =>
                 Object.entries(session.debugMap.pou[pou]!.vars)
                   .filter(([, variable]) => variable.children)

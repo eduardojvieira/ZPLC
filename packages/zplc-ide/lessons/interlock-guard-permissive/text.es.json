@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/MotorPlant.st el motor arranca con Start, se retiene a sí mismo y se detiene con Stop. Haga que una protección abierta (GuardClosed en FALSE) detenga el motor, que Start no haga nada mientras la protección esté abierta y que el motor siga detenido cuando la protección se cierre, hasta un nuevo Start.",
+      "body": "En src/MotorPlant.st el motor arranca con Start, se retiene a sí mismo y se detiene con Stop. Haga que una protección abierta (GuardClosed en FALSE) detenga el motor, que Start no haga nada mientras la protección esté abierta y que el motor siga detenido cuando la protección se cierre, hasta un nuevo Start. Después de un Stop el motor también espera un nuevo Start: un Start pulsado mientras Stop se mantiene pulsado no lo es.",
       "checkpoint": "Command está encendido solo mientras la protección está cerrada, y Running sigue necesitando AtSpeed de la planta."
     },
     {
@@ -30,19 +30,19 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección, y la planta del motor responde a sus salidas.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el motor cuando la protección se abre y cuando vuelve a cerrarse: debe detenerse de inmediato y no debe volver a funcionar hasta un nuevo Start."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el motor cuando la protección se abre y cuando vuelve a cerrarse: debe detenerse de inmediato y no debe volver a funcionar hasta un nuevo Start, tampoco cuando Start se mantiene pulsado mientras la protección se abre y se cierra, ni cuando se pulsa con la protección abierta y se mantiene hasta que se cierra. Un Start pulsado durante un Stop tampoco debe ponerlo en marcha."
     },
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Compare {{t:30}}, {{t:50}} y {{t:80}} ms: el motor está a velocidad a los {{t:30}} ms, cae cuando la protección se abre a los {{t:50}} ms y no vuelve a arrancar a los {{t:80}} ms cuando la protección se cierra, porque Start ya se soltó.",
-      "checkpoint": "Command sigue en OFF de {{t:60}} a {{t:80}} ms y sube de nuevo solo a los {{t:90}} ms, con un Start nuevo."
+      "body": "Compare {{t:30}}, {{t:50}} y {{t:80}} ms: el motor está a velocidad a los {{t:30}} ms, cae cuando la protección se abre a los {{t:50}} ms y no vuelve a arrancar a los {{t:80}} ms cuando la protección se cierra, porque Start ya se soltó. Luego compare {{t:190}} y {{t:230}} ms: la protección se cierra con Start todavía pulsado desde los {{t:140}} ms, y el motor espera la pulsación nueva. A los {{t:280}} ms la protección se cierra con un Start que se pulsó mientras estaba abierta, y el motor sigue detenido. Lo mismo ocurre a los {{t:330}} ms, cuando Stop se suelta con un Start que se pulsó mientras tanto.",
+      "checkpoint": "Command sigue en OFF de {{t:60}} a {{t:80}} ms y sube de nuevo solo a los {{t:90}} ms, con un Start nuevo. A los {{t:190}} ms un Start mantenido no es uno nuevo."
     },
     {
       "key": "reflect",
       "title": "Reflexione",
       "body": "La protección se abre con el motor en marcha y se cierra después. ¿Qué es peor aquí: un motor que sigue funcionando cuando la protección se abre, o un motor que se reinicia solo cuando la protección se cierra? ¿Qué aserción del escenario notaría cada caso?",
-      "checkpoint": "Los dos casos son incorrectos. El primero se comprueba a los {{t:50}} ms y el segundo a los {{t:80}} ms; solo se prueba lo que comprueban las aserciones, nada más."
+      "checkpoint": "Los dos casos son incorrectos. El primero se comprueba a los {{t:50}} ms y el segundo a los {{t:80}} ms y, con Start mantenido, desde los {{t:190}} ms; solo se prueba lo que comprueban las aserciones, nada más."
     }
   ],
   "hints": [
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Command puede ser TRUE solo si la protección está cerrada, Stop no está pulsado y, además, Start está pulsado o Command ya era TRUE: Command := (Start OR Command) AND NOT Stop AND GuardClosed; No ponga GuardClosed dentro del paréntesis con Start."
+      "text": "Un Start nuevo es el flanco ascendente de Start, no su nivel. Declare StartPress : R_TRIG y llámelo en cada ciclo como StartPress(CLK := Start). Command puede ser TRUE solo si la protección está cerrada, Stop no está pulsado y, además, llegó el flanco o Command ya era TRUE: Command := (StartPress.Q OR Command) AND NOT Stop AND GuardClosed; No ponga GuardClosed dentro del paréntesis."
     }
   ],
   "faultCases": [

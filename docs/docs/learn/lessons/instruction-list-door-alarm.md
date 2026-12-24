@@ -23,7 +23,7 @@ Complete an Instruction List program so that a door alarm holds itself on after 
 - Tracks: Simulation, Hardware
 - Reading page: yes
 - Plant: none
-- Prerequisites: [function-block-pump-pair](./function-block-pump-pair.md)
+- Prerequisites: [function-block-pump-pair](./function-block-pump-pair.md), [boolean-logic-two-hand-guard-il](./boolean-logic-two-hand-guard-il.md)
 
 ## Objectives
 

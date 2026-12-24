@@ -5,7 +5,8 @@ import type { Journey } from '../journeys';
 
 /** The journeys of task W7 of the M1 plan (spec 013): the status rail in one line, the state words, the details. */
 
-const RAIL = '[aria-label="Operational status"], [aria-label="Estado operativo"]';
+// The line of the state: the notices stand in the same region, beside it.
+const RAIL = '[data-status-line]';
 
 interface Rail {
   text: string;
@@ -71,8 +72,11 @@ export const journeysW7: Journey[] = [
         assert(!/cycles|ciclos/i.test(running.text), `[${locale}] Cycles stayed in the line: ${running.text}`);
 
         // The details open by keyboard: focus the control and press Enter; they list runtime, cycles, tasks, firmware, protocol.
-        // (a notice in the rail has a Details button of its own)
-        await app.eval(`document.querySelector('[data-command="view.statusDetails"]')?.focus()`);
+        const label = await app.eval<string>(
+          `(() => { const details = document.querySelector('button[data-command="view.statusDetails"]'); details?.focus(); ` +
+            `return details?.textContent ?? ''; })()`,
+        );
+        assert(label.includes(t('studio.status.details')), `[${locale}] The rail has no Details button: ${label}`);
         await app.press('Enter');
         await app.until('the details', async () => (await app.visible(css('[role="dialog"]'))) || undefined);
         const details = await app.eval<string>(`document.querySelector('[role="dialog"]')?.innerText ?? ''`);

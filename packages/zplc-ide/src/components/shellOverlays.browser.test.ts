@@ -36,14 +36,16 @@ async function showNotices(app: BrowserApp, notices: Notice[], view?: string, ou
   await app.eval(
     `Promise.all([import('/src/store/useShellLayout.ts'), import('/src/shell/useSelection.ts'), import('/src/store/notifications.ts'), ` +
       `import('/src/store/usePlantDocument.ts')]).then(([{ useShellLayout }, { useAssistantProvider, useSecondaryView }, ` +
-      `{ useNotifications }, { usePlantDocument }]) => { usePlantDocument.getState().show(); const view = ${JSON.stringify(view ?? null)}; ` +
+      `{ useNotifications }, { usePlantDocument }]) => { usePlantDocument.getState().show(); ` +
+      `const view = ${JSON.stringify(view ?? null)}; ` +
       `useAssistantProvider.setState({ available: true, refresh: async () => undefined }); ` +
       `if (view) { useSecondaryView.getState().show(view); useShellLayout.getState().setSecondaryVisible(true); } ` +
       `useNotifications.setState({ items: ${JSON.stringify(notices)} }); return true; })`,
   );
   await app.until(
     'the notices',
-    `document.querySelectorAll('[data-notification]').length === ${notices.length} && document.querySelector('[data-plant-document]') !== null` +
+    `document.querySelectorAll('[data-notification]').length === ${notices.length} && ` +
+      `document.querySelector('[data-plant-document]') !== null` +
       (view ? ` && (document.querySelector('[data-sidebar-kind="secondary"]')?.getBoundingClientRect().width ?? 0) > 100` : ''),
   );
   // The panel library reports a new size from a ResizeObserver, a frame after the layout that the condition above reads.
@@ -57,7 +59,8 @@ const overlaps = (app: BrowserApp): Promise<{ covered: string[]; outside: number
       `const stacks = [...new Set(notices.map((notice) => notice.closest('section')))]; ` +
       `const boxes = stacks.map((stack) => stack.getBoundingClientRect()); ` +
       `const covered = [...document.querySelectorAll('button, [role="tab"], input, select, textarea, canvas, [data-status-item]')]` +
-      `.filter((b) => !stacks.some((stack) => stack.contains(b))).filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && ` +
+      `.filter((b) => !stacks.some((stack) => stack.contains(b))).filter((b) => { ` +
+      `const r = b.getBoundingClientRect(); return r.width > 0 && ` +
       `boxes.some((s) => r.left < s.right - 0.5 && r.right > s.left + 0.5 && r.top < s.bottom - 0.5 && r.bottom > s.top + 0.5); })` +
       `.map((b) => b.getAttribute('aria-label') ?? b.textContent); if (boxes.length === 0) covered.push('no notice on screen'); ` +
       `return { covered, outside: Math.max(0, ...boxes.flatMap((s) => [s.right - innerWidth, s.bottom - innerHeight])) }; })()`,

@@ -56,7 +56,7 @@ Two of the three sensors measure the box. `BeamLow` looks across the infeed at 0
 
 Your program never sees a box. It sees what its sensors say, and it believes them: when `High` is TRUE, the box is tall. That works while the sensors tell the truth. A sensor can also stick: it goes on reading TRUE whatever is in front of it.
 
-In the scenario of this lesson, the plant triggers the fault action `stuckOn` on `BeamHigh` at 21 s. From then on `High` is TRUE for ever, and every box that breaks `BeamLow` also seems to break `BeamHigh`, so it looks tall.
+In the scenario of this lesson, the plant triggers the fault action `stuckOn` on `BeamHigh` at 21 s. From then until 30 s `High` is TRUE, and every box that breaks `BeamLow` also seems to break `BeamHigh`, so it looks tall.
 
 ```timing
 span: 30000
@@ -119,4 +119,4 @@ options:
 
 ## What you will do in the practice
 
-The starting program already sorts the boxes, and it trusts `BeamHigh` for ever. You will add a diagnosis. The scenario presses Start at {{t:200}} ms and triggers the fault action `stuckOn` on `BeamHigh` at {{t:21000}} ms. From then on the line must stop, and stay stopped, before the stuck beam sends a box to the wrong bin: the infeed and the chain module off, the blade still holding, Busy off, and the boxes already on their way still arriving. Then press {{ui:learn.check}}.
+The starting program already sorts the boxes, and it trusts `BeamHigh` for ever. You will add a diagnosis. The scenario presses Start at {{t:200}} ms and triggers the fault action `stuckOn` on `BeamHigh` at {{t:21000}} ms. At {{t:30000}} ms the reading comes back to FALSE, but nobody has repaired the beam. From the fault on the line must stop, and stay stopped, before the stuck beam sends a box to the wrong bin: the infeed and the chain module off, the blade still holding, Busy off, and the boxes already on their way still arriving. Then press {{ui:learn.check}}.

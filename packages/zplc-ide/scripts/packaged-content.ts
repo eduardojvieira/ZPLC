@@ -8,9 +8,10 @@
 // content files (src/components/learnContent*.ts) and the folders `lessons/*/lesson.json`. The bytecode examples
 // are copied beside the archive and compared byte for byte. The licence notices must name every package and font
 // that the archive holds. When the firmware bundle of the release was available at packaging (ZPLC_REQUIRE_FIRMWARE=1),
-// the package must hold its manifest and the two learner-board images (REL-025).
+// the package must hold its manifest and the two learner-board images (REL-025). Its zplc-mcp is started and lists its tools.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
+import { mcpToolCount } from '../../../scripts/release/binaries';
 import { LEARNER_BOARDS, verifyFirmwareFolder, type ReleaseManifest } from '../../../scripts/release/firmware-images';
 import { discoverUnpackedResources } from './smoke-desktop-builds';
 import { listAsarFiles } from './run-packaged-desktop-smoke';
@@ -219,7 +220,21 @@ export function checkPackagedContent({ resources, repoRoot, requireFirmware = fa
   return problems;
 }
 
-function main(argv: string[]): number {
+/**
+ * Starts the zplc-mcp of the package, as an MCP client does, and asks for its tools over stdio: no board and no port. The one that
+ * binaries.ts smokes is the file before packaging; on macOS this one has the signature and the entitlements of the bundle.
+ */
+export async function checkPackagedMcp(resources: string, workspace: string, timeoutMs?: number): Promise<string[]> {
+  const executable = ['zplc-mcp', 'zplc-mcp.exe'].map((name) => join(resources, 'zplc-mcp', name)).find((path) => existsSync(path));
+  if (executable === undefined) return []; // checkPackagedContent names it
+  try {
+    return (await mcpToolCount(executable, workspace, timeoutMs)) > 0 ? [] : ['zplc-mcp/zplc-mcp does not answer: it lists no tools'];
+  } catch (error) {
+    return [`zplc-mcp/zplc-mcp does not answer: ${error instanceof Error ? error.message : String(error)}`];
+  }
+}
+
+async function main(argv: string[]): Promise<number> {
   const packageRoot = resolve(import.meta.dir, '..');
   const repoRoot = resolve(packageRoot, '..', '..');
   const flag = argv.indexOf('--dist');
@@ -231,16 +246,19 @@ function main(argv: string[]): number {
   }
   let failed = 0;
   for (const folder of resources) {
-    const problems = checkPackagedContent({ resources: folder, repoRoot, requireFirmware: process.env.ZPLC_REQUIRE_FIRMWARE === '1' });
+    const problems = [
+      ...checkPackagedContent({ resources: folder, repoRoot, requireFirmware: process.env.ZPLC_REQUIRE_FIRMWARE === '1' }),
+      ...(await checkPackagedMcp(folder, join(packageRoot, 'projects', 'blinky'))),
+    ];
     for (const problem of problems) console.error(`Packaged content check (${folder}): ${problem}`);
     failed += problems.length;
   }
   if (failed === 0)
     console.log(
       `Packaged content check passed for ${resources.length} unpacked application(s): example projects, lessons, bytecode examples and ` +
-        `licence notices are in the package.`,
+        `licence notices are in the package, and its zplc-mcp answers.`,
     );
   return failed === 0 ? 0 : 1;
 }
 
-if (import.meta.main) process.exitCode = main(process.argv.slice(2));
+if (import.meta.main) process.exitCode = await main(process.argv.slice(2));

@@ -1,13 +1,18 @@
 /** Real packaged Electron launch smoke; host-only, never HIL. */
 import { accessSync, constants, existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
-import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { parseFirmwareImagesResult } from '../electron/firmwareImagesProtocol';
-import { isElectronHeadlessBootstrapQuarantine } from './electronHeadlessQuarantine';
+import { menuCommands } from '../src/commands/menuEntry';
+import { activeDebugPort } from './cdpHarness';
+import { START_PAGE } from './startPage';
 
 const HOST = '127.0.0.1';
 const TIMEOUT_MS = 20_000;
+/** The portable Windows executable unpacks the whole application before it starts: 11 to 12 s in 2.0.1, and it now holds zplc-mcp too. */
+const LAUNCH_TIMEOUT_MS = 90_000;
+/** The portable Windows executable ends only once it has deleted the copy that it unpacked. */
+const EXIT_TIMEOUT_MS = 30_000;
 const packageRoot = join(import.meta.dir, '..');
 type OwnedProcess = ReturnType<typeof Bun.spawn>;
 
@@ -115,6 +120,20 @@ export function isReloadOrDevToolsAccelerator(accelerator: string): boolean {
   return key === 'r' || (key === 'i' && modifiers.has('shift'));
 }
 
+/**
+ * The accelerators of a packaged menu that reload the page or open the developer tools. F12 and Shift+F12 are the keys of Go to Definition
+ * and Find All References (FND-004): the one entry that each command puts in the menu is left out, and any other F12 is a finding.
+ */
+export function reloadOrDevToolsAccelerators(registered: readonly string[]): string[] {
+  const rest = [...registered];
+  for (const command of menuCommands) {
+    if (command.id !== 'edit.goToDefinition' && command.id !== 'edit.findAllReferences') continue;
+    const at = command.accelerator ? rest.indexOf(command.accelerator) : -1;
+    if (at >= 0) rest.splice(at, 1);
+  }
+  return rest.filter(isReloadOrDevToolsAccelerator);
+}
+
 /** What exists only in a build made for the suite (VF-008): a released installer contains none of it. */
 export const DEV_ONLY_VARIABLE = 'ZPLC_SMOKE_FOLDER_ANSWER_FILE';
 /** Every variable of a test hook that only a build made for the suite reads: the folder dialog answer and the update feed answer. */
@@ -155,19 +174,25 @@ export function assertAsarHasNoDevOnlyCode(asar: Uint8Array): void {
     assert(!bytes.includes(variable), `Packaged app.asar contains ${variable}: a test hook of the suite shipped.`);
 }
 
-async function freePort(): Promise<number> {
-  return await new Promise((resolve, reject) => {
-    const server = createServer();
-    server.once('error', reject);
-    server.listen(0, HOST, () => {
-      const address = server.address();
-      server.close((error) => (error ? reject(error) : resolve(typeof address === 'object' && address ? address.port : 0)));
-    });
-  });
+/**
+ * The packaged page and the DevTools port that the application chose, which it writes in its profile folder (the portable Windows program
+ * hands its arguments on, the folder included); undefined until both are there.
+ */
+export async function packagedRenderer(profile: string): Promise<{ port: number; url: string } | undefined> {
+  const port = activeDebugPort(profile);
+  if (port === undefined) return undefined;
+  const response = await fetch(`http://${HOST}:${port}/json/list`);
+  const targets = (await response.json()) as Array<{ type?: string; url?: string; webSocketDebuggerUrl?: string }>;
+  const url = targets.find((item) => item.type === 'page' && item.url?.startsWith('file:'))?.webSocketDebuggerUrl;
+  return url ? { port, url } : undefined;
 }
 
-async function waitFor<T>(description: string, check: () => Promise<T | undefined> | T | undefined): Promise<T> {
-  const deadline = Date.now() + TIMEOUT_MS;
+async function waitFor<T>(
+  description: string,
+  check: () => Promise<T | undefined> | T | undefined,
+  timeout: number = TIMEOUT_MS,
+): Promise<T> {
+  const deadline = Date.now() + timeout;
   let last: unknown;
   while (Date.now() < deadline) {
     try {
@@ -354,22 +379,19 @@ async function main(): Promise<void> {
   let electron: OwnedProcess | undefined;
   let cdp: Cdp | undefined;
   try {
-    const cdpPort = await freePort();
-    electron = Bun.spawn(
-      [executable, '--headless', '--disable-gpu', `--remote-debugging-port=${cdpPort}`, `--user-data-dir=${join(tempRoot, 'profile')}`],
-      { stdout: 'pipe', stderr: 'pipe' },
-    );
-    drain(electron, output);
-    const target = await waitFor('packaged file renderer target', async () => {
-      const targets: Array<{ type?: string; url?: string; webSocketDebuggerUrl?: string }> = await fetch(
-        `http://${HOST}:${cdpPort}/json/list`,
-      )
-        .then((response) => response.json() as Promise<Array<{ type?: string; url?: string; webSocketDebuggerUrl?: string }>>)
-        .catch(() => []);
-      return targets.find((item) => item.type === 'page' && item.url?.startsWith('file:') && item.webSocketDebuggerUrl)
-        ?.webSocketDebuggerUrl;
+    const profile = join(tempRoot, 'profile');
+    electron = Bun.spawn([executable, '--headless', '--disable-gpu', '--remote-debugging-port=0', `--user-data-dir=${profile}`], {
+      stdout: 'pipe',
+      stderr: 'pipe',
     });
-    cdp = await Cdp.connect(target);
+    drain(electron, output);
+    const { port: cdpPort, url } = await waitFor('packaged file renderer target', () => packagedRenderer(profile), LAUNCH_TIMEOUT_MS).catch(
+      (error: Error) => {
+        const seen = activeDebugPort(profile);
+        throw new Error(`${error.message} (${seen ? `DevTools port ${seen}` : 'no DevTools port written'} in ${profile})`);
+      },
+    );
+    cdp = await Cdp.connect(url);
     await cdp.command('Runtime.enable');
     await cdp.command('Log.enable');
     await cdp.command('Page.enable');
@@ -395,14 +417,14 @@ async function main(): Promise<void> {
       async () =>
         (await cdp!.evaluate(`(() => {
       const heading = document.querySelector('h1');
-      const contrast = document.querySelector('select[data-theme-control]');
-      return heading?.textContent === 'ZPLC' && contrast ? true : undefined;
+      const preferences = document.querySelector('${START_PAGE.preferencesEntry}');
+      return heading?.textContent === '${START_PAGE.title}' && preferences ? true : undefined;
     })()`)) as boolean | undefined,
     );
     const rendererBoundary = (await cdp.evaluate(`(() => ({
       node: ['process', 'require', 'module', 'Buffer'].map((key) => [key, typeof window[key]]),
       preload: Object.keys(window.electronAPI ?? {}).sort(),
-      welcome: document.querySelector('h1')?.textContent === 'ZPLC',
+      welcome: document.querySelector('h1')?.textContent === '${START_PAGE.title}',
     }))()`)) as { node: Array<[string, string]>; preload: string[]; welcome: boolean };
     assert(
       rendererBoundary.node.every(([, value]) => value === 'undefined'),
@@ -498,7 +520,7 @@ async function main(): Promise<void> {
         `Packaged application menu has a reload or developer-tools entry: ${menuReport}`,
       );
       assert(
-        !registeredAccelerators.some(isReloadOrDevToolsAccelerator),
+        reloadOrDevToolsAccelerators(registeredAccelerators).length === 0,
         `Packaged application menu has a reload or developer-tools accelerator: ${menuReport}`,
       );
     }
@@ -524,18 +546,26 @@ async function main(): Promise<void> {
         portChoice.unknownRequest === null,
       `Packaged port-choice bridge is not narrow and validated: ${JSON.stringify(portChoice)}`,
     );
-    assert(
-      await cdp.evaluate(
-        `(() => { const control = document.querySelector('select[data-theme-control]'); control?.focus(); return Boolean(control && ` +
+    const focusable = (selector: string) =>
+      cdp!.evaluate(
+        `(() => { const control = document.querySelector('${selector}'); control?.focus(); return Boolean(control && ` +
           `document.activeElement === control && control.matches(':focus-visible') && getComputedStyle(control).outlineStyle !== ` +
           `'none'); })()`,
-      ),
-      'Packaged Welcome theme control is not keyboard focusable.',
+      );
+    assert(await focusable(START_PAGE.preferencesEntry), 'Packaged Welcome Preferences entry is not keyboard focusable.');
+    await press(cdp, 'Enter');
+    // Preferences moves the focus to its heading once it is shown: before that, it would take the focus from the theme control.
+    await waitFor('packaged Preferences with its theme control', async () =>
+      (await cdp!.evaluate(`document.querySelector('${START_PAGE.themeControl}') !== null && document.activeElement?.tagName === 'H1'`)) ===
+      true
+        ? true
+        : undefined,
     );
+    assert(await focusable(START_PAGE.themeControl), 'Packaged Preferences theme control is not keyboard focusable.');
     // The last option of the theme select is High contrast. A closed select on macOS ignores Home and End (release rehearsal
     // 40188578977), so the smoke types the option's first letter, which selects it on every platform.
     const initial = (await cdp.evaluate(
-      `document.querySelector('select[data-theme-control]').lastElementChild.textContent.trim().charAt(0).toLowerCase()`,
+      `document.querySelector('${START_PAGE.themeControl}').lastElementChild.textContent.trim().charAt(0).toLowerCase()`,
     )) as string;
     await press(cdp, initial, `Key${initial.toUpperCase()}`);
     await waitFor('packaged high-contrast keyboard activation', async () =>
@@ -562,17 +592,15 @@ async function main(): Promise<void> {
       'Packaged renderer opened a new window or navigated away from its file:// document.',
     );
     await Bun.sleep(250);
-    const frame = (await cdp.command('Page.getFrameTree')) as { frameTree?: { frame?: { id?: string } } };
-    const version = JSON.parse(await Bun.file(join(packageRoot, 'node_modules', 'electron', 'package.json')).text()).version as string;
-    assert(
-      isElectronHeadlessBootstrapQuarantine(version, cdp.errorDetails, frame.frameTree?.frame?.id ?? ''),
-      `Unexpected renderer diagnostics: ${cdp.errorDetails.join(' | ')}`,
-    );
+    assert(cdp.errorDetails.length === 0, `Unexpected renderer diagnostics: ${cdp.errorDetails.join(' | ')}`);
     void cdp.command('Browser.close').catch(() => undefined);
-    const exitCode = await Promise.race([electron.exited, Bun.sleep(3_000).then(() => null)]);
+    const closing = Date.now();
+    const exit = await waitFor('the exit', () => electron!.exitCode ?? electron!.signalCode ?? undefined, EXIT_TIMEOUT_MS).catch(
+      () => 'still running',
+    );
     cdp.close();
     cdp = undefined;
-    assert(exitCode === 0, `Packaged Electron did not exit cleanly: ${exitCode}`);
+    assert(exit === 0, `Packaged Electron did not exit cleanly: ${exit} after ${((Date.now() - closing) / 1000).toFixed(1)} s`);
     console.log(
       `Packaged ${process.platform}/${process.arch} Electron launch smoke passed through file:// preload IPC. Host/package evidence ` +
         `only; not installer, HIL, or hardware evidence.`,

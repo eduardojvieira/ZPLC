@@ -1301,7 +1301,7 @@ async function main(): Promise<void> {
     await waitFor('unconfirmed force count status', async () =>
       (await page().evaluate(
         `window.__zplcSmoke.forced && document.querySelector('[aria-label="Operational status"] ` +
-          `[role="alert"]')?.textContent?.includes('verify and reconnect before operating') ? true : undefined`,
+          `> [role="alert"]')?.textContent?.includes('verify and reconnect before operating') ? true : undefined`,
       )) === true
         ? true
         : undefined,
@@ -1313,7 +1313,7 @@ async function main(): Promise<void> {
     await waitFor('unconfirmed force alert', async () =>
       (await page().evaluate(
         `window.__zplcSmoke.forcesUnconfirmed && document.querySelector('[aria-label="Operational status"] ` +
-          `[role="alert"]')?.textContent?.includes('verify and reconnect before operating') ? true : undefined`,
+          `> [role="alert"]')?.textContent?.includes('verify and reconnect before operating') ? true : undefined`,
       )) === true
         ? true
         : undefined,
