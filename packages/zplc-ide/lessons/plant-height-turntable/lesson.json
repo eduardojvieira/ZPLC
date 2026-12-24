@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-height-turntable",
-  "version": 10,
+  "version": 11,
   "order": 165,
   "module": 16,
   "level": "advanced",
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "height-sorting-turntable",
     "path": "tests/height-sorting-turntable.scenario.json",
-    "sha256": "295530eb41263f5b7cd346a71c1172fc9661ec740f319eaaff6341a1897a3e26"
+    "sha256": "242f3a1cc63055c985db9ae56b3adaa61f48cbb957fe40113fcbca12f6da1085"
   },
   "regressionScenarios": []
 }
