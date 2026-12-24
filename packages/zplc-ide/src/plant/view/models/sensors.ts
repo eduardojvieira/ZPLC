@@ -326,8 +326,8 @@ function sensorBody(kind: unknown, on: boolean, length: number, floor: number): 
         piece('lens', box([0.002, 0.036, 0.026], 0.0006), [0.0006, 0, 0], 'lens'), // the dark window the light goes out and comes back by
         piece('emitter', rod(0.0042, 0.001, 'x'), [0.0018, 0, 0], 'emit'), // its light source, which never goes out
         piece('receiver', rod(0.0065, 0.001, 'x'), [0.0017, -0.0115, 0], 'glass'),
-        piece('bezel', box([0.005, 0.052, 0.044], 0.0015), [-0.0025, 0, 0], lit(on)), // a rim round its face that glows while it detects
-        piece('lamp', box([0.062, 0.017, 0.043], 0.002), [back, 0.0205, 0], lit(on)), // the top of the housing, seen from every side
+        piece('bezel', box([0.008, 0.06, 0.052], 0.0015), [-0.004, 0, 0], lit(on)), // a rim round its face that glows while it detects
+        piece('lamp', box([0.062, 0.022, 0.043], 0.002), [back, 0.018, 0], lit(on)), // the top of the housing, seen from every side
         ...[-1, 1].flatMap((side) =>
           [
             [back + 0.024, 0.015],
@@ -421,12 +421,12 @@ function sensorTag(view: PartView, context: ModelContext, x: number, under: numb
   const { mount } = context;
   const { width, height } = tagSize(view.name, NAME_WIDEST);
   if (mount) {
-    const y = mount[1] - 0.06;
+    const y = mount[1] - 0.042;
     const face = mount[0] - 0.022; // clear of the bearing and the tensioner of an end
-    const z = 0.03 + width / 2;
+    const z = 0.034 + width / 2;
     return [
-      piece('tag-stay', box([0.018, 0.016, 0.012], 0.001), [mount[0] - 0.013, y + 0.008, side * 0.014], 'steel'),
-      piece('tag-arm', box([0.004, 0.016, z], 0.001), [face + 0.002, y + 0.008, side * (0.008 + z / 2)], 'steel'),
+      piece('tag-stay', box([0.018, 0.016, 0.012], 0.001), [mount[0] - 0.013, y - 0.008, side * 0.014], 'steel'),
+      piece('tag-arm', box([0.004, 0.016, z], 0.001), [face + 0.002, y - 0.008, side * (0.008 + z / 2)], 'steel'),
       ...tagPlate('side', view.name, [face, y, side * z], FACING.left, NAME_WIDEST),
     ];
   }
