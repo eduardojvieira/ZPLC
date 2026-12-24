@@ -304,7 +304,7 @@ describe('PL-22 the light of a sensor', () => {
 
 describe('PL-20 the plates of the devices', () => {
   // F10: the cable of a sensor hung in front of the plate with its name.
-  it('no name of a belt, a sensor or a button is behind another piece of it or another name, in the first view nor from higher up', async () => {
+  it('no name of a belt, a sensor or a button is behind another piece or name, in the first view nor from higher up', async () => {
     const wrong: string[] = [];
     for (const id of readdirSync(join(import.meta.dir, '../../../plant-scenes'))) {
       const scene = sceneOf(id);
