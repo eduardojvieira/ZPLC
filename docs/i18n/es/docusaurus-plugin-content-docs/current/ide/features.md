@@ -72,7 +72,7 @@ Cada separador entre dos regiones se ilumina bajo el puntero, se rellena mientra
 
 ### Tamaños de ventana
 
-La ruta principal (abrir un proyecto, editar, compilar, simular, observar) cabe en una ventana de 1366 por 768 píxeles sin ningún control recortado. La ventana puede ser tan pequeña como 1024 por 768: con 1100 píxeles de ancho o menos la barra de actividades muestra solo iconos, la barra lateral secundaria se oculta sola y un interruptor en la parte superior de la barra lateral principal muestra allí sus vistas, y los comandos de tema, configuración y atajos pasan al menú **Más comandos** de la barra de comandos.
+La ruta principal (abrir un proyecto, editar, compilar, simular, observar) cabe en una ventana de 1366 por 768 píxeles sin ningún control recortado. La ventana puede ser tan pequeña como 1024 por 768: con 1100 píxeles de ancho o menos la barra de actividades muestra solo iconos, la barra lateral secundaria se oculta sola y un interruptor en la parte superior de la barra lateral principal muestra allí sus vistas (una lección abierta pasa allí por sí sola), y los comandos de tema, configuración y atajos pasan al menú **Más comandos** de la barra de comandos.
 
 **Restablecer la disposición** (paleta de comandos) devuelve las regiones a como estaban en el primer inicio: las barras laterales y sus tamaños, el panel de resultados abierto en Salida y un solo grupo en el área del editor. Luego dice "La disposición volvió a sus valores iniciales. Sus preferencias y archivos no se modificaron."
 

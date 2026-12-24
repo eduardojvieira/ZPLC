@@ -72,7 +72,7 @@ Each separator between two regions lights up under the pointer, fills while you 
 
 ### Window sizes
 
-The main path (open a project, edit, build, simulate, watch) fits a window of 1366 by 768 pixels with no clipped control. The window can be as small as 1024 by 768: at 1100 pixels wide or less the rail shows icons only, the secondary sidebar hides itself and a switch at the top of the primary sidebar shows its views there, and the theme, settings and shortcut commands move into the **More commands** menu of the command bar.
+The main path (open a project, edit, build, simulate, watch) fits a window of 1366 by 768 pixels with no clipped control. The window can be as small as 1024 by 768: at 1100 pixels wide or less the rail shows icons only, the secondary sidebar hides itself and a switch at the top of the primary sidebar shows its views there (an open lesson goes there by itself), and the theme, settings and shortcut commands move into the **More commands** menu of the command bar.
 
 **Reset the layout** (command palette) puts the regions back as they were at the first start: the sidebars and their sizes, the results panel open on Output, and one group in the editor area. It then says "The layout is back to its defaults. Your preferences and files were not changed."
 
