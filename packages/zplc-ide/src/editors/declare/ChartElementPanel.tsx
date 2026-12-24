@@ -275,7 +275,7 @@ function StepPanel({ model, step, readOnly, onChange }: PanelProps & { step: SFC
               readOnly={readOnly}
               className="w-full font-mono"
               field="action:body"
-              hint={t('declare.action.bodyHint')}
+              hint={t('declare.action.bodyHint', { code: 'Motor := FALSE;' })}
               placeholder={t('declare.action.bodyExample')}
               onCommit={(text) => {
                 onChange(changeAction(model, action.id, { body: text }));

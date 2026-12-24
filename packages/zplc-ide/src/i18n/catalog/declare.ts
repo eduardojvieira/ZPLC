@@ -58,7 +58,7 @@ export const declareEn = {
   'declare.action.body': 'Body (structured text)',
   'declare.action.bodyExample': 'Motor := TRUE;',
   'declare.action.bodyHint':
-    'What the body writes stays when the action stops. To turn Motor off, write Motor := FALSE; in another action of the step, with P0.',
+    'What the body writes stays when the action stops. To turn an output off, write {code} in another action of the step, with P0.',
   'declare.action.shared.one': '{count} more step runs this action: a change of its name or its body is a change there too.',
   'declare.action.shared.other': '{count} more steps run this action: a change of its name or its body is a change there too.',
   'declare.action.up': 'Move up',
@@ -145,7 +145,7 @@ export const declareEs: Record<keyof typeof declareEn, string> = {
   'declare.action.body': 'Cuerpo (texto estructurado)',
   'declare.action.bodyExample': 'Motor := TRUE;',
   'declare.action.bodyHint':
-    'Lo que el cuerpo escribe queda cuando la acción termina. Para apagar Motor, escriba Motor := FALSE; en otra acción del paso, con P0.',
+    'Lo que el cuerpo escribe queda cuando la acción termina. Para apagar una salida, escriba {code} en otra acción del paso, con P0.',
   'declare.action.shared.one': '{count} paso más ejecuta esta acción: si cambia su nombre o su cuerpo, cambia también allí.',
   'declare.action.shared.other': '{count} pasos más ejecutan esta acción: si cambia su nombre o su cuerpo, cambia también allí.',
   'declare.action.up': 'Subir',
