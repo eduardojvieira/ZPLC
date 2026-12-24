@@ -159,7 +159,6 @@ describe('Sequential function chart editor in a browser (VF-007, LNG-012)', () =
     'a new element put with the %s comes into view, with the lower panel and the variables open',
     async (by) => {
       const app = await browserApp();
-      await app.cdp.command('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
       await openBlinky(app);
       // chosen before the panels take the height
       await select(app, 'trans_off_to_on');
@@ -183,7 +182,6 @@ describe('Sequential function chart editor in a browser (VF-007, LNG-012)', () =
           10_000,
         );
       }
-      await app.cdp.command('Emulation.clearDeviceMetricsOverride');
     },
   );
 
