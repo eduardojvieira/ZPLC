@@ -14,13 +14,16 @@ export interface LocatedFault {
   line?: number;
 }
 
+/** The name of a program or of a file, which a person names freely; never a path, and never more than one line. */
+const UNIT = /^[^\\/\p{C}]{1,128}$/u;
+
 /** A fault that another process sent: the same shape again, or undefined. */
 export function parseLocatedFault(value: unknown): LocatedFault | undefined {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined;
   const { cause, code, unit, line } = value as Record<string, unknown>;
   const known = FAULT_CAUSES.find((candidate) => candidate === cause);
   if (!known || typeof code !== 'number' || !Number.isInteger(code) || code < 0 || code > 0xff) return undefined;
-  if (unit !== undefined && (typeof unit !== 'string' || !/^[A-Za-z_][\w.]{0,127}$/.test(unit))) return undefined;
+  if (unit !== undefined && (typeof unit !== 'string' || !UNIT.test(unit))) return undefined;
   if (line !== undefined && (typeof line !== 'number' || !Number.isInteger(line) || line < 1 || line > 1_000_000)) return undefined;
   return { cause: known, code, ...(unit === undefined ? {} : { unit }), ...(line === undefined ? {} : { line }) };
 }
