@@ -155,7 +155,7 @@ describe('Sequential function chart editor in a browser (VF-007, LNG-012)', () =
     expect(chart.variables.local).toContainEqual({ name: 'Go', type: 'BOOL' });
   });
 
-  test('a new element is in view, also with the lower panel and the variables open', async () => {
+  test('an element of the palette is in view when it is pressed with the mouse, also with the lower panel and the variables open', async () => {
     const app = await browserApp();
     await app.cdp.command('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
     await openBlinky(app);
@@ -163,14 +163,13 @@ describe('Sequential function chart editor in a browser (VF-007, LNG-012)', () =
     await select(app, 'trans_off_to_on');
     await app.eval(`import('/src/store/useIDEStore.ts').then(({ useIDEStore }) => useIDEStore.setState({ isConsoleCollapsed: false }))`);
     await app.click('[data-declare-view="variables"]');
-    await app.eval(`document.querySelector('.react-flow__node[data-id="trans_off_to_on"]').focus()`);
-    for (const [key, steps, transitions, id] of [
-      ['t', 2, 3, 'transition_1'],
-      ['s', 3, 3, 'step_1'],
-      ['t', 3, 4, 'transition_2'],
-      ['s', 4, 4, 'step_2'],
+    for (const [name, steps, transitions, id] of [
+      ['Transition', 2, 3, 'transition_1'],
+      ['Step', 3, 3, 'step_1'],
+      ['Transition', 3, 4, 'transition_2'],
+      ['Step', 4, 4, 'step_2'],
     ] as const) {
-      await app.press(key);
+      await app.click(`button[aria-label="${t('editors.insert', { name })}"]`);
       await chartSize(app, steps, transitions);
       await app.until(
         `${id} in view`,
