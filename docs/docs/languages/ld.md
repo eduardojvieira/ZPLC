@@ -113,14 +113,16 @@ The operand pins of the first fifteen boxes are `IN1` and `IN2` for the comparis
 
 ## Common mistakes
 
-| Mistake                                        | What happens                                             | What to do                                                                           |
-| ---------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Two coils drive the same output                | The build refuses it with `Multiple writers target ...`. | Combine the conditions in one rung, or use a set coil and a reset coil in two rungs. |
-| A box and a coil write one variable            | The build refuses it and names both elements.            | Give the box its own output variable and read it with a contact.                     |
-| `DIV` or `MOD` with a divisor that can be zero | The VM faults and the outputs clear.                     | Put `NE` with the divisor and 0 in series before the box.                            |
-| A box with an empty operand or output          | The build reports the box by rung and cell.              | Press `F2` on the box and bind every slot.                                           |
-| A contact or coil still shows `???`            | It is not bound to a variable.                           | Press `F2` and choose a declared symbol.                                             |
-| A jump or a label                              | The build refuses it with a message.                     | Use a branch, or move the logic to a Structured Text program.                        |
+| Mistake                                          | What happens                                                                                                            | What to do                                                                           |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Two coils drive the same output                  | The build refuses it with `Multiple writers target ...`.                                                                | Combine the conditions in one rung, or use a set coil and a reset coil in two rungs. |
+| A box and a coil write one variable              | The build refuses it and names both elements.                                                                           | Give the box its own output variable and read it with a contact.                     |
+| `DIV` or `MOD` with a divisor that can be zero   | The VM faults and the outputs clear.                                                                                    | Put `NE` with the divisor and 0 in series before the box.                            |
+| A box with an empty operand or output            | The build reports the box by rung and cell.                                                                             | Press `F2` on the box and bind every slot.                                           |
+| A contact or coil still shows `???`              | It is not bound to a variable.                                                                                          | Press `F2` and choose a declared symbol.                                             |
+| An old file has an element on a row with no wire | A notice over the rung names the cell, and the build refuses it. Older versions built the program without that element. | Move the element onto a wire, or delete it.                                          |
+| A path of a branch is a bare wire                | The contacts of the other paths have no effect, and a notice over the rung says so.                                     | Put an element on that wire, or remove the branch.                                   |
+| A jump or a label                                | The build refuses it with a message.                                                                                    | Use a branch, or move the logic to a Structured Text program.                        |
 
 ## Watch it run
 

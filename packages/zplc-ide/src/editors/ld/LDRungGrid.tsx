@@ -19,6 +19,7 @@ import {
   DEFAULT_GRID_CONFIG,
   convertToGridRung,
   normalizeGridRung,
+  branchPaths,
   removeBranch,
 } from '../../models/ld';
 import { LDGridBackground } from './LDGridBackground';
@@ -411,6 +412,7 @@ export default function LDRungGrid({
             <BranchConnector
               key={`branch-${branch.id}`}
               branch={branch}
+              paths={branchPaths(gridRung.branches!, branch)}
               startX={gridOffsetX + colX(branch.startCol)}
               endX={gridOffsetX + colX(branch.endCol + 1)}
               power={power}
@@ -495,6 +497,7 @@ export default function LDRungGrid({
                         pins={elementStates?.get(cellElement(rung.id, rowIdx, colIdx))?.pins}
                         onClick={readOnly ? undefined : () => handleElementClick(cell.element!)}
                         draggable={!readOnly}
+                        rungId={rung.id}
                         onDragStart={handleElementDragStart}
                       />
                     ) : (
@@ -509,6 +512,7 @@ export default function LDRungGrid({
                         projectBlocks={projectBlocks}
                         onClick={readOnly ? undefined : () => handleElementClick(cell.element!)}
                         draggable={!readOnly}
+                        rungId={rung.id}
                         onDragStart={handleElementDragStart}
                       />
                     )}

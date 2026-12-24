@@ -351,6 +351,17 @@ describe('the Ladder editor in the room it has (R4-03 to R4-06)', () => {
       await app.open({ name: 'main.ld.json', language: 'LD', content });
       await editorWidth(app, 496); // 509, less the scroll bar and a margin
       expect({ lesson, outside: await outside() }).toEqual({ lesson, outside: [] });
+      // the toolbox that is asked for takes room, and the coils stay in view
+      const toggleToolbox = () =>
+        app.eval(
+          `[...document.querySelectorAll('.zplc-visual-editor button[aria-expanded]')].find((b) => b.textContent === ` +
+            `${JSON.stringify(t('editors.ld.toolbox'))}).click()`,
+        );
+      await toggleToolbox();
+      await app.until('the toolbox', `document.querySelector('[data-ld-group]')?.getBoundingClientRect().width > 0`);
+      await Bun.sleep(300);
+      expect({ lesson, toolbox: await outside() }).toEqual({ lesson, toolbox: [] });
+      await toggleToolbox();
     }
     await editorWidth(app, 380);
     expect(await outside()).not.toEqual([]);
@@ -380,6 +391,55 @@ describe('the Ladder editor in the room it has (R4-03 to R4-06)', () => {
     expect(rung.branches).toMatchObject([{ startCol: 0, endCol: 0, rows: [0, 1] }]);
     await waitCursor(app, 'rung_3:1,0');
     expect(await app.eval(`document.querySelector('[data-editor-refused]')`)).toBeNull();
+  });
+});
+
+describe('two rungs that use the same element ids (R4-03)', () => {
+  const STARTER = readFileSync(join(import.meta.dir, '../../../projects/ld_edges_starter/src/BoxEdges.ld.json'), 'utf8');
+  const open = (app: BrowserApp) => app.open({ name: 'main.ld.json', language: 'LD', content: STARTER });
+  const cell = (rung: string, at: string) =>
+    `document.querySelector('[data-ld-rung-id="${rung}"] [data-ld-cell="${at}"] [data-ld-element-id]')`;
+
+  test('a drag moves the element that was taken, and the first rung keeps its own', async () => {
+    const app = await browserApp();
+    await open(app);
+    await app.until('the ladder', cell('rung_2', '0,0'));
+    await app.eval(
+      `(async () => { const data = new DataTransfer(); const send = (el, type) => el.dispatchEvent(new DragEvent(type, { bubbles: true, ` +
+        `cancelable: true, dataTransfer: data })); const wait = () => new Promise((r) => setTimeout(r, 50)); ` +
+        `send(${cell('rung_2', '0,0')}, 'dragstart'); await wait(); ` +
+        `const zone = () => document.querySelector('[data-ld-rung-id="rung_2"] [data-ld-drop-zone="0,3"]'); ` +
+        `send(zone(), 'dragover'); await wait(); send(zone(), 'drop'); await wait(); return true; })()`,
+    );
+    await app.until('the contact in its new cell', cell('rung_2', '0,3'));
+    expect((await rungsOf(app)).map((rung) => rung.elements)).toEqual([
+      ['contact_no/BoxSensor', 'coil/BoxArrived'],
+      ['contact_no/BoxSensor', 'coil/BoxLeft'],
+    ]);
+  });
+
+  test('the properties and F2 are of the element of the second rung, and undo takes back one field at a time', async () => {
+    const app = await browserApp();
+    await open(app);
+    await app.until('the ladder', cell('rung_2', '0,0'));
+    await app.click('[data-ld-rung-id="rung_2"] [data-ld-cell="0,0"] [data-ld-element-id]');
+    await app.axNode('combobox', t('a11y.ld.variable'));
+    const typeIn = (tag: string, name: string, text: string) =>
+      app
+        .eval(
+          `(() => { const el = document.querySelector('${tag}[aria-label=${JSON.stringify(name)}]'); el.focus(); el.select(); return true; })()`,
+        )
+        .then(() => app.type(text));
+    await typeIn('input', t('a11y.ld.variable'), 'Other');
+    await typeIn('textarea', t('ld.comment'), 'seen');
+    const first = async () =>
+      JSON.parse(await app.fileContent()).rungs.map((r: { grid: unknown[][] }) => (r.grid[0]![0] as never)['element']);
+    expect(await first()).toMatchObject([{ variable: 'BoxSensor' }, { variable: 'Other', comment: 'seen' }]);
+    await app.eval(`document.querySelector('.zplc-visual-editor').focus()`);
+    await app.press('Ctrl+z');
+    await app.until('the comment gone', `!document.querySelector('[data-ld-properties]')?.textContent.includes('seen')`);
+    expect(await first()).toMatchObject([{ variable: 'BoxSensor' }, { variable: 'Other' }]);
+    expect((await first())[1].comment).toBeUndefined();
   });
 });
 

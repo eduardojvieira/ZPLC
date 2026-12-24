@@ -26,6 +26,19 @@ export function ldSelectionOfIds(ids: readonly string[]): LDSelection {
   return NO_LD_SELECTION;
 }
 
+/**
+ * The field of an element that an edit changed, down to the pin of a block or the operand of a box: `variable.`, `parameters.PT.`.
+ * What is typed in one field is one gesture of the history, and the next field is another (LNG-010).
+ */
+export function changedField(before: unknown, after: unknown): string {
+  if (!before || !after || typeof before !== 'object' || typeof after !== 'object') return '';
+  const [old, now] = [before as Record<string, unknown>, after as Record<string, unknown>];
+  const field = [...new Set([...Object.keys(old), ...Object.keys(now)])].find(
+    (each) => JSON.stringify(old[each]) !== JSON.stringify(now[each]),
+  );
+  return field === undefined ? '' : `${field}.${changedField(old[field] ?? {}, now[field] ?? {})}`;
+}
+
 export interface LDClipboardFragment {
   rung: LDRung;
   localVariables: LDVariable[];

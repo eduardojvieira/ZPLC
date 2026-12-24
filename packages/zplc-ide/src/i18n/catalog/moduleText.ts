@@ -231,6 +231,14 @@ export const moduleTextEn = {
   'ld.refuse.innerBranch': 'A branch inside this one reaches that column: narrow it first.',
   'ld.refuse.overlap': 'Another branch of the rung is in these columns, on another path. Two branches cannot cross: use other columns.',
   'ld.refuse.outerBranch': 'The branch around this one ends before that column: widen it first.',
+  'ld.fault.cell': 'row {row}, column {col}',
+  'ld.fault.off':
+    'Rung {rung} has an element that no wire reaches ({cells}): it does nothing, and the program does not build. Move it onto a wire, or delete it.',
+  'ld.fault.short':
+    'In rung {rung} a wire with no element runs in parallel with a contact ({cells}): the contact has no effect. Put an element on that wire, or remove the branch.',
+  'ld.fault.crossed':
+    'In rung {rung} a vertical wire crosses the wire of another path and does not join it. The program follows the paths, not the crossing.',
+  'ld.fault.arrange': 'Put the paths in order',
   'ld.rungAdded': 'Added rung {rung}.',
   'ld.moved': 'Moved {name} to row {row}, column {col}.',
   'ld.bound': 'Bound {name}.',
@@ -579,6 +587,14 @@ export const moduleTextEs: Record<keyof typeof moduleTextEn, string> = {
   'ld.refuse.innerBranch': 'Una rama interior llega a esa columna: estréchela antes.',
   'ld.refuse.overlap': 'Otra rama del peldaño ocupa estas columnas en otro camino. Dos ramas no pueden cruzarse: use otras columnas.',
   'ld.refuse.outerBranch': 'La rama que rodea a esta termina antes de esa columna: ensánchela antes.',
+  'ld.fault.cell': 'fila {row}, columna {col}',
+  'ld.fault.off':
+    'El peldaño {rung} tiene un elemento que ningún cable alcanza ({cells}): no hace nada y el programa no compila. Muévalo a un cable o elimínelo.',
+  'ld.fault.short':
+    'En el peldaño {rung}, un cable sin elementos pasa en paralelo a un contacto ({cells}): el contacto no tiene efecto. Ponga un elemento en ese cable o quite la rama.',
+  'ld.fault.crossed':
+    'En el peldaño {rung}, un cable vertical cruza el cable de otro camino y no se une a él. El programa sigue los caminos, no el cruce.',
+  'ld.fault.arrange': 'Ordenar los caminos',
   'ld.rungAdded': 'Se añadió el peldaño {rung}.',
   'ld.moved': 'Se movió {name} a la fila {row}, columna {col}.',
   'ld.bound': 'Se asoció {name}.',
