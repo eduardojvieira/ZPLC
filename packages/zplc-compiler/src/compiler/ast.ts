@@ -687,6 +687,9 @@ export function parseTimeLiteral(raw: string): number {
         consumed += match[0].length;
     }
 
+    if (text === '') {
+        throw new Error('Invalid time literal: write a number and a unit after #, as in T#500ms');
+    }
     if (consumed === 0) {
         throw new Error(`Invalid time literal: ${raw}`);
     }

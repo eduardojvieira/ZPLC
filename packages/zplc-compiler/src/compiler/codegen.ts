@@ -539,7 +539,7 @@ function generateUnit(unit: CompilationUnit | Program, options: CodeGenOptions |
     const mainProgram = isUnit ? (unit as CompilationUnit).programs[0] : (unit as Program);
 
     if (!mainProgram) {
-        throw new CodegenError('NO_PROGRAM', 'No program found', 1, 1);
+        throw new CodegenError('NO_PROGRAM', 'No program found in source', 1, 1);
     }
 
     // First pass: collect string literals

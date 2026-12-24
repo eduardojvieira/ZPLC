@@ -17,9 +17,10 @@ const EXAMPLES = join(import.meta.dir, '../../../zplc-compiler/src/compiler/erro
 const { ERROR_EXAMPLES } = (await import(EXAMPLES)) as { ERROR_EXAMPLES: Record<string, { message: string }> };
 
 /** The first message of the compiler for `statement`, in a program with a variable of each type. */
-function real(statement: string, before = ''): string {
+function real(statement: string, before = '', more = ''): string {
   const content =
-    `${before}PROGRAM P\nVAR\n  d : DATE; e : DATE; dt : DT; t : TIME; n : DINT; q : BOOL; r : REAL; b : BOOL; s : STRING; w : WORD;\n` +
+    `${before}PROGRAM P\nVAR\n  d : DATE; e : DATE; dt : DT; t : TIME; n : DINT; q : BOOL; r : REAL; b : BOOL; s : STRING; w : WORD; ws ` +
+    `: WSTRING;${more}\n` +
     `END_VAR\n  ${statement}\nEND_PROGRAM\n`;
   const found = checkProject([{ ref: 'src/main.st', content }], { reportWarnings: ['FUNCTION_OUTPUT_NOT_READABLE'] });
   expect(found.length).toBeGreaterThan(0);
@@ -143,6 +144,9 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
   'compiler.unexpectedCharacter': [() => real('n := @;'), ["El carácter '@' no es parte del lenguaje"]],
   'compiler.openComment': [() => real('(* open'), ['El comentario que se abre con (* nunca se cierra con *)']],
   'compiler.openText': [() => real("s := 'open;"), ['Falta el apóstrofo que cierra el texto']],
+  'compiler.openWideText': [() => real('ws := "open;'), ['Faltan las comillas dobles que cierran el texto antes del fin de la línea']],
+  'compiler.openWideTextAtEnd': [() => file('PROGRAM P\nVAR ws : WSTRING; END_VAR\n  ws := "open'), ['antes del final del archivo']],
+  'compiler.timeEmpty': [() => real('t := T#;'), ['Falta la duración después de #', 'T#500ms']],
   'compiler.invalidTime': [() => real('t := T#5x;'), ['5x no es una duración válida', 'T#500ms']],
   'compiler.timeUnit': [() => real('t := T#500;'), ['500 no tiene unidad: escriba 500ms o 500s']],
   'compiler.timeOrder': [() => real('t := T#1m1h;'), ['cada unidad una sola vez, de la mayor a la menor']],
@@ -158,6 +162,10 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
   ],
   'compiler.callOfBlock': [() => real('TON(IN := b);'), ["'TON' es un bloque de función, no una función", 'Block1(...)']],
   'compiler.textLiteral': [() => real('s := "x";'), ["No se puede asignar un texto WSTRING a 's'"]],
+  'compiler.notText': [() => real('s := 5;'), ["No se puede asignar a 's', de tipo STRING, un valor que no es un texto"]],
+  'compiler.textMix': [() => real('s := ws;'), ["No se puede asignar a 's', de tipo STRING, un texto del otro tipo"]],
+  'compiler.initialValue': [() => declared("W : WSTRING := 'a b';"), ["'W', de tipo WSTRING, no puede tener el valor inicial 'a b'"]],
+  'compiler.wideCompare': [() => real('b := ws = ws;'), ['no se puede comparar un WSTRING']],
   'compiler.unknownType': [() => declared('Lamp : BOOLL;'), ["El tipo 'BOOLL' de la declaración de 'Lamp' no existe"]],
   'compiler.noFunctionNear': [() => real('r := SQR(r);'), ["No existe la función 'SQR'. Nombres parecidos: ", 'SQRT']],
   'compiler.noFunction': [() => real('n := QQQQQQQQQQ(1);'), ["No existe la función 'QQQQQQQQQQ'"]],
@@ -168,6 +176,8 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
   'compiler.unusedVariable': [() => declared('Lamp : BOOL;'), ["La variable 'Lamp' de PROGRAM P está declarada y nunca se usa"]],
   'compiler.missingParameter': [() => ERROR_EXAMPLES.MISSING_ARGUMENT!.message, ["La llamada a la función 'Twice'", "'V'"]],
   'compiler.noParameter': [() => ERROR_EXAMPLES.UNKNOWN_PARAMETER!.message, ["La función 'Twice'", "'W'"]],
+  'compiler.notParameterOf': [() => real('Timer(IM := b);', '', ' Timer : TON;'), ["'Timer' (TON) no tiene ningún parámetro 'IM'"]],
+  'compiler.noProgram': [() => ERROR_EXAMPLES.NO_PROGRAM!.message, ['No hay ningún programa', 'PROGRAM']],
   'compiler.assignConstant': [() => ERROR_EXAMPLES.ASSIGNMENT_TO_CONSTANT!.message, ["a la constante 'K'"]],
   // types
   'compiler.convert': [() => real('b := n;'), ['un valor de tipo DINT donde se espera BOOL', 'DINT_TO_BOOL']],
@@ -310,6 +320,7 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
   'compiler.sfcStepTwice': [() => sfc({ step: { name: 'Work' } }), ["Hay dos pasos con el nombre 'Work'"]],
   // IL
   'compiler.il.undeclared': [() => il('LD Stat', 'ST Motor'), ["Línea 6: 'Stat' no está declarado"]],
+  'compiler.il.memberType': [() => il('LD T1.X'), ["Línea 6: no se puede determinar el tipo de 'T1.X': TON no tiene ningún miembro 'X'"]],
   'compiler.il.mnemonic': [() => il('LDD Start'), ["Línea y columna 6:1: 'LDD' no es un operador de IL"]],
   'compiler.il.operand': [() => il('LD', 'ST Motor'), ["Falta el operando antes de 'ST'"]],
   'compiler.il.operator': [() => il('LD Start,'), ["se encontró ','"]],
@@ -403,9 +414,8 @@ describe('the messages of the compiler in the language of the interface', () => 
     expect(compilerMessageText(message, 'en', 'JUMP_OUTSIDE_LOOP')).toBe(message);
     expect(compilerMessageText(message, 'es', 'ST_WARNING')).toBe(message);
     expect(compilerMessageText('', 'es')).toBe('');
-    const text = file('PROGRAM P\nVAR Word : STRING; END_VAR\n  Word := 5;\nEND_PROGRAM\n');
-    const [first, sentence] = compilerMessageText(text, 'es', 'TYPE_MISMATCH').split('\n');
-    expect(first).toStartWith("Cannot assign 5 to 'Word'");
+    const [first, sentence] = compilerMessageText('a mismatch with no text here', 'es', 'TYPE_MISMATCH').split('\n');
+    expect(first).toBe('a mismatch with no text here');
     expect(sentence).not.toContain('DATE');
   });
 });

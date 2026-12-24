@@ -511,8 +511,8 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
   });
 
   it('a build error with no translation: the notice says what is wrong in one line and sends to Problems', async () => {
-    const message = "Cannot assign 5 to 'Word' of type STRING: it is not a string";
-    const failure = { code: 'TYPE_MISMATCH', message, path: 'src/main.st', line: 5, column: 11 };
+    const message = 'EXIT outside of loop';
+    const failure = { code: 'JUMP_OUTSIDE_LOOP', message, path: 'src/main.st', line: 5, column: 11 };
     openProject({ ok: false, evidence: { outcome: 'failed', diagnostics: [failure], artifacts: [] } });
     const { user } = dom.render(<Toolbar debugController={debugController} />, { locale: 'es' });
     await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.tFor('es')('toolbar.build.label')) }));
