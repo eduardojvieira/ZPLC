@@ -9,6 +9,7 @@ import type { SourceElementId } from '../models/sourceElements';
 import { presentAiProviderConfig, presentAiProviderStatus } from '../components/aiProviderPresentation';
 import { useLearnUi } from '../learn/learnUi';
 import { useIDEStore } from '../store/useIDEStore';
+import { useShellLayout } from '../store/useShellLayout';
 
 export interface SelectedElement {
   file: string;
@@ -64,6 +65,14 @@ export const useSecondaryView = create<SecondaryViewState>((set) => ({
   show: (view) => set({ choice: { view, lesson: useLearnUi.getState().workspace } }),
   setInPrimary: (inPrimary) => set({ inPrimary }),
 }));
+
+// Who asks for an activity wants to see it, not the view that took its place; Learn is the lesson while one is open.
+useShellLayout.subscribe((state, previous) => {
+  if (state.activityAsked === previous.activityAsked) return;
+  const { workspace } = useLearnUi.getState();
+  const lessonOpen = workspace !== null && workspace.session === useIDEStore.getState().projectSession;
+  useSecondaryView.getState().setInPrimary(state.activityView === 'learn' && lessonOpen);
+});
 
 /** The reading asked for last: an older one that ends after it says nothing. */
 let lastReading = 0;

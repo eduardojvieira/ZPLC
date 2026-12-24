@@ -25,6 +25,7 @@ import { ActivityRail } from './ActivityRail';
 import { PrimarySidebar, SecondarySidebar } from './Sidebars';
 import { claimLostFocus } from './claimLostFocus';
 import { COMPACT_MAX_WIDTH, useShellDensity } from './shellDensity';
+import { useSecondaryView } from './useSelection';
 
 interface WorkbenchShellProps {
   EditorArea: ComponentType<{ debugController?: DebugController }>;
@@ -123,8 +124,22 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
 
   // The lesson moves to the secondary sidebar when the rail leaves Learn (LRN-004); that sidebar opens then, so the lesson never hides.
   const lessonBeside = lessonSurface(activityView, lessonWorkspace !== null && lessonWorkspace.session === projectSession) === 'secondary';
+  // A compact window has no room for it, and the lesson takes the primary sidebar, which hides again with more room if the lesson had
+  // hidden
+  // it (R4 SU-26).
+  const shownForCompact = useRef(false);
   useEffect(() => {
-    if (lessonBeside && density !== 'compact' && !useShellLayout.getState().maximised) useShellLayout.getState().setSecondaryVisible(true);
+    const layout = useShellLayout.getState();
+    if (!lessonBeside || layout.maximised) return;
+    if (density === 'compact') {
+      shownForCompact.current = layout.lessonHidPrimary;
+      layout.setPrimaryVisible(true);
+      useSecondaryView.getState().setInPrimary(true);
+      return;
+    }
+    layout.setSecondaryVisible(true);
+    if (shownForCompact.current && layout.activityView === 'learn') layout.hidePrimaryForLesson();
+    shownForCompact.current = false;
   }, [lessonBeside, density]);
 
   // A lesson on the Learn activity leaves the primary sidebar nothing to show (the lesson is the Guide beside the editor, `LearnBody`

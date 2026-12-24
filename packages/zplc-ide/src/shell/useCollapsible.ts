@@ -20,8 +20,18 @@ export function useCollapsible(panel: ReturnType<typeof usePanelCallbackRef>[0],
   useEffect(() => {
     if (!panel) return;
     if (visible && panel.isCollapsed()) {
+      const size = `${width.current ?? 280}px`;
       panel.expand();
-      panel.resize(`${width.current ?? 280}px`);
+      panel.resize(size);
+      // Shown because the window grew, the library still counts with the width the group had: 280 px came out as 209 (R4 SU-26). It is
+      // asked
+      // again once the group has been measured.
+      let frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          if (!panel.isCollapsed()) panel.resize(size);
+        });
+      });
+      return () => cancelAnimationFrame(frame);
     }
     if (!visible && !panel.isCollapsed()) {
       // a window not laid out yet reports 0: that is no width to come back to

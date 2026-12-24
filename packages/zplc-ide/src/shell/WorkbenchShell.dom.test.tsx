@@ -10,6 +10,7 @@ const { useLearnLayout } = await import('../store/useLearnLayout');
 const { WorkbenchShell } = await import('./WorkbenchShell');
 const { useCollapsible } = await import('./useCollapsible');
 const { useLearnUi } = await import('../learn/learnUi');
+const { useSecondaryView } = await import('./useSelection');
 const { useIDEStore } = await import('../store/useIDEStore');
 const { resetLayoutSizes } = await import('../utils/layoutStorage');
 
@@ -545,6 +546,44 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
     await dom.settle();
     expect(primary()).toBeNull();
     expect(savedPrimary()).toBe(false);
+  });
+
+  // R4 SU-26: at 1024 the lesson went away with the secondary sidebar, and three clicks brought it back
+  const guideShown = () => primary() !== null && useSecondaryView.getState().inPrimary;
+  it(
+    'a window that becomes compact during a lesson shows the Guide in the primary sidebar, and widened it is beside the editor ' + 'again',
+    async () => {
+      setWidth(1440);
+      await mount();
+      await dom.act(async () => startLesson());
+      await dom.settle();
+      await dom.act(async () => setWidth(1024));
+      await dom.settle();
+      expect(guideShown()).toBe(true);
+      await dom.act(async () => setWidth(1440));
+      await dom.settle();
+      expect(useShellLayout.getState().secondaryVisible).toBe(true);
+      // what the lesson had hidden and only the compact shell needed is hidden again
+      expect(primary()).toBeNull();
+    },
+  );
+
+  it('a lesson started in a compact window shows its Guide, and the rail shows the activity that is chosen', async () => {
+    setWidth(1024);
+    await mount();
+    await dom.act(async () => startLesson());
+    await dom.settle();
+    expect(guideShown()).toBe(true);
+    const { showActivity } = useShellLayout.getState();
+    await dom.act(async () => showActivity('project'));
+    expect(guideShown()).toBe(false);
+    await dom.act(async () => showActivity('learn'));
+    expect(guideShown()).toBe(true);
+    // the same activity asked for again leaves the lesson too
+    await dom.act(async () => showActivity('project'));
+    await dom.act(async () => useSecondaryView.getState().setInPrimary(true));
+    await dom.act(async () => showActivity('project'));
+    expect(guideShown()).toBe(false);
   });
 
   it('F-029 in the compact shell the primary sidebar holds the Guide during a lesson, so it stays', async () => {

@@ -98,6 +98,8 @@ interface MaximiseState {
    * document what is saved is the sidebar shown: the hide is the lesson's, not the person's choice.
    */
   lessonHidPrimary: boolean;
+  /** Counts the requests for an activity: asking again for the one that is selected is a request too. Not saved. */
+  activityAsked: number;
 }
 
 interface ShellActions {
@@ -138,6 +140,7 @@ export const useShellLayout = create<ShellState & MaximiseState & ShellActions>(
   maximised: false,
   restoreTo: null,
   lessonHidPrimary: false,
+  activityAsked: 0,
   maximise: (consoleCollapsed) =>
     set((state) =>
       state.maximised
@@ -160,7 +163,7 @@ export const useShellLayout = create<ShellState & MaximiseState & ShellActions>(
     });
     return restoreTo;
   },
-  showActivity: (activityView) => set((state) => ({ activityView, ...primaryTo(true)(state) })),
+  showActivity: (activityView) => set((state) => ({ activityView, activityAsked: state.activityAsked + 1, ...primaryTo(true)(state) })),
   setNavigatorMode: (navigatorMode) => set({ navigatorMode }),
   setPrimaryVisible: (primaryVisible) => set(primaryTo(primaryVisible)),
   setSecondaryVisible: (secondaryVisible) => set({ secondaryVisible }),
