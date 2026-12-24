@@ -91,6 +91,8 @@ export function VerticalLink({ col, fromRow, toRow, gridOffsetX, position }: Ver
 
 interface BranchConnectorProps {
   branch: LDBranch;
+  /** The rows its vertical wires join. */
+  paths: readonly number[];
   /** The left edge of its first column and the right edge of its last one. */
   startX: number;
   endX: number;
@@ -100,8 +102,8 @@ interface BranchConnectorProps {
   onDelete?: (branchId: string) => void;
 }
 
-export function BranchConnector({ branch, startX, endX, power, readOnly, onDelete }: BranchConnectorProps) {
-  const sortedRows = [...branch.rows].sort((a, b) => a - b);
+export function BranchConnector({ branch, paths, startX, endX, power, readOnly, onDelete }: BranchConnectorProps) {
+  const sortedRows = [...paths].sort((a, b) => a - b);
   const minRow = sortedRows[0];
   const maxRow = sortedRows[sortedRows.length - 1];
 

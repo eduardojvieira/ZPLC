@@ -17,10 +17,12 @@ import {
   type LDRung,
   type LDElement as LDElementType,
   removeElementAt,
+  inPathOrder,
   isGridBasedRung,
   convertToGridRung,
 } from '../../models/ld';
 import LDToolbox from './LDToolbox';
+import { LDRungFaults } from './LDRungFaults';
 import LDRungGrid from './LDRungGrid';
 import { ElementProperties } from './LDElementProperties';
 import EditorRefusal from '../EditorRefusal';
@@ -32,6 +34,7 @@ import { useKeepFocusInside } from '../useKeepFocusInside';
 import { useProjectBlocks } from '../useProjectBlocks';
 import { declaredSymbols } from '../symbols';
 import {
+  changedField,
   copyLDRungFragment,
   ldSelectionIds as selectionIds,
   ldSelectionOfIds as selectionOfIds,
@@ -122,8 +125,8 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
   const [wholeRungs, setWholeRungs] = useState(false);
   // in a narrow editor (beside the plant) the toolbox gives its place to the diagram until it is asked for (R4-06)
   const [toolboxOpen, setToolboxOpen] = useState(false);
-  // the element whose properties are open: the panel is asked for, selecting an element by keyboard does not open it
-  const [propertiesFor, setPropertiesFor] = useState<string | null>(null);
+  // the element whose properties are open, with its rung: the panel is asked for, selecting an element by keyboard does not open it
+  const [propertiesFor, setPropertiesFor] = useState<LDSelection>(NO_SELECTION);
   // which rung the keyboard asked to comment on, and how many times: a rung compares its own count, so moving the cursor onto it asks for
   // nothing
   const [commentRequest, setCommentRequest] = useState({ rungId: '', count: 0 });
@@ -169,11 +172,10 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
 
   const symbolNames = useMemo(() => declaredSymbols(normalizedModel.variables).map((symbol) => symbol.name), [normalizedModel.variables]);
   const askedElement = useMemo<LDElementType | null>(() => {
-    if (ask?.kind !== 'bind') return null;
-    return (
-      normalizedModel.rungs.flatMap((rung) => rung.grid?.flat() ?? []).find((cell) => cell.element?.id === ask.elementId)?.element ?? null
-    );
-  }, [ask, normalizedModel]);
+    if (ask?.kind !== 'bind' || !cursor) return null;
+    // the element of the cursor, which is what the answer is given to: another rung may hold the same id
+    return normalizedModel.rungs.find((rung) => rung.id === cursor.rungId)?.grid?.[cursor.row]?.[cursor.col]?.element ?? null;
+  }, [ask, cursor, normalizedModel]);
 
   const selectedRungId = selection.rungId;
   const selectedElement = useMemo<LDElementType | null>(() => {
@@ -309,7 +311,7 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
   const handleElementSelect = useCallback(
     (element: LDElementType | null, rungId: string) => {
       select({ rungId, elementId: element?.id ?? null });
-      setPropertiesFor(element?.id ?? null);
+      setPropertiesFor({ rungId, elementId: element?.id ?? null });
       setRefusal(null);
       if (element && element.row !== undefined && element.col !== undefined) placeCursor({ rungId, row: element.row, col: element.col });
     },
@@ -331,7 +333,7 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
       if (parsed.kind === 'cell') selected = rung.grid?.[parsed.row!]?.[parsed.col!]?.element ?? null;
       if (parsed.kind === 'element') selected = rung.grid?.flat().find((cell) => cell.element?.id === parsed.id)?.element ?? null;
       select({ rungId: rung.id, elementId: selected?.id ?? null });
-      setPropertiesFor(selected?.id ?? null);
+      setPropertiesFor({ rungId: rung.id, elementId: selected?.id ?? null });
       if (parsed.kind === 'cell') placeCursor({ rungId: rung.id, row: parsed.row!, col: parsed.col! });
       else if (selected && selected.row !== undefined && selected.col !== undefined)
         placeCursor({ rungId: rung.id, row: selected.row, col: selected.col });
@@ -353,6 +355,8 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
       const rung = normalizedModel.rungs.find((r) => r.id === selectedRungId);
       if (!rung || !rung.grid) return;
 
+      // what is typed in one field is one gesture; the next field is another (LNG-010)
+      const held = rung.grid.flat().find((cell) => cell.element?.id === updated.id)?.element;
       // Find and update the element in the grid
       const newGrid = rung.grid.map((row) =>
         row.map((cell) => {
@@ -367,7 +371,7 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
         selectedRungId,
         { ...rung, grid: newGrid },
         { rungId: selectedRungId, elementId: updated.id },
-        `element:${updated.id}`,
+        `element:${selectedRungId}/${updated.id}:${changedField(held, updated)}`,
       );
     },
     [normalizedModel, selectedRungId, handleRungChange, onChange],
@@ -387,7 +391,7 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
       }
       const next = outcome.prompt;
       if (next?.kind === 'comment') setCommentRequest((current) => ({ rungId: next.rungId, count: current.count + 1 }));
-      else if (next?.kind === 'select') setPropertiesFor(next.elementId);
+      else if (next?.kind === 'select') setPropertiesFor({ rungId: next.rungId, elementId: next.elementId });
       else if (next) setAsk(next);
       // a question has the focus itself (the comment field takes it when it opens); the focus goes to the cursor when there is none
       if (!next || next.kind === 'select') setFocusRequest((count) => count + 1);
@@ -431,7 +435,7 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
           return;
         case 'clearSelection':
           select(NO_SELECTION);
-          setPropertiesFor(null);
+          setPropertiesFor(NO_SELECTION);
           return;
         default:
           applyOutcome(runLDCommand(latestModelRef.current, at, command, argument));
@@ -504,7 +508,9 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
   const dropItem = useCallback(
     (item: LDDropData, rungId: string, row: number, col: number) => {
       const to = { rungId, row, col };
-      if (item.isMove && item.elementId) applyOutcome(moveElementTo(latestModelRef.current, cursorRef.current, item.elementId, to));
+      const { isMove, fromRung, fromRow, fromCol } = item;
+      if (isMove && fromRung !== undefined && fromRow !== undefined && fromCol !== undefined)
+        applyOutcome(moveElementTo(latestModelRef.current, cursorRef.current, { rungId: fromRung, row: fromRow, col: fromCol }, to));
       else insertItem({ type: item.type, fbType: item.fbType, functionName: item.functionName, category: item.category }, to);
     },
     [applyOutcome, insertItem],
@@ -534,17 +540,21 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
 
   // the panel takes room from the diagram: the element it is about stays in sight (R4-04)
   useEffect(() => {
-    if (!propertiesFor) return;
+    const { rungId, elementId } = propertiesFor;
+    if (elementId === null) return;
     const frame = requestAnimationFrame(() => {
       const element = [...(rootRef.current?.querySelectorAll('[data-ld-element-id]') ?? [])].find(
-        (node) => node.getAttribute('data-ld-element-id') === propertiesFor,
+        (node) =>
+          node.getAttribute('data-ld-element-id') === elementId &&
+          node.closest('[data-ld-rung-id]')?.getAttribute('data-ld-rung-id') === rungId,
       );
       element?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
     });
     return () => cancelAnimationFrame(frame);
   }, [propertiesFor]);
 
-  const propertiesOpen = selectedElement !== null && !readOnly && propertiesFor === selectedElement.id;
+  const propertiesOpen =
+    selectedElement !== null && !readOnly && propertiesFor.elementId === selectedElement.id && propertiesFor.rungId === selectedRungId;
 
   return (
     <div
@@ -676,6 +686,10 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
                           }`}
                         />
                       </Tooltip>
+                      <LDRungFaults
+                        rung={rung}
+                        onArrange={readOnly ? undefined : () => handleRungChange(rung.id, inPathOrder(rung).rung)}
+                      />
                       <LDRungMenu
                         rungId={rung.id}
                         index={idx}
@@ -691,7 +705,8 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
                           onElementSelect={(el) => handleElementSelect(el, rung.id)}
                           onElementDelete={(el) => handleElementDelete(rung.id, el)}
                           selectedElementId={selectedRungId === rung.id ? selectedElement?.id : null}
-                          fit={wholeRungs ? 'view' : 'editor'}
+                          // the toolbox of a narrow editor takes room from the rungs: they are drawn whole beside it (R4-06)
+                          fit={wholeRungs || toolboxOpen ? 'view' : 'editor'}
                           onInsert={(item, row, col) => dropItem(item, rung.id, row, col)}
                           onBranchResize={(branchId, end) =>
                             applyOutcome(dragBranchEnd(latestModelRef.current, cursorRef.current, rung.id, branchId, end))
@@ -773,7 +788,7 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
           </div>
           {propertiesOpen && (
             <ElementProperties
-              key={selectedElement.id}
+              key={`${selectedRungId}/${selectedElement.id}`}
               element={selectedElement}
               symbols={symbolNames}
               variables={normalizedModel.variables}
@@ -781,7 +796,7 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
               onChange={handleElementUpdate}
               onClose={() => {
                 select({ rungId: selectedRungId, elementId: null });
-                setPropertiesFor(null);
+                setPropertiesFor(NO_SELECTION);
                 rootRef.current?.focus({ preventScroll: true });
               }}
             />

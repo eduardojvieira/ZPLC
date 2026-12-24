@@ -3,7 +3,7 @@
  * expression that the power at a point of a rung is.
  */
 
-import type { LDBranch, LDCell, LDElement } from '../models/ld';
+import { branchPaths, type LDBranch, type LDCell, type LDElement } from '../models/ld';
 import type { PowerExpr } from '../models/sourceElements';
 
 // =============================================================================
@@ -23,7 +23,7 @@ export interface WalkHooks<T> {
 
 /**
  * Follows the power through a rung column by column, left to right, top to bottom in a column.
- * A branch splits the power of its source row (its first row) into all its rows at its first column
+ * A branch splits the power of its source row (its first row) into all its paths at its first column
  * and joins them back into the source row after its last column; the innermost branch joins first.
  * Returns the power at the right end of the main line.
  */
@@ -46,7 +46,7 @@ export function walkRung<T>(grid: LDCell[][], branches: LDBranch[], cols: number
       const source = power[branch.rows[0]];
       if (source === undefined)
         hooks.unpowered(`branch '${branch.id}' starts on row ${branch.rows[0]}, which no power reaches at column ${col}`);
-      for (const row of branch.rows.slice(1)) power[row] = source;
+      for (const row of branchPaths(branches, branch).slice(1)) power[row] = source;
     }
     for (let row = 0; row < grid.length; row++) {
       const element = grid[row]?.[col]?.element;
@@ -60,8 +60,9 @@ export function walkRung<T>(grid: LDCell[][], branches: LDBranch[], cols: number
     }
     const ending = branches.filter((branch) => branch.endCol === col).sort((a, b) => byDepth(b, a));
     for (const branch of ending) {
-      const values = branch.rows.map((row) => power[row]).filter((value): value is T => value !== undefined);
-      for (const row of branch.rows.slice(1)) power[row] = undefined;
+      const paths = branchPaths(branches, branch);
+      const values = paths.map((row) => power[row]).filter((value): value is T => value !== undefined);
+      for (const row of paths.slice(1)) power[row] = undefined;
       power[branch.rows[0]] = values.length > 0 ? hooks.join(values) : undefined;
     }
   }

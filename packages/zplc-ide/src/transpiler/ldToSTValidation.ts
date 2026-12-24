@@ -3,7 +3,7 @@
  * field is checked, and each problem names the element it is about. Split out of ldToST.ts (IDE-014).
  */
 
-import type { LDBranch, LDCell } from '../models/ld';
+import { branchPaths, type LDBranch, type LDCell } from '../models/ld';
 import { DataType, getFB, parseIOAddress, parseTimeLiteral, TokenType } from '@zplc/compiler';
 import { getFunctionBlockNamesForVisualEditors } from '../catalog/blockCatalog';
 import { getDefaultPorts } from '../models/fbd';
@@ -847,6 +847,9 @@ function validateGridPowerPath(rung: UnknownRecord, errors: Problems, rungKey: s
   const branches = branchRecords(rung);
   const branchAt = (row: number, col: number) =>
     branches.some((branch) => branch.rows.includes(row) && col >= branch.startCol && col <= branch.endCol);
+  // an element is on a wire only on a path of a branch: the row of an inner branch is wired where that branch is (R4-03)
+  const pathAt = (row: number, col: number) =>
+    branches.some((branch) => col >= branch.startCol && col <= branch.endCol && branchPaths(branches, branch).includes(row));
   let structural = true;
   let requiredEnd = -1;
   grid.forEach((row, rowIndex) => {
@@ -869,7 +872,7 @@ function validateGridPowerPath(rung: UnknownRecord, errors: Problems, rungKey: s
         errors.push(`Rung '${String(rung.id)}' rails are not allowed in a grid`, here);
       if (!cell.hasWire) errors.push(`Rung '${String(rung.id)}' element '${String(cell.element.id)}' must be on a wire`, here);
       if (rowIndex === 0) requiredEnd = Math.max(requiredEnd, colIndex);
-      if (rowIndex > 0 && !branchAt(rowIndex, colIndex)) {
+      if (rowIndex > 0 && !pathAt(rowIndex, colIndex)) {
         errors.push(`Rung '${String(rung.id)}' row ${rowIndex} element '${String(cell.element.id)}' must be inside a branch`, here);
       }
     });
@@ -877,13 +880,7 @@ function validateGridPowerPath(rung: UnknownRecord, errors: Problems, rungKey: s
   for (const branch of branches) {
     // The main line carries the power over every branch that starts on it
     if (branch.rows[0] === 0) requiredEnd = Math.max(requiredEnd, branch.endCol);
-    // A row that a nested branch added is wired only where that branch is: it checks that row itself
-    const nestedRows = new Set(
-      branches
-        .filter((other) => other.parentBranchId !== undefined && key(other.parentBranchId) === key(branch.id))
-        .flatMap((other) => other.rows.slice(1)),
-    );
-    for (const rowIndex of branch.rows.filter((row) => !nestedRows.has(row))) {
+    for (const rowIndex of branchPaths(branches, branch)) {
       const row = grid[rowIndex];
       if (!Array.isArray(row)) continue;
       const inside = row.slice(branch.startCol, branch.endCol + 1);
