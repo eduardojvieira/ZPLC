@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Ponga Belt1 en X 0, Z 0, de 2.4 m de largo, y el emisor sobre su extremo cercano, en X -1. EyeFar va junto a la cinta, en X 0.75, Z -0.5: ¿qué rotación de EyeFar hace que mire a través de la cinta? Enlace las cuatro señales como indica el objetivo y guarde la escena y el mapa. En el programa, ¿qué contacto mantiene la cinta en marcha al soltar el pulsador y cuál debe abrir el peldaño?"
+      "text": "Ponga Belt1 en X 0, Z 0, de 2.4 m de largo, y el emisor sobre su extremo cercano, en X -1. EyeFar va junto a la cinta, en X 0.75, Z -0.5: ¿con qué rotación mira EyeFar a través de la cinta? Enlace las cuatro señales como indica el objetivo y guarde la escena y el mapa. En el programa, ¿qué contacto mantiene la cinta en marcha al soltar el pulsador y cuál debe abrir el peldaño?"
     }
   ],
   "faultCases": ["La escena inicial es un suelo vacío, así que no hay nada que ejecutar."]
