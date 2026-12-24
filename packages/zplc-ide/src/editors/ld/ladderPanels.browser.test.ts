@@ -56,9 +56,11 @@ describe('the ladder with its panels open together', () => {
         await Bun.sleep(400);
         const seen = await app.eval<Record<string, boolean>>(
           `(() => { const whole = (el) => { const r = el.getBoundingClientRect(); return [r.top + 2, r.bottom - 2].every((y) => { ` +
-            `const hit = document.elementFromPoint(r.left + r.width / 2, y); return hit !== null && (el === hit || el.contains(hit)); }); }; ` +
+            `const hit = document.elementFromPoint(r.left + r.width / 2, y); ` +
+            `return hit !== null && (el === hit || el.contains(hit)); }); }; ` +
             `return { element: whole(document.querySelector('[data-ld-element-id="${element}"]')), ` +
-            `row: whole(document.querySelector('[data-variable-table] td input')), add: whole(document.querySelector('[data-declare-add]')), ` +
+            `row: whole(document.querySelector('[data-variable-table] td input')), ` +
+            `add: whole(document.querySelector('[data-declare-add]')), ` +
             `property: whole(document.querySelector('[data-ld-properties] input')) }; })()`,
         );
         expect(seen).toEqual({ element: true, row: true, add: true, property: true });
