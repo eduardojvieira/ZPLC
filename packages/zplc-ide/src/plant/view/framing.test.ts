@@ -353,7 +353,8 @@ describe('the first view fits the whole scene (VIS-002)', () => {
   // It kept the direction of the scene's first preset, raised so that no empty horizon showed: from the front and from above, where
   // boxes hid the button and the sensors (plant-look-2 T5). The view computes it now, and behind the scene there is a hall.
   it('VIS-002 PL-05 the first view is the computed opening view, and choosing the first preset opens the same one again', async () => {
-    for (const id of ['stacker-crane-warehouse', 'three-level-lifts', 'belt-to-sensor']) {
+    // With the room of the goods in the choice, weight-sorting opened from behind, its button hidden by the first box.
+    for (const id of ['stacker-crane-warehouse', 'three-level-lifts', 'belt-to-sensor', 'weight-sorting', 'latch-two-sensors']) {
       const scene = loadScene(id);
       const snapshot = await snapshotOf(scene);
       const { r } = build(scene);

@@ -4,7 +4,7 @@
  */
 import type { CameraPreset, PartView, PlantSnapshot, Vec3 } from '../contracts';
 import { cameraFromPreset, cameraPosition, fitCamera, FOV_DEG, viewAxes, type Bounds, type CameraState } from './camera';
-import { drawnPoints, type Drawn } from './geometry';
+import { drawnPoints } from './geometry';
 import { HALL, hallSize } from './hall';
 import { contextOf, partModel, pieceExtent, rotate, type Piece } from './models';
 import { isStand, OPERATOR } from './models/operator';
@@ -161,9 +161,12 @@ function hiddenFrom(eye: Vec3, { occluders, targets }: ReturnType<typeof survey>
 export const hiddenDevices = (camera: CameraState, snapshot: Pick<PlantSnapshot, 'parts' | 'items'>): number =>
   hiddenFrom(cameraPosition(camera), survey(snapshot));
 
-/** Every view the opening one is chosen from: three quarters on both ends of the two long sides of the scene, fitted. */
-export function openingCandidates(snapshot: Drawn, bounds: Bounds, aspect: number): CameraState[] {
-  const points = drawnPoints(snapshot);
+/**
+ * Every view the opening one is chosen from: three quarters on both ends of the two long sides of the scene, fitted to its machines. The
+ * room of the goods over the belts only sets how far the chosen one stands (the renderer fits it again), never which side is the best.
+ */
+export function openingCandidates({ parts, items }: Pick<PlantSnapshot, 'parts' | 'items'>, bounds: Bounds, aspect: number): CameraState[] {
+  const points = drawnPoints({ parts, items });
   const [w, d] = [bounds.max[0] - bounds.min[0], bounds.max[2] - bounds.min[2]];
   const fronts = w >= d * 0.8 ? [0, 180] : [];
   if (d >= w * 0.8) fronts.push(90, -90);
@@ -193,7 +196,12 @@ export function hallSeen(camera: CameraState, { min, max }: Bounds, aspect: numb
 }
 
 /** The opening view of a scene on a panel of `aspect`; `authored` is its first preset, which decides between views that show as much. */
-export function openingView(snapshot: Drawn, bounds: Bounds, aspect: number, authored: CameraPreset | undefined): CameraState {
+export function openingView(
+  snapshot: Pick<PlantSnapshot, 'parts' | 'items'>,
+  bounds: Bounds,
+  aspect: number,
+  authored: CameraPreset | undefined,
+): CameraState {
   const seen = survey(snapshot);
   const candidates = openingCandidates(snapshot, bounds, aspect).map((camera) => ({
     camera,

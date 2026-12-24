@@ -423,7 +423,7 @@ export function snapshotBounds(snapshot: { parts: readonly PartView[]; items: re
 }
 
 /** A scene as it is drawn, with the height of the tallest item its belts may carry when that is known (rehearsal.ts). */
-export interface Drawn {
+interface Drawn {
   parts: readonly PartView[];
   items: readonly BodyPose[];
   goods?: number;
