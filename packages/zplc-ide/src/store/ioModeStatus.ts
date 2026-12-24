@@ -35,6 +35,7 @@ export interface IoModeEnding {
     | 'window'
     | 'hidden'
     | 'crash'
+    | 'pace'
     | undefined;
   /** Why the start failed, as located text; read only without `exit`. */
   failure: string | null;

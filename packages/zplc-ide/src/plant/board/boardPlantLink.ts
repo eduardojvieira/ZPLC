@@ -18,12 +18,14 @@ import type { PlantBoardPort, PlantExitReasonName } from './portTypes';
 import type { FirmwareProtocol } from '../../runtime/link/firmwareProtocol';
 import { plantIoSupport } from './support';
 
+/** Why the mode ended: what the board or the link said, or `pace` when the wait between two frames failed in ZPLC. */
+export type PlantIoEndReason = PlantExitReasonName | 'pace';
 export type PlantIoPhase = 'unsupported' | 'idle' | 'entering' | 'active' | 'leaving' | 'left';
 
 export interface PlantIoSnapshot {
   phase: PlantIoPhase;
   /** When phase is `left`. */
-  reason?: PlantExitReasonName;
+  reason?: PlantIoEndReason;
   /** When phase is `unsupported` (LNK-012, LRN-011). */
   unsupported?: { en: string; es: string };
   mirror: boolean;
@@ -72,6 +74,7 @@ const PULSE_HOLD_MS = 5000;
 const EXIT_LIMIT_MS = 2500;
 
 class ResponseTimeout extends Error {}
+class PaceFailure extends Error {}
 
 function within<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
@@ -89,7 +92,7 @@ export function createPlantIoController(ports: PlantIoPorts): PlantIoController 
   const pace = ports.pace ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const listeners = new Set<() => void>();
   const stats = createLatencyStats(200);
-  const live = { phase: (link.supported() ? 'idle' : 'unsupported') as PlantIoPhase, reason: undefined as PlantExitReasonName | undefined };
+  const live = { phase: (link.supported() ? 'idle' : 'unsupported') as PlantIoPhase, reason: undefined as PlantIoEndReason | undefined };
   const counters = { mirror: false, late: 0, rejected: 0, frames: 0 };
   /** `wake` ends the wait for the next frame. */
   let session: { over: boolean; done: Promise<void>; wake?: () => void } | null = null;
@@ -128,7 +131,7 @@ export function createPlantIoController(ports: PlantIoPorts): PlantIoController 
     listeners.forEach((listener) => listener());
   };
 
-  const leave = (reason: PlantExitReasonName) => {
+  const leave = (reason: PlantIoEndReason) => {
     if (live.phase === 'left') return;
     if (session) session.over = true;
     unlisten?.();
@@ -195,9 +198,9 @@ export function createPlantIoController(ports: PlantIoPorts): PlantIoController 
       nextAt += ports.frameMs;
       const wait = nextAt - now();
       if (wait > 0)
-        await new Promise<void>((resolve) => {
+        await new Promise<void>((resolve, reject) => {
           state.wake = resolve;
-          void pace(wait).then(resolve);
+          void pace(wait).then(resolve, () => reject(new PaceFailure()));
         });
       else nextAt = now();
     }
@@ -235,8 +238,8 @@ export function createPlantIoController(ports: PlantIoPorts): PlantIoController 
         if (state.over) return; // the device left while the entry was answered
         Object.assign(live, { phase: 'active' });
         publish();
-        state.done = loop(layout, grant.plantId, state).catch(() => {
-          leave('FAULT');
+        state.done = loop(layout, grant.plantId, state).catch((error: unknown) => {
+          leave(error instanceof PaceFailure ? 'pace' : 'FAULT');
           void link.exit().catch(() => {});
         });
       } catch (error) {
