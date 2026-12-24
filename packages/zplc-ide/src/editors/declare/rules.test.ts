@@ -202,7 +202,7 @@ describe('LNG-031 what the build takes without a word is said beside the table',
 
   it('an address of another size than the type', () => {
     expect(at([], [bit('A', '%IW0')])).toEqual([
-      { kind: 'size', place: { section: 'inputs', index: 0 }, name: 'A', type: 'BOOL', address: '%IW0', bits: 16, own: 1 },
+      { kind: 'size', place: { section: 'inputs', index: 0 }, name: 'A', type: 'BOOL', address: '%IW0' },
     ]);
     expect(at([], [bit('A', '%IW0', 'INT'), bit('B', '%ID1', 'REAL'), bit('C', '%IB9', 'BYTE'), bit('D', '%I4', 'INT')])).toEqual([]);
   });

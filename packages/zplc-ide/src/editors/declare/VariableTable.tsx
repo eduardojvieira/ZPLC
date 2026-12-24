@@ -280,13 +280,7 @@ export function VariableTable({ document, readOnly, onChange }: VariableTablePro
               .map((warning) =>
                 warning.kind === 'shared'
                   ? t('declare.warn.shared', { name: warning.name, other: warning.other, address: warning.address })
-                  : t('declare.warn.size', {
-                      name: warning.name,
-                      type: warning.type,
-                      own: warning.own,
-                      address: warning.address,
-                      bits: warning.bits,
-                    }),
+                  : t('declare.warn.size', { name: warning.name, type: warning.type, address: warning.address }),
               )
               .join(' ')}
           </p>

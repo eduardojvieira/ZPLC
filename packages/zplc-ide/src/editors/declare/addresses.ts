@@ -7,7 +7,7 @@ import { parseIOAddress } from '@zplc/compiler';
 import { DECLARATION_SECTIONS, type Declaration, type DeclarationPlace, type DeclarationSection } from '../../models/declarations';
 
 export type AddressWarning = { place: DeclarationPlace; name: string; address: string } & (
-  { kind: 'shared'; other: string } | { kind: 'size'; type: string; bits: number; own: number }
+  { kind: 'shared'; other: string } | { kind: 'size'; type: string }
 );
 
 const BITS = { X: 1, B: 8, W: 16, D: 32 } as const;
@@ -35,7 +35,7 @@ export function addressWarnings(sections: Partial<Record<DeclarationSection, rea
       const own = OWN[type.trim().toUpperCase()];
       const bits = parsed.size === null ? own : BITS[parsed.size];
       if (bits === undefined) return;
-      if (own !== undefined && own !== bits) warnings.push({ kind: 'size', place, name, type, address, bits, own });
+      if (own !== undefined && own !== bits) warnings.push({ kind: 'size', place, name, type, address });
       if (parsed.type !== 'Q') return;
       const from = parsed.byteOffset * 8 + parsed.bitOffset;
       const other = written.find((each) => from < each.to && each.from < from + bits);

@@ -4,7 +4,7 @@
  * action, which is kept as it is typed, with what the build says of it.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react';
 import { useT } from '../../i18n';
 import { SFC_QUALIFIERS, findAction, type ActionQualifier, type SFCModel, type SFCStep, type SFCTransition } from '../../models/sfc';
@@ -92,6 +92,12 @@ function StepPanel({ model, step, readOnly, onChange }: PanelProps & { step: SFC
   const actions = model.actions ?? [];
   const others = action ? stepsRunning(model, action).filter((other) => other.id !== step.id).length : 0;
   const bodyProblem = useMemo(() => action && bodyRefusal(model, action, openProjectFiles()), [model, action]);
+  const said =
+    refusal ??
+    (bodyProblem !== undefined && action?.body.trim() !== ''
+      ? t('declare.refused.said', { reason: compilerMessageText(bodyProblem, locale) })
+      : undefined);
+  const hintId = useId();
   const actionName = (name: string) => findAction(model, name)?.name ?? name;
 
   /** Makes the change when the build accepts it, and says why when it does not. */
@@ -268,6 +274,9 @@ function StepPanel({ model, step, readOnly, onChange }: PanelProps & { step: SFC
               onRevert={() => setRefusal(null)}
               onCommit={(text) => (change(changeAction(model, action.id, { name: text.trim() })) ? text.trim() : undefined)}
             />
+            <p id={hintId} className="text-xs text-[var(--text-secondary)]">
+              {t('declare.action.bodyHint', { code: 'Motor := FALSE;' })}
+            </p>
             <CommitField
               area
               label={t('declare.action.body')}
@@ -275,25 +284,21 @@ function StepPanel({ model, step, readOnly, onChange }: PanelProps & { step: SFC
               readOnly={readOnly}
               className="w-full font-mono"
               field="action:body"
-              hint={t('declare.action.bodyHint', { code: 'Motor := FALSE;' })}
+              aria-describedby={hintId}
               placeholder={t('declare.action.bodyExample')}
               onCommit={(text) => {
                 onChange(changeAction(model, action.id, { body: text }));
                 return text;
               }}
             />
-            {bodyProblem && action.body.trim() !== '' && (
-              <p role="alert" className="text-xs text-[var(--color-accent-red)]">
-                {t('declare.refused.said', { reason: compilerMessageText(bodyProblem, locale) })}
-              </p>
-            )}
             {others > 0 && <p className="text-xs text-[var(--text-secondary)]">{tn('declare.action.shared', others)}</p>}
           </div>
         )}
       </div>
-      {refusal !== null && (
+      {/* under what scrolls, so that it is seen however low the pane is */}
+      {said !== undefined && (
         <div className="flex shrink-0 pt-1">
-          <Refusal text={refusal} />
+          <Refusal text={said} />
         </div>
       )}
     </>
