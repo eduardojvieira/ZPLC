@@ -96,7 +96,7 @@ afterEach(async () => {
   await rm(persistRoot, { recursive: true, force: true });
 });
 
-const press = (key: 'toolbar.run.label' | 'toolbar.stop.label') => dom.screen.getByRole('button', { name: new RegExp(dom.t(key)) });
+const press = (key: 'toolbar.run.label' | 'toolbar.stop.label' | 'toolbar.reset.label') => dom.screen.getByRole('button', { name: new RegExp(dom.t(key)) });
 const rail = () => dom.screen.getByRole('region', { name: dom.t('status.label') }).textContent;
 const notices = () => useNotifications.getState().items.map(({ status, title, detail }) => ({ status, title, detail }));
 
@@ -157,6 +157,23 @@ itNative(
     expect(await controller.adapter!.listForcedValues()).toEqual([]);
     await dom.waitFor(() => expect(forces()).toBe(0));
     expect(releaseAll()).toBeNull();
+
+    // stopped, a force stays until a command clears it: the state does not change then, and the list must be read all the same
+    await force();
+    expect(await controller.adapter!.listForcedValues()).toHaveLength(1);
+    await dom.act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(forces()).toBe(1);
+    await user.click(press('toolbar.reset.label'));
+    await dom.waitFor(async () => expect(await controller.adapter!.listForcedValues()).toEqual([]));
+    await dom.waitFor(() => expect(forces()).toBe(0));
+
+    // Run of a new build loads it, which clears the forces too
+    await force();
+    dom.act(() => write(source.replace('X + 1', 'X + 2')));
+    await user.click(press('toolbar.run.label'));
+    await dom.waitFor(() => expect(controller.vmState).toBe('running'), { timeout: 5_000 });
+    const held = await controller.adapter!.listForcedValues();
+    await dom.waitFor(() => expect(forces()).toBe(held.length));
   },
   30_000,
 );

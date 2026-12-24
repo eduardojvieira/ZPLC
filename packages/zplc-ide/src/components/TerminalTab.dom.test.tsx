@@ -6,6 +6,9 @@ import { setupDom } from '../test/dom';
 const dom = await setupDom();
 const { connectionManager } = await import('../runtime/connectionManager');
 const { TerminalTab } = await import('./TerminalTab');
+const { ActionConfirmHost } = await import('./ActionConfirmHost');
+const { bindCommands, publishCommandState, resetCommandsForTest } = await import('../commands/bus');
+const { useIDEStore } = await import('../store/useIDEStore');
 
 const link = { connected: false, passthrough: false, rx: '', sent: [] as string[], polls: 0 };
 const notify = (connected: boolean) =>
@@ -80,6 +83,40 @@ describe('Terminal tab in a DOM (VF-007)', () => {
     await user.click(dom.screen.getByRole('button', { name: dom.t('workbench.terminal.disconnect') }));
     await dom.waitFor(() => expect(dom.screen.getByText(dom.t('workbench.terminal.notConnected'))).toBeTruthy());
     expect(output()).toContain(dom.t('terminal.disconnected'));
+  });
+
+  it('R4-10 Disconnect asks first when the program on the board runs, and says what happens there; Cancel keeps the link', async () => {
+    fakeLink();
+    Object.defineProperty(connectionManager, 'serialAdapter', { get: () => ({ state: 'running' }), configurable: true });
+    restores.push(() => delete (connectionManager as unknown as Record<string, unknown>).serialAdapter);
+    dom.patchStore(useIDEStore, { debug: { ...useIDEStore.getState().debug, breakpoints: new Map([['main', new Set([3])]]) } });
+    const { user } = dom.render(
+      <>
+        <TerminalTab isActive />
+        <ActionConfirmHost />
+      </>,
+    );
+    await connected(user);
+    await user.click(dom.screen.getByRole('button', { name: dom.t('workbench.terminal.disconnect') }));
+    const dialog = await dom.screen.findByRole('alertdialog');
+    expect(dialog.textContent).toContain(dom.t('studio.flow.leaveBoard.running'));
+    // a breakpoint stays on the board: "goes on running" alone would not be true
+    expect(dialog.textContent).toContain(dom.t('studio.flow.leaveBoard.breakpoints'));
+    await user.click(dom.screen.getByRole('button', { name: dom.t('common.cancel') }));
+    expect(link.connected).toBe(true);
+  });
+
+  it('R4-10 with a session of the command bar, Disconnect is the one of the command bar, with its question and its order', async () => {
+    fakeLink();
+    const calls: string[] = [];
+    restores.push(resetCommandsForTest);
+    bindCommands({ 'online.disconnect': () => void calls.push('online.disconnect') });
+    publishCommandState({ mode: 'hardware', connected: true });
+    const { user } = dom.render(<TerminalTab isActive />);
+    await connected(user);
+    await user.click(dom.screen.getByRole('button', { name: dom.t('workbench.terminal.disconnect') }));
+    expect(calls).toEqual(['online.disconnect']);
+    expect(link.connected).toBe(true);
   });
 
   it('Enter sends the command with a line ending and echoes it; the passthrough badge shows while the tab is active', async () => {

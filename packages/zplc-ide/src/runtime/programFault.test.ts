@@ -91,7 +91,7 @@ for (const [name, itRuntime, open] of [
             await adapter.loadProgram(bad.zplcFile);
             await adapter.start();
             await until(() => state === 'error');
-            expect(state).toBe('error');
+            expect(adapter.state).toBe('error');
             const located = locateFault(info!, bad.debugMap);
             expect(located.cause).toBe(fault.cause);
             if ('line' in fault) expect(located.line).toBe(fault.line);
@@ -182,11 +182,17 @@ describe('the words of a fault', () => {
       unit: 'Main',
       line: 3,
     });
+    // a file with several blocks gives its own name to the unit, and a person names files freely
+    for (const unit of ['my-divider', 'División', 'my divider', 'Válvula (2)'])
+      expect(parseLocatedFault({ cause: 'endless', code: 8, unit, line: 3 })?.unit).toBe(unit);
     for (const value of [
       null,
       {},
       { cause: 'x', code: 1 },
       { cause: 'endless', code: 8, unit: '/home/me' },
+      { cause: 'endless', code: 8, unit: 'C:\\\\Users' },
+      { cause: 'endless', code: 8, unit: 'a\\nb' },
+      { cause: 'endless', code: 8, unit: '' },
       { cause: 'endless', code: 8, line: 0 },
     ])
       expect(parseLocatedFault(value)).toBeUndefined();

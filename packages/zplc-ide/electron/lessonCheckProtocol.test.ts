@@ -74,7 +74,7 @@ describe('the lesson check request and answer (LRN-022, LRN-026)', () => {
         reason: 'not-graded',
         evidence: { diagnostics: [{ code: 'RUNTIME_FAILED', message: '/home/x', fault }] },
       });
-    const fault = { cause: 'outOfRange', code: 5, unit: 'Main', line: 4 };
+    const fault = { cause: 'outOfRange', code: 5, unit: 'Main', line: 4 } as const;
     expect(answer({ ...fault, text: '/home/x' })).toEqual({ ok: false, reason: 'not-graded', codes: ['RUNTIME_FAILED'], fault });
     expect(answer({ cause: '/home/x', code: 5 })).toEqual({ ok: false, reason: 'not-graded', codes: ['RUNTIME_FAILED'] });
     expect(parseLessonCheckAnswer(answer(fault))).toEqual(answer(fault)!);
