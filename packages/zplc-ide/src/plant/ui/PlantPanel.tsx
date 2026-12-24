@@ -394,7 +394,7 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
               {t('plant.panel.dragHint')}
             </p>
           )}
-          {/* Without WebGL the canvas has nothing to show: its place goes to the buttons, so the lesson can be done at 1366x768 (SU-14). */}
+          {/* Without WebGL the canvas has nothing to show: its place goes to the buttons, so the lesson fits 1366x768 (SU-14). */}
           <div className="min-h-64 flex-1" hidden={view === '3d' && failure?.kind === 'unavailable'}>
             {view === '3d' ? (
               <PlantCanvas
