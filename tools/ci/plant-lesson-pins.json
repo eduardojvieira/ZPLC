@@ -40,7 +40,7 @@
     "solution": "tank_level"
   },
   "tank-level-fault-reset-ladder": {
-    "sha256": "e6b3767c3175377fdccb294ed0ce526cac0d9471db5066ecba20cdf4cb9ac275",
+    "sha256": "a73ed6c535d65fbeec68aa38febbc0f15f3c9f210c02371c9d02ba59be0b3cb4",
     "starter": "ld_tank_level_starter",
     "solution": "ld_tank_level"
   },
