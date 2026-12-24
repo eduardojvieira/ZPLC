@@ -147,7 +147,8 @@ describe('AIX-013 the worked examples pass the real parsers', () => {
     expect(solutions.length).toBeGreaterThan(20);
     for (const file of solutions) {
       const solution = shapeOf(JSON.parse(readFileSync(join(root, file), 'utf8')) as Program);
-      if (!solution.includes('coil')) continue;
+      // one contact and one coil is how any rung is written, not the answer of a lesson
+      if (!solution.includes('|')) continue;
       for (const example of formatById('ld').examples) {
         const { rungs } = example.content as Program;
         const from = rungs.map((_, index) => `${shapeOf({ rungs: rungs.slice(index) })}|`);
