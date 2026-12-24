@@ -26,7 +26,7 @@ export function useDebugControllerForces({
   forcesUnconfirmed: boolean;
   watchVariables: string[];
   debugMap: DebugMap | null;
-  /** Counts the commands that can empty the force table of the runtime (Run, Reset, a load): after each the list is read again. */
+  /** Counts the `onForcesMayHaveChanged` of the adapter: after each the list is read again. */
   forcesEpoch: number;
 }) {
   const setForcedValue = useIDEStore((state) => state.setForcedValue);
@@ -131,9 +131,8 @@ export function useDebugControllerForces({
     }
   }, [adapterRef, clearForcedValues, markForcedValuesUnconfirmed]);
 
-  // Stop, Reset, a load and a fault empty the force table of the runtime (R4-11). Stop and a fault show as a change of state; Reset and
-  // a load of a stopped program do not, so `forcesEpoch` counts the commands.
-  const ended = vmState === 'idle' || vmState === 'error';
+  // Stop, Reset, a load and a fault empty the force table of the runtime (R4-11). A fault shows as a change of state; a request does not
+  // always (Reset of a stopped program), so `forcesEpoch` counts those that the adapter made, whoever asked for them.
   useEffect(() => {
     const currentAdapter = adapterRef.current;
     if (!currentAdapter?.connected || currentAdapter.type === 'serial') return;
@@ -145,7 +144,7 @@ export function useDebugControllerForces({
           if (!held.some((entry) => entry.address === address)) clearForcedValue(path);
       })
       .catch((error) => console.warn('[DebugController] failed to refresh forced values:', error));
-  }, [adapter, adapterRef, clearForcedValue, ended, forcesEpoch]);
+  }, [adapter, adapterRef, clearForcedValue, forcesEpoch, vmState]);
 
   useEffect(() => {
     const currentAdapter = adapterRef.current;
@@ -189,7 +188,7 @@ export function useDebugControllerForces({
     return () => {
       cancelled = true;
     };
-  }, [adapter, adapterRef, clearForcedValues, debugMap, ended, forcesEpoch, markForcedValuesUnconfirmed, setForcedValue, watchVariables]);
+  }, [adapter, adapterRef, clearForcedValues, debugMap, forcesEpoch, markForcedValuesUnconfirmed, setForcedValue, vmState, watchVariables]);
 
   return { setValue, toggleForceValue, clearAllForcedValues };
 }

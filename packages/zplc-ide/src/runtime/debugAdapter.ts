@@ -189,6 +189,11 @@ export interface DebugAdapterEvents {
   onSerialData?: (line: string) => void;
   /** Called when a normalized runtime snapshot becomes available */
   onRuntimeSnapshot?: (snapshot: RuntimeSnapshot) => void;
+  /**
+   * Called after a request that can empty the force table of the runtime (a run, a stop, a reset, a load, a change of clock), whoever
+   * asked for it: the controller, the session of a plant, or the adapter itself to leave a fault.
+   */
+  onForcesMayHaveChanged?: () => void;
   /** Called when adapter capability state changes */
   onCapabilitiesChange?: () => void;
 }

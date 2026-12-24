@@ -239,6 +239,15 @@ function isNativeRuntimeSnapshot(value: unknown): value is NativeRuntimeSnapshot
   );
 }
 
+/** The requests that empty the force table of the runtime, or may, also when they fail (native_runtime_session.c). */
+const MAY_EMPTY_FORCES: ReadonlySet<string> = new Set([
+  'program.load',
+  'execution.start',
+  'execution.stop',
+  'execution.reset',
+  'simulation.clock.set',
+]);
+
 /**
  * The adapter of a simulation session: the protocol of the native runtime over a transport. The transport is the
  * process of the desktop app, or the WebAssembly runtime of wasmRuntime.ts; the runtime says which in its handshake, and
@@ -311,7 +320,10 @@ export class NativeAdapter implements IDebugAdapter {
     }
     const generation = this.sessionGeneration;
     const request = createNativeRequest(this.nextRequestId(), method, params);
-    const result = await this.api.request<TResult>(request);
+    // Every caller passes here, so this is the one place that sees each request that empties the force table (R4-11).
+    const result = await this.api.request<TResult>(request).finally(() => {
+      if (MAY_EMPTY_FORCES.has(method)) this.events.onForcesMayHaveChanged?.();
+    });
     if (!this._connected || generation !== this.sessionGeneration) {
       throw new Error('Native simulator session is no longer active');
     }

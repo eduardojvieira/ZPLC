@@ -189,6 +189,10 @@ export function useDebugController(): DebugController {
             setCurrentExecution(null, null, null);
           }
           setVmState(state);
+          if (state === 'error' && owner.type === 'serial') connectionManager.refreshStatus();
+        },
+        onForcesMayHaveChanged: () => {
+          if (isCurrentOwner()) countForcesEpoch();
         },
         onInfoUpdate: (info: VMInfo) => {
           if (!isCurrentOwner()) return;
@@ -639,7 +643,6 @@ export function useDebugController(): DebugController {
           await new Promise((r) => setTimeout(r, 200));
           connectionManager.resumePolling();
         }
-        countForcesEpoch();
       }
     },
     [
@@ -663,7 +666,6 @@ export function useDebugController(): DebugController {
   const start = useCallback(async () => {
     if (!adapterRef.current) return;
     await adapterRef.current.start();
-    countForcesEpoch();
   }, []);
 
   const stop = useCallback(async () => {
@@ -736,8 +738,6 @@ export function useDebugController(): DebugController {
       clearLiveValues();
       setCurrentExecution(null, null, null);
       throw err;
-    } finally {
-      countForcesEpoch();
     }
   }, [
     bindAdapterEventHandlers,
