@@ -163,7 +163,8 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
             const target = [...(wrapper?.querySelectorAll<HTMLElement>('.react-flow__node') ?? [])].find(
               (element) => element.getAttribute('data-id') === id,
             );
-            target?.focus();
+            // the browser would scroll the canvas to it, and React Flow undoes that scroll: the canvas is moved below, if it has to be
+            target?.focus({ preventScroll: true });
             if (document.activeElement === target) {
               const seen = wrapper?.getBoundingClientRect();
               const box = target?.getBoundingClientRect();

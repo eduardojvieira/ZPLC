@@ -155,32 +155,37 @@ describe('Sequential function chart editor in a browser (VF-007, LNG-012)', () =
     expect(chart.variables.local).toContainEqual({ name: 'Go', type: 'BOOL' });
   });
 
-  test('an element of the palette pressed with the mouse comes into view, with the lower panel and the variables open', async () => {
-    const app = await browserApp();
-    await app.cdp.command('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
-    await openBlinky(app);
-    // chosen before the panels take the height
-    await select(app, 'trans_off_to_on');
-    await app.eval(`import('/src/store/useIDEStore.ts').then(({ useIDEStore }) => useIDEStore.setState({ isConsoleCollapsed: false }))`);
-    await app.click('[data-declare-view="variables"]');
-    for (const [name, steps, transitions, id] of [
-      ['Transition', 2, 3, 'transition_1'],
-      ['Step', 3, 3, 'step_1'],
-      ['Transition', 3, 4, 'transition_2'],
-      ['Step', 4, 4, 'step_2'],
-    ] as const) {
-      await app.click(`button[aria-label="${t('editors.insert', { name })}"]`);
-      await chartSize(app, steps, transitions);
-      await app.until(
-        `${id} in view`,
-        `(() => { const node = document.querySelector('.react-flow__node[data-id="${id}"]'); if (!node) return false; ` +
-          `const r = node.getBoundingClientRect(), v = document.querySelector('.react-flow').getBoundingClientRect(); ` +
-          `return r.width > 0 && r.top >= v.top && r.bottom <= v.bottom && r.left >= v.left && r.right <= v.right; })()`,
-        10_000,
-      );
-    }
-    await app.cdp.command('Emulation.clearDeviceMetricsOverride');
-  });
+  test.each(['mouse', 'keyboard'])(
+    'a new element put with the %s comes into view, with the lower panel and the variables open',
+    async (by) => {
+      const app = await browserApp();
+      await app.cdp.command('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+      await openBlinky(app);
+      // chosen before the panels take the height
+      await select(app, 'trans_off_to_on');
+      await app.eval(`import('/src/store/useIDEStore.ts').then(({ useIDEStore }) => useIDEStore.setState({ isConsoleCollapsed: false }))`);
+      await app.click('[data-declare-view="variables"]');
+      await app.eval(`document.querySelector('.react-flow__node[data-id="trans_off_to_on"]').focus({ preventScroll: true })`);
+      for (const [name, steps, transitions, id] of [
+        ['Transition', 2, 3, 'transition_1'],
+        ['Step', 3, 3, 'step_1'],
+        ['Transition', 3, 4, 'transition_2'],
+        ['Step', 4, 4, 'step_2'],
+      ] as const) {
+        if (by === 'mouse') await app.click(`button[aria-label="${t('editors.insert', { name })}"]`);
+        else await app.press(name === 'Step' ? 's' : 't');
+        await chartSize(app, steps, transitions);
+        await app.until(
+          `${id} in view`,
+          `(() => { const node = document.querySelector('.react-flow__node[data-id="${id}"]'); if (!node) return false; ` +
+            `const r = node.getBoundingClientRect(), v = document.querySelector('.react-flow').getBoundingClientRect(); ` +
+            `return r.width > 0 && r.top >= v.top && r.bottom <= v.bottom && r.left >= v.left && r.right <= v.right; })()`,
+          10_000,
+        );
+      }
+      await app.cdp.command('Emulation.clearDeviceMetricsOverride');
+    },
+  );
 
   test('D shows the variables and D hides them, from the canvas and back to it', async () => {
     const app = await browserApp();
