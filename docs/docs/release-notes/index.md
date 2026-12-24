@@ -153,7 +153,8 @@ repository.
   field. `Ctrl+S` saves with the focus in a field of the Inspector or of a form, and with a configuration editor active
   (tasks, I/O, the plant map) Save saves that configuration, not the program.
 - A command chosen in the palette runs at once, so a key pressed right after it no longer types into the editor you left.
-- Notifications appear at the top right, to the left of an open side panel. In 2.0 they covered the lower right corner.
+- Notifications appear in the status rail, under the command bar, and cover no control. In 2.0 they covered the lower
+  right corner.
 - When the toolbar fails, its error takes one row and the activity rail stays in the window. The unsaved-tab answers are
   translated, a deploy mismatch is easier to read in the dark theme, and dialog answers that do not fit on one row go on
   a second one.
@@ -260,10 +261,6 @@ manual.
   the `cross-build` level: it builds, and no board has a passing hardware record yet.
 - The Assistant does not carry out several steps by itself; that is left to 2.2. An agent works through the MCP server
   from a client outside ZPLC. This is a decision of this release, not a measurement.
-- A notification, or a floating notice such as the one that says a file changed outside ZPLC, can cover a control
-  beside it: a button at the top right of the document, the toolbar or the simulation badge. Dismiss the notice
-  to reach the control. A fixed place for notifications is left to 2.2. Evidence: host (screen captures in development
-  and of the packaged application on Linux).
 - In Spanish the starter projects keep their English names, such as "Rack starter" and "Motor Plant starter", in the
   title bar: a project name is yours once the project is created, and ZPLC does not translate it. Left to 2.2. Evidence:
   host (seen in screen captures, not measured).
