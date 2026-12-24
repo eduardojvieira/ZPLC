@@ -3,7 +3,8 @@
  *
  * It is not a search and replace. The references come from the project index, which resolves each name by scope and
  * by type, so a variable of one program is renamed without touching the variable of the same name in another, and a
- * member of a block is renamed where it is read through an instance of the block or of one that extends it. The
+ * member of a block is renamed where it is read through an instance of the block or of one that extends it. A global is
+ * renamed with every VAR_EXTERNAL that names it, and `renameElsewhere.ts` follows the name out of Structured Text. The
  * rename is refused, with the reason, when it could change what a name means: the new name is already declared in a
  * scope where the symbol is used, a file of the project has a syntax error and could hold a reference that was not
  * found, or the symbol is not the project's.
@@ -104,25 +105,28 @@ export function renameSymbol(index: ProjectIndex, file: string, line: number, co
       }
     }
     // a member: the block that declares it, the blocks that extend that block, and the structure it is a field of
-    const owner = index.symbol(symbol.container);
-    if (owner && ['functionBlock', 'interface', 'struct', 'enum', 'method', 'function', 'program'].includes(owner.kind)) {
-      const family =
-        owner.kind === 'functionBlock' || owner.kind === 'interface'
-          ? [
-              ...index.blockChain(owner.id),
-              ...index
-                .topLevelSymbols()
-                .filter(
-                  (candidate) => candidate.kind === 'functionBlock' && index.blockChain(candidate.id).some((base) => base.id === owner.id),
-                ),
-            ]
-          : [owner];
-      for (const member of family.flatMap((each) => index.membersOfSymbol(each.id))) {
-        if (member.id !== symbol.id && member.name.toUpperCase() === key) {
-          return {
-            ok: false,
-            reason: `'${newName}' is already a member of ${index.symbol(member.container)?.name ?? 'the same declaration'}.`,
-          };
+    for (const declaration of index.declarationsOf(symbol.id)) {
+      const owner = index.symbol(declaration.container);
+      if (owner && ['functionBlock', 'interface', 'struct', 'enum', 'method', 'function', 'program'].includes(owner.kind)) {
+        const family =
+          owner.kind === 'functionBlock' || owner.kind === 'interface'
+            ? [
+                ...index.blockChain(owner.id),
+                ...index
+                  .topLevelSymbols()
+                  .filter(
+                    (candidate) =>
+                      candidate.kind === 'functionBlock' && index.blockChain(candidate.id).some((base) => base.id === owner.id),
+                  ),
+              ]
+            : [owner];
+        for (const member of family.flatMap((each) => index.membersOfSymbol(each.id))) {
+          if (member.id !== declaration.id && member.name.toUpperCase() === key) {
+            return {
+              ok: false,
+              reason: `'${newName}' is already a member of ${index.symbol(member.container)?.name ?? 'the same declaration'}.`,
+            };
+          }
         }
       }
     }

@@ -131,7 +131,7 @@ function setup(extra: Partial<ProjectBridge> = {}) {
       opened.push([path, line, column]);
       return true;
     },
-    otherFilesMentioning: () => [],
+    otherFiles: async () => [],
     ...extra,
   };
   const fake = fakeMonaco();
@@ -340,13 +340,39 @@ describe('the language service providers (LNG-015, LNG-016)', () => {
     expect(written.size).toBe(0);
   });
 
-  it('refuses a rename of a name that a diagram of the project mentions, naming the file', async () => {
-    const { providers, written } = setup({ otherFilesMentioning: () => ['src/main.ld.json'] });
+  it('follows a variable into the scenarios of the project, and undo takes them back', async () => {
+    const scenario = '{ "condition": { "Main.Count": { "min": 1 }, "Other.Count": true } }';
+    const texts: Record<string, string> = { 'tests/a.scenario.json': scenario };
+    const { providers, written } = setup({
+      otherFiles: async () => [{ path: 'tests/a.scenario.json', language: 'JSON', content: scenario }],
+      readFile: async (path) => written.get(path) ?? texts[path],
+    });
+    let text = MAIN;
+    let changed: (event: { isUndoing: boolean; isRedoing: boolean }) => void = () => undefined;
+    const model = {
+      ...modelOf('src/main.st', MAIN),
+      getValue: () => text,
+      onDidChangeContent: (listener: typeof changed) => ((changed = listener), { dispose() {} }),
+    };
+    await call(providers.rename!, 'provideRenameEdits', model, at(MAIN, 'Count : INT'), 'Total', live);
+    expect(written.get('tests/a.scenario.json')).toBe(scenario.replace('Main.Count', 'Main.Total'));
+    text = MAIN;
+    changed({ isUndoing: true, isRedoing: false });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(written.get('tests/a.scenario.json')).toBe(scenario);
+  });
+
+  it('refuses a rename that a file of the project cannot follow, naming the file', async () => {
+    const { providers, written } = setup({
+      otherFiles: async () => [
+        { path: 'zplc.json', language: 'JSON', content: '{ "communication": { "tags": [{ "symbol": "Main.Count" }] } }' },
+      ],
+    });
     const model = modelOf('src/main.st', MAIN);
     const edit = (await call(providers.rename!, 'provideRenameEdits', model, at(MAIN, 'Count : INT'), 'Total', live)) as {
       rejectReason?: string;
     };
-    expect(edit.rejectReason).toContain('src/main.ld.json');
+    expect(edit.rejectReason).toContain('zplc.json');
     expect(written.size).toBe(0);
   });
 });

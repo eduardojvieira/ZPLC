@@ -14,6 +14,7 @@ import { editorModelPath } from '../components/editorModels';
 import { completionsAt, hoverAt, outlineOf, signatureAt, type AssistKind, type OutlineEntry } from './assist';
 import { formatEdits } from './format';
 import { applyRenameEdits, prepareRename, renameSymbol } from './rename';
+import { renameElsewhere, type OtherFile } from './renameElsewhere';
 import { currentProjectFiles, currentProjectSession, indexWithBuffer } from './session';
 
 /** What the language service may ask of the application beyond the text in front of it. */
@@ -26,8 +27,8 @@ export interface ProjectBridge {
   writeFile(path: string, content: string): Promise<boolean>;
   /** Show a place of a file in the editor. */
   open(path: string, line: number, column: number): Promise<boolean>;
-  /** Project files that are not Structured Text (diagrams, instruction lists) whose text holds `name`. */
-  otherFilesMentioning(name: string): string[];
+  /** What names a variable outside Structured Text: diagrams, instruction lists, scenarios, the plant map and `zplc.json`. */
+  otherFiles(): Promise<OtherFile[]>;
 }
 
 type Monaco = typeof MonacoEditor;
@@ -382,13 +383,17 @@ export function registerSTProviders(monaco: Monaco, bridge: ProjectBridge): void
       const index = indexWithBuffer(here, model.getValue());
       const result = renameSymbol(index, here, position.lineNumber, position.column, newName);
       if (!result.ok) return reject(result.reason);
-      const outside = bridge.otherFilesMentioning(result.symbol.name);
-      if (outside.length > 0) {
+      let otherFiles: OtherFile[];
+      try {
+        otherFiles = await bridge.otherFiles();
+      } catch (error) {
+        return reject(`A file of the project could not be read, so nothing was renamed: ${error instanceof Error ? error.message : ''}`);
+      }
+      const { changed, refused } = renameElsewhere(index, result.symbol, newName, otherFiles);
+      if (refused.length > 0) {
         return reject(
-          `${outside.slice(0, 3).join(', ')}${
-            outside.length > 3 ? ' and others' : ''
-          } mention${outside.length === 1 ? 's' : ''} ${result.symbol.name} and are not Structured Text: ` +
-            `rename it there as well, then here.`,
+          `${refused.join(', ')} name${refused.length === 1 ? 's' : ''} ${result.symbol.name} in a way this rename cannot change, ` +
+            `so nothing was renamed: change it there first, then here.`,
         );
       }
       // The files other than this one are changed through the editor's store, so that they are modified files with the
@@ -405,6 +410,10 @@ export function registerSTProviders(monaco: Monaco, bridge: ProjectBridge): void
             result.edits.filter((edit) => edit.file === file),
           ),
         });
+      }
+      for (const { path, content } of otherFiles) {
+        const after = changed.get(path);
+        if (after !== undefined) planned.set(path, { before: content, after });
       }
       for (const [file, { after }] of planned) {
         if (!(await bridge.writeFile(file, after)))

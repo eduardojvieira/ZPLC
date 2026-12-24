@@ -6,10 +6,14 @@
 
 import { useAppSettings } from '../store/useAppSettings';
 import { useIDEStore } from '../store/useIDEStore';
-import { findFileInTree } from '../utils/fileSystem';
+import type { FileTreeNode } from '../types';
+import { findFileInTree, loadFileFromTree } from '../utils/fileSystem';
 import type { ProjectBridge } from './monacoProviders';
+import type { OtherFile } from './renameElsewhere';
 
-const escape = (name: string): string => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const NOT_TEXT: ReadonlySet<string> = new Set(['IL', 'LD', 'FBD', 'SFC']);
+/** The JSON documents that name variables, as `Program.Variable`. */
+const VARIABLE_PATHS = /(\.scenario\.json|(^|\/)plant-map\.json)$/i;
 
 export const ideBridge: ProjectBridge = {
   indentSize: () => useAppSettings.getState().settings.editorTabSize,
@@ -46,10 +50,18 @@ export const ideBridge: ProjectBridge = {
 
   open: (path, line, column) => useIDEStore.getState().navigateToCompilerDiagnostic(path, line, column),
 
-  otherFilesMentioning(name) {
-    const word = new RegExp(`(^|[^A-Za-z0-9_])${escape(name)}($|[^A-Za-z0-9_])`, 'i');
-    return [...useIDEStore.getState().loadedFiles.values()]
-      .filter((file) => file.language !== 'ST' && word.test(file.content))
-      .map((file) => file.path);
+  async otherFiles() {
+    const { fileTree, loadedFiles, projectConfig } = useIDEStore.getState();
+    const found: OtherFile[] = projectConfig ? [{ path: 'zplc.json', language: 'JSON', content: JSON.stringify(projectConfig) }] : [];
+    const visit = async (node: FileTreeNode): Promise<void> => {
+      for (const child of node.children ?? []) await visit(child);
+      const language = NOT_TEXT.has(node.language ?? '') ? node.language! : VARIABLE_PATHS.test(node.path) ? 'JSON' : undefined;
+      if (node.type !== 'file' || language === undefined) return;
+      const file = loadedFiles.get(node.id) ?? (await loadFileFromTree(node));
+      if (!file) throw new Error(node.path);
+      found.push({ path: node.path, language, content: file.content });
+    };
+    if (fileTree) await visit(fileTree);
+    return found;
   },
 };
