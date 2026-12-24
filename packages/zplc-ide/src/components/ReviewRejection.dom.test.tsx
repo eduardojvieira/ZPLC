@@ -131,3 +131,24 @@ describe('a rejected change says why (R4-33)', () => {
     expect(sanitizeCandidateChangeSetReview(passed, [path])).toBeNull();
   });
 });
+
+describe('the review names the fields of zplc.json that the assistant was not shown and its change does not keep (R4-26)', () => {
+  const review = (candidate: object, locale: 'en' | 'es') => {
+    const baseline = { name: 'P', author: 'password: swordfish', custom: { note: 'mine' } };
+    const files = [{ path: 'zplc.json', kind: 'modify', baseline: JSON.stringify(baseline), candidate: JSON.stringify(candidate) }];
+    const presentation = { kind: 'accepted', diagnostics: [], artifacts: [], failures: undefined };
+    const state = { kind: 'result', snapshot: { files }, presentation } as never;
+    const element = <CandidateReviewResult state={state} effectiveTheme="dark" onSave={() => undefined} busy={false} />;
+    return dom.render(element, { locale }).container.querySelector('[data-review-lost-fields]')?.textContent;
+  };
+
+  it('names the place and never the value, in both languages, and says nothing when all are kept', () => {
+    for (const locale of ['en', 'es'] as const) {
+      const said = review({ name: 'P', custom: { note: 'mine' } }, locale);
+      expect(said).toContain('author');
+      expect(said).not.toContain('swordfish');
+      expect(said).not.toContain('custom');
+    }
+    expect(review({ name: 'Q', author: 'password: swordfish', custom: { note: 'mine' } }, 'en')).toBeUndefined();
+  });
+});

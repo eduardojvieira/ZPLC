@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { LESSON_INDEX } from '../src/generated/lessonIndex';
 import { diagnosticIntent, failureIntent, lessonIntent, selectionIntent } from '../src/store/useAssistantEntry';
+import { hiddenLost } from '../src/ai/hiddenFields';
 import { createAiProvider, SYSTEM_POLICY, type AiMode } from './aiProvider';
 import { expectOwnerOnly } from './test/ownerOnlyAccess';
 
@@ -533,6 +534,14 @@ describe('optional AI provider (IDE-030)', () => {
       const asked = { ...request, mode: 'edit' as const };
       const result = (await provider.request(root, asked, new AbortController().signal)) as { changes: Array<{ content: string }> };
       expect(JSON.parse(result.changes[0]!.content)).toEqual({ ...saved, tasks: next.tasks });
+      // a credential among them is not put back, and the others are: the review names the one that is missing
+      const rest = { name: 'Plant', version: '1.0.0', tasks: [task], custom: { note: 'mine' } };
+      const secret = { ...rest, author: 'password: swordfish' };
+      await writeFile(join(root, 'zplc.json'), JSON.stringify(secret));
+      const second = (await provider.request(root, asked, new AbortController().signal)) as { changes: Array<{ content: string }> };
+      const content = JSON.parse(second.changes[0]!.content) as object;
+      expect(content).toEqual({ ...rest, tasks: next.tasks });
+      expect(hiddenLost(secret, content)).toEqual(['author']);
     });
 
     it('sends a project without a readable manifest as its list of programs, and never reads a symlinked manifest', async () => {

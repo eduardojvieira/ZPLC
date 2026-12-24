@@ -9,7 +9,8 @@ import {
   type CandidateLanguage,
 } from '../src/ai/candidatePaths.js';
 import { parseProposals, type AiProposal } from '../src/ai/proposals.js';
-import { manifestSensitivePaths, manifestView, restoreHidden } from '../src/ai/manifestPrivacy.js';
+import { isNamedDrop, restoreHidden } from '../src/ai/hiddenFields.js';
+import { manifestSensitivePaths, manifestView } from '../src/ai/manifestPrivacy.js';
 import { buildProjectContext, capContext, lessonOfFolder, type ContextDiagnostic, type FailedScenario } from '../src/ai/projectContext.js';
 import { canonicalAiEndpoint, isLoopbackAiEndpoint } from '../src/ai/providerEndpoint.js';
 
@@ -141,11 +142,20 @@ function manifestIsAllowed(text: string): boolean {
     return false;
   }
 }
-/** A proposed zplc.json with the fields the provider was not sent, unless one is a credential, which no proposal may hold (R4-26). */
+/**
+ * A proposed zplc.json with the fields the provider was not sent (R4-26). One that is a credential is not put back, because no proposal
+ * may hold one, and one with no place of its own cannot be: the review names both to the person (`hiddenLost`).
+ */
 function withHidden(saved: string, content: string): string {
   try {
-    const { value, kept } = restoreHidden(JSON.parse(saved), JSON.parse(content));
-    return kept.length > 0 && manifestSensitivePaths(value).length === 0 ? JSON.stringify(value, null, 2) : content;
+    const before = JSON.parse(saved) as unknown;
+    const sent = JSON.parse(content) as unknown;
+    const credentials = manifestSensitivePaths(before);
+    const barred = restoreHidden(before, sent).kept.filter((path) =>
+      credentials.some((credential) => isNamedDrop({ path: credential, alias: credential }, [path])),
+    );
+    const { value, kept } = restoreHidden(before, sent, barred);
+    return kept.length > 0 ? JSON.stringify(value, null, 2) : content;
   } catch {
     return content;
   }
