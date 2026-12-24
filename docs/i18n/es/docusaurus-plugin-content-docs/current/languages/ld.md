@@ -29,7 +29,7 @@ Las variables del programa están en un panel encima del diagrama. El botón **V
 - La **sección** es Entrada, Salida o Local. El **tipo** es uno de los elementales, un bloque de función de la biblioteca o un tipo que el proyecto declara.
 - La **dirección** sigue a la sección: una Entrada lleva una dirección `%I`, una Salida una `%Q` y una Local una `%M`. Para escribir una salida física, cambie la sección a Salida y después escriba la dirección.
 - Solo una Local lleva **valor inicial**; un bloque de función no lleva dirección ni valor inicial.
-- La compilación juzga cada cambio antes de que el programa lo tome. Un nombre, un tipo, una dirección o un valor que ella rechazaría no se toma, y el panel dice cuál es y por qué.
+- La compilación juzga cada cambio antes de que el programa lo tome. Un nombre, un tipo, una dirección o un valor que ella rechazaría no se toma, y el panel dice cuál es y por qué. Una salida en la dirección de una entrada, o una entrada en la dirección de una salida, tampoco se toma. Dos variables que escriben la misma salida, y una dirección de otro tamaño que el tipo, se toman, y el panel lo advierte.
 - Un nombre nuevo se cambia también en el diagrama. Los miembros de otros bloques, el texto entre comillas y los comentarios con la misma palabra quedan como están. El mapa de planta, las pruebas y la tabla de observación nombran la variable por su cuenta: cámbiela también allí.
 - Al eliminar una variable que el diagrama usa, primero se dice en cuántos lugares. Esos lugares conservan el nombre, y la compilación los rechaza hasta que usted la declare de nuevo o los cambie.
 

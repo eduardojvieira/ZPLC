@@ -13,7 +13,7 @@ An SFC file is a model of steps, transitions and actions, not text. The build ch
 
 1. Open an SFC file of the project, or create one with **New file**. A new chart starts with one initial step named `Init`.
 2. Insert a transition after the selected step, then a step after that transition. Press an element of the palette (Step, Initial step, Transition), drag it onto the canvas, or use the keys: `T` inserts a transition below the selected step and `S` a step below the selected transition, each wired to the one it follows.
-3. Press `F2`, or double-click, to name a step and to write the condition of a transition. A condition can declare its variable: [Declare the variables](#declare-the-variables).
+3. Press `F2`, or double-click, to name a step and to write the condition of a transition. Both ask for the condition with the same list, which starts with the condition the transition has. A condition can declare its variable: [Declare the variables](#declare-the-variables).
 4. Select a step and press `A`, or the button with its name above the chart, and give it the actions it runs: [Give a step its actions](#give-a-step-its-actions).
 5. When several transitions leave one step, select each one, press `A` and give it a priority.
 6. Build the project (`Ctrl+B`) and read the Problems tab. A problem names the step, transition or action it is about, and activating it selects that element.
@@ -28,7 +28,7 @@ The variables of the program are in a pane above the diagram. The **Variables** 
 - The **section** is Input, Output or Local. The **type** is one of the elementary types, a function block of the library, or a type that the project declares.
 - A variable of any section has an **address** and an **initial value**.
 - A variable cannot have the name of a step.
-- The build judges each change before the program takes it. A name, a type, an address or a value that it would refuse is not taken, and the pane says which one it is and why.
+- The build judges each change before the program takes it. A name, a type, an address or a value that it would refuse is not taken, and the pane says which one it is and why. An output at the address of an input, or an input at the address of an output, is not taken either. Two variables that write the same output, and an address of another size than the type, are taken, and the pane warns about them.
 - A new name follows into the diagram. Members of other blocks, text in quotes and comments that hold the same word stay as they are. The plant map, the tests and the watch table name a variable by themselves: change it there too.
 - Deleting a variable that the diagram uses says in how many places first. Those places keep the name, and the build refuses them until you declare it again or change them.
 
@@ -42,8 +42,10 @@ Select one step. The button beside **Variables** has its name, and opens its lis
 
 1. **Add action** adds a new action to the step, or one that another step already runs.
 2. Choose its **qualifier**. `L` and `D` show a **time** beside it, which starts at `T#1s`: write a number and its unit, and `2s` becomes `T#2s`. The other qualifiers take none.
-3. Write the **name** of the action and its **body** in Structured Text, such as `Motor := TRUE;`. The build refuses an action with an empty body. What it finds wrong in the form of a body is said under it, and your text stays.
+3. Write the **name** of the action and its **body** in Structured Text, such as `Motor := TRUE;`. The build refuses an action with an empty body. What the build would refuse in a body, such as a missing `;` or a name that nobody declared, is said under it, and your text stays.
 4. Put the actions in order with **Move up** and **Move down**, and take one off with **Remove from the step**. An action that no step runs stays in the program and **Add action** offers it, unless its body is empty.
+
+The value that a body writes stays when the action stops. With `Motor := TRUE;` under `N`, `L` or `D`, the motor stays on after the action ends, because nothing writes it again. To turn it off when the step is left, add a second action to the step with the qualifier `P0` and the body `Motor := FALSE;`. To turn it off after a time while the step is still active, use one action with `N` and a condition, such as `Motor := Run.T < T#5s;`, and keep the action with `P0`. An action that is only the name of a `BOOL` variable, as in other tools, is not supported.
 
 An action is one thing, whatever the number of steps that run it: a change of its name or its body is a change in all of them, and the pane says how many there are.
 

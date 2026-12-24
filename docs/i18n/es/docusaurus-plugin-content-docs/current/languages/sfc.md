@@ -13,7 +13,7 @@ Un archivo SFC es un modelo de pasos, transiciones y acciones, no texto. La comp
 
 1. Abra un archivo SFC del proyecto, o cree uno con **Nuevo archivo**. Un diagrama nuevo empieza con un paso inicial llamado `Init`.
 2. Inserte una transición después del paso seleccionado y luego un paso después de esa transición. Pulse un elemento de la paleta (Paso, Paso inicial, Transición), arrástrelo al lienzo o use las teclas: `T` inserta una transición debajo del paso seleccionado y `S` un paso debajo de la transición seleccionada, cada uno conectado al que lo precede.
-3. Pulse `F2`, o haga doble clic, para nombrar un paso y escribir la condición de una transición. Una condición puede declarar su variable: [Declarar las variables](#declarar-las-variables).
+3. Pulse `F2`, o haga doble clic, para nombrar un paso y escribir la condición de una transición. Las dos formas piden la condición con la misma lista, que empieza con la condición que la transición tiene. Una condición puede declarar su variable: [Declarar las variables](#declarar-las-variables).
 4. Seleccione un paso y pulse `A`, o el botón con su nombre encima del diagrama, y dele las acciones que ejecuta: [Dar a un paso sus acciones](#dar-a-un-paso-sus-acciones).
 5. Cuando de un paso salen varias transiciones, seleccione cada una, pulse `A` y dele una prioridad.
 6. Compile el proyecto (`Ctrl+B`) y lea la pestaña Problemas. Un problema nombra el paso, la transición o la acción a la que se refiere, y al activarlo se selecciona ese elemento.
@@ -28,7 +28,7 @@ Las variables del programa están en un panel encima del diagrama. El botón **V
 - La **sección** es Entrada, Salida o Local. El **tipo** es uno de los elementales, un bloque de función de la biblioteca o un tipo que el proyecto declara.
 - Una variable de cualquier sección lleva **dirección** y **valor inicial**.
 - Una variable no puede tener el nombre de un paso.
-- La compilación juzga cada cambio antes de que el programa lo tome. Un nombre, un tipo, una dirección o un valor que ella rechazaría no se toma, y el panel dice cuál es y por qué.
+- La compilación juzga cada cambio antes de que el programa lo tome. Un nombre, un tipo, una dirección o un valor que ella rechazaría no se toma, y el panel dice cuál es y por qué. Una salida en la dirección de una entrada, o una entrada en la dirección de una salida, tampoco se toma. Dos variables que escriben la misma salida, y una dirección de otro tamaño que el tipo, se toman, y el panel lo advierte.
 - Un nombre nuevo se cambia también en el diagrama. Los miembros de otros bloques, el texto entre comillas y los comentarios con la misma palabra quedan como están. El mapa de planta, las pruebas y la tabla de observación nombran la variable por su cuenta: cámbiela también allí.
 - Al eliminar una variable que el diagrama usa, primero se dice en cuántos lugares. Esos lugares conservan el nombre, y la compilación los rechaza hasta que usted la declare de nuevo o los cambie.
 
@@ -42,8 +42,10 @@ Seleccione un paso. El botón que está junto a **Variables** lleva su nombre y 
 
 1. **Agregar acción** agrega al paso una acción nueva, o una que otro paso ya ejecuta.
 2. Elija su **calificador**. `L` y `D` muestran al lado un **tiempo**, que empieza en `T#1s`: escriba un número y su unidad, y `2s` pasa a ser `T#2s`. Los demás calificadores no llevan ninguno.
-3. Escriba el **nombre** de la acción y su **cuerpo** en texto estructurado, como `Motor := TRUE;`. La compilación rechaza una acción con el cuerpo vacío. Lo que encuentra mal en la forma de un cuerpo se dice debajo de él, y su texto se conserva.
+3. Escriba el **nombre** de la acción y su **cuerpo** en texto estructurado, como `Motor := TRUE;`. La compilación rechaza una acción con el cuerpo vacío. Lo que la compilación rechazaría en un cuerpo, como un `;` que falta o un nombre que nadie declaró, se dice debajo de él, y su texto se conserva.
 4. Ordene las acciones con **Subir** y **Bajar**, y quite una con **Quitar del paso**. Una acción que ningún paso ejecuta queda en el programa y **Agregar acción** la ofrece, salvo que su cuerpo esté vacío.
+
+El valor que un cuerpo escribe queda cuando la acción termina. Con `Motor := TRUE;` bajo `N`, `L` o `D`, el motor sigue encendido después de que la acción termina, porque nada lo vuelve a escribir. Para apagarlo al salir del paso, agregue al paso una segunda acción con el calificador `P0` y el cuerpo `Motor := FALSE;`. Para apagarlo después de un tiempo con el paso todavía activo, use una sola acción con `N` y una condición, como `Motor := Marcha.T < T#5s;`, y conserve la acción con `P0`. Una acción que es solo el nombre de una variable `BOOL`, como en otras herramientas, no está soportada.
 
 Una acción es una sola cosa, sean cuantos sean los pasos que la ejecutan: si cambia su nombre o su cuerpo, cambia en todos, y el panel dice cuántos son.
 

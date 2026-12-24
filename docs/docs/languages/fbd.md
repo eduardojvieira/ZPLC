@@ -28,7 +28,7 @@ The variables of the program are in a pane above the diagram. The **Variables** 
 - The **section** is Input, Output or Local. The **type** is one of the elementary types, a function block of the library, or a type that the project declares.
 - An Input and an Output have an **address** (`%IX0.0`, `%QX0.0`) and no initial value. A Local has an **initial value** and no address.
 - The instance of a standard block, such as a timer, is declared by the block itself and is not in the table.
-- The build judges each change before the program takes it. A name, a type, an address or a value that it would refuse is not taken, and the pane says which one it is and why.
+- The build judges each change before the program takes it. A name, a type, an address or a value that it would refuse is not taken, and the pane says which one it is and why. An output at the address of an input, or an input at the address of an output, is not taken either. Two variables that write the same output, and an address of another size than the type, are taken, and the pane warns about them.
 - A new name follows into the diagram. Members of other blocks, text in quotes and comments that hold the same word stay as they are. The plant map, the tests and the watch table name a variable by themselves: change it there too.
 - Deleting a variable that the diagram uses says in how many places first. Those places keep the name, and the build refuses them until you declare it again or change them.
 
