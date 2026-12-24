@@ -96,7 +96,7 @@ afterEach(async () => {
   await rm(persistRoot, { recursive: true, force: true });
 });
 
-const press = (key: 'toolbar.run.label' | 'toolbar.stop.label' | 'toolbar.reset.label') => dom.screen.getByRole('button', { name: new RegExp(dom.t(key)) });
+const press = (key: 'toolbar.run.label' | 'toolbar.stop.label' | 'toolbar.reset.label') => dom.screen.getByRole('button', { name: new RegExp(`^${dom.t(key)}\\b`) });
 const rail = () => dom.screen.getByRole('region', { name: dom.t('status.label') }).textContent;
 const notices = () => useNotifications.getState().items.map(({ status, title, detail }) => ({ status, title, detail }));
 

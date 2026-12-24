@@ -12,7 +12,7 @@
  * - Cleanup on unmount or mode change
  */
 
-import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useState, useEffect, useCallback, useMemo, useReducer, useRef, useSyncExternalStore } from 'react';
 import { monitoredKeys, subscribeMonitorKeys } from '../monitoring/registry';
 import { onNativeTraceCleared, useIDEStore } from '../store/useIDEStore';
 import { publishVmInfo, vmInfoNow } from '../store/vmInfo';
@@ -91,6 +91,7 @@ export function useDebugController(): DebugController {
   const traceBoundCompilerRunIdRef = useRef<number | null>(null);
   // Every push of breakpoints to the runtime (load, sync effect, reset) goes through this one syncer.
   const [breakpointSyncer] = useState(createBreakpointSyncer);
+  const [forcesEpoch, countForcesEpoch] = useReducer((count: number) => count + 1, 0);
 
   // Store selectors
   const debugMode = useIDEStore((state) => state.debug.mode);
@@ -628,6 +629,7 @@ export function useDebugController(): DebugController {
           await new Promise((r) => setTimeout(r, 200));
           connectionManager.resumePolling();
         }
+        countForcesEpoch();
       }
     },
     [
@@ -651,6 +653,7 @@ export function useDebugController(): DebugController {
   const start = useCallback(async () => {
     if (!adapterRef.current) return;
     await adapterRef.current.start();
+    countForcesEpoch();
   }, []);
 
   const stop = useCallback(async () => {
@@ -723,6 +726,8 @@ export function useDebugController(): DebugController {
       clearLiveValues();
       setCurrentExecution(null, null, null);
       throw err;
+    } finally {
+      countForcesEpoch();
     }
   }, [
     bindAdapterEventHandlers,
@@ -745,6 +750,7 @@ export function useDebugController(): DebugController {
     forcesUnconfirmed,
     watchVariables,
     debugMap,
+    forcesEpoch,
   });
 
   const setVirtualInput = useCallback(async (channel: number, value: number) => {
