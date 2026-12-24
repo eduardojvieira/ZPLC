@@ -71,7 +71,10 @@ export function isRecoveryContent(value: unknown): value is string {
   return typeof value === 'string' && value.length <= RECOVERY_LIMITS.maxContentChars;
 }
 
-/** Exactly `{ rootId, path, content }`, and `disk` when it is known: a relative project path that session documents also accept, and bounded text. */
+/**
+ * Exactly `{ rootId, path, content }`, and `disk` when it is known: a relative project path that session documents also accept,
+ * and bounded text.
+ */
 export function parseRecoveryWrite(value: unknown): RecoveryRequests['write'] | null {
   if (!isPlainObject(value) || !hasExactKeys(value, ['rootId', 'path', 'content', ...diskKey(value)])) return null;
   const { rootId, path, content, disk } = value;

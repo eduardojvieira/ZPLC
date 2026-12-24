@@ -72,7 +72,10 @@ export function createRecoveryStore(userDataPath: string, now: () => number = Da
       return entries.sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0));
     },
 
-    /** Keeps `content` as the recoverable state of `relative`, made from the text `disk` (null: no file). Rejects, and writes nothing, for anything it cannot keep. */
+    /**
+     * Keeps `content` as the recoverable state of `relative`, made from the text `disk` (null: no file).
+     * Rejects, and writes nothing, for anything it cannot keep.
+     */
     write(realPath: string, relative: string, content: string, disk?: string | null): Promise<void> {
       const mark = disk === undefined ? {} : { disk: disk === null ? null : digestOf(disk) };
       const entry = parseRecoveryEntry({ path: relative, content, savedAt: now(), ...mark });

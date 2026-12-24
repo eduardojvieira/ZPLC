@@ -2,7 +2,6 @@
  * The unsaved work outside the open text files, for what protects it (R4-14): the project settings, the scenes and their plant maps.
  * The recovery copies keep them, a restart after a crash puts them back, and autosave writes them, as "Save all" does.
  */
-import { sha256Text } from '../components/candidateSources';
 import { restoreSceneFile, sceneEditText, unsavedSceneFiles, usePlantEdit } from '../plant/editSession';
 import { sceneFilePaths } from '../plant/persistence/sceneFiles';
 import { t } from '../i18n';
@@ -10,6 +9,7 @@ import { parseAndMigrateProject } from '../project/projectModel';
 import type { ZPLCProjectV2 } from '../types';
 import { fileTreeFileId, readProjectConfig, readTextAt } from '../utils/fileSystem';
 import { seenText } from '../utils/seenOnDisk';
+import { sha256Text } from '../utils/sha256';
 import { sameContent } from './diskCheck';
 import { ask, useExternalConflicts } from './externalConflicts';
 import { useNotifications } from './notifications';
