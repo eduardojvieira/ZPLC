@@ -63,7 +63,6 @@ Sharing one resource between two requesters, so that two boxes never meet in the
 | at 40000 ms | `MergeLines.Done = true`, `MergeLines.HoldA = true`, `MergeLines.HoldB = true` |
 | always | `fact:itemsDropped = false`, `fact:itemsCollided = false` |
 | never, all of them together | `fact:count:EyeB = 2`, `fact:count:EyeZone = 1`, `MergeLines.HoldB = false` |
-| never, all of them together | `fact:count:EyeA = 1`, `fact:count:EyeZone = 2`, `MergeLines.HoldA = false` |
 
 ## Lessons that use this scene
 

@@ -63,7 +63,6 @@ Compartir un recurso entre dos solicitantes, de modo que dos cajas nunca coincid
 | a los 40000 ms | `MergeLines.Done = true`, `MergeLines.HoldA = true`, `MergeLines.HoldB = true` |
 | siempre | `fact:itemsDropped = false`, `fact:itemsCollided = false` |
 | nunca, todas a la vez | `fact:count:EyeB = 2`, `fact:count:EyeZone = 1`, `MergeLines.HoldB = false` |
-| nunca, todas a la vez | `fact:count:EyeA = 1`, `fact:count:EyeZone = 2`, `MergeLines.HoldA = false` |
 
 ## Lecciones que usan esta escena
 
