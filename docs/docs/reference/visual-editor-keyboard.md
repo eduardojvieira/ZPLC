@@ -94,7 +94,7 @@ The cursor is a cell of a rung, drawn as a blue frame. Clicking a cell puts it t
 
 ## Function Block Diagram editor
 
-The cursor is the selected block. The arrow keys without a modifier nudge the selected block on the canvas, as the canvas does; Tab moves between the blocks in the order of the file, and Enter or Space selects the one it reached. A command acts on what is selected, and on nothing when nothing is.
+The cursor is the selected block. The arrow keys without a modifier nudge the selected block on the canvas, as the canvas does; Tab moves between the blocks in the order of the file, and Enter or Space selects the one it reached. A command acts on what is selected, and changes nothing when nothing is. A new block still goes in then, beside the block that Tab reached.
 
 ### Moving the cursor
 
@@ -170,7 +170,7 @@ The cursor is the selected block. The arrow keys without a modifier nudge the se
 
 ## Sequential Function Chart editor
 
-The cursor is the selected step or transition. The arrow keys without a modifier nudge the selected element on the canvas, as the canvas does; Tab moves between the elements in the order of the file, and Enter or Space selects the one it reached. A command acts on what is selected, and on nothing when nothing is.
+The cursor is the selected step or transition. The arrow keys without a modifier nudge the selected element on the canvas, as the canvas does; Tab moves between the elements in the order of the file, and Enter or Space selects the one it reached. A command acts on what is selected, and changes nothing when nothing is. A new element still goes in then, below the one that Tab reached.
 
 ### Moving the cursor
 

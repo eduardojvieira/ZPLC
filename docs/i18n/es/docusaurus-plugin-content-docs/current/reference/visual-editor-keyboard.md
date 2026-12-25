@@ -94,7 +94,7 @@ El cursor es una celda de un peldaño, dibujada como un marco azul. Hacer clic e
 
 ## Editor de diagrama de bloques de función
 
-El cursor es el bloque seleccionado. Las flechas sin modificador desplazan el bloque seleccionado en el lienzo, como hace el lienzo; Tab pasa de un bloque a otro en el orden del archivo, y Enter o Espacio selecciona el bloque al que llegó. Un comando actúa sobre lo que está seleccionado, y sobre nada si no hay nada seleccionado.
+El cursor es el bloque seleccionado. Las flechas sin modificador desplazan el bloque seleccionado en el lienzo, como hace el lienzo; Tab pasa de un bloque a otro en el orden del archivo, y Enter o Espacio selecciona el bloque al que llegó. Un comando actúa sobre lo que está seleccionado, y no cambia nada si no hay nada seleccionado. Aun así, un bloque nuevo se puede insertar: va junto al bloque al que llegó Tab.
 
 ### Mover el cursor
 
@@ -170,7 +170,7 @@ El cursor es el bloque seleccionado. Las flechas sin modificador desplazan el bl
 
 ## Editor de diagrama funcional secuencial
 
-El cursor es el paso o la transición seleccionados. Las flechas sin modificador desplazan el elemento seleccionado en el lienzo, como hace el lienzo; Tab pasa de un elemento a otro en el orden del archivo, y Enter o Espacio selecciona el elemento al que llegó. Un comando actúa sobre lo que está seleccionado, y sobre nada si no hay nada seleccionado.
+El cursor es el paso o la transición seleccionados. Las flechas sin modificador desplazan el elemento seleccionado en el lienzo, como hace el lienzo; Tab pasa de un elemento a otro en el orden del archivo, y Enter o Espacio selecciona el elemento al que llegó. Un comando actúa sobre lo que está seleccionado, y no cambia nada si no hay nada seleccionado. Aun así, un elemento nuevo se puede insertar: va debajo del elemento al que llegó Tab.
 
 ### Mover el cursor
 

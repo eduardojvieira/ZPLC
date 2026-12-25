@@ -40,21 +40,24 @@ const EDITOR_CURSOR: Record<VisualEditor, L10n> = {
     en:
       'The cursor is the selected block. The arrow keys without a modifier nudge the selected block on the canvas, as the canvas does; ' +
       'Tab moves between the blocks in the order of the file, and Enter or Space selects the one it reached. A command acts on what is ' +
-      'selected, and on nothing when nothing is.',
+      'selected, and changes nothing when nothing is. A new block still goes in then, beside the block that Tab reached.',
     es:
       'El cursor es el bloque seleccionado. Las flechas sin modificador desplazan el bloque seleccionado en el lienzo, como hace el ' +
       'lienzo; Tab pasa de un bloque a otro en el orden del archivo, y Enter o Espacio selecciona el bloque al que llegó. Un comando ' +
-      'actúa sobre lo que está seleccionado, y sobre nada si no hay nada seleccionado.',
+      'actúa sobre lo que está seleccionado, y no cambia nada si no hay nada seleccionado. Aun así, un bloque nuevo se puede insertar: va ' +
+      'junto al bloque al que llegó Tab.',
   },
   sfc: {
     en:
       'The cursor is the selected step or transition. The arrow keys without a modifier nudge the selected element on the canvas, as ' +
       'the canvas does; Tab moves between the elements in the order of the file, and Enter or Space selects the one it reached. A ' +
-      'command acts on what is selected, and on nothing when nothing is.',
+      'command acts on what is selected, and changes nothing when nothing is. A new element still goes in then, below the one that Tab ' +
+      'reached.',
     es:
       'El cursor es el paso o la transición seleccionados. Las flechas sin modificador desplazan el elemento seleccionado en el ' +
       'lienzo, como hace el lienzo; Tab pasa de un elemento a otro en el orden del archivo, y Enter o Espacio selecciona el elemento ' +
-      'al que llegó. Un comando actúa sobre lo que está seleccionado, y sobre nada si no hay nada seleccionado.',
+      'al que llegó. Un comando actúa sobre lo que está seleccionado, y no cambia nada si no hay nada seleccionado. Aun así, un elemento ' +
+      'nuevo se puede insertar: va debajo del elemento al que llegó Tab.',
   },
 };
 
