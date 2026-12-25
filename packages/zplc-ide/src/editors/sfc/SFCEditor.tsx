@@ -575,6 +575,15 @@ function SFCEditorInner({
         : undefined,
   });
 
+  // the canvas was rebuilt from the document (a paste, an undo, a redo): the keys go to what is selected now
+  const { followSelection } = keyboard;
+  const followed = useRef(initialNodes);
+  useEffect(() => {
+    if (followed.current === initialNodes) return;
+    followed.current = initialNodes;
+    followSelection();
+  }, [followSelection, initialNodes]);
+
   // The context menu of the canvas, of a step or transition and of a wire: the commands of the key table (UX-033)
   const menu = useCanvasContextMenu({
     editor: 'sfc',

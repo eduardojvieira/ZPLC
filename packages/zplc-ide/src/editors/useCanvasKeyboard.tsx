@@ -100,6 +100,8 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
   /** Runs a key of the table that React Flow would also read (the arrows move the focused node) before the node sees it. */
   onKeyDownCapture: (event: ReactKeyboardEvent<HTMLElement>) => void;
   run: (command: string, argument?: Argument) => void;
+  /** To call when the canvas was rebuilt from the document: the focus goes to what is selected now. */
+  followSelection: () => void;
   overlay: ReactElement | null;
   status: ReactElement;
 } {
@@ -110,6 +112,48 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
   const [status, setStatus] = useState('');
   // what a command refused, or did otherwise than asked, is on the screen until the next command or until it is dismissed
   const [shown, setShown] = useState<{ text: string; refused: boolean } | null>(null);
+
+  // Gives a node the focus. The list that was just answered is still being removed in the first frame, and the canvas draws a new node
+  // hidden until it has measured it: a node that is hidden cannot take the focus, so the focus is asked for until it holds.
+  const seat = useCallback(
+    (id: string): void => {
+      const focus = (attempt: number) =>
+        requestAnimationFrame(() => {
+          if (document.querySelector('[data-keyboard-picker]')) {
+            if (attempt < 30) focus(attempt + 1);
+            return;
+          }
+          const wrapper = wrapperRef.current;
+          const target = [...(wrapper?.querySelectorAll<HTMLElement>('.react-flow__node') ?? [])].find(
+            (element) => element.getAttribute('data-id') === id,
+          );
+          // the browser would scroll the canvas to it, and React Flow undoes that scroll: the canvas is moved instead
+          target?.focus({ preventScroll: true });
+          if (target && document.activeElement === target) return bringIntoView(id);
+          // until the node can take it, the canvas holds the focus, so that the next key is still a key of the editor
+          if (!wrapper?.contains(document.activeElement)) wrapper?.focus();
+          if (target && attempt < 30) focus(attempt + 1);
+        });
+      focus(0);
+    },
+    [bringIntoView, wrapperRef],
+  );
+
+  /**
+   * The focus goes to what is selected, after a change that was not a key on it: a paste, an undo, a redo. A key acts on the node that has
+   * the focus, so one left on the node of before would delete that one. The canvas takes it at once, and a single node in the next frame.
+   */
+  const followSelection = useCallback(() => {
+    const wrapper = wrapperRef.current;
+    const held = document.activeElement;
+    if (!wrapper || (held && held !== document.body && (!wrapper.contains(held) || keysBelongToControl(held)))) return;
+    const nodes = (nodesRef.current ?? []).filter((node) => node.selected);
+    if (nodes.length === 0 && !(edgesRef.current ?? []).some((edge) => edge.selected)) return;
+    const holder = held?.closest('.react-flow__node')?.getAttribute('data-id');
+    if (nodes.some((node) => node.id === holder)) return;
+    wrapper.focus({ preventScroll: true });
+    if (nodes.length === 1) seat(nodes[0]!.id);
+  }, [edgesRef, nodesRef, seat, wrapperRef]);
 
   const apply = useCallback(
     (outcome: CanvasOutcome, announced = false) => {
@@ -160,29 +204,10 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
         // one, and a key typed in that gap is lost: the canvas takes the focus now, in the handler of the key (nightly 47592425973)
         const holder = document.activeElement?.closest('.react-flow__node');
         if (holder && holder.getAttribute('data-id') !== id && wrapperRef.current?.contains(holder)) wrapperRef.current.focus();
-        // The list that was just answered is still being removed in the first frame, and the canvas draws a new node hidden
-        // until it has measured it: a node that is hidden cannot take the focus, so the focus is asked for until it holds.
-        const focus = (attempt: number) =>
-          requestAnimationFrame(() => {
-            if (document.querySelector('[data-keyboard-picker]')) {
-              if (attempt < 30) focus(attempt + 1);
-              return;
-            }
-            const wrapper = wrapperRef.current;
-            const target = [...(wrapper?.querySelectorAll<HTMLElement>('.react-flow__node') ?? [])].find(
-              (element) => element.getAttribute('data-id') === id,
-            );
-            // the browser would scroll the canvas to it, and React Flow undoes that scroll: the canvas is moved instead
-            target?.focus({ preventScroll: true });
-            if (target && document.activeElement === target) return bringIntoView(id);
-            // until the node can take it, the canvas holds the focus, so that the next key is still a key of the editor
-            if (!wrapper?.contains(document.activeElement)) wrapper?.focus();
-            if (target && attempt < 30) focus(attempt + 1);
-          });
-        focus(0);
+        seat(id);
       }
     },
-    [bringIntoView, commands, commentOf, commit, decorate, show, wrapperRef],
+    [commands, commentOf, commit, decorate, seat, show, wrapperRef],
   );
 
   const run = useCallback(
@@ -296,9 +321,10 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
         emptyText={ask.kind === 'connect' ? t('editors.canvas.noWire') : undefined}
         onChoose={choose}
         onCancel={() => setAsk(null)}
+        onLeave={followSelection}
       />
     );
-  }, [ask, commands, readOnly, run]);
+  }, [ask, commands, followSelection, readOnly, run]);
 
   const statusRegion = (
     <>
@@ -312,5 +338,5 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
       )}
     </>
   );
-  return { onKeyDown, onKeyDownCapture, run, overlay, status: statusRegion };
+  return { onKeyDown, onKeyDownCapture, run, followSelection, overlay, status: statusRegion };
 }

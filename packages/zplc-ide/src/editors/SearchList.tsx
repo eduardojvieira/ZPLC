@@ -33,6 +33,8 @@ export interface SearchListProps extends PickerOptions {
   onChoose: (item: PickerItem) => void;
   /** What the place held was chosen again; the same as leaving when absent. */
   onKeep?: () => void;
+  /** Gives the focus back when the list is gone; to where it was when absent. */
+  onLeave?: () => void;
   onCancel: () => void;
 }
 
@@ -50,6 +52,7 @@ export default function SearchList({
   onChoose,
   onCancel,
   onKeep = onCancel,
+  onLeave,
 }: SearchListProps) {
   const [state, setState] = useState<PickerState>(() => pickerQuery(INITIAL_PICKER, initial));
   const input = useRef<HTMLInputElement>(null);
@@ -66,6 +69,10 @@ export default function SearchList({
 
   // set while the focus is being given back, so that the blur that causes is not taken for the user leaving
   const leaving = useRef(false);
+  const leave = useRef(onLeave);
+  useEffect(() => {
+    leave.current = onLeave;
+  }, [onLeave]);
   useEffect(() => {
     leaving.current = false;
     // where the focus was when the list opened; a second run of this effect (development re-mounts it) must not take the box itself
@@ -77,7 +84,9 @@ export default function SearchList({
       leaving.current = true;
       // the focus goes back to where it was, unless the command that was chosen has already put it somewhere else
       const held = document.activeElement;
-      if (back?.isConnected && (!held || held === document.body)) back.focus?.({ preventScroll: true });
+      if (held && held !== document.body) return;
+      if (leave.current) leave.current();
+      else if (back?.isConnected) back.focus?.({ preventScroll: true });
     };
   }, []);
 
