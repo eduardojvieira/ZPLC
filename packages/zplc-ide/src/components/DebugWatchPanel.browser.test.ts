@@ -108,7 +108,8 @@ describe('the rows of the Watch table keep their place when the forces come and 
       const hold = (paths: string[], more = '') =>
         app.eval(
           `import('/src/store/useIDEStore.ts').then(({ useIDEStore }) => { const s = useIDEStore.getState(); useIDEStore.setState({ ` +
-            `debug: { ...s.debug, forcedValues: new Map(${JSON.stringify(paths)}.map((path, address) => [path, { path, address, type: 'BOOL', ` +
+            `debug: { ...s.debug, ` +
+            `forcedValues: new Map(${JSON.stringify(paths)}.map((path, address) => [path, { path, address, type: 'BOOL', ` +
             `bytesHex: '00', state: 'forced' }])) ${more} } }); return new Promise((done) => setTimeout(() => done(true), 200)); })`,
         );
       await hold([], `, watchVariables: ['Start', ...Array.from({ length: 40 }, (_, i) => 'Extra' + i)]`);
