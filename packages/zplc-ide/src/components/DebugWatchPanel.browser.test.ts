@@ -92,6 +92,50 @@ describe('the word after a forced Watch value speaks the language of the interfa
   }
 });
 
+// The banner of the forces came above the table and pushed every row down: a click on another row right after a force hit the wrong one.
+describe('the rows of the Watch table keep their place when the forces come and go', () => {
+  for (const [width, height, locale] of [
+    [1440, 900, 'en'],
+    [1024, 768, 'es'],
+  ] as const) {
+    test(`with the first force, a second one and none, at ${width} by ${height} in ${locale}`, async () => {
+      const app = await browserApp();
+      await app.cdp.command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await app.open({ name: 'main.st', language: 'ST', content: ST }, locale);
+      await app.eval(SEED);
+      const hold = (paths: string[], more = '') =>
+        app.eval(
+          `import('/src/store/useIDEStore.ts').then(({ useIDEStore }) => { const s = useIDEStore.getState(); useIDEStore.setState({ debug: ` +
+            `{ ...s.debug, forcedValues: new Map(${JSON.stringify(paths)}.map((path, address) => [path, { path, address, type: 'BOOL', ` +
+            `bytesHex: '00', state: 'forced' }])) ${more} } }); return new Promise((done) => setTimeout(() => done(true), 200)); })`,
+        );
+      await hold([], `, watchVariables: ['Start', ...Array.from({ length: 40 }, (_, i) => 'Extra' + i)]`);
+      const TAB = `document.querySelector('[role="tabpanel"][aria-labelledby="console-tab-watch"]')`;
+      await app.until('the long list', `${TAB}?.querySelectorAll('tbody tr').length > 40`);
+      const tops = () =>
+        app.eval<number[]>(
+          `[...${TAB}.querySelectorAll('tbody tr')].slice(0, 3).map((row) => Math.round(row.getBoundingClientRect().top))`,
+        );
+      const before = await tops();
+      for (const paths of [['Start'], ['Start', 'Extra0'], []]) {
+        await hold(paths);
+        expect(await tops()).toEqual(before);
+      }
+      // with a long list scrolled to its end the banner is still in view, whole, and its button can be pressed
+      await hold(['Start']);
+      const shown = await app.eval<{ inView: boolean; onTop: boolean; text: string }>(
+        `(() => { const tab = ${TAB}; tab.scrollTop = tab.scrollHeight; void tab.offsetHeight; ` +
+          `const banner = tab.querySelector('[data-forces]'); const at = banner.getBoundingClientRect(); const view = tab.getBoundingClientRect(); ` +
+          `const button = banner.querySelector('button').getBoundingClientRect(); ` +
+          `return { inView: at.top >= view.top - 1 && at.bottom <= view.bottom + 1, text: banner.textContent, ` +
+          `onTop: banner.contains(document.elementFromPoint(button.left + button.width / 2, button.top + button.height / 2)) }; })()`,
+      );
+      expect(shown).toMatchObject({ inView: true, onTop: true });
+      expect(shown.text).toContain('1 ');
+    });
+  }
+});
+
 // The head of the Watch table stays in view while the tab scrolls a long list, so the columns keep their names.
 describe('the head of a long Watch list', () => {
   test('stays at the top of the tab while the tab scrolls to the end of the list', async () => {
