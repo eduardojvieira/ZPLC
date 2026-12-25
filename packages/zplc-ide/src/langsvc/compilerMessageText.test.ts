@@ -738,7 +738,8 @@ describe('the messages of the compiler in the language of the interface', () => 
     };
     expect(said('Motor', 'TRUE')).toEqual([
       "SFC action 'a1' body: Expected := after assignment target, got the end of the text",
-      "Instrucciones de la acción 'a1': Falta := después del nombre y se encontró el final del texto: := da un valor a una variable; = solo compara",
+      "Instrucciones de la acción 'a1': Falta := después del nombre y se encontró el final del texto: " +
+        ':= da un valor a una variable; = solo compara',
     ]);
     expect(said('Motor := TRUE', 'TRUE')[1]).toBe("Instrucciones de la acción 'a1': Falta ; antes del final del texto");
     expect(said('Motor := TRUE;', 'Motor AND')).toEqual([
