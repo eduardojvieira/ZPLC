@@ -1,11 +1,25 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import type { Layout, usePanelCallbackRef } from 'react-resizable-panels';
-import { onLayoutSizesReset, readSidebarWidths, writeSidebarWidths, type SidebarWidths } from '../utils/layoutStorage';
+import { onLayoutSizesReset, readSidebarWidths, SIDEBAR_MIN_WIDTH, writeSidebarWidths, type SidebarWidths } from '../utils/layoutStorage';
+import { COMPACT_MAX_WIDTH } from './shellDensity';
 
 type Sidebar = keyof SidebarWidths;
 type Panel = ReturnType<typeof usePanelCallbackRef>[0];
 const SIDEBARS: readonly Sidebar[] = ['primary', 'secondary'];
 export const SIDEBAR_DEFAULT_WIDTH = 280;
+/** The editor never gets narrower than this for a sidebar. */
+export const EDITOR_MIN_WIDTH = Math.round(COMPACT_MAX_WIDTH / 3);
+
+/**
+ * The widths of the two sidebars in the room there is for both; 0 is a hidden one. When the wanted widths do not fit, the secondary one
+ * gives way first and the primary one after it, each down to its minimum, so a window width always gives the same sidebars.
+ */
+export function fitSidebars(wanted: Record<Sidebar, number>, room: number): Record<Sidebar, number> {
+  const shrink = (width: number, left: number): number => (width === 0 ? 0 : Math.min(width, Math.max(SIDEBAR_MIN_WIDTH, left)));
+  const secondary = shrink(wanted.secondary, room - wanted.primary);
+  return { primary: shrink(wanted.primary, room - secondary), secondary };
+}
+
 /** The element of the group that holds the sidebars and the editor: the first one in the frame of the shell. */
 const groupOf = (frame: HTMLElement | null): HTMLElement | null => frame?.querySelector<HTMLElement>('[data-group]') ?? null;
 
@@ -40,11 +54,17 @@ export function useSidebarWidths(
     // a window that is hidden or not laid out yet has no width to give a sidebar a part of: this runs again when it has one
     if (frame.current && group === 0) return;
     chosen.current ??= readSidebarWidths(group);
-    for (const id of SIDEBARS) {
+    const wanted = (id: Sidebar): number => {
       const panel = panels.current[id];
-      const width = chosen.current?.[id] ?? SIDEBAR_DEFAULT_WIDTH;
-      if (panel && !panel.isCollapsed() && Math.abs(panel.getSize().inPixels - width) > 1) panel.resize(`${width}px`);
-    }
+      return panel && !panel.isCollapsed() ? (chosen.current?.[id] ?? SIDEBAR_DEFAULT_WIDTH) : 0;
+    };
+    const fit = fitSidebars(
+      { primary: wanted('primary'), secondary: wanted('secondary') },
+      // one pixel to spare: the library keeps rounded shares, and at the exact minimum of the editor it takes a pixel from a sidebar
+      frame.current ? group - EDITOR_MIN_WIDTH - 1 : Infinity,
+    );
+    // both fit together, so the second resize takes nothing from the first
+    for (const id of SIDEBARS) if (fit[id] > 0) panels.current[id]!.resize(`${fit[id]}px`);
   }, []);
 
   useEffect(
@@ -71,23 +91,19 @@ export function useSidebarWidths(
     if (first || hide.length + show.length > 0) restore();
   }, [primary, primaryVisible, secondary, secondaryVisible, restore]);
 
-  // The library lays the group out when its own observer sees the new width; the widths are given back in the frame after that.
+  // At once, as the library's own observer does, so that no frame shows a sidebar scaled or squeezed. A resize of a panel lays the group
+  // out for its new width first, so it does not matter which of the two observers runs before the other.
   useEffect(() => {
     const element = groupOf(frame.current);
     if (!element || typeof ResizeObserver === 'undefined') return undefined;
     let width = element.offsetWidth;
-    let pending = 0;
     const observer = new ResizeObserver(() => {
       if (element.offsetWidth === width) return;
       width = element.offsetWidth;
-      cancelAnimationFrame(pending);
-      pending = requestAnimationFrame(restore);
+      restore();
     });
     observer.observe(element);
-    return () => {
-      observer.disconnect();
-      cancelAnimationFrame(pending);
-    };
+    return () => observer.disconnect();
   }, [restore]);
 
   const moved = useCallback((sidebar: Sidebar) => {
@@ -106,7 +122,14 @@ export function useSidebarWidths(
       const before = shares.current;
       shares.current = layout;
       if (!meta.isUserInteraction) return;
-      for (const id of SIDEBARS) if (Math.abs((layout[id] ?? 0) - (before[id] ?? 0)) > 0.05) moved(id);
+      const change = (id: Sidebar): number => (layout[id] ?? 0) - (before[id] ?? 0);
+      for (const [id, other] of [
+        ['primary', 'secondary'],
+        ['secondary', 'primary'],
+      ] as const) {
+        // a sidebar that shrinks while the other grows gives way to it: the person moved the other one
+        if (Math.abs(change(id)) > 0.05 && !(change(id) < 0 && change(other) > 0.05)) moved(id);
+      }
     },
     [moved],
   );

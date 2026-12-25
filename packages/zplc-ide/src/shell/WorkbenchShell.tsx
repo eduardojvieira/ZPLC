@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useRef, type ComponentType } from 'react';
 import { Group, Panel, useGroupCallbackRef, usePanelCallbackRef, type PanelSize } from 'react-resizable-panels';
-import { SIDEBAR_DEFAULT_WIDTH, useSidebarWidths } from './useSidebarWidths';
+import { EDITOR_MIN_WIDTH, SIDEBAR_DEFAULT_WIDTH, useSidebarWidths } from './useSidebarWidths';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { LearnHome } from '../components/LearnHome';
 import { LearnReadingView } from '../components/LearnReadingView';
@@ -24,7 +24,7 @@ import { workspaceLayoutFrom } from '../utils/sessionState';
 import { ActivityRail } from './ActivityRail';
 import { PrimarySidebar, SecondarySidebar } from './Sidebars';
 import { claimLostFocus } from './claimLostFocus';
-import { COMPACT_MAX_WIDTH, useShellDensity } from './shellDensity';
+import { useShellDensity } from './shellDensity';
 
 interface WorkbenchShellProps {
   EditorArea: ComponentType<{ debugController?: DebugController }>;
@@ -191,7 +191,6 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
             maxSize={`${SIDEBAR_MAX_WIDTH}px`}
             collapsible
             collapsedSize={0}
-            groupResizeBehavior="preserve-pixel-size"
             onResize={follow(primaryVisible, setPrimaryVisible)}
             className="overflow-hidden"
           >
@@ -205,7 +204,7 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
             trailing="center"
             onMoved={primaryMoved}
           />
-          <Panel id="center" minSize={`${Math.round(COMPACT_MAX_WIDTH / 3)}px`} className="overflow-hidden">
+          <Panel id="center" minSize={`${EDITOR_MIN_WIDTH}px`} className="overflow-hidden">
             <Group
               orientation="vertical"
               className="h-full min-w-0"
@@ -268,7 +267,6 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
             maxSize={`${SIDEBAR_MAX_WIDTH}px`}
             collapsible
             collapsedSize={0}
-            groupResizeBehavior="preserve-pixel-size"
             onResize={follow(secondaryVisible, setSecondaryVisible)}
             className="overflow-hidden"
           >

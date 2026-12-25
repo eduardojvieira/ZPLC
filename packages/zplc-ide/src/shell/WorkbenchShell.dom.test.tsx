@@ -12,7 +12,7 @@ const { WorkbenchShell } = await import('./WorkbenchShell');
 const { useSidebarWidths } = await import('./useSidebarWidths');
 const { useLearnUi } = await import('../learn/learnUi');
 const { useIDEStore } = await import('../store/useIDEStore');
-const { resetLayoutSizes } = await import('../utils/layoutStorage');
+const { resetLayoutSizes, SIDEBAR_WIDTHS_KEY } = await import('../utils/layoutStorage');
 const { LESSON_INDEX } = await import('../generated/lessonIndex');
 
 const FRESH_LAYOUT = {
@@ -504,6 +504,19 @@ describe('WorkbenchShell sidebar widths the person chose (UX-017, UX-023)', () =
     });
   });
 
+  it('UX-017 the rule holds again on the next change of the window after the person made the secondary sidebar take from the other', async () => {
+    save('{"primary":440,"secondary":370}');
+    await inWindow(1130, async (to) => {
+      expect(widths()).toEqual([440, 322]);
+      await press('secondary-separator', 'ArrowLeft');
+      expect(widthOf('primary')).toBeLessThan(440);
+      await to(1131);
+      expect(widths()).toEqual([440, 323]);
+      await to(1129);
+      expect(widths()).toEqual([440, 321]);
+    });
+  });
+
   it('UX-017 a sidebar that gives way to the one the person moves keeps the width that was chosen for it', async () => {
     await inWindow(1366, async (to) => {
       await press('secondary-separator', 'ArrowLeft', 2);
@@ -513,6 +526,112 @@ describe('WorkbenchShell sidebar widths the person chose (UX-017, UX-023)', () =
       expect(widthOf('secondary')).toBeLessThan(chosen);
       await to(1600);
       expect(widthOf('secondary')).toBe(chosen);
+    });
+  });
+
+  /** The sidebars in the frame in which the window changes its width: the frame after it does not come. */
+  const firstFrameAt = async (width: number, mocks: Mocks) => {
+    const nextFrame = globalThis.requestAnimationFrame;
+    globalThis.requestAnimationFrame = () => 0;
+    try {
+      await dom.act(async () => {
+        mocks.setGroupWidth(width);
+        mocks.flushResizeObservers();
+      });
+      return widths();
+    } finally {
+      globalThis.requestAnimationFrame = nextFrame;
+    }
+  };
+  const saved = () => JSON.parse(localStorage.getItem(SIDEBAR_WIDTHS_KEY) ?? 'null') as Record<string, number> | null;
+  const save = (widths: string) => localStorage.setItem(SIDEBAR_WIDTHS_KEY, widths);
+
+  it('UX-017 widths that do not fit together settle: every return to a window width shows the same, and they stay chosen', async () => {
+    save('{"primary":520,"secondary":520}');
+    await inWindow(1366, async (to) => {
+      const first = widths();
+      for (const width of [1367, 1130, 1024, 1900]) {
+        await to(width);
+        await to(1366);
+        expect([width, widths()]).toEqual([width, first]);
+      }
+      await to(1900);
+      expect(widths()).toEqual([520, 520]);
+      expect(saved()).toEqual({ primary: 520, secondary: 520 });
+    });
+  });
+
+  it.each([
+    ['primary-separator', 'ArrowLeft', 'secondary'],
+    ['secondary-separator', 'ArrowRight', 'primary'],
+  ] as const)('UX-017 a key on the %s in a window that squeezes changes one chosen width', async (separator, key, other) => {
+    save('{"primary":420,"secondary":410}');
+    await inWindow(1366, async (to) => {
+      await to(1130);
+      await press(separator, key);
+      expect(saved()![other]).toBe(other === 'primary' ? 420 : 410);
+      await to(1600);
+      expect(widthOf(other)).toBe(other === 'primary' ? 420 : 410);
+    });
+  });
+
+  it('UX-017 the first drag after a restart keeps the saved width of the other sidebar, shown or hidden', async () => {
+    for (const hidden of [false, true]) {
+      save('{"primary":300,"secondary":410}');
+      await inWindow(1366, async () => {
+        if (hidden) await dom.act(async () => useShellLayout.getState().toggleSecondary());
+        await press('primary-separator', 'ArrowRight');
+        expect([hidden, saved()]).toEqual([hidden, { primary: widthOf('primary'), secondary: 410 }]);
+        if (hidden) await dom.act(async () => useShellLayout.getState().toggleSecondary());
+        await dom.settle();
+        expect([hidden, widthOf('secondary')]).toEqual([hidden, 410]);
+      });
+    }
+  });
+
+  it('UX-017 absurd saved widths open the shell with usable sidebars', async () => {
+    for (const [entry, expected] of [
+      ['{"primary":-50,"secondary":1e300}', [200, 520]],
+      ['{"primary":0,"secondary":280.4}', [280, 280]],
+      ['{"primary":440,"secondary":null}', [280, 280]],
+      ['[]', [280, 280]],
+      ['{"primary":NaN}', [280, 280]],
+    ] as const) {
+      save(entry);
+      await inWindow(1366, async () => expect([entry, widths()]).toEqual([entry, [...expected]]));
+    }
+  });
+
+  it('UX-017 a sidebar closed with Home on its separator opens again at the width from before', async () => {
+    save('{"primary":420}');
+    await inWindow(1366, async (_, mocks) => {
+      await press('primary-separator', 'Home');
+      await dom.act(async () => mocks.flushResizeObservers());
+      await dom.settle();
+      expect([widthOf('primary'), useShellLayout.getState().primaryVisible]).toEqual([0, false]);
+      await dom.act(async () => useShellLayout.getState().togglePrimary());
+      await dom.settle();
+      expect(widthOf('primary')).toBe(420);
+    });
+  });
+
+  it('SHL-007 leaving a maximised document gives the chosen widths back, and Reset layout forgets them', async () => {
+    save('{"primary":420,"secondary":350}');
+    await inWindow(1366, async (to) => {
+      await dom.act(async () => useShellLayout.getState().maximise(false));
+      await to(1500);
+      expect(widths()).toEqual([0, 0]);
+      await dom.act(async () => void useShellLayout.getState().leaveMaximise());
+      await dom.settle();
+      expect(widths()).toEqual([420, 350]);
+      await dom.act(async () => {
+        useShellLayout.getState().reset();
+        resetLayoutSizes();
+      });
+      await dom.settle();
+      expect([widthOf('primary'), saved()]).toEqual([280, null]);
+      await to(1366);
+      expect(widthOf('primary')).toBe(280);
     });
   });
 
@@ -581,20 +700,23 @@ describe('WorkbenchShell sidebar widths the person chose (UX-017, UX-023)', () =
   });
 
   it('UX-023 the sidebars do not scale with the window while it changes, not even for one frame', async () => {
+    // the observer of the library runs before the one of the shell, or after it once a sidebar was closed and opened
+    for (const reopened of [false, true]) {
+      await inWindow(1366, async (_, mocks) => {
+        for (let time = 0; reopened && time < 2; time++) {
+          await dom.act(async () => useShellLayout.getState().toggleSecondary());
+          await dom.settle();
+        }
+        expect(await firstFrameAt(1600, mocks)).toEqual([280, 280]);
+      });
+    }
+  });
+
+  it('UX-023 the primary sidebar is not squeezed while a window shrinks below what both need, not even for one frame', async () => {
+    save('{"primary":440,"secondary":370}');
     await inWindow(1366, async (_, mocks) => {
-      expect(widths()).toEqual([280, 280]);
-      // the frame in which the shell gives the widths back does not come: what is on screen until then is the library's
-      const nextFrame = globalThis.requestAnimationFrame;
-      globalThis.requestAnimationFrame = () => 0;
-      try {
-        await dom.act(async () => {
-          mocks.setGroupWidth(1600);
-          mocks.flushResizeObservers();
-        });
-        expect(widths()).toEqual([280, 280]);
-      } finally {
-        globalThis.requestAnimationFrame = nextFrame;
-      }
+      expect(await firstFrameAt(1130, mocks)).toEqual([440, 1130 - 440 - 367 - 1]);
+      expect(await firstFrameAt(1110, mocks)).toEqual([440, 1110 - 440 - 367 - 1]);
     });
   });
 });
@@ -951,9 +1073,11 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
     const before = details().map((_, index) => index % 2 === 0);
     expect(before.length).toBeGreaterThan(2);
     await dom.act(async () => details().forEach((element, index) => (element.open = before[index]!)));
+    const scroller = () => document.getElementById('learn-title')!.closest('.overflow-y-auto')!;
+    scroller().scrollTop = 240;
     for (const width of [1024, 1366]) {
       await resize(width);
-      expect([width, details().map((element) => element.open)]).toEqual([width, before]);
+      expect([width, scroller().scrollTop, details().map((element) => element.open)]).toEqual([width, 240, before]);
     }
   });
 
