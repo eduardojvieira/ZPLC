@@ -12,7 +12,7 @@
       "key": "objective",
       "title": "Objetivo",
       "body": "En src/MergeLines.ld.json, haga que dos alimentadores compartan una cinta de salida. Una sola línea a la vez recibe el turno, llamado concesión: la línea A primero cuando ambas esperan. Una línea puede recibirla solo mientras la otra no la tiene y la zona de fusión está vacía, y la pierde cuando su caja ha salido de la zona. GrantA y GrantB están declaradas para esto.",
-      "checkpoint": "HoldA y HoldB son verdaderas salvo que esa línea tenga la concesión, así que los dos topes retráctiles nunca están abiertos a la vez."
+      "checkpoint": "HoldA y HoldB son verdaderas salvo que esa línea tenga la concesión y su caja no haya pasado todavía, así que los dos topes retráctiles nunca están abiertos a la vez."
     },
     {
       "key": "predict",

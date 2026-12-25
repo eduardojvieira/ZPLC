@@ -4,68 +4,23 @@
  * for byte. The golden was recorded on the code before the change.
  *
  * The rule (owner, 2026-12-25): the golden watches the translator, so an entry is recorded again only when its diagram changed on
- * purpose, and every commit that records shows that the entries it changes are those of the diagrams that changed, and no other:
+ * purpose. ci.yml checks it from the merge base of the branch: the old diagram still gives the old entry, so the translator is the same.
  *
  *   ZPLC_RECORD_ST_GOLDEN=1 bun test src/transpiler/stGolden.test.ts     records, in packages/zplc-ide
- *   bun tools/ci/reference-records.ts <before> [<after>]                 shows it, and fails when an entry has no diagram that changed
+ *   bun tools/ci/reference-records.ts <base>                             checks the entries that changed; it says what it cannot see
  *
  * When the translator itself changes, the entries that change need a decision of the owner.
  */
 import { describe, expect, it } from 'bun:test';
-import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join, relative, resolve, sep } from 'node:path';
 
-import { transpileToST, type PLCLanguage } from '../compiler';
-import type { ProjectSourceFile } from '../models/projectBlocks';
-import { collectProjectBlocks } from '../models/projectBlocks';
 import { box, coil, contact, ldFile, variable } from './ldFunctionFixture';
+import { goldenEntry, NOW_TRANSLATED, translated, walk, type GoldenEntry } from './stGoldenRecord';
 
 const ROOT = resolve(import.meta.dir, '../../../..');
 const GOLDEN = join(import.meta.dir, 'golden', 'st-golden.json');
 const SCANNED = ['packages/zplc-ide/lessons', 'packages/zplc-ide/projects', 'conformance/lng', 'tools/hil'];
-
-/**
- * Files that were refused only because FBD did not place a standard function (SQRT). D-37 removed that premise: the case now places a
- * COMM_PUBLISH, which the transpiler translates and the build refuses by name, so it is no longer the file the golden recorded.
- */
-const NOW_TRANSLATED = new Set(['conformance/lng/lng-002-fbd-catalogue-type-not-buildable.fbd.json']);
-
-interface Entry {
-  sha256: string;
-  success: boolean;
-  text: string;
-}
-
-function walk(dir: string): string[] {
-  return readdirSync(dir)
-    .sort()
-    .flatMap((name) => {
-      const path = join(dir, name);
-      return statSync(path).isDirectory() ? (name === 'node_modules' ? [] : walk(path)) : [path];
-    });
-}
-
-/** The ST sources of the project a file belongs to (the folder of its zplc.json, else its own folder): the blocks it may place. */
-function projectSources(file: string): ProjectSourceFile[] {
-  let dir = dirname(file);
-  for (let up = dir; up.startsWith(ROOT) && up !== ROOT; up = dirname(up)) {
-    if (existsSync(join(up, 'zplc.json'))) {
-      dir = up;
-      break;
-    }
-  }
-  const files = dir === dirname(file) ? readdirSync(dir).map((name) => join(dir, name)) : walk(dir);
-  return files
-    .filter((path) => path.endsWith('.st'))
-    .map((path) => ({ name: path, path, content: readFileSync(path, 'utf8'), language: 'ST' }));
-}
-
-function entry(content: string, language: PLCLanguage, sources: ProjectSourceFile[] = []): Entry {
-  const result = transpileToST(content, language, undefined, collectProjectBlocks(sources));
-  const text = result.success ? result.source : result.errors.join('\n');
-  return { sha256: createHash('sha256').update(text).digest('hex'), success: result.success, text };
-}
 
 // =============================================================================
 // Synthetic fixtures: the functions no file of the repository places (FBD MAX, NAND, NOR, MOD) and every Ladder box
@@ -161,28 +116,28 @@ const LD_FIXTURES: Record<string, string> = Object.fromEntries(
   ]),
 );
 
-function current(): Record<string, Entry> {
-  const entries: Record<string, Entry> = {};
+function current(): Record<string, GoldenEntry> {
+  const entries: Record<string, GoldenEntry> = {};
   for (const folder of SCANNED) {
     for (const path of walk(join(ROOT, folder))) {
-      const language = path.endsWith('.fbd.json') ? 'FBD' : path.endsWith('.ld.json') ? 'LD' : undefined;
-      if (language)
-        // the golden keys are POSIX paths; path.relative gives the separator of the platform (a backslash on Windows)
-        entries[relative(ROOT, path).split(sep).join('/')] = entry(readFileSync(path, 'utf8'), language, projectSources(path));
+      // the golden keys are POSIX paths; path.relative gives the separator of the platform (a backslash on Windows)
+      const key = relative(ROOT, path).split(sep).join('/');
+      const entry = goldenEntry(key, ROOT);
+      if (entry) entries[key] = entry;
     }
   }
-  for (const [name, content] of Object.entries(FBD_FIXTURES)) entries[`fixture/fbd/${name}`] = entry(content, 'FBD');
-  for (const [name, content] of Object.entries(LD_FIXTURES)) entries[`fixture/ld/${name}`] = entry(content, 'LD');
+  for (const [name, content] of Object.entries(FBD_FIXTURES)) entries[`fixture/fbd/${name}`] = translated(content, 'FBD');
+  for (const [name, content] of Object.entries(LD_FIXTURES)) entries[`fixture/ld/${name}`] = translated(content, 'LD');
   return entries;
 }
 
 describe('LNG-029 the ST of every existing diagram, and of every rung for the Ladder half, is identical byte for byte', () => {
   const now = current();
-  const recorded = JSON.parse(readFileSync(GOLDEN, 'utf8')) as Record<string, Entry>;
+  const recorded = JSON.parse(readFileSync(GOLDEN, 'utf8')) as Record<string, GoldenEntry>;
   // a file of NOW_TRANSLATED keeps the entry that was recorded: its test reads that it was refused
   const kept = Object.fromEntries(Object.entries(recorded).filter(([key]) => NOW_TRANSLATED.has(key)));
   if (process.env.ZPLC_RECORD_ST_GOLDEN === '1') writeFileSync(GOLDEN, `${JSON.stringify({ ...now, ...kept }, null, 2)}\n`);
-  const golden = JSON.parse(readFileSync(GOLDEN, 'utf8')) as Record<string, Entry>;
+  const golden = JSON.parse(readFileSync(GOLDEN, 'utf8')) as Record<string, GoldenEntry>;
 
   // 173 = the 167 files recorded for LNG-029 plus six new reading figures of course column 1 (owner 2026-11-26), recorded by this
   // test's own code with every earlier entry unchanged: ld-scan-cycle/reading/capper-chain, ld-no-nc-contacts/reading/tank-fill,

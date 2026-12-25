@@ -34,7 +34,7 @@ interface Scene {
   scenario: { tickMs: number; durationMs: number; expectations: Expectation[] };
 }
 interface Expectation {
-  kind: 'AT' | 'ALWAYS' | 'EVENTUALLY' | 'FOR';
+  kind: 'AT' | 'ALWAYS' | 'NEVER' | 'EVENTUALLY' | 'FOR';
   atMs?: number;
   fromMs?: number;
   withinMs?: number;
@@ -139,10 +139,14 @@ function when(e: Expectation, lang: Lang): string {
       return es ? `a los ${e.atMs} ms` : `at ${e.atMs} ms`;
     case 'ALWAYS':
       return es ? 'siempre' : 'always';
+    case 'NEVER': // the engine refuses the sample where every condition of the row holds
+      return es ? 'nunca, todas a la vez' : 'never, all of them together';
     case 'EVENTUALLY':
       return es ? `desde ${e.fromMs} ms, dentro de ${e.withinMs} ms` : `from ${e.fromMs} ms, within ${e.withinMs} ms`;
     case 'FOR':
       return es ? `desde ${e.fromMs} ms, durante ${e.forMs} ms` : `from ${e.fromMs} ms, for ${e.forMs} ms`;
+    default:
+      throw new Error(`the scene pages have no words for an expectation of kind ${String((e as { kind: unknown }).kind)}`);
   }
 }
 const condition = (e: Expectation) =>

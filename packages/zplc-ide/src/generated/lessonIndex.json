@@ -18539,7 +18539,7 @@
     },
     {
       "id": "plant-merge-lines",
-      "version": 11,
+      "version": 12,
       "order": 142,
       "module": 14,
       "level": "advanced",
@@ -25448,7 +25448,7 @@
     },
     {
       "id": "plant-merge-lines-ladder",
-      "version": 10,
+      "version": 11,
       "order": 1142,
       "module": 14,
       "level": "advanced",
@@ -25578,7 +25578,7 @@
               "key": "objective",
               "title": "Objective",
               "body": "In src/MergeLines.ld.json, let two feeders share one outfeed. One line at a time gets the turn, called the grant: line A first when both wait. A line may get it only while the other line does not have it and the merge zone is empty, and it loses it when its box has left the zone. GrantA and GrantB are declared for this.",
-              "checkpoint": "HoldA and HoldB are true unless that line has the grant, so the two blades are never open together."
+              "checkpoint": "HoldA and HoldB are true unless that line has the grant and its box has not passed yet, so the two blades are never open together."
             },
             {
               "key": "predict",
@@ -25638,7 +25638,7 @@
               "key": "objective",
               "title": "Objetivo",
               "body": "En src/MergeLines.ld.json, haga que dos alimentadores compartan una cinta de salida. Una sola línea a la vez recibe el turno, llamado concesión: la línea A primero cuando ambas esperan. Una línea puede recibirla solo mientras la otra no la tiene y la zona de fusión está vacía, y la pierde cuando su caja ha salido de la zona. GrantA y GrantB están declaradas para esto.",
-              "checkpoint": "HoldA y HoldB son verdaderas salvo que esa línea tenga la concesión, así que los dos topes retráctiles nunca están abiertos a la vez."
+              "checkpoint": "HoldA y HoldB son verdaderas salvo que esa línea tenga la concesión y su caja no haya pasado todavía, así que los dos topes retráctiles nunca están abiertos a la vez."
             },
             {
               "key": "predict",
