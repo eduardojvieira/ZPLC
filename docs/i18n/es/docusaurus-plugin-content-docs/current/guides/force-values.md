@@ -82,6 +82,8 @@ En una consola USB CDC ACM (la Raspberry Pi Pico), el dispositivo ve caer el enl
 
 Un forzado liberado da a cada bit el valor que el programa le dio por última vez, o el valor que tenía antes del forzado si el programa nunca lo escribió, de modo que las salidas siguen al programa. Un programa que escribe una salida de un byte cambia solo esa salida: las demás del mismo byte no conservan el valor forzado.
 
+Un programa que escribe un byte de salida completo a partir de su propio valor puede conservar los bits forzados después de la liberación: con `b` en `%QB0`, `b := b AND 16#FE;` los devuelve, pero `b := (b AND 16#FE) OR 16#01;` no. Escriba los bits uno por uno, como en `b.0 := TRUE;`, o mire la salida después de liberar el forzado.
+
 Un programa que calcula con el valor forzado conserva su propio resultado: con `Motor := (Start OR Motor) AND NOT Stop;`, forzar `Motor` a TRUE hace que el programa lo enclave, y sigue encendido después de la liberación hasta `Stop`. Mire la salida después de liberar un forzado.
 
 :::warning Una placa con el firmware de 2.0.0 o 2.0.1 puede dejar una salida encendida

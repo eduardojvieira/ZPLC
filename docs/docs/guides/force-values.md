@@ -82,6 +82,8 @@ On a USB CDC ACM console (the Raspberry Pi Pico) the device sees the link go whe
 
 A released force gives each bit the value the program last gave it, or the value it had before the force if the program never wrote it, so the outputs follow the program. A program that writes one output of a byte changes only that output: the others in the same byte do not keep the forced value.
 
+A program that writes a whole output byte from its own value can keep the forced bits after the release: with `b` at `%QB0`, `b := b AND 16#FE;` gives them back, but `b := (b AND 16#FE) OR 16#01;` does not. Write the bits one by one, as in `b.0 := TRUE;`, or look at the output after you release the force.
+
 A program that computes with the forced value keeps its own result: with `Motor := (Start OR Motor) AND NOT Stop;`, forcing `Motor` to TRUE makes the program latch it, and it stays on after the release until `Stop`. Look at the output after you release a force.
 
 :::warning A board with the firmware of 2.0.0 or 2.0.1 can leave an output on
