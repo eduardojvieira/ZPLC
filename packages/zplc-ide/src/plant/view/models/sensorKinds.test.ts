@@ -1,6 +1,6 @@
 /** What every kind of sensor has in a scene (PL-10, PL-11, PL-20), and what each shows of how it works (PL-22). */
 import { describe, expect, it } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PartView, PlantSceneFile, ScenePart } from '../../contracts';
 import { createPlantCore } from '../../core/plantCore';
@@ -28,8 +28,8 @@ const apart: PlantSceneFile = {
   })),
   cameras: [],
 };
-const shipped = (id: string) =>
-  JSON.parse(readFileSync(join(import.meta.dir, '../../../../plant-scenes', id, 'scene.json'), 'utf8')) as PlantSceneFile;
+const SCENES = join(import.meta.dir, '../../../../plant-scenes');
+const shipped = (id: string) => JSON.parse(readFileSync(join(SCENES, id, 'scene.json'), 'utf8')) as PlantSceneFile;
 
 /** A part as the renderer draws it when the scene opens, after `fault` if one is asked for. */
 async function drawn(scene: PlantSceneFile, name: string, more: Partial<ModelContext> = {}, fault?: string) {
@@ -71,6 +71,21 @@ describe('PL-10, PL-20 every sensor is wired and has its name', () => {
       expect(pieces.some((p) => p.slot === 'cable')).toBe(true);
       expect(pieces.some((p) => p.shape.kind === 'text' && p.shape.text === name)).toBe(true);
     });
+});
+
+describe('PL-20 a name plate is read from both ends of the belt', () => {
+  it('every sensor of the shipped scenes has its name on the two faces of its plate, on a rail as on a post', async () => {
+    const blank: string[] = [];
+    for (const id of readdirSync(SCENES).sort())
+      for (const { name } of shipped(id).parts.filter(({ part }) => part.startsWith('sensor-'))) {
+        const { pieces } = await drawn(shipped(id), name);
+        const faces = pieces
+          .filter((p) => p.slot.startsWith('tag-') && p.shape.kind === 'text')
+          .map((p) => Math.round(rotate(p.q ?? [0, 0, 0, 1], [0, 0, 1])[0]));
+        if (faces.length > 0 && faces.sort().join() !== '-1,1') blank.push(`${id}: ${name} ${faces.join()}`);
+      }
+    expect(blank).toEqual([]);
+  });
 });
 
 describe('VIS-016 the state of a sensor on a post is seen past its own name', () => {

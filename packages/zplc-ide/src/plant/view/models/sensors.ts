@@ -546,7 +546,9 @@ function sensorTag(view: PartView, context: ModelContext, body: Pick<Body, 'unde
       ...(drop ? [piece('tag-drop', box([0.004, drop, 0.014], 0), [face + 0.002, y + drop / 2, side * 0.014], 'steel')] : []),
       piece('tag-stay', box([0.018, 0.016, 0.012], 0.001), [mount[0] - 0.013, y - 0.008, side * 0.014], 'steel'),
       piece('tag-arm', box([0.004, 0.016, z], 0.001), [face + 0.002, y - 0.008, side * (0.008 + z / 2)], 'steel'),
+      // The arm between two plates: who looks along the belt from the other end reads the name too.
       ...tagPlate('side', view.name, [face, y, side * z], FACING.left, NAME_WIDEST),
+      ...tagPlate('behind', view.name, [face + 0.004, y, side * z], FACING.right, NAME_WIDEST),
     ];
   }
   const covered = stacked(view, context, 1);
