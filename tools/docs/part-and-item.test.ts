@@ -57,6 +57,13 @@ describe('a part is a "componente" and an item is a "pieza" on the Spanish pages
     expect(found('## Completion parts', '## Componentes de completado {#piezas-de-completado}')).toEqual([]);
   });
 
+  it('the labels of the sidebar have the word too', () => {
+    const labels = JSON.parse(read(`${ES.slice(0, -1)}.json`)) as Record<string, { message: string }>;
+    expect(Object.keys(labels).length).toBeGreaterThan(10);
+    const wrong = Object.entries(labels).filter(([key, { message }]) => /\bpiezas?\b/i.test(message) && !/\bitems?\b/i.test(key));
+    expect(wrong.map(([key]) => key)).toEqual([]);
+  });
+
   it('no page outside the course has them', () => {
     // the course says "parts" for what a line makes, and the wiring page of a lesson repeats its title, as the table of a kit does
     const pages = markdownFiles(ROOT, ES.slice(0, -1))
