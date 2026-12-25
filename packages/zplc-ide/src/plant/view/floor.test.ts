@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'bun:test';
 import type { Vec3 } from '../contracts';
-import type { Bounds } from './camera';
-import { contactShade, floorFinish, groundBoxes, printsOf, walkwayLine, type Footprint, type Pixels } from './floor';
+import { FOV_DEG, type Bounds } from './camera';
+import {
+  contactShade,
+  floorFinish,
+  groundBoxes,
+  OVER_FLOOR,
+  printsOf,
+  SHADE_SHEET_M,
+  walkwayLine,
+  type Footprint,
+  type Pixels,
+} from './floor';
 import { piece } from './models/shared';
+import { STANDING_M } from './opening';
 
 const scene: Bounds = { min: [-1.2, 0, -0.8], max: [1.2, 1, 0.5] };
 const at = ({ data, width }: Pixels, x: number, y: number, channel = 0) => data[(y * width + x) * 4 + channel]!;
@@ -56,6 +67,25 @@ describe('PL-03 the walkway line', () => {
     const area = strips.reduce((sum, { size }) => sum + size[0] * size[2], 0);
     const [w, d] = [2.4 + 2.6, 1.3 + 2.6];
     expect(area).toBeCloseTo((w + 0.075) * (d + 0.075) - (w - 0.075) * (d - 0.075), 9);
+  });
+});
+
+describe('PL-02 the sheet that darkens the floor, in the depth buffer', () => {
+  // A buffer of 24 bits, the near and far planes of the renderer, and a picture of 720 pixels high.
+  const [near, far, pixel, smallest] = [0.1, 1000, (2 * Math.tan((FOV_DEG * Math.PI) / 360)) / 720, 2 ** -24];
+  const depth = (z: number) => (far * (z - near)) / (z * (far - near));
+
+  it('is over the floor and the painted line, and under a foot plate 10 mm thick, from any distance', () => {
+    for (const eye of [0.5, STANDING_M, 4])
+      for (const away of [2, 5, 10, 20, 30]) {
+        const down = Math.atan2(eye, away);
+        // Where the ray of the middle of the picture, and the one of the next pixel, meet a level surface.
+        const at = (height: number, off = 0) => depth(((eye - height) / Math.sin(down + off)) * Math.cos(off));
+        const slope = Math.abs(at(SHADE_SHEET_M, pixel) - at(SHADE_SHEET_M));
+        const { polygonOffsetFactor: factor, polygonOffsetUnits: units } = OVER_FLOOR;
+        const sheet = at(SHADE_SHEET_M) + slope * factor + units * smallest;
+        expect([eye, away, sheet < at(0) - 2 * smallest, sheet > at(0.01) + 2 * smallest]).toEqual([eye, away, true, true]);
+      }
   });
 });
 

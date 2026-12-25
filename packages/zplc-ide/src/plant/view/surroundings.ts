@@ -5,7 +5,7 @@
  */
 import type * as THREE_NS from 'three';
 import type { Bounds } from './camera';
-import { contactShade, FLOOR_TILE_M, floorFinish, SHADE_SHEET_M, walkwayLine, type Footprint, type Pixels } from './floor';
+import { contactShade, FLOOR_TILE_M, floorFinish, OVER_FLOOR, SHADE_SHEET_M, walkwayLine, type Footprint, type Pixels } from './floor';
 import { faceShade, HALL, hallCeiling, hallSide, hallSize, reflectedRoom, SIDES, type HallBox, type Side } from './hall';
 import { hallLook } from './look';
 import type { Palette } from './displayModes';
@@ -30,8 +30,6 @@ export interface Surroundings {
 
 /** The reflection is drawn at this share of the picture: it is blurred anyway. */
 const REFLECTION_SCALE = 0.5;
-/** What lies on the floor is a hair over it: from across the cell the depth buffer cannot tell which of the two is in front. */
-const OVER_FLOOR = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 } as const;
 
 function boxesGeometry(THREE: Three, boxes: readonly HallBox[]): THREE_NS.BufferGeometry {
   const geometry = new THREE.BufferGeometry();

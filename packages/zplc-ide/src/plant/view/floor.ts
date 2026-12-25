@@ -113,6 +113,11 @@ const BANDS = [
 const CONTACT_MARGIN = 1;
 /** How high over the floor the sheet with that darkening lies: what lies on the floor and must be seen is over it. */
 export const SHADE_SHEET_M = 0.002;
+/**
+ * What lies on the floor is a hair over it: from across the cell the depth buffer cannot tell which of the two is in front.
+ * By a fixed step and none for the slope: that one grew with the distance, and drew the sheet over the foot plates, 10 mm thick.
+ */
+export const OVER_FLOOR = { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -8 } as const;
 
 /**
  * The darkening of the floor under and round the machines, as the alpha of a black sheet that lies on it: light from the whole hall
