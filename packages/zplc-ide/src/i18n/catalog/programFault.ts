@@ -12,10 +12,10 @@ export const programFaultEn = {
   'fault.notice.board':
     'Cause: {fault}. The outputs go to their safe values. The board runs the program again only after “{reset}” and then “Run”.',
   'fault.notice.boardNoCause':
-    '{why} The outputs go to their safe values. The board runs the program again only after “{reset}” and then “Run”.',
-  'fault.cause.noAnswer': 'ZPLC has not received the cause: the board has not answered. Check the cable.',
+    '{why}. The outputs go to their safe values. The board runs the program again only after “{reset}” and then “Run”.',
+  'fault.cause.noAnswer': 'ZPLC has not received the cause: the board has not answered. Check the cable',
   'fault.cause.terminal':
-    'ZPLC has not received the cause: it does not ask the board while the Terminal is open. Go to another tab of the panel to see it.',
+    'ZPLC has not received the cause: it does not ask the board while the “Terminal” tab is open. Go to another tab of the panel to see it',
   'fault.lastValues': 'The program stopped with a fault. These are its last values.',
   'fault.test': 'The program stopped with a fault during the test: {fault}. Correct the program and run the tests again.',
   'fault.check': 'The program stopped with a fault during the check: {fault}. Correct the program and press “Check” again.',
@@ -34,10 +34,10 @@ export const programFaultEs: Record<keyof typeof programFaultEn, string> = {
   'fault.notice.board':
     'Causa: {fault}. Las salidas pasan a su valor seguro. La placa vuelve a ejecutar el programa solo después de “{reset}” y luego “Ejecutar”.',
   'fault.notice.boardNoCause':
-    '{why} Las salidas pasan a su valor seguro. La placa vuelve a ejecutar el programa solo después de “{reset}” y luego “Ejecutar”.',
-  'fault.cause.noAnswer': 'ZPLC no recibió la causa: la placa no respondió. Revise el cable.',
+    '{why}. Las salidas pasan a su valor seguro. La placa vuelve a ejecutar el programa solo después de “{reset}” y luego “Ejecutar”.',
+  'fault.cause.noAnswer': 'ZPLC no recibió la causa: la placa no respondió. Revise el cable',
   'fault.cause.terminal':
-    'ZPLC no recibió la causa: no consulta a la placa mientras la Terminal está abierta. Vaya a otra pestaña del panel para verla.',
+    'ZPLC no recibió la causa: no consulta a la placa mientras la pestaña “Terminal” está abierta. Vaya a otra pestaña del panel para verla',
   'fault.lastValues': 'El programa se detuvo por una falla. Estos son sus últimos valores.',
   'fault.test': 'El programa se detuvo por una falla durante la prueba: {fault}. Corrija el programa y ejecute las pruebas de nuevo.',
   'fault.check':
