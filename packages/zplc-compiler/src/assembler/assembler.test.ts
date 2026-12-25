@@ -504,7 +504,19 @@ describe('Integration', () => {
 describe('Multi-Task Support', () => {
     test('shared v1 loader fixture is emitted by the assembler', () => {
         const fixture = readFileSync(
-            join(__dirname, '..', '..', '..', '..', 'firmware', 'lib', 'zplc_core', 'tests', 'fixtures', 'zplc-v1-code-task-tags.hex'),
+            join(
+                __dirname,
+                '..',
+                '..',
+                '..',
+                '..',
+                'firmware',
+                'lib',
+                'zplc_core',
+                'tests',
+                'fixtures',
+                'zplc-v1-build-code-task-tags.hex',
+            ),
             'utf8',
         ).trim();
         const zplcFile = createMultiTaskZplcFile(
@@ -560,20 +572,20 @@ describe('Multi-Task Support', () => {
         const view = new DataView(zplcFile.buffer);
 
         // Segment table starts at offset 32 (after header)
-        // Segment 1: CODE
-        expect(view.getUint16(32, true)).toBe(ZPLC_CONSTANTS.SEGMENT_TYPE_CODE);
+        // Segment 1: BUILD
+        expect(view.getUint16(32, true)).toBe(ZPLC_CONSTANTS.SEGMENT_TYPE_BUILD);
         expect(view.getUint16(34, true)).toBe(0); // flags
-        expect(view.getUint32(36, true)).toBe(1); // size = bytecode length
+        expect(view.getUint32(36, true)).toBe(ZPLC_CONSTANTS.BUILD_ENTRY_SIZE);
 
-        // Segment 2: TASK
-        expect(view.getUint16(40, true)).toBe(ZPLC_CONSTANTS.SEGMENT_TYPE_TASK);
+        // Segment 2: CODE
+        expect(view.getUint16(40, true)).toBe(ZPLC_CONSTANTS.SEGMENT_TYPE_CODE);
         expect(view.getUint16(42, true)).toBe(0); // flags
-        expect(view.getUint32(44, true)).toBe(16); // size = 1 task * 16 bytes
+        expect(view.getUint32(44, true)).toBe(1); // size = bytecode length
 
-        // Segment 3: BUILD
-        expect(view.getUint16(48, true)).toBe(ZPLC_CONSTANTS.SEGMENT_TYPE_BUILD);
+        // Segment 3: TASK
+        expect(view.getUint16(48, true)).toBe(ZPLC_CONSTANTS.SEGMENT_TYPE_TASK);
         expect(view.getUint16(50, true)).toBe(0); // flags
-        expect(view.getUint32(52, true)).toBe(ZPLC_CONSTANTS.BUILD_ENTRY_SIZE);
+        expect(view.getUint32(52, true)).toBe(16); // size = 1 task * 16 bytes
     });
 
     test('createMultiTaskZplcFile generates correct task definitions', () => {
@@ -587,8 +599,8 @@ describe('Multi-Task Support', () => {
         const zplcFile = createMultiTaskZplcFile(bytecode, tasks);
         const view = new DataView(zplcFile.buffer);
 
-        // Task segment starts after: header (32) + 3 segment entries (24) + code (64)
-        const taskSegmentStart = 32 + 24 + 64;
+        // Task segment starts after: header (32) + 3 segment entries (24) + build identity (4) + code (64)
+        const taskSegmentStart = 32 + 24 + 4 + 64;
 
         // Task 1 (16 bytes)
         expect(view.getUint16(taskSegmentStart + 0, true)).toBe(1); // id
@@ -631,11 +643,11 @@ describe('Multi-Task Support', () => {
         const zplcFile = createMultiTaskZplcFile(bytecode, tasks, tags);
         const view = new DataView(zplcFile.buffer);
 
-        // CODE, TASK, TAGS and BUILD
+        // BUILD, CODE, TASK and TAGS
         expect(view.getUint16(26, true)).toBe(4);
-        expect(view.getUint16(48, true)).toBe(ZPLC_CONSTANTS.SEGMENT_TYPE_TAGS);
-        expect(view.getUint32(52, true)).toBe(ZPLC_CONSTANTS.TAG_ENTRY_SIZE);
-        expect(view.getUint16(56, true)).toBe(ZPLC_CONSTANTS.SEGMENT_TYPE_BUILD);
+        expect(view.getUint16(32, true)).toBe(ZPLC_CONSTANTS.SEGMENT_TYPE_BUILD);
+        expect(view.getUint16(56, true)).toBe(ZPLC_CONSTANTS.SEGMENT_TYPE_TAGS);
+        expect(view.getUint32(60, true)).toBe(ZPLC_CONSTANTS.TAG_ENTRY_SIZE);
     });
 
     test('rejects task metadata that the task ABI cannot represent', () => {

@@ -58,6 +58,15 @@ function sealCrc(output: Uint8Array): void {
  * written, 1 in the one case the value would be 0, which is what an artifact without an identity reads as.
  * It is a function of the program alone: two builds of the same project give the same identity (CMP-053), and
  * the tags, which come from the communication configuration and not from the program, are not part of it.
+ *
+ * Where it goes in the file matters, because the header word and the CRC-32 that a transfer announces run over it. Take two
+ * programs with the same segment sizes and the same tags, and let D be the XOR of their identities. A CRC is linear: in the
+ * arithmetic of its polynomial, and up to a power of x, the header words differ by D * (x^n + 1), where n is the number of bits
+ * from the start of the identity to the end of the program. The CRC-32 of the file runs over the header word too, which starts m
+ * bits before the end, and differs by D * (x^n + 1) * (x^m + 1). The polynomial is primitive, so x^k + 1 is 0 only when k is a
+ * multiple of 2^32 - 1: in a file under 512 MB both differ exactly when the identities do. An identity right after the program
+ * makes n 0, and then the difference is 0 whatever D is: every program of one size has the same CRC, which is what 2.0.0 and
+ * 2.0.1 write. So no field that is the CRC-32 of some bytes may come directly after those bytes, in any order of the segments.
  */
 export function buildIdOf(code: Uint8Array, taskSegment: Uint8Array = new Uint8Array(0)): number {
     const joined = new Uint8Array(code.length + taskSegment.length);
@@ -325,6 +334,7 @@ export function relocateBytecode(bytecode: Uint8Array, baseOffset: number): Uint
  * File format:
  *   - Header: 32 bytes
  *   - Segment table: 8 bytes per segment
+ *   - Build identity
  *   - Code segment
  *   - (Optional) Tag segment
  *
@@ -345,7 +355,7 @@ export function createZplcFile(bytecode: Uint8Array, entryPoint: number, tags?: 
     const tagCount = tags?.length ?? 0;
     const tagSegmentSize = tagCount * ZPLC_CONSTANTS.TAG_ENTRY_SIZE;
 
-    // CODE, TAGS when there are tags, and the build identity (CMP-056)
+    // the build identity (CMP-056), CODE, and TAGS when there are tags
     const segmentCount = tagCount > 0 ? 3 : 2;
 
     // Total file size: header (32) + segment table (8 * segmentCount) + code + tags + build identity
@@ -404,8 +414,19 @@ export function createZplcFile(bytecode: Uint8Array, entryPoint: number, tags?: 
     view.setUint32(offset, ZPLC_CONSTANTS.DRAFT_COUNTER, true);
     offset += 4;
 
+    // BUILD goes first: buildIdOf says why it must never follow the program directly.
     // =========================================================================
-    // Segment Table Entry 1: CODE
+    // Segment Table Entry: BUILD
+    // =========================================================================
+    view.setUint16(offset, ZPLC_CONSTANTS.SEGMENT_TYPE_BUILD, true);
+    offset += 2;
+    view.setUint16(offset, 0, true);
+    offset += 2;
+    view.setUint32(offset, ZPLC_CONSTANTS.BUILD_ENTRY_SIZE, true);
+    offset += 4;
+
+    // =========================================================================
+    // Segment Table Entry: CODE
     // =========================================================================
     view.setUint16(offset, ZPLC_CONSTANTS.SEGMENT_TYPE_CODE, true);
     offset += 2;
@@ -415,7 +436,7 @@ export function createZplcFile(bytecode: Uint8Array, entryPoint: number, tags?: 
     offset += 4;
 
     // =========================================================================
-    // Segment Table Entry 2: TAGS (if present)
+    // Segment Table Entry: TAGS (if present)
     // =========================================================================
     if (tagCount > 0) {
         view.setUint16(offset, ZPLC_CONSTANTS.SEGMENT_TYPE_TAGS, true);
@@ -426,15 +447,8 @@ export function createZplcFile(bytecode: Uint8Array, entryPoint: number, tags?: 
         offset += 4;
     }
 
-    // =========================================================================
-    // Segment Table Entry: BUILD
-    // =========================================================================
-    view.setUint16(offset, ZPLC_CONSTANTS.SEGMENT_TYPE_BUILD, true);
-    offset += 2;
-    view.setUint16(offset, 0, true);
-    offset += 2;
-    view.setUint32(offset, ZPLC_CONSTANTS.BUILD_ENTRY_SIZE, true);
-    offset += 4;
+    const buildIdAt = offset;
+    offset += ZPLC_CONSTANTS.BUILD_ENTRY_SIZE;
 
     // =========================================================================
     // Code Segment
@@ -461,8 +475,7 @@ export function createZplcFile(bytecode: Uint8Array, entryPoint: number, tags?: 
     // =========================================================================
     // Build identity (CMP-056)
     // =========================================================================
-    view.setUint32(offset, buildIdOf(bytecode), true);
-    offset += ZPLC_CONSTANTS.BUILD_ENTRY_SIZE;
+    view.setUint32(buildIdAt, buildIdOf(bytecode), true);
 
     sealCrc(output);
     return output;
@@ -473,7 +486,8 @@ export function createZplcFile(bytecode: Uint8Array, entryPoint: number, tags?: 
  *
  * File format:
  *   - Header: 32 bytes
- *   - Segment table: 8 bytes per segment (code + task)
+ *   - Segment table: 8 bytes per segment
+ *   - Build identity
  *   - Code segment
  *   - Task segment (16 bytes per task)
  *
@@ -490,7 +504,7 @@ export function createMultiTaskZplcFile(bytecode: Uint8Array, tasks: TaskDef[], 
     const tagSegmentSize = tagCount * ZPLC_CONSTANTS.TAG_ENTRY_SIZE;
     const safeCount = safe?.length ?? 0;
     const safeSegmentSize = safeCount * ZPLC_CONSTANTS.SAFE_ENTRY_SIZE;
-    // CODE + TASK (+ TAGS) (+ SAFE) + BUILD
+    // BUILD + CODE + TASK (+ TAGS) (+ SAFE)
     const segmentCount = (tagCount > 0 ? 4 : 3) + (safeCount > 0 ? 1 : 0);
 
     // Total file size: header + segment entries + code + task data + optional tags + optional safe values +
@@ -552,8 +566,19 @@ export function createMultiTaskZplcFile(bytecode: Uint8Array, tasks: TaskDef[], 
     view.setUint32(offset, ZPLC_CONSTANTS.DRAFT_COUNTER, true);
     offset += 4;
 
+    // BUILD goes first: buildIdOf says why it must never follow the program directly.
     // =========================================================================
-    // Segment Table Entry 1: CODE
+    // Segment Table Entry: BUILD
+    // =========================================================================
+    view.setUint16(offset, ZPLC_CONSTANTS.SEGMENT_TYPE_BUILD, true);
+    offset += 2;
+    view.setUint16(offset, 0, true); // flags
+    offset += 2;
+    view.setUint32(offset, ZPLC_CONSTANTS.BUILD_ENTRY_SIZE, true);
+    offset += 4;
+
+    // =========================================================================
+    // Segment Table Entry: CODE
     // =========================================================================
     view.setUint16(offset, ZPLC_CONSTANTS.SEGMENT_TYPE_CODE, true);
     offset += 2;
@@ -563,7 +588,7 @@ export function createMultiTaskZplcFile(bytecode: Uint8Array, tasks: TaskDef[], 
     offset += 4;
 
     // =========================================================================
-    // Segment Table Entry 2: TASK
+    // Segment Table Entry: TASK
     // =========================================================================
     view.setUint16(offset, ZPLC_CONSTANTS.SEGMENT_TYPE_TASK, true);
     offset += 2;
@@ -573,7 +598,7 @@ export function createMultiTaskZplcFile(bytecode: Uint8Array, tasks: TaskDef[], 
     offset += 4;
 
     // =========================================================================
-    // Segment Table Entry 3: TAGS (if present)
+    // Segment Table Entry: TAGS (if present)
     // =========================================================================
     if (tagCount > 0) {
         view.setUint16(offset, ZPLC_CONSTANTS.SEGMENT_TYPE_TAGS, true);
@@ -596,15 +621,8 @@ export function createMultiTaskZplcFile(bytecode: Uint8Array, tasks: TaskDef[], 
         offset += 4;
     }
 
-    // =========================================================================
-    // Segment Table Entry: BUILD
-    // =========================================================================
-    view.setUint16(offset, ZPLC_CONSTANTS.SEGMENT_TYPE_BUILD, true);
-    offset += 2;
-    view.setUint16(offset, 0, true); // flags
-    offset += 2;
-    view.setUint32(offset, ZPLC_CONSTANTS.BUILD_ENTRY_SIZE, true);
-    offset += 4;
+    const buildIdAt = offset;
+    offset += ZPLC_CONSTANTS.BUILD_ENTRY_SIZE;
 
     // =========================================================================
     // Code Segment
@@ -688,8 +706,7 @@ export function createMultiTaskZplcFile(bytecode: Uint8Array, tasks: TaskDef[], 
     }
 
     // Build identity (CMP-056)
-    view.setUint32(offset, buildIdOf(bytecode, taskSegment), true);
-    offset += ZPLC_CONSTANTS.BUILD_ENTRY_SIZE;
+    view.setUint32(buildIdAt, buildIdOf(bytecode, taskSegment), true);
 
     sealCrc(output);
     return output;
