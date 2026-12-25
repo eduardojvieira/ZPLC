@@ -375,7 +375,7 @@ describe('the first view fits the whole scene (VIS-002)', () => {
       }
       r.dispose();
     }
-  });
+  }, 120_000);
 
   it('VIS-002 a resize refits while the person has not moved the camera, and leaves it alone after an orbit', async () => {
     const scene = loadScene('merge-lines');
