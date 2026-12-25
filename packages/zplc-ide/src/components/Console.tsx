@@ -125,10 +125,11 @@ export function Console({ debugController }: ConsoleProps) {
   useBuiltMapProblems();
   const wrongPoints = usePlantMapProblems((state) => state.built.length);
   const errorCount =
-    wrongPoints +
     compilerMessages.filter((message) => message.type === 'error').length +
     liveSTDiagnostics.filter((message) => message.type === 'error').length;
+  // the build is right: what is wrong is a binding of the plant map, a warning beside it as its row shows
   const warningCount =
+    wrongPoints +
     compilerMessages.filter((message) => message.type === 'warning').length +
     liveSTDiagnostics.filter((message) => message.type === 'warning').length;
   const problemSummary = `${tn('workbench.inspector.errors', errorCount)} · ${tn('workbench.inspector.warnings', warningCount)}`;

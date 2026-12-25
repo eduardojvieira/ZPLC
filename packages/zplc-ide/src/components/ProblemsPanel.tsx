@@ -144,7 +144,9 @@ export function ProblemsPanel({
               <span className="text-[var(--color-surface-100)]">
                 {entry.kind === 'map' ? plantMapProblemText(entry.problem, t) : entry.message}
               </span>
-              <span className="ml-2 text-[var(--color-surface-400)] text-xs">{t('panel.problems.plant')}</span>
+              <span className="ml-2 text-[var(--color-surface-400)] text-xs">
+                {t(entry.kind === 'map' ? 'configEditor.plantMap.title' : 'panel.problems.plant')}
+              </span>
             </Button>
           ))}
         </section>
