@@ -125,6 +125,11 @@ Qué puede hacer:
 - Mire el ciclo. Cuando el tiempo de la nota es sobre todo el ciclo, un intervalo más corto de la tarea baja lo que un pulso necesita. ZPLC envía un frame cada 20 ms, así que con una tarea de 10 ms un pulso necesita al menos 30 ms en cualquier conexión: una escena con un pulso más corto, como _Paletizador de capas_ (20 ms), siempre muestra el aviso.
 - En una escena propia, `shortestPulseMs` del [archivo de la escena](./scene-format.md) es el pulso que ZPLC compara. Sin un valor allí, ZPLC no avisa.
 
+**Un pulso corto de salida se pierde de la misma manera, y ZPLC no avisa de eso.** Cada respuesta de la placa lleva las salidas como están en ese momento, y la placa no guarda lo que pasó entre dos respuestas. Una salida que está en TRUE durante un ciclo de 10 ms puede encenderse y apagarse entre dos respuestas, así que la planta nunca la ve. _Cola contada_ es un ejemplo: su programa pide la segunda y la tercera caja con un ciclo de `Emit`. Cuando ese pulso se pierde la caja no llega, y el programa la espera con la cinta en marcha. En simulación esto no pasa. Qué puede hacer en su programa:
+
+- Mantenga la salida durante varios frames, por ejemplo con un `TP` de 100 ms, o hasta que el sensor de la planta confirme lo que pidió.
+- O dé a la tarea un intervalo más largo, para que un ciclo dure varios frames. El pulso que necesitan los sensores crece con él: mire la nota.
+
 La misma regla decide qué escenas pueden ofrecer la ruta de hardware: el pulso más corto debe ser al menos el peor intervalo más un ciclo en las dos placas del estudiante por USB serie, y solo cuenta una ejecución registrada en una placa en el banco. Cada escena incluida declara su pulso. Las cuatro plantas de 2.0 no declaran ninguno, así que ZPLC usa el pulso de sensor más corto de los escenarios calificados de sus lecciones, sin cambiar ningún escenario, hash ni calificación: 20 ms para el motor, 10 ms para la cinta, 20 ms para el tanque y 60 ms para el cruce peatonal. La tabla `specs/012-zplc-2-1-plant-simulation/evidence/plant-io-qualification.json` es provisional: se hace con la placa falsa de las pruebas, no con una placa, y no ofrece ninguna escena ni ninguna planta.
 
 ### Qué puede ver mientras corre

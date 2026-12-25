@@ -125,6 +125,11 @@ What you can do:
 - Look at the scan. When the time in the note is mostly the scan, a shorter interval of the task lowers what a pulse needs. ZPLC sends a frame every 20 ms, so with a task of 10 ms a pulse needs at least 30 ms on any connection: a scene with a shorter pulse, as _Layer palletizer_ (20 ms), always shows the warning.
 - In a scene of your own, `shortestPulseMs` of the [scene file](./scene-format.md) is the pulse that ZPLC compares. With no value there, ZPLC does not warn.
 
+**A short output pulse is lost in the same way, and ZPLC does not warn about it.** Each answer of the board carries the outputs as they are at that moment, and the board keeps no memory of what happened between two answers. An output that is TRUE for one scan of 10 ms can turn on and off between two answers, so the plant never sees it. _Counted queue_ is an example: its program asks for the second and the third box with one scan of `Emit`. When that pulse is lost the box does not come, and the program waits for it with the belt running. In simulation this does not happen. What you can do in your program:
+
+- Hold the output for several frames, for example with a `TP` of 100 ms, or until the sensor of the plant confirms what you asked for.
+- Or give the task a longer interval, so that one scan lasts several frames. The pulse that the sensors need grows with it: look at the note.
+
 The same rule decides which scenes may offer the hardware track: the shortest pulse must be at least the worst gap plus one scan on both learner boards over USB serial, and only a run recorded on a board at the bench counts. Every shipped scene declares its pulse. The four plants of 2.0 declare none, so ZPLC uses the shortest sensor pulse of the graded scenarios of their lessons, without changing any scenario, hash or grade: 20 ms for the motor, 10 ms for the conveyor, 20 ms for the tank and 60 ms for the pedestrian crossing. The table `specs/012-zplc-2-1-plant-simulation/evidence/plant-io-qualification.json` is provisional: it is made from the fake board of the tests, not from a board, and it offers no scene and no plant.
 
 ### What you can see while it runs
