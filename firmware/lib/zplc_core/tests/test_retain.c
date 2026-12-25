@@ -216,7 +216,7 @@ static void test_identity_from_artifact(void) {
 #define ARTIFACT_CODE 8U
 #define ARTIFACT_MAX (ZPLC_FILE_HEADER_SIZE + 4U * ZPLC_SEGMENT_ENTRY_SIZE + ARTIFACT_CODE + ZPLC_TASK_DEF_SIZE + 4U + 4U)
 
-/* An artifact as the compiler writes it: CODE, TASK, SAFE when safe_value is not 0, and the build identity at the end, which is
+/* An artifact as the compiler of 2.0.x writes it: CODE, TASK, SAFE when safe_value is not 0, and the build identity at the end, which is
  * the CRC-32 of CODE and TASK; the header word is the CRC-32 of the rest of the file (codegen.ts). Only one operand of CODE varies. */
 static size_t make_artifact(uint8_t *out, uint8_t operand, uint8_t safe_value, int with_build) {
   const uint16_t types[4] = {ZPLC_SEG_CODE, ZPLC_SEG_TASK, ZPLC_SEG_SAFE, ZPLC_SEG_BUILD};
