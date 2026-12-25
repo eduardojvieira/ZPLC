@@ -153,7 +153,7 @@ Listen for "Simulation ready" (polite), then the status bar saying "Running". "E
 
 #### 5. Watch
 
-1. Open **Watch**, press **Add variable** and type `LED_Output`.
+1. Open **Watch**, press **Add to watch** and type `LED_Output`.
 2. Wait a few seconds.
 
 Listen for the new row announced with its name and value, and the value changing between TRUE and FALSE. The table does not announce every change on its own, so move to the row and read it twice a second apart. Record whether you can tell that the value is changing.

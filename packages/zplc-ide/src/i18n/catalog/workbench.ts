@@ -3,7 +3,7 @@ import { PRODUCT_NAME } from '../../productName';
 export const workbenchEn = {
   'workbench.watch.title': 'Watch',
   'workbench.watch.debugMode': 'Debug mode: {mode}',
-  'workbench.watch.addVariable': 'Add variable',
+  'workbench.watch.addVariable': 'Add to watch',
   'workbench.watch.added': '{path} added to the watch table.',
   'workbench.watch.clearAll': 'Clear all',
   'workbench.watch.forceUnconfirmed': 'Force state unconfirmed. Reconnect and verify before operating.',
@@ -167,7 +167,7 @@ export const workbenchEn = {
 export const workbenchEs: Record<keyof typeof workbenchEn, string> = {
   'workbench.watch.title': 'Observación',
   'workbench.watch.debugMode': 'Modo de depuración: {mode}',
-  'workbench.watch.addVariable': 'Agregar variable',
+  'workbench.watch.addVariable': 'Agregar a observación',
   'workbench.watch.added': '{path} agregada a la tabla de observación.',
   'workbench.watch.clearAll': 'Quitar todas',
   'workbench.watch.forceUnconfirmed': 'Estado de los forzados sin confirmar. Vuelva a conectar y verifique antes de operar.',

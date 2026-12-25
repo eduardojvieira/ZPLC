@@ -20,7 +20,7 @@ Los asistentes de IA y el servidor MCP nunca fuerzan un valor, nunca cambian RUN
 ## En el simulador
 
 1. Compruebe que el selector de destino de la barra de comandos dice **Simulación** y pulse **Ejecutar** (F5). Ejecutar compila el proyecto cuando la compilación está desactualizada, y una simulación no necesita **Conectar**.
-2. Abra la pestaña **Observación**. En la tabla que está debajo de **E/S en vivo**, pulse **+**, escriba el nombre de la variable y pulse **Agregar**.
+2. Abra la pestaña **Observación**. En la tabla que está debajo de **E/S en vivo**, pulse **+** (**Agregar a observación**), escriba el nombre de la variable y pulse **Agregar**.
 3. Marque **Forzar** en la fila de la variable. La línea de estado dice **1 forzado activo**, y el valor en la tabla lleva la marca **(forzado)**.
 4. Haga doble clic en la celda **Valor**, escriba el valor y pulse Enter. El programa lee el valor forzado a partir del siguiente ciclo.
 5. Desmarque **Forzar** para devolver la variable al programa.

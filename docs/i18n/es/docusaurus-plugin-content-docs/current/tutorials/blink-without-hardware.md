@@ -107,7 +107,7 @@ computadora. Ejecuta su programa con un temporizador, y no modela el lado eléct
 ## 6. Observe cómo cambia la salida
 
 1. Abra la pestaña **Observación**. Empieza con **E/S en vivo**, las entradas y salidas del programa en ejecución, y la
-   tabla de observación está debajo. Pulse **+** en la tabla, escriba `LED_Output` y pulse **Agregar**.
+   tabla de observación está debajo. Pulse **+** (**Agregar a observación**) en la tabla, escriba `LED_Output` y pulse **Agregar**.
 2. Mire la columna **Valor**. Cambia entre `TRUE` y `FALSE` aproximadamente cada medio segundo.
 
 ![La pestaña Observación con LED_Output en TRUE mientras el programa se ejecuta](/img/tutorials/blink-4-output-true-es.png)

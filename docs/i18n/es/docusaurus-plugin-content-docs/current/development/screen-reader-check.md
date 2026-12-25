@@ -153,7 +153,7 @@ Escuche «Simulación lista» (cortés) y luego la barra de estado diciendo «En
 
 #### 5. Observar
 
-1. Abra **Observación**, pulse **Agregar variable** y escriba `LED_Output`.
+1. Abra **Observación**, pulse **Agregar a observación** y escriba `LED_Output`.
 2. Espere unos segundos.
 
 Escuche la fila nueva anunciada con su nombre y valor, y el valor cambiando entre TRUE y FALSE. La tabla no anuncia cada cambio por sí sola, así que vaya a la fila y léala dos veces con un segundo de diferencia. Anote si puede darse cuenta de que el valor cambia.

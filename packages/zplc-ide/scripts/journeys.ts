@@ -1747,7 +1747,7 @@ export const JOURNEYS: Journey[] = [
       assert(result.kind === 'built', `The Motor example does not build: ${result.message}`);
       await connectAndRun(app);
       await app.click(tab('Watch', 'prefix'));
-      if (!(await app.visible(css('input[placeholder^="Variable path"]')))) await app.click(button('Add variable'));
+      if (!(await app.visible(css('input[placeholder^="Variable path"]')))) await app.click(button('Add to watch'));
       await app.click(css('input[placeholder^="Variable path"]'));
       await app.type('Sta');
       assert(
@@ -2806,7 +2806,7 @@ export const JOURNEYS: Journey[] = [
       // table polls every 100 ms). A click then did nothing and said nothing: the handler dropped it for want of a value. The box must
       // not offer itself until it can work, and the click that waits for it must then force the input.
       await app.click(tab('Watch', 'prefix'));
-      if (!(await app.visible(css('input[placeholder^="Variable path"]')))) await app.click(button('Add variable'));
+      if (!(await app.visible(css('input[placeholder^="Variable path"]')))) await app.click(button('Add to watch'));
       await app.click(css('input[placeholder^="Variable path"]'));
       await app.type('Start');
       const forceBox = css('input[aria-label="Force Start"]');
@@ -7388,8 +7388,8 @@ export const JOURNEYS: Journey[] = [
       await app.until('the force to be released and announced', async () => /released/i.test(await live('polite')) || undefined);
       // Watch: a variable is added to the table with the keyboard, and its value follows the program
       await reach(
-        'the Add variable button',
-        `el.textContent?.trim() === 'Add variable' || el.getAttribute('aria-label') === 'Add variable'`,
+        'the Add to watch button',
+        `el.textContent?.trim() === 'Add to watch' || el.getAttribute('aria-label') === 'Add to watch'`,
         'Tab',
         20,
       );
@@ -7400,9 +7400,9 @@ export const JOURNEYS: Journey[] = [
       await app.until('Forward to read TRUE in the Watch table', async () => (await watchValue(app, 'Forward')) === 'TRUE' || undefined);
       // the field leaves the page with the form: the focus goes back to the button that opened it, and the row is announced (UX-028)
       await app
-        .until('the focus to return to Add variable', async () => (await focused()).startsWith('Add variable') || undefined, 3_000)
+        .until('the focus to return to Add to watch', async () => (await focused()).startsWith('Add to watch') || undefined, 3_000)
         .catch(async () => {
-          throw new Error(`Adding a variable must return the focus to Add variable, it is on ${await focused()}`);
+          throw new Error(`Adding a variable must return the focus to Add to watch, it is on ${await focused()}`);
         });
       assert(
         /Forward added to the watch table/.test(await live('polite')),
@@ -7807,7 +7807,7 @@ export const JOURNEYS: Journey[] = [
       const chrome = await app.eval<string>('document.body.innerText');
       assert(!new RegExp(RAW_KEY).test(chrome), `The window shows a raw catalog key: ${chrome.match(new RegExp(RAW_KEY))?.[0]}`);
       // The second batch of migrated surfaces (WP-65): the Watch and Terminal tabs, the Inspector and the project settings sections.
-      await walk('watch', [], ['Add variable', 'Start debugging to see live values', 'Watch']);
+      await walk('watch', [], ['Add to watch', 'Start debugging to see live values', 'Watch']);
       // WP-75: the opening lines of the Terminal come from the catalog too (they were written in a plain .ts module). In simulation
       // the Terminal is a tab once the person asks for it (SHL-003).
       await app.eval(`import('/src/commands/bus.ts').then(({ runCommand }) => runCommand('view.terminal'))`);

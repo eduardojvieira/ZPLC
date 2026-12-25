@@ -152,7 +152,7 @@ export const journeysU3P: Journey[] = [
         await app.eval<boolean>(`[...(${faceRow}).querySelectorAll('button')].every((b) => b.disabled)`),
         'The faceplate lets a person press the input the plant feeds.',
       );
-      await app.click(button('Add variable'), 'Add variable');
+      await app.click(button('Add to watch'), 'Add to watch');
       await app.click(css('input[placeholder^="Variable path"]'), 'the variable path');
       await app.type('Start');
       await app.press('Enter');

@@ -20,7 +20,7 @@ AI assistants and the MCP server never force a value, change RUN/STOP, flash, de
 ## In the simulator
 
 1. Check that the target selector of the command bar says **Simulation**, then press **Run** (F5). Run builds the project when the build is out of date, and a simulation needs no **Connect**.
-2. Open the **Watch** tab. In the table below **Live I/O**, press **+**, type the variable name and press **Add**.
+2. Open the **Watch** tab. In the table below **Live I/O**, press **+** (**Add to watch**), type the variable name and press **Add**.
 3. Tick **Force** in the variable's row. The status line says **1 active force**, and the value in the table is marked **(forced)**.
 4. Double-click the **Value** cell, type the value and press Enter. The program reads the forced value from the next cycle on.
 5. Untick **Force** to give the variable back to the program.
