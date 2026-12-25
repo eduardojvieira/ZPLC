@@ -55,7 +55,7 @@ ZPLC keeps the store in the `native-simulation` folder of its user-data folder: 
 | A fault                                                                           | A stop of a faulted runtime stores nothing                                |
 
 :::warning Two retained variables that exchange their names also exchange their values
-The built program holds addresses, not names. If you exchange the names of two retained variables everywhere they appear, in the declarations and in the code, the built program is the same, and each variable starts with the value that the other one had. The `reason` is `restored`. Check both values before you start the program. For the same reason, a variable that you rename keeps its value.
+The built program holds addresses, not names. If you exchange the names of two retained variables everywhere they appear, in the declarations and in the code, the built program is the same, and each variable starts with the value that the other one had. The `reason` is `restored`, so nothing warns you. To avoid it, add a statement to the program in the same change: it is then another program, and both variables start with their initial values. If you need the old values, write them down before you deploy. For the same reason, a variable that you rename keeps its value.
 :::
 
 The status of the runtime says which of these happened, with a `reason` such as `restored`, `none`, `identity_mismatch` or `layout_mismatch`. Read it in the field `retain` of the session status, or with `zplc sched status` on a board.

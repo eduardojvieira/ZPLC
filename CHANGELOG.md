@@ -303,9 +303,9 @@ are accepted as before.
    the whole trace, call `trace_get` with `mode: "full"`.
 3. Check a program that stores `LEN`, `FIND`, `STRCMP`, `UPTIME` or `CYCLE_TIME` in a `REAL` or an `LREAL`: the value changes
    and the build gives no error.
-4. Write down the retained values you need before you deploy. The first deploy of a program built with 2.1 discards them once,
-   even with no change in the program, and so does the new firmware. To lose them only once, flash the firmware and deploy
-   the new build before you start the program.
+4. Write down the retained values you need before you flash the firmware or deploy. The first deploy of a program built with
+   2.1 discards them once, even with no change in the program, and so does the new firmware. To lose them only once, flash
+   the firmware and deploy the new build before you start the program.
 
 ### Known limits
 

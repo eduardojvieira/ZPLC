@@ -55,7 +55,7 @@ ZPLC guarda el almacén en la carpeta `native-simulation` de su carpeta de datos
 | Una falla                                                                                 | La detención de un runtime con falla no almacena nada                           |
 
 :::warning Dos variables retentivas que intercambian sus nombres también intercambian sus valores
-El programa compilado contiene direcciones, no nombres. Si usted intercambia los nombres de dos variables retentivas en todos los lugares donde aparecen, en las declaraciones y en el código, el programa compilado es el mismo, y cada variable empieza con el valor que tenía la otra. El `reason` es `restored`. Compruebe los dos valores antes de arrancar el programa. Por la misma razón, una variable a la que usted le cambia el nombre conserva su valor.
+El programa compilado contiene direcciones, no nombres. Si usted intercambia los nombres de dos variables retentivas en todos los lugares donde aparecen, en las declaraciones y en el código, el programa compilado es el mismo, y cada variable empieza con el valor que tenía la otra. El `reason` es `restored`, así que nada le avisa. Para evitarlo, agregue una sentencia al programa en el mismo cambio: así es otro programa, y las dos variables empiezan con sus valores iniciales. Si necesita los valores anteriores, anótelos antes de cargar. Por la misma razón, una variable a la que usted le cambia el nombre conserva su valor.
 :::
 
 El estado del runtime dice cuál de estos casos ocurrió, con un `reason` como `restored`, `none`, `identity_mismatch` o `layout_mismatch`. Léalo en el campo `retain` del estado de la sesión, o con `zplc sched status` en una placa.
