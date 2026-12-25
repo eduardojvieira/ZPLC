@@ -37,6 +37,7 @@ import { useLearnLayout } from '../store/useLearnLayout';
 import { getStatusDisplay } from './programState';
 import { CommandBarCenter } from '../shell/CommandBarCenter';
 import { generateStructuredText } from './visualToStructuredText';
+import { openProjectFiles } from '../editors/useProjectBlocks';
 import { downloadBlob } from '../utils/downloadBlob';
 import { isWorkspaceTestRunCurrent, presentWorkspaceCompileResult, resolveWorkspaceCompileRoute } from './workspaceTestPresentation';
 import { shownProjectBridge } from '../ipc/shownProjectBridge';
@@ -451,7 +452,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       source: 'transpiler',
     });
 
-    const source = generateStructuredText(file, addConsoleEntry);
+    const source = generateStructuredText(file, addConsoleEntry, openProjectFiles());
     if (source !== null) {
       addConsoleEntry({
         type: 'success',

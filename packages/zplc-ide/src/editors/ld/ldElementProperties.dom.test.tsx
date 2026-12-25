@@ -1,18 +1,29 @@
 /**
  * ElementProperties panel for Ladder function blocks:
  * - renders one field per input pin and output pin from the block's spec (including projectBlocks)
- * - keeps default power input empty (no phantom T#1s on save) and removes empty keys / empty parameters/outputs
+ * - keeps default power input empty (no phantom T#1s) and removes empty keys / empty parameters/outputs
  * - preserves fields the panel does not show
- * - validates pin values with the existing LD validation and displays errors instead of dropping or closing
+ * - puts what is typed in the document at once (R4-05), and shows what the LD validation says of a pin when its field is left
  */
 import { describe, expect, it } from 'bun:test';
+import { useState } from 'react';
 import { setupDom, stubProjectLoader } from '../../test/dom';
 import type { LDElement, LDVariables } from '../../models/ld';
 import type { ProjectBlock } from '../../models/projectBlocks';
 
 const dom = await setupDom();
 await stubProjectLoader();
-const { ElementProperties } = await import('./LDEditor');
+const { ElementProperties } = await import('./LDElementProperties');
+
+/** The panel as the editor holds it: what it changes comes back to it as the element of the document. */
+function Edited({ element, onChange, ...rest }: Parameters<typeof ElementProperties>[0]) {
+  const [held, setHeld] = useState(element);
+  const change = (updated: LDElement) => {
+    setHeld(updated);
+    onChange(updated);
+  };
+  return <ElementProperties element={held} onChange={change} {...rest} />;
+}
 
 const variables: LDVariables = {
   inputs: [
@@ -48,7 +59,7 @@ const userBlock: ProjectBlock = {
 };
 
 describe('LD ElementProperties panel for function blocks', () => {
-  it('renders input and output pin fields for TON and does not write PT=T#1s when opened and saved unchanged', async () => {
+  it('renders input and output pin fields for TON and does not write PT=T#1s when another pin is typed', async () => {
     const initial: LDElement = {
       id: 'fb1',
       type: 'function_block',
@@ -59,7 +70,7 @@ describe('LD ElementProperties panel for function blocks', () => {
     };
     let saved: LDElement | undefined;
     const { user } = dom.render(
-      <ElementProperties
+      <Edited
         element={initial}
         symbols={['Start', 'Done', 'Elapsed']}
         variables={variables}
@@ -72,11 +83,44 @@ describe('LD ElementProperties panel for function blocks', () => {
     expect(dom.screen.getByLabelText(/Input PT/i)).toBeDefined();
     expect(dom.screen.getByLabelText(/Output Q/i)).toBeDefined();
     expect(dom.screen.getByLabelText(/Output ET/i)).toBeDefined();
+    // opening the panel is not an edit
+    expect(saved).toBeUndefined();
 
-    await user.click(dom.screen.getByRole('button', { name: 'Save' }));
-    expect(saved).toEqual(initial);
-    expect('parameters' in (saved ?? {})).toBe(false);
-    expect('outputs' in (saved ?? {})).toBe(false);
+    await user.type(dom.screen.getByLabelText(/Output Q/i), 'Done');
+    expect(saved).toEqual({ ...initial, outputs: { Q: 'Done' } });
+  });
+
+  it('puts a preset in the document as it is typed, with no button to press (R4-05)', async () => {
+    const initial: LDElement = { id: 'fb1', type: 'function_block', fbType: 'TON', instance: 'T1', row: 0, col: 1 };
+    let saved: LDElement | undefined;
+    const { user } = dom.render(
+      <Edited element={initial} variables={variables} onChange={(updated) => (saved = updated)} onClose={() => undefined} />,
+    );
+    await user.type(dom.screen.getByLabelText(/Input PT/i), 'T#700ms');
+    expect(saved?.parameters).toEqual({ PT: 'T#700ms' });
+    expect(dom.screen.queryByRole('button', { name: 'Save' })).toBeNull();
+  });
+
+  it('shows what an undo gives back, and closes on Enter', async () => {
+    const at = (PT: string): LDElement => ({
+      id: 'fb1',
+      type: 'function_block',
+      fbType: 'TON',
+      instance: 'T1',
+      parameters: { PT },
+      row: 0,
+      col: 1,
+    });
+    let closed = 0;
+    const panel = (element: LDElement) => <ElementProperties element={element} onChange={() => undefined} onClose={() => (closed += 1)} />;
+    const { user, rerender } = dom.render(panel(at('T#2s')));
+    const field = dom.screen.getByLabelText(/Input PT/i) as HTMLInputElement;
+    expect(field.value).toBe('T#2s');
+    rerender(panel(at('T#5s')));
+    expect(field.value).toBe('T#5s');
+    await user.click(field);
+    await user.keyboard('{Enter}');
+    expect(closed).toBe(1);
   });
 
   it('edits CTUD inputs (CU, CD, R, LD, PV) and outputs (QU, QD, CV) and removes cleared keys', async () => {
@@ -92,7 +136,7 @@ describe('LD ElementProperties panel for function blocks', () => {
     };
     let saved: LDElement | undefined;
     const { user } = dom.render(
-      <ElementProperties
+      <Edited
         element={initial}
         symbols={['Start', 'Down', 'Reset', 'Load', 'AtMax', 'AtZero', 'CountVal']}
         variables={variables}
@@ -111,7 +155,6 @@ describe('LD ElementProperties panel for function blocks', () => {
     await user.type(dom.screen.getByLabelText(/Output QD/i), 'AtZero');
     await user.type(dom.screen.getByLabelText(/Output CV/i), 'CountVal');
 
-    await user.click(dom.screen.getByRole('button', { name: 'Save' }));
     expect(saved?.parameters).toEqual({ PV: '5', CD: 'Down', R: 'Reset', LD: 'Load' });
     expect(saved?.outputs).toEqual({ QU: 'AtMax', QD: 'AtZero', CV: 'CountVal' });
   });
@@ -129,7 +172,7 @@ describe('LD ElementProperties panel for function blocks', () => {
     };
     let saved: LDElement | undefined;
     const { user } = dom.render(
-      <ElementProperties element={initial} variables={variables} onChange={(updated) => (saved = updated)} onClose={() => undefined} />,
+      <Edited element={initial} variables={variables} onChange={(updated) => (saved = updated)} onClose={() => undefined} />,
     );
 
     const ptInput = dom.screen.getByLabelText(/Input PT/i) as HTMLInputElement;
@@ -140,7 +183,6 @@ describe('LD ElementProperties panel for function blocks', () => {
     await user.click(qInput);
     qInput.setSelectionRange(0, qInput.value.length);
     await user.keyboard('{Backspace}');
-    await user.click(dom.screen.getByRole('button', { name: 'Save' }));
 
     expect(saved).toBeDefined();
     expect('parameters' in (saved ?? {})).toBe(false);
@@ -158,7 +200,7 @@ describe('LD ElementProperties panel for function blocks', () => {
     };
     let saved: LDElement | undefined;
     const { user } = dom.render(
-      <ElementProperties
+      <Edited
         element={initial}
         variables={variables}
         projectBlocks={[userBlock]}
@@ -170,13 +212,12 @@ describe('LD ElementProperties panel for function blocks', () => {
     await user.type(dom.screen.getByLabelText(/Input Set/i), 'Start');
     await user.type(dom.screen.getByLabelText(/Input Clear/i), 'Reset');
     await user.type(dom.screen.getByLabelText(/Output Out/i), 'Done');
-    await user.click(dom.screen.getByRole('button', { name: 'Save' }));
 
     expect(saved?.parameters).toEqual({ Set: 'Start', Clear: 'Reset' });
     expect(saved?.outputs).toEqual({ Out: 'Done' });
   });
 
-  it('shows validation errors and refuses to save when a pin value is invalid', async () => {
+  it('says what is wrong with a pin when its field is left, not while it is typed, and keeps the text', async () => {
     const initial: LDElement = {
       id: 'fb1',
       type: 'function_block',
@@ -186,24 +227,32 @@ describe('LD ElementProperties panel for function blocks', () => {
       col: 1,
     };
     let saved: LDElement | undefined;
-    let closed = false;
     const { user } = dom.render(
-      <ElementProperties
-        element={initial}
-        variables={variables}
-        onChange={(updated) => (saved = updated)}
-        onClose={() => {
-          closed = true;
-        }}
-      />,
+      <Edited element={initial} variables={variables} onChange={(updated) => (saved = updated)} onClose={() => undefined} />,
     );
 
     await user.type(dom.screen.getByLabelText(/Input PT/i), 'not_a_time');
-    await user.click(dom.screen.getByRole('button', { name: 'Save' }));
+    expect(dom.screen.queryByRole('alert')).toBeNull();
+    await user.tab();
 
-    expect(saved).toBeUndefined();
-    expect(closed).toBe(false);
+    expect(saved?.parameters).toEqual({ PT: 'not_a_time' });
     expect(dom.screen.getByRole('alert').textContent).toContain('TIME');
+  });
+
+  it('says in Spanish what is wrong with a pin', () => {
+    const element: LDElement = {
+      id: 'fb1',
+      type: 'function_block',
+      fbType: 'TON',
+      instance: 'T1',
+      parameters: { PT: 'not_a_time' },
+      row: 0,
+      col: 1,
+    };
+    dom.render(<ElementProperties element={element} variables={variables} onChange={() => undefined} onClose={() => undefined} />, {
+      locale: 'es',
+    });
+    expect(dom.screen.getByRole('alert').textContent).toContain("La entrada 'PT' del bloque de función 'fb1' debe ser una duración");
   });
 
   it('preserves extra fields on the element that the panel does not show', async () => {
@@ -219,11 +268,9 @@ describe('LD ElementProperties panel for function blocks', () => {
       col: 1,
     } as LDElement;
     let saved: LDElement | undefined;
-    const { user } = dom.render(
-      <ElementProperties element={initial} onChange={(updated) => (saved = updated)} onClose={() => undefined} />,
-    );
+    const { user } = dom.render(<Edited element={initial} onChange={(updated) => (saved = updated)} onClose={() => undefined} />);
 
-    await user.click(dom.screen.getByRole('button', { name: 'Save' }));
-    expect(saved).toEqual(initial);
+    await user.type(dom.screen.getByLabelText(/Comment/i), 'why');
+    expect(saved).toEqual({ ...initial, comment: 'why' });
   });
 });

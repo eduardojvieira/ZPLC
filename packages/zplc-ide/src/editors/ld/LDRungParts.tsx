@@ -22,32 +22,19 @@ interface PowerRailProps {
   side: 'left' | 'right';
   x: number;
   height: number;
-  rows: number;
-  /** Online, the wire of the main row at this rail has power; the other rows do not reach a rail. */
+  /** Online, the wire of the main row at this rail has power. */
   live: boolean;
 }
 
-export function PowerRail({ side, x, height, rows, live }: PowerRailProps) {
-  // Calculate wire connection points for each row
-  const wireConnections = Array.from({ length: rows }, (_, i) => PADDING + i * CELL_HEIGHT + WIRE_Y);
-
+export function PowerRail({ side, x, height, live }: PowerRailProps) {
+  const y = PADDING + WIRE_Y;
   return (
     <g>
       {/* Main vertical rail */}
       <line x1={x} y1={PADDING} x2={x} y2={height - PADDING} stroke={COLORS.fb} strokeWidth={4} />
 
-      {/* Connection stubs to each row */}
-      {wireConnections.map((wy, i) => (
-        <line
-          key={i}
-          x1={x}
-          y1={wy}
-          x2={side === 'left' ? x + 10 : x - 10}
-          y2={wy}
-          {...wireOf(live && i === 0)}
-          data-wire={`rail-${side}${i === 0 ? '' : `:${i}`}`}
-        />
-      ))}
+      {/* Only the main row reaches a rail: a stub at another row would show a contact with no wire as if it were joined (R4-03) */}
+      <line x1={x} y1={y} x2={side === 'left' ? x + 10 : x - 10} y2={y} {...wireOf(live)} data-wire={`rail-${side}`} />
     </g>
   );
 }
@@ -91,15 +78,19 @@ export function VerticalLink({ col, fromRow, toRow, gridOffsetX, position }: Ver
 
 interface BranchConnectorProps {
   branch: LDBranch;
-  gridOffsetX: number;
+  /** The rows its vertical wires join. */
+  paths: readonly number[];
+  /** The left edge of its first column and the right edge of its last one. */
+  startX: number;
+  endX: number;
   /** Online, the power on the wires of the rung. */
   power: RungPower;
   readOnly?: boolean;
   onDelete?: (branchId: string) => void;
 }
 
-export function BranchConnector({ branch, gridOffsetX, power, readOnly, onDelete }: BranchConnectorProps) {
-  const sortedRows = [...branch.rows].sort((a, b) => a - b);
+export function BranchConnector({ branch, paths, startX, endX, power, readOnly, onDelete }: BranchConnectorProps) {
+  const sortedRows = [...paths].sort((a, b) => a - b);
   const minRow = sortedRows[0];
   const maxRow = sortedRows[sortedRows.length - 1];
 
@@ -107,12 +98,10 @@ export function BranchConnector({ branch, gridOffsetX, power, readOnly, onDelete
   const [isHovered, setIsHovered] = useState(false);
 
   // Start column vertical line (left side of cells at startCol)
-  const startX = gridOffsetX + branch.startCol * CELL_WIDTH;
   const startY1 = PADDING + minRow * CELL_HEIGHT + WIRE_Y;
   const startY2 = PADDING + maxRow * CELL_HEIGHT + WIRE_Y;
 
   // End column vertical line (right side of cells at endCol)
-  const endX = gridOffsetX + (branch.endCol + 1) * CELL_WIDTH;
   const endY1 = startY1;
   const endY2 = startY2;
 
@@ -219,7 +208,8 @@ export function BranchConnector({ branch, gridOffsetX, power, readOnly, onDelete
 interface DropZoneProps {
   col: number;
   row: number;
-  gridOffsetX: number;
+  x: number;
+  width: number;
   isOver: boolean;
   onDragOver: (col: number, row: number) => void;
   onDragLeave: () => void;
@@ -229,8 +219,7 @@ interface DropZoneProps {
   onPick?: (col: number, row: number) => void;
 }
 
-export function DropZone({ col, row, gridOffsetX, isOver, onDragOver, onDragLeave, hasElement, isDragging, onPick }: DropZoneProps) {
-  const x = gridOffsetX + col * CELL_WIDTH;
+export function DropZone({ col, row, x, width, isOver, onDragOver, onDragLeave, hasElement, isDragging, onPick }: DropZoneProps) {
   const y = PADDING + row * CELL_HEIGHT;
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -259,7 +248,7 @@ export function DropZone({ col, row, gridOffsetX, isOver, onDragOver, onDragLeav
     <rect
       x={x}
       y={y}
-      width={CELL_WIDTH}
+      width={width}
       height={CELL_HEIGHT}
       fill={fillColor}
       stroke={strokeColor}

@@ -177,7 +177,7 @@
       "isInitial": false,
       "position": {
         "x": 200,
-        "y": 200
+        "y": 300
       },
       "actions": [
         {
@@ -198,7 +198,7 @@
       "isInitial": false,
       "position": {
         "x": 200,
-        "y": 350
+        "y": 500
       },
       "actions": [
         {
@@ -219,7 +219,7 @@
       "isInitial": false,
       "position": {
         "x": 200,
-        "y": 500
+        "y": 700
       },
       "actions": [
         {
@@ -240,7 +240,7 @@
       "isInitial": false,
       "position": {
         "x": 200,
-        "y": 650
+        "y": 900
       },
       "actions": [
         {
@@ -261,7 +261,7 @@
       "isInitial": false,
       "position": {
         "x": 200,
-        "y": 800
+        "y": 1100
       },
       "actions": [
         {
@@ -281,8 +281,8 @@
       "name": "B_LOAD",
       "isInitial": false,
       "position": {
-        "x": 500,
-        "y": 950
+        "x": 580,
+        "y": 300
       },
       "actions": [
         {
@@ -302,8 +302,8 @@
       "name": "B_SETTLE",
       "isInitial": false,
       "position": {
-        "x": 500,
-        "y": 1100
+        "x": 580,
+        "y": 500
       },
       "actions": [
         {
@@ -323,8 +323,8 @@
       "name": "B_RISE",
       "isInitial": false,
       "position": {
-        "x": 500,
-        "y": 1250
+        "x": 580,
+        "y": 700
       },
       "actions": [
         {
@@ -344,8 +344,8 @@
       "name": "B_UNLOAD",
       "isInitial": false,
       "position": {
-        "x": 500,
-        "y": 1400
+        "x": 580,
+        "y": 900
       },
       "actions": [
         {
@@ -365,8 +365,8 @@
       "name": "B_LOWER",
       "isInitial": false,
       "position": {
-        "x": 500,
-        "y": 1550
+        "x": 580,
+        "y": 1100
       },
       "actions": [
         {
@@ -392,7 +392,7 @@
       "comment": "",
       "position": {
         "x": 200,
-        "y": 100
+        "y": 150
       }
     },
     {
@@ -403,7 +403,7 @@
       "comment": "",
       "position": {
         "x": 200,
-        "y": 250
+        "y": 400
       }
     },
     {
@@ -414,7 +414,7 @@
       "comment": "",
       "position": {
         "x": 200,
-        "y": 400
+        "y": 600
       }
     },
     {
@@ -425,7 +425,7 @@
       "comment": "",
       "position": {
         "x": 200,
-        "y": 550
+        "y": 800
       }
     },
     {
@@ -436,7 +436,7 @@
       "comment": "",
       "position": {
         "x": 200,
-        "y": 700
+        "y": 1000
       }
     },
     {
@@ -447,7 +447,7 @@
       "comment": "",
       "position": {
         "x": 200,
-        "y": 850
+        "y": 1200
       }
     },
     {
@@ -457,8 +457,8 @@
       "condition": "BAtLow AND BoxOnB",
       "comment": "",
       "position": {
-        "x": 200,
-        "y": 1000
+        "x": 580,
+        "y": 400
       }
     },
     {
@@ -468,8 +468,8 @@
       "condition": "step_b_settle.T >= T#500ms",
       "comment": "",
       "position": {
-        "x": 200,
-        "y": 1150
+        "x": 580,
+        "y": 600
       }
     },
     {
@@ -479,8 +479,8 @@
       "condition": "BAtHigh",
       "comment": "",
       "position": {
-        "x": 200,
-        "y": 1300
+        "x": 580,
+        "y": 800
       }
     },
     {
@@ -490,8 +490,8 @@
       "condition": "step_b_unload.T >= T#2500ms",
       "comment": "",
       "position": {
-        "x": 200,
-        "y": 1450
+        "x": 580,
+        "y": 1000
       }
     },
     {
@@ -501,8 +501,8 @@
       "condition": "BAtLow",
       "comment": "",
       "position": {
-        "x": 200,
-        "y": 1600
+        "x": 580,
+        "y": 1200
       }
     }
   ],

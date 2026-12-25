@@ -1008,6 +1008,9 @@
   "LNG-001": [
     {"kind":"unit","ref":"tools/docs/generate_language_capabilities.test.ts","test":"LNG-001 language capability table: one row per language and capability, from named tests","note":"the table on the Languages page (EN and ES) is generated from tools/docs/language-capabilities.json: each of the 40 cells names a journey of the ZPLC application that must exist, and the generator refuses an empty cell, a board-only cell, a unit test and a conformance case. Build, simulate and deploy of each language name the chain journey 64a to 64e, which creates a program, edits, saves, reopens, builds, simulates, steps, watches, then clicks Deploy against the native runtime behind the shell of an emulated board and watches the value change there; no physical board is involved. The pass state of each named journey comes from the CI job that runs them, not from this test."},
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"15 New file: create, edit, save, reopen","partial":true},
+    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"28m A Ladder program is written from zero: declare, draw, run","partial":true},
+    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"28n A Function Block Diagram is written from zero: declare, draw, run","partial":true},
+    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"28o A Sequential Function Chart is written from zero: declare, draw, give a step its action, run","partial":true},
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"3 Edit Structured Text, save, reopen","partial":true},
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"5 Build successfully","partial":true},
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"54 Instruction List is edited, saved and reopened","partial":true},
@@ -1143,9 +1146,11 @@
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"9 Undo after switching tabs"}
   ],
   "LNG-010": [
+    {"kind":"unit","ref":"packages/zplc-ide/src/editors/declare/DeclarePane.browser.test.ts","test":"what is undone and what is deleted in the table of variables (LNG-010, LNG-031)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/gesture.test.ts","test":"one drag is one undo step, and the selection comes back (LNG-010, WP-55)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/gesture.test.ts","test":"which changes of a canvas end a gesture (LNG-010)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/ld/graphModel.test.ts","test":"LD selection (LNG-010)"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/editors/ld/ldNested.test.tsx","test":"LNG-010 the field that an edit changed is part of its gesture, so undo does not join two of them"},
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/sfc/graphModel.test.ts","test":"SFC selection (LNG-010)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/visualHistory.test.ts","test":"visual snapshot history (LNG-010)"},
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"28i An element dropped on a rung is inserted as the keyboard inserts it","partial":true},
@@ -1200,7 +1205,8 @@
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"28g A function block diagram is edited from the keyboard","partial":true},
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"28h A sequential function chart is edited from the keyboard","partial":true},
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"28i An element dropped on a rung is inserted as the keyboard inserts it","partial":true},
-    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"28ja Two blocks are selected and aligned from the keyboard alone","partial":true}
+    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"28ja Two blocks are selected and aligned from the keyboard alone","partial":true},
+    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"28q The seal-in of a motor is written from zero with the keyboard alone","partial":true}
   ],
   "LNG-013": [
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/fbd/graphModel.test.ts","test":"LNG-013 drawing a wire between two pins"},
@@ -1227,6 +1233,7 @@
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"4c Errors of the project are shown while typing","partial":true}
   ],
   "LNG-016": [
+    {"kind":"unit","ref":"packages/zplc-ide/src/components/CodeEditor.browser.test.ts","test":"a rename that is refused says why, on the screen (SU-18, LNG-016)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/langsvc/assist.test.ts","test":"signature help (LNG-016)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/langsvc/format.test.ts","test":"document formatting (LNG-016)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/langsvc/monacoProviders.test.ts","test":"the language service providers (LNG-015, LNG-016)"},
@@ -2458,6 +2465,7 @@
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"48 The main screens pass the rendered accessibility check in light, dark and high contrast","partial":true}
   ],
   "UX-006": [
+    {"kind":"unit","ref":"packages/zplc-ide/src/editors/cutText.browser.test.ts","test":"Texts of a diagram (UX-006)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/ld/LDElement.portNames.test.tsx","test":"UX-006 draws the port names of a function block in debug at the 11px floor, never smaller than the instance name"},
     {"kind":"unit","ref":"packages/zplc-ide/src/theme/tokens.test.ts","test":"type, shape and density tokens (UX-006, UX-007, UX-008)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/theme/typography.test.ts","test":"UX-006 gives values, addresses and times tabular, slashed-zero numerals through one class"},

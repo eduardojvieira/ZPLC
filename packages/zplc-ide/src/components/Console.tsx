@@ -28,7 +28,7 @@ import { DevFaultProbe } from './DevFaultProbe';
 import { resultsTabFor } from '../shell/shellRouting';
 import { elementToSelect } from '../editors/diagnosticElement';
 import { requestElementSelection } from '../editors/elementSelectionRequests';
-import { useProjectBlocks } from '../editors/useProjectBlocks';
+import { useProjectBlocks, useProjectGlobals } from '../editors/useProjectBlocks';
 import { Badge, Button, FileInput, IconButton } from '../ui';
 import { useT } from '../i18n';
 import { CommandEmptyState } from './panelStates';
@@ -83,6 +83,7 @@ export function Console({ debugController }: ConsoleProps) {
   const [terminalOpened, setTerminalOpened] = useState(false);
   if (activeConsoleTab === 'terminal' && !terminalOpened) setTerminalOpened(true);
   const projectBlocks = useProjectBlocks();
+  const projectGlobals = useProjectGlobals();
   const runner = useWorkspaceTestRunner({
     isProjectOpen,
     projectSession,
@@ -140,7 +141,7 @@ export function Console({ debugController }: ConsoleProps) {
     const opened = await navigateToCompilerDiagnostic(msg.file, msg.line && msg.line >= 1 ? msg.line : 1, msg.column ?? 1);
     if (!opened) return;
     const file = [...useIDEStore.getState().loadedFiles.values()].find((candidate) => candidate.path === msg.file);
-    const element = elementToSelect(msg, file, projectBlocks);
+    const element = elementToSelect(msg, file, projectBlocks, projectGlobals);
     if (element) requestElementSelection(msg.file, element);
   };
 

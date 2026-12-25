@@ -26,7 +26,10 @@ import { refusalEs } from './catalog/refusal';
 import { studioStatusEs } from './catalog/studioStatus';
 import { compilerMessageEs } from './catalog/compilerMessage';
 import { editorGesturesEs } from './catalog/editorGestures';
+import { editorRefusalsEs } from './catalog/editorRefusals';
+import { canvasEs } from './catalog/canvas';
 import { ldEs } from './catalog/ld';
+import { declareEs } from './catalog/declare';
 import { importArchiveEs } from './catalog/importArchive';
 import { faceplateEs } from './catalog/faceplate';
 import { interlockEs } from './catalog/interlock';
@@ -490,7 +493,6 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'a11y.ld.fbInstance': 'Instancia del bloque de función',
   'a11y.ld.comment': 'Comentario del peldaño',
   'a11y.sfc.stepName': 'Nombre del paso',
-  'a11y.sfc.transitionCondition': 'Condición de la transición',
   'shell.editor.label': 'Editor',
   'a11y.fbd.node': '{kind} {name}',
   'a11y.sfc.step': 'Paso {name}',
@@ -719,7 +721,10 @@ export const es: Record<MessageKey, string> = {
   ...plantEditorLearnerEs,
   ...plantCourseEs,
   ...editorGesturesEs,
+  ...editorRefusalsEs,
+  ...canvasEs,
   ...ldEs,
+  ...declareEs,
   ...importArchiveEs,
   ...faceplateEs,
   ...interlockEs,

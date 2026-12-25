@@ -185,6 +185,10 @@ describe('LNG-012 naming and conditions from the declared symbols', () => {
     press(session, ['S']);
     run(session, 'bindVariable', { name: 'Fill' });
     expect(data(selected(session)).name).toBe('Fill');
+    // asked again, the name it has is in the box, and so is its comment
+    expect(run(session, 'bindVariable').initial).toBe('Fill');
+    run(session, 'editComment', { text: 'why' });
+    expect(run(session, 'editComment').initial).toBe('why');
     press(session, ['S']);
     expect(run(session, 'bindVariable', { name: 'fill' }).refused).toBe(true);
     expect(run(session, 'bindVariable', { name: 'two words' }).refused).toBe(true);
