@@ -107,6 +107,27 @@ describe('what the firmware answers is what ZPLC reads', () => {
     await expect(adapter.readWatchVariables([variable('Bad', 0x3f00)])).rejects.toThrow('out of bounds');
   });
 
+  it('a refused read of neighbours is asked for again one by one, and a timeout is not', async () => {
+    const { adapter } = await connected('peek');
+    const variable = (name: string, address: number) => ({ name, address, type: 'BOOL' as const, value: true, forceable: true });
+    const asked: string[] = [];
+    let failure = 'ERROR: Access out of bounds';
+    const read = async (address: number, length: number) => {
+      asked.push(`${address.toString(16)}+${length}`);
+      if (address + length > 0x2002) throw new Error(failure);
+      return new Uint8Array(length).fill(1);
+    };
+    adapter.peek = read;
+    adapter.mpeek = async (requests) => new Map([[0, await read(requests[0]!.address, requests.length)]]);
+    const three = [variable('A', 0x2000), variable('B', 0x2001), variable('C', 0x2002)];
+    for (const useMpeek of [false, true])
+      expect((await adapter.readWatchVariables(three, { useMpeek })).map(({ value }) => value)).toEqual([true, true, undefined]);
+    asked.length = 0;
+    failure = 'Command timeout';
+    await expect(adapter.readWatchVariables(three)).rejects.toThrow('timeout');
+    expect(asked).toEqual(['2000+3']);
+  });
+
   it('a read longer than the 256 bytes that the firmware gives at once is asked for in parts', async () => {
     const typed = portOf((line) => {
       const [, address, length] = /^zplc dbg peek (\w+) (\d+)$/.exec(line) ?? [];
