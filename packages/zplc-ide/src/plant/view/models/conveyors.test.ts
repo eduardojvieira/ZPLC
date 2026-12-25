@@ -290,7 +290,7 @@ describe('roller conveyor model (VIS-014, VIS-016)', () => {
   });
 
   // PL-24 took the travelling arrow heads away: the rollers themselves are seen to turn, as the joint of a belt is seen to go round.
-  it('PL-24 VIS-016 a running roller conveyor is known by its rollers: the key in each turns with the load, one half turn after another', async () => {
+  it('PL-24 VIS-016 a running roller conveyor is known by its rollers: the key in each turns with the load', async () => {
     const view = await viewOf(lineScene, 'roller');
     const keys = (travel: number) => shown(partModel(running(view), { travel })!, 'key-');
     const angle = (p: Piece) => 2 * Math.atan2(p.q![2], p.q![3]);
@@ -428,7 +428,7 @@ describe('chain transfer model (VIS-014, VIS-016)', () => {
     expect(lift('strand-0')).toBeCloseTo(CHAIN.lift + CHAIN.sink, 9);
   });
 
-  it('PL-24 VIS-016 a running chain transfer turns its rollers while it is lowered, and moves the links of its strands while it is raised', async () => {
+  it('PL-24 VIS-016 a running chain transfer turns its rollers while lowered, and moves the links of its strands while raised', async () => {
     const lowered = await viewOf(chainScene, 'chain', { 'Chain1.run': true }, 600);
     const raised = await viewOf(chainScene, 'chain', { 'Chain1.lift': true, 'Chain1.moveRight': true }, 1500);
     expect(raised.state.axis).toBe('z');
@@ -657,7 +657,7 @@ describe('lift model (VIS-014, VIS-016)', () => {
     box(high).forEach((v, i) => expect(v).toBeCloseTo(box(low)[i]!, 9));
   });
 
-  it('PL-24 VIS-016 the platform of a running lift is a belt that runs: its joint goes round, and arrows lie on it only as still marks', async () => {
+  it('PL-24 VIS-016 the platform of a running lift is a belt that runs: its joint goes round, and its arrows are still marks', async () => {
     const view = await viewOf(liftScene, 'lift');
     const drawn = (context: { travel: number; stillMarks?: boolean }, v = running(view)) => partModel(v, context)!;
     expect(shown(drawn({ travel: 0.1 }), 'joint-')).not.toEqual(shown(drawn({ travel: 0 }), 'joint-'));

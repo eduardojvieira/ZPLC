@@ -72,7 +72,25 @@ describe('PL-10 what stops, pushes and diverts', () => {
     expect(wrong).toEqual([]);
   }, 60_000);
 
-  it('PL-11 what is bolted down stays where it is through the stroke, every piece keeps its shape and none is under the floor', async () => {
+  it('PL-11 the frame of a stop stands on the floor, so it holds where no belt is over it, and no two faces of an arm lie in one plane', async () => {
+    let stops = 0;
+    for (const { name, moments } of await all())
+      for (const { view, pieces } of moments) {
+        const height = (p: Piece, k: 1 | -1) => view.pose.p[1] + p.at[1] + k * pieceExtent(p)[1];
+        if (view.part === 'stop-blade') {
+          stops += 1;
+          for (const side of ['a', 'b']) {
+            expect([name, height(slot(pieces, `bracket-foot-${side}`), -1)]).toEqual([name, expect.closeTo(0, 6)]);
+            const foot = height(slot(pieces, `bracket-foot-${side}`), 1);
+            expect(Math.abs(height(slot(pieces, `bracket-post-${side}`), -1) - foot)).toBeLessThan(1e-6);
+          }
+        } else if (view.part === 'diverter-arm')
+          expect(height(slot(pieces, 'column'), 1) - height(slot(pieces, 'bearing-arm'), 1)).toBeGreaterThan(0.002);
+      }
+    expect(stops).toBeGreaterThan(20);
+  });
+
+  it('PL-11 what is bolted down stays where it is through the stroke, no piece changes its shape and none is under the floor', async () => {
     const wrong = new Set<string>();
     for (const { name, moments } of await all()) {
       const [first] = moments as [Moment];

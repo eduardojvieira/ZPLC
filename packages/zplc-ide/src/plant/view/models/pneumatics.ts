@@ -44,7 +44,7 @@ export function settingOf(view: PartView, context: ModelContext, key: string, fa
   return num(set, num(catalogue.get(view.part)?.config[key]?.default, fallback));
 }
 
-/** The ways a stop can hang from its belt: the side of its cylinder the beam is on, how much farther from it, how much lower its name. */
+/** The ways a stop can stand under its belt: the side of its cylinder the beam is on, how much farther from it, how much lower its name. */
 const STOP_WAYS = [0, 0.15].flatMap((lower) =>
   [0, 0.03, 0.07, 0.1].flatMap((farther) => [1, -1].map((hand) => [hand, farther, lower] as const)),
 );
@@ -110,7 +110,7 @@ export const valveBlock = (at: Vec3): Piece[] => [
 ];
 
 // ---------------------------------------------------------------------------------------------------------------------
-// The stop blade: its cylinder stands under the belt, on a beam between two posts that hang from the frame of the belt
+// The stop blade: its cylinder is under the belt, on a beam between two posts beside the frame of the belt
 // ---------------------------------------------------------------------------------------------------------------------
 
 const STOP = { radius: 0.034, longest: 0.2, gap: 0.016, beam: 0.02, sink: 0.02, travelMs: 400 } as const;
@@ -135,16 +135,20 @@ export function stopWorks(view: PartView, way = 0): Piece[] {
     piece('blade', box([thickness, height, width], 0.004), [0, 0, 0], 'steel'),
     piece('blade-foot', box([Math.max(thickness, 0.05), 0.008, 0.09], 0.001), [0, -height / 2 - 0.004, 0], 'steel'),
     ...cylinder.pieces,
-    piece('bracket', slotted(beam, beam, width + 2 * beam, 'z'), [x, y, 0], 'frame'),
+    piece('bracket', slotted(beam, beam, width, 'z'), [x, y, 0], 'frame'),
   ];
+  // The posts stand on the floor and reach the rails of the belt, where there are any over them.
   const posts = under - y > MIN_STAND;
-  const [low, high] = [y - beam / 2, under];
-  if (posts)
-    for (const [side, z] of [
-      ['a', -(width / 2 + beam / 2)],
-      ['b', width / 2 + beam / 2],
-    ] as const)
-      pieces.push(piece(`bracket-post-${side}`, slotted(beam, beam, high - y - beam / 2, 'y'), [x, (high + y + beam / 2) / 2, z], 'frame'));
+  const [low, high] = [y - beam / 2, posts ? under : y + beam / 2];
+  const foot = 0.008;
+  for (const [side, z] of [
+    ['a', -(width / 2 + beam / 2)],
+    ['b', width / 2 + beam / 2],
+  ] as const)
+    pieces.push(
+      piece(`bracket-post-${side}`, slotted(beam, beam, high - floor - foot, 'y'), [x, (high + floor + foot) / 2, z], 'frame'),
+      piece(`bracket-foot-${side}`, box([0.06, foot, 0.04], 0.001), [x, floor + foot / 2, z], 'steel'),
+    );
   // The valve is on the beam, on the side a person looks from; its air comes out of the floor.
   const valve: Vec3 = [x - hand * (beam / 2 + 0.018), y, -0.17];
   const hose = (end: 'rear' | 'front', to: number): Piece => {
@@ -220,7 +224,9 @@ export function pusherWorks(view: PartView, stroke: number, way = 0): Piece[] {
     const [hx, hy, hz] = cylinder.air[end];
     return airHose(`hose-${end}`, [
       [hx, hy, hz],
-      [hx, hy + 0.022, hz],
+      [hx, hy + 0.018, hz],
+      [hx + hand * 0.02, hy + 0.028, hz + Math.sign(valve[2] - hz) * 0.02],
+      [hand * (r + 0.015), hy, hz + Math.sign(valve[2] - hz) * 0.05],
       [hand * (r + 0.02), 0.02, (hz + valve[2] + to) / 2],
       [hand * (r + 0.012), -0.03, valve[2] + to],
       [valve[0], valve[1] + 0.016, valve[2] + to],
@@ -333,7 +339,7 @@ export function diverterWorks(view: PartView, context: ModelContext): Piece[] {
       piece('column', rod(hub, column - 0.012, 'y'), [0, floor + 0.012 + (column - 0.012) / 2, -behind], 'housing'),
       piece('foot', rod(foot, 0.012, 'y'), [0, floor + 0.006, -behind], 'rubber'),
       piece('bearing', rod(shaft + 0.008, 0.05, 'y'), [0, floor + column - 0.025, 0], 'steel'),
-      piece('bearing-arm', box([0.04, 0.05, behind], 0.002), [0, floor + column - 0.025, -behind / 2], 'steel'),
+      piece('bearing-arm', box([0.04, 0.04, behind], 0.002), [0, floor + column - 0.026, -behind / 2], 'steel'),
     );
   const pieces: Piece[] = [
     piece('arm', box([length, height, thickness - edge], 0.004), [0, 0, -edge / 2], 'painted'),
