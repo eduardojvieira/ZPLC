@@ -93,6 +93,38 @@ describe('the rename of a global', () => {
     expect(renameSymbol(index, 'src/Globals.st', 2, 3, 'Pulse')).toMatchObject({ ok: false });
   });
 
+  it('is refused when a block that extends one that reads it has a variable of the new name', () => {
+    const base = 'FUNCTION_BLOCK Base\nVAR_EXTERNAL Packed : INT; END_VAR\nPacked := 1;\nEND_FUNCTION_BLOCK\n';
+    const derived = 'FUNCTION_BLOCK Derived EXTENDS Base\nVAR Cartons : INT; END_VAR\nCartons := 1;\nEND_FUNCTION_BLOCK\n';
+    const index = buildProjectIndex([
+      { path: 'g.st', content: GLOBALS },
+      { path: 'b.st', content: base + derived },
+    ]);
+    expect(renameSymbol(index, 'g.st', 2, 3, 'Cartons')).toMatchObject({ ok: false });
+    expect(renameSymbol(index, 'g.st', 2, 3, 'Boxes')).toMatchObject({ ok: true });
+  });
+
+  it("a block of a function block diagram that has the name and no declaration is that diagram's own", () => {
+    const diagram = json({
+      name: 'Total',
+      variables: { local: [], outputs: [{ name: 'Copy', type: 'INT' }] },
+      blocks: [
+        { id: 'c', type: 'BottleCounter', instanceName: 'Packed', position: { x: 0, y: 0 } },
+        { id: 'v', type: 'input', variableName: 'Packed.Total', position: { x: 0, y: 0 } },
+      ],
+      connections: [],
+    });
+    const { changed, refused } = rename('src/Globals.st', 'Packed', 'Cartons', [file('src/Total.fbd.json', 'FBD', diagram)]);
+    expect([changed.size, refused]).toEqual([0, []]);
+  });
+
+  it('a use that cannot be read refuses the rename: code of a diagram with a mistake, and a declaration of a list over two lines', () => {
+    const refusal = (other: OtherFile) => rename('src/Globals.st', 'Packed', 'Cartons', [other]).refusals.map(({ cause }) => cause);
+    expect(refusal(file('src/Lamp.ld.json', 'LD', ladder("Packed + 'six")))).toEqual(['unread']);
+    expect(refusal(file('src/Lamp.ld.json', 'LD', ladder("Other + 'six")))).toEqual([]);
+    expect(refusal(file('src/Lister.il', 'IL', IL.replace('Packed : INT', 'Packed\n  : INT')))).toEqual(['mention']);
+  });
+
   it('changes diagrams and lists that read the global, and leaves the ones with a variable of their own', () => {
     const own = ladder('Packed', {
       local: [
@@ -155,6 +187,10 @@ describe('the rename of a global', () => {
     ])
       expect(text).toContain(words);
     expect(changed.size).toBe(0);
+    const bindings = json({ communication: { bindings: [{ symbol: 'PackLine.Packed' }] } });
+    expect(rename('src/Globals.st', 'Packed', 'Cartons', [file('zplc.json', 'JSON', bindings)]).refusals).toEqual([
+      { path: 'zplc.json', cause: 'tag' },
+    ]);
   });
 
   it('an interlock of the configuration that names it refuses the rename, and one of another variable does not', () => {
@@ -178,7 +214,7 @@ describe('the rename of a global', () => {
         ],
         actions: [
           { id: 'a1', name: 'Turn', type: 'ST', body: `B2(packed := TRUE);\n(* Packed *) ${one} := ${one} + 1;\nLamp := B2.Packed;` },
-          { id: 'a2', name: 'List', type: 'IL', body: `LD ${one}\nCAL B2(Packed := Lamp)` },
+          { id: 'a2', name: 'List', type: 'IL', body: `LD ${one} ; Packed\nCAL B2(Packed := Lamp)` },
         ],
       });
     const { changed, refused } = rename('src/Globals.st', 'Packed', 'Cartons', [file('src/Seq.sfc.json', 'SFC', chart('Packed'))]);

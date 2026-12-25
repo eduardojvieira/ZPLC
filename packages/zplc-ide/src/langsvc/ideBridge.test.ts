@@ -99,10 +99,26 @@ describe('the bridge of the language service', () => {
     expect(usePlantMapSave.getState().offers).toEqual({});
   });
 
+  it('the map of a scene that is being edited, or was and is not saved, is locked: the session has a copy of its own', async () => {
+    open();
+    const { usePlantEdit } = await import('../plant/editSession');
+    const locked = async () => (await ideBridge.otherFiles()).filter((file) => file.locked).map((file) => file.path);
+    expect(await locked()).toEqual([]);
+    const start = usePlantEdit.getState();
+    try {
+      usePlantEdit.setState({ sceneRef: 'project' });
+      expect(await locked()).toEqual(['plant-map.json']);
+      usePlantEdit.setState({ sceneRef: null, unsaved: { 'file:line': {} as never } });
+      expect(await locked()).toEqual(['scenes/line.plant-map.json']);
+    } finally {
+      usePlantEdit.setState(start, true);
+    }
+  });
+
   it('a refused rename is a notice with its reason, and a rename that is made takes it away', async () => {
     const { useNotifications } = await import('../store/notifications');
     useNotifications.getState().clear();
-    ideBridge.renameEnded({ name: 'Packed', reason: 'because' });
+    ideBridge.renameEnded({ title: 'Packed was not renamed', reason: 'because' });
     expect(useNotifications.getState().items.map(({ status, title, detail }) => [status, title, detail])).toEqual([
       ['warning', 'Packed was not renamed', 'because'],
     ]);

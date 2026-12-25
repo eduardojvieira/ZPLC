@@ -209,6 +209,28 @@ describe('WorkbenchShell secondary sidebar against a transient zero-size layout'
     }
   });
 
+  it('a sidebar keeps its width in pixels when the window grows and shrinks', async () => {
+    const mocks = installLayoutMocks();
+    const width = () => document.getElementById('primary')!.getBoundingClientRect().width;
+    const resize = async (to: number) => {
+      mocks.setGroupWidth(to);
+      await dom.act(async () => mocks.flushResizeObservers());
+      await dom.settle();
+    };
+    try {
+      await mount(mocks);
+      await resize(1366);
+      const before = width();
+      expect(before).toBeGreaterThan(200);
+      await resize(1900);
+      expect(Math.abs(width() - before)).toBeLessThan(3);
+      await resize(1366);
+      expect(Math.abs(width() - before)).toBeLessThan(3);
+    } finally {
+      mocks.restore();
+    }
+  });
+
   it('still follows a drag of the separator that opens a closed sidebar', async () => {
     const mocks = installLayoutMocks();
     try {
@@ -403,6 +425,7 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
   };
   const mount = async () => {
     useShellLayout.setState({ ...DEFAULT_SHELL_STATE, maximised: false, restoreTo: null, lessonHidPrimary: false });
+    useSecondaryView.getState().setInPrimary(false);
     dom.render(<WorkbenchShell EditorArea={StubEditor} Console={StubConsole} debugController={{} as never} />);
     await dom.settle();
   };
@@ -567,6 +590,18 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
       expect(primary()).toBeNull();
     },
   );
+
+  it('the lesson stays in sight when the window becomes compact while another activity is shown', async () => {
+    setWidth(1440);
+    await mount();
+    await dom.act(async () => startLesson());
+    await dom.act(async () => useShellLayout.getState().showActivity('project'));
+    await dom.settle();
+    expect(guideShown()).toBe(false);
+    await dom.act(async () => setWidth(1024));
+    await dom.settle();
+    expect(guideShown()).toBe(true);
+  });
 
   it('a lesson started in a compact window shows its Guide, and the rail shows the activity that is chosen', async () => {
     setWidth(1024);

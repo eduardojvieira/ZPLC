@@ -224,6 +224,32 @@ describe('the plant map editor (PLS-006, SCN-012, SCN-013, LNK-002)', () => {
     expect(Object.keys(written)).toEqual(['plant-map.json']);
   });
 
+  it('shows the new name when a rename changes the map while the editor is open, and does not save the old one', async () => {
+    const entry = (point: string) => ({ direction: first.direction, type: first.type, point });
+    const text = (point: string) =>
+      JSON.stringify({ schemaVersion: 2, target: { scene: scene.name }, signals: { [first.name]: entry(point) } });
+    const root = {
+      getFileHandle: async () => ({ getFile: async () => ({ text: async () => text('Main.Old') }) }),
+    } as unknown as FileSystemDirectoryHandle;
+    useIDEStore.setState({
+      directoryHandle: root,
+      loadedFiles: new Map([['scene.json', file('scene.json', 'SCENARIO', sceneText)]]),
+      activeFileId: 'scene.json',
+    } as never);
+    const view = dom.render(<PlantMapEditor ioMap={EMPTY} map={JSON.parse(text('Main.Old'))} />);
+    const row = () => view.container.querySelector(`tr[data-signal="${first.name}"]`)!.textContent;
+    expect(row()).toContain('Main.Old');
+    const { ideBridge } = await import('../../langsvc/ideBridge');
+    const { usePlantMapSave } = await import('../../store/saveAll');
+    try {
+      await dom.act(async () => void (await ideBridge.writeFile('plant-map.json', text('Main.New'))));
+      expect(row()).toContain('Main.New');
+      expect(row()).not.toContain('Main.Old');
+    } finally {
+      usePlantMapSave.setState({ offers: {} });
+    }
+  });
+
   it('SCN-014 a signal is bound by keyboard with Enter without pointer events', async () => {
     const pointer: string[] = [];
     const onPointer = (event: Event) => pointer.push(event.type);
