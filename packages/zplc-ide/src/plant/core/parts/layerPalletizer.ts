@@ -390,8 +390,8 @@ export const stationParts: readonly RuntimePartDefinition[] = [
         'Una estación que escuadra cajas en una capa, levanta la capa completa con una cabeza de pinza y la coloca sobre una tarima. ' +
         'Los ejes siguen al mundo: X es el traslado a lo largo del componente (+x local), Y es hacia arriba. La posición del componente ' +
         'es el ' +
-        'punto del piso bajo la cabeza en reposo, que es el centro de la zona de formación; la base de la placa está a la altura de la ' +
-        'pieza más la posición Y. La zona de formación mide columns x 0,4 m por rows x 0,3 m; placas fijas la cierran en +x y -z, y ' +
+        'punto del piso bajo la cabeza en reposo, que es el centro de la zona de formación; la base de la placa está a la altura del ' +
+        'componente más la posición Y. La zona de formación mide columns x 0,4 m por rows x 0,3 m; placas fijas la cierran en +x y -z, y ' +
         'el empujador de escuadra la cierra en +z (tarda 0,4 s); las cajas llegan por una cinta en -x (punto de unión infeed). La ' +
         'placa es tan grande como la zona. Ponga el centro de la tarima a strokeXM a lo largo del componente. La pinza se cierra en 0,3 ' +
         's ' +

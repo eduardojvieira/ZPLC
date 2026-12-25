@@ -59,7 +59,7 @@ El editor cambia el archivo de escena y el mapa de planta sin escribirlos a mano
 4. La tabla {{ui:plantEditor.signalsHeading}} enumera todas las señales que ofrecen los componentes, con su tipo, su dirección y el punto del programa al que están enlazadas. Para enlazar una señal, escriba el punto en el campo de su fila y pulse Enlazar en esa misma fila.
 5. Pulse {{ui:plantEditor.done}} para cerrar el editor. La planta se reconstruye a partir de la escena editada. Después pulse {{ui:plant.panel.saveToProject}}: escribe `scene.json` y `plant-map.json` en la raíz del proyecto, los dos archivos que lee {{ui:learn.check}}.
 
-Cada edición se puede deshacer con Deshacer y rehacer con Rehacer. Los ajustes de cada tipo de componente, con sus rangos, están en la referencia de piezas de la documentación.
+Cada edición se puede deshacer con Deshacer y rehacer con Rehacer. Los ajustes de cada tipo de componente, con sus rangos, están en la referencia de componentes de la documentación.
 
 ## Ejemplo resuelto
 

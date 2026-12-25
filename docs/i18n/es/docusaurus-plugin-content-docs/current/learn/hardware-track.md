@@ -20,7 +20,7 @@ Al pie del inicio de Aprender, la franja **Modalidad de hardware** tiene un grup
 En la guía de la lección, **En su placa** muestra, para la placa que eligió:
 
 - el cableado de la lección como diagrama, y el mismo cableado como lista numerada;
-- el mapa de pines de la lección: cada pieza, su canal, el pin y dónde está el pin;
+- el mapa de pines de la lección: cada componente, su canal, el pin y dónde está el pin;
 - el límite de tensión, al que lleva un botón encima del diagrama;
 - la lista de materiales de todo el curso;
 - la imagen de firmware de la placa con su SHA-256, y los pasos de grabación que usted sigue, porque ZPLC no graba una placa;
@@ -39,7 +39,7 @@ La comprobación solo lee la placa. Se detiene cuando la placa se detiene y nunc
 
 ## Comprobar una ejecución en su placa
 
-Pulse **Comprobar en la placa**. El panel enumera los pasos: cada cambio de entrada del escenario de referencia de la lección, en la pieza y el canal que nombra el cableado, por ejemplo "mantenga pulsado Pulsador de prueba (DI0) ahora". Muestra el paso en el que está, pasa al siguiente cuando la placa muestra que usted lo hizo, sigue leyendo durante el resto del escenario y luego califica la ejecución. **Cancelar la comprobación** la detiene, y no se registra nada.
+Pulse **Comprobar en la placa**. El panel enumera los pasos: cada cambio de entrada del escenario de referencia de la lección, en el componente y el canal que nombra el cableado, por ejemplo "mantenga pulsado Pulsador de prueba (DI0) ahora". Muestra el paso en el que está, pasa al siguiente cuando la placa muestra que usted lo hizo, sigue leyendo durante el resto del escenario y luego califica la ejecución. **Cancelar la comprobación** la detiene, y no se registra nada.
 
 La comprobación usa el escenario de referencia de la lección, el mismo archivo y el mismo hash de contenido que la comprobación en simulación. Una comprobación fallida dice qué aserción falló, en qué tiempo de la traza registrada, los valores esperados y observados, y qué muestra de la traza leyó.
 
@@ -85,7 +85,7 @@ Su progreso guarda la aprobación en hardware más reciente de cada lección apa
 
 - Los pines de entrada y salida trabajan solo con lógica de 3,3 V.
 - Nunca conecte 5 V (incluidos los pines 5V, VBUS y VSYS), una batería de más de 3,3 V ni nada de la red eléctrica a un pin GPIO, ADC o 3V3.
-- Alimente las piezas solo desde el pin 3V3 y conecte las masas entre sí.
+- Alimente los componentes solo desde el pin 3V3 y conecte las masas entre sí.
 - Mantenga cada salida por debajo de 10 mA: un LED con una resistencia de 330 Ω consume unos 4 mA. En la Pico, mantenga el total por debajo de 50 mA.
 - Cablee con el cable USB desconectado y revise dos veces antes de conectarlo.
 

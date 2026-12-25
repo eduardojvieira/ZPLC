@@ -25,7 +25,7 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   nueva, _Texto estructurado desde cero_, que recorre 33 de sus lecciones, y rutas cuyas lecciones manejan una escena de la planta y se comprueban contra
   ella.
 - **Trabajar con la Guía y la actividad Planta.** Una lección abierta es la vista **Lección** de la barra lateral derecha,
-  con sus etapas, sus pistas y **Comprobar**. La actividad Planta de la barra de actividades lista las piezas y las señales
+  con sus etapas, sus pistas y **Comprobar**. La actividad Planta de la barra de actividades lista los componentes y las señales
   de la planta abierta, y los problemas de una escena están en la pestaña **Problemas** bajo Planta.
 - **Dejar que un agente de IA trabaje por MCP.** El instalador incluye ahora `zplc-mcp`. Un agente puede escribir archivos
   del proyecto que antes pasan una comprobación, depurar en una simulación privada con puntos de interrupción en cualquiera

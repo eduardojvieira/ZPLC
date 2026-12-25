@@ -134,7 +134,7 @@ El runtime WebAssembly enlaza el mismo módulo. Guarda en `STOP`, en `execution.
 
 ### Activarlo en una placa de firmware
 
-`CONFIG_ZPLC_RETAIN_PERSIST` está activado en el perfil de cada placa distribuida. La opción en sí está desactivada por defecto, de modo que un archivo de placa propio debe fijar `CONFIG_ZPLC_RETAIN_PERSIST=y`. La ruta de escritura está cubierta por la suite `retain_persist` en `native_sim` y por la aserción de desgaste en tiempo de compilación de más abajo, y una escritura en flash puede detener la búsqueda de instrucciones en piezas que ejecutan desde la misma flash. Estar activado no es un registro de hardware: que un valor sobreviva a un ciclo de energía en una placa es lo que mide el paso de ciclo de energía del plan de hardware en el lazo, con la imagen HIL (`-DCONFIG_ZPLC_HIL_IMAGE=y`, que nunca se distribuye), y esa imagen cuesta unos 8,5 KB más de RAM en los perfiles RP2040.
+`CONFIG_ZPLC_RETAIN_PERSIST` está activado en el perfil de cada placa distribuida. La opción en sí está desactivada por defecto, de modo que un archivo de placa propio debe fijar `CONFIG_ZPLC_RETAIN_PERSIST=y`. La ruta de escritura está cubierta por la suite `retain_persist` en `native_sim` y por la aserción de desgaste en tiempo de compilación de más abajo, y una escritura en flash puede detener la búsqueda de instrucciones en componentes que ejecutan desde la misma flash. Estar activado no es un registro de hardware: que un valor sobreviva a un ciclo de energía en una placa es lo que mide el paso de ciclo de energía del plan de hardware en el lazo, con la imagen HIL (`-DCONFIG_ZPLC_HIL_IMAGE=y`, que nunca se distribuye), y esa imagen cuesta unos 8,5 KB más de RAM en los perfiles RP2040.
 
 ## Presupuesto de desgaste de flash por placa
 
@@ -146,7 +146,7 @@ Cada guardado de una región modificada cuesta borrados de flash, y el peor caso
 
 Guardados que aguanta la flash = ciclos de borrado x bytes de desgaste / bytes por guardado, y vida = guardados x intervalo. La compilación falla cuando el intervalo hace esa vida más corta que `CONFIG_ZPLC_RETAIN_LIFE_YEARS` (10 por defecto), de modo que una placa no puede salir con un intervalo que sus propios números no sostienen.
 
-Todos los números de abajo son estimaciones de ingeniería a partir de la clase de hoja de datos de la pieza y de la disposición de las particiones del archivo de la placa. Ninguna placa se midió.
+Todos los números de abajo son estimaciones de ingeniería a partir de la clase de hoja de datos del componente y de la disposición de las particiones del archivo de la placa. Ninguna placa se midió.
 
 | Placa                                              | Partición de almacenamiento                                                                 | RETAIN     | Ciclos nominales | Bytes de desgaste | Intervalo | Vida estimada en el peor caso |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------- | ---------------- | ----------------- | --------- | ----------------------------- |
@@ -186,9 +186,9 @@ El sistema de archivos de configuración ahora se monta en toda placa que lo inc
 
 ## Límites
 
-- **No medido:** los números de resistencia salen de la clase de hoja de datos de las piezas, y las disposiciones de partición de la GIGA, la Opta y la F746G se leen de la descripción de la placa, no de una placa.
+- **No medido:** los números de resistencia salen de la clase de hoja de datos de los componentes, y las disposiciones de partición de la GIGA, la Opta y la F746G se leen de la descripción de la placa, no de una placa.
 - **No demostrado:** que un guardado sobreviva a un corte de energía en alguna placa. El formato del registro y el orden de las escrituras se prueban con fallas inyectadas en cada paso en el host y en `native_sim`, y nada más.
-- **No medido:** cuánto tiempo detiene al procesador una escritura en flash. En piezas que ejecutan código desde la misma flash una escritura puede retener la captura de instrucciones durante un borrado. El guardado periódico corre en su propia cola de trabajo, pero que un ciclo se retrase depende del controlador de flash.
+- **No medido:** cuánto tiempo detiene al procesador una escritura en flash. En componentes que ejecutan código desde la misma flash una escritura puede retener la captura de instrucciones durante un borrado. El guardado periódico corre en su propia cola de trabajo, pero que un ciclo se retrase depende del controlador de flash.
 - **No demostrado en una placa:** que los dos almacenes de una placa conserven los datos del otro. Sus particiones están separadas en cada compilación, y en `native_sim` el sistema de archivos de configuración y los registros se escriben uno junto al otro y ambos se leen de vuelta (`hal_persist_keys`).
 - **ZMS:** la Nucleo-H743ZI guarda sus registros en ZMS, que `hal_persist_keys` ejecuta en `native_sim`; ninguna placa lo ha ejecutado. Su perfil guarda la región `RETAIN` como máximo cada 600 s, porque su flash está especificada para 10.000 ciclos de borrado.
 - Una recompilación del programa, incluso una que solo mueve código, cambia su identidad y descarta los valores retenidos.

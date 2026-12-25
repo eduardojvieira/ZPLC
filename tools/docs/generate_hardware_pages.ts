@@ -43,7 +43,7 @@ const T = {
   pin: { en: 'Pin', es: 'Pin' },
   location: { en: 'Location', es: 'Ubicación' },
   notes: { en: 'Notes', es: 'Notas' },
-  part: { en: 'Part', es: 'Pieza' },
+  part: { en: 'Part', es: 'Componente' },
   quantity: { en: 'Quantity', es: 'Cantidad' },
   lesson: { en: 'Lesson', es: 'Lección' },
   input: { en: 'input', es: 'entrada' },
@@ -75,8 +75,8 @@ function kitBody(board: WiringBoard, lang: Lang): string {
       `from \`firmware/app/boards/boards.json\` and the parts from \`packages/zplc-ide/lessons/kit.json\`. The [learner ` +
       `kits](./index.md) page explains how a lesson declares its wiring.`,
     es:
-      `El kit del curso para la ${board.displayName}: su mapa de pines, las piezas, el firmware y el límite de tensión. Los pines ` +
-      `provienen de \`firmware/app/boards/boards.json\` y las piezas de \`packages/zplc-ide/lessons/kit.json\`. La página [kits del ` +
+      `El kit del curso para la ${board.displayName}: su mapa de pines, los componentes, el firmware y el límite de tensión. Los pines ` +
+      `provienen de \`firmware/app/boards/boards.json\` y los componentes de \`packages/zplc-ide/lessons/kit.json\`. La página [kits del ` +
       `estudiante](./index.md) explica cómo una lección declara su cableado.`,
   };
   const channels = board.io.channels
@@ -175,7 +175,8 @@ export const KIT_PAGES: ReferencePage[] = BOARDS.map((board) => ({
       `The pin map, parts, firmware and voltage limit of the ${board.displayName} for the course, generated from the board I/O ` +
       `manifest and the kit.`,
     es:
-      `El mapa de pines, las piezas, el firmware y el límite de tensión de la ${board.displayName} para el curso, generados a partir ` +
+      `El mapa de pines, los componentes, el firmware y el límite de tensión de ` +
+      `la ${board.displayName} para el curso, generados a partir ` +
       `del manifiesto de E/S de la placa y del kit.`,
   },
   body: (lang) => kitBody(board, lang),

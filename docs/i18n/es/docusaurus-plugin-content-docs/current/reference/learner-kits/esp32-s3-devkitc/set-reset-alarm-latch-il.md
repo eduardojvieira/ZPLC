@@ -1,7 +1,7 @@
 ---
-title: "Cableado: Lista de instrucciones: S y R, y la línea que va al final en ESP32-S3-DevKitC-1 (N8R8)"
-sidebar_label: "set-reset-alarm-latch-il"
-description: "Cómo cablear la lección set-reset-alarm-latch-il en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado."
+title: 'Cableado: Lista de instrucciones: S y R, y la línea que va al final en ESP32-S3-DevKitC-1 (N8R8)'
+sidebar_label: 'set-reset-alarm-latch-il'
+description: 'Cómo cablear la lección set-reset-alarm-latch-il en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado.'
 tags: [learn, hardware, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -16,7 +16,7 @@ El cableado de la lección [Lista de instrucciones: S y R, y la línea que va al
 
 - Los pines de E/S de las dos placas del estudiante funcionan solo con lógica de 3.3 V.
 - Nunca conecte 5 V (incluidos los pines 5V, VBUS y VSYS), una batería de más de 3.3 V ni nada que provenga de la red eléctrica a un pin GPIO, ADC o 3V3.
-- Alimente las piezas solo desde el pin 3V3 de la placa y una las tierras (GND).
+- Alimente los componentes solo desde el pin 3V3 de la placa y una las tierras (GND).
 - Mantenga cada salida por debajo de 10 mA: un LED con una resistencia de 330 Ω consume unos 4 mA. En la Pico, mantenga el total de todos los pines por debajo de 50 mA.
 - Cablee con el cable USB desconectado y revise el cableado dos veces antes de conectarlo.
 
