@@ -195,7 +195,7 @@ class FakeBoard(hil_devices.ShellDevice):
         if words[:2] == ["zplc", "data"]:
             self.staging += bytes.fromhex(words[2])
             if len(self.staging) < self.expected:
-                return "OK: Received\r\n"
+                return f"OK: Received {len(words[2]) // 2} bytes ({len(self.staging)}/{self.expected})\r\n"
             text = bytes(self.staging).decode("latin-1")
             _, name, values = text.split(":", 2) if text.startswith("PROG:") else ("", "fixture", "{}")
             self.program, self.values, self.staging, self.state = name, json.loads(values), None, "idle"

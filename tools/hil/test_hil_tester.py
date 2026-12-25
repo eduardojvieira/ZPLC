@@ -137,6 +137,64 @@ class UploadRefusal(unittest.TestCase):
         self.assertEqual(sum(line.startswith("zplc load") for line in board.sent), 1)
 
 
+class LossyLoader(ShellDevice):
+    """Takes a program as the firmware does; the line of one piece loses two characters on its way, or its answer does not come."""
+
+    def __init__(self, lose=None, silent=None):
+        super().__init__()
+        self.lose, self.silent, self.pieces, self.received, self.expected, self.loaded = lose, silent, 0, 0, 0, False
+
+    def handle(self, line):
+        words = [word for word in line.split() if word != "sched"]
+        if words[:2] == ["zplc", "load"]:
+            self.expected, self.received = int(words[2]), 0
+            return f"OK: Ready to receive {self.expected} bytes\r\n"
+        if words[:2] == ["zplc", "data"]:
+            self.pieces += 1
+            count = len(words[2]) // 2 - (self.pieces == self.lose)
+            self.received += count
+            if self.pieces == self.silent:
+                return ""
+            if self.received >= self.expected:
+                self.loaded = True
+                return f"OK: Program loaded ({self.expected} bytes); use 'zplc start' to execute\r\n"
+            return f"OK: Received {count} bytes ({self.received}/{self.expected})\r\n"
+        return "OK: done\r\n"
+
+
+class UploadCount(unittest.TestCase):
+    """An `OK:` that counts fewer bytes than were sent is not the end of a deploy: the board still holds the program from before."""
+
+    def upload(self, board, prefix="zplc"):
+        tester = ZPLCTester(transport=board)
+        tester.settle_scale = 0
+        tester.upload_bytecode(list(range(40))) if prefix == "zplc" else tester.send_program(list(range(40)), prefix)
+
+    def test_a_whole_upload_is_accepted(self):
+        for prefix in ("zplc", "zplc sched"):
+            board = LossyLoader()
+            self.upload(board, prefix)
+            self.assertTrue(board.loaded)
+
+    def test_two_characters_lost_in_any_piece_raise(self):
+        for piece in (1, 2, 3):
+            with self.subTest(piece=piece):
+                board = LossyLoader(lose=piece)
+                with self.assertRaises(UploadError) as raised:
+                    self.upload(board)
+                self.assertIn("OK: Received", str(raised.exception))
+                self.assertEqual(board.pieces, piece, "nothing more is sent")
+
+    def test_a_piece_that_was_taken_twice_raises(self):
+        board = LossyLoader(silent=1)
+        tester = ZPLCTester(transport=board)
+        tester.settle_scale = 0
+        plain = tester.send
+        tester.send = lambda command, timeout=5.0, **more: plain(command, timeout=min(timeout, 0.05), **more)
+        with self.assertRaises(UploadError):
+            tester.upload_bytecode(list(range(40)))
+
+
 class EvidenceHint(unittest.TestCase):
     def test_only_a_hardware_record_is_offered_for_evidence_refs(self):
         import run_chain  # noqa: PLC0415
