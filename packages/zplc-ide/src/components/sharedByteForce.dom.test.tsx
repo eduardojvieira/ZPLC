@@ -376,6 +376,37 @@ describe('A force on one BOOL of a byte that cannot be told or done (IDE-019)', 
     }
   });
 
+  for (const [runtime, make, itHere] of RUNTIMES.slice(0, 2)) {
+    itHere(
+      `several bits written inside one scan, and one more some scans later, all arrive, on ${runtime}`,
+      async () => {
+        await open(make);
+        const slow = compileSingleFileWithTask(SOURCE, 'ST', { sourceRef: 'src/main.st', programName: 'Main', intervalMs: 100 });
+        await adapter.stop();
+        await adapter.loadProgram(slow.zplcFile);
+        await adapter.start();
+        const cycles = async () => (await adapter.getInfo()).cycles;
+        const scans = async (count: number) => {
+          const until = (await cycles()) + count;
+          while ((await cycles()) < until) await new Promise((resolve) => setTimeout(resolve, 5));
+        };
+        for (const together of [3, 4, 5]) {
+          for (const later of [1, 2, 3]) {
+            await scans(1); // from the start of a scan, so that the writes share it
+            for (let bit = 0; bit < together; bit += 1) await api.setValue(0, true, 'BOOL', undefined, bit);
+            await scans(later);
+            await api.setValue(0, true, 'BOOL', undefined, 6);
+            await scans(together + 2); // the runtime takes one write to a byte in each scan
+            expect([together, later, (await adapter.peek(0, 1))[0]]).toEqual([together, later, 0b100_0000 | ((1 << together) - 1)]);
+            await adapter.setValue(0, Uint8Array.of(0));
+            await scans(2);
+          }
+        }
+      },
+      60_000,
+    );
+  }
+
   itNative(
     'a second bit written before the scan that takes the first, however long that scan is, keeps both',
     async () => {

@@ -54,13 +54,15 @@ async function peekByte(memory: ReadableMemory, address: number): Promise<number
 
 /**
  * What was written last to each byte of a runtime, and the scan it was written in. A running program takes a write to an input at the
- * start of its next scan, so a second bit that is written before that would read the byte without the first one, and take it back.
+ * start of its next scan, one to each byte: a bit that is written before that would read the byte without the others, and take them back.
  */
 interface WaitingWrite {
   sent: number;
   /** What the byte can read as until a scan takes `sent`: as before the first write that waits, or as one of those in between. */
   until: readonly number[];
   scan: number;
+  /** The scan count at which `sent` has been taken for certain. */
+  due: number;
 }
 interface ByteWrites {
   last: Map<number, WaitingWrite>;
@@ -92,8 +94,8 @@ async function readByte(memory: ReadableMemory, address: number): Promise<{ byte
   // The scan is asked before the byte: a scan that runs between the two shows in the byte.
   const scan = last ? await scanOf(memory) : null;
   const byte = await peekByte(memory, address);
-  // The scan under way at the write does not take it, the one after it does: two more scans, and what the byte reads is what there is.
-  const waits = last && scan !== null && scan >= last.scan && scan < last.scan + 2 && last.until.includes(byte);
+  // From the scan it is due, what the byte reads is what there is. A count that went back is of another run.
+  const waits = last && scan !== null && scan >= last.scan && scan < last.due && last.until.includes(byte);
   return { byte, waiting: waits ? last : null };
 }
 
@@ -114,7 +116,11 @@ export function changeByte(
     // only a write to an input waits; the rest of the memory takes it at once
     const scan = getMemoryRegion(address) === 'ipi' ? await scanOf(memory) : null;
     if (scan === null) last.delete(address);
-    else last.set(address, { sent: bytes[0]!, until: waiting ? [...waiting.until, waiting.sent] : [byte], scan });
+    else {
+      // The scan under way does not take it, the one after it does, unless another write to the byte is taken there: then the next one.
+      const due = Math.max(scan + 2, waiting ? waiting.due + 1 : 0);
+      last.set(address, { sent: bytes[0]!, until: waiting ? [...waiting.until, waiting.sent] : [byte], scan, due });
+    }
   });
   writes.turn = mine.catch(() => undefined);
   return mine;
