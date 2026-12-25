@@ -26,7 +26,17 @@ import LDRungGrid from './LDRungGrid';
 import { ElementProperties } from './LDElementProperties';
 import EditorRefusal from '../EditorRefusal';
 import LDPrompts, { type LDAsk } from './LDPrompts';
-import { dragBranchEnd, insertRungAfter, moveElementTo, runLDCommand, type LDCursor, type LDInsert, type LDOutcome } from './keyboard';
+import {
+  dragBranchEnd,
+  elementIn,
+  insertRungAfter,
+  moveElementTo,
+  ON_ELEMENT,
+  runLDCommand,
+  type LDCursor,
+  type LDInsert,
+  type LDOutcome,
+} from './keyboard';
 import type { LDDropData } from './ldDragData';
 import { actionFor, keysBelongToControl } from '../keymap';
 import { useProjectBlocks, useProjectGlobals } from '../useProjectBlocks';
@@ -137,17 +147,6 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
   const projectBlocks = useProjectBlocks();
   const projectGlobals = useProjectGlobals();
 
-  const lastModelRef = useRef(model);
-  useEffect(() => {
-    if (lastModelRef.current === model) return;
-    lastModelRef.current = model;
-    const remembered = selectionOfIds(getVisualSelection(fileKey));
-    selectionRef.current = remembered;
-    setSelection(remembered);
-    // a refusal was about the document of before
-    setRefusal(null);
-  }, [fileKey, model]);
-
   // Online values and power flow come from the debug map of the build of this file (LNG-006)
   const monitor = useMonitor();
   const isBuilt = useBuiltRungs();
@@ -164,9 +163,42 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
   );
   const latestModelRef = useRef(normalizedModel);
 
+  /**
+   * The cursor goes to what something other than it selected (a paste, an undo, a problem): to the element, or into the rung when it is
+   * in another one. A key acts at the cursor, so one left in the place of before would act there.
+   */
+  const followSelection = useCallback(
+    ({ rungId, elementId }: LDSelection) => {
+      const rung = latestModelRef.current.rungs.find((candidate) => candidate.id === rungId);
+      if (!rung) return;
+      const at = cursorRef.current;
+      const row = elementId === null ? -1 : (rung.grid?.findIndex((cells) => cells.some((cell) => cell.element?.id === elementId)) ?? -1);
+      const next =
+        row < 0
+          ? at?.rungId === rung.id
+            ? at
+            : { rungId: rung.id, row: 0, col: 0 }
+          : { rungId: rung.id, row, col: rung.grid![row]!.findIndex((cell) => cell.element?.id === elementId) };
+      if (at?.rungId === next.rungId && at.row === next.row && at.col === next.col) return;
+      placeCursor(next);
+      const held = document.activeElement;
+      if (held && rootRef.current?.contains(held) && !keysBelongToControl(held)) setFocusRequest((count) => count + 1);
+    },
+    [placeCursor],
+  );
+
+  const lastModelRef = useRef(model);
   useEffect(() => {
     latestModelRef.current = normalizedModel;
-  }, [normalizedModel]);
+    if (lastModelRef.current === model) return;
+    lastModelRef.current = model;
+    const remembered = selectionOfIds(getVisualSelection(fileKey));
+    selectionRef.current = remembered;
+    setSelection(remembered);
+    followSelection(remembered);
+    // a refusal was about the document of before
+    setRefusal(null);
+  }, [fileKey, followSelection, model, normalizedModel]);
 
   // The values of the variables the elements show: what the map says the program holds, forced or faulted as the user and the poll say, and
   // unavailable otherwise
@@ -341,15 +373,14 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
       select({ rungId: rung.id, elementId: selected?.id ?? null });
       setPropertiesFor({ rungId: rung.id, elementId: selected?.id ?? null });
       if (parsed.kind === 'cell') placeCursor({ rungId: rung.id, row: parsed.row!, col: parsed.col! });
-      else if (selected && selected.row !== undefined && selected.col !== undefined)
-        placeCursor({ rungId: rung.id, row: selected.row, col: selected.col });
+      else followSelection({ rungId: rung.id, elementId: selected?.id ?? null });
       requestAnimationFrame(() => {
         [...document.querySelectorAll('[data-ld-rung-id]')]
           .find((node) => node.getAttribute('data-ld-rung-id') === rung.id)
           ?.scrollIntoView?.({ block: 'center' });
       });
     },
-    [normalizedModel, placeCursor, select],
+    [followSelection, normalizedModel, placeCursor, select],
   );
   useElementSelection(selectSourceElement);
 
@@ -423,7 +454,9 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
           if (!pasted) return;
           latestModelRef.current = pasted;
           const copiedRung = pasted.rungs[pasted.rungs.findIndex((rung) => rung.id === selectedRungId) + 1];
-          commit(pasted, copiedRung ? { rungId: copiedRung.id, elementId: null } : NO_SELECTION);
+          const after = copiedRung ? { rungId: copiedRung.id, elementId: null } : NO_SELECTION;
+          commit(pasted, after);
+          followSelection(after);
           return;
         }
         case 'toggleBreakpoint':
@@ -446,11 +479,30 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
           select(NO_SELECTION);
           setPropertiesFor(NO_SELECTION);
           return;
-        default:
-          applyOutcome(runLDCommand(latestModelRef.current, at, command, argument));
+        default: {
+          // the same rule as the canvases (useCanvasKeyboard): a key acts on the element that is shown as selected, and on no other
+          const held = at && ON_ELEMENT.has(command) ? elementIn(latestModelRef.current, at) : null;
+          const { rungId, elementId } = selectionRef.current;
+          if (held && (rungId !== at?.rungId || elementId !== held.id)) setRefusal(t('ld.refuse.notSelected'));
+          else applyOutcome(runLDCommand(latestModelRef.current, at, command, argument));
+        }
       }
     },
-    [applyOutcome, breakpoints, commit, fileKey, onChange, projectBlocks, projectGlobals, readOnly, select, selectedRungId, t, wholeRungs],
+    [
+      applyOutcome,
+      breakpoints,
+      commit,
+      fileKey,
+      followSelection,
+      onChange,
+      projectBlocks,
+      projectGlobals,
+      readOnly,
+      select,
+      selectedRungId,
+      t,
+      wholeRungs,
+    ],
   );
 
   // The menu of a rung acts on that rung: the cursor goes to it when it is elsewhere, and a command runs at the cursor (UX-033)
@@ -729,7 +781,10 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
                             applyOutcome(dragBranchEnd(latestModelRef.current, cursorRef.current, rung.id, branchId, end))
                           }
                           cursor={cursor?.rungId === rung.id ? cursor : null}
-                          onCursor={(row, col) => placeCursor({ rungId: rung.id, row, col })}
+                          onCursor={(row, col) => {
+                            placeCursor({ rungId: rung.id, row, col });
+                            select({ rungId: rung.id, elementId: rung.grid?.[row]?.[col]?.element?.id ?? null });
+                          }}
                           commentRequest={commentRequest.rungId === rung.id ? commentRequest.count : 0}
                           readOnly={readOnly}
                           elementStates={monitor.active && isBuilt(rung) ? monitor.states : undefined}

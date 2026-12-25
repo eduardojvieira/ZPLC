@@ -11,7 +11,7 @@ import { announce } from '../utils/announce';
 import { isArrangeCommand } from './arrange';
 import { selectOnly } from './graphNav';
 import { isContextMenuKey, openContextMenuOn } from './contextMenuKey';
-import { actionFor, actionsOf, keysBelongToControl, keysText, type VisualEditor } from './keymap';
+import { actionFor, actionsOf, chordOf, keysBelongToControl, keysText, type VisualEditor } from './keymap';
 import { useBringIntoView } from './canvasView';
 import EditorRefusal from './EditorRefusal';
 import { freeTextOf, type PickerItem } from './picker';
@@ -144,8 +144,8 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
   );
 
   /**
-   * The focus goes to what is selected, after a change that was not a key on it: a paste, an undo, a redo. A key acts on the node that has
-   * the focus, so one left on the node of before would delete that one. The canvas takes it at once, and a single node in the next frame.
+   * The focus goes to what is selected, after a change that was not a key on it: a paste, an undo, a redo. The arrows that nudge a node and
+   * a screen reader follow the focus. The canvas takes it at once, and a single node in the next frame.
    */
   const followSelection = useCallback(() => {
     const wrapper = wrapperRef.current;
@@ -239,6 +239,22 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
     [apply, commands, edgesRef, editorCommand, nodesRef],
   );
 
+  /** The node that has the focus, which Tab gives without selecting it. */
+  const focusedNode = useCallback(
+    (event: ReactKeyboardEvent<HTMLElement>): Node | undefined => {
+      const id = (event.target as Element).closest('.react-flow__node')?.getAttribute('data-id');
+      return (nodesRef.current ?? []).find((node) => node.id === id);
+    },
+    [nodesRef],
+  );
+  const selectNode = useCallback(
+    (id: string) => {
+      const next = selectOnly(nodesRef.current ?? [], edgesRef.current ?? [], id);
+      show(next.nodes, next.edges);
+    },
+    [edgesRef, nodesRef, show],
+  );
+
   const onKeyDown = useCallback(
     (event: ReactKeyboardEvent<HTMLElement>) => {
       if (keysBelongToControl(event.target)) return;
@@ -256,27 +272,30 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
       if (readOnly && !commands.readOnlyCommands.has(command)) return;
       if (command === 'toggleBreakpoint' && !(nodesRef.current ?? []).some((node) => node.selected)) return;
       event.preventDefault();
-      // Tab gives the focus to an element and does not select it: the key is about the one that has the focus
-      const focused = (event.target as Element).closest('.react-flow__node')?.getAttribute('data-id');
-      const nodes = nodesRef.current ?? [];
-      if (focused && nodes.some((node) => node.id === focused && !node.selected)) {
-        const moved = selectOnly(nodes, edgesRef.current ?? [], focused);
-        show(moved.nodes, moved.edges);
-      }
+      // A command acts on what is shown as selected, and on nothing when nothing is. The element that only has the focus (Tab gives it, an
+      // undo leaves it there) is where the arrows start when nothing is selected.
+      const focused = focusedNode(event);
+      if (focused && /^(focus|extend)/.test(command) && !(nodesRef.current ?? []).some((node) => node.selected)) selectNode(focused.id);
       run(command);
     },
-    [commands, edgesRef, nodesRef, readOnly, run, show, wrapperRef],
+    [commands, focusedNode, nodesRef, readOnly, run, selectNode, wrapperRef],
   );
 
-  // React Flow moves the focused node with the arrow keys, whatever the modifiers: a key of the table that is an arrow runs here, first,
-  // and stops there
+  // React Flow reads some keys on the node that has the focus: those of the table run here, first, and stop there. It moves the node with
+  // the arrows, whatever the modifiers. Enter and Space select the node that has the focus and is not selected, and do nothing more.
   const onKeyDownCapture = useCallback(
     (event: ReactKeyboardEvent<HTMLElement>) => {
-      if (!event.key.startsWith('Arrow') || keysBelongToControl(event.target) || !actionFor(commands.editor, event)) return;
-      onKeyDown(event);
+      if (keysBelongToControl(event.target)) return;
+      const focused = focusedNode(event);
+      if (chordOf(event) === 'Enter' || chordOf(event) === 'Space') {
+        if (!focused || focused.selected) return;
+        event.preventDefault();
+        selectNode(focused.id);
+      } else if (event.key.startsWith('Arrow') && actionFor(commands.editor, event)) onKeyDown(event);
+      else return;
       event.stopPropagation();
     },
-    [commands.editor, onKeyDown],
+    [commands.editor, focusedNode, onKeyDown, selectNode],
   );
 
   const overlay = useMemo(() => {

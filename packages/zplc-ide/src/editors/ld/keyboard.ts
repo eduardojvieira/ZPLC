@@ -238,10 +238,17 @@ export function describeCursor(model: LDModel, cursor: LDCursor | null): string 
 }
 
 const refuse = (model: LDModel, cursor: LDCursor | null, say: string): LDOutcome => ({ model, cursor, changed: false, say, refused: true });
+/** The element of a cell, if any. */
+export function elementIn(model: LDModel, cursor: LDCursor): LDElement | null {
+  const place = model.rungs.some((rung) => rung.id === cursor.rungId) ? placeOf(model, cursor) : null;
+  return place && elementAt(place);
+}
+/** The cursor in a cell, whose element is the selected one: a diagram never shows one element under the cursor and another selected. */
 const moved = (model: LDModel, cursor: LDCursor | null): LDOutcome => ({
   model,
   cursor,
   changed: false,
+  ...(cursor ? { selection: { rungId: cursor.rungId, elementId: elementIn(model, cursor)?.id ?? null } } : {}),
   say: describeCursor(model, cursor),
 });
 
@@ -474,6 +481,18 @@ const NEEDS_CURSOR: ReadonlySet<string> = new Set([
   'widenBranch',
   'narrowBranch',
   'removeBranch',
+  'addOperand',
+  'removeOperand',
+]);
+
+/** The ones that act on the element of the cell: the editor runs them only when that element is shown as selected. */
+export const ON_ELEMENT: ReadonlySet<string> = new Set([
+  'deleteElement',
+  'moveElementLeft',
+  'moveElementRight',
+  'moveElementUp',
+  'moveElementDown',
+  'bindVariable',
   'addOperand',
   'removeOperand',
 ]);

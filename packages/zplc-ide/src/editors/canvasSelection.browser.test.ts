@@ -160,18 +160,144 @@ for (const { language, name, content, copied, other, left } of CANVASES)
       expect(await idsOf(app)).toEqual(before);
     });
 
-    test('Tab still gives a key to the element that has the focus', async () => {
+    test('Tab moves only the focus: a key acts on what is selected, and on what it reached after Enter or Space', async () => {
+      for (const choice of ['Enter', ' ']) {
+        const { app } = await start();
+        const shown = () => app.eval<string[]>(`[...document.querySelectorAll('.react-flow__node')].map((node) => node.dataset.id).sort()`);
+        const before = await shown();
+        // a block may hold controls of its own: Tab goes through them to the next block
+        const tabOn = async (from: string): Promise<string> => {
+          let reached = from;
+          for (let press = 0; reached === from && press < 10; press++) {
+            await app.press('Tab');
+            reached = await app.eval<string>(`document.activeElement.closest('.react-flow__node')?.getAttribute('data-id') ?? ''`);
+          }
+          expect(['', from]).not.toContain(reached);
+          return reached;
+        };
+        const reached = await tabOn(copied);
+        expect(await selected(app)).toEqual([copied]);
+        await app.press(choice);
+        await app.until('it selected', `document.querySelector('.react-flow__node.selected')?.getAttribute('data-id') === '${reached}'`);
+        expect(await app.eval<boolean>(`document.querySelector('[data-keyboard-picker]') !== null`)).toBe(false);
+        const next = await tabOn(reached);
+        await app.press('Delete');
+        await count(app, before.length - 1);
+        expect(await shown()).toEqual(before.filter((id) => id !== reached));
+        expect(await shown()).toContain(next);
+      }
+    });
+
+    test('Delete does nothing when an undo leaves nothing selected', async () => {
       const { app, before } = await start();
       const total = await drawn(app);
-      // a block may hold controls of its own: Tab goes through them to the next block
-      let reached: string = copied;
-      for (let press = 0; reached === copied && press < 10; press++) {
-        await app.press('Tab');
-        reached = await app.eval<string>(`document.activeElement.closest('.react-flow__node')?.getAttribute('data-id') ?? ''`);
+      await app.click('.react-flow__pane');
+      await app.until('nothing selected', `document.querySelector('.react-flow__node.selected') === null`);
+      await app.eval(`document.querySelector('[aria-label$="canvas"]').focus(); true`);
+      await app.press(language === 'FBD' ? 'k' : 's');
+      await count(app, total + 1);
+      if (language === 'FBD') {
+        await app.until('the picker', `${PICKER} != null`);
+        await app.press('Escape');
       }
-      expect(['', copied]).not.toContain(reached);
+      await choose(app, copied);
+      await app.press('Ctrl+z');
+      await count(app, total);
+      expect(await selected(app)).toEqual([]);
       await app.press('Delete');
-      await app.until('one less', `document.querySelectorAll('.react-flow__node').length < ${total}`, 10_000);
-      expect(await idsOf(app)).toEqual(before.filter((id) => id !== reached));
+      await Bun.sleep(300);
+      expect(await idsOf(app)).toEqual(before);
     });
+
+    if (language === 'SFC')
+      test('a chart whose initial step is deleted stays open, for the person to add another', async () => {
+        const { app } = await start();
+        const total = await drawn(app);
+        await choose(app, other);
+        await app.press('Delete');
+        await count(app, total - 1);
+        await app.press('Shift+s');
+        await count(app, total);
+      });
   });
+
+describe('LD: a key acts on what is selected', () => {
+  const content = file('blinky', 'main.ld.json');
+  type Rung = { id: string; grid: Array<Array<{ element: { id: string } | null }>> };
+  const rungsOf = async (app: BrowserApp) =>
+    (JSON.parse(await app.fileContent()) as { rungs: Rung[] }).rungs.map(({ id, grid }) => ({
+      id,
+      held: grid.flat().flatMap(({ element }) => (element ? [element.id] : [])),
+    }));
+  const cursor = (app: BrowserApp) => app.eval<string>(`document.querySelector('[data-ld-cursor-at]')?.dataset.ldCursorAt ?? ''`);
+  const chosen = (app: BrowserApp) =>
+    app.eval<string>(`document.querySelector('[data-ld-element-id][aria-pressed="true"]')?.dataset.ldElementId ?? ''`);
+  const start = async () => {
+    const app = await browserApp();
+    await app.open({ name: 'main.ld.json', language: 'LD', content });
+    const [first] = await rungsOf(app);
+    const element = first!.held[0]!;
+    await app.click(`[data-ld-rung-id="${first!.id}"] [data-ld-element-id="${element}"]`);
+    await app.until('the element selected', `document.querySelector('[data-ld-element-id][aria-pressed="true"]') !== null`);
+    return { app, rung: first!.id, element, before: await rungsOf(app) };
+  };
+  const rungs = (app: BrowserApp, total: number) =>
+    app.until(`${total} rungs`, `document.querySelectorAll('[data-ld-rung-id]').length === ${total}`, 10_000);
+
+  test('after a paste, an undo and a redo of it, Delete leaves the original as it was', async () => {
+    const { app, before, element, rung } = await start();
+    await app.press('Ctrl+c');
+    await app.press('Ctrl+v');
+    await rungs(app, before.length + 1);
+    const pasted = await rungsOf(app);
+    // the copy is selected as a rung, and none of its elements is
+    await app.press('Delete');
+    await Bun.sleep(300);
+    expect(await rungsOf(app)).toEqual(pasted);
+    expect(await cursor(app)).toStartWith(`${pasted[1]!.id}:`);
+    // Enter selects the element at the cursor, and then it is the one of the copy that goes
+    await app.press('Enter');
+    await app.press('Delete');
+    await Bun.sleep(300);
+    expect(await rungsOf(app)).toEqual(pasted.map((each, index) => (index === 1 ? { ...each, held: each.held.slice(1) } : each)));
+    await app.press('Ctrl+z');
+    await app.press('Ctrl+z');
+    await rungs(app, before.length);
+    expect([await cursor(app), await chosen(app)]).toEqual([`${rung}:0,0`, element]);
+    await app.press('Ctrl+Shift+z');
+    await rungs(app, before.length + 1);
+    await app.press('Delete');
+    await Bun.sleep(300);
+    expect(await rungsOf(app)).toEqual(pasted);
+  });
+
+  test('Delete after an undo takes what the undo selects', async () => {
+    const { app, before, element, rung } = await start();
+    await app.press('Delete');
+    await app.until('the element gone', `document.querySelector('[data-ld-element-id="${element}"]') === null`);
+    const other = before[1]!;
+    await app.click(`[data-ld-rung-id="${other.id}"] [data-ld-element-id="${other.held[0]}"]`);
+    await app.press('Ctrl+z');
+    await app.until('the element back', `document.querySelector('[data-ld-element-id="${element}"]') !== null`);
+    expect([await cursor(app), await chosen(app)]).toEqual([`${rung}:0,0`, element]);
+    await app.press('Delete');
+    await app.until('the element gone', `document.querySelector('[data-ld-element-id="${element}"]') === null`);
+    expect((await rungsOf(app))[1]).toEqual(other);
+  });
+
+  test('Delete does nothing when nothing is selected, and an arrow or Enter selects', async () => {
+    const { app, before, element } = await start();
+    await app.press('Escape');
+    await app.until('nothing selected', `document.querySelector('[data-ld-element-id][aria-pressed="true"]') === null`);
+    await app.press('Delete');
+    await app.press('F2');
+    await Bun.sleep(300);
+    expect(await rungsOf(app)).toEqual(before);
+    expect(await app.eval<boolean>(`document.querySelector('[data-keyboard-picker]') !== null`)).toBe(false);
+    await app.press('End');
+    await app.press('Home');
+    expect(await chosen(app)).toBe(element);
+    await app.press('Delete');
+    await app.until('the element gone', `document.querySelector('[data-ld-element-id="${element}"]') === null`);
+  });
+});

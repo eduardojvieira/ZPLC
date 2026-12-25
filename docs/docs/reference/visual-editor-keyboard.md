@@ -11,11 +11,11 @@ tags: [reference, generated]
 
 Every editing action of the three graphical editors can be done from the keyboard: moving a cursor, inserting an element, binding a variable from the declared symbols, connecting, and deleting. The palettes can be reached with Tab and are searchable, and each editor lists its own commands with F1.
 
-`Ctrl` is `Cmd` on macOS. A question that a key asks (the element to insert, the variable to bind, the wire to draw) is a search list: type to search, Up and Down choose, Enter takes the choice, Escape leaves. When the element already holds a name, the list opens with it, and Enter keeps it. In an empty box, Enter takes nothing until you choose. Where the list allows it, typing a name that is not in the list offers it as typed. A command that changes the document is one step of the undo history, and the selection comes back with undo and redo.
+`Ctrl` is `Cmd` on macOS. A question that a key asks (the element to insert, the variable to bind, the wire to draw) is a search list: type to search, Up and Down choose, Enter takes the choice, Escape leaves. Where the list allows it, typing a name that is not in the list offers it as typed. A command that changes the document is one step of the undo history, and the selection comes back with undo and redo.
 
 ## Ladder Diagram editor
 
-The cursor is a cell of a rung, drawn as a blue frame. Clicking a cell puts it there. Insert, bind and delete act on the cell under it.
+The cursor is a cell of a rung, drawn as a blue frame. Clicking a cell puts it there, and the element of the cell is selected. Insert, bind and delete act on that cell. After Escape, or after a rung is pasted, no element is selected: bind and delete do nothing until an arrow, Enter or a click selects one.
 
 ### Moving the cursor
 
@@ -94,7 +94,7 @@ The cursor is a cell of a rung, drawn as a blue frame. Clicking a cell puts it t
 
 ## Function Block Diagram editor
 
-The cursor is the selected block. The arrow keys without a modifier nudge the selected block on the canvas, as the canvas does; Tab moves between the blocks in the order of the file.
+The cursor is the selected block. The arrow keys without a modifier nudge the selected block on the canvas, as the canvas does; Tab moves between the blocks in the order of the file, and Enter or Space selects the one it reached. A command acts on what is selected, and on nothing when nothing is.
 
 ### Moving the cursor
 
@@ -170,7 +170,7 @@ The cursor is the selected block. The arrow keys without a modifier nudge the se
 
 ## Sequential Function Chart editor
 
-The cursor is the selected step or transition. The arrow keys without a modifier nudge the selected element on the canvas, as the canvas does; Tab moves between the elements in the order of the file.
+The cursor is the selected step or transition. The arrow keys without a modifier nudge the selected element on the canvas, as the canvas does; Tab moves between the elements in the order of the file, and Enter or Space selects the one it reached. A command acts on what is selected, and on nothing when nothing is.
 
 ### Moving the cursor
 

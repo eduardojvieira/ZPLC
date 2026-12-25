@@ -11,11 +11,11 @@ tags: [reference, generated]
 
 Todas las acciones de edición de los tres editores gráficos se pueden hacer con el teclado: mover un cursor, insertar un elemento, enlazar una variable entre los símbolos declarados, conectar y borrar. Las paletas se alcanzan con Tab y admiten búsqueda, y cada editor lista sus propios comandos con F1.
 
-`Ctrl` es `Cmd` en macOS. Una pregunta que hace una tecla (el elemento que se inserta, la variable que se enlaza, el cable que se dibuja) es una lista con búsqueda: se escribe para buscar, Arriba y Abajo eligen, Enter toma la elección y Escape sale. Cuando el elemento ya tiene un nombre, la lista se abre con él y Enter lo conserva. Con la caja vacía, Enter no toma nada hasta que usted elige. Donde la lista lo permite, escribir un nombre que no está en la lista lo ofrece tal como se escribió. Un comando que cambia el documento es un paso del historial de deshacer, y la selección vuelve con deshacer y rehacer.
+`Ctrl` es `Cmd` en macOS. Una pregunta que hace una tecla (el elemento que se inserta, la variable que se enlaza, el cable que se dibuja) es una lista con búsqueda: se escribe para buscar, Arriba y Abajo eligen, Enter toma la elección y Escape sale. Donde la lista lo permite, escribir un nombre que no está en la lista lo ofrece tal como se escribió. Un comando que cambia el documento es un paso del historial de deshacer, y la selección vuelve con deshacer y rehacer.
 
 ## Editor de diagrama de escalera
 
-El cursor es una celda de un peldaño, dibujada como un marco azul. Hacer clic en una celda lo pone allí. Insertar, enlazar y borrar actúan sobre la celda que tiene debajo.
+El cursor es una celda de un peldaño, dibujada como un marco azul. Hacer clic en una celda lo pone allí, y el elemento de la celda queda seleccionado. Insertar, enlazar y borrar actúan sobre esa celda. Después de Escape, o de pegar un peldaño, no hay ningún elemento seleccionado: enlazar y borrar no hacen nada hasta que una flecha, Enter o un clic seleccione uno.
 
 ### Mover el cursor
 
@@ -94,7 +94,7 @@ El cursor es una celda de un peldaño, dibujada como un marco azul. Hacer clic e
 
 ## Editor de diagrama de bloques de función
 
-El cursor es el bloque seleccionado. Las flechas sin modificador desplazan el bloque seleccionado en el lienzo, como hace el lienzo; Tab pasa de un bloque a otro en el orden del archivo.
+El cursor es el bloque seleccionado. Las flechas sin modificador desplazan el bloque seleccionado en el lienzo, como hace el lienzo; Tab pasa de un bloque a otro en el orden del archivo, y Enter o Espacio selecciona el bloque al que llegó. Un comando actúa sobre lo que está seleccionado, y sobre nada si no hay nada seleccionado.
 
 ### Mover el cursor
 
@@ -170,7 +170,7 @@ El cursor es el bloque seleccionado. Las flechas sin modificador desplazan el bl
 
 ## Editor de diagrama funcional secuencial
 
-El cursor es el paso o la transición seleccionados. Las flechas sin modificador desplazan el elemento seleccionado en el lienzo, como hace el lienzo; Tab pasa de un elemento a otro en el orden del archivo.
+El cursor es el paso o la transición seleccionados. Las flechas sin modificador desplazan el elemento seleccionado en el lienzo, como hace el lienzo; Tab pasa de un elemento a otro en el orden del archivo, y Enter o Espacio selecciona el elemento al que llegó. Un comando actúa sobre lo que está seleccionado, y sobre nada si no hay nada seleccionado.
 
 ### Mover el cursor
 
