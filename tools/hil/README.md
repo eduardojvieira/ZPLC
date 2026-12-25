@@ -65,7 +65,6 @@ table and with the directory.
 | `inspect_zplc.py`   | Print the SHA-256, the identity, the header and the segment table of a `.zplc` file, and what its CRC-32 proves (no device).           |
 | `rescue.py`         | Send a break, then `zplc stop` ten times and `zplc reset`, to bring back a board that is stuck.                                        |
 | `rescue_device.py`  | Send Ctrl+C and Enter five times, then `zplc stop`, and say whether the board answered.                                                |
-| `sniff.py`          | Load a four-byte program, start it in verbose HIL mode and print every line the shell says for five seconds.                           |
 | `plant_io_bench.py` | Plant I/O mode on a board: latency per frame, continuity and three physical checks a person confirms (see below).                      |
 | `store_times.py`    | Deploy, run and stop two programs in turn, and print how long the board takes to answer while its store fills up (`BENCH-2.1.md`, S3). |
 
@@ -85,7 +84,15 @@ goes on, and sends RUN if the program is stopped, only when three things hold. O
 
 It reads the size, the CRC-32 and the generation again right before RUN, in a new session, and stops if one changed while the question was
 open. The question is there for older firmware (2.0.0, 2.0.1 and the first builds of 2.1), which gives the CRC-32 of its transfer buffer: inside
-the session of a transfer that was cut, those are not the bytes of the program that it runs. The evidence and the bench record name the file by its **SHA-256** and its **identity**, which
+the session of a transfer that was cut, those are not the bytes of the program that it runs.
+
+From RUN on, every end that is not the normal one stops the program: an error, a port that goes away, or Ctrl+C. The bench opens the
+port again for up to 30 s if it has to, asks the board if it stopped, and says so in one line. If the board does not confirm it, the line is
+**THE PROGRAM MAY BE RUNNING**: look at the outputs and take the power away, both sources. A program that was running before, and that you did
+not confirm, is **not** stopped, because nobody said which program it is: the bench says that it still runs, and how to stop it. The evidence file is
+written in every end. The other tools here that start a program keep the same rule (`left_stopped` in `zplc_tester.py`).
+
+The evidence and the bench record name the file by its **SHA-256** and its **identity**, which
 `python3 tools/hil/inspect_zplc.py echo.zplc` prints. `store_times.py`, which deploys its programs itself, refuses a file that breaks the first rule too.
 
 The synthetic map: inputs are 4 BOOL (IPI 0.0 to 0.3), an INT (IPI 2) and a REAL (IPI 4); outputs are 2 BOOL (OPI 0.0

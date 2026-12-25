@@ -49,7 +49,7 @@ import hil_steps
 from hil_devices import DeviceError, SerialTransport, open_fake
 from hil_ports import PortError
 from language_tester import LanguageTester, fixtures_of
-from zplc_tester import CompileError, UploadError
+from zplc_tester import MAY_BE_RUNNING, CompileError, UploadError, leave_stopped
 
 # the board manifest's library (description hash, image extent): one description of a board, not a copy of it here
 sys.path.append(str(Path(__file__).resolve().parents[2] / "firmware" / "zephyr" / "scripts"))
@@ -194,6 +194,9 @@ class Chain(hil_steps.BenchSteps):
         except (DeviceError, PortError, CompileError, UploadError, OSError, RuntimeError) as error:
             entry["result"], entry["detail"] = "error", f"{type(error).__name__}: {error}"
             self.stop = self.ends_run(step_id)
+        except KeyboardInterrupt:
+            entry["result"], entry["detail"] = "error", "interrupted by the person"
+            self.stop = True
         confirmation = getattr(self.bench, "last_confirmation", None)
         if confirmation:  # a person confirmed a bench action of this step by typing the board's identity
             entry.update(confirmation)
@@ -254,6 +257,8 @@ class Chain(hil_steps.BenchSteps):
         else:
             transport = self._open_serial()
         self.tester = LanguageTester(transport=transport, board=self.board["ide_id"])
+        if transport.kind == "serial":
+            self.tester.again = lambda: LanguageTester(transport=SerialTransport(self.bench.port()), board=self.board["ide_id"])
         # an emulator whose board clock runs behind the host's gives a program that much more host time to run
         self.tester.pace *= getattr(self.bench, "pace", 1.0)
         if transport.kind == "serial":
@@ -382,14 +387,16 @@ class Chain(hil_steps.BenchSteps):
             raise AssertionError(f"the output image is not zero after STOP: {outputs}")
 
     def release(self):
-        """Always, and last: no force of this run outlives it and the board is left stopped."""
+        """Always, and last: no force of this run outlives it and the board is left stopped, or the person hears that it may not be."""
         if self.tester is None:
             return
-        for command in ("zplc dbg force clear_all", "zplc stop"):
-            try:
-                self.tester.send(command, wait_for="OK:", timeout=3.0)
-            except Exception:  # the link may be gone; the device releases forces by itself then (COM-020)
-                pass
+        try:
+            self.tester.send("zplc dbg force clear_all", wait_for="OK:", timeout=3.0)
+        except (Exception, KeyboardInterrupt):  # the link may be gone; the device releases forces by itself then (COM-020)
+            pass
+        if not leave_stopped(self.tester, self.tester.again):
+            print(MAY_BE_RUNNING, file=sys.stderr)
+            self.record["steps"].append({"id": "release", "title": "The board is left stopped", "kind": "automatic", "result": "fail", "detail": MAY_BE_RUNNING})
 
     def selected_steps(self) -> set[str]:
         """Every measuring step on a bench; on a fake device or the host runtime only those --steps names."""
@@ -416,6 +423,27 @@ class Chain(hil_steps.BenchSteps):
                 f"(the target is about {hil_steps.TARGET_SECONDS // 60})"
                 + ("; ten of them are the scan jitter step, which runs alone." if jitter else ".")
             )
+        try:
+            self.all_steps()
+        finally:
+            self.release()
+        self.record["coverage"] = {
+            "requirement": "HIL-010",
+            "done": [s["id"] for s in self.record["steps"] if s["result"] == "pass"],
+            "pending": [s["id"] for s in self.record["steps"] if s["result"] in ("pending", "skipped", "not-emulable")],
+        }
+        self.record.setdefault("measurements", {})["duration"] = {
+            "target_s": hil_steps.TARGET_SECONDS, "estimated_s": self.estimate, "actual_s": round(time.monotonic() - self.started),
+        }
+        if self.tester is not None:
+            text = "\n".join(f"{direction}> {line}" for direction, line in self.tester.log)
+            self.record["logs"].append({"name": "shell", "text": text[-200_000:]})
+            self.tester.close()
+        self.record["ended_at"] = hil_record.now()
+        self.record["result"] = hil_record.summarize(self.record)
+        return 0 if self.record["result"] == "pass" else 1
+
+    def all_steps(self) -> None:
         self.step("preflight", "Host checks: the fixtures compile and the board is known", "automatic", self.preflight, "HIL-005")
         # the flash is the person's, and comes first: a blank board has no port, and a flashed one re-enumerates
         self.step("flash", "A person flashes the firmware image", "physical", self.flash_prompt, "HIL-010")
@@ -436,22 +464,6 @@ class Chain(hil_steps.BenchSteps):
                 self.step(step_id, title, "automatic", getattr(self, method), requirement)
             else:
                 self.record["steps"].append({"id": step_id, "title": title, "kind": "automatic", "result": "skipped", "requirement": requirement, "detail": not_selected(self.board, step_id)})
-        self.release()
-        self.record["coverage"] = {
-            "requirement": "HIL-010",
-            "done": [s["id"] for s in self.record["steps"] if s["result"] == "pass"],
-            "pending": [s["id"] for s in self.record["steps"] if s["result"] in ("pending", "skipped", "not-emulable")],
-        }
-        self.record.setdefault("measurements", {})["duration"] = {
-            "target_s": hil_steps.TARGET_SECONDS, "estimated_s": self.estimate, "actual_s": round(time.monotonic() - self.started),
-        }
-        if self.tester is not None:
-            text = "\n".join(f"{direction}> {line}" for direction, line in self.tester.log)
-            self.record["logs"].append({"name": "shell", "text": text[-200_000:]})
-            self.tester.close()
-        self.record["ended_at"] = hil_record.now()
-        self.record["result"] = hil_record.summarize(self.record)
-        return 0 if self.record["result"] == "pass" else 1
 
     def flash_prompt(self):
         if self.dry:
@@ -521,4 +533,8 @@ def main(argv=None, io=None, stdout=None, opener=open_fake, bench=None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:  # between two steps, or at the question of the operator's name; the chain left the board stopped
+        print("interrupted", file=sys.stderr)
+        sys.exit(130)

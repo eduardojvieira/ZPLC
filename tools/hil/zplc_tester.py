@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import NamedTuple
 
@@ -87,6 +88,46 @@ class UploadError(Exception):
     pass
 
 
+class StopError(DeviceError):
+    """A program that this tool started may still be running."""
+
+
+MAY_BE_RUNNING = ("THE PROGRAM MAY BE RUNNING: the board did not confirm the stop. Look at its outputs and take its power away, "
+                  "both power sources if it has two.")
+
+
+def leave_stopped(tester, again=None, seconds=30.0, clock=None, sleep=None) -> bool:
+    """Send STOP until the board says that no program runs, for about `seconds`. True when it said so.
+
+    `again` opens the port once more and gives a new tester: after a pulled cable the old one never works again. The first try can
+    end a line that was cut half way, so one refusal is not the end. A second Ctrl+C gives up, and that is a stop that nobody confirmed.
+    """
+    clock, sleep = clock or time.monotonic, sleep or time.sleep
+    end, opened = clock() + seconds, None
+    try:
+        while True:
+            with suppress(Exception):  # whatever the port does, the program is still to be stopped
+                if tester is None:
+                    tester = opened = again()
+                answer = tester.send("zplc stop", timeout=3.0)
+                state = re.search(r'"state"\s*:\s*"(\w+)"', tester.send("zplc status --json", timeout=3.0))
+                if state[1] not in ("running", "paused") if state else tester.kind != "serial" and "OK:" in answer:
+                    return True
+            if clock() >= end:
+                return False
+            if again is not None:
+                with suppress(Exception):
+                    tester.close()
+                tester = None
+            sleep(1)
+    except KeyboardInterrupt:
+        return False
+    finally:
+        if opened is not None:
+            with suppress(Exception):
+                opened.close()
+
+
 PIECE = 16  # bytes a `data` command carries: its line fits the buffer of the shell
 
 
@@ -107,6 +148,9 @@ def cli(main, *args) -> None:
     except (PortError, DeviceError, CompileError, UploadError) as error:
         print(f"error: {error}", file=sys.stderr)
         code = 2
+    except KeyboardInterrupt:  # what it started was stopped on the way here, or StopError said that it was not
+        print("interrupted", file=sys.stderr)
+        code = 130
     sys.exit(code if isinstance(code, int) else 0)
 
 
@@ -127,12 +171,14 @@ class ZPLCTester:
         self.log: list[tuple[str, str]] = []
         self.workdir: str | None = None
         self.board = board
+        self.again = None  # opens the same port once more
         if transport is None:
             fake = os.environ.get("ZPLC_HIL_DEVICE")
             if fake:
                 transport = open_fake(fake)
             else:
                 transport = SerialTransport(resolve_port(port, board, os.environ), baud)
+                self.again = lambda: type(self)(port=port, baud=baud, board=board)
                 time.sleep(1)  # the board resets when the port opens
         self.ser = transport
         self.kind = getattr(transport, "kind", "fake")
@@ -288,40 +334,50 @@ class ZPLCTester:
         raise UploadError(f"{failure}: {response.strip()}")
 
     # observation --------------------------------------------------------------------------------------
+    @contextmanager
+    def left_stopped(self):
+        """Around everything that starts a program: whatever ends it, an error, a lost port or Ctrl+C, the program is stopped, or StopError says that it may not be."""
+        try:
+            yield
+        finally:
+            if not leave_stopped(self, self.again):
+                raise StopError(MAY_BE_RUNNING)
+
     def start_and_capture(self, duration=1.0):
-        """Send `zplc start` in verbose HIL mode and collect the JSON trace frames for `duration` seconds."""
+        """Send `zplc start` in verbose HIL mode and collect the JSON trace frames for `duration` seconds; then stop it."""
         self.send("zplc hil mode verbose")
         self.ser.reset_input_buffer()
-        self.ser.write(b"zplc start\r\n")
-        traces = []
-        buffer = ""
-        deadline = time.time() + duration * self.pace
-        while time.time() < deadline:
-            if self.ser.in_waiting > 0:
-                buffer += self.ser.read(self.ser.in_waiting).decode("utf-8", errors="ignore")
-                while "}" in buffer:
-                    start_idx, end_idx = buffer.find("{"), buffer.find("}")
-                    if start_idx == -1 or end_idx < start_idx:
-                        buffer = buffer[end_idx + 1 :] if end_idx != -1 else buffer
-                        break
-                    try:
-                        data = json.loads(buffer[start_idx : end_idx + 1])
-                        if data.get("t") in ("opcode", "error", "task", "fb", "ack"):
-                            traces.append(data)
-                    except json.JSONDecodeError:
-                        pass
-                    buffer = buffer[end_idx + 1 :]
-            else:
-                time.sleep(0.01)
+        with self.left_stopped():
+            self.ser.write(b"zplc start\r\n")
+            traces = []
+            buffer = ""
+            deadline = time.time() + duration * self.pace
+            while time.time() < deadline:
+                if self.ser.in_waiting > 0:
+                    buffer += self.ser.read(self.ser.in_waiting).decode("utf-8", errors="ignore")
+                    while "}" in buffer:
+                        start_idx, end_idx = buffer.find("{"), buffer.find("}")
+                        if start_idx == -1 or end_idx < start_idx:
+                            buffer = buffer[end_idx + 1 :] if end_idx != -1 else buffer
+                            break
+                        try:
+                            data = json.loads(buffer[start_idx : end_idx + 1])
+                            if data.get("t") in ("opcode", "error", "task", "fb", "ack"):
+                                traces.append(data)
+                        except json.JSONDecodeError:
+                            pass
+                        buffer = buffer[end_idx + 1 :]
+                else:
+                    time.sleep(0.01)
         return traces
 
     def start_and_wait(self, duration=1.0):
         """Send `zplc start` with tracing off, let it run, and stop it."""
         self.send("zplc hil mode off")
         self.ser.reset_input_buffer()
-        self.send("zplc start")
-        self.sleep(duration)
-        self.send("zplc stop")
+        with self.left_stopped():
+            self.send("zplc start")
+            self.sleep(duration)
 
     def observe(self, duration, regions):
         """Start with tracing off, run for `duration` seconds, read each (address, length) while it is still running, then stop.
@@ -331,11 +387,10 @@ class ZPLCTester:
         """
         self.send("zplc hil mode off")
         self.ser.reset_input_buffer()
-        self.send("zplc start")
-        self.sleep(duration)
-        seen = [self.peek(address, length) for address, length in regions]
-        self.send("zplc stop")
-        return seen
+        with self.left_stopped():
+            self.send("zplc start")
+            self.sleep(duration)
+            return [self.peek(address, length) for address, length in regions]
 
     def peek(self, addr, length=1):
         """Read memory with `zplc dbg peek`, ignoring log lines and retrying an empty read. [] when it cannot be read."""

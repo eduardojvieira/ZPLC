@@ -119,6 +119,7 @@ class FakeBoard(ShellDevice):
         name = self.name_of(data)
         self.seen[name] = self.seen.get(name, 0) + 1
         what = self.fails.get((name, self.seen[name]))
+        self.clock.now += 1.5 if what == "late" else 0  # the board works before it answers
         count = super().write(data)
         if what == "gone":  # the board took it, and then its port went away
             self.plugged = False
@@ -127,8 +128,6 @@ class FakeBoard(ShellDevice):
             raise KeyboardInterrupt
         if what == "silent":
             self._rx.clear()
-        if what == "late":
-            self.clock.now += 1.5
         return count
 
     @staticmethod
@@ -550,7 +549,7 @@ class RunTests(BenchCase):
                     self.assertIn("interrupted", self.evidence()["run"]["stopped_by"])
                     untouched = words == "Did you deploy" and running
                     self.assertEqual(device.running, untouched)
-                    about = [line for line in self.said if "program" in line and ("stopped" in line or "still runs" in line)]
+                    about = [line for line in self.said if line.startswith(("The program is stopped. ", "The program that was", "Nothing was started"))]
                     self.assertEqual(len(about), 1, self.said)
                     self.assertIn("still runs" if untouched else "stopped", about[0])
 
@@ -574,7 +573,7 @@ class RunTests(BenchCase):
                     code, _, _ = self.run_bench(device)
                     self.assertEqual((code, device.running), (1, False))
                     self.assertTrue(self.evidence()["run"]["stopped_by"])
-                    self.assertEqual(sum("The program is stopped" in line for line in self.said), 1, self.said)
+                    self.assertEqual(sum(line.startswith("The program is stopped. ") for line in self.said), 1, self.said)
 
     def test_a_refused_entry_stops_the_program_that_the_bench_started(self):
         device = FakeBoard(enter_status=ERR["RANGE"])

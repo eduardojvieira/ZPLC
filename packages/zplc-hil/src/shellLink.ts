@@ -28,10 +28,11 @@ export class ShellLink implements DeviceLink {
     this.kind = kind;
   }
 
-  private async run(command: string, options: { waitFor?: string; timeoutMs?: number; ok?: boolean } = {}): Promise<string> {
+  private async run(command: string, options: { waitFor?: string; timeoutMs?: number; ok?: true | string } = {}): Promise<string> {
     const reply = (await this.transport.send(command, options)).replace(ANSI, '');
     if (/^\s*ERROR:/m.test(reply)) throw new DeviceCommandError(`${command}: ${reply.trim().slice(0, 200)}`);
-    if (options.ok && !reply.includes('OK:')) throw new DeviceCommandError(`${command}: no OK in ${reply.trim().slice(0, 200)}`);
+    const wanted = options.ok === true ? 'OK:' : options.ok;
+    if (wanted && !reply.includes(wanted)) throw new DeviceCommandError(`${command}: no "${wanted}" in ${reply.trim().slice(0, 200)}`);
     return reply;
   }
 
@@ -89,13 +90,18 @@ export class ShellLink implements DeviceLink {
     const identity = this.cached ?? (await this.identity());
     const prefix = identity.schedulerCommands ? 'zplc sched' : 'zplc';
     await this.stop();
-    await this.run(`${prefix} load ${zplc.length}`, { waitFor: 'OK:', timeoutMs: 10_000, ok: true });
+    const size = zplc.length;
+    await this.run(`${prefix} load ${size}`, { waitFor: 'OK:', timeoutMs: 10_000, ok: `OK: Ready to receive ${size} bytes` });
     const hex = toHex(zplc);
     for (let at = 0; at < hex.length; at += CHUNK_HEX) {
+      const piece = hex.slice(at, at + CHUNK_HEX);
+      const received = (at + piece.length) / 2;
+      // Any other count means that something was lost on the way: the board would still hold the program from before, and start that one.
+      const ok = received === size ? `OK: Program loaded (${size} bytes)` : `OK: Received ${piece.length / 2} bytes (${received}/${size})`;
       let attempt = 0;
       for (;;) {
         try {
-          await this.run(`${prefix} data ${hex.slice(at, at + CHUNK_HEX)}`, { waitFor: 'OK:', timeoutMs: 5_000, ok: true });
+          await this.run(`${prefix} data ${piece}`, { waitFor: 'OK:', timeoutMs: 5_000, ok });
           break;
         } catch (error) {
           // The device answered with a refusal (e.g. the loader's -13): that text is the finding, so it is not retried.

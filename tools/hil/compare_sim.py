@@ -74,19 +74,19 @@ def trace(tester: LanguageTester, program: list[int], stimulus: list[tuple[int, 
         tester.send(f"zplc dbg force set 0x0000 {pending.pop(0)[1]:02x}")
     changes: list[list[int]] = []
     started = time.monotonic()
-    tester.send("zplc start")
-    try:
-        while (now := (time.monotonic() - started) * 1000) < seconds * 1000:
-            while pending and pending[0][0] <= now:
-                tester.send(f"zplc dbg force set 0x0000 {pending.pop(0)[1]:02x}")
-            found = tester.peek(0x1000, 1)
-            value = found[0] if found else -1
-            if not changes or changes[-1][1] != value:
-                changes.append([round(now), value])
-            time.sleep(SAMPLE_S)
-    finally:
-        tester.send("zplc dbg force clear_all")
-        tester.send("zplc stop")
+    with tester.left_stopped():
+        tester.send("zplc start")
+        try:
+            while (now := (time.monotonic() - started) * 1000) < seconds * 1000:
+                while pending and pending[0][0] <= now:
+                    tester.send(f"zplc dbg force set 0x0000 {pending.pop(0)[1]:02x}")
+                found = tester.peek(0x1000, 1)
+                value = found[0] if found else -1
+                if not changes or changes[-1][1] != value:
+                    changes.append([round(now), value])
+                time.sleep(SAMPLE_S)
+        finally:
+            tester.send("zplc dbg force clear_all")
     return changes
 
 

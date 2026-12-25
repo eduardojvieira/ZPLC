@@ -19,15 +19,15 @@ def run(tester=None):
         tester.close()
         return tester.finish()
     tester.check("the program is accepted", True)
-    tester.send("zplc start")
     states = []
-    for _ in range(5):
-        states.append(tuple(tester.peek(0x1000, 2)))
-        tester.sleep(1.0)
+    with tester.left_stopped():
+        tester.send("zplc start")
+        for _ in range(5):
+            states.append(tuple(tester.peek(0x1000, 2)))
+            tester.sleep(1.0)
     print("Output image while it runs:", states)
     tester.check("the output image has data", all(len(state) == 2 for state in states))
     tester.check("the output changes while it runs", len(set(states)) > 1, f"saw only {set(states)}")
-    tester.send("zplc stop")
     tester.close()
     return tester.finish()
 

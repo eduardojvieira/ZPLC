@@ -90,7 +90,7 @@ except ImportError:
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "contract"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from hil_ports import PortError, resolve_port  # noqa: E402
-from zplc_tester import data_answer, load_answer  # noqa: E402
+from zplc_tester import MAY_BE_RUNNING, ZPLCTester, data_answer, leave_stopped, load_answer  # noqa: E402
 from zplc_contract import (  # noqa: E402
     DATA_TYPE_ID,
     MEMORY_REGION,
@@ -531,6 +531,8 @@ def main() -> int:
     ser.rts = False
     time.sleep(0.5)
     ser.reset_input_buffer()
+    started = False
+    stopped = True
 
     try:
         # ----------------------------------------------------------------
@@ -616,6 +618,7 @@ def main() -> int:
         bytecode = build_zplc_binary()
         print(f"[HIL] Binary size: {len(bytecode)} bytes")
         upload_bytecode(ser, bytecode)
+        started = True
         send_cmd_wait_for(ser, "zplc start", success="OK:", timeout_s=5.0)
 
         # Give Modbus server a moment to spin up (it starts on boot, but just in case)
@@ -738,10 +741,19 @@ def main() -> int:
             ser.close()
         except Exception:
             pass
+        if started:  # whatever ended it, an error or Ctrl+C too
+            stopped = leave_stopped(None, lambda: ZPLCTester(port=args.port, board=args.board))
+            print("[HIL] The program is stopped." if stopped else MAY_BE_RUNNING)
 
+    if not stopped:
+        return 1
     print("PASS: Modbus TCP HIL checks (FC03 read, FC06 write, unmapped exception)")
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except KeyboardInterrupt:
+        print("interrupted", file=sys.stderr)
+        raise SystemExit(130) from None
