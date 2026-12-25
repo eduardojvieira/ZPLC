@@ -30,6 +30,7 @@ function createAdapter(overrides: Partial<Record<string, unknown>> = {}) {
     getMqttStatus: async () => null,
     getStatus: async () => ({ state: 'idle', uptime_ms: 0, stats: { cycles: 0 }, opi: [] }),
     getRuntimeSnapshot: async () => ({}),
+    heldProgram: async () => null,
     ...overrides,
   };
   return adapter;
@@ -184,12 +185,90 @@ describe('ConnectionManager lifecycle', () => {
     const manager = readyManager(adapter);
     const bytes = validArtifact();
     const deploy = manager.deployProgram(bytes, 'stm32f746g_disco');
-    await Promise.resolve();
+    for (let turns = 0; turns < 50 && loaded === null; turns += 1) await Promise.resolve();
     expect(loaded).toBe(bytes);
     (manager as unknown as { generation: number }).generation = 1;
     gate.resolve();
     await expect(deploy).rejects.toThrow('ZPLC_DEVICE_RESULT_UNKNOWN');
   });
+  /** A board that runs a program, as the framed link refuses to replace it: the load works only once it is stopped. */
+  function runningBoard(overrides: Partial<Record<string, unknown>> = {}) {
+    const did: string[] = [];
+    let state = 'running';
+    const adapter = createAdapter({
+      connected: true,
+      getStatus: async () => ({ state, uptime_ms: 0, stats: { cycles: 1 } }),
+      heldProgram: async () => 'program 1',
+      stop: async () => {
+        did.push('stop');
+        state = 'idle';
+      },
+      loadProgram: async () => {
+        if (state !== 'idle') throw new Error('PROGRAM_BEGIN was refused: STATE');
+        did.push('load');
+      },
+      ...overrides,
+    });
+    return { did, manager: readyManager(adapter) };
+  }
+  const codeOf = (deploy: Promise<void>) =>
+    deploy.then(
+      () => 'deployed',
+      (error: DeviceAdmissionError) => error.code,
+    );
+
+  it('stops a running program before it sends another, and only when the person accepted the stop (COM-028, RT-023)', async () => {
+    for (const state of ['running', 'paused']) {
+      const accepted = runningBoard({
+        getStatus: async () => ({ state, uptime_ms: 0, stats: { cycles: 1 } }),
+        loadProgram: async () => undefined,
+      });
+      await accepted.manager.deployProgram(validArtifact(), 'stm32f746g_disco', { stopAccepted: true });
+      expect(accepted.did).toEqual(['stop']);
+    }
+    const inOrder = runningBoard();
+    await inOrder.manager.deployProgram(validArtifact(), 'stm32f746g_disco', { stopAccepted: true });
+    expect(inOrder.did).toEqual(['stop', 'load']);
+
+    // it started while the dialog said that it was stopped
+    const notAsked = runningBoard();
+    expect(await codeOf(notAsked.manager.deployProgram(validArtifact(), 'stm32f746g_disco'))).toBe('ZPLC_DEVICE_RUNNING');
+    expect(notAsked.did).toEqual([]);
+  });
+
+  it('sends nothing when the stop fails', async () => {
+    const stuck = runningBoard({
+      stop: async () => {
+        throw new Error('STOP was refused: BUSY');
+      },
+    });
+    expect(await codeOf(stuck.manager.deployProgram(validArtifact(), 'stm32f746g_disco', { stopAccepted: true }))).toBe(
+      'ZPLC_DEVICE_STOP_FAILED',
+    );
+    expect(stuck.did).toEqual([]);
+  });
+
+  it('says which program a stopped board holds after an upload that failed, and says so only when it knows', async () => {
+    const failing = (held: Array<string | null>, status = 'idle') =>
+      runningBoard({
+        heldProgram: async () => held.shift(),
+        getStatus: async () => ({ state: held.length > 1 ? 'running' : status, uptime_ms: 0, stats: { cycles: 1 } }),
+        loadProgram: async () => {
+          throw new Error('PROGRAM_COMMIT was refused: PROGRAM_INVALID');
+        },
+      });
+    const deploy = async (board: ReturnType<typeof runningBoard>) =>
+      board.manager.deployProgram(validArtifact(), 'stm32f746g_disco', { stopAccepted: true }).catch((error: unknown) => error);
+    const kept = (await deploy(failing(['program 1', 'program 1']))) as DeviceAdmissionError;
+    expect([kept.code, kept.detail]).toEqual(['ZPLC_DEVICE_PROGRAM_KEPT', 'PROGRAM_COMMIT was refused: PROGRAM_INVALID']);
+    for (const unknown of [
+      failing(['program 1', 'program 2']),
+      failing(['program 1', null]),
+      failing(['program 1', 'program 1'], 'running'),
+    ])
+      expect(((await deploy(unknown)) as DeviceAdmissionError).code).toBe('ZPLC_DEVICE_RESULT_UNKNOWN');
+  });
+
   it('shares concurrent connects and publishes connected once', async () => {
     const gate = deferred<void>();
     const adapter = createAdapter({

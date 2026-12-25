@@ -49,6 +49,12 @@ export const DEVICE_ADMISSION_CODE = {
   BYTECODE_ABI_MISMATCH: 'ZPLC_DEVICE_BYTECODE_ABI_MISMATCH',
   ARTIFACT_TOO_LARGE: 'ZPLC_DEVICE_ARTIFACT_TOO_LARGE',
   PREFLIGHT_STALE: 'ZPLC_DEVICE_PREFLIGHT_STALE',
+  /** The program started after the person was told that the PLC was stopped: nothing was sent. */
+  RUNNING: 'ZPLC_DEVICE_RUNNING',
+  /** The PLC did not stop: nothing was sent. */
+  STOP_FAILED: 'ZPLC_DEVICE_STOP_FAILED',
+  /** The transfer failed, and the device says that it is stopped with the program it had. */
+  PROGRAM_KEPT: 'ZPLC_DEVICE_PROGRAM_KEPT',
   RESULT_UNKNOWN: 'ZPLC_DEVICE_RESULT_UNKNOWN',
 } as const;
 

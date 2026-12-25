@@ -59,6 +59,11 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
     this.setState('idle');
   }
 
+  /** Names the program the device holds, to see whether a failed deploy changed it; null when it does not say (the text shell). */
+  async heldProgram(): Promise<string | null> {
+    return null;
+  }
+
   // =========================================================================
   // Execution Control
   // =========================================================================

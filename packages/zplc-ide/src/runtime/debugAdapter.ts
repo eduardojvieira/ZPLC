@@ -194,6 +194,8 @@ export interface DebugAdapterEvents {
 
 export interface LoadProgramOptions {
   trace?: import('./uploadTrace').UploadTraceCallback;
+  /** The person accepted a dialog that says that the deploy stops the running program. */
+  stopAccepted?: boolean;
 }
 
 /**

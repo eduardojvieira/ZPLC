@@ -18,6 +18,7 @@ import type { RouterStatus } from './link/eventRouter';
 import type { CommunicationMapEntry, MqttRuntimeStatus, SystemInfo, StatusInfo } from './serialAdapter';
 import type { ZPLCProjectConfig } from '../types';
 import type { LoadProgramOptions, RuntimeSnapshot } from './debugAdapter';
+import { deriveHardwareDebugState } from './debugStatus';
 import type { UploadTraceCallback } from './uploadTrace';
 import { DeviceAdmissionError, DEVICE_ADMISSION_CODE, parseDeviceHandshake, validateHardwareDeployAdmission } from './deviceHandshake';
 
@@ -689,9 +690,31 @@ export class ConnectionManager {
       throw new DeviceAdmissionError(DEVICE_ADMISSION_CODE.PREFLIGHT_STALE);
     }
 
+    // A program is replaced while the runtime is stopped (RT-023), and only the person stops it: the dialog said so, or nothing is sent.
+    const isStopped = async () => !['running', 'paused'].includes(deriveHardwareDebugState(await adapter.getStatus()).vmState);
+    let stopped: boolean;
+    let held: string | null;
+    try {
+      stopped = await isStopped();
+      held = await adapter.heldProgram();
+    } catch {
+      throw new DeviceAdmissionError(DEVICE_ADMISSION_CODE.PREFLIGHT_STALE);
+    }
+    if (!stopped) {
+      if (!options?.stopAccepted) throw new DeviceAdmissionError(DEVICE_ADMISSION_CODE.RUNNING);
+      try {
+        await adapter.stop();
+      } catch {
+        throw new DeviceAdmissionError(DEVICE_ADMISSION_CODE.STOP_FAILED);
+      }
+    }
+
     try {
       await adapter.loadProgram(bytecode, options);
-    } catch {
+    } catch (error) {
+      const unchanged = held !== null && this.isCurrent(generation, adapter) && (await adapter.heldProgram().catch(() => null)) === held;
+      if (unchanged && (await isStopped().catch(() => false)))
+        throw new DeviceAdmissionError(DEVICE_ADMISSION_CODE.PROGRAM_KEPT, error instanceof Error ? error.message : String(error));
       throw new DeviceAdmissionError(DEVICE_ADMISSION_CODE.RESULT_UNKNOWN);
     }
     if (!this.isCurrent(generation, adapter) || !this.connected) {

@@ -309,6 +309,9 @@ export const moduleTextEn = {
   'library.rootNotAllowed': 'The project root cannot be a library: choose a folder inside it.',
   'deploy.preflightFailed': 'Hardware deploy preflight failed. No program was sent.',
   'deploy.refused': 'Hardware deploy refused: {detail}. Rebuild the program or reflash the board. No program was sent.',
+  'deploy.startedMeanwhile': 'The PLC started while the dialog said that it was stopped. Nothing was sent. Deploy again to stop it.',
+  'deploy.stopFailed': 'The PLC did not confirm that it stopped, so no program was sent. Check whether it is running.',
+  'deploy.kept': 'The device did not take the program ({detail}). The PLC is stopped and holds the same program as before this deploy.',
   'deploy.unconfirmed': 'Deploy was not confirmed. Device program state is unknown; reconnect and inspect before proceeding.',
   'deploy.log.earlierBuild': 'Device received an earlier build. Deploy the current build before "Run".',
   'deploy.log.deployed': 'Program deployed and stopped.',
@@ -635,6 +638,10 @@ export const moduleTextEs: Record<keyof typeof moduleTextEn, string> = {
   'library.rootNotAllowed': 'La raíz del proyecto no puede ser una biblioteca: elija una carpeta dentro de ella.',
   'deploy.preflightFailed': 'Falló la verificación previa de la carga al hardware. No se envió ningún programa.',
   'deploy.refused': 'Se rechazó la carga al hardware: {detail}. Recompile el programa o reprograme la placa. No se envió ningún programa.',
+  'deploy.startedMeanwhile':
+    'El PLC arrancó mientras el cuadro de diálogo decía que estaba detenido. No se envió nada. Cargue de nuevo para detenerlo.',
+  'deploy.stopFailed': 'El PLC no confirmó que se detuvo, así que no se envió ningún programa. Compruebe si está en marcha.',
+  'deploy.kept': 'El dispositivo no aceptó el programa ({detail}). El PLC está detenido y tiene el mismo programa que antes de esta carga.',
   'deploy.unconfirmed':
     'No se confirmó la carga. Se desconoce el estado del programa del dispositivo; vuelva a conectar e inspeccione antes de continuar.',
   'deploy.log.earlierBuild': 'El dispositivo recibió una compilación anterior. Cargue la compilación actual antes de ejecutar.',
