@@ -487,6 +487,35 @@ describe('WorkbenchShell sidebar widths the person chose (UX-017, UX-023)', () =
     });
   });
 
+  it('UX-017 a window width gives the same sidebars whatever the path to it, and it is always the secondary one that gives way', async () => {
+    await inWindow(1366, async (to) => {
+      await press('primary-separator', 'ArrowRight', 2);
+      await press('secondary-separator', 'ArrowLeft', 2);
+      const [primary, secondary] = widths() as [number, number];
+      const seen = new Map<number, string>();
+      for (const width of [1130, 1131, 1130, 1200, 1110, 1131, 1200, 1366, 1110, 1130]) {
+        await to(width);
+        const now = widths();
+        expect([width, now[0]]).toEqual([width, primary]);
+        expect(now[1]!).toBeLessThanOrEqual(secondary);
+        expect([width, seen.get(width) ?? String(now)]).toEqual([width, String(now)]);
+        seen.set(width, String(now));
+      }
+    });
+  });
+
+  it('UX-017 a sidebar that gives way to the one the person moves keeps the width that was chosen for it', async () => {
+    await inWindow(1366, async (to) => {
+      await press('secondary-separator', 'ArrowLeft', 2);
+      const chosen = widthOf('secondary');
+      await to(1110);
+      await press('primary-separator', 'ArrowRight', 3);
+      expect(widthOf('secondary')).toBeLessThan(chosen);
+      await to(1600);
+      expect(widthOf('secondary')).toBe(chosen);
+    });
+  });
+
   it('UX-017 the width chosen with Shift and an arrow is kept too', async () => {
     await inWindow(1366, async (to) => {
       await press('primary-separator', 'ArrowRight', 1, true);
@@ -912,6 +941,20 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
     expect(document.querySelector('[aria-label^="Go to stage"][aria-pressed="true"]')?.getAttribute('aria-label')).toBe(
       dom.t('u3Guide.jump', { n: 1 }),
     );
+  });
+
+  it('F-029 what the person opened in the Guide stays open when it changes sidebar, and what is closed stays closed', async () => {
+    setWidth(1366);
+    await mount();
+    await openLesson();
+    const details = () => [...document.querySelectorAll<HTMLDetailsElement>('[data-sidebar-kind] section details')];
+    const before = details().map((_, index) => index % 2 === 0);
+    expect(before.length).toBeGreaterThan(2);
+    await dom.act(async () => details().forEach((element, index) => (element.open = before[index]!)));
+    for (const width of [1024, 1366]) {
+      await resize(width);
+      expect([width, details().map((element) => element.open)]).toEqual([width, before]);
+    }
   });
 
   it('F-029 the focus goes to the title of the Guide when its control is not there after the move', async () => {
