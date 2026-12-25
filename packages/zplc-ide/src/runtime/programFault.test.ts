@@ -13,7 +13,7 @@ import { compileSingleFileWithTask } from '../compiler';
 import { translatorFor } from '../i18n';
 import type { VMInfo, VMState } from './debugAdapter';
 import { NativeAdapter } from './nativeAdapter';
-import { faultText, locateFault, ProgramFaultError } from './programFault';
+import { faultText, locateFault, ProgramFaultError, vmInfoOf } from './programFault';
 import { createWasmSimulationApi } from './wasmRuntime';
 
 const build = (source: string) => compileSingleFileWithTask(source, 'ST', { sourceRef: 'src/main.st', programName: 'Main' });
@@ -173,6 +173,30 @@ describe('the words of a fault', () => {
     expect(faultText(locateFault({ pc, error: 3, fault: 'vm_fault' }, ladder), t)).toBe('división por cero (Main)');
     expect(locateFault({ pc, error: 0, fault: 'deadline_miss' }, debugMap)).toEqual({ cause: 'deadline', code: 0 });
     expect(faultText(locateFault({ pc: 0xffff, error: 7, fault: 'vm_fault' }, debugMap), t)).toContain('7');
+  });
+
+  it('a unit that no window can show is left out where the fault is made, so the notice and the rail say the same', () => {
+    const { debugMap } = build(FAULTS[0].source);
+    const main = debugMap.pou.Main!;
+    const pc = main.sourceMap.find((entry) => entry.line === 6)!.pc;
+    const unitOf = (name: string) => locateFault({ pc, error: 3, fault: 'vm_fault' }, { ...debugMap, pou: { [name]: main } }).unit;
+    expect(unitOf('Pump & valve.st')).toBe('Pump & valve.st');
+    for (const name of ['a<b>.st', 'a\nb.st', 'x'.repeat(129)]) expect(unitOf(name)).toBeUndefined();
+  });
+
+  it('the information of a faulted program is that of the task that failed, not of the one in focus', () => {
+    const task = (task_id: number, error: number, pc: number) => ({ task_id, error, pc, sp: 0, halted: false });
+    const snapshot = {
+      state: 'error',
+      stats: { cycles: 4 },
+      fault: { reason: 'vm_fault', task_id: 2 },
+      focused_vm: { pc: 1, sp: 0, halted: false, error: 0 },
+      tasks: [task(1, 0, 1), task(2, 3, 42), task(3, 0, 7)],
+    };
+    expect(vmInfoOf(snapshot as never)).toMatchObject({ pc: 42, error: 3, fault: 'vm_fault' });
+    // no task has an error of its own: the runtime names the one that failed
+    const named = { ...snapshot, tasks: [task(1, 0, 1), task(2, 0, 42)] };
+    expect(vmInfoOf(named as never)).toMatchObject({ pc: 42 });
   });
 
   it('a fault from another process is taken only in its exact shape', () => {

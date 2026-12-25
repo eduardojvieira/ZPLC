@@ -20,7 +20,7 @@ AI assistants and the MCP server never force a value, change RUN/STOP, flash, de
 ## In the simulator
 
 1. Check that the target selector of the command bar says **Simulation**, then press **Run** (F5). Run builds the project when the build is out of date, and a simulation needs no **Connect**.
-2. Open the **Watch** tab. In the table below **Live I/O**, press **+**, type the variable name and press **Add**.
+2. Open the **Watch** tab. In the table below **Live I/O**, press **+** (**Add to watch**), type the variable name and press **Add**.
 3. Tick **Force** in the variable's row. The status line says **1 active force**, and the value in the table is marked **(forced)**.
 4. Double-click the **Value** cell, type the value and press Enter. The program reads the forced value from the next cycle on.
 5. Untick **Force** to give the variable back to the program.
@@ -28,6 +28,19 @@ AI assistants and the MCP server never force a value, change RUN/STOP, flash, de
 ![The Watch table with one forced variable and the 1 active force status](/img/screens/guide-force.png)
 
 The **Live I/O** panel at the top of the Watch tab lists every input the running program declares. A `BOOL` has a switch (**Set TRUE** and **Set FALSE**) and a **Hold** push button; a number has a slider, or a box with **Set**. **Force** there holds the input at its present value, and **Set** then changes the forced value. In the simulator, an input you release goes back to the value it had before the force. There is one exception: while a plant scene runs, an input that has no sensor in the scene, but whose byte is between those that the scene writes, keeps the forced value until you set it again.
+
+### Inputs that share a byte
+
+`%I0.0` to `%I0.7` are eight bits of one byte, and the runtime holds whole bytes. A force on `%I0.1` changes only that bit, but it also holds the other seven at the value they have at that moment: until you release it, neither the program nor a real input changes them. The same goes for the bits of an output byte.
+
+- ZPLC names the declared variables that it also holds. On a board, the question before the force names them. While the force lasts, in the simulator too, they stand beside the count of forces of the Watch table: **Also held**.
+- While the force lasts, those variables are marked **Held** in the Watch table and in **Live I/O**, and you cannot set them there. You can force them.
+- When you release one of two forces in the same byte, its variable keeps its value and is marked **Held** until you release the other one.
+- After you connect to a board that already holds such a byte, ZPLC cannot know which bit was forced. It counts one force for the byte (`%IB0`) and marks its variables **Held**. **Release all forces** releases it.
+
+:::warning Keep a real stop out of a byte that you force
+If a start and a stop button are wired to the same input byte, a force on the start input also holds the stop input. A press of the real stop button does not reach the program until you release the force.
+:::
 
 ## What a force does
 

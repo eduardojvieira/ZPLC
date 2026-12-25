@@ -28,7 +28,7 @@ export const u2TestsEn = {
   'u2Tests.unavailable.cancelled': 'It was cancelled before it ended. Start it again to get a result.',
   'u2Tests.unavailable.timeout':
     'It took too long and was stopped. Close other programs that keep the computer busy and try again; if it happens again, look for a loop in your program that never ends.',
-  'u2Tests.unavailable.run-failed': 'The simulator stopped before it gave a result. Try again; if it happens again, restart the app.',
+  'u2Tests.unavailable.run-failed': 'The simulation stopped before it gave a result. Try again; if it happens again, restart the app.',
   'u2Tests.unavailable.unknown': 'It ended without a result. Try again; if it happens again, close the project and open it again.',
   'u2Tests.unavailable.log': 'No answer to an operation of the project: {operation} ({reason})',
   'u2Tests.refused.title': 'The tests did not start',
@@ -121,7 +121,7 @@ export const u2TestsEs: Record<keyof typeof u2TestsEn, string> = {
   'u2Tests.unavailable.timeout':
     'Tardó demasiado y se detuvo. Cierre otros programas que ocupen el equipo e inténtelo de nuevo; si vuelve a ocurrir, busque en su programa un bucle que no termina.',
   'u2Tests.unavailable.run-failed':
-    'El simulador se detuvo antes de dar un resultado. Inténtelo de nuevo; si vuelve a ocurrir, reinicie la aplicación.',
+    'La simulación se detuvo antes de dar un resultado. Inténtelo de nuevo; si vuelve a ocurrir, reinicie la aplicación.',
   'u2Tests.unavailable.unknown':
     'Terminó sin dar un resultado. Inténtelo de nuevo; si vuelve a ocurrir, cierre el proyecto y ábralo otra vez.',
   'u2Tests.unavailable.log': 'Sin respuesta a una operación del proyecto: {operation} ({reason})',

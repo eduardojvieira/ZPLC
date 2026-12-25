@@ -19,10 +19,10 @@ El simulador muestra lo que hace la lógica. No modela los pines, los controlado
 
 ZPLC elige el simulador por usted.
 
-| Simulador      | Cuándo                                                                                                   | Qué es                                                                                                                                                                                                      |
-| -------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Runtime nativo | Es el predeterminado, siempre que pueda iniciar                                                          | Un programa aparte que la aplicación de escritorio supervisa. El ciclo de escaneo, la memoria retentiva y los bloques de comunicación siguen las reglas del firmware                                        |
-| Respaldo WASM  | Solo cuando el runtime nativo no puede iniciar (falta su binario o falló su protocolo de enlace inicial) | El mismo código de sesión compilado a WebAssembly. Es limitado: el selector de destino dice **Simulación, limitada**, y la línea de estado dice **Simulación · runtime de software** y enumera lo que falta |
+| Simulador      | Cuándo                                                                                                   | Qué es                                                                                                                                                                                           |
+| -------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Runtime nativo | Es el predeterminado, siempre que pueda iniciar                                                          | Un programa aparte que la aplicación de escritorio supervisa. El ciclo de escaneo, la memoria retentiva y los bloques de comunicación siguen las reglas del firmware                             |
+| Respaldo WASM  | Solo cuando el runtime nativo no puede iniciar (falta su binario o falló su protocolo de enlace inicial) | El mismo código de sesión compilado a WebAssembly. Es limitado: el selector de destino dice **Simulación, limitada**, y la línea de estado dice **Simulación · limitada** y enumera lo que falta |
 
 El respaldo conserva la pausa, la reanudación, el avance por ciclo y los puntos de interrupción, pero no tiene bloques de red, ni puerto serie, ni pines, y su tiempo sigue la ventana de la aplicación. Los detalles y la evidencia están en [Runtime de software](../runtime/browser-runtime.md). Una copia de ZPLC compilada desde el código fuente necesita que el runtime nativo se compile una vez con `bun run build:runtime`.
 
@@ -30,7 +30,7 @@ El respaldo conserva la pausa, la reanudación, el avance por ciclo y los puntos
 
 1. Compile el proyecto (**Compilación**, luego **Compilar**).
 2. Compruebe que el selector de destino de la barra de comandos dice **Simulación** y pulse **Ejecutar** (F5). Una simulación no necesita **Conectar**. La línea de estado dice **En ejecución**, y su botón **Detalles** muestra la cantidad de ciclos.
-3. Abra la pestaña **Observación**. En la tabla que está debajo de **E/S en vivo**, pulse **+**, escriba el nombre de una variable y pulse **Agregar**. Su valor sigue al programa. Haga doble clic en un valor para escribirlo.
+3. Abra la pestaña **Observación**. En la tabla que está debajo de **E/S en vivo**, pulse **+** (**Agregar a observación**), escriba el nombre de una variable y pulse **Agregar**. Su valor sigue al programa. Haga doble clic en un valor para escribirlo.
 
 ![La pestaña Watch de ZPLC con una variable del programa en ejecución (interfaz en inglés)](/img/screens/guide-watch.png)
 
@@ -62,7 +62,7 @@ END_PROGRAM
 
 Un punto de interrupción también puede estar en una línea de lista de instrucciones, un peldaño de escalera, un bloque FBD, y un paso o una transición SFC. El mapa de depuración relaciona las instrucciones de máquina con el elemento que usted editó.
 
-En la simulación, los puntos de interrupción necesitan un programa con una sola tarea. En un proyecto con más de una tarea el simulador los rechaza: los puntos quedan huecos y **Salida** dice que el runtime acepta puntos de interrupción solo en un programa con una tarea.
+En la simulación, los puntos de interrupción necesitan un programa con una sola tarea. En un proyecto con más de una tarea el simulador los rechaza: los puntos quedan huecos, y un aviso y **Salida** dicen por qué, antes de que usted espere una detención que no va a llegar.
 
 ## 3. Qué conserva cada control
 

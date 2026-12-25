@@ -6,11 +6,13 @@
  */
 import { useEffect } from 'react';
 import { useIDEStore } from '../store/useIDEStore';
+import { heldVariables } from '../runtime/sharedByte';
 import { announce } from '../utils/announce';
 import { forceAnnouncements, type ForceSnapshot } from '../utils/forceAnnouncements';
 
 const snapshotOf = (state: ReturnType<typeof useIDEStore.getState>): ForceSnapshot => ({
   paths: [...state.debug.forcedValues.keys()],
+  held: heldVariables(state.debug.debugMap, state.debug.forcedValues.values()),
   unconfirmed: state.debug.forcesUnconfirmed,
 });
 
@@ -18,8 +20,11 @@ const snapshotOf = (state: ReturnType<typeof useIDEStore.getState>): ForceSnapsh
 export function useStatusAnnouncements(): void {
   useEffect(() => {
     let last = snapshotOf(useIDEStore.getState());
-    return useIDEStore.subscribe((state) => {
-      if (state.debug.forcedValues === undefined) return;
+    return useIDEStore.subscribe((state, before) => {
+      const { forcedValues, forcesUnconfirmed } = state.debug;
+      // the store changes at every reading of the values; only the forces matter here
+      if (forcedValues === undefined) return;
+      if (forcedValues === before.debug.forcedValues && forcesUnconfirmed === before.debug.forcesUnconfirmed) return;
       const next = snapshotOf(state);
       for (const { message, politeness } of forceAnnouncements(last, next)) announce(message, politeness);
       last = next;

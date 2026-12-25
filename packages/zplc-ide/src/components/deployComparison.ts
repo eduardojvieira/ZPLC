@@ -82,7 +82,7 @@ export function compareDeployFacts(facts: DeployFacts, t: Translator['t']): Depl
     {
       id: 'board',
       label: t('deploy.row.board'),
-      project: project.board,
+      project: project.board || t('deploy.value.noBoard'),
       device: device?.board ?? notReported,
       status: device === null ? 'unreported' : profileMatches ? 'match' : 'mismatch',
       message: null,
@@ -90,12 +90,12 @@ export function compareDeployFacts(facts: DeployFacts, t: Translator['t']): Depl
     {
       id: 'profile',
       label: t('deploy.row.profile'),
-      project: project.boardProfile ?? notReported,
+      project: project.boardProfile ?? t('deploy.value.noBoard'),
       device: device?.boardProfile ?? notReported,
       status: device === null ? 'unreported' : profileMatches ? 'match' : 'mismatch',
       message:
-        device !== null && !profileMatches
-          ? t('deploy.mismatch.profile', { project: project.boardProfile ?? project.board, device: device.boardProfile })
+        device !== null && project.boardProfile !== null && !profileMatches
+          ? t('deploy.mismatch.profile', { project: project.boardProfile, device: device.boardProfile })
           : null,
     },
     {

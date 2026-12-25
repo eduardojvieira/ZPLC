@@ -134,7 +134,7 @@ tomar.
 
 1. Pulse **Cargar**. ZPLC muestra el SHA-256 del programa, su tamaño, la
    cantidad de tareas y la placa del dispositivo, y le pide confirmar. El botón de
-   la pregunta dice **Cargar**, o **Detener PLC y cargar** cuando hay un programa en ejecución. Una carga deja el runtime
+   la pregunta dice **Cargar**, o **Detener programa y cargar** cuando hay un programa en ejecución. Una carga deja el runtime
    **detenido**: no ejecuta el programa.
 2. Compruebe que la máquina está en un estado en el que una salida puede cambiar.
 3. Pulse **Ejecutar** (F5) usted mismo. En una placa, Ejecutar nunca conecta ni carga: si la placa no está conectada o no tiene el programa actual,
@@ -144,7 +144,7 @@ tomar.
 ## 5. Observe
 
 Abra la pestaña **Observación** y agregue `LED_Output`: su valor sigue al LED. Pulse
-**Detener** (Mayús+F5) y confirme con **Detener PLC**: en una placa ZPLC pregunta antes. En una placa una detención también lleva las salidas físicas a
+**Detener** (Mayús+F5) y confirme con **Detener programa**: en una placa ZPLC pregunta antes. En una placa una detención también lleva las salidas físicas a
 su estado seguro, apagado
 ([Planificador](../runtime/scheduler.md#pausa-reanudación-paso-y-parada)).
 

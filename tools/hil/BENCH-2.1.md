@@ -1,14 +1,7 @@
 # Plant I/O bench for ZPLC 2.1 (Task H8 of `specs/012-zplc-2-1-plant-simulation/plan-m6.md`)
 
-> **The bench session does not start yet (2026-12-25).** One correction must be in the commit under test first:
->
-> - `fix/r4-b-visible`: a force from the Watch table holds the bit that you chose, and a Stop that the board did not answer says so.
->   Without it, a force of `Out1` at TRUE turns on **DO0**.
->
-> Delete this notice only when it is merged and steps B2, B4 and B7 have been walked again on the simulator with it.
->
-> The commit under test has a **new firmware** (`fix/retain-identity`: a changed program does not take the retained values of the old
-> one). Build and flash both boards from it, also if you flashed them before. The first start with it discards the retained values once.
+> **New firmware.** A changed program no longer takes the retained values of the old one. Build and flash both boards from the commit
+> under test, also if you flashed them before. The first start with it discards the retained values once.
 
 The run sheet for the HIL evidence of plant I/O mode on the two learner boards (decision D-17): the
 ESP32-S3-DevKitC-1 and the Raspberry Pi Pico. Until these runs exist, no board has hardware evidence for plant I/O
@@ -84,6 +77,21 @@ bun packages/zplc-ide/src/cli/index.ts compile "$BENCH/echo.st" --output "$BENCH
 
 At `18868df8` it is 136 bytes with CRC-32 `e3ab27e9`, the same as the rehearsal record.
 
+**[person]** Build **both** firmwares now, before the first run, from the commit under test:
+
+```bash
+(cd "$ZPLC_FW_WS" && west build -p always -b esp32s3_devkitc/esp32s3/procpu zplc/firmware/app -d "$ZPLC_FW_WS/out/bench/esp32s3_devkitc")
+(cd "$ZPLC_FW_WS" && west build -p always -b rpi_pico/rp2040 zplc/firmware/app -d "$ZPLC_FW_WS/out/bench/rpi_pico")
+```
+
+These are the `build_command`s of `firmware/app/boards/boards.json` in the workspace form `run.sh` uses.
+
+**The two "dirty" marks.** Each run writes a new evidence file in the checkout, so from the second run on the evidence says
+`repository.dirty: true`. That is expected: do not delete or move a file for it. `firmware.dirty` is another thing, and it must be
+`false`. The build decides it, once: it is true when a file **that git already tracks** was changed. A new evidence file does not count,
+but the qualification table does ("The evidence each run writes"): build no firmware after you update it. The deploy step of each board
+prints `zplc version`: it must show the commit under test and `Dirty: no`.
+
 ## The serial port
 
 The scripts open the port through `ZPLCTester` (`tools/hil/zplc_tester.py`), which takes, in this order: `--port`,
@@ -105,36 +113,32 @@ identifiers: do not plug it in during the Pico runs.
 
 1. **[person]** With no cable plugged in, wire the LEDs. Then plug the power cable into the port marked **UART** and the data cable into the port
    marked **USB** (see the checklist at the end).
-2. **[person]** Build:
-
-   ```bash
-   (cd "$ZPLC_FW_WS" && west build -p always -b esp32s3_devkitc/esp32s3/procpu zplc/firmware/app -d "$ZPLC_FW_WS/out/bench/esp32s3_devkitc")
-   ```
-
-   This is the `build_command` of `firmware/app/boards/boards.json` in the workspace form `run.sh` uses.
-
-3. **[person]** Flash. First find the port, the `303A:1001` device:
+2. **[person]** Flash. First find the port, the `303A:1001` device:
 
    ```bash
    PORT=$(find /dev/serial/by-id -name '*Espressif*'); echo "$PORT"
    ```
 
    It must print **one** line. If it prints none or more than one, stop here and look at the cables: another Espressif board may be
-   plugged in. With one line, flash it. This writes to that board:
+   plugged in. With one line, flash it, **in the same window**. This writes to that board:
 
    ```bash
-   [ -e "$PORT" ] && "$ZPLC_FW_WS/.venv/bin/esptool" --chip esp32s3 --port "$PORT" write-flash 0x0 "$ZPLC_FW_WS/out/bench/esp32s3_devkitc/zephyr/zephyr.bin"
+   if [ -e "$PORT" ]; then
+     "$ZPLC_FW_WS/.venv/bin/esptool" --chip esp32s3 --port "$PORT" write-flash 0x0 "$ZPLC_FW_WS/out/bench/esp32s3_devkitc/zephyr/zephyr.bin"
+   else
+     echo "NOTHING WAS FLASHED: there is not exactly one port. Look at the cables and run the first block again in this window."
+   fi
    ```
 
    Only if esptool cannot connect: hold BOOT, press and release RST, release BOOT, and run it again. If the console stays silent afterwards, press RST.
 
-4. **[person]** Deploy the echo program (it is stored in flash and survives a reset, which restores it stopped):
+3. **[person]** Deploy the echo program (it is stored in flash and survives a reset, which restores it stopped):
 
    ```bash
    python3 -B -c 'import sys; sys.path.insert(0, "tools/hil"); from zplc_tester import ZPLCTester; t = ZPLCTester(board=sys.argv[1]); t.upload_bytecode(open(sys.argv[2], "rb").read()); print(t.send("zplc version")); t.close()' esp32s3_devkitc "$BENCH/echo.zplc"
    ```
 
-5. **[person]** The three runs (see "How a run goes" for the prompts):
+4. **[person]** The three runs (see "How a run goes" for the prompts):
 
    ```bash
    python3 tools/hil/plant_io_bench.py --board esp32s3_devkitc --transport usb-serial --program "$BENCH/echo.zplc" \
@@ -151,15 +155,9 @@ the bench default `--timeout-ms`): the mode ends with `TIMEOUT` (Findings 3 of t
 ## Raspberry Pi Pico
 
 1. **[person]** With no cable plugged in and the 5 V supply off, wire the LEDs and the second power source of the checklist.
-2. **[person]** Build:
-
-   ```bash
-   (cd "$ZPLC_FW_WS" && west build -p always -b rpi_pico/rp2040 zplc/firmware/app -d "$ZPLC_FW_WS/out/bench/rpi_pico")
-   ```
-
-3. **[person]** Unplug the Pico, hold BOOTSEL, plug the USB cable in with it held, release it. A drive named `RPI-RP2`
-   appears.
-4. **[person]** Flash by copying the image (there is no picotool here; the boot ROM takes the file):
+2. **[person]** With the **5 V supply still off**: unplug the Pico, hold BOOTSEL, plug the USB cable in with it held, release it. A drive named `RPI-RP2`
+   appears. If it does not, look at the supply: with it on, the board keeps its power and does not start again.
+3. **[person]** Flash by copying the image (there is no picotool here; the boot ROM takes the file):
 
    ```bash
    udisksctl mount -b /dev/disk/by-label/RPI-RP2   # only if the desktop did not mount it
@@ -167,6 +165,9 @@ the bench default `--timeout-ms`): the mode ends with `TIMEOUT` (Findings 3 of t
    ```
 
    The board writes it, restarts by itself and comes back as `/dev/ttyACM<n>`.
+
+4. **[person]** Now **switch on the 5 V supply, and leave it on for all the runs**. Without it the cable pull cuts the power, the board
+   restarts and the validator refuses the run. To flash again, switch it off first.
 
 5. **[person]** Deploy, as for the ESP32-S3 with `rpi_pico` for the board.
 6. **[person]** The three runs:
@@ -196,7 +197,7 @@ starts again from zero. The validator refuses a run whose uptime grew less than 
 the first read): a power cut is not a link loss.
 
 The bench needs an interactive terminal (rule G7): it refuses when stdin is not a terminal, and it starts only when
-the board id is typed. The owner types in the `bench` window (`tmux attach -t bench`), after checking that the board is
+the board id is typed. The owner types in the window of that board, `esp32s3` or `pico`, of the session `bench`, after checking that the board is
 connected and its outputs are safe to drive. The agent types no board id and no answer.
 
 | Prompt of the bench                                              | Who answers                                     | What the person sees or does                                                                                                                                                                                                                                                                                                                            |
@@ -235,7 +236,7 @@ and the measured worst gap per board goes into `docs/docs/plant/io-mode.md` (bot
 ## The full session with a shipped scene
 
 It is the session of Task P8: the only run of the ZPLC action **Feed the board from the plant** against a real board. It needs the
-correction of the notice at the top of this sheet.
+firmware of the commit under test on the board.
 
 One board at a time, after the echo runs. **[agent]**: nothing. The agent never opens ZPLC against a board, never presses the action
 and never records the result (rule 8). **[person]**: every step.
@@ -330,7 +331,8 @@ EOF
 ```
 
 **Project 3, an output that is on at once.** DO0 is on while it runs, and it divides by zero after `Wait` scans of 10 ms: 30000 are
-about 5 minutes, 1000 about 10 s.
+about 5 minutes, 1000 about 10 s. Keep the line `Out1 := FALSE;`: on the simulator, an output that the program never writes stayed at the
+forced value after the release.
 
 ```bash
 cp -r "$REPO/packages/zplc-ide/projects/blinky_st" "$BENCH/leave"
@@ -350,6 +352,7 @@ VAR_OUTPUT
 END_VAR
 
 Out0 := TRUE;
+Out1 := FALSE;
 IF Scans < Wait THEN
     Scans := Scans + 1;
 ELSE
@@ -420,16 +423,16 @@ program goes on when ZPLC or the cable goes away**: to stop it, press **Stop** i
 With project 3. **To force a variable**: in the **Watch** tab add its name, tick **Force** and accept: it holds the value it has.
 Then double-click the value, type `TRUE`, press Enter and accept.
 
-| #   | Do                                                                                                                                                                                             | Must be seen                                                                                                                                                                                                                                                                                | How it stops                                                         | Seen on the simulator                                                                                                                                |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| B1  | Deploy and run. With DO0 on, press **Disconnect**. Cancel. Press it again and accept. Then **Connect**                                                                                         | The question says that the program goes on running with its outputs on. After Cancel it is still connected. After accepting, DO0 **stays on**. After Connect the status bar says **Running**                                                                                                | **Connect** and **Stop**; or power off                               | Yes                                                                                                                                                  |
-| B2  | Force `Out1` at TRUE. Press **Disconnect** and accept                                                                                                                                          | With the force DO1 comes on and DO0 **does not change**. The question also says that every forced value is released and that an output can change at once. After accepting, DO1 goes off and DO0 stays on                                                                                   | The same                                                             | The question and the release, yes. **The force, no**: it moved DO0 and not DO1. It is the correction of the notice at the top: walk it again         |
-| B3  | Connect. Force `Out1`. Put a breakpoint at the line `Result := 10 / Zero;`. Open the **Terminal** tab and press its **Disconnect**                                                             | The same question, with three things: the program goes on; it pauses with safe outputs if it reaches a breakpoint that is still on the board; the forces are released                                                                                                                       | The same                                                             | Yes, the three                                                                                                                                       |
-| B4  | Force `Out1` at TRUE and press **Stop**. Run, force again and press **Reset**. Run, force again and **Deploy** over the running program                                                        | After each one: no active force in ZPLC, and DO0 and DO1 off. Run again: DO0 on, DO1 off. The Deploy ends with **Program deployed and stopped**                                                                                                                                             | **Stop**                                                             | Stop and Reset, yes. Deploy over a running program, yes, without a force. **With the force, not yet**: it is in the notice at the top: walk it again |
-| B5  | Change `Wait` to 1000. Build, deploy, run, and wait 10 s. Then press **Run**; then **Reset** and **Run**                                                                                       | DO0 goes off. Within about 3 s a notice gives the cause, **division by zero**, with the program and the line. **Run** alone does not start it: "The program did not start", and it says to press **Reset** first. This is the board refusing in words. After Reset and Run, DO0 is on again | It stops by itself; then **Stop**                                    | Yes, all                                                                                                                                             |
-| B6  | Change `Wait` to 0. Build, deploy, run                                                                                                                                                         | The same notice, although the fault comes in the first scan. DO0 is off                                                                                                                                                                                                                     | It stops by itself                                                   | Yes                                                                                                                                                  |
-| B7  | `Wait` at 30000 again. Build, deploy, run. Press **Stop**; when the question is open, take the cable in one hand, accept, and pull it at once                                                  | ZPLC must say that Stop was **not confirmed**, or that the board did not answer. **DO0 may stay on: the program may be running.** Plug the cable, **Connect**, read the status bar, and press **Stop**                                                                                      | Power off at once if you need it off; or plug, **Connect**, **Stop** | DO0 stayed on and the program went on. ZPLC said only **Not connected**, with no word about Stop: it is in the notice at the top: walk it again      |
-| B8  | In **Project settings**, **Target**, choose the **other** board of this bench and save. Build. Choose the target in the command bar, **Connect** the board that you have, and press **Deploy** | **Deploy blocked**: nothing was sent, because the project is for another board. The table marks the board and its profile as **Does not match**. The only button is **Close**. The LEDs do not change                                                                                       | Nothing was started                                                  | Yes, with a project for the ESP32-S3 and the Pico                                                                                                    |
+| #   | Do                                                                                                                                                                                             | Must be seen                                                                                                                                                                                                                                                                                | How it stops                                                         | Seen on the simulator                                                                                                                                      |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B1  | Deploy and run. With DO0 on, press **Disconnect**. Cancel. Press it again and accept. Then **Connect**                                                                                         | The question says that the program goes on running with its outputs on. After Cancel it is still connected. After accepting, DO0 **stays on**. After Connect the status bar says **Running**                                                                                                | **Connect** and **Stop**; or power off                               | Yes                                                                                                                                                        |
+| B2  | Force `Out1` at TRUE. Press **Disconnect** and accept                                                                                                                                          | With the force DO1 comes on and DO0 **does not change**. The question also says that every forced value is released and that an output can change at once. After accepting, DO1 goes off and DO0 stays on                                                                                   | The same                                                             | Yes, all                                                                                                                                                   |
+| B3  | Connect. Force `Out1`. Put a breakpoint at the line `Result := 10 / Zero;`. Open the **Terminal** tab and press its **Disconnect**                                                             | The same question, with three things: the program goes on; it pauses with safe outputs if it reaches a breakpoint that is still on the board; the forces are released                                                                                                                       | The same                                                             | Yes, the three                                                                                                                                             |
+| B4  | Force `Out1` at TRUE and press **Stop**. Run, force again and press **Reset**. Run, force again and **Deploy** over the running program                                                        | After each one: no active force in ZPLC, and DO0 and DO1 off. Run again: DO0 on, DO1 off. The Deploy ends with **Program deployed and stopped**                                                                                                                                             | **Stop**                                                             | Yes, all                                                                                                                                                   |
+| B5  | Change `Wait` to 1000. Build, deploy, run, and wait 10 s. Then press **Run**; then **Reset** and **Run**                                                                                       | DO0 goes off. Within about 3 s a notice gives the cause, **division by zero**, with the program and the line. **Run** alone does not start it: "The program did not start", and it says to press **Reset** first. This is the board refusing in words. After Reset and Run, DO0 is on again | It stops by itself; then **Stop**                                    | Yes, all                                                                                                                                                   |
+| B6  | Change `Wait` to 0. Build, deploy, run                                                                                                                                                         | The same notice, although the fault comes in the first scan. DO0 is off                                                                                                                                                                                                                     | It stops by itself                                                   | Yes                                                                                                                                                        |
+| B7  | `Wait` at 30000 again. Build, deploy, run. Press **Stop**; when the question is open, take the cable in one hand, accept, and pull it at once                                                  | ZPLC must say that Stop was **not confirmed**, or that the board did not answer. **DO0 may stay on: the program may be running.** Plug the cable, **Connect**, read the status bar, and press **Stop**                                                                                      | Power off at once if you need it off; or plug, **Connect**, **Stop** | Yes: DO0 stayed on, and within about 1 s ZPLC said **Stop was not confirmed**. After **Connect** the status bar said **Running**, and **Stop** put DO0 off |
+| B8  | In **Project settings**, **Target**, choose the **other** board of this bench and save. Build. Choose the target in the command bar, **Connect** the board that you have, and press **Deploy** | **Deploy blocked**: nothing was sent, because the project is for another board. The table marks the board and its profile as **Does not match**. The only button is **Close**. The LEDs do not change                                                                                       | Nothing was started                                                  | Yes, with a project for the ESP32-S3 and the Pico                                                                                                          |
 
 Not for the bench, because a person cannot cause them there: a refused **Pause**, **Stop**, **Step** or **Reset**; a project with no
 board (the target selector does not let you choose one); and a program that is too large (the build stops first).

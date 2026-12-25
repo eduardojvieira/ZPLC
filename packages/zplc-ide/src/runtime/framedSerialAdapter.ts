@@ -380,8 +380,10 @@ export class FramedSerialAdapter extends SerialAdapter {
     const eventsBefore = this.statusEvents;
     const goesOn = name === 'RUN' || name === 'RESUME';
     if (goesOn) this.toldBreakpoint = null;
-    const answer = await this.changing((link) => link.request(name, {}));
-    if (name === 'RUN' || name === 'STOP' || name === 'RESET') this.events.onForcesMayHaveChanged?.();
+    // an answer that is an error, or that does not come, does not say that the board did nothing
+    const answer = await this.changing((link) => link.request(name, {})).finally(() => {
+      if (name === 'RUN' || name === 'STOP' || name === 'RESET') this.events.onForcesMayHaveChanged?.();
+    });
     // A program that faults or stops in its first scan says so before this reply is read: that event is newer than the `running` in it.
     if (goesOn && this.statusEvents !== eventsBefore) return;
     this.setState(vmStateOf(answer.state));

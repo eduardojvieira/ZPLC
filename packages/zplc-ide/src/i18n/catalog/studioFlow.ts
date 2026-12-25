@@ -7,7 +7,7 @@ export const studioFlowEn = {
   'studio.flow.step.save': 'Saving the project',
   'studio.flow.step.askToSave': 'Saving the project',
   'studio.flow.step.build': 'Building the project',
-  'studio.flow.step.startSimulator': 'Starting the simulator',
+  'studio.flow.step.startSimulator': 'Starting the simulation',
   'studio.flow.step.load': 'Loading the program',
   'studio.flow.step.run': 'Running',
   'studio.flow.step.runPlant': 'Running the program and the plant',
@@ -60,7 +60,7 @@ export const studioFlowEn = {
   'studio.flow.saveAll.label': 'Save all',
   'studio.flow.saveAll.title': 'Save every modified document',
   // The simulator session is implicit (FLW-008).
-  'studio.flow.simulatorRestarted': 'Simulator restarted',
+  'studio.flow.simulatorRestarted': 'Simulation restarted',
   'studio.flow.projectChanged': 'The project changed while the run was preparing. Nothing else ran.',
   'studio.flow.notSimulator': 'The simulation target found a board session. Nothing was loaded or started.',
 } as const;
@@ -71,7 +71,7 @@ export const studioFlowEs: Record<keyof typeof studioFlowEn, string> = {
   'studio.flow.step.save': 'Guardando el proyecto',
   'studio.flow.step.askToSave': 'Guardando el proyecto',
   'studio.flow.step.build': 'Compilando el proyecto',
-  'studio.flow.step.startSimulator': 'Iniciando el simulador',
+  'studio.flow.step.startSimulator': 'Iniciando la simulación',
   'studio.flow.step.load': 'Cargando el programa',
   'studio.flow.step.run': 'Ejecutando',
   'studio.flow.step.runPlant': 'Ejecutando el programa y la planta',
@@ -118,7 +118,7 @@ export const studioFlowEs: Record<keyof typeof studioFlowEn, string> = {
   'studio.flow.saveAll.failed': 'No se pudo guardar: {files}.',
   'studio.flow.saveAll.label': 'Guardar todo',
   'studio.flow.saveAll.title': 'Guardar todos los documentos modificados',
-  'studio.flow.simulatorRestarted': 'Simulador reiniciado',
+  'studio.flow.simulatorRestarted': 'Simulación reiniciada',
   'studio.flow.projectChanged': 'El proyecto cambió mientras se preparaba la ejecución. No se ejecutó nada más.',
   'studio.flow.notSimulator': 'El destino de simulación encontró una sesión de placa. No se cargó ni se inició nada.',
 };

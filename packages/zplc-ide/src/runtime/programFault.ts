@@ -3,7 +3,7 @@
  * with its cause and its place in the source. The rail, the notices, the tests and the lesson check word it with `faultText`.
  */
 import { ZPLC_CONTRACT } from '@zplc/compiler';
-import type { FaultCause, LocatedFault } from '../../shared/programFault';
+import { isFaultUnit, type FaultCause, type LocatedFault } from '../../shared/programFault';
 import type { DebugMap } from '../compiler';
 import { resolveExecutionLocation } from '../hooks/debugExecutionLocation';
 import type { Translator } from '../i18n';
@@ -52,9 +52,11 @@ export function locateFault(info: Pick<VMInfo, 'pc' | 'error' | 'fault'>, debugM
   if (HEALTHY.has(info.error)) return { cause: 'other', code: 0 };
   const { pouName, line } = resolveExecutionLocation(debugMap, info.pc);
   const source = pouName === null ? undefined : debugMap?.pou[pouName]?.sourceRef;
+  const fault: LocatedFault = { cause: CAUSE_OF_CODE.get(info.error) ?? 'other', code: info.error };
+  // a name that the rail or another process would refuse is left out here, for every reader the same
+  if (pouName !== null && !isFaultUnit(pouName)) return fault;
   return {
-    cause: CAUSE_OF_CODE.get(info.error) ?? 'other',
-    code: info.error,
+    ...fault,
     ...(pouName === null ? {} : { unit: pouName }),
     ...(line !== null && (source === undefined || /\.st$/i.test(source)) ? { line } : {}),
   };

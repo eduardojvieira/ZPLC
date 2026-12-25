@@ -9,7 +9,7 @@ import { presentConnection, type ConnectionIndicatorView } from './connectionPre
 import { runCommand } from '../commands/bus';
 import type { CommandId } from '../commands/registry';
 import { Badge, Button } from '../ui';
-import { Workflow } from 'lucide-react';
+import { AlertTriangle, Workflow } from 'lucide-react';
 import { pulseValues, stopIoMode, useIoModeStatus, type IoModeStatus } from '../store/ioModeStatus';
 import { StatusDetails, type StatusDetailRow } from './StatusDetails';
 import { programStateOf, programStateText, type ProgramState, type ProgramStateInput } from './programState';
@@ -197,7 +197,7 @@ function actionOf(
 
 /**
  * What the status bar shows, from values already worked out: the container above reads the store, this one only draws. One line:
- * the connection indicator, the program state (with its one action), the scan interval, the count of active forces, and the
+ * the connection indicator, the program state (with its one action), the scan interval, and the
  * overruns only when there are some (FLW-011). The rest is behind the details control.
  */
 export function OperationalStatusView({
@@ -269,7 +269,7 @@ export function OperationalStatusView({
                 <Detail label={t('studio.status.interval')} value={`${presentation.taskIntervalMs.toLocaleString(locale)} ms`} numeric />
               )}
               {debug !== undefined && <Detail label={t('status.debug')} value={debug} />}
-              {presentation.forceCount !== undefined && (
+              {presentation.forceCount !== undefined && presentation.force?.kind !== 'active' && (
                 <Detail label={t('studio.status.forces')} value={presentation.forceCount.toLocaleString(locale)} numeric />
               )}
               {presentation.overruns !== undefined && presentation.overruns > 0 && (
@@ -279,6 +279,26 @@ export function OperationalStatusView({
           </div>
           {notices}
         </div>
+        {/* The place of the forces is there while a session runs, with or without one and always as wide: a force moves nothing below,
+            the rows of the Watch table too, and neither a long state nor a notice takes its place. */}
+        {(presentation.forceSlot || presentation.force?.kind === 'active') && (
+          <span className="flex min-h-[var(--control-height-sm)] min-w-40 shrink-0 items-center whitespace-nowrap text-xs">
+            {presentation.force?.kind === 'active' ? (
+              <span
+                data-active-forces
+                className={
+                  'flex items-center gap-1.5 border-l-2 border-[var(--signal-forced-border)] pl-2 font-semibold ' +
+                  'text-[var(--color-surface-100)]'
+                }
+              >
+                <AlertTriangle size={14} className="text-[var(--color-accent-yellow)]" aria-hidden="true" />
+                {presentation.force.text}
+              </span>
+            ) : (
+              <span className="text-[var(--text-muted)]">{t('workbench.inspector.noForces')}</span>
+            )}
+          </span>
+        )}
         <StatusDetails rows={rows} />
       </div>
       {presentation.limits && (
@@ -286,16 +306,8 @@ export function OperationalStatusView({
           {presentation.limits}
         </div>
       )}
-      {presentation.force && (
-        <div
-          className={
-            `mt-1 border-l-2 px-2 text-xs ` +
-            `text-[var(--color-surface-100)] ${
-              presentation.force.kind === 'unconfirmed' ? 'border-[var(--signal-fault-border)]' : 'border-[var(--signal-forced-border)]'
-            }`
-          }
-          {...(presentation.force.kind === 'unconfirmed' ? { role: 'alert' } : {})}
-        >
+      {presentation.force?.kind === 'unconfirmed' && (
+        <div role="alert" className="mt-1 border-l-2 border-[var(--signal-fault-border)] px-2 text-xs text-[var(--color-surface-100)]">
           {presentation.force.text}
         </div>
       )}

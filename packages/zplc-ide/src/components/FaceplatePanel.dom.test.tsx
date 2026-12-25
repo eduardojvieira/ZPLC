@@ -94,6 +94,18 @@ describe('The faceplate agrees with the status rail about running (spec 014, fou
   });
 });
 
+describe('The faceplate after a fault agrees with the notice of the fault (R4-08)', () => {
+  it('it says that Run is enough, as the notice does, and does not send to Reset', () => {
+    for (const locale of ['en', 'es'] as const) {
+      const t = dom.tFor(locale);
+      const says = `“${t('toolbar.run.label')}”`;
+      expect(t('fault.notice.simulation', { fault: '' })).toContain(says);
+      expect(t('faceplate.faulted')).toContain(says);
+      expect(t('faceplate.faulted')).not.toMatch(/reset|reinici/i);
+    }
+  });
+});
+
 describe('The faceplate announces an applied input by its full path', () => {
   it('two programs that both declare Big: the announcement names Oven.Big, not Big', async () => {
     const big = (bitOffset: number) => ({

@@ -40,10 +40,9 @@ describe('watch direct-edit hardware boundary', () => {
     const source = withEnglishMessages(readFileSync(join(import.meta.dir, 'DebugWatchPanel.tsx'), 'utf8'));
 
     expect(source).toContain('resolveWatchCommitAction(forceState, hasActiveSerialSession)');
-    expect(source).toContain('resolveWatchCommitAction(currentRow?.result.forceEntry?.state, hasActiveSerialSession)');
+    expect(source).toContain('resolveWatchCommitAction(row?.forceEntry?.state, hasActiveSerialSession)');
     expect(source).toContain('canEditWatchValue(action, Boolean(setValue), Boolean(toggleForceValue))');
     expect(source).toContain('if (action === WATCH_COMMIT_ACTION.UPDATE_FORCE) {');
-    expect(source).toContain('Direct value edits are simulation-only. Use Force for hardware.');
   });
 });
 

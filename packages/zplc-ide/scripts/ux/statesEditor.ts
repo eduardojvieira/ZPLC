@@ -402,7 +402,7 @@ export const EDITOR_ROUTES: Route[] = [
     ),
     marker: shown('[data-preferences-document] #assistant'),
   },
-  // the PLC runs: the question offers Stop PLC and deploy; a device that refuses the program: the dialog says why
+  // the board runs: the question offers Stop program and deploy; a device that refuses the program: the dialog says why
   {
     surface: 'dialog.deploy',
     state: 'confirming',
