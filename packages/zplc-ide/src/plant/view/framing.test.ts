@@ -13,6 +13,7 @@ import { cameraFromPreset, FOV_DEG, viewAxes, type CameraState } from './camera'
 import { partShape, snapshotBounds } from './geometry';
 import { contextOf, partModel, pieceExtent } from './models';
 import { LIGHT, openingView } from './opening';
+import { rehearse } from './rehearsal';
 import { createRenderer, type PlantRenderer } from './renderer';
 
 const SCENES = join(import.meta.dir, '../../../plant-scenes');
@@ -376,6 +377,20 @@ describe('the first view fits the whole scene (VIS-002)', () => {
       r.dispose();
     }
   }, 120_000);
+
+  it('VIS-002 the renderer tells the choice of the view where the crates are filled: lift-stacking opens looking into the raised one', async () => {
+    const scene = loadScene('lift-stacking');
+    const rest = rehearse(scene)!;
+    const bounds = snapshotBounds(rest)!;
+    const { r } = build(scene);
+    r.setSnapshot(await snapshotOf(scene));
+    r.resize(1280, 720);
+    const angles = ({ azimuthDeg, polarDeg }: CameraState) => [azimuthDeg, polarDeg];
+    const without = openingView({ ...rest, crates: [] }, bounds, 1280 / 720, scene.cameras[0]);
+    expect(angles(r.cameraState())).toEqual(angles(openingView(rest, bounds, 1280 / 720, scene.cameras[0])));
+    expect(angles(r.cameraState())).not.toEqual(angles(without)); // else this says nothing
+    r.dispose();
+  }, 60_000);
 
   it('VIS-002 a resize refits while the person has not moved the camera, and leaves it alone after an orbit', async () => {
     const scene = loadScene('merge-lines');
