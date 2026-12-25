@@ -13,6 +13,7 @@ const { SLOW_ANSWER_MS } = await import('./askWithNotice');
 const { useDebugController } = await import('./useDebugController');
 
 const adapter = new SerialAdapter();
+Object.defineProperty(adapter, 'connected', { get: () => true }); // no port behind it
 const changes = spyOn(connectionManager, 'onConnectionChange').mockImplementation(() => () => undefined); // it stays connected
 const connect = spyOn(connectionManager, 'connect').mockImplementation(async () => undefined as never);
 Object.defineProperty(connectionManager, 'serialAdapter', { configurable: true, get: () => adapter }); // hides the getter of the class

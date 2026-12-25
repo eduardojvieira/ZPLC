@@ -54,7 +54,7 @@ export const noticesEs: Record<keyof typeof noticesEn, string> = {
   'notices.stop.waiting': 'La placa todavía no respondió a la detención',
   'notices.stop.waitingDetail':
     'Puede estar guardando los valores retenidos. ZPLC espera hasta {seconds} s; hasta que la placa responda, no dé por detenido el programa.',
-  'notices.reset.waiting': 'La placa todavía no respondió al reinicio',
+  'notices.reset.waiting': 'La placa todavía no respondió al restablecimiento',
   'notices.reset.waitingDetail':
-    'Puede estar guardando los valores retenidos. ZPLC espera hasta {seconds} s; hasta que la placa responda, no dé por reiniciado el runtime.',
+    'Puede estar guardando los valores retenidos. ZPLC espera hasta {seconds} s; hasta que la placa responda, no dé por restablecido el runtime.',
 };
