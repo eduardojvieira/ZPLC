@@ -21,7 +21,8 @@ import type {
   ReadWatchOptions,
 } from './debugAdapter';
 import { bytesToHex, bytesToValue, getTypeSize } from './debugAdapter';
-import { assertMemoryAccess, CONTRACT_REGION_SIZES, outputAddress, type RegionSizes } from './memoryAccess';
+import { LinkError } from './link/deviceLink';
+import { assertMemoryAccess, CONTRACT_REGION_SIZES, MemoryAccessError, outputAddress, type RegionSizes } from './memoryAccess';
 
 import { uploadBytecode } from '../uploader/webserial';
 import { parsePeekBytes, groupVariablesForBatchPeek, extractVariableBytes, parseMpeekResponse, buildMpeekArgument } from './peekParser';
@@ -36,6 +37,10 @@ export * from './serialAdapterTypes';
 
 /** The most bytes `zplc dbg peek` gives at once (shell_cmds.c). */
 const PEEK_MAX_BYTES = 256;
+
+/** The device, or ZPLC's own check of the memory, said no; not an answer that never came. */
+const isRefusal = (error: unknown): boolean =>
+  error instanceof MemoryAccessError || error instanceof LinkError || (error instanceof Error && error.message.startsWith('ERROR:'));
 
 /**
  * WebSerial Debug Adapter
@@ -445,25 +450,28 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
 
       if (requests.length <= MPEEK_MAX_ENTRIES && totalBytes <= MPEEK_MAX_BYTES) {
         debugLog(`[mpeek] Sending batch for ${requests.length} addresses, ${totalBytes} bytes`);
-        const addrMap = await this.mpeek(requests);
-
-        return variables.map((v) => {
-          const bytes = addrMap.get(v.address);
-          if (bytes === undefined) {
-            console.warn(`[mpeek map] Missing bytes for ${v.name} at addr ${v.address}`);
-            return v;
-          }
-          const value = bytesToValue(bytes, v.type, v.bitOffset);
-          debugLog(`[mpeek map] var ${v.name} at ${v.address} -> bytes:`, bytes, `value:`, value);
-          return { ...v, value };
+        const addrMap = await this.mpeek(requests).catch((error: unknown) => {
+          if (isRefusal(error)) return null; // one of them cannot be read: the slow path finds which
+          throw error;
         });
-      }
 
-      console.warn(
-        `[mpeek] Capacity exceeded (entries=${requests.length}/${
-          MPEEK_MAX_ENTRIES
-        }, bytes=${totalBytes}/${MPEEK_MAX_BYTES}). Falling back to standard peek.`,
-      );
+        if (addrMap)
+          return variables.map((v) => {
+            const bytes = addrMap.get(v.address);
+            if (bytes === undefined) {
+              console.warn(`[mpeek map] Missing bytes for ${v.name} at addr ${v.address}`);
+              return v;
+            }
+            const value = bytesToValue(bytes, v.type, v.bitOffset);
+            debugLog(`[mpeek map] var ${v.name} at ${v.address} -> bytes:`, bytes, `value:`, value);
+            return { ...v, value };
+          });
+      } else
+        console.warn(
+          `[mpeek] Capacity exceeded (entries=${requests.length}/${
+            MPEEK_MAX_ENTRIES
+          }, bytes=${totalBytes}/${MPEEK_MAX_BYTES}). Falling back to standard peek.`,
+        );
       // Falls through to the slow path if mpeek limits are exceeded.
     }
 
@@ -473,14 +481,21 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
     const groups = groupVariablesForBatchPeek(variables);
     const updated = new Map<string, WatchVariable>();
 
-    let failures = 0;
-    for (const group of groups) {
+    let failure: unknown;
+    let anyRead = false;
+    while (groups.length > 0) {
+      const group = groups.shift()!;
       let buffer: Uint8Array | null = null;
       try {
         buffer = await this.peek(group.baseAddress, group.span);
+        anyRead = true;
       } catch (error) {
-        failures += 1;
-        if (failures === groups.length) throw error; // nothing could be read
+        failure = error;
+        if (group.variables.length > 1 && isRefusal(error)) {
+          // one of them cannot be read: each is asked for by itself, and the others keep their value
+          groups.unshift(...group.variables.flatMap((variable) => groupVariablesForBatchPeek([variable])));
+          continue;
+        }
       }
 
       for (const v of group.variables) {
@@ -488,6 +503,7 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
         updated.set(v.name, { ...v, value });
       }
     }
+    if (!anyRead) throw failure;
 
     return variables.map((v) => updated.get(v.name) ?? v);
   }

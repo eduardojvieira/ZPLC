@@ -12,7 +12,8 @@
  *     failure, a warning and a cancellation stay until dismissed;
  *   - a finished result replaces the earlier finished result of its kind, so repeated saves do not pile up; a success also
  *     replaces any success that is showing (one notice per composite action, FLW-013), and never a failure, except that a build
- *     that succeeds takes away the failed build, and a run that succeeds the failed build and the failed run;
+ *     that succeeds takes away the failed build, a run that succeeds the failed build and the failed run, and a deploy that works
+ *     what the earlier deploy said of the program on the board;
  *   - the list is bounded, oldest finished result first.
  */
 import { create } from 'zustand';
@@ -96,11 +97,12 @@ export function beginNotification(list: AppNotification[], start: NotificationSt
   return bounded([...list, entry]);
 }
 
-/** Whether the success of `kind` shows that the failure in `entry` is over: the project builds now, or it runs. */
-const settles = (kind: NotificationKind, entry: AppNotification): boolean =>
-  kind === 'run'
-    ? entry.kind === 'run' || entry.kind === 'build'
-    : kind === 'build' && (entry.kind === 'build' || (entry.kind === 'run' && entry.details === 'problems'));
+/** Whether the success of `kind` makes what `entry` says false: the project builds now, it runs, or the board holds the new program. */
+const settles = (kind: NotificationKind, entry: AppNotification): boolean => {
+  if (kind === 'deploy') return entry.kind === 'deploy';
+  if (kind === 'run') return entry.kind === 'run' || entry.kind === 'build';
+  return kind === 'build' && (entry.kind === 'build' || (entry.kind === 'run' && entry.details === 'problems'));
+};
 
 /** Ends an operation in place; an operation that was dismissed meanwhile still reports its result. */
 export function finishNotification(list: AppNotification[], id: string, result: NotificationResult, now: number): AppNotification[] {

@@ -230,6 +230,20 @@ describe('one notice per composite action (FLW-013, FLW-001)', () => {
     expect(expireNotifications(list, t0 + SUCCESS_VISIBLE_MS * 2).map((entry) => entry.id)).toEqual(['a']);
   });
 
+  it('a deploy that works takes away what the earlier deploys said of the program on the board, and no other failure', () => {
+    const failed = (id: string, kind: 'deploy' | 'connection') => ({
+      id,
+      kind,
+      status: 'error' as const,
+      title: id,
+      details: 'output' as const,
+    });
+    let list = finishNotification([], 'a', failed('deploy failed', 'deploy'), t0);
+    list = finishNotification(list, 'b', failed('connection failed', 'connection'), t0);
+    list = finishNotification(list, 'c', { kind: 'deploy', status: 'success', title: 'Deployed', details: 'output' }, t0 + 1);
+    expect(list.map((entry) => entry.id)).toEqual(['b', 'c']);
+  });
+
   it('FLW-001 advance changes the step of a running notice and keeps its id and its cancel action', () => {
     const cancel = () => undefined;
     const list = beginNotification([], { kind: 'run', title: 'Saving', details: 'output', cancel }, 'a', t0);
