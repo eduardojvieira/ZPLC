@@ -903,7 +903,7 @@ describe('PL-10 the layer palletizer is a machine', () => {
   it('PL-07 its triangles and draws stay within what they were measured at', async () => {
     // It was 4 828 triangles, 9 pieces that move and 4 still materials: a rail on legs, a plate on a post and four plates in the air.
     const got = cost(await poses());
-    expect(got.triangles).toBeLessThanOrEqual(30000);
+    expect(got.triangles).toBeLessThanOrEqual(30600); // the two boxes on the floor for its lines are 624 of them
     expect(got.moving).toBeLessThanOrEqual(113);
     expect(got.still).toBeLessThanOrEqual(14);
     expect(got.bodies).toBeLessThanOrEqual(39); // what the moving ones would take, one mesh for each rigid body and material

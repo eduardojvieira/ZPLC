@@ -249,6 +249,7 @@ const JOINTS: ReadonlyArray<readonly [RegExp, RegExp]> = [
   [/^level-(boss|float|arm)/, /^vessel$/], // the float hangs inside the glass
   [/^transmitter-neck$/, /^cap/],
   [/^junction-box/, /^header-post$/],
+  [/^outlet-(cable|hose|meter-cable)$/, /-box(-lid)?$/], // into its box on the floor
 ];
 const joined = (a: Piece, b: Piece): boolean =>
   assembly(a) === assembly(b) || JOINTS.some(([x, y]) => (x.test(a.slot) && y.test(b.slot)) || (x.test(b.slot) && y.test(a.slot)));
@@ -374,9 +375,10 @@ describe('PL-10 PL-11 the tank in its plant', () => {
   }, 60_000);
 
   it('PL-11 VIS-002 in its two scenes it touches no other part, and the box of the scene is the one it was', async () => {
+    // The box on the floor for the wires of DrainPot ends the first at the back; the one of the panel and a sign end the other.
     const was: Record<string, { min: Vec3; max: Vec3 }> = {
-      'tank-level-control': { min: [-0.7, 0, -0.3], max: [0.7, 0.99, 0.6] },
-      'timed-tank': { min: [-0.7, 0, -0.2], max: [0.66, 0.99, 0.6] },
+      'tank-level-control': { min: [-0.7, 0, -0.3805], max: [0.7, 0.99, 0.6] },
+      'timed-tank': { min: [-0.7925, 0, -0.2], max: [0.67, 0.99, 0.6] },
     };
     for (const [id, box] of Object.entries(was)) {
       const { parts, items } = (await sceneCore(id)).snapshot();
@@ -672,7 +674,7 @@ describe('PL-22 PL-23 the tank tells its state', () => {
       const view = plantTank(0.5, flowing(variant, 1, 1));
       const alone = /-bar$|^gauge-ring$|^(transmitter|inlet-meter|outlet-meter)-digit-|^level-(float|lamp)|-lamp$/; // what moves or changes
       const after = cost(inPlant(view, variant), alone);
-      expect(after.triangles).toBeLessThan(16_000);
+      expect(after.triangles).toBeLessThan(17_000); // three boxes on the floor for its lines are 900 of them
       expect(after.draws + after.inShadow).toBeLessThan(80);
     }
   });

@@ -164,7 +164,7 @@ export function floorBox(id: string, end: Vec3, floor: number): Piece[] {
   const [size, height] = [0.075, 0.03];
   return [
     piece(`${id}-box`, box([size, height, size], 0.005), [end[0], floor + height / 2, end[2]], 'collar'),
-    piece(`${id}-box-lid`, box([size - 0.014, 0.003, size - 0.014], 0.001), [end[0], floor + height + 0.0015, end[2]], 'steel'),
+    piece(`${id}-box-lid`, box([size - 0.014, 0.003, size - 0.014], 0), [end[0], floor + height + 0.0015, end[2]], 'steel'),
   ];
 }
 

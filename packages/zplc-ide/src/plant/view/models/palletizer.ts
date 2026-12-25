@@ -12,6 +12,7 @@ import {
   conjugate,
   extrusion,
   FACING,
+  floorBox,
   gearMotor,
   levellingLeg,
   piece,
@@ -52,6 +53,12 @@ export const steadyCable = (slot: string, points: readonly Vec3[], radius: numbe
   const p = cable(slot, points.map(tidyPoint), radius, role);
   return p.shape.kind === 'tube' ? { ...p, shape: { ...p.shape, points: p.shape.points.map(tidyPoint) } } : p;
 };
+
+/** The same, down to the floor and into a box on it. */
+export const boxedCable = (slot: string, points: readonly Vec3[], radius: number, floor: number, role: Role = 'cable'): Piece[] => [
+  steadyCable(slot, points, radius, role),
+  ...floorBox(slot, tidyPoint(points.at(-1)!), floor).map((p) => ({ ...p, at: tidyPoint(p.at) })),
+];
 
 /** A cable chain: a link, the thickness and width of a run, the radius of its bend, and the least that lies flat beside the bend. */
 export const CHAIN_GUIDE = { link: 0.03, thick: 0.02, width: 0.036, bend: 0.045, spare: 0.03 } as const;
@@ -278,7 +285,7 @@ function portalDrive(cell: PalletizerCell, [xa, xb]: readonly [number, number], 
   out.push(
     ...withoutFan(motor.pieces),
     piece('drive-x-foot', box([rail, tidy(under - seat), 0.08], 0), [xb, (under + seat) / 2, gearZ], 'steel'),
-    steadyCable(
+    ...boxedCable(
       'drive-x-cable',
       [
         [gx, gy, gz],
@@ -286,9 +293,10 @@ function portalDrive(cell: PalletizerCell, [xa, xb]: readonly [number, number], 
         [down, railY - 0.16, legZ - 0.04],
         [down, railY - 0.26, legZ],
         [down, floor + 0.05, legZ],
-        [down + 0.03, floor + 0.007, legZ],
+        [down + 0.075, floor + 0.012, legZ],
       ],
       0.006,
+      floor,
     ),
   );
   // An angle over the belt, bolted under it to the rail, with the name of the machine on it.
@@ -398,7 +406,7 @@ function pusherStand({ depth, width, floor }: PalletizerCell, size: Vec3): Piece
     piece('valve', box([0.07, 0.04, 0.05], 0), valve, 'collar'),
     hose('rear'),
     hose('front'),
-    steadyCable(
+    ...boxedCable(
       'push-supply',
       [
         [valve[0], shelfTop + 0.008, valve[2] + 0.025],
@@ -406,9 +414,10 @@ function pusherStand({ depth, width, floor }: PalletizerCell, size: Vec3): Piece
         [valve[0] + 0.02, shelfTop - 0.03, middle + 0.107],
         [legX, y - 0.12, outer],
         [legX, floor + 0.09, outer],
-        [legX, floor + 0.0055, outer + 0.055],
+        [legX, floor + 0.012, outer + 0.09],
       ],
       0.005,
+      floor,
       'hose',
     ),
   ];

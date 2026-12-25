@@ -2,7 +2,7 @@
 import type { PartView, Vec3 } from '../../contracts';
 import type { Role } from '../look';
 import { STACK_LIGHT } from './operator';
-import { clamp01, fromView, num, sibling, steadyCable, tidy } from './palletizer';
+import { boxedCable, clamp01, fromView, num, sibling, steadyCable, tidy } from './palletizer';
 import {
   box,
   extrusion,
@@ -22,7 +22,7 @@ import {
 export const MACHINING = {
   wall: 0.022,
   inset: 0.76, // the body's share of the view's width: neighbouring machines on adjacent lines stand apart
-  roof: { thickness: 0.035, crownHeight: 0.04 },
+  roof: { thickness: 0.035, crownHeight: 0.04, mast: 0.2 }, // the mast holds the stack light over the motor of the spindle
   plinth: { height: 0.045, depth: 0.038 },
   pillar: 0.15,
   sill: 0.065,
@@ -169,15 +169,16 @@ function machineBelt([length]: Vec3, lo: number, floor: number): Piece[] {
     ...motor.pieces,
     piece('drive-feed-bracket', box([0.034, hang, 0.05], 0), [length / 2 - 0.068, under - hang / 2, 0.06], 'steel'),
     piece('feed-chain-cover', box([0.04, 0.1, 0.012], 0), [x, lo - 0.066, 0.06 + feed.motor + 0.018], 'collar'),
-    steadyCable(
+    ...boxedCable(
       'drive-feed-cable',
       [
         [gx, gy, gz],
         [gx, gy - 0.04, gz],
         [gx - 0.01, floor + 0.05, gz],
-        [gx - 0.04, floor + 0.0055, gz - 0.02],
+        [gx - 0.07, floor + 0.012, gz - 0.02],
       ],
       0.004,
+      floor,
     ),
   ];
 }
@@ -249,14 +250,15 @@ function machineSupply(name: string, hi: number, front: number, floor: number, t
       ],
       0.004,
     ),
-    steadyCable(
+    ...boxedCable(
       'supply',
       [
         [px, low, pz],
         [px, floor + 0.08, pz],
-        [px + 0.04, floor + 0.0095, pz - 0.01],
+        [px + 0.07, floor + 0.013, pz - 0.02],
       ],
       0.008,
+      floor,
     ),
   ];
 }
@@ -297,7 +299,7 @@ function machineWorks(view: PartView, context: ModelContext): Piece[] {
       piece(
         `beacon-ring-${k}`,
         rod(STACK_LIGHT.off, STACK_LIGHT.cap, 'y'),
-        [length / 2 - 0.11, hi + roof.crownHeight + 0.072 + k * STACK_LIGHT.segment + STACK_LIGHT.cap / 2, front - 0.08],
+        [length / 2 - 0.11, hi + roof.crownHeight + roof.mast + 0.012 + k * STACK_LIGHT.segment + STACK_LIGHT.cap / 2, front - 0.08],
         'collar',
       ),
     ),
@@ -432,10 +434,10 @@ export const machiningCentre: ModelBuilder = (view, context) => {
   const beaconX = length / 2 - 0.11;
   const beaconZ = front - 0.08;
   const crownTop = hi + roof.crownHeight;
-  const stackBase = crownTop + 0.072;
+  const stackBase = crownTop + 0.012 + roof.mast;
   out.push(
     piece('beacon-base', rod(0.034, 0.012, 'y'), [beaconX, crownTop + 0.006, beaconZ], 'collar'),
-    piece('beacon-pole', rod(0.011, 0.06, 'y'), [beaconX, crownTop + 0.042, beaconZ], 'steel'),
+    piece('beacon-pole', rod(0.011, roof.mast, 'y'), [beaconX, crownTop + 0.012 + roof.mast / 2, beaconZ], 'steel'),
   );
   for (const [k, colour] of (['green', 'amber', 'red'] as const).entries()) {
     const on = colour === 'green' ? busy : colour === 'amber' ? done : false;

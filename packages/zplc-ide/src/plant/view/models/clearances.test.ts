@@ -113,8 +113,8 @@ describe('PL-10 a cable that comes down to the floor', () => {
       const scene = JSON.parse(readFileSync(join(SCENES, id, 'scene.json'), 'utf8')) as PlantSceneFile;
       const { parts, strokes } = rehearse(scene)!;
       planScene(parts, strokes);
-      for (const view of parts.filter(({ part }) => MACHINES.has(part))) {
-        const pieces = partModel(view, contextOf(view, parts))!;
+      for (const view of parts) {
+        const pieces = partModel(view, contextOf(view, parts)) ?? [];
         for (const { slot, shape, at, q } of pieces) {
           if (shape.kind !== 'tube') continue;
           const end = rotate(q ?? [0, 0, 0, 1], shape.points.at(-1)!).map((v, i) => v + at[i]!) as [number, number, number];

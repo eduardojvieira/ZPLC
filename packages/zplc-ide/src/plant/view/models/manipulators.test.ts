@@ -674,11 +674,11 @@ describe('PL-11 a manipulator in its scene', () => {
 
   it('PL-07 what a machine draws stays within its budget of pieces and triangles', async () => {
     // Before PL-10: 35 pieces and 7,032 triangles, 31 and 7,592, 63 and 15,880.
-    // The floor boxes of its two cables, with their lids, are four pieces and 900 triangles of each.
+    // The floor boxes of its two cables, with their lids, are four pieces and 630 triangles of each.
     const budget = {
-      'two-axis-assembly': [64, 14400],
-      'belt-to-belt-transfer': [68, 16100],
-      'three-axis-palletizing': [96, 21400],
+      'two-axis-assembly': [64, 14130],
+      'belt-to-belt-transfer': [68, 15830],
+      'three-axis-palletizing': [96, 21130],
     } as const;
     const { RoundedBoxGeometry } = await import('three/examples/jsm/geometries/RoundedBoxGeometry.js');
     const triangles = (p: Piece) => {

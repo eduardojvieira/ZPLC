@@ -18,6 +18,7 @@ import {
   box,
   cable,
   FACING,
+  floorBox,
   isClear,
   levellingLeg,
   piece,
@@ -634,12 +635,10 @@ function junctionBox(v: Vessel, glands: readonly number[]): Piece[] {
   ];
 }
 
-/** A cable or a hose that ends in the floor at (x, z): the sleeve it goes into, and its last points. */
-const sleeve = (id: string, x: number, z: number, floor: number): Piece =>
-  collar(`${id}-sleeve`, [x, floor + 0.0125, z], 'y', 0.009, 0.025);
-const intoFloor = (x: number, z: number, floor: number): Vec3[] => [
-  [x, floor + 0.06, z],
-  [x, floor + 0.02, z],
+/** The last points of a cable or a hose that comes down at (x, z), into its box on the floor right under the pipe. */
+const intoBox = (x: number, z: number, floor: number): Vec3[] => [
+  [x, floor + 0.07, z],
+  [x, floor + 0.02, z + Math.sign(z) * 0.03],
 ];
 
 /** The air of an actuator starts behind it, and its cable under what drives it: where each does, and the fitting of the air. */
@@ -705,22 +704,23 @@ function lowerLines(v: Vessel): Piece[] {
   const x = valveX('outlet', v);
   const { cable: pilot, air, port } = valveEnds('outlet', v);
   const behind = -0.085; // clear of the drain
+  const [front, back, meterX] = [intoBox(x, 0.08, floor), intoBox(air[0], behind, floor), r + METER_AT];
   const pieces = [
-    ...pluggedCable('outlet-cable', pilot, '-y', [[x, outletY - 0.03, 0.055], ...intoFloor(x, 0.08, floor)]),
-    sleeve('outlet-cable', x, 0.08, floor),
+    ...pluggedCable('outlet-cable', pilot, '-y', [[x, outletY - 0.03, 0.055], ...front]),
+    ...floorBox('outlet-cable', front.at(-1)!, floor),
     port,
-    airHose('outlet-hose', [air, [air[0], air[1], air[2] - 0.03], [air[0], outletY - 0.02, behind], ...intoFloor(air[0], behind, floor)]),
-    sleeve('outlet-hose', air[0], behind, floor),
+    airHose('outlet-hose', [air, [air[0], air[1], air[2] - 0.03], [air[0], outletY - 0.02, behind], ...back]),
+    ...floorBox('outlet-hose', back.at(-1)!, floor),
   ];
   if (!v.numeric) return pieces;
-  const meterX = r + METER_AT;
+  const meter = intoBox(air[0] + 0.0765, behind, floor); // its box is beside the one of the air, clear of the drain and the header
   return [
     ...pieces,
     ...pluggedCable('outlet-meter-cable', [meterX, outletY + METER.up, -METER.head[2] / 2], '-z', [
       [meterX, outletY - 0.02, behind],
-      ...intoFloor(meterX, behind, floor),
+      ...meter,
     ]),
-    sleeve('outlet-meter-cable', meterX, behind, floor),
+    ...floorBox('outlet-meter-cable', meter.at(-1)!, floor),
   ];
 }
 

@@ -11,6 +11,7 @@ import { machiningCentre, machiningDoor } from './machining';
 import {
   fanOnly,
   withoutFan,
+  boxedCable,
   cableChain,
   CHAIN_GUIDE,
   diagBrace,
@@ -755,15 +756,16 @@ export function liftHoist(view: PartView, frame: LiftFrame): Piece[] {
     piece('hoist-foot', box([0.08, 0.0045, 0.08], 0), [motorX, sillTop + 0.002, gearZ], 'steel'),
     // The beam under the motor also ties the two sides of the frame.
     piece('hoist-beam', slotted(beam, beam, tidy(2 * postZ - beam), 'z'), [motorX, sillTop - beam / 2, 0], 'frame'),
-    steadyCable(
+    ...boxedCable(
       'hoist-cable',
       [
         [gx, gy, gz],
         [gx, gy - 0.04, gz],
         [gx + 0.01, floor + 0.05, gz],
-        [gx + 0.05, floor + 0.0065, gz + 0.03],
+        [gx + 0.075, floor + 0.012, gz + 0.03],
       ],
       0.005,
+      floor,
     ),
     ...levels.flatMap((on, i) => {
       const y = tidy(low + i * num(view.state.levelPitchM));
@@ -812,15 +814,16 @@ export function scaleBase(view: PartView): Piece[] {
     ...[-z, z].map((fz, i) => piece(`frame-${'ab'[i]}`, slotted(frame, frame, 2 * x + frame, 'x'), [0, boxY, fz], 'frame')),
     ...[-x, x].map((fx, i) => piece(`frame-${'cd'[i]}`, slotted(frame, frame, 2 * z - frame, 'z'), [fx, boxY, 0], 'frame')),
     piece('junction', box([0.09, 0.034, 0.05], 0.003), [x - 0.11, boxY, z - frame / 2 - 0.025], 'housing'),
-    steadyCable(
+    ...boxedCable(
       'junction-cable',
       [
         [x - 0.155, boxY, z - 0.045],
         [x - 0.19, boxY - 0.004, z - 0.045],
         [x - 0.2, (boxY + floor) / 2, z - 0.05],
-        [x - 0.22, floor + 0.0055, z - 0.09],
+        [x - 0.24, floor + 0.012, z - 0.09],
       ],
       0.004,
+      floor,
     ),
     ...tagPlate('front', view.name, [0, boxY, z + frame / 2], FACING.front, length * 0.5),
   ];
