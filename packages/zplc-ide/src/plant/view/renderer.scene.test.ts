@@ -11,6 +11,7 @@ import type { PartView, PlantSceneFile, PlantSnapshot } from '../contracts';
 import { createPlantCore } from '../core/plantCore';
 import { createBatches } from './batches';
 import { applyDisplayPrefs } from './displayModes';
+import { NAILS } from './goods';
 import { stream } from './hall';
 import { planScene } from './models';
 import { randomDrive } from './randomDrive.fixtures';
@@ -388,4 +389,32 @@ describe('PL-20 the plates of the devices', () => {
     }
     expect(wrong).toEqual([]);
   }, 60_000);
+});
+
+describe('PL-10 the goods', () => {
+  it('a pallet is drawn with its boards and its nails, and a workpiece with the shades of how it was made', async () => {
+    const scene = sceneOf('three-axis-palletizing');
+    const core = await createPlantCore(scene);
+    const view = open(scene, true);
+    try {
+      view.renderer.setSnapshot(core.snapshot());
+      drawFrame();
+      const layers: THREE.InstancedMesh[] = [];
+      view.world().traverse((o) => void (o instanceof THREE.InstancedMesh && layers.push(o)));
+      const named = (name: string) => layers.filter((o) => (o.material as THREE.Material).name === name);
+      expect(named('item:cardboard').map((o) => o.count)).toContain(8 + NAILS);
+      const shade = (o: THREE.InstancedMesh, i: number) =>
+        new THREE.Color().fromBufferAttribute(o.instanceColor!, i).getHSL({ h: 0, s: 0, l: 0 }).l;
+      const boards = named('item:cardboard').find((o) => o.count === 8 + NAILS)!;
+      expect(shade(boards, 8)).toBeLessThan(0.6 * shade(boards, 0)); // iron on wood
+      for (const name of ['item:plastic', 'item:metal']) {
+        const [layer] = named(name);
+        expect(layer!.geometry.getAttribute('color')).toBeDefined();
+        expect((layer!.material as THREE.MeshStandardMaterial).vertexColors).toBe(true);
+      }
+    } finally {
+      core.dispose();
+      view.renderer.dispose();
+    }
+  });
 });

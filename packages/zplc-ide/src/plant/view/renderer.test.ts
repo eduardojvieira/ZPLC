@@ -5,7 +5,8 @@ import { createFrameStats, createRenderer, loadRenderer, pieceGeometry, setMaps,
 import { paletteFor } from './displayModes';
 import { partColour, roleLook } from './look';
 import { extrusion, piece, pieceExtent, slotted, slottedSection } from './models/shared';
-import { partModel } from './models';
+import { NAILS } from './goods';
+import { contextOf, partModel } from './models';
 import { instanceMatrices, partDecor, partShape, boxShape, palletShape } from './geometry';
 
 const scene: PlantSceneFile = { schemaVersion: 1, name: 't', parts: [], cameras: [] };
@@ -766,7 +767,10 @@ describe('display preferences reach the renderer', () => {
     r.setPalette?.(hc);
     expect(mats.some((m) => m.color.hex === partColour('stop-blade', hc))).toBe(true); // the blade keeps its own colour under a palette
     // High contrast outlines every piece of the blade (the fake three has no Shape for the arc).
-    expect(outlinesOf(scenes[0]).filter((o) => o.kind === 'line').length).toBe(partModel(blade)!.length);
+    // In a scene it has its cylinder, its air and its frame (PL-10): what is drawn is the model with the scene round it.
+    // But for the letters of its name, which have no edges to draw.
+    const pieces = partModel(blade, contextOf(blade, [blade]))!.filter((p) => p.visible && p.shape.kind !== 'text');
+    expect(outlinesOf(scenes[0]).filter((o) => o.kind === 'line').length).toBe(pieces.length);
   });
 
   it('PRT-003 a real curved conveyor of radius 1.2 is drawn as an arc whose radii and angle follow its config', async () => {
@@ -962,11 +966,11 @@ describe('items look like what they are', () => {
     expect(m.map ?? null).toBeNull();
   });
 
-  it('a pallet is drawn as eight pieces whose bounds are its size, built once', () => {
+  it('a pallet is drawn as eight boards whose bounds are its size, and its nails, built once', () => {
     const { r, mats, meshes } = build('low');
     const pallet = pose({ kind: 'pallet', size: [1.2, 0.15, 0.8], p: [0, 0, 0] });
     r.setSnapshot(snap([pallet]));
-    const bars = meshes().find((m) => m.count === 8)!;
+    const bars = meshes().find((m) => m.count === 8 + NAILS)!; // PL-10 gave the pallet its nails
     expect(bars).toBeDefined();
     const [lo, hi] = [
       [Infinity, Infinity, Infinity],

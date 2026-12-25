@@ -12,7 +12,8 @@ import {
   type Bounds,
   type CameraState,
 } from './camera';
-import { cartonMesh } from './carton';
+import { cartonMesh, type CartonMesh } from './carton';
+import { NAIL_COLOUR, NAILS, palletNailMatrices, workpieceMesh } from './goods';
 import { paletteFor, type Palette } from './displayModes';
 import {
   crateWallMatrices,
@@ -33,7 +34,7 @@ import { hallLook, partColour, roleLook, type Role, type Skin } from './look';
 import { LIGHT, openingView, sunDirection } from './opening';
 import { createBatches, placeOf, samePlace, STILL, type Place } from './batches';
 import { printsOf, type Footprint } from './floor';
-import { beamSpot, contextOf, partModel, planScene, type ModelContext, type Piece, type PieceShape, type Section } from './models';
+import { beamHit, contextOf, partModel, planScene, type ModelContext, type Piece, type PieceShape, type Section } from './models';
 import { rehearse } from './rehearsal';
 import { chooseInitialQuality, lookFor, qualitySettings, type GpuProbe, type Look, type QualityLevel } from './quality';
 import { createSurroundings } from './surroundings';
@@ -187,8 +188,7 @@ function buildGeometry(THREE: Three, spec: ShapeSpec): THREE_NS.BufferGeometry {
   }
 }
 
-function cartonGeometry(THREE: Three): THREE_NS.BufferGeometry {
-  const { position, normal, colour, index } = cartonMesh();
+function goodsGeometry(THREE: Three, { position, normal, colour, index }: CartonMesh): THREE_NS.BufferGeometry {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(position, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
@@ -542,16 +542,14 @@ export function createRenderer(
       roughness: skin === 'cardboard' || skin === 'carton' ? 0.85 : skin === 'metal' ? 0.35 : 0.45,
       ...NO_Z_FIGHT,
     });
-    material.vertexColors = skin === 'carton';
+    // Cartons and workpieces have a shape of their own, whose shades multiply the colour of the item.
+    const made = skin === 'cardboard' || !THREE.BufferGeometry ? null : skin === 'carton' ? cartonMesh() : workpieceMesh(skin);
+    material.vertexColors = made !== null;
     material.normalScale?.set(0.35, 0.35);
     material.name = `item:${skin}`;
     // A unit box whose faces each hold one tile of the texture, rounded when the add-on is there.
     const geometry =
-      skin === 'carton' && THREE.BufferGeometry
-        ? cartonGeometry(THREE)
-        : addons.RoundedBoxGeometry
-          ? new addons.RoundedBoxGeometry(1, 1, 1, 2, 0.04)
-          : unitBox;
+      made !== null ? goodsGeometry(THREE, made) : addons.RoundedBoxGeometry ? new addons.RoundedBoxGeometry(1, 1, 1, 2, 0.04) : unitBox;
     const mesh = new THREE.InstancedMesh(geometry, material, 64);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.frustumCulled = false;
@@ -573,7 +571,8 @@ export function createRenderer(
   world.add(walls);
   let wallOutline: THREE_NS.InstancedMesh | undefined;
   let crates: BodyPose[] = [];
-  // A pallet is eight more bars of the same mesh (five deck boards, three runners), after the crates' walls.
+  // A pallet is eight more bars of the same mesh (five deck boards, three runners), after the crates' walls; after all pallets, the heads
+  // of their nails.
   let pallets: BodyPose[] = [];
 
   const partEntries = new Map<string, PartEntry>();
@@ -726,6 +725,8 @@ export function createRenderer(
       const tone = tinted(itemToneOf(pallet, palette), set);
       for (let k = 0; k < 8; k++) walls.setColorAt(w++, tone);
     }
+    const iron = tinted(NAIL_COLOUR, set);
+    for (let k = 0; k < pallets.length * NAILS; k++) walls.setColorAt(w++, iron);
     if (walls.instanceColor) walls.instanceColor.needsUpdate = true;
   };
   /** Sealed concrete (hallLook), its finish given by the surroundings; in high contrast the plain floor of the palette. */
@@ -1170,10 +1171,12 @@ export function createRenderer(
   const drawPart = (view: PartView, snapshot: PlantSnapshot): void => {
     const last = drawn.get(view.id);
     const travelled = travel.get(view.id) ?? 0;
-    const spot = view.part === 'sensor' ? beamSpot(view, snapshot.items) : null;
+    const hit = view.part === 'sensor' ? beamHit(view, snapshot.items) : null;
+    const [spot, spotColour] = [hit?.at ?? null, hit?.item.colour];
     const as =
       last?.look === lookNow &&
       last.spot === spot &&
+      last.context.spotColour === spotColour &&
       samePose(last.view, view) &&
       same(last.view.state, view.state) &&
       same(last.view.signals, view.signals);
@@ -1186,6 +1189,7 @@ export function createRenderer(
           eye,
           stillMarks: !animate || palette.outline !== null,
           spot,
+          spotColour,
           kept: {},
         };
     drawn.set(view.id, { view, context, travel: travelled, spot, look: lookNow });
@@ -1266,11 +1270,12 @@ export function createRenderer(
       }
       crates = snapshot.items.filter((i) => i.tag === 'crate');
       pallets = snapshot.items.filter((i) => i.kind === 'pallet');
-      const bars = crates.length * 4 + pallets.length * 8;
+      const bars = crates.length * 4 + pallets.length * (8 + NAILS);
       if (bars > wallCapacity) growWalls(bars);
       const barMatrices = walls.instanceMatrix.array as Float32Array;
       crateWallMatrices(crates, barMatrices);
       palletPieceMatrices(pallets, barMatrices.subarray(crates.length * 64));
+      palletNailMatrices(pallets, barMatrices.subarray(crates.length * 64 + pallets.length * 128));
       walls.count = bars;
       walls.instanceMatrix.needsUpdate = true;
       paintItems();
