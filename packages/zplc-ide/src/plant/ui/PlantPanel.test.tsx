@@ -942,7 +942,7 @@ describe('opening and saving scenes (SCN-001, SCN-006, SCN-016)', () => {
       await dom.waitFor(() => expect(chosen()).toBe(`file:${saved(project)[0]}`));
     });
 
-    it('LNK-008 a save while the plant feeds a board neither ends the mode nor changes the scene; the panel goes on after it', async () => {
+    const feedAndSave = async (rebuilt: boolean) => {
       const { compileMultiTaskProject } = await import('../../compiler');
       const { connectionManager } = await import('../../runtime/connectionManager');
       const { publishCommandState, resetCommandsForTest } = await import('../../commands/bus');
@@ -957,7 +957,7 @@ describe('opening and saving scenes (SCN-001, SCN-006, SCN-016)', () => {
       const port = connectionManager.plantBoardPort;
       connectionManager.plantBoardPort = () => board.port;
       try {
-        const { project, save, place, edit } = await open();
+        const { project, r, save, place, edit, unmount } = await open();
         const before = chosen();
         await edit();
         place(2);
@@ -973,6 +973,11 @@ describe('opening and saving scenes (SCN-001, SCN-006, SCN-016)', () => {
         expect(saved(project)).toHaveLength(1);
         const frames = board.state.frames;
         await dom.waitFor(() => expect(board.state.frames).toBeGreaterThan(frames + 2));
+        if (rebuilt) {
+          unmount(); // the layout does it: a narrow window, a tab moved
+          dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
+          await ready();
+        }
         expect({ feeding: isFeeding(), exits: board.state.exits, scene: chosen() }).toEqual({ feeding: true, exits: 0, scene: before });
         await dom.act(() => stopIoMode());
         await dom.waitFor(() => expect(chosen()).toBe(`file:${saved(project)[0]}`));
@@ -980,7 +985,11 @@ describe('opening and saving scenes (SCN-001, SCN-006, SCN-016)', () => {
         connectionManager.plantBoardPort = port;
         resetCommandsForTest();
       }
-    });
+    };
+    it('LNK-008 a save while the plant feeds a board neither ends the mode nor changes the scene; the panel goes on after it', () =>
+      feedAndSave(false));
+    it('LNK-008 a panel that is built again while the plant feeds a board goes on with the scene saved before that', () =>
+      feedAndSave(true));
   });
 
   it('SCN-006 a name the project already holds, or a path, is refused and nothing is written', async () => {
