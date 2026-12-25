@@ -74,7 +74,8 @@ itNative(
 
       // the program of a project that closed leaves no sample in the next one
       dom.act(() => void useIDEStore.getState().closeProject({ discardUnsaved: true }));
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      await dom.waitFor(() => expect(samples()).toBe(0));
+      await new Promise((resolve) => setTimeout(resolve, 150)); // and none comes late
       expect(samples()).toBe(0);
     } finally {
       await dom.act(async () => controller.disconnect().catch(() => undefined));
