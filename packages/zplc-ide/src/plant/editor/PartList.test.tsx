@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it } from 'bun:test';
 import { setupDom, stubProjectLoader } from '../../test/dom';
 
 const dom = await setupDom();
 await stubProjectLoader();
 const { registerParts, catalogue } = await import('../core/catalogue');
 const { PartList } = await import('./PartList');
+const { useKeptValues } = await import('../../store/useKept');
+afterEach(() => useKeptValues.setState({ session: null, values: {} }));
 const { plantEditorLearnerEn, plantEditorLearnerEs } = await import('../../i18n/catalog/plantEditorLearner');
 const modules = await Promise.all(
   [

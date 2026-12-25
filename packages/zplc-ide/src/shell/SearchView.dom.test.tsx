@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { setupDom, stubProjectLoader } from '../test/dom';
 import type { FileTreeNode, ProjectFileWithHandle } from '../types';
@@ -8,6 +8,8 @@ await stubProjectLoader();
 const { useIDEStore } = await import('../store/useIDEStore');
 const { pendingElementSelection, clearElementSelection } = await import('../editors/elementSelectionRequests');
 const { SearchView } = await import('./SearchView');
+const { useKeptValues } = await import('../store/useKept');
+afterEach(() => useKeptValues.setState({ session: null, values: {} }));
 
 const PATH = 'src/SealIn.ld.json';
 const content = readFileSync(new URL('../../projects/seal_in_ladder/src/SealIn.ld.json', import.meta.url), 'utf8');
