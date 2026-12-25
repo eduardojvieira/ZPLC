@@ -15,7 +15,7 @@ Todas las acciones de edición de los tres editores gráficos se pueden hacer co
 
 ## Editor de diagrama de escalera
 
-El cursor es una celda de un peldaño, dibujada como un marco azul. Hacer clic en una celda lo pone allí, y el elemento de la celda queda seleccionado. Insertar, enlazar y borrar actúan sobre esa celda. Después de Escape, o de pegar un peldaño, no hay ningún elemento seleccionado: enlazar y borrar no hacen nada hasta que una flecha, Enter o un clic seleccione uno.
+El cursor es una celda de un peldaño, dibujada como un marco azul. Hacer clic en una celda lo pone allí, y el elemento de la celda queda seleccionado. Insertar, enlazar y borrar actúan sobre esa celda. Después de Escape, o de pegar un peldaño, no hay ningún elemento seleccionado: enlazar y borrar no hacen nada hasta que una flecha, Enter o un clic seleccione uno. La excepción son los comandos de un peldaño entero: Mayús+Supr, Alt+Arriba y Alt+Abajo actúan sobre el peldaño del marco aunque no haya ningún elemento seleccionado.
 
 ### Mover el cursor
 

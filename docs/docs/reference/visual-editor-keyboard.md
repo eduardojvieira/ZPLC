@@ -15,7 +15,7 @@ Every editing action of the three graphical editors can be done from the keyboar
 
 ## Ladder Diagram editor
 
-The cursor is a cell of a rung, drawn as a blue frame. Clicking a cell puts it there, and the element of the cell is selected. Insert, bind and delete act on that cell. After Escape, or after a rung is pasted, no element is selected: bind and delete do nothing until an arrow, Enter or a click selects one.
+The cursor is a cell of a rung, drawn as a blue frame. Clicking a cell puts it there, and the element of the cell is selected. Insert, bind and delete act on that cell. After Escape, or after a rung is pasted, no element is selected: bind and delete do nothing until an arrow, Enter or a click selects one. The commands of a whole rung are the exception: Shift+Delete, Alt+Up and Alt+Down act on the rung of the frame even when no element is selected.
 
 ### Moving the cursor
 
