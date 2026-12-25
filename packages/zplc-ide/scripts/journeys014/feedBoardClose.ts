@@ -121,13 +121,13 @@ export const journeysFeedBoardClose: Journey[] = [
       await app.until('the end of the mode', () => page<boolean>('!window.__board.state.active'));
       const told = await page<string>(`document.querySelector('[data-plant-io-ending]')?.textContent ?? ''`);
       assert(
-        told.includes('the window was minimised or hidden') && exits() === 1,
+        told.includes('the window was minimized or hidden') && exits() === 1,
         `Told to leave ${exits()} times. The reason was: ${told || 'none'}`,
       );
       await page("console.log('journey: show')");
       await app.until('the notification', async () => {
         const notice = `document.querySelector('[data-notification=feed]')?.innerText ?? ''`;
-        return (await page<string>(notice)).includes('the window was minimised or hidden');
+        return (await page<string>(notice)).includes('the window was minimized or hidden');
       });
     },
   },

@@ -109,6 +109,7 @@ export function PlantIoMode({
           ...(facts.onTerminals.length > 0 ? [t('plantIo.confirm.onTerminals', { names: facts.onTerminals.join(', ') })] : []),
           t('plantIo.confirm.pins'),
           ...(facts.network ? [t('plantIo.confirm.network')] : []),
+          t('plantIo.confirm.sight'),
           t('plantIo.confirm.end'),
         ].map((text) => (
           <span key={text} className="mb-2 block last:mb-0">

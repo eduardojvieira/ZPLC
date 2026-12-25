@@ -22,7 +22,7 @@ export const plantBoardEn = {
   'plantIo.exit.program': 'Plant I/O mode ended: another program was loaded.',
   'plantIo.exit.tab': 'Plant I/O mode ended: the plant document was closed.',
   'plantIo.exit.window': 'Plant I/O mode ended: the window started to close.',
-  'plantIo.exit.hidden': 'Plant I/O mode ended: the window was minimised or hidden, so the plant was not in view.',
+  'plantIo.exit.hidden': 'Plant I/O mode ended: the window was minimized or hidden, so the plant was not in view.',
   'plantIo.exit.crash': 'Plant I/O mode ended: an error closed a part of the ZPLC window.',
   'plantIo.leave.title': 'Stop feeding the board?',
   'plantIo.leave.description':
@@ -43,6 +43,7 @@ export const plantBoardEn = {
     'Check that nothing connected to them can cause harm.',
   'plantIo.confirm.network':
     'This project uses Modbus or MQTT. Only the pins are held: the program runs and can still command other devices over them.',
+  'plantIo.confirm.sight': 'Minimizing the window ends the mode; another tab does not.',
   'plantIo.confirm.end': 'When the mode ends, for any reason, the board stops its program or leaves it paused.',
 } as const;
 
@@ -91,5 +92,6 @@ export const plantBoardEs = {
     'Compruebe que nada conectado a ellos pueda causar daño.',
   'plantIo.confirm.network':
     'Este proyecto usa Modbus o MQTT. Solo se retienen los pines: el programa se ejecuta y todavía puede mandar a otros equipos por ellos.',
+  'plantIo.confirm.sight': 'Minimizar la ventana termina el modo; mostrar otra pestaña no.',
   'plantIo.confirm.end': 'Cuando el modo termina, por cualquier motivo, la placa detiene su programa o lo deja en pausa.',
 } as const;

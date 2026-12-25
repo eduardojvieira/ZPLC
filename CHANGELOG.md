@@ -44,7 +44,7 @@ and version when the release is cut (see `RELEASING.md`).
   time, and beside it the way back to the plant and the stop. The layout of the window, the theme, the language and the
   density do not end the mode. Closing the tab of the plant, the project or the window, and opening another project or a
   lesson, ask first. Over anything that covers the plant, the status bar keeps the mark of the mode and its stop. A change
-  of the scene, the plant map or the loaded program, another plant, a disconnection and a minimised window end it. Every
+  of the scene, the plant map or the loaded program, another plant, a disconnection and a minimized window end it. Every
   end leaves the program stopped, or paused after a pause, with the outputs safe, and a message says so. While the link
   can miss the shortest sensor pulse of the scene, the plant document and the details of the status bar say so, and the
   mode goes on. No physical board has proven it yet: see the known limits.
