@@ -114,7 +114,7 @@ test('SFC: a request for the focus that still waits does not take it from the el
 // next is for the cell or the question, and a Backspace that the diagram heard would delete an element.
 const CELL = `document.querySelector('[data-declare-field$=":name"]')`;
 const QUESTION = `[role="alertdialog"]`;
-const ASK = `question.confirmAction({ title: 'A question', description: 'It has the focus.', actionLabel: 'Go on', cancelLabel: 'Cancel' })`;
+const ASK = `question.confirmAction({ title: 'A question', description: 'It is open.', actionLabel: 'Go on', cancelLabel: 'Cancel' })`;
 for (const [language, element, change] of [
   ['FBD', '.react-flow__node[data-id="not_led"]', 'Ctrl+v'],
   ['SFC', '.react-flow__node[data-id="step_led_off"]', 's'],
@@ -134,7 +134,8 @@ for (const [language, element, change] of [
             `window.addEventListener('keydown', () => setTimeout(() => { ` +
             `${place === 'a dialog' ? ASK : `${CELL}.focus()`}; ` +
             `const went = () => { const to = document.activeElement; ` +
-            `if (${place === 'a dialog' ? `!to.closest('${QUESTION}')` : `to !== ${CELL}`}) return void setTimeout(went); window.__moved = to; ` +
+            `if (${place === 'a dialog' ? `!to.closest('${QUESTION}')` : `to !== ${CELL}`}) return void setTimeout(went); ` +
+            `window.__moved = to; ` +
             `document.addEventListener('focusin', (event) => window.__taken.push(event.target.outerHTML.slice(0, 80))); }; went(); }), ` +
             `{ once: true }); return true; })`,
         );
