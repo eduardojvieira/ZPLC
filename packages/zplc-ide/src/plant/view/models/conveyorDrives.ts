@@ -147,7 +147,8 @@ export function tableDrive(view: PartView, { b, y, rail, floor }: TableBase, ang
   ] as const) {
     const z = k * (b + rail / 2);
     pieces.push(
-      ...tagPlate(side, view.name, [k * -0.1, y, z], FACING[side], 0.2),
+      // Low on the rail, or the platform over it would hide it from who stands.
+      ...tagPlate(side, view.name, [k * -0.1, y - 0.036, z], FACING[side], 0.2),
       piece(`index-box-${side}`, box([0.13, 0.036, 0.02], 0.002), [k * 0.13, y, z + k * 0.01], 'housing'),
       ...(['left', 'centre', 'right'] as const).map((at, i) =>
         piece(

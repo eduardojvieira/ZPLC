@@ -261,7 +261,7 @@ function diverterArmModel(view: PartView, context: ModelContext): Piece[] {
  */
 export const ALIGNER = { thickness: 0.05, strip: 0.012, bracket: 0.03, bracketLength: 0.1, rodRadius: 0.01 } as const;
 
-function alignerModel(view: PartView): Piece[] {
+function alignerModel(view: PartView, context: ModelContext): Piece[] {
   const { thickness, strip, bracket, bracketLength, rodRadius } = ALIGNER;
   const [length, height, span] = view.pose.size;
   const width = span - 2 * thickness; // the belt width the guides sit on: open, their inner faces are this far apart
@@ -296,6 +296,19 @@ function alignerModel(view: PartView): Piece[] {
         ),
         piece(`rod-${side}-${end}`, rod(rodRadius, rodLength, 'z'), [x, rodY, sign * rodZ], 'steel'),
       );
+    if (!context.parts) continue;
+    // What holds the brackets (PL-11): a beam along each side of the belt, on two legs beside its frame.
+    const [z, y] = [sign * (width / 2 + bracketLength / 2 + bracket / 2), -height / 2 + bracket / 2];
+    const floor = -view.pose.p[1];
+    pieces.push(piece(`stand-${side}`, slotted(bracket, bracket, length, 'x'), [0, y, z], 'frame'));
+    if (y - bracket / 2 - floor > MIN_STAND)
+      for (const [end, x] of [
+        ['0', -(length / 2 - bracket / 2)],
+        ['1', length / 2 - bracket / 2],
+      ] as const)
+        pieces.push(...levellingLeg(`${side}-${end}`, x, z, y - bracket / 2, floor, bracket));
+    const facing = sign > 0 ? FACING.front : FACING.back;
+    pieces.push(...tagPlate(sign > 0 ? 'front' : 'back', view.name, [0, y, z + (sign * bracket) / 2], facing, length * 0.5));
   }
   return pieces;
 }

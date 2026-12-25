@@ -3,7 +3,7 @@ import { describe, expect, it } from 'bun:test';
 import type { PartView, ScenePart } from '../../contracts';
 import { LEVELLING_FOOT, rotate } from './shared';
 import { ALIGNER, ARM, BLADE, EMITTER, FLOW, PUSHER } from './flow';
-import { partModel, pieceExtent } from './index';
+import { contextOf, partModel, pieceExtent } from './index';
 import { beltToSensor, bottom, slot, top } from './models.fixtures';
 
 const plant = beltToSensor();
@@ -201,6 +201,26 @@ const remover = (size: PartView['pose']['size'] = [0.6, 0.6, 0.6], lift = 0.1) =
   view('remover', size, [0, lift + size[1] / 2, 0], { delivered: 0 });
 
 describe('aligner, chute and remover models (VIS-014)', () => {
+  it('PL-11 in a scene an aligner stands on the floor beside the belt, whatever its guides do, and has its name on both sides', () => {
+    const frame = (f: number) => {
+      const v = aligner(f);
+      const pieces = partModel(v, contextOf(v, [v]))!;
+      const held = pieces.filter((p) => /^(stand|leg|stem|foot|tag)/.test(p.slot));
+      expect(held.length).toBeGreaterThan(10);
+      expect(Math.min(...held.map((p) => bottom(p))) + v.pose.p[1]).toBeCloseTo(0, 6);
+      // Each bracket ends on the beam of its side.
+      for (const side of ['a', 'b'])
+        for (const end of ['0', '1']) {
+          const [bracket, beam] = [slot(pieces, `bracket-${side}-${end}`), slot(pieces, `stand-${side}`)];
+          expect(Math.abs(bracket.at[2]) + pieceExtent(bracket)[2]).toBeCloseTo(Math.abs(beam.at[2]) - pieceExtent(beam)[2], 6);
+        }
+      const names = pieces.filter((p) => p.shape.kind === 'text').map((p) => p.slot);
+      expect(names).toEqual(['tag-front-text', 'tag-back-text']);
+      return held;
+    };
+    expect(frame(1)).toEqual(frame(0));
+  });
+
   it('VIS-014 an aligner is two slotted rails with a rubber strip on their inner faces, held on brackets from the belt sides', () => {
     const pieces = partModel(aligner(0))!;
     for (const s of ['a', 'b']) {
