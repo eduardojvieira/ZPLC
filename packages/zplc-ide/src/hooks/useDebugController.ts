@@ -16,7 +16,7 @@ import { useState, useEffect, useCallback, useMemo, useReducer, useRef, useSyncE
 import { monitoredKeys, subscribeMonitorKeys } from '../monitoring/registry';
 import { onNativeTraceCleared, useIDEStore } from '../store/useIDEStore';
 import { publishVmInfo, vmInfoNow } from '../store/vmInfo';
-import type { IDebugAdapter, VMState, VMInfo, DebugAdapterEvents } from '../runtime/debugAdapter';
+import type { IDebugAdapter, LoadProgramOptions, VMState, VMInfo, DebugAdapterEvents } from '../runtime/debugAdapter';
 import { connectSimulationAdapter } from '../runtime/simulationAdapterFactory';
 import { NativeAdapter } from '../runtime/nativeAdapter';
 import { connectionManager } from '../runtime/connectionManager';
@@ -530,7 +530,7 @@ export function useDebugController(): DebugController {
   // =========================================================================
 
   const loadProgram = useCallback(
-    async (bytecode: Uint8Array, newDebugMap?: DebugMap, projectBoard?: string, options?: { stopAccepted?: boolean }) => {
+    async (bytecode: Uint8Array, newDebugMap?: DebugMap, projectBoard?: string, options?: LoadProgramOptions) => {
       const currentAdapter = adapterRef.current;
       if (!currentAdapter) {
         throw new Error('No adapter connected');

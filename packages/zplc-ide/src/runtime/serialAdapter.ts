@@ -62,6 +62,7 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
     await uploadBytecode(this.connection, bytecode, undefined, {
       hasSchedulerSupport: this.systemInfoCache?.capabilities.scheduler ?? false,
       trace: options?.trace,
+      onStoring: options?.onStoring,
     }).finally(() => this.events.onForcesMayHaveChanged?.());
     this.setState('idle');
   }

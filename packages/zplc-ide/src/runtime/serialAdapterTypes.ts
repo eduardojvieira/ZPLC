@@ -4,12 +4,18 @@
  */
 
 import type { DeviceSystemInfo } from './deviceHandshake';
+import { STORING_TIMEOUT_MS } from './link/deviceLink';
 
 /** Command timeout in milliseconds.
  * 10 s to accommodate firmware flash writes (NVS page erase can take ~1 s
  * on ESP32-S3; the firmware fix removes per-setter flushes, but we keep this
  * generous so older firmware images do not regress). */
 export const COMMAND_TIMEOUT_MS = 10000;
+
+/** How long to wait for the answer to a text command: a stop and a reset save the retained values, the others store what they name. */
+export function commandTimeoutMs(command: string): number {
+  return /^zplc (stop|reset|config (save|reset)|cert commit)\b/.test(command) ? STORING_TIMEOUT_MS : COMMAND_TIMEOUT_MS;
+}
 
 /** Line ending for commands */
 export const LINE_ENDING = '\r\n';
