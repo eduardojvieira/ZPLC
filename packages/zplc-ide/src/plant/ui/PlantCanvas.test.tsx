@@ -643,8 +643,11 @@ describe('the part under the pointer and the focused part (VIS-003)', () => {
     const line = kept.querySelector<HTMLElement>('[data-plant-card-more]')!;
     expect(line.className).toContain('-bottom-3');
     Object.defineProperty(line, 'offsetHeight', { configurable: true, value: 40 });
-    const lastRead = await tall(256 + 40);
-    expect(lastRead.querySelector('[data-plant-card-more]')).toBeNull();
+    // The browser counts the line in the height of what scrolls for as long as it is there.
+    Object.defineProperty(kept, 'scrollHeight', { configurable: true, get: () => (line.isConnected ? 256 + 40 : 256) });
+    await new Promise((done) => setTimeout(done, 2 * UI_TICK_MS));
+    await dom.settle();
+    expect(line.isConnected).toBe(false);
     // One that fits says nothing of it, and an orbit goes on through it.
     const short = await tall(200);
     expect(short.className).toContain('pointer-events-none');

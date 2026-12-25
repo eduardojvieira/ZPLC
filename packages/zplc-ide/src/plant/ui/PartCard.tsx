@@ -99,7 +99,9 @@ export function PartCard(props: {
       {more && (
         <p
           data-plant-card-more
-          className="sticky -bottom-3 -mx-3 -mb-3 mt-3 border-t border-[var(--border-color)] bg-[var(--color-surface-900)] px-3 py-1 text-xs"
+          className={
+            'sticky -bottom-3 -mx-3 -mb-3 mt-3 border-t border-[var(--border-color)] ' + 'bg-[var(--color-surface-900)] px-3 py-1 text-xs'
+          }
         >
           {t(kept ? 'plant.card.more' : 'plant.card.moreHover')}
         </p>
