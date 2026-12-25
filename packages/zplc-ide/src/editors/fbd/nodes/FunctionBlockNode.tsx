@@ -63,6 +63,8 @@ function formatLiveValue(value: unknown, type: string): string {
   return String(value);
 }
 
+const PIN_NAME = 'zplc-cut max-w-[72px] truncate leading-tight text-xs text-[var(--text-secondary)] font-mono';
+
 const FunctionBlockNode = memo(({ id, data, selected }: NodeProps) => {
   const { type, instanceName, comment, pinValues, pinFlags, debugActive, onOpenMonitor, onChangeData, readOnly, inputs, outputs } =
     data as unknown as FunctionBlockData;
@@ -173,9 +175,7 @@ const FunctionBlockNode = memo(({ id, data, selected }: NodeProps) => {
                       style={{ top: '50%' }}
                     />
                     <Tooltip content={port.name}>
-                      <span className="zplc-cut max-w-[72px] truncate leading-tight text-xs text-[var(--text-secondary)] font-mono pl-3">
-                        {port.name}
-                      </span>
+                      <span className={`${PIN_NAME} pl-3`}>{port.name}</span>
                     </Tooltip>
                     {debugActive && display && (
                       <SignalValue
@@ -215,14 +215,7 @@ const FunctionBlockNode = memo(({ id, data, selected }: NodeProps) => {
                       </SignalValue>
                     )}
                     <Tooltip content={port.name}>
-                      <span
-                        className={
-                          'zplc-cut max-w-[72px] truncate text-right leading-tight text-xs font-mono pr-3 ' +
-                          'text-[var(--text-secondary)]'
-                        }
-                      >
-                        {port.name}
-                      </span>
+                      <span className={`${PIN_NAME} text-right pr-3`}>{port.name}</span>
                     </Tooltip>
                     <Handle
                       type="source"
