@@ -82,6 +82,8 @@ class BenchSheetTest(unittest.TestCase):
                 # A heredoc of an indented block does not end when the raw file is copied.
                 self.assertFalse(indent and "<<" in code)
                 self.assertNotRegex(code, r"<[a-z][^>\n]*>")
+                # fish: bash accepts these lines, and sets nothing.
+                self.assertNotRegex(code, r"(?m)^\s*set -(g|x|gx)\b")
                 done = subprocess.run(["bash", "-n", "-c", code], capture_output=True, text=True)
                 self.assertEqual((done.returncode, done.stderr), (0, ""))
 
