@@ -1,4 +1,10 @@
 {
   "note": "Contents of a record of tools/ci/reference-records.ts that the owner allowed as a whole, because the result of the compiler changed on purpose. Each one is { record, sha256, reason }: the SHA-256 of the file exactly as it was committed, and a reason that ends with the decision, (owner, 2026-12-25). It allows that content and no other.",
-  "states": []
+  "states": [
+    {
+      "record": "packages/zplc-ide/src/compiler/bytecode-identity.json",
+      "sha256": "c92af243ccbd27e6721631d7705f03be6376c03fe9a0b47568130a9249b5e132",
+      "reason": "The compiler writes the identity of the program at the start of the file, so the CRC-32 of the file tells programs of one size apart: decision 27 A (owner, 2026-12-25)"
+    }
+  ]
 }
