@@ -4,9 +4,9 @@
 A PERSON runs this at the bench. It refuses to start unless stdin is a terminal and the person types the board id
 (G7); no agent, no MCP tool and no CI job runs it (AGENTS.md rule 8). It never flashes and never deploys: the person
 deploys the echo program first (tools/hil/README.md) and passes the compiled file as --program. It goes on only when three
-things hold: the file starts with its identity, so that its CRC-32 tells it from other programs; the board reports its size
-and its CRC-32; and the person says that this file was deployed in this session, because older firmware reports the CRC-32 of its
-transfer buffer and not of the program that it runs. It reads them again right before RUN.
+things hold: the file starts with its identity, so that its CRC-32 tells it from other programs; the firmware names the
+program that it runs (capability PROGRAM_IDENTITY), and not its transfer buffer; and the board reports the size and the
+CRC-32 of that file. It reads them again right before RUN, with the generation, and stops if one changed.
 
     python3 tools/hil/plant_io_bench.py --board esp32s3_devkitc --transport usb-serial --program echo.zplc \\
         --frames 5000 --frame-ms 20 --out specs/012-zplc-2-1-plant-simulation/evidence/plant-io-esp32s3-usb-serial.json
@@ -286,17 +286,11 @@ class Bench:
         if not loaded or (size, crc) != (len(program), zlib.crc32(program)):
             raise BenchError(f"the board holds a different program than {args.program} (board: {size} bytes, CRC-32 {crc:08x}; "
                              f"file: {len(program)} bytes, CRC-32 {zlib.crc32(program):08x}): deploy the echo program first")
-        sha256 = hashlib.sha256(program).hexdigest()
-        # shortcut: a person's word, for a firmware whose PROGRAM_INFO gives the CRC-32 of the transfer buffer; one that names the loaded program needs none
-        if args.level == "hil" and not self.confirm(
-                f"\nDid you deploy {args.program} to this board in this session, did the deploy end with no error,\n"
-                f"and was nothing deployed after it? SHA-256 {sha256}"):
-            raise BenchError("nobody confirmed that this file was deployed in this session, and nothing was started: deploy it again, "
-                             "see that it ends with no error, and repeat the run with another --out")
-        evidence["program"].update(sha256=sha256, build_id=identity_of(program)[0])
+        evidence["program"].update(sha256=hashlib.sha256(program).hexdigest(), build_id=identity_of(program)[0])
+        say("The board holds {}: SHA-256 {sha256}, identity {build_id}.".format(Path(args.program).name, **evidence["program"]))
         running = self.shell_state(tester) == "running"
-        if self.held_program(link) != held:  # right before RUN: the question can stay open for long, and another connection can deploy meanwhile
-            raise BenchError("the program of the board changed while the question was open, and nothing was started: deploy the echo program "
+        if self.held_program(link) != held:  # right before RUN: another connection can deploy meanwhile
+            raise BenchError("the program of the board changed while this run started, and nothing was started: deploy the echo program "
                              "again, with no other connection to the board, and repeat the run with another --out")
         self.program = "ours"  # from here on `leave` stops it, whatever ends the run
         if not running:
@@ -357,7 +351,7 @@ class Bench:
             state = self.shell_state(self.tester) if self.tester else "unknown"
         except (Exception, KeyboardInterrupt):
             state = "unknown"
-        if state in ("running", "paused"):  # not stopped: nobody said which program it is, and what stopping it would do
+        if state in ("running", "paused"):  # not stopped: it is not the program of this run, or nobody could say which one it is
             return ("The program that was running before this run still runs: this run did not start it and did not stop it. To stop it, open ZPLC, "
                     "Connect and press Stop, or take both power sources away.")
         return "Nothing was started" + (". The board does not say if a program runs: look at its outputs." if state == "unknown" else ": the program of the board is stopped.")
@@ -433,7 +427,7 @@ def main(argv=None, *, is_tty=None, ask=input, open_tester=None, clock=time.mono
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--board", required=True, help="the IDE board id, for example esp32s3_devkitc or rpi_pico")
     parser.add_argument("--transport", required=True, choices=["usb-serial"])
-    parser.add_argument("--program", required=True, help="the compiled echo program that you deployed in this session")
+    parser.add_argument("--program", required=True, help="the compiled echo program that you deployed")
     parser.add_argument("--frames", type=int, default=5000)
     parser.add_argument("--frame-ms", type=int, default=20)
     parser.add_argument("--timeout-ms", type=int, default=500, help="the staleness bound asked of the board (50 to 2000)")

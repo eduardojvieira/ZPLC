@@ -10,7 +10,7 @@ something was not, and **not done** for a step that you left out. After a **no**
 - Commit of ZPLC and of the firmware (`zplc version`):
 - `Dirty:`
 - Echo program, the `SHA-256` of the file:
-- Echo program, the `Identity`, and whether it is first in the file:
+- Echo program, the `Identity`:
 - Operating system:
 - Second power source, and how it was checked:
 

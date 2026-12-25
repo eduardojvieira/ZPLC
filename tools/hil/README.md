@@ -79,17 +79,14 @@ goes on, and sends RUN if the program is stopped, only when three things hold. O
 
 1. The file given with `--program` **starts with its identity**. The compiler of 2.1 writes it there. Up to 2.0.1 it comes after the
    program, and then every program of one size has the same CRC-32: compile the program again.
-2. The board reports the **size and the CRC-32** of that file.
-3. The person says that this file was **deployed in this session**, with no error and with nothing deployed after it.
-
-It reads the size, the CRC-32 and the generation again right before RUN, in a new session, and stops if one changed while the question was
-open. The question is there for older firmware (2.0.0, 2.0.1 and the first builds of 2.1), which gives the CRC-32 of its transfer buffer: inside
-the session of a transfer that was cut, those are not the bytes of the program that it runs.
+2. The firmware has the capability `PROGRAM_IDENTITY`: it names the program that it runs, and not its transfer buffer. Firmware up to 2.0.1 does not.
+3. The board reports the **size and the CRC-32** of that file. The bench reads them again right before RUN, with the generation, and stops if
+   one changed.
 
 From RUN on, every end that is not the normal one stops the program: an error, a port that goes away, or Ctrl+C. The bench opens the
 port again for up to 30 s if it has to, asks the board if it stopped, and says so in one line. If the board does not confirm it, the line is
-**THE PROGRAM MAY BE RUNNING**: look at the outputs and take the power away, both sources. A program that was running before, and that you did
-not confirm, is **not** stopped, because nobody said which program it is: the bench says that it still runs, and how to stop it. The evidence file is
+**THE PROGRAM MAY BE RUNNING**: look at the outputs and take the power away, both sources. A program that was running before, and that
+is not the one of `--program`, is **not** stopped, because this run did not start it: the bench says that it still runs, and how to stop it. The evidence file is
 written in every end. The other tools here that start a program keep the same rule (`left_stopped` in `zplc_tester.py`).
 
 The evidence and the bench record name the file by its **SHA-256** and its **identity**, which

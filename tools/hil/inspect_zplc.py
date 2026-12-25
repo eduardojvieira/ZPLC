@@ -40,7 +40,7 @@ def identity_of(data: bytes) -> tuple[str | None, bool]:
 
 def proof_problem(path) -> str | None:
     """Why the CRC-32 of this file cannot tell its program from another one, or None when it can."""
-    again = "compile the program again with the compiler of this checkout, and deploy that file"
+    again = "compile the program again with this checkout, and deploy that file"
     try:
         _, first = identity_of(Path(path).read_bytes())
     except ValueError as error:

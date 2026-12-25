@@ -28,6 +28,7 @@ sys.path.insert(0, str(HERE))
 
 from inspect_zplc import proof_problem  # noqa: E402
 from plant_io_bench import ERR, MAX_PAYLOAD, BenchError, Link  # noqa: E402
+from zplc_tester import MAY_BE_RUNNING, leave_stopped  # noqa: E402
 
 BOARDS = HERE.parents[1] / "firmware" / "app" / "boards" / "boards.json"
 LIMIT_MS = 30_000  # what ZPLC waits; the firmware ends the session after the same time
@@ -178,14 +179,11 @@ def main(argv=None, *, is_tty=None, ask=input, open_tester=None, clock=time.mono
         except (BenchError, OSError) as error:
             ended = f"The run ended early: {error}."
         # The stop first and the words after it: the program may be running.
-        try:
-            times.ask("STOP")
-            stopped = "The program is stopped. Look at the outputs: they must be off."
-        except (BenchError, OSError, KeyboardInterrupt):
-            stopped = "THE PROGRAM MAY BE RUNNING: the board did not confirm the stop. Look at the outputs and take both power sources away."
+        confirmed = leave_stopped(tester, open_tester, WAIT_S, clock, sleep)
+        stopped = "The program is stopped. Look at the outputs: they must be off." if confirmed else MAY_BE_RUNNING
         tell(("\n" if ended else "") + f"{ended} {stopped}".strip())
         good = times.verdict()
-    return 0 if good and not ended and stopped.startswith("The program is stopped") else 1
+    return 0 if good and not ended and confirmed else 1
 
 
 if __name__ == "__main__":
