@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Además de Requested, la petición de marcha, hacen falta dos memorias. Faulted guarda la falla: el atasco la activa, y Reset la borra solo sin atasco. StartArmed dice que una pulsación de Start cuenta. Declárela := TRUE; una parada o un atasco la borra, y Start suelto sin falla guardada la activa otra vez. Atienda primero el atasco, luego Stop, luego Start. ¿Qué necesita la cinta además de la petición, y qué enciende la lámpara?"
+      "text": "Además de Requested, la solicitud de marcha, hacen falta dos memorias. Faulted guarda la falla: el atasco la activa, y Reset la borra solo sin atasco. StartArmed dice que una pulsación de Start cuenta. Declárela := TRUE; una parada o un atasco la borra, y Start suelto sin falla guardada la activa otra vez. Atienda primero el atasco, luego Stop, luego Start. ¿Qué necesita la cinta además de la solicitud, y qué enciende la lámpara?"
     }
   ],
   "faultCases": [

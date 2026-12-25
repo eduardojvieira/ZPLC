@@ -1,7 +1,7 @@
 ---
 title: 'Línea de producción balanceada'
 sidebar_label: 'Línea de producción balanceada'
-description: 'La escena balanced-production-line: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena balanced-production-line: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -12,15 +12,15 @@ displayed_sidebar: docsSidebar
 
 {/* capture-pending: plant/scenes/balanced-production-line.png (SR-18) */}
 
-Produzca la misma cantidad de tapas y de bases con dos centros de maquinado. Las piezas en bruto llegan por una cinta y un brazo desviador envía una de cada dos a la máquina que hace bases; la otra máquina hace tapas y es más rápida. Los productos terminados salen por dos cintas.
+Produzca la misma cantidad de tapas y de bases con dos centros de mecanizado. Las piezas en bruto llegan por una cinta y un brazo desviador envía una de cada dos a la máquina que hace bases; la otra máquina hace tapas y es más rápida. Los productos terminados salen por dos cintas.
 
 ## Qué enseña
 
 Un bloque de función usado para dos máquinas y el reparto del trabajo entre máquinas con distinto tiempo de ciclo alternando las piezas.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Cinta transportadora | 4 |
 | Emisor de piezas | 1 |
@@ -81,7 +81,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/balanced-production-line <<< */}
 

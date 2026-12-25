@@ -239,12 +239,13 @@ it('R4-08 a board that reports a fault is asked for its cause at once, and the n
       };
     },
   };
-  const manager = connectionManager as unknown as { adapter: unknown; connectionPublished: boolean };
+  const manager = connectionManager as unknown as { adapter: unknown; connectionPublished: boolean; clearConnectionState(): void };
   const connect = spyOn(connectionManager, 'connect').mockImplementation(async () => {
     Object.assign(manager, { adapter: board, connectionPublished: true });
   });
   const disconnect = spyOn(connectionManager, 'disconnect').mockImplementation(async () => {
     Object.assign(manager, { adapter: null, connectionPublished: false });
+    manager.clearConnectionState(); // the status of this board must not reach the next test file
   });
   try {
     write(DIVIDES);

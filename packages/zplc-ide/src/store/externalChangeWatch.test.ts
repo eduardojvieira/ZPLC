@@ -437,7 +437,7 @@ describe('verifier recheck of AIX-U7 (AIX-012)', () => {
     useIDEStore.setState({ loadedFiles: new Map([loaded('file:scene.json', 'scene.json', '{"name":"old"}', handle)]) as never });
     project({ directoryHandle: root });
     const before = usePlantDocument.getState().sceneRevision;
-    await saveProjectScene(root as never, { name: 'line' } as never);
+    await saveProjectScene(root as never, { name: 'line' } as never, undefined, { scene: file.text, map: null });
     await followExternalChange({ paths: ['scene.json'], overflow: false });
     expect(useIDEStore.getState().loadedFiles.get('file:scene.json')?.content).toBe(file.text);
     expect(useIDEStore.getState().loadedFiles.get('file:scene.json')?.isModified).toBe(false);

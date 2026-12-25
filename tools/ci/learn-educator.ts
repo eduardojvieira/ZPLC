@@ -69,7 +69,7 @@ const LABELS = {
     time: 'Unos {n} min',
     prerequisites: 'Requiere',
     languages: 'Lenguajes',
-    tracks: 'Rutas',
+    tracks: 'Modalidades',
     none: 'ninguna',
     module: 'Módulo',
   },

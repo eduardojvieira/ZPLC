@@ -30,9 +30,9 @@ export interface ArchiveDialogDeps {
   getWindow(): OwnedWindow | null;
   isPackaged: boolean;
   env: Record<string, string | undefined>;
+  /** The text of a key in the language of the window, as the application menu has it. */
+  t: (key: string) => string;
 }
-
-const ARCHIVE_FILTER = { name: 'ZPLC project archive', extensions: ['zip'] };
 
 export function createArchiveDialogs(deps: ArchiveDialogDeps) {
   function windowFor(ownerId: number): OwnedWindow | null {
@@ -46,6 +46,8 @@ export function createArchiveDialogs(deps: ArchiveDialogDeps) {
     return readFolderDialogHook(deps.isPackaged, deps.env);
   }
 
+  const filters = () => [{ name: deps.t('native.archive.filter'), extensions: ['zip'] }];
+
   return {
     async saveFile(ownerId: number, defaultName: string): Promise<string | null> {
       const window = windowFor(ownerId);
@@ -53,9 +55,9 @@ export function createArchiveDialogs(deps: ArchiveDialogDeps) {
       const answer = await answeredByHook();
       if (answer !== undefined) return answer;
       const result = await deps.dialog.showSaveDialog(window, {
-        title: 'Export project archive',
+        title: deps.t('native.archive.export'),
         defaultPath: defaultName,
-        filters: [ARCHIVE_FILTER],
+        filters: filters(),
       });
       return result.canceled ? null : (result.filePath ?? null);
     },
@@ -66,8 +68,8 @@ export function createArchiveDialogs(deps: ArchiveDialogDeps) {
       const answer = await answeredByHook();
       if (answer !== undefined) return answer;
       const result = await deps.dialog.showOpenDialog(window, {
-        title: 'Import project archive',
-        filters: [ARCHIVE_FILTER],
+        title: deps.t('native.archive.import'),
+        filters: filters(),
         properties: ['openFile'],
       });
       return result.canceled ? null : (result.filePaths[0] ?? null);
@@ -79,7 +81,7 @@ export function createArchiveDialogs(deps: ArchiveDialogDeps) {
       const answer = await answeredByHook();
       if (answer !== undefined) return answer;
       const result = await deps.dialog.showOpenDialog(window, {
-        title: 'Choose an empty folder to import the project into',
+        title: deps.t('native.archive.folder'),
         properties: ['openDirectory', 'createDirectory'],
       });
       return result.canceled ? null : (result.filePaths[0] ?? null);

@@ -20,7 +20,7 @@ Arme el texto de una alarma con un nombre y un número usando CONCAT, y diga con
 - Nivel: Avanzado
 - Tiempo estimado: 25 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [types-arithmetic-comparison](./types-arithmetic-comparison.md), [st-if-then-else](./st-if-then-else.md), [function-block-pump-pair](./function-block-pump-pair.md)

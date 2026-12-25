@@ -80,7 +80,7 @@ Shifting a 1 gives the mask of any bit: `SHL(WORD#1, 3)` gave `16#0008`.
 
 A `BOOL` does not enter a `WORD` operation until it is converted. `BOOL_TO_WORD(TRUE)` gave `16#0001`, `BOOL_TO_WORD(FALSE)` gave `16#0000`, and `SHL(BOOL_TO_WORD(TRUE), 3)` gave `16#0008`. The line `R := W OR TRUE;` is refused: "the operator OR takes two BOOL or two bit strings, not a BOOL with a WORD".
 
-ZPLC reads and writes one bit by its number: `R.1 := TRUE;` on a word at `16#0000` gave `16#0002`. It does not accept the form `R.%X1 := TRUE;`: the compiler stops with "Expected member name after ., got IO_ADDRESS '%X1'". A bit number reaches one bit; a mask can reach several bits in one operation.
+ZPLC reads and writes one bit by its number: `R.1 := TRUE;` on a word at `16#0000` gave `16#0002`. It does not accept the form `R.%X1 := TRUE;`: the compiler stops with "Expected member name after ., got '%X1'". A bit number reaches one bit; a mask can reach several bits in one operation.
 
 ## Worked example
 

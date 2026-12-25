@@ -28,9 +28,21 @@ export interface DeployDeps {
   compilerRunId: () => number;
   compileRevision: () => number;
   systemInfo: () => unknown;
-  loadProgram: (data: Uint8Array, debugMap: DebugMap, board?: string) => Promise<void>;
+  /** `stopAccepted`: the dialog that the person accepted said that the PLC is running and that the deploy stops it. */
+  loadProgram: (data: Uint8Array, debugMap: DebugMap, board: string | undefined, options: { stopAccepted: boolean }) => Promise<void>;
   setProgramLoadState: (state: LoadState) => void;
   log: (entry: { type: 'info' | 'success' | 'warning' | 'error'; message: string; source: 'runtime' }) => void;
+}
+
+/** What a failed deploy left on the device, as far as it is known. */
+function deployFailure(error: unknown, sendStarted: boolean): string {
+  const { code, detail } = error instanceof DeviceAdmissionError ? error : {};
+  if (code === DEVICE_ADMISSION_CODE.RUNNING) return t('deploy.startedMeanwhile');
+  if (code === DEVICE_ADMISSION_CODE.STOP_FAILED) return t('deploy.stopFailed');
+  if (code === DEVICE_ADMISSION_CODE.PROGRAM_KEPT) return t('deploy.kept', { detail: detail ?? '' });
+  if (code === DEVICE_ADMISSION_CODE.PROGRAM_REFUSED) return t('deploy.notTaken', { detail: detail ?? '' });
+  if (sendStarted && (code === undefined || code === DEVICE_ADMISSION_CODE.RESULT_UNKNOWN)) return t('deploy.unconfirmed');
+  return detail ? t('deploy.refused', { detail }) : t('deploy.preflightFailed');
 }
 
 export async function performHardwareDeploy(deps: DeployDeps): Promise<void> {
@@ -87,7 +99,7 @@ export async function performHardwareDeploy(deps: DeployDeps): Promise<void> {
     programSendStarted = true;
     deployOperation = notices.begin({ kind: 'deploy', title: t('notices.deploy.running'), detail: description, details: 'output' });
     useDeployedProgram.getState().clear(); // LRN-023: the board may no longer hold the program a hash names
-    await deps.loadProgram(dataToUpload, result.debugMap, started.board);
+    await deps.loadProgram(dataToUpload, result.debugMap, started.board, { stopAccepted: deps.running });
     void useDeployedProgram.getState().publish(dataToUpload);
     if (
       nextProgramLoadStateAfterDeploy(deployedRevision, deps.compileRevision(), deployedCompilerRunId, deps.compilerRunId()) ===
@@ -108,14 +120,8 @@ export async function performHardwareDeploy(deps: DeployDeps): Promise<void> {
       });
     }
   } catch (error) {
-    const preflightDenied = error instanceof DeviceAdmissionError && error.code !== DEVICE_ADMISSION_CODE.RESULT_UNKNOWN;
     deps.setProgramLoadState(PROGRAM_LOAD_STATE.EMPTY);
-    const failure =
-      programSendStarted && !preflightDenied
-        ? t('deploy.unconfirmed')
-        : error instanceof DeviceAdmissionError && error.detail
-          ? t('deploy.refused', { detail: error.detail })
-          : t('deploy.preflightFailed');
+    const failure = deployFailure(error, programSendStarted);
     log({ type: 'error', message: failure, source: 'runtime' });
     const refusal = {
       kind: 'deploy' as const,

@@ -20,7 +20,7 @@ Escriba una función propia y llámela para las dos zonas de un horno, de modo q
 - Nivel: Intermedio
 - Tiempo estimado: 25 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [types-arithmetic-comparison](./types-arithmetic-comparison.md), [st-if-then-else](./st-if-then-else.md)
@@ -45,7 +45,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-La lección limita las consignas de un horno de dos zonas; una placa del estudiante no tiene horno, y un bloque del programa representa el panel del operador mientras el escenario acciona los interruptores que eligen las peticiones. Complétela en Simulación, donde los interruptores y las peticiones que eligen forman parte del escenario.
+La lección limita las consignas de un horno de dos zonas; una placa del estudiante no tiene horno, y un bloque del programa representa el panel del operador mientras el escenario acciona los interruptores que eligen las solicitudes. Complétela en Simulación, donde los interruptores y las solicitudes que eligen forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/st-user-function <<< */}
 

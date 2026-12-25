@@ -1,7 +1,7 @@
 ---
 title: 'Cola contada'
 sidebar_label: 'Cola contada'
-description: 'La escena counted-queue: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena counted-queue: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -18,9 +18,9 @@ Envíe tres cajas una tras otra y deténgase cuando las tres hayan salido de la 
 
 Contar eventos con un contador y liberar la pieza siguiente solo cuando la anterior se fue.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Cinta transportadora | 1 |
 | Emisor de piezas | 1 |
@@ -68,7 +68,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/counted-queue <<< */}
 

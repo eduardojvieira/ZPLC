@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Guarde el paso en la variable INT: un bloque EQ lo lee, un TON lo mide y un bloque MOVE escribe el número siguiente cuando el paso termina. El vaciado termina con el sensor o con su límite de tiempo, lo que ocurra primero: ¿esos contactos van en serie o en paralelo? Dé un peldaño a cada salida. Green necesita su propia memoria, porque el ciclo ya terminó."
+      "text": "Guarde el paso en la variable INT: una caja EQ lo lee, un TON lo mide y una caja MOVE escribe el número siguiente cuando el paso termina. El vaciado termina con el sensor o con su límite de tiempo, lo que ocurra primero: ¿esos contactos van en serie o en paralelo? Dé un peldaño a cada salida. Green necesita su propia memoria, porque el ciclo ya terminó."
     }
   ],
   "faultCases": ["El proyecto inicial no tiene peldaños: ninguna válvula se abre, así que el ciclo nunca se ejecuta."]

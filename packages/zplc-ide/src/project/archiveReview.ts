@@ -4,6 +4,7 @@
  * `parseAndMigrateProject` that opening a folder uses, so the answer here is the answer there.
  */
 import type { ArchiveSummary } from '../../electron/projectArchiveProtocol';
+import { t } from '../i18n';
 import { describeMigration, type MigrationDifference } from './migrationDiff';
 import { parseAndMigrateProject } from './projectModel';
 
@@ -31,6 +32,9 @@ export function reviewArchive(summary: ArchiveSummary): ArchiveReview {
     difference: null,
   } as const;
   if (summary.manifest === null) {
+    // The usual mistake: the folder of the project was compressed, not what is in it (RB-17).
+    const inside = summary.files.find(({ path }) => /^[^/]+\/zplc\.json$/.test(path))?.path.split('/')[0];
+    if (inside !== undefined) return { ...base, openable: false, problem: t('archive.inFolder', { folder: inside }) };
     return {
       ...base,
       openable: false,

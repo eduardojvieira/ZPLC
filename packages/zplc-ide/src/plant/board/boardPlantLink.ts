@@ -18,12 +18,14 @@ import type { PlantBoardPort, PlantExitReasonName } from './portTypes';
 import type { FirmwareProtocol } from '../../runtime/link/firmwareProtocol';
 import { plantIoSupport } from './support';
 
+/** Why the mode ended: what the board or the link said, or `pace` when the wait between two frames failed in ZPLC. */
+export type PlantIoEndReason = PlantExitReasonName | 'pace';
 export type PlantIoPhase = 'unsupported' | 'idle' | 'entering' | 'active' | 'leaving' | 'left';
 
 export interface PlantIoSnapshot {
   phase: PlantIoPhase;
   /** When phase is `left`. */
-  reason?: PlantExitReasonName;
+  reason?: PlantIoEndReason;
   /** When phase is `unsupported` (LNK-012, LRN-011). */
   unsupported?: { en: string; es: string };
   mirror: boolean;
@@ -62,7 +64,17 @@ export interface PlantIoPorts {
   pace?: (ms: number) => Promise<void>;
 }
 
+/**
+ * How long a pulse warning stays after the last exchange that broke the rule left the window, so that it does not come and go
+ * while the gap moves around the limit (LNK-014).
+ */
+const PULSE_HOLD_MS = 5000;
+
+/** The most an exit may take to be answered: past it the mode is over here, and the board ends it by its own timeout (LNK-011). */
+const EXIT_LIMIT_MS = 2500;
+
 class ResponseTimeout extends Error {}
+class PaceFailure extends Error {}
 
 function within<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
@@ -80,10 +92,21 @@ export function createPlantIoController(ports: PlantIoPorts): PlantIoController 
   const pace = ports.pace ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const listeners = new Set<() => void>();
   const stats = createLatencyStats(200);
-  const live = { phase: (link.supported() ? 'idle' : 'unsupported') as PlantIoPhase, reason: undefined as PlantExitReasonName | undefined };
+  const live = { phase: (link.supported() ? 'idle' : 'unsupported') as PlantIoPhase, reason: undefined as PlantIoEndReason | undefined };
   const counters = { mirror: false, late: 0, rejected: 0, frames: 0 };
-  let session: { over: boolean; done: Promise<void> } | null = null;
+  /** `wake` ends the wait for the next frame. */
+  let session: { over: boolean; done: Promise<void>; wake?: () => void } | null = null;
+  let leaving: Promise<void> | null = null;
   let unlisten: (() => void) | null = null;
+  let warned: { warning: PulseWarning; at: number } | undefined;
+
+  /** The rule R-M6-8 on what was measured, held for a while; none before the first gap and none once the mode is over. */
+  const pulseWarning = (worstGapMs: number): PulseWarning | undefined => {
+    const warning = live.phase === 'active' && worstGapMs > 0 && pulseWarningOf(ports.shortestPulseMs, worstGapMs, ports.scanMs);
+    if (warning) warned = { warning, at: now() };
+    else if (live.phase !== 'active' || (warned && now() - warned.at >= PULSE_HOLD_MS)) warned = undefined;
+    return warned?.warning;
+  };
 
   const unsupportedReason = (): { en: string; es: string } => {
     const support = plantIoSupport(ports.firmware?.() ?? null);
@@ -92,7 +115,7 @@ export function createPlantIoController(ports: PlantIoPorts): PlantIoController 
 
   const build = (): PlantIoSnapshot => {
     const latency = stats.snapshot();
-    const warning = pulseWarningOf(ports.shortestPulseMs, latency.gapMs.worst, ports.scanMs);
+    const warning = pulseWarning(latency.gapMs.worst);
     return {
       phase: live.phase,
       ...(live.reason === undefined ? {} : { reason: live.reason }),
@@ -108,7 +131,7 @@ export function createPlantIoController(ports: PlantIoPorts): PlantIoController 
     listeners.forEach((listener) => listener());
   };
 
-  const leave = (reason: PlantExitReasonName) => {
+  const leave = (reason: PlantIoEndReason) => {
     if (live.phase === 'left') return;
     if (session) session.over = true;
     unlisten?.();
@@ -174,7 +197,11 @@ export function createPlantIoController(ports: PlantIoPorts): PlantIoController 
       }
       nextAt += ports.frameMs;
       const wait = nextAt - now();
-      if (wait > 0) await pace(wait);
+      if (wait > 0)
+        await new Promise<void>((resolve, reject) => {
+          state.wake = resolve;
+          void pace(wait).then(resolve, () => reject(new PaceFailure()));
+        });
       else nextAt = now();
     }
   }
@@ -198,8 +225,9 @@ export function createPlantIoController(ports: PlantIoPorts): PlantIoController 
       Object.assign(live, { phase: 'entering', reason: undefined });
       Object.assign(counters, { mirror: false, late: 0, rejected: 0, frames: 0 });
       publish();
-      const state = { over: false, done: Promise.resolve() };
+      const state: NonNullable<typeof session> = { over: false, done: Promise.resolve() };
       session = state;
+      leaving = null;
       unlisten = link.onExit((event) => leave(event.reason));
       try {
         const grant = await link.enter({ timeoutMs: ports.timeoutMs, inputs, outputs });
@@ -210,7 +238,10 @@ export function createPlantIoController(ports: PlantIoPorts): PlantIoController 
         if (state.over) return; // the device left while the entry was answered
         Object.assign(live, { phase: 'active' });
         publish();
-        state.done = loop(layout, grant.plantId, state).catch(() => leave('FAULT'));
+        state.done = loop(layout, grant.plantId, state).catch((error: unknown) => {
+          leave(error instanceof PaceFailure ? 'pace' : 'FAULT');
+          void link.exit().catch(() => {});
+        });
       } catch (error) {
         unlisten?.();
         unlisten = null;
@@ -224,21 +255,28 @@ export function createPlantIoController(ports: PlantIoPorts): PlantIoController 
       counters.mirror = await link.mirror(on);
       publish();
     },
+    /** Whoever asks while the mode is leaving waits for the same end. */
     async stop() {
+      if (live.phase === 'leaving') return leaving ?? undefined;
       if (live.phase !== 'active' || !session) return;
       const state = session;
+      const exit = async () => {
+        await state.done;
+        try {
+          const result = await within(link.exit(), EXIT_LIMIT_MS);
+          Object.assign(counters, { late: result.late, rejected: result.rejected });
+          leave(result.reason);
+        } catch (error) {
+          leave('FAULT');
+          throw error;
+        }
+      };
       state.over = true;
       live.phase = 'leaving';
       publish();
-      await state.done;
-      try {
-        const result = await link.exit();
-        Object.assign(counters, { late: result.late, rejected: result.rejected });
-        leave(result.reason);
-      } catch (error) {
-        leave('FAULT');
-        throw error;
-      }
+      state.wake?.();
+      leaving = exit();
+      return leaving;
     },
   };
 }

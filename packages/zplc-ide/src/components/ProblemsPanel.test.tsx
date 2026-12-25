@@ -47,6 +47,13 @@ describe('the Problems tab (IDE-020)', () => {
     expect(html).toContain('data-diagnostic-code');
     expect((html.match(/<button/g) ?? []).length).toBe(2);
   });
+  it('a problem of the tasks opens their editor, though it is in no source (SU-31)', () => {
+    const problem = { type: 'error', message: "Task 'T' must reference exactly one PROGRAM", file: 'zplc.json', line: 1 };
+    expect(render({ checked: true, buildMessages: [problem] })).not.toMatch(/<button(?![^>]*underline)[^>]*>/);
+    expect(render({ checked: true, buildMessages: [{ ...problem, code: 'INVALID_TASK_CONFIGURATION' }] })).toMatch(
+      /<button(?![^>]*underline)[^>]*>/,
+    );
+  });
   it('shows the messages that have a translation in the language of the interface, of the build and live', () => {
     const { language } = useAppSettings.getState().settings;
     const message = 'the count N of SHL must be an integer and this is a value of type DATE: give an integer';

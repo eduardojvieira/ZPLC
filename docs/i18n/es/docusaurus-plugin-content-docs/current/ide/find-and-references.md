@@ -27,7 +27,7 @@ Al elegir una coincidencia se abre su archivo en ese lugar. En un archivo de tex
 
 Cada fila del mapeo de E/S y cada fila de la tabla de observación tienen además un botón **Buscar referencias**.
 
-Las referencias se abren en el modo **Referencias** de la vista Buscar, que tiene dos modos, **Buscar** y **Referencias**. La lista empieza con una línea como "Referencias a Start: 4 usos en 4 archivos" y agrupa los usos por archivo. Cada uso indica:
+Las referencias se abren en el modo **Referencias** de la vista Buscar, que tiene dos modos, **Buscar** y **Referencias**. La lista empieza con una línea como "Referencias a Start. Usos: 4. Archivos: 4." y agrupa los usos por archivo. Cada uso indica:
 
 | Parte    | Valores                                                                                                                           |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -36,6 +36,8 @@ Las referencias se abren en el modo **Referencias** de la vista Buscar, que tien
 | Rol      | Declaración, Escritura, Uso, o Dirección para la dirección a la que está asignada una variable                                    |
 
 Al elegir un uso se abre, con el elemento seleccionado en un diagrama. Un nombre que el proyecto no declara se informa como tal, y un nombre sin usos dice "No se encontraron usos de" y el nombre. Una lista muy larga muestra los primeros usos y lo indica.
+
+La lista no incluye el mapa de la planta de un proyecto (`plant-map.json`), que enlaza las señales de una escena con variables del programa. Leerlo queda para 2.2. Mientras tanto, busque la variable en el propio mapa de la planta, y corrija el mapa a mano después de renombrar una variable que él enlaza.
 
 ## Direcciones de E/S
 

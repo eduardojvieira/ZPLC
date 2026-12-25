@@ -46,6 +46,7 @@ export type ProjectArchiveErrorCode =
   | 'duplicate'
   | 'corrupt'
   | 'too-large'
+  | 'no-space'
   | 'too-many'
   | 'denied'
   | 'failed';

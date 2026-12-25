@@ -391,6 +391,28 @@ describe('PLS-008 plant I/O mode is a third state of the status rail', () => {
     cleanup();
   });
 
+  for (const locale of ['en', 'es'] as const)
+    it(`LNK-014 the details give the pulse of the scene and the one the link needs, only while it warns (${locale})`, async () => {
+      resetCommandsForTest();
+      open();
+      const t = dom.tFor(locale);
+      const link = createFakeIoModeLink();
+      unbind = bindIoModeLink(link);
+      await dom.act(() => startIoMode());
+      dom.act(() => link.measure({ last: 38.40000000001, worst: 51.2 }));
+      dom.render(<OperationalStatusBar {...board} />, { locale });
+      dom.act(() => {
+        runCommand('view.statusDetails');
+      });
+      const panel = dom.screen.getByRole('dialog', { name: t('studio.status.detailsLabel') });
+      expect(panel.textContent).toContain(t('status.ioMode.latencyValue', { last: '38.4', worst: '51.2' }));
+      expect(dom.within(panel).queryByText(t('status.ioMode.pulse'))).toBeNull();
+      dom.act(() => link.warnPulse({ sceneMs: 40, worstGapMs: 51.2, scanMs: 10 }));
+      expect(dom.within(panel).getByText(t('status.ioMode.pulse'))).toBeTruthy();
+      expect(panel.textContent).toContain(t('status.ioMode.pulseValue', { sceneMs: '40', neededMs: '62' }));
+      cleanup();
+    });
+
   it('PLS-008 the rail shows starting, running and mirroring, then Board when the real link ends', async () => {
     resetCommandsForTest();
     open();

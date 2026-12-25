@@ -39,6 +39,20 @@ describe('Output, Problems and Tests tabs (IDE-020, IDE-031) in a DOM', () => {
     expect(selected[0]!.tabIndex).toBe(0);
   });
 
+  it('a wrong point of the plant map is a warning of the plant map, and no error of the build', () => {
+    const problem = {
+      signal: 'Belt1.run',
+      kind: 'unknown',
+      message: '',
+      detail: { point: 'Main.Nope', found: '', type: 'output' },
+    } as const;
+    open('problems', { compilerMessagesChecked: true, directoryHandle: null });
+    dom.patchStore(usePlantMapProblems, { problems: [], built: [problem], tellBuilt: () => undefined });
+    dom.render(<Console />);
+    expect(dom.screen.getByRole('tabpanel').textContent).toContain('0 errors · 1 warning');
+    expect(dom.screen.getByRole('button', { name: /Main\.Nope/ }).textContent).toContain(dom.t('configEditor.plantMap.title'));
+  });
+
   it('a build error stays where it is when the live check and the plant report: a click aimed at it does not fall beside it', async () => {
     const file = { id: 'a', name: 'a.st', path: 'src/a.st', type: 'file', language: 'ST', content: 'X := ;', isModified: false };
     const identity = { projectSession: 7, compilerRunId: 3, fileId: 'a', file: 'src/a.st' };

@@ -243,8 +243,10 @@ export const completionParts: readonly RuntimePartDefinition[] = [
         'the part position. contact is TRUE while the centre of an item or pallet is inside it, and the fact count:Name counts each time ' +
         'it turns TRUE. The lever does not block the item. Signal: contact. Faults: stuckOn, stuckOff.',
       es:
-        'Una palanca mecánica delante de la pieza. La palanca es una caja de reachM de largo a lo largo de +x, 0,1 m de ancho y heightM ' +
-        'de alto, que parte de la posición de la pieza. contact es TRUE mientras el centro de una pieza o tarima está dentro, y el hecho ' +
+        'Una palanca mecánica en la parte delantera del interruptor. La palanca es una caja de reachM de largo a lo largo de +x, 0,1 m ' +
+        'de ancho y heightM ' +
+        'de alto, que parte de la posición del componente. contact es TRUE mientras el centro de una pieza o tarima está dentro, y el ' +
+        'hecho ' +
         'count:Nombre cuenta cada vez que pasa a TRUE. La palanca no detiene la pieza. Señal: contact. Fallas: stuckOn, stuckOff.',
     },
     runtime: switchRuntime,
@@ -268,7 +270,8 @@ export const completionParts: readonly RuntimePartDefinition[] = [
         'squared to the belt axis when gapM is close to its width. gapM wider than widthM closes to widthM. aligned and open report the ' +
         'two limits. Signals: align, aligned, open. Fault: stuck (the guides hold where they are).',
       es:
-        'Dos guías a los lados de una cinta, en la posición de la pieza (el centro de la superficie de la cinta), de lengthM de largo. ' +
+        'Dos guías a los lados de una cinta, en la posición del componente (el centro de la superficie de la cinta), de lengthM de ' +
+        'largo. ' +
         'Abiertas, quedan separadas widthM; align en TRUE las cierra a gapM en 0,4 s y al soltarlo se abren de nuevo. Una caja torcida ' +
         'entre las guías queda alineada con el eje de la cinta cuando gapM es cercano a su ancho. Un gapM mayor que widthM cierra a ' +
         'widthM. aligned y open indican los dos límites. Señales: align, aligned, open. Falla: stuck (las guías se quedan donde están).',

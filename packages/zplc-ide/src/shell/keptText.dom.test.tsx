@@ -75,7 +75,7 @@ describe('what the person typed in a view of a sidebar (UX-023)', () => {
 
   it('UX-023 a value being typed for a part survives the move of the Inspector, and a refused one does not come back', async () => {
     const belt = scene.parts.find((part) => part.part === 'belt')!;
-    const label = 'speedMps (m/s)';
+    const label = `${dom.t('plantConfig.speedMps')} (m/s)`;
     usePlantEdit.getState().begin({ scene, map: null }, 'belt-to-sensor');
     usePlantEdit.getState().editor!.select(belt.id);
     const first = dom.render(<PlantPartInspector />);

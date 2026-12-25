@@ -86,7 +86,7 @@ export const u2AssistantEs: Record<keyof typeof u2AssistantEn, string> = {
   'inspector.testExpectationCount.other': '{count} expectativas',
   'inspector.testResult': 'Último resultado',
   'inspector.testStatus.notRun': 'Sin ejecutar',
-  'inspector.testStatus.passed': 'Superada',
+  'inspector.testStatus.passed': 'Aprobada',
   'inspector.testStatus.failed': 'Fallida',
   'inspector.testStatus.older': 'Anterior a las fuentes',
   'inspector.readOnly': 'Las propiedades son de solo lectura aquí; cámbielas en el editor.',

@@ -20,7 +20,7 @@ Combine AND, NOT y XOR para que una prensa solo se habilite con las dos manos en
 - Nivel: Fundamentos
 - Tiempo estimado: 15 minutos
 - Lenguajes: ST
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [blinky-ladder-timer-feedback](./blinky-ladder-timer-feedback.md)

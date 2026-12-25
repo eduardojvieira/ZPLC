@@ -5,9 +5,12 @@
  */
 import type { DebugMap } from '../compiler';
 import type { IDEState } from './ideStoreTypes';
+import { sourcesRunId } from './sourceRuns';
 
 /** The debug map of the build of the current sources, loaded or not; null when they changed after the last build. */
-export function debugMapOfSources({ builtProgram, compilerRunId, debug }: IDEState): DebugMap | null {
-  if (builtProgram?.compilerRunId === compilerRunId) return builtProgram.debugMap;
-  return debug.debugMapRunId === compilerRunId ? debug.debugMap : null;
+export function debugMapOfSources(state: IDEState): DebugMap | null {
+  const { builtProgram, debug } = state;
+  const from = sourcesRunId(state);
+  if (builtProgram && builtProgram.compilerRunId >= from) return builtProgram.debugMap;
+  return (debug.debugMapRunId ?? -1) >= from ? debug.debugMap : null;
 }

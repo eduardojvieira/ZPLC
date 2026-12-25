@@ -427,9 +427,9 @@ describe('the assistant proposes a change set that a person reviews and saves (I
     await user.click(dom.within(actions).getByRole('button', { name: dom.t('console.proposalCompile') }));
     await dom.waitFor(() => expect(ran).toEqual(['build.compile']));
     await user.click(
-      dom
-        .within(actions)
-        .getByRole('button', { name: dom.t('console.proposalSetting', { setting: dom.t('console.settingTheme'), value: 'dark' }) }),
+      dom.within(actions).getByRole('button', {
+        name: dom.t('console.proposalSetting', { setting: dom.t('console.settingTheme'), value: dom.t('theme.dark') }),
+      }),
     );
     await dom.waitFor(() => expect(useIDEStore.getState().theme).toBe('dark'));
     await user.click(

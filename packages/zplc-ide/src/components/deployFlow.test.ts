@@ -6,6 +6,7 @@ import { useNotifications } from '../store/notifications';
 import { PROGRAM_LOAD_STATE, type LastCompileResult } from './debugSessionState';
 import { performHardwareDeploy, type DeployDeps } from './deployFlow';
 import { t } from '../i18n';
+import { DEVICE_ADMISSION_CODE, DeviceAdmissionError } from '../runtime/deviceHandshake';
 
 function artifact(): Uint8Array<ArrayBuffer> {
   const bytes = new Uint8Array(ZPLC_CONSTANTS.HEADER_SIZE);
@@ -91,9 +92,12 @@ async function answerWhenAsked(answer: boolean, inspect?: (request: NonNullable<
 
 let unmount: (() => void) | null = null;
 // The notification store is shared by every test file of the run, so what these tests report must not stay in it.
-afterEach(() => {
+const close = () => {
   unmount?.();
   unmount = null;
+};
+afterEach(() => {
+  close();
   useNotifications.setState(useNotifications.getInitialState(), true);
 });
 const open = () => {
@@ -179,6 +183,39 @@ describe('COM-028 and UX-019 the deploy goes through the dialog and nowhere else
     await flow;
     expect(logs.at(-1)).toBe(`error: ${t('deploy.unconfirmed')}`);
     expect(useDeployedProgram.getState().sha256).toBeNull(); // LRN-023: no hash of a program the board may not hold
+  });
+
+  it('COM-028 passes on whether the dialog said that the PLC stops, and says what the board holds when it knows', async () => {
+    for (const running of [false, true]) {
+      open();
+      const accepted: unknown[] = [];
+      const { deps } = harness({ running, loadProgram: async (_data, _map, _board, options) => void accepted.push(options) });
+      const flow = performHardwareDeploy(deps);
+      await answerWhenAsked(true);
+      await flow;
+      expect(accepted).toEqual([{ stopAccepted: running }]);
+      close();
+    }
+    for (const [code, message] of [
+      [DEVICE_ADMISSION_CODE.RUNNING, t('deploy.startedMeanwhile')],
+      [DEVICE_ADMISSION_CODE.STOP_FAILED, t('deploy.stopFailed')],
+      [DEVICE_ADMISSION_CODE.PROGRAM_KEPT, t('deploy.kept', { detail: 'the reason' })],
+      [DEVICE_ADMISSION_CODE.PROGRAM_REFUSED, t('deploy.notTaken', { detail: 'the reason' })],
+      [DEVICE_ADMISSION_CODE.RESULT_UNKNOWN, t('deploy.unconfirmed')],
+    ] as const) {
+      open();
+      const { deps, logs } = harness({
+        running: true,
+        loadProgram: async () => {
+          throw new DeviceAdmissionError(code, 'the reason');
+        },
+      });
+      const flow = performHardwareDeploy(deps);
+      await answerWhenAsked(true);
+      await flow;
+      expect(logs.at(-1)).toBe(`error: ${message}`);
+      close();
+    }
   });
 
   it('UX-019 never writes when no dialog can be shown, because nobody was asked', async () => {

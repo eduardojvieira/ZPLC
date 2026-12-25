@@ -1,7 +1,7 @@
 import { findVariable } from '../compiler';
 import type { DebugMap } from '../compiler';
 import { describePolledDebugVariable } from '../hooks/debugPollingPaths';
-import type { WatchForceEntry } from '../runtime/debugAdapter';
+import { stringCapacityOf, type WatchForceEntry } from '../runtime/debugAdapter';
 import type { LiveValue } from '../store/useIDEStore';
 
 /** Why a row has no value; the Watch panel says it in the language of the interface. */
@@ -130,7 +130,7 @@ export function buildDebugWatchRows(
         address: variable.absoluteAddr,
         region: variable.varInfo.region,
         size: variable.varInfo.size,
-        maxLength: variable.varInfo.type === 'STRING' && variable.varInfo.size ? Math.max(0, variable.varInfo.size - 3) : undefined,
+        maxLength: stringCapacityOf(variable.varInfo.type, variable.varInfo.size),
         loading: isPolling && liveValue === null,
         exists: true,
         error: null,

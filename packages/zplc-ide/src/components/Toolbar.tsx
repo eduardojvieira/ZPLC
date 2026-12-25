@@ -22,7 +22,6 @@ import { bindCommands, publishCommandState, runCommand } from '../commands/bus';
 import type { CommandId } from '../commands/registry';
 import { withShortcut } from '../commands/shortcutLabels';
 import { useDebugController } from '../hooks/useDebugController';
-import { ZPLC_CONSTANTS } from '@zplc/compiler';
 import type { DebugMap } from '../compiler';
 import { GeneratedCodeDialog } from './GeneratedCodeDialog';
 import {
@@ -67,6 +66,7 @@ import { usePlantChoice } from '../plant/ui/usePlantChoice';
 import { useAppSettings } from '../store/useAppSettings';
 import { confirmAction } from '../store/actionConfirm';
 import { reveal } from '../shell/reveal';
+import { useIoModeRuns } from '../store/ioModeStatus';
 import { usePlantDocument } from '../store/usePlantDocument';
 
 // =============================================================================
@@ -129,6 +129,8 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const { t, tn } = useT();
   // A reading page owns the run controls (GDE-006, LRN-041): the bar shows none of its own and no status rail.
   const reading = useLearnLayout((state) => state.reading);
+  // While a board is fed the rail stays: its mark and its stop are never off the screen (LNK-008).
+  const feeding = useIoModeRuns();
   const {
     addConsoleEntry,
     addCompilerMessage,
@@ -647,7 +649,6 @@ export function Toolbar({ debugController }: ToolbarProps) {
             length: canonical.artifact.zplcFile.length,
             codeSize: canonical.summary.codeSize,
             tasks: tn('toolbarMsg.tasks', canonical.summary.taskCount),
-            DRAFT_COUNTER: ZPLC_CONSTANTS.DRAFT_COUNTER,
           }),
           source: 'compiler',
         });
@@ -1500,19 +1501,18 @@ export function Toolbar({ debugController }: ToolbarProps) {
 
         <CommandBarCenter />
 
-        {/* Settings */}
+        {/* Preferences; Project settings opens from the root of the navigator (SHL-011) */}
         <Button
           variant="bare"
           type="button"
-          onClick={toggleSettings}
+          onClick={() => runCommand('file.preferences')}
           className={
             'focus-ring p-1.5 rounded hover:bg-[var(--color-surface-700)] text-[var(--color-surface-200)] transition-colors ' +
             'max-[1100px]:hidden'
           }
-          aria-label={t('toolbar.settings')}
-          tooltip={t('toolbar.settings')}
-          data-project-settings
-          data-command="project.settings"
+          aria-label={t('preferences.title')}
+          tooltip={t('preferences.title')}
+          data-command="file.preferences"
         >
           <Settings size={16} />
         </Button>
@@ -1525,7 +1525,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
           generatedCode={generatedCode}
         />
       </div>
-      {reading ? (
+      {reading && !feeding ? (
         <div className="bg-[var(--color-surface-900)] px-3 py-1.5 empty:hidden">{notices}</div>
       ) : (
         <OperationalStatusBar

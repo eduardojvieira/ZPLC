@@ -69,7 +69,7 @@ caption: El cuarto flanco ascendente activa Q; el reinicio la desactiva
 - Confiar en cada cuenta. Un sensor que rebota puede sumar cuentas falsas, y un pulso más corto que un ciclo puede perderse por completo.
 
 > [!WARNING]
-> Una cuenta en el programa es información. No la use como única protección de un límite peligroso: una parada de emergencia se cablea en hardware y nunca depende del programa del PLC.
+> Una cuenta en el programa es información. No la use como única protección de un límite peligroso: un paro de emergencia se cablea en hardware y nunca depende del programa del PLC.
 
 ## Compruébelo usted
 

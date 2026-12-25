@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "title": "Enclavar una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños",
+  "title": "Retener una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños",
   "summary": "Mantenga una falla en memoria con bobinas SET y RESET, y compruebe que en escalera el peldaño que va al final decide cuál gana.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no muestra cómo una planta real debe manejar y reconocer sus alarmas.",
   "objectives": [
@@ -17,7 +17,7 @@
     {
       "key": "predict",
       "title": "Prediga",
-      "body": "Fault pulsa ON a los {{t:10}} ms. Ack se pulsa a los {{t:30}} ms. A los {{t:50}} ms llegan juntos. Prediga ambas salidas a los {{t:20}}, {{t:30}} y {{t:50}} ms.",
+      "body": "Fault da un pulso en ON a los {{t:10}} ms. Ack se pulsa a los {{t:30}} ms. A los {{t:50}} ms llegan juntos. Prediga ambas salidas a los {{t:20}}, {{t:30}} y {{t:50}} ms.",
       "checkpoint": "{{v:AlarmLatchLd.SetFirst=true,AlarmLatchLd.ResetFirst=true@20|Ambas en ON}} a los {{t:20}} ms; {{v:AlarmLatchLd.SetFirst=false,AlarmLatchLd.ResetFirst=false@30|ambas en OFF}} a los {{t:30}} ms; {{v:AlarmLatchLd.SetFirst=true,AlarmLatchLd.ResetFirst=false@50|solo SetFirst en ON}} a los {{t:50}} ms."
     },
     {

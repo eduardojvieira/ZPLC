@@ -20,7 +20,7 @@ Lleve lo que vio el sensor de metal hasta el desviador, para que la pieza metál
 - Nivel: Avanzado
 - Tiempo estimado: 20 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [motor-plant-feedback](./motor-plant-feedback.md), [tank-level-fault-reset](./tank-level-fault-reset.md)

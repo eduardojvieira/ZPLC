@@ -115,6 +115,18 @@ describe('the plant document (PLS-001, PLS-002)', () => {
     expect(dom.screen.getByRole('slider', { name: dom.t('lab.recordedScenarioTimeline') })).toBeTruthy();
   });
 
+  it('LNK-008 "Show the plant" shows the live plant again, also from the replay view', () => {
+    useIDEStore.setState((state) => ({ debug: { ...state.debug, debugMap: motorLessonDebugMap() } }));
+    useWorkspaceTestResult.setState({ presentation: recordedMotorRun });
+    dom.render(<PlantDocument controller={undefined} visible />);
+    dom.act(() => usePlantDocument.getState().showReplay());
+    dom.act(() => usePlantDocument.getState().show());
+    expect(dom.screen.queryByText(dom.t('lab.labRecordedScenario'))).toBeNull();
+    expect(dom.screen.getByRole('region', { name: dom.t('plant.title') })).toBeTruthy();
+    dom.act(() => usePlantDocument.getState().showReplay());
+    expect(dom.screen.getByText(dom.t('lab.labRecordedScenario'))).toBeTruthy();
+  });
+
   it('TST-007 a result that recorded a plant trace offers Replay, and it asks for the replay view', async () => {
     useWorkspaceTestResult.setState({ presentation: recordedMotorRun });
     const { user } = dom.render(<TestResultsTab workspaceScenarioLink={null} canonicalWorkspaceBuildEvidence={null} />);

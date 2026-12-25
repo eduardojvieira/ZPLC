@@ -3,6 +3,7 @@ import { describe, expect, it } from 'bun:test';
 import { en } from '../../i18n/en';
 import { es } from '../../i18n/es';
 import { plantBoardEn, plantBoardEs } from '../../i18n/catalog/plantBoard';
+import { u3IoModeEn, u3IoModeEs } from '../../i18n/catalog/u3IoMode';
 import { CAPABILITY, ENUMS } from '../../runtime/link/protocol.generated';
 import { plantIoSupport } from './support';
 
@@ -32,14 +33,14 @@ describe('plantIoSupport (LNK-012, LRN-011)', () => {
     expect(shell).not.toEqual(framedWithout);
   });
 
-  it('LNK-011 no exit text says the board gives its outputs back to the program; the timeout one says they stay safe', () => {
+  it('LNK-011 no exit text says the board gives its outputs back to the program; what follows every end says they are safe', () => {
     for (const reason of Object.keys(ENUMS.PLANT_EXIT_REASON)) {
       const key = `plantIo.exit.${reason}` as keyof typeof plantBoardEn;
       expect(plantBoardEn[key]).not.toMatch(/returned its outputs|back to the program/i);
       expect(plantBoardEs[key]).not.toMatch(/devolvió sus salidas|al programa/i);
     }
-    expect(plantBoardEn['plantIo.exit.TIMEOUT']).toContain('safe level');
-    expect(plantBoardEs['plantIo.exit.TIMEOUT']).toContain('nivel seguro');
+    expect(u3IoModeEn['plant.ioMode.failedStoppedBoard']).toContain('safe level');
+    expect(u3IoModeEs['plant.ioMode.failedStoppedBoard']).toContain('nivel seguro');
   });
 
   it('i18n parity of the new keys: same keys, no empty text, an exit text for every exit reason, registered in en and es', () => {

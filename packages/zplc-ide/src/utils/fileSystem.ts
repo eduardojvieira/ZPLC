@@ -6,6 +6,8 @@
  *
  */
 
+import { t } from '../i18n';
+import { noteSettings } from './seenSettings';
 import type { FileLanguage, FileTreeNode, PLCLanguage, ZPLCProjectConfig, ZPLCProjectV2, ProjectFileWithHandle, POUType } from '../types';
 import { parseAndMigrateProject, type ProjectMigrationChange, type ProjectModelDiagnostic } from '../project/projectModel';
 import { getExtensionForLanguage, getFileLanguage, isFileSystemAccessSupported } from '../types';
@@ -248,12 +250,29 @@ function detectPOUType(filename: string): POUType | undefined {
 // =============================================================================
 
 /**
+ * The text of a file and, when it is not UTF-8, the encoding it was read as. A UTF-8 reading puts U+FFFD where it cannot read, and a
+ * save would write that over the letters of the person (RB-15): UTF-16 is known by its mark, and the rest is read as Windows-1252, the
+ * encoding of the older tools, which gives every byte a character.
+ */
+const readDecoded = async (handle: FileSystemFileHandle) => decoded(await handle.getFile());
+
+export async function decoded(file: File): Promise<{ text: string; encoding?: string }> {
+  const text = await file.text();
+  if (!text.includes('\uFFFD')) return { text };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  try {
+    return { text: new TextDecoder('utf-8', { fatal: true }).decode(bytes) }; // the character itself is in the file
+  } catch {
+    const label =
+      bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le' : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : 'windows-1252';
+    return { text: new TextDecoder(label).decode(bytes), encoding: label === 'windows-1252' ? 'Windows-1252' : 'UTF-16' };
+  }
+}
+
+/**
  * Read file content from a file handle
  */
-export async function readFileContent(handle: FileSystemFileHandle): Promise<string> {
-  const file = await handle.getFile();
-  return await file.text();
-}
+export const readFileContent = async (handle: FileSystemFileHandle): Promise<string> => (await readDecoded(handle)).text;
 
 /**
  * Write content to a file handle
@@ -272,7 +291,7 @@ export async function loadFileFromTree(node: FileTreeNode): Promise<ProjectFileW
     return null;
   }
 
-  const content = await readFileContent(node.handle);
+  const { text: content, encoding } = await readDecoded(node.handle);
 
   return {
     id: node.id,
@@ -283,6 +302,7 @@ export async function loadFileFromTree(node: FileTreeNode): Promise<ProjectFileW
     diskContent: content,
     path: node.path,
     handle: node.handle,
+    ...(encoding ? { encoding } : {}),
     parentPath: node.path.substring(0, node.path.lastIndexOf('/')),
   };
 }
@@ -350,8 +370,9 @@ export async function readProjectConfig(dirHandle: FileSystemDirectoryHandle): P
     if (file.size > PROJECT_CONFIG_MAX_BYTES) {
       return { kind: 'invalid', diagnostics: [{ path: '$', message: 'Project configuration exceeds the size limit' }] };
     }
-    const content = await file.text();
+    const { text: content } = await decoded(file);
     const parsed = parseAndMigrateProject(JSON.parse(content) as unknown);
+    if (parsed.ok) noteSettings(dirHandle, content);
     return parsed.ok
       ? {
           kind: 'valid',
@@ -361,8 +382,8 @@ export async function readProjectConfig(dirHandle: FileSystemDirectoryHandle): P
           changes: parsed.changes,
         }
       : { kind: 'invalid', diagnostics: parsed.diagnostics };
-  } catch {
-    return { kind: 'invalid', diagnostics: [{ path: '$', message: 'Unable to parse project configuration' }] };
+  } catch (error) {
+    return { kind: 'invalid', diagnostics: [{ path: 'zplc.json', message: error instanceof Error ? error.message : String(error) }] };
   }
 }
 
@@ -375,6 +396,7 @@ export async function writeProjectConfig(dirHandle: FileSystemDirectoryHandle, c
   const content = JSON.stringify(parsed.project, null, 2);
   const configHandle = await dirHandle.getFileHandle('zplc.json', { create: true });
   await writeFileContent(configHandle, content);
+  noteSettings(dirHandle, content);
   return parsed.project;
 }
 
@@ -482,11 +504,30 @@ async function assertCopyTargetAbsent(root: FileSystemDirectoryHandle, path: str
   await assertProjectFileAbsent(directory, segments.at(-1)!, path);
 }
 
-/** Copy a validated example into a destination without overwriting user files. */
+/** The text of the file at a relative path of a folder, or null when it is not there. */
+export async function readTextAt(root: FileSystemDirectoryHandle, path: string): Promise<string | null> {
+  const folders = path.split('/');
+  const name = folders.pop()!;
+  try {
+    let directory = root;
+    for (const folder of folders) directory = await directory.getDirectoryHandle(folder);
+    return await readFileContent(await directory.getFileHandle(name));
+  } catch (error) {
+    if (isNotFoundError(error)) return null;
+    throw error;
+  }
+}
+
+/**
+ * Copy a validated example into a destination without overwriting user files. With `resume`, the destination is ZPLC's own folder of a
+ * lesson and holds no project yet, so files in it are a first copy that was cut (R4-19): what is missing, or holds only the beginning of
+ * its text, is written, and any other text stays as it is. `zplc.json` goes last: until it is there, the copy is not finished.
+ */
 export async function copyProjectToFolder(
   dirHandle: FileSystemDirectoryHandle,
   config: ZPLCProjectConfig,
   files: readonly ProjectCopyFile[],
+  resume = false,
 ): Promise<ZPLCProjectV2> {
   const portableConfig = { ...config } as ZPLCProjectConfig & { $schema?: unknown };
   delete portableConfig.$schema;
@@ -503,17 +544,22 @@ export async function copyProjectToFolder(
   }
   if (destinations.has('zplc.json')) throw new Error('Cannot copy example: zplc.json is managed separately');
   destinations.set('zplc.json', 'zplc.json');
-  for (const path of destinations.values()) await assertCopyTargetAbsent(dirHandle, path);
+  if (!resume) for (const path of destinations.values()) await assertCopyTargetAbsent(dirHandle, path);
 
   try {
     for (const file of files) {
       const segments = splitCopyPath(file.path);
+      if (resume) {
+        const there = await readTextAt(dirHandle, file.path);
+        if (there !== null && (there === file.content || !file.content.startsWith(there))) continue;
+      }
       const directory = await directoryForCopy(dirHandle, segments.slice(0, -1), true);
       await writeFileContent(await directory.getFileHandle(segments.at(-1)!, { create: true }), file.content);
     }
     await writeProjectConfig(dirHandle, parsed.project);
     return parsed.project;
   } catch {
+    if (resume) throw new Error(t('store.lessonCopyFailed'));
     throw new Error('Example copy stopped. The folder may contain incomplete copied files; review the folder before trying again.');
   }
 }

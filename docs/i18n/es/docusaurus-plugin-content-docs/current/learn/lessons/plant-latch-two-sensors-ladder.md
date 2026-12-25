@@ -20,7 +20,7 @@ Mantenga una cinta en marcha entre dos sensores: arranque la cinta cuando el sen
 - Nivel: Avanzado
 - Tiempo estimado: 20 minutos
 - Lenguajes: LD
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Biestable entre dos sensores](../../plant/scenes/latch-two-sensors.md)
 - Requisitos previos: [plant-belt-to-sensor](./plant-belt-to-sensor.md)

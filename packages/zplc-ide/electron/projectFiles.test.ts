@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import {
+  chmodSync,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -102,7 +103,8 @@ describe('choosing the project folder', () => {
     expect(refused(await createProjectFiles(async () => root).handle(OWNER, PROJECT_FILES_CHANNEL.list, [{ rootId, path: '' }]))).toBe(
       'no-folder',
     );
-    await files.handle(OWNER, PROJECT_FILES_CHANNEL.chooseFolder, []);
+    const next = (await files.handle(OWNER, PROJECT_FILES_CHANNEL.chooseFolder, [])) as { value: ProjectFolder };
+    await files.handle(OWNER, PROJECT_FILES_CHANNEL.markOpened, [{ rootId: next.value.rootId }]);
     expect(refused(await call('list', { path: '' }))).toBe('no-folder');
     files.revokeOwner(OWNER);
     expect(refused(await files.handle(OWNER, PROJECT_FILES_CHANNEL.list, [{ rootId, path: '' }]))).toBe('no-folder');
@@ -121,6 +123,48 @@ describe('choosing the project folder', () => {
     ]);
     expect(calls).toBe(1);
     expect(first).toEqual(second);
+  });
+});
+
+describe('a folder that was chosen and whose project did not open (R4-13)', () => {
+  it('leaves the open project in its folder, whichever way the folder came', async () => {
+    let answer = root;
+    const files = createProjectFiles(async () => answer);
+    const { rootId } = ((await files.handle(OWNER, PROJECT_FILES_CHANNEL.chooseFolder, [])) as { value: ProjectFolder }).value;
+    await files.handle(OWNER, PROJECT_FILES_CHANNEL.markOpened, [{ rootId }]);
+    answer = outside;
+    const other = ((await files.handle(OWNER, PROJECT_FILES_CHANNEL.chooseFolder, [])) as { value: ProjectFolder }).value;
+    // The new folder can be read, to see whether it holds a project, and written, to make one in it.
+    expect((await files.handle(OWNER, PROJECT_FILES_CHANNEL.list, [{ rootId: other.rootId, path: '' }])).ok).toBe(true);
+    const save = { rootId, path: 'src/main.st', bytes: new TextEncoder().encode('two hours of work') };
+    expect(await files.handle(OWNER, PROJECT_FILES_CHANNEL.write, [save])).toEqual({ ok: true, value: null });
+    expect(readFileSync(path.join(root, 'src', 'main.st'), 'utf8')).toBe('two hours of work');
+    expect(files.currentRoot(OWNER)).toBe(root);
+    await files.adoptFolder(OWNER, path.join(root, 'src')); // a lesson whose copy failed
+    expect(files.rootOf(OWNER, rootId)).toBe(root);
+    expect(files.rootOf(OWNER, other.rootId)).toBeNull(); // one chosen folder at a time
+  });
+
+  it('keeps the watch of the open project until the other one opens', async () => {
+    const calls: string[] = [];
+    const watcher = { start: (_owner: number, _id: string, real: string) => void calls.push(real), stop: () => void calls.push('stop') };
+    let answer = root;
+    const files = createProjectFiles(
+      async () => answer,
+      () => null,
+      watcher,
+    );
+    const choose = async () => ((await files.handle(OWNER, PROJECT_FILES_CHANNEL.chooseFolder, [])) as { value: ProjectFolder }).value;
+    const first = await choose();
+    await files.handle(OWNER, PROJECT_FILES_CHANNEL.watch, [{ rootId: first.rootId }]);
+    calls.length = 0;
+    answer = outside;
+    const second = await choose();
+    expect(calls).toEqual([]);
+    await files.handle(OWNER, PROJECT_FILES_CHANNEL.watch, [{ rootId: second.rootId }]);
+    expect(calls).toEqual(['stop', outside]);
+    expect(files.currentRoot(OWNER)).toBe(outside);
+    expect(files.rootOf(OWNER, first.rootId)).toBeNull();
   });
 });
 
@@ -146,9 +190,10 @@ describe('the root held for the main process (IDE-001)', () => {
     expect(createProjectFiles(async () => root).rootOf(OWNER, rootId)).toBeNull();
   });
 
-  it('is nothing once a later choice replaced the folder, or the window was revoked', async () => {
+  it('is nothing once the project of a later choice opened, or the window was revoked', async () => {
     const { files, rootId } = await open();
     const again = await files.handle(OWNER, PROJECT_FILES_CHANNEL.chooseFolder, []);
+    await files.handle(OWNER, PROJECT_FILES_CHANNEL.markOpened, [{ rootId: (again as { value: ProjectFolder }).value.rootId }]);
     expect(files.rootOf(OWNER, rootId)).toBeNull();
     expect(files.rootOf(OWNER, (again as { value: ProjectFolder }).value.rootId)).toBe(root);
     files.revokeOwner(OWNER);
@@ -408,6 +453,45 @@ describe('containment', () => {
   });
 });
 
+describe('links between the folders of a project (RB-22)', () => {
+  it('lists a linked folder, and leaves out a link back to a folder on the way to it', async () => {
+    const { call } = await open();
+    mkdirSync(path.join(root, 'lib'));
+    symlinkSync(root, path.join(root, 'src', 'again'));
+    symlinkSync(path.join(root, 'lib'), path.join(root, 'src', 'shared'));
+    symlinkSync(path.join(root, 'src'), path.join(root, 'lib', 'back'));
+    const names = async (relative: string) =>
+      ((await call('list', { path: relative })) as { value: { name: string }[] }).value.map((entry) => entry.name);
+    expect(await names('src')).toEqual(['main.st', 'shared']);
+    expect(await names('src/shared')).toEqual([]);
+    expect(await names('lib')).toEqual(['back']);
+    expect(await names('lib/back')).toEqual(['main.st']);
+  });
+});
+
+describe('what a save leaves of the file it replaces', () => {
+  const posix = process.platform !== 'win32' && process.getuid?.() !== 0;
+
+  it.skipIf(!posix)('refuses a file that somebody marked read-only (RB-20)', async () => {
+    const { call } = await open();
+    const file = path.join(root, 'src', 'main.st');
+    chmodSync(file, 0o444);
+    expect(refused(await call('write', { path: 'src/main.st', bytes: new Uint8Array(1) }))).toBe('denied');
+    expect(readFileSync(file, 'utf8')).toBe('PROGRAM Main\nEND_PROGRAM\n');
+    expect(readdirSync(path.join(root, 'src'))).toEqual(['main.st']);
+  });
+
+  it.skipIf(!posix)('keeps who may read and write it, and a name with no room for more (RB-22)', async () => {
+    const { call } = await open();
+    const name = `${'n'.repeat(252)}.st`;
+    writeFileSync(path.join(root, name), 'x');
+    chmodSync(path.join(root, name), 0o664);
+    expect((await call('write', { path: name, bytes: new TextEncoder().encode('y') })).ok).toBe(true);
+    expect(readFileSync(path.join(root, name), 'utf8')).toBe('y');
+    expect(lstatSync(path.join(root, name)).mode & 0o777).toBe(0o664);
+  });
+});
+
 describe('request validation at the handler', () => {
   it('answers a malformed request with a typed code and touches nothing', async () => {
     const { files, rootId } = await open();
@@ -613,7 +697,8 @@ describe('watching the window folder (IDE-004)', () => {
   it('stops the watch when another folder replaces the window folder, and when the window goes away', async () => {
     const { files, calls } = started();
     await files.handle(OWNER, PROJECT_FILES_CHANNEL.chooseFolder, []);
-    await files.handle(OWNER, PROJECT_FILES_CHANNEL.chooseFolder, []);
+    const next = (await files.handle(OWNER, PROJECT_FILES_CHANNEL.chooseFolder, [])) as { value: ProjectFolder };
+    await files.handle(OWNER, PROJECT_FILES_CHANNEL.markOpened, [{ rootId: next.value.rootId }]);
     expect(calls).toContain(`stop ${OWNER}`);
     calls.length = 0;
     files.revokeOwner(OWNER);

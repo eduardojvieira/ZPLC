@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "title": "Escalado analógico en escalera: de cuentas a porcentaje con MUL, DIV y LIMIT",
-  "summary": "Escale las cuentas en bruto de una entrada analógica a un nivel en porcentaje con un bloque MUL y luego un bloque DIV, mantenga el resultado en rango con LIMIT y gobierne dos lámparas de nivel con bloques de comparación.",
+  "summary": "Escale las cuentas crudas de una entrada analógica a un nivel en porcentaje con una caja MUL y luego una caja DIV, mantenga el resultado en rango con LIMIT y gobierne dos lámparas de nivel con cajas de comparación.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad. El escenario solo fija entradas BOOL, así que la lección no lee una entrada analógica real, y no muestra cuán preciso, ruidoso o bien calibrado es un sensor real, ni cómo se cablea.",
   "objectives": [
-    "Escale cuentas analógicas en bruto a unidades de ingeniería con números enteros, sin perder la parte pequeña del valor, en un tipo donde quepa el producto.",
-    "Mantenga un valor dentro de su rango con un bloque LIMIT y compare el valor escalado, no las cuentas en bruto, con los umbrales de las alarmas."
+    "Escale cuentas analógicas crudas a unidades de ingeniería con números enteros, sin perder la parte pequeña del valor, en un tipo donde quepa el producto.",
+    "Mantenga un valor dentro de su rango con una caja LIMIT y compare el valor escalado, no las cuentas crudas, con los umbrales de las alarmas."
   ],
   "stages": [
     {
@@ -42,7 +42,7 @@
       "key": "reflect",
       "title": "Reflexione",
       "body": "¿Importa el orden de la multiplicación y la división? Calcule, con números enteros, qué da cada orden para Raw = 3280. ¿Por qué Scaled es un DINT? ¿De qué protegería el bloque LIMIT si el sensor informara un valor fuera de 0..4095?",
-      "checkpoint": "Puede decir qué da cada orden para Raw = 3280 y qué hace una división con la parte del valor menor que su divisor. A plena escala el producto supera con mucho los 32767 que guarda un INT, y un INT daría la vuelta sin ningún error. LIMIT mantiene Raw dentro de 0..4095 haga lo que haga la entrada, así que Level queda dentro de 0..100. {{ui:learn.check}} solo ve las dos lámparas: una división por 4096, o lámparas que comparan cuentas brutas, las encienden en los mismos ciclos y aprueban, aunque Level quede mal o nunca se escriba."
+      "checkpoint": "Puede decir qué da cada orden para Raw = 3280 y qué hace una división con la parte del valor menor que su divisor. A plena escala el producto supera con mucho los 32767 que guarda un INT, y un INT daría la vuelta sin ningún error. LIMIT mantiene Raw dentro de 0..4095 haga lo que haga la entrada, así que Level queda dentro de 0..100. {{ui:learn.check}} solo ve las dos lámparas: una división por 4096, o lámparas que comparan cuentas crudas, las encienden en los mismos ciclos y aprueban, aunque Level quede mal o nunca se escriba."
     }
   ],
   "hints": [
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Raw va de 0 a 4095 y el resultado de 0 a 100, así que un bloque multiplica y otro divide. Con números enteros, una división hecha primero da 0 para casi todos los valores. Busque en la tabla de variables la variable declarada para el producto."
+      "text": "Raw va de 0 a 4095 y el resultado de 0 a 100, así que una caja multiplica y otra divide. Con números enteros, una división hecha primero da 0 para casi todos los valores. Busque en la tabla de variables la variable declarada para el producto."
     }
   ],
   "faultCases": [

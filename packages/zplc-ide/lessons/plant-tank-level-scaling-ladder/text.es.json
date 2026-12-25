@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
   "title": "Leer el nivel en diagrama de escalera",
-  "summary": "Escale con cajas de función el nivel bruto de un tanque, un número entero de 0 a 27648, a metros, y úselo para mantener el nivel cerca de un valor de consigna con una entrada proporcional.",
+  "summary": "Escale con cajas de función el nivel crudo de un tanque, un número entero de 0 a 27648, a metros, y úselo para mantener el nivel cerca de un valor de consigna con una entrada proporcional.",
   "scope": "La calificación ejecuta el tanque simulado en el simulador de esta computadora, con un nivel analógico que sigue las reglas de escala del mapa de la planta. No dice nada sobre la exactitud, el ruido ni la calibración de un transmisor de nivel real, una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
     "Escale con cajas un valor analógico a unidades de ingeniería de modo que se conserven las fracciones de una unidad.",
-    "Lea el mapa de planta para hallar el rango bruto de cada señal, y vea qué hace al proceso una escala equivocada."
+    "Lea el mapa de planta para hallar el rango crudo de cada señal, y vea qué hace al proceso una escala equivocada."
   ],
   "stages": [
     {
       "key": "objective",
       "title": "Objetivo",
       "body": "El tanque informa su nivel como un número entero: de 0 a 27648 es de 0 a 1 m. El potenciómetro de consigna da de 0 a 1000 para de 0 a 1 m, y el potenciómetro de vaciado de 0 a 1000 para de 0 a 100 por ciento. En src/TankLevel.ld.json, escale el nivel y la consigna a metros; fije la entrada en 800 por ciento por cada metro que el nivel esté por debajo de la consigna, limitada de 0 a 100 por ciento; pase el potenciómetro de vaciado a la válvula de descarga en por ciento; muestre el nivel en metros en la pantalla y encienda el verde mientras el nivel esté a menos del 5 por ciento de la consigna.",
-      "checkpoint": "El programa escala ambos valores brutos una sola vez, en los primeros peldaños, y todos los peldaños siguientes usan metros."
+      "checkpoint": "El programa escala ambos valores crudos una sola vez, en los primeros peldaños, y todos los peldaños siguientes usan metros."
     },
     {
       "key": "predict",
@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Editar",
-      "body": "El proyecto inicial no tiene peldaños: la entrada nunca se abre, así que el tanque queda vacío y nunca llega a su banda. Declara las entradas y las salidas. También declara variables REAL para los valores convertidos, los metros y el error. Primero convierta cada valor bruto en metros sin perder la fracción. Después calcule FillCmd a partir del error y manténgala entre 0 y 100.",
+      "body": "El proyecto inicial no tiene peldaños: la entrada nunca se abre, así que el tanque queda vacío y nunca llega a su banda. Declara las entradas y las salidas. También declara variables REAL para los valores convertidos, los metros y el error. Primero convierta cada valor crudo en metros sin perder la fracción. Después calcule FillCmd a partir del error y manténgala entre 0 y 100.",
       "checkpoint": "El programa tiene las variables REAL convertidas, FillCmd limitada y un peldaño por cada una de las otras tres salidas."
     },
     {
@@ -35,13 +35,13 @@
     {
       "key": "observe",
       "title": "Observar",
-      "body": "Observe el visualizador mientras la entrada se cierra al acercarse el nivel a la consigna. Abra el mapa de la planta y busque el rango de Tank1.level: es el 27648 por el que dividió.",
-      "checkpoint": "El visualizador de nivel muestra los mismos metros que el tanque."
+      "body": "Observe el indicador numérico mientras la entrada se cierra al acercarse el nivel a la consigna. Abra el mapa de la planta y busque el rango de Tank1.level: es el 27648 por el que dividió.",
+      "checkpoint": "El indicador numérico de nivel muestra los mismos metros que el tanque."
     },
     {
       "key": "reflect",
       "title": "Reflexionar",
-      "body": "Una entrada proporcional no tiene memoria: cuando se abre el vaciado, el nivel se estabiliza algo por debajo de la consigna, porque la entrada solo se abre en proporción al error. La lección siguiente añade los términos integral y derivativo. Una escala errónea no da un error pequeño: con una división entera el programa lee 0 m, deja la entrada abierta y el tanque se derrama.",
+      "body": "Una entrada proporcional no tiene memoria: cuando se abre el vaciado, el nivel se estabiliza algo por debajo de la consigna, porque la entrada solo se abre en proporción al error. La lección siguiente agrega los términos integral y derivativo. Una escala errónea no da un error pequeño: con una división entera el programa lee 0 m, deja la entrada abierta y el tanque se derrama.",
       "checkpoint": "Explique por qué el mismo error en la escala de la consigna dejaría el tanque vacío."
     }
   ],
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Use una caja por operación: MOVE lleva un valor bruto a una variable REAL, DIV lo convierte en metros, SUB da el error y MUL la apertura. ¿Qué debe hacer LIMIT antes de que la válvula tome esa apertura? Para la luz verde, dos comparaciones en serie dicen que el nivel no está por debajo de la banda ni por encima."
+      "text": "Use una caja por operación: MOVE lleva un valor crudo a una variable REAL, DIV lo convierte en metros, SUB da el error y MUL la apertura. ¿Qué debe hacer LIMIT antes de que la válvula tome esa apertura? Para la luz verde, dos comparaciones en serie dicen que el nivel no está por debajo de la banda ni por encima."
     }
   ],
   "faultCases": ["El proyecto inicial no tiene peldaños: la entrada nunca se abre, así que el tanque queda vacío y nunca llega a su banda."]

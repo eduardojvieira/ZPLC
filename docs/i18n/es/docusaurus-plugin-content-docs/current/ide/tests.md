@@ -13,7 +13,7 @@ Una prueba de un proyecto de ZPLC es un archivo de escenario en la carpeta `test
 
 ## La actividad Pruebas
 
-Elija **Pruebas** en la barra de actividades. La barra lateral principal lista las pruebas del proyecto, una fila por archivo de escenario, con su último resultado; al elegir una fila se ven sus expectativas. El resultado es uno de estos: **Sin ejecutar**, **Pasó**, **Falló** o **Anterior a las fuentes**. Un resultado pasa a ser anterior a las fuentes en cuanto cambia un programa; sigue en la lista, marcado, hasta que la prueba se ejecuta de nuevo. Un archivo que no es un escenario válido aparece con "Este archivo no es una prueba válida." Al elegir la actividad Pruebas también se muestra la pestaña **Resultados de las pruebas** del panel de resultados.
+Elija **Pruebas** en la barra de actividades. La barra lateral principal lista las pruebas del proyecto, una fila por archivo de escenario, con su último resultado; al elegir una fila se ven sus expectativas. El resultado es uno de estos: **Sin ejecutar**, **Aprobada**, **Fallida** o **Anterior a las fuentes**. Un resultado pasa a ser anterior a las fuentes en cuanto cambia un programa; sigue en la lista, marcado, hasta que la prueba se ejecuta de nuevo. Un archivo que no es un escenario válido aparece con "Este archivo no es una prueba válida." Al elegir la actividad Pruebas también se muestra la pestaña **Resultados de las pruebas** del panel de resultados.
 
 | Acción                        | Qué hace                                                                                                   |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -40,7 +40,7 @@ La lista de pruebas es una sola parada de Tab. En ella, Arriba y Abajo pasan de 
 La pestaña se abre en la última ejecución, en este orden:
 
 1. **El veredicto, en una oración**: "3 de 3 pruebas pasaron", o "1 de 3 pruebas pasaron" cuando dos fallaron.
-2. **Pruebas que fallaron.** Para cada expectativa que falló: qué exige (por ejemplo "Las señales deben cumplirse en un instante"), su tiempo y, para cada señal, el valor esperado y el valor observado, como en `BeltCommand: se esperaba verdadero, se observó falso`. La siguen dos enlaces: **Paso de la prueba** abre el archivo de escenario en esa expectativa, y **Ese instante en la traza** abre Detalles con esa muestra marcada.
+2. **Pruebas que fallaron.** Para cada expectativa que falló: qué exige (por ejemplo "La condición debe cumplirse"), su tiempo y, para cada señal, el valor esperado y el valor observado, como en `BeltCommand: se esperaba TRUE, se observó FALSE`. La siguen dos enlaces: **Paso de la prueba** abre el archivo de escenario en esa expectativa, y **Ese momento en los valores registrados** abre Detalles con esa muestra marcada.
 3. **Pruebas que pasaron**, plegadas bajo **Pruebas que pasaron (N)**.
 4. **Detalles**, cerrado: el registro completo de la ejecución, con las muestras de la traza registrada, los hash del programa y de la traza (los primeros 8 dígitos, con **Copiar el hash** para el valor completo) y la compilación que usó la ejecución.
 
@@ -76,7 +76,7 @@ Nivel de evidencia: host. `packages/zplc-ide/src/components/InterlockCoverage.te
 
 Una prueba de escenario da el mismo resultado se ejecute donde se ejecute. La actividad **Pruebas**, `zplc-cli test`, `zplc-cli scenario-run` y las herramientas MCP `tests_run` y `scenario_run` llaman todas a la misma API de herramientas sobre el mismo runtime nativo con el mismo reloj virtual, de modo que una aserción temporal (`AT`, `WITHIN`, `FOR`, `EVENTUALLY`, `ALWAYS`, `NEVER`, `UNTIL`, `RISING`, `FALLING`) se juzga sobre las mismas muestras. El veredicto, el hash del programa compilado y el hash y la longitud de la traza registrada de cada escenario son iguales, y una aserción que falla falla igual desde cada una, con la CLI saliendo con el código 1. El resultado que imprimen la línea de comandos y el servidor MCP lleva además los valores esperado y observado de una expectativa que falló.
 
-Un escenario con un bloque `scene` se ejecuta del mismo modo, sin vista: el núcleo de la planta lee el `scene.json` y el `plant-map.json` del proyecto, como lo hace **Comprobar** en una lección, y nunca inicia el modo de E/S de planta ni toca una placa. Una escena sobre la que el escenario no puede ejecutarse (falta una pieza que nombra, o una señal no está conectada en el mapa) da un diagnóstico en `scene.json` o `plant-map.json` en lugar de un veredicto.
+Un escenario con un bloque `scene` se ejecuta del mismo modo, sin vista: el núcleo de la planta lee el `scene.json` y el `plant-map.json` del proyecto, como lo hace **Comprobar** en una lección, y nunca inicia el modo de E/S de planta ni toca una placa. Una escena sobre la que el escenario no puede ejecutarse (falta un componente que nombra, o una señal no está conectada en el mapa) da un diagnóstico en `scene.json` o `plant-map.json` en lugar de un veredicto.
 
 Nivel de evidencia: host. `packages/zplc-ide/src/cli/scenarioParity.test.ts` ejecuta cada proyecto incluido por la API de herramientas, la CLI, el despachador MCP y el presentador, y compara los resultados. No cubre una placa.
 

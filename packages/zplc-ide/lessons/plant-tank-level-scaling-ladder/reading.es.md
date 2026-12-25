@@ -1,12 +1,12 @@
 ## La máquina
 
-Esta estación es un tanque de control continuo de nivel: en lugar de interruptores de todo o nada y válvulas fijas, un transmisor de nivel informa la altura del líquido como un número entero bruto, y válvulas proporcionales se abren a cualquier porcentaje de 0 a 100 %. Dos potenciómetros en el panel del operador fijan la consigna de nivel y una perturbación manual de vaciado, un indicador numérico muestra el nivel en metros y una lámpara verde indica cuándo el nivel está en objetivo.
+Esta estación es un tanque de control continuo de nivel: en lugar de interruptores de todo o nada y válvulas fijas, un transmisor de nivel informa la altura del líquido como un número entero crudo, y válvulas proporcionales se abren a cualquier porcentaje de 0 a 100 %. Dos potenciómetros en el panel del operador fijan la consigna de nivel y una perturbación manual de vaciado, un indicador numérico muestra el nivel en metros y una lámpara verde indica cuándo el nivel está en objetivo.
 
-![La escena de control de nivel del tanque vista de frente. Un tanque alto y transparente sobre cuatro patas está en el centro con válvulas proporcionales de entrada y salida. A la izquierda, dos potenciómetros sobre pedestales ofrecen las perillas SetPoint y DrainPot. A la derecha se encuentran una torre de tres luces y un indicador numérico digital sobre un pedestal. Los recuadros muestran el nombre, el tipo y las señales conectadas de cada elemento.](images/machine.es.png)
+![La escena de control de nivel del tanque vista de frente. Un tanque alto y transparente sobre cuatro patas está en el centro con válvulas proporcionales de entrada y salida. A la izquierda, dos potenciómetros sobre pedestales ofrecen las perillas SetPoint y DrainPot. A la derecha se encuentran una torre de tres luces y un indicador numérico digital sobre un pedestal. Los recuadros muestran el nombre, el tipo y las señales conectadas de cada componente.](images/machine.es.png)
 
-La estación tiene cinco elementos. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+La estación tiene cinco componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento       | Tipo               | Qué es en una planta real                                                                                                       |
+| Componente     | Tipo               | Qué es en una planta real                                                                                                       |
 | -------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
 | `Tank1`        | Tanque             | Un tanque de proceso que se llena por una válvula de entrada y se vacía por una de salida, con instrumentos que miden su nivel. |
 | `SetPoint`     | Potenciómetro      | Una perilla del panel del operador que fija un valor, como una velocidad o una consigna.                                        |
@@ -24,11 +24,11 @@ La estación tiene cinco elementos. Las tablas dicen qué es cada uno en una pla
 | `LevelShown`     | `LevelDisplay.value` | Salida del PLC · REAL, 0 a 1 m              | El número que se muestra.                                                      |
 | `Green`          | `StackLight1.green`  | Salida del PLC · BOOL                       | TRUE enciende la lámpara verde.                                                |
 
-Observe los rangos brutos: el transmisor del tanque informa de `0` a `27648` (un rango industrial habitual de entrada analógica) para `0` a `1 m`, mientras que ambos potenciómetros del panel informan de `0` a `1000`. Las válvulas y el indicador esperan valores `REAL` en porcentaje o en metros.
+Observe los rangos crudos: el transmisor del tanque informa de `0` a `27648` (un rango industrial habitual de entrada analógica) para `0` a `1 m`, mientras que ambos potenciómetros del panel informan de `0` a `1000`. Las válvulas y el indicador esperan valores `REAL` en porcentaje o en metros.
 
 ## Escalar con cajas en un peldaño
 
-Una tarjeta de entrada analógica convierte una tensión o una corriente en un número entero (`INT`). El tanque informa de `0` a `27648` para `0` a `1 m`, y cada potenciómetro del panel informa de `0` a `1000`. Escale cada valor bruto una sola vez a unidades de ingeniería (`REAL`: metros, porcentaje) y haga el control en esas unidades.
+Una tarjeta de entrada analógica convierte una tensión o una corriente en un número entero (`INT`). El tanque informa de `0` a `27648` para `0` a `1 m`, y cada potenciómetro del panel informa de `0` a `1000`. Escale cada valor crudo una sola vez a unidades de ingeniería (`REAL`: metros, porcentaje) y haga el control en esas unidades.
 
 Ladder no tiene líneas de fórmula. Cada operación es una **caja** colocada en un peldaño: sus entradas a la izquierda y su resultado a la derecha, escrito en una variable. La corriente del peldaño habilita la caja: en un peldaño que sale del riel izquierdo sin ningún contacto, la caja se ejecuta en cada ciclo de escaneo.
 
@@ -37,7 +37,7 @@ Ladder no tiene líneas de fórmula. Cada operación es una **caja** colocada en
 - **LIMIT** recibe un borde inferior (`MN`), un valor (`IN`) y un borde superior (`MX`), y da el valor mantenido entre los dos bordes.
 - **GE**, **LE** y las demás cajas de comparación dan un BOOL. Dos de ellas una detrás de la otra en un peldaño deben estar ambas en TRUE para llegar a la bobina, como dos contactos en serie.
 
-El orden importa. Una caja **DIV** que recibe dos valores `INT` divide números enteros y descarta la fracción: `13824` dividido por `27648` da `0`, no `0,5`. Mueva **primero** el valor bruto a una variable `REAL` y después divídalo por una constante `REAL` como `27648.0`.
+El orden importa. Una caja **DIV** que recibe dos valores `INT` divide números enteros y descarta la fracción: `13824` dividido por `27648` da `0`, no `0,5`. Mueva **primero** el valor crudo a una variable `REAL` y después divídalo por una constante `REAL` como `27648.0`.
 
 Los peldaños se ejecutan de arriba abajo en cada ciclo de escaneo. Una caja que lee un valor escalado debe estar debajo del peldaño que lo escribe; si no, trabaja con el valor del ciclo de escaneo anterior.
 
@@ -65,7 +65,7 @@ Este horno no pasa ningún potenciómetro a una segunda salida, y su lámpara mi
 ## Errores comunes
 
 - Dividir antes del MOVE. Una caja **DIV** que recibe `LevelRaw` y `27648` trabaja con números enteros y da `0` para cualquier nivel por debajo de 1 m: el programa lee un tanque vacío, mantiene abierta la entrada y el tanque se derrama.
-- Comparar cuentas brutas. `LevelRaw` abarca `27648` y `SetPointRaw` abarca `1000`: comparar los dos valores brutos mezcla dos escalas.
+- Comparar cuentas crudas. `LevelRaw` abarca `27648` y `SetPointRaw` abarca `1000`: comparar los dos valores crudos mezcla dos escalas.
 - Omitir la caja **LIMIT**. Por encima de la consigna el error es negativo, y muy por debajo el producto supera `100.0`.
 - Comprobar un solo lado de la banda, o usar una distancia fija en metros en lugar del 5 por ciento de la consigna.
 - Colocar el peldaño que usa el nivel en metros por encima del peldaño que lo escribe.
@@ -78,7 +78,7 @@ Este horno no pasa ningún potenciómetro a una segunda salida, y su lámpara mi
 ```quiz
 question: Una caja DIV recibe LevelRaw, un INT en 13824, y la constante INT 27648. ¿Qué escribe?
 options:
-  - { text: '0, porque divide dos números enteros y descarta la fracción', correct: true, feedback: 'Correcto. Mueva primero el valor bruto a una variable REAL y después divida por 27648.0.' }
+  - { text: '0, porque divide dos números enteros y descarta la fracción', correct: true, feedback: 'Correcto. Mueva primero el valor crudo a una variable REAL y después divida por 27648.0.' }
   - { text: '0.5, porque la variable del resultado es REAL', feedback: 'La división ya descartó la fracción antes de escribir el resultado.' }
   - { text: '1, porque la división redondea 0.5 hacia arriba', feedback: 'Una división de números enteros descarta la fracción hacia cero; no redondea.' }
 ```
@@ -95,6 +95,6 @@ options:
 
 El proyecto inicial `src/TankLevel.ld.json` declara las tres entradas `INT` (`LevelRaw`, `SetPointRaw`, `DrainRaw`) y las cuatro salidas (`FillCmd`, `DrainCmd`, `LevelShown`, `Green`), y no tiene peldaños. Usted escalará el nivel y la consigna a metros con cajas, accionará `FillCmd` a 800 por ciento por cada metro de error, mantenido entre 0 y 100 por ciento, pasará `DrainRaw` a `DrainCmd` en porcentaje, mostrará el nivel en `LevelShown` y encenderá `Green` mientras el nivel esté dentro del 5 por ciento de la consigna. El escenario sube la consigna a 0,5 m a los {{t:200}} ms y abre el potenciómetro de vaciado al 40 por ciento a los {{t:40000}} ms.
 
-Hay nueve variables `REAL` declaradas para el trabajo intermedio, así que usted no declara ninguna: `LevelF`, `SetF` y `DrainF` guardan los valores brutos como `REAL`; `LevelM` y `SetM` guardan metros; `Err` es el error; `Band`, `Lo` y `Hi` son el 5 por ciento de la consigna y los dos bordes de la banda verde.
+Hay nueve variables `REAL` declaradas para el trabajo intermedio, así que usted no declara ninguna: `LevelF`, `SetF` y `DrainF` guardan los valores crudos como `REAL`; `LevelM` y `SetM` guardan metros; `Err` es el error; `Band`, `Lo` y `Hi` son el 5 por ciento de la consigna y los dos bordes de la banda verde.
 
 Guarde su programa y pulse {{ui:learn.check}}.

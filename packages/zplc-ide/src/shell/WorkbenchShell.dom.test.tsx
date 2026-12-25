@@ -243,6 +243,28 @@ describe('WorkbenchShell secondary sidebar against a transient zero-size layout'
     }
   });
 
+  it('a sidebar keeps its width in pixels when the window grows and shrinks', async () => {
+    const mocks = installLayoutMocks();
+    const width = () => document.getElementById('primary')!.getBoundingClientRect().width;
+    const resize = async (to: number) => {
+      mocks.setGroupWidth(to);
+      await dom.act(async () => mocks.flushResizeObservers());
+      await dom.settle();
+    };
+    try {
+      await mount(mocks);
+      await resize(1366);
+      const before = width();
+      expect(before).toBeGreaterThan(200);
+      await resize(1900);
+      expect(Math.abs(width() - before)).toBeLessThan(3);
+      await resize(1366);
+      expect(Math.abs(width() - before)).toBeLessThan(3);
+    } finally {
+      mocks.restore();
+    }
+  });
+
   it('still follows a drag of the separator that opens a closed sidebar', async () => {
     const mocks = installLayoutMocks();
     try {
@@ -974,6 +996,28 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
     await mount();
     await openLesson();
     expect(guides()).toEqual(['primary']);
+  });
+
+  it('F-029 the lesson stays in sight when the window becomes small while another activity is shown', async () => {
+    setWidth(1440);
+    await mount();
+    await openLesson();
+    await clickRail('project');
+    expect(guides()).toEqual(['secondary']);
+    await resize(1024);
+    expect(guides()).toEqual(['primary']);
+  });
+
+  it('F-029 in the small window the activity that is already chosen, asked for again, takes the place of the lesson', async () => {
+    setWidth(1024);
+    await mount();
+    await openLesson();
+    await clickRail('project');
+    expect(guides()).toEqual([]);
+    await choose('shell.secondary.lesson');
+    expect(guides()).toEqual(['primary']);
+    await clickRail('project');
+    expect(guides()).toEqual([]);
   });
 
   it('F-029 shrinking the window moves the Guide to the primary sidebar, and widening takes it back, with no empty panel', async () => {

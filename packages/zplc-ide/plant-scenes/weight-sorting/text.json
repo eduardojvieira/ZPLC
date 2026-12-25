@@ -7,7 +7,7 @@
   },
   "es": {
     "name": "Clasificación por peso",
-    "goal": "Clasifique cajas por peso con una báscula y un empujador. Cada caja espera sobre la báscula en un tope retráctil hasta que la lectura es estable; un empujador envía las cajas de más de 3.5 kg a una cinta lateral y las más livianas siguen de largo. El peso llega como un valor REAL en kilogramos.",
+    "goal": "Clasifique cajas por peso con una báscula y un empujador. Cada caja espera sobre la báscula en un tope retráctil hasta que la lectura es estable; un empujador envía las cajas de más de 3,5 kg a una cinta lateral y las más livianas siguen de largo. El peso llega como un valor REAL en kilogramos.",
     "teaches": "Esperar a que una lectura con ruido se estabilice antes de compararla con un umbral."
   }
 }

@@ -20,7 +20,7 @@ Guarde una solicitud en un bit de memoria, almacene una duración en una variabl
 - Nivel: Intermedio
 - Tiempo estimado: 20 minutos
 - Lenguajes: LD
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [edge-counter-pulses-ladder](./edge-counter-pulses-ladder.md)

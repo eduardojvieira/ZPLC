@@ -28,6 +28,7 @@ import {
   PORT_CHOICE_CHANNEL,
   SESSION_CHANNEL,
   WINDOW_PREFERENCES_CHANNEL,
+  WINDOW_VIEW_CHANNEL,
   TOOLCHAIN_CHANNEL,
   TOOL_EXECUTION_AUDIT_CHANNEL,
   UPDATE_CHECK_CHANNEL,
@@ -104,6 +105,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
   windowPreferences: {
     report: (preferences: { language: string; theme: string }) =>
       ipcRenderer.invoke(WINDOW_PREFERENCES_CHANNEL.REPORT, preferences) as Promise<null>,
+  },
+  // Plant I/O mode ends when the person can no longer see it (LNK-008): only the window knows that it was minimised.
+  windowView: {
+    onMinimised: (callback: () => void) => {
+      const listener = () => callback();
+      ipcRenderer.on(WINDOW_VIEW_CHANNEL.MINIMISED, listener);
+      return () => {
+        ipcRenderer.removeListener(WINDOW_VIEW_CHANNEL.MINIMISED, listener);
+      };
+    },
   },
   closeGuard: {
     setDirty: (dirty: boolean) => ipcRenderer.invoke(CLOSE_GUARD_CHANNEL.SET_DIRTY, dirty) as Promise<void>,
@@ -318,6 +329,9 @@ declare global {
         preview: (client: string) => Promise<unknown>;
         write: (request: { client: string; expected: string }) => Promise<unknown>;
         selfCheck: () => Promise<unknown>;
+      };
+      windowView: {
+        onMinimised: (callback: () => void) => () => void;
       };
       closeGuard: {
         setDirty: (dirty: boolean) => Promise<void>;

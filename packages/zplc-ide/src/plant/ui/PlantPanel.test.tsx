@@ -1,3 +1,4 @@
+import { absentFile } from '../../test/absentFile';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'bun:test';
@@ -6,9 +7,11 @@ import { setupDom, stubProjectLoader } from '../../test/dom';
 const dom = await setupDom();
 await stubProjectLoader();
 const { useIDEStore } = await import('../../store/useIDEStore');
+const { ask, useExternalConflicts } = await import('../../store/externalConflicts');
+const { useNotifications } = await import('../../store/notifications');
 const { useAppSettings } = await import('../../store/useAppSettings');
 const { activeTransport } = await import('../../store/useTransport');
-const { announcementsSnapshot } = await import('../../utils/announce');
+const { announcementsSnapshot, subscribeAnnouncements } = await import('../../utils/announce');
 const { runCommand } = await import('../../commands/bus');
 const { parseSettings } = await import('../../utils/appSettings');
 const { registerParts, catalogue } = await import('../core/catalogue');
@@ -556,6 +559,7 @@ describe('the plant panel (VIS-001, VIS-006, VIS-010, PLS-003, PLS-004, PLS-010)
     const fake = {
       getDirectoryHandle: async () => ({
         getFileHandle: async (name: string) => ({
+          getFile: absentFile,
           createWritable: async () => ({ write: async () => void written.push(name), close: async () => {} }),
         }),
       }),
@@ -695,7 +699,7 @@ function fakeProject(initial: Record<string, string> = {}) {
       for (const name of files.keys()) yield { kind: 'file', name };
     },
     getFileHandle: async (name: string, options?: { create?: boolean }) => {
-      if (!files.has(name) && !options?.create) throw new Error('not found');
+      if (!files.has(name) && !options?.create) return absentFile();
       return entry(name);
     },
   };
@@ -772,6 +776,213 @@ describe('opening and saving scenes (SCN-001, SCN-006, SCN-016)', () => {
     expect(document.querySelector('[data-plant-save-scene]')).toBeNull();
   });
 
+  it('a scene written after the list was read is not replaced by a save under its name', async () => {
+    const project = fakeProject();
+    dom.patchStore(useIDEStore, { directoryHandle: project.root });
+    const r = rig();
+    const { user } = dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
+    await ready();
+    project.files.set('line.scene.json', sceneFiles('counted-queue').scene); // another program made it: the list is older
+    const own = [...project.files];
+    await user.click(dom.screen.getByRole('button', { name: dom.t('plant.panel.saveToProject') }));
+    const field = dom.screen.getByLabelText(dom.t('plant.panel.saveName'));
+    await user.clear(field);
+    await user.type(field, 'line');
+    await user.click(dom.screen.getByRole('button', { name: dom.t('plant.panel.saveConfirm') }));
+    await dom.waitFor(() => expect(document.querySelector('[role="dialog"] [aria-invalid="true"]')).toBeTruthy());
+    expect([...project.files]).toEqual(own);
+  });
+
+  it('the chooser lists the scene that a save has just made, and the document stays on the scene being edited', async () => {
+    const project = fakeProject();
+    dom.patchStore(useIDEStore, { directoryHandle: project.root, loadedFiles: new Map() as never });
+    const { usePlantEdit, saveEditedScenes } = await import('../editSession');
+    const r = rig();
+    dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
+    await ready();
+    const chosen = () => (dom.screen.getByLabelText(dom.t('plant.panel.scene')) as HTMLSelectElement).value;
+    const shipped = chosen();
+    await dom.act(async () => dom.fireEvent.click(document.querySelector('[data-plant-edit-scene]')!));
+    dom.act(() => void usePlantEdit.getState().editor!.place('belt-x', 'belt', [4, 0, 4]));
+    await dom.act(async () => expect((await saveEditedScenes()).failed).toEqual([])); // autosave and Save all go through it
+    const name = [...project.files.keys()].find((file) => file.endsWith('.scene.json'))!.slice(0, -'.scene.json'.length);
+    await dom.waitFor(() => expect(document.querySelector(`option[value="file:${name}"]`)).toBeTruthy());
+    expect(chosen()).toBe(shipped);
+    expect(usePlantEdit.getState().editor).not.toBeNull();
+  });
+
+  describe('a shipped scene that was edited and saved goes on as the scene of the project it became', () => {
+    const chosen = () => (dom.screen.getByLabelText(dom.t('plant.panel.scene')) as HTMLSelectElement).value;
+    const click = (selector: string) => dom.act(async () => dom.fireEvent.click(document.querySelector(selector)!));
+    const saved = (project: ReturnType<typeof fakeProject>) =>
+      [...project.files.keys()].filter((file) => file.endsWith('.scene.json')).map((file) => file.slice(0, -'.scene.json'.length));
+    const open = async () => {
+      const project = fakeProject();
+      dom.patchStore(useIDEStore, { directoryHandle: project.root, loadedFiles: new Map() as never });
+      const { usePlantEdit, saveEditedScenes } = await import('../editSession');
+      const r = rig();
+      const { unmount } = dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
+      await ready();
+      const save = () => dom.act(async () => expect((await saveEditedScenes()).failed).toEqual([])); // Save all, autosave, close with Save
+      const place = (x: number) => dom.act(() => void usePlantEdit.getState().editor!.place(`belt-${x}`, 'belt', [x, 0, 4]));
+      const edit = async () => {
+        await dom.waitFor(() => expect(document.querySelector<HTMLButtonElement>('[data-plant-edit-scene]')?.disabled).toBe(false));
+        await click('[data-plant-edit-scene]');
+      };
+      const parts = () => (r.scenes.at(-1) as { parts: { id: string }[] }).parts.map((part) => part.id);
+      return { project, r, save, place, edit, parts, usePlantEdit, unmount };
+    };
+
+    it('four cycles of Edit scene, change, save and Done make one file, whichever comes first', async () => {
+      for (const last of ['Done', 'save']) {
+        const { project, save, place, edit, unmount } = await open();
+        for (let cycle = 1; cycle <= 4; cycle += 1) {
+          await edit();
+          place(cycle * 2);
+          if (last === 'Done') await save();
+          await click('[data-plant-edit-done]');
+          if (last === 'save') await save();
+          const [name] = saved(project);
+          expect(saved(project)).toHaveLength(1);
+          await dom.waitFor(() => expect(chosen()).toBe(`file:${name}`));
+        }
+        const text = project.files.get(`${saved(project)[0]}.scene.json`)!;
+        for (let cycle = 1; cycle <= 4; cycle += 1) expect(text).toContain(`"belt-${cycle * 2}"`);
+        unmount();
+      }
+    });
+
+    it('a notice says once, with the name, that the panel shows the scene of the person and that the next edits go there', async () => {
+      const said: string[] = [];
+      const stop = subscribeAnnouncements(() => said.push(announcementsSnapshot().polite.message));
+      const { project, save, place, edit } = await open();
+      useNotifications.getState().clear();
+      const notices = () => useNotifications.getState().items.filter((item) => item.detail === dom.t('plant.panel.goesOnDetail'));
+      await edit();
+      place(2);
+      await save();
+      expect(notices()).toEqual([]); // the panel is still on the scene being edited
+      await click('[data-plant-edit-done]');
+      const [name] = saved(project);
+      await dom.waitFor(() => expect(notices()).toHaveLength(1));
+      const title = dom.t('plant.panel.goesOn', { name: name! });
+      expect(notices()[0]).toMatchObject({ kind: 'save', status: 'success', title });
+      await ready();
+      expect(announcementsSnapshot().polite.message).toContain(title); // nothing said later took its place
+      await edit(); // an edit of the scene of the person moves nothing
+      place(4);
+      await save();
+      await click('[data-plant-edit-done]');
+      await ready();
+      expect(said.filter((message) => message.includes(title))).toHaveLength(1);
+      stop();
+    });
+
+    it('the notice comes after the result of the save that moved the panel, which would take its place', async () => {
+      const { registerSaveAllParticipant, saveAllDocuments } = await import('../../store/saveAll');
+      const { place, edit } = await open();
+      useNotifications.getState().clear();
+      const slow = registerSaveAllParticipant(async () => {
+        await Bun.sleep(150); // the scene is shown before every document is written
+        return { saved: 0, failed: [] };
+      });
+      await edit();
+      place(2);
+      await click('[data-plant-edit-done]');
+      const saving = saveAllDocuments().then(({ saved }) => {
+        expect(saved).toBe(1);
+        useNotifications.getState().report({ kind: 'save', status: 'success', title: 'Saved', details: 'output' }); // the command bar
+      });
+      await dom.waitFor(() => expect(chosen()).toStartWith('file:'));
+      await dom.act(async () => saving);
+      await dom.act(async () => Bun.sleep(20));
+      slow();
+      expect(useNotifications.getState().items.map((item) => item.detail)).toEqual([dom.t('plant.panel.goesOnDetail')]);
+      expect(announcementsSnapshot().polite.message).toContain(dom.t('plant.panel.goesOnDetail'));
+    });
+
+    it('the shipped scene stays in the chooser as it was, and editing it takes a free name', async () => {
+      const { project, save, place, edit, parts, usePlantEdit } = await open();
+      const shipped = chosen();
+      await edit();
+      place(2);
+      await save();
+      await click('[data-plant-edit-done]');
+      const [first] = saved(project);
+      await dom.waitFor(() => expect(chosen()).toBe(`file:${first}`));
+      await dom.waitFor(() => expect(parts()).toContain('belt-2'));
+      const text = project.files.get(`${first}.scene.json`);
+      await dom.act(async () => {
+        dom.fireEvent.change(dom.screen.getByLabelText(dom.t('plant.panel.scene')), { target: { value: shipped } });
+      });
+      await dom.waitFor(() => expect(parts()).not.toContain('belt-2'));
+      await edit();
+      expect(usePlantEdit.getState().sceneRef).toBe(shipped);
+      place(6);
+      await save();
+      expect(saved(project)).toEqual([first!, `${first} 2`]);
+      expect(project.files.get(`${first}.scene.json`)).toBe(text!);
+    });
+
+    it('a save while the plant runs neither stops it nor changes the scene; the panel goes on with the saved one after Stop', async () => {
+      const { project, r, save, place, edit } = await open();
+      const shipped = chosen();
+      await edit();
+      place(2);
+      await click('[data-plant-edit-done]');
+      await ready();
+      await dom.waitFor(() => expect(r.sessions.length).toBeGreaterThan(1));
+      const running = r.sessions.at(-1)!;
+      await dom.act(async () => running.start());
+      await save();
+      expect(saved(project)).toHaveLength(1);
+      expect(chosen()).toBe(shipped);
+      expect(running.stops).toBe(0);
+      await dom.act(async () => running.stop());
+      await dom.waitFor(() => expect(chosen()).toBe(`file:${saved(project)[0]}`));
+    });
+
+    it('LNK-008 a save while the plant feeds a board neither ends the mode nor changes the scene; the panel goes on after it', async () => {
+      const { compileMultiTaskProject } = await import('../../compiler');
+      const { connectionManager } = await import('../../runtime/connectionManager');
+      const { publishCommandState, resetCommandsForTest } = await import('../../commands/bus');
+      const { stopIoMode } = await import('../../store/ioModeStatus');
+      const { createFakeBoard } = await import('../board/fakeBoard');
+      const { isFeeding } = await import('./boardFeed');
+      const shipped = (path: string) => readFileSync(join(SCENES, '../projects/plant_build_belt_scene', path), 'utf8');
+      const { debugMap } = compileMultiTaskProject(JSON.parse(shipped('zplc.json')), [
+        { name: 'BeltToSensor.st', content: shipped('src/BeltToSensor.st'), language: 'ST' },
+      ]);
+      const board = createFakeBoard();
+      const port = connectionManager.plantBoardPort;
+      connectionManager.plantBoardPort = () => board.port;
+      try {
+        const { project, save, place, edit } = await open();
+        const before = chosen();
+        await edit();
+        place(2);
+        await click('[data-plant-edit-done]');
+        await ready();
+        dom.patchStore(useIDEStore, { debug: { ...useIDEStore.getState().debug, debugMap: debugMap as never } });
+        await dom.act(async () => publishCommandState({ mode: 'hardware', connected: true }));
+        await dom.waitFor(() => expect(document.querySelector('button[data-command="plant.feedBoard"]:not(:disabled)')).toBeTruthy());
+        await click('button[data-command="plant.feedBoard"]');
+        await click('[role="alertdialog"] button:last-of-type');
+        await dom.waitFor(() => expect(board.state.frames).toBeGreaterThan(2));
+        await save();
+        expect(saved(project)).toHaveLength(1);
+        const frames = board.state.frames;
+        await dom.waitFor(() => expect(board.state.frames).toBeGreaterThan(frames + 2));
+        expect({ feeding: isFeeding(), exits: board.state.exits, scene: chosen() }).toEqual({ feeding: true, exits: 0, scene: before });
+        await dom.act(() => stopIoMode());
+        await dom.waitFor(() => expect(chosen()).toBe(`file:${saved(project)[0]}`));
+      } finally {
+        connectionManager.plantBoardPort = port;
+        resetCommandsForTest();
+      }
+    });
+  });
+
   it('SCN-006 a name the project already holds, or a path, is refused and nothing is written', async () => {
     const project = fakeProject({ 'line.scene.json': sceneFiles('counted-queue').scene });
     dom.patchStore(useIDEStore, { directoryHandle: project.root });
@@ -804,6 +1015,7 @@ describe('the scene of the project itself (CRS-012)', () => {
         throw new Error('not found');
       },
       getFileHandle: async (name: string) => ({
+        getFile: absentFile,
         createWritable: async () => ({ write: async (value: string) => void written.set(name, value), close: async () => undefined }),
       }),
     } as unknown as FileSystemDirectoryHandle;
@@ -823,6 +1035,59 @@ describe('the scene of the project itself (CRS-012)', () => {
     expect(JSON.parse(written.get('scene.json')!).name).toBe('Belt to sensor');
     expect(written.has('plant-map.json')).toBe(true);
     expect(asked).not.toContain('scenes');
+  });
+
+  it('a scene that cannot be saved is said, with the reason (RB-11)', async () => {
+    const handle = {
+      getDirectoryHandle: async () => Promise.reject(new Error('not found')),
+      getFileHandle: async () => ({
+        getFile: absentFile,
+        createWritable: async () => Promise.reject(new Error('the disk is full')),
+      }),
+    } as unknown as FileSystemDirectoryHandle;
+    dom.patchStore(useIDEStore, {
+      directoryHandle: handle,
+      loadedFiles: new Map([
+        ['scene', { id: 'scene', name: 'scene.json', path: 'scene.json', content: sceneFiles('belt-to-sensor').scene }],
+      ]) as never,
+    });
+    const r = rig();
+    dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
+    await ready();
+    await dom.act(async () => dom.fireEvent.click(document.querySelector('[data-plant-save-scene]')!));
+    await dom.waitFor(() =>
+      expect(useNotifications.getState().items.at(-1)).toMatchObject({ kind: 'save', status: 'error', detail: 'the disk is full' }),
+    );
+  });
+
+  it('Save to project while a question about the scene is open says that it waits for the answer', async () => {
+    const written: string[] = [];
+    const handle = {
+      getDirectoryHandle: async () => Promise.reject(new Error('not found')),
+      getFileHandle: async (name: string) => ({
+        getFile: absentFile,
+        createWritable: async () => ({ write: async () => void written.push(name), close: async () => undefined }),
+      }),
+    } as unknown as FileSystemDirectoryHandle;
+    dom.patchStore(useIDEStore, {
+      directoryHandle: handle,
+      loadedFiles: new Map([
+        ['scene', { id: 'scene', name: 'scene.json', path: 'scene.json', content: sceneFiles('belt-to-sensor').scene }],
+      ]) as never,
+    });
+    const r = rig();
+    dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
+    await ready();
+    useNotifications.setState({ items: [] });
+    ask({ path: 'scene.json', name: 'scene.json', disk: '{}', scene: { mine: '{}' } });
+    try {
+      await dom.act(async () => dom.fireEvent.click(document.querySelector('[data-plant-save-scene]')!));
+      await dom.waitFor(() => expect(useNotifications.getState().items.at(-1)).toMatchObject({ kind: 'save', status: 'error' }));
+      expect(useNotifications.getState().items.at(-1)?.detail).toContain('scene.json');
+      expect(written).toEqual([]);
+    } finally {
+      useExternalConflicts.setState({ conflicts: [] });
+    }
   });
 
   it('a project whose root holds scene.json opens it as its scene although no file of it is open', async () => {
@@ -1034,6 +1299,7 @@ describe('one plant edit session and the plant toolbar (PLS-004, PLS-005, PLS-00
         throw new Error('not found');
       },
       getFileHandle: async (name: string) => ({
+        getFile: absentFile,
         createWritable: async () => ({ write: async () => void written.push(name), close: async () => {} }),
       }),
     } as unknown as FileSystemDirectoryHandle;
@@ -1299,7 +1565,7 @@ describe('a plant map saved by the map editor and the plant shown (FLW-005, SCN-
     const r = rig('ok', 'stopped');
     dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
     await dom.waitFor(() => expect(runPoint()).toBe('BeltToSensor.Run'));
-    await dom.act(async () => saveProjectPlantMap(root, saved));
+    await dom.act(async () => saveProjectPlantMap(root, saved, belt.map));
     await dom.waitFor(() => expect(runPoint()).toBe('BeltToSensor.RunSaved'));
   });
 
@@ -1311,7 +1577,7 @@ describe('a plant map saved by the map editor and the plant shown (FLW-005, SCN-
     const built = r.cores.length;
     const disposed = r.log.filter((line) => line.startsWith('dispose')).length;
     const session = r.sessions.at(-1)!;
-    await dom.act(async () => saveProjectPlantMap(root, saved));
+    await dom.act(async () => saveProjectPlantMap(root, saved, belt.map));
     await dom.settle();
     expect(r.cores.length).toBe(built);
     expect(r.log.filter((line) => line.startsWith('dispose'))).toHaveLength(disposed);
@@ -1320,5 +1586,62 @@ describe('a plant map saved by the map editor and the plant shown (FLW-005, SCN-
     expect(runPoint()).toBe('BeltToSensor.Run');
     await dom.act(async () => session.stop());
     await dom.waitFor(() => expect(runPoint()).toBe('BeltToSensor.RunSaved'));
+  });
+
+  it('an edited scene of the project is shown from its files again once it was saved and its map was written since', async () => {
+    const root = project();
+    const r = rig('ok', 'stopped');
+    const { usePlantEdit, saveEditedScenes } = await import('../editSession');
+    dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
+    await dom.waitFor(() => expect(runPoint()).toBe('BeltToSensor.Run'));
+    await dom.act(async () => dom.fireEvent.click(document.querySelector('[data-plant-edit-scene]')!));
+    dom.act(() => void usePlantEdit.getState().editor!.place('belt-x', 'belt', [4, 0, 4]));
+    await dom.act(async () => dom.fireEvent.click(document.querySelector('[data-plant-edit-done]')!));
+    await dom.act(async () => void (await saveEditedScenes()));
+    const parts = () => usePlantChoice.getState().shown?.scene.parts.length;
+    const edited = parts();
+    await dom.act(async () => saveProjectPlantMap(root, saved, usePlantChoice.getState().shown!.mapOnDisk));
+    await dom.waitFor(() => expect(runPoint()).toBe('BeltToSensor.RunSaved'));
+    expect(parts()).toBe(edited);
+    // and an edit that begins now goes on from the saved bindings, with no question
+    await dom.act(async () => dom.fireEvent.click(document.querySelector('[data-plant-edit-scene]')!));
+    dom.act(() => void usePlantEdit.getState().editor!.place('belt-y', 'belt', [8, 0, 8]));
+    await dom.act(async () => expect((await saveEditedScenes()).failed).toEqual([]));
+    expect(await (await root.getFileHandle('plant-map.json')).getFile().then((file) => file.text())).toContain('RunSaved');
+  });
+});
+
+describe('Plant I/O mode in the plant panel (LNK-008)', () => {
+  it('LNK-008 the question names the unbound inputs and the network of the project that is open', async () => {
+    const { compileMultiTaskProject } = await import('../../compiler');
+    const { connectionManager } = await import('../../runtime/connectionManager');
+    const { publishCommandState, resetCommandsForTest } = await import('../../commands/bus');
+    const { createFakeBoard } = await import('../board/fakeBoard');
+    const shipped = (path: string) => readFileSync(join(SCENES, '../projects/plant_build_belt_scene_starter', path), 'utf8');
+    const config = { ...JSON.parse(shipped('zplc.json')), communication: { modbus: { enabled: true } } };
+    const { debugMap } = compileMultiTaskProject(config, [
+      { name: 'BeltToSensor.st', content: shipped('src/BeltToSensor.st'), language: 'ST' },
+    ]);
+    const file = (name: string) => [name, { id: name, name, path: name, content: shipped(name) }] as const;
+    dom.patchStore(useIDEStore, {
+      loadedFiles: new Map([file('scene.json'), file('plant-map.json')]) as never,
+      projectConfig: config,
+      debug: { ...useIDEStore.getState().debug, debugMap: debugMap as never },
+    });
+    const port = connectionManager.plantBoardPort;
+    connectionManager.plantBoardPort = () => createFakeBoard().port;
+    try {
+      publishCommandState({ mode: 'hardware', connected: true });
+      const r = rig('ok', 'stopped');
+      const { user } = dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
+      await user.click(await dom.screen.findByRole('button', { name: dom.t('command.plant.feedBoard') }));
+      const said = dom.screen.getByRole('alertdialog').textContent;
+      expect(said).toContain('EyeFar (%IX0.1)');
+      expect(said).toContain(dom.t('plantIo.confirm.network'));
+      await user.click(dom.screen.getByRole('button', { name: dom.t('plant.ioMode.cancel') }));
+    } finally {
+      connectionManager.plantBoardPort = port;
+      resetCommandsForTest();
+    }
   });
 });

@@ -10,6 +10,7 @@ import { LESSON_INDEX } from '../generated/lessonIndex';
 import type { DebugController } from '../hooks/useDebugController';
 import { useT } from '../i18n';
 import { PlantPanel, type PlantPanelProps } from '../plant/ui/PlantPanel';
+import { useHeldPlant } from '../plant/ui/heldPlant';
 import { useProjectSceneTexts, useProjectScenes } from '../plant/ui/usePlantSession';
 import { PlantLivePanel } from '../plants/PlantLivePanel';
 import { resolvePlantMap } from '../plants/plantMap';
@@ -40,18 +41,21 @@ function PlantDocumentView({ controller, visible, deps }: PlantDocumentProps) {
   const { t } = useT();
   const debugMap = useIDEStore((state) => state.debug.debugMap);
   const rootScene = useProjectSceneTexts().scene !== undefined;
-  const savedScenes = useProjectScenes().names.length > 0;
+  const savedScenes = useProjectScenes().length > 0;
   // A person asked for a scene: shipped, empty or saved (SCN-001, SCN-016); the scene panel stays until the project changes.
   const [asked, setAsked] = useState(false);
-  const sceneOpen = rootScene || savedScenes || asked;
+  const feeding = useHeldPlant() !== undefined;
+  const sceneOpen = rootScene || savedScenes || asked || feeding;
   const presentation = useWorkspaceTestResult((state) => state.presentation);
   const [view, setView] = useState<'live' | 'replay'>('live');
   // "Replay" on a result asks for the recording: the request switches the view once, and the toggle stays free after it (TST-007)
   const replayRequests = usePlantDocument((state) => state.replayRequests);
-  const [seenReplay, setSeenReplay] = useState(replayRequests);
-  if (seenReplay !== replayRequests) {
-    setSeenReplay(replayRequests);
-    setView('replay');
+  // and "Show the plant" asks for the plant itself, which may be feeding a board (LNK-008)
+  const requests = usePlantDocument((state) => state.requests);
+  const [seen, setSeen] = useState({ requests, replayRequests });
+  if (seen.requests !== requests || seen.replayRequests !== replayRequests) {
+    setSeen({ requests, replayRequests });
+    setView(seen.replayRequests !== replayRequests ? 'replay' : 'live');
   }
 
   // The live plant of 2.0 exists when a lesson mapping binds to every I/O point of the loaded program, as `PlantLivePanel` decides.

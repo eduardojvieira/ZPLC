@@ -33,6 +33,7 @@ export function ProjectExplorer() {
           size="sm"
           variant="ghost"
           className="h-auto min-w-0 whitespace-normal text-left"
+          data-project-settings
           data-command="project.settings"
           onClick={() => runCommand('project.settings')}
         >

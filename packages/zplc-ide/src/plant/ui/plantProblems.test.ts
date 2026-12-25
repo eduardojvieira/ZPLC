@@ -59,7 +59,9 @@ describe('the problems of the plant in the Problems tab (SCN-015, PLS-005)', () 
     expect(useShellLayout.getState().activityView).toBe('plant');
     // an unbound signal of the plant map is an entry of the same source, and opens its row
     dom.act(() => usePlantMapProblems.getState().publish([{ signal: 'Belt1.run', kind: 'unbound', message: 'Belt1.run is not bound' }]));
-    await user.click(dom.within(section).getByRole('button', { name: /Belt1\.run is not bound/ }));
+    const row = dom.within(section).getByRole('button', { name: /Belt1\.run is not bound/ });
+    expect(row.textContent).toContain(dom.t('configEditor.plantMap.title')); // its source is the map, not the program
+    await user.click(row);
     expect(usePlantMapProblems.getState().row?.signal).toBe('Belt1.run');
   });
 });

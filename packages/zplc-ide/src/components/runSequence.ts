@@ -4,6 +4,7 @@
  * the first step that fails or is cancelled and runs nothing after it; a plan that is an offer or nothing opens no notice.
  */
 import { t } from '../i18n';
+import { plantRunText } from '../plant/editor/mapProblemText';
 import type { RunPlan, RunStep } from '../runtime/runPlan';
 import type { NotificationResult } from '../store/notifications';
 
@@ -71,8 +72,8 @@ export async function runSequence(
       notice.finish(id, {
         kind: 'run',
         status: 'error',
-        title: t('studio.flow.stopped', { step: stepTitle(step, plantBound) }),
-        detail: message,
+        title: step === 'run' ? t('studio.flow.didNotStart') : t('studio.flow.stopped', { step: stepTitle(step, plantBound) }),
+        detail: plantRunText(message, t),
         details: step === 'build' ? 'problems' : 'output',
       });
       return { failedAt: step, message };

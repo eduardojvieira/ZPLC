@@ -79,7 +79,7 @@ Ahora una pulsación sube un piso. Para subir otro piso debe soltar el pulsador 
 - Esperar un flanco de una señal que el PLC nunca ve en los dos estados. Una señal que está activa menos de un ciclo puede perderse. Las entradas reales también rebotan, y un pulsador que rebota produce varios flancos.
 
 > [!WARNING]
-> Un contacto de flanco convierte una señal en un pulso dentro del programa. No hace segura una máquina: una parada de emergencia se cablea en hardware y nunca depende del programa del PLC.
+> Un contacto de flanco convierte una señal en un pulso dentro del programa. No hace segura una máquina: un paro de emergencia se cablea en hardware y nunca depende del programa del PLC.
 
 ## Compruébelo usted
 

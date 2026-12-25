@@ -1,16 +1,16 @@
 ---
-title: "Piezas de la planta: panel"
+title: "Componentes de la planta: panel"
 sidebar_label: "Panel"
-description: "Los ajustes, las señales y las acciones de falla de cada pieza de esta familia: pulsador, piloto luminoso, selector, paro de emergencia, potenciómetro, torre de luces e indicador numérico."
+description: "Los ajustes, las señales y las acciones de falla de cada componente de esta familia: pulsador, piloto luminoso, selector, paro de emergencia, potenciómetro, torre de luces e indicador numérico."
 tags: [reference, generated]
 toc_max_heading_level: 2
 ---
 
-# Piezas de la planta: panel
+# Componentes de la planta: panel
 
 {/* >>> GENERATED (tools/docs/plant-parts-reference.ts): plant/parts/panel. Do not edit. >>> */}
 
-El nombre de una señal en una planta es el nombre dado a la pieza, un punto y la señal que figura aquí.
+El nombre de una señal en una planta es el nombre dado al componente, un punto y la señal que figura aquí.
 
 ## Pulsador
 

@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Duplique EmitterA en la lista de piezas en lugar de añadir uno nuevo: la copia conserva su altura y su límite de tres cajas. Llámelo EmitterB, llévelo al inicio del alimentador B, en X 0, Z 2, y gírelo como está girado ese alimentador. Luego enlace su señal con MergeLines.EmitB en la tabla de señales; {{ui:learn.check}} lee los nombres letra por letra. Termine con {{ui:plantEditor.done}} y {{ui:plant.panel.saveToProject}}."
+      "text": "Duplique EmitterA en la lista de componentes en lugar de agregar uno nuevo: la copia conserva su altura y su límite de tres cajas. Llámelo EmitterB, llévelo al inicio del alimentador B, en X 0, Z 2, y gírelo como está girado ese alimentador. Luego enlace su señal con MergeLines.EmitB en la tabla de señales; {{ui:learn.check}} lee los nombres letra por letra. Termine con {{ui:plantEditor.done}} y {{ui:plant.panel.saveToProject}}."
     }
   ],
   "faultCases": [

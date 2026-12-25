@@ -1,7 +1,7 @@
 ---
 title: 'Paletizador de capas'
 sidebar_label: 'Paletizador de capas'
-description: 'La escena layer-palletizer: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena layer-palletizer: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -18,9 +18,9 @@ Forme capas de cuatro cajas con un paletizador de capas y apile tres capas sobre
 
 Una secuencia de estación hecha de varios pasos de máquina, contada por capa y por tarima.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Cinta transportadora | 1 |
 | Emisor de piezas | 2 |
@@ -83,7 +83,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/layer-palletizer <<< */}
 

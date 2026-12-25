@@ -43,14 +43,22 @@ import { buildMenuTemplate, describeApplicationMenu, type MenuCategory, type Men
 import { createShellPreferencesStore, windowSurface, type ShellPreferences } from './shellPreferences.js';
 import { migrateUserData } from './userDataMigration.js';
 import { createCloseGuard } from './closeGuard.js';
-import { completeGuardedAction, createReloadRequest, guardReloadChord, guardWindowClose } from './windowGuards.js';
+import { completeGuardedAction, createReloadRequest, guardReloadChord, guardWindowClose, tellMinimised } from './windowGuards.js';
 import { createProjectFiles } from './projectFiles.js';
+import { offerReloadAfterCrash } from './rendererCrash.js';
 import { createIpcHandlers, type RendererOwner, type ToolApiModule } from './ipcHandlers.js';
 import { resolveMcpCommand } from '../shared/mcpCommand.js';
 import { spawnAllowed, spawnVector } from '../shared/spawnAllowList.js';
 import { createToolWorkerHost, type ToolWorkerProcess } from './toolWorkerHost.js';
 import { registerIpcHandlers } from './ipcRegistry.js';
-import { CLOSE_GUARD_CHANNEL, MENU_CHANNEL, PORT_CHOICE_CHANNEL, NATIVE_SIMULATION_CHANNEL, PROJECT_FILES_EVENT } from './ipcContract.js';
+import {
+  CLOSE_GUARD_CHANNEL,
+  MENU_CHANNEL,
+  PORT_CHOICE_CHANNEL,
+  NATIVE_SIMULATION_CHANNEL,
+  PROJECT_FILES_EVENT,
+  WINDOW_VIEW_CHANNEL,
+} from './ipcContract.js';
 import { createProjectWatcher } from './projectWatcher.js';
 import {
   DEFAULT_DEVELOPMENT_RENDERER_PORT,
@@ -107,6 +115,7 @@ const projectFiles = createProjectFiles(chooseProjectDirectory, () => recentProj
   getWindow: () => mainWindow,
   isPackaged: app.isPackaged,
   env: process.env,
+  t: (key) => say(key),
 });
 const toolApiUrl = pathToFileURL(path.join(__dirname, '..', 'toolApi.js')).href;
 /** The command registry's menu data, bundled from src/commands/menuEntry.ts by `electron:compile` (UX-014, UX-015). */
@@ -118,6 +127,8 @@ interface CommandMenuModule {
   menuTranslator(locale: ShellPreferences['language']): (key: string) => string;
 }
 let commandMenu: CommandMenuModule | null = null;
+/** A text of the catalogs in the language of the window, for the dialogs of the operating system. */
+const say = (key: string): string => commandMenu?.menuTranslator(shellPreferences.get().language)(key) ?? key;
 const shellPreferences = createShellPreferencesStore(app.getPath('userData'));
 
 /**
@@ -263,7 +274,7 @@ async function chooseProjectDirectory(ownerId: number): Promise<string | null> {
     const answer = readFolderDialogHook(app.isPackaged, process.env);
     if (answer !== undefined) return answer;
   }
-  const result = await dialog.showOpenDialog(win, { title: 'Choose project folder', properties: ['openDirectory', 'createDirectory'] });
+  const result = await dialog.showOpenDialog(win, { title: say('native.chooseFolder'), properties: ['openDirectory', 'createDirectory'] });
   return result.canceled ? null : (result.filePaths[0] ?? null);
 }
 
@@ -328,6 +339,7 @@ function createWindow(): void {
       contextIsolation: true,
       sandbox: true,
       webSecurity: true,
+      spellcheck: false,
       preload: path.join(__dirname, '..', 'preload.cjs'),
     },
     // macOS specific
@@ -371,6 +383,14 @@ function createWindow(): void {
 
   webContents.on('render-process-gone', () => revokeRendererOwner(ownerWebContentsId));
   webContents.on('render-process-gone', () => closeGuard.release());
+  webContents.on('render-process-gone', (_event, { reason }) => {
+    void offerReloadAfterCrash(reason, {
+      t: (key) => commandMenu?.menuTranslator(shellPreferences.get().language)(key) ?? key,
+      ask: async (options) => (await dialog.showMessageBox(win, options)).response,
+      reload: () => webContents.reload(),
+      alive: () => !win.isDestroyed(),
+    });
+  });
   mainWindow.on('unresponsive', () => closeGuard.release());
   mainWindow.on('responsive', () => closeGuard.resume());
   webContents.on('destroyed', () => revokeRendererOwner(ownerWebContentsId));
@@ -408,6 +428,9 @@ function createWindow(): void {
 
   // Closing with modified files asks first: save, discard or cancel (cancel keeps the window).
   guardWindowClose(mainWindow, closeGuard, askRendererBeforeLosingWork);
+  tellMinimised(mainWindow, () => {
+    if (!webContents.isDestroyed()) webContents.send(WINDOW_VIEW_CHANNEL.MINIMISED);
+  });
 
   // Handle window close
   mainWindow.on('closed', () => {
@@ -582,14 +605,12 @@ function setupIPC(): void {
       if (!ownerWindow) throw new Error('Request denied');
       const response = await dialog.showMessageBox(ownerWindow, {
         type: 'warning',
-        title: 'Build runtime firmware locally',
-        buttons: ['Cancel', 'Build locally'],
+        title: say('native.firmware.title'),
+        buttons: [say('native.firmware.cancel'), say('native.firmware.build')],
         defaultId: 0,
         cancelId: 0,
-        message: `Build runtime firmware for ${ideId}?`,
-        detail:
-          'This runs west/CMake/Kconfig/Python from the selected checkout on this computer. Only continue if you trust it. It creates ' +
-          'and removes a temporary build directory. It does not flash, deploy, connect to hardware, or qualify hardware.',
+        message: say('native.firmware.question').replace('{board}', () => ideId),
+        detail: say('native.firmware.detail'),
       });
       return response.response === 1;
     },
@@ -620,6 +641,10 @@ function setupIPC(): void {
 app
   .whenReady()
   .then(async () => {
+    // ZPLC asks nothing of another machine by itself (NT-01). Off alone, here or in the window, the spelling checker of Chromium still
+    // fetches its dictionary from Google on the first start (measured on Linux); with no language there is nothing to fetch.
+    session.defaultSession.setSpellCheckerEnabled(false);
+    session.defaultSession.setSpellCheckerLanguages([]);
     const toolApi = (await import(toolApiUrl)) as Pick<ToolApiModule, 'isToolExecutionEnvelope'>;
     await toolExecutionAudit.open(app.getPath('userData'), toolApi.isToolExecutionEnvelope);
     // the classroom setting is read from <userData> on every request, fail closed;
@@ -643,7 +668,7 @@ app
       /* a leftover file is harmless */
     }
     try {
-      await recoveryStore.prune(new Set((await recentProjects.list()).map((entry) => entry.id)));
+      await recoveryStore.prune();
     } catch {
       /* a leftover file is harmless */
     }

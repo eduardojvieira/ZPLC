@@ -68,7 +68,7 @@ export function resetCommandsForTest(): void {
   commandState = INITIAL_COMMAND_STATE;
 }
 
-const subscribe = (listener: () => void): (() => void) => {
+export const subscribeCommandState = (listener: () => void): (() => void) => {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
@@ -76,5 +76,5 @@ const subscribe = (listener: () => void): (() => void) => {
 };
 
 export function useCommandState(): CommandState {
-  return useSyncExternalStore(subscribe, getCommandState, getCommandState);
+  return useSyncExternalStore(subscribeCommandState, getCommandState, getCommandState);
 }

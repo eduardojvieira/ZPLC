@@ -1,3 +1,4 @@
+#include "zplc_crc32.h"
 #include "zplc_isa.h"
 #include "zplc_loader.h"
 
@@ -744,6 +745,61 @@ static void test_build_identity(void) {
   expect_rejection(file, length, ZPLC_LOADER_ERR_SEGMENT, "a second BUILD segment is rejected");
 }
 
+/* Gives an identified program its real identity, the CRC-32 of CODE and TASK, and seals it, as the compiler does. */
+static size_t make_real_program(uint8_t *file, uint8_t opcode) {
+  const size_t length = make_identified_program(file, 1U, ZPLC_BUILD_ENTRY_SIZE, 1U);
+  const size_t code_offset = ZPLC_FILE_HEADER_SIZE + 3U * ZPLC_SEGMENT_ENTRY_SIZE;
+
+  file[code_offset] = opcode;
+  write_u32_le(file + length - ZPLC_BUILD_ENTRY_SIZE, zplc_crc32(file + code_offset, length - ZPLC_BUILD_ENTRY_SIZE - code_offset));
+  refresh_crc(file, length);
+  return length;
+}
+
+/* The CRC-32 of an identified program is the same for every program of its size, header word and whole file alike. That says
+ * nothing about which program it is, and it still tells a damaged one: damage does not bring the build identity that fits. */
+static void test_a_damaged_transfer_is_detected(void) {
+  static uint8_t sent[256];
+  static uint8_t other[256];
+  static uint8_t received[256];
+  const size_t length = make_real_program(sent, OP_HALT);
+  const size_t code_offset = ZPLC_FILE_HEADER_SIZE + 3U * ZPLC_SEGMENT_ENTRY_SIZE;
+  const uint32_t announced = zplc_crc32(sent, length); /* what PROGRAM_BEGIN carries */
+  zplc_program_view_t view;
+  size_t at;
+  unsigned bit;
+  unsigned admitted = 0U;
+  unsigned transferred = 0U;
+
+  CHECK(zplc_loader_verify(sent, length, workspace, sizeof(workspace), &view) == ZPLC_LOADER_OK, "the program as sent is accepted");
+  CHECK(make_real_program(other, OP_RET) == length && memcmp(sent, other, length) != 0 && zplc_crc32(other, length) == announced,
+        "another program of its size has the same CRC-32");
+
+  memcpy(received, sent, length);
+  received[code_offset] ^= 0x01U;
+  expect_rejection(received, length, ZPLC_LOADER_ERR_CRC32, "a changed byte in CODE is refused");
+  memcpy(received, sent, length);
+  received[length - 1U] ^= 0x80U;
+  expect_rejection(received, length, ZPLC_LOADER_ERR_CRC32, "a changed byte in the build identity is refused");
+  memcpy(received, sent, length);
+  received[24U] ^= 0x01U; /* the entry point */
+  expect_rejection(received, length, ZPLC_LOADER_ERR_CRC32, "a changed byte in the header is refused");
+  memcpy(received, sent, length);
+  received[code_offset] = other[code_offset];
+  expect_rejection(received, length, ZPLC_LOADER_ERR_CRC32, "the CODE of one program with the end of another is refused");
+
+  for (at = 0U; at < length; at++) {
+    for (bit = 0U; bit < 8U; bit++) {
+      memcpy(received, sent, length);
+      received[at] ^= (uint8_t)(1U << bit);
+      admitted += zplc_loader_verify(received, length, workspace, sizeof(workspace), &view) == ZPLC_LOADER_OK ? 1U : 0U;
+      transferred += zplc_crc32(received, length) == announced ? 1U : 0U;
+    }
+  }
+  CHECK(admitted == 0U, "no flipped bit of the file passes the loader");
+  CHECK(transferred == 0U, "and none passes the CRC-32 that the transfer announced");
+}
+
 /* RT-023: the declared safe values travel in a SAFE segment of entries
  * {offset u16, bit u8, value u8}. `entries` are written once per segment,
  * `segments` times. */
@@ -891,6 +947,7 @@ int main(void) {
   test_draft_counter();
   test_declared_call_depth();
   test_build_identity();
+  test_a_damaged_transfer_is_detected();
   test_declared_safe_values();
   if (failures != 0)
     return 1;
