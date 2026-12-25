@@ -215,7 +215,7 @@ describe('LNG-031 the table of variables', () => {
     await user.selectOptions(field('Sección de Lamp'), 'outputs');
     expect(dom.screen.getByRole('alert').textContent).toBe(
       '%IX0.0 no es una dirección que esta variable pueda tener. La compilación dice: ' +
-        "Variable 'Lamp' (outputs): su dirección debe comenzar con %Q. Primero quite o cambie su dirección.",
+        "Variable 'Lamp' (Salida): su dirección debe comenzar con %Q. Primero quite o cambie su dirección.",
     );
   });
 });
@@ -290,6 +290,24 @@ describe('LNG-033 the selected element of a chart', () => {
     await user.tab();
     expect(dom.screen.getByRole('alert').textContent).toContain('Pump');
     expect(current.actions[0].body).toBe('Pump := TRUE;');
+  });
+
+  it('says in Spanish, with the name of the step, why a time is not taken', async () => {
+    const step = {
+      id: 'step_seen',
+      name: 'SEEN',
+      isInitial: true,
+      position: { x: 0, y: 0 },
+      actions: [{ qualifier: 'L', actionName: 'A', time: 'T#2s' }],
+    };
+    const { user } = show('SFC', { steps: [step], actions: [{ id: 'a', name: 'A', type: 'ST', body: ';' }] }, 'es');
+    select('step:step_seen');
+    await user.click(dom.screen.getByRole('button', { name: 'Paso SEEN' }));
+    await user.clear(field('Tiempo: A'));
+    await user.type(field('Tiempo: A'), '2{Enter}');
+    expect(dom.screen.getByRole('alert').textContent).toMatch(
+      / La compilación dice: El tiempo de una acción L del paso 'SEEN' no es válido: T#2$/,
+    );
   });
 
   it('says in Spanish what the build would refuse in a body', async () => {

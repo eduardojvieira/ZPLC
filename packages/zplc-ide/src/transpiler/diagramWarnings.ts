@@ -89,6 +89,28 @@ function functionBlocks(blocks: Row[], connections: Row[], tell: Tell): void {
   }
 }
 
+/** A condition without the spaces, the letter case and the parentheses around the whole of it, none of which change what it says. */
+function bare(condition: unknown): string {
+  let text = String(condition).trim().replace(/\s+/g, ' ').toUpperCase();
+  const whole = (): boolean => {
+    let depth = 0;
+    return (
+      text.startsWith('(') &&
+      [...text].every((char, at) => (depth += char === '(' ? 1 : char === ')' ? -1 : 0) > 0 || at === text.length - 1)
+    );
+  };
+  while (whole()) text = text.slice(1, -1).trim();
+  return text;
+}
+/** What a condition denies when it is only that: `NOT Ready`, `NOT (Ready AND Go)`. */
+function denied(condition: unknown): string | undefined {
+  const rest = /^NOT\b(.*)$/.exec(bare(condition))?.[1]?.trim();
+  return rest !== undefined && (/^[\w.]+$/.test(rest) || bare(rest) !== rest) ? bare(rest) : undefined;
+}
+/** One condition is the other one denied, so they are never both true. A condition written in another way is not judged. */
+const opposite = (one: Row, other: Row): boolean =>
+  denied(one.condition) === bare(other.condition) || denied(other.condition) === bare(one.condition);
+
 function chart(steps: Row[], transitions: Row[], tell: Tell): void {
   const entered = new Set(transitions.flatMap(({ toStep, toSteps }) => [toStep, ...(Array.isArray(toSteps) ? toSteps : [])]));
   const initial = steps.filter((step) => step.isInitial === true);
@@ -102,7 +124,9 @@ function chart(steps: Row[], transitions: Row[], tell: Tell): void {
   transitions.forEach((later, index) => {
     const told = (other: Row): boolean =>
       typeof other.priority === 'number' && typeof later.priority === 'number' && other.priority !== later.priority;
-    const rival = transitions.slice(0, index).find((other) => leaves(other).some((step) => leaves(later).includes(step)) && !told(other));
+    const rival = transitions
+      .slice(0, index)
+      .find((other) => leaves(other).some((step) => leaves(later).includes(step)) && !told(other) && !opposite(other, later));
     if (rival)
       tell(
         `Transition '${String(later.id)}' leaves the same step as transition '${String(rival.id)}', and no priority says which is ` +

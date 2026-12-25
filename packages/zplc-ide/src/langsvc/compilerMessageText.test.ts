@@ -8,6 +8,8 @@ import { checkProject } from '@zplc/compiler';
 
 import { box, coil, contact, ldFile, rungsFile, variable } from '../transpiler/ldFunctionFixture';
 import { compileSingleFileWithTask, transpileToST } from '../compiler/index';
+import type { FBDModel } from '../models/fbd';
+import { INTEGER_LITERAL, judgeConnection, pinTypeProblem } from '../models/pinTypes';
 import { diagramWarnings } from '../transpiler/diagramWarnings';
 import { compilerMessageText, matchedTemplate, type TemplateKey } from './compilerMessageText';
 
@@ -46,6 +48,19 @@ function ldRungs(rungs: Rungs, wires: Record<string, boolean> = {}): string[] {
     model.rungs[0]!.grid[row!]![col!]!.hasWire = hasWire;
   }
   return transpileToST(JSON.stringify(model), 'LD').errors;
+}
+/** Why the editor refuses a wire from an output of one type to an input of another. */
+function refusedWire(from: string, to: string, change: { type?: string; pin?: string; to?: string; taken?: boolean } = {}): string {
+  const wire = { from: { block: 'from', port: 'OUT' }, to: { block: 'to', port: 'IN' } };
+  const model = {
+    variables: { local: [], outputs: [] },
+    blocks: [
+      { id: 'from', type: 'TON', outputs: [{ name: 'OUT', type: from }] },
+      { id: 'to', type: change.type ?? 'TON', inputs: [{ name: 'IN', type: to }], outputs: [{ name: 'OUT', type: to }] },
+    ],
+    connections: change.taken ? [{ id: 'w', ...wire }] : [],
+  } as unknown as FBDModel;
+  return judgeConnection(model, wire.from, { block: change.to ?? 'to', port: change.pin ?? 'IN' }).reason ?? '';
 }
 /** An empty diagram of the language that declares this variable. */
 const declaring = (language: 'LD' | 'FBD' | 'SFC', one: Json, section = 'local') =>
@@ -257,19 +272,19 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
   // what is wrong with a declaration (LNG-031)
   'compiler.variableType': [
     () => variables('LD', { name: 'Lamp', type: 'BOLO' }),
-    ["Variable 'Lamp' (local): el tipo 'BOLO' no se admite en LD"],
+    ["Variable 'Lamp' (Local): el tipo 'BOLO' no se admite en LD"],
   ],
   'compiler.variableArea': [
     () => variables('LD', { name: 'Lamp', type: 'BOOL', address: '%IX0.0' }),
-    ["Variable 'Lamp' (local): su dirección debe comenzar con %M"],
+    ["Variable 'Lamp' (Local): su dirección debe comenzar con %M"],
   ],
   'compiler.variableAddress': [
     () => variables('LD', { name: 'Lamp', type: 'BOOL', address: '%Z' }),
-    ["Variable 'Lamp' (local): su dirección no es válida: %Z"],
+    ["Variable 'Lamp' (Local): su dirección no es válida: %Z"],
   ],
   'compiler.address': [
     () => variables('FBD', { name: 'Lamp', type: 'BOOL', address: '%Z' }),
-    ["Variable 'Lamp' (local): Esta dirección no es válida: %Z"],
+    ["Variable 'Lamp' (Local): Esta dirección no es válida: %Z"],
   ],
   'compiler.bitAddress': [
     () => built({ name: 'Lamp', type: 'INT', address: '%MX0.0' }),
@@ -280,7 +295,7 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
   'compiler.blockInitial': [() => variables('LD', { name: 'Hold', type: 'TON', initialValue: 1 }), ["El bloque 'Hold' no lleva valor"]],
   'compiler.initialNone': [
     () => variables('LD', { name: 'Lamp', type: 'BOOL', initialValue: true }, 'outputs'),
-    ["Variable 'Lamp' (outputs): en esta sección no lleva valor inicial"],
+    ["Variable 'Lamp' (Salida): en esta sección no lleva valor inicial"],
   ],
   'compiler.initialLiteral': [() => variables('LD', { name: 'B', type: 'BYTE', initialValue: 2.5 }), ['debe ser un literal BYTE']],
   'compiler.initialNotLiteral': [() => variables('LD', { name: 'B', type: 'BYTE', initialValue: 'x' }), ["'x' no es un literal BYTE"]],
@@ -301,9 +316,9 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
   'compiler.sfcComment': [() => variables('SFC', { name: 'Lamp', type: 'BOOL', comment: 'a *) b' }), ['de la variable Lamp no puede']],
   'compiler.fbdComment': [() => variables('FBD', { name: 'Lamp', type: 'BOOL', comment: 'a *) b' }), ['no puede contener (* ni *)']],
   'compiler.variableComment': [() => variables('LD', { name: 'Lamp', type: 'BOOL', comment: 'a *) b' }), ['no puede contener (* ni *)']],
-  'compiler.ldName': [() => variables('LD', { name: 'IF', type: 'BOOL' }), ["El nombre 'IF' (local) no es un identificador"]],
-  'compiler.ldTypeName': [() => variables('LD', { name: 'Lamp', type: '2x' }), ["El tipo '2x' (local) no es un identificador"]],
-  'compiler.fbdName': [() => variables('FBD', { name: '2L', type: 'BOOL' }), ["Variable '2L' (local): su nombre no es un identificador"]],
+  'compiler.ldName': [() => variables('LD', { name: 'IF', type: 'BOOL' }), ["El nombre 'IF' (Local) no es un identificador"]],
+  'compiler.ldTypeName': [() => variables('LD', { name: 'Lamp', type: '2x' }), ["El tipo '2x' (Local) no es un identificador"]],
+  'compiler.fbdName': [() => variables('FBD', { name: '2L', type: 'BOOL' }), ["Variable '2L' (Local): su nombre no es un identificador"]],
   'compiler.fbdTypeName': [() => variables('FBD', { name: 'Lamp', type: '2x' }), ["'2x' no es el nombre de un tipo"]],
   'compiler.sfcName': [() => variables('SFC', { name: '2L', type: 'BOOL' }), ['debe ser un identificador']],
   'compiler.sfcKeyword': [() => variables('SFC', { name: 'IF', type: 'BOOL' }), ['es una palabra reservada']],
@@ -428,6 +443,53 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
       ),
     ["no lee la entrada 'X'", 'Quite el cable o llévelo a MN, IN, MX'],
   ],
+  'compiler.wireNotReadChain': [
+    () =>
+      fbd(
+        [
+          { id: 'v', type: 'variable', variableName: 'N' },
+          { id: 'm', type: 'MAX', inputs: ['IN1', 'IN2', 'IN3'].map((name) => ({ name, type: 'INT' })) },
+        ],
+        ['v', 'm', 'IN1'],
+        ['v', 'm', 'IN2'],
+        ['v', 'm', 'IN3'],
+      ),
+    ["no lee la entrada 'IN3'", 'encadene otro bloque MAX: cada uno lee dos'],
+  ],
+  'compiler.sfcTimeLiteral': [
+    () => sfc({ step: { actions: [{ qualifier: 'L', actionName: 'a1', time: 'T#2' }] } }),
+    ["El tiempo de una acción L del paso 's1' no es válido: T#2"],
+  ],
+  'compiler.sfcTimePrefix': [
+    () => sfc({ step: { actions: [{ qualifier: 'L', actionName: 'a1', time: '2s' }] } }),
+    ["del paso 's1' se escribe T#2s, y dice 2s"],
+  ],
+  'compiler.sfcAlias': [() => sfc({ step: { name: 'S2' } }), ["Dos pasos comparten el nombre 's2'"]],
+  'compiler.branchInvalidId': [
+    () => ldRungs([{ cols: 1, grid: [[coil('k', 'Lamp')]], branches: branch(9) }]),
+    ["Una rama del peldaño 'r1' no es válida ('b1' en el archivo)"],
+  ],
+  'compiler.branchInvalid': [
+    () => ldRungs([{ cols: 1, grid: [[coil('k', 'Lamp')]], branches: [{}] }]),
+    ["Una rama del peldaño 'r1' no es válida: quítela"],
+  ],
+  // why a wire is refused while it is drawn
+  'compiler.wireEndGone': [() => refusedWire('BOOL', 'BOOL', { to: 'gone' }), ['un extremo del cable no está en el diagrama']],
+  'compiler.wireOutputs': [() => refusedWire('BOOL', 'BOOL', { pin: 'OUT' }), ['dos salidas no se unen']],
+  'compiler.wireEnds': [() => refusedWire('BOOL', 'BOOL', { pin: 'none' }), ['un cable une una salida con una entrada']],
+  'compiler.wireTaken': [() => refusedWire('BOOL', 'BOOL', { taken: true }), ["la entrada 'to.IN' ya tiene un cable"]],
+  'compiler.selectsNoString': [() => refusedWire('STRING', 'ANY', { type: 'MUX' }), ['MUX no elige entre textos STRING']],
+  'compiler.pinNumber': [() => refusedWire('BOOL', 'ANY_NUM', { type: 'NEG' }), ["la entrada 'IN' es BOOL; NEG toma un número"]],
+  'compiler.pinInteger': [() => refusedWire('REAL', 'ANY_INT', { type: 'SHL' }), ["la entrada 'IN' es REAL; SHL toma un entero"]],
+  'compiler.pinBits': [() => refusedWire('BOOL', 'ANY_BIT', { type: 'SHL' }), ["la entrada 'IN' es BOOL; SHL toma una cadena de bits"]],
+  'compiler.constantInto': [() => pinTypeProblem(INTEGER_LITERAL, 'ANY_STRING')!, ['una constante entera no entra en ANY_STRING']],
+  'compiler.constantOwnType': [() => pinTypeProblem(INTEGER_LITERAL, 'TIME')!, ['TIME solo toma su propio tipo']],
+  'compiler.realToInteger': [
+    () => refusedWire('REAL', 'INT'),
+    ["'from.OUT' no puede llegar a 'to.IN': REAL es un número real", 'REAL_TO_INT'],
+  ],
+  'compiler.pinConvert': [() => refusedWire('BOOL', 'INT'), ['BOOL no se convierte por sí solo en INT', 'con BOOL_TO_INT']],
+  'compiler.pinConvertAny': [() => refusedWire('BOOL', 'ANY_NUM'), ['BOOL no se convierte por sí solo en ANY_NUM']],
   'compiler.wireNotRead': [
     () =>
       fbd(
@@ -459,7 +521,7 @@ describe('the messages of the compiler in the language of the interface', () => 
     for (const words of spanish) expect(shown).toContain(words);
     expect(shown).not.toMatch(/\{\w+\}/);
     expect(shown).not.toMatch(/\b(the|must|cannot|does not)\b/);
-    expect(compilerMessageText(text, 'en')).toBe(text);
+    expect(compilerMessageText(text, 'en')).toBe(text.replace(/; a branch of the rung is .*/, ''));
   });
 
   it('a VAR_IN_OUT of a function has the same text', () => {

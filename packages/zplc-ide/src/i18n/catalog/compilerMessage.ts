@@ -147,7 +147,34 @@ export const compilerMessageEn = {
     'decides. Give each its own priority',
   'compiler.wireNotReadPins':
     "FBD block '{id}' ({type}): it does not read the input '{pin}', so the wire to it does nothing. Remove the wire, or take it to {pins}",
+  'compiler.wireNotReadChain':
+    "FBD block '{id}' ({type}): it does not read the input '{pin}', so the wire to it does nothing. Remove the wire, or chain another " +
+    '{type} block: each one reads two',
+  'compiler.sfcTimeLiteral': "Step '{id}' {qualifier} action qualifier has an invalid time: Invalid time literal: {time}",
+  'compiler.sfcTimePrefix': "Step '{id}' {qualifier} action qualifier has an invalid time: {time} is written {right}",
+  'compiler.sfcAlias': "Step alias '{alias}' makes .T references ambiguous",
+  'compiler.branchInvalidId': "Rung '{rung}' has an invalid branch '{branch}'",
+  'compiler.branchInvalid': "Rung '{rung}' has an invalid branch",
   'compiler.wireNotRead': "FBD block '{id}' ({type}): it does not read the input '{pin}', so the wire to it does nothing. Remove the wire",
+  // why a wire is refused while it is drawn (LNG-013), and what the build says of the type of a pin
+  'compiler.wireEndGone': 'one end of the wire is not on the diagram',
+  'compiler.wireOutputs': 'two outputs cannot be wired together: a wire joins an output to an input',
+  'compiler.wireEnds': 'a wire joins an output to an input',
+  'compiler.wireTaken': "input '{pin}' already has a wire: an input has one source",
+  'compiler.selectsNoString': '{name} does not select STRING values; use an IF in Structured Text to choose between strings',
+  'compiler.pinNumber': "input '{pin}' is {type}; {block} takes a number (an integer or a real type)",
+  'compiler.pinInteger': "input '{pin}' is {type}; {block} takes an integer",
+  'compiler.pinBits': "input '{pin}' is {type}; {block} takes a bit string (BYTE, WORD, DWORD or LWORD)",
+  'compiler.constantInto': 'an integer constant cannot go into {to}',
+  'compiler.constantOwnType':
+    'an integer constant is a number and {to} takes only its own type: write a {to} value, or convert it explicitly',
+  'compiler.realToInteger':
+    '{from} is …, and IEC 61131-3 does not convert a REAL to an integer implicitly; convert it explicitly, for example with {conversion}',
+  'compiler.pinConvert':
+    '{from} is … and {to} …: IEC 61131-3 converts implicitly only to a wider type of the same kind; convert it explicitly, for ' +
+    'example with {conversion}',
+  'compiler.pinConvertAny':
+    '{from} is … and {to} …: IEC 61131-3 converts implicitly only to a wider type of the same kind; convert it explicitly',
   'compiler.effectNoStart': 'the timer never starts',
   'compiler.effectNoTime': 'the time is zero, so the timer does not wait',
   'compiler.effectNoCount': 'the counter never counts',
@@ -170,6 +197,8 @@ export const compilerMessageEn = {
   'compiler.at.cell': "LD rung '{rung}', cell {cell}: ",
   'compiler.at.fbdVariable': "FBD {section} variable '{name}': ",
   'compiler.at.variable': "{section} variable '{name}' ",
+  'compiler.at.feed': "'{from}' cannot feed '{to}': ",
+  'compiler.at.pin': "FBD block '{id}' ({type}): input '{pin}': ",
   'compiler.at.noValue': "Function block '{id}' has no value on {pin}: ",
   'compiler.at.noWire': "FBD block '{id}' ({type}) has nothing wired to {pin}: ",
   'compiler.at.block': "FBD block '{id}': ",
@@ -328,8 +357,33 @@ export const compilerMessageEs: Record<keyof typeof compilerMessageEn, string> =
   'compiler.wireNotReadPins':
     "Bloque FBD '{id}' ({type}): no lee la entrada '{pin}', así que el cable que llega a ella no hace nada. Quite el cable o llévelo a " +
     '{pins}',
+  'compiler.wireNotReadChain':
+    "Bloque FBD '{id}' ({type}): no lee la entrada '{pin}', así que el cable que llega a ella no hace nada. Quite el cable o encadene " +
+    'otro bloque {type}: cada uno lee dos',
+  'compiler.sfcTimeLiteral': "El tiempo de una acción {qualifier} del paso '{id}' no es válido: {time}",
+  'compiler.sfcTimePrefix': "El tiempo de una acción {qualifier} del paso '{id}' se escribe {right}, y dice {time}",
+  'compiler.sfcAlias': "Dos pasos comparten el nombre '{alias}': cámbielo en uno de los dos",
+  'compiler.branchInvalidId': "Una rama del peldaño '{rung}' no es válida ('{branch}' en el archivo): quítela y dibújela de nuevo",
+  'compiler.branchInvalid': "Una rama del peldaño '{rung}' no es válida: quítela y dibújela de nuevo",
   'compiler.wireNotRead':
     "Bloque FBD '{id}' ({type}): no lee la entrada '{pin}', así que el cable que llega a ella no hace nada. Quite el cable",
+  'compiler.wireEndGone': 'un extremo del cable no está en el diagrama',
+  'compiler.wireOutputs': 'dos salidas no se unen: un cable une una salida con una entrada',
+  'compiler.wireEnds': 'un cable une una salida con una entrada',
+  'compiler.wireTaken': "la entrada '{pin}' ya tiene un cable: una entrada tiene un solo origen",
+  'compiler.selectsNoString': '{name} no elige entre textos STRING; use un IF en texto estructurado',
+  'compiler.pinNumber': "la entrada '{pin}' es {type}; {block} toma un número (un entero o un real)",
+  'compiler.pinInteger': "la entrada '{pin}' es {type}; {block} toma un entero",
+  'compiler.pinBits': "la entrada '{pin}' es {type}; {block} toma una cadena de bits (BYTE, WORD, DWORD o LWORD)",
+  'compiler.constantInto': 'una constante entera no entra en {to}',
+  'compiler.constantOwnType': 'una constante entera es un número y {to} solo toma su propio tipo: escriba un valor {to} o conviértalo',
+  'compiler.realToInteger':
+    '{from} es un número real, y IEC 61131-3 no convierte un real en un entero por sí sola; conviértalo, por ejemplo con {conversion}',
+  'compiler.pinConvert':
+    '{from} no se convierte por sí solo en {to}: IEC 61131-3 solo pasa a un tipo más amplio de la misma clase; conviértalo, por ' +
+    'ejemplo con {conversion}',
+  'compiler.pinConvertAny':
+    '{from} no se convierte por sí solo en {to}: IEC 61131-3 solo pasa a un tipo más amplio de la misma clase; conviértalo',
   'compiler.effectNoStart': 'el temporizador nunca arranca',
   'compiler.effectNoTime': 'el tiempo es cero, así que el temporizador no espera',
   'compiler.effectNoCount': 'el contador nunca cuenta',
@@ -352,6 +406,8 @@ export const compilerMessageEs: Record<keyof typeof compilerMessageEn, string> =
   'compiler.at.cell': "Peldaño '{rung}', celda {cell}: ",
   'compiler.at.fbdVariable': "Variable '{name}' ({section}): ",
   'compiler.at.variable': "Variable '{name}' ({section}): ",
+  'compiler.at.feed': "'{from}' no puede llegar a '{to}': ",
+  'compiler.at.pin': "Entrada '{pin}' del bloque '{id}' ({type}): ",
   'compiler.at.noValue': "El bloque de función '{id}' no tiene valor en {pin}: ",
   'compiler.at.noWire': "El bloque '{id}' ({type}) no tiene cable en {pin}: ",
   'compiler.at.block': "Bloque '{id}': ",

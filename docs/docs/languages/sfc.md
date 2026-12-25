@@ -97,7 +97,7 @@ A chart of more than 14 steps builds and runs on the native runtime.
 | An action name that does not resolve                    | The build names the step and the action.                        | Define the action, or fix the name.                    |
 | An empty transition condition                           | The build refuses it.                                           | Write a `BOOL` expression; `TRUE` always fires.        |
 | A transition that does not reference a known step       | The build refuses it and names the transition.                  | Reconnect it to existing steps.                        |
-| Two transitions leave a step with no priority of theirs | A warning: the order in the file decides which goes first.      | Give both a priority.                                  |
+| Two transitions leave a step with no priority of theirs | A warning, unless one condition is the other with NOT: the order in the file decides which goes first.      | Give both a priority.                                  |
 | An action body in a language other than Structured Text | Only Structured Text actions are supported.                     | Write the body in Structured Text.                     |
 | A step that no transition enters                        | It has no place for a breakpoint to stop.                       | Set the breakpoint on a step that a transition enters. |
 

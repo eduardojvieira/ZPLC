@@ -81,7 +81,13 @@ function read(content: string): ElementNames | undefined {
     const cell = cells.get(id);
     return cell && `rung ${cell.rung}, ${cell.row > 0 ? `row ${cell.row + 1}, ` : ''}column ${cell.col + 1}`;
   };
-  /** The words of the Spanish catalog (compilerMessage.ts) for the kinds of element. */
+  /** The end of a wire, `'and_1.OUT'`. */
+  const pinNames = (message: string): string =>
+    message.replace(/'([^'.\s]+)\.(\w+)'/g, (whole, id: string, pin: string) => {
+      const name = names.get(`block:${id}`);
+      return name === undefined ? whole : `'${name}.${pin}'`;
+    });
+  /** The words of the Spanish catalog(compilerMessage.ts) for the kinds of element. */
   const SPANISH: Record<string, ParsedElement['kind']> = {
     peldaño: 'rung',
     paso: 'step',
@@ -98,7 +104,7 @@ function read(content: string): ElementNames | undefined {
     of,
     cell: (id) => cells.get(id),
     inSpanish: (message) =>
-      message
+      pinNames(message)
         .replace(/\b(contacto|bobina) '([^']*)'/g, (whole, what: string, id: string) => {
           const cell = cells.get(id);
           return cell ? `${what} del ${spanishPlace(cell.rung, cell.row, cell.col)}` : whole;
@@ -115,7 +121,7 @@ function read(content: string): ElementNames | undefined {
           return parsed?.rung && cell ? `(${spanishPlace(of('rung', parsed.rung), cell.row ?? 0, cell.col ?? 0)})` : whole;
         }),
     inMessage: (message) =>
-      message
+      pinNames(message)
         .replace(/\b(Contact|Coil) '([^']*)'( '')?/g, (whole, what: string, id: string, empty?: string) =>
           at(id) ? `${what} at ${at(id)}${empty ? ' has no variable: it' : ''}` : whole,
         )

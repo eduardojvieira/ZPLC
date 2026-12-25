@@ -31,14 +31,12 @@ const blocks = (...list: Json[]): Json => ({
   blocks: list.map((each) => ({ position: place, ...each })),
   connections: [],
 });
-/** Blocks that take the value of a variable on one of their pins. */
-const wiredTo = (block: Json, pin: string, ...more: Json[]): Json => ({
+/** Blocks that take the value of a variable on some of their pins. */
+const wiredTo = (block: Json, pins: string | string[], ...more: Json[]): Json => ({
   ...blocks({ id: 'e_in', type: 'variable', variableName: 'Count' }, block, ...more),
-  connections: [block, ...more].map(({ id }, index) => ({
-    id: `w${index}`,
-    from: { block: 'e_in', port: 'OUT' },
-    to: { block: id, port: pin },
-  })),
+  connections: [block, ...more].flatMap(({ id }, index) =>
+    [pins].flat().map((pin) => ({ id: `w${index}${pin}`, from: { block: 'e_in', port: 'OUT' }, to: { block: id, port: pin } })),
+  ),
 });
 const chart = (change: { step?: Json; second?: Json; transition?: Json; more?: Json[]; action?: Json }): Json => ({
   name: 'C',
@@ -104,9 +102,14 @@ const DIAGRAMS: Array<[Language, Json, string]> = [
   ['FBD', blocks({ id: 'e_tim', type: 'TON', instanceName: 'Hold' }), "El bloque 'Hold' (TON) no tiene cable en IN"],
   [
     'FBD',
-    wiredTo({ id: 'e_lim', type: 'LIMIT', inputs: ['MN', 'IN', 'MX', 'EXTRA'].map((name) => ({ name, type: 'INT' })) }, 'EXTRA'),
+    wiredTo({ id: 'e_lim', type: 'LIMIT', inputs: ['MN', 'IN', 'MX', 'EXTRA'].map((name) => ({ name, type: 'INT' })) }, ['IN', 'EXTRA']),
     "Bloque FBD 'LIMIT' (LIMIT): no lee la entrada 'EXTRA', así que el cable que llega a ella no hace nada. " +
-      'Quite el cable o llévelo a MN, IN, MX',
+      'Quite el cable o llévelo a MN, MX',
+  ],
+  [
+    'FBD',
+    wiredTo({ id: 'e_max', type: 'MAX', inputs: ['IN1', 'IN2', 'IN3'].map((name) => ({ name, type: 'INT' })) }, ['IN1', 'IN2', 'IN3']),
+    "no lee la entrada 'IN3', así que el cable que llega a ella no hace nada. Quite el cable o encadene otro bloque MAX: cada uno lee dos",
   ],
   [
     'FBD',
@@ -122,6 +125,33 @@ const DIAGRAMS: Array<[Language, Json, string]> = [
     'SFC',
     chart({ more: [{ id: 'e_t2', fromStep: 'e_s1', toStep: 'e_s2', condition: 'In' }] }),
     "La transición 'Wait → Work' sale del mismo paso que la transición 'Wait → Work' y ninguna prioridad dice cuál se prueba primero",
+  ],
+  [
+    'SFC',
+    chart({ step: { actions: [{ qualifier: 'L', actionName: 'e_a1', time: 'T#2' }] } }),
+    "El tiempo de una acción L del paso 'Wait' no es válido: T#2",
+  ],
+  [
+    'SFC',
+    chart({ step: { actions: [{ qualifier: 'L', actionName: 'e_a1', time: '2s' }] } }),
+    "El tiempo de una acción L del paso 'Wait' se escribe T#2s, y dice 2s",
+  ],
+  ['SFC', chart({ second: { id: 'WAIT', name: 'Work' }, transition: { toStep: 'WAIT' } }), "Dos pasos comparten el nombre 'WAIT'"],
+  [
+    'LD',
+    rungsFile(DECLARED, [
+      {
+        cols: 2,
+        grid: [[contact('e_c1', 'Go'), coil('e_k', 'Lamp')]],
+        branches: [{ id: 'main', startCol: 0, endCol: 9, rows: [0, 1] }],
+      },
+    ]) as Json,
+    "Una rama del peldaño '1' no es válida",
+  ],
+  [
+    'LD',
+    { ...ladder([contact('e_c1', 'Go'), coil('e_k', 'Lamp')]), variables: { ...DECLARED, outputs: [variable('Lamp', 'BOOL', '%IX0.0')] } },
+    "Variable 'Lamp' (Salida): su dirección debe comenzar con %Q",
   ],
   ['SFC', chart({ transition: { condition: '' } }), "La transición 'Wait → Work' no tiene condición"],
   ['SFC', chart({ transition: { condition: '@' } }), "La condición de la transición 'Wait → Work' no es válida"],

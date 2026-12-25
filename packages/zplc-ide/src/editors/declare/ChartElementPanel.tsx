@@ -9,7 +9,8 @@ import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react';
 import { useT } from '../../i18n';
 import { SFC_QUALIFIERS, findAction, type ActionQualifier, type SFCModel, type SFCStep, type SFCTransition } from '../../models/sfc';
 import { Button, IconButton, MenuButton, Select, cx } from '../../ui';
-import { compilerMessageText } from '../../langsvc/compilerMessageText';
+import { diagramWords } from '../../langsvc/compilerMessageText';
+import { elementNames } from '../../models/elementNames';
 import { announce } from '../../utils/announce';
 import {
   QUALIFIER_LABEL,
@@ -91,12 +92,11 @@ function StepPanel({ model, step, readOnly, onChange }: PanelProps & { step: SFC
   const action = current && findAction(model, current.actionName);
   const actions = model.actions ?? [];
   const others = action ? stepsRunning(model, action).filter((other) => other.id !== step.id).length : 0;
+  const inWords = (problem: string) => diagramWords(problem, elementNames(JSON.stringify(model)), locale);
   const bodyProblem = useMemo(() => action && bodyRefusal(model, action, openProjectFiles()), [model, action]);
   const said =
     refusal ??
-    (bodyProblem !== undefined && action?.body.trim() !== ''
-      ? t('declare.refused.said', { reason: compilerMessageText(bodyProblem, locale) })
-      : undefined);
+    (bodyProblem !== undefined && action?.body.trim() !== '' ? t('declare.refused.said', { reason: inWords(bodyProblem) }) : undefined);
   const hintId = useId();
   const actionName = (name: string) => findAction(model, name)?.name ?? name;
 
@@ -104,7 +104,7 @@ function StepPanel({ model, step, readOnly, onChange }: PanelProps & { step: SFC
   const change = (next: SFCModel, said?: string, refused = t('declare.action.refused')): boolean => {
     const problem = chartProblem(model, next);
     if (problem !== undefined) {
-      setRefusal(`${refused} ${t('declare.refused.said', { reason: compilerMessageText(problem, locale) })}`);
+      setRefusal(`${refused} ${t('declare.refused.said', { reason: inWords(problem) })}`);
       return false;
     }
     setRefusal(null);

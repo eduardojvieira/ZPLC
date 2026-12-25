@@ -121,6 +121,38 @@ describe('a diagram that builds without doing what it shows (WE-13)', () => {
     expect(warningsOf(chart, 'SFC')).toEqual([]);
   });
 
+  it('SFC: two transitions of one step whose conditions cannot both be true have no order to decide', () => {
+    const chart = read('blinky_sfc/src/main.sfc.json');
+    const [first] = chart.transitions;
+    const second = { ...first, id: 't_too' };
+    chart.transitions.push(second);
+    chart.variables.local = [
+      { name: 'Ready', type: 'BOOL' },
+      { name: 'Go', type: 'BOOL' },
+      { name: 'Pump', type: 'TON' },
+    ];
+    const warned = (one: string, other: string) => {
+      [first.condition, second.condition] = [one, other];
+      return warningsOf(chart, 'SFC').length;
+    };
+    for (const [one, other] of [
+      ['Ready', 'NOT Ready'],
+      ['not (Ready)', 'READY'],
+      ['(Ready)', 'NOT  ready'],
+      ['Pump.Q', 'NOT Pump.Q'],
+      ['Ready AND Go', 'NOT (Ready AND Go)'],
+    ] as const)
+      expect([one, other, warned(one, other)]).toEqual([one, other, 0]);
+    for (const [one, other] of [
+      ['Ready', 'Ready'],
+      ['Ready', 'NOT Go'],
+      ['Ready AND Go', 'NOT Ready AND Go'],
+      ['(Ready) OR (Go)', 'NOT (Ready) OR (Go)'],
+      ['NOT Ready', 'NOT Ready'],
+    ] as const)
+      expect([one, other, warned(one, other)]).toEqual([one, other, 1]);
+  });
+
   it('SFC: a second initial step, and a step that nothing reaches', () => {
     const model = read('blinky_sfc/src/main.sfc.json');
     expect(warningsOf(model, 'SFC')).toEqual([]);

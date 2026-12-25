@@ -1,5 +1,5 @@
 import type { Locale } from '../i18n';
-import { compilerMessageText, matchedTemplate } from '../langsvc/compilerMessageText';
+import { diagramWords } from '../langsvc/compilerMessageText';
 import { elementNames, type ElementNames } from '../models/elementNames';
 import { describeElement, describeElementInUi, type SourceElementId } from '../models/sourceElements';
 import { useIDEStore } from '../store/useIDEStore';
@@ -28,11 +28,8 @@ export function diagramProblem(
   const message = problem.message
     .replace(' (position in the generated Structured Text)', '')
     .replace(element ? `${describeElement(element)}: ` : '', '');
-  // the catalog knows the message by the words of the build: it is translated first, and then the names go in
-  const translated = locale === 'es' && matchedTemplate(message) !== undefined;
-  const words = compilerMessageText(translated ? message : (names?.inMessage(message) ?? message), locale, code);
   return {
-    message: translated ? (names?.inSpanish(words) ?? words) : words,
+    message: diagramWords(message, names, locale, code),
     ...(element ? { place: describeElementInUi(element, names) } : {}),
   };
 }
