@@ -332,7 +332,7 @@ describe('project config file boundary', () => {
   });
 
   it('does not create or truncate any scaffold target when one already exists', async () => {
-    for (const conflictingPath of ['zplc.json', '.gitignore', 'src/main.st', 'src/globals.gvl']) {
+    for (const conflictingPath of ['zplc.json', '.gitignore', 'src/main.st', 'src/globals.st']) {
       const directory = newProjectDirectory(
         conflictingPath.startsWith('src/')
           ? { src: 'directory', srcFiles: [conflictingPath.substring('src/'.length)] }
@@ -374,18 +374,18 @@ describe('project config file boundary', () => {
       'file:zplc.json:create',
       'dir:src:create',
       'file:src/main.st:create',
-      'file:src/globals.gvl:create',
+      'file:src/globals.st:create',
       'file:.gitignore:create',
     ]);
     expect(directory.operations.filter((operation) => operation.startsWith('write:'))).toEqual([
       'write:zplc.json',
       'write:src/main.st',
-      'write:src/globals.gvl',
+      'write:src/globals.st',
       'write:.gitignore',
     ]);
     expect(directory.writes.get('zplc.json')).toContain('"name": "folder"');
     expect(directory.writes.get('src/main.st')).toContain('PROGRAM Main');
-    expect(directory.writes.get('src/globals.gvl')).toContain('VAR_GLOBAL');
+    expect(directory.writes.get('src/globals.st')).toContain('VAR_GLOBAL');
     expect(directory.writes.get('.gitignore')).toContain('build/');
   });
 

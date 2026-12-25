@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { createProjectFiles } from '../../electron/projectFiles';
 import { PROJECT_FILES_CHANNEL, PROJECT_FILES_OPS, type ProjectFilesBridge } from '../../electron/projectFilesProtocol';
+import { compilerCompile } from '../cli/toolApi';
 import { markProjectOpened } from '../ipc/projectFilesHandles';
 import { isVisualWorkflow } from '../layout/documentKinds';
+import { NEW_PROJECT_LANGUAGES, SIMULATION_TARGET } from '../project/newProject';
 import { DEFAULT_ZPLC_CONFIG } from '../types';
 import {
   copyProjectToFolder,
@@ -249,12 +251,29 @@ describe('create and copy an example on a real folder', () => {
     const root = (await openDirectoryPicker())!;
     const config = await createNewProject(root, 'plant');
     expect(config.name).toBe('plant');
-    for (const file of ['zplc.json', '.gitignore', 'src/main.st', 'src/globals.gvl'])
+    for (const file of ['zplc.json', '.gitignore', 'src/main.st', 'src/globals.st'])
       expect(existsSync(path.join(project, file))).toBe(true);
     expect(readFileSync(path.join(project, 'src', 'main.st'), 'utf8')).toContain('PROGRAM Main');
     writeFileSync(path.join(project, 'src', 'main.st'), 'edited');
     await expect(createNewProject(root, 'plant')).rejects.toThrow('already exists');
     expect(readFileSync(path.join(project, 'src', 'main.st'), 'utf8')).toBe('edited');
+  });
+
+  it.each([...NEW_PROJECT_LANGUAGES])('a new project in %s builds with no warning, and the build reads its globals', async (language) => {
+    const root = (await openDirectoryPicker())!;
+    await createNewProject(root, 'plant', { target: SIMULATION_TARGET, language });
+    const built = await compilerCompile(project);
+    expect(built.evidence.diagnostics).toEqual([]);
+    expect(built.debugMap?.pou['globals.st']?.vars.SystemReady).toMatchObject({ type: 'BOOL', scope: 'global' });
+    expect(readdirSync(path.join(project, 'src')).filter((name) => name.endsWith('.gvl'))).toEqual([]);
+  });
+
+  it('a new project in a folder that has a globals.gvl leaves that file as it is', async () => {
+    mkdirSync(path.join(project, 'src'));
+    writeFileSync(path.join(project, 'src', 'globals.gvl'), 'mine');
+    await createNewProject((await openDirectoryPicker())!, 'plant');
+    expect(readFileSync(path.join(project, 'src', 'globals.gvl'), 'utf8')).toBe('mine');
+    expect(existsSync(path.join(project, 'src', 'globals.st'))).toBe(true);
   });
 
   it('copies an example, nested folders included, and reads it back as a valid project', async () => {

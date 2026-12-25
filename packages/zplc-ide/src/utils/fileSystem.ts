@@ -347,7 +347,7 @@ async function preflightNewProject(dirHandle: FileSystemDirectoryHandle, languag
 
   const program = `main${getExtensionForLanguage(language)}`;
   await assertProjectFileAbsent(srcHandle, program, `src/${program}`);
-  await assertProjectFileAbsent(srcHandle, 'globals.gvl', 'src/globals.gvl');
+  await assertProjectFileAbsent(srcHandle, 'globals.st', 'src/globals.st');
 }
 
 export async function readProjectConfig(dirHandle: FileSystemDirectoryHandle): Promise<ProjectConfigReadResult> {
@@ -427,8 +427,8 @@ export async function createNewProject(
     const mainHandle = await srcHandle.getFileHandle(program.fileName, { create: true });
     await writeFileContent(mainHandle, program.content);
 
-    // Create globals.gvl
-    const globalsHandle = await srcHandle.getFileHandle('globals.gvl', { create: true });
+    // Create globals.st: the build reads the Structured Text files of src, and no .gvl
+    const globalsHandle = await srcHandle.getFileHandle('globals.st', { create: true });
     const globalsContent = `(* =============================================================================
  * Global Variable List
  * ============================================================================= *)
