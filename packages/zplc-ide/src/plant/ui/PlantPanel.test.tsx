@@ -11,7 +11,7 @@ const { ask, useExternalConflicts } = await import('../../store/externalConflict
 const { useNotifications } = await import('../../store/notifications');
 const { useAppSettings } = await import('../../store/useAppSettings');
 const { activeTransport } = await import('../../store/useTransport');
-const { announcementsSnapshot } = await import('../../utils/announce');
+const { announcementsSnapshot, subscribeAnnouncements } = await import('../../utils/announce');
 const { runCommand } = await import('../../commands/bus');
 const { parseSettings } = await import('../../utils/appSettings');
 const { registerParts, catalogue } = await import('../core/catalogue');
@@ -850,6 +850,32 @@ describe('opening and saving scenes (SCN-001, SCN-006, SCN-016)', () => {
         for (let cycle = 1; cycle <= 4; cycle += 1) expect(text).toContain(`"belt-${cycle * 2}"`);
         unmount();
       }
+    });
+
+    it('a notice says once, with the name, that the panel shows the scene of the person and that the next edits go there', async () => {
+      const said: string[] = [];
+      const stop = subscribeAnnouncements(() => said.push(announcementsSnapshot().polite.message));
+      const { project, save, place, edit } = await open();
+      useNotifications.getState().clear();
+      const notices = () => useNotifications.getState().items.filter((item) => item.detail === dom.t('plant.panel.goesOnDetail'));
+      await edit();
+      place(2);
+      await save();
+      expect(notices()).toEqual([]); // the panel is still on the scene being edited
+      await click('[data-plant-edit-done]');
+      const [name] = saved(project);
+      await dom.waitFor(() => expect(notices()).toHaveLength(1));
+      const title = dom.t('plant.panel.goesOn', { name: name! });
+      expect(notices()[0]).toMatchObject({ kind: 'save', status: 'success', title });
+      await ready();
+      expect(announcementsSnapshot().polite.message).toContain(title); // nothing said later took its place
+      await edit(); // an edit of the scene of the person moves nothing
+      place(4);
+      await save();
+      await click('[data-plant-edit-done]');
+      await ready();
+      expect(said.filter((message) => message.includes(title))).toHaveLength(1);
+      stop();
     });
 
     it('the shipped scene stays in the chooser as it was, and editing it takes a free name', async () => {

@@ -16,6 +16,7 @@ import { SCENE_INDEX } from '../../generated/sceneIndex';
 import { createScene, saveProjectScene, sceneFilePaths, sceneText, usePlantMapWrites, type KnownScene } from '../persistence/sceneFiles';
 import { offerSceneFit } from '../../commands/bind/plant';
 import { offerPlantEditing } from '../../commands/bind/plantEdit';
+import { useNotifications } from '../../store/notifications';
 import { notifySaveFailure, reportSaveFailure } from '../../store/saveFailure';
 import { useAppSettings } from '../../store/useAppSettings';
 import { useIDEStore } from '../../store/useIDEStore';
@@ -252,7 +253,7 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
   // The edits of a shipped scene (or of the empty floor) became a scene of the project: the panel that shows them goes on with that one,
   // so the next edit writes to it, and the shipped scene is as it was again. A running plant is not changed under the run: after Stop.
   const [moved, setMoved] = useState<typeof session.movedTo>(null);
-  const [goesOn, setGoesOn] = useState<typeof session.movedTo>(null); // the last one it went on with, which is announced once
+  const [goesOn, setGoesOn] = useState<typeof session.movedTo>(null); // the last one it went on with, which is told once
   useEffect(() => usePlantEdit.subscribe((next, previous) => void (next.movedTo !== previous.movedTo && setMoved(next.movedTo))), []);
   if (moved && (moved.ref !== refKey || (stopped && !editing))) {
     setMoved(null);
@@ -262,9 +263,16 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
       setGoesOn(moved);
     }
   }
+  // The notice is announced too, so it waits for the facts of that scene: they are announced when it is ready, and the last one is heard.
+  const shownOrFailed = facts !== undefined || load.phase === 'failed';
+  const told = useRef<typeof goesOn>(null);
   useEffect(() => {
-    if (goesOn) announce(tNow('plant.panel.goesOn', { name: goesOn.name }));
-  }, [goesOn]);
+    if (!goesOn || !shownOrFailed || told.current === goesOn) return;
+    told.current = goesOn;
+    const [title, detail] = [tNow('plant.panel.goesOn', { name: goesOn.name }), tNow('plant.panel.goesOnDetail')];
+    useIDEStore.getState().addConsoleEntry({ type: 'info', message: `${title}. ${detail}`, source: 'system' });
+    useNotifications.getState().report({ kind: 'save', status: 'success', title, detail, details: 'output' });
+  }, [goesOn, shownOrFailed]);
   const { setRunning } = session;
   useEffect(() => setRunning(!stopped, refKey), [setRunning, stopped, refKey]);
   // The session belongs to the panel of its scene: it closes with that panel or its scene, never with another one.
