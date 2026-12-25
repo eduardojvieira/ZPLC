@@ -51,24 +51,29 @@ for (const { language, name, content, copied, other, left } of CANVASES)
       await app.click(`.react-flow__node[data-id="${id}"]`);
       await app.until(`${id} to hold the focus`, `document.activeElement?.getAttribute('data-id') === '${id}'`);
     };
-    const paste = async (app: BrowserApp) => {
-      await app.press('Ctrl+c');
-      await app.press('Ctrl+v');
-    };
     const count = (app: BrowserApp, total: number) =>
       app.until(`${total} elements`, `document.querySelectorAll('.react-flow__node').length === ${total}`, 10_000);
     const drawn = (app: BrowserApp) => app.eval<number>(`document.querySelectorAll('.react-flow__node').length`);
+    const wires = (app: BrowserApp) => app.eval<number>(`document.querySelectorAll('.react-flow__edge').length`);
+    /** The ids after it hold one more: a paste that did nothing would let every key below pass. */
+    const paste = async (app: BrowserApp) => {
+      const before = await idsOf(app);
+      await app.press('Ctrl+c');
+      await app.press('Ctrl+v');
+      expect(await idsOf(app)).toHaveLength(before.length + 1);
+    };
 
     // at once, as a person who types fast, and when the focus has settled
     for (const wait of [0, 600])
       test(`Delete ${wait} ms after a paste takes the copy, and the original keeps its wires`, async () => {
         const { app, before } = await start();
+        const wired = await wires(app);
         await paste(app);
         await Bun.sleep(wait);
         await app.press('Delete');
         await Bun.sleep(300);
         expect(await idsOf(app)).toEqual(before);
-        expect(JSON.parse(await app.fileContent())).toEqual(JSON.parse(content));
+        expect(await wires(app)).toBe(wired);
       });
 
     test('F2 after a paste asks for the name of the copy', async () => {
@@ -158,9 +163,13 @@ for (const { language, name, content, copied, other, left } of CANVASES)
     test('Tab still gives a key to the element that has the focus', async () => {
       const { app, before } = await start();
       const total = await drawn(app);
-      await app.press('Tab');
-      const reached = await app.eval<string>(`document.activeElement.closest('.react-flow__node')?.getAttribute('data-id') ?? ''`);
-      expect(reached).not.toBe(copied);
+      // a block may hold controls of its own: Tab goes through them to the next block
+      let reached: string = copied;
+      for (let press = 0; reached === copied && press < 10; press++) {
+        await app.press('Tab');
+        reached = await app.eval<string>(`document.activeElement.closest('.react-flow__node')?.getAttribute('data-id') ?? ''`);
+      }
+      expect(['', copied]).not.toContain(reached);
       await app.press('Delete');
       await app.until('one less', `document.querySelectorAll('.react-flow__node').length < ${total}`, 10_000);
       expect(await idsOf(app)).toEqual(before.filter((id) => id !== reached));

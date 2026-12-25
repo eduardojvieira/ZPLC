@@ -5,7 +5,7 @@
  */
 
 import { currentLocale, t } from '../i18n';
-import { useCallback, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type RefObject } from 'react';
+import { useCallback, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type RefObject } from 'react';
 import type { Edge, Node } from '@xyflow/react';
 import { announce } from '../utils/announce';
 import { isArrangeCommand } from './arrange';
@@ -114,11 +114,15 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
   const [shown, setShown] = useState<{ text: string; refused: boolean } | null>(null);
 
   // Gives a node the focus. The list that was just answered is still being removed in the first frame, and the canvas draws a new node
-  // hidden until it has measured it: a node that is hidden cannot take the focus, so the focus is asked for until it holds.
+  // hidden until it has measured it: a node that is hidden cannot take the focus, so the focus is asked for until it holds. The last node
+  // that was asked for is the one that gets it: an earlier one, still waiting, would take it back.
+  const seating = useRef(0);
   const seat = useCallback(
     (id: string): void => {
+      const turn = ++seating.current;
       const focus = (attempt: number) =>
         requestAnimationFrame(() => {
+          if (turn !== seating.current) return;
           if (document.querySelector('[data-keyboard-picker]')) {
             if (attempt < 30) focus(attempt + 1);
             return;
