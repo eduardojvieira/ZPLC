@@ -85,6 +85,54 @@ describe('buildProvisioningCommands', () => {
     expect(commands[commands.length - 1]).toBe('zplc config save');
   });
 
+  describe('a zplc.json written by hand that lacks a setting (COM-014)', () => {
+    const complete = {
+      mqtt: {
+        broker: 'broker.example',
+        clientId: 'controller',
+        topicNamespace: 'plant',
+        port: 8883,
+        keepAliveSec: 60,
+        publishIntervalMs: 1000,
+        publishQos: 0,
+        subscribeQos: 0,
+        sessionExpirySec: 0,
+        lwtQos: 0,
+      },
+      modbus: { unitId: 1, tcpPort: 502, rtuBaud: 19200 },
+      'modbus.client': {
+        tcpClientHost: '192.168.1.100',
+        rtuClientSlaveId: 1,
+        rtuClientPollMs: 100,
+        tcpClientPort: 502,
+        tcpClientUnitId: 1,
+        tcpClientPollMs: 100,
+        tcpClientTimeoutMs: 500,
+      },
+    };
+    const build = (sections: Record<string, Record<string, unknown>>) =>
+      buildProvisioningCommands({
+        ...BASE_CONFIG,
+        communication: { mqtt: sections.mqtt, modbus: { ...sections.modbus, client: sections['modbus.client'] } },
+      } as unknown as ZPLCProjectConfig);
+
+    it('takes the project when each of them is there', () => {
+      expect(build(complete).filter((command) => /undefined|null|NaN/.test(command))).toEqual([]);
+    });
+
+    const settings = Object.entries(complete).flatMap(([section, values]) => Object.keys(values).map((name) => [section, name] as const));
+    it.each(settings)('refuses it when %s has no %s, and names the setting', (section, name) => {
+      for (const value of [undefined, null, name.endsWith('Host') ? 5 : { a: 1 }]) {
+        const sections = { ...complete, [section]: { ...complete[section as 'mqtt'], [name]: value } };
+        expect(() => build(sections)).toThrow(`"communication.${section}.${name}"`);
+      }
+    });
+
+    it('refuses a number written as text, which would go to the shell as it is', () => {
+      expect(() => build({ ...complete, modbus: { ...complete.modbus, tcpPort: '502 7' } })).toThrow('"communication.modbus.tcpPort"');
+    });
+  });
+
   describe('MQTT security (COM-014)', () => {
     const mqtt = {
       enabled: true,

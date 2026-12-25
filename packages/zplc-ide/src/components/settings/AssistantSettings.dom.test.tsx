@@ -11,7 +11,7 @@ const { useAssistantProvider } = await import('../../shell/useSelection');
 type Answer = Promise<unknown>;
 interface Bridge {
   saveConfig: () => Answer;
-  storeKey: (key: string) => Answer;
+  storeKey: (key: string, address: string) => Answer;
   clearKey: () => Answer;
   testConnection?: () => Answer;
 }
@@ -90,6 +90,135 @@ describe('Assistant provider settings (SHL-011) in a DOM', () => {
     await press(view, ACTIONS[1]);
     await dom.waitFor(() => expect(view.getByText(dom.t(FAILED.console))).toBeTruthy());
     expect((view.getByLabelText(dom.t('console.apiKey')) as HTMLInputElement).value).toBe('k-1');
+  });
+});
+
+// AI-17: a key is only for the provider it was stored for; the main process removes it when another address is saved.
+describe('the key of a provider and another address (AI-17)', () => {
+  for (const locale of ['en', 'es'] as const)
+    it(`AI-17 says it before the address is saved, stores no key until then, and asks for the new one after (${locale})`, async () => {
+      const t = dom.tFor(locale);
+      const saved: unknown[] = [];
+      const stored: string[] = [];
+      let endpoint = 'https://example.test/v1';
+      bridge({
+        saveConfig: ((config: { endpoint: string }) => {
+          saved.push(config);
+          endpoint = config.endpoint;
+          return Promise.resolve({ ok: true, keyRemoved: true });
+        }) as never,
+        storeKey: (key) => (stored.push(key), ok),
+        clearKey: () => ok,
+      });
+      const api = (window as unknown as { electronAPI: { aiProvider: Record<string, unknown> } }).electronAPI.aiProvider;
+      api.getConfig = async () => ({ enabled: true, endpoint, model: 'm1' });
+      const view = dom.render(<AssistantSettings />, { locale });
+      const address = () => view.getByLabelText(t('console.endpoint')) as HTMLInputElement;
+      const storeKey = () => view.getByRole('button', { name: t('console.storeKey') }) as HTMLButtonElement;
+      const warned = () => view.queryByText(t('assistant.keyOfAnother', { origin: 'https://example.test' })) !== null;
+      await dom.waitFor(() => expect(address().value).toBe('https://example.test/v1'));
+      await view.user.type(view.getByLabelText(t('console.apiKey')), 'invented');
+      expect([warned(), storeKey().disabled]).toEqual([false, false]);
+      // another path is the same provider
+      await view.user.type(address(), '/beta');
+      expect([warned(), storeKey().disabled]).toEqual([false, false]);
+      await view.user.clear(address());
+      await view.user.type(address(), 'https://other.test');
+      expect([warned(), storeKey().disabled]).toEqual([true, true]);
+      await view.user.click(view.getByRole('button', { name: t('configEditor.save') }));
+      await view.findByText(t('assistant.configSavedKeyRemoved', { origin: 'https://example.test' }));
+      expect(saved).toHaveLength(1);
+      expect([warned(), storeKey().disabled]).toEqual([false, false]);
+      await view.user.click(storeKey());
+      await dom.waitFor(() => expect(stored).toEqual(['invented']));
+    });
+
+  for (const locale of ['en', 'es'] as const)
+    it(`AI-17 a key removed for a model on this computer: the reminder says that it may need none (${locale})`, async () => {
+      const t = dom.tFor(locale);
+      let keyUntied = true;
+      bridge({ saveConfig: () => ok, storeKey: () => ok, clearKey: () => ((keyUntied = false), ok) });
+      const api = (window as unknown as { electronAPI: { aiProvider: Record<string, unknown> } }).electronAPI.aiProvider;
+      api.getConfig = async () => ({ enabled: true, endpoint: 'http://localhost:11434', model: 'm1' });
+      api.getStatus = async () => ({
+        configured: true,
+        enabled: true,
+        keyStored: false,
+        vaultAvailable: true,
+        ...(keyUntied ? { keyUntied } : {}),
+      });
+      const view = dom.render(<AssistantSettings />, { locale });
+      await view.findByText(t('assistant.keyUntied.local'));
+      expect(view.queryByText(t('assistant.keyUntied')) === null).toBe(true);
+      await view.user.click(view.getByRole('button', { name: t('console.clearKey') }));
+      await view.findByText(t('assistant.keyCleared'));
+      expect(view.queryByText(t('assistant.keyUntied.local')) === null).toBe(true);
+    });
+
+  for (const locale of ['en', 'es'] as const)
+    it(`AI-17 a key removed because its provider is not known is asked for again, with the reason (${locale})`, async () => {
+      const t = dom.tFor(locale);
+      let keyUntied = true;
+      bridge({ saveConfig: () => ok, storeKey: () => ((keyUntied = false), ok), clearKey: () => ok });
+      const api = (window as unknown as { electronAPI: { aiProvider: Record<string, unknown> } }).electronAPI.aiProvider;
+      api.getStatus = async () => ({
+        configured: !keyUntied,
+        enabled: true,
+        keyStored: !keyUntied,
+        vaultAvailable: true,
+        ...(keyUntied ? { keyUntied } : {}),
+      });
+      const view = dom.render(<AssistantSettings />, { locale });
+      await view.findByText(t('assistant.keyUntied'));
+      await view.user.type(view.getByLabelText(t('console.apiKey')), 'invented');
+      await view.user.click(view.getByRole('button', { name: t('console.storeKey') }));
+      await view.findByText(t('assistant.keyStored'));
+      expect(view.queryByText(t('assistant.keyUntied')) === null).toBe(true);
+    });
+
+  for (const locale of ['en', 'es'] as const)
+    it(`AI-17 a provider changed meanwhile: the key is not stored, and the form shows the new one (${locale})`, async () => {
+      const t = dom.tFor(locale);
+      const asked: string[][] = [];
+      let endpoint = 'https://example.test/v1';
+      bridge({
+        saveConfig: () => ok,
+        storeKey: (key, address) => {
+          asked.push([key, address]);
+          return address === endpoint ? ok : Promise.resolve({ ok: false, code: 'AI_CONTEXT_REJECTED', detail: 'provider-changed' });
+        },
+        clearKey: () => ok,
+      });
+      const api = (window as unknown as { electronAPI: { aiProvider: Record<string, unknown> } }).electronAPI.aiProvider;
+      api.getConfig = async () => ({ enabled: true, endpoint, model: 'm1' });
+      const view = dom.render(<AssistantSettings />, { locale });
+      const field = (label: 'console.endpoint' | 'console.apiKey') => view.getByLabelText(t(label)) as HTMLInputElement;
+      const storeKey = () => view.getByRole('button', { name: t('console.storeKey') }) as HTMLButtonElement;
+      await dom.waitFor(() => expect(field('console.endpoint').value).toBe('https://example.test/v1'));
+      endpoint = 'https://other.test'; // the form did not hear of it
+      await view.user.type(field('console.apiKey'), 'invented');
+      await view.user.click(storeKey());
+      await view.findByText(t('assistant.keyNotStored.providerChanged'));
+      expect(asked).toEqual([['invented', 'https://example.test/v1']]);
+      expect(field('console.endpoint').value).toBe('https://other.test');
+      // the key was typed for the other one: one more click must not store it for this one
+      expect([field('console.apiKey').value, storeKey().disabled]).toEqual(['', true]);
+      await view.user.type(field('console.apiKey'), 'new');
+      await view.user.click(storeKey());
+      await view.findByText(t('assistant.keyStored'));
+      expect(asked[1]).toEqual(['new', 'https://other.test']);
+    });
+
+  it('AI-17 with no address yet, asks to save the configuration first and hands no key over', async () => {
+    const asked: string[] = [];
+    bridge({ saveConfig: () => ok, storeKey: (key) => (asked.push(key), ok), clearKey: () => ok });
+    const api = (window as unknown as { electronAPI: { aiProvider: Record<string, unknown> } }).electronAPI.aiProvider;
+    api.getConfig = async () => null;
+    const view = dom.render(<AssistantSettings />);
+    await view.user.type(view.getByLabelText(dom.t('console.apiKey')), 'invented');
+    await view.user.click(view.getByRole('button', { name: dom.t('console.storeKey') }));
+    await view.findByText(dom.t('assistant.keyNotStored.unconfigured'));
+    expect(asked).toEqual([]);
   });
 });
 

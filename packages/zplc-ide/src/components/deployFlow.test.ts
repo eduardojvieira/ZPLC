@@ -231,7 +231,7 @@ describe('COM-028 and UX-019 the deploy goes through the dialog and nowhere else
       const flow = performHardwareDeploy(deps);
       await answerWhenAsked(true);
       await flow;
-      expect(accepted).toEqual([{ stopAccepted: running }]);
+      expect(accepted).toMatchObject([{ stopAccepted: running }]);
       close();
     }
     // the program was sent, at least in part, in the last two: their title must not say that it was not
@@ -256,6 +256,24 @@ describe('COM-028 and UX-019 the deploy goes through the dialog and nowhere else
       expect(useNotifications.getState().items.find((item) => item.kind === 'deploy')).toMatchObject({ title: t(titleKey), detail });
       close();
     }
+  });
+
+  it('UX-026 says that the board is storing the program while it does, and then that it is deployed', async () => {
+    open();
+    const titles: string[] = [];
+    const title = () => titles.push(useNotifications.getState().items.at(-1)?.title ?? '');
+    const { deps } = harness({
+      loadProgram: async (_data, _map, _board, options) => {
+        title();
+        options.onStoring();
+        title();
+      },
+    });
+    const flow = performHardwareDeploy(deps);
+    await answerWhenAsked(true);
+    await flow;
+    title();
+    expect(titles).toEqual(['Deploying program', 'The board is storing the program', 'Program deployed and stopped']);
   });
 
   it('UX-019 never writes when no dialog can be shown, because nobody was asked', async () => {

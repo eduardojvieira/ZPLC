@@ -953,6 +953,26 @@ int zplc_force_write_bytes(uint16_t addr, const uint8_t *bytes, uint16_t size);
 
 **Source return value:** 0 on success, negative on error
 
+#### `zplc_force_write_bit`
+
+```c
+int zplc_force_write_bit(uint16_t addr, uint8_t bit, uint8_t value);
+```
+
+**Source summary:** Write one bit of a byte, whether a force holds the byte or not.
+
+The other bits stay as they are. On a held byte they stay as they would be with no force, so a release does not leave the forced value in them: a caller that reads the byte, changes the bit and writes the byte would.
+
+**Parameters**
+
+| Name | Type | Source description |
+| --- | --- | --- |
+| `addr` | `uint16_t` | Absolute logical address of the byte |
+| `bit` | `uint8_t` | Bit number, 0 to 7 |
+| `value` | `uint8_t` | 0 to clear the bit, any other value to set it |
+
+**Source return value:** 0 on success, negative on error
+
 #### `zplc_pi_lock`
 
 ```c

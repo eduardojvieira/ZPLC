@@ -610,32 +610,21 @@ describe('Electron security boundary', () => {
   });
 
   it('admits the open program of every language in every mode, and only one that is a program (S4)', () => {
-    const workspaceId = '0f2ce877-e0d6-43ca-89a7-df17a4927f51';
+    const base = { workspaceId: '0f2ce877-e0d6-43ca-89a7-df17a4927f51', prompt: 'x', preparedFor: 'https://api.example.test' };
     for (const path of ['src/Main.st', 'src/Main.il', 'src/Main.ld.json', 'src/Main.fbd.json', 'src/Main.sfc.json'])
       for (const mode of ['ask', 'plan', 'edit'])
-        expect(
-          isAllowedAiProviderRequest({ workspaceId, mode, prompt: 'x', activeFile: { fileId: `file:${path}`, path } }),
-          `${mode} ${path}`,
-        ).toBe(true);
-    const debug = { workspaceId, mode: 'debug', prompt: 'x', diagnostics: [{ code: 'E' }] };
+        expect(isAllowedAiProviderRequest({ ...base, mode, activeFile: { fileId: `file:${path}`, path } }), `${mode} ${path}`).toBe(true);
+    const debug = { ...base, mode: 'debug', diagnostics: [{ code: 'E' }] };
     expect(isAllowedAiProviderRequest({ ...debug, activeFile: { fileId: 'file:src/Main.sfc.json', path: 'src/Main.sfc.json' } })).toBe(
       true,
     );
     for (const path of ['zplc.json', 'src/Main.gvl', 'src/Main.ld', 'tests/a.scenario.json', 'src/x/Main.st', '../src/Main.st'])
       for (const mode of ['ask', 'edit'])
-        expect(
-          isAllowedAiProviderRequest({ workspaceId, mode, prompt: 'x', activeFile: { fileId: `file:${path}`, path } }),
-          `${mode} ${path}`,
-        ).toBe(false);
-    expect(
-      isAllowedAiProviderRequest({
-        workspaceId,
-        mode: 'ask',
-        prompt: 'x',
-        activeFile: { fileId: 'file:src/Other.st', path: 'src/Main.st' },
-      }),
-    ).toBe(false);
-    expect(isAllowedAiProviderRequest({ workspaceId, mode: 'edit', prompt: 'x' })).toBe(false);
+        expect(isAllowedAiProviderRequest({ ...base, mode, activeFile: { fileId: `file:${path}`, path } }), `${mode} ${path}`).toBe(false);
+    expect(isAllowedAiProviderRequest({ ...base, mode: 'ask', activeFile: { fileId: 'file:src/Other.st', path: 'src/Main.st' } })).toBe(
+      false,
+    );
+    expect(isAllowedAiProviderRequest({ ...base, mode: 'edit' })).toBe(false);
   });
 
   it('projects a verified change set of several files, creations included, and nothing it was not asked for (S5)', () => {
@@ -698,11 +687,11 @@ describe('Electron security boundary', () => {
   });
 
   it('admits only bounded inert AI context and rejects renderer-controlled provider or physical fields', () => {
-    const workspaceId = '0f2ce877-e0d6-43ca-89a7-df17a4927f51';
-    expect(isAllowedAiProviderRequest({ workspaceId, mode: 'ask', prompt: 'Explain this' })).toBe(true);
+    const base = { workspaceId: '0f2ce877-e0d6-43ca-89a7-df17a4927f51', preparedFor: 'https://api.example.test' };
+    expect(isAllowedAiProviderRequest({ ...base, mode: 'ask', prompt: 'Explain this' })).toBe(true);
     expect(
       isAllowedAiProviderRequest({
-        workspaceId,
+        ...base,
         mode: 'edit',
         prompt: 'Fix',
         activeFile: { fileId: 'file:src/Main.st', path: 'src/Main.st' },
@@ -710,7 +699,7 @@ describe('Electron security boundary', () => {
     ).toBe(true);
     expect(
       isAllowedAiProviderRequest({
-        workspaceId,
+        ...base,
         mode: 'debug',
         prompt: 'Why?',
         diagnostics: [{ code: 'E_TEST', path: 'src/Main.st', line: 1 }],
@@ -718,14 +707,14 @@ describe('Electron security boundary', () => {
       }),
     ).toBe(true);
     for (const value of [
-      { workspaceId, mode: 'ask', prompt: 'x', endpoint: 'https://evil.test' },
-      { workspaceId, mode: 'edit', prompt: 'x', activeFile: { fileId: 'x', path: 'src/Main.st' }, source: 'secret' },
-      { workspaceId, mode: 'edit', prompt: 'x', activeFile: { fileId: 'file:src/Other.st', path: 'src/Main.st' } },
-      { workspaceId, mode: 'ask', prompt: 'x'.repeat(4097) },
+      { ...base, mode: 'ask', prompt: 'x', endpoint: 'https://evil.test' },
+      { ...base, mode: 'edit', prompt: 'x', activeFile: { fileId: 'x', path: 'src/Main.st' }, source: 'secret' },
+      { ...base, mode: 'edit', prompt: 'x', activeFile: { fileId: 'file:src/Other.st', path: 'src/Main.st' } },
+      { ...base, mode: 'ask', prompt: 'x'.repeat(4097) },
       // a trace goes with a debug request only; the diagnostics of the project go with every mode (AIX-001)
-      { workspaceId, mode: 'plan', prompt: 'x', trace: [] },
-      { workspaceId, mode: 'debug', prompt: 'x', terminal: 'serial' },
-      { workspaceId, mode: 'debug', prompt: 'x', diagnostics: Array(33).fill({ code: 'E' }) },
+      { ...base, mode: 'plan', prompt: 'x', trace: [] },
+      { ...base, mode: 'debug', prompt: 'x', terminal: 'serial' },
+      { ...base, mode: 'debug', prompt: 'x', diagnostics: Array(33).fill({ code: 'E' }) },
     ])
       expect(isAllowedAiProviderRequest(value)).toBe(false);
     expect(isAllowedAiProviderConfig({ enabled: true, endpoint: 'https://api.example.test', model: 'gpt-test' })).toBe(true);
@@ -1108,9 +1097,9 @@ describe('the packaged renderer document is named by its canonical folder', () =
 });
 
 describe('the follow-up history of an assistant request (AI-18)', () => {
-  const workspaceId = '0f2ce877-e0d6-43ca-89a7-df17a4927f51';
+  const base = { workspaceId: '0f2ce877-e0d6-43ca-89a7-df17a4927f51', preparedFor: 'https://api.example.test' };
   const turn = (role: string, text = 'hello') => ({ role, text });
-  const ask = (history: unknown) => isAllowedAiProviderRequest({ workspaceId, mode: 'ask', prompt: 'And then?', history });
+  const ask = (history: unknown) => isAllowedAiProviderRequest({ ...base, mode: 'ask', prompt: 'And then?', history });
 
   it('AI-18 admits at most three exchanges of plain user and assistant text', () => {
     expect(ask([turn('user'), turn('assistant')])).toBe(true);

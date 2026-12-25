@@ -5975,6 +5975,22 @@ export const JOURNEYS: Journey[] = [
         'Clearing SensorWest changed Setpoint.',
       );
       await patiently('Result to go 0: the gate closed', async () => (await watchValue(app, 'Result')) === '0' || undefined);
+
+      // A released input goes back to the value it had before the force, not to the forced one (COM-020).
+      const force = css('input[aria-label="Force input Plant.SensorWest"]');
+      const forced = () =>
+        app.eval<boolean>(`document.querySelector('input[aria-label="Force input Plant.SensorWest"]')?.checked === true`);
+      await app.click(force, 'the Force checkbox of SensorWest');
+      await patiently('SensorWest to be forced', async () => (await forced()) || undefined);
+      await flip('Plant.SensorWest', 'FALSE', 'TRUE');
+      await patiently('the program to see the forced input', async () => (await watchValue(app, 'Result')) === '1234' || undefined);
+      await app.click(force, 'the Force checkbox of SensorWest');
+      await patiently('SensorWest to be released', async () => !(await forced()) || undefined);
+      await patiently(
+        'SensorWest to read FALSE again',
+        async () => (await app.visible(switchFor('Plant.SensorWest', 'FALSE'))) || undefined,
+      );
+      await patiently('Result to go 0 after the release', async () => (await watchValue(app, 'Result')) === '0' || undefined);
     },
   },
 

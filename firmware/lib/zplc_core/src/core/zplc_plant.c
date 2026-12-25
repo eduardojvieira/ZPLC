@@ -410,22 +410,13 @@ int zplc_plant_active(void) { return g_active != 0U; }
 int zplc_plant_holds_outputs(void) { return g_active != 0U && (g_fired != 0U || g_mirror == 0U); }
 
 static void apply_inputs(const slot_t *in, uint8_t n, const uint8_t *vals) {
-  uint8_t *ipi = zplc_mem_get_region(ZPLC_MEM_IPI_BASE);
-
-  if (ipi == NULL) {
-    return;
-  }
   for (uint8_t i = 0U; i < n; i++) {
     const slot_t *s = &in[i];
 
     if (s->type == T_BOOL) {
-      uint8_t byte = ipi[s->off];
-      if (((vals[s->vpos / 8U] >> (s->vpos % 8U)) & 1U) != 0U) {
-        byte = (uint8_t)(byte | (1U << s->bit));
-      } else {
-        byte = (uint8_t)(byte & ~(1U << s->bit));
-      }
-      (void)zplc_force_write_bytes((uint16_t)(ZPLC_MEM_IPI_BASE + s->off), &byte, 1U);
+      const uint8_t level = (uint8_t)((vals[s->vpos / 8U] >> (s->vpos % 8U)) & 1U);
+
+      (void)zplc_force_write_bit((uint16_t)(ZPLC_MEM_IPI_BASE + s->off), s->bit, level);
     } else {
       (void)zplc_force_write_bytes((uint16_t)(ZPLC_MEM_IPI_BASE + s->off), vals + s->vpos, s->len);
     }

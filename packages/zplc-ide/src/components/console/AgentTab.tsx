@@ -36,9 +36,13 @@ export interface AgentTabProps {
   workspaceTestBusy: boolean;
   /** The context an entry point attached (AIX-003), removable. */
   chip: AttachedContext | null;
+  /** It goes with the next request; one attached for another provider does not. */
+  chipGoes: boolean;
   removeChip: () => void;
   /** Turns held for the follow-up (AI-18) and the way to start again. */
   turnCount: number;
+  /** Something on the screen was said to, or attached for, another provider than the one that is set now. */
+  providerChanged: boolean;
   newConversation: () => void;
   promptRef: Ref<HTMLTextAreaElement>;
   refreshAiProvider: () => Promise<void>;
@@ -65,8 +69,10 @@ export function AgentTab({
   hasCurrentWorkspaceLink,
   workspaceTestBusy,
   chip,
+  chipGoes,
   removeChip,
   turnCount,
+  providerChanged,
   newConversation,
   promptRef,
   refreshAiProvider,
@@ -154,6 +160,11 @@ export function AgentTab({
             {chip.kind === 'lesson' && <p className="text-xs text-[var(--color-surface-300)]">{t('assistant.lessonStance')}</p>}
           </div>
         )}
+        {providerChanged && (
+          <p role="status" className="text-xs text-[var(--color-accent-yellow)]">
+            {t('assistant.providerChanged')}
+          </p>
+        )}
         <Textarea
           ref={promptRef}
           label={t('console.request')}
@@ -191,7 +202,7 @@ export function AgentTab({
             {agentMode === 'debug' && (
               <li>{t('console.boundedDiagnosticsHostTrace', { length: agentDiagnosticCount, length2: agentTraceCount })}</li>
             )}
-            {chip && <li>{chip.label}</li>}
+            {chip && chipGoes && <li>{chip.label}</li>}
             {turnCount > 0 && <li>{t('assistant.followUp', { count: HISTORY_TURNS })}</li>}
             <li>{t('console.doNotPutSecrets')}</li>
           </ul>
@@ -208,7 +219,7 @@ export function AgentTab({
             <Send size={14} aria-hidden="true" />
             {t('console.sendRequest')}
           </Button>
-          {turnCount > 0 && (
+          {(turnCount > 0 || providerChanged) && (
             <Button variant="secondary" size="sm" disabled={agentBusy} onClick={newConversation}>
               {t('assistant.newConversation')}
             </Button>
