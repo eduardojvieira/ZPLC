@@ -2,7 +2,7 @@
  * The warnings of a build that passed, from the files on the disk to Problems, beside what the live check says of the same text: each is
  * there once, in both languages, and an edit leaves no row about what is no longer so.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -77,6 +77,9 @@ beforeAll(() => {
   root = mkdtempSync(join(tmpdir(), 'zplc-build-warnings-'));
   for (const folder of ['src', 'lib']) mkdirSync(join(root, folder));
   for (const [path, content] of Object.entries(FILES)) writeFileSync(join(root, path), content);
+});
+afterEach(() => {
+  delete (window as unknown as { electronAPI?: unknown }).electronAPI; // the next file of the process finds no half bridge
 });
 afterAll(() => {
   rmSync(root, { recursive: true, force: true });
