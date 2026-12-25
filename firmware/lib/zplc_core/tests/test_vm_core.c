@@ -2919,15 +2919,17 @@ static const bit_write_t BIT_WRITES[] = {
 };
 
 /* One run of a form with `before` in its bytes. A force of `forced` on `held` bytes from `held_at` begins before instruction
- * `from` and ends before instruction `to`; from == to is a run with no force. The bytes at the end go to `out`. */
-static int run_bit_write(const bit_write_t *form, uint8_t before, uint8_t forced, uint8_t held_at, uint8_t held, unsigned from, unsigned to,
-                         uint8_t *out) {
+ * `from` and ends before instruction `to`; from == to is a run with no force. The bytes at the end go to `out`. Returns the
+ * number of instructions that ran, or 0 when something is wrong. */
+static unsigned run_bit_write(const bit_write_t *form, uint8_t before, uint8_t forced, uint8_t held_at, uint8_t held, unsigned from,
+                              unsigned to, uint8_t *out) {
   static zplc_vm_t vm;
   const uint16_t held_addr = (uint16_t)(form->addr + held_at);
   const uint8_t *opi = zplc_mem_get_region(ZPLC_MEM_OPI_BASE);
   uint8_t code[65];
   uint8_t bytes[8];
   unsigned step;
+  unsigned ran = 0U;
   int ok = 1;
 
   zplc_core_init();
@@ -2947,6 +2949,7 @@ static int run_bit_write(const bit_write_t *form, uint8_t before, uint8_t forced
     }
     if (vm.halted == 0U) {
       (void)zplc_vm_step(&vm);
+      ran++;
     }
     if (step >= from && step < to) {
       ok &= opi[held_addr - ZPLC_MEM_OPI_BASE] == forced;
@@ -2954,7 +2957,7 @@ static int run_bit_write(const bit_write_t *form, uint8_t before, uint8_t forced
   }
   ok &= vm.error == ZPLC_VM_HALTED && vm.sp == 0U && zplc_force_get_count() == 0U;
   memcpy(out, opi + (form->addr - ZPLC_MEM_OPI_BASE), form->size);
-  return ok;
+  return ok ? ran : 0U;
 }
 
 static void test_a_bit_write_takes_nothing_from_a_force(void) {
@@ -2971,14 +2974,17 @@ static void test_a_bit_write_takes_nothing_from_a_force(void) {
     for (b = 0U; b < sizeof(values); b++) {
       uint8_t alone[8];
       uint8_t held[8];
+      const unsigned length = run_bit_write(form, values[b], 0U, 0U, 0U, 0U, 0U, alone);
 
-      wrong += run_bit_write(form, values[b], 0U, 0U, 0U, 0U, 0U, alone) ? 0U : 1U;
+      wrong += length != 0U ? 0U : 1U;
       for (f = 0U; f < sizeof(values); f++) {
-        for (from = 0U; from < 24U; from++) {
-          for (to = from + 1U; to <= 24U; to++) {
+        /* Up to a force that begins after HALT: the later ones are that one again, and each run clears the memory of the VM,
+         * which took this test close to a minute on qemu_cortex_m3. */
+        for (from = 0U; from <= length; from++) {
+          for (to = from + 1U; to <= length + 1U; to++) {
             const int whole =
-                run_bit_write(form, values[b], values[f], 0U, form->size, from, to, held) && memcmp(alone, held, form->size) == 0;
-            const int last = run_bit_write(form, values[b], values[f], (uint8_t)(form->size - 1U), 1U, from, to, held) &&
+                run_bit_write(form, values[b], values[f], 0U, form->size, from, to, held) != 0U && memcmp(alone, held, form->size) == 0;
+            const int last = run_bit_write(form, values[b], values[f], (uint8_t)(form->size - 1U), 1U, from, to, held) != 0U &&
                              memcmp(alone, held, form->size) == 0;
 
             wrong += (whole && last) ? 0U : 1U;
