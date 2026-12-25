@@ -10,16 +10,17 @@ import { useIDEStore } from '../store/useIDEStore';
 import { useProjectSources } from '../store/projectSources';
 import { collectProjectBlocks, collectProjectTypes, type ProjectBlock, type ProjectSourceFile } from '../models/projectBlocks';
 import { collectProjectGlobals, type ProjectGlobal } from '../models/projectGlobals';
+import { isGlobalListFile } from '../project/unlistedSources';
 
 type Files = ReturnType<typeof useIDEStore.getState>['loadedFiles'];
 type Sources = ReturnType<typeof useProjectSources.getState>['sources'];
 
 /**
  * The files of the open project: the ones the editor has loaded, which change as they are typed, and the ones it has not
- * (the files the build reads, and every file of a library folder, IDE-023).
+ * (the files the build reads, and every file of a library folder, IDE-023). Not a `.gvl`: no build reads it, so it declares nothing.
  */
 function filesOf(files: Files, sources: Sources): ProjectSourceFile[] {
-  const loaded = [...files.values()];
+  const loaded = [...files.values()].filter((file) => !isGlobalListFile(file.name));
   const paths = new Set(loaded.map((file) => file.path ?? file.name));
   return [...loaded, ...sources.filter((source) => !paths.has(source.path))];
 }
