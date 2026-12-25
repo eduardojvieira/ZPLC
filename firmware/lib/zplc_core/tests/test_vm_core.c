@@ -3061,6 +3061,152 @@ static void test_a_program_that_reads_a_forced_value_gets_it(void) {
   TEST_ASSERT_EQ(opi[0], 0x07, "a seal-in on the forced value is what the program wrote, and it stays");
 }
 
+/* A force that is set again on its address and grows must not take bytes that another force holds: it would keep the other one's
+ * forced value as the program's, and give it back at the release. */
+static void test_a_force_does_not_grow_over_another(void) {
+  const uint8_t on[4] = {0xFFU, 0xFFU, 0xFFU, 0xFFU};
+  uint16_t size = 0U;
+
+  printf("\n=== Test: a force does not grow over another ===\n");
+  zplc_core_init();
+  (void)zplc_force_set_bytes(0x1000U, on, 1U);
+  (void)zplc_force_set_bytes(0x1002U, on, 1U);
+  TEST_ASSERT_EQ(zplc_force_set_bytes(0x1000U, on, 4U), -3, "growing over another force is refused like any overlap");
+  (void)zplc_force_get(0U, NULL, &size, NULL, 0U);
+  TEST_ASSERT_EQ(size, 1U, "and the first force stays as it was");
+  TEST_ASSERT_EQ(zplc_force_set_bytes(0x1000U, on, 2U), 0, "growing up to it is accepted");
+  zplc_force_clear_all();
+  TEST_ASSERT_EQ(zplc_opi_read32(0U), 0U, "every byte goes back to its value before the forces");
+}
+
+/* A random program of bit writes, and forces that a person sets, changes and releases at any scan. The bits are never data for
+ * the program, so at every scan with no force the outputs are those of the same program run with no force at all. */
+#define RANDOM_PROGRAMS 400U
+#define RANDOM_SCANS 24U
+#define RANDOM_OUTPUTS 16U
+
+static uint32_t random_state;
+
+static uint32_t random_below(uint32_t limit) {
+  random_state = random_state * 1664525U + 1013904223U;
+  return (random_state >> 8) % limit;
+}
+
+/* place := place OR constant, or AND: a double word, named or through its address. */
+static size_t emit_masked_dword(uint8_t *code, size_t at, uint16_t place, int indirect, uint8_t operation, uint32_t constant) {
+  if (indirect) {
+    at = emit_push16(code, at, place);
+    at = emit_push16(code, at, place);
+    code[at++] = OP_LOADI32;
+  } else {
+    at = emit_load32(code, at, place);
+  }
+  at = emit_push32(code, at, constant);
+  code[at++] = operation;
+  if (indirect) {
+    code[at++] = OP_STOREI32;
+    return at;
+  }
+  return emit_store32(code, at, place);
+}
+
+/* An input in WORK decides one bit of the outputs, in one of the forms of the compiler. */
+static size_t emit_random_bit_write(uint8_t *code, size_t at) {
+  const uint16_t input = (uint16_t)(0x2000U + random_below(8U));
+  const uint8_t bit = (uint8_t)random_below(8U);
+  const uint16_t place = (uint16_t)(0x1000U + random_below(RANDOM_OUTPUTS / 4U) * 4U);
+  const uint32_t mask = (uint32_t)1U << (random_below(4U) * 8U + bit);
+  const uint32_t shape = random_below(3U);
+  size_t to_else;
+  size_t to_end;
+
+  code[at++] = OP_LOAD8;
+  code[at++] = (uint8_t)input;
+  code[at++] = (uint8_t)(input >> 8);
+  if (shape == 0U) { /* a BOOL at %Qx.y */
+    const uint8_t rest[] = {OP_DUP, OP_PUSH8, bit,       OP_SHL,     OP_LOAD8, A16(place), OP_PUSH8, (uint8_t)~(1U << bit),
+                            OP_AND, OP_OR,    OP_STORE8, A16(place), OP_DROP};
+
+    memcpy(code + at, rest, sizeof(rest));
+    return at + sizeof(rest);
+  }
+  to_else = at; /* w.bit := input, as IF input THEN set ELSE reset */
+  at = emit_masked_dword(code, at + 3U, place, shape == 2U, OP_OR, mask);
+  to_end = at;
+  at += 3U;
+  (void)emit_jz(code, to_else, (uint16_t)at);
+  at = emit_masked_dword(code, at, place, shape == 2U, OP_AND, ~mask);
+  (void)emit_jmp(code, to_end, (uint16_t)at);
+  return at;
+}
+
+static void test_random_forces_leave_no_trace(void) {
+  static uint8_t code[2048];
+  static uint8_t inputs[RANDOM_SCANS][8];
+  static uint8_t alone[RANDOM_SCANS][RANDOM_OUTPUTS];
+  const uint8_t *opi;
+  unsigned program;
+  unsigned compared = 0U;
+  unsigned wrong = 0U;
+  unsigned faults = 0U;
+
+  printf("\n=== Test: random forces leave no trace in the bits of the program (COM-020) ===\n");
+  random_state = 20261225U;
+  for (program = 0U; program < RANDOM_PROGRAMS; program++) {
+    size_t size = 0U;
+    unsigned writes = 1U + random_below(20U);
+    unsigned run, scan, index;
+
+    while (writes-- != 0U) {
+      size = emit_random_bit_write(code, size);
+    }
+    code[size++] = OP_HALT;
+    for (scan = 0U; scan < RANDOM_SCANS; scan++) {
+      for (index = 0U; index < 8U; index++) {
+        inputs[scan][index] = (uint8_t)random_below(2U);
+      }
+    }
+    for (run = 0U; run < 2U; run++) { /* 0: no force; 1: forces */
+      zplc_core_init();
+      opi = zplc_mem_get_region(ZPLC_MEM_OPI_BASE);
+      faults += zplc_test_load_raw(code, size) != 0;
+      for (scan = 0U; scan < RANDOM_SCANS; scan++) {
+        unsigned moves = run == 0U ? 0U : random_below(4U);
+
+        while (moves-- != 0U) { /* set, change (the same address again), release one, release all */
+          const uint16_t addr = (uint16_t)(0x1000U + random_below(RANDOM_OUTPUTS));
+          const uint16_t held = (uint16_t)(1U + random_below(6U));
+          uint8_t bytes[6];
+
+          for (index = 0U; index < sizeof(bytes); index++) {
+            bytes[index] = (uint8_t)random_below(256U);
+          }
+          if (random_below(3U) != 0U && (uint32_t)addr + held <= 0x1000U + RANDOM_OUTPUTS) {
+            (void)zplc_force_set_bytes(addr, bytes, held);
+          } else if (random_below(2U) != 0U) {
+            (void)zplc_force_clear(addr);
+          } else {
+            zplc_force_clear_all();
+          }
+        }
+        (void)zplc_force_write_bytes(0x2000U, inputs[scan], 8U);
+        (void)zplc_vm_run_cycle(zplc_core_get_default_vm());
+        faults += zplc_core_get_default_vm()->error != ZPLC_VM_HALTED;
+        if (run == 0U) {
+          memcpy(alone[scan], opi, RANDOM_OUTPUTS);
+        } else if (scan + 1U == RANDOM_SCANS || random_below(4U) == 0U) {
+          zplc_force_clear_all();
+          wrong += memcmp(alone[scan], opi, RANDOM_OUTPUTS) != 0;
+          compared++;
+        }
+      }
+    }
+  }
+  TEST_ASSERT_EQ(faults, 0, "every random program runs");
+  TEST_ASSERT(compared > RANDOM_PROGRAMS, "the outputs are compared after a release");
+  TEST_ASSERT_EQ(wrong, 0, "after a release the outputs are those of the run with no force");
+}
+
 static void test_comm_status_reads_fb_status_word(void) {
   uint8_t code[16];
   size_t len = 0;
@@ -3258,6 +3404,8 @@ int main(void) {
   test_a_bit_write_takes_nothing_from_a_force();
   test_an_output_no_program_writes_goes_off_at_the_release();
   test_a_program_that_reads_a_forced_value_gets_it();
+  test_a_force_does_not_grow_over_another();
+  test_random_forces_leave_no_trace();
 
   /* Communication opcode regression tests */
   test_comm_status_reads_fb_status_word();
