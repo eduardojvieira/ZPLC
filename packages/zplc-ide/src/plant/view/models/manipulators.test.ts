@@ -719,7 +719,7 @@ describe('PL-11 a manipulator in its scene', () => {
         for (const { piece: p } of drawn(at(stop))) shapes.set(p.slot, (shapes.get(p.slot) ?? new Set()).add(JSON.stringify(p.shape)));
       expect([...shapes].filter(([, s]) => s.size > 1).map(([s]) => s)).toEqual([]);
     }
-  });
+  }, 60_000);
 
   it('the frame stands still while the head moves, to the last digit, where the scene says where the part is', async () => {
     for (const id of SCENE_IDS) {

@@ -412,6 +412,17 @@ const stacked = ({ pose: { p } }: PartView, { parts = [] }: ModelContext, way: 1
 
 /** The widest a name may be beside a sensor: another one may stand 0.3 m from it. */
 const NAME_WIDEST = 0.23;
+/**
+ * A sensor on the rail of a belt with the room it takes there for what stands beside it: from its housing to the rail, and as far as its
+ * name plate reaches, to both sides, since which one it is on is known only from the first view. Any other part is as it is.
+ */
+export function withPlateRoom(view: PartView, parts: readonly PartView[]): PartView {
+  const mount = view.part === 'sensor' ? sensorMount(view, parts) : null;
+  if (!mount) return view;
+  const [x, y, z] = view.pose.size;
+  const reach = 0.034 + tagSize(view.name, NAME_WIDEST).width + 0.008;
+  return { ...view, pose: { ...view.pose, size: [Math.max(x, 2 * Math.abs(mount[0]) + 0.05), y, Math.max(z, 2 * reach)] } };
+}
 
 /**
  * The name plate of a sensor (F10): beside its bracket, clear of the housing and its cable for who looks from higher up, on an arm that

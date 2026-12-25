@@ -8,6 +8,7 @@
  */
 import type { PartView, Vec3 } from '../../contracts';
 import type { Role } from '../look';
+import { withPlateRoom } from './sensors';
 import {
   AIM,
   aboutZ,
@@ -134,6 +135,7 @@ function siteOf(view: PartView, context: ModelContext): Site {
   // Its own frame and beam are views too, and it draws them itself.
   const own = new Set([view.id, `${view.id}-frame`, `${view.id}-beam`]);
   const others = (context.parts ?? []).filter((p) => !own.has(p.id));
+  const taken = others.map((p) => withPlateRoom(p, others));
   // A person works where most of the sensors and controls are; the columns stand on the other side.
   let front = 0;
   for (const { pose } of others) {
@@ -158,7 +160,7 @@ function siteOf(view: PartView, context: ModelContext): Site {
     track: home[1] + sy + above,
     dressed: context.parts !== undefined,
     // ponytail: by the box each part publishes now, so a part that moves into the place of a column would move it; no scene has one.
-    free: (u, w, top) => isClear(view, others, [side * u - half, floor + 0.001, side * w - half], [side * u + half, top, side * w + half]),
+    free: (u, w, top) => isClear(view, taken, [side * u - half, floor + 0.001, side * w - half], [side * u + half, top, side * w + half]),
   };
 }
 
@@ -226,13 +228,20 @@ function cantilever({ u, track, floor, free }: Site): { pieces: Piece[]; stands:
 /** How far out of the stroke a rail of a gantry may lie: the first that lets both of its columns stand clear. */
 const OUT = [MANIPULATOR.overhang, 0.26, 0.32, 0.38, 0.44, 0.5] as const;
 
-/** The four columns of a gantry with its two rails, which lie at `far` and `near` across the part. */
-function portal({ u, w, track, floor, free }: Site): { pieces: Piece[]; far: number; near: number } {
-  const { column: size, rail, overhang, guideRail, gusset, bearing } = MANIPULATOR;
+/** How far beyond each end of its stroke the columns of a gantry may stand: the first two that leave both rails a place. */
+const PAST = [MANIPULATOR.overhang, 0.27, 0.34, 0.41]
+  .flatMap((lo, i, all) => all.map((hi, j) => ({ lo, hi, more: i + j })))
+  .sort((a, b) => a.more - b.more);
+
+/** The four columns of a gantry with its two rails, which lie at `far` and `near` across the part, from the first of `ends` to the last. */
+function portal({ u, w, track, floor, free }: Site): { pieces: Piece[]; far: number; near: number; ends: readonly [number, number] } {
+  const { column: size, rail, guideRail, gusset, bearing } = MANIPULATOR;
   const top = track - rail;
-  const ends = [u.lo - overhang, u.hi + overhang] as const;
-  const lay = (at: (out: number) => number) => at(OUT.find((out) => ends.every((x) => free(x, at(out), top))) ?? OUT[0]);
-  const [far, near] = [lay((out) => w.lo - out), lay((out) => w.hi + out)];
+  const [back, front] = [(out: number) => w.lo - out, (out: number) => w.hi + out];
+  const lay = (ends: readonly number[], at: (out: number) => number) => OUT.find((out) => ends.every((x) => free(x, at(out), top)));
+  const places = PAST.map(({ lo, hi }) => [u.lo - lo, u.hi + hi] as const);
+  const ends = places.find((at) => lay(at, back) !== undefined && lay(at, front) !== undefined) ?? places[0]!;
+  const [far, near] = [back(lay(ends, back) ?? OUT[0]), front(lay(ends, front) ?? OUT[0])];
   const length = tidy(ends[1] - ends[0] + size);
   const mid = (ends[0] + ends[1]) / 2;
   const driven = ends[1] + size / 2;
@@ -263,7 +272,7 @@ function portal({ u, w, track, floor, free }: Site): { pieces: Piece[]; far: num
     piece('shaft-x', rod(0.012, tidy(near - far), 'z'), [driven + bearing.length / 2, track - rail / 2, (far + near) / 2], 'steel'),
     ...servo('x', [driven + bearing.length, track - rail / 2, near], '+x'),
   );
-  return { pieces, far, near };
+  return { pieces, far, near, ends };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -767,9 +776,9 @@ function pickPlace(view: PartView, site: Site): Piece[] {
 }
 
 function gantry(view: PartView, site: Site): Piece[] {
-  const { beam, bridge, truck, guideRail, rail, tray, mark, motor, bearing, overhang, column: size, carriage: car } = MANIPULATOR;
+  const { beam, bridge, truck, guideRail, rail, tray, mark, motor, bearing, column: size, carriage: car } = MANIPULATOR;
   const { u, w, track } = site;
-  const { pieces, far, near } = portal(site);
+  const { pieces, far, near, ends } = portal(site);
   // The bridge hangs between the rails with its top level with their guides, so from above it reads as the bar of an H (C10).
   const deck = track + guideRail.height;
   const axis: AxisBeam = {
@@ -800,13 +809,13 @@ function gantry(view: PartView, site: Site): Piece[] {
   };
   const arm = chainArm(axis.y + car.height / 2, deck + mark.bar.height + 0.006, chainZ);
   const connect = (): Piece[] => {
-    const end = u.hi + overhang + size / 2; // of the rails
+    const end = ends[1] + size / 2; // of the rails
     const start = (u.lo + u.hi) / 2 + chainX.end;
     const z = chainX.across;
     const under = chainX.bottom - 0.03; // it turns back under the tray no tighter than a cable of its size may
     const face = near + size / 2 + CABLE.supply + 0.001;
     const truckTop = truckY + truck.height / 2;
-    const plate = { from: u.lo - overhang - size / 2, to: start - 0.09 };
+    const plate = { from: ends[0] - size / 2, to: start - 0.09 };
     return [
       ...cableChain(chainX),
       ...motorCable([end + bearing.length, track - rail / 2, near], { x: end - size / 2, z: near }, site.floor),
