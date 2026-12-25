@@ -93,6 +93,7 @@ describe('catalogue for learners', () => {
     unmount();
     const es = all.find((d) => d.names.es !== d.names.en)!;
     const spanish = mount('es');
+    await user.clear(spanish.screen.getByLabelText('Filtrar piezas')); // it keeps what was typed before (UX-023)
     await user.type(spanish.screen.getByLabelText('Filtrar piezas'), es.names.es.toLowerCase());
     expect(values(spanish.select)).toContain(es.id);
     expect(
