@@ -18,6 +18,7 @@ import {
   conjugate,
   extrusion,
   FACING,
+  floorBox,
   isClear,
   piece,
   pieceExtent,
@@ -620,12 +621,24 @@ const CABLE = { motor: 0.0035, supply: 0.006, air: 0.005 } as const;
 /** The middle of the body of a servo motor, out of what it is bolted to. */
 const MOTOR_MIDDLE = MANIPULATOR.motor.flange + MANIPULATOR.motor.length / 2;
 
-/** The last stretch of a cable: down the face of a column at (x, z) from `y` to the plate it stands on. */
-const downTo = (x: number, y: number, z: number, floor: number, radius: number): Vec3[] => [
-  [x, y, z],
-  [x, (y + floor) / 2, z],
-  [x, floor + 0.1, z],
-  [x, floor + MANIPULATOR.foot.thick + radius, z],
+/** A cable that ends down the face of a column, from `y` at (x, z): over the plate it stands on, away by `out`, to a box beside it. */
+function downTo(way: readonly Vec3[], [x, y, z]: Vec3, out: readonly [number, number], floor: number, radius: number): Vec3[] {
+  const on = floor + MANIPULATOR.foot.thick + radius + 0.001;
+  const off = (d: number, h: number): Vec3 => [x + out[0] * d, h, z + out[1] * d];
+  return [
+    ...way,
+    [x, y, z],
+    [x, (y + floor) / 2, z],
+    [x, floor + 0.1, z],
+    off(0.012, on + 0.012),
+    off(0.045, on),
+    off(0.09, floor + 0.016),
+  ];
+}
+/** The supply of the machine along a path, with the box it comes from. */
+const supplyCable = (path: Vec3[], floor: number): Piece[] => [
+  cable('supply', path, CABLE.supply),
+  ...floorBox('supply', path.at(-1)!, floor),
 ];
 
 /** The cable of the motor at the end of a beam or a rail, whose flange is at `at`: out of its underside and down the column there. */
@@ -633,13 +646,8 @@ function motorCable([x, y, z]: Vec3, stand: Stand, floor: number): Piece[] {
   const { column: size, motor } = MANIPULATOR;
   const from = x + MOTOR_MIDDLE;
   const face = stand.x + size / 2 + CABLE.motor + 0.001;
-  return pluggedCable(
-    'cable-x',
-    [from, y - motor.size / 2, z],
-    '-y',
-    [[from - 0.004, y - 0.12, z], ...downTo(face, y - 0.26, stand.z, floor, CABLE.motor)],
-    CABLE.motor,
-  );
+  const path = downTo([[from - 0.004, y - 0.12, z]], [face, y - 0.26, stand.z], [1, 0], floor, CABLE.motor);
+  return [...pluggedCable('cable-x', [from, y - motor.size / 2, z], '-y', path, CABLE.motor), ...floorBox('cable-x', path.at(-1)!, floor)];
 }
 
 /** In the frame of an axis: the cable of the vertical axis's motor, round the housing to the bracket of the chain, whose top is `end`. */
@@ -745,18 +753,22 @@ function pickPlace(view: PartView, site: Site): Piece[] {
       ...mastCable(site, arm.at[1] + pieceExtent(arm)[1]),
       ...motorCable([axis.to, track, -BEHIND], b, site.floor),
       // The supply of the machine: up a column, along its arm and the top of the beam, and into the fixed end of the chain.
-      cable(
-        'supply',
-        [
-          [start - 0.003, chain.bottom + CHAIN_LOW, -BEHIND],
-          [start - 0.05, on, -BEHIND],
-          [start - 0.1, on, -BEHIND],
-          [a.x + 0.04, on, -BEHIND],
-          [a.x, on, -BEHIND - 0.05],
-          [a.x, on, a.z],
-          ...downTo(a.x, track - 0.05, behind, site.floor, CABLE.supply),
-        ],
-        CABLE.supply,
+      ...supplyCable(
+        downTo(
+          [
+            [start - 0.003, chain.bottom + CHAIN_LOW, -BEHIND],
+            [start - 0.05, on, -BEHIND],
+            [start - 0.1, on, -BEHIND],
+            [a.x + 0.04, on, -BEHIND],
+            [a.x, on, -BEHIND - 0.05],
+            [a.x, on, a.z],
+          ],
+          [a.x, track - 0.05, behind],
+          [0, -1],
+          site.floor,
+          CABLE.supply,
+        ),
+        site.floor,
       ),
       ...(isDigital(view) ? axisSwitches(view, site, axis, beam, site.side > 0) : []),
       gripHose(view),
@@ -832,18 +844,22 @@ function gantry(view: PartView, site: Site): Piece[] {
         CABLE.motor,
       ),
       // The supply of the machine: up a column, along the underside of the tray and into the fixed end of the chain.
-      cable(
-        'supply',
-        [
-          [start - 0.003, chainX.bottom + CHAIN_LOW, z],
-          [start - 0.04, chainX.bottom + CHAIN_LOW, z],
-          [start - 0.065, (chainX.bottom + CHAIN_LOW + under) / 2, z],
-          [start - 0.04, under, z],
-          [start + 0.02, under, z],
-          [end - 0.15, under, z],
-          ...downTo(end - size / 2, under - 0.04, face, site.floor, CABLE.supply),
-        ],
-        CABLE.supply,
+      ...supplyCable(
+        downTo(
+          [
+            [start - 0.003, chainX.bottom + CHAIN_LOW, z],
+            [start - 0.04, chainX.bottom + CHAIN_LOW, z],
+            [start - 0.065, (chainX.bottom + CHAIN_LOW + under) / 2, z],
+            [start - 0.04, under, z],
+            [start + 0.02, under, z],
+            [end - 0.15, under, z],
+          ],
+          [end - size / 2, under - 0.04, face],
+          [0, 1],
+          site.floor,
+          CABLE.supply,
+        ),
+        site.floor,
       ),
       ...(isDigital(view)
         ? endSwitches(

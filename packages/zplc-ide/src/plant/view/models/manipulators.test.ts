@@ -547,6 +547,19 @@ describe('PL-11 a manipulator in its scene', () => {
         const tubes = all.filter((s) => s.piece.shape.kind === 'tube');
         const motors = all.filter((s) => /^motor-[xyz]$/.test(s.piece.slot)).map((s) => s.piece.slot.at(-1));
         expect(tubes.map((s) => s.piece.slot).sort()).toEqual([...motors.map((axis) => `cable-${axis}`), 'hose-grip', 'supply'].sort());
+        // Those that come down a column end in a box on the floor beside its plate, not in the steel of the plate.
+        for (const name of ['supply', ...motors.filter((axis) => axis === 'x').map(() => 'cable-x')]) {
+          const [box] = all.filter((s) => s.piece.slot === `${name}-box`);
+          const tube = tubes.find((s) => s.piece.slot === name)!;
+          expect([id, stop, name, !!box && deepest(box, { piece: tube.piece, boxes: [tube.boxes.at(-1)!] }) > 0]).toEqual([
+            id,
+            stop,
+            name,
+            true,
+          ]);
+          expect(box!.boxes[0]!.min[1]).toBeCloseTo(0, 6);
+          expect(all.filter((s) => s.piece.slot.startsWith('foot-') && deepest(box!, s) > 0).map((s) => s.piece.slot)).toEqual([]);
+        }
         for (const t of tubes) {
           const rest = all.filter((s) => s !== t);
           for (const end of [t.boxes[0]!, t.boxes.at(-1)!]) {
@@ -642,8 +655,9 @@ describe('PL-11 a manipulator in its scene', () => {
 
   it('PL-07 what a machine draws stays within its budget of pieces and triangles', async () => {
     // Before PL-10: 35 pieces and 7,032 triangles, 31 and 7,592, 63 and 15,880.
+    // The two floor boxes of its cables, with their lids, are four of the 62.
     const budget = {
-      'two-axis-assembly': [60, 13500],
+      'two-axis-assembly': [62, 13500],
       'belt-to-belt-transfer': [64, 15200],
       'three-axis-palletizing': [92, 20500],
     } as const;
