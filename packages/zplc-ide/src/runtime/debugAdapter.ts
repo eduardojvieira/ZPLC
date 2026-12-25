@@ -442,6 +442,16 @@ export interface IDebugAdapter {
   clearEventHandlers(): void;
 }
 
+/** A STRING in memory (docs runtime/isa.md): its length, its capacity, 2 bytes each, then its text and a zero that ends it. */
+const STRING_HEADER_BYTES = 4;
+
+/** The capacity of a STRING of the debug map, from the bytes it takes; undefined for any other type. */
+export const stringCapacityOf = (type: string, size: number | undefined): number | undefined =>
+  type === 'STRING' && size ? Math.max(0, size - STRING_HEADER_BYTES - 1) : undefined;
+
+/** Whether a STRING of `capacity` holds `text`: the runtime counts bytes, and a letter with an accent takes two. */
+export const fitsString = (text: string, capacity: number): boolean => new TextEncoder().encode(text).length <= capacity;
+
 /**
  * Get the size in bytes for a variable type
  */
@@ -465,9 +475,8 @@ export function getTypeSize(type: WatchVariable['type'], maxLength?: number): nu
     case 'LREAL':
       return 8;
     case 'STRING':
-      // String: 2-byte length prefix + content + null terminator
       // Default max length is 255 if not specified
-      return 2 + (maxLength ?? 255) + 1;
+      return STRING_HEADER_BYTES + (maxLength ?? 255) + 1;
     default:
       return 1;
   }
@@ -514,12 +523,11 @@ export function bytesToValue(bytes: Uint8Array, type: WatchVariable['type'], bit
       return wide >= -MAX_SAFE_WIDE && wide <= MAX_SAFE_WIDE ? Number(wide) : wide.toString();
     }
     case 'STRING': {
-      // String format: 2-byte length + content
-      if (bytes.length < 2) return '';
+      if (bytes.length < STRING_HEADER_BYTES) return '';
       const length = view.getUint16(0, true);
-      if (length === 0 || bytes.length < 2 + length) return '';
+      if (length === 0 || bytes.length < STRING_HEADER_BYTES + length) return '';
       // Decode UTF-8 content
-      const contentBytes = bytes.slice(2, 2 + length);
+      const contentBytes = bytes.slice(STRING_HEADER_BYTES, STRING_HEADER_BYTES + length);
       return new TextDecoder('utf-8').decode(contentBytes);
     }
     default:
@@ -533,15 +541,15 @@ export function bytesToValue(bytes: Uint8Array, type: WatchVariable['type'], bit
 export function valueToBytes(value: number | boolean | string, type: WatchVariable['type'], maxLength?: number): Uint8Array {
   // Handle string separately
   if (type === 'STRING') {
-    const strValue = String(value);
-    const maxLen = maxLength ?? 255;
-    const truncated = strValue.slice(0, maxLen);
-    const encoded = new TextEncoder().encode(truncated);
-    const bytes = new Uint8Array(2 + encoded.length + 1);
+    // The capacity is in memory beside the text, and the string operations trust it: it is written as it is, never guessed.
+    if (maxLength === undefined) throw new Error('The capacity of this STRING is not known, so it is not written.');
+    const encoded = new TextEncoder().encode(String(value));
+    if (encoded.length > maxLength) throw new Error(`The text is ${encoded.length} bytes long and the STRING holds ${maxLength}.`);
+    const bytes = new Uint8Array(STRING_HEADER_BYTES + encoded.length + 1); // the last one ends the text
     const view = new DataView(bytes.buffer);
     view.setUint16(0, encoded.length, true);
-    bytes.set(encoded, 2);
-    bytes[2 + encoded.length] = 0; // Null terminator
+    view.setUint16(2, maxLength, true);
+    bytes.set(encoded, STRING_HEADER_BYTES);
     return bytes;
   }
 

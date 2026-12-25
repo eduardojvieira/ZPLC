@@ -1,5 +1,6 @@
 import { findVariable, type DebugMap } from '../compiler';
 import { parseMonitorKey, readTypeOf, resolveVariable, type ReadType } from '../monitoring/debugVariables';
+import { stringCapacityOf } from '../runtime/debugAdapter';
 
 export interface PolledDebugVariableDescriptor {
   name: string;
@@ -31,7 +32,7 @@ export function describePolledDebugVariable(debugMap: DebugMap | null, varPath: 
           type: variable.readAs,
           forceable: false,
           bitOffset: variable.bitOffset,
-          maxLength: variable.type === 'STRING' && variable.size ? Math.max(0, variable.size - 3) : undefined,
+          maxLength: stringCapacityOf(variable.type, variable.size),
         };
   }
 
@@ -47,7 +48,7 @@ export function describePolledDebugVariable(debugMap: DebugMap | null, varPath: 
     type,
     forceable: found.varInfo.region === 'IPI',
     bitOffset: found.varInfo.bitOffset,
-    maxLength: found.varInfo.type === 'STRING' && found.varInfo.size ? Math.max(0, found.varInfo.size - 3) : undefined,
+    maxLength: stringCapacityOf(found.varInfo.type, found.varInfo.size),
   };
 }
 

@@ -553,6 +553,7 @@ export const baseEn = {
   'panel.watch.forceHint.forced': 'Forced until cleared',
   'panel.watch.forceHint.waiting': 'Waiting for the first value of this variable',
   'panel.watch.forceHint.force': 'Force current value',
+  'panel.watch.textTooLong': 'Not written: this STRING holds {max} bytes, and a letter with an accent takes two.',
   'panel.watch.forceChangeUnconfirmed': 'Force change could not be confirmed. Verify device state before operating.',
   'panel.watch.releaseUnconfirmed': 'Force release could not be confirmed. Reconnect and verify before operating.',
   'panel.inspector.empty.title': 'No file selected',

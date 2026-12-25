@@ -559,6 +559,7 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'panel.watch.forceHint.forced': 'Forzado hasta que se libere',
   'panel.watch.forceHint.waiting': 'Esperando el primer valor de esta variable',
   'panel.watch.forceHint.force': 'Forzar el valor actual',
+  'panel.watch.textTooLong': 'No se escribió: este STRING admite {max} bytes, y una letra con acento ocupa dos.',
   'panel.watch.forceChangeUnconfirmed': 'No se pudo confirmar el cambio del forzado. Verifique el estado del dispositivo antes de operar.',
   'panel.watch.releaseUnconfirmed': 'No se pudo confirmar la liberación de los forzados. Vuelva a conectar y verifique antes de operar.',
   'panel.inspector.empty.title': 'Ningún archivo seleccionado',

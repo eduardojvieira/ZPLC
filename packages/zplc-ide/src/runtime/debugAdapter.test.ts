@@ -1,12 +1,41 @@
 import { describe, expect, it } from 'bun:test';
 
-import { bytesToHex, RUNTIME_SESSION_SOURCE } from './debugAdapter';
+import { describePolledDebugVariable } from '../hooks/debugPollingPaths';
+import { bytesToHex, bytesToValue, getTypeSize, RUNTIME_SESSION_SOURCE, valueToBytes } from './debugAdapter';
 import { normalizeNativeRuntimeSnapshot, normalizeSerialRuntimeSnapshot } from './runtimeSnapshot';
 import type { NativeRuntimeSnapshot } from './nativeProtocol';
 
 describe('bytesToHex', () => {
   it('encodes a byte array as uppercase hex without separators', () => {
     expect(bytesToHex(new Uint8Array([0x00, 0x2a, 0xff]))).toBe('002AFF');
+  });
+});
+
+describe('a STRING of the runtime: its length, its capacity, then its text (docs runtime/isa.md)', () => {
+  // the 25 bytes that firmware/app (native_sim) holds for `Text : STRING[20] := 'hello'`
+  const held = new Uint8Array(25);
+  held.set([5, 0, 20, 0, ...new TextEncoder().encode('hello')]);
+
+  it('is read after the two counts, and its size counts them', () => {
+    expect(bytesToValue(held, 'STRING')).toBe('hello');
+    expect(getTypeSize('STRING', 20)).toBe(25);
+    expect(bytesToValue(new Uint8Array(25), 'STRING')).toBe('');
+  });
+
+  it('is written with its capacity as it is: empty, full and with accents, and refused when it does not fit', () => {
+    expect([...valueToBytes('hi', 'STRING', 20)]).toEqual([2, 0, 20, 0, 104, 105, 0]);
+    expect([...valueToBytes('', 'STRING', 20)]).toEqual([0, 0, 20, 0, 0]);
+    expect([...valueToBytes('vá', 'STRING', 3)]).toEqual([3, 0, 3, 0, 118, 0xc3, 0xa1, 0]);
+    expect(() => valueToBytes('ááá', 'STRING', 5)).toThrow('6 bytes'); // 3 letters, 6 bytes
+    expect(() => valueToBytes('hi', 'STRING')).toThrow('capacity');
+    for (const text of ['', 'hello', 'válvula', 'x'.repeat(20)])
+      expect(bytesToValue(valueToBytes(text, 'STRING', 20), 'STRING')).toBe(text);
+  });
+
+  it('is described to the watch table with its own capacity', () => {
+    const vars = { Text: { addr: 0x2008, type: 'STRING', region: 'WORK', size: 25, capacity: 20, tags: {} } };
+    const map = { pou: { Main: { type: 'PROGRAM', entryPoint: 0, vars, sourceMap: [], breakpoints: [] } } } as never;
+    expect(describePolledDebugVariable(map, 'Text')).toMatchObject({ address: 0x2008, maxLength: 20 });
   });
 });
 
