@@ -144,7 +144,7 @@ describe('the rungs of a file of before', () => {
   it('a contact that no wire reaches is said over the rung, and the build refuses it at its cell', () => {
     const model = old();
     expect(rungFaults(model.rungs[0]!)).toEqual([{ kind: 'off', row: 2, col: 0 }]);
-    const shown = renderToStaticMarkup(<LDRungFaults rung={model.rungs[0]!} />);
+    const shown = renderToStaticMarkup(<LDRungFaults rung={model.rungs[0]!} variables={model.variables} />);
     expect(shown).toContain('no wire reaches the element at row 3, column 1');
     // 2.0.1 left a contact out and ran a coil: who deletes a coil removes an output that worked
     expect(shown).toContain('ZPLC 2.0.1');
@@ -169,7 +169,9 @@ describe('the rungs of a file of before', () => {
     const model = parseLDModel(readFileSync(file, 'utf8'));
     const rung = model.rungs[0]!;
     expect(rungFaults(rung)).toEqual([{ kind: 'crossed' }]);
-    expect(renderToStaticMarkup(<LDRungFaults rung={rung} onArrange={() => undefined} />)).toContain('Put the paths in order');
+    expect(renderToStaticMarkup(<LDRungFaults rung={rung} variables={model.variables} onArrange={() => undefined} />)).toContain(
+      'Put the paths in order',
+    );
     const ordered = inPathOrder(rung).rung;
     expect(rungFaults(ordered)).toEqual([]);
     const assigned = (source: string) => source.split('END_VAR').at(-1);
@@ -182,9 +184,9 @@ describe('the rungs of a file of before', () => {
   });
 
   it('a contact beside a bare wire has no effect, and it is said', () => {
-    const { rung } = draw('Right B Down C:Aux Up End O:Lamp');
+    const { model, rung } = draw('Right B Down C:Aux Up End O:Lamp');
     expect(rungFaults(rung)).toEqual([{ kind: 'short', row: 1, col: 1 }]);
-    expect(renderToStaticMarkup(<LDRungFaults rung={rung} />)).toContain('the contact has no effect');
+    expect(renderToStaticMarkup(<LDRungFaults rung={rung} variables={model.variables} />)).toContain('the contact has no effect');
   });
 
   it('a file whose branches name each other as parents is read without end', () => {
@@ -244,8 +246,11 @@ describe('the order of the paths is the order in which their coils and blocks ru
   it('keeps two rows whose exchange would make X come one scan late, and says why instead of the button', () => {
     const each = crossed();
     expect(written(modelOf(each))).toEqual(['M', 'X', 'Y']);
-    expect(orderPaths(each)).toMatchObject({ rung: each, kept: { first: { row: 1, col: 2 }, second: { row: 2, col: 2 }, name: 'M' } });
-    const shown = renderToStaticMarkup(<LDRungFaults rung={each} onArrange={() => undefined} />);
+    expect(orderPaths(each, modelOf(each).variables)).toMatchObject({
+      rung: each,
+      kept: { first: { row: 1, col: 2 }, second: { row: 2, col: 2 }, names: ['M', 'M'] },
+    });
+    const shown = renderToStaticMarkup(<LDRungFaults rung={each} variables={modelOf(each).variables} onArrange={() => undefined} />);
     expect(shown).not.toContain('Put the paths in order');
     expect(shown).toContain('row 2, column 3');
     expect(shown).toContain('row 3, column 3');
@@ -254,7 +259,7 @@ describe('the order of the paths is the order in which their coils and blocks ru
 
   it('exchanges them when neither uses what the other writes', () => {
     const each = crossed('D');
-    const { rung: ordered, kept } = orderPaths(each);
+    const { rung: ordered, kept } = orderPaths(each, modelOf(each).variables);
     expect(kept).toBeUndefined();
     expect(rungFaults(ordered)).toEqual([]);
     expect(written(modelOf(ordered))).toEqual(['X', 'M', 'Y']);
@@ -264,10 +269,10 @@ describe('the order of the paths is the order in which their coils and blocks ru
     const with_ = (more: object) => {
       const each = crossed('D');
       each.grid![2]![2] = cell(2, 2, 'function_block', '', more) as never;
-      return orderPaths(each).kept;
+      return orderPaths(each, modelOf(each).variables).kept;
     };
     expect(with_({ fbType: 'TON', instance: 'T1', parameters: { PT: 'T#1s' } })).toBeUndefined();
-    expect(with_({ fbType: 'TON', instance: 'T1', parameters: { IN: 'M', PT: 'T#1s' } })).toMatchObject({ name: 'M' });
+    expect(with_({ fbType: 'TON', instance: 'T1', parameters: { IN: 'M', PT: 'T#1s' } })).toMatchObject({ names: ['M', 'M'] });
     expect(with_({ fbType: 'Mixer', instance: 'Mix' })).toBeDefined();
   });
 
@@ -302,7 +307,7 @@ describe('the order of the paths is the order in which their coils and blocks ru
     );
     each.grid![1]![3]!.hasWire = each.grid![1]![4]!.hasWire = true;
     expect(rungFaults(each)).toContainEqual({ kind: 'start', row: 1, col: 3 });
-    const shown = renderToStaticMarkup(<LDRungFaults rung={each} />);
+    const shown = renderToStaticMarkup(<LDRungFaults rung={each} variables={modelOf(each).variables} />);
     expect(shown).toContain('row 2, column 4');
     const first = transpileLDToST(modelOf(each)).diagnostics?.[0];
     expect(first).toMatchObject({ element: 'rung:rung_1/cell:1,3', message: expect.stringContaining('Rung 1, row 2, column 4') });

@@ -475,6 +475,34 @@ describe('two rungs that use the same element ids (R4-03)', () => {
     expect(await first()).toMatchObject([{ variable: 'BoxSensor' }, { variable: 'Other' }]);
     expect((await first())[1].comment).toBeUndefined();
   });
+
+  test('the panel is of the rung it was opened for: the same id in the next rung does not take it', async () => {
+    const app = await browserApp();
+    await open(app);
+    await app.until('the ladder', `${cell('rung_1', '0,0')} !== null`);
+    await app.click('[data-ld-rung-id="rung_1"] [data-ld-cell="0,0"] [data-ld-element-id]');
+    const panel = `document.querySelector('input[aria-label=${JSON.stringify(t('a11y.ld.variable'))}]')`;
+    await app.until('the panel', `${panel} !== null`);
+    await app.eval(`document.querySelector('.zplc-visual-editor').focus()`);
+    await app.press('ArrowDown');
+    await waitCursor(app, 'rung_2:0,0');
+    await app.until('the panel closed', `${panel} === null`);
+  });
+
+  test('F2 asks for the element of the cursor: a coil of the second rung, not the contact of the first one with its id', async () => {
+    const app = await browserApp();
+    const model = JSON.parse(STARTER) as { rungs: Array<{ grid: Array<Array<{ element: { id: string } | null }>> }> };
+    const [contact, coil] = model.rungs[1]!.grid[0]!.flatMap(({ element }) => (element ? [element] : []));
+    [contact!.id, coil!.id] = ['another', contact!.id];
+    await app.open({ name: 'main.ld.json', language: 'LD', content: JSON.stringify(model) });
+    await app.until('the ladder', `${cell('rung_2', '0,7')} !== null`);
+    await app.eval(`document.querySelector('.zplc-visual-editor').focus()`);
+    await app.press('ArrowDown');
+    await app.press('End');
+    await waitCursor(app, 'rung_2:0,7');
+    await app.press('F2');
+    await app.axNode('combobox', t('ld.coilWrites'));
+  });
 });
 
 describe('the Ladder editor header in a narrow editor (UXV-004)', () => {
