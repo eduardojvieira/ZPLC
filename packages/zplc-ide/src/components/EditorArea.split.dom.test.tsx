@@ -27,7 +27,9 @@ const { useEditorGroups, restoreEditorGroups } = await import('../store/useEdito
 const { useShellLayout, toggleMaximise } = await import('../store/useShellLayout');
 const { ONE_GROUP } = await import('../layout/editorGroups');
 const { resetCommandsForTest, runCommand } = await import('../commands/bus');
-const { EditorArea } = await import('./EditorArea');
+// A module of its own: `lazy` keeps what it loaded first, which in the order of the CI is the plant document of another file.
+const FRESH = './EditorArea?split';
+const { EditorArea } = (await import(FRESH)) as typeof import('./EditorArea');
 const { WorkbenchShell } = await import('../shell/WorkbenchShell');
 
 const file = (name: string) => ({
