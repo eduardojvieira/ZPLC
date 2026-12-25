@@ -244,4 +244,10 @@ describe('LNG-033 the body of an action is judged as the build does', () => {
     // the END_IF is the one of the person here
     expect(said('IF Motor THEN\nMotor := TRUE\nEND_IF;')).toBe("Expected ; after assignment, got 'END_IF'");
   });
+
+  it('names a step as the person does, not with the word of the translation', () => {
+    expect(said('Motor := Init.X Init.T;')).toBe("Expected ; after assignment, got 'Init.T'");
+    expect(said('Motor := Init.X Init.X;')).toBe("Expected ; after assignment, got 'Init.X'");
+    expect(said('Motor := Init.T.Y;')).toBe("Cannot access member 'Y' of 'Init.T': type 'TIME' has no members");
+  });
 });
