@@ -577,6 +577,25 @@ describe('PL-11 a manipulator in its scene', () => {
     }
   }, 60000);
 
+  it('PL-10 no cable is folded: it does not turn back on itself within a hand of its length', async () => {
+    for (const id of MACHINE_IDS) {
+      const { stops, at, drawn } = await inScene(id);
+      for (const { piece: p } of drawn(at(stops[0]!))) {
+        if (p.shape.kind !== 'tube' || p.role !== 'cable') continue;
+        const curve = new THREE.CatmullRomCurve3(
+          p.shape.points.map((v) => new THREE.Vector3(...v)),
+          false,
+          'catmullrom',
+          0.35,
+        );
+        const steps = Math.ceil(curve.getLength() / 0.01);
+        const ways = Array.from({ length: steps + 1 }, (_, k) => curve.getTangentAt(k / steps));
+        const least = Math.min(...ways.map((way, k) => way.dot(ways[Math.min(k + 8, steps)]!)));
+        expect([id, p.slot, least > -0.8 || least]).toEqual([id, p.slot, true]);
+      }
+    }
+  }, 60000);
+
   it('PL-20 its name plate stands on what does not move, on the side the scene opens from', async () => {
     for (const id of SCENE_IDS) {
       const scene = SCENES[id].scene as unknown as PlantSceneFile;

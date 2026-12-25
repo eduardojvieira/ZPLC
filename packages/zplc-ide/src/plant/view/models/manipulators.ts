@@ -635,9 +635,16 @@ function downTo(way: readonly Vec3[], [x, y, z]: Vec3, out: readonly [number, nu
     off(0.09, floor + 0.016),
   ];
 }
+/** A path with a point every 0.3 m at least: a stretch much longer than the one beside it makes the curve swing out and fold back. */
+const held = (path: readonly Vec3[]): Vec3[] =>
+  path.flatMap((b, i) => {
+    const a = path[i - 1] ?? b;
+    const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.3));
+    return Array.from({ length: steps }, (_, n) => a.map((v, k) => v + ((b[k]! - v) * (n + 1)) / steps) as unknown as Vec3);
+  });
 /** The supply of the machine along a path, with the box it comes from. */
 const supplyCable = (path: Vec3[], floor: number): Piece[] => [
-  cable('supply', path, CABLE.supply),
+  cable('supply', held(path), CABLE.supply),
   ...floorBox('supply', path.at(-1)!, floor),
 ];
 
@@ -788,7 +795,7 @@ function pickPlace(view: PartView, site: Site): Piece[] {
 }
 
 function gantry(view: PartView, site: Site): Piece[] {
-  const { beam, bridge, truck, guideRail, rail, tray, mark, motor, bearing, column: size, carriage: car } = MANIPULATOR;
+  const { beam, bridge, truck, guideRail, rail, tray, mark, motor, bearing, column: size, gusset, carriage: car } = MANIPULATOR;
   const { u, w, track } = site;
   const { pieces, far, near, ends } = portal(site);
   // The bridge hangs between the rails with its top level with their guides, so from above it reads as the bar of an H (C10).
@@ -823,8 +830,8 @@ function gantry(view: PartView, site: Site): Piece[] {
   const connect = (): Piece[] => {
     const end = ends[1] + size / 2; // of the rails
     const start = (u.lo + u.hi) / 2 + chainX.end;
-    const z = chainX.across;
-    const under = chainX.bottom - 0.03; // it turns back under the tray no tighter than a cable of its size may
+    const under = track - rail - CABLE.supply - 0.001;
+    const beside = near + gusset.thick / 2 + CABLE.supply + 0.001; // past the gusset of the column
     const face = near + size / 2 + CABLE.supply + 0.001;
     const truckTop = truckY + truck.height / 2;
     const plate = { from: ends[0] - size / 2, to: start - 0.09 };
@@ -843,18 +850,16 @@ function gantry(view: PartView, site: Site): Piece[] {
         ],
         CABLE.motor,
       ),
-      // The supply of the machine: up a column, along the underside of the tray and into the fixed end of the chain.
+      // The supply of the machine: up a column, along the underside of the rail and straight into the fixed end of the chain.
       ...supplyCable(
         downTo(
           [
-            [start - 0.003, chainX.bottom + CHAIN_LOW, z],
-            [start - 0.04, chainX.bottom + CHAIN_LOW, z],
-            [start - 0.065, (chainX.bottom + CHAIN_LOW + under) / 2, z],
-            [start - 0.04, under, z],
-            [start + 0.02, under, z],
-            [end - 0.15, under, z],
+            [start - 0.003, chainX.bottom + CHAIN_LOW, chainX.across],
+            [start - 0.05, chainX.bottom + CHAIN_LOW, chainX.across],
+            [start - 0.12, under, beside],
+            [ends[0] + size / 2 + 0.08, under, beside],
           ],
-          [end - size / 2, under - 0.04, face],
+          [ends[0], under - 0.05, face],
           [0, 1],
           site.floor,
           CABLE.supply,
