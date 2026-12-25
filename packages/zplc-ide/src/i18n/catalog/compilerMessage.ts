@@ -165,7 +165,7 @@ export const compilerMessageEn = {
   'compiler.sfcNoInitial': 'The chart has no initial step: add one from the toolbox',
   'compiler.globalListNotRead':
     "'{file}' is not read by the build, so the programs cannot use the variables it declares. To use them, move its text to a " +
-    "Structured Text file of src, such as '{target}'",
+    "new Structured Text file of src, such as '{target}'",
   // the warnings of a diagram that builds (WE-13); what a block without a value does goes after the place that names it
   'compiler.rungEmpty': "Rung '{rung}' is empty: it does nothing",
   'compiler.rungLost': "Rung '{rung}' writes nothing: it has no coil, so its result is lost",
@@ -460,7 +460,7 @@ export const compilerMessageEs: Record<keyof typeof compilerMessageEn, string> =
   'compiler.sfcNoInitial': 'El diagrama no tiene paso inicial: agregue uno desde la caja de herramientas',
   'compiler.globalListNotRead':
     "La compilación no lee '{file}', así que los programas no pueden usar las variables que declara. Para usarlas, pase su texto a un " +
-    "archivo de texto estructurado de src, por ejemplo '{target}'",
+    "archivo nuevo de texto estructurado de src, por ejemplo '{target}'",
   'compiler.rungEmpty': "El peldaño '{rung}' está vacío: no hace nada",
   'compiler.rungLost': "El peldaño '{rung}' no escribe nada: no tiene bobina, así que su resultado se pierde",
   'compiler.contactBare': "El contacto '{id}' no tiene efecto: un cable sin elementos pasa en paralelo con él",

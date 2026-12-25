@@ -259,13 +259,39 @@ describe('create and copy an example on a real folder', () => {
     expect(readFileSync(path.join(project, 'src', 'main.st'), 'utf8')).toBe('edited');
   });
 
-  it.each([...NEW_PROJECT_LANGUAGES])('a new project in %s builds with no warning, and the build reads its globals', async (language) => {
+  it.each([...NEW_PROJECT_LANGUAGES])(
+    'a new project in %s builds with no warning, and its empty list of globals reserves no name and no address',
+    async (language) => {
+      const root = (await openDirectoryPicker())!;
+      await createNewProject(root, 'plant', { target: SIMULATION_TARGET, language });
+      const built = await compilerCompile(project);
+      expect(built.evidence.diagnostics).toEqual([]);
+      expect(built.ok).toBe(true);
+      const globals = path.join(project, 'src', 'globals.st');
+      expect(readFileSync(globals, 'utf8')).toContain('VAR_GLOBAL');
+      // the build reads the file: what a person writes in it is a global
+      const empty = readFileSync(globals, 'utf8');
+      writeFileSync(globals, empty.replace('END_VAR', '    Ready : BOOL;\nEND_VAR'));
+      expect((await compilerCompile(project)).debugMap?.pou['globals.st']?.vars.Ready).toMatchObject({ type: 'BOOL', scope: 'global' });
+      // as it comes, the artifact is the one of the same project without it: the same addresses
+      rmSync(globals);
+      const without = await compilerCompile(project);
+      expect(Buffer.from(built.zplcFile!).equals(Buffer.from(without.zplcFile!))).toBe(true);
+      expect(readdirSync(path.join(project, 'src')).filter((name) => name.endsWith('.gvl'))).toEqual([]);
+    },
+  );
+
+  it.each([
+    ['Globals.st', 'ST'],
+    ['MAIN.ST', 'ST'],
+    ['main.ld', 'LD'],
+  ] as const)('refuses a folder whose src has %s, which the build would read as a file of the new project', async (name, language) => {
+    mkdirSync(path.join(project, 'src'));
+    writeFileSync(path.join(project, 'src', name), 'mine');
     const root = (await openDirectoryPicker())!;
-    await createNewProject(root, 'plant', { target: SIMULATION_TARGET, language });
-    const built = await compilerCompile(project);
-    expect(built.evidence.diagnostics).toEqual([]);
-    expect(built.debugMap?.pou['globals.st']?.vars.SystemReady).toMatchObject({ type: 'BOOL', scope: 'global' });
-    expect(readdirSync(path.join(project, 'src')).filter((name) => name.endsWith('.gvl'))).toEqual([]);
+    await expect(createNewProject(root, 'plant', { target: SIMULATION_TARGET, language })).rejects.toThrow(`src/${name} already exists`);
+    expect(readdirSync(project)).toEqual(['src']);
+    expect(readdirSync(path.join(project, 'src'))).toEqual([name]);
   });
 
   it('a new project in a folder that has a globals.gvl leaves that file as it is', async () => {

@@ -83,7 +83,7 @@ A value that is not in the table is a project error that names the option.
 { "libraries": ["lib/motors", "lib/valves"] }
 ```
 
-A folder is read as `src` is: its files directly, no deeper, and no link is followed. A task runs programs of `src`; the files of a library declare blocks and types, and run only where a program uses them. A folder that is not listed is not compiled: the build warns with `SOURCE_NOT_COMPILED` and names each Structured Text file it leaves out. No build reads a `.gvl` file, wherever it is: the same warning names it and says to [move its text to a `.st` file](./projects.md#a-gvl-file-from-an-earlier-version). The debug map names the file of each library block in its `sourceRef`.
+A folder is read as `src` is: its files directly, no deeper, and no link is followed. A task runs programs of `src`; the files of a library declare blocks and types, and run only where a program uses them. A folder that is not listed is not compiled: the build warns with `SOURCE_NOT_COMPILED` and names each Structured Text file it leaves out. No build reads a `.gvl` file. The build looks for them in `src`, in the libraries and in the other folders of the project, each with two levels of folders inside it, but not in `tests`, `build`, `dist`, `coverage` or `node_modules`. The same warning names each one, also when the build fails, and says to [move its text to a `.st` file](./projects.md#a-gvl-file-from-an-earlier-version). The debug map names the file of each library block in its `sourceRef`.
 
 ## Debug map
 

@@ -18,7 +18,6 @@ import { useIDEStore } from '../store/useIDEStore';
 import { useActiveFileInfo, useToolbarState } from '../store/regionSubscriptions';
 import { currentLocale, useT } from '../i18n';
 import { compilerMessageText } from '../langsvc/compilerMessageText';
-import { globalListMessage } from '../project/unlistedSources';
 import { bindCommands, publishCommandState, runCommand } from '../commands/bus';
 import type { CommandId } from '../commands/registry';
 import { withShortcut } from '../commands/shortcutLabels';
@@ -590,11 +589,11 @@ export function Toolbar({ debugController }: ToolbarProps) {
         }
         const canonical = presentWorkspaceCompileResult(response);
         // a warning of a build that passes, and of one that fails: a variable that only a .gvl declares is often why
-        const warnOfUnreadGlobals = () => {
-          for (const file of canonical.unreadGlobals ?? []) {
-            const message = globalListMessage(file);
-            addCompilerMessage({ type: 'warning', code: 'SOURCE_NOT_COMPILED', message, file, line: 1, column: 1 });
-            addConsoleEntry({ type: 'warning', message: compilerMessageText(message, currentLocale()), source: 'compiler' });
+        const sayWarnings = () => {
+          for (const { code, message, path, line, column, element } of canonical.warnings ?? []) {
+            const place = path ? { file: path, line: line ?? 1, column: column ?? 1 } : {};
+            addCompilerMessage({ type: 'warning', code, message, ...place, ...(element ? { element } : {}) });
+            addConsoleEntry({ type: 'warning', message: compilerMessageText(message, currentLocale(), code), source: 'compiler' });
           }
         };
         if (!canonical.ok) {
@@ -638,7 +637,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
               ...(diagnostic.element ? { element: diagnostic.element } : {}),
             });
           }
-          warnOfUnreadGlobals();
+          sayWarnings();
           markCompilerMessagesChecked();
           return located === undefined ? { ok: false } : { ok: false, message: located };
         }
@@ -671,7 +670,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
           }),
           source: 'compiler',
         });
-        warnOfUnreadGlobals();
+        sayWarnings();
         markCompilerMessagesChecked();
         finishNotice({
           kind: 'build',

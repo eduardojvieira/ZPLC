@@ -163,8 +163,8 @@ export interface WorkspaceCompileDiagnostic {
   element?: string;
 }
 
-/** `unreadGlobals`: the `.gvl` files of the project, which the build did not read. */
-export type WorkspaceCompilePresentation = { unreadGlobals?: string[] } & (
+/** `warnings`: what the build says beside its result, whether it passed or failed. */
+export type WorkspaceCompilePresentation = { warnings?: WorkspaceCompileDiagnostic[] } & (
   | {
       ok: true;
       summary: { name: string; taskCount: number; codeSize: number };
@@ -396,12 +396,30 @@ function safeCompilerLocation(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 1 && value <= 1_000_000 ? value : undefined;
 }
 
+/** A warning of a build with its text, its place and its element; nothing for one that says nothing. */
+function compileWarning(value: unknown): WorkspaceCompileDiagnostic[] {
+  const warning = record(value);
+  const message = plainText(warning?.message);
+  if (typeof warning?.code !== 'string' || message === undefined) return [];
+  const [path, line, column] = [safePath(warning.path), safeCompilerLocation(warning.line), safeCompilerLocation(warning.column)];
+  return [
+    {
+      code: warning.code,
+      message,
+      ...(path ? { path } : {}),
+      ...(line ? { line } : {}),
+      ...(column ? { column } : {}),
+      ...(isSourceElementId(warning.element) ? { element: warning.element } : {}),
+    },
+  ];
+}
+
 /** Validates the deliberately small main-process compilation envelope before Toolbar uses it. */
 export function presentWorkspaceCompileResult(value: unknown): WorkspaceCompilePresentation {
   const result = record(value);
   if (!result || typeof result.ok !== 'boolean') return { ok: false, diagnostics: [] };
-  const paths = (array(result.unreadGlobals) ?? []).slice(0, 16).flatMap((path) => safePath(path) ?? []);
-  const unread = paths.length > 0 ? { unreadGlobals: paths } : {};
+  const said = (array(result.warnings) ?? []).slice(0, 128).flatMap(compileWarning);
+  const warnings = said.length > 0 ? { warnings: said } : {};
 
   if (!result.ok) {
     const evidence = record(result.evidence);
@@ -409,7 +427,7 @@ export function presentWorkspaceCompileResult(value: unknown): WorkspaceCompileP
     if (parsed === null) return { ok: false, diagnostics: [] };
     return {
       ok: false,
-      ...unread,
+      ...warnings,
       diagnostics: parsed.map((diagnostic, index) => {
         const rawDiagnostics = array(evidence?.diagnostics);
         const raw = rawDiagnostics ? record(rawDiagnostics[index]) : null;
@@ -458,7 +476,7 @@ export function presentWorkspaceCompileResult(value: unknown): WorkspaceCompileP
 
   return {
     ok: true,
-    ...unread,
+    ...warnings,
     summary: { name: summary.name, taskCount, codeSize },
     artifact: { zplcFile: artifact.zplcFile, bytecode: artifact.bytecode, assembly: artifact.assembly, debugMap },
     zplcEvidence: { kind: 'zplc', sha256: zplcEvidence.sha256, byteLength: zplcEvidence.byteLength },

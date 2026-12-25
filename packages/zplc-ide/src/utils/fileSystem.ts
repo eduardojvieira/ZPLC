@@ -345,9 +345,13 @@ async function preflightNewProject(dirHandle: FileSystemDirectoryHandle, languag
     throw new Error('Cannot create project: unable to inspect src');
   }
 
-  const program = `main${getExtensionForLanguage(language)}`;
-  await assertProjectFileAbsent(srcHandle, program, `src/${program}`);
-  await assertProjectFileAbsent(srcHandle, 'globals.st', 'src/globals.st');
+  const names = [`main${getExtensionForLanguage(language)}`, 'globals.st'];
+  for (const name of names) await assertProjectFileAbsent(srcHandle, name, `src/${name}`);
+  // The build tells the files of src apart without case, and main.ld is main.ld.json: a folder with both does not build.
+  const keys = new Set(names.map(sourceNameKey));
+  for await (const entry of srcHandle.values())
+    if (entry.kind === 'file' && keys.has(sourceNameKey(entry.name)))
+      throw new Error(`Cannot create project: src/${entry.name} already exists`);
 }
 
 export async function readProjectConfig(dirHandle: FileSystemDirectoryHandle): Promise<ProjectConfigReadResult> {
@@ -434,8 +438,7 @@ export async function createNewProject(
  * ============================================================================= *)
 
 VAR_GLOBAL
-    (* Define global variables here *)
-    SystemReady : BOOL := FALSE;
+    (* Define global variables here, for example  Speed : INT := 0; *)
 END_VAR
 `;
     await writeFileContent(globalsHandle, globalsContent);

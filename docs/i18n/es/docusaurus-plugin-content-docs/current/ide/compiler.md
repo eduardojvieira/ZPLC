@@ -83,7 +83,7 @@ Un valor que no figura en la tabla es un error de proyecto que nombra la opción
 { "libraries": ["lib/motors", "lib/valves"] }
 ```
 
-Una carpeta se lee como se lee `src`: sus archivos directamente, no más abajo, y no se sigue ningún enlace. Una tarea ejecuta programas de `src`; los archivos de una biblioteca declaran bloques y tipos, y se ejecutan solo donde un programa los usa. Una carpeta que no está listada no se compila: la compilación avisa con `SOURCE_NOT_COMPILED` y nombra cada archivo de texto estructurado que deja fuera. Ninguna compilación lee un archivo `.gvl`, esté donde esté: la misma advertencia lo nombra y dice que [pase su texto a un archivo `.st`](./projects.md#un-archivo-gvl-de-una-versión-anterior). El mapa de depuración nombra el archivo de cada bloque de biblioteca en su `sourceRef`.
+Una carpeta se lee como se lee `src`: sus archivos directamente, no más abajo, y no se sigue ningún enlace. Una tarea ejecuta programas de `src`; los archivos de una biblioteca declaran bloques y tipos, y se ejecutan solo donde un programa los usa. Una carpeta que no está listada no se compila: la compilación avisa con `SOURCE_NOT_COMPILED` y nombra cada archivo de texto estructurado que deja fuera. Ninguna compilación lee un archivo `.gvl`. La compilación los busca en `src`, en las bibliotecas y en las otras carpetas del proyecto, cada una con dos niveles de carpetas dentro, pero no en `tests`, `build`, `dist`, `coverage` ni `node_modules`. La misma advertencia nombra cada uno, también cuando la compilación falla, y dice que [pase su texto a un archivo `.st`](./projects.md#un-archivo-gvl-de-una-versión-anterior). El mapa de depuración nombra el archivo de cada bloque de biblioteca en su `sourceRef`.
 
 ## Mapa de depuración
 

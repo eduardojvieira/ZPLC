@@ -8,6 +8,7 @@ const { useIDEStore } = await import('../store/useIDEStore');
 const { compilerMessageText } = await import('../langsvc/compilerMessageText');
 const { entriesForLevel } = await import('../store/consoleEntries');
 const { translate } = await import('../i18n/translate');
+const { globalListMessage } = await import('../project/unlistedSources');
 const { Toolbar } = await import('./Toolbar');
 const { RunControls } = await import('./ToolbarRunControls');
 const { createRef } = await import('react');
@@ -250,6 +251,12 @@ const BUILD_OK = {
   summary: { name: 'Blinky', taskCount: 1, codeSize: 4 },
   artifact: { zplcFile: new Uint8Array([1]), bytecode: new Uint8Array([2]), assembly: '; asm', debugMap: { pou: {}, memoryLayout: {} } },
   zplcEvidence: { sha256: 'a'.repeat(64), byteLength: 1 },
+};
+
+const UNREAD = {
+  code: 'SOURCE_NOT_COMPILED',
+  message: globalListMessage('src/globals.gvl', 'src/globals_2.st'),
+  path: 'src/globals.gvl',
 };
 
 /** A desktop host whose compile answers `response`, and a project that is open, linked and has one file. */
@@ -541,8 +548,8 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
   });
 
   it.each([
-    ['en', 'passes', { ...BUILD_OK, unreadGlobals: ['src/globals.gvl'] }],
-    ['es', 'passes', { ...BUILD_OK, unreadGlobals: ['src/globals.gvl'] }],
+    ['en', 'passes', { ...BUILD_OK, warnings: [UNREAD] }],
+    ['es', 'passes', { ...BUILD_OK, warnings: [UNREAD] }],
     [
       'es',
       'fails',
@@ -552,7 +559,7 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
           outcome: 'failed',
           diagnostics: [{ code: 'UNKNOWN_IDENTIFIER', message: 'm', path: 'src/main.st', line: 3, column: 2 }],
         },
-        unreadGlobals: ['src/globals.gvl'],
+        warnings: [UNREAD],
       },
     ],
   ] as const)('says in %s, when the build %s, that it does not read a .gvl file and where its text goes', async (locale, ends, answer) => {
@@ -568,7 +575,7 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
       ['warning', 'src/globals.gvl', 1],
     ] as never);
     // Output says it in the language of the interface; Problems translates the text of the compiler, which is the one kept
-    const said = translate(locale, 'compiler.globalListNotRead', { file: 'src/globals.gvl', target: 'src/globals.st' });
+    const said = translate(locale, 'compiler.globalListNotRead', { file: 'src/globals.gvl', target: 'src/globals_2.st' });
     expect(
       entriesForLevel(consoleEntries, 'normal')
         .filter(({ type }) => type === 'warning')

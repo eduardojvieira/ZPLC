@@ -68,7 +68,12 @@ function newProjectDirectory(
     }
     return file(path);
   };
-  const srcHandle = { getFileHandle: getFile(srcFiles, 'src/') } as unknown as FileSystemDirectoryHandle;
+  const srcHandle = {
+    getFileHandle: getFile(srcFiles, 'src/'),
+    values: async function* () {
+      for (const name of srcFiles) yield { kind: 'file', name };
+    },
+  } as unknown as FileSystemDirectoryHandle;
 
   return {
     operations,

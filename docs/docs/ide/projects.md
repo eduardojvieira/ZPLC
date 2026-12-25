@@ -13,7 +13,7 @@ A project is a folder that you choose. This page shows how to create one and ope
 
 ## Create and open projects
 
-**New project**, on the Welcome screen and in the File menu, asks for four things: the project name, the folder it goes in, the target (the simulation on this computer, or a board of the manifest) and the language of the first program. The name starts as the name of the folder you choose, until you type another. The folder holds the project itself: ZPLC creates no folder inside it, and refuses a folder that already holds a `zplc.json`, a `.gitignore`, the first program or a `src/globals.st`. The new project has `src/main` in the chosen language, `src/globals.st` for its global variables, a main task that runs that program and the chosen target, and it builds without a change.
+**New project**, on the Welcome screen and in the File menu, asks for four things: the project name, the folder it goes in, the target (the simulation on this computer, or a board of the manifest) and the language of the first program. The name starts as the name of the folder you choose, until you type another. The folder holds the project itself: ZPLC creates no folder inside it, and refuses a folder that already holds a `zplc.json`, a `.gitignore`, the first program or a `src/globals.st`. The new project has `src/main` in the chosen language, `src/globals.st`, empty, for its global variables, a main task that runs that program and the chosen target, and it builds without a change.
 
 The Welcome screen also offers **Open project**, **Learn** and the bundled examples, grouped by topic and, inside a topic with several levels, by level (Beginner, Intermediate, Advanced). A project that cannot be opened is reported on the screen, next to the action, never in a system message box.
 
@@ -67,7 +67,7 @@ Up to version 2.0.1, a new project had its global variables in `src/globals.gvl`
 
 To use its variables:
 
-1. Create a Structured Text file directly in `src`, for example `src/globals.st`.
+1. Create a Structured Text file directly in `src` with a name that no other file has. The warning suggests one, for example `src/globals.st`.
 2. Move the text of the `.gvl` file there, with its `VAR_GLOBAL` and `END_VAR`.
 3. Select **Build**. If a name is declared twice, the build names it: keep one of the two declarations.
 4. Delete the `.gvl` file when you no longer need it. The warning ends with it.

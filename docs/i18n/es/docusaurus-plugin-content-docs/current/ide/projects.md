@@ -13,7 +13,7 @@ Un proyecto es una carpeta que usted elige. Esta página muestra cómo crear uno
 
 ## Crear y abrir proyectos
 
-**Nuevo proyecto**, en la pantalla de bienvenida y en el menú Archivo, pide cuatro cosas: el nombre del proyecto, la carpeta donde va, el destino (la simulación en esta computadora, o una placa del manifiesto) y el lenguaje del primer programa. El nombre empieza siendo el de la carpeta que usted elige, hasta que escriba otro. La carpeta contiene el proyecto mismo: ZPLC no crea ninguna carpeta dentro de ella, y rechaza una carpeta que ya contenga un `zplc.json`, un `.gitignore`, el primer programa o un `src/globals.st`. El proyecto nuevo tiene `src/main` en el lenguaje elegido, `src/globals.st` para sus variables globales, una tarea principal que ejecuta ese programa y el destino elegido, y se compila sin ningún cambio.
+**Nuevo proyecto**, en la pantalla de bienvenida y en el menú Archivo, pide cuatro cosas: el nombre del proyecto, la carpeta donde va, el destino (la simulación en esta computadora, o una placa del manifiesto) y el lenguaje del primer programa. El nombre empieza siendo el de la carpeta que usted elige, hasta que escriba otro. La carpeta contiene el proyecto mismo: ZPLC no crea ninguna carpeta dentro de ella, y rechaza una carpeta que ya contenga un `zplc.json`, un `.gitignore`, el primer programa o un `src/globals.st`. El proyecto nuevo tiene `src/main` en el lenguaje elegido, `src/globals.st`, vacío, para sus variables globales, una tarea principal que ejecuta ese programa y el destino elegido, y se compila sin ningún cambio.
 
 La pantalla de bienvenida ofrece además **Abrir proyecto**, **Aprender** y los ejemplos incluidos, agrupados por tema y, dentro de un tema con varios niveles, por nivel (Principiante, Intermedio, Avanzado). Un proyecto que no se puede abrir se informa en la pantalla, junto a la acción, nunca en un cuadro de mensaje del sistema.
 
@@ -67,7 +67,7 @@ Hasta la versión 2.0.1, un proyecto nuevo tenía sus variables globales en `src
 
 Para usar sus variables:
 
-1. Cree un archivo de texto estructurado directamente en `src`, por ejemplo `src/globals.st`.
+1. Cree un archivo de texto estructurado directamente en `src`, con un nombre que no tenga otro archivo. La advertencia sugiere uno, por ejemplo `src/globals.st`.
 2. Pase allí el texto del archivo `.gvl`, con su `VAR_GLOBAL` y su `END_VAR`.
 3. Seleccione **Compilar**. Si un nombre está declarado dos veces, la compilación lo nombra: conserve una de las dos declaraciones.
 4. Borre el archivo `.gvl` cuando ya no lo necesite. La advertencia termina con él.

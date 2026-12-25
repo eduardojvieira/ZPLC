@@ -610,7 +610,7 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
     ["Una rama del peldaño 'r1' no es válida: quítela"],
   ],
   'compiler.globalListNotRead': [
-    () => globalListMessage('src/globals.gvl'),
+    () => globalListMessage('src/globals.gvl', 'src/globals.st'),
     ["La compilación no lee 'src/globals.gvl'", "por ejemplo 'src/globals.st'"],
   ],
   // why a wire is refused while it is drawn

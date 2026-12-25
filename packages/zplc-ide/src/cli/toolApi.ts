@@ -26,7 +26,7 @@ import {
 } from '../compiler';
 import { buildOptionsOf } from '../project/buildOptions';
 import type { ProjectMigrationChange } from '../project/projectModel';
-import { globalListMessage } from '../project/unlistedSources';
+import { freeSourceNames, globalListMessage } from '../project/unlistedSources';
 import { faultOfRun } from '../runtime/programFault';
 import { buildSources, resolveProgramSource } from '../utils/programSourceResolution';
 import { elementAtLine } from '../models/sourceElements';
@@ -484,25 +484,32 @@ function symbolSummary(debugMap: DebugMap, workspace: WorkspaceProject): SymbolS
 async function compile<Operation extends CompileOperation>(root: string, operation: Operation): Promise<CompileResult<Operation>> {
   const loaded = await readWorkspace(root);
   if (!loaded.ok) return failed(operation, loaded.diagnostics) as CompileResult<Operation>;
-  try {
-    assertTaskProgramCardinality(loaded.workspace.project);
-  } catch (error) {
-    return failed(operation, safeCompilerDiagnostics(error)) as CompileResult<Operation>;
-  }
-  const diagnostics = unresolvedPrograms(loaded.workspace);
-  if (diagnostics.length) return failed(operation, diagnostics) as CompileResult<Operation>;
   const options = buildOptionsOf(loaded.workspace.project);
-  // Said of a build that fails too: a variable that only such a file declares is often why.
+  const lists = await findGlobalLists(loaded.workspace);
+  const targets = freeSourceNames(
+    lists,
+    loaded.workspace.sources.map((source) => source.path),
+  );
   const globalLists = selectWarnings(
-    (await findGlobalLists(loaded.workspace)).map((path): CompilerWarning => ({
+    lists.map((path): CompilerWarning => ({
       code: 'SOURCE_NOT_COMPILED',
-      message: globalListMessage(path),
+      message: globalListMessage(path, targets.get(path)!),
       line: 0,
       column: 0,
       sourceRef: path,
     })),
     options.reportWarnings,
   );
+  // Said of a build that fails too: a variable that only such a file declares is often why.
+  const refused = (errors: ToolDiagnostic[]) =>
+    failed(operation, [...errors, ...compilerWarningDiagnostics(globalLists)]) as CompileResult<Operation>;
+  try {
+    assertTaskProgramCardinality(loaded.workspace.project);
+  } catch (error) {
+    return refused(safeCompilerDiagnostics(error));
+  }
+  const unresolved = unresolvedPrograms(loaded.workspace);
+  if (unresolved.length) return refused(unresolved);
   try {
     const sources = compilationSources(loaded.workspace);
     const result = compileMultiTaskProject(loaded.workspace.project, sources);
@@ -558,8 +565,7 @@ async function compile<Operation extends CompileOperation>(root: string, operati
     }
     return response as CompileResult<Operation>;
   } catch (error) {
-    const errors = withAcceptedValues(safeCompilerDiagnostics(error), loaded.workspace);
-    return failed(operation, [...errors, ...compilerWarningDiagnostics(globalLists)]) as CompileResult<Operation>;
+    return refused(withAcceptedValues(safeCompilerDiagnostics(error), loaded.workspace));
   }
 }
 

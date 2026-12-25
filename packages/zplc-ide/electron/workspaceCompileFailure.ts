@@ -63,63 +63,65 @@ export function safeMessage(value: unknown): string | undefined {
   return text === '' ? undefined : [...text].slice(0, MAX_MESSAGE_CHARS).join('').trim();
 }
 
-/**
- * The `.gvl` files that a build says it did not read, whether it passed or failed: at most 16 project paths. The application words the
- * warning itself (`globalListMessage` of src/project/unlistedSources.ts).
- */
-export function unreadGlobals(value: unknown): string[] {
-  const evidence = record(record(value)?.evidence);
-  if (!Array.isArray(evidence?.diagnostics)) return [];
-  return evidence.diagnostics
-    .filter(isUnreadGlobals)
-    .flatMap((each) => safeRelativePath(record(each)!.path) ?? [])
-    .slice(0, 16);
-}
-function isUnreadGlobals(value: unknown): boolean {
-  const diagnostic = record(value);
-  return diagnostic?.code === 'SOURCE_NOT_COMPILED' && typeof diagnostic.path === 'string' && /\.gvl$/i.test(diagnostic.path);
+/** What the renderer may learn of one diagnostic. */
+export interface SafeDiagnostic {
+  code: string;
+  message?: string;
+  path?: string;
+  line?: number;
+  column?: number;
+  endLine?: number;
+  endColumn?: number;
+  element?: string;
 }
 
 export type WorkspaceCompileFailure = {
   ok: false;
-  unreadGlobals?: string[];
-  evidence: {
-    outcome: 'failed';
-    diagnostics: Array<{
-      code: string;
-      message?: string;
-      path?: string;
-      line?: number;
-      column?: number;
-      endLine?: number;
-      endColumn?: number;
-      element?: string;
-    }>;
-  };
+  warnings?: SafeDiagnostic[];
+  evidence: { outcome: 'failed'; diagnostics: SafeDiagnostic[] };
 };
 
-export function workspaceCompileFailure(value: unknown): WorkspaceCompileFailure {
+const MAX_DIAGNOSTICS = 128;
+
+function safeDiagnostic(value: unknown): SafeDiagnostic[] {
+  const diagnostic = record(value);
+  if (!diagnostic || typeof diagnostic.code !== 'string' || diagnostic.code.length === 0 || diagnostic.code.length > 96) return [];
+  const message = safeMessage(diagnostic.message);
+  return [
+    {
+      code: diagnostic.code,
+      ...(message ? { message } : {}),
+      ...(safeRelativePath(diagnostic.path) ? { path: safeRelativePath(diagnostic.path) } : {}),
+      ...(safeLocation(diagnostic.line) ? { line: safeLocation(diagnostic.line) } : {}),
+      ...(safeLocation(diagnostic.column) ? { column: safeLocation(diagnostic.column) } : {}),
+      ...(safeLocation(diagnostic.endLine) ? { endLine: safeLocation(diagnostic.endLine) } : {}),
+      ...(safeLocation(diagnostic.endColumn) ? { endColumn: safeLocation(diagnostic.endColumn) } : {}),
+      ...(safeElement(diagnostic.element) ? { element: safeElement(diagnostic.element) } : {}),
+    },
+  ];
+}
+
+const diagnosticsOf = (value: unknown): unknown[] => {
   const evidence = record(record(value)?.evidence);
-  const diagnostics = Array.isArray(evidence?.diagnostics)
-    ? evidence.diagnostics.slice(0, 128).flatMap((value) => {
-        if (isUnreadGlobals(value)) return []; // a warning, sent apart
-        const diagnostic = record(value);
-        if (!diagnostic || typeof diagnostic.code !== 'string' || diagnostic.code.length === 0 || diagnostic.code.length > 96) return [];
-        const message = safeMessage(diagnostic.message);
-        return [
-          {
-            code: diagnostic.code,
-            ...(message ? { message } : {}),
-            ...(safeRelativePath(diagnostic.path) ? { path: safeRelativePath(diagnostic.path) } : {}),
-            ...(safeLocation(diagnostic.line) ? { line: safeLocation(diagnostic.line) } : {}),
-            ...(safeLocation(diagnostic.column) ? { column: safeLocation(diagnostic.column) } : {}),
-            ...(safeLocation(diagnostic.endLine) ? { endLine: safeLocation(diagnostic.endLine) } : {}),
-            ...(safeLocation(diagnostic.endColumn) ? { endColumn: safeLocation(diagnostic.endColumn) } : {}),
-            ...(safeElement(diagnostic.element) ? { element: safeElement(diagnostic.element) } : {}),
-          },
-        ];
-      })
-    : [];
-  const unread = unreadGlobals(value);
-  return { ok: false, evidence: { outcome: 'failed', diagnostics }, ...(unread.length > 0 ? { unreadGlobals: unread } : {}) };
+  return Array.isArray(evidence?.diagnostics) ? evidence.diagnostics : [];
+};
+
+/** The warning about a `.gvl` file, the one that the application shows. */
+function isWarning(value: unknown): boolean {
+  const diagnostic = record(value);
+  return diagnostic?.code === 'SOURCE_NOT_COMPILED' && typeof diagnostic.path === 'string' && /\.gvl$/i.test(diagnostic.path);
+}
+
+/** The warnings of a build that the application shows, whether it passed or failed. */
+export const buildWarnings = (value: unknown): SafeDiagnostic[] =>
+  diagnosticsOf(value).filter(isWarning).slice(0, MAX_DIAGNOSTICS).flatMap(safeDiagnostic);
+
+export function workspaceCompileFailure(value: unknown): WorkspaceCompileFailure {
+  const errors = diagnosticsOf(value).filter((diagnostic) => !isWarning(diagnostic));
+  const warnings = buildWarnings(value);
+  return {
+    ok: false,
+    evidence: { outcome: 'failed', diagnostics: errors.slice(0, MAX_DIAGNOSTICS).flatMap(safeDiagnostic) },
+    ...(warnings.length > 0 ? { warnings } : {}),
+  };
 }

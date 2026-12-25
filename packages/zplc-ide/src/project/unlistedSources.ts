@@ -71,12 +71,23 @@ export const isGlobalListFile = (name: string): boolean => /\.gvl$/i.test(name);
 export const scanGlobalLists = async (list: ListFolder, listed: readonly string[]): Promise<string[]> =>
   (await walk(list, [...listed, ''], new Set(), isGlobalListFile)).sort();
 
+/** For the text of each of these `.gvl` files, a file of `src` that is not there yet; `sources` are the paths that are. */
+export function freeSourceNames(lists: readonly string[], sources: readonly string[]): Map<string, string> {
+  const taken = new Set(sources.map((path) => path.toLowerCase()));
+  return new Map(
+    lists.map((path) => {
+      const stem = `src/${path
+        .split('/')
+        .at(-1)!
+        .replace(/\.gvl$/i, '')}`;
+      let free = `${stem}.st`;
+      for (let next = 2; taken.has(free.toLowerCase()); next += 1) free = `${stem}_${next}.st`;
+      taken.add(free.toLowerCase());
+      return [path, free];
+    }),
+  );
+}
+
 /** What the build says of a `.gvl` file, in English as all it says; the application shows it by `langsvc/compilerMessageText.ts`. */
-export const globalListMessage = (path: string): string =>
-  translate('en', 'compiler.globalListNotRead', {
-    file: path,
-    target: `src/${path
-      .split('/')
-      .at(-1)!
-      .replace(/\.gvl$/i, '.st')}`,
-  });
+export const globalListMessage = (path: string, target: string): string =>
+  translate('en', 'compiler.globalListNotRead', { file: path, target });

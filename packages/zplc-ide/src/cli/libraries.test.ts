@@ -113,7 +113,7 @@ describe('a library folder of the project (CMP-046)', () => {
     const built = await compilerCompile(root);
     expect(built.ok).toBe(true);
     expect(built.evidence.diagnostics).toMatchObject([{ code: 'SOURCE_NOT_COMPILED', path: 'src/globals.gvl' }]);
-    expect(built.evidence.diagnostics[0]!.message).toContain("Structured Text file of src, such as 'src/globals.st'");
+    expect(built.evidence.diagnostics[0]!.message).toContain("new Structured Text file of src, such as 'src/globals.st'");
     // the artifact is the one of the same project without the file, and the file is as the person left it
     const without = await compilerCompile(await workspace({ 'src/Main.st': PLAIN }));
     expect(Buffer.from(built.zplcFile!).equals(Buffer.from(without.zplcFile!))).toBe(true);
@@ -123,6 +123,32 @@ describe('a library folder of the project (CMP-046)', () => {
     expect(broken.ok).toBe(true);
     // a project that asked for no warnings gets none
     expect((await compilerCompile(await workspace(files, { compiler: { warnings: 'none' } }))).evidence.diagnostics).toEqual([]);
+  });
+
+  it('names for the text of each .gvl file a file that is not there yet', async () => {
+    const root = await workspace(
+      {
+        'src/Main.st': PLAIN,
+        'src/main.gvl': 'x',
+        'src/globals.gvl': 'x',
+        'src/Tags.gvl': 'x',
+        'src/TAGS.st': 'VAR_GLOBAL END_VAR\n',
+        'lib/globals.gvl': 'x',
+      },
+      { libraries: ['lib'] },
+    );
+    const { diagnostics } = (await compilerCompile(root)).evidence;
+    expect(diagnostics.map(({ path, message }) => [path, /such as '([^']*)'/.exec(message)?.[1]])).toEqual([
+      ['lib/globals.gvl', 'src/globals.st'],
+      ['src/Tags.gvl', 'src/Tags_2.st'],
+      ['src/globals.gvl', 'src/globals_2.st'],
+      ['src/main.gvl', 'src/main_2.st'],
+    ]);
+  });
+
+  it('warns of the .gvl file when a task runs a program that is not there', async () => {
+    const lost = await compilerCompile(await workspace({ 'src/Other.st': PLAIN, 'src/Main.gvl': 'x' }));
+    expect(lost.evidence.diagnostics.map(({ code }) => code)).toEqual(['PROGRAM_NOT_FOUND', 'SOURCE_NOT_COMPILED']);
   });
 
   it('warns of the .gvl file too when the build fails for a variable that only that file declares', async () => {
