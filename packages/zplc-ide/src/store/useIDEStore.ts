@@ -39,6 +39,7 @@ import type { Theme, IDEState } from './ideStoreTypes';
 import { firstTreeFile } from './fileTreeLookup';
 import { entryTabs } from '../project/entryProgram';
 import { createFileActions } from './fileActions';
+import { assertSettingsSeen } from './settingsCheck';
 import { t } from '../i18n';
 export type { Theme, CompilerNavigationTarget, CloseProjectOptions, DebugMode, LiveValue, DebugState, IDEState } from './ideStoreTypes';
 
@@ -498,7 +499,8 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
         message: t(chosen.seed ? 'statusText.copyingExample' : 'statusText.reopening', { name: dirHandle.name }),
         source: 'system',
       });
-      if (chosen.seed) await copyProjectToFolder(dirHandle, loaded.zplcConfig, assets);
+      // A folder handed in is ZPLC's own workspace of a lesson: a first copy that was cut is finished in it (R4-19).
+      if (chosen.seed) await copyProjectToFolder(dirHandle, loaded.zplcConfig, assets, folder !== undefined);
       if (!isCurrent()) return false;
       const readResult = await readProjectConfig(dirHandle);
       if (!isCurrent() || readResult.kind !== 'valid') throw new Error('copied project could not be read back');
@@ -664,7 +666,7 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
     return recorded;
   },
 
-  saveProjectConfig: async () => {
+  saveProjectConfig: async (options = {}) => {
     const { directoryHandle, projectConfig } = get();
     const expectedProjectSession = get().projectSession;
     const isCurrentProjectSession = () => get().projectSession === expectedProjectSession;
@@ -706,15 +708,18 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
         }
       }
 
+      await assertSettingsSeen(directoryHandle, projectConfig);
+      if (!isCurrentProjectSession()) return;
       const canonicalConfig = await writeProjectConfig(directoryHandle, projectConfig);
       const latest = get();
       if (latest.projectSession === expectedProjectSession && latest.projectConfig === projectConfig) {
         set({ projectConfig: canonicalConfig, projectConfigDirty: false, projectMigrationPreview: null });
-        get().addConsoleEntry({
-          type: 'success',
-          message: t('store.savedConfig'),
-          source: 'system',
-        });
+        if (!options.quiet)
+          get().addConsoleEntry({
+            type: 'success',
+            message: t('store.savedConfig'),
+            source: 'system',
+          });
       }
     } catch (err) {
       if (!isCurrentProjectSession()) return;

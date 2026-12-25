@@ -4,6 +4,7 @@
  * an answer that is not exactly the document is `undefined`, and so is a call the bridge refuses.
  */
 import {
+  LEARN_PROGRESS_NEWER,
   parseGradeRecord,
   parseImport,
   parseLessonNote,
@@ -26,6 +27,16 @@ const attempt = async <T>(call: () => Promise<T>): Promise<T | undefined> => {
 /** The whole stored document: passed lessons with their grades, lessons in progress, the last lesson, hints and solutions. */
 export async function readProgress(bridge: ProgressBridge): Promise<LearnProgress | undefined> {
   return parseProgressValue(await attempt(() => bridge.readProgress()));
+}
+
+/** Why the store does not answer: its file is of a newer ZPLC, which it leaves as it is, or anything else. */
+export async function progressFailure(bridge: ProgressBridge): Promise<'newer' | true> {
+  try {
+    await bridge.readProgress();
+    return true;
+  } catch (error) {
+    return error instanceof Error && error.message.includes(LEARN_PROGRESS_NEWER) ? 'newer' : true;
+  }
 }
 
 /** Records one grade of the lesson check; answers the document after it. A record that is not exactly one is not sent. */

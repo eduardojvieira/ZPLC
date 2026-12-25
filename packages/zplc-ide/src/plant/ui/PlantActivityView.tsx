@@ -45,7 +45,7 @@ export function PlantActivityView() {
   const [refused, setRefused] = useState<string | undefined>();
   const [blocked, setBlocked] = useState(false);
   const rootScene = useProjectSceneTexts().scene !== undefined;
-  const saved = useProjectScenes().names;
+  const saved = useProjectScenes();
   const debugMap = useIDEStore((state) => state.debug.debugMap);
   const ioMap = useMemo(() => listIoMap(debugMap), [debugMap]);
 

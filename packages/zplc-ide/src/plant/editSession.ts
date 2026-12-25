@@ -9,16 +9,42 @@
  * begin is refused, so a second plant document never takes or discards its edits.
  */
 import { create } from 'zustand';
+import { t } from '../i18n';
 import type { PlantMapV2 } from '../plants/plantMap';
+import { sameJson } from '../project/projectModel';
 import type { PlantSceneFile } from './contracts';
 import { catalogue } from './core/catalogue';
 import { createMapEditor, type MapEditor } from './editor/mapEditor';
 import { createSceneEditor, type SceneEditor } from './editor/model';
-import { saveProjectScene, saveScene } from './persistence/sceneFiles';
-import { registerSaveAllParticipant, takePlantMapOffer, type SaveAllResult } from '../store/saveAll';
+import { offerPlantMap, onBindingsOfClosedScene } from './mapOffer';
+import { readMapText } from './mapText';
+import {
+  mapWritten,
+  saveProjectScene,
+  saveScene,
+  sceneFilePaths,
+  sceneNameFree,
+  sceneOfPath,
+  sceneText,
+  type KnownScene,
+} from './persistence/sceneFiles';
+import { registerSaveAllParticipant, takePlantMapOffer, usePlantMapSave, type SaveAllResult } from '../store/saveAll';
+import { logSaveFailure } from '../store/saveFailure';
 import { registerUnsavedSource, useIDEStore } from '../store/useIDEStore';
 import { useConfigEditors } from '../store/useConfigEditors';
 import { usePlantDocument } from '../store/usePlantDocument';
+import { readTextAt } from '../utils/fileSystem';
+import type { KnownText } from '../store/diskCheck';
+
+/**
+ * The name in `scenes/` for the edits of a scene that is not of the project (it ships with ZPLC, or is the empty floor). `own` from the
+ * first save of a session on: the two files of that name are of that session, which writes them again. Once it is closed with Done, that
+ * scene is one of the project like any other, and what was not saved is an edit of it (`movedTo`).
+ */
+interface TakenName {
+  name: string;
+  own: boolean;
+}
 
 export interface PlantEditSession {
   /** Null while no scene is being edited. */
@@ -32,12 +58,19 @@ export interface PlantEditSession {
   readonly running: boolean;
   /** The scene opened with a plant map: ending keeps a map text although nothing is bound. */
   readonly hadMap: boolean;
+  /** The text of a plant map that cannot be read: nothing is bound in this session, and no save writes over that file (R4-16). */
+  readonly unreadableMap: string | null;
+  /** The texts on disk this version was made from (RB-14): what it was read from, what it saved itself, what the person answered about. */
+  readonly known: KnownScene | undefined;
+  readonly taken: TakenName | null;
   /** What the scene was when it was last saved, or when it began: the session is modified when it differs (FLW-005). */
   readonly baseline: string | null;
   /** The project the session began in: what it holds is never written into another one. */
   readonly project: unknown;
   /** Scenes edited and closed with Done and not saved yet, by scene reference: they stay a target of Save and Save all (FLW-005). */
   readonly unsaved: Readonly<Record<string, UnsavedScene>>;
+  /** The last time that closed edits of `ref`, which is not of the project, became its scene `name`: the plant document goes on with it. */
+  readonly movedTo: { readonly ref: string; readonly name: string } | null;
 }
 
 /** A scene whose edit session ended with changes that were never saved. */
@@ -45,13 +78,21 @@ export interface UnsavedScene {
   file: PlantSceneFile;
   /** The plant map text, empty when nothing is bound. */
   map: string;
+  /** `map` is the text on disk that cannot be read: it is shown as that, and never written. */
+  unreadableMap?: boolean;
+  /** The texts on disk the edits were made from: a save over anything else asks first (RB-14). */
+  known?: KnownScene | undefined;
+  /** The free name its recovery copy goes under; never `own`. */
+  taken?: TakenName | null;
+  /** Bindings of the plant map editor were added after Done: the views read the map again once it is saved. */
+  mapEdited?: boolean;
   baseline: string | null;
   /** The project it belongs to: another project never receives it. */
   project: unknown;
 }
 
 export interface PlantEditActions {
-  begin(ready: { scene: PlantSceneFile; map: PlantMapV2 | null }, ref: string): void;
+  begin(ready: { scene: PlantSceneFile; map: PlantMapV2 | null; unreadableMap?: string | null; known?: KnownScene }, ref: string): void;
   /** The texts the plant core is rebuilt from (the SceneOverride of usePlantSession), or null when nothing was edited. */
   end(): { scene: string; map: string } | null;
   undo(): void;
@@ -62,7 +103,24 @@ export interface PlantEditActions {
   touch(): void;
 }
 
-const CLOSED = { editor: null, mapEditor: null, sceneRef: null, hadMap: false, baseline: null, project: null } as const;
+const CLOSED = {
+  editor: null,
+  mapEditor: null,
+  sceneRef: null,
+  hadMap: false,
+  unreadableMap: null,
+  known: undefined,
+  taken: null,
+  baseline: null,
+  project: null,
+} as const;
+
+/** What a scene that is not of the project was made from: no file at all. */
+const NO_FILES: KnownScene = { scene: null, map: null };
+const isOwnRef = (ref: string) => ref === 'project' || ref.startsWith('file:');
+
+/** The map Save writes for a scene closed with Done; empty when it writes none. */
+const mapToSave = (scene: UnsavedScene): string => (scene.unreadableMap ? '' : scene.map);
 
 /** The scene and the plant map of a session as Save writes them, and the text that tells whether they changed. */
 function textsOf(editor: SceneEditor, mapEditor: MapEditor, hadMap: boolean): { file: PlantSceneFile; map: string; text: string } {
@@ -87,9 +145,10 @@ export const usePlantEdit = create<PlantEditSession & PlantEditActions>()((set, 
   // The editors as they were created; the session hands out the observed ones, which record each edit as a step.
   let sceneEditor: SceneEditor | null = null;
   let rawMap: MapEditor | null = null;
-  // One undo stack for both editors (SCN-010): a scene step is undone by the scene editor's own history, a map step holds the map as it
-  // was before the binding changed.
-  type Step = 'scene' | PlantMapV2;
+  let unreadable: string | null = null;
+  // One undo stack for both editors (SCN-010): each step holds the map as it was before it, and a scene step is undone by the scene
+  // editor's own history too. A part that goes, or gets another name, takes its bindings with it, so undo has to bring them back (R4-18).
+  type Step = { scene: boolean; map: PlantMapV2 };
   let undoable: Step[] = [];
   let redoable: Step[] = [];
   const record = (step: Step) => {
@@ -123,8 +182,9 @@ export const usePlantEdit = create<PlantEditSession & PlantEditActions>()((set, 
     <A extends unknown[], R>(fn: (...args: A) => R) =>
     (...args: A): R => {
       const before = sceneEditor?.state().past;
+      const map = rawMap?.map();
       const result = fn(...args);
-      if (sceneEditor?.state().past !== before) record('scene');
+      if (map && sceneEditor?.state().past !== before) record({ scene: true, map });
       touch();
       return result;
     };
@@ -152,31 +212,35 @@ export const usePlantEdit = create<PlantEditSession & PlantEditActions>()((set, 
     (...args: A): R => {
       const before = rawMap?.map();
       const result = fn(...args);
-      if (before && JSON.stringify(before) !== JSON.stringify(rawMap?.map())) record(before);
+      if (before && JSON.stringify(before) !== JSON.stringify(rawMap?.map())) record({ scene: false, map: before });
       touch();
       return result;
     };
   const observedMap = (mapEditor: MapEditor): MapEditor => {
     rawMap = mapEditor;
+    if (unreadable !== null) {
+      const refused = (signal: string) => ({ partId: null, path: `signals.${signal}`, message: t('plantMap.unreadable.refused') });
+      return { ...mapEditor, bind: refused, unbind: () => undefined, load: () => undefined };
+    }
     return { ...mapEditor, bind: mapEdit(mapEditor.bind), unbind: mapEdit(mapEditor.unbind), load: mapEdit(mapEditor.load) };
   };
   const step = (from: Step[], to: Step[], direction: 'undo' | 'redo') => {
     if (get().running || !get().editor || !sceneEditor || !rawMap) return;
     const last = from.pop();
     if (last === undefined) return;
-    if (last === 'scene') {
+    to.push({ scene: last.scene, map: rawMap.map() });
+    if (last.scene) {
       sceneEditor[direction]();
-      to.push('scene');
-    } else {
-      to.push(rawMap.map());
-      rawMap.load(last);
+      followSignals(); // the map editor knows the signals of the scene as it is now
     }
+    rawMap.load(last.map);
     touch();
   };
 
   return {
     ...CLOSED,
     unsaved: {},
+    movedTo: null,
     version: 0,
     running: false,
     begin(ready, ref) {
@@ -188,7 +252,10 @@ export const usePlantEdit = create<PlantEditSession & PlantEditActions>()((set, 
       const fresh = textsOf(editor, mapEditor, hadMap).text;
       // Bindings made in the plant map editor and not saved become this session's (one owner of them): an edit, not the baseline.
       const draft = takePlantMapOffer(ref);
-      if (draft) mapEditor.load(JSON.parse(draft.text) as PlantMapV2);
+      const closed = get().unsaved[ref];
+      const working = draft?.text ?? (closed && mapToSave(closed)); // newer than what the document was drawn from
+      unreadable = working ? null : (ready.unreadableMap ?? null);
+      if (working) mapEditor.load(JSON.parse(working) as PlantMapV2);
       keyed = signalKey(editor);
       sceneEditor = editor;
       undoable = [];
@@ -201,23 +268,45 @@ export const usePlantEdit = create<PlantEditSession & PlantEditActions>()((set, 
           mapEditor: observedMap(mapEditor),
           sceneRef: ref,
           hadMap,
+          unreadableMap: unreadable,
+          known: !isOwnRef(ref)
+            ? NO_FILES
+            : (pending?.known ?? (ready.known && draft ? { ...ready.known, map: draft.known } : ready.known)),
+          taken: null,
           baseline: pending ? pending.baseline : fresh,
           project: useIDEStore.getState().directoryHandle,
           unsaved: others,
           version: state.version + 1,
         };
       });
+      reserveName(ref);
     },
     end() {
-      const { editor, mapEditor, hadMap, sceneRef, baseline, project } = get();
+      const { editor, mapEditor, hadMap, sceneRef, baseline, project, unreadableMap, known, taken } = get();
       if (!editor || !mapEditor || sceneRef === null) return null;
-      const { file, map, text } = textsOf(editor, mapEditor, hadMap);
+      const { file, map: bound, text } = textsOf(editor, mapEditor, hadMap);
+      const map = unreadableMap ?? bound;
+      const closed: UnsavedScene = {
+        file,
+        map,
+        baseline,
+        project,
+        known,
+        ...(unreadableMap === null ? {} : { unreadableMap: true }),
+      };
+      // The files this session created are a scene of the project from now on: what it did not save is an edit of that scene. Only edits
+      // of it that already wait, which nobody makes while this session is open, keep the two apart.
+      const changed = text !== baseline;
+      const name = taken?.own && project === useIDEStore.getState().directoryHandle ? taken.name : undefined;
+      const moves = name !== undefined && (changed || typeof known?.scene === 'string') && !(`file:${name}` in get().unsaved);
       set((state) => ({
         ...CLOSED,
-        unsaved: text === baseline ? state.unsaved : { ...state.unsaved, [sceneRef]: { file, map, baseline, project } },
+        unsaved: changed ? { ...state.unsaved, [moves ? `file:${name}` : sceneRef]: closed } : state.unsaved,
+        ...(moves ? { movedTo: { ref: sceneRef, name } } : {}),
         version: state.version + 1,
       }));
-      return { scene: JSON.stringify(file), map };
+      reserveName(sceneRef);
+      return { scene: sceneText(file), map }; // as Save writes it: the next edit begins from this text, and its copies carry its mark
     },
     undo: () => step(undoable, redoable, 'undo'),
     redo: () => step(redoable, undoable, 'redo'),
@@ -232,10 +321,147 @@ export const usePlantEdit = create<PlantEditSession & PlantEditActions>()((set, 
   };
 });
 
-// Loading a scene from disk, or a change made outside Studio, drops the edits that were closed and never saved.
-usePlantDocument.subscribe((state, before) => {
-  if (state.sceneRevision !== before.sceneRevision) usePlantEdit.setState({ unsaved: {} });
+/** Notes something of the unsaved version of `ref`, open or closed with Done. */
+const note = (ref: string, what: Pick<Partial<UnsavedScene>, 'baseline' | 'known'>): void =>
+  usePlantEdit.setState((state) => {
+    if (state.sceneRef === ref) return what;
+    const closed = state.unsaved[ref];
+    return closed ? { unsaved: { ...state.unsaved, [ref]: { ...closed, ...what } } } : {};
+  });
+
+/** The texts on disk the unsaved version of `ref` was made from. */
+const knownBy = (ref: string): KnownScene | undefined => {
+  const { sceneRef, known, unsaved } = usePlantEdit.getState();
+  return sceneRef === ref ? known : unsaved[ref]?.known;
+};
+
+/** The edits a scene file of the project belongs to: `project`, or `file:<name>`. */
+const refOfPath = (path: string): string | undefined => {
+  const at = sceneOfPath(path);
+  return at && (at.name === null ? 'project' : `file:${at.name}`);
+};
+
+/** The unsaved version of the scene that `path` is a file of: the session open on it, else the edits closed with Done. */
+export function sceneEditsOf(path: string): { scene: string; map: string } | undefined {
+  const ref = refOfPath(path);
+  if (ref === undefined) return undefined;
+  const { editor, mapEditor, sceneRef, hadMap, unsaved } = usePlantEdit.getState();
+  if (editor && mapEditor && sceneRef === ref) {
+    const { file, map } = textsOf(editor, mapEditor, hadMap);
+    return { scene: sceneText(file), map };
+  }
+  const closed = unsaved[ref];
+  return closed && closed.project === useIDEStore.getState().directoryHandle
+    ? { scene: sceneText(closed.file), map: mapToSave(closed) }
+    : undefined;
+}
+
+/**
+ * The person was asked about the version `disk` of a file of a scene (RB-14). With "mine" the unsaved version may go over it from now on.
+ * With "disk" a session that had created that file leaves it, and saves under another name.
+ */
+export function answerSceneFile(path: string, disk: string, choice: 'mine' | 'disk'): void {
+  const at = sceneOfPath(path);
+  const ref = refOfPath(path);
+  if (!at || ref === undefined) return;
+  const knows = (known: KnownScene | undefined): KnownScene => ({ ...(known ?? NO_FILES), [at.map ? 'map' : 'scene']: disk });
+  const { sceneRef, known, taken } = usePlantEdit.getState();
+  if (taken?.own && taken.name === at.name) {
+    usePlantEdit.setState(choice === 'mine' ? { known: knows(known) } : { taken: null, known: NO_FILES, baseline: null });
+    if (choice === 'disk' && sceneRef !== null) reserveName(sceneRef);
+  }
+  if (choice === 'disk') return;
+  note(ref, { known: knows(knownBy(ref)) });
+  const offer = at.map ? usePlantMapSave.getState().offers[ref] : undefined;
+  if (offer) offer.known = disk;
+}
+
+/** The unsaved map of a scene of the open project that Done closed; undefined when there is none to edit. */
+export function closedMapOf(ref: string): string | undefined {
+  const closed = usePlantEdit.getState().unsaved[ref];
+  return (closed && isOwnRef(ref) && closed.project === useIDEStore.getState().directoryHandle && mapToSave(closed)) || undefined;
+}
+
+// Bindings the plant map editor made to a scene that Done closed belong to that unsaved version: there is one unsaved map of a scene.
+onBindingsOfClosedScene((handle, ref, map) => {
+  const closed = usePlantEdit.getState().unsaved[ref];
+  if (!closed || closed.project !== handle) return false;
+  const next: UnsavedScene = { ...closed, map, unreadableMap: false, mapEdited: true };
+  usePlantEdit.setState((state) => ({ unsaved: { ...state.unsaved, [ref]: next } }));
+  return true;
 });
+
+/** The unsaved text of one file of a scene: of the session, of the edits closed with Done, or of the bindings of the plant map editor. */
+export function sceneEditText(path: string): string | undefined {
+  const at = sceneOfPath(path);
+  if (!at) return undefined;
+  const edits = sceneEditsOf(path);
+  if (!at.map) return edits?.scene;
+  return edits?.map || usePlantMapSave.getState().offers[refOfPath(path)!]?.text;
+}
+
+const parsedOrNull = (text: string | null): unknown => {
+  try {
+    return JSON.parse(text ?? 'null');
+  } catch {
+    return null;
+  }
+};
+
+/** A baseline (the pair of `textsOf`) with another map: what the scene was when the disk had that map. */
+const withMap = (baseline: string | null, map: unknown): string | null => {
+  const before = parsedOrNull(baseline);
+  return Array.isArray(before) ? JSON.stringify([before[0], map]) : baseline;
+};
+
+/**
+ * The person took the disk's version of one file of a scene of the project (R4-15). Only the edits of that file go: the scene file ends
+ * the session and leaves the bindings that were made to the plant map editor; the map leaves the parts as they were edited.
+ */
+export function takeSceneFromDisk(path: string, disk: string): void {
+  const ref = refOfPath(path);
+  const handle = useIDEStore.getState().directoryHandle;
+  if (ref === undefined || !handle) return;
+  const { editor, mapEditor, sceneRef, baseline: liveBaseline, unsaved, unreadableMap } = usePlantEdit.getState();
+  const live = editor !== null && sceneRef === ref;
+  if (!sceneOfPath(path)!.map) {
+    const map = sceneEditsOf(path)?.map;
+    const knownMap = (live ? usePlantEdit.getState().known : unsaved[ref]?.known)?.map;
+    const before = parsedOrNull(live ? liveBaseline : (unsaved[ref]?.baseline ?? null));
+    if (live) usePlantEdit.setState((state) => ({ ...CLOSED, version: state.version + 1 }));
+    markSceneSaved(ref);
+    if (map && !(Array.isArray(before) && sameJson(before[1], JSON.parse(map)))) offerPlantMap(handle, ref, map, knownMap);
+  } else {
+    takePlantMapOffer(ref);
+    const { map, problem } = readMapText(disk);
+    if (live && mapEditor && map && unreadableMap === null) {
+      mapEditor.load(map);
+      usePlantEdit.setState((state) => ({
+        hadMap: true,
+        baseline: withMap(liveBaseline, mapEditor.map()),
+        known: { scene: state.known?.scene ?? null, map: disk },
+      }));
+      return; // the session goes on: the document is not mounted again under it
+    }
+    if (live) usePlantEdit.getState().end();
+    const closed = usePlantEdit.getState().unsaved[ref];
+    if (closed) {
+      const baseline = withMap(closed.baseline, map);
+      if (JSON.stringify([closed.file, map]) === baseline) markSceneSaved(ref);
+      else {
+        const next = {
+          ...closed,
+          map: map ? JSON.stringify(map) : problem ? disk : '',
+          unreadableMap: problem !== null,
+          baseline,
+          known: { scene: closed.known?.scene ?? null, map: disk },
+        };
+        usePlantEdit.setState((state) => ({ unsaved: { ...state.unsaved, [ref]: next } }));
+      }
+    }
+  }
+  usePlantDocument.getState().notifyExternalPlantChange();
+}
 
 /** Whether the scene of `ref` has edits that Save would write: a session in progress that changed, or one closed and not saved. */
 export function hasEditedScene(ref: string): boolean {
@@ -259,42 +485,215 @@ export function sceneToSave(shown: string | undefined): string | null {
 }
 
 const sceneFileName = (name: string) => name.replace(/[^A-Za-z0-9._ -]/g, '-').slice(0, 64);
+/** The name in `scenes/` that Save gives the scene of `ref`; null for the project's own scene, whose files are at the root. */
+const saveNameOf = (ref: string, file: PlantSceneFile): string | null =>
+  ref === 'project' ? null : ref.startsWith('file:') ? ref.slice('file:'.length) : sceneFileName(file.name);
 
 /**
- * Saves the scenes with unsaved edits, or only the one of `only`: the project's own scene at the project root, a saved scene under its
- * name, any other under the name it carries, each with its plant map once anything is bound. Nothing else is written.
+ * A name with no scene and no map of its own on the disk, and that no unsaved version is about to take. Whose a file is never follows from
+ * what is in it: ZPLC may have written it for another version of the person.
  */
-export async function saveEditedScenes(only?: string): Promise<SaveAllResult & { names: string[] }> {
+async function freeName(root: FileSystemDirectoryHandle, ref: string, file: PlantSceneFile): Promise<string> {
+  const base = saveNameOf(ref, file)!;
+  for (let n = 1; ; n += 1) {
+    const name = n === 1 ? base : `${base.slice(0, 58).trim()} ${n}`; // a name holds 64 characters
+    const { sceneRef, taken, unsaved } = usePlantEdit.getState();
+    const others = Object.entries(unsaved).filter(([other]) => other !== ref);
+    if (sceneRef !== ref && taken?.name === name) continue;
+    if (sceneRef === `file:${name}` || others.some(([other, scene]) => other === `file:${name}` || scene.taken?.name === name)) continue;
+    if (await sceneNameFree(root, name)) return name;
+  }
+}
+
+/** Looks for the name of the version of `ref`, which its recovery copies need before the first save. */
+function reserveName(ref: string): void {
+  const { editor, sceneRef, unsaved, project } = usePlantEdit.getState();
+  const closed = unsaved[ref];
+  const file = sceneRef === ref ? editor?.toFile() : closed?.file;
+  const root = (sceneRef === ref ? project : closed?.project) as FileSystemDirectoryHandle | null | undefined;
+  if (isOwnRef(ref) || !file || !root) return;
+  void freeName(root, ref, file).then(
+    (name) =>
+      usePlantEdit.setState((state) => {
+        if (sceneRef === ref)
+          return state.editor === editor && !state.taken ? { taken: { name, own: false }, version: state.version + 1 } : {};
+        const now = state.unsaved[ref];
+        return now === closed ? { unsaved: { ...state.unsaved, [ref]: { ...now!, taken: { name, own: false } } } } : {};
+      }),
+    () => undefined, // the first save looks again
+  );
+}
+
+/** One unsaved version as a save writes it; `known` follows what the save has written of it. */
+interface SaveTarget {
+  ref: string;
+  /** The name of its files in `scenes/`; null for the project's own scene. */
+  name: string | null;
+  file: PlantSceneFile;
+  map: string;
+  text: string;
+  known: KnownScene | undefined;
+  taken: TakenName | null;
+}
+
+/**
+ * Where the version that a save writes is now: Done may have made a scene of the project of it meanwhile. Edits that began, or left those
+ * files, since then have a base of their own: they are another version.
+ */
+const whereIs = ({ ref, name, known }: SaveTarget): string | undefined =>
+  isOwnRef(ref) ? ref : [ref, `file:${name}`].find((at) => knownBy(at) === known);
+
+/** The version was written whole: it is saved, or goes on from there when it changed meanwhile. */
+function settle(target: SaveTarget): void {
+  const ref = whereIs(target);
+  if (ref === undefined) return;
+  const { sceneRef, unsaved } = usePlantEdit.getState();
+  const closed = sceneRef === ref ? undefined : unsaved[ref];
+  if (closed && sceneText(closed.file) === sceneText(target.file) && mapToSave(closed) === target.map) {
+    markSceneSaved(ref);
+    if (closed.mapEdited) mapWritten();
+  } else note(ref, { baseline: target.text });
+}
+
+/** Takes a free name for a version that has no files yet. One that Done closed is a scene of the project from here on. */
+async function takeName(root: FileSystemDirectoryHandle, target: SaveTarget): Promise<void> {
+  const { ref } = target;
+  const name = await freeName(root, ref, target.file);
+  const known = { ...NO_FILES }; // an object of its own: `whereIs` tells this version by it
+  Object.assign(target, { name, known });
+  usePlantEdit.setState((state) => {
+    if (state.sceneRef === ref) return { taken: { name, own: true }, known };
+    const { [ref]: closed, ...others } = state.unsaved;
+    if (!closed) return {};
+    return { unsaved: { ...others, [`file:${name}`]: { ...closed, known, taken: null, baseline: null } }, movedTo: { ref, name } };
+  });
+}
+
+async function saveTarget(root: FileSystemDirectoryHandle, target: SaveTarget): Promise<string> {
+  const { ref, file } = target;
+  const map = target.map || undefined;
+  // Before the first byte is written: a save that fails half way is tried again in the same files.
+  if (!isOwnRef(ref) && !target.taken?.own) await takeName(root, target);
+  // Each file as soon as it is on the disk: when the other one is refused, the next save knows this one (RB-14).
+  const wrote = (part: keyof KnownScene, text: string) => {
+    const at = whereIs(target);
+    target.known = { scene: target.known?.scene, map: target.known?.map, [part]: text };
+    // Until its map is there too, a scene that was not of the project is not saved: a recovery copy holds both.
+    if (at !== undefined) note(at, { known: target.known, ...(isOwnRef(ref) || part === 'map' ? {} : { baseline: null }) });
+  };
+  if (target.name === null) await saveProjectScene(root, file, map, target.known, wrote);
+  else await saveScene(root, target.name, file, map, target.known, wrote);
+  settle(target);
+  return target.name === null ? 'scene.json' : `${target.name}.scene.json`;
+}
+
+let turn: Promise<unknown> = Promise.resolve();
+/**
+ * Saves the scenes with unsaved edits, or only the one of `only`: the project's own scene at the project root, a saved scene under its
+ * name, any other under a name of its own, each with its plant map once anything is bound. Nothing else is written. One save at a time:
+ * the next one sees what this one wrote.
+ */
+export function saveEditedScenes(only?: string): Promise<SaveAllResult & { names: string[] }> {
+  const result = turn.then(() => writeEditedScenes(only));
+  turn = result.catch(() => undefined);
+  return result;
+}
+
+async function writeEditedScenes(only?: string): Promise<SaveAllResult & { names: string[] }> {
   const handle = useIDEStore.getState().directoryHandle;
   const result = { saved: 0, failed: [] as string[], names: [] as string[] };
   if (!handle) return result;
-  const targets: Array<{ ref: string; file: PlantSceneFile; map: string; done: () => void }> = [];
+  const targets: SaveTarget[] = [];
   const live = usePlantEdit.getState();
   if (live.editor && live.mapEditor && live.sceneRef !== null && live.project === handle && hasEditedScene(live.sceneRef)) {
-    const { file, map, text } = textsOf(live.editor, live.mapEditor, live.hadMap);
-    targets.push({ ref: live.sceneRef, file, map, done: () => usePlantEdit.setState({ baseline: text }) });
+    const { sceneRef: ref, known, editor, taken } = live;
+    const texts = textsOf(editor, live.mapEditor, live.hadMap);
+    targets.push({ ref, name: taken?.own ? taken.name : saveNameOf(ref, texts.file), known, taken, ...texts });
   }
   for (const [ref, scene] of Object.entries(live.unsaved)) {
+    const map = mapToSave(scene);
     if (scene.project !== handle) usePlantEdit.setState((state) => omit(state, ref));
-    else targets.push({ ref, file: scene.file, map: scene.map, done: () => usePlantEdit.setState((state) => omit(state, ref)) });
+    else {
+      const text = JSON.stringify([scene.file, map ? JSON.parse(map) : null]);
+      targets.push({ ref, name: saveNameOf(ref, scene.file), file: scene.file, map, text, known: scene.known, taken: null });
+    }
   }
   for (const target of targets.filter((candidate) => only === undefined || candidate.ref === only)) {
-    const name =
-      target.ref === 'project'
-        ? 'scene.json'
-        : `${target.ref.startsWith('file:') ? target.ref.slice(5) : sceneFileName(target.file.name)}.scene.json`;
     try {
-      const map = target.map || undefined;
-      if (target.ref === 'project') await saveProjectScene(handle, target.file, map);
-      else await saveScene(handle, name.slice(0, -'.scene.json'.length), target.file, map);
-      target.done();
+      result.names.push(await saveTarget(handle, target));
       result.saved += 1;
-      result.names.push(name);
     } catch (error) {
-      result.failed.push(error instanceof Error ? error.message : String(error));
+      result.failed.push(logSaveFailure(sceneFilePaths(target.name).scene, error));
     }
   }
   return result;
+}
+
+/**
+ * The files that hold edits nobody saved, as Save would write them (R4-14): of a scene the project already has, only the file that
+ * changed; of any other, the scene and its map.
+ */
+export function unsavedSceneFiles(): Array<{ path: string; content: string; disk: KnownText }> {
+  const handle = useIDEStore.getState().directoryHandle;
+  const { editor, mapEditor, sceneRef, hadMap, baseline, project, known, taken, unsaved } = usePlantEdit.getState();
+  const scenes = Object.entries(unsaved).filter(([ref]) => ref !== sceneRef);
+  if (editor && mapEditor && sceneRef !== null) {
+    const { file, map, text } = textsOf(editor, mapEditor, hadMap);
+    if (text !== baseline) scenes.push([sceneRef, { file, map, baseline, project, known, taken }]);
+  }
+  return scenes.flatMap(([ref, scene]) => {
+    if (scene.project !== handle) return [];
+    const before = isOwnRef(ref) ? parsedOrNull(scene.baseline) : null;
+    const changed = (index: 0 | 1, now: unknown) => !(Array.isArray(before) && sameJson(before[index], now));
+    const name = isOwnRef(ref) ? saveNameOf(ref, scene.file) : scene.taken?.name;
+    if (name === undefined) return []; // the name is being looked for (`reserveName`): the list is asked again when it is there
+    const paths = sceneFilePaths(name);
+    return [
+      ...(changed(0, scene.file) ? [{ path: paths.scene, content: sceneText(scene.file), disk: scene.known?.scene }] : []),
+      ...(mapToSave(scene) && changed(1, JSON.parse(scene.map)) ? [{ path: paths.map, content: scene.map, disk: scene.known?.map }] : []),
+    ];
+  });
+}
+
+/**
+ * Puts a file of a scene that a crash left unsaved back among the unsaved edits (R4-14), beside what the disk has of the other one:
+ * the plant document and the plant map editor show it, and Save writes it. False when `path` is no file of a scene or its text no JSON.
+ * `stranger`: the file on disk is one the copy was not made from, so a save has to ask about it.
+ */
+export async function restoreSceneFile(path: string, content: string, stranger = false): Promise<boolean> {
+  const handle = useIDEStore.getState().directoryHandle;
+  const at = sceneOfPath(path);
+  const value = parsedOrNull(content);
+  if (!handle || !at || value === null) return false;
+  const paths = sceneFilePaths(at.name);
+  const ref = refOfPath(path)!;
+  const [diskScene, diskMap] = await Promise.all([readTextAt(handle, paths.scene), readTextAt(handle, paths.map)]);
+  if (useIDEStore.getState().directoryHandle !== handle) return false;
+  const pending = usePlantEdit.getState().unsaved[ref];
+  if (at.map && !pending) offerPlantMap(handle, ref, content, stranger ? null : diskMap);
+  else {
+    const scene = parsedOrNull(diskScene);
+    const { map, problem } = readMapText(diskMap ?? undefined);
+    const draft = at.map || pending ? undefined : takePlantMapOffer(ref);
+    const unknown = stranger ? (at.map ? { map: null } : { scene: null }) : {};
+    const next: UnsavedScene = pending
+      ? {
+          ...pending,
+          ...(at.map ? { map: content, unreadableMap: false } : { file: value as PlantSceneFile }),
+          known: pending.known && { ...pending.known, ...unknown },
+        }
+      : {
+          file: value as PlantSceneFile,
+          map: draft?.text ?? (map ? JSON.stringify(map) : (diskMap ?? '')),
+          unreadableMap: !draft && problem !== null,
+          baseline: scene ? JSON.stringify([scene, map]) : null,
+          known: { scene: diskScene, map: draft ? draft.known : diskMap, ...unknown },
+          project: handle,
+        };
+    usePlantEdit.setState((state) => ({ unsaved: { ...state.unsaved, [ref]: next } }));
+  }
+  usePlantDocument.getState().notifyExternalPlantChange(); // a plant already on screen shows it
+  return true;
 }
 
 /** The scene of `ref` was written by something else than Save (the panel's own "Save to project"): its closed edits are not pending. */

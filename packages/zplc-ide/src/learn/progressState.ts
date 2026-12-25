@@ -20,7 +20,15 @@ import {
   type LessonNote,
 } from '../../shared/learnProgressModel';
 import { diagnoseProgressFile, type ProgressFileProblem } from './progressFile';
-import { exportProgress, importProgress, noteLesson, readProgress, recordGrade, type ProgressBridge } from './progressClient';
+import {
+  exportProgress,
+  importProgress,
+  noteLesson,
+  progressFailure,
+  readProgress,
+  recordGrade,
+  type ProgressBridge,
+} from './progressClient';
 import { readLearnMastery, recordLearnMastery } from '../components/learnLesson';
 
 export type TransferStatus = 'idle' | 'exported' | 'imported' | { error: ProgressFileProblem | 'failed'; version: number | null };
@@ -35,8 +43,8 @@ export interface ProgressState {
   /** The document, or null until the first read ends. */
   document: LearnProgress | null;
   loaded: boolean;
-  /** The store could not be read or did not answer a change. */
-  failed: boolean;
+  /** The store could not be read or did not answer a change; 'newer' when its file is of a newer ZPLC. */
+  failed: boolean | 'newer';
   transfer: TransferStatus;
   load(): Promise<void>;
   note(entry: LessonNote): Promise<void>;
@@ -66,7 +74,7 @@ export function createProgressState(getBridge: () => ProgressBridge | undefined,
         return;
       }
       const document = await readProgress(bridge);
-      set({ document: document ?? emptyProgress(), loaded: true, failed: document === undefined });
+      set({ document: document ?? emptyProgress(), loaded: true, failed: document === undefined && (await progressFailure(bridge)) });
     },
 
     async note(entry) {
@@ -75,14 +83,14 @@ export function createProgressState(getBridge: () => ProgressBridge | undefined,
       if (!bridge) return;
       const saved = await noteLesson(bridge, entry);
       if (saved) set({ document: saved, failed: false });
-      else set({ failed: true });
+      else set({ failed: await progressFailure(bridge) });
     },
 
     async recordGrade(record) {
       const bridge = getBridge();
       const saved = bridge ? await recordGrade(bridge, record) : undefined;
       if (!saved) {
-        set({ failed: true });
+        set({ failed: bridge ? await progressFailure(bridge) : true });
         return false;
       }
       set({ document: saved, failed: false });
@@ -99,12 +107,12 @@ export function createProgressState(getBridge: () => ProgressBridge | undefined,
       try {
         await bridge.merge([id]);
       } catch {
-        set({ failed: true });
+        set({ failed: await progressFailure(bridge) });
         return false;
       }
       const document = await readProgress(bridge);
       if (!document) {
-        set({ failed: true });
+        set({ failed: await progressFailure(bridge) });
         return false;
       }
       set({ document, failed: false });

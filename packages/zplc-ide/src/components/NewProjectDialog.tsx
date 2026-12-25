@@ -25,7 +25,7 @@ function NewProjectForm({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const problem = validateProjectName(name);
   const choose = async () => {
-    // Picking a folder makes it the window's only root in the main process: the open project cannot be saved after it (FLW-005).
+    // Creating the project closes the open one: unsaved work is settled before the person fills in the rest (FLW-005).
     const store = useIDEStore.getState();
     const unsaved = store.hasUnsavedChanges();
     setRefused(unsaved);

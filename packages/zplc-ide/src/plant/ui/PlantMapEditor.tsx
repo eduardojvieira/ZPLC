@@ -8,8 +8,9 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { runCommand } from '../../commands/bus';
 import { useT } from '../../i18n';
 import { listIoMap, type IoMap } from '../../runtime/ioMap';
-import { offerPlantMapSave, usePlantMapSave } from '../../store/saveAll';
 import { debugMapOfSources } from '../../store/builtProgram';
+import { usePlantMapSave } from '../../store/saveAll';
+import { notifySaveFailure, reportSaveFailure } from '../../store/saveFailure';
 import { useIDEStore } from '../../store/useIDEStore';
 import { announce } from '../../utils/announce';
 import { Button, EmptyState } from '../../ui';
@@ -19,26 +20,18 @@ import { catalogue } from '../core/catalogue';
 // The shipped parts register when plantCore loads: the map must not wait for the plant document to have been opened.
 import '../core/plantCore';
 import { parseScene } from '../core/scene';
-import { usePlantEdit } from '../editSession';
+import { closedMapOf, saveEditedScenes, usePlantEdit } from '../editSession';
 import { declarationsFor, type DeclarationLanguage } from '../editor/declarations';
 import { createMapEditor } from '../editor/mapEditor';
 import { createSceneEditor } from '../editor/model';
 import { SignalTable } from '../editor/SignalTable';
 import type { ProblemAt } from '../editor/validate';
-import { saveProjectPlantMap, saveScenePlantMap } from '../persistence/sceneFiles';
+import { offerPlantMap } from '../mapOffer';
+import { readMapText } from '../mapText';
 import { applyDeclarations, plantMapProblems, plantMapProblemText, usePlantMapProblems, type PlantMapProblem } from './plantMapProblems';
 import { usePlantChoice } from './usePlantChoice';
 import { useProjectSceneTexts } from './usePlantSession';
 import { sceneTitle } from '../text/describe';
-
-const parseMap = (text: string | undefined): PlantMap | undefined => {
-  if (!text) return undefined;
-  try {
-    return JSON.parse(text) as PlantMap;
-  } catch {
-    return undefined;
-  }
-};
 
 export interface PlantMapEditorProps {
   /** What a test or a host gives; by default the scene the plant document shows, else the project's own scene. */
@@ -67,8 +60,8 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
   }, [project.scene]);
   const scene = props.scene ?? shown?.scene ?? projectScene;
   // The parsed map is memoized on its text: a new object each render would rebuild the map editor and drop the bindings made in it.
-  const projectMap = useMemo(() => parseMap(project.map), [project.map]);
-  const map = props.map ?? (props.scene ? undefined : shown ? shown.map : projectMap);
+  const projectMap = useMemo(() => readMapText(project.map), [project.map]);
+  const map = props.map ?? (props.scene ? undefined : shown ? shown.map : (projectMap.map ?? undefined));
   const key = props.scene ? undefined : (shown?.key ?? 'project');
   const rewritten = usePlantMapSave((state) => state.rewritten);
 
@@ -77,8 +70,8 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
     const signals = createSceneEditor(catalogue, scene).signals();
     const mapEditor = createMapEditor(signals, scene.name);
     // Unsaved bindings of this scene's map, made before its tab was left, are the working copy (FLW-005: never dropped silently).
-    const draft = key === undefined ? undefined : usePlantMapSave.getState().offers[key];
-    if (draft) mapEditor.load(JSON.parse(draft.text) as PlantMap);
+    const draft = key === undefined ? undefined : (usePlantMapSave.getState().offers[key]?.text ?? closedMapOf(key));
+    if (draft) mapEditor.load(JSON.parse(draft) as PlantMap);
     else if (map) mapEditor.load(map);
     return { signals, mapEditor };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `rewritten`: a rename changed the working copy
@@ -87,7 +80,14 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
   const editing = !props.scene && session.editor && session.mapEditor && shown && session.sceneRef === shown.key ? session : undefined;
   const signals = editing?.editor ? editing.editor.signals() : local?.signals;
   const mapEditor = editing?.mapEditor ?? local?.mapEditor;
-  const disabled = editing ? editing.running : false;
+  // A map that cannot be read is no map with nothing bound: nothing is edited or saved over it (R4-16). Bindings that were made before,
+  // or that a crash gave back, are the person's own version and stay.
+  const offered = usePlantMapSave((state) => key !== undefined && key in state.offers);
+  const drafted = offered || (key !== undefined && closedMapOf(key) !== undefined);
+  const projectProblem = projectMap.problem === null ? undefined : { file: 'plant-map.json', problem: projectMap.problem };
+  const unreadable =
+    props.scene || drafted || (editing && editing.unreadableMap === null) ? undefined : shown ? shown.unreadable : projectProblem;
+  const disabled = unreadable !== undefined || (editing ? editing.running : false);
 
   // `tick` and the session's `version` stand for "a binding changed": the problems are read from the editor each time.
   const problems = useMemo<PlantMapProblem[]>(
@@ -107,8 +107,8 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
     if (focusAsk) focusRow(focusAsk.signal);
   }, [focusAsk, signals]);
 
-  const saveTarget = !editing && handle && key && (key === 'project' || key.startsWith('file:')) ? key : undefined;
-  const dirty = usePlantMapSave((state) => saveTarget !== undefined && saveTarget in state.offers);
+  const saveTarget = !editing && !unreadable && handle && key && (key === 'project' || key.startsWith('file:')) ? key : undefined;
+  const dirty = saveTarget !== undefined && (offered || saveTarget in session.unsaved);
 
   if (!scene || !signals || !mapEditor)
     return (
@@ -125,20 +125,25 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
     refresh();
     if (!handle || !saveTarget) return;
     const text = JSON.stringify(mapEditor.map());
-    const file = saveTarget === 'project' ? undefined : saveTarget.slice('file:'.length);
-    const withdraw = offerPlantMapSave({
-      key: saveTarget,
-      text,
-      name: file === undefined ? 'plant-map.json' : `${file}.plant-map.json`,
-      save: async () => {
-        if (file === undefined) await saveProjectPlantMap(handle, text);
-        else await saveScenePlantMap(handle, file, text);
-        withdraw();
-        const message = t('plantMap.saved');
-        setStatus(message);
-        announce(message);
-      },
+    offerPlantMap(handle, saveTarget, text, shown ? shown.mapOnDisk : (project.map ?? null), () => {
+      // The next bindings are made from what was saved now, also while the plant runs and its map is not read again.
+      usePlantChoice.setState((state) => (state.shown?.key === saveTarget ? { shown: { ...state.shown, mapOnDisk: text } } : {}));
+      saidSaved();
     });
+  };
+  const saidSaved = () => {
+    const message = t('plantMap.saved');
+    setStatus(message);
+    announce(message);
+  };
+  const save = () => {
+    const offer = saveTarget && usePlantMapSave.getState().offers[saveTarget];
+    if (offer) offer.save().catch((error: unknown) => reportSaveFailure(offer.name, error, save));
+    else if (saveTarget)
+      // The bindings belong to a scene that Done closed and nobody saved: they are saved with it.
+      void saveEditedScenes(saveTarget).then(({ failed }) =>
+        failed[0] === undefined ? saidSaved() : notifySaveFailure(projectProblem?.file ?? 'plant-map.json', failed[0], save),
+      );
   };
   const act = (fn: () => ProblemAt | ProblemAt[] | null | void) => {
     if (disabled) return;
@@ -178,7 +183,12 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
       <p className="text-sm text-[var(--color-surface-300)]">
         {t('plantMap.scene', { name: sceneTitle(scene.name, locale === 'es' ? 'es' : 'en') })}
       </p>
-      {problems.length > 0 && (
+      {unreadable && (
+        <p role="alert" data-plant-map-unreadable className="text-sm">
+          {t('plantMap.unreadable', unreadable)}
+        </p>
+      )}
+      {!unreadable && problems.length > 0 && (
         <section aria-label={t('plantMap.problems')} data-plant-map-problems>
           <h2 className="text-sm font-medium">{t('plantMap.problems')}</h2>
           <ul>
@@ -209,11 +219,7 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
       />
       {saveTarget && (
         <div>
-          <Button
-            data-plant-map-save
-            disabled={!dirty}
-            onClick={() => void (saveTarget && usePlantMapSave.getState().offers[saveTarget]?.save())}
-          >
+          <Button data-plant-map-save disabled={!dirty} onClick={save}>
             {t('plantMap.save')}
           </Button>
         </div>

@@ -312,25 +312,24 @@ export function ObjectNavigator() {
   };
   const handle = useIDEStore((state) => state.directoryHandle);
   const rootScene = useProjectSceneTexts().scene !== undefined;
-  const scenes = useProjectScenes();
+  const sceneNames = useProjectScenes();
   const plant = useMemo<PlantGroupModel | undefined>(
     () =>
       handle
         ? {
-            items: plantItems(rootScene, scenes.names),
+            items: plantItems(rootScene, sceneNames),
             templates: plantTemplates(translator.t('plant.panel.emptyFloor'), translator.locale),
-            existing: scenes.names,
+            existing: sceneNames,
             onOpen: openPlant,
             onAdd: async (template, name) => {
               await addPlant(handle, template, name, {
                 shippedScene: async (id) => (await loadPlantEngine()).shippedScene(id),
                 open: openPlant,
               });
-              scenes.refresh();
             },
           }
         : undefined,
-    [handle, rootScene, scenes, translator],
+    [handle, rootScene, sceneNames, translator],
   );
   return <ObjectNavigatorView groups={groups} collapsed={collapsed} onToggle={toggle} onOpen={onOpen} plant={plant} />;
 }

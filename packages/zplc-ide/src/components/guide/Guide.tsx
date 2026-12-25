@@ -264,7 +264,7 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
           )}
           {progressFailed && (
             <p role="alert" className="mt-1 text-xs text-[var(--color-accent-red)]">
-              {t('learn.home.progressFailed')}
+              {t(progressFailed === 'newer' ? 'learn.home.progressNewer' : 'learn.home.progressFailed')}
             </p>
           )}
         </GuideHeader>

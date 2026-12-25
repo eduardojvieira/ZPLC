@@ -8101,6 +8101,11 @@
     { "kind": "unit", "ref": "packages/zplc-ide/electron/recoveryStore.test.ts", "test": "recovery messages (IDE-006)" },
     { "kind": "unit", "ref": "packages/zplc-ide/electron/recoveryStore.test.ts", "test": "recovery store (IDE-006)" },
     { "kind": "unit", "ref": "packages/zplc-ide/electron/recoveryStoreIpc.test.ts", "test": "recovery IPC boundary (IDE-006)" },
+    {
+      "kind": "unit",
+      "ref": "packages/zplc-ide/src/App.dom.test.tsx",
+      "test": "what the window starts for the unsaved work (IDE-006, IDE-007)"
+    },
     { "kind": "unit", "ref": "packages/zplc-ide/src/ipc/recoveryBridge.test.ts", "test": "recovery bridge adapter (IDE-006)" },
     { "kind": "unit", "ref": "packages/zplc-ide/src/store/recoveryPersistence.test.ts", "test": "recovery plan (IDE-006)" },
     { "kind": "unit", "ref": "packages/zplc-ide/src/store/recoveryPersistence.test.ts", "test": "recovery saver (IDE-006)" },
@@ -8113,6 +8118,11 @@
     { "kind": "journey", "ref": "packages/zplc-ide/scripts/journeys.ts", "test": "19 Recover modified files after a crash" }
   ],
   "IDE-007": [
+    {
+      "kind": "unit",
+      "ref": "packages/zplc-ide/src/App.dom.test.tsx",
+      "test": "what the window starts for the unsaved work (IDE-006, IDE-007)"
+    },
     { "kind": "unit", "ref": "packages/zplc-ide/src/store/autosave.test.ts", "test": "autosave (IDE-007)" },
     { "kind": "unit", "ref": "packages/zplc-ide/src/store/autosave.test.ts", "test": "autosave wiring to the store (IDE-007)" },
     { "kind": "unit", "ref": "packages/zplc-ide/src/utils/appSettings.test.ts", "test": "application settings (IDE-007, IDE-010)" },

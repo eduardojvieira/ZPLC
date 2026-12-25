@@ -49,11 +49,14 @@ export const moduleTextEn = {
   'archive.failed': 'The operation failed. Try again.',
   'archive.denied': 'The operating system refused access to the file or folder.',
   'archive.too-many': 'The archive holds more files than a project may (4096).',
+  'archive.no-space': 'The disk is full. Free some space on it and try again.',
   'archive.too-large': 'The archive, or a file in it, is larger than a project may be (64 MiB in all, 16 MiB a file).',
   'archive.corrupt': 'The archive is damaged: a file does not match its checksum or declared size.',
   'archive.duplicate': 'The archive holds two files with the same name, so it was refused.',
   'archive.unsafe-path': 'The archive holds a file that would be written outside the project folder, so it was refused.',
   'archive.unsupported': `The archive uses something ${PRODUCT_NAME} does not read: encryption, a link, or a zip64 archive.`,
+  'archive.inFolder':
+    'The project is inside the folder {folder} of the archive. ZPLC needs zplc.json at the root of the archive: extract it, open the folder {folder} and compress what is in it, or open that folder as a project.',
   'archive.not-a-zip': 'The file is not a ZPLC project archive (a zip file).',
   'archive.invalid-path': 'The project holds a file name that an archive cannot carry on every system.',
   'archive.not-empty': 'The folder is not empty. Choose an empty folder to import into.',
@@ -76,11 +79,31 @@ export const moduleTextEn = {
   'debugger.disconnected': 'Debug session disconnected',
   'debugger.releaseUnconfirmed': 'Disconnected, but force release could not be confirmed. Reconnect and verify before operating.',
   'debugger.connectionLost': 'Hardware connection lost. Force state is unconfirmed; reconnect and verify before operating.',
+  'debugger.simulatorLost': 'The simulator closed',
+  'debugger.simulatorLostDetail':
+    'It stopped answering or ended by itself, so the program is not running. Your project was not touched. You can run it again.',
   'debugger.error': 'Debug error: {message}',
   'debugger.atLine': ', line {line}',
   'debugger.breakpointHit': 'Breakpoint hit at PC=0x{pc}{line}',
   'store.deleteFailed': 'Could not delete {name}. The file was not removed.',
   'store.createdFile': 'Created: {name}',
+  'store.noSpace': 'the disk is full. Free some space on it, then try again.',
+  'store.createFailed': 'Could not create {name}: {reason}',
+  'store.pageGone.title': 'The ZPLC window stopped working',
+  'store.pageGone.detail':
+    'Reload the window and open your project again. ZPLC offers what it kept of your unsaved changes. A simulation that was running stopped with the window.',
+  'store.pageGone.reload': 'Reload',
+  'store.pageGone.later': 'Not now',
+  'store.otherEncoding':
+    '{name} is not in UTF-8. ZPLC read it as {encoding} and will write it in UTF-8 when you save it. If its letters look wrong, close it without saving.',
+  'store.recoveryKeptOnce':
+    'zplc.json has unsaved changes in its tab and in the project settings. If ZPLC crashes, only the ones of the project settings come back: save or undo one of the two.',
+  'store.recoveryNotKept':
+    'ZPLC cannot keep recovery copies of your unsaved changes now, so a crash would lose them. The disk may be full: free some space, and save your work.',
+  'store.lessonCopyFailed': 'the files of the lesson could not be written. Check that the disk has room, then start the lesson again.',
+  'store.configUnreadable':
+    'zplc.json changed outside ZPLC and cannot be read ({place}: {reason}). ZPLC keeps the settings it had and does not write over the file: correct it, or delete it and save.',
+  'store.saveWaitsForAnswer': '{path} changed outside ZPLC. Choose which version to keep, then save again.',
   'store.saveFileFailed': 'Failed to save {name}: {message}',
   'store.savedFile': 'Saved: {name}',
   'store.nameOpenUnsaved': '{name} is open with unsaved changes under that name. Save or close it first.',
@@ -391,6 +414,7 @@ export const moduleTextEs: Record<keyof typeof moduleTextEn, string> = {
   'archive.failed': 'La operación falló. Inténtelo de nuevo.',
   'archive.denied': 'El sistema operativo denegó el acceso al archivo o a la carpeta.',
   'archive.too-many': 'El archivo comprimido contiene más archivos de los que puede tener un proyecto (4096).',
+  'archive.no-space': 'El disco está lleno. Libere espacio e inténtelo de nuevo.',
   'archive.too-large':
     'El archivo comprimido, o uno de sus archivos, es mayor de lo que puede ser un proyecto (64 MiB en total, 16 MiB por archivo).',
   'archive.corrupt': 'El archivo comprimido está dañado: un archivo no coincide con su suma de comprobación o con el tamaño declarado.',
@@ -398,6 +422,8 @@ export const moduleTextEs: Record<keyof typeof moduleTextEn, string> = {
   'archive.unsafe-path':
     'El archivo comprimido contiene un archivo que se escribiría fuera de la carpeta del proyecto, por lo que se rechazó.',
   'archive.unsupported': `El archivo comprimido usa algo que ${PRODUCT_NAME} no lee: cifrado, un enlace o un archivo zip64.`,
+  'archive.inFolder':
+    'El proyecto está dentro de la carpeta {folder} del archivo comprimido. ZPLC necesita zplc.json en la raíz del archivo comprimido: extráigalo, abra la carpeta {folder} y comprima lo que hay en ella, o abra esa carpeta como proyecto.',
   'archive.not-a-zip': 'El archivo no es un archivo comprimido de proyecto de ZPLC (un archivo zip).',
   'archive.invalid-path': 'El proyecto contiene un nombre de archivo que un archivo comprimido no puede llevar en todos los sistemas.',
   'archive.not-empty': 'La carpeta no está vacía. Elija una carpeta vacía en la que importar.',
@@ -422,11 +448,32 @@ export const moduleTextEs: Record<keyof typeof moduleTextEn, string> = {
     'Se desconectó, pero no se pudo confirmar la liberación de los forzados. Vuelva a conectar y verifique antes de operar.',
   'debugger.connectionLost':
     'Se perdió la conexión con el hardware. No se confirmó el estado de los forzados; vuelva a conectar y verifique antes de operar.',
+  'debugger.simulatorLost': 'El simulador se cerró',
+  'debugger.simulatorLostDetail':
+    'Dejó de responder o terminó por sí solo, así que el programa no está en marcha. Su proyecto no cambió. Puede ejecutarlo de nuevo.',
   'debugger.error': 'Error de depuración: {message}',
   'debugger.atLine': ', línea {line}',
   'debugger.breakpointHit': 'Punto de interrupción alcanzado en PC=0x{pc}{line}',
   'store.deleteFailed': 'No se pudo eliminar {name}. No se quitó el archivo.',
   'store.createdFile': 'Creado: {name}',
+  'store.noSpace': 'el disco está lleno. Libere espacio e inténtelo de nuevo.',
+  'store.createFailed': 'No se pudo crear {name}: {reason}',
+  'store.pageGone.title': 'La ventana de ZPLC dejó de funcionar',
+  'store.pageGone.detail':
+    'Recargue la ventana y vuelva a abrir su proyecto. ZPLC le ofrece lo que conservó de sus cambios sin guardar. Una simulación que estuviera en marcha se detuvo con la ventana.',
+  'store.pageGone.reload': 'Recargar',
+  'store.pageGone.later': 'Ahora no',
+  'store.otherEncoding':
+    '{name} no está en UTF-8. ZPLC lo leyó como {encoding} y lo escribirá en UTF-8 cuando usted lo guarde. Si sus letras se ven mal, ciérrelo sin guardar.',
+  'store.recoveryKeptOnce':
+    'zplc.json tiene cambios sin guardar en su pestaña y en la configuración del proyecto. Si ZPLC falla, solo vuelven los de la configuración del proyecto: guarde o deshaga uno de los dos.',
+  'store.recoveryNotKept':
+    'ZPLC no puede conservar ahora copias de recuperación de sus cambios sin guardar, así que un cierre inesperado los perdería. Puede que el disco esté lleno: libere espacio y guarde su trabajo.',
+  'store.lessonCopyFailed':
+    'no se pudieron escribir los archivos de la lección. Compruebe que haya espacio en el disco e inicie la lección otra vez.',
+  'store.configUnreadable':
+    'zplc.json cambió fuera de ZPLC y no se puede leer ({place}: {reason}). ZPLC conserva la configuración que tenía y no escribe sobre el archivo: corríjalo, o elimínelo y guarde.',
+  'store.saveWaitsForAnswer': '{path} cambió fuera de ZPLC. Elija qué versión conservar y guarde otra vez.',
   'store.saveFileFailed': 'No se pudo guardar {name}: {message}',
   'store.savedFile': 'Guardado: {name}',
   'store.nameOpenUnsaved': '{name} está abierto con cambios sin guardar bajo ese nombre. Guárdelo o ciérrelo primero.',

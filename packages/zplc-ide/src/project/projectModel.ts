@@ -27,7 +27,8 @@ function isObject(value: unknown): value is JsonObject {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function sameJson(left: unknown, right: unknown): boolean {
+/** Whether two JSON values are the same, whatever the order of their keys. */
+export function sameJson(left: unknown, right: unknown): boolean {
   if (left === right) return true;
   if (Array.isArray(left) && Array.isArray(right))
     return left.length === right.length && left.every((value, index) => sameJson(value, right[index]));
