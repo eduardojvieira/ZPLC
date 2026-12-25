@@ -4599,8 +4599,9 @@ export const JOURNEYS: Journey[] = [
         });
       await mouse('mouseMoved', centre.x, 0);
       await mouse('mousePressed', centre.x, 1);
-      for (let step = 1; step <= 12; step++) await mouse('mouseMoved', centre.x + step * 12, 1);
-      await mouse('mouseReleased', centre.x + 144, 0);
+      // A short way: put down on its neighbour, the block goes under it when the pointer rests there, since a hovered block is drawn on top
+      for (let step = 1; step <= 12; step++) await mouse('mouseMoved', centre.x + step * 4, 1);
+      await mouse('mouseReleased', centre.x + 48, 0);
       await app.until('the block to be where it was put down', async () => (await place()) !== original || undefined);
       const moved = await place();
       // one undo takes the whole drag back, and one redo does it again
