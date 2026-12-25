@@ -87,7 +87,21 @@ export const learnEn = {
     'The plant and the check write the inputs of the program at their addresses, and these have none in the inputs: {names}. Add the address to the declaration, for example AT %I0.0.',
   'learn.refusal.scene':
     'The scene, the plant map and the program do not fit the lesson. Compare them with the steps of the lesson, or restore the starter.',
-  'learn.refusal': 'The program could not be graded ({reason}); fix the build or check that the simulator is available.',
+  'learn.refusal.sceneFile':
+    'The scene of the project has an error, so the plant cannot be built from it. Correct the file scene.json, or restore the starter.',
+  'learn.refusal.map':
+    'The plant map of the project has an error, so the program cannot be joined to the plant. Correct the file plant-map.json, or restore the starter.',
+  'learn.refusal.program':
+    'The program does not fit what the lesson looks for. Compare its variables with the steps of the lesson, or restore the starter.',
+  'learn.refusal.settings': 'The settings of the project have an error. Correct the file zplc.json, or restore the starter.',
+  'learn.refusal.tasks':
+    'The tasks of the project are not the ones that the lesson expects: they have to be cyclic, with the interval of the starter. Correct them in the settings of the project, or restore the starter.',
+  'learn.refusal.files':
+    'The check could not read the files of the project: one is missing, is a link, is too large, has the same name as another one, or changed at that moment. Try again; if it happens again, correct the file, or restore the starter.',
+  'learn.refusal.simulator': 'The simulator did not start. Try again; if it happens again, restart the app.',
+  'learn.refusal.lesson': 'ZPLC could not read its own copy of this lesson; your project is not the cause. Install ZPLC again.',
+  'learn.refusal':
+    'The check ended without a grade, and ZPLC does not know why. Try again; if it happens again, build the program and compare the project with the steps of the lesson.',
   'learn.copyExercise': 'Copy {title} exercise',
   'learn.openTests': 'Open Tests',
   'learn.completed': 'Completed',
@@ -182,7 +196,21 @@ export const learnEs: Record<keyof typeof learnEn, string> = {
     'La planta y la comprobación escriben las entradas del programa en sus direcciones, y estas no tienen una de entrada: {names}. Agregue la dirección a la declaración, por ejemplo AT %I0.0.',
   'learn.refusal.scene':
     'La escena, el mapa de la planta y el programa no corresponden a la lección. Compárelos con los pasos de la lección, o restaure el proyecto inicial.',
-  'learn.refusal': 'No se pudo calificar el programa ({reason}); corrija la compilación o compruebe que el simulador esté disponible.',
+  'learn.refusal.sceneFile':
+    'La escena del proyecto tiene un error, y no se puede armar la planta con ella. Corrija el archivo scene.json, o restaure el proyecto inicial.',
+  'learn.refusal.map':
+    'El mapa de la planta del proyecto tiene un error, y no se puede enlazar el programa con la planta. Corrija el archivo plant-map.json, o restaure el proyecto inicial.',
+  'learn.refusal.program':
+    'El programa no corresponde a lo que busca la lección. Compare sus variables con los pasos de la lección, o restaure el proyecto inicial.',
+  'learn.refusal.settings': 'La configuración del proyecto tiene un error. Corrija el archivo zplc.json, o restaure el proyecto inicial.',
+  'learn.refusal.tasks':
+    'Las tareas del proyecto no son las que espera la lección: tienen que ser cíclicas, con el intervalo del proyecto inicial. Corríjalas en la configuración del proyecto, o restaure el proyecto inicial.',
+  'learn.refusal.files':
+    'La comprobación no pudo leer los archivos del proyecto: uno falta, es un enlace, es demasiado grande, tiene el mismo nombre que otro, o cambió en ese momento. Inténtelo de nuevo; si vuelve a ocurrir, corrija el archivo, o restaure el proyecto inicial.',
+  'learn.refusal.simulator': 'El simulador no arrancó. Inténtelo de nuevo; si vuelve a ocurrir, reinicie la aplicación.',
+  'learn.refusal.lesson': 'ZPLC no pudo leer su propia copia de esta lección; su proyecto no es la causa. Instale ZPLC de nuevo.',
+  'learn.refusal':
+    'La comprobación terminó sin calificar, y ZPLC no sabe por qué. Inténtelo de nuevo; si vuelve a ocurrir, compile el programa y compare el proyecto con los pasos de la lección.',
   'learn.copyExercise': 'Copiar el ejercicio {title}',
   'learn.openTests': 'Abrir las pruebas',
   'learn.completed': 'Completada',

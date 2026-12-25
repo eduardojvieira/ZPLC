@@ -67,18 +67,36 @@ const doesNotBuild = (outcome: Outcome): boolean =>
   outcome.status === 'refused' &&
   outcome.codes.some((code) => code === 'COMPILE_FAILED' || code === 'PROGRAM_NOT_FOUND' || isMirroredErrorCode(code));
 
-/**
- * Why there is no grade: the fault of the program when it stopped with one, what does not fit the lesson, else the codes of the run. A
- * scene that does not fit for a cause that is not known is said without one.
- */
+/** What to say of each cause that is not of the build. The codes themselves are for Output, never for the Guide. */
+const REFUSAL_WORDS = {
+  SCENE_INVALID: 'learn.refusal.sceneFile',
+  SCENE_MAP_INVALID: 'learn.refusal.map',
+  SCENE_BINDING_INVALID: 'learn.refusal.scene',
+  SCENE_FACT_UNKNOWN: 'learn.refusal.scene',
+  TEST_SCENARIO_INVALID: 'learn.refusal.program',
+  PROJECT_INVALID: 'learn.refusal.settings',
+  SCENARIO_TICK_MISMATCH: 'learn.refusal.tasks',
+  SIMULATION_UNSUPPORTED_PROJECT: 'learn.refusal.tasks',
+  SIMULATOR_UNAVAILABLE: 'learn.refusal.simulator',
+  RUNTIME_FAILED: 'u2Tests.unavailable.run-failed',
+} as const;
+const wordsOf = (code: string) =>
+  Object.hasOwn(REFUSAL_WORDS, code)
+    ? REFUSAL_WORDS[code as keyof typeof REFUSAL_WORDS]
+    : code.startsWith('WORKSPACE_')
+      ? 'learn.refusal.files'
+      : undefined;
+
+/** Why there is no grade: the fault of the program when it stopped with one, what does not fit the lesson, else what the codes mean. */
 export function lessonRefusalText(refusal: Refused, say: Translator['t']): string {
   if (refusal.fault) return say('fault.check', { fault: faultText(refusal.fault, say) });
   if (refusal.misfit) {
     const { kind, names, of = '' } = refusal.misfit;
     return say(`learn.misfit.${kind}`, { names: names.join(', '), of });
   }
-  if (refusal.codes.some((code) => code === 'SCENE_BINDING_INVALID' || code === 'SCENE_FACT_UNKNOWN')) return say('learn.refusal.scene');
-  return say('learn.refusal', { reason: refusal.codes.join(', ') || refusal.reason });
+  if (doesNotBuild(refusal)) return say('learn.grade.notBuilt.body');
+  if (refusal.reason !== 'not-graded') return say('learn.refusal.lesson');
+  return say(refusal.codes.map(wordsOf).find((words) => words !== undefined) ?? 'learn.refusal');
 }
 
 /** The Guide says how a check ended; when it was closed before that, a notice says it. */
@@ -161,7 +179,8 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
           };
         else if (answer?.codes.includes('TEST_TIMEOUT')) outcome = stoppedCheck('timeout');
         else if (answer?.codes.includes('TEST_CANCELLED')) outcome = stoppedCheck('cancelled');
-        else if (answer)
+        else if (answer) {
+          recordRefusal('lessonCheck', new Error(answer.codes.join(', ') || answer.reason)); // the codes, for Output
           outcome = {
             status: 'refused',
             reason: answer.reason,
@@ -169,7 +188,7 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
             ...(answer.fault ? { fault: answer.fault } : {}),
             ...(answer.misfit ? { misfit: answer.misfit } : {}),
           };
-        else outcome = stoppedCheck('run-failed');
+        } else outcome = stoppedCheck('run-failed');
       }
     } catch (error) {
       outcome = { status: 'error', code: recordRefusal('lessonCheck', error) };
