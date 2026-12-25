@@ -86,6 +86,60 @@ describe('Controller view (UX-011, UX-018) in a DOM', () => {
     });
   });
 
+  it('shows the priority column only when the device tells the priorities', async () => {
+    dom.render(<ControllerView />);
+    const told = async (tasks: unknown[]) => {
+      await dom.act(async () => {
+        emit.notifyConnectionChange(true);
+        emit.notifySystemInfo(INFO);
+        emit.notifyStatus({ ...STATUS, tasks });
+      });
+      return dom.screen.queryByRole('columnheader', { name: dom.t('controller.pri') }) !== null;
+    };
+    expect(await told(STATUS.tasks)).toBe(true);
+    expect(await told([{ id: 1, interval_us: 10000, cycles: 99 }])).toBe(false);
+    await dom.act(async () => {
+      emit.notifyConnectionChange(false);
+    });
+  });
+
+  it('reads the first outputs from the memory when the status does not carry them, and says when they cannot be read', async () => {
+    const asked: number[][] = [];
+    let refuse = false;
+    const board = {
+      peek: async (address: number, length: number) => {
+        asked.push([address, length]);
+        if (refuse) throw new Error('no answer');
+        return new Uint8Array([0xa5, 0, 0, 0, 0, 0, 0, 0]);
+      },
+    };
+    const had = Object.getOwnPropertyDescriptor(connectionManager, 'serialAdapter');
+    Object.defineProperty(connectionManager, 'serialAdapter', { configurable: true, get: () => board });
+    try {
+      const { user } = dom.render(<ControllerView />);
+      await dom.act(async () => {
+        emit.notifyConnectionChange(true);
+        emit.notifySystemInfo(INFO);
+        emit.notifyStatus(STATUS);
+      });
+      expect(asked).toEqual([]); // a closed section asks for nothing
+      await user.click(dom.screen.getByRole('button', { name: dom.t('controller.iOPreview') }));
+      expect(await dom.screen.findByText('A5')).toBeTruthy();
+      expect(asked[0]).toEqual([0x1000, 8]);
+      refuse = true;
+      await dom.act(async () => {
+        emit.notifyStatus({ ...STATUS });
+      });
+      expect(await dom.screen.findByText(dom.t('controller.outputsNotRead'))).toBeTruthy();
+      await dom.act(async () => {
+        emit.notifyConnectionChange(false);
+      });
+    } finally {
+      if (had) Object.defineProperty(connectionManager, 'serialAdapter', had);
+      else delete (connectionManager as unknown as { serialAdapter?: unknown }).serialAdapter;
+    }
+  });
+
   it('writes the time of the last update in the language of the application (UXV F-061)', async () => {
     dom.render(<ControllerView />, { locale: 'es' });
     await dom.act(async () => {
