@@ -896,6 +896,24 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
     }
   });
 
+  it('F-029 the Guide keeps the stage the person is on when it changes sidebar, and another lesson starts at its first', async () => {
+    setWidth(1366);
+    await mount();
+    await openLesson();
+    const stage = () => document.querySelector('[data-guide-stage] p')?.textContent;
+    const total = document.querySelectorAll('[aria-label^="Go to stage"]').length;
+    await dom.act(async () => dom.screen.getByRole('button', { name: dom.t('u3Guide.jump', { n: 3 }) }).click());
+    for (const width of [1366, 1024, 1366]) {
+      await resize(width);
+      expect([width, stage()]).toEqual([width, dom.t('u3Guide.stage', { n: 3, total })]);
+    }
+    await openLesson(LESSON_INDEX.lessons[1]!.id);
+    await resize(1024);
+    expect(document.querySelector('[aria-label^="Go to stage"][aria-pressed="true"]')?.getAttribute('aria-label')).toBe(
+      dom.t('u3Guide.jump', { n: 1 }),
+    );
+  });
+
   it('F-029 the focus goes to the title of the Guide when its control is not there after the move', async () => {
     setWidth(1366);
     await mount();
