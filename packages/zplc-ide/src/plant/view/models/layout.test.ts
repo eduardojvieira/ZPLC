@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { PartView, PlantSceneFile } from '../../contracts';
+import type { PartView, PlantSceneFile, Vec3 } from '../../contracts';
 import { createPlantCore } from '../../core/plantCore';
+import { cameraPosition } from '../camera';
+import { snapshotBounds } from '../geometry';
+import { openingView } from '../opening';
 import { randomDrive } from '../randomDrive.fixtures';
 import { rehearse } from '../rehearsal';
+import { blocks, solidsOf } from './clearance';
 import { contextOf, partModel, planScene, rotate, type Piece } from './index';
 
 const SCENES = join(import.meta.dir, '../../../../plant-scenes');
@@ -59,6 +63,40 @@ describe('PL-11 what is bolted down stays where it is', () => {
         core.dispose();
       }
     }, 60_000);
+
+  it('PL-20 from the first view no sensor and no cable of one stands before the name of a belt', async () => {
+    const hidden: string[] = [];
+    for (const id of readdirSync(SCENES).sort()) {
+      const scene = sceneOf(id);
+      const { parts, strokes } = rehearse(scene)!;
+      const snapshot = { ...rehearse(scene)!, parts };
+      const plan = planScene(parts, strokes);
+      const view = openingView(snapshot, snapshotBounds(snapshot)!, 16 / 9, scene.cameras[0]);
+      const eye = cameraPosition(view);
+      const turn = (view.azimuthDeg * Math.PI) / 180;
+      const towards: Vec3 = [Math.sin(turn), 1 / Math.tan((view.polarDeg * Math.PI) / 180), Math.cos(turn)];
+      plan.turnTo(towards);
+      const drawn = (part: PartView) => solidsOf(part, partModel(part, { ...contextOf(part, parts), eye: towards }) ?? []);
+      const sensors = parts.filter((p) => p.part === 'sensor').flatMap(drawn);
+      for (const belt of parts.filter((p) => p.part === 'belt')) {
+        for (const plate of drawn(belt).filter((s) => /^tag-(front|back)$/.test(s.slot))) {
+          const wide = plate.max[0] - plate.min[0] > plate.max[2] - plate.min[2] ? 0 : 2;
+          const middle = plate.min.map((v, i) => (v + plate.max[i]!) / 2);
+          const out = 2 - wide;
+          if (Math.sign(eye[out]! - middle[out]!) !== Math.sign(middle[out]! - belt.pose.p[out]!)) continue; // it is on the far side
+          const covering = new Set<string>();
+          for (let k = 0; k < 33; k++) {
+            const from = [...middle];
+            from[1] = middle[1]! + (Math.floor(k / 11) - 1) * 0.3 * (plate.max[1] - plate.min[1]);
+            from[wide] = plate.min[wide]! + 0.012 + ((plate.max[wide]! - plate.min[wide]! - 0.024) * (k % 11)) / 10;
+            for (const solid of sensors) if (blocks(from as unknown as Vec3, eye, solid)) covering.add(`${solid.part}.${solid.slot}`);
+          }
+          if (covering.size) hidden.push(`${id}: ${belt.id}.${plate.slot} behind ${[...covering].join(' ')}`);
+        }
+      }
+    }
+    expect(hidden).toEqual([]);
+  }, 60_000);
 
   it('the stroke of a machine counts, not where it is: a belt has no guide where a pusher passes when it comes out', () => {
     const { parts } = rehearse(sceneOf('weight-sorting'))!;

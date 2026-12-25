@@ -6,10 +6,10 @@
  * depends on the moment: nothing that is bolted down moves, comes or goes while the scene runs.
  */
 import type { PartView, Vec3 } from '../../contracts';
-import { depthOf, grown, publishedSolid, solidsOf, type Solid } from './clearance';
-import { beltPlate, drivePieces, drivesOf, guideRoom, platesOf } from './conveyors';
+import { blocks, depthOf, grown, publishedSolid, solidsOf, type Solid } from './clearance';
+import { beltPlate, drivePieces, drivesOf, guideRoom, platesNearEnd, platesOf } from './conveyors';
 import { gateRails } from './flow';
-import { isClear, type BeltLayout, type Gate, type Piece } from './shared';
+import { conjugate, isClear, rotate, type BeltLayout, type Gate, type Piece } from './shared';
 
 /** Pieces may touch, and a plate may bite this much into what stands beside it. */
 const TOUCH = 0.004;
@@ -42,15 +42,15 @@ function work(parts: readonly PartView[], strokes: readonly PartView[], model: M
     );
   }
   const everywhere = [...parts, ...strokes];
-  /** The first place of a plate; `close` lets it stand right beside a machine, but never beside another plate. */
-  const freeFrom = (belt: PartView, side: 1 | -1, others: readonly Solid[], close = false): number | undefined =>
-    platesOf(belt).find((x) =>
-      solidsOf(belt, beltPlate(belt, side, x)).every((solid) =>
-        others.every((other) =>
-          close && !other.slot.startsWith('tag') ? depthOf(solid, other) <= TOUCH : depthOf(grown(solid, ROUND), other) <= 0,
-        ),
+  /** Whether a plate has room there; `close` lets it stand right beside a machine, but never beside another plate. */
+  const isFree = (belt: PartView, side: 1 | -1, x: number, others: readonly Solid[], close = false): boolean =>
+    solidsOf(belt, beltPlate(belt, side, x)).every((solid) =>
+      others.every((other) =>
+        close && !other.slot.startsWith('tag') ? depthOf(solid, other) <= TOUCH : depthOf(grown(solid, ROUND), other) <= 0,
       ),
     );
+  const freeFrom = (belt: PartView, side: 1 | -1, others: readonly Solid[], close = false): number | undefined =>
+    platesOf(belt).find((x) => isFree(belt, side, x, others, close));
   for (const belt of belts) {
     const own = stands.get(belt.id)!;
     const others = [...stands].flatMap(([id, solids]) => (id === belt.id ? [] : solids));
@@ -85,6 +85,27 @@ function work(parts: readonly PartView[], strokes: readonly PartView[], model: M
       const near = (side: 1 | -1) => freeFrom(belt, side, others) ?? freeFrom(belt, side, others, true);
       const { plates, ...rest } = out.get(belt.id)!;
       out.set(belt.id, { ...rest, plates: [near(-1) ?? plates[0], near(1) ?? plates[1]] });
+    }
+    // A name that a sensor hides from there goes to the first free place where none does.
+    const before = [...turned.values()].flat();
+    for (const belt of belts) {
+      const side = rotate(conjugate(belt.pose.q), eye)[2] < 0 ? -1 : 1;
+      const seen = (x: number) =>
+        solidsOf(belt, beltPlate(belt, side, x)).every(({ min, max }) =>
+          [0.1, 0.5, 0.9].every((u) =>
+            [0.2, 0.5, 0.8].every((v) => {
+              const from: Vec3 = [min[0] + u * (max[0] - min[0]), min[1] + v * (max[1] - min[1]), min[2] + u * (max[2] - min[2])];
+              const to: Vec3 = [from[0] + eye[0], from[1] + eye[1], from[2] + eye[2]];
+              return !before.some((solid) => blocks(from, to, solid));
+            }),
+          ),
+        );
+      const { plates, ...rest } = out.get(belt.id)!;
+      const k = side === -1 ? 0 : 1;
+      if (seen(plates[k])) continue;
+      const others = [...stands].flatMap(([id, solids]) => (id === belt.id ? [] : (turned.get(id) ?? solids)));
+      const x = [...platesOf(belt), ...platesNearEnd(belt)].find((x) => seen(x) && isFree(belt, side, x, others));
+      if (x !== undefined) out.set(belt.id, { ...rest, plates: k === 0 ? [x, plates[1]] : [plates[0], x] });
     }
   };
   return { belts: out, turnTo };

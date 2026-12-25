@@ -1292,8 +1292,8 @@ export function createRenderer(
         scenePoints = drawnPoints(rest);
         if (sceneBounds) opening = openingView(rest, sceneBounds, width / height, scene.cameras[0]);
         if (opening) {
-          const azimuth = (opening.azimuthDeg * Math.PI) / 180;
-          eye = [Math.sin(azimuth), 0, Math.cos(azimuth)];
+          const [azimuth, polar] = [opening.azimuthDeg, opening.polarDeg].map((degrees) => (degrees * Math.PI) / 180) as [number, number];
+          eye = [Math.sin(azimuth), 1 / Math.tan(polar), Math.cos(azimuth)];
           planScene(atRest).turnTo(eye);
         }
         if (autoFit) {

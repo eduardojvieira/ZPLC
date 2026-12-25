@@ -56,6 +56,22 @@ export function solidsOf(view: PartView, pieces: readonly Piece[]): Solid[] {
 export const depthOf = (a: Solid, b: Solid): number =>
   Math.min(...[0, 1, 2].map((i) => Math.min(a.max[i]!, b.max[i]!) - Math.max(a.min[i]!, b.min[i]!)));
 
+/** Whether a box stands between two points: the straight line from one to the other goes through it. */
+export function blocks(from: Vec3, to: Vec3, { min, max }: Solid): boolean {
+  let [enter, leave] = [0, 1];
+  for (let i = 0; i < 3; i++) {
+    const way = to[i]! - from[i]!;
+    if (Math.abs(way) < 1e-9) {
+      if (from[i]! < min[i]! || from[i]! > max[i]!) return false;
+      continue;
+    }
+    const [a, b] = [(min[i]! - from[i]!) / way, (max[i]! - from[i]!) / way];
+    enter = Math.max(enter, Math.min(a, b));
+    leave = Math.min(leave, Math.max(a, b));
+  }
+  return enter < leave;
+}
+
 /** A box with `margin` metres round it. */
 export const grown = (solid: Solid, margin: number): Solid => ({
   ...solid,

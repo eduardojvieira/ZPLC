@@ -395,6 +395,12 @@ export function platesOf(view: PartView): number[] {
   return Array.from({ length: Math.max(1, Math.floor((to - from) / 0.06) + 1) }, (_, k) => from + k * 0.06);
 }
 
+/** Where it may be if those are taken or hidden: nearer that end, up to the plate of the bearing. */
+export function platesNearEnd(view: PartView): number[] {
+  const first = platesOf(view)[0]!;
+  return [0.05, 0.1, 0.14].map((back) => first - back);
+}
+
 /** The name plate of a belt on the rail of one side, `x` along it. */
 export function beltPlate(view: PartView, side: 1 | -1, x: number): Piece[] {
   const [length, thickness, width] = view.pose.size;
