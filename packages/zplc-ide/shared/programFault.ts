@@ -14,7 +14,7 @@ export interface LocatedFault {
   line?: number;
 }
 
-/** One line of plain text, in the place of a fault and in the status rail: every sign that a name or a sentence can have, but no control character and no markup. */
+/** One line of plain text (the place of a fault, the status rail): any sign of a name or a sentence, no control character, no markup. */
 export const PLAIN_LINE = /^[^\p{C}<>]+$/u;
 
 /** The name of a program or of a file, which a person names freely; never a path. */
