@@ -510,13 +510,13 @@ describe('WorkbenchShell sidebar widths the person chose (UX-017, UX-023)', () =
   it('UX-017 the next change of the window settles a primary sidebar that gave way to the one the person moved', async () => {
     save('{"primary":440,"secondary":370}');
     await inWindow(1130, async (to) => {
-      expect(widths()).toEqual([440, 322]);
+      expect(widths()).toEqual([440, 314]);
       await press('secondary-separator', 'ArrowLeft');
       expect(widthOf('primary')).toBeLessThan(440);
       await to(1131);
-      expect(widths()).toEqual([440, 323]);
+      expect(widths()).toEqual([440, 315]);
       await to(1129);
-      expect(widths()).toEqual([440, 321]);
+      expect(widths()).toEqual([440, 313]);
     });
   });
 
@@ -692,7 +692,7 @@ describe('WorkbenchShell sidebar widths the person chose (UX-017, UX-023)', () =
         await dom.settle();
         await dom.act(async () => mocks.flushResizeObservers());
         await dom.settle();
-        expect([width, widthOf('primary')]).toEqual([width, 360]);
+        expect([width, widthOf('primary')]).toEqual([width, 358]);
         view.unmount();
       }
     } finally {
@@ -718,8 +718,9 @@ describe('WorkbenchShell sidebar widths the person chose (UX-017, UX-023)', () =
   it('UX-023 the primary sidebar is not squeezed while a window shrinks below what both need, not even for one frame', async () => {
     save('{"primary":440,"secondary":370}');
     await inWindow(1366, async (_, mocks) => {
-      expect(await firstFrameAt(1130, mocks)).toEqual([440, 1130 - 440 - 367 - 1]);
-      expect(await firstFrameAt(1110, mocks)).toEqual([440, 1110 - 440 - 367 - 1]);
+      // the separators, the primary sidebar, the minimum of the editor and the pixel to spare
+      expect(await firstFrameAt(1130, mocks)).toEqual([440, 1130 - 8 - 440 - 367 - 1]);
+      expect(await firstFrameAt(1110, mocks)).toEqual([440, 1110 - 8 - 440 - 367 - 1]);
     });
   });
 });

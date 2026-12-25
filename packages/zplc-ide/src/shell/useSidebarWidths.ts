@@ -23,6 +23,10 @@ export function fitSidebars(wanted: Record<Sidebar, number>, room: number): Reco
 /** The element of the group that holds the sidebars and the editor: the first one in the frame of the shell. */
 const groupOf = (frame: HTMLElement | null): HTMLElement | null => frame?.querySelector<HTMLElement>('[data-group]') ?? null;
 
+/** The width that the panels of the group share: all but its separators. */
+const widthForPanels = (group: HTMLElement): number =>
+  [...group.querySelectorAll<HTMLElement>(':scope > [data-separator]')].reduce((left, bar) => left - bar.offsetWidth, group.offsetWidth);
+
 /**
  * Keeps the two sidebars at the widths the person chose (UX-017, UX-023), and each panel the same as the flag that says whether it is
  * shown, whichever one the person changed.
@@ -50,10 +54,11 @@ export function useSidebarWidths(
 
   /** The visible sidebars at their chosen widths, or at the default one; the library keeps the editor its minimum. */
   const restore = useCallback(() => {
-    const group = groupOf(frame.current)?.offsetWidth ?? 0;
+    const group = groupOf(frame.current);
+    const width = group ? widthForPanels(group) : 0;
     // a window that is hidden or not laid out yet has no width to give a sidebar a part of: this runs again when it has one
-    if (frame.current && group === 0) return;
-    chosen.current ??= readSidebarWidths(group);
+    if (frame.current && width <= 0) return;
+    chosen.current ??= readSidebarWidths(width);
     const wanted = (id: Sidebar): number => {
       const panel = panels.current[id];
       return panel && !panel.isCollapsed() ? (chosen.current?.[id] ?? SIDEBAR_DEFAULT_WIDTH) : 0;
@@ -61,7 +66,7 @@ export function useSidebarWidths(
     const fit = fitSidebars(
       { primary: wanted('primary'), secondary: wanted('secondary') },
       // one pixel to spare: the library keeps rounded shares, and at the exact minimum of the editor it takes a pixel from a sidebar
-      frame.current ? group - EDITOR_MIN_WIDTH - 1 : Infinity,
+      frame.current ? width - EDITOR_MIN_WIDTH - 1 : Infinity,
     );
     // both fit together, so the second resize takes nothing from the first
     for (const id of SIDEBARS) if (fit[id] > 0) panels.current[id]!.resize(`${fit[id]}px`);
