@@ -6,7 +6,8 @@
  */
 import { t } from '../i18n';
 import type { DebugMap } from '../compiler';
-import { DEVICE_ADMISSION_CODE, DeviceAdmissionError } from '../runtime/deviceHandshake';
+import { DeviceAdmissionError } from '../runtime/deviceHandshake';
+import { deployRefusalText, deployRefusalTitle } from '../runtime/refusalText';
 import { useDeployedProgram } from '../store/deployedProgram';
 import { useNotifications } from '../store/notifications';
 import { confirmDeploy, showDeployRefusal } from './deployConfirm';
@@ -34,17 +35,6 @@ export interface DeployDeps {
   log: (entry: { type: 'info' | 'success' | 'warning' | 'error'; message: string; source: 'runtime' }) => void;
 }
 
-/** What a failed deploy left on the device, as far as it is known. */
-function deployFailure(error: unknown, sendStarted: boolean): string {
-  const { code, detail } = error instanceof DeviceAdmissionError ? error : {};
-  if (code === DEVICE_ADMISSION_CODE.RUNNING) return t('deploy.startedMeanwhile');
-  if (code === DEVICE_ADMISSION_CODE.STOP_FAILED) return t('deploy.stopFailed');
-  if (code === DEVICE_ADMISSION_CODE.PROGRAM_KEPT) return t('deploy.kept', { detail: detail ?? '' });
-  if (code === DEVICE_ADMISSION_CODE.PROGRAM_REFUSED) return t('deploy.notTaken', { detail: detail ?? '' });
-  if (sendStarted && (code === undefined || code === DEVICE_ADMISSION_CODE.RESULT_UNKNOWN)) return t('deploy.unconfirmed');
-  return detail ? t('deploy.refused', { detail }) : t('deploy.preflightFailed');
-}
-
 export async function performHardwareDeploy(deps: DeployDeps): Promise<void> {
   const { result, log } = deps;
   const notices = useNotifications.getState();
@@ -67,7 +57,7 @@ export async function performHardwareDeploy(deps: DeployDeps): Promise<void> {
       confirmation = await createHardwareDeployConfirmation(input);
     } catch (refusal) {
       // Say what does not match before the refusal is reported, so the person sees the rows and not only a sentence.
-      if (refusal instanceof DeviceAdmissionError) await showDeployRefusal(await gatherDeployFacts(input), refusal.detail);
+      if (refusal instanceof DeviceAdmissionError) await showDeployRefusal(await gatherDeployFacts(input), deployRefusalText(refusal, t));
       throw refusal;
     }
     if (!(await confirmDeploy(confirmation, deps.running))) {
@@ -120,13 +110,16 @@ export async function performHardwareDeploy(deps: DeployDeps): Promise<void> {
       });
     }
   } catch (error) {
+    const denied = error instanceof DeviceAdmissionError ? deployRefusalText(error, t) : null;
+    const unconfirmed = programSendStarted && denied === null;
     deps.setProgramLoadState(PROGRAM_LOAD_STATE.EMPTY);
-    const failure = deployFailure(error, programSendStarted);
-    log({ type: 'error', message: failure, source: 'runtime' });
+    const failure = unconfirmed ? t('deploy.unconfirmed') : (denied ?? t('deploy.preflightFailed'));
+    const title = t(error instanceof DeviceAdmissionError ? deployRefusalTitle(error) : 'refusal.title.deploy');
+    log({ type: 'error', message: unconfirmed ? failure : `${title}. ${failure}`, source: 'runtime' });
     const refusal = {
       kind: 'deploy' as const,
       status: 'error' as const,
-      title: t('notices.deploy.failed'),
+      title: unconfirmed ? t('notices.deploy.failed') : title,
       detail: failure,
       details: 'output' as const,
     };

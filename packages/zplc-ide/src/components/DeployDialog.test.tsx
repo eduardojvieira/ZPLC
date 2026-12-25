@@ -36,37 +36,43 @@ const confirmation = { facts } as HardwareDeployConfirmation;
 const body = (request: ReturnType<typeof deployRequest>) => renderToStaticMarkup(<>{request.body}</>);
 
 describe('UX-019 deploy dialog', () => {
-  it('UX-019 names the action by its effect: Stop PLC and deploy when the PLC runs, Deploy otherwise, with Cancel beside it', () => {
+  it('UX-019 names the action by its effect: Stop program and deploy when one runs, Deploy otherwise, with Cancel beside it', () => {
     const running = deployRequest(facts, { running: true });
     expect(running).toMatchObject({
-      actionLabel: 'Stop PLC and deploy',
+      actionLabel: 'Stop program and deploy',
       cancelLabel: 'Cancel',
       destructive: true,
-      title: 'Deploy to the device?',
+      title: 'Deploy to the board?',
     });
     expect(running.description).toContain('Deploy stops it');
     const stopped = deployRequest(facts, { running: false });
     expect(stopped).toMatchObject({ actionLabel: 'Deploy', cancelLabel: 'Cancel', destructive: false });
-    expect(stopped.description).toContain('leaves the PLC stopped');
+    expect(stopped.description).toContain('leaves the board stopped');
+    // WE-19: a rebuilt program has another identity, so the board does not restore the retained values
+    // (the firmware of 2.0.0 and 2.0.1 does not notice a change that keeps the size of the code)
+    for (const request of [running, stopped]) {
+      expect(request.description).toContain('keep their values only if the board already had this same program');
+      expect(request.description).toContain('2.0.0 and 2.0.1 can also keep them in a changed program');
+    }
   });
 
   it('UX-019 compares the project and the device in a table with a header, row headers and a verdict in words and icon', () => {
     const out = body(deployRequest(facts, { running: false }));
-    expect(out).toContain('<caption class="ui-visually-hidden">The project compared with the device</caption>');
+    expect(out).toContain('<caption class="ui-visually-hidden">The project compared with the board</caption>');
     for (const label of ['Board', 'Board profile', 'Firmware version', 'ABI version', 'Program', 'Size', 'Tasks'])
       expect(out).toContain(`>${label}</th>`);
     expect(out).toContain('scope="col"');
     expect(out).toContain('1.0.0 (Zephyr 4.0.0)');
     expect(out).toContain('Pump station, SHA-256 a1b2c3d4e5f6');
-    expect(out).toContain('Not reported by the device');
+    expect(out).toContain('Not reported by the board');
     expect(out).toMatch(/data-row="identity" data-status="unreported"/);
     expect(out).toContain('Matches');
     expect(auditMarkup(out)).toEqual([]);
   });
 
-  it('UX-019 states what the outputs do during the transfer and that the PLC stays stopped', () => {
+  it('UX-019 states what the outputs do during the transfer and that the board stays stopped', () => {
     const out = body(deployRequest(facts, { running: false }));
-    expect(out).toContain('Every output stays off while the old program stops, the new one is written and the PLC stays stopped.');
+    expect(out).toContain('Every output stays off while the old program stops, the new one is written and the board stays stopped.');
     expect(out).toContain('The ZPLC application does not measure the pins of this board.');
   });
 
@@ -78,8 +84,14 @@ describe('UX-019 deploy dialog', () => {
     expect(out).toMatch(/data-row="profile" data-status="mismatch"/);
     expect(out).toContain('Does not match');
     expect(out).toMatch(/data-status="mismatch"[\s\S]*?<svg[^>]*aria-hidden="true"/);
-    expect(out).toContain('The project builds for stm32f746g_disco/stm32f746xx and the device reports rpi_pico/rp2040.');
+    expect(out).toContain('The project builds for stm32f746g_disco/stm32f746xx and the board reports rpi_pico/rp2040.');
     expect(out).toContain('data-deploy-problems');
+    // WE-16: what the outputs do during a deploy is not said of one that will not take place
+    for (const stopped of [out, body(deployRequest(facts, { running: true, refusal: 'The program is too large.' }))]) {
+      expect(stopped).not.toContain('data-deploy-safe-state');
+      expect(stopped).not.toContain('Every output');
+      expect(stopped).not.toContain('CRC-32');
+    }
   });
 
   it('UXV F-047 writes a mismatch in the text colour of the dialog and keeps the danger colour on its icon', () => {
@@ -103,7 +115,7 @@ describe('UX-019 deploy dialog', () => {
   it('UX-019 resolves true only when the person confirms, and a blocked deploy can never be confirmed', async () => {
     const unmount = mountConfirmHost();
     const yes = confirmDeploy(confirmation, true);
-    expect(currentConfirmation()?.actionLabel).toBe('Stop PLC and deploy');
+    expect(currentConfirmation()?.actionLabel).toBe('Stop program and deploy');
     answerConfirmation(true);
     expect(await yes).toBe(true);
     const no = confirmDeploy(confirmation, false);
@@ -115,7 +127,7 @@ describe('UX-019 deploy dialog', () => {
     );
     answerConfirmation(true);
     expect(await tooManyTasks).toBe(false);
-    const refused = showDeployRefusal({ ...facts, device: null }, undefined);
+    const refused = showDeployRefusal({ ...facts, device: null }, null);
     expect(currentConfirmation()).toMatchObject({ actionLabel: null, title: 'Deploy blocked' });
     answerConfirmation(true);
     expect(await refused).toBe(false);

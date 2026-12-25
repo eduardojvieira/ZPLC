@@ -1,3 +1,4 @@
+import { PLAIN_LINE } from '../../shared/programFault';
 import { t, tn } from '../i18n';
 import { wasmCapabilityProfile } from '../runtime/wasmCapabilities';
 
@@ -15,6 +16,8 @@ export interface OperationalStatusPresentation {
   /** How many forces are active, when some are (FLW-011); the banner below carries the sentence. */
   forceCount?: number;
   force?: { kind: 'active' | 'unconfirmed'; text: string };
+  /** A session runs, so forces can come: the rail keeps their place. */
+  forceSlot?: boolean;
   /** What the connected runtime does not have or has only in part, when it is the browser runtime (IDE-025). */
   limits?: string;
 }
@@ -36,8 +39,8 @@ export interface OperationalStatusInput {
 
 const SAFE_LABEL = /^[A-Za-z0-9][A-Za-z0-9 _./:-]{0,63}$/;
 const SAFE_VERSION = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,47}$/;
-// Letters of any language are safe (the state is said in the language of the interface); markup and control characters are not.
-const SAFE_STATUS = /^[\p{L}\p{N}][\p{L}\p{N} .,:;!?/()_\-·]{0,199}$/u;
+/** The longest state: a fault with the longest name of a file (`isFaultUnit`) fits in both languages. */
+const MAX_STATUS = 240;
 const TONES = new Set<OperationalStatusTone>(['neutral', 'info', 'success', 'attention', 'danger']);
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -53,7 +56,7 @@ function safeLabel(value: unknown): string | undefined {
 }
 
 function safeStatus(value: OperationalStatusInput['status']): OperationalStatusPresentation['status'] {
-  return typeof value?.text === 'string' && value.text.length <= 200 && SAFE_STATUS.test(value.text) && TONES.has(value.tone)
+  return typeof value?.text === 'string' && value.text.length <= MAX_STATUS && PLAIN_LINE.test(value.text) && TONES.has(value.tone)
     ? value
     : { text: t('statusText.unavailable'), tone: 'neutral' };
 }
@@ -156,6 +159,7 @@ export function presentOperationalStatus(input: OperationalStatusInput): Operati
     ...(overruns !== undefined ? { overruns } : {}),
     ...(forceCount !== undefined && forceCount > 0 ? { forceCount } : {}),
     ...(force ? { force } : {}),
+    ...(compatibleSession && force?.kind !== 'unconfirmed' ? { forceSlot: true } : {}),
     ...(wasmConnected ? { limits: browserRuntimeLimits() } : {}),
   };
 }

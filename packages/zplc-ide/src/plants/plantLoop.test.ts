@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 
 import type { DeclaredInput } from '../runtime/declaredInputs';
 import type { DeclaredOutput } from '../runtime/ioMap';
+import { WriteNotSentError } from '../runtime/sharedByte';
 import { createPlantRun } from './plantEngine';
 import { createPlantLoop } from './plantLoop';
 
@@ -70,6 +71,22 @@ describe('closed-loop plant session (LRN-018)', () => {
       expect(values.every((value, index) => index === 0 || value !== values[index - 1])).toBe(true);
     }
     expect(new Set(plc.writes.map(([path]) => path))).toEqual(new Set(['Tank.LevelLow', 'Tank.LevelHigh']));
+  });
+
+  it('a sensor whose byte a force holds does not stop the others, is said at the end, and is written after the force', async () => {
+    const plc = fakePlc();
+    let held = true;
+    const write = async (point: { path: string }, value: boolean | number) => {
+      if (held && point.path !== 'Tank.PumpFault') throw new WriteNotSentError('held', ['Start']);
+      await plc.write(point, value);
+    };
+    const loop = createPlantLoop({ run: createPlantRun('tank-v1'), resolved, read: plc.read, write, cycles: async () => plc.cycles });
+    const refusal = await loop.poll().catch((error: unknown) => error);
+    expect(refusal).toMatchObject({ reason: 'held', names: ['Start'] });
+    expect(plc.writes).toEqual([['Tank.PumpFault', false]]);
+    held = false;
+    await loop.poll();
+    expect(plc.writes.map(([path]) => path).sort()).toEqual(['Tank.LevelHigh', 'Tank.LevelLow', 'Tank.PumpFault']);
   });
 
   it('does not step when no scan has run, so the plant follows the program and not the poll rate', async () => {

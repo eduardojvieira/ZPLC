@@ -149,11 +149,11 @@ Listen for the polite status "Build succeeded" (or "Build failed" in the alert r
 1. In the command bar, check that the target selector says **Simulation**. A simulation has no **Connect**.
 2. Press **Run** (F5).
 
-Listen for "Simulator ready" (polite), then the status bar saying "Running". "Execution started" is written to the Output panel only; the status bar is what says it.
+Listen for "Simulation ready" (polite), then the status bar saying "Running". "Execution started" is written to the Output panel only; the status bar is what says it.
 
 #### 5. Watch
 
-1. Open **Watch**, press **Add variable** and type `LED_Output`.
+1. Open **Watch**, press **Add to watch** and type `LED_Output`.
 2. Wait a few seconds.
 
 Listen for the new row announced with its name and value, and the value changing between TRUE and FALSE. The table does not announce every change on its own, so move to the row and read it twice a second apart. Record whether you can tell that the value is changing.
@@ -170,7 +170,7 @@ Listen for "Forced LED_Output", then "Force released on LED_Output". When severa
 The deploy dialog is shown for a device, not for the simulator. Without a board you cannot open it, so this step stays **not run** in a check on a bench without hardware. Record that, and do not mark it as passed. If a person at the bench has a board connected:
 
 1. Choose **Deploy**.
-2. Listen for the title "Deploy to the device?", the description (it says that deploy leaves the PLC stopped and that Run is a separate action), and the comparison table with its caption and column headers.
+2. Listen for the title "Deploy to the board?", the description (it says that deploy leaves the board stopped and that Run is a separate action), and the comparison table with its caption and column headers.
 3. Close the dialog with Escape.
 
 Listen for focus moving into the dialog on open, staying inside it with Tab, and returning to the **Deploy** button on close.

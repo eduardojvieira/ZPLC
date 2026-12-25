@@ -49,9 +49,9 @@ Una división por cero, un índice fuera de su arreglo y un bucle que no termina
 - El editor marca la línea, como en una pausa.
 - La pestaña **Observación** conserva los valores que el programa tenía al detenerse y dice que son los últimos.
 
-**En la simulación**, corrija el programa y pulse **Ejecutar**. No hace falta pulsar **Reiniciar**: **Ejecutar** lo hace, así que el programa empieza de nuevo desde sus valores declarados, también en las variables retentivas.
+**En la simulación**, corrija el programa y pulse **Ejecutar**. No hace falta pulsar **Restablecer**: **Ejecutar** lo hace, así que el programa empieza de nuevo desde sus valores declarados, también en las variables retentivas.
 
-**En una placa**, pulse **Reiniciar** y luego **Ejecutar**. La placa rechaza **Ejecutar** antes de eso.
+**En una placa**, pulse **Restablecer** y luego **Ejecutar**. La placa rechaza **Ejecutar** antes de eso.
 
 Nivel de evidencia: host. `packages/zplc-ide/src/runtime/programFault.test.ts` ejecuta las tres fallas en el runtime nativo y en el del navegador, y el recorrido 7b lo hace en la aplicación, con y sin planta. No se usó ninguna placa.
 

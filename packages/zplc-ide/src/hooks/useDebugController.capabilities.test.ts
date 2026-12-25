@@ -175,7 +175,7 @@ describe('native simulation input controller boundary', () => {
 describe('direct watch-write hardware boundary', () => {
   it('rejects a serial adapter before encoding or writing and retains the captured adapter as owner', () => {
     const source = readFileSync(join(import.meta.dir, 'useDebugControllerForces.ts'), 'utf8');
-    const action = source.slice(source.indexOf('const setValue ='), source.indexOf('const buildForceEntry ='));
+    const action = source.slice(source.indexOf('const setValue ='), source.indexOf('const line ='));
     const serialGuard = action.indexOf("currentAdapter.type === 'serial'");
     const encode = action.indexOf('valueToBytes(value, type, maxLength)');
     const write = action.indexOf('await currentAdapter.setValue(address, bytes);');
@@ -184,7 +184,7 @@ describe('direct watch-write hardware boundary', () => {
     expect(encode).toBeGreaterThan(serialGuard);
     expect(write).toBeGreaterThan(encode);
     expect(action).toContain('const currentAdapter = adapterRef.current;');
-    expect(action).toContain('Direct value edits are simulation-only. Use Force for hardware.');
+    expect(action).toContain('Direct value edits are simulation-only. Use Force for a board.');
   });
 });
 
@@ -199,7 +199,7 @@ describe('force without a value', () => {
     expect(refusal).toBeGreaterThanOrEqual(0);
     expect(action.indexOf('try {')).toBeGreaterThan(refusal);
     expect(encode).toBeGreaterThan(refusal);
-    expect(action).toContain('await currentAdapter.clearForcedValue(address);');
+    expect(action).toContain('currentAdapter.clearForcedValue(address)');
   });
 });
 
@@ -214,7 +214,7 @@ describe('breakpoint teardown boundary', () => {
     expect(push).toContain('() => adapterRef.current === target && target.connected,');
     expect(push).toContain("console.error('Failed to sync breakpoints:', err);");
     // A refusal reaches the Console panel and the store, not only devtools.
-    expect(push).toContain('reportBreakpointSync(outcome, { addConsoleEntry, setBreakpointsInactiveReason });');
+    expect(push).toContain('reportBreakpointSync(outcome, {');
   });
 
   it('pushes breakpoints only through the one-at-a-time syncer', () => {

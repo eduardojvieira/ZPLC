@@ -31,7 +31,7 @@ export async function confirmDeploy(confirmation: HardwareDeployConfirmation, ru
 }
 
 /** Shows why a deploy was refused before any byte was sent, with the rows that do not match. Always false. */
-export async function showDeployRefusal(facts: DeployFacts, reason: string | undefined): Promise<false> {
-  await confirmAction(deployRequest(facts, { running: false, refusal: reason ?? t('deploy.refused.generic') }));
+export async function showDeployRefusal(facts: DeployFacts, reason: string | null): Promise<false> {
+  await confirmAction(deployRequest(facts, { running: false, refusal: reason ?? t('deploy.preflightFailed') }));
   return false;
 }

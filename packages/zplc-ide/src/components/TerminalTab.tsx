@@ -150,7 +150,7 @@ export function TerminalTab({ isActive }: TerminalTabProps) {
       appendOutput('\n[Connecting...]\n');
 
       await connectionManager.connect();
-      appendOutput('[Connected to ZPLC device]\n');
+      appendOutput('[Connected to the board]\n');
       appendOutput('[Type "help" for available commands]\n\n');
     } catch (e) {
       appendOutput(`[ERROR: ${e instanceof Error ? e.message : String(e)}]\n`);

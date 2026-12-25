@@ -370,6 +370,7 @@ export class ConnectionManager {
     }
 
     if (this.connected) {
+      this.refreshStatus(); // nobody read it meanwhile: a fault of that time is still without its cause (R4-08)
       this.startPolling();
     }
   }

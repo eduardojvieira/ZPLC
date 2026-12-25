@@ -165,7 +165,7 @@ describe('a connection that fails says what was wrong with the answer', () => {
   };
 
   it('silence, another program on the port, and a status with a wrong field are three things', async () => {
-    expect(await connect(() => undefined)).toContain('did not answer');
+    expect(await connect(() => undefined)).toContain('Nothing answered');
     expect(await connect((line) => `${line}\r\ncommand not found\r\n$ `)).toContain('not as the ZPLC firmware');
     const wrong = firmwareAnswer('status running').replace('"state":"running"', '"state":"dancing"');
     expect(await connect(() => wrong)).toContain('"state"');
