@@ -77,7 +77,7 @@ export function TargetSection({ config, updateConfig }: SectionProps) {
           >
             {BOARD_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
-                {opt.label}
+                {opt.value === '' ? t('settings.target.choose') : opt.value === 'custom' ? t('settings.target.custom') : opt.label}
               </option>
             ))}
           </Select>
@@ -101,7 +101,7 @@ export function TargetSection({ config, updateConfig }: SectionProps) {
         </div>
       ) : target.board ? (
         <p className="border-y border-[var(--color-surface-600)] py-3 text-xs leading-5 text-[var(--color-surface-400)]">
-          {t('settings.target.noEvidence')}
+          {target.board === 'posix' ? t('settings.target.thisComputer') : t('settings.target.noEvidence')}
         </p>
       ) : null}
 

@@ -2,11 +2,11 @@
 
 Cuando dos líneas de embalaje alimentan una única cinta de salida, la unión solo admite una caja a la vez. Cada alimentador tiene un tope retráctil para retener sus cajas y un sensor óptico que avisa cuando hay una caja esperando; un tercer sensor después de la unión vigila la zona de fusión compartida.
 
-![La escena de fusionar dos líneas vista de frente. Tres cintas transportadoras forman una unión en T: FeedA entra por la izquierda hacia la unión, FeedB entra desde el primer plano hacia el costado de la unión y Outfeed sigue hacia la derecha. Cuatro marcas cian en las esquinas señalan EmitterA en el extremo izquierdo de FeedA con StartButton detrás, y EmitterB en el extremo cercano de FeedB. Cerca de la unión están EyeA con BladeA sobre FeedA y EyeB con BladeB sobre FeedB. A lo largo de Outfeed se encuentran EyeZone, DoneLight detrás de la cinta y Remover1 en el extremo derecho. Cada elemento tiene una etiqueta con su nombre, su tipo y su señal conectada.](images/machine.es.png)
+![La escena de fusionar dos líneas vista de frente. Tres cintas transportadoras forman una unión en T: FeedA entra por la izquierda hacia la unión, FeedB entra desde el primer plano hacia el costado de la unión y Outfeed sigue hacia la derecha. Cuatro marcas cian en las esquinas señalan EmitterA en el extremo izquierdo de FeedA con StartButton detrás, y EmitterB en el extremo cercano de FeedB. Cerca de la unión están EyeA con BladeA sobre FeedA y EyeB con BladeB sobre FeedB. A lo largo de Outfeed se encuentran EyeZone, DoneLight detrás de la cinta y Remover1 en el extremo derecho. Cada componente tiene una etiqueta con su nombre, su tipo y su señal conectada.](images/machine.es.png)
 
-La estación tiene trece elementos. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+La estación tiene trece componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento      | Tipo                 | Qué es en una planta real                                                                                                             |
+| Componente    | Tipo                 | Qué es en una planta real                                                                                                             |
 | ------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `FeedA`       | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
 | `FeedB`       | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
@@ -44,8 +44,8 @@ La estación tiene trece elementos. Las tablas dicen qué es cada uno en una pla
 
 Cuando dos líneas piden el mismo recurso al mismo tiempo, accionar cada actuador directamente desde su propio sensor provoca una colisión: ambos topes se abren juntos y dos cajas chocan en la unión. Una fusión necesita tres reglas trabajando juntas.
 
-- **Una memoria de concesión por solicitante.** En lugar de reaccionar directamente al sensor de espera, el programa enclava un bit de concesión para la línea ganadora. Mientras haya una concesión activa, no se puede otorgar ninguna nueva, aunque la otra línea empiece a esperar.
-- **Una regla de prioridad clara.** Cuando no hay concesión activa y la zona compartida está libre, un `IF ... ELSIF` decide quién pasa primero. Como `IF` se evalúa antes que `ELSIF`, la primera rama gana siempre que ambas peticiones sean TRUE en el mismo ciclo de escaneo.
+- **Una memoria de concesión por solicitante.** En lugar de reaccionar directamente al sensor de espera, el programa retiene un bit de concesión para la línea ganadora. Mientras haya una concesión activa, no se puede otorgar ninguna nueva, aunque la otra línea empiece a esperar.
+- **Una regla de prioridad clara.** Cuando no hay concesión activa y la zona compartida está libre, un `IF ... ELSIF` decide quién pasa primero. Como `IF` se evalúa antes que `ELSIF`, la primera rama gana siempre que ambas solicitudes sean TRUE en el mismo ciclo de escaneo.
 - **Un enclavamiento en las salidas.** Las salidas se escriben de modo que las dos acciones opuestas nunca puedan habilitarse a la vez. Incluso si un error intentara activar ambas concesiones, la expresión de salida impide abrir ambos lados juntos.
 
 Por último, una concesión debe terminar solo cuando la pieza autorizada haya terminado de usar la zona compartida — nunca en el instante en que se despeja el sensor de espera, porque en ese momento la pieza todavía está cruzando la unión. `F_TRIG`, que usted vio en la lección Cargar y descargar tres cajas, da un ciclo en TRUE cuando termina una señal, así que le dice cuándo algo se ha ido.
@@ -113,7 +113,7 @@ Fíjese en lo que esta báscula le da resuelto y la estación de fusión no. Aqu
 - Mantener Emit en TRUE. El emisor suelta una caja por flanco ascendente, así que una salida mantenida pone una sola caja en el alimentador; cada caja siguiente necesita que la salida pase a FALSE y de nuevo a TRUE.
 
 > [!NOTE]
-> Un enclavamiento en código del PLC protege la secuencia contra colisiones lógicas en simulación, no a las personas en una planta real. Los resguardos físicos y las paradas de emergencia pertenecen al hardware dedicado.
+> Un enclavamiento en código del PLC protege la secuencia contra colisiones lógicas en simulación, no a las personas en una planta real. Los resguardos físicos y los paros de emergencia pertenecen al hardware dedicado.
 
 ## Compruébelo usted
 

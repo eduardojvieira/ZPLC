@@ -20,7 +20,7 @@ Use un contador CTU para contar tres pulsos discretos y poner la cuenta a cero.
 - Nivel: Fundamentos
 - Tiempo estimado: 15 minutos
 - Lenguajes: ST
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [timers-on-delay-off-delay](./timers-on-delay-off-delay.md)

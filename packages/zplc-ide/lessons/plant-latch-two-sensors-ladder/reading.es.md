@@ -2,16 +2,16 @@
 
 Esta estación mueve una caja desde el extremo izquierdo de una cinta hasta el extremo derecho sin ningún pulsador del operador. La caja comienza ya apoyada delante del sensor `EyeA`. En cuanto la cinta avanza, la caja deja atrás `EyeA` y recorre el tramo vacío del centro de la cinta hasta llegar al sensor `EyeB`, donde debe detenerse.
 
-![La escena de enclavamiento entre dos sensores vista de frente. Una cinta transportadora sobre patas va de izquierda a derecha con una caja de cartón apoyada cerca del extremo izquierdo, justo delante del sensor EyeA. Cerca del extremo derecho, un segundo sensor óptico EyeB mira a través de la cinta. Cada elemento tiene una etiqueta con su nombre, su tipo y su señal conectada.](images/machine.es.png)
+![La escena de enclavamiento entre dos sensores vista de frente. Una cinta transportadora sobre patas va de izquierda a derecha con una caja de cartón apoyada cerca del extremo izquierdo, justo delante del sensor EyeA. Cerca del extremo derecho, un segundo sensor óptico EyeB mira a través de la cinta. Cada componente tiene una etiqueta con su nombre, su tipo y su señal conectada.](images/machine.es.png)
 
-La estación tiene cuatro elementos. La caja misma no está cableada al PLC: su programa sabe dónde está solo por los dos sensores.
+La estación tiene cuatro componentes. La caja misma no está cableada al PLC: su programa sabe dónde está solo por los dos sensores.
 
-| Elemento | Tipo                 | Qué es en una planta real                                                                                                             |
-| -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `Belt1`  | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
-| `Crate`  | Caja                 | Una caja de cartón o una cubeta: la mercancía que mueve la línea.                                                                     |
-| `EyeA`   | Sensor óptico difuso | Un sensor fotoeléctrico que emite luz y la ve rebotar en un objeto que tiene delante.                                                 |
-| `EyeB`   | Sensor óptico difuso | Un sensor fotoeléctrico que emite luz y la ve rebotar en un objeto que tiene delante.                                                 |
+| Componente | Tipo                 | Qué es en una planta real                                                                                                             |
+| ---------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `Belt1`    | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
+| `Crate`    | Caja                 | Una caja de cartón o una cubeta: la mercancía que mueve la línea.                                                                     |
+| `EyeA`     | Sensor óptico difuso | Un sensor fotoeléctrico que emite luz y la ve rebotar en un objeto que tiene delante.                                                 |
+| `EyeB`     | Sensor óptico difuso | Un sensor fotoeléctrico que emite luz y la ve rebotar en un objeto que tiene delante.                                                 |
 
 | Variable del PLC | Señal         | Dirección y tipo       | Significado                            |
 | ---------------- | ------------- | ---------------------- | -------------------------------------- |

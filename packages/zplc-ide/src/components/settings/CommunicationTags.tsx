@@ -48,7 +48,8 @@ export function CommunicationTags({
           </div>
           {tags.map((tag, index) => (
             <div
-              key={`${tag.symbol}-${index}`}
+              // never the text of a field: the row would be made again at each letter, and the field would lose the keyboard
+              key={index}
               className="grid grid-cols-12 gap-2 px-3 py-2 border-t border-[var(--color-surface-600)] items-center"
             >
               <TextField

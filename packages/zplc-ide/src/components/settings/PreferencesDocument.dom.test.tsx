@@ -97,6 +97,22 @@ describe('Preferences (SHL-011, SHL-012) in a DOM', () => {
     expect(project.getAllByText(dom.t('project.projectMetadata')).length).toBeGreaterThan(0);
   });
 
+  it('SHL-011 with a project open, Preferences leads to the settings of the project, and with none it does not', async () => {
+    dom.patchStore(useIDEStore, { isProjectOpen: true, showSettings: false });
+    const { user } = dom.render(
+      <>
+        <ShellBinder />
+        <PreferencesDocument />
+      </>,
+    );
+    expect(dom.screen.getByText(dom.t('preferences.scope'))).toBeTruthy();
+    await user.click(dom.screen.getByRole('button', { name: dom.t('command.project.settings') }));
+    expect(useIDEStore.getState().showSettings).toBe(true);
+    await dom.act(async () => useIDEStore.setState({ isProjectOpen: false, showSettings: false }));
+    expect(dom.screen.queryByText(dom.t('preferences.scope'))).toBeNull();
+    expect(dom.screen.queryByRole('button', { name: dom.t('command.project.settings') })).toBeNull();
+  });
+
   it('SHL-012 the theme has one control in the whole application', () => {
     dom.patchStore(useIDEStore, { isProjectOpen: false, recentProjects: [], refreshRecentProjects: async () => undefined });
     const welcome = dom.render(<WelcomeScreen />);

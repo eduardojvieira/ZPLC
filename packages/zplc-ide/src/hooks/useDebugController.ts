@@ -12,10 +12,11 @@
  * - Cleanup on unmount or mode change
  */
 
-import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useState, useEffect, useCallback, useMemo, useReducer, useRef, useSyncExternalStore } from 'react';
 import { monitoredKeys, subscribeMonitorKeys } from '../monitoring/registry';
 import { onNativeTraceCleared, useIDEStore } from '../store/useIDEStore';
-import { publishVmInfo } from '../store/vmInfo';
+import { useNotifications } from '../store/notifications';
+import { publishVmInfo, vmInfoNow } from '../store/vmInfo';
 import type { IDebugAdapter, VMState, VMInfo, DebugAdapterEvents } from '../runtime/debugAdapter';
 import { connectSimulationAdapter } from '../runtime/simulationAdapterFactory';
 import { NativeAdapter } from '../runtime/nativeAdapter';
@@ -84,6 +85,7 @@ export function useDebugController(): DebugController {
   const traceCaptureEnabledRef = useRef(true);
   // Every push of breakpoints to the runtime (load, sync effect, reset) goes through this one syncer.
   const [breakpointSyncer] = useState(createBreakpointSyncer);
+  const [forcesEpoch, countForcesEpoch] = useReducer((count: number) => count + 1, 0);
 
   // Store selectors
   const debugMode = useIDEStore((state) => state.debug.mode);
@@ -165,11 +167,25 @@ export function useDebugController(): DebugController {
       return {
         onStateChange: (state: VMState) => {
           if (!isCurrentOwner()) return;
+          const last = vmInfoNow();
+          if (state !== 'error' && last?.fault !== undefined) {
+            publishVmInfo({ ...last, error: 0, fault: undefined });
+            setCurrentExecution(null, null, null);
+          }
           setVmState(state);
+          if (state === 'error' && owner.type === 'serial') connectionManager.refreshStatus();
+        },
+        onForcesMayHaveChanged: () => {
+          if (isCurrentOwner()) countForcesEpoch();
         },
         onInfoUpdate: (info: VMInfo) => {
           if (!isCurrentOwner()) return;
           publishVmInfo(info);
+          // the editor marks the line that faulted, as it marks the one of a pause
+          if (info.fault !== undefined) {
+            const { pouName, line, pc } = resolveExecutionLocation(debugMap, info.pc);
+            setCurrentExecution(pouName, line, pc);
+          }
         },
         onError: (message: string) => {
           if (!isCurrentOwner()) return;
@@ -178,6 +194,16 @@ export function useDebugController(): DebugController {
             type: 'error',
             message: t('debugger.error', { message }),
             source: 'debugger',
+          });
+        },
+        onSessionLost: () => {
+          if (!isCurrentOwner()) return;
+          useNotifications.getState().report({
+            kind: 'run',
+            status: 'error',
+            title: t('debugger.simulatorLost'),
+            detail: t('debugger.simulatorLostDetail'),
+            details: 'output',
           });
         },
         onBreakpointHit: (pc: number, line?: number) => {
@@ -291,6 +317,7 @@ export function useDebugController(): DebugController {
           halted: derivedState.halted,
           cycles: status.stats.cycles,
           error: status.vm.error,
+          ...(derivedState.vmState === 'error' ? { fault: status.fault?.reason ?? 'unknown' } : {}),
         });
 
         if (derivedState.vmState === 'paused') {
@@ -712,9 +739,11 @@ export function useDebugController(): DebugController {
   const { setValue, toggleForceValue, clearAllForcedValues } = useDebugControllerForces({
     adapter,
     adapterRef,
+    vmState,
     forcesUnconfirmed,
     watchVariables,
     debugMap,
+    forcesEpoch,
   });
 
   const setVirtualInput = useCallback(async (channel: number, value: number) => {

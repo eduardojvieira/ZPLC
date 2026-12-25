@@ -7,7 +7,7 @@
   },
   "es": {
     "name": "Línea de producción balanceada",
-    "goal": "Produzca la misma cantidad de tapas y de bases con dos centros de maquinado. Las piezas en bruto llegan por una cinta y un brazo desviador envía una de cada dos a la máquina que hace bases; la otra máquina hace tapas y es más rápida. Los productos terminados salen por dos cintas.",
+    "goal": "Produzca la misma cantidad de tapas y de bases con dos centros de mecanizado. Las piezas en bruto llegan por una cinta y un brazo desviador envía una de cada dos a la máquina que hace bases; la otra máquina hace tapas y es más rápida. Los productos terminados salen por dos cintas.",
     "teaches": "Un bloque de función usado para dos máquinas y el reparto del trabajo entre máquinas con distinto tiempo de ciclo alternando las piezas."
   }
 }

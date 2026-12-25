@@ -13,7 +13,7 @@ displayed_sidebar: docsSidebar
 El curso termina construyendo la propia planta: piezas, señales y un programa que corre sobre ellas, con todo lo anterior.
 
 - Nivel: Avanzado
-- Rutas: Simulación
+- Modalidades: Simulación
 - Requiere el módulo: [18](./module-18.md)
 
 ## Lecciones

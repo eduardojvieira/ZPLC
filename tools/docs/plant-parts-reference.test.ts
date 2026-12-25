@@ -109,21 +109,28 @@ describe('PRT-002 parts reference generated from the part definitions', () => {
     }
   });
 
-  it('SR-19 the Spanish index calls an item "elemento", keeps "pieza" for a part, and has one name for the pallet', () => {
-    const text = (part: PartDefinition, lang: 'en' | 'es') => indexBody([part], lang).split('\n').at(-1)!.split(' | ').at(-1)!;
-    for (const part of PARTS) {
-      const [en, es] = [text(part, 'en'), text(part, 'es')];
-      if (/\bitems?\b/i.test(en))
-        expect({ part: part.id, es, says: /elementos?\b/i.test(es) && !/piezas?\b/i.test(es) }).toEqual({ part: part.id, es, says: true });
-      expect(es).not.toMatch(/paleta|palé/i);
-    }
-    expect(
-      text(
-        PARTS.find(({ id }) => id === 'aligner')!,
-        'en',
-      ),
-    ).toContain('square');
-  });
+  it(
+    'SR-19 the Spanish index calls an item "pieza" and a part "componente", as the application does, and has one name for the ' + 'pallet',
+    () => {
+      const text = (part: PartDefinition, lang: 'en' | 'es') => indexBody([part], lang).split('\n').at(-1)!.split(' | ').at(-1)!;
+      for (const part of PARTS) {
+        const [en, es] = [text(part, 'en'), text(part, 'es')];
+        if (/\bitems?\b/i.test(en))
+          expect({ part: part.id, es, says: /piezas?\b/i.test(es) && !/elementos?\b/i.test(es) }).toEqual({
+            part: part.id,
+            es,
+            says: true,
+          });
+        expect(es).not.toMatch(/paleta|palé/i);
+      }
+      expect(
+        text(
+          PARTS.find(({ id }) => id === 'aligner')!,
+          'en',
+        ),
+      ).toContain('square');
+    },
+  );
 
   it('PRT-002 English and Spanish pages have the same table structure', () => {
     expect(headings(partsBody(PARTS, 'es'))).toEqual(headings(partsBody(PARTS, 'en')));
@@ -169,7 +176,7 @@ describe('PRT-002 parts reference generated from the part definitions', () => {
     const families = ['items', 'sources', 'conveyors', 'flow', 'sensors', 'panel', 'process', 'manipulators', 'stations'] as const;
     const titles = {
       en: ['Items', 'Sources', 'Conveyors', 'Flow', 'Sensors', 'Panel', 'Process', 'Manipulators', 'Stations'],
-      es: ['Elementos {#piezas}', 'Fuentes', 'Transportadores', 'Flujo', 'Sensores', 'Panel', 'Proceso', 'Manipuladores', 'Estaciones'],
+      es: ['Piezas {#piezas}', 'Fuentes', 'Transportadores', 'Flujo', 'Sensores', 'Panel', 'Proceso', 'Manipuladores', 'Estaciones'],
     } as const;
     const stand = families.map((family): PartDefinition => ({ ...PARTS[0]!, id: `zz-${family}`, family }));
     for (const lang of LANGS) {

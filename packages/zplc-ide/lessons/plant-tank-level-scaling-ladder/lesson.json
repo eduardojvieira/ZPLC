@@ -12,7 +12,7 @@
     "hardware": {
       "reason": {
         "en": "The MOVE, DIV and LIMIT boxes of this lesson scale a level that comes from the simulated tank; a learner board has no tank, valves or level sensor to connect.",
-        "es": "Los cuadros MOVE, DIV y LIMIT de esta lección escalan un nivel que proviene del tanque simulado; una placa del estudiante no tiene tanque, válvulas ni sensor de nivel que conectar."
+        "es": "Las cajas MOVE, DIV y LIMIT de esta lección escalan un nivel que proviene del tanque simulado; una placa del estudiante no tiene tanque, válvulas ni sensor de nivel que conectar."
       },
       "instead": {
         "en": "Complete it in Simulation, where the tank, its level sensor and the potentiometers are part of the scenario.",

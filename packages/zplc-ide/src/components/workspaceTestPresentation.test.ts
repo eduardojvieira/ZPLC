@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 
 import { workspaceCompileFailure } from '../../electron/workspaceCompileFailure';
+import { compilerMessageText } from '../langsvc/compilerMessageText';
 import {
   classifyWorkspaceTestBuildLink,
   isWorkspaceManifestRegistrationCurrent,
@@ -215,20 +216,52 @@ describe('presentWorkspaceTestResult', () => {
     expect(presentation).toMatchObject({ kind: 'assertion-failed', message: 'One or more scenario assertions failed.', hasEvidence: true });
   });
 
-  it.each(['SIMULATOR_UNAVAILABLE', 'RUNTIME_FAILED'])('classifies %s as unavailable infrastructure', (code) => {
+  it.each([
+    ['SIMULATOR_UNAVAILABLE', 'The simulation is not available. Restart ZPLC and run the tests again.'],
+    ['RUNTIME_FAILED', 'The simulation stopped with an error and gave no cause. Run the tests again. If it stops again, restart ZPLC.'],
+  ])('classifies %s as unavailable infrastructure', (code, message) => {
     expect(
       presentWorkspaceTestResult({
         ok: false,
         evidence: { ...validEvidence, outcome: 'failed', diagnostics: [{ code, message: 'Test execution failed' }] },
       }),
-    ).toMatchObject({
-      kind: 'infrastructure-unavailable',
-      message: 'The simulation is not available. Restart ZPLC and run the tests again.',
-      hasEvidence: true,
-    });
+    ).toMatchObject({ kind: 'infrastructure-unavailable', message, hasEvidence: true });
   });
 
-  it.each(['UNKNOWN_IDENTIFIER', 'TEST_SCENARIO_INVALID', 'TEST_BUDGET_EXCEEDED'])('classifies %s as an invalid run', (code) => {
+  it('R4-09 says the fault of the program under test, and does not blame the simulation', () => {
+    const failed = (fault: unknown) =>
+      presentWorkspaceTestResult({
+        ok: false,
+        evidence: {
+          ...validEvidence,
+          outcome: 'failed',
+          diagnostics: [{ code: 'RUNTIME_FAILED', message: 'Test execution failed', path: 'tests/motor.scenario.json', fault }],
+        },
+      });
+    const message =
+      'The program stopped with a fault during the test: division by zero (Motor, line 6). Correct the program and run the tests again.';
+    expect(failed({ cause: 'divisionByZero', code: 3, unit: 'Motor', line: 6 })).toMatchObject({
+      kind: 'invalid',
+      message,
+      diagnostics: [{ code: 'RUNTIME_FAILED', message, path: 'tests/motor.scenario.json' }],
+    });
+    // a fault that is not in its exact shape is dropped
+    expect(failed({ cause: '<b>', code: 3 })).toMatchObject({ kind: 'infrastructure-unavailable' });
+  });
+
+  it('R4-09 a run that could not start gives its first reason, and does not send the person to Details for it', () => {
+    const presentation = presentWorkspaceTestResult({
+      ok: false,
+      evidence: { ...validEvidence, outcome: 'failed', diagnostics: [{ code: 'TEST_SCENARIOS_MISSING', message: 'x' }] },
+    });
+    expect(presentation).toMatchObject({ kind: 'invalid', message: 'The tests did not run. Workspace has no scenarios.' });
+  });
+
+  it.each([
+    ['UNKNOWN_IDENTIFIER', 'Tests could not run because the project does not build. Correct the errors, then run them again.'],
+    ['TEST_SCENARIO_INVALID', 'Tests could not run because a test file has an error. Correct it, then run them again.'],
+    ['TEST_BUDGET_EXCEEDED', /^The tests did not run\. \S/],
+  ])('classifies %s as an invalid run', (code, message) => {
     expect(
       presentWorkspaceTestResult({
         ok: false,
@@ -236,7 +269,7 @@ describe('presentWorkspaceTestResult', () => {
       }),
     ).toMatchObject({
       kind: 'invalid',
-      message: "Tests could not run. Build the project, then run them again; Details has the runtime's own code and message.",
+      message: expect.stringMatching(message) as never,
       hasEvidence: true,
     });
   });
@@ -352,6 +385,25 @@ describe('presentWorkspaceTestResult', () => {
       kind: 'infrastructure-unavailable',
       hasEvidence: false,
     });
+  });
+
+  it('says what is wrong in a test file, and where the error of a program is (WE-08)', () => {
+    const present = (diagnostic: object) =>
+      presentWorkspaceTestResult({ ok: false, evidence: { ...validEvidence, outcome: 'failed', diagnostics: [diagnostic] } });
+    const file = present({
+      code: 'TEST_SCENARIO_INVALID',
+      message: 'x',
+      path: 'tests/a.scenario.json',
+      detail: 'unknown signal Main.Lmap',
+    });
+    expect(file.diagnostics[0]).toMatchObject({ detail: 'unknown signal Main.Lmap', path: 'tests/a.scenario.json' });
+    expect(file.message).toContain('a test file has an error');
+    expect(compilerMessageText('unknown signal Main.Lmap', 'es')).toBe('el programa no tiene la señal Main.Lmap');
+    const program = present({ code: 'UNKNOWN_IDENTIFIER', message: 'y', path: 'src/Main.st', line: 7, column: 3 });
+    expect(program.diagnostics[0]).toMatchObject({ line: 7, column: 3 });
+    expect(program.message).toContain('does not build');
+    // the detail of a code that is not about a file of the person stays in the main process
+    expect(present({ code: 'TEST_BUDGET_EXCEEDED', message: 'z', detail: '/home/x' }).diagnostics[0]).not.toHaveProperty('detail');
   });
 
   it('keeps only safe logical paths and complete artifact evidence', () => {

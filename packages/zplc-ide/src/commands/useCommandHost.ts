@@ -23,6 +23,7 @@ import { currentPlatform } from './shortcutLabels';
 import { openPalette, openShortcuts } from './surfaces';
 import { useU2Commands } from './bind';
 import { focusSoon, showActivity, showPanel } from './bind/layout';
+import { showSearch } from './bind/find';
 import { fitPlantScene } from './bind/plant';
 
 /**
@@ -125,7 +126,7 @@ export function useShellCommands(): void {
         'view.togglePrimarySidebar': () => useShellLayout.getState().togglePrimary(),
         'view.toggleSecondarySidebar': () => useShellLayout.getState().toggleSecondary(),
         'view.showProject': () => showActivity('project'),
-        'view.showSearch': () => showActivity('search'),
+        'view.showSearch': showSearch,
         'view.showPlant': () => showActivity('plant'),
         'view.showLearn': () => showActivity('learn'),
         'view.plant': showPlant,

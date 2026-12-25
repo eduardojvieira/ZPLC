@@ -25,8 +25,9 @@ import { readWorkspace, type ToolDiagnostic, type WorkspaceProject } from '../cl
 import { assertTaskProgramCardinality, compileMultiTaskProject } from '../compiler';
 import { LESSON_INDEX } from '../generated/lessonIndex';
 import { createPlantCore } from '../plant/core/plantCore';
+import { faultOfRun } from '../runtime/programFault';
 import { compileScenario, runScenario } from '../test-engine';
-import { resolveProgramSource } from '../utils/programSourceResolution';
+import { buildSources } from '../utils/programSourceResolution';
 import { loadSceneContext, sceneBindingProblem } from './sceneRun';
 import { gradeRecordOf, type ObservedAssertion, type TraceSample } from './gradeRecord';
 import { parseScenarioFile, type LessonIndexEntry } from './lessonPackage';
@@ -69,8 +70,7 @@ const greatestCommonDivisor = (a: number, b: number): number => (b === 0 ? a : g
 const problem = (code: string, path: string, message: string): ToolDiagnostic => ({ code, message, path });
 
 /**
- * Compiles the project of `workspace` the way the Tool API does for a lesson (one cyclic task per program, the other sources of
- * `src` as libraries). ponytail: a copy of the helpers private to toolApi.ts (above its size ratchet); one shared home when U2 splits it.
+ * Compiles the project of `workspace` for a lesson: the sources that Build compiles, with one cyclic task per program.
  */
 function compileLessonProject(workspace: WorkspaceProject): {
   zplcFile: Uint8Array;
@@ -78,39 +78,16 @@ function compileLessonProject(workspace: WorkspaceProject): {
   tickMs: number;
 } {
   assertTaskProgramCardinality(workspace.project);
-  const programSources = workspace.sources.filter((source) => source.library === undefined);
+  const sources = buildSources(workspace.project.tasks, workspace.sources);
+  const found = new Set(sources.map((source) => source.name));
   let tickMs = 0;
-  const programs = new Map<string, NonNullable<ReturnType<typeof resolveProgramSource>>>();
   for (const task of workspace.project.tasks) {
     if (task.trigger !== 'cyclic' || !Number.isInteger(task.interval_ms) || task.interval_ms! < 1)
       throw new Error('the lesson project must have cyclic tasks with an interval');
     tickMs = greatestCommonDivisor(tickMs, task.interval_ms!);
-    for (const program of task.programs) {
-      const source = resolveProgramSource(program, programSources);
-      if (!source) throw new Error(`task program "${program}" could not be resolved from src`);
-      programs.set(program, source);
-    }
+    for (const program of task.programs)
+      if (!found.has(program)) throw new Error(`task program "${program}" could not be resolved from src`);
   }
-  const bytesByPath = new Map(workspace.sources.map((source) => [source.path, source.bytes]));
-  const run = new Set([...programs.values()].map((source) => source.sourceRef));
-  const sources = [
-    ...[...programs].map(([name, source]) => ({
-      ...source,
-      name,
-      sourceRef: source.sourceRef!,
-      bytes: bytesByPath.get(source.sourceRef!)!,
-    })),
-    ...workspace.sources
-      .filter((source) => source.language === 'ST' && !run.has(source.path))
-      .map((source) => ({
-        name: source.path,
-        content: source.content,
-        language: source.language,
-        sourceRef: source.path,
-        bytes: source.bytes,
-        ...(source.library === undefined ? {} : { library: source.library }),
-      })),
-  ];
   const compiled = compileMultiTaskProject(workspace.project, sources);
   return { zplcFile: compiled.zplcFile, debugMap: compiled.debugMap, tickMs };
 }
@@ -185,8 +162,12 @@ async function runSceneLesson(
     signal.addEventListener('abort', closeOnAbort, { once: true });
     try {
       result = await runScenario(compiled, compiledProject.zplcFile, session.runtime);
-    } catch {
-      return fail(signal.aborted ? stopped() : problem('RUNTIME_FAILED', file, 'The scene run did not finish'));
+    } catch (error) {
+      return fail(
+        signal.aborted
+          ? stopped()
+          : { ...problem('RUNTIME_FAILED', file, 'The scene run did not finish'), ...faultOfRun(error, compiledProject.debugMap) },
+      );
     } finally {
       signal.removeEventListener('abort', closeOnAbort);
       await session.close().catch(() => undefined);

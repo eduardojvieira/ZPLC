@@ -20,7 +20,7 @@ Muestre el estado de un tanque en tres lámparas con una sola instrucción IF, d
 - Nivel: Fundamentos
 - Tiempo estimado: 12 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [scan-cycle-one-scan-memory](./scan-cycle-one-scan-memory.md)

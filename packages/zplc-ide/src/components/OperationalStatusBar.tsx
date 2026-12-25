@@ -16,6 +16,7 @@ import { programStateOf, programStateText, type ProgramState, type ProgramStateI
 import { useRegisteredPlantTransport } from '../store/useTransport';
 import type { DebugAdapterType } from '../runtime/debugAdapter';
 import type { ExecutionMode } from './runtimeArtifactSelection';
+import { faultText, locateFault } from '../runtime/programFault';
 import {
   presentOperationalStatus,
   reportedBoardOf,
@@ -59,7 +60,7 @@ function Detail({ label, value, numeric = false }: { label: string; value: strin
 
 /** Persistent, read-only operational truth for the current project session. */
 export function OperationalStatusBar({ mode, adapterType, connected, status, connecting, faulted, notices }: OperationalStatusBarProps) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const isProjectOpen = useIDEStore((state) => state.isProjectOpen);
   const projectConfig = useIDEStore((state) => state.projectConfig);
   const controllerInfo = useIDEStore((state) => state.controllerInfo);
@@ -67,6 +68,7 @@ export function OperationalStatusBar({ mode, adapterType, connected, status, con
   const forcedValues = useIDEStore((state) => state.debug.forcedValues);
   const forcesUnconfirmed = useIDEStore((state) => state.debug.forcesUnconfirmed);
   const vmInfo = useVmInfo();
+  const debugMap = useIDEStore((state) => state.debug.debugMap);
   const nativeTrace = useIDEStore((state) => state.debug.nativeTrace);
   const { isPaused, currentLine, currentPOU } = useCurrentExecution();
   const [linkInfo, setLinkInfo] = useState<LinkInfo>(connectionManager.linkInfo);
@@ -84,6 +86,7 @@ export function OperationalStatusBar({ mode, adapterType, connected, status, con
     ...status.input,
     ...(plant ? { transport: plant.state, slowdown: plant.slowdown } : {}),
     ...(place ? { place } : {}),
+    ...(vmInfo?.fault === undefined ? {} : { reason: faultText(locateFault(vmInfo, debugMap), t) }),
   };
   const state = stateInput ? programStateOf(stateInput) : undefined;
   const shownStatus = state ? { text: programStateText(state, t), tone: state.tone } : status;
@@ -121,7 +124,7 @@ export function OperationalStatusBar({ mode, adapterType, connected, status, con
     { label: t('studio.status.detail.runtime'), value: presentation.runtime },
     {
       label: t('studio.status.detail.cycles'),
-      value: presentation.cycles?.toLocaleString() ?? none,
+      value: presentation.cycles?.toLocaleString(locale) ?? none,
       numeric: presentation.cycles !== undefined,
     },
     {
@@ -216,7 +219,7 @@ export function OperationalStatusView({
   ioMode?: IoModeStatus;
   notices?: ReactNode;
 }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   return (
     <section
       aria-label={t('status.label')}
@@ -263,14 +266,14 @@ export function OperationalStatusView({
                 )}
               </span>
               {presentation.taskIntervalMs !== undefined && (
-                <Detail label={t('studio.status.interval')} value={`${presentation.taskIntervalMs.toLocaleString()} ms`} numeric />
+                <Detail label={t('studio.status.interval')} value={`${presentation.taskIntervalMs.toLocaleString(locale)} ms`} numeric />
               )}
               {debug !== undefined && <Detail label={t('status.debug')} value={debug} />}
               {presentation.forceCount !== undefined && (
-                <Detail label={t('studio.status.forces')} value={presentation.forceCount.toLocaleString()} numeric />
+                <Detail label={t('studio.status.forces')} value={presentation.forceCount.toLocaleString(locale)} numeric />
               )}
               {presentation.overruns !== undefined && presentation.overruns > 0 && (
-                <Detail label={t('studio.status.overruns')} value={presentation.overruns.toLocaleString()} numeric />
+                <Detail label={t('studio.status.overruns')} value={presentation.overruns.toLocaleString(locale)} numeric />
               )}
             </div>
           </div>

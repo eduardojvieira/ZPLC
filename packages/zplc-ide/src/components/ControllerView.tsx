@@ -255,7 +255,7 @@ export function ControllerView() {
               {status.state || t('controller.unknown2')}
             </SignalValue>
             <span className="ml-auto text-xs text-[var(--color-surface-400)]">
-              {t('controller.cycles', { value: (status.stats?.cycles ?? 0).toLocaleString() })}
+              {t('controller.cycles', { value: (status.stats?.cycles ?? 0).toLocaleString(locale) })}
             </span>
           </div>
 
@@ -294,7 +294,7 @@ export function ControllerView() {
                           <td className="px-2 py-1 text-right text-[var(--color-surface-300)]">
                             {t('controller.ms', { value: (task.interval_us / 1000).toFixed(0) })}
                           </td>
-                          <td className="px-2 py-1 text-right text-[var(--color-surface-200)]">{task.cycles.toLocaleString()}</td>
+                          <td className="px-2 py-1 text-right text-[var(--color-surface-200)]">{task.cycles.toLocaleString(locale)}</td>
                         </tr>
                       ))}
                     </tbody>

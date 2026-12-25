@@ -27,7 +27,7 @@ Al elegir una coincidencia se abre su archivo en ese lugar. En un archivo de tex
 
 Cada fila del mapeo de E/S y cada fila de la tabla de observación tienen además un botón **Buscar referencias**.
 
-Las referencias se abren en el modo **Referencias** de la vista Buscar, que tiene dos modos, **Buscar** y **Referencias**. La lista empieza con una línea como "Referencias a Start: 4 usos en 4 archivos" y agrupa los usos por archivo. Cada uso indica:
+Las referencias se abren en el modo **Referencias** de la vista Buscar, que tiene dos modos, **Buscar** y **Referencias**. La lista empieza con una línea como "Referencias a Start. Usos: 4. Archivos: 4." y agrupa los usos por archivo. Cada uso indica:
 
 | Parte    | Valores                                                                                                                           |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------- |

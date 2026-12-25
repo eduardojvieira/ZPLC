@@ -20,7 +20,7 @@ Conecte un bloque TOF para mantener una luz encendida después de soltar un puls
 - Nivel: Fundamentos
 - Tiempo estimado: 20 minutos
 - Lenguajes: FBD
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [timers-on-delay-off-delay](./timers-on-delay-off-delay.md), [boolean-logic-two-hand-guard-fbd](./boolean-logic-two-hand-guard-fbd.md)

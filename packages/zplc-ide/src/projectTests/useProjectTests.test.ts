@@ -8,6 +8,7 @@ await mock.module('../utils/projectLoader', () =>
   projectLoaderStub({ getAvailableProjects: () => [], loadProject: () => null, loadProjectAssets: () => null }),
 );
 const { useIDEStore } = await import('../store/useIDEStore');
+const { useNotifications } = await import('../store/notifications');
 const { useProjectTests, statusOf } = await import('./useProjectTests');
 const { useWorkspaceTestResult } = await import('../shell/workspaceTestResult');
 
@@ -104,7 +105,7 @@ afterEach(() => {
   else delete (globalThis as { window?: unknown }).window;
 });
 
-const current = () => ({ projectSession: useIDEStore.getState().projectSession, compilerRunId: useIDEStore.getState().compilerRunId });
+const current = () => useIDEStore.getState();
 
 describe('project tests store', () => {
   it('TST-001 a record is not run, passed or failed after a run', async () => {
@@ -119,6 +120,15 @@ describe('project tests store', () => {
     expect(statusOf(records['tests/a.scenario.json'], current())).toBe('passed');
     expect(statusOf(records['tests/b.scenario.json'], current())).toBe('notRun');
     expect(useProjectTests.getState().running).toBeNull();
+  });
+
+  it('a run of the tests that builds the program ends the notice of the failed build', async () => {
+    useNotifications.getState().clear();
+    useNotifications.getState().report({ kind: 'build', status: 'error', title: 'Build failed', details: 'problems' });
+    await useProjectTests.getState().refresh();
+    await useProjectTests.getState().run(['tests/a.scenario.json']);
+    expect(useNotifications.getState().items.filter((entry) => entry.kind === 'build')).toEqual([]);
+    useNotifications.getState().clear();
   });
 
   it('TST-001 a run of everything records every test and publishes the result for the lessons and the plant', async () => {
@@ -137,6 +147,20 @@ describe('project tests store', () => {
     expect(records['tests/a.scenario.json']?.status).toBe('passed');
     // what the lessons read is about the sources as they were
     expect(useWorkspaceTestResult.getState().presentation).toBeUndefined();
+  });
+
+  it('TST-005 a build with no change does not make a record older, and the next change does', async () => {
+    await useProjectTests.getState().run();
+    const status = () => statusOf(useProjectTests.getState().records['tests/a.scenario.json'], current());
+    const { compilerRunId, clearCompilerMessages, updateProjectConfig } = useIDEStore.getState();
+    clearCompilerMessages(); // what a build starts with
+    clearCompilerMessages();
+    expect(useIDEStore.getState().compilerRunId).toBe(compilerRunId + 2);
+    expect(status()).toBe('passed');
+    updateProjectConfig({});
+    expect(status()).toBe('older');
+    clearCompilerMessages();
+    expect(status()).toBe('older');
   });
 
   it('TST-005 a result of another project is not shown for this one', async () => {

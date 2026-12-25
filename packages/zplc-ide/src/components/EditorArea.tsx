@@ -305,7 +305,7 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
   const focusTab = useCallback((viewId: ViewId | null) => {
     requestAnimationFrame(() => {
       if (viewId) document.getElementById(`editor-tab-${viewId}`)?.focus();
-      else document.querySelector<HTMLButtonElement>('button[data-project-settings]')?.focus();
+      else document.querySelector<HTMLButtonElement>('button[data-project-settings], button[data-command="file.preferences"]')?.focus();
     });
   }, []);
 

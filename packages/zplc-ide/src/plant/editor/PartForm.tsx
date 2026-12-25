@@ -3,6 +3,7 @@
  */
 import { useState } from 'react';
 import { useT } from '../../i18n';
+import { plantConfigEn } from '../../i18n/catalog/plantConfig';
 import { Checkbox, NumberField, Select, TextField } from '../../ui';
 import type { ConfigField, PartDefinition, ScenePart } from '../contracts';
 import type { ProblemAt } from './validate';
@@ -61,7 +62,11 @@ function ConfigControl(props: {
   onChange(value: number | string | boolean): void;
 }) {
   const { name, field, value, disabled, error, onChange } = props;
-  const label = field.unit ? `${name} (${field.unit})` : name;
+  const { t } = useT();
+  // a part of a project can have a setting of its own: that one is shown by its name
+  const words = (key: string, code: string) => (Object.hasOwn(plantConfigEn, key) ? t(key as keyof typeof plantConfigEn) : code);
+  const title = words(`plantConfig.${name}`, name);
+  const label = field.unit ? `${title} (${field.unit})` : title;
   if (field.kind === 'boolean') {
     return <Checkbox label={label} checked={value === true} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />;
   }
@@ -70,7 +75,7 @@ function ConfigControl(props: {
       <Select label={label} value={String(value)} disabled={disabled} error={error} onChange={(e) => onChange(e.target.value)}>
         {(field.values ?? []).map((v) => (
           <option key={v} value={v}>
-            {v}
+            {words(`plantConfig.value.${v}`, v)}
           </option>
         ))}
       </Select>

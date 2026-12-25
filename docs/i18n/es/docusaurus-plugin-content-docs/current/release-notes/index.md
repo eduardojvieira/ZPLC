@@ -25,7 +25,7 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   nueva, _Texto estructurado desde cero_, que recorre 33 de sus lecciones, y rutas cuyas lecciones manejan una escena de la planta y se comprueban contra
   ella.
 - **Trabajar con la Guía y la actividad Planta.** Una lección abierta es la vista **Lección** de la barra lateral derecha,
-  con sus etapas, sus pistas y **Comprobar**. La actividad Planta de la barra de actividades lista las piezas y las señales
+  con sus etapas, sus pistas y **Comprobar**. La actividad Planta de la barra de actividades lista los componentes y las señales
   de la planta abierta, y los problemas de una escena están en la pestaña **Problemas** bajo Planta.
 - **Dejar que un agente de IA trabaje por MCP.** El instalador incluye ahora `zplc-mcp`. Un agente puede escribir archivos
   del proyecto que antes pasan una comprobación, depurar en una simulación privada con puntos de interrupción en cualquiera
@@ -89,7 +89,7 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   desactualizada e inicia el programa, sin **Conectar**. En 2.0 se compilaba, se conectaba y luego se ejecutaba.
 - Con una planta, Ejecutar después de Detener empieza una ejecución nueva con los valores que tenían las variables del
   programa, `RETAIN` y las demás por igual, como en una placa, mientras la planta sigue desde donde estaba. ZPLC muestra un
-  aviso con **Reiniciar planta** cuando la escena no está en su estado inicial. Ejecutar después de una falla empieza con
+  aviso con **Restablecer la planta** cuando la escena no está en su estado inicial. Ejecutar después de una falla empieza con
   un reinicio, así que las variables `RETAIN` vuelven a sus valores declarados.
 - Una simulación pertenece al proyecto que la inició: abrir otro proyecto o una lección detiene el programa que el
   proyecto anterior dejó en ejecución, como lo hace Detener.
@@ -330,7 +330,7 @@ qué deja de funcionar, los pasos para pasar desde 1.x y qué no se ha verificad
 ## Lo más destacado
 
 - **Un curso dentro de la aplicación.** Aprender tiene 68 lecciones en español e inglés, una ruta de escalera que parte de
-  cero y una ruta de hardware para la Raspberry Pi Pico y la ESP32-S3-DevKitC-1.
+  cero y una modalidad de hardware para la Raspberry Pi Pico y la ESP32-S3-DevKitC-1.
 - **Páginas de lectura con un laboratorio dentro.** Las lecciones de escalera abren una página sobre el banco de trabajo que
   puede probar sin salir de ella.
 - **Cajas de función en escalera.** Las comparaciones, las operaciones matemáticas y otras funciones van en un peldaño con

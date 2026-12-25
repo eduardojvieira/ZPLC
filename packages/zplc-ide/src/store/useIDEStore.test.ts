@@ -1,3 +1,4 @@
+import { absentFile } from '../test/absentFile';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -678,7 +679,7 @@ describe('useIDEStore folder opening', () => {
     expect(current.activeFileId).toBe(before.activeFileId);
     expect(current.openTabs).toBe(before.openTabs);
     expect(current.consoleEntries.at(-1)?.message).toContain('folder was not changed');
-    expect(current.consoleEntries.at(-1)?.message).toContain('New Project');
+    expect(current.consoleEntries.at(-1)?.message).toContain('New project');
   });
 
   it('opens a valid manifest and rejects an invalid one without writing', async () => {
@@ -1119,6 +1120,7 @@ describe('useIDEStore deferred saves', () => {
     const setup = (onClose: (write: number, id: string) => void) => {
       const writes: string[] = [];
       const handle = {
+        getFile: async () => (writes.length > 0 ? { text: async () => writes.at(-1)! } : absentFile()),
         createWritable: async () => {
           let text = '';
           return {
@@ -1183,6 +1185,7 @@ describe('useIDEStore deferred saves', () => {
 
   it('clears a migration preview only after saving its current configuration', async () => {
     const configHandle = {
+      getFile: absentFile,
       createWritable: async () => ({ write: async () => {}, close: async () => {} }),
     } as unknown as FileSystemFileHandle;
     const directoryHandle = {
@@ -1207,6 +1210,7 @@ describe('useIDEStore deferred saves', () => {
 
   it('keeps a migration preview when saving the configuration fails', async () => {
     const configHandle = {
+      getFile: absentFile,
       createWritable: async () => ({
         write: async () => {},
         close: async () => {
@@ -1238,6 +1242,7 @@ describe('useIDEStore deferred saves', () => {
     const closeStarted = deferred<void>();
     const completeWrite = deferred<void>();
     const configHandle = {
+      getFile: absentFile,
       createWritable: async () => ({
         write: async () => {},
         close: () => {
@@ -1269,6 +1274,7 @@ describe('useIDEStore deferred saves', () => {
     const closeStarted = deferred<void>();
     const completeWrite = deferred<void>();
     const configHandle = {
+      getFile: absentFile,
       createWritable: async () => ({
         write: async () => {},
         close: () => {
@@ -2385,7 +2391,7 @@ describe('useIDEStore project folders over the project-files bridge', () => {
     recordWrites('src/Main.scenario.json');
     await useIDEStore.getState().openProjectFromFolder();
     await expect(useIDEStore.getState().createFile('Main.scenario.json', 'SCENARIO', 'src', '{ "id": "Main" }\n')).rejects.toThrow(
-      'The file may exist on disk. Refresh',
+      'Could not create Main.scenario.json',
     );
     expect(existsSync(join(folder, 'src', 'Main.scenario.json'))).toBe(false);
   });

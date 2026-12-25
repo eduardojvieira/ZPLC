@@ -27,7 +27,7 @@ Choosing a match opens its file there. In a text file the cursor goes to the lin
 
 Each row of the I/O mapping and each row of the Watch table also has a **Find references** button.
 
-The references open in the **References** mode of the Search view, which has two modes, **Search** and **References**. The list starts with a line such as "References to Start: 4 uses in 4 files" and groups the uses by file. Each use says:
+The references open in the **References** mode of the Search view, which has two modes, **Search** and **References**. The list starts with a line such as "References to Start. Uses: 4. Files: 4." and groups the uses by file. Each use says:
 
 | Part     | Values                                                                                                     |
 | -------- | ---------------------------------------------------------------------------------------------------------- |

@@ -12,11 +12,11 @@
     "hardware": {
       "reason": {
         "en": "The lesson limits the setpoints of a two-zone oven; a learner board has no oven, and a block of the program stands for the operator panel while the scenario presses the switches that choose the requests.",
-        "es": "La lección limita las consignas de un horno de dos zonas; una placa del estudiante no tiene horno, y un bloque del programa representa el panel del operador mientras el escenario acciona los interruptores que eligen las peticiones."
+        "es": "La lección limita las consignas de un horno de dos zonas; una placa del estudiante no tiene horno, y un bloque del programa representa el panel del operador mientras el escenario acciona los interruptores que eligen las solicitudes."
       },
       "instead": {
         "en": "Complete it in Simulation, where the switches and the requests they choose are part of the scenario.",
-        "es": "Complétela en Simulación, donde los interruptores y las peticiones que eligen forman parte del escenario."
+        "es": "Complétela en Simulación, donde los interruptores y las solicitudes que eligen forman parte del escenario."
       }
     }
   },

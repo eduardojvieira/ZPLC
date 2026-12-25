@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Editar",
-      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial carga cajas pero nunca las retiene ni las libera de una en una; añada los pasos y transiciones que cuentan cinco cajas, retienen el tope retráctil, liberan una por pulsación y terminan con Done. Las cinco cajas deben estar esperando en el tope a los {{t:15500}} ms, porque la primera pulsación del pulsador de liberación llega justo después.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial carga cajas pero nunca las retiene ni las libera de una en una; agregue los pasos y transiciones que cuentan cinco cajas, retienen el tope retráctil, liberan una por pulsación y terminan con Done. Las cinco cajas deben estar esperando en el tope a los {{t:15500}} ms, porque la primera pulsación del pulsador de liberación llega justo después.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -52,10 +52,10 @@
     },
     {
       "level": 2,
-      "text": "Añada un paso COUNT tras PASSING para las cajas liberadas; deje el tope retráctil arriba (Hold TRUE) en todos los pasos salvo RELEASING y PASSING."
+      "text": "Agregue un paso COUNT tras PASSING para las cajas liberadas; deje el tope retráctil arriba (Hold TRUE) en todos los pasos salvo RELEASING y PASSING."
     }
   ],
   "faultCases": [
-    "El proyecto inicial carga cajas pero nunca las retiene ni las libera de una en una; añada los pasos y transiciones que cuentan cinco cajas, retienen el tope retráctil, liberan una por pulsación y terminan con Done."
+    "El proyecto inicial carga cajas pero nunca las retiene ni las libera de una en una; agregue los pasos y transiciones que cuentan cinco cajas, retienen el tope retráctil, liberan una por pulsación y terminan con Done."
   ]
 }

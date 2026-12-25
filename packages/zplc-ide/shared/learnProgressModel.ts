@@ -324,6 +324,19 @@ function parseLesson(id: string, value: unknown, version: number): LessonProgres
   };
 }
 
+/** What the main process answers when the stored progress is of a newer ZPLC: it is left as it is, and nothing is kept over it. */
+export const LEARN_PROGRESS_NEWER = 'Learn progress of a newer ZPLC';
+
+/** Whether a stored text is a progress of a later version of the document than this build knows. */
+export function isNewerProgress(text: string): boolean {
+  try {
+    const value: unknown = JSON.parse(text);
+    return isObject(value) && typeof value.schemaVersion === 'number' && value.schemaVersion > LEARN_PROGRESS_SCHEMA_VERSION;
+  } catch {
+    return false;
+  }
+}
+
 function parseDocument(value: unknown, withKind: boolean): LearnProgress | undefined {
   if (!isObject(value)) return undefined;
   const keys = ['schemaVersion', 'last', 'lessons', ...(withKind ? ['kind'] : [])];

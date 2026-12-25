@@ -1,4 +1,5 @@
 /** FLW-005: an edited and unsaved plant scene is unsaved work for the project close, the window close and the lesson Check. */
+import { absentFile } from '../test/absentFile';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it } from 'bun:test';
@@ -51,6 +52,7 @@ const { catalogue } = await import('../plant/core/catalogue');
 const PROJECT_CONFIG = readFileSync(join(import.meta.dir, '../../projects/plant_colour_separation/zplc.json'), 'utf8');
 
 const writable = (label: string, name: string) => ({
+  getFile: absentFile,
   createWritable: async () => ({ write: async () => void written.push(`${label}:${name}`), close: async () => undefined }),
 });
 const handle = (label: string) =>

@@ -1,7 +1,7 @@
 ---
 title: 'Clasificación por altura con transferencia de cadenas'
 sidebar_label: 'Clasificación por altura con transferencia de cadenas'
-description: 'La escena height-sorting-chain: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena height-sorting-chain: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -12,15 +12,15 @@ displayed_sidebar: docsSidebar
 
 {/* capture-pending: plant/scenes/height-sorting-chain.png (SR-18) */}
 
-Clasifique cajas por altura en tres retiradores con dos sensores de barrera a distinta altura y una transferencia de cadenas. Las dos barreras distinguen cajas bajas, medianas y altas; las bajas siguen de largo, y la transferencia levanta las medianas y las altas y las mueve de lado hacia uno u otro costado.
+Clasifique cajas por altura en tres contenedores con dos sensores de barrera a distinta altura y una transferencia de cadenas. Las dos barreras distinguen cajas bajas, medianas y altas; las bajas siguen de largo, y la transferencia levanta las medianas y las altas y las mueve de lado hacia uno u otro costado.
 
 ## Qué enseña
 
 Leer una clase a partir de dos sensores de todo o nada en lugar de un solo número.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Cinta transportadora | 4 |
 | Emisor de piezas | 1 |
@@ -82,7 +82,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/height-sorting-chain <<< */}
 

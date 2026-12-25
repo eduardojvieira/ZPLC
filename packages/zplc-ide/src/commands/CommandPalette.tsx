@@ -5,12 +5,12 @@
  */
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { useT } from '../i18n';
+import { useT, type MessageKey } from '../i18n';
 import { useIDEStore } from '../store/useIDEStore';
 import { listSceneFiles } from '../utils/fileSystem';
 import { Dialog, TextField, cx } from '../ui';
 import { listedCommands, runCommand, useCommandState } from './bus';
-import { nextIndex, rankGroups, type GroupedEntry } from './palette';
+import { filterEntries, nextIndex, rankGroups, type GroupedEntry } from './palette';
 import type { PaletteGroup } from './paletteSources/contracts';
 import { buildPaletteSnapshot, paletteItems } from './paletteSources';
 import { COMMAND_LIST, MENU_TITLE_KEYS, isCommandEnabled, type CommandId } from './registry';
@@ -24,6 +24,14 @@ interface Row extends GroupedEntry {
   enabled: boolean;
   run: () => void;
 }
+/** Words a person types for a command whose title does not have them. */
+const OTHER_WORDS: Partial<Record<CommandId, MessageKey>> = {
+  'debug.run': 'palette.words.run',
+  'debug.stop': 'palette.words.stop',
+  'online.deploy': 'palette.words.deploy',
+  'view.watch': 'palette.words.watch',
+  'file.preferences': 'palette.words.preferences',
+};
 /** The "show all N" row at the end of a group that was cut. */
 interface MoreRow {
   group: PaletteGroup;
@@ -55,6 +63,7 @@ function PaletteBody() {
           group: 'commands',
           title: t(command.titleKey),
           category: t(MENU_TITLE_KEYS[command.category]),
+          words: OTHER_WORDS[id] && t(OTHER_WORDS[id]),
           shortcut: command.shortcut ? shortcutText(id) : null,
           enabled: isCommandEnabled(command, state),
           run: () => runCommand(id, { respectEnabled: true }),
@@ -65,6 +74,7 @@ function PaletteBody() {
         group: item.group,
         title: item.title,
         category: item.detail ?? '',
+        words: item.words,
         shortcut: null,
         enabled: true,
         run: item.run,
@@ -73,6 +83,9 @@ function PaletteBody() {
     [t, state, snapshot],
   );
   const groups = useMemo(() => rankGroups(query, rows, expanded), [query, rows, expanded]);
+  // Breakpoints have no command, only a place in the editor: the search says where.
+  const isBreakpoint =
+    query.trim().length > 4 && filterEntries(query, [{ id: '', title: '', category: '', words: t('palette.words.breakpoint') }]).length > 0;
   // The options in the order the arrow keys walk them: each group's rows, then its "show all" row when it was cut.
   const flat = useMemo(
     () =>
@@ -140,11 +153,12 @@ function PaletteBody() {
         }}
         onKeyDown={onKeyDown}
       />
-      {flat.length === 0 ? (
+      {(isBreakpoint || flat.length === 0) && (
         <p role="status" className="mt-3 text-sm text-[var(--text-secondary)]">
-          {t('palette.empty', { query })}
+          {isBreakpoint ? t('palette.breakpoint') : t('palette.empty', { query })}
         </p>
-      ) : (
+      )}
+      {flat.length > 0 && (
         <div id={listId} role="listbox" aria-label={t('palette.list')} className="mt-3 max-h-80 overflow-y-auto">
           {groups.map((group, at) => {
             const title = t(`palette.group.${group.group}` as const);

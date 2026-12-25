@@ -5,6 +5,7 @@
  * parses.
  */
 
+import { t } from '../i18n';
 import { getAllFBNames, getAllFnNames, getFB, getFn, tokenizeWithErrors, TokenType, type Token } from '@zplc/compiler';
 import type { IndexedSymbol, MemberEntry, ProjectIndex, TypeRef } from './projectIndex';
 
@@ -211,8 +212,8 @@ export function completionsAt(index: ProjectIndex, file: string, line: number, c
     for (const symbol of index.topLevelSymbols()) {
       if (['functionBlock', 'struct', 'enum', 'interface', 'alias'].includes(symbol.kind)) add(fromSymbol(symbol, file, 2));
     }
-    for (const name of ELEMENTARY_TYPES) add({ label: name, kind: 'type', detail: 'Elementary type', rank: 3 });
-    for (const name of getAllFBNames()) add({ label: name, kind: 'functionBlock', detail: 'Standard function block', rank: 3 });
+    for (const name of ELEMENTARY_TYPES) add({ label: name, kind: 'type', detail: t('langsvc.elementaryType'), rank: 3 });
+    for (const name of getAllFBNames()) add({ label: name, kind: 'functionBlock', detail: t('langsvc.standardBlock'), rank: 3 });
     return sorted();
   }
 
@@ -229,8 +230,8 @@ export function completionsAt(index: ProjectIndex, file: string, line: number, c
   for (const symbol of index.localsVisibleFrom(scope)) add(fromSymbol(symbol, file, 1));
   for (const symbol of index.globalSymbols()) add(fromSymbol(symbol, file, 1));
   for (const symbol of index.topLevelSymbols()) if (symbol.kind !== 'program') add(fromSymbol(symbol, file, 2));
-  for (const name of getAllFnNames()) add({ label: name, kind: 'function', detail: 'Standard function', rank: 3 });
-  for (const name of getAllFBNames()) add({ label: name, kind: 'functionBlock', detail: 'Standard function block', rank: 3 });
+  for (const name of getAllFnNames()) add({ label: name, kind: 'function', detail: t('langsvc.standardFunction'), rank: 3 });
+  for (const name of getAllFBNames()) add({ label: name, kind: 'functionBlock', detail: t('langsvc.standardBlock'), rank: 3 });
   return sorted();
 }
 

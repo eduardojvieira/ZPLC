@@ -36,6 +36,7 @@ import {
   type NativeSimulationInputResult,
   type NativeRuntimeSnapshot,
 } from './nativeProtocol';
+import { ProgramFaultError, vmInfoOf } from './programFault';
 import { isNativeCapabilityProfile, normalizeNativeRuntimeSnapshot } from './runtimeSnapshot';
 
 interface NativeMemoryReadResult {
@@ -238,6 +239,15 @@ function isNativeRuntimeSnapshot(value: unknown): value is NativeRuntimeSnapshot
   );
 }
 
+/** The requests that empty the force table of the runtime, or may, also when they fail (native_runtime_session.c). */
+const MAY_EMPTY_FORCES: ReadonlySet<string> = new Set([
+  'program.load',
+  'execution.start',
+  'execution.stop',
+  'execution.reset',
+  'simulation.clock.set',
+]);
+
 /**
  * The adapter of a simulation session: the protocol of the native runtime over a transport. The transport is the
  * process of the desktop app, or the WebAssembly runtime of wasmRuntime.ts; the runtime says which in its handshake, and
@@ -310,7 +320,10 @@ export class NativeAdapter implements IDebugAdapter {
     }
     const generation = this.sessionGeneration;
     const request = createNativeRequest(this.nextRequestId(), method, params);
-    const result = await this.api.request<TResult>(request);
+    // Every caller passes here, so this is the one place that sees each request that empties the force table (R4-11).
+    const result = await this.api.request<TResult>(request).finally(() => {
+      if (MAY_EMPTY_FORCES.has(method)) this.events.onForcesMayHaveChanged?.();
+    });
     if (!this._connected || generation !== this.sessionGeneration) {
       throw new Error('Native simulator session is no longer active');
     }
@@ -352,13 +365,7 @@ export class NativeAdapter implements IDebugAdapter {
     };
     this.syncProgramGeneration(snapshot);
     this.setState(normalizedSnapshot.state);
-    this.events.onInfoUpdate?.({
-      pc: snapshot.focused_vm.pc,
-      sp: snapshot.focused_vm.sp,
-      halted: snapshot.focused_vm.halted,
-      cycles: snapshot.stats.cycles,
-      error: snapshot.focused_vm.error,
-    });
+    this.events.onInfoUpdate?.(vmInfoOf(snapshot));
     this.events.onRuntimeSnapshot?.(normalizedSnapshot);
     return normalizedSnapshot;
   }
@@ -395,6 +402,12 @@ export class NativeAdapter implements IDebugAdapter {
           this.events.onBreakpointHit?.(snapshot.focused_vm.pc);
         }
       }
+      // The runtime latched a fault and runs no more scans: its status says which fault, and of which task.
+      if (event.method === 'runtime.error') {
+        void this.getRuntimeSnapshot().catch(() => {
+          if (this._connected && generation === this.sessionGeneration) this.setState('error');
+        });
+      }
       if (event.method === 'capability.updated') {
         this.capabilityProfile = isNativeCapabilityProfile(event.params) ? event.params : null;
         this.events.onCapabilitiesChange?.();
@@ -413,6 +426,7 @@ export class NativeAdapter implements IDebugAdapter {
         this.sessionGeneration += 1;
         this.setState('disconnected');
         this.events.onError?.('Native simulator session exited');
+        this.events.onSessionLost?.();
       }
     });
   }
@@ -510,6 +524,7 @@ export class NativeAdapter implements IDebugAdapter {
       message: `Loading ${bytecode.length} bytes into native simulator`,
     });
 
+    if (this._state === 'error') await this.leaveFault();
     const result = await this.request<unknown>('program.load', {
       bytecode_hex: bytesToHex(bytecode),
     });
@@ -534,14 +549,38 @@ export class NativeAdapter implements IDebugAdapter {
     }
   }
 
+  /**
+   * The runtime keeps a fault latched until a reset and refuses to load, run or step before it. What asks for a new run therefore
+   * resets first (a cold restart, as the reset of the person is); the reset empties the breakpoint table, which is put back.
+   */
+  private async leaveFault(): Promise<void> {
+    const breakpoints = await this.getBreakpoints().catch(() => []);
+    await this.reset();
+    for (const pc of breakpoints) await this.setBreakpoint(pc);
+  }
+
+  /** A scan that the person or a plant asked for. When it ends in a fault, the error says which one. */
+  private async requestScan(method: string, params?: Record<string, unknown>): Promise<NativeRuntimeSnapshot> {
+    try {
+      return await this.request<NativeRuntimeSnapshot>(method, params);
+    } catch (error) {
+      const snapshot = await this.request<NativeRuntimeSnapshot>('status.get').catch(() => null);
+      if (!isNativeRuntimeSnapshot(snapshot) || snapshot.state !== 'error') throw error;
+      this.publishSnapshot(snapshot, this.sessionGeneration);
+      throw new ProgramFaultError(error instanceof Error ? error.message : String(error), vmInfoOf(snapshot));
+    }
+  }
+
   async start(): Promise<void> {
+    if (this._state === 'error') await this.leaveFault();
     this.runStartMs = null;
     await this.requestThenRun('execution.start');
   }
 
   async stop(): Promise<void> {
     await this.request('execution.stop');
-    this.setState('idle');
+    // Stop leaves a latched fault as it is
+    if (this._state !== 'error') this.setState('idle');
   }
 
   async pause(): Promise<void> {
@@ -556,9 +595,10 @@ export class NativeAdapter implements IDebugAdapter {
   }
 
   async step(): Promise<void> {
+    if (this._state === 'error') await this.leaveFault();
     if (this._state === 'idle') this.runStartMs = null;
     const generation = this.sessionGeneration;
-    const snapshot = await this.request<NativeRuntimeSnapshot>('execution.step');
+    const snapshot = await this.requestScan('execution.step');
     const normalizedSnapshot = this.publishSnapshot(snapshot, generation);
     this.events.onStepComplete?.(normalizedSnapshot.focusedVm?.pc ?? 0);
   }
@@ -569,7 +609,7 @@ export class NativeAdapter implements IDebugAdapter {
     }
     const generation = this.sessionGeneration;
     const params: NativeScenarioStepParams = { at_ms: atMs };
-    const snapshot = await this.request<NativeRuntimeSnapshot>('scenario.step', params);
+    const snapshot = await this.requestScan('scenario.step', params);
     const normalizedSnapshot = this.publishSnapshot(snapshot, generation);
     this.events.onStepComplete?.(normalizedSnapshot.focusedVm?.pc ?? 0);
   }
@@ -577,6 +617,7 @@ export class NativeAdapter implements IDebugAdapter {
   /** Asks the idle session for the scenario (virtual) clock or the free clock; the answer names the clock and the scan interval. */
   async setClockMode(mode: 'virtual' | 'free'): Promise<{ scanIntervalMs: number }> {
     if (mode !== 'virtual' && mode !== 'free') throw new Error('Clock mode must be virtual or free');
+    if (this._state === 'error') await this.leaveFault();
     const generation = this.sessionGeneration;
     const result = await this.request<Record<string, unknown>>('simulation.clock.set', { mode });
     const interval = result?.scan_interval_ms;
@@ -709,13 +750,7 @@ export class NativeAdapter implements IDebugAdapter {
     }
     this.syncProgramGeneration(snapshot);
     this.setState(toVmState(snapshot.state));
-    return {
-      pc: snapshot.focused_vm.pc,
-      sp: snapshot.focused_vm.sp,
-      halted: snapshot.focused_vm.halted,
-      cycles: snapshot.stats.cycles,
-      error: snapshot.focused_vm.error,
-    };
+    return vmInfoOf(snapshot);
   }
 
   async getRuntimeSnapshot(): Promise<RuntimeSnapshot> {

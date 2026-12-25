@@ -6,18 +6,30 @@ const dom = await setupDom();
 await stubProjectLoader();
 await stubMonaco();
 const { DEFAULT_SHELL_STATE, SHELL_STATE_KEY, parseShellState, useShellLayout } = await import('../store/useShellLayout');
-const { useLearnLayout } = await import('../store/useLearnLayout');
+const { applyLessonLayout, useLearnLayout } = await import('../store/useLearnLayout');
+const { reveal } = await import('./reveal');
 const { WorkbenchShell } = await import('./WorkbenchShell');
 const { useCollapsible } = await import('./useCollapsible');
 const { useLearnUi } = await import('../learn/learnUi');
 const { useIDEStore } = await import('../store/useIDEStore');
 const { resetLayoutSizes } = await import('../utils/layoutStorage');
+const { LESSON_INDEX } = await import('../generated/lessonIndex');
 
+const FRESH_LAYOUT = {
+  ...DEFAULT_SHELL_STATE,
+  maximised: false,
+  restoreTo: null,
+  lessonHidPrimary: false,
+  wide: null,
+  secondaryInPrimary: false,
+  lessonShown: false,
+  guideAway: false,
+};
 const StubEditor = () => <div data-testid="stub-editor" />;
 const StubConsole = () => <div data-testid="stub-console" />;
 
 afterEach(() => {
-  useShellLayout.setState({ ...DEFAULT_SHELL_STATE, maximised: false, restoreTo: null, lessonHidPrimary: false });
+  useShellLayout.setState(FRESH_LAYOUT);
 });
 
 /** Gives the group and panels real pixel sizes (the group `groupWidth` wide, changeable) and a ResizeObserver the test flushes by hand. */
@@ -208,6 +220,28 @@ describe('WorkbenchShell secondary sidebar against a transient zero-size layout'
     }
   });
 
+  it('a sidebar keeps its width in pixels when the window grows and shrinks', async () => {
+    const mocks = installLayoutMocks();
+    const width = () => document.getElementById('primary')!.getBoundingClientRect().width;
+    const resize = async (to: number) => {
+      mocks.setGroupWidth(to);
+      await dom.act(async () => mocks.flushResizeObservers());
+      await dom.settle();
+    };
+    try {
+      await mount(mocks);
+      await resize(1366);
+      const before = width();
+      expect(before).toBeGreaterThan(200);
+      await resize(1900);
+      expect(Math.abs(width() - before)).toBeLessThan(3);
+      await resize(1366);
+      expect(Math.abs(width() - before)).toBeLessThan(3);
+    } finally {
+      mocks.restore();
+    }
+  });
+
   it('still follows a drag of the separator that opens a closed sidebar', async () => {
     const mocks = installLayoutMocks();
     try {
@@ -329,6 +363,27 @@ describe('WorkbenchShell sidebar widths', () => {
     expect(panel.size).toBe(360);
   });
 
+  it('UX-023 a sidebar hidden because the window changed its width comes back as wide as it was, not scaled with the window', async () => {
+    const panel = fakePanel(200);
+    const taken: Array<(inPixels: number) => void> = [];
+    const report = (inPixels: number) => taken[0]!(inPixels);
+    const Shell = ({ visible }: { visible: boolean }) => {
+      const take = useCollapsible(panel as never, visible);
+      useEffect(() => void taken.push(take), [take]);
+      return null;
+    };
+    const view = dom.render(<Shell visible />);
+    await dom.settle();
+    report(280);
+    panel.resize('373px'); // the group is wider already, and the library has not kept the width of the panel yet
+    view.rerender(<Shell visible={false} />);
+    await dom.settle();
+    report(0);
+    view.rerender(<Shell visible />);
+    await dom.settle();
+    expect(panel.size).toBe(280);
+  });
+
   it('SHL-015 Reset layout also forgets the width of a hidden sidebar: it is shown again at 280 px', async () => {
     const panel = fakePanel(200);
     const view = dom.render(<Collapsible panel={panel} visible />);
@@ -401,7 +456,7 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
     useShellLayout.getState().showActivity('learn');
   };
   const mount = async () => {
-    useShellLayout.setState({ ...DEFAULT_SHELL_STATE, maximised: false, restoreTo: null, lessonHidPrimary: false });
+    useShellLayout.setState(FRESH_LAYOUT);
     dom.render(<WorkbenchShell EditorArea={StubEditor} Console={StubConsole} debugController={{} as never} />);
     await dom.settle();
   };
@@ -547,11 +602,279 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
     expect(savedPrimary()).toBe(false);
   });
 
-  it('F-029 in the compact shell the primary sidebar holds the Guide during a lesson, so it stays', async () => {
+  /** The sidebar of every Guide on screen, read by its title. */
+  const guides = () =>
+    [...document.querySelectorAll('[id="learn-title"]')].map((title) =>
+      title.closest('[data-sidebar-kind]')?.getAttribute('data-sidebar-kind'),
+    );
+  /** The switch of the compact primary sidebar between the view of the activity and the lesson. */
+  const choose = async (key: 'shell.activity.learn' | 'shell.secondary.lesson') => {
+    const group = dom.screen.getByRole('group', { name: dom.t('shell.primary.secondaryView') });
+    await dom.act(async () =>
+      dom
+        .within(group)
+        .getByRole('button', { name: dom.t(key) })
+        .click(),
+    );
+    await dom.settle();
+  };
+  const REAL = LESSON_INDEX.lessons[0]!.id;
+  const openLesson = async (lessonId = REAL) => {
+    await dom.act(async () => {
+      useLearnUi.setState({ selected: lessonId, workspace: { lessonId, session: useIDEStore.getState().projectSession } } as never);
+      useShellLayout.getState().showActivity('learn');
+    });
+    await dom.settle();
+  };
+  const resize = async (width: number) => {
+    await dom.act(async () => setWidth(width));
+    await dom.settle();
+  };
+
+  it('F-029 in the compact shell the primary sidebar holds the Guide itself when a lesson opens', async () => {
     setWidth(1024);
     await mount();
-    await dom.act(async () => startLesson());
+    await openLesson();
+    expect(guides()).toEqual(['primary']);
+  });
+
+  it('F-029 the lesson stays in sight when the window becomes small while another activity is shown', async () => {
+    setWidth(1440);
+    await mount();
+    await openLesson();
+    await clickRail('project');
+    expect(guides()).toEqual(['secondary']);
+    await resize(1024);
+    expect(guides()).toEqual(['primary']);
+  });
+
+  it('F-029 in the small window the activity that is already chosen, asked for again, takes the place of the lesson', async () => {
+    setWidth(1024);
+    await mount();
+    await openLesson();
+    await clickRail('project');
+    expect(guides()).toEqual([]);
+    await choose('shell.secondary.lesson');
+    expect(guides()).toEqual(['primary']);
+    await clickRail('project');
+    expect(guides()).toEqual([]);
+  });
+
+  it('F-029 shrinking the window moves the Guide to the primary sidebar, and widening takes it back, with no empty panel', async () => {
+    setWidth(1366);
+    await mount();
+    await openLesson();
+    expect(guides()).toEqual(['secondary']);
+    await resize(1024);
+    expect(guides()).toEqual(['primary']);
+    await resize(1366);
+    expect(guides()).toEqual(['secondary']);
+    expect(primary() === null).toBe(true);
+  });
+
+  it('F-029 a lesson opened in the small window has its Guide in place after widening, with no empty panel beside it', async () => {
+    setWidth(1024);
+    await mount();
+    await openLesson();
+    await resize(1366);
+    expect(guides()).toEqual(['secondary']);
+    expect(primary() === null).toBe(true);
+  });
+
+  it('F-029 a Guide closed in the small window stays closed through widening and shrinking, until another lesson opens', async () => {
+    setWidth(1024);
+    await mount();
+    await openLesson();
+    await dom.act(async () => useShellLayout.getState().togglePrimary());
     await dom.settle();
-    expect(primary()).not.toBeNull();
+    for (const width of [1366, 1024]) {
+      await resize(width);
+      expect([width, guides()]).toEqual([width, []]);
+    }
+    await openLesson(LESSON_INDEX.lessons[1]!.id);
+    expect(guides()).toEqual(['primary']);
+  });
+
+  it('F-029 a Guide closed in the wide window is not opened by shrinking it', async () => {
+    setWidth(1366);
+    await mount();
+    await openLesson();
+    await dom.act(async () => useShellLayout.getState().setSecondaryVisible(false));
+    for (const width of [1024, 1366]) {
+      await resize(width);
+      expect([width, guides()]).toEqual([width, []]);
+    }
+  });
+
+  it('F-029 the lesson list chosen in the small window shows the lessons, and is there again after a visit to a wide one', async () => {
+    setWidth(1024);
+    await mount();
+    await openLesson();
+    await choose('shell.activity.learn');
+    expect(guides()).toEqual([]);
+    expect(primary()!.querySelector('[data-learn-outline]')).not.toBeNull();
+    await resize(1366);
+    expect(guides()).toEqual(['secondary']);
+    expect(primary() === null).toBe(true);
+    await resize(1024);
+    expect(guides()).toEqual([]);
+    expect(primary()!.querySelector('[data-learn-outline]')).not.toBeNull();
+    await choose('shell.secondary.lesson');
+    expect(guides()).toEqual(['primary']);
+  });
+
+  it('F-029 the rail shows its activity in place of the Guide in the small window', async () => {
+    setWidth(1024);
+    await mount();
+    await openLesson();
+    await clickRail('search');
+    expect(guides()).toEqual([]);
+    expect(primary()!.querySelector('h2')?.textContent).toBe(dom.t('shell.activity.search'));
+  });
+
+  it('F-029 there is one Guide when the person opens the secondary sidebar in the small window', async () => {
+    setWidth(1024);
+    await mount();
+    await openLesson();
+    await dom.act(async () => useShellLayout.getState().toggleSecondary());
+    await dom.settle();
+    expect(guides()).toEqual(['secondary']);
+  });
+
+  it('F-029 the result of a check and the lesson layout show the Guide in the primary sidebar of the small window, once', async () => {
+    setWidth(1024);
+    await mount();
+    await openLesson();
+    for (const show of [() => reveal('lessonChecked'), () => applyLessonLayout()]) {
+      await dom.act(async () => useShellLayout.getState().setPrimaryVisible(false));
+      await dom.settle();
+      expect(guides()).toEqual([]);
+      await dom.act(async () => show());
+      await dom.settle();
+      expect(guides()).toEqual(['primary']);
+    }
+    await resize(1366);
+    expect(guides()).toEqual(['secondary']);
+  });
+
+  it('F-029 leaving the lesson in the small window brings the view of the activity back', async () => {
+    setWidth(1024);
+    await mount();
+    await openLesson();
+    await dom.act(async () => useIDEStore.setState({ projectSession: useIDEStore.getState().projectSession + 1 }));
+    await dom.settle();
+    expect(primary()!.querySelector('h2')?.textContent).toBe(dom.t('shell.activity.learn'));
+  });
+
+  it('UX-023 a visit to the small window keeps the sidebars of the wide one, on screen and in what the next launch reads', async () => {
+    setWidth(1366);
+    await mount();
+    await dom.act(async () => {
+      useShellLayout.getState().setSecondaryVisible(true);
+      useShellLayout.getState().setPrimaryVisible(false);
+    });
+    await resize(1024);
+    expect(useShellLayout.getState().secondaryVisible).toBe(false);
+    const saved = parseShellState(localStorage.getItem(SHELL_STATE_KEY));
+    expect([saved.primaryVisible, saved.secondaryVisible]).toEqual([false, true]);
+    await resize(1366);
+    const { primaryVisible, secondaryVisible } = useShellLayout.getState();
+    expect([primaryVisible, secondaryVisible]).toEqual([false, true]);
+  });
+
+  const ASKED: Array<[string, () => void]> = [
+    ['Lesson layout', () => applyLessonLayout()],
+    ['a check', () => reveal('lessonChecked')],
+    [
+      'closing and opening its sidebar',
+      () => {
+        useShellLayout.getState().toggleSecondary();
+        useShellLayout.getState().toggleSecondary();
+      },
+    ],
+    ['the shell showing its sidebar', () => useShellLayout.getState().setSecondaryVisible(true)],
+  ];
+  it.each(ASKED)('F-029 a Guide asked for in the wide window with %s goes to the small one, whatever was there', async (_, ask) => {
+    setWidth(1024);
+    await mount();
+    await openLesson();
+    await clickRail('project');
+    await resize(1366);
+    expect(guides()).toEqual(['secondary']);
+    await dom.act(async () => ask());
+    await dom.settle();
+    await resize(1024);
+    expect(guides()).toEqual(['primary']);
+  });
+
+  it('F-029 another lesson shows its Guide in the small window after another view was taken during the last one', async () => {
+    setWidth(1024);
+    await mount();
+    await openLesson();
+    await clickRail('project');
+    await resize(1366);
+    await openLesson(LESSON_INDEX.lessons[1]!.id);
+    await resize(1024);
+    expect(guides()).toEqual(['primary']);
+  });
+
+  it('F-029 Restore the starter shows the Guide, in the small window and in the wide one', async () => {
+    setWidth(1024);
+    await mount();
+    await openLesson();
+    for (const [width, sidebar] of [
+      [1024, 'primary'],
+      [1366, 'secondary'],
+    ] as const) {
+      await resize(width);
+      await dom.act(async () => {
+        useShellLayout.getState().setPrimaryVisible(false);
+        useShellLayout.getState().setSecondaryVisible(false);
+      });
+      await dom.settle();
+      expect([width, guides()]).toEqual([width, []]);
+      await reopenLesson(REAL);
+      expect([width, guides()]).toEqual([width, [sidebar]]);
+    }
+  });
+
+  it('XR-10 the hide of the lesson is not saved from the small window either', async () => {
+    setWidth(1366);
+    await mount();
+    await openLesson();
+    await resize(1024);
+    await dom.act(async () => useShellLayout.getState().setNavigatorMode('files'));
+    expect(savedPrimary()).toBe(true);
+  });
+
+  it('SHL-007 a new window width while maximised keeps it maximised, and the Guide is in place afterwards', async () => {
+    setWidth(1366);
+    await mount();
+    await openLesson();
+    for (const [width, sidebar] of [
+      [1024, 'primary'],
+      [1366, 'secondary'],
+    ] as const) {
+      await dom.act(async () => useShellLayout.getState().maximise(false));
+      await resize(width);
+      expect([width, guides()]).toEqual([width, []]);
+      await dom.act(async () => void useShellLayout.getState().leaveMaximise());
+      await dom.settle();
+      expect([width, guides()]).toEqual([width, [sidebar]]);
+    }
+  });
+
+  it('SHL-015 Reset layout in the small window is the layout of the wide one too', async () => {
+    setWidth(1366);
+    await mount();
+    await dom.act(async () => {
+      useShellLayout.getState().setPrimaryVisible(false);
+      useShellLayout.getState().setSecondaryVisible(true);
+    });
+    await resize(1024);
+    await dom.act(async () => useShellLayout.getState().reset());
+    await resize(1366);
+    const { primaryVisible, secondaryVisible } = useShellLayout.getState();
+    expect([primaryVisible, secondaryVisible]).toEqual([DEFAULT_SHELL_STATE.primaryVisible, DEFAULT_SHELL_STATE.secondaryVisible]);
   });
 });

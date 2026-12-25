@@ -174,6 +174,10 @@ export interface IDEState {
   /** True when an outside reload invalidated markers from the last build and no build has run since. */
   compilerResultsFromEarlierBuild: boolean;
   compilerRunId: number;
+  /** The runs `from` to `to` found the same sources: a build, or cleared messages, starts a run and changes no source. */
+  sameSourceRuns?: { from: number; to: number };
+  /** The debug map of the last successful build and the run that made it; read it with `debugMapOfSources`. */
+  builtProgram: { debugMap: DebugMap; compilerRunId: number } | null;
   compilerNavigationTarget: CompilerNavigationTarget | null;
   /** Current editor-only ST syntax result. It is not compiler/build evidence. */
   stBufferDiagnostics: STBufferDiagnostics | null;
@@ -213,7 +217,7 @@ export interface IDEState {
   getExampleProjects: () => ProjectInfo[];
   closeProject: (options?: CloseProjectOptions) => boolean;
   updateProjectConfig: (updates: Partial<ZPLCProjectConfig>) => void;
-  saveProjectConfig: () => Promise<void>;
+  saveProjectConfig: (options?: { quiet?: boolean }) => Promise<void>;
   linkWorkspaceScenarios: (workspaceId: string, expectedProjectSession: number) => boolean;
   recordCanonicalWorkspaceBuildEvidence: (evidence: CanonicalWorkspaceBuildEvidence) => boolean;
 
@@ -222,7 +226,8 @@ export interface IDEState {
   refreshFileTree: () => Promise<void>;
 
   // Actions - Files
-  openFile: (fileId: string) => Promise<void>;
+  /** `behind` opens the tab and leaves the active document where it is. */
+  openFile: (fileId: string, options?: { behind?: boolean }) => Promise<void>;
   /** `quiet` (autosave) writes the file without the "Saved" line in Output; a failure is always reported. */
   saveFile: (fileId: string, options?: { quiet?: boolean }) => Promise<boolean>;
   saveAllFiles: (options?: { quiet?: boolean }) => Promise<void>;

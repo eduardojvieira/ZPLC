@@ -111,6 +111,7 @@ const modelOf = (path: string, text: string) => {
     getLineMaxColumn: (line: number) => (rows[line - 1]?.length ?? 0) + 1,
     getWordUntilPosition: (position: { column: number }) => ({ startColumn: position.column, endColumn: position.column, word: '' }),
     getWordAtPosition: () => null,
+    onDidChangeContent: () => ({ dispose() {} }),
   };
 };
 const live = { isCancellationRequested: false };
@@ -119,6 +120,7 @@ const cancelled = { isCancellationRequested: true };
 function setup(extra: Partial<ProjectBridge> = {}) {
   const written = new Map<string, string>();
   const opened: Array<[string, number, number]> = [];
+  const ended: Array<{ title: string; reason: string } | null> = [];
   const bridge: ProjectBridge = {
     indentSize: () => 2,
     readFile: async (path) => FILES.find((file) => file.path === path)?.content,
@@ -130,12 +132,13 @@ function setup(extra: Partial<ProjectBridge> = {}) {
       opened.push([path, line, column]);
       return true;
     },
-    otherFilesMentioning: () => [],
+    otherFiles: async () => [],
+    renameEnded: (problem) => void ended.push(problem),
     ...extra,
   };
   const fake = fakeMonaco();
   registerSTProviders(fake.monaco, bridge);
-  return { ...fake, written, opened, bridge };
+  return { ...fake, written, opened, ended, bridge };
 }
 
 beforeEach(() => setCurrentProject(FILES, 7));
@@ -298,6 +301,42 @@ describe('the language service providers (LNG-015, LNG-016)', () => {
     expect(written.get('src/main.st')).not.toContain('M.Running');
   });
 
+  it(
+    'undo in the text of a rename takes back the other files, and redo renames them again; a file changed since stays ' + '(SU-35)',
+    async () => {
+      const { providers, written, ended } = setup({ readFile: async (path) => written.get(path) ?? files[path] });
+      const files: Record<string, string> = { 'src/main.st': MAIN, 'src/lib/blocks.st': LIB };
+      let text = LIB;
+      let changed: (event: { isUndoing: boolean; isRedoing: boolean }) => void = () => undefined;
+      const model = {
+        ...modelOf('src/lib/blocks.st', LIB),
+        getValue: () => text,
+        onDidChangeContent: (listener: typeof changed) => ((changed = listener), { dispose() {} }),
+      };
+      await call(providers.rename!, 'provideRenameEdits', model, at(LIB, 'Running :'), 'IsRunning', live);
+      const renamed = written.get('src/main.st')!;
+      const change = async (next: string, isUndoing: boolean) => {
+        text = next;
+        changed({ isUndoing, isRedoing: !isUndoing });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      };
+      await change(LIB, true);
+      expect(written.get('src/main.st')).toBe(MAIN);
+      await change(LIB.replaceAll('Running', 'IsRunning'), false);
+      expect(written.get('src/main.st')).toBe(renamed);
+      expect(ended).toEqual([null, null, null]);
+      written.set('src/main.st', `${renamed}(* mine *)`);
+      await change(LIB, true);
+      expect(written.get('src/main.st')).toContain('(* mine *)');
+      // the two files name the member in two ways now: the person is told which file, and what to change in it
+      expect(ended.at(-1)).toEqual({
+        title: 'IsRunning is still in other files',
+        reason:
+          'These files changed after the rename, so they were left as they are: src/main.st. Change IsRunning to Running in them by hand.',
+      });
+    },
+  );
+
   it('refuses a rename that could change what a name means, with the reason', async () => {
     const { providers, written } = setup();
     const model = modelOf('src/main.st', MAIN);
@@ -310,19 +349,47 @@ describe('the language service providers (LNG-015, LNG-016)', () => {
     expect(written.size).toBe(0);
   });
 
-  it('refuses a rename of a name that a diagram of the project mentions, naming the file', async () => {
-    const { providers, written } = setup({ otherFilesMentioning: () => ['src/main.ld.json'] });
+  it('follows a variable into the scenarios of the project, and undo takes them back', async () => {
+    const scenario = '{ "expectations": [{ "condition": { "Main.Count": true, "Other.Count": true } }] }';
+    const texts: Record<string, string> = { 'tests/a.scenario.json': scenario };
+    const { providers, written } = setup({
+      otherFiles: async () => [{ path: 'tests/a.scenario.json', language: 'JSON', content: scenario }],
+      readFile: async (path) => written.get(path) ?? texts[path],
+    });
+    let text = MAIN;
+    let changed: (event: { isUndoing: boolean; isRedoing: boolean }) => void = () => undefined;
+    const model = {
+      ...modelOf('src/main.st', MAIN),
+      getValue: () => text,
+      onDidChangeContent: (listener: typeof changed) => ((changed = listener), { dispose() {} }),
+    };
+    await call(providers.rename!, 'provideRenameEdits', model, at(MAIN, 'Count : INT'), 'Total', live);
+    expect(written.get('tests/a.scenario.json')).toBe(scenario.replace('Main.Count', 'Main.Total'));
+    text = MAIN;
+    changed({ isUndoing: true, isRedoing: false });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(written.get('tests/a.scenario.json')).toBe(scenario);
+  });
+
+  it('refuses a rename that a file of the project cannot follow, naming the file', async () => {
+    const { providers, written, ended } = setup({
+      otherFiles: async () => [
+        { path: 'zplc.json', language: 'JSON', content: '{ "communication": { "tags": [{ "symbol": "Main.Count" }] } }' },
+      ],
+    });
     const model = modelOf('src/main.st', MAIN);
     const edit = (await call(providers.rename!, 'provideRenameEdits', model, at(MAIN, 'Count : INT'), 'Total', live)) as {
       rejectReason?: string;
     };
-    expect(edit.rejectReason).toContain('src/main.ld.json');
+    expect(edit.rejectReason).toContain('zplc.json');
+    // the standalone editor only logs the reason: the application is told, and shows it
+    expect(ended.map((one) => one?.reason)).toEqual([edit.rejectReason]);
     expect(written.size).toBe(0);
   });
 });
 
 describe('the project-wide navigation keys (FND-004)', () => {
-  it('FND-004 F12 and Shift+F12 are editor actions that run the find commands', () => {
+  it('FND-004 F12 and Shift+F12 are editor actions that run the find commands', async () => {
     resetCommandsForTest();
     const ran: string[] = [];
     bindCommands({ 'edit.goToDefinition': () => void ran.push('definition'), 'edit.findAllReferences': () => void ran.push('references') });
@@ -336,7 +403,12 @@ describe('the project-wide navigation keys (FND-004)', () => {
     let created: ((made: typeof editor) => void) | undefined;
     monaco.editor!.onDidCreateEditor = (listener: typeof created) => void (created = listener);
     registerSTProviders(fake.monaco, setup().bridge);
-    created!(editor); // an editor made later gets them too
+    // an editor made later gets them too: Monaco announces it before it can take a key, and announces small ones that never can
+    let ready = false;
+    created!({ addAction: (action) => void (ready && added.push(action)) });
+    created!({} as typeof editor);
+    ready = true;
+    await Promise.resolve();
     // the keyed actions: the context-menu question to the Assistant (AIX-003) takes no key
     const keyed = added.filter((action) => action.keybindings !== undefined);
     expect(keyed.map((action) => [action.id, action.keybindings])).toEqual([

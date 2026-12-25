@@ -20,7 +20,7 @@ Secuencie un carro con pinza usando finales de carrera y la señal de agarre par
 - Nivel: Avanzado
 - Tiempo estimado: 40 minutos
 - Lenguajes: LD
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Transferencia entre cintas](../../plant/scenes/belt-to-belt-transfer.md)
 - Requisitos previos: [plant-counted-queue](./plant-counted-queue.md)

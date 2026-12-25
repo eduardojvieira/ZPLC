@@ -7,7 +7,7 @@
   },
   "es": {
     "name": "Elevador con apilado",
-    "goal": "Reúna hasta cinco piezas en una caja con un elevador. Una caja espera en el centro del elevador, el elevador sube hasta el alimentador, las piezas se alimentan una a una y se cuentan dentro de la caja, y la caja llena se baja y sale.",
+    "goal": "Reúna hasta cinco piezas en un cajón con un elevador. Un cajón espera en el centro del elevador, el elevador sube hasta el alimentador, las piezas se alimentan una a una y se cuentan dentro del cajón, y el cajón lleno se baja y sale.",
     "teaches": "Una secuencia de movimientos del elevador con una cuenta, en la que el programa espera cada interruptor de posición antes del movimiento siguiente."
   }
 }

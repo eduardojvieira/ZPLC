@@ -457,6 +457,15 @@ export class ConnectionManager {
     }
   }
 
+  /** Reads the status now, not at the next pass: a device that pushes its state says that it faulted, and only the status says why. */
+  refreshStatus(): void {
+    // a pass in flight can have read the status of before
+    if (this.pollInFlight) this.pollAgain = true;
+    else if (this.adapter) void this.poll(this.generation, this.adapter);
+  }
+
+  private pollAgain = false;
+
   private async poll(generation: number, adapter: SerialAdapter): Promise<void> {
     if (!this.isCurrent(generation, adapter) || !this.connected || this._passthroughMode || this.pollInFlight) {
       return;
@@ -481,6 +490,10 @@ export class ConnectionManager {
       console.debug('Poll error:', e);
     } finally {
       this.pollInFlight = false;
+      if (this.pollAgain) {
+        this.pollAgain = false;
+        this.refreshStatus();
+      }
     }
   }
 

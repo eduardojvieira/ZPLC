@@ -207,8 +207,23 @@ describe('one notice per composite action (FLW-013, FLW-001)', () => {
     expect(list.map((entry) => entry.id)).toEqual(['b']);
   });
 
+  it('a build that succeeds takes the failed build away, and a run that succeeds both; a failed run of a program that builds stays', () => {
+    const failed = (kind: 'build' | 'run', details: 'problems' | 'output') => ({
+      kind,
+      status: 'error' as const,
+      title: 'Failed',
+      details,
+    });
+    const after = (failure: ReturnType<typeof failed>, kind: 'build' | 'run') =>
+      finishNotification(finishNotification([], 'a', failure, t0), 'b', ok(kind, 'Good'), t0 + 1).map((entry) => entry.id);
+    expect(after(failed('build', 'problems'), 'build')).toEqual(['b']);
+    expect(after(failed('run', 'problems'), 'build')).toEqual(['b']);
+    expect(after(failed('run', 'output'), 'build')).toEqual(['a', 'b']);
+    expect(after(failed('run', 'output'), 'run')).toEqual(['b']);
+  });
+
   it('FLW-013 a failure stays until dismissed and is not replaced by a success', () => {
-    let list = finishNotification([], 'a', { kind: 'build', status: 'error', title: 'Build failed', details: 'problems' }, t0);
+    let list = finishNotification([], 'a', { kind: 'save', status: 'error', title: 'Save failed', details: 'output' }, t0);
     list = finishNotification(list, 'b', ok('build', 'Build succeeded'), t0 + 1);
     list = finishNotification(list, 'c', ok('run', 'Running'), t0 + 2);
     expect(list.map((entry) => entry.id)).toEqual(['a', 'c']);

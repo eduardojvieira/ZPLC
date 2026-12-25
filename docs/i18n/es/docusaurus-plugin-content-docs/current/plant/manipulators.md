@@ -1,25 +1,25 @@
 ---
 title: 'Manipuladores y agarre'
 sidebar_label: 'Cómo funcionan los manipuladores'
-description: 'Cómo se mueven y sujetan elementos el manipulador de dos ejes, el pórtico y el paletizador de capas en la planta: ejes, variantes digital y numérica, reglas de agarre, hechos y fallas.'
+description: 'Cómo se mueven y sujetan piezas el manipulador de dos ejes, el pórtico y el paletizador de capas en la planta: ejes, variantes digital y numérica, reglas de agarre, hechos y fallas.'
 tags: [plant, reference]
 ---
 
 # Manipuladores y agarre
 
-Un manipulador mueve una placa a lo largo de uno, dos o tres ejes y sujeta un elemento con ella. La planta tiene tres: el `pick-place` de dos ejes, el `gantry` de tres ejes y la estación `layer-palletizer`. La [referencia de piezas](./parts.md) lista cada ajuste, señal y acción de falla; esta página explica cómo trabajan juntos.
+Un manipulador mueve una placa a lo largo de uno, dos o tres ejes y sujeta una pieza con ella. La planta tiene tres: el `pick-place` de dos ejes, el `gantry` de tres ejes y la estación `layer-palletizer`. La [referencia de componentes](./parts.md) lista cada ajuste, señal y acción de falla; esta página explica cómo trabajan juntos.
 
 ## Ejes
 
 Todos los manipuladores usan las mismas tres letras.
 
-- **X** corre a lo largo de la pieza, en la dirección a la que ella mira. `rotationYDeg` la gira.
+- **X** corre a lo largo del componente, en la dirección a la que ella mira. `rotationYDeg` la gira.
 - **Y** es vertical, hacia arriba.
-- **Z** corre a través de la pieza. Solo el pórtico la tiene.
+- **Z** corre a través del componente. Solo el pórtico la tiene.
 
-La posición de la pieza es el punto del piso bajo la placa cuando todos los ejes están en 0. La cara inferior de la placa queda a la altura de la pieza más la posición Y. La posición de un eje va de 0 a su carrera (`strokeXM`, `strokeYM`, `strokeZM`) y nunca sale de ese rango.
+La posición del componente es el punto del piso bajo la placa cuando todos los ejes están en 0. La cara inferior de la placa queda a la altura del componente más la posición Y. La posición de un eje va de 0 a su carrera (`strokeXM`, `strokeYM`, `strokeZM`) y nunca sale de ese rango.
 
-La placa es el único cuerpo de un manipulador: una caja de 0,3 por 0,03 por 0,2 m. El bastidor y la viga que dibuja la vista 3D no chocan con nada. Es un límite conocido: una placa puede atravesar su propio bastidor sin dejar rastro, y un elemento puede pasar por donde se dibuja el bastidor.
+La placa es el único cuerpo de un manipulador: una caja de 0,3 por 0,03 por 0,2 m. El bastidor y la viga que dibuja la vista 3D no chocan con nada. Es un límite conocido: una placa puede atravesar su propio bastidor sin dejar rastro, y una pieza puede pasar por donde se dibuja el bastidor.
 
 ## Cómo se mueve un eje
 
@@ -43,7 +43,7 @@ Ambas variantes tienen además la orden `grip` y el sensor `gripped`.
 
 ### Ejemplo resuelto: un movimiento de dos ejes
 
-Un `pick-place` con la variante numérica y las carreras por defecto (X 1,2 m, Y 0,5 m) toma una caja de 0,3 m que está en X 0 y la deja en X 1. La pieza está a la altura de la superficie bajo la caja.
+Un `pick-place` con la variante numérica y las carreras por defecto (X 1,2 m, Y 0,5 m) toma una caja de 0,3 m que está en X 0 y la deja en X 1. El componente está a la altura de la superficie bajo la caja.
 
 1. `ySet = 0.3`. La cara inferior de la placa baja hasta la cara superior de la caja.
 2. `grip = TRUE`. Cuando `gripped` lee TRUE la caja está sujeta.
@@ -56,42 +56,57 @@ La variante digital hace el mismo recorrido manteniendo `yMinus`, `yPlus` y `xPl
 
 ## Cómo funciona un agarre
 
-En cada paso en que `grip` es TRUE y la pinza sujeta menos elementos de los que puede, busca un elemento para tomar. Los valores de abajo son los **valores actuales de esta versión**. Son valores iniciales del modelo, no propiedades de una pinza real.
+En cada paso en que `grip` es TRUE y la pinza sujeta menos piezas de las que puede, busca una pieza para tomar. Los valores de abajo son los **valores actuales de esta versión**. Son valores iniciales del modelo, no propiedades de una pinza real.
 
-Un elemento se toma cuando se cumple todo lo siguiente.
+Una pieza se toma cuando se cumple todo lo siguiente.
 
-- **Es un elemento de la planta**: una caja, una tarima, una tapa o una base.
-- **Su masa es a lo sumo `maxLoadKg`.** Un elemento más pesado nunca se toma. El paletizador de capas aplica el límite al total de la capa.
-- **No se mueve**: su velocidad relativa a la placa es a lo sumo 0,05 m/s. Un agarre sobre un elemento en movimiento **falla**. Un programa que cierra la pinza sobre una caja que viaja en una cinta debe detener antes la caja, por ejemplo con un tope retráctil.
-- **Está al alcance.** Una placa de _vacío_ toma un elemento cuya cara superior está entre 0,005 m por encima y 0,02 m por debajo de la cara inferior de la placa, con el centro de la placa sobre la huella del elemento. Una _pinza de mordazas_ toma un elemento cuyo centro está a menos de 0,05 m del centro de la placa (o dentro de la placa, si es más ancha) y cuya cara superior está de 0 a 0,25 m bajo la placa, una vez cerradas las mordazas. Las mordazas tardan 0,3 s en cerrarse.
+- **Es una pieza de la planta**: una caja, una tarima, una tapa o una base.
+- **Su masa es a lo sumo `maxLoadKg`.** Una pieza más pesada nunca se toma. El paletizador de capas aplica el límite al total de la capa.
+- **No se mueve**: su velocidad relativa a la placa es a lo sumo 0,05 m/s. Un agarre sobre una pieza en movimiento **falla**. Un programa que cierra la pinza sobre una caja que viaja en una cinta debe detener antes la caja, por ejemplo con un tope retráctil.
+- **Está al alcance.** Una placa de _vacío_ toma una pieza cuya cara superior está entre 0,005 m por encima y 0,02 m por debajo de la cara inferior de la placa, con el centro de la placa sobre la huella de la pieza. Una _pinza de mordazas_ toma una pieza cuyo centro está a menos de 0,05 m del centro de la placa (o dentro de la placa, si es más ancha) y cuya cara superior está de 0 a 0,25 m bajo la placa, una vez cerradas las mordazas. Las mordazas tardan 0,3 s en cerrarse.
 
-Cuando varios elementos están al alcance, la pinza toma el más cercano en el plano horizontal (los que están a menos de 1 mm entre sí cuentan como igual de cercanos), luego el más alto y luego el de menor identificador. El manipulador de dos ejes y el pórtico sujetan un elemento. El paletizador de capas sujeta hasta `columns * rows` elementos.
+Cuando varias piezas están al alcance, la pinza toma la más cercana en el plano horizontal (las que están a menos de 1 mm entre sí cuentan como igual de cercanas), luego la más alta y luego la de menor identificador. El manipulador de dos ejes y el pórtico sujetan una pieza. El paletizador de capas sujeta hasta `columns * rows` piezas.
 
-Un elemento sujeto queda fijo a la placa y se mueve con ella. `grip = FALSE` lo suelta con la velocidad que lleve. `gripped` lee TRUE mientras la pinza sujeta al menos un elemento.
+Una pieza sujeta queda fija a la placa y se mueve con ella. `grip = FALSE` la suelta con la velocidad que lleve. `gripped` lee TRUE mientras la pinza sujeta al menos una pieza.
 
 ### Colocado y caído {#colocada-y-caída}
 
-Los hechos cuentan cada elemento una sola vez.
+Los hechos cuentan cada pieza una sola vez.
 
-- **`picked`** cuenta los elementos que la pinza tomó.
-- **`placed`** cuenta un elemento soltado que queda en reposo (velocidad a lo sumo 0,05 m/s) a menos de 0,01 m de la superficie que tiene debajo, durante 100 ms, dentro de los 3 s siguientes a la suelta.
-- **`drops`** cuenta el resto: un elemento soltado a más de 0,05 m sobre la superficie que tiene debajo, un elemento que no se asienta en 3 s, un elemento que sale de la planta y cada elemento que suelta la falla `dropLoad`.
+- **`picked`** cuenta las piezas que la pinza tomó.
+- **`placed`** cuenta una pieza soltada que queda en reposo (velocidad a lo sumo 0,05 m/s) a menos de 0,01 m de la superficie que tiene debajo, durante 100 ms, dentro de los 3 s siguientes a la suelta.
+- **`drops`** cuenta el resto: una pieza soltada a más de 0,05 m sobre la superficie que tiene debajo, una pieza que no se asienta en 3 s, una pieza que sale de la planta y cada pieza que suelta la falla `dropLoad`.
 
-Un elemento en reposo sobre el piso nunca cuenta como colocado, así que una caja soltada al piso es una caída aunque termine en reposo. Una caída nunca es también una colocación.
+Una pieza en reposo sobre el piso nunca cuenta como colocado, así que una caja soltada al piso es una caída aunque termine en reposo. Una caída nunca es también una colocación.
 
 ## Hechos
 
 | Hecho                       | Significado                                                                                              |
 | --------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `picked:<Nombre>`           | Elementos que tomó la pieza `<Nombre>`.                                                                  |
-| `placed:<Nombre>`           | Elementos que dejó y que quedaron en reposo.                                                             |
-| `drops:<Nombre>`            | Elementos que dejó caer.                                                                                 |
+| `picked:<Nombre>`           | Piezas que tomó el componente `<Nombre>`.                                                                |
+| `placed:<Nombre>`           | Piezas que dejó y que quedaron en reposo.                                                                |
+| `drops:<Nombre>`            | Piezas que dejó caer.                                                                                    |
 | `axis:<Nombre>:x`, `y`, `z` | Posición de cada eje en metros, redondeada a 0,001.                                                      |
+| `itemsDropped`              | Piezas que cayeron al suelo, desde cualquier parte de la planta.                                         |
 | `itemsAssembled`            | Tapas que han reposado sobre una base durante 40 pasos de la planta (0,2 s), centradas a menos de 0,1 m. |
-| `stacked:pallet:<n>`        | Elementos que reposan sobre la tarima número `<n>`, directamente o a través de otros elementos.          |
-| `layers:pallet:<n>`         | Altura de la pila más alta sobre esa tarima, en elementos.                                               |
+| `stacked:pallet:<n>`        | Piezas que reposan sobre la tarima número `<n>`, directamente o a través de otras piezas.                |
+| `layers:pallet:<n>`         | Altura de la pila más alta sobre esa tarima, en piezas.                                                  |
 
-La numeración de las tarimas sigue el orden en que la escena las crea, desde 0. `stacked`, `layers` e `itemsAssembled` describen el estado de la planta, no lo que hizo el programa: leen igual para una tarima que llegó en una cinta que para una que cargó una pinza, ignoran los elementos en movimiento, y un elemento debe reposar sobre su soporte a menos de 5 mm para contar. Cada tarima cuenta un elemento solo cuando al menos el 30 % de la huella del elemento queda sobre su soporte. Un escenario puede comprobar cualquiera de ellos con `fact:`.
+La numeración de las tarimas sigue el orden en que la escena las crea, desde 0. `stacked`, `layers` e `itemsAssembled` describen el estado de la planta, no lo que hizo el programa: leen igual para una tarima que llegó en una cinta que para una que cargó una pinza, ignoran las piezas en movimiento, y una pieza debe reposar sobre su soporte a menos de 5 mm para contar. Cada tarima cuenta una pieza solo cuando al menos el 30 % de la huella de la pieza queda sobre su soporte. Un escenario puede comprobar cualquiera de ellos con `fact:`.
+
+### Piezas en el suelo
+
+`itemsDropped` cuenta una pieza cuando cae al suelo y ningún componente la sostiene, tanto si la soltó una pinza como si salió por el extremo de una cinta. Cada pieza cuenta una sola vez, por mucho que rebote, y se queda donde cayó.
+
+Estos no cuentan:
+
+- una pieza que reposa sobre una tarima, en un cajón, sobre un componente o sobre otra pieza: no toca el suelo;
+- una pieza que una pinza sostiene contra el suelo, hasta que la pinza la suelta;
+- una pieza que está en el suelo desde el comienzo;
+- una pieza que un retirador se lleva antes de que caiga al suelo;
+- una tarima apoyada en el suelo, que es su lugar.
+
+Una pieza o una tarima que cae fuera del suelo de la planta, a 50 m de su centro, también cuenta, y la planta lo retira. Una superficie a menos de 1 cm del suelo cuenta como suelo.
 
 ## El paletizador de capas
 
@@ -100,23 +115,23 @@ El `layer-palletizer` tiene los ejes X y Y y una cabeza de pinza tan ancha como 
 - `layerReady` es TRUE cuando exactamente `columns * rows` cajas están en reposo en la zona.
 - `maxLoadKg` es el límite de la capa completa: la pinza no se cierra sobre una capa que pesa más.
 - La cabeza inicia en su punto más bajo, con Y en 0, así que el programa debe subirla antes de que lleguen las cajas.
-- La tarima va al final del traslado: el centro de la tarima a `strokeXM` a lo largo de la pieza.
+- La tarima va al final del traslado: el centro de la tarima a `strokeXM` a lo largo del componente.
 
 ## Fallas
 
-Un escenario o una persona puede activar estas acciones de falla en una pieza manipuladora. Cada una enseña una comprobación que un programa real necesita.
+Un escenario o una persona puede activar estas acciones de falla en un componente manipulador. Cada una enseña una comprobación que un programa real necesita.
 
-| Acción                       | Efecto                                                                | Qué enseña                                                                |
-| ---------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `stuckX`, `stuckY`, `stuckZ` | Ese eje se detiene donde está; los demás siguen funcionando.          | Comparar la posición o el sensor de límite con lo que el programa ordenó. |
-| `squareStuck`                | El empujador del paletizador se queda donde está.                     | No esperar `squared` para siempre; rendirse con una alarma.               |
-| `gripFail`                   | La pinza nunca toma un elemento; los que ya sujeta se conservan.      | Un agarre es una petición: comprobar `gripped` antes de subir.            |
-| `dropLoad`                   | La pinza suelta todo lo que sujeta y cada elemento cuenta como caída. | Vigilar `gripped` durante el traslado, no solo al inicio.                 |
-| `grippedStuckOn`             | `gripped` lee TRUE aunque no sujete nada.                             | Un sensor puede mentir: confirmar con la posición y la cuenta.            |
-| `grippedStuckOff`            | `gripped` lee FALSE aunque sujete.                                    | Lo mismo, en el otro sentido.                                             |
-| `layerReadyStuckOff`         | `layerReady` lee FALSE con una capa completa.                         | Un paso que espera un solo sensor necesita un límite de tiempo.           |
+| Acción                       | Efecto                                                             | Qué enseña                                                                |
+| ---------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `stuckX`, `stuckY`, `stuckZ` | Ese eje se detiene donde está; los demás siguen funcionando.       | Comparar la posición o el sensor de límite con lo que el programa ordenó. |
+| `squareStuck`                | El empujador del paletizador se queda donde está.                  | No esperar `squared` para siempre; rendirse con una alarma.               |
+| `gripFail`                   | La pinza nunca toma una pieza; las que ya sujeta se conservan.     | Un agarre es una petición: comprobar `gripped` antes de subir.            |
+| `dropLoad`                   | La pinza suelta todo lo que sujeta y cada pieza cuenta como caída. | Vigilar `gripped` durante el traslado, no solo al inicio.                 |
+| `grippedStuckOn`             | `gripped` lee TRUE aunque no sujete nada.                          | Un sensor puede mentir: confirmar con la posición y la cuenta.            |
+| `grippedStuckOff`            | `gripped` lee FALSE aunque sujete.                                 | Lo mismo, en el otro sentido.                                             |
+| `layerReadyStuckOff`         | `layerReady` lee FALSE con una capa completa.                      | Un paso que espera un solo sensor necesita un límite de tiempo.           |
 
-Una acción que la pieza no tiene se rechaza con un mensaje ubicado.
+Una acción que el componente no tiene se rechaza con un mensaje ubicado.
 
 ## Límites del modelo
 

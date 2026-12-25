@@ -1,5 +1,7 @@
 import { isErrorCode } from '@zplc/compiler';
 import { isSourceElementId } from '../models/sourceElements';
+import { parseLocatedFault } from '../../shared/programFault';
+import { faultText } from '../runtime/programFault';
 import type { FactExpect, ScenarioKind } from '../test-engine';
 import type { CanonicalWorkspaceBuildEvidence, WorkspaceTestArtifact } from '../store/buildEvidence';
 import { t, type MessageKey } from '../i18n';
@@ -11,6 +13,11 @@ export interface WorkspaceTestDiagnostic {
   code: string;
   message: string;
   path?: string;
+  /** Where in the file, for an error of a program. */
+  line?: number;
+  column?: number;
+  /** What the test engine found wrong in a test or a scene file, in its own words. */
+  detail?: string;
 }
 
 export interface WorkspaceTestBuildLink {
@@ -276,6 +283,11 @@ const DIAGNOSTIC_CODES = new Set([
   'SCENE_FACT_UNKNOWN',
   'SCENE_BINDING_INVALID',
 ]);
+/** The program under test stopped with a fault: the message says which one and where (R4-09). */
+const faultMessage = (code: string, value: unknown): string | undefined => {
+  const fault = code === 'RUNTIME_FAILED' ? parseLocatedFault(value) : undefined;
+  return fault && t('fault.test', { fault: faultText(fault, t) });
+};
 const diagnosticMessage = (code: string): string | undefined =>
   DIAGNOSTIC_CODES.has(code) ? t(`testDiag.${code}` as MessageKey) : undefined;
 const invalidDiagnostic = (): WorkspaceTestDiagnostic => ({ code: 'TEST_RESULT_INVALID', message: t('testDiag.resultInvalid') });
@@ -341,15 +353,19 @@ function safePath(value: unknown): string | undefined {
   return segments.some((segment) => segment === '..') ? undefined : value;
 }
 
-/** The compiler's own message (CMP-010 stopgap): plain text of 512 characters at most, else the fixed text. */
-function compilerMessage(value: unknown): string {
+/** Plain text of 512 characters at most. */
+function plainText(value: unknown): string | undefined {
   return typeof value === 'string' &&
     value.length >= 1 &&
     value.length <= 512 &&
     ![...value].some((char) => char < ' ' || char === '\u007f')
     ? value
-    : t('testDiag.COMPILER_MESSAGE_UNAVAILABLE');
+    : undefined;
 }
+/** The compiler's own message (CMP-010 stopgap), else the fixed text. */
+const compilerMessage = (value: unknown): string => plainText(value) ?? t('testDiag.COMPILER_MESSAGE_UNAVAILABLE');
+/** The codes of a file the person wrote, whose `detail` says what is wrong in it. */
+const FILE_CODES = /^(?:TEST_SCENARIO_INVALID|SCENE_\w+)$/;
 
 function diagnostics(value: unknown): WorkspaceTestDiagnostic[] | null {
   const items = array(value);
@@ -358,10 +374,17 @@ function diagnostics(value: unknown): WorkspaceTestDiagnostic[] | null {
   for (const item of items) {
     const diagnostic = record(item);
     if (!diagnostic || typeof diagnostic.code !== 'string' || diagnostic.code.length === 0) return null;
-    const message = isErrorCode(diagnostic.code) ? compilerMessage(diagnostic.message) : diagnosticMessage(diagnostic.code);
+    const message = isErrorCode(diagnostic.code)
+      ? compilerMessage(diagnostic.message)
+      : (faultMessage(diagnostic.code, diagnostic.fault) ?? diagnosticMessage(diagnostic.code));
+    const detail = FILE_CODES.test(diagnostic.code) ? plainText(diagnostic.detail) : undefined;
+    const [line, column] = [safeCompilerLocation(diagnostic.line), safeCompilerLocation(diagnostic.column)];
     result.push({
       ...(message ? { code: diagnostic.code, message } : invalidDiagnostic()),
       ...(safePath(diagnostic.path) ? { path: safePath(diagnostic.path) } : {}),
+      ...(line ? { line } : {}),
+      ...(column ? { column } : {}),
+      ...(detail ? { detail } : {}),
     });
   }
   return result;
@@ -387,8 +410,6 @@ export function presentWorkspaceCompileResult(value: unknown): WorkspaceCompileP
         const raw = rawDiagnostics ? record(rawDiagnostics[index]) : null;
         return {
           ...diagnostic,
-          ...(safeCompilerLocation(raw?.line) ? { line: safeCompilerLocation(raw?.line) } : {}),
-          ...(safeCompilerLocation(raw?.column) ? { column: safeCompilerLocation(raw?.column) } : {}),
           ...(isSourceElementId(raw?.element) ? { element: raw.element } : {}),
         };
       }),
@@ -1226,9 +1247,15 @@ export function presentWorkspaceTestResult(value: unknown): WorkspaceTestPresent
     return { kind: 'cancelled', message: t('testDiag.runCancelled'), diagnostics: evidence.diagnostics, artifacts: [], hasEvidence: false };
   if (codes.has('TEST_TIMEOUT'))
     return { kind: 'timeout', message: t('testDiag.runTimeout'), diagnostics: evidence.diagnostics, artifacts: [], hasEvidence: false };
-  if (codes.has('SIMULATOR_UNAVAILABLE') || codes.has('RUNTIME_FAILED')) {
-    return unavailable(evidence);
+  const stopped = evidence.diagnostics.findIndex((diagnostic) => diagnostic.code === 'RUNTIME_FAILED');
+  if (stopped >= 0 && !codes.has('SIMULATOR_UNAVAILABLE')) {
+    const { message } = evidence.diagnostics[stopped]!;
+    const raw = record(array(record(result.evidence)?.diagnostics)?.[stopped]);
+    return parseLocatedFault(raw?.fault)
+      ? { kind: 'invalid', message, ...evidence, hasEvidence: false }
+      : { ...unavailable(evidence), message };
   }
+  if (codes.has('SIMULATOR_UNAVAILABLE')) return unavailable(evidence);
   if (codes.has('SCENARIO_ASSERTION_FAILED')) {
     const safePreview = previewForFailure(result.preview, evidence);
     const identity = savedTestInputIdentity(result.savedTestInputIdentity, evidence);
@@ -1245,7 +1272,11 @@ export function presentWorkspaceTestResult(value: unknown): WorkspaceTestPresent
   }
   return {
     kind: 'invalid',
-    message: t('testDiag.couldNotRun'),
+    message: evidence.diagnostics.some(({ code }) => isErrorCode(code))
+      ? t('testDiag.doesNotBuild')
+      : evidence.diagnostics.some(({ code }) => FILE_CODES.test(code))
+        ? t('testDiag.fileError')
+        : t('testDiag.couldNotRun', { reason: evidence.diagnostics[0]!.message }),
     ...evidence,
     hasEvidence: evidence.artifacts.some((artifact) => artifact.kind === 'trace'),
   };

@@ -57,7 +57,7 @@ La llave del supervisor es la salida de una parada en esta máquina. La práctic
 - Llegar al paso de falla desde solo algunos de los pasos de trabajo. Un paso sin transición hacia él no puede reaccionar a la falla.
 
 > [!NOTE]
-> Un diagrama muestra el orden de una máquina, no su protección. Una protección o una parada de emergencia se cablea para que detenga la máquina sea cual sea el paso activo.
+> Un diagrama muestra el orden de una máquina, no su protección. Una protección o un paro de emergencia se cablea para que detenga la máquina sea cual sea el paso activo.
 
 ## Compruébelo usted
 

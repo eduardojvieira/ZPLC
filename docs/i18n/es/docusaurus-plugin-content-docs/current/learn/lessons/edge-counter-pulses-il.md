@@ -20,7 +20,7 @@ Llame a un contador CTU desde lista de instrucciones para contar tres pulsos dis
 - Nivel: Fundamentos
 - Tiempo estimado: 15 minutos
 - Lenguajes: IL
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [edge-counter-pulses](./edge-counter-pulses.md), [boolean-logic-two-hand-guard-il](./boolean-logic-two-hand-guard-il.md)

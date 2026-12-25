@@ -20,7 +20,7 @@ Divida una línea en un bloque de función por máquina y envíe piezas alternas
 - Nivel: Avanzado
 - Tiempo estimado: 50 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Línea de producción balanceada](../../plant/scenes/balanced-production-line.md)
 - Requisitos previos: [function-block-pump-pair](./function-block-pump-pair.md), [plant-lift-stacking](./plant-lift-stacking.md)

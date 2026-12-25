@@ -36,6 +36,8 @@ export interface VMInfo {
   cycles: number;
   /** Last error code (0 = no error) */
   error: number;
+  /** Why the runtime latched a fault, in its own word (`vm_fault`, `deadline_miss`); `pc` and `error` are then of the task that faulted. */
+  fault?: string;
   /** Top of stack value (if sp > 0) */
   tos?: number;
 }
@@ -177,6 +179,8 @@ export interface DebugAdapterEvents {
   onGpioChange?: (channel: number, value: number) => void;
   /** Called when an error occurs */
   onError?: (message: string) => void;
+  /** Called when the simulator ended by itself, and nobody asked for it */
+  onSessionLost?: () => void;
   /** Called when VM info is updated */
   onInfoUpdate?: (info: VMInfo) => void;
   /** Called when execution hits a breakpoint */
@@ -187,6 +191,11 @@ export interface DebugAdapterEvents {
   onSerialData?: (line: string) => void;
   /** Called when a normalized runtime snapshot becomes available */
   onRuntimeSnapshot?: (snapshot: RuntimeSnapshot) => void;
+  /**
+   * Called after a request that can empty the force table of the runtime (a run, a stop, a reset, a load, a change of clock), whoever
+   * asked for it: the controller, the session of a plant, or the adapter itself to leave a fault.
+   */
+  onForcesMayHaveChanged?: () => void;
   /** Called when adapter capability state changes */
   onCapabilitiesChange?: () => void;
 }

@@ -12,24 +12,30 @@
 import { useEffect } from 'react';
 
 import { parseLessonCheckAnswer } from '../../electron/lessonCheckProtocol';
+import { isMirroredErrorCode } from '../../electron/errorCodes.generated';
 import type { GradeRecord } from '../../shared/learnProgressModel';
+import type { LocatedFault } from '../../shared/programFault';
 import { workspaceFailure, type WorkspaceRefusal } from '../../shared/workspaceRefusal';
 import type { LearnLessonGrade } from '../components/learnLesson';
 import { LESSON_INDEX } from '../generated/lessonIndex';
 import { shownProjectBridge } from '../ipc/shownProjectBridge';
+import { runCommand } from '../commands/bus';
 import { recordRefusal, refusalWords, useWaitingOperations } from '../ipc/workspaceTurn';
 import { prepareProjectTestRun, type RunRefusal } from '../projectTests/runProjectTests';
 import { sayTests, useProjectTests } from '../projectTests/useProjectTests';
-import { t, tn } from '../i18n';
+import { t, tn, type Translator } from '../i18n';
+import { faultText } from '../runtime/programFault';
 import { useSceneUnsaved } from '../plant/editSession';
+import { useNotifications } from '../store/notifications';
 import { useIDEStore } from '../store/useIDEStore';
 import { linkProjectWorkspace } from '../utils/workspaceTestLink';
 import { useLearnUi } from './learnUi';
 
+type Refused = { status: 'refused'; reason: string; codes: readonly string[]; fault?: LocatedFault };
 type Outcome =
   | 'running'
   | { status: 'done'; record: GradeRecord; testResult?: unknown }
-  | { status: 'refused'; reason: string; codes: readonly string[] }
+  | Refused
   | { status: 'declined'; why: RunRefusal }
   /** No answer; `code` is the cause the main process gave, when it gave one. */
   | { status: 'error'; code?: WorkspaceRefusal };
@@ -54,6 +60,18 @@ const stoppedCheck = (code: WorkspaceRefusal): Outcome => ({
   code: recordRefusal('lessonCheck', new Error(workspaceFailure(code))),
 });
 
+/** The check stopped at the errors of the program, which a build finds, with their places. */
+const doesNotBuild = (outcome: Outcome): boolean =>
+  typeof outcome === 'object' &&
+  outcome.status === 'refused' &&
+  outcome.codes.some((code) => code === 'COMPILE_FAILED' || code === 'PROGRAM_NOT_FOUND' || isMirroredErrorCode(code));
+
+/** Why there is no grade: the fault of the program when it stopped with one, else the codes of the run. */
+export const lessonRefusalText = (refusal: Refused, say: Translator['t']): string =>
+  refusal.fault
+    ? say('fault.check', { fault: faultText(refusal.fault, say) })
+    : say('learn.refusal', { reason: refusal.codes.join(', ') || refusal.reason });
+
 /** The Guide says how a check ended; when it was closed before that, a notice says it. */
 function sayWithoutGuide(outcome: Outcome): void {
   if (typeof outcome !== 'object') return;
@@ -68,8 +86,8 @@ function sayWithoutGuide(outcome: Outcome): void {
       );
   } else if (outcome.status === 'error' && outcome.code !== 'cancelled')
     sayTests('error', t('learn.noResult'), t(refusalWords(outcome.code)));
-  else if (outcome.status === 'refused')
-    sayTests('error', t('learn.noResult'), t('learn.refusal', { reason: outcome.codes.join(', ') || outcome.reason }));
+  else if (doesNotBuild(outcome)) sayTests('error', t('learn.grade.notBuilt.title'), t('learn.grade.notBuilt.body'));
+  else if (outcome.status === 'refused') sayTests('error', t('learn.noResult'), lessonRefusalText(outcome, t));
 }
 
 /** How many Guides are open: with none, nobody shows how a check ended. */
@@ -134,7 +152,8 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
           };
         else if (answer?.codes.includes('TEST_TIMEOUT')) outcome = stoppedCheck('timeout');
         else if (answer?.codes.includes('TEST_CANCELLED')) outcome = stoppedCheck('cancelled');
-        else if (answer) outcome = { status: 'refused', reason: answer.reason, codes: answer.codes };
+        else if (answer)
+          outcome = { status: 'refused', reason: answer.reason, codes: answer.codes, ...(answer.fault ? { fault: answer.fault } : {}) };
         else outcome = stoppedCheck('run-failed');
       }
     } catch (error) {
@@ -148,8 +167,11 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
     useLearnUi.setState({ check: { ...mine, outcome } });
     const { selected } = useLearnUi.getState();
     if (perPreference && (guides === 0 || (selected !== null && selected !== lessonId))) sayWithoutGuide(outcome);
+    // the answer holds only codes: the build shows each error with its place, in Problems (SHL-010)
+    if (doesNotBuild(outcome)) runCommand('build.compile');
     if (typeof outcome === 'object' && outcome.status === 'done') {
       onRecord(outcome.record);
+      if (useIDEStore.getState().compilerRunId === runCompilerRunId) useNotifications.getState().programBuilt();
       if (outcome.testResult !== undefined && useIDEStore.getState().compilerRunId === runCompilerRunId) {
         const scenarioPath = LESSON_INDEX.lessons.find((entry) => entry.id === lessonId)?.scenario.path ?? outcome.record.scenarioId;
         useProjectTests.getState().publishResult(outcome.testResult, {
@@ -179,7 +201,7 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
   const gradeOf = (lessonId: string): LearnLessonGrade | undefined => {
     const outcome = current(lessonId);
     if (outcome === undefined || outcome === 'running' || outcome.status === 'declined') return undefined;
-    if (outcome.status !== 'done') return { kind: 'unavailable' };
+    if (outcome.status !== 'done') return { kind: doesNotBuild(outcome) ? 'not-built' : 'unavailable' };
     const { record } = outcome;
     return record.result === 'passed'
       ? { kind: 'passed', assertions: record.assertions.total }

@@ -2,11 +2,11 @@
 
 Esta es una clasificadora por altura. Cajas de tres alturas llegan una a una por la cinta de entrada, y dos barreras de luz a través de la cinta miden cada caja cuando pasa. Luego un tope retráctil retiene la caja en la transferencia de cadenas, en medio de la línea, el programa decide, y la transferencia de cadenas deja que la caja siga de frente o la levanta y la envía hacia un lado. Las cajas bajas siguen de frente hasta un contenedor, las medianas van a un lado y las altas al otro.
 
-![La escena de clasificación por altura con una transferencia de cadenas, vista de frente. Una cinta transportadora, Infeed, llega desde la izquierda hasta una transferencia de cadenas, Chain1, en el centro, con un tope retráctil, Stop1, a su lado. Desde la transferencia de cadenas una cinta sigue de frente hacia la derecha y otra sale hacia cada lado, y cada una de las tres cintas termina en un contenedor: BinShort, BinMedium y BinTall. Tres sensores difusos, BeamLow, BeamHigh y EyeChain, vigilan la línea. Source1 suelta las cajas, StartButton es un pulsador y Beacon es una torre de luces. Cada elemento tiene una etiqueta con su nombre, su tipo y las variables y señales conectadas, con una flecha para cada entrada y salida.](images/machine.es.png)
+![La escena de clasificación por altura con una transferencia de cadenas, vista de frente. Una cinta transportadora, Infeed, llega desde la izquierda hasta una transferencia de cadenas, Chain1, en el centro, con un tope retráctil, Stop1, a su lado. Desde la transferencia de cadenas una cinta sigue de frente hacia la derecha y otra sale hacia cada lado, y cada una de las tres cintas termina en un contenedor: BinShort, BinMedium y BinTall. Tres sensores difusos, BeamLow, BeamHigh y EyeChain, vigilan la línea. Source1 suelta las cajas, StartButton es un pulsador y Beacon es una torre de luces. Cada componente tiene una etiqueta con su nombre, su tipo y las variables y señales conectadas, con una flecha para cada entrada y salida.](images/machine.es.png)
 
-La estación tiene quince elementos. Las tablas dicen qué es cada uno en una planta real y qué significan sus señales para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+La estación tiene quince componentes. Las tablas dicen qué es cada uno en una planta real y qué significan sus señales para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento      | Tipo                     | Qué es en una planta real                                                                                                             |
+| Componente    | Tipo                     | Qué es en una planta real                                                                                                             |
 | ------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `Infeed`      | Cinta transportadora     | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
 | `Source1`     | Emisor de piezas         | Representa lo que alimenta la línea: la máquina anterior, un operario o un cargador que suelta una pieza.                             |
@@ -50,7 +50,7 @@ La estación tiene quince elementos. Las tablas dicen qué es cada uno en una pl
 
 Dos de los tres sensores miden la caja. `BeamLow` mira a través de la cinta de entrada a 0,25 m sobre la cinta y `BeamHigh` a 0,35 m, así que una caja baja no interrumpe ninguno, una caja mediana interrumpe solo `BeamLow`, y una caja alta interrumpe los dos. El tercer sensor, `EyeChain`, ve una caja detenida en el tope.
 
-`Source1` suelta una caja cada 5 s, hasta nueve cajas. En los 40 s del escenario suelta ocho; en una ejecución sin falla, las cinco primeras llegan a un contenedor antes del final: cuatro medianas y una alta. Una caja mediana o alta interrumpe una barrera durante 0,8 s al pasar.
+`Source1` suelta una caja cada 5 s, cinco cajas en total. En una ejecución sin falla las cinco llegan a un contenedor antes de que termine el escenario: cuatro medianas y una alta. Una caja mediana o alta interrumpe una barrera durante 0,8 s al pasar.
 
 ## Un sensor que cuenta algo falso
 
@@ -119,4 +119,4 @@ options:
 
 ## Qué hará en la práctica
 
-El proyecto inicial ya clasifica las cajas, y se fía de `BeamHigh` para siempre. Usted añadirá un diagnóstico. El escenario pulsa Start a los {{t:200}} ms y provoca la acción de falla `stuckOn` en `BeamHigh` a los {{t:21000}} ms. A los {{t:30000}} ms la lectura vuelve a FALSE, pero nadie reparó la barrera. Desde la falla la línea debe detenerse, y seguir detenida, antes de que la barrera atascada envíe una caja al contenedor equivocado: la cinta de entrada y el módulo de cadenas apagados, el tope retráctil reteniendo, Busy apagado, y las cajas que ya van de camino llegando igual. Luego pulse {{ui:learn.check}}.
+El proyecto inicial ya clasifica las cajas, y se fía de `BeamHigh` para siempre. Usted agregará un diagnóstico. El escenario pulsa Start a los {{t:200}} ms y provoca la acción de falla `stuckOn` en `BeamHigh` a los {{t:21000}} ms. A los {{t:30000}} ms la lectura vuelve a FALSE, pero nadie reparó la barrera. Desde la falla la línea debe detenerse, y seguir detenida, antes de que la barrera atascada envíe una caja al contenedor equivocado: la cinta de entrada y el módulo de cadenas apagados, el tope retráctil reteniendo, Busy apagado, y las cajas que ya van de camino llegando igual. Luego pulse {{ui:learn.check}}.

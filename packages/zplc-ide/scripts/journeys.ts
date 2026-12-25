@@ -49,6 +49,7 @@ import { journeysCourse } from './journeys/plantCourse';
 import { journeysSiteCaptures } from './journeys/siteCaptures';
 import { followFirstLesson, followFirstPlantLesson } from './journeys/courseText';
 import { journeysOperator } from './journeys/plantOperator';
+import { openPlantDocument, SHIPPED, shippedSceneProject, writeSceneProject } from './journeys/plantSupport';
 import { pause } from './journeyTiming';
 import { chooseByKeys, chooseOption, pressMod, selectOption, shortcutName, shortcutText, toggleTabFocus } from './journeyKeys';
 
@@ -80,6 +81,8 @@ export interface Journey {
   environment?: Record<string, string>;
   /** Started with WebGL 2 in software: a journey that watches the 3D view. */
   gl?: 'software';
+  /** Started with the network log of Chromium, in `network.json` of its folder: a journey about what the application asks for. */
+  netLog?: true;
   run(app: App, context: JourneyContext): Promise<void>;
 }
 
@@ -1549,7 +1552,7 @@ export const JOURNEYS: Journey[] = [
       await app
         .until(
           'the Tests tab to report the linked workspace',
-          async () => (await app.text()).includes('Linked saved workspace ready') || undefined,
+          async () => (await app.text()).includes(translate('en', 'console.linkedSavedWorkspaceReady')) || undefined,
         )
         .catch(async (error: Error) => {
           throw new Error(
@@ -1610,7 +1613,7 @@ export const JOURNEYS: Journey[] = [
       await app
         .until(`execution to stop at line ${line}`, async () => (await app.visible(button('Resume (F5)', 'prefix'))) || undefined)
         .catch(async (error: Error) => {
-          const loaded = (await outputText(app)).match(/Loaded \d+ bytes, \d+ breakpoints set/)?.[0];
+          const loaded = (await outputText(app)).match(/Loaded \d+ bytes\. Breakpoints set: \d+/)?.[0];
           throw new Error(
             `${error.message}: the program keeps running past the breakpoint. Output says ` +
               `"${loaded}"; breakpoint dots now on lines ${JSON.stringify(
@@ -1622,6 +1625,66 @@ export const JOURNEYS: Journey[] = [
         (await decoratedLines(app, 'className', 'current-line-highlight')).includes(line),
         `Execution paused but the editor does not mark line ${line}.`,
       );
+    },
+  },
+  {
+    // R4-08: the fault is said with its cause and its line, alone and with a plant, and Run after the correction needs no Reset.
+    name: '7b A program that faults says so, alone and with its plant, and runs again once it is corrected',
+    example: 'none',
+    proves: [],
+    partly: ['LNG-005'],
+    run: async (app, { root }) => {
+      const scene = shippedSceneProject(SHIPPED.smallest);
+      const end = scene.program.lastIndexOf('END_PROGRAM');
+      const declared = scene.program.lastIndexOf('END_VAR', end) + 'END_VAR'.length;
+      const faulty = 'Spare := 1000 / (100 - Beats);';
+      scene.program =
+        `${scene.program.slice(0, declared)}\nVAR\n    Beats : INT;\n    Spare : INT;\nEND_VAR\n` +
+        `${scene.program.slice(declared, end)}Beats := Beats + 1;\n${faulty}\nEND_PROGRAM\n`;
+      const folder = writeSceneProject(join(root, 'faulting-plant'), scene);
+      const rail = () => app.eval<string>(`document.querySelector('[aria-label="Operational status"]')?.innerText ?? ''`);
+      const notice = css('[data-notification="run"][data-status="error"]');
+      const faults = async (when: string) => {
+        await app.click(button('Run (F5)', 'prefix'), `Run, ${when}`);
+        await app.until(
+          `the rail to say the fault, ${when}`,
+          async () => (await rail()).includes('Fault: division by zero') || undefined,
+          60_000,
+        );
+        await app.until(`the notice of the fault, ${when}`, async () => (await app.visible(notice)) || undefined);
+        assert(!(await rail()).includes('Running'), `The rail still says Running after the fault, ${when}: ${await rail()}`);
+      };
+      await openFolder(app, folder);
+      await openFile(app, 'src/main.st');
+      const line = await lineWith(app, faulty);
+      await faults('the program alone');
+      assert((await rail()).includes(`line ${line})`), `The rail does not name line ${line}: ${await rail()}`);
+      await app.until(
+        `the editor to mark line ${line}`,
+        async () => (await decoratedLines(app, 'className', 'current-line-highlight')).includes(line) || undefined,
+      );
+      await savePicture(app, 'ZPLC_JOURNEY_FAULT_SHOT');
+
+      await openPlantDocument(app, scene);
+      await faults('with the plant open');
+      await savePicture(app, 'ZPLC_JOURNEY_FAULT_PLANT_SHOT');
+
+      await openFile(app, 'src/main.st');
+      await clickEditorLine(app, line);
+      await app.press('Home');
+      await app.type('// ');
+      await app.click(button('Run (F5)', 'prefix'), 'Run after the correction');
+      await app.until('the corrected program to run', async () => (await rail()).includes('Running') || undefined, 60_000);
+      // the details show no count until the first status of the new run
+      const before = await app.until('the count of cycles', async () => ((n) => (Number.isNaN(n) ? undefined : { n }))(await cycles(app)));
+      let last = before.n;
+      await app
+        .until('the cycles to pass the scan that faulted', async () => (last = await cycles(app)) > before.n + 120 || undefined, 60_000)
+        .catch((error: Error) => {
+          throw new Error(`${error.message}: from ${before.n} to ${last}`);
+        });
+      assert(!(await app.visible(notice)), 'The notice of the fault stays after the program runs again.');
+      assert(!(await outputText(app)).includes('INVALID_STATE'), 'Output holds a refusal of the runtime.');
     },
   },
   {
@@ -7613,6 +7676,7 @@ export const JOURNEYS: Journey[] = [
           }
         }
         // the settings are two documents since U2-H2: the project's fields, and the person's preferences
+        await app.click(css('[data-activity="project"]'), 'the Project activity, which has the button of the settings');
         await app.click(button('Project settings'), 'the Project settings button');
         await app.until('Project settings', async () => (await app.visible(css('[data-open-config-editor]'))) || undefined);
         await audit('Project settings');
@@ -7722,7 +7786,7 @@ export const JOURNEYS: Journey[] = [
           );
         assert(!new RegExp(RAW_KEY).test(body), `The ${tab} panel shows a raw catalog key: ${body.match(new RegExp(RAW_KEY))?.[0]}`);
       };
-      await walk('tests', ['Ejecutar pruebas'], ['Choose zplc.json', 'Run tests', 'Select the saved']);
+      await walk('tests', ['Ejecutar pruebas'], ['Choose the workspace zplc.json', 'Run tests', 'Select the saved']);
       // Interlocks, Changes and Agent left the results panel (SHL-004): their places read in Spanish too. With no AI provider the
       // command of the Agent opens Preferences at the section where one is configured.
       await walk('interlocks', ['Cobertura de enclavamientos declarados'], ['Declared interlock coverage', 'Check declared interlocks'], {
@@ -7760,13 +7824,9 @@ export const JOURNEYS: Journey[] = [
         ['Not connected', 'Connect to send commands', 'ZPLC serial terminal', 'Use the shared connection'],
       );
       await app.click(css('[data-toggle-inspector]'), 'the Inspector button of the command bar');
-      await app.until(
-        'the Inspector in Spanish',
-        async () => (await app.visible(css('[aria-label="Inspector del entorno de trabajo"]'))) || undefined,
-      );
-      const inspector = await app.eval<string>(
-        `document.querySelector('[aria-label="Inspector del entorno de trabajo"]')?.innerText ?? ''`,
-      );
+      const inspectorRegion = `[aria-label="${translate('es', 'workbench.inspector.region')}"]`;
+      await app.until('the Inspector in Spanish', async () => (await app.visible(css(inspectorRegion))) || undefined);
+      const inspector = await app.eval<string>(`document.querySelector('${inspectorRegion}')?.innerText ?? ''`);
       // the Inspector shows the selection since 6332fbfd: the open document, and the element selected in a diagram
       for (const phrase of [
         'Documento',
@@ -7786,6 +7846,8 @@ export const JOURNEYS: Journey[] = [
           !inspector.toLowerCase().includes(phrase.toLowerCase()),
           `The Inspector still says "${phrase}" in English: ${inspector.slice(0, 400)}`,
         );
+      // the gear of the command bar opens Preferences: the settings of the project open from the Project activity
+      await app.click(css('[data-activity="project"]'), 'the Project activity');
       await app.click(button('Configuración del proyecto'), 'the Configuración del proyecto button');
       await app.until(
         'the project settings in Spanish',
@@ -8410,6 +8472,8 @@ export const JOURNEYS: Journey[] = [
       for (let step = 0; step < 6; step++) await app.press('ArrowUp');
       await docShot(app, 'guide-watch');
       await app.click(css('input[aria-label="Force Start"]'), 'the Force checkbox of Start');
+      // the banner takes room above the rows when the force takes effect: a click before it can land beside its row
+      await app.until('the banner of one active force', async () => (await app.text()).includes('1 active force') || undefined);
       const startValue = `${watchRow('Start')}?.children[1]`;
       await app.click(startValue, 'the value of Start', 2);
       await app.until(
@@ -8419,7 +8483,6 @@ export const JOURNEYS: Journey[] = [
       await app.type('1');
       await app.press('Enter');
       await app.until('Forward to turn TRUE', async () => (await watchValue(app, 'Forward')) === 'TRUE' || undefined);
-      await app.until('the banner of one active force', async () => (await app.text()).includes('1 active force') || undefined);
       await docShot(app, 'guide-force');
       await app.click(css('input[aria-label="Force Start"]'), 'the Force checkbox of Start');
       await app.click(button(`${ui('toolbar.stop.label')} (`, 'prefix'), 'Stop');

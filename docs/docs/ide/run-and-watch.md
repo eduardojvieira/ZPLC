@@ -23,6 +23,8 @@ Hardware actions are separate: build the runtime firmware, flash it, deploy a co
 
 Pause, resume and step keep the program where it is. **Stop** ends the scan in progress and puts the outputs to zero, but the variables keep their values, and the next **Run** goes on from them. **Reset** makes the program start again from its declared values. The table holds for the native simulation and for the Zephyr scheduler of a connected board.
 
+If the simulator does not answer **Stop** within 5 seconds, ZPLC ends it. When the simulator ends without you asking for it, a notice says so: your project does not change, and **Run** starts a new simulation.
+
 | Action                 | Output image                     | Forces  | The scan                                                                                                                       |
 | ---------------------- | -------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | Pause (`F6`)           | Kept                             | Kept    | Pauses between scans.                                                                                                          |
@@ -37,6 +39,21 @@ Pause, resume and step keep the program where it is. **Stop** ends the scan in p
 - **On a board it keeps them.** The board stores them, loads its stored program again and restores them. After a fault, it restores the last ones stored before the fault.
 
 A fault clears the image and the forces as Stop does. On a board, Pause, Step, Stop and Reset also drive the physical outputs to their safe state: off, unless the project declares another safe value. [Pause, resume, step and stop](../runtime/scheduler.md#pause-resume-step-and-stop) shows the physical outputs for each of those operations and names the Zephyr tests behind them, run on `native_sim` and QEMU with no board measured. No test covers Reset on a board: that row was read in the code of the firmware. For the native simulation the checks are in `firmware/lib/zplc_core/tests/test_native_runtime_session.c`, where Stop also zeroes the input image.
+
+## When a program stops with a fault
+
+A division by zero, an index out of its array and a loop that does not end are faults: the runtime ends the scan, turns the outputs off, clears the forces and runs no more scans. ZPLC says it in four places:
+
+- The status line says **Fault**, with the cause and the place, such as **Fault: division by zero (Motor, line 12)**. A diagram gives the name of its program, with no line.
+- A notice and **Output** give the cause, the place and what to do.
+- The editor marks the line, as it does for a pause.
+- The **Watch** tab keeps the values the program had when it stopped, and says that they are its last ones.
+
+**In the simulation**, correct the program and press **Run**. It is not necessary to press **Reset**: **Run** does it, so the program starts again from its declared values, and the retained variables too.
+
+**On a board**, press **Reset** and then **Run**. The board refuses **Run** before that.
+
+Evidence level: host. `packages/zplc-ide/src/runtime/programFault.test.ts` runs the three faults on the native runtime and on the browser runtime, and journey 7b does it in the application, with and without a plant. No board was used.
 
 ## The Watch table
 

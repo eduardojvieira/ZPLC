@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "Modos manual y automático",
-  "summary": "Añada un modo al ensamblaje de dos ejes: avance el brazo a mano en manual, ejecute el ciclo en automático y no deje que uno se filtre en el otro.",
+  "summary": "Agregue un modo al ensamblaje de dos ejes: avance el brazo a mano en manual, ejecute el ciclo en automático y no deje que uno se filtre en el otro.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
     "Cambie entre manual y automático con cada pulsación del pulsador de modo, y arranque en manual.",
@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/ManualAuto.ld.json el ciclo automático ya está escrito, pero la máquina no tiene modo. En el editor de diagrama de escalera, añada uno: arranca en manual, y cada pulsación del pulsador de modo, ModeBtn, cambia entre manual y automático. En manual los pulsadores de avance JogXPlus, JogXMinus, JogYPlus y JogYMinus mueven el brazo, dos pulsadores opuestos a la vez no mueven nada y Start no hace nada. La vuelta a manual termina el ciclo: en automático empieza otra vez solo con una nueva pulsación de Start. En automático el ciclo corre y los pulsadores de avance no hacen nada.",
+      "body": "En src/ManualAuto.ld.json el ciclo automático ya está escrito, pero la máquina no tiene modo. En el editor de diagrama de escalera, agregue uno: arranca en manual, y cada pulsación del pulsador de modo, ModeBtn, cambia entre manual y automático. En manual los pulsadores de avance JogXPlus, JogXMinus, JogYPlus y JogYMinus mueven el brazo, dos pulsadores opuestos a la vez no mueven nada y Start no hace nada. La vuelta a manual termina el ciclo: en automático empieza otra vez solo con una nueva pulsación de Start. En automático el ciclo corre y los pulsadores de avance no hacen nada.",
       "checkpoint": "La máquina arranca en manual; cada salida del brazo sigue al ciclo en automático y a los pulsadores de avance en manual, nunca a los dos."
     },
     {
@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Editar",
-      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial no tiene modo: una pulsación de Start en manual arranca el ciclo y los pulsadores de avance no hacen nada. Cambie con ModeBtn, admita Start solo en automático y mueva el brazo con los pulsadores de avance solo en manual. Una variable admite como máximo una bobina SET y una RESET: para añadir un motivo a un borrado, amplíe el peldaño que ya existe.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial no tiene modo: una pulsación de Start en manual arranca el ciclo y los pulsadores de avance no hacen nada. Cambie con ModeBtn, admita Start solo en automático y mueva el brazo con los pulsadores de avance solo en manual. Una variable admite como máximo una bobina SET y una RESET: para agregar un motivo a un borrado, amplíe el peldaño que ya existe.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el brazo detenido en los dos extremos de su recorrido y arriba, Start ignorada en manual, dos pulsadores de avance opuestos que no mueven nada, una vuelta a manual que apaga todas las salidas también en mitad de un ciclo, ningún ciclo que siga solo al volver a automático, tres ensambles terminados en automático sin elementos caídos, y las luces y la ventosa apagadas al final. La lámpara que indica el final del trabajo debe seguir apagada mientras falte una pieza."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el brazo detenido en los dos extremos de su recorrido y arriba, Start ignorada en manual, dos pulsadores de avance opuestos que no mueven nada, una vuelta a manual que apaga todas las salidas también en mitad de un ciclo, ningún ciclo que siga solo al volver a automático, tres ensambles terminados en automático sin piezas caídas, y las luces y la ventosa apagadas al final. La lámpara que indica el final del trabajo debe seguir apagada mientras falte una pieza."
     },
     {
       "key": "observe",

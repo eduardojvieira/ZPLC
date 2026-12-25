@@ -20,7 +20,7 @@ Complete un diagrama funcional secuencial de tres pasos agregando la transición
 - Nivel: Intermedio
 - Tiempo estimado: 25 minutos
 - Lenguajes: SFC
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [edge-counter-pulses](./edge-counter-pulses.md)

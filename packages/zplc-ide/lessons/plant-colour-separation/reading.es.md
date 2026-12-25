@@ -2,11 +2,11 @@
 
 Esta es una estación de clasificación. Ocho piezas, unas rojas y otras azules, avanzan por una cinta de entrada hasta un tope retráctil. Un sensor de color dice de qué color es la que está en el tope. Una roja se empuja hacia un lado sobre una cinta corta que termina en el contenedor rojo; una azul se deja pasar y sigue por la cinta de salida hasta el contenedor azul. Una planta real clasifica paquetes, botellas y piezas del mismo modo: lee una propiedad de cada pieza y la envía adonde corresponde.
 
-![La escena de separación por color vista desde arriba y de frente, con el título "Separación por color". Una cinta de entrada larga va de izquierda a derecha bajo el sensor de parada, el sensor de color y el empujador, que están detrás de ella. Una segunda cinta, la de salida, continúa hacia la derecha y termina en un contenedor. Una cinta lateral corta sale de la de entrada hacia quien mira y termina en otro contenedor. El pulsador de inicio está en el extremo izquierdo de la cinta de entrada y la torre de luces junto al contenedor de la derecha. Cada elemento tiene una etiqueta con su nombre, su tipo y las variables conectadas a él.](images/machine.es.png)
+![La escena de separación por color vista desde arriba y de frente, con el título "Separación por color". Una cinta de entrada larga va de izquierda a derecha bajo el sensor de parada, el sensor de color y el empujador, que están detrás de ella. Una segunda cinta, la de salida, continúa hacia la derecha y termina en un contenedor. Una cinta lateral corta sale de la de entrada hacia quien mira y termina en otro contenedor. El pulsador de inicio está en el extremo izquierdo de la cinta de entrada y la torre de luces junto al contenedor de la derecha. Cada componente tiene una etiqueta con su nombre, su tipo y las variables conectadas a él.](images/machine.es.png)
 
-La estación tiene doce elementos. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+La estación tiene doce componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento      | Tipo                 | Qué es en una planta real                                                                                                             |
+| Componente    | Tipo                 | Qué es en una planta real                                                                                                             |
 | ------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `Infeed`      | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
 | `Outfeed`     | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
@@ -39,7 +39,7 @@ La estación tiene doce elementos. Las tablas dicen qué es cada uno en una plan
 | `Busy`           | `Beacon.amber`        | Salida del PLC · BOOL  | TRUE enciende la lámpara ámbar.                          |
 | `Done`           | `Beacon.green`        | Salida del PLC · BOOL  | TRUE enciende la lámpara verde.                          |
 
-Una salida del PLC acciona un elemento de la máquina; una entrada del PLC es lo que informa un elemento. Su programa solo ve las doce variables, nunca la pieza misma: conoce una pieza solo a través de `Waiting` y `IsRed`. El emisor y los dos contenedores no están conectados: el emisor suelta una pieza por sí solo, y un contenedor retira lo que llega a él.
+Una salida del PLC acciona un componente de la máquina; una entrada del PLC es lo que informa un componente. Su programa solo ve las doce variables, nunca la pieza misma: conoce una pieza solo a través de `Waiting` y `IsRed`. El emisor y los dos contenedores no están conectados: el emisor suelta una pieza por sí solo, y un contenedor retira lo que llega a él.
 
 Los números siguientes salen de una ejecución de un programa que clasifica las ocho piezas en esta máquina. Son correctos con una aproximación de un ciclo de escaneo ({{t:10}} ms).
 

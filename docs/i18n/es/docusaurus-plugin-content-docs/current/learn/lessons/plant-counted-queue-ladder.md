@@ -20,14 +20,14 @@ Cuente cajas para ejecutar un lote fijo: cargue tres, descargue tres y encienda 
 - Nivel: Avanzado
 - Tiempo estimado: 30 minutos
 - Lenguajes: LD
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Cola contada](../../plant/scenes/counted-queue.md)
 - Requisitos previos: [plant-latch-two-sensors](./plant-latch-two-sensors.md), [edge-counter-pulses](./edge-counter-pulses.md)
 
 ## Objetivos
 
-- Cuente elementos con un contador de valor preestablecido.
+- Cuente piezas con un contador de valor preestablecido.
 - Use un contador para dejar de cargar y otro para saber que el lote terminó.
 
 ## Etapas

@@ -44,7 +44,7 @@ Cada uno de los cinco lenguajes se presenta en una lección cuyo objetivo lo nom
 
 Fundamentos. Requiere el módulo: ninguno. Rutas: Simulación, Hardware.
 
-Antes de cualquier teoría, se ve algo en movimiento: un recorrido por ZPLC y la simulación que termina en una salida que parpadea en menos de diez minutos y, para la ruta de hardware, una verificación de su placa.
+Antes de cualquier teoría, se ve algo en movimiento: un recorrido por ZPLC y la simulación que termina en una salida que parpadea en menos de diez minutos y, para la modalidad de hardware, una verificación de su placa.
 
 | Lección                                                                                          | Estado     | Lenguajes | Rutas      | Planta | Minutos | Requiere                 |
 | ------------------------------------------------------------------------------------------------ | ---------- | --------- | ---------- | ------ | ------- | ------------------------ |
@@ -164,7 +164,7 @@ Las señales reales son números, no solo encendido y apagado. Los tipos, la ari
 | `pressure-scaling-ladder` Escalado de un transmisor de presión en escalera: un compresor entre dos límites                  | Disponible | LD        | Simulación           | -      | 30      | `ld-analog-scaling`                                               |
 | `types-arithmetic-comparison` Tipos, aritmética y comparación: un total y tres bandas                                       | Disponible | ST        | Simulación, Hardware | -      | 20      | `edge-counter-pulses`                                             |
 | `st-real-numbers` Promedie lecturas en REAL y redondee el resultado a INT                                                   | Disponible | ST        | Simulación           | -      | 20      | `types-arithmetic-comparison`                                     |
-| `analog-scaling-integer` Escalado analógico: de cuentas en bruto a un porcentaje                                            | Disponible | ST        | Simulación, Hardware | -      | 20      | `types-arithmetic-comparison`                                     |
+| `analog-scaling-integer` Escalado analógico: de cuentas crudas a un porcentaje                                              | Disponible | ST        | Simulación, Hardware | -      | 20      | `types-arithmetic-comparison`                                     |
 | `analog-scaling-fbd` Escalado analógico en diagrama de bloques de función: una alarma de nivel alto                         | Disponible | FBD       | Simulación, Hardware | -      | 20      | `analog-scaling-integer`, `counter-batch-fbd`                     |
 | `st-bits-and-words` Guarde alarmas en los bits de una WORD                                                                  | Disponible | ST        | Simulación           | -      | 25      | `types-arithmetic-comparison`, `st-if-then-else`                  |
 | `types-arithmetic-comparison-fbd` Tipos, aritmética y comparación en diagrama de bloques de función: un total y tres bandas | Disponible | FBD       | Simulación, Hardware | -      | 25      | `types-arithmetic-comparison`, `boolean-logic-two-hand-guard-fbd` |
@@ -173,8 +173,8 @@ Las señales reales son números, no solo encendido y apagado. Los tipos, la ari
 Objetivos de las lecciones disponibles:
 
 - **Tipos, aritmética y comparación: un total y tres bandas**: Use una variable INT para un número y una variable BOOL para un sí o un no, y vea que una comparación convierte un número en un BOOL. Sume a un número solo en el flanco ascendente de una entrada, para que un botón mantenido varios ciclos cuente una vez.
-- **Escalado analógico: de cuentas en bruto a un porcentaje**: Escale una cuenta en bruto a unidades de ingeniería con una multiplicación seguida de una división, en ese orden. Vea que la división entera descarta el resto, y elija un tipo entero con rango suficiente para el producto intermedio.
-- **Escalado analógico en diagrama de bloques de función: una alarma de nivel alto**: Escale cuentas analógicas en bruto a unidades de ingeniería con bloques aritméticos: multiplique por el rango de las unidades y luego divida por el rango de las cuentas. Mantenga un valor escalado dentro de su rango con un bloque LIMIT, y compare con un umbral el valor en unidades de ingeniería, no en cuentas en bruto.
+- **Escalado analógico: de cuentas crudas a un porcentaje**: Escale una cuenta cruda a unidades de ingeniería con una multiplicación seguida de una división, en ese orden. Vea que la división entera descarta el resto, y elija un tipo entero con rango suficiente para el producto intermedio.
+- **Escalado analógico en diagrama de bloques de función: una alarma de nivel alto**: Escale cuentas analógicas en bruto a unidades de ingeniería con bloques aritméticos: multiplique por el rango de las unidades y luego divida por el rango de las cuentas. Mantenga un valor escalado dentro de su rango con un bloque LIMIT, y compare con un umbral el valor en unidades de ingeniería, no en cuentas crudas.
 - **Tipos, aritmética y comparación en diagrama de bloques de función: un total y tres bandas**: Use una variable INT para un número: un bloque ADD calcula el valor siguiente, los bloques SEL eligen entre el total anterior, el nuevo y cero, y los bloques LT, EQ y GT convierten el número en resultados BOOL. Sume a un número solo en el flanco ascendente de una entrada, con un bloque R_TRIG, de modo que un botón mantenido durante varios ciclos cuente una sola vez.
 - **Lista de instrucciones: aritmética, comparación y un salto en un flanco ascendente**: Use ADD sobre un número en el resultado actual, y LT, EQ y GT para convertir un número en un BOOL. Salte un grupo de líneas con JMPCN para que un número cambie solo en el flanco ascendente de una entrada.
 - **Variables, tipos y direcciones en escalera: bits de memoria, valores TIME y el mapa de E/S**: Distinga un bit de memoria de una variable conectada a una entrada o salida física mediante su dirección. Elija el tipo que corresponde a un valor (BOOL, INT, REAL, TIME) y fije el valor de una variable TIME.
@@ -348,24 +348,24 @@ El curso termina con una máquina pequeña, llevada de una descripción escrita 
 
 Objetivos de las lecciones disponibles:
 
-- **Proyecto final: una estación de empaque, de la descripción al programa probado**: Convierta cinco requisitos escritos en un solo programa en texto estructurado que combine una autorretención, una parada de emergencia, un contador, un temporizador y una falla retenida. Lea un escenario que comprueba tanto lo que debe ocurrir como lo que no debe ocurrir, y use sus aserciones fallidas para encontrar el requisito que pasó por alto.
+- **Proyecto final: una estación de empaque, de la descripción al programa probado**: Convierta cinco requisitos escritos en un solo programa en texto estructurado que combine una autorretención, un paro de emergencia, un contador, un temporizador y una falla retenida. Lea un escenario que comprueba tanto lo que debe ocurrir como lo que no debe ocurrir, y use sus aserciones fallidas para encontrar el requisito que pasó por alto.
 - **Proyecto final: una estación de empaque como diagrama**: Convierta cinco requisitos escritos en un diagrama de pasos, transiciones y acciones, y decida qué comportamiento es un paso y cuál es una transición. Lea un escenario que comprueba tanto lo que debe ocurrir como lo que no debe ocurrir, y use sus aserciones fallidas para encontrar el requisito que omitió.
 - **Proyecto final en escalera: una estación de empaque, de la descripción al programa probado**: Convertir cinco requisitos escritos en un programa en escalera que combine una autorretención, paros normalmente cerrados, un contador, un temporizador y una falla retenida. Leer un escenario que verifica tanto lo que debe ocurrir como lo que no debe ocurrir, y usar sus aserciones fallidas para encontrar el requisito que omitió.
 
 ## Módulo 12: Primeras plantas: mover una caja con un sensor, una retención y un contador
 
-Avanzado. Requiere el módulo: 3. Rutas: Simulación.
+Avanzado. Requiere el módulo: 3. Modalidades: Simulación.
 
 Sus primeros programas ahora mueven piezas. Cada uno lee un sensor y gobierna una cinta o una compuerta en una planta que se puede observar, con las habilidades de set, reset, flancos y contadores del módulo 3.
 
-| Lección                                                                              | Estado     | Lenguajes | Rutas      | Planta                                                      | Minutos | Requiere                                         |
-| ------------------------------------------------------------------------------------ | ---------- | --------- | ---------- | ----------------------------------------------------------- | ------- | ------------------------------------------------ |
-| `plant-belt-to-sensor` Mover una caja hasta un sensor                                | Disponible | ST        | Simulación | [`belt-to-sensor`](../plant/scenes/belt-to-sensor.md)       | 20      | `motor-start-stop-safe`                          |
-| `plant-belt-to-sensor-ladder` Mover una caja hasta un sensor en diagrama de escalera | Disponible | LD        | Simulación | [`belt-to-sensor`](../plant/scenes/belt-to-sensor.md)       | 20      | `motor-start-stop-safe`                          |
-| `plant-latch-two-sensors` Del sensor A al sensor B                                   | Disponible | ST        | Simulación | [`latch-two-sensors`](../plant/scenes/latch-two-sensors.md) | 20      | `plant-belt-to-sensor`                           |
-| `plant-latch-two-sensors-ladder` Del sensor A al sensor B en diagrama de escalera    | Disponible | LD        | Simulación | [`latch-two-sensors`](../plant/scenes/latch-two-sensors.md) | 20      | `plant-belt-to-sensor`                           |
-| `plant-counted-queue` Cargar y descargar tres cajas                                  | Disponible | ST        | Simulación | [`counted-queue`](../plant/scenes/counted-queue.md)         | 30      | `plant-latch-two-sensors`, `edge-counter-pulses` |
-| `plant-counted-queue-ladder` Cargar y descargar tres cajas en diagrama de escalera   | Disponible | LD        | Simulación | [`counted-queue`](../plant/scenes/counted-queue.md)         | 30      | `plant-latch-two-sensors`, `edge-counter-pulses` |
+| Lección                                                                              | Estado     | Lenguajes | Modalidades | Planta                                                      | Minutos | Requiere                                         |
+| ------------------------------------------------------------------------------------ | ---------- | --------- | ----------- | ----------------------------------------------------------- | ------- | ------------------------------------------------ |
+| `plant-belt-to-sensor` Mover una caja hasta un sensor                                | Disponible | ST        | Simulación  | [`belt-to-sensor`](../plant/scenes/belt-to-sensor.md)       | 20      | `motor-start-stop-safe`                          |
+| `plant-belt-to-sensor-ladder` Mover una caja hasta un sensor en diagrama de escalera | Disponible | LD        | Simulación  | [`belt-to-sensor`](../plant/scenes/belt-to-sensor.md)       | 20      | `motor-start-stop-safe`                          |
+| `plant-latch-two-sensors` Del sensor A al sensor B                                   | Disponible | ST        | Simulación  | [`latch-two-sensors`](../plant/scenes/latch-two-sensors.md) | 20      | `plant-belt-to-sensor`                           |
+| `plant-latch-two-sensors-ladder` Del sensor A al sensor B en diagrama de escalera    | Disponible | LD        | Simulación  | [`latch-two-sensors`](../plant/scenes/latch-two-sensors.md) | 20      | `plant-belt-to-sensor`                           |
+| `plant-counted-queue` Cargar y descargar tres cajas                                  | Disponible | ST        | Simulación  | [`counted-queue`](../plant/scenes/counted-queue.md)         | 30      | `plant-latch-two-sensors`, `edge-counter-pulses` |
+| `plant-counted-queue-ladder` Cargar y descargar tres cajas en diagrama de escalera   | Disponible | LD        | Simulación  | [`counted-queue`](../plant/scenes/counted-queue.md)         | 30      | `plant-latch-two-sensors`, `edge-counter-pulses` |
 
 Objetivos de las lecciones disponibles:
 
@@ -373,65 +373,65 @@ Objetivos de las lecciones disponibles:
 - **Mover una caja hasta un sensor en diagrama de escalera**: Arranque un actuador con la pulsación de un pulsador y recuerde que está en marcha. Detenga el actuador cuando un sensor ve la caja.
 - **Del sensor A al sensor B**: Use un set y un reset para mantener una salida entre dos eventos. Explique por qué un sensor que se apaga no puede mantener la salida por sí solo.
 - **Del sensor A al sensor B en diagrama de escalera**: Mantenga una salida activa entre dos eventos de sensor sin una variable de memoria aparte. Explique por qué un sensor que se apaga no puede mantener la salida por sí solo.
-- **Cargar y descargar tres cajas**: Cuente elementos con un contador de valor preestablecido. Use un contador para dejar de cargar y otro para saber que el lote terminó.
-- **Cargar y descargar tres cajas en diagrama de escalera**: Cuente elementos con un contador de valor preestablecido. Use un contador para dejar de cargar y otro para saber que el lote terminó.
+- **Cargar y descargar tres cajas**: Cuente piezas con un contador de valor preestablecido. Use un contador para dejar de cargar y otro para saber que el lote terminó.
+- **Cargar y descargar tres cajas en diagrama de escalera**: Cuente piezas con un contador de valor preestablecido. Use un contador para dejar de cargar y otro para saber que el lote terminó.
 
 ## Módulo 13: Temporizadores y control de procesos: retardos, escalado de nivel y un lazo PID
 
-Avanzado. Requiere el módulo: 12. Rutas: Simulación.
+Avanzado. Requiere el módulo: 12. Modalidades: Simulación.
 
 Las plantas tienen tiempo y valores continuos. Los temporizadores, el escalado analógico y el lazo PID van después de las primeras plantas porque necesitan una planta en movimiento para verse trabajar.
 
-| Lección                                                                              | Estado     | Lenguajes | Rutas      | Planta                                                        | Minutos | Requiere                                     |
-| ------------------------------------------------------------------------------------ | ---------- | --------- | ---------- | ------------------------------------------------------------- | ------- | -------------------------------------------- |
-| `plant-timed-tank` Llenar y vaciar con temporizadores                                | Disponible | ST        | Simulación | [`timed-tank`](../plant/scenes/timed-tank.md)                 | 30      | `timers-on-delay-off-delay`                  |
-| `plant-timed-tank-ladder` Llenar y vaciar con temporizadores en diagrama de escalera | Disponible | LD        | Simulación | [`timed-tank`](../plant/scenes/timed-tank.md)                 | 30      | `timers-on-delay-off-delay`                  |
-| `plant-tank-level-scaling` Leer el nivel                                             | Disponible | ST        | Simulación | [`tank-level-control`](../plant/scenes/tank-level-control.md) | 30      | `analog-scaling-integer`, `plant-timed-tank` |
-| `plant-tank-level-scaling-ladder` Leer el nivel en diagrama de escalera              | Disponible | LD        | Simulación | [`tank-level-control`](../plant/scenes/tank-level-control.md) | 30      | `analog-scaling-integer`, `plant-timed-tank` |
-| `plant-tank-pid` Mantener el nivel con PID                                           | Disponible | ST        | Simulación | [`tank-level-control`](../plant/scenes/tank-level-control.md) | 40      | `plant-tank-level-scaling`                   |
-| `plant-tank-pid-fbd` El mismo lazo con bloques de función                            | Disponible | FBD       | Simulación | [`tank-level-control`](../plant/scenes/tank-level-control.md) | 40      | `plant-tank-pid`                             |
+| Lección                                                                              | Estado     | Lenguajes | Modalidades | Planta                                                        | Minutos | Requiere                                     |
+| ------------------------------------------------------------------------------------ | ---------- | --------- | ----------- | ------------------------------------------------------------- | ------- | -------------------------------------------- |
+| `plant-timed-tank` Llenar y vaciar con temporizadores                                | Disponible | ST        | Simulación  | [`timed-tank`](../plant/scenes/timed-tank.md)                 | 30      | `timers-on-delay-off-delay`                  |
+| `plant-timed-tank-ladder` Llenar y vaciar con temporizadores en diagrama de escalera | Disponible | LD        | Simulación  | [`timed-tank`](../plant/scenes/timed-tank.md)                 | 30      | `timers-on-delay-off-delay`                  |
+| `plant-tank-level-scaling` Leer el nivel                                             | Disponible | ST        | Simulación  | [`tank-level-control`](../plant/scenes/tank-level-control.md) | 30      | `analog-scaling-integer`, `plant-timed-tank` |
+| `plant-tank-level-scaling-ladder` Leer el nivel en diagrama de escalera              | Disponible | LD        | Simulación  | [`tank-level-control`](../plant/scenes/tank-level-control.md) | 30      | `analog-scaling-integer`, `plant-timed-tank` |
+| `plant-tank-pid` Mantener el nivel con PID                                           | Disponible | ST        | Simulación  | [`tank-level-control`](../plant/scenes/tank-level-control.md) | 40      | `plant-tank-level-scaling`                   |
+| `plant-tank-pid-fbd` El mismo lazo con bloques de función                            | Disponible | FBD       | Simulación  | [`tank-level-control`](../plant/scenes/tank-level-control.md) | 40      | `plant-tank-pid`                             |
 
 Objetivos de las lecciones disponibles:
 
-- **Llenar y vaciar con temporizadores**: Temporice los pasos de un proceso de modo que cada paso temporizado dure su propio tiempo. Use un temporizador como límite de seguridad en un paso que normalmente termina con un sensor, y deje que la parada de emergencia aborte el ciclo.
-- **Llenar y vaciar con temporizadores en diagrama de escalera**: Mida un paso de un proceso con un temporizador de retardo a la conexión (TON), con un temporizador para cada paso. Use un temporizador como límite de seguridad en un paso que normalmente termina con un sensor, y deje que la parada de emergencia aborte el ciclo.
-- **Leer el nivel**: Escale un valor analógico a unidades de ingeniería de modo que se conserven las fracciones de una unidad. Lea el mapa de la planta para hallar el rango bruto de cada señal, y vea qué hace una escala errónea en el proceso.
-- **Leer el nivel en diagrama de escalera**: Escale con cuadros un valor analógico a unidades de ingeniería de modo que se conserven las fracciones de una unidad. Lea el mapa de planta para hallar el rango crudo de cada señal, y vea qué hace al proceso una escala equivocada.
+- **Llenar y vaciar con temporizadores**: Temporice los pasos de un proceso de modo que cada paso temporizado dure su propio tiempo. Use un temporizador como límite de seguridad en un paso que normalmente termina con un sensor, y deje que el paro de emergencia aborte el ciclo.
+- **Llenar y vaciar con temporizadores en diagrama de escalera**: Mida un paso de un proceso con un temporizador de retardo a la conexión (TON), con un temporizador para cada paso. Use un temporizador como límite de seguridad en un paso que normalmente termina con un sensor, y deje que el paro de emergencia aborte el ciclo.
+- **Leer el nivel**: Escale un valor analógico a unidades de ingeniería de modo que se conserven las fracciones de una unidad. Lea el mapa de la planta para hallar el rango crudo de cada señal, y vea qué hace una escala errónea en el proceso.
+- **Leer el nivel en diagrama de escalera**: Escale con cajas un valor analógico a unidades de ingeniería de modo que se conserven las fracciones de una unidad. Lea el mapa de planta para hallar el rango crudo de cada señal, y vea qué hace al proceso una escala equivocada.
 - **Mantener el nivel con PID**: Ejecute un lazo PID con PID_Compact: consigna, variable de proceso, ganancias, tiempo de ciclo y límites de la salida. Ajuste las ganancias a partir de la respuesta del nivel y distinga el efecto de los términos proporcional, integral y derivativo.
-- **El mismo lazo con bloques de función**: Cablee un bloque de función PID_Compact en un diagrama: consigna, variable de proceso, ganancias, tiempo de ciclo y límites de salida a la izquierda, la salida a la derecha. Siga un valor por el diagrama, desde el número entero bruto del nivel hasta metros y de ahí a la válvula de entrada.
+- **El mismo lazo con bloques de función**: Cablee un bloque de función PID_Compact en un diagrama: consigna, variable de proceso, ganancias, tiempo de ciclo y límites de salida a la izquierda, la salida a la derecha. Siga un valor por el diagrama, desde el número entero crudo del nivel hasta metros y de ahí a la válvula de entrada.
 
 ## Módulo 14: Control de flujo: máquinas de estados y fusión de dos líneas
 
-Avanzado. Requiere el módulo: 12. Rutas: Simulación.
+Avanzado. Requiere el módulo: 12. Modalidades: Simulación.
 
 Cuando las piezas comparten un camino, el orden importa. Las máquinas de estados y la fusión de dos líneas organizan ese flujo, a partir de las primeras plantas.
 
-| Lección                                                                | Estado     | Lenguajes | Rutas      | Planta                                                | Minutos | Requiere                                            |
-| ---------------------------------------------------------------------- | ---------- | --------- | ---------- | ----------------------------------------------------- | ------- | --------------------------------------------------- |
-| `plant-buffer-release` Acumular y liberar                              | Disponible | SFC       | Simulación | [`buffer-release`](../plant/scenes/buffer-release.md) | 45      | `sfc-fill-mix-sequence`, `plant-counted-queue`      |
-| `plant-merge-lines` Fusionar dos líneas                                | Disponible | ST        | Simulación | [`merge-lines`](../plant/scenes/merge-lines.md)       | 45      | `plant-counted-queue`, `interlock-guard-permissive` |
-| `plant-merge-lines-ladder` Fusionar dos líneas en diagrama de escalera | Disponible | LD        | Simulación | [`merge-lines`](../plant/scenes/merge-lines.md)       | 45      | `plant-counted-queue`, `interlock-guard-permissive` |
+| Lección                                                                | Estado     | Lenguajes | Modalidades | Planta                                                | Minutos | Requiere                                            |
+| ---------------------------------------------------------------------- | ---------- | --------- | ----------- | ----------------------------------------------------- | ------- | --------------------------------------------------- |
+| `plant-buffer-release` Acumular y liberar                              | Disponible | SFC       | Simulación  | [`buffer-release`](../plant/scenes/buffer-release.md) | 45      | `sfc-fill-mix-sequence`, `plant-counted-queue`      |
+| `plant-merge-lines` Fusionar dos líneas                                | Disponible | ST        | Simulación  | [`merge-lines`](../plant/scenes/merge-lines.md)       | 45      | `plant-counted-queue`, `interlock-guard-permissive` |
+| `plant-merge-lines-ladder` Fusionar dos líneas en diagrama de escalera | Disponible | LD        | Simulación  | [`merge-lines`](../plant/scenes/merge-lines.md)       | 45      | `plant-counted-queue`, `interlock-guard-permissive` |
 
 Objetivos de las lecciones disponibles:
 
 - **Acumular y liberar**: Modele una estación con pasos y transiciones, un paso por cada cosa que hace la estación. Elija entre dos pasos siguientes con condiciones de transición que se excluyen entre sí.
-- **Fusionar dos líneas**: Arbitre dos peticiones con una prioridad: la línea A gana cuando ambas esperan. Enclave dos salidas para que nunca estén activas juntas y libere la concesión solo cuando la caja haya despejado la fusión.
-- **Fusionar dos líneas en diagrama de escalera**: Arbitre dos peticiones con una prioridad: la línea A gana cuando ambas esperan. Enclave dos salidas para que nunca estén activas juntas y libere la concesión solo cuando la caja haya despejado la fusión.
+- **Fusionar dos líneas**: Arbitre dos solicitudes con una prioridad: la línea A gana cuando ambas esperan. Enclave dos salidas para que nunca estén activas juntas y libere la concesión solo cuando la caja haya despejado la fusión.
+- **Fusionar dos líneas en diagrama de escalera**: Arbitre dos solicitudes con una prioridad: la línea A gana cuando ambas esperan. Enclave dos salidas para que nunca estén activas juntas y libere la concesión solo cuando la caja haya despejado la fusión.
 
 ## Módulo 15: Manipuladores y ensamblaje: tomar, colocar y secuenciar
 
-Avanzado. Requiere el módulo: 14. Rutas: Simulación.
+Avanzado. Requiere el módulo: 14. Modalidades: Simulación.
 
-Los manipuladores añaden pasos que deben ocurrir en orden. Tomar, colocar y ensamblar usan las máquinas de estados del control de flujo.
+Los manipuladores agregan pasos que deben ocurrir en orden. Tomar, colocar y ensamblar usan las máquinas de estados del control de flujo.
 
-| Lección                                                                                 | Estado     | Lenguajes | Rutas      | Planta                                                                      | Minutos | Requiere                                                  |
-| --------------------------------------------------------------------------------------- | ---------- | --------- | ---------- | --------------------------------------------------------------------------- | ------- | --------------------------------------------------------- |
-| `plant-belt-transfer` Tomar de una cinta y dejar en otra                                | Disponible | ST        | Simulación | [`belt-to-belt-transfer`](../plant/scenes/belt-to-belt-transfer.md)         | 40      | `plant-counted-queue`                                     |
-| `plant-belt-transfer-ladder` Tomar de una cinta y dejar en otra en diagrama de escalera | Disponible | LD        | Simulación | [`belt-to-belt-transfer`](../plant/scenes/belt-to-belt-transfer.md)         | 40      | `plant-counted-queue`                                     |
-| `plant-assembler` Ensamblar tapas y bases                                               | Disponible | SFC       | Simulación | [`two-axis-assembly`](../plant/scenes/two-axis-assembly.md)                 | 50      | `sfc-fill-mix-sequence`, `plant-belt-transfer`            |
-| `plant-assembler-numeric` Lo mismo con posiciones numéricas                             | Disponible | ST        | Simulación | [`two-axis-assembly-numeric`](../plant/scenes/two-axis-assembly-numeric.md) | 40      | `plant-assembler`                                         |
-| `plant-layer-palletizer` Paletizar por capas                                            | Disponible | ST        | Simulación | [`layer-palletizer`](../plant/scenes/layer-palletizer.md)                   | 50      | `structures-arrays-call-panel`, `plant-assembler-numeric` |
-| `plant-xyz-palletizing` Paletizar con un pórtico                                        | Disponible | ST        | Simulación | [`three-axis-palletizing`](../plant/scenes/three-axis-palletizing.md)       | 50      | `plant-layer-palletizer`                                  |
+| Lección                                                                                 | Estado     | Lenguajes | Modalidades | Planta                                                                      | Minutos | Requiere                                                  |
+| --------------------------------------------------------------------------------------- | ---------- | --------- | ----------- | --------------------------------------------------------------------------- | ------- | --------------------------------------------------------- |
+| `plant-belt-transfer` Tomar de una cinta y dejar en otra                                | Disponible | ST        | Simulación  | [`belt-to-belt-transfer`](../plant/scenes/belt-to-belt-transfer.md)         | 40      | `plant-counted-queue`                                     |
+| `plant-belt-transfer-ladder` Tomar de una cinta y dejar en otra en diagrama de escalera | Disponible | LD        | Simulación  | [`belt-to-belt-transfer`](../plant/scenes/belt-to-belt-transfer.md)         | 40      | `plant-counted-queue`                                     |
+| `plant-assembler` Ensamblar tapas y bases                                               | Disponible | SFC       | Simulación  | [`two-axis-assembly`](../plant/scenes/two-axis-assembly.md)                 | 50      | `sfc-fill-mix-sequence`, `plant-belt-transfer`            |
+| `plant-assembler-numeric` Lo mismo con posiciones numéricas                             | Disponible | ST        | Simulación  | [`two-axis-assembly-numeric`](../plant/scenes/two-axis-assembly-numeric.md) | 40      | `plant-belt-transfer`                                     |
+| `plant-layer-palletizer` Paletizar por capas                                            | Disponible | ST        | Simulación  | [`layer-palletizer`](../plant/scenes/layer-palletizer.md)                   | 50      | `structures-arrays-call-panel`, `plant-assembler-numeric` |
+| `plant-xyz-palletizing` Paletizar con un pórtico                                        | Disponible | ST        | Simulación  | [`three-axis-palletizing`](../plant/scenes/three-axis-palletizing.md)       | 50      | `plant-layer-palletizer`                                  |
 
 Objetivos de las lecciones disponibles:
 
@@ -444,21 +444,21 @@ Objetivos de las lecciones disponibles:
 
 ## Módulo 16: Clasificación: decidir una ruta según lo que informan los sensores
 
-Avanzado. Requiere el módulo: 14. Rutas: Simulación.
+Avanzado. Requiere el módulo: 14. Modalidades: Simulación.
 
 La clasificación convierte combinaciones de sensores en rutas. Reutiliza las habilidades de control de flujo y prepara las estaciones que siguen.
 
-| Lección                                                                                             | Estado     | Lenguajes | Rutas      | Planta                                                                    | Minutos | Requiere                                                 |
-| --------------------------------------------------------------------------------------------------- | ---------- | --------- | ---------- | ------------------------------------------------------------------------- | ------- | -------------------------------------------------------- |
-| `plant-colour-separation` Enviar cada color a su cinta                                              | Disponible | ST        | Simulación | [`colour-separation`](../plant/scenes/colour-separation.md)               | 45      | `plant-counted-queue`                                    |
-| `plant-colour-separation-ladder` Enviar cada color a su cinta en diagrama de escalera               | Disponible | LD        | Simulación | [`colour-separation`](../plant/scenes/colour-separation.md)               | 45      | `plant-counted-queue`                                    |
-| `plant-colour-separation-il` La misma clasificación en Lista de instrucciones                       | Disponible | IL        | Simulación | [`colour-separation`](../plant/scenes/colour-separation.md)               | 50      | `plant-colour-separation`, `instruction-list-door-alarm` |
-| `plant-weight-sorting` Clasificar por peso                                                          | Disponible | ST        | Simulación | [`weight-sorting`](../plant/scenes/weight-sorting.md)                     | 50      | `plant-colour-separation`, `plant-tank-level-scaling`    |
-| `plant-weight-sorting-ladder` Clasificar por peso en diagrama de escalera                           | Disponible | LD        | Simulación | [`weight-sorting`](../plant/scenes/weight-sorting.md)                     | 50      | `plant-colour-separation`, `plant-tank-level-scaling`    |
-| `plant-height-chain` Clasificar por altura, transferencia de cadenas                                | Disponible | ST        | Simulación | [`height-sorting-chain`](../plant/scenes/height-sorting-chain.md)         | 60      | `plant-colour-separation`                                |
-| `plant-height-chain-ladder` Clasificar por altura, transferencia de cadenas en diagrama de escalera | Disponible | LD        | Simulación | [`height-sorting-chain`](../plant/scenes/height-sorting-chain.md)         | 60      | `plant-colour-separation`                                |
-| `plant-height-turntable` Clasificar por altura, mesa giratoria                                      | Disponible | ST        | Simulación | [`height-sorting-turntable`](../plant/scenes/height-sorting-turntable.md) | 60      | `plant-height-chain`                                     |
-| `plant-vision-sorting` Clasificar por código de identidad                                           | Disponible | ST        | Simulación | [`vision-sorting`](../plant/scenes/vision-sorting.md)                     | 50      | `plant-colour-separation`                                |
+| Lección                                                                                             | Estado     | Lenguajes | Modalidades | Planta                                                                    | Minutos | Requiere                                                 |
+| --------------------------------------------------------------------------------------------------- | ---------- | --------- | ----------- | ------------------------------------------------------------------------- | ------- | -------------------------------------------------------- |
+| `plant-colour-separation` Enviar cada color a su cinta                                              | Disponible | ST        | Simulación  | [`colour-separation`](../plant/scenes/colour-separation.md)               | 45      | `plant-counted-queue`                                    |
+| `plant-colour-separation-ladder` Enviar cada color a su cinta en diagrama de escalera               | Disponible | LD        | Simulación  | [`colour-separation`](../plant/scenes/colour-separation.md)               | 45      | `plant-counted-queue`                                    |
+| `plant-colour-separation-il` La misma clasificación en Lista de instrucciones                       | Disponible | IL        | Simulación  | [`colour-separation`](../plant/scenes/colour-separation.md)               | 50      | `plant-colour-separation`, `instruction-list-door-alarm` |
+| `plant-weight-sorting` Clasificar por peso                                                          | Disponible | ST        | Simulación  | [`weight-sorting`](../plant/scenes/weight-sorting.md)                     | 50      | `plant-colour-separation`, `plant-tank-level-scaling`    |
+| `plant-weight-sorting-ladder` Clasificar por peso en diagrama de escalera                           | Disponible | LD        | Simulación  | [`weight-sorting`](../plant/scenes/weight-sorting.md)                     | 50      | `plant-colour-separation`, `plant-tank-level-scaling`    |
+| `plant-height-chain` Clasificar por altura, transferencia de cadenas                                | Disponible | ST        | Simulación  | [`height-sorting-chain`](../plant/scenes/height-sorting-chain.md)         | 60      | `plant-colour-separation`                                |
+| `plant-height-chain-ladder` Clasificar por altura, transferencia de cadenas en diagrama de escalera | Disponible | LD        | Simulación  | [`height-sorting-chain`](../plant/scenes/height-sorting-chain.md)         | 60      | `plant-colour-separation`                                |
+| `plant-height-turntable` Clasificar por altura, mesa giratoria                                      | Disponible | ST        | Simulación  | [`height-sorting-turntable`](../plant/scenes/height-sorting-turntable.md) | 60      | `plant-height-chain`                                     |
+| `plant-vision-sorting` Clasificar por código de identidad                                           | Disponible | ST        | Simulación  | [`vision-sorting`](../plant/scenes/vision-sorting.md)                     | 50      | `plant-colour-separation`                                |
 
 Objetivos de las lecciones disponibles:
 
@@ -474,37 +474,37 @@ Objetivos de las lecciones disponibles:
 
 ## Módulo 17: Estaciones: varias máquinas que trabajan como una
 
-Avanzado. Requiere el módulo: 16. Rutas: Simulación.
+Avanzado. Requiere el módulo: 16. Modalidades: Simulación.
 
 Una estación agrupa clasificación, transferencia y secuencia en una sola unidad. Va después de la clasificación porque combina sus decisiones.
 
-| Lección                                                    | Estado     | Lenguajes | Rutas      | Planta                                                                    | Minutos | Requiere                                          |
-| ---------------------------------------------------------- | ---------- | --------- | ---------- | ------------------------------------------------------------------------- | ------- | ------------------------------------------------- |
-| `plant-three-level-lifts` Mover cajas entre tres niveles   | Disponible | SFC       | Simulación | [`three-level-lifts`](../plant/scenes/three-level-lifts.md)               | 50      | `plant-buffer-release`                            |
-| `plant-lift-stacking` Reunir piezas en un cajón            | Disponible | ST        | Simulación | [`lift-stacking`](../plant/scenes/lift-stacking.md)                       | 45      | `plant-counted-queue`                             |
-| `plant-warehouse` Almacenar y recuperar                    | Disponible | SFC       | Simulación | [`stacker-crane-warehouse`](../plant/scenes/stacker-crane-warehouse.md)   | 60      | `plant-three-level-lifts`                         |
-| `plant-production-line` Equilibrar una línea de producción | Disponible | ST        | Simulación | [`balanced-production-line`](../plant/scenes/balanced-production-line.md) | 50      | `function-block-pump-pair`, `plant-lift-stacking` |
+| Lección                                                    | Estado     | Lenguajes | Modalidades | Planta                                                                    | Minutos | Requiere                                          |
+| ---------------------------------------------------------- | ---------- | --------- | ----------- | ------------------------------------------------------------------------- | ------- | ------------------------------------------------- |
+| `plant-three-level-lifts` Mover cajas entre tres niveles   | Disponible | SFC       | Simulación  | [`three-level-lifts`](../plant/scenes/three-level-lifts.md)               | 50      | `plant-buffer-release`                            |
+| `plant-lift-stacking` Reunir piezas en un cajón            | Disponible | ST        | Simulación  | [`lift-stacking`](../plant/scenes/lift-stacking.md)                       | 45      | `plant-counted-queue`                             |
+| `plant-warehouse` Almacenar y recuperar                    | Disponible | SFC       | Simulación  | [`stacker-crane-warehouse`](../plant/scenes/stacker-crane-warehouse.md)   | 60      | `plant-three-level-lifts`                         |
+| `plant-production-line` Equilibrar una línea de producción | Disponible | ST        | Simulación  | [`balanced-production-line`](../plant/scenes/balanced-production-line.md) | 50      | `function-block-pump-pair`, `plant-lift-stacking` |
 
 Objetivos de las lecciones disponibles:
 
 - **Mover cajas entre tres niveles**: Describa cada elevador como un ciclo de pasos propio que vuelve al punto de partida. Haga que ambos elevadores trabajen a la vez y se encuentren solo en la cinta que hay entre ellos.
 - **Reunir piezas en un cajón**: Combine un conteo, un elevador y un cajón en una sola secuencia de pasos. Mueva el elevador solo con su superficie detenida y alimente la pieza siguiente solo después de que la anterior haya aterrizado.
-- **Almacenar y recuperar**: Escriba las secuencias de almacenar y de recuperar de un transelevador como cadenas de pasos. Lleve una tabla de celdas ocupadas y las peticiones que esperan, y elija el trabajo siguiente a partir de ellas.
+- **Almacenar y recuperar**: Escriba las secuencias de almacenar y de recuperar de un transelevador como cadenas de pasos. Lleve una tabla de celdas ocupadas y las solicitudes que esperan, y elija el trabajo siguiente a partir de ellas.
 - **Equilibrar una línea de producción**: Mueva el control de una máquina a un bloque de función y use una instancia para cada máquina. Dé a dos máquinas de distinta velocidad el mismo control, para que cada una termine cuatro ciclos.
 
 ## Módulo 18: Máquinas seguras y diagnosticables: enclavamientos, manual y automático, y fallas
 
-Avanzado. Requiere el módulo: 17. Rutas: Simulación.
+Avanzado. Requiere el módulo: 17. Modalidades: Simulación.
 
 Una máquina debe detenerse de forma segura y mostrar qué falló. Los enclavamientos, los modos y el diagnóstico de fallas se enseñan sobre estaciones que ya se conocen.
 
-| Lección                                                                                     | Estado     | Lenguajes | Rutas      | Planta                                                            | Minutos | Requiere                                                |
-| ------------------------------------------------------------------------------------------- | ---------- | --------- | ---------- | ----------------------------------------------------------------- | ------- | ------------------------------------------------------- |
-| `plant-estop-interlocks` Paro de emergencia y enclavamientos                                | Disponible | ST        | Simulación | [`three-level-lifts`](../plant/scenes/three-level-lifts.md)       | 40      | `plant-three-level-lifts`, `interlock-guard-permissive` |
-| `plant-estop-interlocks-ladder` Paro de emergencia y enclavamientos en diagrama de escalera | Disponible | LD        | Simulación | [`three-level-lifts`](../plant/scenes/three-level-lifts.md)       | 40      | `plant-three-level-lifts`, `interlock-guard-permissive` |
-| `plant-manual-auto` Modos manual y automático                                               | Disponible | ST        | Simulación | [`two-axis-assembly`](../plant/scenes/two-axis-assembly.md)       | 45      | `plant-assembler`, `plant-estop-interlocks`             |
-| `plant-manual-auto-ladder` Modos manual y automático                                        | Disponible | LD        | Simulación | [`two-axis-assembly`](../plant/scenes/two-axis-assembly.md)       | 45      | `plant-assembler`, `plant-estop-interlocks`             |
-| `plant-fault-actions` Encontrar la falla                                                    | Disponible | ST        | Simulación | [`height-sorting-chain`](../plant/scenes/height-sorting-chain.md) | 45      | `plant-height-chain`                                    |
+| Lección                                                                                     | Estado     | Lenguajes | Modalidades | Planta                                                            | Minutos | Requiere                                            |
+| ------------------------------------------------------------------------------------------- | ---------- | --------- | ----------- | ----------------------------------------------------------------- | ------- | --------------------------------------------------- |
+| `plant-estop-interlocks` Paro de emergencia y enclavamientos                                | Disponible | ST        | Simulación  | [`three-level-lifts`](../plant/scenes/three-level-lifts.md)       | 40      | `plant-lift-stacking`, `interlock-guard-permissive` |
+| `plant-estop-interlocks-ladder` Paro de emergencia y enclavamientos en diagrama de escalera | Disponible | LD        | Simulación  | [`three-level-lifts`](../plant/scenes/three-level-lifts.md)       | 40      | `plant-lift-stacking`, `interlock-guard-permissive` |
+| `plant-manual-auto` Modos manual y automático                                               | Disponible | ST        | Simulación  | [`two-axis-assembly`](../plant/scenes/two-axis-assembly.md)       | 45      | `plant-assembler-numeric`, `plant-estop-interlocks` |
+| `plant-manual-auto-ladder` Modos manual y automático                                        | Disponible | LD        | Simulación  | [`two-axis-assembly`](../plant/scenes/two-axis-assembly.md)       | 45      | `plant-assembler-numeric`, `plant-estop-interlocks` |
+| `plant-fault-actions` Encontrar la falla                                                    | Disponible | ST        | Simulación  | [`height-sorting-chain`](../plant/scenes/height-sorting-chain.md) | 45      | `plant-height-chain`                                |
 
 Objetivos de las lecciones disponibles:
 
@@ -516,21 +516,21 @@ Objetivos de las lecciones disponibles:
 
 ## Módulo 19: Construya sus propias escenas: colocar piezas, enlazar señales y ejecutar
 
-Avanzado. Requiere el módulo: 18. Rutas: Simulación.
+Avanzado. Requiere el módulo: 18. Modalidades: Simulación.
 
 El curso termina construyendo la propia planta: piezas, señales y un programa que corre sobre ellas, con todo lo anterior.
 
-| Lección                                                                            | Estado     | Lenguajes | Rutas      | Planta                                                | Minutos | Requiere                                             |
-| ---------------------------------------------------------------------------------- | ---------- | --------- | ---------- | ----------------------------------------------------- | ------- | ---------------------------------------------------- |
-| `plant-build-belt-scene` Construir una escena de cinta desde el suelo vacío        | Disponible | ST        | Simulación | [`belt-to-sensor`](../plant/scenes/belt-to-sensor.md) | 25      | `plant-belt-to-sensor`, `plant-fault-actions`        |
-| `plant-build-belt-scene-ladder` Construir una escena de cinta desde el suelo vacío | Disponible | LD        | Simulación | [`belt-to-sensor`](../plant/scenes/belt-to-sensor.md) | 25      | `plant-belt-to-sensor`, `plant-fault-actions`        |
-| `plant-change-scene` Modificar una escena: alimentar la segunda línea              | Disponible | ST        | Simulación | [`merge-lines`](../plant/scenes/merge-lines.md)       | 20      | `plant-build-belt-scene`, `plant-merge-lines`        |
-| `plant-change-scene-ladder` Modificar una escena: alimentar la segunda línea       | Disponible | LD        | Simulación | [`merge-lines`](../plant/scenes/merge-lines.md)       | 20      | `plant-build-belt-scene-ladder`, `plant-merge-lines` |
+| Lección                                                                            | Estado     | Lenguajes | Modalidades | Planta                                                | Minutos | Requiere                                             |
+| ---------------------------------------------------------------------------------- | ---------- | --------- | ----------- | ----------------------------------------------------- | ------- | ---------------------------------------------------- |
+| `plant-build-belt-scene` Construir una escena de cinta desde el suelo vacío        | Disponible | ST        | Simulación  | [`belt-to-sensor`](../plant/scenes/belt-to-sensor.md) | 25      | `plant-belt-to-sensor`, `plant-fault-actions`        |
+| `plant-build-belt-scene-ladder` Construir una escena de cinta desde el suelo vacío | Disponible | LD        | Simulación  | [`belt-to-sensor`](../plant/scenes/belt-to-sensor.md) | 25      | `plant-belt-to-sensor`, `plant-fault-actions`        |
+| `plant-change-scene` Modificar una escena: alimentar la segunda línea              | Disponible | ST        | Simulación  | [`merge-lines`](../plant/scenes/merge-lines.md)       | 20      | `plant-build-belt-scene`, `plant-merge-lines`        |
+| `plant-change-scene-ladder` Modificar una escena: alimentar la segunda línea       | Disponible | LD        | Simulación  | [`merge-lines`](../plant/scenes/merge-lines.md)       | 20      | `plant-build-belt-scene-ladder`, `plant-merge-lines` |
 
 Objetivos de las lecciones disponibles:
 
-- **Construir una escena de cinta desde el suelo vacío**: Coloque los elementos de una escena por su nombre y enlace cada señal del mapa de la planta con una variable del programa. Ejecute un programa sobre la escena que usted construyó y vea que Comprobar califica esa escena, no una copia.
-- **Construir una escena de cinta desde el suelo vacío**: Coloque los elementos de una escena por su nombre y enlace cada señal del mapa de la planta con una variable del programa. Ejecute un programa sobre la escena que usted construyó y vea que Comprobar califica esa escena, no una copia.
+- **Construir una escena de cinta desde el suelo vacío**: Coloque los componentes de una escena por su nombre y enlace cada señal del mapa de la planta con una variable del programa. Ejecute un programa sobre la escena que usted construyó y vea que Comprobar califica esa escena, no una copia.
+- **Construir una escena de cinta desde el suelo vacío**: Coloque los componentes de una escena por su nombre y enlace cada señal del mapa de la planta con una variable del programa. Ejecute un programa sobre la escena que usted construyó y vea que Comprobar califica esa escena, no una copia.
 - **Modificar una escena: alimentar la segunda línea**: Lea una escena terminada frente al programa y al escenario que se ejecutan sobre ella, y encuentre lo que la escena necesita. Cambie una escena en el editor de escenas y su mapa de planta, dejando el programa sin cambios.
 - **Modificar una escena: alimentar la segunda línea**: Lea una escena terminada frente al programa y al escenario que se ejecutan sobre ella, y encuentre lo que la escena necesita. Cambie una escena en el editor de escenas y su mapa de planta, y deje el programa sin cambios.
 

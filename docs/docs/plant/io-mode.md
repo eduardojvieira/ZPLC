@@ -127,8 +127,9 @@ What you can do:
 
 **A short output pulse is lost in the same way, and ZPLC does not warn about it.** Each answer of the board carries the outputs as they are at that moment, and the board keeps no memory of what happened between two answers. An output that is TRUE for one scan of 10 ms can turn on and off between two answers, so the plant never sees it. _Counted queue_ is an example: its program asks for the second and the third box with one scan of `Emit`. When that pulse is lost the box does not come, and the program waits for it with the belt running. In simulation this does not happen. What you can do in your program:
 
-- Hold the output for several frames, for example with a `TP` of 100 ms, or until the sensor of the plant confirms what you asked for.
-- Or give the task a longer interval, so that one scan lasts several frames. The pulse that the sensors need grows with it: look at the note.
+- Hold the output until a sensor of the plant confirms what you asked for. This is the only way that does not depend on the link.
+- Or hold it, for example with a `TP`, for longer than the longest time between two answers of the board. The note above gives that time while it is on the screen. It is what was measured so far, and not a limit: a slower moment of the link can still lose the pulse.
+- Or give the task an interval longer than that time, so that one scan lasts longer than it. The pulse that the sensors need grows with the interval.
 
 The same rule decides which scenes may offer the hardware track: the shortest pulse must be at least the worst gap plus one scan on both learner boards over USB serial, and only a run recorded on a board at the bench counts. Every shipped scene declares its pulse. The four plants of 2.0 declare none, so ZPLC uses the shortest sensor pulse of the graded scenarios of their lessons, without changing any scenario, hash or grade: 20 ms for the motor, 10 ms for the conveyor, 20 ms for the tank and 60 ms for the pedestrian crossing. The table `specs/012-zplc-2-1-plant-simulation/evidence/plant-io-qualification.json` is provisional: it is made from the fake board of the tests, not from a board, and it offers no scene and no plant.
 

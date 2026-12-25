@@ -16,7 +16,15 @@ import { registerPlantTransport } from '../../store/useTransport';
 import { announce } from '../../utils/announce';
 import type { PlantCore, PlantSceneFile, PlantSessionState, PlantSnapshot } from '../contracts';
 import { parseScene } from '../core/scene';
-import { listScenes, readProjectSceneTexts, readSceneTexts, usePlantMapWrites } from '../persistence/sceneFiles';
+import { usePlantEdit } from '../editSession';
+import {
+  listScenes,
+  readProjectSceneTexts,
+  readSceneTexts,
+  sceneFilePaths,
+  usePlantMapWrites,
+  useSceneWrites,
+} from '../persistence/sceneFiles';
 import { createPlantSession, type PlantSessionHandle, type PlantSessionPorts } from '../session/plantSession';
 import type { RendererUnavailable } from '../view/renderer';
 import { subscribeIoMode } from '../../store/ioModeStatus';
@@ -76,23 +84,34 @@ export function useProjectSceneTexts(): { scene: string | undefined; map: string
   return { scene: openScene ?? rootTexts?.scene, map: openMap ?? (rootTexts ? rootTexts.map || undefined : undefined) };
 }
 
-/** The scenes saved in the open project (`scenes/*.scene.json`), listed from its directory and not from the open files. */
-export function useProjectScenes(): { names: string[]; refresh: () => void } {
+/**
+ * The scenes of the open project (`scenes/*.scene.json`), listed from its directory and not from the open files, with those that a crash
+ * left unsaved before they were ever written.
+ */
+export function useProjectScenes(): string[] {
   const handle = useIDEStore((state) => state.directoryHandle);
   const [listed, setListed] = useState<{ handle: FileSystemDirectoryHandle; names: string[] } | undefined>();
-  const [tick, setTick] = useState(0);
+  const writes = useSceneWrites((state) => state.revision);
   useEffect(() => {
     if (!handle) return;
     let cancelled = false;
     void listScenes(handle)
-      .then((names) => !cancelled && setListed({ handle, names }))
+      .then((names) => {
+        if (cancelled) return;
+        setListed((before) => (before?.handle === handle && before.names.join('/') === names.join('/') ? before : { handle, names }));
+      })
       .catch(() => !cancelled && setListed({ handle, names: [] }));
     return () => {
       cancelled = true;
     };
-  }, [handle, tick]);
-  const refresh = useCallback(() => setTick((n) => n + 1), []);
-  return { names: listed?.handle === handle && handle ? listed.names : NO_NAMES, refresh };
+  }, [handle, writes]);
+  const unsaved = usePlantEdit((state) => state.unsaved);
+  const saved = listed?.handle === handle && handle ? listed.names : NO_NAMES;
+  return useMemo(() => {
+    const own = Object.entries(unsaved).filter(([ref, scene]) => ref.startsWith(FILE) && scene.project === handle);
+    const fresh = own.map(([ref]) => ref.slice(FILE.length)).filter((name) => !saved.includes(name));
+    return fresh.length > 0 ? [...saved, ...fresh].sort() : saved;
+  }, [unsaved, saved, handle]);
 }
 const NO_NAMES: string[] = [];
 
@@ -123,12 +142,19 @@ const parseMap = (text: string): PlantMapV2 | undefined => {
   }
 };
 
+/**
+ * `map` is what a run needs, complete; `sceneText` and `mapText` what the files hold, for the editors (`plant/mapText.ts`), and
+ * `mapFile` its name.
+ */
 export interface ReadyPlant {
   phase: 'ready';
   engine: PlantEngine;
   scene: PlantSceneFile;
   core: PlantCore;
   map: PlantMapV2 | undefined;
+  sceneText: string;
+  mapText: string;
+  mapFile: string;
 }
 
 type Load =
@@ -211,6 +237,8 @@ const NEVER = () => () => undefined;
 export interface SceneOverride {
   scene: string;
   map: string;
+  /** The file `map` was read from, when it is not the one beside the scene. */
+  mapFile?: string;
 }
 
 /**
@@ -348,9 +376,16 @@ export function usePlantSession(
         const handle = useIDEStore.getState().directoryHandle;
         if (!handle) return undefined;
         const saved = await readSceneTexts(handle, ref.name);
-        return { scene: saved.scene, map: saved.map || (projectMap ?? '') };
+        return saved.map ? saved : { scene: saved.scene, map: projectMap ?? '', mapFile: 'plant-map.json' };
       }
-      return projectScene === undefined ? undefined : { scene: projectScene, map: projectMap ?? '' };
+      if (projectScene === undefined) return undefined;
+      // Read now: what this document read when it was opened can be older than what an edit saved since.
+      const { directoryHandle, loadedFiles } = useIDEStore.getState();
+      const now = directoryHandle ? await readProjectSceneTexts(directoryHandle) : undefined;
+      return {
+        scene: fileText(loadedFiles, 'scene.json') ?? now?.scene ?? projectScene,
+        map: fileText(loadedFiles, 'plant-map.json') ?? now?.map ?? projectMap ?? '',
+      };
     };
     let read: PlantSceneFile | undefined;
     let at: { line: number; column: number } | undefined;
@@ -371,7 +406,20 @@ export function usePlantSession(
       giveBack = shareCore(core);
       latest.current = undefined;
       push(core.snapshot());
-      setLoaded({ key, load: { phase: 'ready', engine, scene: parsed.scene, core, map: parseMap(texts.map) } });
+      const mapFile = texts.mapFile ?? sceneFilePaths(ref.kind === 'file' ? ref.name : null).map;
+      setLoaded({
+        key,
+        load: {
+          phase: 'ready',
+          engine,
+          scene: parsed.scene,
+          core,
+          map: parseMap(texts.map),
+          sceneText: texts.scene,
+          mapText: texts.map,
+          mapFile,
+        },
+      });
     })().catch((error: unknown) => {
       if (!cancelled)
         setLoaded({ key, load: { phase: 'failed', detail: error instanceof Error ? error.message : String(error), scene: read, at } });

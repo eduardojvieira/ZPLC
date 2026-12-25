@@ -55,12 +55,12 @@ export const plantBoardEs = {
   'plantIo.unsupported.reason.noCapability':
     'Este firmware no ofrece E/S de planta. Actualice el firmware a una versión que la ofrezca, o ejecute la escena en simulación.',
   'plantIo.exit.CLOSED': 'El modo de E/S de planta terminó: usted lo cerró.',
-  'plantIo.exit.TIMEOUT': 'El modo de E/S de planta terminó: la placa no recibió ningún frame a tiempo.',
+  'plantIo.exit.TIMEOUT': 'El modo de E/S de planta terminó: la placa no recibió ninguna trama a tiempo.',
   'plantIo.exit.SESSION_END': 'El modo de E/S de planta terminó: terminó la sesión en la placa.',
   'plantIo.exit.LINK_LOST': 'El modo de E/S de planta terminó: se perdió la conexión con la placa.',
-  'plantIo.exit.RUN_CONTROL': 'El modo de E/S de planta terminó: el programa se detuvo, se pausó o se reinició.',
+  'plantIo.exit.RUN_CONTROL': 'El modo de E/S de planta terminó: el programa se detuvo, se pausó o se restableció.',
   'plantIo.exit.FAULT': 'El modo de E/S de planta terminó: la placa informó una falla.',
-  'plantIo.exit.PROTOCOL': 'El modo de E/S de planta terminó: la placa rechazó un frame que no cumplía el protocolo.',
+  'plantIo.exit.PROTOCOL': 'El modo de E/S de planta terminó: la placa rechazó una trama que no cumplía el protocolo.',
   'plantIo.exit.unconfirmed': 'El modo de E/S de planta terminó: ZPLC le pidió a la placa que saliera y no recibió confirmación.',
   'plantIo.exit.disconnected': 'El modo de E/S de planta terminó: se desconectó la placa.',
   'plantIo.exit.project': 'El modo de E/S de planta terminó: se cerró el proyecto o se abrió otro.',
@@ -84,7 +84,7 @@ export const plantBoardEs = {
   'plantIo.warn.pulse.act':
     'El modo sigue en marcha. Para ejecutar el programa sin este límite de la conexión, deje de alimentar la placa y ejecute la escena ' +
     'en simulación.',
-  'plantIo.exit.pace': 'El modo de E/S de planta terminó: falló en ZPLC el temporizador que marca el ritmo de los frames.',
+  'plantIo.exit.pace': 'El modo de E/S de planta terminó: falló en ZPLC el temporizador que marca el ritmo de las tramas.',
   'plantIo.confirm.bound': 'Las entradas que enlaza el mapa de la planta toman sus valores de la planta simulada y no de sus terminales.',
   'plantIo.confirm.onTerminals': 'Estas entradas no están enlazadas y siguen leyendo sus terminales: {names}.',
   'plantIo.confirm.pins':
