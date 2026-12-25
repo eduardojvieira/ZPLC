@@ -39,9 +39,10 @@ const COLOUR = {
   upright: 0x3f5f80,
   beam: 0xc27a3a,
   deck: 0x9aa0a4,
-  pallet: 0xa98a62,
-  cartons: [0xb8946a, 0xad8960, 0xc2a07a, 0x9f7d57],
-  totes: [0x5a7894, 0x7f8a90],
+  // Greyer than any item of a cell: what stands in the racks is not taken for what moves (PL-04).
+  pallet: 0x968d80,
+  cartons: [0xaba193, 0x9f9688, 0xb5ac9f, 0x938a7d],
+  totes: [0x74828f, 0x7f8a90],
   lamp: 0xffffff,
   truss: 0x868e94,
 } as const;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { paletteFor } from './displayModes';
 import { HALL, hallCeiling, hallSide, hallSize, reflectedRoom, SIDES } from './hall';
 
 describe('PL-04 the hall round the cell', () => {
@@ -30,6 +31,18 @@ describe('PL-04 the hall round the cell', () => {
         expect(touches).toBe(true);
       }
     }
+  });
+
+  it('its cartons and pallets are much greyer than the box that a cell moves, so none is taken for it', () => {
+    const chroma = (hex: number) => {
+      const c = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
+      return Math.max(...c) - Math.min(...c);
+    };
+    const moved = chroma(paletteFor({ mode: 'light', reducedMotion: false }).carton);
+    // What stands on a shelf or on the floor of a rack: wider and deeper than a post, and not as wide as a wall.
+    const goods = SIDES.flatMap((side) => hallSide(12, side)).filter(({ size }) => size.every((v) => v > 0.1 && v < 1.2));
+    expect(goods.length).toBeGreaterThan(50);
+    for (const { colour } of goods) expect(chroma(colour)).toBeLessThan(0.4 * moved);
   });
 
   it('costs few triangles: a quiet backdrop, not a second scene', () => {
