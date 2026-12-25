@@ -77,15 +77,18 @@ interface Staged {
   /** How far the last stage is out when the cylinder is in. */
   gap: number;
   ports?: 'top' | 'left' | 'right';
+  told: readonly [rear: unknown, front: unknown];
 }
 
 /**
  * A cylinder whose rod goes out farther than its barrel is long: stages that slide in one another, each its share of the way. The last
  * one is the slot `rod`, the others `stage-<k>`; the rest is a `pneumaticCylinder` with the slots `cylinder-*`.
  */
-function stagedCylinder(at: Vec3, { aim, radius: r, length, stroke, extended, gap, ports }: Staged) {
+function stagedCylinder(at: Vec3, { aim, radius: r, length, stroke, extended, gap, ports, told }: Staged) {
   const f = clamp01(extended);
-  const made = pneumaticCylinder('cylinder', at, { aim, radius: r, stroke: Math.max(0.01, length - 0.02 - 1.8 * r), extended: f, ports });
+  const made = pneumaticCylinder('cylinder', at, {
+    ...{ aim, radius: r, stroke: Math.max(0.01, length - 0.02 - 1.8 * r), extended: f, ports, told },
+  });
   const count = Math.min(STAGES.most, Math.max(1, Math.ceil(stroke / Math.max(0.02, length - 1.8 * r - STAGES.overlap))));
   const share = stroke / count;
   // In, each shows a step of the one inside it; the last one reaches what it moves.
@@ -127,7 +130,8 @@ export function stopWorks(view: PartView, way = 0): Piece[] {
   const length = Math.min(longest, seat - floor - 0.012);
   const r = Math.min(STOP.radius, length * 0.22);
   const ports = hand > 0 ? 'left' : 'right';
-  const cylinder = stagedCylinder([0, seat, 0], { aim: '+y', radius: r, length, stroke, extended: f, gap, ports });
+  const told = [view.signals.retracted, view.signals.extended] as const;
+  const cylinder = stagedCylinder([0, seat, 0], { aim: '+y', radius: r, length, stroke, extended: f, gap, ports, told });
   const x = hand * (r + beam / 2 + farther);
   const y = Math.max(floor + beam / 2, seat - 0.45 * r - beam / 2);
   const under = surface - 0.12; // the foot of a rail of the belt
@@ -205,7 +209,8 @@ export function pusherWorks(view: PartView, stroke: number, way = 0): Piece[] {
   const floor = -view.pose.p[1];
   const front = -f * stroke - thickness / 2 - gap;
   const middle = front - length / 2;
-  const cylinder = stagedCylinder([0, 0, front], { aim: '+z', radius: r, length, stroke, extended: f, gap });
+  const told = [view.signals.retracted, view.signals.extended] as const;
+  const cylinder = stagedCylinder([0, 0, front], { aim: '+z', radius: r, length, stroke, extended: f, gap, told });
   const seat = -r;
   const pieces: Piece[] = [
     piece('plate', box([width, height, thickness], 0.004), [0, 0, 0], 'painted'),
@@ -292,6 +297,7 @@ export function diverterWorks(view: PartView, context: ModelContext): Piece[] {
     stroke,
     extended: (now - reach(0)) / stroke,
     gap: reach(0) - back - barrel,
+    told: [view.signals.home, view.signals.diverted],
   });
   const valve: Vec3 = [0, r + 0.03, back + 0.03];
   const hose = (end: 'rear' | 'front', to: number): Piece => {

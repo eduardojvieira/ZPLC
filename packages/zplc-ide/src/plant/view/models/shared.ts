@@ -459,6 +459,8 @@ export interface CylinderOptions {
   gap?: number;
   /** The side the air goes in on, seen with the cylinder's top up. */
   ports?: 'top' | 'bottom' | 'left' | 'right';
+  /** What the signals of its switches say, in and out: the lamps are lit when the program reads TRUE. Without one, where the rod is. */
+  told?: readonly [rear: unknown, front: unknown];
 }
 
 /**
@@ -472,7 +474,7 @@ export function pneumaticCylinder(
   at: Vec3,
   options: CylinderOptions,
 ): { pieces: Piece[]; tip: Vec3; air: { rear: Vec3; front: Vec3 }; length: number } {
-  const { aim = '+z', radius: r = 0.032, stroke, gap = 0.03, ports = 'top' } = options;
+  const { aim = '+z', radius: r = 0.032, stroke, gap = 0.03, ports = 'top', told = [undefined, undefined] } = options;
   const f = Math.min(1, Math.max(0, options.extended));
   const cap = 0.9 * r;
   const barrel = stroke + 0.02;
@@ -522,8 +524,8 @@ export function pneumaticCylinder(
     piece(`${id}-nut`, { kind: 'cylinder', radius: thick * 1.8, length: 0.008, axis: 'z', sides: 6 }, [0, 0, out - 0.005], 'steel'),
     ...fitting('rear', rearZ),
     ...fitting('front', frontZ),
-    ...lamp('rear', rearZ + cap / 2 + 0.02, f <= 0.02),
-    ...lamp('front', frontZ - cap / 2 - 0.02, f >= 0.98),
+    ...lamp('rear', rearZ + cap / 2 + 0.02, typeof told[0] === 'boolean' ? told[0] : f <= 0.001),
+    ...lamp('front', frontZ - cap / 2 - 0.02, typeof told[1] === 'boolean' ? told[1] : f >= 0.999),
   ];
   const q = AIM[aim];
   return {

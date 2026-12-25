@@ -750,6 +750,7 @@ function chainModel(view: PartView, context: ModelContext): Piece[] {
     const { under } = bedOf(still);
     const lift = chainLift({
       ...{ x: legsOf(length).length % 2 === 0 ? 0 : 0.14, strands: top - CHAIN.sink - strand.height, rise: CHAIN.lift + CHAIN.sink, up: f },
+      told: [view.signals.lowered, view.signals.raised],
       ...{ ends: [xs[0]!, xs.at(-1)!], railZ, railBottom: under, floor: -still.pose.p[1] },
     });
     pieces.push(...placed([...rollerHardware(still, context), ...lift], [0, -rise, 0], AIM['+z']));

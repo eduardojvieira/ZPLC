@@ -46,6 +46,8 @@ export interface ChainBed {
   rise: number;
   /** How far up they are, 0 to 1. */
   up: number;
+  /** What the signals lowered and raised say. */
+  told: readonly [unknown, unknown];
   /** Where the first and the last strand are along the bed. */
   ends: readonly [number, number];
   railZ: number;
@@ -56,11 +58,11 @@ export interface ChainBed {
 const LIFTER = { radius: 0.02, gap: 0.012, beam: 0.02, bridge: 0.03 } as const;
 
 /** The lift of a chain transfer: a beam under its strands, the cylinder that raises it, and the bridge between the rails that holds it. */
-export function chainLift({ x, strands, rise, up, ends, railZ, railBottom, floor }: ChainBed): Piece[] {
+export function chainLift({ x, strands, rise, up, told, ends, railZ, railBottom, floor }: ChainBed): Piece[] {
   const { radius, gap, beam, bridge } = LIFTER;
   const front = strands - beam - gap;
   const { pieces, air, length } = pneumaticCylinder('cylinder', [x, front, 0], {
-    ...{ aim: '+y', radius, stroke: rise, extended: up, gap, ports: 'right' },
+    ...{ aim: '+y', radius, stroke: rise, extended: up, gap, ports: 'right', told },
   });
   const seat = front - length - 0.004;
   if (seat - bridge - floor < 0.05) return [];

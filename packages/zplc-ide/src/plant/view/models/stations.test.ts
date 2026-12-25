@@ -886,6 +886,30 @@ describe('PL-10 the layer palletizer is a machine', () => {
     expect(jaw(all[0]!) - jaw(all[4]!)).toBeGreaterThan(0.15);
   });
 
+  it('PL-23 the front switch of the pusher is lit when the program reads squared, at every step of its stroke', async () => {
+    const scene = palletizing as unknown as PlantSceneFile;
+    const core = await createPlantCore(scene);
+    try {
+      const { parts } = core.snapshot();
+      const { name } = scene.parts.find((p) => p.part === 'layer-palletizer')!;
+      const wrong: string[] = [];
+      for (const square of [true, false]) {
+        core.apply({ [`${name}.square`]: square });
+        for (let ms = 0; ms < 1500; ms += 5) {
+          core.advance(5);
+          const now = core.snapshot().parts;
+          const pusher = now.find((p) => p.part === 'layer-pusher')!;
+          const lamp = partModel(pusher, contextOf(pusher, parts))!.find((p) => p.slot === 'push-lamp-front')!;
+          const { squared } = now.find((p) => p.part === 'layer-palletizer')!.signals;
+          if ((lamp.role === 'lamp') !== squared) wrong.push(`${square ? 'out' : 'back'} ${ms} ms: ${lamp.role}, squared ${squared}`);
+        }
+      }
+      expect(wrong).toEqual([]);
+    } finally {
+      core.dispose();
+    }
+  });
+
   it('PL-23 the jaws are plainly open or closed at the layer, in shape alone, and so is the pusher in or out', async () => {
     const all = await run(palletizing as unknown as PlantSceneFile, strokes);
     const eye = { position: [1.6, 2.2, 2.6], target: [0, 0.8, 0] } satisfies { position: Vec3; target: Vec3 };

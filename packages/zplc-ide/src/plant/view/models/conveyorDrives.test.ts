@@ -95,6 +95,24 @@ describe('PL-10 the lift of a chain transfer', () => {
     ]);
   });
 
+  it('PL-23 the switches of its cylinder are lit when the signals raised and lowered are TRUE, at every step', async () => {
+    const scene = chainScene as unknown as PlantSceneFile;
+    const core = await createPlantCore(scene);
+    const { parts, strokes } = rehearse(scene)!;
+    planScene(parts, strokes);
+    core.apply({ 'Chain1.lift': true });
+    const wrong: string[] = [];
+    for (let ms = 5; ms < 700; ms += 5) {
+      core.advance(5);
+      const view = core.snapshot().parts.find((p) => p.name === 'Chain1')!;
+      const pieces = partModel(view, contextOf(view, parts))!;
+      const lit = ['rear', 'front'].map((end) => slot(pieces, `cylinder-lamp-${end}`).role === 'lamp');
+      if (lit.join() !== [view.signals.lowered, view.signals.raised].join()) wrong.push(`${ms} ms: lit ${lit.join()}`);
+    }
+    core.dispose();
+    expect(wrong).toEqual([]);
+  });
+
   it('PL-11 what is bolted to its frame stays where it is while the strands rise, and every piece keeps its shape', async () => {
     const [low, high] = [await drawn(chainScene, 'Chain1'), await drawn(chainScene, 'Chain1', { 'Chain1.lift': true }, 800)];
     for (const p of low.pieces) {

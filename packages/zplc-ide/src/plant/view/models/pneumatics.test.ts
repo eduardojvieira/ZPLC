@@ -142,4 +142,34 @@ describe('PL-10 what stops, pushes and diverts', () => {
       expect([name, lit(moments[2]!)]).toEqual([name, [false, false]]);
     }
   });
+
+  // A lamp that is lit while the program reads FALSE tells a lie to who looks for a fault.
+  for (const [kind, id, [rear, front]] of [
+    ['stop-blade', 'weight-sorting', ['retracted', 'extended']],
+    ['pusher', 'weight-sorting', ['retracted', 'extended']],
+    ['diverter-arm', 'vision-sorting', ['home', 'diverted']],
+  ] as const)
+    it(`PL-23 the switches of the cylinder of a ${kind} are lit when their signals are TRUE, at every step out and back`, async () => {
+      const scene = JSON.parse(readFileSync(join(SCENES, id, 'scene.json'), 'utf8')) as PlantSceneFile;
+      const part = scene.parts.find((p) => p.part === kind)!;
+      const core = await createPlantCore(scene);
+      try {
+        const { parts } = core.snapshot();
+        const wrong: string[] = [];
+        for (const on of [true, false]) {
+          core.apply({ [`${part.name}.${KINDS[kind]}`]: on });
+          for (let ms = 0; ms < 3000; ms += 5) {
+            core.advance(5);
+            const view = core.snapshot().parts.find((v) => v.id === part.id)!;
+            const pieces = partModel(view, { ...contextOf(view, parts), scenePart: part })!;
+            const lit = ['rear', 'front'].map((end) => slot(pieces, `cylinder-lamp-${end}`).role === 'lamp');
+            const told = [view.signals[rear], view.signals[front]];
+            if (lit.join() !== told.join()) wrong.push(`${on ? 'out' : 'back'} ${ms} ms: lit ${lit.join()}, told ${told.join()}`);
+          }
+        }
+        expect(wrong).toEqual([]);
+      } finally {
+        core.dispose();
+      }
+    });
 });
