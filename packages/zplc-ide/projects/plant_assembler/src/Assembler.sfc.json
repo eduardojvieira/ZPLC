@@ -282,7 +282,7 @@
       "name": "FEEDLID",
       "isInitial": false,
       "position": {
-        "x": 200,
+        "x": 520,
         "y": 1650
       },
       "actions": [
@@ -431,8 +431,8 @@
       "name": "FINISHED",
       "isInitial": false,
       "position": {
-        "x": 200,
-        "y": 3450
+        "x": 520,
+        "y": 2850
       },
       "actions": [
         {
@@ -528,7 +528,7 @@
       "condition": "YAtMax AND Cycles < 2",
       "comment": "",
       "position": {
-        "x": 200,
+        "x": 520,
         "y": 1550
       },
       "priority": 1
@@ -552,8 +552,8 @@
       "condition": "FEEDLID.T >= T#10ms",
       "comment": "",
       "position": {
-        "x": 200,
-        "y": 1750
+        "x": 520,
+        "y": 1720
       }
     },
     {
@@ -607,7 +607,7 @@
       "condition": "XAtMin AND Cycles >= 3",
       "comment": "",
       "position": {
-        "x": 200,
+        "x": 520,
         "y": 2750
       },
       "priority": 1
