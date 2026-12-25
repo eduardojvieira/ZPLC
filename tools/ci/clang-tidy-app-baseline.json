@@ -13,9 +13,7 @@
         "bugprone-not-null-terminated-result": 1
       },
       "firmware/app/src/zplc_modbus_client.c": {
-        "bugprone-narrowing-conversions": 1,
-        "clang-analyzer-core.UndefinedBinaryOperatorResult": 1,
-        "clang-analyzer-core.uninitialized.Assign": 1
+        "bugprone-narrowing-conversions": 1
       }
     },
     "arduino-opta-wifi-m7": {

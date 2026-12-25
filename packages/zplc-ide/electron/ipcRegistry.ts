@@ -33,6 +33,9 @@ export interface IpcHandler<Owner> {
 /** Where the main process logs an error that a handler threw and the renderer was not told. */
 export type IpcFailureLog = (channel: string, error: unknown) => void;
 
+/** Where the main process logs why it refused a call: the channel and one of two fixed texts, never anything the call held. */
+export type IpcDenialLog = (channel: string, reason: 'not the current page' | 'wrong shape') => void;
+
 export type IpcHandlerTable<Owner> = Readonly<Record<string, IpcHandler<Owner>>>;
 
 export interface IpcMainLike {
@@ -59,6 +62,7 @@ export function registerIpcHandlers<Owner>(
   table: IpcHandlerTable<Owner>,
   guard: IpcGuard<Owner>,
   logFailure: IpcFailureLog = () => undefined,
+  logDenial: IpcDenialLog = () => undefined,
 ): void {
   const { missing, extra } = ipcTableMismatch(table);
   if (missing.length > 0 || extra.length > 0) {
@@ -66,18 +70,24 @@ export function registerIpcHandlers<Owner>(
   }
   for (const channel of IPC_INVOKE_CHANNELS) {
     const handler = table[channel]!;
+    const denied = (reason: Parameters<IpcDenialLog>[1]): Error => {
+      logDenial(channel, reason);
+      return new Error(IPC_DENIED);
+    };
     ipc.handle(channel, async (event, ...args) => {
       const owner = guard.authorize(event);
-      if (owner === null || !handler.accepts(args)) throw new Error(IPC_DENIED);
+      if (owner === null) throw denied('not the current page');
+      if (!handler.accepts(args)) throw denied('wrong shape');
       let answer: unknown;
       try {
         answer = await handler.run(owner, args);
       } catch (error) {
         logFailure(channel, error);
+        if (!guard.isCurrent(owner)) throw denied('not the current page');
         const failure = typeof handler.failure === 'function' ? handler.failure(error) : handler.failure;
-        throw new Error(guard.isCurrent(owner) ? (failure ?? IPC_DENIED) : IPC_DENIED);
+        throw new Error(failure ?? IPC_DENIED);
       }
-      if (!guard.isCurrent(owner)) throw new Error(IPC_DENIED);
+      if (!guard.isCurrent(owner)) throw denied('not the current page');
       return answer;
     });
   }

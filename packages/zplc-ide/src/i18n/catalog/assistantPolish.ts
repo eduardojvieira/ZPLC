@@ -38,6 +38,8 @@ export const assistantPolishEn = {
     'Nothing was sent: your request has a word that announces a key or a password. Say it another way, such as "operator code".',
   'assistant.error.secretContext':
     'Nothing was sent: the attached context has something that looks like a key or a password. Remove it and send the request again.',
+  'assistant.error.providerChanged':
+    'Nothing was sent: the provider changed while the request was waiting. Send it again if it is for the new one.',
   'assistant.error.noProgram': 'Nothing was sent: to edit, open the program first and make it the active document.',
   'assistant.error.program':
     'Nothing was sent: the open program is too large, cannot be read, or has something that looks like a key or a password.',
@@ -54,6 +56,7 @@ export const assistantPolishEn = {
   'assistant.error.action': 'The answer proposes an action the Assistant may not offer, so none of it is used. Ask again without it.',
   'assistant.newConversation': 'New conversation',
   'assistant.followUp': 'The Assistant remembers the last {count} exchanges of this conversation.',
+  'assistant.providerChanged': 'The provider changed. What was said and attached before the change is not sent to the new one.',
   'assistant.places': 'Places named in the answer',
   'assistant.test': 'Test connection',
   'assistant.test.running': 'Testing the connection...',
@@ -110,6 +113,8 @@ export const assistantPolishEs: Record<keyof typeof assistantPolishEn, string> =
     'No se envió nada: su solicitud tiene una palabra que anuncia una clave o una contraseña. Dígalo de otra forma, como "código de operador".',
   'assistant.error.secretContext':
     'No se envió nada: el contexto adjunto tiene algo que parece una clave o una contraseña. Quítelo y envíe la solicitud de nuevo.',
+  'assistant.error.providerChanged':
+    'No se envió nada: el proveedor cambió mientras la solicitud esperaba. Envíela de nuevo si es para el nuevo.',
   'assistant.error.noProgram': 'No se envió nada: para editar, abra primero el programa y déjelo como documento activo.',
   'assistant.error.program':
     'No se envió nada: el programa abierto es demasiado grande, no se puede leer o tiene algo que parece una clave o una contraseña.',
@@ -129,6 +134,7 @@ export const assistantPolishEs: Record<keyof typeof assistantPolishEn, string> =
     'La respuesta propone una acción que el Asistente no puede ofrecer, así que no se usa nada de ella. Pida de nuevo sin eso.',
   'assistant.newConversation': 'Nueva conversación',
   'assistant.followUp': 'El Asistente recuerda los últimos {count} intercambios de esta conversación.',
+  'assistant.providerChanged': 'El proveedor cambió. Lo que se dijo y se adjuntó antes del cambio no se envía al nuevo.',
   'assistant.places': 'Lugares mencionados en la respuesta',
   'assistant.test': 'Probar la conexión',
   'assistant.test.running': 'Probando la conexión...',

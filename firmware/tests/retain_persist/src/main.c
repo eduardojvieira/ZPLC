@@ -240,6 +240,29 @@ ZTEST(zplc_retain_persist, test_periodic_save_respects_the_minimum_interval) {
   zassert_equal(status.saves, 3U, "STOP stores what changed since the last save");
 }
 
+/* RT-025, COM-020: a periodic save made while a force holds stores the program's value. The scheduler goes down with no STOP, so
+ * nothing is saved after that record. */
+ZTEST(zplc_retain_persist, test_a_save_leaves_a_force_out) {
+  const uint8_t setpoint = 5U;
+  const uint8_t forced = 99U;
+  const uint16_t addr = ZPLC_MEM_RETAIN_BASE + 8U;
+  const uint8_t *retain = zplc_mem_get_region(ZPLC_MEM_RETAIN_BASE);
+
+  clear_store();
+  load(counter_code, sizeof(counter_code));
+  zassert_ok(zplc_force_write_bytes(addr, &setpoint, 1U), "a setpoint of the program");
+  zassert_ok(zplc_force_set_bytes(addr, &forced, 1U), "is forced");
+  zassert_ok(zplc_sched_start(), "start");
+  k_msleep(1500);
+  zassert_equal(retain_status().saves, 1U, "one periodic save while the force holds");
+  zassert_equal(retain[8], forced, "the force holds after it");
+
+  power_cycle();
+  load(counter_code, sizeof(counter_code));
+  zassert_equal(retain_status().reason, ZPLC_RETAIN_RESTORED, "the record is restored");
+  zassert_equal(retain[8], setpoint, "with the value of the program");
+}
+
 /* RT-026: STOP of a region that did not change writes nothing. */
 ZTEST(zplc_retain_persist, test_stop_of_an_unchanged_region_writes_nothing) {
   zplc_retain_status_t before;

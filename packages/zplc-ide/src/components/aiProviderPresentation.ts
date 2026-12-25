@@ -3,7 +3,7 @@ import type { Translator } from '../i18n';
 export type AiProviderMode = 'ask' | 'plan' | 'edit' | 'debug';
 
 export type AiProviderStatusPresentation =
-  | { kind: 'ready'; configured: boolean; enabled: boolean; keyStored: boolean; vaultAvailable: boolean }
+  | { kind: 'ready'; configured: boolean; enabled: boolean; keyStored: boolean; vaultAvailable: boolean; keyUntied?: true }
   | {
       kind: 'unavailable';
       configured: boolean;
@@ -11,10 +11,17 @@ export type AiProviderStatusPresentation =
       keyStored: boolean;
       vaultAvailable: boolean;
       vaultReason?: 'unavailable' | 'insecure-backend';
+      /** The stored key did not say that it is of this provider, so ZPLC removed it: it has to be stored again. */
+      keyUntied?: true;
     }
   | { kind: 'invalid' };
 
-export type AiProviderMutationPresentation = { kind: 'ok' } | { kind: 'error'; code: string } | { kind: 'invalid' };
+/**
+ * `keyRemoved`: the saved address is of another provider, and the key that was stored for the one before is gone. `providerChanged`: a
+ * key was not stored, because the provider it was typed for is not the stored one any more.
+ */
+export type AiProviderMutationPresentation =
+  { kind: 'ok'; keyRemoved?: true } | { kind: 'error'; code: string; providerChanged?: true } | { kind: 'invalid' };
 
 export const ERROR_CODES = new Set([
   'AI_UNCONFIGURED',
@@ -36,6 +43,7 @@ export const ERROR_CODES = new Set([
 const DETAIL_KEYS = {
   'secret-text': 'assistant.error.secretText',
   'secret-context': 'assistant.error.secretContext',
+  'provider-changed': 'assistant.error.providerChanged',
   'no-program': 'assistant.error.noProgram',
   program: 'assistant.error.program',
   'too-large': 'assistant.error.tooLarge',
@@ -106,14 +114,14 @@ export function text(value: unknown, maximum: number): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= maximum;
 }
 
+const STATUS_KEYS = new Set(['configured', 'enabled', 'keyStored', 'vaultAvailable', 'vaultReason', 'keyUntied']);
 export function presentAiProviderStatus(value: unknown): AiProviderStatusPresentation {
   const item = record(value);
   if (
     !item ||
     !['configured', 'enabled', 'keyStored', 'vaultAvailable'].every((key) => typeof item[key] === 'boolean') ||
-    !Object.keys(item).every(
-      (key) => key === 'configured' || key === 'enabled' || key === 'keyStored' || key === 'vaultAvailable' || key === 'vaultReason',
-    ) ||
+    !Object.keys(item).every((key) => STATUS_KEYS.has(key)) ||
+    (item.keyUntied !== undefined && item.keyUntied !== true) ||
     (item.vaultReason !== undefined && item.vaultReason !== 'unavailable' && item.vaultReason !== 'insecure-backend')
   )
     return { kind: 'invalid' };
@@ -122,6 +130,7 @@ export function presentAiProviderStatus(value: unknown): AiProviderStatusPresent
     enabled: item.enabled as boolean,
     keyStored: item.keyStored as boolean,
     vaultAvailable: item.vaultAvailable as boolean,
+    ...(item.keyUntied === true ? { keyUntied: true as const } : {}),
   };
   // Without a vault a key can be neither stored nor read, so a configured, enabled endpoint with no key is offered and the request
   // goes out with none (AIX-006); an endpoint that needs one answers with its own auth error. A key stored with no vault stays unavailable.
@@ -146,8 +155,11 @@ export function presentAiProviderMutation(value: unknown): AiProviderMutationPre
   const item = record(value);
   if (!item) return { kind: 'invalid' };
   if (item.ok === true && Object.keys(item).length === 1) return { kind: 'ok' };
-  return item.ok === false && Object.keys(item).length === 2 && typeof item.code === 'string' && ERROR_CODES.has(item.code)
-    ? { kind: 'error', code: item.code }
+  if (item.ok === true && Object.keys(item).length === 2 && item.keyRemoved === true) return { kind: 'ok', keyRemoved: true };
+  if (item.ok !== false || typeof item.code !== 'string' || !ERROR_CODES.has(item.code)) return { kind: 'invalid' };
+  if (Object.keys(item).length === 2) return { kind: 'error', code: item.code };
+  return Object.keys(item).length === 3 && item.detail === 'provider-changed'
+    ? { kind: 'error', code: item.code, providerChanged: true }
     : { kind: 'invalid' };
 }
 

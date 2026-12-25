@@ -426,11 +426,11 @@
         },
         "publishQos": {
           "type": "integer",
-          "enum": [0, 1]
+          "enum": [0, 1, 2]
         },
         "subscribeQos": {
           "type": "integer",
-          "enum": [0, 1]
+          "enum": [0, 1, 2]
         },
         "publishRetain": {
           "type": "boolean"

@@ -66,9 +66,40 @@ export class LinkTimeoutError extends Error {
   }
 }
 
+/**
+ * How long to wait for a board that works on its flash before it answers. It covers the typical times of the chips, and not every erase
+ * at the maximum of its data sheet. The worst commits found, calculated and never measured on a board: Pico, 23 sector erases, 1.8 s
+ * typical and 14.8 s at the maximum; GIGA, 30 erases, 13.7 s typical and 44 s at the maximum. A stop can take 31 erases on the GIGA.
+ * A longer wait here alone gains nothing: the session in the firmware also ends 30 s after the request (idle_timeout_s).
+ */
+export const STORING_TIMEOUT_MS = 30_000;
+
+/**
+ * The requests that write flash, or stop the program and with that save its retained values. PROGRAM_BEGIN writes nothing, but it reads
+ * the stored program back, and NVS walks its whole index for each record: with a full index that can pass the limit of a read.
+ * PROGRAM_CHUNK only fills the memory.
+ */
+const STORING_REQUESTS: ReadonlySet<MessageName> = new Set<MessageName>([
+  'STOP',
+  'RESET',
+  'PLANT_EXIT',
+  'PROGRAM_BEGIN',
+  'PROGRAM_COMMIT',
+  'CONFIG_SAVE',
+  'CONFIG_RESET',
+  'CRED_COMMIT',
+  'CRED_ERASE',
+  'KEY_SET',
+  'KEY_CLEAR',
+  'SIGNING_KEY_SET',
+  'SIGNING_KEY_CLEAR',
+]);
+
 export interface DeviceLinkOptions {
   /** Milliseconds to wait for the answer to a request (default 2000). */
   requestTimeoutMs?: number;
+  /** The same for a request that makes the board work on its flash (default `STORING_TIMEOUT_MS`). */
+  storingTimeoutMs?: number;
   /** The largest payload this side accepts (default the device default, 512). */
   maxPayload?: number;
   /** Cryptographic random bytes (default `crypto.getRandomValues`). */
@@ -204,6 +235,7 @@ export class DeviceLink {
     this.transport = transport;
     this.options = {
       requestTimeoutMs: options.requestTimeoutMs ?? 2000,
+      storingTimeoutMs: options.storingTimeoutMs ?? STORING_TIMEOUT_MS,
       maxPayload: options.maxPayload ?? LIMITS.payloadMaxDefault,
       random: options.random,
     };
@@ -397,7 +429,8 @@ export class DeviceLink {
       const covered = beginFrame(KIND.REQUEST, spec.id, sequence, payload, key !== undefined);
       const mac = key !== undefined ? await hmacSha256(key, covered) : undefined;
       const wire = finishFrame(covered, mac);
-      const answer = await this.exchange(spec.id, sequence, wire);
+      const { requestTimeoutMs, storingTimeoutMs } = this.options;
+      const answer = await this.exchange(spec.id, sequence, wire, STORING_REQUESTS.has(name) ? storingTimeoutMs : requestTimeoutMs);
       const decoded = decodeResponse(name, answer.payload);
       if (!decoded.ok) {
         if (decoded.status === ERROR.NO_SESSION || decoded.status === ERROR.AUTH_REQUIRED) {
@@ -418,14 +451,14 @@ export class DeviceLink {
     return next;
   }
 
-  private exchange(message: number, sequence: number, wire: Uint8Array): Promise<Frame> {
+  private exchange(message: number, sequence: number, wire: Uint8Array, timeoutMs: number): Promise<Frame> {
     return new Promise<Frame>((resolve, reject) => {
       const timer = setTimeout(() => {
         if (this.pending?.sequence === sequence) {
           this.pending = null;
-          reject(new LinkTimeoutError(`No answer to message ${message} within ${this.options.requestTimeoutMs} ms`));
+          reject(new LinkTimeoutError(`No answer to message ${message} within ${timeoutMs} ms`));
         }
-      }, this.options.requestTimeoutMs);
+      }, timeoutMs);
       this.pending = { message, sequence, resolve, reject, timer };
       this.counters.framesOut++;
       Promise.resolve(this.transport.write(wire)).catch((error: unknown) => {

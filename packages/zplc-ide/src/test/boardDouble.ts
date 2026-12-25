@@ -3,6 +3,14 @@
  * firmware (firmwareShell.ts). The engine, the program store and the frames are the real ones. What the runtime cannot know of a board
  * (who it is, how large its frames are) is what the firmware said. boardDouble.native.test.ts compares it with the recorded answers of the
  * firmware to the questions of linkQuestions.ts, and the CI compares those with the running application (firmwareSession.ts).
+ *
+ * Outside those questions it can differ from a board. Known differences, the firmware first:
+ *   - a breakpoint in the second task: accepted and hit / STATE;
+ *   - the start of a program one byte too large for the board: TOO_LARGE / accepted;
+ *   - the same breakpoint twice: STATE / FAILED; a 17th, or the removal of one that is not there: FULL / FAILED;
+ *   - `zplc dbg bp list` and `zplc dbg force list` when there are some: they are listed / the lists are empty;
+ *   - `zplc dbg info` at a breakpoint: its address / always 2;
+ *   - a challenge with no key: UNSUPPORTED on native_sim / a nonce; the generation of the program counts otherwise.
  */
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { encodeFrame, FrameDecoder, KIND, parseFrame, type Frame } from '../runtime/link/frame';

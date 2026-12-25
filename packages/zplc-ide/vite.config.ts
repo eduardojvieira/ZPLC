@@ -22,6 +22,34 @@ export default defineConfig({
     // the browser runtime (IDE-025): built from tools/wasm-core when the page loads it, embedded in the bundle
     wasmRuntimePlugin(path.resolve(__dirname, '../..')),
   ],
+  // The development server only: every dependency the source imports, prepared at the start. Vite trusts the cache it finds in
+  // node_modules/.vite until bun.lock or this configuration changes, so without the list a checkout with an older cache finds a new
+  // import with the page open and reloads it. scripts/viteDeps.test.ts holds the list equal to the imports.
+  optimizeDeps: {
+    include: [
+      '@monaco-editor/react',
+      '@xyflow/react',
+      'jolt-physics/wasm-compat',
+      'js-yaml',
+      'lucide-react',
+      'monaco-editor/esm/nls.messages.es.js',
+      'monaco-editor/esm/vs/basic-languages/st/st.contribution.js',
+      'monaco-editor/esm/vs/editor/edcore.main',
+      'react',
+      'react-dom',
+      'react-dom/client',
+      'react-resizable-panels',
+      'react/jsx-dev-runtime',
+      'react/jsx-runtime',
+      'three',
+      'three/examples/jsm/environments/RoomEnvironment.js',
+      'three/examples/jsm/geometries/RoundedBoxGeometry.js',
+      'zod/v4',
+      'zustand',
+      'zustand/middleware',
+      'zustand/react/shallow',
+    ],
+  },
   // Use relative paths for Electron production build
   base: './',
   server: {

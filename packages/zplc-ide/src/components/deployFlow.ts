@@ -6,6 +6,7 @@
  */
 import { t } from '../i18n';
 import type { DebugMap } from '../compiler';
+import type { LoadProgramOptions } from '../runtime/debugAdapter';
 import { DeviceAdmissionError } from '../runtime/deviceHandshake';
 import { deployRefusalText, deployRefusalTitle } from '../runtime/refusalText';
 import { useDeployedProgram } from '../store/deployedProgram';
@@ -29,8 +30,12 @@ export interface DeployDeps {
   compilerRunId: () => number;
   compileRevision: () => number;
   systemInfo: () => unknown;
-  /** `stopAccepted`: the dialog that the person accepted said that the PLC is running and that the deploy stops it. */
-  loadProgram: (data: Uint8Array, debugMap: DebugMap, board: string | undefined, options: { stopAccepted: boolean }) => Promise<void>;
+  loadProgram: (
+    data: Uint8Array,
+    debugMap: DebugMap,
+    board: string | undefined,
+    options: Required<Pick<LoadProgramOptions, 'stopAccepted' | 'onStoring'>>,
+  ) => Promise<void>;
   setProgramLoadState: (state: LoadState) => void;
   log: (entry: { type: 'info' | 'success' | 'warning' | 'error'; message: string; source: 'runtime' }) => void;
 }
@@ -89,7 +94,10 @@ export async function performHardwareDeploy(deps: DeployDeps): Promise<void> {
     programSendStarted = true;
     deployOperation = notices.begin({ kind: 'deploy', title: t('notices.deploy.running'), detail: description, details: 'output' });
     useDeployedProgram.getState().clear(); // LRN-023: the board may no longer hold the program a hash names
-    await deps.loadProgram(dataToUpload, result.debugMap, started.board, { stopAccepted: deps.running });
+    await deps.loadProgram(dataToUpload, result.debugMap, started.board, {
+      stopAccepted: deps.running,
+      onStoring: () => notices.advance(deployOperation, t('notices.deploy.storing')),
+    });
     void useDeployedProgram.getState().publish(dataToUpload);
     if (
       nextProgramLoadStateAfterDeploy(deployedRevision, deps.compileRevision(), deployedCompilerRunId, deps.compilerRunId()) ===

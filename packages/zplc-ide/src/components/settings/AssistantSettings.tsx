@@ -6,9 +6,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Checkbox, TextField } from '../../ui';
 import { useT } from '../../i18n';
-import { canonicalAiEndpoint } from '../../ai/providerEndpoint';
+import { aiEndpointOrigin, canonicalAiEndpoint, isLoopbackAiEndpoint } from '../../ai/providerEndpoint';
 import { useAssistantProvider } from '../../shell/useSelection';
-import { connectionErrorText, presentAiConnection, presentAiProviderConfig, presentAiProviderMutation } from '../aiProviderPresentation';
+import {
+  connectionErrorText,
+  presentAiConnection,
+  presentAiProviderConfig,
+  presentAiProviderMutation,
+  presentAiProviderStatus,
+} from '../aiProviderPresentation';
 
 export const ASSISTANT_SECTION_ID = 'assistant';
 
@@ -18,6 +24,11 @@ export function AssistantSettings() {
   const aiProvider = window.electronAPI?.aiProvider;
   const refreshAvailability = useAssistantProvider((state) => state.refresh);
   const [config, setConfig] = useState({ enabled: false, endpoint: '', model: '' });
+  /** The origin of the saved address: whose key a stored key is, and whose a key typed here would become (AI-17). */
+  const [origin, setOrigin] = useState<string | null>(null);
+  const otherProvider = origin !== null && aiEndpointOrigin(config.endpoint) !== origin;
+  /** The stored key was removed because it did not say whose it was (a file of 2.0.1): the person has to store it once more. */
+  const [keyUntied, setKeyUntied] = useState(false);
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -27,7 +38,12 @@ export function AssistantSettings() {
     if (!aiProvider) return;
     try {
       const next = presentAiProviderConfig(await aiProvider.getConfig());
-      if (next) setConfig(next);
+      if (next) {
+        setConfig(next);
+        setOrigin(aiEndpointOrigin(next.endpoint));
+        const status = presentAiProviderStatus(await aiProvider.getStatus());
+        setKeyUntied(status.kind !== 'invalid' && status.keyUntied === true);
+      }
     } catch {
       /* the form keeps what it shows; the next save says what happened */
     }
@@ -40,13 +56,21 @@ export function AssistantSettings() {
   /** One change of the provider's settings: runs it, says what happened, and reads the status again. */
   const mutate = async (
     act: () => Promise<unknown>,
-    say: { ok: string; failed: (code: string) => string; untrusted: string; thrown: string },
+    say: { ok: string; keyRemoved?: string; failed: (code: string) => string; untrusted: string; thrown: string },
     clearKey = false,
   ) => {
     setBusy(true);
     setMessage(null);
     try {
       const result = presentAiProviderMutation(await act());
+      if (result.kind === 'error' && result.providerChanged) {
+        // the key in the field is of the provider that was shown: it goes, so that it is not stored for the one that is shown now
+        setKey('');
+        await read();
+        void refreshAvailability();
+        setMessage(t('assistant.keyNotStored.providerChanged'));
+        return;
+      }
       if (result.kind !== 'ok') {
         setMessage(result.kind === 'error' ? say.failed(result.code) : say.untrusted);
         return;
@@ -54,7 +78,7 @@ export function AssistantSettings() {
       if (clearKey) setKey('');
       await read();
       void refreshAvailability();
-      setMessage(say.ok);
+      setMessage((result.keyRemoved && say.keyRemoved) || say.ok);
     } catch {
       setMessage(say.thrown);
     } finally {
@@ -124,6 +148,16 @@ export function AssistantSettings() {
             label={t('console.apiKey')}
           />
         </div>
+        {keyUntied && (
+          <p role="status" className="mt-2 text-xs text-[var(--color-accent-yellow)]">
+            {t(origin !== null && isLoopbackAiEndpoint(origin) ? 'assistant.keyUntied.local' : 'assistant.keyUntied')}
+          </p>
+        )}
+        {otherProvider && (
+          <p id="assistant-key-of-another" role="status" className="mt-2 text-xs text-[var(--color-accent-yellow)]">
+            {t('assistant.keyOfAnother', { origin })}
+          </p>
+        )}
         <div className="mt-2 flex flex-wrap gap-2">
           <Button
             variant="secondary"
@@ -133,6 +167,7 @@ export function AssistantSettings() {
               if (!aiProvider) return;
               void mutate(() => aiProvider.saveConfig(config), {
                 ok: t('assistant.configSaved'),
+                keyRemoved: t('assistant.configSavedKeyRemoved', { origin: origin ?? '' }),
                 // a refused endpoint says the rule, not the code (AIX-006)
                 failed: (code) =>
                   code === 'AI_CONTEXT_REJECTED' && canonicalAiEndpoint(config.endpoint) === null
@@ -148,11 +183,17 @@ export function AssistantSettings() {
           <Button
             variant="secondary"
             size="sm"
-            disabled={!aiProvider || !key}
+            disabled={!aiProvider || !key || otherProvider}
+            aria-describedby={otherProvider ? 'assistant-key-of-another' : undefined}
             onClick={() => {
-              if (!aiProvider || !key) return;
+              if (!aiProvider || !key || otherProvider) return;
+              const address = canonicalAiEndpoint(config.endpoint);
+              if (address === null) {
+                setMessage(t('assistant.keyNotStored.unconfigured'));
+                return;
+              }
               void mutate(
-                () => aiProvider.storeKey(key),
+                () => aiProvider.storeKey(key, address),
                 {
                   ok: t('assistant.keyStored'),
                   failed: (code) =>

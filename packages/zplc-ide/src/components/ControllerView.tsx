@@ -34,7 +34,8 @@ export function ControllerView() {
   const [linkInfo, setLinkInfo] = useState<LinkInfo>(connectionManager.linkInfo);
   /**
    * The addresses being typed, by the index of their binding: for the board that is connected, whose bindings those are. They go with its
-   * connection and with this view, and are not kept as other typed text is (`useKept`): another board has other variables there.
+   * connection, with a map that changes the binding and with this view, and are not kept as other typed text is (`useKept`): another
+   * board, or another program, has other variables there.
    */
   const [modbusDrafts, setModbusDrafts] = useState<Record<number, string | undefined>>({});
   const [readOutputs, setReadOutputs] = useState<number[] | 'refused' | null>(null);
@@ -71,8 +72,14 @@ export function ControllerView() {
       setLastUpdateTime(new Date());
     });
 
+    let known = new Map<number, string>();
     const unsubCommunication = connectionManager.onCommunicationMapUpdate((entries) => {
       setCommunicationMap(entries);
+      // the board can get another program without disconnecting: what was typed for a binding that is not the same now is forgotten
+      const before = known;
+      known = new Map(entries.map((entry) => [entry.index, JSON.stringify(entry)]));
+      const same = [...known].filter(([index, entry]) => before.get(index) === entry).map(([index]) => index);
+      setModbusDrafts((typed) => Object.fromEntries(same.map((index) => [index, typed[index]])));
     });
 
     const unsubMqtt = connectionManager.onMqttStatusUpdate((nextStatus) => {

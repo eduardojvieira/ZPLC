@@ -16,10 +16,17 @@ export const noticesEn = {
   'notices.deploy.refusedDetail': 'The project changed before you confirmed. Build the current source before deploying.',
   'notices.deploy.description': 'Sending the program ({bytes} bytes, {tasks} task(s)); it stays stopped...',
   'notices.deploy.running': 'Deploying program',
+  'notices.deploy.storing': 'The board is storing the program',
   'notices.deploy.done': 'Program deployed and stopped',
   'notices.deploy.earlier': 'The board received an earlier build',
   'notices.deploy.earlierDetail': 'Deploy the current build before running.',
   'notices.deploy.failed': 'Deploy failed',
+  'notices.stop.waiting': 'The board has not answered the stop yet',
+  'notices.stop.waitingDetail':
+    'It may be saving the retained values. ZPLC waits up to {seconds} s; until the board answers, do not assume that the program stopped.',
+  'notices.reset.waiting': 'The board has not answered the reset yet',
+  'notices.reset.waitingDetail':
+    'It may be saving the retained values. ZPLC waits up to {seconds} s; until the board answers, do not assume that the runtime was reset.',
 } as const;
 
 export const noticesEs: Record<keyof typeof noticesEn, string> = {
@@ -39,8 +46,15 @@ export const noticesEs: Record<keyof typeof noticesEn, string> = {
   'notices.deploy.refusedDetail': 'El proyecto cambió antes de que usted confirmara. Compile el código actual antes de cargarlo.',
   'notices.deploy.description': 'Enviando el programa ({bytes} bytes, {tasks} tarea(s)); queda detenido...',
   'notices.deploy.running': 'Cargando el programa',
+  'notices.deploy.storing': 'La placa está guardando el programa',
   'notices.deploy.done': 'Programa cargado y detenido',
   'notices.deploy.earlier': 'La placa recibió una compilación anterior',
   'notices.deploy.earlierDetail': 'Cargue la compilación actual antes de ejecutar.',
   'notices.deploy.failed': 'Falló la carga',
+  'notices.stop.waiting': 'La placa todavía no respondió a la detención',
+  'notices.stop.waitingDetail':
+    'Puede estar guardando los valores retenidos. ZPLC espera hasta {seconds} s; hasta que la placa responda, no dé por detenido el programa.',
+  'notices.reset.waiting': 'La placa todavía no respondió al restablecimiento',
+  'notices.reset.waitingDetail':
+    'Puede estar guardando los valores retenidos. ZPLC espera hasta {seconds} s; hasta que la placa responda, no dé por restablecido el runtime.',
 };

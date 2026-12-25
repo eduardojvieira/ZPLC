@@ -126,15 +126,31 @@ describe('what the person typed, in a window that crosses the width of the small
     const label = dom.t('console.request');
     await dom.waitFor(() => expect(dom.screen.queryByLabelText(label) === null).toBe(false));
     await user.type(field(label), 'why does it stop?');
+    // the keyboard goes with it, at the same words (UX-025)
+    await dom.act(async () => field(label).setSelectionRange(4, 8));
     for (const [width, sidebar] of [
       [1024, 'primary'],
       [1366, 'secondary'],
     ] as const) {
       await resize(width);
       await dom.waitFor(() => expect(dom.screen.queryByLabelText(label) === null).toBe(false));
+      const { value, selectionStart, selectionEnd } = field(label);
       const at = field(label).closest('[data-sidebar-kind]')?.getAttribute('data-sidebar-kind');
-      expect([width, at, field(label).value]).toEqual([width, sidebar, 'why does it stop?']);
+      expect([width, at, value]).toEqual([width, sidebar, 'why does it stop?']);
+      expect([width, document.activeElement === field(label), selectionStart, selectionEnd]).toEqual([width, true, 4, 8]);
     }
+    // a focus that is somewhere else stays there, and an Assistant that was closed does not take it when it opens
+    const rail = document.querySelector<HTMLElement>('[data-activity="project"]')!;
+    await dom.act(async () => rail.focus());
+    await resize(1024);
+    expect(document.activeElement === rail).toBe(true);
+    await resize(1366);
+    await dom.act(async () => field(label).focus());
+    await dom.act(async () => useShellLayout.getState().setSecondaryVisible(false));
+    await dom.act(async () => rail.focus());
+    await dom.act(async () => useShellLayout.getState().setSecondaryVisible(true));
+    await dom.waitFor(() => expect(dom.screen.queryByLabelText(label) === null).toBe(false));
+    expect(document.activeElement === rail).toBe(true);
   });
 
   it('UX-023 the name typed in an open question of the project is there while the lesson takes the place of the project', async () => {
