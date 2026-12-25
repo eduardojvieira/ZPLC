@@ -192,7 +192,8 @@ export const journeysLdBlockPanel: Journey[] = [
     partly: [],
     run: async (app, { root }) => {
       await createNewLadderProject(app, root, 'ld-ctud');
-      await pulseRung(app, 'T#3s');
+      // it runs while three rows are added to Watch: on a loaded machine that takes longer than three seconds
+      await pulseRung(app, 'T#12s');
       await addRung(app, 2);
       await placeContact(app, 2, 'C', 'TON_1.Q');
       await cursorAt(app, 2, 1);
@@ -212,7 +213,7 @@ export const journeysLdBlockPanel: Journey[] = [
       await cursorAt(app, 4, 1);
       await placeBlock(app, 4, 'TON', 'TON_3');
       await saveBuildRun(app, 'CTUD');
-      // QD is TRUE while CV is 0, the first three seconds
+      // QD is TRUE while CV is 0, until the first pulse
       await watch(app, 'TON_2.Q');
       await watch(app, 'TON_3.Q');
       await watch(app, 'CTUD_1.CV');
@@ -224,7 +225,7 @@ export const journeysLdBlockPanel: Journey[] = [
       await app.until(
         'CTUD_1 to count up to PV: the contact on QU passes power (TON_3.Q TRUE) and the one on QD does not (TON_2.Q FALSE)',
         async () => ((await watchValue(app, 'TON_3.Q')) === 'TRUE' && (await watchValue(app, 'TON_2.Q')) === 'FALSE') || undefined,
-        20_000,
+        45_000,
       );
       const cv = await watchValue(app, 'CTUD_1.CV');
       assert(Number(cv) >= 2, `QU is TRUE with CV ${cv}.`);
