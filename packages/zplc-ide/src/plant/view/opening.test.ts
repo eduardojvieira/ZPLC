@@ -127,7 +127,7 @@ describe('PL-05 the opening view', () => {
     const bounds = snapshotBounds(snapshot)!;
     const behindTheBox = openingCandidates(snapshot, bounds, ASPECT).find((c) => c.azimuthDeg === -60 && c.polarDeg === 70)!;
     const hidden = hiddenDevices(behindTheBox, snapshot);
-    expect(hidden).toBeGreaterThan(0.2);
+    expect(hidden).toBeGreaterThan(0.1); // less than it did: the block under its buttons is a panel on two columns
     expect(hiddenDevices(openingView(snapshot, bounds, ASPECT, scene.cameras[0]), snapshot)).toBeLessThan(hidden - 0.1);
   });
 

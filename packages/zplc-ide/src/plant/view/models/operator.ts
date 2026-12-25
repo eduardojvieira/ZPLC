@@ -118,8 +118,8 @@ function stationBody(view: PartView, station: ControlStation): Piece[] {
   ];
 }
 
-/** The sign of a control: the widest and the highest that it may be, and how far apart its lines are, for capitals of 1. */
-const SIGN = { width: ENCLOSURE.size[0], pitch: 1.6 } as const;
+/** The sign of a control: the widest that it may be, and how far apart its lines are, for capitals of 1. */
+const SIGN = { width: ENCLOSURE.size[0] - 0.006, pitch: 1.6 } as const;
 /** The lines, the capitals and the size of a sign with this name: a long name is on two lines, broken where one of its words begins. */
 function signSize(name: string): { lines: string[]; capital: number; width: number; height: number } {
   const room = SIGN.width - 2 * TAG.border;
@@ -240,8 +240,14 @@ function controlFittings(view: PartView, { parts, station }: ModelContext, legen
   ];
   const under = top - h;
   if (station) return [...pieces, ...stationSigns(view, station)];
-  if (under - floor < 0.12) return pieces;
   const back = -0.041;
+  // On the front and the back of the box; one that shows its value on its front has it on the post, low enough to be read from above.
+  const readsOut = view.part === 'potentiometer' || view.part === 'numeric-display';
+  if (!readsOut) {
+    const y = top - 0.018 - (h - 0.018) / 2;
+    pieces.push(...sign('front', view.name, [0, y, d / 2], FACING.front), ...sign('back', view.name, [0, y, -d / 2], FACING.back));
+  }
+  if (under - floor < 0.12) return pieces;
   const end: Vec3 = [0.03, floor + 0.009, back - 0.102];
   pieces.push(
     piece('gland', rod(0.011, 0.016, 'y'), [0, under - 0.008, back], 'collar'),
@@ -258,7 +264,7 @@ function controlFittings(view: PartView, { parts, station }: ModelContext, legen
       0.007,
     ),
     ...floorBox('conduit', end, floor),
-    ...postSign(view.name, under - 0.022, back - 0.007, 0.03), // low enough to be read from higher up, under the box
+    ...(readsOut ? postSign(view.name, under - 0.045, back - 0.007, 0.03) : []),
   );
   return pieces;
 }
