@@ -651,7 +651,10 @@ const CASES: Record<TemplateKey, [messages: () => string | string[] | Promise<st
     () => file('PROGRAM P\nVAR\n  Old : INT;\nEND_VAR\n  Old := 1;\nEND_PROGRAM\n'),
     ["La variable 'Old' de PROGRAM P se escribe y nunca se lee"],
   ],
-  'compiler.watchdogReset': [() => real('WATCHDOG_RESET();'), ['WATCHDOG_RESET() no hace nada', 'quite la llamada']],
+  'compiler.watchdogReset': [
+    () => real('WATCHDOG_RESET();'),
+    ['WATCHDOG_RESET() no hace nada: el runtime alimenta el watchdog', 'quite la llamada'],
+  ],
   'compiler.optimizationIgnored': [
     () => builtWarnings({ compiler: { optimization: 'size' } }),
     ["compiler.optimization 'size' no cambia nada", "use 'none'"],

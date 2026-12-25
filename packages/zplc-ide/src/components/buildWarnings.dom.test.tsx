@@ -216,6 +216,21 @@ describe('the warnings of a build that passed', () => {
     expect(useIDEStore.getState().consoleEntries.filter(({ type }) => type === 'warning')).toEqual([]);
   });
 
+  it('lead to their place from a row of the live check too, which is what an edit leaves', async () => {
+    const { user } = await build('en');
+    await dom.act(async () => useIDEStore.setState({ compilerMessages: [] })); // an edit takes the results of the build away
+    await live(MAIN.replace('  Old : INT;\n', ''));
+    const gone: unknown[] = [];
+    dom.patchStore(useIDEStore, { navigateToCompilerDiagnostic: (async (...place: unknown[]) => void gone.push(place)) as never });
+    await user.click(dom.screen.getByRole('button', { name: /'Lost'/ }));
+    dom.screen.getByRole('button', { name: /WATCHDOG_RESET/ }).focus();
+    await user.keyboard('{Enter}');
+    expect(gone).toEqual([
+      ['src/Helper.st', 3, 5],
+      ['src/Main.st', 10, 3],
+    ]);
+  });
+
   it('lead to their place', async () => {
     const { user } = await build('en');
     const gone: unknown[] = [];

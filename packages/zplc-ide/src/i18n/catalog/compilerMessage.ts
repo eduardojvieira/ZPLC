@@ -509,7 +509,7 @@ export const compilerMessageEs: Record<keyof typeof compilerMessageEn, string> =
     'sale)',
   'compiler.writeOnly': "La variable '{name}' de {kind} {owner} se escribe y nunca se lee",
   'compiler.watchdogReset':
-    'WATCHDOG_RESET() no hace nada: el runtime atiende el watchdog del hardware después de cada ciclo completo, así que un programa no ' +
+    'WATCHDOG_RESET() no hace nada: el runtime alimenta el watchdog del hardware después de cada ciclo completo, así que un programa no ' +
     'necesita ni puede hacerlo; quite la llamada (no es un control de seguridad)',
   'compiler.optimizationIgnored':
     "compiler.optimization '{level}' no cambia nada: el compilador tiene un solo generador de código y produce el mismo código en todos " +

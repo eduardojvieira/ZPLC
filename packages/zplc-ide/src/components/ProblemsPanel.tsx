@@ -163,38 +163,58 @@ export function ProblemsPanel({
           className="space-y-1 pt-2 border-t border-[var(--color-surface-700)]"
         >
           <div className="px-2 text-xs text-[var(--color-surface-300)]">{t('console.liveStDiagnosticsNot')}</div>
-          {live.map((msg, idx) => (
-            <div key={`${msg.code}-${idx}`} className="flex items-start gap-2 rounded px-2 py-1">
-              {msg.type === 'error' ? (
-                <XCircle size={14} className="text-[var(--color-accent-red)] mt-0.5 flex-shrink-0" />
-              ) : (
-                <AlertCircle size={14} className="text-[var(--color-accent-yellow)] mt-0.5 flex-shrink-0" />
-              )}
-              <div className="flex-1">
-                <span className="sr-only">{msg.type === 'warning' ? t('console.warning') : t('console.error')}: </span>
-                <span className="whitespace-pre-line text-[var(--color-surface-100)]">
-                  {compilerMessageText(msg.message, locale, msg.errorCode)}
-                </span>
-                {(msg.file ?? activeFilePath) && (
-                  <span className="ml-2 text-[var(--color-surface-400)] text-xs">
-                    {msg.file ?? activeFilePath}
-                    {msg.line !== undefined && `:${msg.line}`}
-                    {msg.column !== undefined && `:${msg.column}`}
-                  </span>
+          {live.map((each, idx) => {
+            const msg = { ...each, file: each.file ?? activeFilePath };
+            const content = (
+              <>
+                {msg.type === 'error' ? (
+                  <XCircle size={14} className="text-[var(--color-accent-red)] mt-0.5 flex-shrink-0" />
+                ) : (
+                  <AlertCircle size={14} className="text-[var(--color-accent-yellow)] mt-0.5 flex-shrink-0" />
                 )}
-                {msg.errorCode && (
-                  <span data-diagnostic-code className="ml-2 font-mono text-[var(--color-surface-400)] text-xs">
-                    {msg.errorCode}
+                <div className="flex-1">
+                  <span className="sr-only">{msg.type === 'warning' ? t('console.warning') : t('console.error')}: </span>
+                  <span className="whitespace-pre-line text-[var(--color-surface-100)]">
+                    {compilerMessageText(msg.message, locale, msg.errorCode)}
                   </span>
+                  {msg.file && (
+                    <span className="ml-2 text-[var(--color-surface-400)] text-xs">
+                      {msg.file}
+                      {msg.line !== undefined && `:${msg.line}`}
+                      {msg.column !== undefined && `:${msg.column}`}
+                    </span>
+                  )}
+                  {msg.errorCode && (
+                    <span data-diagnostic-code className="ml-2 font-mono text-[var(--color-surface-400)] text-xs">
+                      {msg.errorCode}
+                    </span>
+                  )}
+                </div>
+              </>
+            );
+            const node = msg.file && fileTree ? findFileInTree(fileTree, msg.file) : null;
+            return (
+              <div key={`${msg.code}-${idx}`} className="flex items-start gap-1">
+                {node?.type === 'file' && msg.line !== undefined && msg.line >= 1 ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => void onActivate(msg)}
+                    className="h-auto min-w-0 flex-1 items-start justify-start whitespace-normal py-1 text-left"
+                  >
+                    {content}
+                  </Button>
+                ) : (
+                  <div className="flex min-w-0 flex-1 items-start gap-2 rounded px-2 py-1">{content}</div>
                 )}
                 <AskAssistantButton
-                  className="ml-2 underline underline-offset-2"
+                  className="shrink-0 self-center underline underline-offset-2"
                   label={t('assistant.explainProblem')}
-                  intent={() => diagnosticIntent({ ...msg, file: msg.file ?? activeFilePath })}
+                  intent={() => diagnosticIntent(msg)}
                 />
               </div>
-            </div>
-          ))}
+            );
+          })}
         </section>
       )}
       {buildMessages.length === 0 && !earlierBuild && plant.length === 0 && (
