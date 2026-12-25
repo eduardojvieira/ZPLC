@@ -284,7 +284,7 @@ describe('the follow-up turns (AI-18)', () => {
   it('AI-18 a plain first request carries no history, no selection and no attached context (existing behaviour)', async () => {
     const view = await render();
     await view.ask('what is a scan?');
-    expect(Object.keys(sent[0]!).sort()).toEqual(['locale', 'mode', 'prompt', 'workspaceId']);
+    expect(Object.keys(sent[0]!).sort()).toEqual(['locale', 'mode', 'preparedFor', 'prompt', 'workspaceId']);
     expect(sent[0]).toMatchObject({ mode: 'ask', prompt: 'what is a scan?' });
   });
 

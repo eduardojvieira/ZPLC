@@ -498,6 +498,7 @@ describe('the assistant proposes a change set that a person reviews and saves (I
     await dom.screen.findByText('It latches.');
     expect(ctx.requests[0]).toEqual({
       workspaceId: 'w1',
+      preparedFor: 'https://api.example.test',
       mode: 'ask',
       prompt: 'What does it do?',
       locale: 'en',

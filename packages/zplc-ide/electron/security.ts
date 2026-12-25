@@ -672,6 +672,7 @@ export function isAllowedAiProviderRequest(value: unknown): value is {
   workspaceId: string;
   mode: 'ask' | 'plan' | 'edit' | 'debug';
   prompt: string;
+  preparedFor: string;
   activeFile?: { fileId: string; path: string };
   diagnostics?: Array<{ code: string; message?: string; path?: string; line?: number; column?: number; element?: string }>;
   trace?: Array<{ atMs: number; signal: string; value: boolean | number }>;
@@ -689,6 +690,7 @@ export function isAllowedAiProviderRequest(value: unknown): value is {
     'workspaceId',
     'mode',
     'prompt',
+    'preparedFor',
     'activeFile',
     'diagnostics',
     'trace',
@@ -713,6 +715,9 @@ export function isAllowedAiProviderRequest(value: unknown): value is {
     Buffer.byteLength(prompt) > 4 * 1024
   )
     return false;
+  // it names no destination: the provider refuses the request when the address it has stored is another one (AI-18)
+  const preparedFor = ownValue(request, 'preparedFor');
+  if (typeof preparedFor !== 'string' || canonicalAiEndpoint(preparedFor) !== preparedFor) return false;
   const activeFile = ownValue(request, 'activeFile');
   const diagnostics = ownValue(request, 'diagnostics');
   const trace = ownValue(request, 'trace');

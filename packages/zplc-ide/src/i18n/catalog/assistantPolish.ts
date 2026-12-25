@@ -38,6 +38,8 @@ export const assistantPolishEn = {
     'Nothing was sent: your request has a word that announces a key or a password. Say it another way, such as "operator code".',
   'assistant.error.secretContext':
     'Nothing was sent: the attached context has something that looks like a key or a password. Remove it and send the request again.',
+  'assistant.error.providerChanged':
+    'Nothing was sent: the provider changed while the request was waiting. Send it again if it is for the new one.',
   'assistant.error.noProgram': 'Nothing was sent: to edit, open the program first and make it the active document.',
   'assistant.error.program':
     'Nothing was sent: the open program is too large, cannot be read, or has something that looks like a key or a password.',
@@ -111,6 +113,8 @@ export const assistantPolishEs: Record<keyof typeof assistantPolishEn, string> =
     'No se envió nada: su solicitud tiene una palabra que anuncia una clave o una contraseña. Dígalo de otra forma, como "código de operador".',
   'assistant.error.secretContext':
     'No se envió nada: el contexto adjunto tiene algo que parece una clave o una contraseña. Quítelo y envíe la solicitud de nuevo.',
+  'assistant.error.providerChanged':
+    'No se envió nada: el proveedor cambió mientras la solicitud esperaba. Envíela de nuevo si es para el nuevo.',
   'assistant.error.noProgram': 'No se envió nada: para editar, abra primero el programa y déjelo como documento activo.',
   'assistant.error.program':
     'No se envió nada: el programa abierto es demasiado grande, no se puede leer o tiene algo que parece una clave o una contraseña.',

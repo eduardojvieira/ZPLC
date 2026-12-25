@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test';
+import { renameSync, writeFileSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -113,24 +114,31 @@ describe('the key belongs to the origin of its address (AI-17)', () => {
   });
 
   it('AI-17 a provider saved while a request starts does not mix one address with the key of the other', async () => {
-    const { provider, went, save, ask } = await setup();
-    for (let round = 0; round < 25; round += 1) {
-      const [from, to] = round % 2 === 0 ? [A, B] : [B, A];
-      await save(from);
-      await provider.storeKey(`invented-key-of-${new URL(from).host[0]}`);
-      const pause = async () => {
-        for (let turn = 0; turn < round; turn += 1) await new Promise((resolve) => setImmediate(resolve));
-      };
-      await Promise.all([
-        ask(from),
-        provider.testConnection(),
-        pause()
-          .then(() => save(to))
-          .then(() => provider.storeKey(`invented-key-of-${new URL(to).host[0]}`)),
-      ]);
-    }
-    expect(went.length).toBeGreaterThan(0);
-    for (const { to, auth } of went) if (auth) expect(auth).toBe(`Bearer invented-key-of-${new URL(to).host[0]}`);
+    const { provider, went, ask, file } = await setup();
+    const keyOf = (endpoint: string) => `invented-key-of-${new URL(endpoint).host[0]}`;
+    const written = [A, B].map((endpoint) =>
+      JSON.stringify({
+        schemaVersion: 1,
+        enabled: true,
+        endpoint,
+        model: 'm',
+        keyCiphertext: vault.encryptString(keyOf(endpoint)).toString('base64'),
+      }),
+    );
+    // the file is replaced whole, as a save does, at every turn of the loop while the requests read it
+    let turn = 0;
+    let going = true;
+    const replace = () => {
+      writeFileSync(`${file}.next`, written[turn++ % 2]!);
+      renameSync(`${file}.next`, file);
+      if (going) setImmediate(replace);
+    };
+    replace();
+    for (let round = 0; round < 60; round += 1)
+      await Promise.all([ask(A), ask(B), provider.testConnection(), provider.testConnection(), provider.testConnection()]);
+    going = false;
+    expect(new Set(went.map(({ to }) => to))).toEqual(new Set([A, B]));
+    for (const { to, auth } of went) expect(auth).toBe(`Bearer ${keyOf(to)}`);
   });
 
   it('AI-17 a redirect takes the key nowhere, from a request and from the connection test', async () => {

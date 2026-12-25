@@ -13,7 +13,7 @@ import { isNamedDrop, restoreHidden } from '../src/ai/hiddenFields.js';
 import { languageNotes } from '../src/ai/languageNotes.js';
 import { manifestSensitivePaths, manifestView } from '../src/ai/manifestPrivacy.js';
 import { buildProjectContext, capContext, lessonOfFolder, type ContextDiagnostic, type FailedScenario } from '../src/ai/projectContext.js';
-import { canonicalAiEndpoint, isLoopbackAiEndpoint } from '../src/ai/providerEndpoint.js';
+import { aiEndpointOrigin, canonicalAiEndpoint, isLoopbackAiEndpoint } from '../src/ai/providerEndpoint.js';
 
 export type AiErrorCode =
   | 'AI_UNCONFIGURED'
@@ -33,6 +33,7 @@ export type AiErrorCode =
 export type AiErrorDetail =
   | 'secret-text'
   | 'secret-context'
+  | 'provider-changed'
   | 'no-program'
   | 'program'
   | 'too-large'
@@ -62,6 +63,11 @@ export interface AiRequest {
   workspaceId: string;
   mode: AiMode;
   prompt: string;
+  /**
+   * The address of the provider that the text was prepared for: it is compared with the stored one, never used as a destination. A
+   * request of a window always has it (`isAllowedAiProviderRequest`).
+   */
+  preparedFor?: string;
   /** The program the person has open, in any of the five languages; edit mode needs it as the baseline of a proposal. */
   activeFile?: { fileId: string; path: string };
   diagnostics?: Array<{ code: string; message?: string; path?: string; line?: number; column?: number; element?: string }>;
@@ -84,6 +90,10 @@ export interface SafeStorageLike {
   decryptString(value: Buffer): string;
 }
 
+/**
+ * The file holds one address and the key of that address, written and read together (AI-17): a key never goes to another origin. A file
+ * of 2.0.1 has the same fields, so its key is the key of the address in it.
+ */
 type Stored = { schemaVersion: 1; enabled: boolean; endpoint: string; model: string; keyCiphertext?: string };
 type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 const FILE = 'ai-provider.json';
@@ -507,12 +517,10 @@ export function createAiProvider(options: AiProviderOptions) {
       if (temporary) await unlink(temporary).catch(() => undefined);
     }
   }
-  async function publicConfig(): Promise<AiProviderConfig | null> {
-    const value = await stored();
-    return value ? { enabled: value.enabled, endpoint: value.endpoint, model: value.model } : null;
-  }
-  async function key(): Promise<string | null> {
-    const value = await stored();
+  const publicConfig = (value: Stored | null): AiProviderConfig | null =>
+    value ? { enabled: value.enabled, endpoint: value.endpoint, model: value.model } : null;
+  /** The key of a file that was read: with the address from the same reading, so that a save in between cannot part them. */
+  function keyOf(value: Stored | null): string | null {
     if (!value?.keyCiphertext || !vaultState(options.vault).usable) return null;
     try {
       const decrypted = options.vault.decryptString(Buffer.from(value.keyCiphertext, 'base64'));
@@ -719,27 +727,29 @@ export function createAiProvider(options: AiProviderOptions) {
   }
   return {
     async getStatus(): Promise<AiProviderStatus> {
-      const config = await publicConfig();
-      const storedKey = (await stored())?.keyCiphertext !== undefined;
+      const value = await stored();
       const vault = vaultState(options.vault);
       return {
-        configured: config !== null && (isLoopbackAiEndpoint(config.endpoint) || (await key()) !== null),
-        enabled: config?.enabled ?? false,
-        keyStored: storedKey,
+        configured: value !== null && (isLoopbackAiEndpoint(value.endpoint) || keyOf(value) !== null),
+        enabled: value?.enabled ?? false,
+        keyStored: value?.keyCiphertext !== undefined,
         vaultAvailable: vault.usable,
         ...(vault.reason ? { vaultReason: vault.reason } : {}),
       };
     },
     async getConfig(): Promise<AiProviderConfig | null> {
-      return publicConfig();
+      return publicConfig(await stored());
     },
-    async saveConfig(input: unknown): Promise<{ ok: boolean; code?: AiErrorCode }> {
+    /** `keyRemoved` says that the address is at another origin, so the stored key, which is not its key, is gone. */
+    async saveConfig(input: unknown): Promise<{ ok: boolean; code?: AiErrorCode; keyRemoved?: true }> {
       const config = normalizedConfig(input);
       if (!config) return code('AI_CONTEXT_REJECTED');
       const current = await stored();
-      if (!(await save({ schemaVersion: 1, ...config, ...(current?.keyCiphertext ? { keyCiphertext: current.keyCiphertext } : {}) })))
+      const keyCiphertext = current?.keyCiphertext;
+      const keeps = current !== null && aiEndpointOrigin(current.endpoint) === aiEndpointOrigin(config.endpoint);
+      if (!(await save({ schemaVersion: 1, ...config, ...(keyCiphertext !== undefined && keeps ? { keyCiphertext } : {}) })))
         return code('AI_VAULT_UNAVAILABLE');
-      return { ok: true };
+      return { ok: true, ...(keyCiphertext !== undefined && !keeps ? { keyRemoved: true as const } : {}) };
     },
     async storeKey(input: unknown): Promise<{ ok: boolean; code?: AiErrorCode }> {
       if (!validKey(input)) return code('AI_CONTEXT_REJECTED');
@@ -762,9 +772,9 @@ export function createAiProvider(options: AiProviderOptions) {
     },
     /** One minimal request to the configured provider, with no project data: what is wrong, or how long it took. */
     async testConnection(): Promise<AiConnectionResult> {
-      const config = await publicConfig();
+      const config = await stored();
       if (!config) return code('AI_UNCONFIGURED');
-      const secret = await key();
+      const secret = keyOf(config);
       if (!secret && !isLoopbackAiEndpoint(config.endpoint))
         return code(vaultState(options.vault).usable ? 'AI_UNCONFIGURED' : 'AI_VAULT_UNAVAILABLE');
       const controller = new AbortController();
@@ -804,9 +814,11 @@ export function createAiProvider(options: AiProviderOptions) {
         )
       )
         return because('AI_CONTEXT_REJECTED', 'secret-context');
-      const config = await publicConfig();
-      const secret = await key();
+      const config = await stored();
+      const secret = keyOf(config);
       if (gatewaySignal.aborted) return code('AI_CANCELLED');
+      if (config && request.preparedFor !== undefined && request.preparedFor !== config.endpoint)
+        return because('AI_CONTEXT_REJECTED', 'provider-changed');
       const keyFree = config !== null && isLoopbackAiEndpoint(config.endpoint);
       if (!config?.enabled || (!secret && !keyFree))
         return code(vaultState(options.vault).usable ? 'AI_UNCONFIGURED' : 'AI_VAULT_UNAVAILABLE');

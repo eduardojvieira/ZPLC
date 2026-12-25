@@ -191,7 +191,7 @@ export function AssistantView() {
     setAgentState('sending');
     try {
       const sentFile = mode === 'edit' ? file : file && isCandidateSourcePath(file.path) && file.handle ? file : undefined;
-      const request: Parameters<typeof aiProvider.request>[0] = {
+      const request: Omit<Parameters<typeof aiProvider.request>[0], 'preparedFor'> = {
         workspaceId: currentLink.workspaceId,
         mode,
         prompt: prompt.trim(),
@@ -202,11 +202,13 @@ export function AssistantView() {
       // The provider is read when the turn of the request comes: it can change while the request waits, or in another window.
       const { to, response } = await projectTurn('assistant', async () => {
         const to = await useAssistantProvider.getState().readAddress();
+        if (to === null) throw new Error('The address of the provider cannot be read');
         const history = historyFor(turns, to);
         return {
           to,
           response: await aiProvider.request({
             ...request,
+            preparedFor: to, // the main process refuses it when another address is stored by then
             // what the place that opened the Assistant attached (AIX-003): the fields of this same request, never a second context
             ...(mayGoTo(to, chip) ? chip.fields : {}),
             ...(history.length > 0 ? { history } : {}),

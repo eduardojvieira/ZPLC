@@ -96,7 +96,7 @@ describe('Assistant provider settings (SHL-011) in a DOM', () => {
 // AI-17: a key is only for the provider it was stored for; the main process removes it when another address is saved.
 describe('the key of a provider and another address (AI-17)', () => {
   for (const locale of ['en', 'es'] as const)
-    it(`AI-17 says it before the address is saved, stores no key for the address of before, and asks for the new one after (${locale})`, async () => {
+    it(`AI-17 says it before the address is saved, stores no key until then, and asks for the new one after (${locale})`, async () => {
       const t = dom.tFor(locale);
       const saved: unknown[] = [];
       const stored: string[] = [];

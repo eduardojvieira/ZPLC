@@ -256,6 +256,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
       workspaceId: string;
       mode: 'ask' | 'plan' | 'edit' | 'debug';
       prompt: string;
+      preparedFor: string;
       activeFile?: { fileId: string; path: string };
       diagnostics?: Array<{ code: string; message?: string; path?: string; line?: number; column?: number; element?: string }>;
       trace?: Array<{ atMs: number; signal: string; value: boolean | number }>;
@@ -371,6 +372,7 @@ declare global {
           workspaceId: string;
           mode: 'ask' | 'plan' | 'edit' | 'debug';
           prompt: string;
+          preparedFor: string;
           activeFile?: { fileId: string; path: string };
           diagnostics?: Array<{ code: string; message?: string; path?: string; line?: number; column?: number; element?: string }>;
           trace?: Array<{ atMs: number; signal: string; value: boolean | number }>;

@@ -2,6 +2,10 @@
 export const u2AssistantEn = {
   'assistant.region': 'Assistant',
   'assistant.configSaved': 'Configuration saved.',
+  'assistant.configSavedKeyRemoved':
+    'Configuration saved. The stored key was only for {origin}, so it was removed. Type and store the key of the new provider; a model on this computer needs none.',
+  'assistant.keyOfAnother':
+    'A stored key is only for {origin}. If you save another address, that key is removed. Save the new address first, then type and store the key of its provider.',
   'assistant.configNotSaved.model':
     'Configuration was not saved: the name of the model takes letters, digits and . _ : / - and starts with a letter or a digit.',
   'assistant.configUntrusted': 'Configuration result could not be trusted.',
@@ -48,6 +52,10 @@ export const u2AssistantEn = {
 export const u2AssistantEs: Record<keyof typeof u2AssistantEn, string> = {
   'assistant.region': 'Asistente',
   'assistant.configSaved': 'Configuración guardada.',
+  'assistant.configSavedKeyRemoved':
+    'Configuración guardada. La clave almacenada era solo para {origin}, así que se eliminó. Escriba y almacene la clave del proveedor nuevo; un modelo en este equipo no necesita ninguna.',
+  'assistant.keyOfAnother':
+    'Una clave almacenada es solo para {origin}. Si guarda otra dirección, esa clave se elimina. Guarde primero la dirección nueva y después escriba y almacene la clave de su proveedor.',
   'assistant.configNotSaved.model':
     'No se guardó la configuración: el nombre del modelo admite letras, dígitos y . _ : / - y empieza con una letra o un dígito.',
   'assistant.configUntrusted': 'No se pudo confiar en el resultado de la configuración.',

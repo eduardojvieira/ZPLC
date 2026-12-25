@@ -30,6 +30,7 @@ const HOST_CODES: Record<AiErrorCode, true> = {
 const HOST_DETAILS: Record<AiErrorDetail, true> = {
   'secret-text': true,
   'secret-context': true,
+  'provider-changed': true,
   'no-program': true,
   program: true,
   'too-large': true,

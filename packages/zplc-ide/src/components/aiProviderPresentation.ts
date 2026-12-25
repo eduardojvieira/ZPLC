@@ -14,7 +14,8 @@ export type AiProviderStatusPresentation =
     }
   | { kind: 'invalid' };
 
-export type AiProviderMutationPresentation = { kind: 'ok' } | { kind: 'error'; code: string } | { kind: 'invalid' };
+/** `keyRemoved`: the saved address is of another provider, and the key that was stored for the one before is gone. */
+export type AiProviderMutationPresentation = { kind: 'ok'; keyRemoved?: true } | { kind: 'error'; code: string } | { kind: 'invalid' };
 
 export const ERROR_CODES = new Set([
   'AI_UNCONFIGURED',
@@ -36,6 +37,7 @@ export const ERROR_CODES = new Set([
 const DETAIL_KEYS = {
   'secret-text': 'assistant.error.secretText',
   'secret-context': 'assistant.error.secretContext',
+  'provider-changed': 'assistant.error.providerChanged',
   'no-program': 'assistant.error.noProgram',
   program: 'assistant.error.program',
   'too-large': 'assistant.error.tooLarge',
@@ -146,6 +148,7 @@ export function presentAiProviderMutation(value: unknown): AiProviderMutationPre
   const item = record(value);
   if (!item) return { kind: 'invalid' };
   if (item.ok === true && Object.keys(item).length === 1) return { kind: 'ok' };
+  if (item.ok === true && Object.keys(item).length === 2 && item.keyRemoved === true) return { kind: 'ok', keyRemoved: true };
   return item.ok === false && Object.keys(item).length === 2 && typeof item.code === 'string' && ERROR_CODES.has(item.code)
     ? { kind: 'error', code: item.code }
     : { kind: 'invalid' };
