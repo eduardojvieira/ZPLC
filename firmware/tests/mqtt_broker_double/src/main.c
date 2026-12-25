@@ -3,8 +3,9 @@
  *
  * zplc_mqtt.c and the handlers of the communication blocks are the files a board runs. The broker is a thread of
  * this test on the loopback interface of the network stack: it answers a CONNECT, a SUBSCRIBE and a PUBLISH, and
- * it can be made to stay silent, to refuse, to drop the connection and to deliver a message. A double proves the
- * behaviour of the blocks and of the protocol; it does not prove that a real broker accepts the exchange.
+ * it can be made to stay silent, to refuse, to drop the connection and to deliver a message. Like a real one it counts
+ * the messages of QoS 1 and 2 that the client has not confirmed, and sends no other while they are at its limit. A
+ * double proves the behaviour of the blocks and of the protocol; it does not prove that a real broker accepts it.
  */
 #include <errno.h>
 #include <string.h>
@@ -14,6 +15,10 @@
 #include <zephyr/ztest.h>
 
 #include <zplc_comm_dispatch.h>
+#include <zplc_core.h>
+#include <zplc_exchange.h>
+#include <zplc_isa.h>
+#include <zplc_loader.h>
 
 #include "zplc_comm_fb_access.h"
 #include "zplc_comm_mqtt_handler.h"
@@ -21,8 +26,6 @@
 #include "zplc_mqtt_fb.h"
 
 int zplc_mqtt_init(void);
-int zplc_core_init(void);
-int zplc_exchange_init(const void *hooks);
 int zplc_comm_cloud_handler_init(void);
 
 /* ---- what the client links against and the real core does not give ---- */
@@ -51,10 +54,30 @@ static char last_filter[128];
 static volatile int inject_pending;
 static char inject_topic[128];
 static char inject_payload[64];
+static volatile uint8_t inject_qos;
+static volatile uint8_t last_filter_qos;
+/* The messages of QoS 1 and 2 on their way, by identifier: a broker sends no other while all of them are taken, and an
+ * identifier is free again only when its exchange has ended. */
+#define IN_FLIGHT 3U
+enum flight { F_FREE, F_SENT_1, F_SENT_2, F_RELEASED };
+static volatile uint8_t flights[IN_FLIGHT + 1U];
+static volatile int confirmed;
+static volatile int out_of_order;
 static struct k_thread broker_thread;
 static K_THREAD_STACK_DEFINE(broker_stack, 6144);
 
 static void send_all(int conn, const uint8_t *b, size_t n) { (void)zsock_send(conn, b, n, 0); }
+
+/* The client answers for message `id`: the exchange goes from `from` to `to`, and any other step is an error of it. */
+static bool step_flight(uint16_t id, enum flight from, enum flight to) {
+  if (id == 0U || id > IN_FLIGHT || flights[id] != (uint8_t)from) {
+    out_of_order++;
+    return false;
+  }
+  flights[id] = (uint8_t)to;
+  confirmed += to == F_FREE ? 1 : 0;
+  return true;
+}
 
 static void handle(int conn, const uint8_t *p, size_t len, bool *v5) {
   const uint8_t type = p[0] >> 4;
@@ -75,6 +98,7 @@ static void handle(int conn, const uint8_t *p, size_t len, bool *v5) {
 
     *v5 = body[6] == 5U;
     connects++;
+    memset((void *)flights, 0, sizeof(flights)); /* a clean session */
     if (bmode == B_NO_CONNACK) {
       return;
     }
@@ -117,6 +141,19 @@ static void handle(int conn, const uint8_t *p, size_t len, bool *v5) {
     }
     break;
   }
+  case 4: /* PUBACK */
+    (void)step_flight((uint16_t)((body[0] << 8) | body[1]), F_SENT_1, F_FREE);
+    break;
+  case 5: /* PUBREC, answered with PUBREL */
+    if (step_flight((uint16_t)((body[0] << 8) | body[1]), F_SENT_2, F_RELEASED)) {
+      const uint8_t release[4] = {0x62, 0x02, body[0], body[1]};
+
+      send_all(conn, release, 4U);
+    }
+    break;
+  case 7: /* PUBCOMP */
+    (void)step_flight((uint16_t)((body[0] << 8) | body[1]), F_RELEASED, F_FREE);
+    break;
   case 8: { /* SUBSCRIBE */
     uint16_t id = (uint16_t)((body[0] << 8) | body[1]);
     size_t o = 2U + (*v5 ? 1U + body[2] : 0U);
@@ -126,6 +163,7 @@ static void handle(int conn, const uint8_t *p, size_t len, bool *v5) {
 
     memset(last_filter, 0, sizeof(last_filter));
     memcpy(last_filter, body + o + 2, fl < sizeof(last_filter) - 1U ? fl : sizeof(last_filter) - 1U);
+    last_filter_qos = body[o + 2U + fl] & 3U;
     subscribes++;
     if (*v5) {
       ack[1] = 4U;
@@ -147,23 +185,38 @@ static void handle(int conn, const uint8_t *p, size_t len, bool *v5) {
   }
 }
 
-static void deliver(int conn, bool v5) {
+/* Sends the message; false when the client holds as many unconfirmed ones as the broker allows, so it has to wait. */
+static bool deliver(int conn, bool v5) {
   uint8_t out[300];
   size_t tl = strlen(inject_topic), pl = strlen(inject_payload), o = 0U;
-  size_t rl = 2U + tl + (v5 ? 1U : 0U) + pl;
+  size_t rl = 2U + tl + (inject_qos != 0U ? 2U : 0U) + (v5 ? 1U : 0U) + pl;
+  uint8_t id = 0U;
 
-  out[o++] = 0x30;
+  if (inject_qos != 0U) {
+    for (id = 1U; id <= IN_FLIGHT && flights[id] != F_FREE; id++) {
+    }
+    if (id > IN_FLIGHT) {
+      return false;
+    }
+    flights[id] = inject_qos == 1U ? F_SENT_1 : F_SENT_2;
+  }
+  out[o++] = (uint8_t)(0x30U | (inject_qos << 1));
   out[o++] = (uint8_t)rl;
   out[o++] = (uint8_t)(tl >> 8);
   out[o++] = (uint8_t)tl;
   memcpy(out + o, inject_topic, tl);
   o += tl;
+  if (inject_qos != 0U) {
+    out[o++] = 0U;
+    out[o++] = id;
+  }
   if (v5) {
     out[o++] = 0U;
   }
   memcpy(out + o, inject_payload, pl);
   o += pl;
   send_all(conn, out, o);
+  return true;
 }
 
 static void broker(void *a, void *b, void *c) {
@@ -199,8 +252,7 @@ static void broker(void *a, void *b, void *c) {
       uint8_t buf[600];
       int n;
 
-      if (inject_pending) {
-        deliver(conn, v5);
+      if (inject_pending && deliver(conn, v5)) {
         inject_pending = 0;
       }
       if (zsock_poll(&cf, 1, 20) <= 0) {
@@ -527,5 +579,119 @@ ZTEST(mqtt_broker_double, test_i_a_rebirth_publishes_the_birth_certificate_once)
   zassert_true(WAIT(ZPLC_COMM_FB_SPB_REBIRTH, spb, ERR(spb) == 1U, 2000), "no session is an error");
   zassert_equal(status_of(spb), ZPLC_COMM_NOT_CONNECTED, "not connected");
 }
+
+/* ---- commands of QoS 1 and 2 for a variable (COM-006, RT-010) ---- */
+#define SETPOINT (ZPLC_MEM_WORK_BASE + 0x40U)
+
+static void put_le(uint8_t *data, uint32_t value, size_t bytes) {
+  for (size_t i = 0U; i < bytes; i++) {
+    data[i] = (uint8_t)(value >> (8U * i));
+  }
+}
+
+static uint32_t crc32_of(uint32_t crc, const uint8_t *data, size_t length) {
+  for (size_t i = 0U; i < length; i++) {
+    crc ^= data[i];
+    for (int bit = 0; bit < 8; bit++) {
+      crc = (crc & 1U) != 0U ? (crc >> 1) ^ 0xEDB88320U : crc >> 1;
+    }
+  }
+  return crc;
+}
+
+/* A program with one INT variable marked {subscribe}. */
+static void load_setpoint(void) {
+  static uint8_t file[128];
+  static uint8_t workspace[ZPLC_LOADER_VERIFY_WORKSPACE_SIZE];
+  const size_t code = ZPLC_FILE_HEADER_SIZE + 2U * ZPLC_SEGMENT_ENTRY_SIZE;
+  const size_t total = code + 1U + ZPLC_TAG_ENTRY_SIZE;
+
+  memset(file, 0, sizeof(file));
+  memcpy(file, "ZPLC", 4U);
+  put_le(file + 4U, ZPLC_VERSION_MAJOR, 2U);
+  put_le(file + 6U, ZPLC_VERSION_MINOR, 2U);
+  put_le(file + 16U, 1U, 4U);
+  put_le(file + 20U, ZPLC_TAG_ENTRY_SIZE, 4U);
+  put_le(file + 26U, 2U, 2U);
+  put_le(file + 28U, ZPLC_DRAFT_COUNTER, 4U);
+  put_le(file + 32U, ZPLC_SEG_CODE, 2U);
+  put_le(file + 36U, 1U, 4U);
+  put_le(file + 40U, ZPLC_SEG_TAGS, 2U);
+  put_le(file + 44U, ZPLC_TAG_ENTRY_SIZE, 4U);
+  file[code] = OP_HALT;
+  put_le(file + code + 1U, SETPOINT, 2U);
+  file[code + 3U] = ZPLC_TYPE_INT;
+  file[code + 4U] = ZPLC_TAG_SUBSCRIBE;
+  put_le(file + 12U, crc32_of(crc32_of(0xFFFFFFFFU, file, 12U), file + 16U, total - 16U) ^ 0xFFFFFFFFU, 4U);
+  zassert_equal(zplc_core_load(file, total, workspace, sizeof(workspace)), ZPLC_LOADER_OK, "the program loads");
+}
+
+static int setpoint(void) {
+  const uint8_t *live = zplc_mem_get_region(ZPLC_MEM_WORK_BASE) + (SETPOINT - ZPLC_MEM_WORK_BASE);
+
+  return live[0] | (live[1] << 8);
+}
+
+/* Gives the broker a command to send, and says whether the whole exchange for it ends. */
+static bool command(uint8_t qos, const char *payload) {
+  const int64_t end = k_uptime_get() + 3000;
+  const int before_confirmed = confirmed;
+
+  strcpy(inject_payload, payload);
+  inject_qos = qos;
+  inject_pending = 1;
+  while (confirmed == before_confirmed && k_uptime_get() < end) {
+    k_msleep(10);
+  }
+  return confirmed == before_confirmed + 1;
+}
+
+static int image_that_is_busy(void) { return -1; }
+
+static void commands_keep_arriving(zplc_mqtt_protocol_t protocol) {
+  const zplc_exchange_hooks_t busy = {.lock_image = image_that_is_busy};
+  int before_subscribes;
+  int arrived = 0;
+  int ended = 0;
+
+  load_setpoint();
+  zplc_config_set_mqtt_subscribe_qos(ZPLC_MQTT_QOS2);
+  before_subscribes = subscribes;
+  reconnect_as(ZPLC_MQTT_PROFILE_GENERIC_BROKER, protocol);
+  zassert_true(WAIT(ZPLC_COMM_FB_MQTT_CONNECT, con, subscribes > before_subscribes, 5000), "the variable is subscribed");
+  zassert_not_null(strstr(last_filter, "/cmd/"), "to its command topic");
+  zassert_equal(last_filter_qos, 2U, "with QoS 2");
+  strcpy(inject_topic, last_filter);
+  out_of_order = 0;
+
+  /* More messages than the broker lets go unconfirmed, so every identifier is used again. */
+  for (int value = 1; value <= 3 * (int)IN_FLIGHT; value++) {
+    char text[8];
+
+    (void)snprintf(text, sizeof(text), "%d", value);
+    ended += command(2U, text) ? 1 : 0;
+    arrived += setpoint() == value ? 1 : 0;
+  }
+  zexpect_equal(arrived, 3 * (int)IN_FLIGHT, "every command of QoS 2 reaches the variable, not %d", arrived);
+  zexpect_equal(ended, 3 * (int)IN_FLIGHT, "and its exchange with the broker ends, not %d times", ended);
+  ended = command(1U, "100") ? 1 : 0;
+  zexpect_equal(setpoint(), 100, "a command of QoS 1 reaches it too, and it does not stay at %d", setpoint());
+  zassert_equal(ended, 1, "and is confirmed");
+
+  /* The confirmation is for the message, not for the write: neither of these may hold a place at the broker. */
+  zassert_true(command(2U, "not a number"), "a payload that is not a value ends its exchange");
+  zassert_ok(zplc_exchange_init(&busy), "writes are refused");
+  zassert_true(command(2U, "101"), "a write that is refused ends its exchange");
+  zassert_ok(zplc_exchange_init(NULL), "writes are taken again");
+  zassert_equal(setpoint(), 100, "neither wrote the variable");
+  zassert_true(command(2U, "102"), "the next one ends too");
+  zassert_equal(setpoint(), 102, "and is written");
+  zassert_equal(out_of_order, 0, "every step came in its order");
+  inject_qos = 0U;
+}
+
+ZTEST(mqtt_broker_double, test_j_commands_of_qos_2_keep_arriving_on_3_1_1) { commands_keep_arriving(ZPLC_MQTT_PROTOCOL_3_1_1); }
+
+ZTEST(mqtt_broker_double, test_k_commands_of_qos_2_keep_arriving_on_5_0) { commands_keep_arriving(ZPLC_MQTT_PROTOCOL_5_0); }
 
 ZTEST_SUITE(mqtt_broker_double, NULL, setup, before, NULL, NULL);
