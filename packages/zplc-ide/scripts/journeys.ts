@@ -4315,7 +4315,19 @@ export const JOURNEYS: Journey[] = [
       await app.press('Tab');
       await app.type('Motor := TRUE;');
       await app.press('Tab');
-      // the transition shows the priority it is given
+      // The transition shows the priority it is given. The panel took room from the chart: the transition is brought into view first,
+      // because a click would scroll the canvas to it, and React Flow undoes that scroll before the press.
+      await app.click(css('.react-flow__controls-fitview'), 'Fit view');
+      let place = '';
+      await app.until('the transition in view and still', async () => {
+        const before = place;
+        place = await app.eval<string>(
+          `(() => { const r = document.querySelector('.react-flow__node-transition [data-sfc-guard]').getBoundingClientRect(); ` +
+            `const view = document.querySelector('.react-flow').getBoundingClientRect(); ` +
+            `return r.top >= view.top && r.bottom <= view.bottom ? r.x + ',' + r.y : ''; })()`,
+        );
+        return (place !== '' && place === before) || undefined;
+      });
       await app.click(css('.react-flow__node-transition [data-sfc-guard]'), 'the transition');
       await app.until('its priority', async () => (await app.visible(css('[data-declare-field="priority"]'))) || undefined);
       await app.click(css('[data-declare-field="priority"]'), 'the priority');
