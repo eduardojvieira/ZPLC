@@ -17,7 +17,7 @@ describe('the plant capture window (F-073)', () => {
 
 describe('a task of the plant capture on a host whose network changes', () => {
   /** A page whose task fails `times` times, and what it logs when it does. */
-  async function run(times: number, logged: string, fresh = false) {
+  async function run(times: number, logged: string) {
     const page = { errors: ['an older net::ERR_NETWORK_CHANGED'] };
     const notes: string[] = [];
     let [tries, reloads] = [0, 0];
@@ -31,14 +31,13 @@ describe('a task of the plant capture on a host whose network changes', () => {
       async () => void reloads++,
       task,
       (line) => notes.push(line),
-      fresh,
     ).catch((e: Error) => e.message);
     return { result, tries, reloads, notes: notes.length };
   }
   const lost = 'Failed to load resource: net::ERR_NETWORK_CHANGED';
 
   test('a task that lost its modules is started again on a new page, and it says so', async () => {
-    expect(await run(0, lost, true)).toEqual({ result: 'measured', tries: 1, reloads: 1, notes: 0 });
+    expect(await run(0, lost)).toEqual({ result: 'measured', tries: 1, reloads: 0, notes: 0 });
     expect(await run(2, lost)).toEqual({ result: 'measured', tries: 3, reloads: 2, notes: 2 });
   });
 

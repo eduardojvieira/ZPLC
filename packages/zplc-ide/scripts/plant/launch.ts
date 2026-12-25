@@ -26,19 +26,18 @@ export function electronFlags(
 const NETWORK_CHANGED = 'net::ERR_NETWORK_CHANGED';
 
 /**
- * Runs `task` in the page, after `reload` when it must find the page `fresh`. Chromium aborts every request in flight when a network
- * interface of the host comes or goes (a container that restarts), and a task whose modules were lost to that fails: it is started again
- * on a page loaded again, twice at most, and `note` says so each time. A task that fails any other way fails at once.
+ * Runs `task` in the page. Chromium aborts every request in flight when a network interface of the host comes or goes (a container that
+ * restarts), and a task whose modules were lost to that fails: it is started again after a `reload`, twice at most, and `note` says so
+ * each time. A task that fails any other way fails at once.
  */
 export async function runSteady<T>(
   page: { errors: string[] },
   reload: () => Promise<void>,
   task: () => Promise<T>,
   note: (line: string) => void,
-  fresh: boolean,
 ): Promise<T> {
   for (let attempt = 1; ; attempt++) {
-    if (fresh || attempt > 1) await reload();
+    if (attempt > 1) await reload();
     const before = page.errors.length;
     try {
       return await task();

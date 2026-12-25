@@ -48,7 +48,8 @@
  * `--openings <n>` opens each scene that many times as Studio does, in the canvas of the plant panel with Automatic quality, at the pace
  * of the display (openings.ts): the level its first measure picks each time and what a frame of it cost. Then each scene runs at the high
  * level for `--seconds` and the frames of the display that got no new picture are counted. Last, in a window without a frame limit, it
- * takes sixty frames of a scene that just opened, the same again, and again after a rest (`openings.json`). Evidence
+ * takes sixty frames of a scene that just opened, the same again, and again after a rest (`openings.json`). Every opening has a window of
+ * its own, as a start of Studio has: a page that is loaded again and again loses its process to Chromium about once in twenty. Evidence
  * level: the renderer and the plant core in a page of the development build, not the packaged application.
  */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -138,7 +139,8 @@ const drawn = (page: Cdp, reload: boolean): Promise<void> =>
     reload,
   );
 
-async function withWindow<T>(gpu: boolean, body: (page: Cdp) => Promise<T>, noLimit = uncapped): Promise<T> {
+/** Runs `body` in a new window; `settle` false leaves its page as it opened, for a measure of what a first opening costs. */
+async function withWindow<T>(gpu: boolean, body: (page: Cdp) => Promise<T>, noLimit = uncapped, settle = true): Promise<T> {
   const root = join(process.env.TMPDIR ?? '/tmp', `zplc-plant-capture-${process.pid}`);
   mkdirSync(root, { recursive: true });
   // The application's development window: a smoke port only with --headless; a real window loads the fixed development port.
@@ -180,7 +182,7 @@ async function withWindow<T>(gpu: boolean, body: (page: Cdp) => Promise<T>, noLi
     await drawn(page, false);
     // In a worktree that has not served this page yet, Vite finds three and the physics when they are first asked for, prepares them and
     // loads the page again, and whatever ran in it is gone. So a small frame is drawn first, until the page outlives one.
-    for (let tries = 0, settled = false; !settled && tries < 10; tries++) {
+    for (let tries = 0, settled = !settle; !settled && tries < 10; tries++) {
       const frame = `m.shot({ scene: 'belt-to-sensor', quality: 'low', mode: 'light', width: 160, height: 90, state: 'rest' })`;
       const drawn = await page
         .evaluate(`(window.__settled = true, import('/scripts/plant/shots.ts').then((m) => ${frame}).then(() => true))`)
@@ -442,38 +444,30 @@ async function measureParts(page: Cdp, card: readonly ClockSample[]): Promise<Ar
 }
 
 /** What Automatic quality does each time a scene is opened, and how a scene runs at the level it should pick (PL-01). */
-async function measureOpenings(page: Cdp, card: readonly ClockSample[], result: Record<string, unknown>, keep: () => void): Promise<void> {
-  const opened: Array<Record<string, unknown>> = [];
-  const running: Array<Record<string, unknown>> = [];
-  Object.assign(result, { opened, running });
-  const size = fpsSize.join(', ');
+async function measureOpening(page: Cdp, card: readonly ClockSample[], scene: string, n: number) {
   const ms = (all: readonly number[]) => (all.length > 0 ? `${median(all).toFixed(1)} (${slowest5(all).toFixed(1)})` : 'nothing');
-  console.log('  ms per frame: the median, and in brackets the slowest 5 %, which is what is judged against 12');
-  for (const scene of scenes) {
-    const picks: string[] = [];
-    for (let n = 1; n <= openings; n++) {
-      const load = loadavg()[0]!;
-      // The page as a start of Studio finds it: nothing of an earlier measure in memory.
-      const r = await steady<Awaited<ReturnType<typeof opening>>>(
-        page,
-        `import('/scripts/plant/openings.ts').then((m) => m.opening(${JSON.stringify(scene)}, ${size}, ${software}))`,
-        5,
-        true,
-      );
-      const at = r.first.map((c) => c.at);
-      const clock = clockDuring(card, Math.min(...at) - 50, Math.max(...at));
-      // Those judged are runs of three, but for a machine so slow that a frame alone says it fails.
-      const high = r.first.filter((c) => c.level === 'high' && c.frames > 1).map((c) => c.ms / c.frames);
-      picks.push(r.picked ?? 'nothing');
-      opened.push({ scene, opening: n, load1: load, ...r, clock });
-      keep();
-      console.log(
-        `  ${scene}, opening ${n}: ${r.picked ?? 'no level'}; judged at high ${ms(high)}, the same measure again ${ms(r.again)}, ` +
-          `one at a time ${ms(r.single)}, with the plant at work ${ms(r.live)}; ${r.pixels}, load ${load.toFixed(2)}, ${clockText(clock)}`,
-      );
-    }
-    console.log(`  ${scene}: high ${picks.filter((level) => level === 'high').length} times of ${openings}`);
-  }
+  const load = loadavg()[0]!;
+  const r = await steady<Awaited<ReturnType<typeof opening>>>(
+    page,
+    `import('/scripts/plant/openings.ts').then((m) => m.opening(${JSON.stringify(scene)}, ${fpsSize.join(', ')}, ${software}))`,
+    5,
+  );
+  const at = r.first.map((c) => c.at);
+  const clock = clockDuring(card, Math.min(...at) - 50, Math.max(...at));
+  // Those judged are runs of three, but for a machine so slow that a frame alone says it fails.
+  const high = r.first.filter((c) => c.level === 'high' && c.frames > 1).map((c) => c.ms / c.frames);
+  console.log(
+    `  ${scene}, opening ${n}: ${r.picked ?? 'no level'}; judged at high ${ms(high)}, the same measure again ${ms(r.again)}, ` +
+      `one at a time ${ms(r.single)}, with the plant at work ${ms(r.live)}; ${r.pixels}, load ${load.toFixed(2)}, ${clockText(clock)}`,
+  );
+  return { scene, opening: n, load1: load, ...r, clock };
+}
+
+/** How each scene runs at the high level, and how many frames of the display get no new picture. */
+async function measureRunning(page: Cdp, card: readonly ClockSample[], result: Record<string, unknown>, keep: () => void): Promise<void> {
+  const running: Array<Record<string, unknown>> = [];
+  result.running = running;
+  const size = fpsSize.join(', ');
   for (const scene of scenes) {
     const r = await steady<Awaited<ReturnType<typeof frameRate>>>(
       page,
@@ -580,13 +574,13 @@ async function task<T>(page: Cdp, expression: string, minutes = 60): Promise<T> 
   }
   throw new Error(`The page task did not finish in ${minutes} minutes.`);
 }
-/** A task on a page loaded again when it must be `fresh` or when the network of the host took its modules (launch.ts). */
-const steady = <T>(page: Cdp, expression: string, minutes: number, fresh = false): Promise<T> => {
+/** A task that is started again, on a page loaded again, when the network of the host took its modules (launch.ts). */
+const steady = <T>(page: Cdp, expression: string, minutes: number): Promise<T> => {
   const reload = async () => {
     await drawn(page, true);
     await Bun.sleep(1500);
   };
-  return runSteady(page, reload, () => task<T>(page, expression, minutes), repeat, fresh);
+  return runSteady(page, reload, () => task<T>(page, expression, minutes), repeat);
 };
 const e1 = (expression: string) => `import('/scripts/plant/e1Checks.ts').then((m) => ${expression})`;
 
@@ -685,15 +679,26 @@ if (uxv) {
   );
   assert(free || software, 'Port 3000 is in use: the development window of the application needs it.');
   mkdirSync(out, { recursive: true });
-  const watched = (body: (page: Cdp, card: readonly ClockSample[]) => Promise<void>, noLimit = uncapped) =>
-    withWindow(!software, (page) => withCardWatched((card) => body(page, card)), noLimit);
+  const watched = (body: (page: Cdp, card: readonly ClockSample[]) => Promise<void>, noLimit = uncapped, settle = true) =>
+    withWindow(!software, (page) => withCardWatched((card) => body(page, card)), noLimit, settle);
   if (openings) {
-    const result: Record<string, unknown> = { size: fpsSize.join('x'), seconds };
+    const opened: Array<Awaited<ReturnType<typeof measureOpening>>> = [];
+    const result: Record<string, unknown> = { size: fpsSize.join('x'), seconds, opened };
     const file = join(out, 'openings.json');
     const keep = () => writeFileSync(file, JSON.stringify({ ...result, repeated }, null, 1));
     // Written after every opening and every scene: a run that stops keeps what it measured.
     try {
-      await watched((page, card) => measureOpenings(page, card, result, keep), false);
+      await watched(async () => undefined, false); // the development server finds its modules here, and not under a measure
+      console.log('  ms per frame: the median, and in brackets the slowest 5 %, which is what is judged against 12');
+      for (const scene of scenes) {
+        for (let n = 1; n <= openings; n++) {
+          await watched(async (page, card) => void opened.push(await measureOpening(page, card, scene, n)), false, false);
+          keep();
+        }
+        const high = opened.filter((one) => one.scene === scene && one.picked === 'high').length;
+        console.log(`  ${scene}: high ${high} times of ${openings}`);
+      }
+      await watched((page, card) => measureRunning(page, card, result, keep), false);
       await watched((page, card) => measureFresh(page, card, result, keep), true);
     } finally {
       keep();

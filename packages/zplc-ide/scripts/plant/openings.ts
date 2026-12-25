@@ -1,7 +1,7 @@
 /**
  * Page side of `capture.ts --openings`: a scene opened as Studio opens it, in the canvas of the plant panel with Automatic quality, and
- * what the product's own first measure (`measureQuality`, PL-01) did there. The page is loaded again before each opening, so nothing
- * learnt by the one before it is left, and the result that an earlier start kept is thrown away.
+ * what the product's own first measure (`measureQuality`, PL-01) did there. Each opening has a window of its own, so nothing learnt by the
+ * one before it is left, and the result that an earlier start kept is thrown away.
  *
  * On a view that is measured, the frames of the measure are asked for again twice: once as the product asks for them and once one at a
  * time. A second time that costs less than the first says that the opening is what costs, and not the frame. The last time the plant
