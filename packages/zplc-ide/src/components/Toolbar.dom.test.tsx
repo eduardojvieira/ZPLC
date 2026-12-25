@@ -1014,6 +1014,124 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     });
   });
 
+  describe('FLW-004 the offer of a deploy goes when what it says is not true any more', () => {
+    const twins = twinPrograms()[0]!;
+    const NONE = { loaded: false, size: 0, crc32: 0 };
+    /** A board that holds nothing, or does not say what it holds, and the offer that Run made of it. */
+    const offeredOnBoard = async (held: typeof NONE | null) => {
+      const say = { held: held as { loaded: boolean; size: number; crc32: number } | null };
+      const artifact = { ...BUILD_OK.artifact, zplcFile: twins.current };
+      const zplcEvidence = { ...BUILD_OK.zplcEvidence, byteLength: twins.current.length };
+      const { compile } = openProject({ ...BUILD_OK, artifact, zplcEvidence }, { board: 'rpi_pico' });
+      const { controller, calls } = simulatorController({ state: 'idle', session: true });
+      const board = controller as unknown as Record<string, unknown>;
+      const connection = () => ({ connected: true, type: 'serial', heldProgram: async () => say.held });
+      board.connectHardware = async () => {
+        board.adapter = connection();
+        board.vmState = 'idle';
+      };
+      board.getHardwareSystemInfo = () => PICO;
+      const bar = () => (
+        <>
+          <Toolbar debugController={controller} />
+          <ActionConfirmHost />
+        </>
+      );
+      const { user, rerender } = dom.render(bar());
+      const draw = async (change: Record<string, unknown>) => {
+        Object.assign(board, change);
+        rerender(bar());
+        await dom.settle();
+      };
+      const button = (key: Parameters<typeof dom.t>[0]) => dom.screen.getByRole('button', { name: new RegExp(dom.t(key)) });
+      const build = async () => {
+        const before = compile.mock.calls.length;
+        await user.click(button('toolbar.build.label'));
+        await user.click(dom.screen.getByRole('menuitem', { name: new RegExp(dom.t('toolbar.compile.label')) }));
+        await dom.waitFor(() => expect(compile.mock.calls.length).toBe(before + 1));
+        await dom.settle();
+      };
+      await chooseBoard(user);
+      await build();
+      await user.click(dom.screen.getByRole('button', { name: dom.t('toolbar.connect') }));
+      await dom.settle();
+      await user.click(runButton());
+      const title = dom.t(held ? 'studio.flow.offer.deploy.none' : 'studio.flow.offer.deploy.untold');
+      const shown = () => notices().some((n) => n.title === title);
+      await dom.waitFor(() => expect(shown()).toBe(true));
+      return { user, calls, say, shown, draw, build, button, connection };
+    };
+    const dialog = () => dom.screen.findByRole('alertdialog');
+
+    for (const held of [NONE, null]) {
+      const what = held ? 'a board with no program' : 'a board that does not say it';
+      it(`${what}: a good deploy, and not one that was cancelled`, async () => {
+        const { user, shown, button } = await offeredOnBoard(held);
+        await user.click(button('toolbar.deploy.label'));
+        await user.click(dom.within(await dialog()).getByRole('button', { name: dom.t('common.cancel') }));
+        await dom.settle();
+        expect(shown()).toBe(true);
+        await user.click(button('toolbar.deploy.label'));
+        await user.click(
+          dom
+            .within(await dialog())
+            .getAllByRole('button')
+            .at(-1)!,
+        );
+        await dom.waitFor(() => expect(notices().some((n) => n.title === dom.t('notices.deploy.done'))).toBe(true));
+        await dom.settle();
+        expect(shown()).toBe(false);
+      });
+
+      it(`${what}: a program that runs, whoever started it, and the breakpoints notice stays`, async () => {
+        const { shown, draw } = await offeredOnBoard(held);
+        const other = dom.t('refusal.title.breakpoints');
+        await draw({ vmState: 'running' });
+        expect(shown()).toBe(false);
+        await draw({ vmState: 'idle' });
+        useNotifications.getState().report({ kind: 'run', status: 'warning', title: other, details: 'output' });
+        await draw({ vmState: 'running' });
+        expect(notices().some((n) => n.title === other)).toBe(true);
+      });
+
+      it(`${what}: another connection, a disconnection, another build and another project`, async () => {
+        const { user, shown, draw, build, connection } = await offeredOnBoard(held);
+        const again = async () => {
+          await user.click(runButton());
+          await dom.waitFor(() => expect(shown()).toBe(true));
+        };
+        await draw({ adapter: connection() });
+        expect(shown()).toBe(false);
+        await again();
+        await build();
+        expect(shown()).toBe(false);
+        await again();
+        await draw({ adapter: null, vmState: 'disconnected' });
+        expect(shown()).toBe(false);
+        await draw({ adapter: connection(), vmState: 'idle' });
+        await again();
+        await dom.act(async () => useIDEStore.setState({ projectSession: useIDEStore.getState().projectSession + 1 } as never));
+        await dom.settle();
+        expect(shown()).toBe(false);
+      });
+    }
+
+    it('MSG-007 the rail goes on saying "deploy needed" while the dialog asks, and the dialog shows the program of the board', async () => {
+      const { user, say, draw, button, connection } = await offeredOnBoard(NONE);
+      say.held = { loaded: true, size: twins.onBoard.length, crc32: 0x1a2b };
+      await draw({ adapter: connection(), vmState: 'running' });
+      const needed = () => dom.screen.queryByText(dom.t('studio.status.state.runningDeploy')) !== null;
+      expect(needed()).toBe(true);
+      await user.click(button('toolbar.deploy.label'));
+      const { textContent } = await dialog();
+      expect(textContent).toContain(dom.t('deploy.value.held', { size: twins.onBoard.length, crc: '00001a2b' }));
+      expect(needed()).toBe(true);
+      await user.click(dom.within(await dialog()).getByRole('button', { name: dom.t('common.cancel') }));
+      await dom.settle();
+      expect(needed()).toBe(true);
+    });
+  });
+
   it('FLW-006 Build with the preference on Always saves first and does not refuse', async () => {
     const { compile, saved } = openProject(BUILD_OK, { modified: true });
     const { user } = dom.render(<Toolbar debugController={simulatorController().controller} />);

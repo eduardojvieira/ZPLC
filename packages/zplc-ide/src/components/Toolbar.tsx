@@ -59,7 +59,7 @@ import { boardLeft, confirmDisconnect } from './leaveBoard';
 import { confirmReset, confirmStop, needsPhysicalConfirmation, proceedAfterConfirmation } from './physicalActions';
 import { RunControls } from './ToolbarRunControls';
 import { BuildMenu } from './ToolbarBuildMenu';
-import { focusIfStillOnBar, TOOLBAR_COMMANDS, type ToolbarCommandId } from './toolbarCommands';
+import { dismissOffers, focusIfStillOnBar, TOOLBAR_COMMANDS, type ToolbarCommandId } from './toolbarCommands';
 import { Button, MenuButton } from '../ui';
 import { TargetSelector } from './TargetSelector';
 import { runSequence, type RunActions } from './runSequence';
@@ -239,6 +239,11 @@ export function Toolbar({ debugController }: ToolbarProps) {
     const { items, dismiss } = useNotifications.getState();
     for (const item of items) if (item.kind === 'run' && item.status === 'warning') dismiss(item.id);
   }, [executionMode, isConnected, hasCurrentCompileResult, projectSession]);
+  // It is gone too with another connection, and once the step it offers is done: the program is on the board, or runs.
+  useEffect(dismissOffers, [adapter]);
+  useEffect(() => {
+    if (programLoaded || isRunning) dismissOffers();
+  }, [programLoaded, isRunning]);
   useEffect(
     () => () => {
       const controller = controllerRef.current;
@@ -891,7 +896,6 @@ export function Toolbar({ debugController }: ToolbarProps) {
     if (!result) return offerStep('build');
     uploadInFlightRef.current = true;
     setIsUploading(true);
-    setToldHeld(null);
     try {
       await performHardwareDeploy({
         result,
@@ -905,7 +909,11 @@ export function Toolbar({ debugController }: ToolbarProps) {
         compileRevision: () => compileRevisionRef.current,
         systemInfo: getHardwareSystemInfo,
         heldProgram: async () => (await adapter?.heldProgram?.()) ?? null,
-        loadProgram,
+        loadProgram: (...program) => {
+          setToldHeld(null); // from here on the board has neither the program of before for certain, nor the new one yet
+          setDeployedTo(null);
+          return loadProgram(...program);
+        },
         setProgramLoadState: (state) => {
           setProgramLoadState(state);
           setDeployedTo(state === PROGRAM_LOAD_STATE.LOADED ? adapter : null);

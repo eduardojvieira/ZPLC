@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 
+import { runChecked } from '../runtime/checkedCommand';
+import { shellLine } from '../test/shellLine';
 import { uploadAnswers } from '../test/uploadAnswers';
 import type { SerialConnection } from './webserial';
 import { connect, disconnect, uploadBytecode } from './webserial';
@@ -29,6 +31,36 @@ describe('uploadBytecode', () => {
     expect(transcript).toEqual(['zplc stop', 'zplc load 2', 'zplc data 0102']);
     expect(transcript).not.toContain('zplc start');
     expect(progress.at(-1)).toBe('complete:Program deployed; execution remains stopped.');
+  });
+});
+
+describe('COM-029 half a line is no answer', () => {
+  /** A board whose answers come in two pieces, cut inside the number, 120 ms apart. */
+  const inPieces = () => {
+    const answer = uploadAnswers();
+    const connection = { _rxBuffer: '', isConnected: true, writer: {} } as unknown as SerialConnection;
+    const type = shellLine(
+      (text) => {
+        connection._rxBuffer += text;
+      },
+      (line) => {
+        const text = answer(line);
+        const cut = text.search(/\d/) < 0 ? 5 : text.search(/\d/) + 1;
+        connection._rxBuffer += text.slice(0, cut);
+        setTimeout(() => (connection._rxBuffer += text.slice(cut)), 120);
+      },
+    );
+    connection.writer.write = async (data) => type(new TextDecoder().decode(data));
+    return connection;
+  };
+
+  it('for a part of an upload', async () => {
+    await uploadBytecode(inPieces(), new Uint8Array(20), undefined, { hasSchedulerSupport: true });
+  });
+
+  it('for a command that changes the board', async () => {
+    const connection = inPieces();
+    expect(await runChecked(connection, 'zplc load 136', 2000)).toBe('OK: Ready to receive 136 bytes');
   });
 });
 
