@@ -1602,15 +1602,18 @@ describe('Multi-Task Compiler', () => {
         expect(view.getUint16(4, true)).toBe(1);
         expect(view.getUint16(6, true)).toBe(0);
 
-        // Check segment count = 3 (CODE + TASK + BUILD)
+        // Check segment count = 3 (BUILD + CODE + TASK)
         expect(view.getUint16(26, true)).toBe(3);
 
         // Check segment table
-        // Segment 1: CODE at offset 32
-        expect(view.getUint16(32, true)).toBe(ZPLC_CONSTANTS.SEGMENT_TYPE_CODE);
+        // Segment 1: BUILD at offset 32
+        expect(view.getUint16(32, true)).toBe(ZPLC_CONSTANTS.SEGMENT_TYPE_BUILD);
 
-        // Segment 2: TASK at offset 40
-        expect(view.getUint16(40, true)).toBe(ZPLC_CONSTANTS.SEGMENT_TYPE_TASK);
+        // Segment 2: CODE at offset 40
+        expect(view.getUint16(40, true)).toBe(ZPLC_CONSTANTS.SEGMENT_TYPE_CODE);
+
+        // Segment 3: TASK at offset 48
+        expect(view.getUint16(48, true)).toBe(ZPLC_CONSTANTS.SEGMENT_TYPE_TASK);
     });
 
     it('records the draft contract counter in the artifact of every entry point (CMP-052)', () => {

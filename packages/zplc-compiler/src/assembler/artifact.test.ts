@@ -18,7 +18,7 @@ describe('the call depth of a task is a field of its definition (CMP-050)', () =
     test('is written at byte 12 of the task entry, with the reserved half after it zero', () => {
         const file = createMultiTaskZplcFile(code, [task({ callDepth: 3 })]);
         const view = new DataView(file.buffer);
-        const taskAt = ZPLC_CONSTANTS.HEADER_SIZE + 3 * ZPLC_CONSTANTS.SEGMENT_ENTRY_SIZE + code.length;
+        const taskAt = ZPLC_CONSTANTS.HEADER_SIZE + 3 * ZPLC_CONSTANTS.SEGMENT_ENTRY_SIZE + ZPLC_CONSTANTS.BUILD_ENTRY_SIZE + code.length;
         expect(view.getUint16(taskAt + 10, true)).toBe(2); // stack_size
         expect(view.getUint16(taskAt + 12, true)).toBe(3); // call_depth
         expect(view.getUint16(taskAt + 14, true)).toBe(0); // reserved
@@ -46,22 +46,19 @@ describe('the call depth of a task is a field of its definition (CMP-050)', () =
 });
 
 describe('the build identity of an artifact (CMP-056)', () => {
-    test('is the CRC-32 of the code and the task segment, in a BUILD segment after the others', () => {
+    test('is the CRC-32 of the code and the task segment, in a BUILD segment before the others', () => {
         const file = createMultiTaskZplcFile(code, [task()]);
         const artifact = readArtifact(file);
-        const taskSegment = file.subarray(
-            ZPLC_CONSTANTS.HEADER_SIZE + 3 * ZPLC_CONSTANTS.SEGMENT_ENTRY_SIZE + code.length,
-            ZPLC_CONSTANTS.HEADER_SIZE + 3 * ZPLC_CONSTANTS.SEGMENT_ENTRY_SIZE + code.length + ZPLC_CONSTANTS.TASK_DEF_SIZE,
-        );
+        const taskSegment = file.subarray(file.length - ZPLC_CONSTANTS.TASK_DEF_SIZE);
         const joined = new Uint8Array(code.length + taskSegment.length);
         joined.set(code, 0);
         joined.set(taskSegment, code.length);
         expect(artifact.buildId).toBe(crc32(joined));
         expect(artifact.buildId).toBe(buildIdOf(code, taskSegment));
         expect(artifact.segments.map((segment) => segment.type)).toEqual([
+            ZPLC_CONSTANTS.SEGMENT_TYPE_BUILD,
             ZPLC_CONSTANTS.SEGMENT_TYPE_CODE,
             ZPLC_CONSTANTS.SEGMENT_TYPE_TASK,
-            ZPLC_CONSTANTS.SEGMENT_TYPE_BUILD,
         ]);
         // the header counts it as data, like the other segments that are not code
         expect(new DataView(file.buffer).getUint32(20, true)).toBe(ZPLC_CONSTANTS.TASK_DEF_SIZE + ZPLC_CONSTANTS.BUILD_ENTRY_SIZE);
@@ -75,6 +72,22 @@ describe('the build identity of an artifact (CMP-056)', () => {
         expect(readArtifact(createMultiTaskZplcFile(changedCode, [task()])).buildId).not.toBe(first);
         expect(readArtifact(createMultiTaskZplcFile(code, [task({ intervalUs: 20_000 })])).buildId).not.toBe(first);
         expect(readArtifact(createMultiTaskZplcFile(code, [task({ callDepth: 2 })])).buildId).not.toBe(first);
+    });
+
+    test('RT-025 two programs of one size have different CRC words, so that a 2.0.x runtime tells them apart', () => {
+        const changedCode = code.slice();
+        changedCode[1] = 9;
+        const headerCrc = (file: Uint8Array) => new DataView(file.buffer).getUint32(12, true);
+        for (const build of [
+            (body: Uint8Array) => createMultiTaskZplcFile(body, [task()]),
+            (body: Uint8Array) => createZplcFile(body, 0),
+        ]) {
+            const first = build(code);
+            const second = build(changedCode);
+            expect(second.length).toBe(first.length);
+            expect(headerCrc(second)).not.toBe(headerCrc(first));
+            expect(crc32(second)).not.toBe(crc32(first)); // what the transfer announces and PROGRAM_INFO reports
+        }
     });
 
     test('is not changed by the tags of the artifact, which are not the program', () => {
@@ -97,8 +110,8 @@ describe('the build identity of an artifact (CMP-056)', () => {
         const artifact = readArtifact(file);
         expect(artifact.buildId).toBe(buildIdOf(code));
         expect(artifact.segments.map((segment) => segment.type)).toEqual([
-            ZPLC_CONSTANTS.SEGMENT_TYPE_CODE,
             ZPLC_CONSTANTS.SEGMENT_TYPE_BUILD,
+            ZPLC_CONSTANTS.SEGMENT_TYPE_CODE,
         ]);
     });
 
