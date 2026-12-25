@@ -14,6 +14,7 @@ import type { ProjectBlock } from '../../models/projectBlocks';
 const dom = await setupDom();
 await stubProjectLoader();
 const { ElementProperties } = await import('./LDElementProperties');
+const { default: LDElementView } = await import('./LDElement');
 
 /** The panel as the editor holds it: what it changes comes back to it as the element of the document. */
 function Edited({ element, onChange, ...rest }: Parameters<typeof ElementProperties>[0]) {
@@ -209,6 +210,30 @@ describe('LD ElementProperties panel for function blocks', () => {
       expect(field.value).toBe('CONNECTED_2');
       unmount();
     }
+  });
+
+  it('says it on the block of the diagram too, whole when its rows hold it', () => {
+    const drawn = (instance: string, preset: string, locale: 'en' | 'es') => {
+      const element = { id: 'b', type: 'function_block', fbType: 'TON', instance, parameters: { PT: preset }, row: 0, col: 0 } as LDElement;
+      const { container, unmount } = dom.render(
+        <svg>
+          <LDElementView element={element} x={0} y={0} />
+        </svg>,
+        { locale },
+      );
+      const lines = [...container.querySelectorAll('[data-ld-preset]')].map((line) => line.textContent);
+      const said = container.innerHTML;
+      unmount();
+      expect(said).not.toContain('CONNECTED');
+      return { lines, said };
+    };
+    expect(drawn('T1', 'CONNECTED', 'en').lines).toEqual(['Rung power']);
+    expect(drawn('T1', 'CONNECTED', 'es').lines).toEqual(['Energía del', 'peldaño']);
+    // a long instance leaves one row: what is cut there is whole in its accessible name
+    const tight = drawn('HoldTimerMain', 'CONNECTED', 'es');
+    expect(tight.lines).toHaveLength(1);
+    expect(tight.said).toContain('aria-label="Energía del peldaño"');
+    expect(drawn('T1', 'T#500ms', 'en').lines).toEqual(['T#500ms']);
   });
 
   it('names the block by its instance in what the build refuses, not by the id of the file', async () => {

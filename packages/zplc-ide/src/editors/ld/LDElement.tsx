@@ -21,7 +21,7 @@ import type { ProjectBlock } from '../../models/projectBlocks';
 import { ldElementKind } from '../../models/ldSupport';
 import { wireOf } from './powerFlow';
 import { splitFBIdentifier } from './fbLabel';
-import { BOX_TEXT_ROOM, fitLabel, fitValue, LABEL_FONT_SIZE, MAX_LABEL, ROW_PAIR, wrapLabel } from './ldLabels';
+import { BOX_TEXT_ROOM, fitLabel, fitValue, LABEL_FONT_SIZE, MAX_LABEL, ROW_PAIR, RUNG_POWER, wrapLabel } from './ldLabels';
 import type { DebugValueResult } from '../../hooks/useDebugValue';
 import { SIGNAL_PAINT, sampleTone, signalMark, type SignalTone } from '../../theme/signalTone';
 
@@ -395,8 +395,15 @@ function FBSymbol({ fbType, instance, preset, selected, energized, energizedOut,
   const outputRows = FB_ROWS - typeLines.length - instanceLines.length;
   const outputs = showsOutputValues ? (ports.outputs.length > outputRows ? ports.outputs.slice(0, outputRows - 1) : ports.outputs) : [];
   const others = showsOutputValues ? ports.outputs.slice(outputs.length) : [];
-  const showsPreset = Boolean(preset) && !showsOutputValues && typeLines.length + instanceLines.length < FB_ROWS;
-  const used = typeLines.length + instanceLines.length + outputs.length + (others.length > 0 || showsPreset ? 1 : 0);
+  const presetText = preset === RUNG_POWER ? t('ld.rungPower') : (preset ?? '');
+  const presetWhole = preset === RUNG_POWER ? wrapLabel(presetText) : [presetText];
+  const presetLines =
+    !presetText || showsOutputValues || outputRows < 1
+      ? []
+      : presetWhole.length > 1 && presetWhole.length <= outputRows
+        ? presetWhole
+        : [fitLabel(presetText)];
+  const used = typeLines.length + instanceLines.length + outputs.length + (others.length > 0 ? 1 : presetLines.length);
   const rowY = (row: number) => FB_BOX_Y + 11 + (row + Math.floor((FB_ROWS - used) / 2)) * FB_ROW;
   const headerRows = typeLines.length + instanceLines.length;
 
@@ -453,21 +460,22 @@ function FBSymbol({ fbType, instance, preset, selected, energized, energizedOut,
       ))}
 
       {/* Instance name remains inside the fixed IEC block. */}
-      <title>{[instance || fbType || t('editors.ld.fb'), preset].filter(Boolean).join(', ')}</title>
-      {showsPreset && (
+      <title>{[instance || fbType || t('editors.ld.fb'), presetText].filter(Boolean).join(', ')}</title>
+      {presetLines.map((line, index) => (
         <text
+          key={`preset-${index}`}
           x={CELL_WIDTH / 2}
-          y={rowY(headerRows)}
+          y={rowY(headerRows + index)}
           fill={COLORS.textDim}
           fontSize={LABEL_FONT_SIZE}
           textAnchor="middle"
           fontFamily="monospace"
           data-ld-preset=""
-          {...(fitLabel(preset!) === preset ? {} : { 'aria-label': preset })}
+          {...(presetLines.length === 1 && line !== presetText ? { 'aria-label': presetText } : {})}
         >
-          {fitLabel(preset!)}
+          {line}
         </text>
-      )}
+      ))}
       {instanceLines.map((line, index) => (
         <text
           key={`instance-${line}-${index}`}

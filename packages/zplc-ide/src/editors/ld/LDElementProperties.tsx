@@ -26,6 +26,7 @@ import {
   withOperandRemoved,
   withSlot,
 } from './ldFunctions';
+import { RUNG_POWER } from './ldLabels';
 
 interface ElementPropertiesProps {
   element: LDElement;
@@ -42,9 +43,6 @@ interface ElementPropertiesProps {
 const FIELD =
   'w-full bg-[var(--color-surface-700)] border border-[var(--border-color)] rounded px-2 py-1 text-sm text-[var(--text-secondary)]';
 
-/** How the file writes that an input takes the power of the rung; a person reads and types `ld.rungPower`. */
-const POWER = 'CONNECTED';
-
 interface PropertyFieldProps {
   label: string;
   /** The accessible name, when the label alone does not say what the field is. */
@@ -60,9 +58,9 @@ interface PropertyFieldProps {
 
 function PropertyField({ label, name = label, value = '', power, placeholder, list, multiline, onEdit }: PropertyFieldProps) {
   const id = useId();
-  const shown = power && value === POWER ? power : value;
+  const shown = power && value === RUNG_POWER ? power : value;
   /** What the document gets for a text: without the spaces around it, and with its own word for the power of the rung. */
-  const stored = (text: string) => (power && text.trim().toLowerCase() === power.toLowerCase() ? POWER : text.trim());
+  const stored = (text: string) => (power && text.trim().toLowerCase() === power.toLowerCase() ? RUNG_POWER : text.trim());
   const [draft, setDraft] = useState(shown);
   const [seen, setSeen] = useState(shown);
   // an undo, another view or another language changes what is shown

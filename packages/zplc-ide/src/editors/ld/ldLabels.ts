@@ -1,3 +1,6 @@
+/** How the file writes that an input takes the power of the rung; a person reads and types `ld.rungPower`. */
+export const RUNG_POWER = 'CONNECTED';
+
 /** The size of a variable label in a Ladder cell: DESIGN.md's text floor, `--font-size-caption` (UX-006). */
 export const LABEL_FONT_SIZE = 11;
 
@@ -14,8 +17,8 @@ export const fitLabel = (name: string, max = MAX_LABEL): string =>
 /** The characters of one line under a contact or a coil: 11 of them are 73 px of the 80 of the cell, a space clear of the next label. */
 export const LABEL_LINE = 11;
 
-/** Whether a word of the name ends before `at`: after a `_` or a `.`, or where a capital begins the next one. */
-const wordEnds = (name: string, at: number): boolean => /^(?:[_.].|[a-z\d][A-Z])/.test(name.slice(at - 1, at + 1));
+/** Whether a word ends before `at`: after a `_` or a `.`, at a space, or where a capital begins the next one. */
+const wordEnds = (name: string, at: number): boolean => /^(?:[_.].|.\s|[a-z\d][A-Z])/.test(name.slice(at - 1, at + 1));
 
 /** A name whole, on one line or on two. One that two lines do not hold keeps its start and its end. */
 export function wrapLabel(name: string, max = LABEL_LINE): string[] {
@@ -23,7 +26,7 @@ export function wrapLabel(name: string, max = LABEL_LINE): string[] {
   let cut = max;
   while (cut > name.length - max && cut > 1 && !wordEnds(name, cut)) cut -= 1;
   if (name.length > 2 * max || !wordEnds(name, cut)) cut = max;
-  const rest = name.slice(cut);
+  const rest = name.slice(cut).trimStart();
   return [name.slice(0, cut), rest.length > max ? `…${rest.slice(1 - max)}` : rest];
 }
 
