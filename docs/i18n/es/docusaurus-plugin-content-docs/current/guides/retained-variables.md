@@ -55,6 +55,16 @@ ZPLC guarda el almacén en la carpeta `native-simulation` de su carpeta de datos
 
 El estado del runtime dice cuál de estos casos ocurrió, con un `reason` como `restored`, `none`, `identity_mismatch` o `layout_mismatch`. Léalo en el campo `retain` del estado de la sesión, o con `zplc sched status` en una placa.
 
+:::warning Una placa con el firmware de 2.0.0 o 2.0.1 puede conservar los valores de otro programa
+Ese firmware no advierte un programa cambiado cuyo código tiene el mismo tamaño que el anterior, por ejemplo cuando solo cambió una constante. Restaura los valores viejos en el programa nuevo, y el `reason` es `restored`.
+
+- Para corregirlo, grabe el firmware de una versión posterior ([Grabar el firmware](./flash-firmware.md)) y cargue el programa de nuevo. El primer arranque con el firmware nuevo descarta los valores retentivos una vez, con el `reason` `identity_mismatch`, porque el registro viejo no dice qué programa lo escribió. Anote los valores que necesite antes de grabar.
+- Hasta entonces, mire el `reason` después de cargar un programa cambiado. Si es `restored`, agregue una sentencia al programa, para que su código tenga otro tamaño, y cárguelo de nuevo: el `reason` es entonces `identity_mismatch`.
+- **Reiniciar** no ayuda: en una placa conserva los valores, y ningún comando de la placa los borra. La placa guarda dos registros, de modo que volver a una compilación de un tamaño anterior puede traer de vuelta los valores de ese tamaño.
+
+La simulación de ZPLC 2.0.0 y 2.0.1 hace lo mismo, y allí **Reiniciar** (F8) descarta los valores.
+:::
+
 ## 4. En una placa
 
 El perfil de cada placa distribuida fija `CONFIG_ZPLC_RETAIN_PERSIST=y`, así que la región retentiva vuelve tras un ciclo de energía. Una compilación sin la opción inicializa la región en cada arranque.

@@ -3,7 +3,6 @@
  * serialAdapter.ts).
  */
 
-import type { VMInfo } from './debugAdapter';
 import type { DeviceSystemInfo } from './deviceHandshake';
 
 /** Command timeout in milliseconds.
@@ -14,18 +13,6 @@ export const COMMAND_TIMEOUT_MS = 10000;
 
 /** Line ending for commands */
 export const LINE_ENDING = '\r\n';
-
-/**
- * Extended VMInfo with additional fields from JSON responses
- */
-export interface ExtendedVMInfo extends VMInfo {
-  state: string;
-  uptime_ms: number;
-  opi: number[];
-  ipi?: number[];
-  active_tasks?: number;
-  overruns?: number;
-}
 
 /**
  * System information from device
@@ -45,12 +32,12 @@ export interface StatusInfo {
     program_size?: number;
   };
   tasks?: Array<{
-    slot: number;
     id: number;
-    prio: number;
     interval_us: number;
     cycles: number;
-    overruns: number;
+    /** The firmware of the boards sends neither of these. */
+    prio?: number;
+    overruns?: number;
   }>;
   memory?: {
     work_total: number;
@@ -64,7 +51,8 @@ export interface StatusInfo {
   };
   /** The latched fault; the reason is `none` while there is none. */
   fault?: { reason: string; task_id: number | null };
-  opi: number[];
+  /** The output image, which only a firmware without the scheduler sends. */
+  opi?: number[];
 }
 
 export interface CommunicationMapEntry {

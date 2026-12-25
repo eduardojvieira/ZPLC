@@ -20,7 +20,7 @@ import { sanitizeUploadTraceCommand, sanitizeUploadTraceText, type UploadTraceCa
 import { consumeSerialConsoleChunk, flushSerialConsoleRemainder } from './serialConsole';
 import { buildProvisioningCommands } from './provisioningCommands';
 import { deriveHardwareDebugState } from './debugStatus';
-import { noteUnsupportedIo, parseStatusInfo } from './serialResponses';
+import { InvalidStatusError, noteUnsupportedIo, parseStatusInfo } from './serialResponses';
 import { joinDeviceIo, parseDeviceSystemInfo } from './deviceHandshake';
 import { takeJsonReply } from './serialJson';
 
@@ -73,6 +73,9 @@ export abstract class SerialDeviceLink {
   /** When true, SerialAdapter does NOT start its own polling on connect.
    *  This is used when connectionManager handles polling externally. */
   public disableAutoPolling = false;
+
+  /** How long a connection waits for the first status of the device. */
+  handshakeTimeoutMs = COMMAND_TIMEOUT_MS;
 
   constructor(onUnexpectedDisconnect?: (adapter: SerialDeviceLink, message: string) => void) {
     this.onUnexpectedDisconnect = onUnexpectedDisconnect;
@@ -175,16 +178,24 @@ export abstract class SerialDeviceLink {
     }
   }
 
-  protected async failInitialStatusHandshake(connection: SerialConnection, attempt: number): Promise<never> {
+  /** What was wrong with the first status: its field, an answer that is not of ZPLC, or none at all. */
+  private handshakeFailure(connection: SerialConnection, cause: unknown): string {
+    if (cause instanceof InvalidStatusError) return t('link.status.invalid', { field: cause.field });
+    if (connection._rxBuffer !== '') return t('link.status.notZplc');
+    return t('link.status.silent', { seconds: Math.ceil(this.handshakeTimeoutMs / 1000) });
+  }
+
+  protected async failInitialStatusHandshake(connection: SerialConnection, attempt: number, cause?: unknown): Promise<never> {
     if (!this.isCurrentConnection(connection, attempt)) {
-      throw new Error('Connection attempt cancelled');
+      throw new Error(attempt === this.connectionAttempt ? t('link.status.lost') : 'Connection attempt cancelled');
     }
+    const message = this.handshakeFailure(connection, cause);
     await this.closeLocalConnection(connection);
     this.connection = null;
     this.port = null;
     this._connected = false;
     this.setState('disconnected');
-    throw new Error('Initial ZPLC status handshake failed');
+    throw new Error(message);
   }
 
   protected handleUnexpectedReaderTermination(connection: SerialConnection, attempt: number, message: string): void {
@@ -242,7 +253,7 @@ export abstract class SerialDeviceLink {
 
     // A physical port is not a ZPLC session until status validates the runtime.
     try {
-      const status = await this.getStatus();
+      const status = await this.getStatus(this.handshakeTimeoutMs);
       const derivedState = deriveHardwareDebugState(status);
       this.setState(derivedState.vmState);
 
@@ -255,8 +266,8 @@ export abstract class SerialDeviceLink {
           error: status.vm.error,
         });
       }
-    } catch {
-      await this.failInitialStatusHandshake(connection, attempt);
+    } catch (error) {
+      await this.failInitialStatusHandshake(connection, attempt, error);
     }
 
     if (!this.isCurrentConnection(connection, attempt)) {
@@ -512,8 +523,8 @@ export abstract class SerialDeviceLink {
   /**
    * Get detailed status information in JSON format
    */
-  async getStatus(): Promise<StatusInfo> {
-    return noteUnsupportedIo(this, parseStatusInfo(await this.sendJsonCommand('zplc status')), this.events.onSerialData);
+  async getStatus(timeoutMs = COMMAND_TIMEOUT_MS): Promise<StatusInfo> {
+    return noteUnsupportedIo(this, parseStatusInfo(await this.sendJsonCommand('zplc status', timeoutMs)), this.events.onSerialData);
   }
 
   async getCommunicationMap(): Promise<CommunicationMapEntry[]> {

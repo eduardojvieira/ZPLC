@@ -12,7 +12,7 @@ import { Plus, Search, X, Trash2, Eye, AlertTriangle, LoaderCircle } from 'lucid
 import { SIGNAL_TEXT_CLASS, signalTone } from '../theme/signalTone';
 import { useIDEStore } from '../store/useIDEStore';
 import { buildDebugWatchRows, type WatchRowError } from './debugWatchRows';
-import { WATCH_FORCE_STATE, type WatchVariable } from '../runtime/debugAdapter';
+import { fitsString, WATCH_FORCE_STATE, type WatchVariable } from '../runtime/debugAdapter';
 import { confirmForce, confirmForceChange, confirmRelease, confirmReleaseAll, proceedAfterConfirmation } from './physicalActions';
 import {
   completeWatchSymbols,
@@ -244,6 +244,13 @@ export function DebugWatchPanel({
 
   const parseDraftValue = parseWatchDraft;
 
+  /** A text longer than its STRING is not written nor cut: the row stays open with the reason. */
+  const refusesText = (value: number | boolean | string | null, maxLength: number | undefined): boolean => {
+    if (typeof value !== 'string' || maxLength === undefined || fitsString(value, maxLength)) return false;
+    setForceChangeError(t('panel.watch.textTooLong', { max: maxLength }));
+    return true;
+  };
+
   /** Write one value the way the row allows: a set, or a change of the force it holds. Errors become the force-change error. */
   const commitValue = async (cell: EditingCell, coerced: number | boolean | string): Promise<void> => {
     if (plantOwns(cell.path)) return;
@@ -283,6 +290,7 @@ export function DebugWatchPanel({
         setEditing(null);
         return;
       }
+      if (refusesText(coerced, editing.maxLength)) return;
       if (e.shiftKey) {
         // Shift+Enter prepares the value; "Write prepared values" writes it
         setPrepared((prev) => new Map(prev).set(editing.path, { ...editing, value: coerced }));
@@ -316,6 +324,7 @@ export function DebugWatchPanel({
     if (!canToggleForce(nextForced, draftValue !== null)) {
       return;
     }
+    if (nextForced && refusesText(draftValue, maxLength)) return;
 
     setForceChangeError(null);
     try {

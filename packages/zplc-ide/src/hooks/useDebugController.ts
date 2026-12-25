@@ -541,7 +541,7 @@ export function useDebugController(): DebugController {
   // =========================================================================
 
   const loadProgram = useCallback(
-    async (bytecode: Uint8Array, newDebugMap?: DebugMap, projectBoard?: string) => {
+    async (bytecode: Uint8Array, newDebugMap?: DebugMap, projectBoard?: string, options?: { stopAccepted?: boolean }) => {
       const currentAdapter = adapterRef.current;
       if (!currentAdapter) {
         throw new Error('No adapter connected');
@@ -569,7 +569,7 @@ export function useDebugController(): DebugController {
       try {
         // Upload bytecode
         if (isHardware) {
-          await connectionManager.deployProgram(bytecode, projectBoard, { trace: logUploadTrace });
+          await connectionManager.deployProgram(bytecode, projectBoard, { ...options, trace: logUploadTrace });
         } else {
           await currentAdapter.loadProgram(bytecode);
         }
