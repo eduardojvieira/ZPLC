@@ -86,6 +86,18 @@ export function visibleItems(items: readonly PickerItem[], query: string, option
   ];
 }
 
+/**
+ * The items of a list that opens with the text its place holds, before the person changes it: that text first, whatever else begins
+ * with it, then the offer to declare it, and then the whole list. The first item changes nothing.
+ */
+export function openingItems(items: readonly PickerItem[], held: string, options: PickerOptions = {}): PickerItem[] {
+  const text = held.trim();
+  const own = items.find((item) => item.label.toLowerCase() === text.toLowerCase());
+  if (own) return [own, ...items.filter((item) => item !== own)];
+  const typed = visibleItems([], text, { freeTextLabel: options.freeTextLabel, allowFreeText: true });
+  return [...typed, ...(options.declare?.(text) ?? []), ...items];
+}
+
 export type PickerKey = 'ArrowDown' | 'ArrowUp' | 'Home' | 'End' | 'PageDown' | 'PageUp' | 'Enter' | 'Escape' | 'Tab';
 
 export type PickerOutcome = { kind: 'none' } | { kind: 'choose'; item: PickerItem } | { kind: 'cancel' };

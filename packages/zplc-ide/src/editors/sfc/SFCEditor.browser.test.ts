@@ -155,6 +155,32 @@ describe('Sequential function chart editor in a browser (VF-007, LNG-012)', () =
     expect(chart.variables.local).toContainEqual({ name: 'Go', type: 'BOOL' });
   });
 
+  // the variable of the condition was deleted, and another one begins with its name: Enter bound the condition to that one
+  test('a condition that is opened and left with Enter is as it was, whatever name begins with it', async () => {
+    const app = await browserApp();
+    const model = JSON.parse(BLINKY) as Chart & { variables: { local: Array<{ name: string; type: string }> } };
+    model.variables.local = [{ name: 'Motor_2', type: 'BOOL' }];
+    model.transitions.find((transition) => transition.id === 'trans_on_to_off')!.condition = 'Motor';
+    await app.open({ name: 'main.sfc.json', language: 'SFC', content: JSON.stringify(model) });
+    const before = await app.fileContent();
+    const guard = '.react-flow__node[data-id="trans_on_to_off"] [data-sfc-guard]';
+    await select(app, 'trans_on_to_off');
+    for (const open of [
+      () => app.press('F2'),
+      async () => {
+        await app.click(guard);
+        await app.click(guard, { count: 2 });
+      },
+    ]) {
+      await open();
+      expect((await app.axNode('combobox', /condition/i)).value).toBe('Motor');
+      await app.axNode('option', /^Motor_2/);
+      await app.press('Enter');
+      await app.until('the list closed', `!document.querySelector('[data-keyboard-picker]')`);
+      expect(await app.fileContent()).toBe(before);
+    }
+  });
+
   test.each(['mouse', 'keyboard'])(
     'a new element put with the %s comes into view, with the lower panel and the variables open',
     async (by) => {

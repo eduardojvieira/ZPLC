@@ -11,6 +11,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { TextField } from '../ui';
 import {
   INITIAL_PICKER,
+  openingItems,
   pickerKey,
   pickerQuery,
   visibleItems,
@@ -51,12 +52,14 @@ export default function SearchList({
   const input = useRef<HTMLInputElement>(null);
   const opener = useRef<Element | null>(null);
   const listId = useId();
-  const shown = useMemo(() => {
-    const found = visibleItems(items, state.query, { allowFreeText, freeTextLabel, declare });
-    // before anything is typed the whole list is there, after what the place holds
-    return initial !== '' && state.query === initial ? [...found, ...items.filter((item) => !found.includes(item))] : found;
-  }, [items, state.query, allowFreeText, freeTextLabel, declare, initial]);
+  // the text is the one the place holds: nobody asked for another
+  const untouched = initial !== '' && state.query === initial;
+  const shown = useMemo(
+    () => (untouched ? openingItems : visibleItems)(items, state.query, { allowFreeText, freeTextLabel, declare }),
+    [untouched, items, state.query, allowFreeText, freeTextLabel, declare],
+  );
   const active = Math.min(state.active, Math.max(0, shown.length - 1));
+  const choose = (item: PickerItem) => (untouched && item === shown[0] ? onCancel() : onChoose(item));
 
   // set while the focus is being given back, so that the blur that causes is not taken for the user leaving
   const leaving = useRef(false);
@@ -86,7 +89,7 @@ export default function SearchList({
     event.preventDefault();
     const step = pickerKey({ ...state, active }, shown, event.key as PickerKey);
     setState(step.state);
-    if (step.outcome.kind === 'choose') onChoose(step.outcome.item);
+    if (step.outcome.kind === 'choose') choose(step.outcome.item);
     else if (step.outcome.kind === 'cancel') onCancel();
   };
 
@@ -138,7 +141,7 @@ export default function SearchList({
               data-picker-item={item.id}
               onMouseDown={(event) => {
                 event.preventDefault();
-                onChoose(item);
+                choose(item);
               }}
               onMouseMove={() => setState((current) => (current.active === index ? current : { ...current, active: index }))}
               className={
