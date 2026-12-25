@@ -6,7 +6,7 @@
  */
 import type { BodyPose, PartView, PlantSceneFile, Quat, ScenePart, Vec3 } from '../contracts';
 import { catalogue } from '../core/catalogue';
-import { trackedItems, yawQuat, type PartRuntime, type RuntimePartDefinition } from '../core/parts/items';
+import { trackedItems, yawQuat, type ItemInfo, type PartRuntime, type RuntimePartDefinition } from '../core/parts/items';
 import type { PhysicsWorld } from '../core/world';
 
 export interface Rehearsal {
@@ -16,6 +16,8 @@ export interface Rehearsal {
   strokes: readonly PartView[];
   /** The height of the tallest item that the scene has or that its emitters can make; 0 for none. */
   goods: number;
+  /** Where the crates of the scene are while something fills them: what is seen of their inside is what a person watches. */
+  crates: readonly BodyPose[];
 }
 
 const STEP_MS = 5;
@@ -111,15 +113,32 @@ function strokesOf(part: ScenePart): PartView[] {
   return [...kept.values()].flatMap((seen) => seen.slice(1)); // the first is the part at rest
 }
 
-/** The height of what an emitter makes, the tallest when it draws it at random; 0 for a part that makes nothing. */
-function madeBy(part: ScenePart): number {
+/** What an emitter makes, the tallest when it draws the height at random; nothing for another part. */
+function madeBy(part: ScenePart): ItemInfo[] {
   const definition = definitionOf(part)!;
-  if (definition.family !== 'sources') return 0;
+  if (definition.family !== 'sources') return [];
   const world = paperWorld();
   const runtime = definition.runtime!(part, () => 0.999);
   runtime.build(world, part);
   for (const { name } of definition.signals!(part)) runtime.beforeStep({ [name]: true });
-  return Math.max(0, ...[...trackedItems(world).values()].map(({ size }) => size[1]));
+  return [...trackedItems(world).values()];
+}
+
+/** The crates that are filled: one on each lift, held up as high as it goes, in a scene that has crates or makes them. */
+function filled(goods: readonly ItemInfo[], views: readonly PartView[]): BodyPose[] {
+  const crate = goods.find(({ tag }) => tag === 'crate');
+  if (!crate) return [];
+  const top = new Map<string, BodyPose>();
+  for (const { part, id, pose } of views) if (part === 'lift' && !(pose.p[1] <= (top.get(id)?.p[1] ?? -Infinity))) top.set(id, pose);
+  return [...top].map(([id, { p, q, size }]) => ({
+    id: `${id}-crate`,
+    part: 'crate',
+    kind: 'item',
+    tag: 'crate',
+    size: crate.size,
+    p: [p[0], p[1] + (size[1] + crate.size[1]) / 2, p[2]],
+    q,
+  }));
 }
 
 /** The scene at rest and the strokes of its parts; undefined when a part of it is not one of the plant core. */
@@ -132,6 +151,7 @@ export function rehearse(scene: PlantSceneFile): Rehearsal | undefined {
     const info = known.get(id);
     return info ? [{ id, part: info.kind === 'pallet' ? 'pallet' : 'box', kind: info.kind, size: info.size, p, q }] : [];
   });
-  const goods = Math.max(0, ...items.map(({ size }) => size[1]), ...scene.parts.map(madeBy));
-  return { parts, items, strokes: scene.parts.flatMap(strokesOf), goods };
+  const goods = [...known.values(), ...scene.parts.flatMap(madeBy)];
+  const strokes = scene.parts.flatMap(strokesOf);
+  return { parts, items, strokes, goods: Math.max(0, ...goods.map(({ size }) => size[1])), crates: filled(goods, [...parts, ...strokes]) };
 }

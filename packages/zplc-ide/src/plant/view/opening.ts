@@ -2,9 +2,9 @@
  * The view a scene opens with (PL-05): three quarters, from the height of a standing person or a little above, from the side that hides
  * the fewest sensors and controls. It is computed from what the scene draws, so the scene files do not change. Pure.
  */
-import type { CameraPreset, PartView, PlantSnapshot, Vec3 } from '../contracts';
+import type { BodyPose, CameraPreset, PartView, Vec3 } from '../contracts';
 import { cameraFromPreset, cameraPosition, fitCamera, FOV_DEG, viewAxes, type Bounds, type CameraState } from './camera';
-import { drawnPoints } from './geometry';
+import { crateBoxes, drawnPoints } from './geometry';
 import { HALL, hallSize } from './hall';
 import { contextOf, partModel, pieceExtent, rotate, type Piece } from './models';
 import { isStand, OPERATOR } from './models/operator';
@@ -50,6 +50,14 @@ interface Target {
   facing: Vec3 | null;
   /** The way a reading looks that is on one face of the part, which tells nothing from behind. */
   face: Vec3 | null;
+  /** What hides this one only: the walls of a crate, for its inside. */
+  walls?: Occluder[];
+}
+/** A scene, with the places where its crates are filled when they are known (rehearsal.ts). */
+interface Seen {
+  parts: readonly PartView[];
+  items: readonly BodyPose[];
+  crates?: readonly BodyPose[];
 }
 /** The parts that say a number on their front. */
 const READ: ReadonlySet<string> = new Set(['scale', 'numeric-display', 'vision-sensor']);
@@ -59,7 +67,7 @@ export const LIGHT = /^(beam|dash|field|edge|mark|corner|tag)/;
 const HOLDER = /^(bracket|bolt|post|base|clamp|cable|plug|arm|reflector|screw|lid|legend|gland|conduit)/;
 
 /** What the scene draws, as boxes that can hide things, and the devices a person looks for: the heads of its sensors and controls. */
-function survey(snapshot: Pick<PlantSnapshot, 'parts' | 'items'>): { occluders: Occluder[]; targets: Target[] } {
+function survey(snapshot: Seen): { occluders: Occluder[]; targets: Target[] } {
   const occluders: Occluder[] = [];
   const targets: Target[] = [];
   const place = (view: PartView, at: Vec3): Vec3 => {
@@ -117,6 +125,22 @@ function survey(snapshot: Pick<PlantSnapshot, 'parts' | 'items'>): { occluders: 
     const view = { pose: item } as unknown as PartView;
     solid(item.id, view, [0, 0, 0], item.size.map((s) => s / 2) as unknown as Vec3, PASSING);
   }
+  for (const crate of snapshot.crates ?? []) {
+    // The top of what heaps up in it, a quarter down from its rim: from too low its near wall hides all that falls into it.
+    const [length, height, width] = crate.size;
+    const at = (o: Vec3): Vec3 => rotate(crate.q, o).map((v, i) => v + crate.p[i]!) as unknown as Vec3;
+    const spots = [-1, 0, 1].flatMap((x) => [-1, 0, 1].map((z) => at([(x * length) / 3, height / 4, (z * width) / 3])));
+    const walls = crateBoxes(crate.size).map(({ centre, size }): Occluder => {
+      const [c, half] = [at(centre), rotate(crate.q, size).map((v) => Math.abs(v) / 2)];
+      return {
+        id: crate.id,
+        min: c.map((v, i) => v - half[i]!) as unknown as Vec3,
+        max: c.map((v, i) => v + half[i]!) as unknown as Vec3,
+        weight: 1,
+      };
+    });
+    targets.push({ id: `${crate.id}-inside`, points: spots, facing: null, face: null, walls });
+  }
   return { occluders, targets };
 }
 
@@ -150,7 +174,8 @@ function hiddenFrom(eye: Vec3, { occluders, targets }: ReturnType<typeof survey>
     let lost = 0;
     for (const point of target.points) {
       let most = 0;
-      for (const box of occluders) if (box.weight > most && box.id !== target.id && crosses(eye, point, box)) most = box.weight;
+      for (const box of target.walls ? [...target.walls, ...occluders] : occluders)
+        if (box.weight > most && box.id !== target.id && crosses(eye, point, box)) most = box.weight;
       lost += most;
     }
     hidden += lost / target.points.length;
@@ -158,14 +183,13 @@ function hiddenFrom(eye: Vec3, { occluders, targets }: ReturnType<typeof survey>
   return hidden;
 }
 
-export const hiddenDevices = (camera: CameraState, snapshot: Pick<PlantSnapshot, 'parts' | 'items'>): number =>
-  hiddenFrom(cameraPosition(camera), survey(snapshot));
+export const hiddenDevices = (camera: CameraState, snapshot: Seen): number => hiddenFrom(cameraPosition(camera), survey(snapshot));
 
 /**
  * Every view the opening one is chosen from: three quarters on both ends of the two long sides of the scene, fitted to its machines. The
  * room of the goods over the belts only sets how far the chosen one stands (the renderer fits it again), never which side is the best.
  */
-export function openingCandidates({ parts, items }: Pick<PlantSnapshot, 'parts' | 'items'>, bounds: Bounds, aspect: number): CameraState[] {
+export function openingCandidates({ parts, items }: Seen, bounds: Bounds, aspect: number): CameraState[] {
   const points = drawnPoints({ parts, items });
   const [w, d] = [bounds.max[0] - bounds.min[0], bounds.max[2] - bounds.min[2]];
   const fronts = w >= d * 0.8 ? [0, 180] : [];
@@ -195,13 +219,41 @@ export function hallSeen(camera: CameraState, { min, max }: Bounds, aspect: numb
   return seen / 20;
 }
 
+/** The smallest letters of a name plate that are read at a glance: how wide a capital is drawn, for the height of the picture. */
+const READABLE = 3.5 / 720;
+/** A picture is nearly as nice as another when it costs this much more, or less (`cost` in `openingView`). */
+const NEARLY = 0.6;
+
+/** The names whose plate is read in the picture of `camera`: turned to it, near enough, and with no body in front. */
+export function platesRead(camera: CameraState, snapshot: Seen, seen = survey(snapshot)): string[] {
+  const { eye, f } = viewAxes(camera);
+  const tall = 2 * Math.tan((FOV_DEG * Math.PI) / 360);
+  const solids = seen.occluders.filter(({ weight }) => weight === 1);
+  const read = (view: PartView, p: Piece): boolean => {
+    if (p.shape.kind !== 'text') return false;
+    const { text, height } = p.shape;
+    const turned = (v: Vec3): Vec3 => rotate(view.pose.q, p.q ? rotate(p.q, v) : v);
+    const middle = rotate(view.pose.q, p.at).map((v, i) => v + view.pose.p[i]!);
+    const to = middle.map((v, i) => eye[i]! - v);
+    const face = turned([0, 0, 1]);
+    const straight = (face[0] * to[0]! + face[2] * to[2]!) / Math.hypot(to[0]!, to[2]!);
+    const depth = -(to[0]! * f[0] + to[1]! * f[1] + to[2]! * f[2]);
+    if ((height * straight) / (depth * tall) < READABLE) return false;
+    return [-1, 0, 1].every((end) => {
+      const along = turned([end * text.length * height * 0.3, 0, 0]);
+      const at = middle.map((v, i) => v + along[i]!) as unknown as Vec3;
+      return !solids.some((box) => box.id !== view.id && crosses(eye, at, box));
+    });
+  };
+  // The plate of a sensor stands on the side of it that the picture is taken from.
+  const from: Vec3 = [eye[0] - camera.target[0], 0, eye[2] - camera.target[2]];
+  return snapshot.parts
+    .filter((view) => partModel(view, { ...contextOf(view, snapshot.parts), eye: from })?.some((p) => read(view, p)))
+    .map(({ name }) => name);
+}
+
 /** The opening view of a scene on a panel of `aspect`; `authored` is its first preset, which decides between views that show as much. */
-export function openingView(
-  snapshot: Pick<PlantSnapshot, 'parts' | 'items'>,
-  bounds: Bounds,
-  aspect: number,
-  authored: CameraPreset | undefined,
-): CameraState {
+export function openingView(snapshot: Seen, bounds: Bounds, aspect: number, authored: CameraPreset | undefined): CameraState {
   const seen = survey(snapshot);
   const candidates = openingCandidates(snapshot, bounds, aspect).map((camera) => ({
     camera,
@@ -232,8 +284,14 @@ export function openingView(
       (1 - Math.min(1, hallSeen(camera, bounds, aspect) * 2)) * 0.6
     );
   };
-  return candidates
+  const equal = candidates
     .filter((c) => c.hidden <= fewest + SAME)
-    .map((c) => ({ camera: c.camera, cost: cost(c.camera) }))
-    .sort((a, b) => a.cost - b.cost)[0]!.camera;
+    .map(({ camera }) => ({ camera, cost: cost(camera), read: platesRead(camera, snapshot, seen).length }))
+    .sort((a, b) => a.cost - b.cost);
+  // The nicest picture, but for one that lets half of the names be read, or fewer, that another nearly as nice does: a lesson calls the
+  // devices by their names (PL-20). Then it is the nicest of those that let the most be read. One name more is not worth a turn.
+  const nice = equal.filter((c) => c.cost <= equal[0]!.cost + NEARLY);
+  const most = Math.max(...nice.map((c) => c.read));
+  const plain = nice[0]!.read * 2 > most || most - nice[0]!.read < 2;
+  return (plain ? nice[0] : nice.find((c) => c.read === most))!.camera;
 }

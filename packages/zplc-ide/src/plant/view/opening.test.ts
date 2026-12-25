@@ -3,10 +3,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PlantSceneFile, PlantSnapshot } from '../contracts';
 import { createPlantCore } from '../core/plantCore';
-import { cameraPosition, firstViewCamera, fitCamera } from './camera';
+import { cameraPosition, firstViewCamera, fitCamera, type CameraState } from './camera';
 import { snapshotBounds } from './geometry';
 import { rotate } from './models';
-import { hallSeen, hiddenDevices, openingCandidates, openingView, STANDING_M, sunDirection } from './opening';
+import { hallSeen, hiddenDevices, openingCandidates, openingView, platesRead, STANDING_M, sunDirection } from './opening';
+import { rehearse } from './rehearsal';
 
 const SCENES = join(import.meta.dir, '../../../plant-scenes');
 const IDS = readdirSync(SCENES).sort();
@@ -69,6 +70,57 @@ describe('PL-05 the opening view', () => {
     }
     expect(behind).toEqual([]);
   }, 60_000);
+
+  // A lesson calls the devices by their names: in buffer-release it asks for StartButton, whose plate was seen from its edge.
+  it('PL-20 no other view as good for the devices lets twice as many of their names be read', async () => {
+    const few: string[] = [];
+    for (const id of IDS) {
+      const { scene, snapshot } = await load(id);
+      const bounds = snapshotBounds(snapshot)!;
+      const all = openingCandidates(snapshot, bounds, ASPECT).map((c) => ({ c, hidden: hiddenDevices(c, snapshot) }));
+      const fewest = Math.min(...all.map(({ hidden }) => hidden));
+      const most = Math.max(...all.filter(({ hidden }) => hidden <= fewest + 0.15).map(({ c }) => platesRead(c, snapshot).length));
+      const read = platesRead(openingView(snapshot, bounds, ASPECT, scene.cameras[0]), snapshot);
+      if (read.length * 2 <= most && most - read.length >= 2) few.push(`${id}: ${read.length} of ${most}`);
+      if (id === 'buffer-release') expect(read).toEqual(expect.arrayContaining(['Buffer1', 'StartButton']));
+    }
+    expect(few).toEqual([]);
+  }, 120_000);
+
+  it('PL-20 a plate is read when it is turned to the camera, near enough and with nothing in front', async () => {
+    const { snapshot } = await load('belt-to-sensor');
+    const fit = (azimuthDeg: number, distance = 4) => ({
+      target: [0, 0.8, 0] as [number, number, number],
+      azimuthDeg,
+      polarDeg: 70,
+      distance,
+    });
+    expect(platesRead(fit(150), snapshot)).toContain('StartButton');
+    expect(platesRead(fit(150, 20), snapshot)).toEqual([]);
+    expect(platesRead(fit(90), snapshot)).not.toContain('StartButton');
+    const button = snapshot.parts.find(({ name }) => name === 'StartButton')!;
+    const [x, , z] = button.pose.p;
+    const wall = {
+      ...button,
+      id: 'wall',
+      name: '',
+      part: 'fixed-wall',
+      pose: { ...button.pose, p: [x, 1, z - 0.3], size: [1, 2, 0.05] },
+    } as never;
+    expect(platesRead(fit(180), snapshot)).toContain('StartButton');
+    expect(platesRead(fit(180), { ...snapshot, parts: [...snapshot.parts, wall] })).not.toContain('StartButton');
+  });
+
+  // The lesson of lift-stacking asks a person to watch the workpieces land in the crate.
+  it('looks into a crate that is held up to be filled, over its near wall', () => {
+    const scene = JSON.parse(readFileSync(join(SCENES, 'lift-stacking', 'scene.json'), 'utf8')) as PlantSceneFile;
+    const rest = rehearse(scene)!;
+    const bounds = snapshotBounds(rest)!;
+    const inside = (camera: CameraState) => 1 - (hiddenDevices(camera, rest) - hiddenDevices(camera, { ...rest, crates: [] }));
+    const low = openingCandidates(rest, bounds, ASPECT).find((c) => c.azimuthDeg === 140 && c.polarDeg === 75)!;
+    expect(inside(low)).toBeCloseTo(0, 6); // from there its near wall hides all that is not over its rim
+    for (const aspect of [ASPECT, 4 / 3, 0.9]) expect(inside(openingView(rest, bounds, aspect, scene.cameras[0]))).toBeGreaterThan(0.4);
+  });
 
   it('shows where the crane of the warehouse hands goods over: no view behind the operator box is chosen', async () => {
     const { scene, snapshot } = await load('stacker-crane-warehouse');

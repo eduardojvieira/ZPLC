@@ -67,6 +67,16 @@ describe('PL-11 a scene before it runs', () => {
     expect(['height-sorting-chain', 'belt-to-belt-transfer', 'colour-separation', 'tank-level-control'].map(goods)).toEqual([
       0.4, 0.2, 0.1, 0,
     ]);
+    expect(goods('latch-two-sensors')).toBe(0.3); // no emitter: the box that is in the scene from the start
+  });
+
+  it('knows where a crate is while it is filled: on the lift that holds it up, in the one scene that has crates', () => {
+    const crates = IDS.flatMap((id) =>
+      rehearse(load(id))!.crates.map(({ id: crate, p, size }) => ({ scene: id, crate, x: p[0], z: p[2], size })),
+    );
+    expect(crates).toEqual([{ scene: 'lift-stacking', crate: 'lift-crate', x: 0, z: 0, size: [0.8, 0.25, 0.6] }]);
+    const [crate] = rehearse(load('lift-stacking'))!.crates;
+    expect(Math.abs(crate!.p[1] - (0.5 + 0.6 + 0.125))).toBeLessThan(0.06); // its floor on the platform at level 2, to one step of a stroke
   });
 
   it('takes no longer than a scene may take to open', () => {
