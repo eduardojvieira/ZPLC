@@ -115,7 +115,7 @@ describe('the rows of the Watch table keep their place when the forces come and 
       await hold([], `, watchVariables: ['Start', ...Array.from({ length: 40 }, (_, i) => 'Extra' + i)]`);
       const TAB = `document.querySelector('[role="tabpanel"][aria-labelledby="console-tab-watch"]')`;
       await app.until('the long list', `${TAB}?.querySelectorAll('tbody tr').length > 40`);
-      // inside the tab: with no session the rail raises its red alert here, which a program that runs does not (journey 8d measures the window)
+      // inside the tab: with no session the rail raises its red alert here, which a program that runs does not (journey 8d)
       const tops = () =>
         app.eval<number[]>(
           `[...${TAB}.querySelectorAll('tbody tr')].slice(0, 3).map((row) => ` +

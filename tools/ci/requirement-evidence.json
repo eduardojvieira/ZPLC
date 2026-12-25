@@ -2220,7 +2220,8 @@
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"18 Force an input while stopped at a breakpoint","partial":true},
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"8 Force an input and release it","partial":true},
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"8b Simulate on the WebAssembly runtime when the native one is off","partial":true},
-    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"8c The Watch table completes, sorts, and writes a prepared value","partial":true}
+    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"8c The Watch table completes, sorts, and writes a prepared value","partial":true},
+    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"8d The first force moves no row, and its count shows whole beside a long fault, in Spanish at 1024 by 768","partial":true}
   ],
   "IDE-020": [
     {"kind":"unit","ref":"packages/zplc-ide/src/components/Console.dom.test.tsx","test":"Output, Problems and Tests tabs (IDE-020, IDE-031) in a DOM"},
@@ -2310,7 +2311,8 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/connectionManager.test.ts","test":"never starts a physical load for denied or stale hardware admission","note":"a denied or stale admission never reaches the device"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/deviceHandshake.test.ts","test":"device handshake admission","note":"the deploy admission checks (protocol, board, ABI, draft counter, I/O description) refuse with stable codes"},
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"18 Force an input while stopped at a breakpoint","partial":true},
-    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"8 Force an input and release it","partial":true}
+    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"8 Force an input and release it","partial":true},
+    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"8d The first force moves no row, and its count shows whole beside a long fault, in Spanish at 1024 by 768","partial":true}
   ],
   "IDE-030": [
     {"kind":"unit","ref":"packages/zplc-ide/electron/aiProvider.test.ts","test":"optional AI provider (IDE-030)"},
