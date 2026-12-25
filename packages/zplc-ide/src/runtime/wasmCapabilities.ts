@@ -88,7 +88,7 @@ export function wasmCapabilityProfile(storage: WasmRetainStorage = 'project'): N
         name: 'serial',
         status: 'unavailable',
         reason: 'The WebAssembly runtime has no serial port and does not speak the device link: it is a simulation, not a controller.',
-        recommended_action: 'Connect a board in board mode.',
+        recommended_action: 'Connect a board.',
       },
       {
         name: 'physical-io',
