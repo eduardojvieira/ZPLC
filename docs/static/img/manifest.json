@@ -335,11 +335,11 @@
     {
       "file": "editors/st-en.png",
       "step": "The ST editor with the Blinky example, interface in English, light theme",
-      "sha256": "835c1d62ed2a1bc8785efbadf132bf53def95a15f209b5184d64c584afe1799b",
-      "bytes": 134776,
+      "sha256": "11c6353aa31c28501458d58856566f59d602fee1f1c9f7bbddf2958c256bf157",
+      "bytes": 135093,
       "width": 1366,
       "height": 768,
-      "commit": "6556cf94d859258ed8e28e829fe2637e48b2dd46"
+      "commit": "17a2f1266b72613b66d1a14e05b3e7ebbd5b144f"
     },
     {
       "file": "editors/st-en-dark.png",
@@ -348,7 +348,7 @@
       "bytes": 133879,
       "width": 1366,
       "height": 768,
-      "commit": "6556cf94d859258ed8e28e829fe2637e48b2dd46"
+      "commit": "17a2f1266b72613b66d1a14e05b3e7ebbd5b144f"
     },
     {
       "file": "editors/st-es.png",
@@ -357,7 +357,7 @@
       "bytes": 140299,
       "width": 1366,
       "height": 768,
-      "commit": "6556cf94d859258ed8e28e829fe2637e48b2dd46"
+      "commit": "17a2f1266b72613b66d1a14e05b3e7ebbd5b144f"
     },
     {
       "file": "editors/st-es-dark.png",
@@ -366,7 +366,7 @@
       "bytes": 139083,
       "width": 1366,
       "height": 768,
-      "commit": "6556cf94d859258ed8e28e829fe2637e48b2dd46"
+      "commit": "17a2f1266b72613b66d1a14e05b3e7ebbd5b144f"
     },
     {
       "file": "editors/il-en.png",
@@ -375,7 +375,7 @@
       "bytes": 143093,
       "width": 1366,
       "height": 768,
-      "commit": "6556cf94d859258ed8e28e829fe2637e48b2dd46"
+      "commit": "17a2f1266b72613b66d1a14e05b3e7ebbd5b144f"
     },
     {
       "file": "editors/il-en-dark.png",
@@ -384,7 +384,7 @@
       "bytes": 141560,
       "width": 1366,
       "height": 768,
-      "commit": "6556cf94d859258ed8e28e829fe2637e48b2dd46"
+      "commit": "17a2f1266b72613b66d1a14e05b3e7ebbd5b144f"
     },
     {
       "file": "editors/il-es.png",
@@ -393,7 +393,7 @@
       "bytes": 147871,
       "width": 1366,
       "height": 768,
-      "commit": "6556cf94d859258ed8e28e829fe2637e48b2dd46"
+      "commit": "17a2f1266b72613b66d1a14e05b3e7ebbd5b144f"
     },
     {
       "file": "editors/il-es-dark.png",
@@ -402,7 +402,7 @@
       "bytes": 146728,
       "width": 1366,
       "height": 768,
-      "commit": "6556cf94d859258ed8e28e829fe2637e48b2dd46"
+      "commit": "17a2f1266b72613b66d1a14e05b3e7ebbd5b144f"
     },
     {
       "file": "editors/ld-en.png",
@@ -411,7 +411,7 @@
       "bytes": 125974,
       "width": 1366,
       "height": 768,
-      "commit": "6556cf94d859258ed8e28e829fe2637e48b2dd46"
+      "commit": "17a2f1266b72613b66d1a14e05b3e7ebbd5b144f"
     },
     {
       "file": "editors/ld-en-dark.png",
@@ -420,7 +420,7 @@
       "bytes": 126094,
       "width": 1366,
       "height": 768,
-      "commit": "6556cf94d859258ed8e28e829fe2637e48b2dd46"
+      "commit": "17a2f1266b72613b66d1a14e05b3e7ebbd5b144f"
     },
     {
       "file": "editors/ld-es.png",
@@ -429,7 +429,7 @@
       "bytes": 130758,
       "width": 1366,
       "height": 768,
-      "commit": "6556cf94d859258ed8e28e829fe2637e48b2dd46"
+      "commit": "17a2f1266b72613b66d1a14e05b3e7ebbd5b144f"
     },
     {
       "file": "editors/ld-es-dark.png",
@@ -438,7 +438,7 @@
       "bytes": 131249,
       "width": 1366,
       "height": 768,
-      "commit": "6556cf94d859258ed8e28e829fe2637e48b2dd46"
+      "commit": "17a2f1266b72613b66d1a14e05b3e7ebbd5b144f"
     },
     {
       "file": "editors/fbd-en.png",
@@ -447,7 +447,7 @@
       "bytes": 106804,
       "width": 1366,
       "height": 768,
-      "commit": "6556cf94d859258ed8e28e829fe2637e48b2dd46"
+      "commit": "17a2f1266b72613b66d1a14e05b3e7ebbd5b144f"
     },
     {
       "file": "editors/fbd-en-dark.png",
@@ -456,61 +456,61 @@
       "bytes": 107135,
       "width": 1366,
       "height": 768,
-      "commit": "6556cf94d859258ed8e28e829fe2637e48b2dd46"
+      "commit": "17a2f1266b72613b66d1a14e05b3e7ebbd5b144f"
     },
     {
       "file": "editors/fbd-es.png",
       "step": "The FBD editor with the Blinky example, interface in Spanish, light theme",
-      "sha256": "3e7cec1a635b58df89ea6b0c2573b2b09b9091547487abcc68492c44eaa884da",
-      "bytes": 115698,
+      "sha256": "ecff7d219e21c51377a8ebdf36e66bced3c47a2b2e6a519d7f8c5d8d6dcafcef",
+      "bytes": 115736,
       "width": 1366,
       "height": 768,
-      "commit": "6556cf94d859258ed8e28e829fe2637e48b2dd46"
+      "commit": "17a2f1266b72613b66d1a14e05b3e7ebbd5b144f"
     },
     {
       "file": "editors/fbd-es-dark.png",
       "step": "The FBD editor with the Blinky example, interface in Spanish, dark theme",
-      "sha256": "385ba5b7fb130752aa9bd56d9daf64684aa2e900256106a8233b3c276bcbbbfe",
-      "bytes": 116263,
+      "sha256": "b4f7ba77aac11c9d57e9e809ef112319840dc788d8bec1f93c423899689f2d8c",
+      "bytes": 116311,
       "width": 1366,
       "height": 768,
-      "commit": "6556cf94d859258ed8e28e829fe2637e48b2dd46"
+      "commit": "17a2f1266b72613b66d1a14e05b3e7ebbd5b144f"
     },
     {
       "file": "editors/sfc-en.png",
       "step": "The SFC editor with the Blinky example, interface in English, light theme",
-      "sha256": "7b70e1147f6a885e8d8db4c82a8fce90ba5862e0c564173256729c6bfa69ceab",
-      "bytes": 108359,
+      "sha256": "80b3db4a747a5e5fddd75c031adeab37fbc7724f0a63ddbae8a02647b18ca357",
+      "bytes": 108268,
       "width": 1366,
       "height": 768,
-      "commit": "6556cf94d859258ed8e28e829fe2637e48b2dd46"
+      "commit": "17a2f1266b72613b66d1a14e05b3e7ebbd5b144f"
     },
     {
       "file": "editors/sfc-en-dark.png",
       "step": "The SFC editor with the Blinky example, interface in English, dark theme",
-      "sha256": "f86b4cb683ecba764f4e3563440c1aa6caf736a3400aa10ad0d097d719153d7f",
-      "bytes": 107835,
+      "sha256": "ee9b55bdedb3c7ea11e3fe7b962b749d52fe644e3fa98b39bf7b66e994aca9af",
+      "bytes": 107764,
       "width": 1366,
       "height": 768,
-      "commit": "6556cf94d859258ed8e28e829fe2637e48b2dd46"
+      "commit": "17a2f1266b72613b66d1a14e05b3e7ebbd5b144f"
     },
     {
       "file": "editors/sfc-es.png",
       "step": "The SFC editor with the Blinky example, interface in Spanish, light theme",
-      "sha256": "ceb58a536152417f72d1ee73e9c1a7f6c387a8b81f5cb7a75bb48e1bd4b62d82",
-      "bytes": 114921,
+      "sha256": "ab8833cc31a5fff0c1756985d0c205f913ca91a0fab7637af5204e246f190c9c",
+      "bytes": 114887,
       "width": 1366,
       "height": 768,
-      "commit": "6556cf94d859258ed8e28e829fe2637e48b2dd46"
+      "commit": "17a2f1266b72613b66d1a14e05b3e7ebbd5b144f"
     },
     {
       "file": "editors/sfc-es-dark.png",
       "step": "The SFC editor with the Blinky example, interface in Spanish, dark theme",
-      "sha256": "c58fdbabae53dae478795149dcae3fe0665627bf30df332da53bbc017b728975",
-      "bytes": 114810,
+      "sha256": "8e8a601daec10fae8b47ab0690dfe82a510b94c4b1ef8640f8b9a90cc6d85881",
+      "bytes": 114766,
       "width": 1366,
       "height": 768,
-      "commit": "6556cf94d859258ed8e28e829fe2637e48b2dd46"
+      "commit": "17a2f1266b72613b66d1a14e05b3e7ebbd5b144f"
     }
   ]
 }
