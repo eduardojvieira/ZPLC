@@ -1549,7 +1549,7 @@ export const JOURNEYS: Journey[] = [
       await app
         .until(
           'the Tests tab to report the linked workspace',
-          async () => (await app.text()).includes('Linked saved workspace ready') || undefined,
+          async () => (await app.text()).includes(translate('en', 'console.linkedSavedWorkspaceReady')) || undefined,
         )
         .catch(async (error: Error) => {
           throw new Error(
@@ -7722,7 +7722,7 @@ export const JOURNEYS: Journey[] = [
           );
         assert(!new RegExp(RAW_KEY).test(body), `The ${tab} panel shows a raw catalog key: ${body.match(new RegExp(RAW_KEY))?.[0]}`);
       };
-      await walk('tests', ['Ejecutar pruebas'], ['Choose zplc.json', 'Run tests', 'Select the saved']);
+      await walk('tests', ['Ejecutar pruebas'], ['Choose the workspace zplc.json', 'Run tests', 'Select the saved']);
       // Interlocks, Changes and Agent left the results panel (SHL-004): their places read in Spanish too. With no AI provider the
       // command of the Agent opens Preferences at the section where one is configured.
       await walk('interlocks', ['Cobertura de enclavamientos declarados'], ['Declared interlock coverage', 'Check declared interlocks'], {
@@ -7760,13 +7760,9 @@ export const JOURNEYS: Journey[] = [
         ['Not connected', 'Connect to send commands', 'ZPLC serial terminal', 'Use the shared connection'],
       );
       await app.click(css('[data-toggle-inspector]'), 'the Inspector button of the command bar');
-      await app.until(
-        'the Inspector in Spanish',
-        async () => (await app.visible(css('[aria-label="Inspector del entorno de trabajo"]'))) || undefined,
-      );
-      const inspector = await app.eval<string>(
-        `document.querySelector('[aria-label="Inspector del entorno de trabajo"]')?.innerText ?? ''`,
-      );
+      const inspectorRegion = `[aria-label="${translate('es', 'workbench.inspector.region')}"]`;
+      await app.until('the Inspector in Spanish', async () => (await app.visible(css(inspectorRegion))) || undefined);
+      const inspector = await app.eval<string>(`document.querySelector('${inspectorRegion}')?.innerText ?? ''`);
       // the Inspector shows the selection since 6332fbfd: the open document, and the element selected in a diagram
       for (const phrase of [
         'Documento',
