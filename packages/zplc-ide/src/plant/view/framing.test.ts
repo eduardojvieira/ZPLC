@@ -20,6 +20,7 @@ const IDS = readdirSync(SCENES).sort();
 const SIZES: ReadonlyArray<[number, number]> = [
   [480, 640],
   [720, 800],
+  [1024, 768],
   [1280, 720],
   [1920, 1080],
 ];
@@ -270,7 +271,7 @@ async function snapshotOf(scene: PlantSceneFile): Promise<PlantSnapshot> {
 }
 
 describe('the first view fits the whole scene (VIS-002)', () => {
-  it('VIS-002 the first view fits the whole scene at 480×640, 720×800, 1280×720 and 1920×1080, for the 21 shipped scenes', async () => {
+  it('VIS-002 the first view fits the whole scene in the 21 shipped scenes, from 480×640 to 1920×1080', async () => {
     expect(IDS.length).toBe(21);
     const cut: string[] = [];
     for (const id of IDS) {
@@ -289,7 +290,7 @@ describe('the first view fits the whole scene (VIS-002)', () => {
   }, 120_000);
 
   // The view is fitted to the scene at rest, which has no goods yet: a box on the far belt of merge-lines stood out of the picture.
-  it('VIS-002 the goods that the belts carry are in the first view too, at the four sizes, in the 21 scenes', async () => {
+  it('VIS-002 the goods that the belts carry are in the first view too, at the five sizes, in the 21 scenes', async () => {
     const { createPlantCore } = await import('../core/plantCore');
     const cut = new Map<string, number>();
     let carried = 0;
