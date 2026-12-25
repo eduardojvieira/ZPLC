@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import signal
 import sys
 import unittest
 from pathlib import Path
@@ -270,6 +271,29 @@ class LeftStopped(unittest.TestCase):
                         with self.assertRaises(error):
                             use(self.tool(board))
                         self.assertFalse(board.running)
+
+    def test_a_closed_terminal_and_a_kill_stop_it_too(self):
+        for number in (signal.SIGHUP, signal.SIGTERM):
+            self.addCleanup(signal.signal, number, signal.signal(number, signal.SIG_IGN))
+            with self.subTest(signal=number.name), mock.patch.object(sys, "stdout"), mock.patch.object(sys, "stderr"):
+                board = RunningBoard()
+                tool = self.tool(board)
+                tool.peek = lambda *_, number=number: os.kill(os.getpid(), number)
+                with self.assertRaises(SystemExit) as ended:
+                    zplc_tester.cli(lambda: tool.observe(0, [(0x1000, 1)]))
+                self.assertEqual((ended.exception.code, board.running), (130, False))
+
+    def test_a_second_signal_does_not_cut_the_stop_short(self):
+        self.addCleanup(signal.signal, signal.SIGHUP, signal.signal(signal.SIGHUP, signal.default_int_handler))
+        board = RunningBoard()
+        board.running, plain = True, board.handle
+
+        def handle(line):
+            os.kill(os.getpid(), signal.SIGHUP)
+            return plain(line)
+
+        board.handle = handle
+        self.assertTrue(zplc_tester.leave_stopped(self.tool(board)))
 
     def test_a_stop_that_is_not_confirmed_is_an_error_that_says_so(self):
         board = RunningBoard()

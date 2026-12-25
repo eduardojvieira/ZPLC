@@ -3,6 +3,7 @@
 import io
 import json
 import os
+import signal
 import struct
 import tempfile
 import unittest
@@ -172,6 +173,19 @@ class StoreTimesTest(unittest.TestCase):
         code, said = self.run_on(board)
         self.assertEqual((code, board.asked[-1], board.running), (1, "STOP", False))
         self.assertIn("Interrupted. The program is stopped. Look at the outputs: they must be off.", said)
+
+    def test_a_closed_terminal_and_a_kill_stop_the_program_too(self):
+        for number in (signal.SIGHUP, signal.SIGTERM):
+            self.addCleanup(signal.signal, number, signal.signal(number, signal.SIG_IGN))
+            with self.subTest(signal=number.name):
+                def end(board, number=number):
+                    board.act = None
+                    os.kill(os.getpid(), number)
+
+                board = Board(act=end)
+                code, _ = self.run_on(board)
+                self.assertEqual((code, board.asked[-1], board.running), (1, "STOP", False))
+                self.assertIn("The program is stopped", self.file)
 
     def test_an_interrupted_wait_is_told_in_seconds_and_never_judged_enough(self):
         for waited, verdict in ((12.0, "NOT KNOWN for: store"), (40.0, "NOT enough for: store")):

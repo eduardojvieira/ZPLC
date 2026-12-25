@@ -12,6 +12,7 @@ import io
 import json
 import os
 import re
+import signal
 import struct
 import sys
 import tempfile
@@ -543,6 +544,30 @@ class RunTests(BenchCase):
                     about = [line for line in self.said if line.startswith(("The program is stopped. ", "The program that was", "Nothing was started"))]
                     self.assertEqual(len(about), 1, self.said)
                     self.assertIn("stopped", about[0])
+
+    def test_a_closed_terminal_and_a_kill_stop_the_program_too(self):
+        for number in (signal.SIGHUP, signal.SIGTERM):
+            self.addCleanup(signal.signal, number, signal.signal(number, signal.SIG_IGN))
+            for words in ("stay off", "Plug the cable"):
+                with self.subTest(signal=number.name, question=words):
+                    self.out.unlink(missing_ok=True)
+                    device = FakeBoard()
+                    device.running = False
+                    person = Person("esp32s3_devkitc", device, meanwhile={words: lambda _, number=number: os.kill(os.getpid(), number)})
+                    code, _, _ = self.run_bench(device, person)
+                    self.assertEqual((code, device.running, threading.active_count()), (1, False, 1))
+                    self.assertEqual(self.evidence()["run"]["stopped_by"], "interrupted by the person")
+
+    def test_the_evidence_is_written_also_when_nobody_can_read_the_last_lines(self):
+        def closed(text):
+            if text.startswith("The program is stopped. "):
+                raise OSError(5, "Input/output error")
+
+        device = FakeBoard()
+        with self.assertRaises(OSError):
+            bench.main(self.argv(), is_tty=True, ask=Person("esp32s3_devkitc", device), open_tester=lambda: ZPLCTester(transport=device), clock=device.clock,
+                       sleep=device.clock.sleep, say=closed)
+        self.assertIn("left", self.evidence()["run"])
 
     def test_ctrl_c_at_the_board_id_starts_nothing(self):
         def interrupt(_board):
