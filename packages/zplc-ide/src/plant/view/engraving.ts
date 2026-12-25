@@ -74,6 +74,15 @@ const GLYPHS: Readonly<Record<string, string>> = {
   _: '01 41',
 };
 
+/** The lines of each character and the columns it goes from and to, read once: a name is measured each time its part is drawn. */
+const OUTLINES = new Map(
+  Object.entries(GLYPHS).map(([c, glyph]) => {
+    const lines = glyph.split('|').map((line) => line.split(' ').map((p) => [Number(p[0]), Number(p[1])] as const));
+    const columns = lines.flat().map(([column]) => column);
+    return [c, { lines, left: Math.min(...columns), right: Math.max(...columns) }] as const;
+  }),
+);
+
 const [BASELINE, CAP] = [2, 6];
 /** Between two characters, and the width of a stroke, in the units of the grid. */
 const [GAP, STROKE, SPACE] = [1.7, 0.95, 2.5];
@@ -86,20 +95,18 @@ export function engrave(text: string, height: number): { strokes: Stroke[]; widt
   const strokes: Array<[number, number, number, number]> = [];
   let x = 0;
   for (const c of text) {
-    const glyph = GLYPHS[c];
+    const glyph = OUTLINES.get(c);
     if (!glyph) {
       x += SPACE;
       continue;
     }
-    const lines = glyph.split('|').map((line) => line.split(' ').map((p) => [Number(p[0]), Number(p[1])] as const));
-    const columns = lines.flat().map(([column]) => column);
-    const left = Math.min(...columns);
+    const { lines, left, right } = glyph;
     for (const line of lines)
       for (let i = 1; i < line.length; i++) {
         const [a, b] = [line[i - 1]!, line[i]!];
         strokes.push([x + a[0] - left, a[1], x + b[0] - left, b[1]]);
       }
-    x += Math.max(...columns) - left + GAP;
+    x += right - left + GAP;
   }
   const width = Math.max(0, x - GAP);
   const at = (px: number, py: number): [number, number] => [(px - width / 2) * scale, (py - BASELINE - CAP / 2) * scale];

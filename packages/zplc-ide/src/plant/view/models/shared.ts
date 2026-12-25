@@ -138,6 +138,9 @@ export function isClear(view: PartView, parts: readonly PartView[], lo: Vec3, hi
     if (other.id === view.id) return true;
     const [p, o, size] = [view.pose.p, other.pose.p, other.pose.size];
     const centre = rotate(back, [o[0] - p[0], o[1] - p[1], o[2] - p[2]]);
+    // Most of them are far: the ball round the other one tells it without a turn of its box.
+    const ball = Math.hypot(size[0], size[1], size[2]) / 2;
+    for (const i of [0, 1, 2] as const) if (centre[i] + ball <= lo[i] || centre[i] - ball >= hi[i]) return true;
     const half = [0, 0, 0];
     for (const axis of [0, 1, 2] as const) {
       const edge: [number, number, number] = [0, 0, 0];

@@ -71,9 +71,10 @@ export const LIGHT = /^(beam|dash|field|edge|mark|corner|tag)/;
 const HOLDER = /^(bracket|bolt|post|base|clamp|cable|plug|arm|reflector|screw|lid|legend|gland|conduit)/;
 
 /** What the scene draws, as boxes that can hide things, and the devices a person looks for: the heads of its sensors and controls. */
-function survey(snapshot: Seen): { occluders: Occluder[]; targets: Target[] } {
+function survey(snapshot: Seen): { occluders: Occluder[]; targets: Target[]; names: ReadonlyMap<string, readonly Piece[]> } {
   const occluders: Occluder[] = [];
   const targets: Target[] = [];
+  const names = new Map<string, readonly Piece[]>();
   const place = (view: PartView, at: Vec3): Vec3 => {
     const r = rotate(view.pose.q, at);
     return [view.pose.p[0] + r[0], view.pose.p[1] + r[1], view.pose.p[2] + r[2]];
@@ -99,6 +100,12 @@ function survey(snapshot: Seen): { occluders: Occluder[]; targets: Target[] } {
       solid(view.id, view, [0, 0, 0], view.pose.size.map((s) => s / 2) as unknown as Vec3);
       continue;
     }
+    // The plate of a sensor stands on the side of it that the picture is taken from; every other one is the same from everywhere.
+    if (view.part !== 'sensor')
+      names.set(
+        view.id,
+        pieces.filter(({ shape }) => shape.kind === 'text'),
+      );
     for (const p of pieces) if (p.visible && !LIGHT.test(p.slot)) solid(view.id, view, p.at, pieceExtent(p));
     if (view.part === 'belt') {
       const [length, thickness, width] = view.pose.size;
@@ -145,7 +152,7 @@ function survey(snapshot: Seen): { occluders: Occluder[]; targets: Target[] } {
     });
     targets.push({ id: `${crate.id}-inside`, points: spots, facing: null, face: null, walls });
   }
-  return { occluders, targets };
+  return { occluders, targets, names };
 }
 
 /** Whether the segment from `a` to `b` passes through the box. */
@@ -249,11 +256,9 @@ export function platesRead(camera: CameraState, snapshot: Seen, seen = survey(sn
       return !solids.some((box) => box.id !== view.id && crosses(eye, at, box));
     });
   };
-  // The plate of a sensor stands on the side of it that the picture is taken from.
   const from: Vec3 = [eye[0] - camera.target[0], 0, eye[2] - camera.target[2]];
-  return snapshot.parts
-    .filter((view) => partModel(view, { ...contextOf(view, snapshot.parts), eye: from })?.some((p) => read(view, p)))
-    .map(({ name }) => name);
+  const lettersOf = (view: PartView) => seen.names.get(view.id) ?? partModel(view, { ...contextOf(view, snapshot.parts), eye: from });
+  return snapshot.parts.filter((view) => lettersOf(view)?.some((p) => read(view, p))).map(({ name }) => name);
 }
 
 /** The opening view of a scene on a panel of `aspect`; `authored` is its first preset, which decides between views that show as much. */

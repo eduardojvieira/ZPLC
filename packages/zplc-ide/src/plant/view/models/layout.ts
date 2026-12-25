@@ -18,6 +18,8 @@ const TOUCH = 0.004;
 const ROOM = 0.03;
 /** The room round a name plate: one beside another is read as two. */
 const ROUND = 0.02;
+/** No motor and no name plate of a belt, with the room round it, is further from the belt than this, but for the cable to the floor. */
+const REACH = 0.1;
 
 /** The straight conveyors: each has its motor and its name plates where the plan finds room for them. */
 const DRIVEN = /^(belt|roller|chain-transfer)$/;
@@ -25,6 +27,24 @@ const DRIVEN = /^(belt|roller|chain-transfer)$/;
 type Way = Pick<ModelContext, 'way' | 'stops'>;
 /** The pieces of a part, with everything it needs of the scene but a drive; `eye` as in ModelContext, or both ways without it. */
 export type Model = (view: PartView, eye?: Vec3, way?: Way) => Piece[] | null;
+
+/** The box round all of `solids`: what stays out of it touches none of them. */
+function round(solids: readonly Solid[]): Solid {
+  const [min, max] = [
+    [Infinity, Infinity, Infinity] as [number, number, number],
+    [-Infinity, -Infinity, -Infinity] as [number, number, number],
+  ];
+  for (const solid of solids)
+    for (const i of [0, 1, 2] as const) {
+      min[i] = Math.min(min[i], solid.min[i]);
+      max[i] = Math.max(max[i], solid.max[i]);
+    }
+  return { part: '', slot: '', min, max };
+}
+const nearTo = (solids: readonly Solid[], others: readonly Solid[]): Solid[] => {
+  const all = round(solids);
+  return others.filter((other) => depthOf(all, other) > 0);
+};
 
 /** Which conveyors have a stop between their legs, and the first way for each stop and pusher to stand clear of what is round it. */
 function standing(parts: readonly PartView[], model: Model): Map<string, Way> {
@@ -55,9 +75,7 @@ function standing(parts: readonly PartView[], model: Model): Map<string, Way> {
     // The first that touches nothing, or the one that bites the least.
     for (let way = 0; way < WAYS[view.part]! && best.depth > 0; way++) {
       const mine = solids(view, { way });
-      const min = [0, 1, 2].map((i) => Math.min(...mine.map((solid) => solid.min[i]!))) as unknown as Vec3;
-      const max = [0, 1, 2].map((i) => Math.max(...mine.map((solid) => solid.max[i]!))) as unknown as Vec3;
-      const near = round.filter((other) => depthOf({ part: view.id, slot: '', min, max }, other) > 0);
+      const near = nearTo(mine, round);
       const depth = mine.reduce((sum, a) => sum + near.reduce((s, b) => s + Math.max(0, depthOf(a, b) - TOUCH), 0), 0);
       if (depth < best.depth - 1e-9) best = { way, mine, depth };
     }
@@ -65,6 +83,12 @@ function standing(parts: readonly PartView[], model: Model): Map<string, Way> {
     round.push(...best.mine);
   }
   return out;
+}
+
+/** Where the motor, its cable and the name plates of a belt may be: what never comes in there is in the way of none of them. */
+export function roomOf(belt: PartView): Solid {
+  const { min, max, ...rest } = grown(publishedSolid(belt), REACH);
+  return { ...rest, min: [min[0], -Infinity, min[2]], max };
 }
 
 function work(parts: readonly PartView[], strokes: readonly PartView[], model: Model): Pick<ScenePlan, 'belts' | 'turnTo'> {
@@ -78,23 +102,28 @@ function work(parts: readonly PartView[], strokes: readonly PartView[], model: M
     return pieces ? solidsOf(view, pieces) : [publishedSolid(view)];
   };
   const stands = new Map<string, Solid[]>(parts.map((view) => [view.id, solidsAt(view)]));
+  const asked = belts.map(roomOf);
   // Most pieces of a machine stay where they are while one of them moves: each place is kept once.
   for (const id of new Set(strokes.map((view) => view.id))) {
-    const places = [stands.get(id) ?? [], ...strokes.filter((view) => view.id === id).map(solidsAt)].flat();
-    const once = new Map(places.map((solid) => [[...solid.min, ...solid.max].map((v) => Math.round(v * 200)).join(), solid]));
-    stands.set(
-      id,
-      [...once.values()].map((solid) => grown(solid, ROOM)),
-    );
+    const once = new Map<string, Solid>();
+    for (const places of [stands.get(id) ?? [], ...strokes.filter((view) => view.id === id).map(solidsAt)])
+      for (const place of places) {
+        const solid = grown(place, ROOM);
+        if (asked.some((all) => depthOf(all, solid) > 0))
+          once.set([...place.min, ...place.max].map((v) => Math.round(v * 200)).join(), solid);
+      }
+    stands.set(id, [...once.values()]);
   }
   const everywhere = [...parts, ...strokes];
   /** Whether a plate has room there; `close` lets it stand right beside a machine, but never beside another plate. */
   const isFree = (belt: PartView, side: 1 | -1, x: number, others: readonly Solid[], close = false): boolean =>
-    solidsOf(belt, beltPlate(belt, side, x)).every((solid) =>
-      others.every((other) =>
-        close && !other.slot.startsWith('tag') ? depthOf(solid, other) <= TOUCH : depthOf(grown(solid, ROUND), other) <= 0,
-      ),
-    );
+    solidsOf(belt, beltPlate(belt, side, x)).every((solid) => {
+      const round = grown(solid, ROUND);
+      return others.every((other) => {
+        if (depthOf(round, other) <= 0) return true;
+        return close && !other.slot.startsWith('tag') && depthOf(solid, other) <= TOUCH;
+      });
+    });
   const freeFrom = (belt: PartView, side: 1 | -1, others: readonly Solid[], close = false): number | undefined =>
     platesOf(belt).find((x) => isFree(belt, side, x, others, close));
   for (const belt of belts) {
@@ -105,13 +134,15 @@ function work(parts: readonly PartView[], strokes: readonly PartView[], model: M
     if (free.includes(undefined)) crowded.push(belt);
     const plates = [free[0] ?? platesOf(belt)[0]!, free[1] ?? platesOf(belt)[0]!] as const;
     const named = [...solidsOf(belt, beltPlate(belt, -1, plates[0])), ...solidsOf(belt, beltPlate(belt, 1, plates[1]))];
-    const drive = drivesOf(belt).find((drive) =>
-      solidsOf(belt, drivePieces(belt, drive)).every(
+    const drive = drivesOf(belt).find((drive) => {
+      const solids = solidsOf(belt, drivePieces(belt, drive));
+      const near = nearTo(solids, others);
+      return solids.every(
         (solid) =>
-          others.every((other) => depthOf(solid, other) <= TOUCH) &&
+          near.every((other) => depthOf(solid, other) <= TOUCH) &&
           (/^(motor|drive)/.test(solid.slot) ? legs : solid.slot === 'chain-cover' ? named : []).every((s) => depthOf(solid, s) <= TOUCH),
-      ),
-    );
+      );
+    });
     const [lo, hi] = [guideRoom(belt, -1), guideRoom(belt, 1)];
     const guided = belt.part === 'belt';
     const guides = [guided && isClear(belt, everywhere, ...lo), guided && isClear(belt, everywhere, ...hi)] as const;

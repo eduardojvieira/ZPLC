@@ -8,8 +8,10 @@ import { snapshotBounds } from '../geometry';
 import { openingView } from '../opening';
 import { randomDrive } from '../randomDrive.fixtures';
 import { rehearse } from '../rehearsal';
-import { blocks, solidsOf } from './clearance';
+import { blocks, grown, solidsOf } from './clearance';
+import { beltPlate, drivePieces, drivesOf, platesNearEnd, platesOf } from './conveyors';
 import { contextOf, partModel, planScene, rotate, type Piece } from './index';
+import { roomOf } from './layout';
 
 const SCENES = join(import.meta.dir, '../../../../plant-scenes');
 /** What a part has because of what stands round it, and what holds it: bolted down, all of it. */
@@ -97,6 +99,22 @@ describe('PL-11 what is bolted down stays where it is', () => {
     }
     expect(hidden).toEqual([]);
   }, 60_000);
+
+  // The plan leaves out what never comes into that room: a motor or a plate outside it would be put through a machine that moves.
+  it('no motor, cable or name plate of a belt can be out of the room where the plan looks for what is in its way', () => {
+    const out: string[] = [];
+    for (const id of readdirSync(SCENES).sort())
+      for (const belt of rehearse(sceneOf(id))!.parts.filter(({ part }) => /^(belt|roller|chain-transfer)$/.test(part))) {
+        const room = roomOf(belt);
+        const plates = [...platesOf(belt), ...platesNearEnd(belt)].flatMap((x) => [...beltPlate(belt, 1, x), ...beltPlate(belt, -1, x)]);
+        const drives = drivesOf(belt).flatMap((drive) => drivePieces(belt, drive));
+        for (const solid of solidsOf(belt, [...drives, ...plates])) {
+          const { min, max } = grown(solid, 0.02);
+          if ([0, 1, 2].some((i) => min[i]! < room.min[i]! || max[i]! > room.max[i]!)) out.push(`${id}: ${belt.id}.${solid.slot}`);
+        }
+      }
+    expect([...new Set(out)]).toEqual([]);
+  });
 
   it('the stroke of a machine counts, not where it is: a belt has no guide where a pusher passes when it comes out', () => {
     const { parts } = rehearse(sceneOf('weight-sorting'))!;

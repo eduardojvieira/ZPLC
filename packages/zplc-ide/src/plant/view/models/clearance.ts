@@ -16,17 +16,25 @@ export interface Solid {
 /** How far apart the points of a cable are measured, in metres. */
 const STEP = 0.02;
 
-const place = (view: PartView, slot: string, centre: Vec3, half: Vec3): Solid => {
-  const c = rotate(view.pose.q, centre);
-  const turned = ([0, 1, 2] as const).map((axis) => {
-    const edge: [number, number, number] = [0, 0, 0];
-    edge[axis] = half[axis];
-    return rotate(view.pose.q, edge);
-  });
-  const reach = (i: number) => turned.reduce((sum, edge) => sum + Math.abs(edge[i]!), 0);
-  const corner = (sign: 1 | -1) => [0, 1, 2].map((i) => view.pose.p[i]! + c[i]! + sign * reach(i)) as unknown as Vec3;
-  return { part: view.id, slot, min: corner(-1), max: corner(1) };
+/** A point of a part, in the world. */
+const placed = ({ pose: { p, q } }: PartView, at: Vec3): Vec3 => {
+  const c = rotate(q, at);
+  return [p[0] + c[0], p[1] + c[1], p[2] + c[2]];
 };
+/** How far a box of a part goes along each axis of the world, from its middle. */
+const reachOf = ({ pose: { q } }: PartView, half: Vec3): Vec3 => {
+  const [ex, ey, ez] = [rotate(q, [half[0], 0, 0]), rotate(q, [0, half[1], 0]), rotate(q, [0, 0, half[2]])];
+  const reach = (i: 0 | 1 | 2) => Math.abs(ex[i]) + Math.abs(ey[i]) + Math.abs(ez[i]);
+  return [reach(0), reach(1), reach(2)];
+};
+const solid = (part: string, slot: string, x: number, y: number, z: number, [rx, ry, rz]: Vec3): Solid => ({
+  part,
+  slot,
+  min: [x - rx, y - ry, z - rz],
+  max: [x + rx, y + ry, z + rz],
+});
+const place = (view: PartView, slot: string, centre: Vec3, half: Vec3): Solid =>
+  solid(view.id, slot, ...placed(view, centre), reachOf(view, half));
 
 /** The box a part publishes, for one that has no model of pieces. */
 export const publishedSolid = (view: PartView): Solid =>
@@ -39,22 +47,34 @@ export function solidsOf(view: PartView, pieces: readonly Piece[]): Solid[] {
     .flatMap((piece) => {
       const { shape } = piece;
       if (shape.kind !== 'tube') return [place(view, piece.slot, piece.at, pieceExtent(piece))];
-      const r = shape.radius;
-      return shape.points.slice(1).flatMap((to, k) => {
-        const from = shape.points[k]!;
-        const steps = Math.max(1, Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) / STEP));
-        return Array.from({ length: steps + 1 }, (_, s) => {
-          const local = [0, 1, 2].map((i) => from[i]! + ((to[i]! - from[i]!) * s) / steps) as unknown as Vec3;
-          const turned = piece.q ? rotate(piece.q, local) : local;
-          return place(view, piece.slot, [0, 1, 2].map((i) => piece.at[i]! + turned[i]!) as unknown as Vec3, [r, r, r]);
-        });
+      const half = reachOf(view, [shape.radius, shape.radius, shape.radius]);
+      const points = shape.points.map((point) => {
+        const [x, y, z] = piece.q ? rotate(piece.q, point) : point;
+        return placed(view, [piece.at[0] + x, piece.at[1] + y, piece.at[2] + z]);
       });
+      const run: Solid[] = [];
+      for (let k = 1; k < points.length; k++) {
+        const [[x, y, z], to] = [points[k - 1]!, points[k]!];
+        const [dx, dy, dz] = [to[0] - x, to[1] - y, to[2] - z];
+        // The noise of a turn must not add a step to a run that is a whole number of them.
+        const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy, dz) / STEP - 1e-9));
+        for (let s = 0; s <= steps; s++)
+          run.push(solid(view.id, piece.slot, x + (dx * s) / steps, y + (dy * s) / steps, z + (dz * s) / steps, half));
+      }
+      return run;
     });
 }
 
-/** How deep two boxes are in each other, in metres: the least they would have to move apart along one axis; negative when apart. */
-export const depthOf = (a: Solid, b: Solid): number =>
-  Math.min(...[0, 1, 2].map((i) => Math.min(a.max[i]!, b.max[i]!) - Math.max(a.min[i]!, b.min[i]!)));
+/**
+ * How deep two boxes are in each other, in metres: the least they would have to move apart along one axis; negative when apart. The plan
+ * of a scene asks it some hundred thousand times, so it makes no array.
+ */
+export function depthOf({ min: [ax, ay, az], max: [bx, by, bz] }: Solid, { min: [cx, cy, cz], max: [dx, dy, dz] }: Solid): number {
+  const x = (bx < dx ? bx : dx) - (ax > cx ? ax : cx);
+  const y = (by < dy ? by : dy) - (ay > cy ? ay : cy);
+  const z = (bz < dz ? bz : dz) - (az > cz ? az : cz);
+  return x < y ? (x < z ? x : z) : y < z ? y : z;
+}
 
 /** Whether a box stands between two points: the straight line from one to the other goes through it. */
 export function blocks(from: Vec3, to: Vec3, { min, max }: Solid): boolean {
@@ -75,6 +95,6 @@ export function blocks(from: Vec3, to: Vec3, { min, max }: Solid): boolean {
 /** A box with `margin` metres round it. */
 export const grown = (solid: Solid, margin: number): Solid => ({
   ...solid,
-  min: solid.min.map((v) => v - margin) as unknown as Vec3,
-  max: solid.max.map((v) => v + margin) as unknown as Vec3,
+  min: [solid.min[0] - margin, solid.min[1] - margin, solid.min[2] - margin],
+  max: [solid.max[0] + margin, solid.max[1] + margin, solid.max[2] + margin],
 });
