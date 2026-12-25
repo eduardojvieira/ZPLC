@@ -9,12 +9,17 @@ one command late: the flaky fixtures, force results and restart verdicts of the 
 from __future__ import annotations
 
 import json
+import os
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
+os.environ["ZPLC_HIL_FORBID_SERIAL"] = "1"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import zplc_tester  # noqa: E402
 from hil_devices import ShellDevice  # noqa: E402
+from language_tester import LanguageTester  # noqa: E402
 from zplc_tester import PROMPT, UploadError, ZPLCTester  # noqa: E402
 
 NVS = "[00:00:01.100,000] <inf> fs_nvs: 8 Sectors of 4096 bytes"
@@ -193,6 +198,116 @@ class UploadCount(unittest.TestCase):
         tester.send = lambda command, timeout=5.0, **more: plain(command, timeout=min(timeout, 0.05), **more)
         with self.assertRaises(UploadError):
             tester.upload_bytecode(list(range(40)))
+
+
+class RunningBoard(ShellDevice):
+    """Runs from `zplc start` to `zplc stop`. `at` names a command where Ctrl+C is pressed, or the port goes away for `away` tries."""
+
+    def __init__(self, at=None, what="ctrl-c", away=0):
+        super().__init__()
+        self.at, self.what, self.away, self.running, self.plugged = at, what, away, False, True
+
+    def write(self, data):
+        if not self.plugged:
+            raise OSError("the port is gone")
+        count = super().write(data)
+        if self.at and data.decode().startswith(self.at):
+            self.at = None
+            if self.what == "ctrl-c":
+                raise KeyboardInterrupt
+            self.plugged = False
+            raise OSError("the port is gone")
+        return count
+
+    def handle(self, line):
+        if line in ("zplc start", "zplc stop"):
+            self.running = line == "zplc start"
+        if line == "zplc status --json":
+            return '{"state":"%s","stats":{"cycles":1}}\r\n' % ("running" if self.running else "idle")
+        return "OK: done\r\n"
+
+    def again(self):
+        """What opening the port once more gives."""
+        if self.away:
+            self.away -= 1
+            raise OSError("no such port")
+        self.plugged = True
+        return ZPLCTester(transport=self)
+
+
+class LeftStopped(unittest.TestCase):
+    """A tool stops the program that it started, whatever ends it."""
+
+    def tool(self, board):
+        tester = LanguageTester(transport=board)
+        tester.again, tester.settle_scale, tester.pace = board.again, 0, 0.0
+        return tester
+
+    def uses(self):
+        fixture = {"id": "x", "title": "x", "source": "x", "phases": [{"scans": 1, "inputs": [], "expect": []}]}
+
+        def language(tester):
+            tester.upload_bytecode = lambda _: None
+            tester.wait_scans = lambda *_: tester.peek(0x1000, 1)
+            tester.run_fixture(fixture, scan_ms=1, bytecode=[1])
+
+        return {"start_and_capture": lambda t: t.start_and_capture(0), "start_and_wait": lambda t: t.start_and_wait(0),
+                "observe": lambda t: t.observe(0, [(0x1000, 1)]), "run_fixture": language}
+
+    def test_the_program_is_stopped_after_every_use(self):
+        for name, use in self.uses().items():
+            with self.subTest(use=name):
+                board = RunningBoard()
+                use(self.tool(board))
+                self.assertFalse(board.running)
+
+    def test_ctrl_c_and_a_lost_port_stop_it_too(self):
+        with mock.patch.object(zplc_tester.time, "sleep"):
+            for name, use in self.uses().items():
+                for what, error in (("ctrl-c", KeyboardInterrupt), ("gone", OSError)):
+                    with self.subTest(use=name, what=what):
+                        board = RunningBoard("zplc start", what, away=2)
+                        with self.assertRaises(error):
+                            use(self.tool(board))
+                        self.assertFalse(board.running)
+
+    def test_a_stop_that_is_not_confirmed_is_an_error_that_says_so(self):
+        board = RunningBoard()
+        plain = board.handle
+        board.handle = lambda line: "ERROR: Scheduler stop failed (-1)\r\n" if line == "zplc stop" else plain(line)
+        now = iter(range(0, 10_000, 10))
+        with mock.patch.object(zplc_tester.time, "sleep"), mock.patch.object(zplc_tester.time, "monotonic", lambda: next(now)):
+            with self.assertRaises(zplc_tester.StopError) as raised:
+                self.tool(board).start_and_wait(0)
+        self.assertIn("THE PROGRAM MAY BE RUNNING", str(raised.exception))
+
+
+class ModbusScript(unittest.TestCase):
+    def test_a_failure_after_the_start_stops_the_program(self):
+        import test_modbus_tcp as script  # noqa: PLC0415
+
+        for end, error in ((ConnectionRefusedError, ConnectionRefusedError), (KeyboardInterrupt, KeyboardInterrupt)):
+            with self.subTest(end=end.__name__):
+                board = RunningBoard()
+
+                def connect(*_args, end=end, **_more):
+                    raise end
+
+                with (
+                    mock.patch.object(script, "serial", mock.Mock(Serial=lambda *a, **k: board)),
+                    mock.patch.object(script, "resolve_port", lambda *_: "FAKE"),
+                    mock.patch.object(script, "ZPLCTester", lambda **_: board.again()),
+                    mock.patch.object(script, "wait_for_shell_ready", lambda *a, **k: None),
+                    mock.patch.object(script, "collect_logs", lambda *a, **k: []),
+                    mock.patch.object(script, "send_cmd", lambda *a, **k: []),
+                    mock.patch.object(script, "upload_bytecode", lambda *a: None),
+                    mock.patch.object(script, "poke_u16", connect),
+                    mock.patch.object(script.time, "sleep"),
+                    mock.patch.object(sys, "argv", ["test_modbus_tcp.py", "--skip-wifi", "--board-ip", "127.0.0.1"]),
+                ):
+                    with self.assertRaises(error):
+                        script.main()
+                self.assertFalse(board.running)
 
 
 class EvidenceHint(unittest.TestCase):

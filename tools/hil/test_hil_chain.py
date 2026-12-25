@@ -12,8 +12,9 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 os.environ["ZPLC_HIL_FORBID_SERIAL"] = "1"
 
@@ -189,6 +190,63 @@ class EmulatedRehearsalTests(QuietCase):
             code = run_chain.main(["rpi_pico", "--keep-going", "--out", directory, "--operator", "CI"], io=ScriptedPerson(), bench=hardware, stdout=io.StringIO())
         self.assertEqual(code, 2)
         self.assertEqual(list(Path(directory).glob("*.json")), [])
+
+
+class LeftStoppedTests(QuietCase):
+    """The chain leaves the board stopped whatever ends it, and says when it could not."""
+
+    class Board(hil_devices.NullDevice):
+        def __init__(self, ends=None, stops=True):
+            super().__init__()
+            self.ends, self.stops, self.running, self.cycles = ends, stops, False, 0
+
+        def write(self, data):
+            count = super().write(data)
+            if self.ends and data.startswith(b"zplc dbg force set"):
+                raise self.ends
+            return count
+
+        def handle(self, line):
+            self.cycles += 1
+            if line == "zplc start" or (line == "zplc stop" and self.stops):
+                self.running = line == "zplc start"
+            if line == "zplc status --json":
+                return '{"state":"%s","stats":{"cycles":%d}}\r\n' % ("running" if self.running else "idle", self.cycles)
+            return super().handle(line)
+
+    def ended(self, board):
+        now = iter(range(0, 100_000, 10))
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            mock.patch.object(run_chain.hil_steps, "compile_file", lambda *_: [1, 2, 3]),
+            mock.patch.object(run_chain.Chain, "fixture_step", lambda _: None),
+            mock.patch("zplc_tester.time.sleep"),
+            mock.patch("zplc_tester.time.monotonic", lambda: next(now)),
+            redirect_stderr(io.StringIO()) as errors,
+        ):
+            try:
+                code = run_chain.main(["rpi_pico", "--dry-run", "--device", "null", "--out", directory, "--operator", "CI", "--only", "il.minimal"],
+                                      stdout=io.StringIO(), opener=lambda _: board)
+            except ValueError:
+                code = None
+            return code, [json.loads(path.read_text()) for path in Path(directory).glob("*.json")], errors.getvalue()
+
+    def test_ctrl_c_in_a_step_stops_the_program_and_writes_the_record(self):
+        board = self.Board(KeyboardInterrupt())
+        code, records, _ = self.ended(board)
+        self.assertEqual((code, board.running, len(records)), (1, False, 1))
+        self.assertIn("interrupted", next(s for s in records[0]["steps"] if s["id"] == "force")["detail"])
+
+    def test_an_error_that_no_step_expects_stops_the_program_too(self):
+        board = self.Board(ValueError("not expected"))
+        self.ended(board)
+        self.assertFalse(board.running)
+
+    def test_a_stop_that_is_not_confirmed_is_said_and_fails_the_record(self):
+        code, records, errors = self.ended(self.Board(stops=False))
+        self.assertEqual(code, 1)
+        self.assertIn("THE PROGRAM MAY BE RUNNING", errors)
+        self.assertIn("THE PROGRAM MAY BE RUNNING", records[0]["steps"][-1]["detail"])
 
 
 class DryRunTests(QuietCase):

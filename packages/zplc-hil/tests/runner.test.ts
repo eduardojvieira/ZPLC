@@ -71,6 +71,14 @@ describe('the runner compiles, deploys, starts and observes (HIL-001)', () => {
     expect(result.error).toContain('load failed');
   });
 
+  test('a failure while the program runs leaves the device stopped', async () => {
+    const link = new FakeLink();
+    link.fail.add('peek');
+    const result = await new TestRunner(link, { settleMs: 10 }).runTest(memoryCase([7]));
+    expect(result.status).toBe('error');
+    expect(link.running).toBe(false);
+  });
+
   test('a test that fails is tried again as many times as it allows, and no more', async () => {
     const link = new FakeLink();
     const result = await new TestRunner(link, { settleMs: 10 }).runTest({ ...memoryCase([1]), retries: 2 });
