@@ -368,7 +368,7 @@ describe('every invoke channel (IDE-017)', () => {
     expect(await settle(h.invoke(PROJECT_FILES_CHANNEL.chooseFolder, TRUSTED))).toEqual({ ok: false, message: IPC_DENIED });
   });
 
-  it('logs in the main process why a call was refused and its channel, never its content, and tells the renderer nothing more', async () => {
+  it('logs in the main process why a call was refused and its channel, never its content, and tells the renderer no more', async () => {
     const h = await harness();
     const secret = { rootId: '/home/secret', key: 'invented-key' };
     const refused = { ok: false as const, message: IPC_DENIED };
