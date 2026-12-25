@@ -25,6 +25,8 @@ import { ShellLineTransport, type ShellConsole } from './link/shellTransport';
 import { t } from '../i18n';
 
 const SESSION_NAME = 'Studio';
+/** `error` of a VM that a breakpoint holds: ZPLC_VM_PAUSED of zplc_isa.h. */
+const VM_AT_BREAKPOINT = 10;
 
 function vmStateOf(state: number): VMState {
   if (state === ENUMS.RUN_STATE.RUNNING) return 'running';
@@ -192,14 +194,30 @@ export class FramedSerialAdapter extends SerialAdapter {
     this.stopPolling(); // the device says when its state changes: this adapter does not ask
   }
 
+  private toldBreakpoint: number | null = null;
+
+  private tellBreakpoint(pc: number): void {
+    if (this.toldBreakpoint === pc) return;
+    this.toldBreakpoint = pc;
+    this.events.onBreakpointHit?.(pc);
+  }
+
+  /** A breakpoint in a program of one task pauses the whole runtime, and the firmware then sends its state and no EVT_BREAKPOINT. */
+  private async tellWhereItStopped(): Promise<void> {
+    const info = await this.getInfo().catch(() => null);
+    if (info?.error === VM_AT_BREAKPOINT && this._state === 'paused') this.tellBreakpoint(info.pc);
+  }
+
   private handleLinkEvent(event: LinkEvent): void {
     this.linkEvents.push(event);
     switch (event.name) {
       case 'EVT_STATUS':
         this.setState(vmStateOf((event.values as { state: number }).state));
+        if (this._state === 'paused') void this.tellWhereItStopped();
+        else this.toldBreakpoint = null;
         break;
       case 'EVT_BREAKPOINT':
-        this.events.onBreakpointHit?.((event.values as { pc: number }).pc);
+        this.tellBreakpoint((event.values as { pc: number }).pc);
         break;
       case 'EVT_FAULT':
         this.events.onError?.('The runtime latched a fault.');
@@ -380,6 +398,8 @@ export class FramedSerialAdapter extends SerialAdapter {
   override async step(): Promise<void> {
     if (!this.link) return super.step();
     await this.control('STEP');
+    // The device tells a change of its state, and after a step it is paused as before: where it stopped is asked for.
+    this.events.onStepComplete?.((await this.getInfo()).pc);
   }
 
   override async reset(): Promise<void> {
