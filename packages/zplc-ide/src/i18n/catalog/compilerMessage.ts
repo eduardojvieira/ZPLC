@@ -90,10 +90,9 @@ export const compilerMessageEn = {
   'compiler.writtenTwice': "Multiple writers target '{name}'",
   'compiler.branchEmpty': 'Rung {rung}, row {row}: this path of the branch has no element. Put one on it, or remove the branch',
   'compiler.branchWire': 'Rung {rung}, row {row}, column {column}: the path of the branch has no wire here',
-  'compiler.outsideBranchShape':
-    'Rung {rung}, row {row}, column {column}: no wire reaches this element. Move it onto a wire, or delete it; a branch of the rung ' +
-    'is {"id": "b1", "startCol": 1, "endCol": 1, "rows": [0, 1]}: the columns it spans, and the row it leaves from followed by its ' +
-    'parallel rows',
+  'compiler.ldVariableType': "{section} variable '{name}' type '{type}' is not supported by LD",
+  'compiler.ldVariableArea': "{section} variable '{name}' address must use {area}",
+  'compiler.ldVariableAddress': "{section} variable '{name}' has invalid address: Invalid I/O address: {address}",
   'compiler.outsideBranch': 'Rung {rung}, row {row}, column {column}: no wire reaches this element. Move it onto a wire, or delete it',
   'compiler.branchDead':
     'Rung {rung}, row {row}, column {column}: a branch starts here, where no wire brings power. Remove the branch, or start it on a ' +
@@ -211,10 +210,9 @@ export const compilerMessageEs: Record<keyof typeof compilerMessageEn, string> =
   'compiler.writtenTwice': "Más de un elemento escribe '{name}': deje uno solo",
   'compiler.branchEmpty': 'Peldaño {rung}, fila {row}: este camino de la rama no tiene ningún elemento. Ponga uno o quite la rama',
   'compiler.branchWire': 'Peldaño {rung}, fila {row}, columna {column}: el camino de la rama no tiene cable aquí',
-  'compiler.outsideBranchShape':
-    'Peldaño {rung}, fila {row}, columna {column}: ningún cable llega a este elemento. Muévalo a un cable o elimínelo; una rama del ' +
-    'peldaño es {"id": "b1", "startCol": 1, "endCol": 1, "rows": [0, 1]}: las columnas que abarca, y la fila de la que sale seguida ' +
-    'de sus filas paralelas',
+  'compiler.ldVariableType': "Variable '{name}' ({section}): el tipo '{type}' no se admite en LD",
+  'compiler.ldVariableArea': "Variable '{name}' ({section}): su dirección debe comenzar con {area}",
+  'compiler.ldVariableAddress': "Variable '{name}' ({section}): su dirección no es válida: {address}",
   'compiler.outsideBranch':
     'Peldaño {rung}, fila {row}, columna {column}: ningún cable llega a este elemento. Muévalo a un cable o elimínelo',
   'compiler.branchDead':

@@ -122,7 +122,8 @@ function validateVariable(value: unknown, section: SymbolInfo['section'], symbol
   }
   if (!isIdentifier(value.name)) errors.push(`${section} variable name '${String(value.name)}' is not a safe identifier`);
   if (!isTypeName(value.type)) errors.push(`${section} variable type '${String(value.type)}' is not a safe identifier`);
-  else if (!isSupportedLDType(value.type)) errors.push(`${section} variable type '${value.type}' is not supported by LD`);
+  else if (!isSupportedLDType(value.type))
+    errors.push(`${section} variable '${String(value.name)}' type '${value.type}' is not supported by LD`);
   let area: SymbolInfo['area'];
   if (typeof value.name === 'string' && isIdentifier(value.name)) {
     const existing = symbols.get(key(value.name));
@@ -923,7 +924,9 @@ function validateGridPowerPath(rung: UnknownRecord, errors: Problems, rungKey: s
     const row = grid[rowIndex];
     if (!Array.isArray(row)) continue;
     row.forEach((cell, colIndex) => {
-      if (isRecord(cell) && (cell.hasWire === true || cell.element !== null) && !branchAt(rowIndex, colIndex))
+      // an element that no wire reaches is one problem, and it is already said
+      if (!isRecord(cell) || isRecord(cell.element)) return;
+      if ((cell.hasWire === true || cell.element !== null) && !branchAt(rowIndex, colIndex))
         errors.push(
           `${rungPlace(rung, rowIndex, colIndex)}: this cell is on no branch, so it must have no wire and no element`,
           cellElement(rungKey, rowIndex, colIndex),

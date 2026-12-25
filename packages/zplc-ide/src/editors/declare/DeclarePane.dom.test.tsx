@@ -204,6 +204,20 @@ describe('LNG-031 the table of variables', () => {
     expect(field('Sección de Variable_1').value).toBe('local');
     expect(dom.screen.getByRole('option', { name: 'Entrada' })).toBeDefined();
   });
+
+  it('says in Spanish what it refuses, the words of the build too, and what to do first', async () => {
+    const { user } = show(
+      'LD',
+      { variables: { inputs: [{ name: 'Lamp', type: 'BOOL', address: '%IX0.0' }], outputs: [], local: [] } },
+      'es',
+    );
+    await user.click(dom.screen.getByRole('button', { name: /Variables \(1\)/ }));
+    await user.selectOptions(field('Sección de Lamp'), 'outputs');
+    expect(dom.screen.getByRole('alert').textContent).toBe(
+      '%IX0.0 no es una dirección que esta variable pueda tener. La compilación dice: ' +
+        "Variable 'Lamp' (outputs): su dirección debe comenzar con %Q. Primero quite o cambie su dirección.",
+    );
+  });
 });
 
 describe('LNG-033 the selected element of a chart', () => {
@@ -276,6 +290,21 @@ describe('LNG-033 the selected element of a chart', () => {
     await user.tab();
     expect(dom.screen.getByRole('alert').textContent).toContain('Pump');
     expect(current.actions[0].body).toBe('Pump := TRUE;');
+  });
+
+  it('says in Spanish what the build would refuse in a body', async () => {
+    const { user } = show(
+      'SFC',
+      {
+        steps: [{ id: 's', name: 'Run', isInitial: true, position: { x: 0, y: 0 }, actions: [{ qualifier: 'N', actionName: 'A' }] }],
+        actions: [{ id: 'a', name: 'A', type: 'ST', body: 'Pump := TRUE;' }],
+      },
+      'es',
+    );
+    select('step:s');
+    await user.click(dom.screen.getByRole('button', { name: 'Paso Run' }));
+    expect(dom.screen.getByRole('alert').textContent).toMatch(/^La compilación dice: .*'Pump'/);
+    expect(dom.screen.getByRole('alert').textContent).not.toMatch(/Unknown|Undefined|identifier/);
   });
 
   it('orders and removes the actions of a step', async () => {

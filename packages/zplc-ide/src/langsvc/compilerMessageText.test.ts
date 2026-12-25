@@ -46,6 +46,8 @@ function ldRungs(rungs: Rungs, wires: Record<string, boolean> = {}): string[] {
   }
   return transpileToST(JSON.stringify(model), 'LD').errors;
 }
+const ldVariables = (...local: Json[]) =>
+  transpileToST(JSON.stringify({ name: 'main', variables: { local, inputs: [], outputs: [] }, rungs: [] }), 'LD').errors;
 const block = (instance: string, fbType: string, parameters: Json) => ({ id: 'fb', type: 'function_block', fbType, instance, parameters });
 const branch = (endCol: number) => [{ id: 'b1', startCol: 0, endCol, rows: [0, 1] }];
 
@@ -223,18 +225,17 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
       ),
     ['Peldaño 1, fila 2, columna 2: aquí comienza una rama y ningún cable lleva energía'],
   ],
-  'compiler.outsideBranchShape': [
-    () =>
-      ldRungs([
-        {
-          cols: 2,
-          grid: [
-            [contact('c1', 'Go'), coil('k', 'Lamp')],
-            [contact('c2', 'Go'), null],
-          ],
-        },
-      ]),
-    ['Peldaño 1, fila 2, columna 1: ningún cable llega a este elemento', 'las columnas que abarca'],
+  'compiler.ldVariableType': [
+    () => ldVariables({ name: 'Lamp', type: 'BOLO' }),
+    ["Variable 'Lamp' (local): el tipo 'BOLO' no se admite en LD"],
+  ],
+  'compiler.ldVariableArea': [
+    () => ldVariables({ name: 'Lamp', type: 'BOOL', address: '%IX0.0' }),
+    ["Variable 'Lamp' (local): su dirección debe comenzar con %M"],
+  ],
+  'compiler.ldVariableAddress': [
+    () => ldVariables({ name: 'Lamp', type: 'BOOL', address: '%Z' }),
+    ["Variable 'Lamp' (local): su dirección no es válida"],
   ],
   'compiler.rungWire': [
     () => ldRungs([{ cols: 3, grid: [[contact('c1', 'Go'), null, coil('k', 'Lamp')]] }], { '0,1': false }),
@@ -330,6 +331,26 @@ describe('the messages of the compiler in the language of the interface', () => 
     expect(shown).toStartWith("Peldaño 'r1', celda 0,1: ");
     expect(shown).toContain('El operador - no acepta un DATE');
     expect(shown).toEndWith('(posición en el texto estructurado generado)');
+  });
+
+  it('an element on no branch is one problem, and only an agent reads what a branch looks like in the file', () => {
+    const lost = ldRungs([
+      {
+        cols: 2,
+        grid: [
+          [contact('c1', 'Go'), coil('k', 'Lamp')],
+          [contact('c2', 'Go'), null],
+        ],
+      },
+    ]);
+    expect(lost).toHaveLength(1);
+    expect(lost[0]).toContain('{"id": "b1"');
+    expect(compilerMessageText(lost[0]!, 'en')).toBe(
+      'Rung 1, row 2, column 1: no wire reaches this element. Move it onto a wire, or delete it',
+    );
+    expect(compilerMessageText(lost[0]!, 'es')).toBe(
+      'Peldaño 1, fila 2, columna 1: ningún cable llega a este elemento. Muévalo a un cable o elimínelo',
+    );
   });
 
   it('what a message says about its place is translated too, and one whose place is not known is not half translated', () => {

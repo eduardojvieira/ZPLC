@@ -7,6 +7,7 @@ import { ERROR_CODE_TABLE, isErrorCode } from '@zplc/compiler';
 import type { Locale } from '../i18n';
 import { compilerMessageEn } from '../i18n/catalog/compilerMessage';
 import { translate } from '../i18n/translate';
+import { LD_BRANCH_SHAPE } from '../models/ldSupport';
 
 type CatalogKey = keyof typeof compilerMessageEn;
 /** What goes before a message: the file, or the element of a diagram. */
@@ -73,7 +74,9 @@ export const matchedTemplate = (message: string): TemplateKey | undefined => fin
  * `code` is the code of the error. A message with no template takes two lines: the message as it is, which says what is wrong, and the
  * sentence of its code.
  */
-export function compilerMessageText(message: string, locale: Locale, code?: string): string {
+export function compilerMessageText(full: string, locale: Locale, code?: string): string {
+  // how a branch is written in the file is for an agent, which reads the message as the build gives it
+  const message = full.replace(`; ${LD_BRANCH_SHAPE}`, '');
   if (locale === 'en') return message;
   const found = find(message, locale);
   if (found) {
