@@ -625,6 +625,18 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
   ],
   'compiler.pinConvert': [() => refusedWire('BOOL', 'INT'), ['BOOL no se convierte por sí solo en INT', 'con BOOL_TO_INT']],
   'compiler.pinConvertAny': [() => refusedWire('BOOL', 'ANY_NUM'), ['BOOL no se convierte por sí solo en ANY_NUM']],
+  'compiler.wireNotReadNot': [
+    () =>
+      fbd(
+        [
+          { id: 'v', type: 'variable', variableName: 'B' },
+          { id: 'n', type: 'NOT', inputs: ['IN', 'IN2'].map((name) => ({ name, type: 'BOOL' })) },
+        ],
+        ['v', 'n', 'IN'],
+        ['v', 'n', 'IN2'],
+      ),
+    ["no lee la entrada 'IN2'", 'Un NOT tiene una sola entrada: elimine el bloque y ponga un NOT nuevo en su lugar'],
+  ],
   'compiler.wireNotRead': [
     () =>
       fbd(
