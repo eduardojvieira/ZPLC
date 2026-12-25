@@ -34,8 +34,11 @@ import type { DisplayPrefs } from '../view/displayModes';
 import { qualityLevels, type QualityLevel } from '../view/quality';
 import type { PlantRenderer } from '../view/renderer';
 import { listIoMap } from '../../runtime/ioMap';
+import { entryFacts } from '../board/entryFacts';
 import { OperatePanel } from './OperatePanel';
 import { PlantIoMode } from './PlantIoMode';
+import { endFeedForAnotherPlant } from './boardFeed';
+import { renameHeldPlant, useHeldPlant } from './heldPlant';
 import { useBoardPlantIo } from './plantIoAdapter';
 import { PlantCanvas } from './PlantCanvas';
 import {
@@ -147,11 +150,14 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
   const handle = useIDEStore((state) => state.directoryHandle);
   const savedNames = useProjectScenes();
   // Until a person chooses, the panel shows the project's own scene, else its first saved one, else the first shipped scene.
-  const [choice, setRef] = useState<SceneRef | undefined>();
+  // While a board is fed, the panel shows the plant that feeds it, also a panel the layout built after the mode started.
+  const held = useHeldPlant();
+  const [choice, setChoice] = useState<SceneRef | undefined>(held?.ref);
   const panelId = useId();
   const first = savedNames[0];
   const ref: SceneRef =
     choice ??
+    held?.ref ??
     (hasProjectScene ? { kind: 'project' } : first ? { kind: 'file', name: first } : { kind: 'shipped', id: SCENE_INDEX[0]?.id ?? '' });
   const [view, setView] = useState<'3d' | 'schematic'>('3d');
   // A failure belongs to the scene it was reported for.
@@ -176,9 +182,24 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
   const binding = usePlantSession(controller, ref, deps, edited?.key === refKey ? edited.texts : undefined);
   const { load, snapshot, state } = binding;
   const ready = load.phase === 'ready' ? load : undefined;
+  const fed = held !== undefined && refValue(held.ref) === refKey;
+  /** A person chose a scene: another one than the plant that feeds a board ends the mode, which says so. */
+  const setRef = (next: SceneRef) => {
+    if (held && refValue(next) !== refValue(held.ref)) endFeedForAnotherPlant();
+    setChoice(next);
+  };
+  const chooseRef = useRef(setRef);
+  useEffect(() => {
+    chooseRef.current = setRef;
+  });
   // Plant I/O mode (PLS-008): offered only with a connected board that can be fed and no simulation driving this core.
   const debugMap = useIDEStore((store) => store.debug.debugMap);
   const ioMap = useMemo(() => listIoMap(debugMap), [debugMap]);
+  const projectConfig = useIDEStore((store) => store.projectConfig);
+  const entry = useMemo(
+    () => (ready?.map ? entryFacts(ready.map, ioMap, debugMap, projectConfig) : undefined),
+    [ready, ioMap, debugMap, projectConfig],
+  );
   const feed = useBoardPlantIo({
     core: ready?.core,
     map: ready?.map,
@@ -186,6 +207,7 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
     idle: state === 'stopped',
     visible,
     shortestPulseMs: ready?.scene.shortestPulseMs,
+    plant: ready && { ref, key: binding.key, load: ready },
   });
 
   const display = useMemo<DisplayPrefs>(() => {
@@ -224,7 +246,7 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
         if (next.request?.panel !== panelId) return;
         const taken = usePlantChoice.getState().take(panelId);
         const own = usePlantEdit.getState();
-        if (taken && own.sceneRef !== refKey) setRef(taken);
+        if (taken && own.sceneRef !== refKey) chooseRef.current(taken);
       }),
     [panelId, refKey],
   );
@@ -247,7 +269,7 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
     };
   }, [panelId, refKey, shownScene, shownMap, reading, mapFile, known.map]);
 
-  const stopped = state === 'stopped';
+  const stopped = state === 'stopped' && !fed;
   // Once it is saved, an edited scene of the project is shown from its files again when its map was written since: the texts of the edit
   // are older then, and an edit that began from them would lose the bindings.
   if (own && edited?.key === refKey && edited.writes !== mapWrites && !pending && !editing && stopped) setEdited(undefined);
@@ -260,7 +282,7 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
     setMoved(null);
     if (edited?.key === moved.ref) setEdited(undefined);
     if (moved.ref === refKey) {
-      setRef({ kind: 'file', name: moved.name });
+      setChoice({ kind: 'file', name: moved.name });
       setGoesOn(moved);
     }
   }
@@ -343,7 +365,8 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
     if (!handle || !ready) return;
     await createScene(handle, name, ready.scene, ready.map ? JSON.stringify(ready.map) : undefined);
     markSceneSaved(refKey);
-    setRef({ kind: 'file', name });
+    if (fed) renameHeldPlant({ kind: 'file', name });
+    setChoice({ kind: 'file', name });
     announce(t('plant.panel.saved', { name }));
   };
 
@@ -395,7 +418,11 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
             {t('command.view.fitPlantScene')}
           </Button>
         )}
-        <PlantIoMode boardConnected={feed.available} {...(feed.blocked ? { blocked: feed.blocked } : {})} />
+        <PlantIoMode
+          boardConnected={feed.available}
+          {...(feed.blocked ? { blocked: feed.blocked } : {})}
+          {...(entry ? { facts: entry } : {})}
+        />
       </div>
       {editing && (
         <div data-plant-editor className="flex flex-col gap-3 p-2">

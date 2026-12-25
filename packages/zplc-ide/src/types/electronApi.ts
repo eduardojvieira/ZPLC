@@ -65,6 +65,10 @@ declare global {
       windowPreferences?: {
         report: (preferences: { language: string; theme: string }) => Promise<null>;
       };
+      /** Tells the page that its window was minimised or hidden (LNK-008). */
+      windowView?: {
+        onMinimised: (callback: () => void) => () => void;
+      };
       closeGuard?: {
         setDirty: (dirty: boolean) => Promise<void>;
         closeNow: () => Promise<void>;

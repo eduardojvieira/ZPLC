@@ -10,7 +10,7 @@ import { runCommand } from '../commands/bus';
 import type { CommandId } from '../commands/registry';
 import { Badge, Button } from '../ui';
 import { Workflow } from 'lucide-react';
-import { useIoModeStatus, type IoModeStatus } from '../store/ioModeStatus';
+import { pulseValues, stopIoMode, useIoModeStatus, type IoModeStatus } from '../store/ioModeStatus';
 import { StatusDetails, type StatusDetailRow } from './StatusDetails';
 import { programStateOf, programStateText, type ProgramState, type ProgramStateInput } from './programState';
 import { useRegisteredPlantTransport } from '../store/useTransport';
@@ -139,9 +139,12 @@ export function OperationalStatusBar({ mode, adapterType, connected, status, con
           {
             label: t('status.ioMode.latency'),
             value: ioMode.latencyMs
-              ? t('status.ioMode.latencyValue', { last: String(ioMode.latencyMs.last), worst: String(ioMode.latencyMs.worst) })
+              ? t('status.ioMode.latencyValue', { last: tenths(ioMode.latencyMs.last), worst: tenths(ioMode.latencyMs.worst) })
               : t('status.ioMode.latencyNone'),
           },
+          ...(ioMode.pulseWarning
+            ? [{ label: t('status.ioMode.pulse'), value: t('status.ioMode.pulseValue', pulseValues(ioMode.pulseWarning)) }]
+            : []),
         ]
       : []),
   ];
@@ -157,6 +160,9 @@ export function OperationalStatusBar({ mode, adapterType, connected, status, con
     />
   );
 }
+
+/** A measured time without the tail of a binary fraction. */
+const tenths = (ms: number) => String(Number(ms.toFixed(1)));
 
 /** The third state of the rail shows while the mode starts or runs; a failed start leaves the rail at Board (PLS-008). */
 const ioModeShown = (status: IoModeStatus) => status.state === 'starting' || status.state === 'running';
@@ -223,7 +229,22 @@ export function OperationalStatusView({
         <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-1">
           <div className="max-w-full overflow-x-auto [scrollbar-width:thin]">
             <div className="flex min-h-[var(--control-height-sm)] flex-nowrap items-center gap-x-3 whitespace-nowrap" data-status-line>
-              <span data-status-item>{ioMode ? <IoModeIndicator ioMode={ioMode} /> : <ConnectionIndicator indicator={indicator} />}</span>
+              <span data-status-item className="flex items-center gap-2">
+                {ioMode ? (
+                  <>
+                    <IoModeIndicator ioMode={ioMode} />
+                    {/* On screen whatever covers the plant: the way back to it, and the way out (LNK-008) */}
+                    <Button variant="secondary" size="sm" data-io-mode-show onClick={() => runCommand('view.plant')}>
+                      {t('command.view.plant')}
+                    </Button>
+                    <Button variant="secondary" size="sm" data-io-mode-stop onClick={() => void stopIoMode()}>
+                      {t('plant.ioMode.stop')}
+                    </Button>
+                  </>
+                ) : (
+                  <ConnectionIndicator indicator={indicator} />
+                )}
+              </span>
               <span className="h-3.5 w-px bg-[var(--color-surface-700)]" aria-hidden="true" />
               <span className="flex items-center gap-2" data-status-item>
                 <span

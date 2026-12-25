@@ -41,6 +41,7 @@ import { bindCommands, runCommand } from '../commands/bus';
 import { shownGroups } from '../layout/editorGroups';
 import { PLANT_VIEW_ID, SETTINGS_VIEW_ID, isVisualWorkflow, type ViewId } from '../layout/documentKinds';
 import { usePlantDocument } from '../store/usePlantDocument';
+import { whenPlantMayGo } from '../store/feedGuard';
 import { REVIEW_VIEW_ID, useReviewDocument } from '../store/useReviewDocument';
 import { PREFERENCES_VIEW_ID, usePreferencesDocument } from '../store/usePreferencesDocument';
 import type { DebugController } from '../hooks/useDebugController';
@@ -146,6 +147,8 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
         : (views.at(-1) ?? null);
   const firstActive = activeOf(firstViews, activeFirst);
   const secondActive = activeOf(secondViews, groups.activeSecond);
+  const plantShown = firstActive === PLANT_VIEW_ID || secondActive === PLANT_VIEW_ID;
+  useEffect(() => usePlantDocument.setState({ shown: plantShown }), [plantShown]);
 
   // The groups follow what is open and which view is active (SHL-006): a closed view leaves the second group, and the group of the
   // active view has the focus.
@@ -442,9 +445,12 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
       await saveEditedScenes();
       setSavingTab(false);
     }
-    if (choice === 'discard') discardEditedScenes();
-    if (unsavedOutcome(choice, unsavedSceneNames().length > 0) === 'proceed') closePlant();
     setClosingPlant(false);
+    if (unsavedOutcome(choice, unsavedSceneNames().length > 0) !== 'proceed') return;
+    whenPlantMayGo('tab', () => {
+      if (choice === 'discard') discardEditedScenes();
+      closePlant();
+    });
   };
 
   const closeView = (viewId: ViewId) => {
@@ -454,8 +460,9 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
       focusTab(selectedFileId);
     } else if (viewId === PLANT_VIEW_ID) {
       // a scene edited and not saved is asked about, as a modified program is (FLW-005)
+      // and after that a plant that feeds a board: the board is never fed by a plant nobody can see (LNK-008)
       if (unsavedSceneNames().length > 0) setClosingPlant(true);
-      else closePlant();
+      else whenPlantMayGo('tab', closePlant);
     } else if (viewId === REVIEW_VIEW_ID) {
       useReviewDocument.getState().close();
       focusTab(selectedFileId);
@@ -498,8 +505,12 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
   );
 
   // PLS-001: the plant opens beside the program when the window is wide enough and the first group has a view, else as a tab.
+  // An ask to show it also uncovers it: it takes the place of the preferences, a review or a configuration editor as the active view.
+  const shownRequests = useRef(plantRequests);
   useEffect(() => {
-    const { allViews: open, compact: narrow } = latest.current;
+    const { allViews: open, compact: narrow, selectView: select } = latest.current;
+    if (shownRequests.current !== plantRequests) select(PLANT_VIEW_ID);
+    shownRequests.current = plantRequests;
     const store = useEditorGroups.getState();
     if (plantRequests > 0 && !narrow && open.length > 1 && open.includes(PLANT_VIEW_ID) && !store.groups.second.includes(PLANT_VIEW_ID))
       store.move(PLANT_VIEW_ID, open);

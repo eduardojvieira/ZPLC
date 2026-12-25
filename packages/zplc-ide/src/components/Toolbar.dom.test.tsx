@@ -16,6 +16,7 @@ const { AI_COMMAND_PROPOSALS } = await import('../ai/proposals');
 const { COMMANDS } = await import('../commands/registry');
 const { bindCommands, runCommand } = await import('../commands/bus');
 const { useLearnLayout } = await import('../store/useLearnLayout');
+const { bindIoModeLink, createFakeIoModeLink } = await import('../store/ioModeStatus');
 await import('../plant/core/plantCore'); // registers the shipped parts, as the application does
 const { usePlantEdit } = await import('../plant/editSession');
 const { usePlantDocument } = await import('../store/usePlantDocument');
@@ -1418,6 +1419,21 @@ describe('Command bar on a reading page (GDE-006)', () => {
     expect(container.querySelectorAll(RUN_CONTROLS).length).toBe(0);
     expect(statusRail()).toBeNull();
     expect(dom.screen.getByRole('toolbar', { name: dom.t('toolbar.label') })).toBeTruthy();
+  });
+
+  it('LNK-008 while a board is fed, a reading page keeps the status rail with the mark and the stop, and no run control', () => {
+    projectOpen();
+    useLearnLayout.setState({ reading: true });
+    const unbind = bindIoModeLink({ ...createFakeIoModeLink(), state: 'running', mirroring: true });
+    try {
+      const { container } = dom.render(<Toolbar debugController={debugController} />);
+      expect(container.querySelectorAll(RUN_CONTROLS).length).toBe(0);
+      const rail = dom.within(statusRail()!);
+      for (const text of ['status.ioMode.label', 'status.ioMode.mirroring'] as const) expect(rail.getByText(dom.t(text))).toBeTruthy();
+      expect(rail.getByRole('button', { name: dom.t('plant.ioMode.stop') })).toBeTruthy();
+    } finally {
+      dom.act(() => unbind());
+    }
   });
 
   it('GDE-006 with the flag down the command bar renders as before: the run controls and the status rail are there', () => {

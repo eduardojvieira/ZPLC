@@ -111,7 +111,7 @@ let journeyLocale: 'en' | 'es' = 'en';
 const ui = (key: keyof typeof en): string => translate(journeyLocale, key);
 
 /** Open a folder through the Welcome screen's "Open project" button and the native dialog. */
-async function openFolder(app: App, folder: string): Promise<void> {
+export async function openFolder(app: App, folder: string): Promise<void> {
   app.answer(folder);
   await app.click(button('Open project', 'contains'), 'the Open project button');
   await app.until('the project workbench to appear', async () => (await app.visible(toolbar)) || undefined);

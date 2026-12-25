@@ -5,6 +5,7 @@
  * Supports File System Access API for opening real folders.
  */
 
+import { feedGuarded, mayLeavePlant } from './feedGuard';
 import { create, type StoreApi } from 'zustand';
 import type { ZPLCProjectV2, FileTreeNode, ProjectFileWithHandle } from '../types';
 import { isFileSystemAccessSupported } from '../types';
@@ -207,6 +208,8 @@ async function openExistingProject(
     });
     if (!isCurrent()) return false;
     if (blockUnsafeOpen()) return false;
+    // the last question, when nothing else can keep the project open (LNK-008)
+    if (feedGuarded() && (!(await mayLeavePlant('project')) || !isCurrent() || blockUnsafeOpen())) return false;
 
     resetViewStates(restored?.viewStates);
     set({
@@ -415,6 +418,8 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
       if (!dirHandle || refuseUnsaved()) {
         return false;
       }
+      // the last question, before anything is written (LNK-008)
+      if (feedGuarded() && (!(await mayLeavePlant('project')) || refuseUnsaved())) return false;
 
       get().addConsoleEntry({ type: 'info', message: t('store.creatingProject', { name: dirHandle.name }), step: true, source: 'system' });
 
@@ -488,10 +493,14 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
       get().reportProjectOpenProblem('error', t('store.open.exampleMissing', { project: projectId }));
       return false;
     }
+    /** The last question, before anything is written (LNK-008): after the folder dialog, or before a lesson's own folder is made. */
+    const plantStays = async () => feedGuarded() && (!(await mayLeavePlant('project')) || !isCurrent() || blockUnsafeOpen());
+    if (folder && (await plantStays())) return false;
     try {
       void flushSession();
       const chosen = folder ? await folder() : await openDirectoryPicker().then((handle) => handle && { handle, seed: true });
-      if (!isCurrent() || !chosen) return false;
+      if (!isCurrent() || !chosen || blockUnsafeOpen()) return false;
+      if (await plantStays()) return false;
       const dirHandle = chosen.handle;
       get().addConsoleEntry({
         type: 'info',

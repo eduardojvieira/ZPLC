@@ -164,6 +164,7 @@ This spec adds requirements; it removes none. It extends IDE-030 (the assistant 
   - The names of the starter projects in Spanish (F-056).
   - Fixing a path for a class (journey 3, step 6).
   - Showing the late and rejected counts of the board in Plant I/O mode (journey 2, step 13).
+  - Find all references in the plant map (`plant-map.json`), the open leg of 013 FND-005, a SHOULD (owner, 2026-12-22).
 
 ## 6. Workstreams
 
