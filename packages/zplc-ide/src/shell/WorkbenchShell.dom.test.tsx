@@ -9,7 +9,7 @@ const { DEFAULT_SHELL_STATE, SHELL_STATE_KEY, parseShellState, useShellLayout } 
 const { applyLessonLayout, useLearnLayout } = await import('../store/useLearnLayout');
 const { reveal } = await import('./reveal');
 const { WorkbenchShell } = await import('./WorkbenchShell');
-const { useCollapsible } = await import('./useCollapsible');
+const { useSidebarWidths } = await import('./useSidebarWidths');
 const { useLearnUi } = await import('../learn/learnUi');
 const { useIDEStore } = await import('../store/useIDEStore');
 const { resetLayoutSizes } = await import('../utils/layoutStorage');
@@ -129,7 +129,7 @@ function installLayoutMocks() {
   };
   globalThis.ResizeObserver = MockResizeObserver;
   window.ResizeObserver = MockResizeObserver;
-  // In a browser, layout and ResizeObserver can deliver the initial panel size before useCollapsible's effect runs.
+  // In a browser, layout and ResizeObserver can deliver the initial panel size before the effect of useSidebarWidths runs.
   function BrowserLayoutFlush() {
     useEffect(() => {
       flushResizeObservers();
@@ -307,15 +307,24 @@ function fakePanel(minSize: number) {
       size = Number.parseFloat(to);
       calls.push(`resize ${to}`);
     },
+    /** The person drags the separator to a width (set by `Collapsible`). */
+    drag: (_: string): void => undefined,
   };
 }
 
 function Collapsible({ panel, visible }: { panel: ReturnType<typeof fakePanel>; visible: boolean }) {
-  useCollapsible(panel as never, visible);
+  const { moved } = useSidebarWidths({ current: null }, panel as never, visible, null, false);
+  useEffect(() => {
+    panel.drag = (to) => {
+      panel.resize(to);
+      moved('primary');
+    };
+  }, [panel, moved]);
   return null;
 }
 
 describe('WorkbenchShell sidebar widths', () => {
+  afterEach(() => resetLayoutSizes());
   it('opens a sidebar that started closed at 280 px, not at its 200 px minimum, and a reopen restores the remembered width', async () => {
     const panel = fakePanel(200);
     const view = dom.render(<Collapsible panel={panel} visible={false} />);
@@ -326,7 +335,8 @@ describe('WorkbenchShell sidebar widths', () => {
     await dom.settle();
     expect(panel.size).toBe(280);
 
-    panel.resize('340px'); // the user drags the separator
+    panel.drag('340px');
+    await dom.settle();
     view.rerender(<Collapsible panel={panel} visible={false} />);
     await dom.settle();
     expect(panel.size).toBe(0);
@@ -352,7 +362,8 @@ describe('WorkbenchShell sidebar widths', () => {
     const panel = fakePanel(200);
     const view = dom.render(<Collapsible panel={panel} visible />);
     await dom.settle();
-    panel.resize('360px'); // the user drags the separator
+    panel.drag('360px');
+    await dom.settle();
     view.rerender(<Collapsible panel={panel} visible={false} />);
     await dom.settle();
     panel.forget();
@@ -363,21 +374,12 @@ describe('WorkbenchShell sidebar widths', () => {
 
   it('UX-023 a sidebar hidden because the window changed its width comes back as wide as it was, not scaled with the window', async () => {
     const panel = fakePanel(200);
-    const taken: Array<(inPixels: number) => void> = [];
-    const report = (inPixels: number) => taken[0]!(inPixels);
-    const Shell = ({ visible }: { visible: boolean }) => {
-      const take = useCollapsible(panel as never, visible);
-      useEffect(() => void taken.push(take), [take]);
-      return null;
-    };
-    const view = dom.render(<Shell visible />);
+    const view = dom.render(<Collapsible panel={panel} visible />);
     await dom.settle();
-    report(280);
     panel.resize('373px'); // the group is wider already, and the library has not kept the width of the panel yet
-    view.rerender(<Shell visible={false} />);
+    view.rerender(<Collapsible panel={panel} visible={false} />);
     await dom.settle();
-    report(0);
-    view.rerender(<Shell visible />);
+    view.rerender(<Collapsible panel={panel} visible />);
     await dom.settle();
     expect(panel.size).toBe(280);
   });
@@ -386,7 +388,8 @@ describe('WorkbenchShell sidebar widths', () => {
     const panel = fakePanel(200);
     const view = dom.render(<Collapsible panel={panel} visible />);
     await dom.settle();
-    panel.resize('360px'); // the user drags the separator
+    panel.drag('360px');
+    await dom.settle();
     view.rerender(<Collapsible panel={panel} visible={false} />);
     await dom.settle();
     await dom.act(async () => resetLayoutSizes(() => undefined));
