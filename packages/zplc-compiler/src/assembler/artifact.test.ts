@@ -90,6 +90,22 @@ describe('the build identity of an artifact (CMP-056)', () => {
         }
     });
 
+    test('CMP-056 every program of one size has its own file CRC-32, with and without tags', () => {
+        const tags = [{ varAddr: 0x2000, varType: 4, tagId: 2, value: 1 }];
+        for (const extra of [undefined, tags]) {
+            const files: Uint8Array[] = [];
+            for (let constant = 0; constant < 256; constant += 1) {
+                const body = code.slice();
+                body[1] = constant;
+                for (const intervalUs of [1_000, 2_000, 5_000, 10_000, 20_000, 50_000, 100_000, 500_000]) {
+                    files.push(createMultiTaskZplcFile(body, [task({ intervalUs })], extra));
+                }
+            }
+            expect(new Set(files.map((file) => file.length)).size).toBe(1);
+            expect(new Set(files.map(crc32)).size).toBe(files.length); // 2048 programs
+        }
+    });
+
     test('is not changed by the tags of the artifact, which are not the program', () => {
         const without = readArtifact(createMultiTaskZplcFile(code, [task()])).buildId;
         const withTag = readArtifact(

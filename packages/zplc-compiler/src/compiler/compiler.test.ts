@@ -14,6 +14,7 @@ import { buildSymbolTable, MemoryLayout, RETAIN_MARKER_SIZE } from './symbol-tab
 import { generate } from './codegen.ts';
 import { compileST, compileToBinary, compileSingleFileWithTask, validate, CompilerError } from './index.ts';
 import { findPC, findSourceLine } from './debug-map.ts';
+import { crc32 } from '../assembler/index.ts';
 
 // ============================================================================
 // Helper Functions
@@ -1576,6 +1577,30 @@ describe('Multi-Task Compiler', () => {
                 });
             }
         });
+    });
+
+    it('CMP-056 two different programs of one size give files with different CRC-32', () => {
+        // ZPLC compares the size and the CRC-32 of the file to know whether a board holds the current build. In these pairs only
+        // one opcode, one constant or the period of the task changes.
+        const build = (statement: string, interval = 10) =>
+            compileMultiTaskProject(
+                { name: 'Pair', version: '1.0.0', tasks: [{ name: 'Main', trigger: 'cyclic', interval, priority: 1, programs: ['Main'] }] },
+                [
+                    {
+                        name: 'Main',
+                        content: `PROGRAM Main\nVAR\nStart, Guard, Motor : BOOL;\nN : INT;\nEND_VAR\n${statement}\nEND_PROGRAM`,
+                    },
+                ],
+            ).zplcFile;
+        const pairs: Array<[Uint8Array, Uint8Array]> = [
+            [build('Motor := Start AND Guard;'), build('Motor := Start OR Guard;')],
+            [build('N := N + 1;'), build('N := N + 2;')],
+            [build('N := N + 1;', 10), build('N := N + 1;', 500)],
+        ];
+        for (const [one, other] of pairs) {
+            expect(other.length).toBe(one.length);
+            expect(crc32(other)).not.toBe(crc32(one));
+        }
     });
 
     it('generates correct .zplc file structure', () => {
