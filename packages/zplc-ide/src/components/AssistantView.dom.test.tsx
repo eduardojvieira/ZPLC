@@ -368,6 +368,23 @@ describe('the Assistant made anew in the other sidebar (AI-18, UX-023)', () => {
     expect(second.queryByRole('button', { name: dom.t('console.cancelRequest') }) === null).toBe(true);
   });
 
+  it('AIX-003 a place that asks for the Assistant while an answer is on its way does not let a second request start', async () => {
+    const view = await render();
+    const held = heldRequest();
+    await view.user.type(view.prompt(), 'question 1');
+    await view.user.click(view.send());
+    await dom.waitFor(() => expect(sent).toHaveLength(1));
+    dom.act(() => openAssistantWith(lessonIntent('ld-no-nc-contacts', 'No NC contacts')));
+    await dom.waitFor(() => expect(view.queryByText(dom.t('assistant.lessonStance')) === null).toBe(false));
+    expect((view.send() as HTMLButtonElement).disabled).toBe(true);
+    expect(view.queryByRole('button', { name: dom.t('console.cancelRequest') }) === null).toBe(false);
+    await held.answer('answer 1');
+    expect(view.queryByText('answer 1') === null).toBe(false);
+    // what the place asked is ready to send
+    expect(view.prompt().value).toBe(dom.t('assistant.prompt.hint'));
+    await dom.waitFor(() => expect((view.send() as HTMLButtonElement).disabled).toBe(false));
+  });
+
   it('AI-18 another project starts empty, and an answer to the one before does not land in it', async () => {
     const first = await render();
     const held = heldRequest();

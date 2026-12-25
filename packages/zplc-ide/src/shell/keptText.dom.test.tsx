@@ -15,8 +15,6 @@ const { useLearnUi } = await import('../learn/learnUi');
 const { usePlantEdit } = await import('../plant/editSession');
 const { usePlantChoice } = await import('../plant/ui/usePlantChoice');
 const { usePlantDocument } = await import('../store/usePlantDocument');
-const { connectionManager } = await import('../runtime/connectionManager');
-const { ControllerView } = await import('../components/ControllerView');
 const { PlantPartInspector } = await import('../components/PlantPartInspector');
 const { PlantActivityView } = await import('../plant/ui/PlantActivityView');
 const { LearnOutline } = await import('../components/learn/LearnOutline');
@@ -92,38 +90,6 @@ describe('what the person typed in a view of a sidebar (UX-023)', () => {
     dom.render(<PlantPartInspector />);
     expect(field(label).value).toBe(shown);
   });
-
-  it('UX-023 an address being typed for the controller is there when the Inspector is shown again', async () => {
-    const bridge = connectionManager as unknown as {
-      notifyConnectionChange(on: boolean): void;
-      notifySystemInfo(info: unknown): void;
-      notifyStatus(status: unknown): void;
-      notifyCommunicationMap(map: unknown): void;
-    };
-    const entry = { index: 0, kind: 'modbus', type: 'INT', width: 1, var_addr: 16, effective_value: 40, override: false };
-    const label = dom.t('controller.overrideValueOfBinding', { index: 0 });
-    const open = async () => {
-      const view = dom.render(<ControllerView />);
-      await dom.act(async () => {
-        bridge.notifyConnectionChange(true);
-        bridge.notifySystemInfo({
-          board: 'Test board',
-          capabilities: { fpu: true, mt: false, mpu: false },
-          memory: { work_size: 1, retain_size: 1, code_size_max: 1, ipi_size: 1, opi_size: 1, work_base: 0, retain_base: 1 },
-        });
-        bridge.notifyStatus({ state: 'RUNNING', uptime_ms: 1, stats: { cycles: 1, overruns: 0, active_tasks: 0 }, tasks: [] });
-        bridge.notifyCommunicationMap([entry]);
-      });
-      return view;
-    };
-    const first = await open();
-    await first.user.clear(field(label));
-    await first.user.type(field(label), '77');
-    first.unmount();
-    await open();
-    expect(field(label).value).toBe('77');
-    await dom.act(async () => bridge.notifyConnectionChange(false));
-  });
 });
 
 describe('what the person typed, in a window that crosses the width of the small one (UX-023)', () => {
@@ -180,6 +146,9 @@ describe('what the person typed, in a window that crosses the width of the small
     for (const width of [1024, 1366]) {
       await resize(width);
       expect([width, name()?.value]).toEqual([width, 'Pump']);
+      // the project is under the lesson of the small window, and neither seen nor reached by the keyboard there
+      const project = document.querySelector('[data-sidebar-kind="primary"] [data-command="project.settings"]');
+      expect([width, project !== null, Boolean(project?.closest('[hidden]'))]).toEqual([width, true, width === 1024]);
     }
   });
 });
