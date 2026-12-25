@@ -51,6 +51,7 @@ describe('plant I/O mode in the plant document (PLS-008, LNK-008, LNK-010)', () 
       others: 'These inputs are not bound and keep reading their terminals: EyeFar (%IX0.1), Door (%IX0.2).',
       pins: 'The pins of the outputs stay at their safe level, which is not always off, until you turn mirroring on.',
       harm: 'Check that nothing connected to them can cause harm.',
+      sight: 'Minimizing the window ends the mode; another tab does not.',
       end: 'When the mode ends, for any reason, the board stops its program or leaves it paused.',
       network: 'This project uses Modbus or MQTT. Only the pins are held: the program runs and can still command other devices over them.',
       moves: 'the real outputs of the board move.',
@@ -61,6 +62,7 @@ describe('plant I/O mode in the plant document (PLS-008, LNK-008, LNK-010)', () 
       others: 'Estas entradas no están enlazadas y siguen leyendo sus terminales: EyeFar (%IX0.1), Door (%IX0.2).',
       pins: 'Los pines de las salidas quedan en su nivel seguro, que no siempre es apagado, hasta que usted active la réplica.',
       harm: 'Compruebe que nada conectado a ellos pueda causar daño.',
+      sight: 'Minimizar la ventana termina el modo; mostrar otra pestaña no.',
       end: 'Cuando el modo termina, por cualquier motivo, la placa detiene su programa o lo deja en pausa.',
       network:
         'Este proyecto usa Modbus o MQTT. Solo se retienen los pines: ' +
@@ -83,7 +85,7 @@ describe('plant I/O mode in the plant document (PLS-008, LNK-008, LNK-010)', () 
         return { text, view };
       };
       const plain = await ask({ onTerminals: [], network: false });
-      for (const words of [says.bound, says.pins, says.harm, says.end]) expect(plain.text).toContain(words);
+      for (const words of [says.bound, says.pins, says.harm, says.sight, says.end]) expect(plain.text).toContain(words);
       expect(plain.text).not.toContain(says.all); // an input without an address is not fed either
       expect(plain.text).not.toContain('MQTT');
       await plain.view.user.click(dom.screen.getByRole('button', { name: t('plant.ioMode.cancel') }));
