@@ -83,8 +83,9 @@ goes on, and sends RUN if the program is stopped, only when three things hold. O
 2. The board reports the **size and the CRC-32** of that file.
 3. The person says that this file was **deployed in this session**, with no error and with nothing deployed after it.
 
-The CRC-32 alone does not prove which program the board runs: the board computes it over its transfer buffer, where a transfer that
-did not end can leave other bytes. The evidence and the bench record name the file by its **SHA-256** and its **identity**, which
+It reads the size, the CRC-32 and the generation again right before RUN, in a new session, and stops if one changed while the question was
+open. The question is there for older firmware (2.0.0, 2.0.1 and the first builds of 2.1), which gives the CRC-32 of its transfer buffer: inside
+the session of a transfer that was cut, those are not the bytes of the program that it runs. The evidence and the bench record name the file by its **SHA-256** and its **identity**, which
 `python3 tools/hil/inspect_zplc.py echo.zplc` prints. `store_times.py`, which deploys its programs itself, refuses a file that breaks the first rule too.
 
 The synthetic map: inputs are 4 BOOL (IPI 0.0 to 0.3), an INT (IPI 2) and a REAL (IPI 4); outputs are 2 BOOL (OPI 0.0
@@ -106,7 +107,8 @@ negotiated payload, and a frame from a session that does not own the mode answer
 The three sequences (each announced, each confirmed by typing `yes`): **mirror off** (outputs toggle, the LED stays
 off), **mirror on** (the LED follows the outputs), **link loss** (mirroring stays on; the script keeps streaming, you
 pull the USB cable, it waits ten seconds, you plug it back; it then reads `zplc sched status --json` and the output image,
-which must be `idle` and all zero, and you confirm the LED went off when the cable came out and is off now). The script
+which must be `idle` and all zero, and you confirm the LED went off when the cable came out and is off now). The frames go on while the first three questions are
+open, because the board leaves the mode half a second after the last one. The script
 reads `uptime_ms` from `zplc sys info --json` before the mode and after the replug, and the validator refuses the run if
 the board restarted while the cable was out. [BENCH-2.1.md](BENCH-2.1.md) has the full run sheet for the two learner boards.
 

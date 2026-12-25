@@ -9,7 +9,6 @@ removed on close; nothing compiled is kept in the tree (HIL-006). The opcode tab
 """
 from __future__ import annotations
 
-import binascii
 import json
 import os
 import re
@@ -86,6 +85,19 @@ class CompileError(Exception):
 
 class UploadError(Exception):
     pass
+
+
+PIECE = 16  # bytes a `data` command carries: its line fits the buffer of the shell
+
+
+def load_answer(size: int) -> str:
+    """What the firmware answers to `load <size>`."""
+    return f"OK: Ready to receive {size} bytes"
+
+
+def data_answer(count: int, received: int, size: int) -> str:
+    """What the firmware answers to a `data` command of `count` bytes that makes `received` of `size`: after the last one, that it loaded the program."""
+    return f"OK: Program loaded ({size} bytes)" if received == size else f"OK: Received {count} bytes ({received}/{size})"
 
 
 def cli(main, *args) -> None:
@@ -241,29 +253,37 @@ class ZPLCTester:
     def upload_bytecode(self, bytecode):
         self.send("zplc stop")
         self.send("zplc reset")
-
-        self._upload_command(f"zplc load {len(bytecode)}", "zplc load failed")
-        hex_data = binascii.hexlify(bytearray(bytecode)).decode()
-        chunk_size = 32  # 16 bytes a command, the size the shell line buffer takes
-        for at in range(0, len(hex_data), chunk_size):
-            self._upload_command(f"zplc data {hex_data[at : at + chunk_size]}", f"zplc data failed at byte {at // 2}")
-            self.settle(0.05)
+        self.send_program(bytecode)
         self.send("")
 
-    def _upload_command(self, command: str, failure: str) -> None:
+    def send_program(self, bytecode, prefix="zplc") -> None:
+        """Send a program with `<prefix> load` and `<prefix> data`. UploadError unless the device counts every piece as it was sent and
+        says at the end that it loaded the program: until then it holds the one from before, and `zplc start` would run that one."""
+        data = bytes(bytecode)
+        self._upload_command(f"{prefix} load {len(data)}", load_answer(len(data)), f"{prefix} load failed")
+        for at in range(0, len(data), PIECE):
+            piece = data[at : at + PIECE]
+            self._upload_command(f"{prefix} data {piece.hex()}", data_answer(len(piece), at + len(piece), len(data)), f"{prefix} data failed at byte {at}")
+            self.settle(0.05)
+
+    def _upload_command(self, command: str, wanted: str, failure: str) -> None:
         """Send one command of an upload. Only an answer that never came is asked again: an `ERROR:` is the device's
-        verdict (a refused program ends the load, so a chunk sent again only hears "Not in loading state")."""
+        verdict (a refused program ends the load, so a chunk sent again only hears "Not in loading state"), and an `OK:` with
+        another count means that something was lost on the way, or was taken twice."""
         response = ""
         for attempt in range(3):
             while self.ser.in_waiting:
                 self.ser.read(self.ser.in_waiting)
             response = self.send(command, timeout=5.0)
-            if "OK:" in response:
+            if wanted in response:
                 return
+            counted = next((line.strip() for line in response.splitlines() if "OK:" in line), None)
+            if counted is not None:
+                raise UploadError(f"{failure}: the device answered {counted!r} and not {wanted!r}. Upload the program again")
             refusal = next((line.strip() for line in response.splitlines() if "ERROR:" in line), None)
             if refusal is not None:
                 raise UploadError(f"{failure}: the device refused it: {refusal}")
-            print(f"WARN: {command.split()[1]} retry {attempt + 1}")
+            print(f"WARN: {command.rsplit(maxsplit=1)[0]} retry {attempt + 1}")
             self.settle(0.5)
         raise UploadError(f"{failure}: {response.strip()}")
 

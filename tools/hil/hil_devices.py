@@ -123,9 +123,10 @@ class ShellDevice:
 
 
 class NullDevice(ShellDevice):
-    """Acknowledges every command, keeps no program, has zero memory and prints no trace."""
+    """Acknowledges every command, counts the bytes of an upload and keeps no program, has zero memory and prints no trace."""
 
     kind = "null"
+    _expected = _received = 0
 
     def handle(self, line: str) -> str:
         words = line.split()
@@ -134,6 +135,16 @@ class NullDevice(ShellDevice):
             return self.dump(bytes(length), int(words[3], 0)) if len(words) > 3 else "ERROR: Usage\r\n"
         if "--json" in words and words[:3] == ["zplc", "sys", "info"]:
             return '{"board":"null","board_profile":"null","zplc_version":"0","zephyr_version":"0"}\r\n'
+        upload = [word for word in words if word != "sched"][1:]
+        if len(upload) == 2 and upload[0] == "load":
+            self._expected, self._received = int(upload[1]), 0
+            return f"OK: Ready to receive {self._expected} bytes\r\n"
+        if len(upload) == 2 and upload[0] == "data":
+            count = len(upload[1]) // 2
+            self._received += count
+            if self._received < self._expected:
+                return f"OK: Received {count} bytes ({self._received}/{self._expected})\r\n"
+            return f"OK: Program loaded ({self._expected} bytes)\r\n"
         return "OK: ignored\r\n"
 
 

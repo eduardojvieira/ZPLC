@@ -90,6 +90,7 @@ except ImportError:
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "contract"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from hil_ports import PortError, resolve_port  # noqa: E402
+from zplc_tester import data_answer, load_answer  # noqa: E402
 from zplc_contract import (  # noqa: E402
     DATA_TYPE_ID,
     MEMORY_REGION,
@@ -338,7 +339,7 @@ def upload_bytecode(ser: serial.Serial, bytecode: bytes) -> None:
     send_cmd_wait_for(
         ser,
         f"zplc sched load {len(bytecode)}",
-        success="OK:",
+        success=load_answer(len(bytecode)),
         timeout_s=10.0,
     )
 
@@ -350,7 +351,7 @@ def upload_bytecode(ser: serial.Serial, bytecode: bytes) -> None:
         send_cmd_wait_for(
             ser,
             f"zplc sched data {chunk}",
-            success="OK:",
+            success=data_answer(len(chunk) // 2, (i + len(chunk)) // 2, len(bytecode)),
             timeout_s=5.0,
         )
 

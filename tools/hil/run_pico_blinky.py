@@ -2,7 +2,7 @@
 
 Exits non-zero when the program does not run or the output never changes (HIL-004).
 """
-from zplc_tester import ZPLCTester, cli
+from zplc_tester import UploadError, ZPLCTester, cli
 
 PROJECT = "packages/zplc-ide/projects/pico_blinky"
 
@@ -12,11 +12,13 @@ def run(tester=None):
     bytecode = tester.compile_project(PROJECT)
     print("Uploading bytecode to the scheduler...")
     tester.send("zplc stop")
-    loaded = "OK:" in tester.send(f"zplc sched load {len(bytecode)}", wait_for="OK:")
-    hex_data = bytes(bytecode).hex()
-    for at in range(0, len(hex_data), 64):
-        loaded = loaded and "OK:" in tester.send(f"zplc sched data {hex_data[at : at + 64]}", wait_for="OK:")
-    tester.check("the program is accepted", loaded)
+    try:
+        tester.send_program(bytecode, "zplc sched")
+    except UploadError as error:
+        tester.check("the program is accepted", False, str(error))
+        tester.close()
+        return tester.finish()
+    tester.check("the program is accepted", True)
     tester.send("zplc start")
     states = []
     for _ in range(5):
