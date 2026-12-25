@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'bun:test';
 
-import { scanUnlistedSources, UNLISTED_SCAN_FILES, UNLISTED_SCAN_FOLDERS, type ScanEntry } from './unlistedSources';
+import { scanGlobalLists, scanUnlistedSources, UNLISTED_SCAN_FILES, UNLISTED_SCAN_FOLDERS, type ScanEntry } from './unlistedSources';
 
 type Folder = Record<string, ScanEntry['kind']>;
 const listing =
@@ -63,6 +63,28 @@ describe('scanUnlistedSources (IDE-023)', () => {
 
   it('treats a folder it cannot list as empty', async () => {
     expect(await scanUnlistedSources(async () => null, ['src'])).toEqual([]);
+  });
+
+  it('finds the .gvl files wherever they are, in src and in the libraries too, for no build reads them', async () => {
+    const disk = {
+      '': { src: 'directory', lib: 'directory', docs: 'directory', build: 'directory', 'Link.gvl': 'link' },
+      src: { 'Main.st': 'file', 'globals.gvl': 'file', old: 'directory' },
+      'src/old': { 'Old.GVL': 'file' },
+      lib: { deep: 'directory' },
+      'lib/deep': { deeper: 'directory' },
+      'lib/deep/deeper': { 'L.gvl': 'file' },
+      docs: { 'Example.gvl': 'file', 'Example.st': 'file' },
+      build: { 'B.gvl': 'file' },
+    } satisfies Record<string, Folder>;
+    const libraries = ['src', 'lib/deep/deeper'];
+    expect(await scanGlobalLists(listing(disk), libraries)).toEqual([
+      'docs/Example.gvl',
+      'lib/deep/deeper/L.gvl',
+      'src/globals.gvl',
+      'src/old/Old.GVL',
+    ]);
+    // the files in Structured Text are told as before
+    expect(await scanUnlistedSources(listing(disk), libraries)).toEqual(['docs/Example.st']);
   });
 
   it('is bounded: at most 64 folders and 256 files are looked at', async () => {
