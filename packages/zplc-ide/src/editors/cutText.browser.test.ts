@@ -81,9 +81,30 @@ describe('Texts of a diagram (UX-006)', () => {
             `return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`,
         );
         await app.cdp.command('Input.dispatchMouseEvent', { type: 'mouseMoved', ...at });
-        expect(await cut(app, `[data-id="${id}"]`)).toEqual([]);
+        // the comment of a step is in its tooltip: open, it would cover the wires beside it
+        expect((await cut(app, `[data-id="${id}"]`)).filter(({ text }) => id !== 'step_a' || text !== COMMENT)).toEqual([]);
       }
     });
+
+  test('the comment of a step covers no wire while the pointer is on it or it is chosen, and its tooltip has it whole', async () => {
+    const app = await browserApp();
+    await open(app, SFC);
+    const note = `[...document.querySelectorAll('.react-flow__node[data-id="step_a"] .zplc-cut-note')].at(-1)`;
+    const drawn = () =>
+      app.eval<{ height: number; ground: string }>(
+        `(() => { const e = ${note}; return { height: e.offsetHeight, ground: getComputedStyle(e).backgroundColor }; })()`,
+      );
+    const closed = await drawn();
+    const at = await app.eval<{ x: number; y: number }>(
+      `(() => { const r = document.querySelector('.react-flow__node[data-id="step_a"]').getBoundingClientRect(); ` +
+        `return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`,
+    );
+    await app.cdp.command('Input.dispatchMouseEvent', { type: 'mouseMoved', ...at });
+    await app.until('the tooltip', `document.querySelector('[role="tooltip"]')?.textContent === ${JSON.stringify(COMMENT)}`);
+    expect(await drawn()).toEqual(closed);
+    await app.clickAt(at.x, at.y);
+    expect(await drawn()).toEqual(closed);
+  });
 
   test('a screen reader hears the whole condition, in the chart and when the transition is selected', async () => {
     const app = await browserApp();

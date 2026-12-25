@@ -53,7 +53,9 @@
 .zplc-visual-editor .react-flow__node:is(:hover, :focus) {
   z-index: 1001 !important;
 }
-.zplc-visual-editor .react-flow__node:is(:hover, :focus) .zplc-cut {
+/* one that a tooltip also says, and that would cover wires (`zplc-cut-tip`), opens for the focus of the keyboard alone */
+.zplc-visual-editor .react-flow__node:is(:hover, :focus) .zplc-cut:not(.zplc-cut-tip),
+.zplc-visual-editor .react-flow__node:focus-visible .zplc-cut {
   display: block;
   overflow: visible;
   text-overflow: clip;
@@ -65,7 +67,8 @@
   justify-content: flex-end;
 }
 /* the ones on the canvas and not on a box: what is below them does not show through */
-.zplc-visual-editor .react-flow__node:is(:hover, :focus) .zplc-cut-note {
+.zplc-visual-editor .react-flow__node:is(:hover, :focus) .zplc-cut-note:not(.zplc-cut-tip),
+.zplc-visual-editor .react-flow__node:focus-visible .zplc-cut-note {
   background: var(--visual-canvas);
 }
 .sfc-edge-path {

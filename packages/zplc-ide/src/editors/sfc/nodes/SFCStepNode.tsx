@@ -272,7 +272,7 @@ const SFCStepNode = memo(({ id, data, selected }: NodeProps) => {
       {comment && !debugActive && (
         <div
           className={
-            'zplc-cut zplc-cut-note line-clamp-1 absolute top-full left-1/2 ml-1 mt-1 w-[120px] px-1 text-left italic ' +
+            'zplc-cut zplc-cut-note zplc-cut-tip line-clamp-1 absolute top-full left-1/2 ml-1 mt-1 w-[120px] px-1 text-left italic ' +
             'text-[length:var(--font-size-caption)] text-[var(--text-tertiary)]'
           }
         >
