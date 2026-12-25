@@ -150,7 +150,8 @@ for (const [width, qualifier] of [
     await app.click('[data-declare-view="element"]');
     const wrong = await app.eval<string[]>(
       `[...document.querySelectorAll('[data-step-actions] li')].flatMap((row) => { ` +
-        `const name = [...row.querySelectorAll('select')].at(-1); const whole = name.cloneNode(false); whole.append(new Option(name.value)); ` +
+        `const name = [...row.querySelectorAll('select')].at(-1); const whole = name.cloneNode(false); ` +
+        `whole.append(new Option(name.value)); ` +
         `whole.style.cssText = 'position:fixed;flex:none;width:max-content;max-width:none'; row.append(whole); ` +
         `const cut = whole.offsetWidth - name.offsetWidth; whole.remove(); ` +
         `const middle = (el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; }; ` +
