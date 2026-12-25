@@ -42,11 +42,11 @@ const pick = async (id: string) => {
   await app.until('the properties', `document.querySelector('[data-ld-properties]') !== null`);
 };
 const PROPERTY = `[data-ld-properties] input[aria-label="${t('a11y.ld.variable')}"]`;
-/** Clicks a field, and types over what it holds. */
+/** Clicks a field and puts the text over what it holds, in one go: keys more than a second apart would be more than one undo step. */
 const writeOver = async (selector: string, text: string) => {
   await app.click(selector);
   await app.press('Ctrl+a');
-  await app.type(text);
+  await app.cdp.command('Input.insertText', { text });
 };
 
 describe('the ladder with its panels open together', () => {
