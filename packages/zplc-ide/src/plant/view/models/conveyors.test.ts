@@ -428,7 +428,7 @@ describe('chain transfer model (VIS-014, VIS-016)', () => {
     expect(lift('strand-0')).toBeCloseTo(CHAIN.lift + CHAIN.sink, 9);
   });
 
-  it('PL-24 VIS-016 a running chain transfer turns its rollers while lowered, and moves the links of its strands while raised', async () => {
+  it('PL-24 VIS-016 a running chain transfer turns its rollers while lowered, and moves the links of its strands raised', async () => {
     const lowered = await viewOf(chainScene, 'chain', { 'Chain1.run': true }, 600);
     const raised = await viewOf(chainScene, 'chain', { 'Chain1.lift': true, 'Chain1.moveRight': true }, 1500);
     expect(raised.state.axis).toBe('z');

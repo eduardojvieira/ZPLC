@@ -72,7 +72,7 @@ describe('PL-10 what stops, pushes and diverts', () => {
     expect(wrong).toEqual([]);
   }, 60_000);
 
-  it('PL-11 the frame of a stop stands on the floor, so it holds where no belt is over it, and no two faces of an arm lie in one plane', async () => {
+  it('PL-11 the frame of a stop stands on the floor, and no two faces of an arm lie in one plane', async () => {
     let stops = 0;
     for (const { name, moments } of await all())
       for (const { view, pieces } of moments) {
