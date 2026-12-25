@@ -49,8 +49,11 @@ describe('UX-019 deploy dialog', () => {
     expect(stopped).toMatchObject({ actionLabel: 'Deploy', cancelLabel: 'Cancel', destructive: false });
     expect(stopped.description).toContain('leaves the board stopped');
     // WE-19: a rebuilt program has another identity, so the board does not restore the retained values
-    for (const request of [running, stopped])
-      expect(request.description).toContain('after a rebuild they start again from their declared values');
+    // (the firmware of 2.0.0 and 2.0.1 does not notice a change that keeps the size of the code)
+    for (const request of [running, stopped]) {
+      expect(request.description).toContain('keep their values only if the board already had this same program');
+      expect(request.description).toContain('2.0.0 and 2.0.1 can also keep them in a changed program');
+    }
   });
 
   it('UX-019 compares the project and the device in a table with a header, row headers and a verdict in words and icon', () => {

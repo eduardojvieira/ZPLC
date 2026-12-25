@@ -158,7 +158,7 @@ describe('SerialAdapter program control', () => {
     internals.port = serialConnection.port;
     internals.connectionAttempt = 1;
 
-    await expect(internals.failInitialStatusHandshake(serialConnection, 1)).rejects.toThrow('Initial ZPLC status handshake failed');
+    await expect(internals.failInitialStatusHandshake(serialConnection, 1)).rejects.toThrow('Nothing answered');
     expect(closeCalls).toBe(1);
     expect(adapter.connected).toBe(false);
     expect(adapter.state).toBe('disconnected');
@@ -176,6 +176,29 @@ describe('SerialAdapter program control', () => {
 
     await expect(adapter.getStatus()).rejects.toThrow('Invalid ZPLC status response');
     await expect(adapter.getStatus()).rejects.not.toThrow('must-not-leak');
+  });
+
+  it('accepts the status the firmware sends, which has no output image, and reads an output from the memory instead', async () => {
+    // the literal answer of firmware/app (e3bc03299) on native_sim to `zplc status --json`, idle; not a record of a physical board
+    const answer =
+      '{"state":"idle","uptime_ms":20,"deadline":{"warning":false,"misses":0,"consecutive_misses":0,"miss_limit":3,"last_overrun_us":0},' +
+      '"fault":{"reason":"none","task_id":null},"reset_cause":"power_on","wifi":{"state":"unsupported","ip":null},"warnings":[],' +
+      '"io_unsupported":{"inputs":0,"outputs":0},"stats":{"cycles":0,"overruns":0,"active_tasks":0},"tasks":[]}';
+    const adapter = new SerialAdapter();
+    const internals = adapter as unknown as { _connected: boolean; sendJsonCommand: (command: string) => Promise<unknown> };
+    internals._connected = true;
+    internals.sendJsonCommand = async (command) => (command === 'zplc status' ? JSON.parse(answer) : { count: 0, items: [] });
+    expect((await adapter.getStatus()).state).toBe('idle');
+    const snapshot = await adapter.getRuntimeSnapshot();
+    expect(snapshot.state).toBe('idle');
+    expect(snapshot.opi).toBeUndefined(); // the device did not say: not an image of zeros
+    const reads: number[] = [];
+    adapter.peek = async (address) => {
+      reads.push(address);
+      return new Uint8Array([5]);
+    };
+    expect(await adapter.getOPI(1)).toBe(5);
+    expect(reads).toEqual([0x1001]);
   });
 
   it('keeps the standing warnings of the status and rejects nothing for them (COM-014)', async () => {

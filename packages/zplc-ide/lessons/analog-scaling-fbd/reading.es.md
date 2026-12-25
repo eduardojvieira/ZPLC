@@ -1,6 +1,6 @@
 ## Escalar con bloques
 
-Una entrada analógica le da al programa **cuentas en bruto**, un número entero como 0 a 2000, y un límite se escribe en **unidades de ingeniería**, como porcentaje o bar. El escalado convierte unas en otras: multiplique las cuentas por el tope de las unidades y después divida por el tope de las cuentas. En un diagrama de bloques de función cada paso de esa regla es un bloque, y la conexión de un bloque al siguiente lleva el número.
+Una entrada analógica le da al programa **cuentas crudas**, un número entero como 0 a 2000, y un límite se escribe en **unidades de ingeniería**, como porcentaje o bar. El escalado convierte unas en otras: multiplique las cuentas por el tope de las unidades y después divida por el tope de las cuentas. En un diagrama de bloques de función cada paso de esa regla es un bloque, y la conexión de un bloque al siguiente lleva el número.
 
 | Bloque | Entradas   | Salida                                            |
 | ------ | ---------- | ------------------------------------------------- |
@@ -9,7 +9,7 @@ Una entrada analógica le da al programa **cuentas en bruto**, un número entero
 | LIMIT  | MN, IN, MX | IN, mantenido entre MN y MX                       |
 | GE, LT | IN1, IN2   | un BOOL: ¿IN1 es mayor o igual, o menor, que IN2? |
 
-Tres reglas deciden si el resultado es correcto. Ponga el DIV después del MUL, porque una división de números enteros descarta el resto. Elija conexiones y constantes DINT, porque el producto, 1600 × 100 en el ejemplo que sigue, está muy por encima de 32767, el mayor INT. Y compare con el límite el valor escalado, nunca las cuentas en bruto.
+Tres reglas deciden si el resultado es correcto. Ponga el DIV después del MUL, porque una división de números enteros descarta el resto. Elija conexiones y constantes DINT, porque el producto, 1600 × 100 en el ejemplo que sigue, está muy por encima de 32767, el mayor INT. Y compare con el límite el valor escalado, nunca las cuentas crudas.
 
 ## Ejemplo resuelto
 
@@ -31,7 +31,7 @@ signals:
   - { name: LowAir, edges: [0, 1800, 3800] }
 marks:
   - { from: 1800, to: 3800, label: 'Pressure >= 60' }
-caption: La lámpara sigue a la presión escalada, en décimas de bar, no a las cuentas en bruto
+caption: La lámpara sigue a la presión escalada, en décimas de bar, no a las cuentas crudas
 ```
 
 La práctica no tiene cero vivo, pero tiene un bloque LIMIT propio; dónde va el bloque que falta entre los bloques que ya están queda para usted.
@@ -40,7 +40,7 @@ La práctica no tiene cero vivo, pero tiene un bloque LIMIT propio; dónde va el
 
 - Colocar el DIV antes del MUL. El resultado queda en 0 hasta el tope de la escala.
 - Usar constantes o conexiones INT. El producto de 1600 por 100 no cabe en un INT.
-- Conectar las cuentas en bruto a la comparación. 75 cuentas no son el 75 por ciento.
+- Conectar las cuentas crudas a la comparación. 75 cuentas no son el 75 por ciento.
 - Olvidar que un transmisor puede fallar. Las cuentas fuera del rango del transmisor indican un cable cortado o un cortocircuito, no un valor real.
 - Intercambiar IN1 e IN2 del DIV, que entonces divide el tope de las cuentas por el producto.
 
@@ -58,10 +58,10 @@ options:
 question: ¿Por qué un valor escalado de 6,0 bar pasa a ser la constante 60 en el ejemplo resuelto?
 options:
   - { text: 'Porque el diagrama escala a décimas de bar, y un número entero guarda 60 pero no 6,0', correct: true, feedback: 'Correcto. Escalar a una unidad más pequeña conserva un decimal con números enteros.' }
-  - { text: 'Porque 60 es la cuenta en bruto a 6,0 bar', feedback: 'La cuenta en bruto a 6,0 bar es 1360; la comparación usa el valor escalado.' }
+  - { text: 'Porque 60 es la cuenta cruda a 6,0 bar', feedback: 'La cuenta cruda a 6,0 bar es 1360; la comparación usa el valor escalado.' }
   - { text: 'Porque LIMIT multiplica por 10', feedback: 'LIMIT solo mantiene un valor entre MN y MX; fuera de eso no lo cambia.' }
 ```
 
 ## Qué hará en la práctica
 
-El escenario solo da entradas BOOL, así que los bloques de arriba del diagrama inicial fabrican su propia cuenta en bruto: Raw crece 410 cuentas en cada ciclo mientras Enable está en TRUE, hasta 4095. Los bloques de abajo multiplican Raw por 100 y limitan el resultado a 0..100 antes de comparar Level con 75, pero HighLevel se enciende enseguida. Usted hará que Level sea el nivel en porcentaje, para que HighLevel pase a ON solo cuando Level llegue a 75. Enable sube a los {{t:10}} ms y baja a los {{t:110}} ms. Después pulse {{ui:learn.check}}.
+El escenario solo da entradas BOOL, así que los bloques de arriba del diagrama inicial fabrican su propia cuenta cruda: Raw crece 410 cuentas en cada ciclo mientras Enable está en TRUE, hasta 4095. Los bloques de abajo multiplican Raw por 100 y limitan el resultado a 0..100 antes de comparar Level con 75, pero HighLevel se enciende enseguida. Usted hará que Level sea el nivel en porcentaje, para que HighLevel pase a ON solo cuando Level llegue a 75. Enable sube a los {{t:10}} ms y baja a los {{t:110}} ms. Después pulse {{ui:learn.check}}.

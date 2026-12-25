@@ -15,6 +15,7 @@ import { t } from '../i18n';
 import { shownProjectBridge } from '../ipc/shownProjectBridge';
 import { recordRefusal, refusalWords } from '../ipc/workspaceTurn';
 import { useWorkspaceTestResult } from '../shell/workspaceTestResult';
+import { sourcesRunId } from '../store/sourceRuns';
 import { useNotifications } from '../store/notifications';
 import { useIDEStore } from '../store/useIDEStore';
 import { findFileInTree, fileTreeFileId, loadFileFromTree } from '../utils/fileSystem';
@@ -58,10 +59,13 @@ interface ProjectTestsState {
   cancel: () => Promise<void>;
 }
 
-/** The status a person sees: a record of the same project whose sources changed since is older (TST-005). */
-export function statusOf(record: TestRecord | undefined, current: { projectSession: number; compilerRunId: number }): TestStatus {
+/** The status a person sees: a record of the same project whose sources changed since is older (TST-005); a build changes none. */
+export function statusOf(
+  record: TestRecord | undefined,
+  current: { projectSession: number; compilerRunId: number; sameSourceRuns?: { from: number; to: number } },
+): TestStatus {
   if (!record || record.projectSession !== current.projectSession) return 'notRun';
-  return record.compilerRunId === current.compilerRunId ? record.status : 'older';
+  return record.compilerRunId >= sourcesRunId(current) ? record.status : 'older';
 }
 
 function openScenarioBuffers(): Map<string, string> {
@@ -166,6 +170,7 @@ export const useProjectTests = create<ProjectTestsState>((set, get) => ({
   publishResult: (result, { projectSession, compilerRunId, target, announced }) => {
     const presentation = presentWorkspaceTestResult(result);
     useWorkspaceTestResult.getState().publish(presentation);
+    if (presentation.kind === 'passed' || presentation.kind === 'assertion-failed') useNotifications.getState().programBuilt();
     if (presentation.kind !== 'cancelled' && presentation.kind !== 'infrastructure-unavailable') {
       const at = Date.now();
       const records = { ...get().records };

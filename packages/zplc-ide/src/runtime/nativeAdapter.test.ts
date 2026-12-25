@@ -1072,7 +1072,9 @@ describe('NativeAdapter', () => {
     const adapter = new NativeAdapter({ startSession, stopSession, request, onEvent: eventApi.onEvent });
     const errors: string[] = [];
 
+    let lost = 0;
     adapter.setEventHandlers({
+      onSessionLost: () => (lost += 1),
       onError: (message) => {
         errors.push(message);
       },
@@ -1089,6 +1091,12 @@ describe('NativeAdapter', () => {
     expect(adapter.connected).toBe(false);
     expect(adapter.state).toBe('disconnected');
     expect(errors).toEqual(['Native simulator session exited']);
+    expect(lost).toBe(1);
+
+    // Leaving the simulator is not losing it.
+    await adapter.connect();
+    await adapter.disconnect();
+    expect(lost).toBe(1);
   });
 
   it('supports runtime-owned memory, breakpoint, and force commands', async () => {

@@ -40,7 +40,7 @@ The list of tests is one stop of Tab. In it, Up and Down move from test to test,
 The tab opens on the latest run, in this order:
 
 1. **The verdict, in one sentence**: "3 of 3 tests passed", or "1 of 3 tests passed" when two failed.
-2. **Failed tests.** For each failed expectation: what it requires (for example "The signals must hold at a time"), its time, and for each signal the value expected and the value observed, as in `BeltCommand: expected true, observed false`. Two links follow it: **Scenario step** opens the scenario file at that expectation, and **That time in the trace** opens Details with that sample marked.
+2. **Failed tests.** For each failed expectation: what it requires (for example "The signals must hold at a time"), its time, and for each signal the value expected and the value observed, as in `BeltCommand: expected true, observed false`. Two links follow it: **Scenario step** opens the scenario file at that expectation, and **That time in the recorded values** opens Details with that sample marked.
 3. **Passed tests**, collapsed under **Passed tests (N)**.
 4. **Details**, closed: the full record of the run, with the samples of the recorded trace, the hashes of the program and of the trace (the first 8 digits, with **Copy hash** for the whole value), and the build the run used.
 

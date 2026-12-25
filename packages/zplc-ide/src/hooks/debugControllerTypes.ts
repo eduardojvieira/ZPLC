@@ -28,7 +28,7 @@ export interface DebugControllerActions {
   /** Disconnect from current adapter */
   disconnect: () => Promise<void>;
   /** Load bytecode into the adapter */
-  loadProgram: (bytecode: Uint8Array, debugMap?: DebugMap, projectBoard?: string) => Promise<void>;
+  loadProgram: (bytecode: Uint8Array, debugMap?: DebugMap, projectBoard?: string, options?: { stopAccepted?: boolean }) => Promise<void>;
   /** Start/resume execution */
   start: () => Promise<void>;
   /** Stop execution */

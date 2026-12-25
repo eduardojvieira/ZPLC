@@ -21,6 +21,7 @@ import {
 } from '../utils/fileSystem';
 import { getAvailableProjects, loadProject, loadProjectAssets } from '../utils/projectLoader';
 import { appendConsoleEntries, SHOW_OUTPUT } from './consoleEntries';
+import { sourcesRunId } from './sourceRuns';
 import { createDebugActions } from './debugActions';
 import { folderErrorReason } from '../utils/errorMessages';
 import {
@@ -38,6 +39,7 @@ import type { Theme, IDEState } from './ideStoreTypes';
 import { firstTreeFile } from './fileTreeLookup';
 import { entryTabs } from '../project/entryProgram';
 import { createFileActions } from './fileActions';
+import { assertSettingsSeen } from './settingsCheck';
 import { t } from '../i18n';
 export type { Theme, CompilerNavigationTarget, CloseProjectOptions, DebugMode, LiveValue, DebugState, IDEState } from './ideStoreTypes';
 
@@ -152,7 +154,7 @@ async function openExistingProject(
       return true;
     }
     if (get().hasUnsavedChanges()) {
-      get().reportProjectOpenProblem('warning', 'Save or discard changes before opening another folder.');
+      get().reportProjectOpenProblem('warning', t('store.open.unsaved'));
       return true;
     }
     return false;
@@ -165,7 +167,7 @@ async function openExistingProject(
 
   if (!isFileSystemAccessSupported()) {
     if (!isCurrent()) return false;
-    get().reportProjectOpenProblem('error', 'File System Access API not supported. Use a browser with folder access.');
+    get().reportProjectOpenProblem('error', t('store.open.noFolders'));
     return false;
   }
 
@@ -181,7 +183,8 @@ async function openExistingProject(
     const readResult = await readProjectConfig(dirHandle);
     if (!isCurrent()) return false;
     if (readResult.kind === 'invalid') {
-      get().reportProjectOpenProblem('error', 'Invalid zplc.json. The existing configuration was not changed.');
+      const [first] = readResult.diagnostics;
+      get().reportProjectOpenProblem('error', t('store.open.invalid', { place: first?.path ?? '$', reason: first?.message ?? '-' }));
       return false;
     }
 
@@ -189,10 +192,7 @@ async function openExistingProject(
     if (readResult.kind === 'valid') {
       config = readResult.config;
     } else {
-      get().reportProjectOpenProblem(
-        'warning',
-        'No zplc.json found. This folder was not changed. Use New Project to create a project in an empty folder.',
-      );
+      get().reportProjectOpenProblem('warning', t('store.open.noProject'));
       return false;
     }
 
@@ -366,7 +366,7 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
       });
   },
 
-  openProjectFromFolder: () => openExistingProject(set, get, openDirectoryPicker, 'Failed to open folder.'),
+  openProjectFromFolder: () => openExistingProject(set, get, openDirectoryPicker, t('store.open.folderFailed')),
 
   openRecentProject: (recentId) =>
     openExistingProject(
@@ -377,7 +377,7 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
         if (!bridge) throw new Error('Recent projects are only available in the desktop app.');
         return openRecentFolder(bridge, recentId);
       },
-      'Failed to open the recent project.',
+      t('store.open.recentFailed'),
     ),
 
   refreshRecentProjects: async () => {
@@ -397,14 +397,14 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
   createNewProjectInFolder: async (options) => {
     set({ projectOpenError: null });
     if (!isFileSystemAccessSupported()) {
-      get().reportProjectOpenProblem('error', 'File System Access API not supported. Use a browser with folder access.');
+      get().reportProjectOpenProblem('error', t('store.open.noFolders'));
       return false;
     }
 
     // As the other two paths that replace the open project: unsaved work is saved or discarded first (FLW-005).
     const refuseUnsaved = (): boolean => {
       if (!get().hasUnsavedChanges()) return false;
-      get().reportProjectOpenProblem('warning', 'Save or discard changes before opening another folder.');
+      get().reportProjectOpenProblem('warning', t('store.open.unsaved'));
       return true;
     };
     if (refuseUnsaved()) return false;
@@ -454,7 +454,7 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
 
       return true;
     } catch (err) {
-      get().reportProjectOpenProblem('error', `Failed to create project: ${folderErrorReason(err)}`);
+      get().reportProjectOpenProblem('error', t('store.open.createFailed', { reason: folderErrorReason(err) }));
       return false;
     }
   },
@@ -469,7 +469,7 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
         return true;
       }
       if (get().hasUnsavedChanges()) {
-        get().reportProjectOpenProblem('warning', 'Save or discard changes before opening another folder.');
+        get().reportProjectOpenProblem('warning', t('store.open.unsaved'));
         return true;
       }
       return false;
@@ -479,13 +479,13 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
     const intent = ++openProjectIntent;
     const isCurrent = () => openProjectIntent === intent && get().projectSession === expectedProjectSession;
     if (!isFileSystemAccessSupported()) {
-      get().reportProjectOpenProblem('error', 'File System Access API not supported. Use a browser with folder access.');
+      get().reportProjectOpenProblem('error', t('store.open.noFolders'));
       return false;
     }
     const loaded = loadProject(projectId);
     const assets = loadProjectAssets(projectId);
     if (!loaded || !assets) {
-      get().reportProjectOpenProblem('error', `Failed to load example project: ${projectId}`);
+      get().reportProjectOpenProblem('error', t('store.open.exampleMissing', { project: projectId }));
       return false;
     }
     try {
@@ -499,7 +499,8 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
         message: t(chosen.seed ? 'statusText.copyingExample' : 'statusText.reopening', { name: dirHandle.name }),
         source: 'system',
       });
-      if (chosen.seed) await copyProjectToFolder(dirHandle, loaded.zplcConfig, assets);
+      // A folder handed in is ZPLC's own workspace of a lesson: a first copy that was cut is finished in it (R4-19).
+      if (chosen.seed) await copyProjectToFolder(dirHandle, loaded.zplcConfig, assets, folder !== undefined);
       if (!isCurrent()) return false;
       const readResult = await readProjectConfig(dirHandle);
       if (!isCurrent() || readResult.kind !== 'valid') throw new Error('copied project could not be read back');
@@ -539,7 +540,7 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
       return true;
     } catch (error) {
       if (!isCurrent()) return false;
-      get().reportProjectOpenProblem('error', `Failed to copy example: ${folderErrorReason(error)}`);
+      get().reportProjectOpenProblem('error', t('store.open.exampleFailed', { reason: folderErrorReason(error) }));
       return false;
     }
   },
@@ -665,7 +666,7 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
     return recorded;
   },
 
-  saveProjectConfig: async () => {
+  saveProjectConfig: async (options = {}) => {
     const { directoryHandle, projectConfig } = get();
     const expectedProjectSession = get().projectSession;
     const isCurrentProjectSession = () => get().projectSession === expectedProjectSession;
@@ -707,15 +708,18 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
         }
       }
 
+      await assertSettingsSeen(directoryHandle, projectConfig);
+      if (!isCurrentProjectSession()) return;
       const canonicalConfig = await writeProjectConfig(directoryHandle, projectConfig);
       const latest = get();
       if (latest.projectSession === expectedProjectSession && latest.projectConfig === projectConfig) {
         set({ projectConfig: canonicalConfig, projectConfigDirty: false, projectMigrationPreview: null });
-        get().addConsoleEntry({
-          type: 'success',
-          message: t('store.savedConfig'),
-          source: 'system',
-        });
+        if (!options.quiet)
+          get().addConsoleEntry({
+            type: 'success',
+            message: t('store.savedConfig'),
+            source: 'system',
+          });
       }
     } catch (err) {
       if (!isCurrentProjectSession()) return;
@@ -793,6 +797,7 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
       compilerResultsFromEarlierBuild: false,
       compilerNavigationTarget: null,
       compilerRunId: state.compilerRunId + 1,
+      sameSourceRuns: { from: sourcesRunId(state), to: state.compilerRunId + 1 },
     })),
 
   setSTBufferDiagnostics: (result, expectedContent) => {

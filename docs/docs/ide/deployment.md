@@ -54,7 +54,7 @@ Each row has a verdict in words and an icon: Matches, Does not match, Not report
 
 A deploy that can go ahead also states what the outputs do. The firmware keeps every output at its safe value while the old program stops, the new one is written and the board stays stopped. The safe value is off, unless the project declares another value for that output, which the dialog then lists. Host and simulator tests check this. ZPLC does not measure the pins of a board, and only a hardware-in-the-loop record does.
 
-The dialog says what happens to the [retained variables](../guides/retained-variables.md). They keep their values only if the board already had this same build. After a rebuild the program has another identity, so they start again from their declared values.
+The dialog says what happens to the [retained variables](../guides/retained-variables.md). They keep their values only if the board already had this same program; a changed program starts from its declared values. A board with the firmware of 2.0.0 or 2.0.1 can also keep them in a changed program, so check them after the deploy.
 
 The action button is named by its effect: **Stop program and deploy** when the board is running or paused, and **Deploy** when it is stopped. Focus starts on Cancel, so Enter or Space does not confirm by accident, and Escape cancels. Run is a separate action after the deploy.
 
@@ -77,5 +77,12 @@ The native POSIX adapter is a host simulation. A serial connection and a cross-b
 ZPLC offers the firmware build on Linux and macOS, and not on Windows. No firmware build from ZPLC on macOS or Windows is recorded yet.
 
 ## When a connection or a deploy fails
+
+A failed connection says what was wrong with the answer:
+
+- **Nothing answered on this port.** The port is not the one of the board, the board has no ZPLC firmware, or another program uses the port.
+- **Something answered on this port, but not as the ZPLC firmware.** Another device or another firmware is on that port.
+- **Its status has a field that is missing or wrong.** The message names the field. The firmware and ZPLC may be of different versions: update the older one.
+- **The board was disconnected before it answered.** Check the cable.
 
 Do not retry blindly. Inspect the selected board profile and the runtime ABI again, then follow [Recovery boundaries](../operations/recovery.md). A program deploy is not firmware recovery and does not replace the runner procedure of the board.

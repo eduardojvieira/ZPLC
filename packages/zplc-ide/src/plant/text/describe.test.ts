@@ -213,8 +213,8 @@ describe('describePlant plurals and emitters', () => {
   it('VIS-011 an emitter is told in words, singular and plural, and is silent at 0', () => {
     expect(text({ 'emitted:Emitter1': 1 }, 'en')).toContain('Emitter1 emitted 1 item.');
     expect(text({ 'emitted:Emitter1': 3 }, 'en')).toContain('Emitter1 emitted 3 items.');
-    expect(text({ 'emitted:Emitter1': 1 }, 'es')).toContain('Emitter1 emitió 1 elemento.');
-    expect(text({ 'emitted:Emitter1': 3 }, 'es')).toContain('Emitter1 emitió 3 elementos.');
+    expect(text({ 'emitted:Emitter1': 1 }, 'es')).toContain('Emitter1 emitió 1 pieza.');
+    expect(text({ 'emitted:Emitter1': 3 }, 'es')).toContain('Emitter1 emitió 3 piezas.');
     for (const locale of ['en', 'es'] as const) {
       expect(text({ 'emitted:Emitter1': 3 }, locale)).not.toContain('emitted:');
       expect(describePlant(withFacts({ 'emitted:Emitter1': 0 }), scene, locale)).toEqual(describePlant(snap(1, 2), scene, locale));

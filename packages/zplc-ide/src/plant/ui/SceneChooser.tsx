@@ -22,6 +22,7 @@ interface SceneChooserProps {
 export function SceneChooser({ value, rootScene, saved, onChoose }: SceneChooserProps) {
   const { t, locale } = useT();
   const hasProject = rootScene || saved.length > 0;
+  const templates = [t('plant.panel.emptyFloor'), ...SCENE_INDEX.map((scene) => scene.names[locale === 'es' ? 'es' : 'en'])];
   return (
     <Select label={t('plant.panel.scene')} value={value} onChange={(event) => onChoose(refFromValue(event.target.value))}>
       {hasProject && (
@@ -29,7 +30,8 @@ export function SceneChooser({ value, rootScene, saved, onChoose }: SceneChooser
           {rootScene && <option value={PROJECT}>{t('plant.panel.projectScene')}</option>}
           {saved.map((name) => (
             <option key={name} value={`${FILE}${name}`}>
-              {name}
+              {/* Closed, the list shows no group: a template of the same name would read the same. */}
+              {templates.includes(name) ? t('plant.panel.ownScene', { name }) : name}
             </option>
           ))}
         </optgroup>

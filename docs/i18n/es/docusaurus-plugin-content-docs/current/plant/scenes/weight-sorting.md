@@ -1,7 +1,7 @@
 ---
 title: 'Clasificación por peso'
 sidebar_label: 'Clasificación por peso'
-description: 'La escena weight-sorting: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena weight-sorting: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -12,15 +12,15 @@ displayed_sidebar: docsSidebar
 
 {/* capture-pending: plant/scenes/weight-sorting.png (SR-18) */}
 
-Clasifique cajas por peso con una báscula y un empujador. Cada caja espera sobre la báscula en un tope retráctil hasta que la lectura es estable; un empujador envía las cajas de más de 3.5 kg a una cinta lateral y las más livianas siguen de largo. El peso llega como un valor REAL en kilogramos.
+Clasifique cajas por peso con una báscula y un empujador. Cada caja espera sobre la báscula en un tope retráctil hasta que la lectura es estable; un empujador envía las cajas de más de 3,5 kg a una cinta lateral y las más livianas siguen de largo. El peso llega como un valor REAL en kilogramos.
 
 ## Qué enseña
 
 Esperar a que una lectura con ruido se estabilice antes de compararla con un umbral.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Cinta transportadora | 3 |
 | Emisor de piezas | 1 |
@@ -75,7 +75,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/weight-sorting <<< */}
 

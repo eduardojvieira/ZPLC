@@ -31,7 +31,7 @@ La línea de estado bajo la barra de comandos siempre dice a qué está conectad
 | Placa conectada · placa · enlace | Chip, ámbar               | ZPLC está conectado a una placa real. El nombre es el que la placa informó, y el enlace es el enlace con tramas o el enlace de shell de texto, que es el anterior. |
 | Falla de la placa · placa        | Triángulo de aviso, rojo  | La placa conectada informa una falla.                                                                                                                              |
 
-En una simulación el indicador nunca dice **Sin conexión**, porque la sesión es implícita; solo una placa se conecta y se desconecta, con **Conectar** y **Desconectar** en la barra de comandos. La línea de estado es una sola línea: el indicador, el estado del programa, el intervalo de ciclo y, si los hay, los sobrepasos. **Detalles** abre el runtime, los ciclos, las tareas, el firmware y el protocolo.
+En una simulación el indicador nunca dice **Sin conexión**, porque la sesión es implícita; solo una placa se conecta y se desconecta, con **Conectar** y **Desconectar** en la barra de comandos. La línea de estado es una sola línea: el indicador, el estado del programa, el intervalo de ciclo y, si los hay, los ciclos excedidos. **Detalles** abre el runtime, los ciclos, las tareas, el firmware y el protocolo.
 
 La cantidad de forzados activos, con una marca ámbar, tiene un lugar propio al final de la línea de estado, junto a **Detalles**, donde ni un estado largo ni un aviso la desplazan. Una alerta roja bajo la línea la reemplaza cuando no se puede confirmar un forzado: reconecte y verifique antes de operar.
 
@@ -54,7 +54,7 @@ Cada fila tiene un veredicto en palabras y un icono: Coincide, No coincide, Sin 
 
 Una carga que puede seguir adelante también declara qué hacen las salidas. El firmware mantiene cada salida en su valor seguro mientras el programa anterior se detiene, se escribe el nuevo y la placa permanece detenida. El valor seguro es apagado, salvo que el proyecto declare otro valor para esa salida, que el diálogo entonces lista. Las pruebas en el host y en el simulador comprueban esto. ZPLC no mide los pines de una placa, y solo un registro de hardware en el lazo (HIL) lo hace.
 
-El diálogo dice qué pasa con las [variables retenidas](../guides/retained-variables.md). Conservan sus valores solo si la placa ya tenía esta misma compilación. Tras recompilar, el programa tiene otra identidad, así que vuelven a sus valores declarados.
+El diálogo dice qué pasa con las [variables retenidas](../guides/retained-variables.md). Conservan sus valores solo si la placa ya tenía este mismo programa; un programa que cambió empieza desde sus valores declarados. Una placa con el firmware de 2.0.0 o 2.0.1 también puede conservarlos en un programa que cambió, así que compruébelos después de la carga.
 
 El botón de acción se nombra por su efecto: **Detener programa y cargar** cuando la placa está en ejecución o en pausa, y **Cargar** cuando está detenida. El foco empieza en Cancelar, así que Intro o Espacio no confirman por accidente, y Escape cancela. Ejecutar es una acción aparte después de la carga.
 
@@ -63,7 +63,7 @@ El botón de acción se nombra por su efecto: **Detener programa y cargar** cuan
 Toda acción destructiva o física se confirma en un diálogo de alerta. Su botón de acción nombra la acción, Cancelar tiene el foco inicial, Escape cancela, y ni un clic fuera del diálogo ni una tecla accidental lo descartan. El diálogo aparece para:
 
 - borrar un archivo o una carpeta, descartar cambios sin guardar, y cerrar un proyecto o una ventana con cambios sin guardar;
-- solo en una placa real: Detener, Reiniciar, forzar una variable, cambiar un valor forzado, liberar un forzado y liberar todos los forzados;
+- solo en una placa real: Detener, Restablecer, forzar una variable, cambiar un valor forzado, liberar un forzado y liberar todos los forzados;
 - en una placa real con su programa en ejecución o en pausa, o con un forzado activo: **Desconectar**, en la barra de comandos o en la Terminal, y un cambio de destino. El diálogo dice que el programa sigue en ejecución con sus salidas encendidas, que se pausa con salidas seguras si llega a un punto de interrupción que quedó en la placa, y que los forzados se liberan. Cerrar la ventana no pregunta por la placa.
 
 Una simulación no pregunta, porque no hay nada físico en juego.
@@ -77,5 +77,12 @@ El adaptador nativo POSIX es una simulación en el host. Una conexión serie y u
 ZPLC ofrece la compilación del firmware en Linux y macOS, y no en Windows. Aún no hay registro de una compilación del firmware de ZPLC en macOS ni en Windows.
 
 ## Cuando falla una conexión o una carga
+
+Una conexión que falla dice qué tenía de malo la respuesta:
+
+- **Nada respondió en este puerto.** El puerto no es el de la placa, la placa no tiene el firmware de ZPLC u otro programa usa el puerto.
+- **Algo respondió en este puerto, pero no como el firmware de ZPLC.** En ese puerto hay otro dispositivo u otro firmware.
+- **A su estado le falta un campo o no es válido.** El mensaje nombra el campo. El firmware y ZPLC pueden ser de versiones distintas: actualice el más antiguo.
+- **La placa se desconectó antes de responder.** Revise el cable.
 
 No reintente a ciegas. Revise de nuevo el perfil de placa seleccionado y la ABI del runtime, y siga [Límites de recuperación](../operations/recovery.md). Una carga de programa no es una recuperación de firmware y no reemplaza el procedimiento del runner de la placa.

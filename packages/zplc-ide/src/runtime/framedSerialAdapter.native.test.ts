@@ -8,10 +8,11 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { ZPLC_CONSTANTS, compileToBinary } from '@zplc/compiler';
+import { compileToBinary } from '@zplc/compiler';
 
 import type { SerialConnection } from '../uploader/webserial';
 import { itNative as itNativeRuntime, nativeRuntimeBinary } from '../cli/nativeRuntimeGuard';
+import { firmwareAnswer, shellAnswer } from '../test/firmwareShell';
 import { FramedSerialAdapter } from './framedSerialAdapter';
 import { MemoryAccessError } from './memoryAccess';
 import { bytesToLowerHex, hexToBytes } from './link/shellTransport';
@@ -35,20 +36,9 @@ if (process.platform === 'win32') {
   });
 }
 
-const SYS_INFO = {
-  board: 'native_sim',
-  board_profile: 'native_sim/native',
-  zplc_version: '2.0.0-rc.3',
-  zephyr_version: '4.0.0',
-  uptime_ms: 1,
-  cpu_freq_mhz: 1,
-  device_protocol_version: 1,
-  bytecode_abi_major: ZPLC_CONSTANTS.VERSION_MAJOR,
-  bytecode_abi_minor: ZPLC_CONSTANTS.VERSION_MINOR,
-  draft_counter: ZPLC_CONSTANTS.DRAFT_COUNTER,
-  capabilities: { fpu: true, mpu: true, scheduler: true, max_tasks: 4 },
-  memory: { work_size: 8192, retain_size: 4096, ipi_size: 4096, opi_size: 4096, code_size: 45056, max_artifact_size: 45056 },
-};
+/** What the firmware answers to a line of the text shell (test/firmwareShell.ts); to a write of any byte, what it answered to one. */
+const textAnswer = (line: string): string =>
+  line.startsWith('zplc dbg poke ') ? firmwareAnswer('poke') : shellAnswer(line, 'rpi_pico', { state: 'idle', cycles: 0 });
 
 interface Bridge {
   connection: SerialConnection;
@@ -85,12 +75,10 @@ async function bridge(withLink: boolean): Promise<Bridge> {
           };
           if (line.startsWith('zplc link ') && withLink && child) {
             child.stdin.write(hexToBytes(line.slice('zplc link '.length)));
-          } else if (line.startsWith('zplc sys info')) {
-            deliver(`${JSON.stringify(SYS_INFO)}\r\n`);
           } else if (line.startsWith('zplc link ')) {
-            deliver('Unknown command: link\r\n');
+            deliver(firmwareAnswer('unknown command')); // as a firmware older than the link answers a subcommand it does not know
           } else {
-            deliver('OK: accepted\r\n');
+            deliver(textAnswer(line));
           }
         }
       },
@@ -195,6 +183,19 @@ describe('the serial adapter on firmware that speaks the link (COM-019, COM-023,
     expect(adapter.state).toBe('idle');
     expect(states).toContain('running');
     expect(made.transcript.filter((line) => line.startsWith('zplc load') || line.startsWith('zplc data'))).toEqual([]);
+    await adapter.disconnect().catch(() => undefined);
+  });
+
+  itNative('a step tells where it stopped, as on the text link', async () => {
+    const made = await bridge(true);
+    const adapter = await connected(made, 15_000);
+    const steps: number[] = [];
+    adapter.setEventHandlers({ onStepComplete: (pc) => steps.push(pc) });
+    await adapter.loadProgram(program());
+    await adapter.start();
+    await adapter.pause();
+    await adapter.step();
+    expect(steps).toEqual([(await adapter.getInfo()).pc]);
     await adapter.disconnect().catch(() => undefined);
   });
 

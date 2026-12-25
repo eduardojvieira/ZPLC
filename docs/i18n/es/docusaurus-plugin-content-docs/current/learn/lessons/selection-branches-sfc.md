@@ -20,7 +20,7 @@ Envíe cada pieza a la bahía pequeña o a la grande, y no abra nunca las dos co
 - Nivel: Intermedio
 - Tiempo estimado: 25 minutos
 - Lenguajes: SFC
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [sfc-fill-mix-sequence](./sfc-fill-mix-sequence.md)

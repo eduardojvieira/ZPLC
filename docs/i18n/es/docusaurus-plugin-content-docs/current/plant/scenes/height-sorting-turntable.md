@@ -1,7 +1,7 @@
 ---
 title: 'Clasificación por altura con mesa giratoria'
 sidebar_label: 'Clasificación por altura con mesa giratoria'
-description: 'La escena height-sorting-turntable: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena height-sorting-turntable: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -12,15 +12,15 @@ displayed_sidebar: docsSidebar
 
 {/* capture-pending: plant/scenes/height-sorting-turntable.png (SR-18) */}
 
-Clasifique cajas por altura en tres retiradores con una cortina de luz y una mesa giratoria. La cortina de luz lee la altura de cada caja al pasar; la caja se detiene sobre la mesa, que gira para enviar las bajas de frente, las medianas a la derecha y las altas a la izquierda. La altura llega como un valor REAL.
+Clasifique cajas por altura en tres contenedores con una cortina de luz y una mesa giratoria. La cortina de luz lee la altura de cada caja al pasar; la caja se detiene sobre la mesa, que gira para enviar las bajas de frente, las medianas a la derecha y las altas a la izquierda. La altura llega como un valor REAL.
 
 ## Qué enseña
 
 Clasificar un número en tres clases con umbrales y encaminar cada clase a su propia salida.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Cinta transportadora | 4 |
 | Emisor de piezas | 1 |
@@ -82,7 +82,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/height-sorting-turntable <<< */}
 

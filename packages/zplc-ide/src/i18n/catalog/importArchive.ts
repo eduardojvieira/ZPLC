@@ -27,9 +27,9 @@ export const importArchiveEs: Record<keyof typeof importArchiveEn, string> = {
   'importArchive.folders.one': '{count} carpeta',
   'importArchive.folders.other': '{count} carpetas',
   // ImportArchive.tsx
-  'importArchive.readingTheArchive': 'Leyendo el archivo…',
-  'importArchive.importAProjectArchive': 'Importar un archivo de proyecto…',
-  'importArchive.importAProjectArchive2': 'Importar un archivo de proyecto',
+  'importArchive.readingTheArchive': 'Leyendo el archivo comprimido…',
+  'importArchive.importAProjectArchive': 'Importar un proyecto en ZIP…',
+  'importArchive.importAProjectArchive2': 'Importar un proyecto en ZIP',
   'importArchive.version': ', versión',
   'importArchive.projectFormat': ', formato del proyecto',
   'importArchive.1ItMigratesTo': '1 (se migra a 2 al guardar)',

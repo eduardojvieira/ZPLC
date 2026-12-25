@@ -92,6 +92,20 @@ describe('runSequence (FLW-001, FLW-006)', () => {
     expect(h.calls).toEqual(['save']);
   });
 
+  it('a plant that refuses to start says that the program did not start, and why', async () => {
+    const run = async () => {
+      throw new Error('plant: Belt1.run: the program has no output Main.Rum; Eye1.blocked: Main.N is INT, the signal is BOOL');
+    };
+    const h = harness({ run });
+    expect(await runSequence(plan({ plantBound: true }), h.actions, h.notice, { plantBound: true })).toMatchObject({ failedAt: 'run' });
+    expect(h.finished[0]!.title).toBe('The program did not start');
+    const { translatorFor } = await import('../i18n');
+    const { plantRunText } = await import('../plant/editor/mapProblemText');
+    const said = plantRunText('plant: Belt1.run: the program has no output Main.Rum', translatorFor('es').t);
+    expect(said).toBe('Belt1.run: el programa no tiene la salida Main.Rum');
+    expect(plantRunText('No serial port', translatorFor('es').t)).toBe('No serial port');
+  });
+
   it('FLW-001 Cancel during the build stops before the next step', async () => {
     const h = harness({
       build: async () => {

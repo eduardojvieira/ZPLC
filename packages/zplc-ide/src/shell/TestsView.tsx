@@ -32,6 +32,7 @@ export function TestsView() {
   const isProjectOpen = useIDEStore((state) => state.isProjectOpen);
   const projectSession = useIDEStore((state) => state.projectSession);
   const compilerRunId = useIDEStore((state) => state.compilerRunId);
+  const sameSourceRuns = useIDEStore((state) => state.sameSourceRuns);
   const directoryHandle = useIDEStore((state) => state.directoryHandle);
   const tests = useProjectTests((state) => state.tests);
   const records = useProjectTests((state) => state.records);
@@ -64,7 +65,7 @@ export function TestsView() {
       </p>
     );
   }
-  const current = { projectSession, compilerRunId };
+  const current = { projectSession, compilerRunId, sameSourceRuns };
   const stop = tests.find((test) => test.path === selected) ? selected : (tests[0]?.path ?? null);
   const move = (from: number, step: number): void => {
     const next = Math.min(tests.length - 1, Math.max(0, from + step));
@@ -186,7 +187,7 @@ export function TestsView() {
                     data-test-row={test.path}
                     data-command-exempt="shows the expectations of the test; Enter runs it"
 
-                    className="flex min-w-0 flex-1 items-baseline gap-2 rounded px-1 py-0.5 text-left"
+                    className="flex min-w-0 flex-1 flex-col items-start rounded px-1 py-0.5 text-left"
                     onClick={() => setTest(open ? null : test.path)}
                     onKeyDown={(event) => {
                       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -198,8 +199,8 @@ export function TestsView() {
                       }
                     }}
                   >
-                    <span className="truncate font-medium">{test.id}</span>
-                    <span className={`shrink-0 ${STATUS_TONE[status]}`}>{test.valid ? t(STATUS_KEY[status]) : t('u2Tests.invalid')}</span>
+                    <span className="max-w-full font-medium [overflow-wrap:anywhere]">{test.id}</span>
+                    <span className={STATUS_TONE[status]}>{test.valid ? t(STATUS_KEY[status]) : t('u2Tests.invalid')}</span>
                   </Button>
                   <Button
                     variant="secondary"

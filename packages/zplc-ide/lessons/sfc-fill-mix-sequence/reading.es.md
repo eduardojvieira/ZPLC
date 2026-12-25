@@ -54,7 +54,7 @@ Un paso cambia en el ciclo siguiente a aquel en que su condición se hace TRUE. 
 - Usar el reloj del paso equivocado. `RINSE.T` cuenta solo mientras RINSE está activo, y empieza de cero cada vez que RINSE comienza.
 
 > [!NOTE]
-> Un diagrama muestra el orden de una máquina, no su seguridad. Una protección o una parada de emergencia se cablea para que detenga la máquina sea cual sea el paso activo.
+> Un diagrama muestra el orden de una máquina, no su seguridad. Una protección o un paro de emergencia se cablea para que detenga la máquina sea cual sea el paso activo.
 
 ## Compruébelo usted
 

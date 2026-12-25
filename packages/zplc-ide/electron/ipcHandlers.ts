@@ -373,10 +373,10 @@ export function createIpcHandlers(deps: IpcDeps): IpcHandlerTable<RendererOwner>
     // Recovery of modified files (IDE-006): kept under the user-data directory, named by the real path of the window's folder.
     [RECOVERY_CHANNEL.WRITE]: handler(
       oneArgument(isAllowedRecoveryWriteRequest),
-      async (owner, [request]: [{ rootId: string; path: string; content: string }]) => {
+      async (owner, [request]: [{ rootId: string; path: string; content: string; disk?: string | null }]) => {
         const store = deps.recoveryStore();
         if (!store) throw denied();
-        await store.write(folderOf(owner, request.rootId), request.path, request.content);
+        await store.write(folderOf(owner, request.rootId), request.path, request.content, request.disk);
         return null;
       },
     ),

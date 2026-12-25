@@ -25,7 +25,7 @@ export const noticesEn = {
 export const noticesEs: Record<keyof typeof noticesEn, string> = {
   'notices.tests.scenarios.one': '{count} prueba',
   'notices.tests.scenarios.other': '{count} pruebas',
-  'notices.tests.passed': 'Las pruebas pasaron en simulación',
+  'notices.tests.passed': 'Pruebas aprobadas en simulación',
   'notices.tests.assertion': 'Una prueba falló una comprobación',
   'notices.tests.cancelled': 'Pruebas canceladas',
   'notices.tests.timeout': 'Se agotó el tiempo de las pruebas',

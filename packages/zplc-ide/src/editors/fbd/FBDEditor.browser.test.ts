@@ -178,7 +178,8 @@ describe('Function block diagram editor in a browser (VF-007, LNG-012)', () => {
         `JSON.parse(s.loadedFiles.get(s.activeFileId).content).connections.some((w) => w.from.block === 'ton_on' && w.from.port === 'Q' ` +
         `&& w.to.port === 'IN1' && w.to.block !== 'not_on_done'); })`,
     );
-    expect(await app.eval<number>('document.querySelectorAll(".react-flow__edge").length')).toBe(12);
+    // the canvas draws the new wire after the file has it
+    await app.until('the twelve wires on the canvas', `document.querySelectorAll('.react-flow__edge').length === 12`);
   });
 
   test('Delete removes the selected block with its wires and the Undo button of the toolbar gives them back', async () => {

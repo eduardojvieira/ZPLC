@@ -239,11 +239,20 @@ export class ProjectIndex {
       );
   }
 
+  /** The declarations of one variable: a global and every VAR_EXTERNAL that names it; any other symbol has only its own. */
+  declarationsOf(id: number): IndexedSymbol[] {
+    const symbol = this.symbol(id);
+    if (symbol?.kind !== 'global' && symbol?.kind !== 'external') return symbol ? [symbol] : [];
+    const key = upper(symbol.name);
+    return this.symbols.filter((other) => (other.kind === 'global' || other.kind === 'external') && upper(other.name) === key);
+  }
+
   referencesTo(id: number, includeDeclaration = true): IndexedReference[] {
+    const ids = new Set(this.declarationsOf(id).map((symbol) => symbol.id));
     const found: IndexedReference[] = [];
     for (const file of this.files.values()) {
       for (const reference of file.references) {
-        if (reference.symbol === id && (includeDeclaration || !reference.declaration)) found.push(reference);
+        if (ids.has(reference.symbol) && (includeDeclaration || !reference.declaration)) found.push(reference);
       }
     }
     return found;

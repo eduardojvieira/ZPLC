@@ -37,6 +37,12 @@ export function deployRefusalText(error: DeviceAdmissionError, t: Translator['t'
   return error.detail ? `${reason} (${error.detail.replace(/\.$/, '')})` : reason;
 }
 
+/** The title of the same: a program that the board refused was sent, at least in part. */
+export const deployRefusalTitle = ({ code }: DeviceAdmissionError) =>
+  code === DEVICE_ADMISSION_CODE.PROGRAM_KEPT || code === DEVICE_ADMISSION_CODE.PROGRAM_REFUSED
+    ? ('refusal.title.deployRefused' as const)
+    : ('refusal.title.deploy' as const);
+
 export function refusalText(error: unknown, t: Translator['t']): string {
   const message = error instanceof Error ? error.message : String(error);
   if (error instanceof WriteNotSentError)

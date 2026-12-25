@@ -13,7 +13,7 @@ displayed_sidebar: docsSidebar
 Una máquina debe detenerse de forma segura y mostrar qué falló. Los enclavamientos, los modos y el diagnóstico de fallas se enseñan sobre estaciones que ya se conocen.
 
 - Nivel: Avanzado
-- Rutas: Simulación
+- Modalidades: Simulación
 - Requiere el módulo: [17](./module-17.md)
 
 ## Lecciones

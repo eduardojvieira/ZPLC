@@ -19,7 +19,7 @@ import {
   MEMORY_MAP,
   WATCH_FORCE_STATE,
 } from './debugAdapter';
-import { assertMemoryAccess } from './memoryAccess';
+import { assertMemoryAccess, outputAddress } from './memoryAccess';
 import { WASM_PROFILE_ID, WASM_RUNTIME_KIND } from './wasmCapabilities';
 import {
   createNativeRequest,
@@ -239,6 +239,9 @@ function isNativeRuntimeSnapshot(value: unknown): value is NativeRuntimeSnapshot
   );
 }
 
+/** The most bytes one `memory.read` or `memory.write` carries (native_runtime_session.c). */
+const MEMORY_REQUEST_BYTES = 64;
+
 /** The requests that empty the force table of the runtime, or may, also when they fail (native_runtime_session.c). */
 const MAY_EMPTY_FORCES: ReadonlySet<string> = new Set([
   'program.load',
@@ -426,6 +429,7 @@ export class NativeAdapter implements IDebugAdapter {
         this.sessionGeneration += 1;
         this.setState('disconnected');
         this.events.onError?.('Native simulator session exited');
+        this.events.onSessionLost?.();
       }
     });
   }
@@ -676,11 +680,15 @@ export class NativeAdapter implements IDebugAdapter {
 
   async peek(address: number, length: number): Promise<Uint8Array> {
     assertMemoryAccess(address, length, 'read');
-    const result = await this.request<NativeMemoryReadResult>('memory.read', {
-      address,
-      length,
-    });
-    return hexToBytes(result.bytes_hex);
+    const out = new Uint8Array(length);
+    for (let offset = 0; offset < length; offset += MEMORY_REQUEST_BYTES) {
+      const result = await this.request<NativeMemoryReadResult>('memory.read', {
+        address: address + offset,
+        length: Math.min(MEMORY_REQUEST_BYTES, length - offset),
+      });
+      out.set(hexToBytes(result.bytes_hex), offset);
+    }
+    return out;
   }
 
   async poke(address: number, value: number): Promise<void> {
@@ -689,10 +697,13 @@ export class NativeAdapter implements IDebugAdapter {
 
   async pokeN(address: number, bytes: Uint8Array): Promise<void> {
     assertMemoryAccess(address, bytes.length, 'write');
-    await this.request('memory.write', {
-      address,
-      bytes_hex: bytesToHex(bytes),
-    });
+    // The last part first: a scan between two parts never sees the new length of a text with its end still missing.
+    const parts = Math.max(1, Math.ceil(bytes.length / MEMORY_REQUEST_BYTES));
+    for (let offset = (parts - 1) * MEMORY_REQUEST_BYTES; offset >= 0; offset -= MEMORY_REQUEST_BYTES)
+      await this.request('memory.write', {
+        address: address + offset,
+        bytes_hex: bytesToHex(bytes.subarray(offset, offset + MEMORY_REQUEST_BYTES)),
+      });
   }
 
   async setValue(address: number, bytes: Uint8Array): Promise<void> {
@@ -729,7 +740,7 @@ export class NativeAdapter implements IDebugAdapter {
   }
 
   async getOPI(offset: number): Promise<number> {
-    const bytes = await this.peek(MEMORY_MAP.opi.baseAddress + offset, 1);
+    const bytes = await this.peek(outputAddress(offset), 1);
     return bytes[0] ?? 0;
   }
 
@@ -768,13 +779,16 @@ export class NativeAdapter implements IDebugAdapter {
 
   async readWatchVariables(variables: WatchVariable[]): Promise<WatchVariable[]> {
     const results: WatchVariable[] = [];
+    let failures = 0;
     for (const variable of variables) {
-      const size = getTypeSize(variable.type, variable.maxLength);
-      const bytes = await this.peek(variable.address, size);
-      results.push({
-        ...variable,
-        value: bytesToValue(bytes, variable.type, variable.bitOffset),
-      });
+      try {
+        const bytes = await this.peek(variable.address, getTypeSize(variable.type, variable.maxLength));
+        results.push({ ...variable, value: bytesToValue(bytes, variable.type, variable.bitOffset) });
+      } catch (error) {
+        failures += 1;
+        if (failures === variables.length) throw error; // no variable could be read
+        results.push({ ...variable, value: undefined });
+      }
     }
     return results;
   }

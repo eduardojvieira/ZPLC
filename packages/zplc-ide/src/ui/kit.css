@@ -329,7 +329,7 @@
   .ui-toggle + .ui-toggle {
     border-left: 1px solid var(--input-border);
   }
-  .ui-toggle:hover:not(:disabled) {
+  .ui-toggle:hover:not(:disabled, [aria-pressed="true"]) {
     background: var(--button-ghost-bg-hover);
   }
   .ui-toggle[aria-pressed="true"] {

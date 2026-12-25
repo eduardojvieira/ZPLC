@@ -135,6 +135,12 @@ export function assertMemoryAccess(address: number, length: number, kind: Access
   if (refusal !== null) throw refusal;
 }
 
+/** The address of byte `offset` of the outputs; an offset past them is refused, although it is an address of the next region. */
+export function outputAddress(offset: number, sizes: RegionSizes = CONTRACT_REGION_SIZES): number {
+  assertMemoryAccess(MEMORY_MAP.opi.baseAddress, offset + 1, 'read', sizes); // from the first output to that one, inside one region
+  return MEMORY_MAP.opi.baseAddress + offset;
+}
+
 /** Whether two addresses are in the same region (a batched read has to stay inside one). */
 export function sameRegion(first: number, second: number, sizes: RegionSizes = CONTRACT_REGION_SIZES): boolean {
   const regions = regionsOf(sizes);

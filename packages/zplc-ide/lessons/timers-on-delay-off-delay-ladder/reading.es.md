@@ -72,7 +72,7 @@ marks:
 caption: TON activa Q solo después de que IN permanece activa durante PT
 ```
 
-Compare los dos diagramas. En ambos, el retardo es exactamente PT. En el TOF se añade después de la bajada de la entrada; en el TON, después de la subida.
+Compare los dos diagramas. En ambos, el retardo es exactamente PT. En el TOF se agrega después de la bajada de la entrada; en el TON, después de la subida.
 
 ## Errores comunes
 
@@ -82,7 +82,7 @@ Compare los dos diagramas. En ambos, el retardo es exactamente PT. En el TOF se 
 - Compartir un temporizador entre dos peldaños. Cada bloque temporizador se declara una vez, con su propio nombre, y se coloca una vez.
 
 > [!WARNING]
-> Un temporizador retrasa una señal en el programa. No hace segura una máquina: no use un temporizador para mantener en marcha una máquina peligrosa después de pedir una parada. Una parada de emergencia se cablea en hardware y nunca depende del programa del PLC.
+> Un temporizador retrasa una señal en el programa. No hace segura una máquina: no use un temporizador para mantener en marcha una máquina peligrosa después de pedir una parada. Un paro de emergencia se cablea en hardware y nunca depende del programa del PLC.
 
 ## Compruébelo usted
 

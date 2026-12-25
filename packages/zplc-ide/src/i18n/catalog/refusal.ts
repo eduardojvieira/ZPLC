@@ -30,6 +30,13 @@ export const refusalEn = {
   'refusal.title.modeChange': 'The target did not change',
   'refusal.title.breakpoints': 'The program will not stop at the breakpoints',
   'refusal.title.deploy': 'ZPLC did not send the program',
+  'refusal.title.deployRefused': 'The board did not take the program',
+  'refusal.deploy.ZPLC_DEVICE_RUNNING':
+    'The program of the board started while the question said that it was stopped. Nothing was sent. Deploy again to stop it.',
+  'refusal.deploy.ZPLC_DEVICE_STOP_FAILED':
+    'The board did not confirm that it stopped, so nothing was sent. Check whether its program is running.',
+  'refusal.deploy.ZPLC_DEVICE_PROGRAM_KEPT': 'The board is stopped and holds the same program as before this deploy.',
+  'refusal.deploy.ZPLC_DEVICE_PROGRAM_REFUSED': 'The board has no program to run.',
   'refusal.deploy.ZPLC_DEVICE_PROJECT_TARGET_MISSING': 'The project has no board. Choose one in the project settings and build again.',
   'refusal.deploy.ZPLC_DEVICE_PROJECT_TARGET_UNKNOWN':
     'This version of ZPLC does not know the board of the project. Choose another board in the project settings.',
@@ -86,6 +93,13 @@ export const refusalEs: Record<keyof typeof refusalEn, string> = {
   'refusal.title.modeChange': 'El destino no cambió',
   'refusal.title.breakpoints': 'El programa no se detendrá en los puntos de interrupción',
   'refusal.title.deploy': 'ZPLC no envió el programa',
+  'refusal.title.deployRefused': 'La placa no aceptó el programa',
+  'refusal.deploy.ZPLC_DEVICE_RUNNING':
+    'El programa de la placa arrancó mientras la pregunta decía que estaba detenido. No se envió nada. Cargue de nuevo para detenerlo.',
+  'refusal.deploy.ZPLC_DEVICE_STOP_FAILED':
+    'La placa no confirmó que se detuvo, así que no se envió nada. Compruebe si su programa está en ejecución.',
+  'refusal.deploy.ZPLC_DEVICE_PROGRAM_KEPT': 'La placa está detenida y tiene el mismo programa que antes de esta carga.',
+  'refusal.deploy.ZPLC_DEVICE_PROGRAM_REFUSED': 'La placa no tiene ningún programa para ejecutar.',
   'refusal.deploy.ZPLC_DEVICE_PROJECT_TARGET_MISSING':
     'El proyecto no tiene placa. Elija una en los ajustes del proyecto y compile de nuevo.',
   'refusal.deploy.ZPLC_DEVICE_PROJECT_TARGET_UNKNOWN':

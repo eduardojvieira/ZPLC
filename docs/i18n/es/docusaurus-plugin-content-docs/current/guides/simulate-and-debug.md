@@ -66,7 +66,7 @@ En la simulación, los puntos de interrupción necesitan un programa con una sol
 
 ## 3. Qué conserva cada control
 
-**Pausar** (F6), **Avanzar un ciclo** (F10) y **Reanudar** (F5) conservan las salidas, los forzados y las variables. **Detener** (Mayús+F5) pone las salidas en cero y borra los forzados. **Reiniciar** (F8) detiene el programa y borra más: las variables vuelven a sus valores iniciales, y **Ejecutar** empieza desde el primer ciclo. La diferencia está en las variables retentivas. En la simulación también vuelven a sus valores iniciales. En una placa se conservan: el runtime las almacena cuando detiene el programa y las restaura ([Qué descarta los valores](./retained-variables.md#3-qué-descarta-los-valores)).
+**Pausar** (F6), **Avanzar un ciclo** (F10) y **Reanudar** (F5) conservan las salidas, los forzados y las variables. **Detener** (Mayús+F5) pone las salidas en cero y borra los forzados. **Restablecer** (F8) detiene el programa y borra más: las variables vuelven a sus valores iniciales, y **Ejecutar** empieza desde el primer ciclo. La diferencia está en las variables retentivas. En la simulación también vuelven a sus valores iniciales. En una placa se conservan: el runtime las almacena cuando detiene el programa y las restaura ([Qué descarta los valores](./retained-variables.md#3-qué-descarta-los-valores)).
 
 [Pausa, reanudación, paso y Stop](../ide/run-and-watch.md#pausa-reanudación-paso-y-stop) tiene la tabla de lo que conserva cada uno, y [la página del planificador](../runtime/scheduler.md#pausa-reanudación-paso-y-parada), las pruebas que la respaldan. En una placa, pausar, avanzar y detener también llevan las salidas físicas a su estado seguro.
 

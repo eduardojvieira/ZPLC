@@ -94,9 +94,12 @@ async function answerWhenAsked(answer: boolean, inspect?: (request: NonNullable<
 
 let unmount: (() => void) | null = null;
 // The notification store is shared by every test file of the run, so what these tests report must not stay in it.
-afterEach(() => {
+const close = () => {
   unmount?.();
   unmount = null;
+};
+afterEach(() => {
+  close();
   useNotifications.setState(useNotifications.getInitialState(), true);
 });
 const open = () => {
@@ -218,6 +221,41 @@ describe('COM-028 and UX-019 the deploy goes through the dialog and nowhere else
     const notice = useNotifications.getState().items.find((item) => item.kind === 'deploy')!;
     expect(notice).toMatchObject({ title: t('notices.deploy.failed'), detail: t('deploy.unconfirmed') });
     expect(`${logs.join(' ')} ${notice.title} ${notice.detail}`).not.toContain(t('refusal.title.deploy'));
+  });
+
+  it('COM-028 passes on whether the dialog said that the board stops, and says what the board holds when it knows', async () => {
+    for (const running of [false, true]) {
+      open();
+      const accepted: unknown[] = [];
+      const { deps } = harness({ running, loadProgram: async (_data, _map, _board, options) => void accepted.push(options) });
+      const flow = performHardwareDeploy(deps);
+      await answerWhenAsked(true);
+      await flow;
+      expect(accepted).toEqual([{ stopAccepted: running }]);
+      close();
+    }
+    // the program was sent, at least in part, in the last two: their title must not say that it was not
+    for (const [code, titleKey] of [
+      [DEVICE_ADMISSION_CODE.RUNNING, 'refusal.title.deploy'],
+      [DEVICE_ADMISSION_CODE.STOP_FAILED, 'refusal.title.deploy'],
+      [DEVICE_ADMISSION_CODE.PROGRAM_KEPT, 'refusal.title.deployRefused'],
+      [DEVICE_ADMISSION_CODE.PROGRAM_REFUSED, 'refusal.title.deployRefused'],
+    ] as const) {
+      open();
+      const { deps, logs } = harness({
+        running: true,
+        loadProgram: async () => {
+          throw new DeviceAdmissionError(code, 'the reason');
+        },
+      });
+      const flow = performHardwareDeploy(deps);
+      await answerWhenAsked(true);
+      await flow;
+      const detail = `${t(`refusal.deploy.${code}`)} (the reason)`;
+      expect(logs.at(-1)).toBe(`error: ${t(titleKey)}. ${detail}`);
+      expect(useNotifications.getState().items.find((item) => item.kind === 'deploy')).toMatchObject({ title: t(titleKey), detail });
+      close();
+    }
   });
 
   it('UX-019 never writes when no dialog can be shown, because nobody was asked', async () => {

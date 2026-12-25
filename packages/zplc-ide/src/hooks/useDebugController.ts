@@ -207,6 +207,16 @@ export function useDebugController(): DebugController {
             source: 'debugger',
           });
         },
+        onSessionLost: () => {
+          if (!isCurrentOwner()) return;
+          useNotifications.getState().report({
+            kind: 'run',
+            status: 'error',
+            title: t('debugger.simulatorLost'),
+            detail: t('debugger.simulatorLostDetail'),
+            details: 'output',
+          });
+        },
         onBreakpointHit: (pc: number, line?: number) => {
           if (!isCurrentOwner()) return;
           const { resolved, message } = describeBreakpointHit(debugMap, pc, line);
@@ -547,7 +557,7 @@ export function useDebugController(): DebugController {
   // =========================================================================
 
   const loadProgram = useCallback(
-    async (bytecode: Uint8Array, newDebugMap?: DebugMap, projectBoard?: string) => {
+    async (bytecode: Uint8Array, newDebugMap?: DebugMap, projectBoard?: string, options?: { stopAccepted?: boolean }) => {
       const currentAdapter = adapterRef.current;
       if (!currentAdapter) {
         throw new Error('No adapter connected');
@@ -575,7 +585,7 @@ export function useDebugController(): DebugController {
       try {
         // Upload bytecode
         if (isHardware) {
-          await connectionManager.deployProgram(bytecode, projectBoard, { trace: logUploadTrace });
+          await connectionManager.deployProgram(bytecode, projectBoard, { ...options, trace: logUploadTrace });
         } else {
           await currentAdapter.loadProgram(bytecode);
         }

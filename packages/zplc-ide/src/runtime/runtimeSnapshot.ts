@@ -129,7 +129,7 @@ export function normalizeSerialRuntimeSnapshot(status: StatusInfo, forceEntries:
       error: status.vm?.error ?? 0,
       name: `Task ${task.id}`,
     })),
-    opi: status.opi,
+    ...(status.opi ? { opi: status.opi } : {}),
     forceEntries,
   };
 }

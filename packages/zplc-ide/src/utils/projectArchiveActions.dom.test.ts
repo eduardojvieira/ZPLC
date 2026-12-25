@@ -46,7 +46,7 @@ describe('exporting the project archive', () => {
 
   it('says why it did not export in Spanish', async () => {
     setLocale('es');
-    expect(await line(undefined)).toBe('Para exportar el archivo del proyecto se necesita la aplicación de escritorio.');
+    expect(await line(undefined)).toBe('Para exportar el proyecto como ZIP se necesita la aplicación de escritorio.');
     expect(await line(done(0), { hasUnsavedChanges: () => true })).toStartWith('Guarde los cambios antes de exportar');
     expect(await line({ ok: false, code: 'denied' })).toBe(
       'Falló la exportación: El sistema operativo denegó el acceso al archivo o a la carpeta.',

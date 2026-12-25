@@ -52,17 +52,12 @@ export type SecondaryView = 'inspector' | 'lesson' | 'assistant';
 interface SecondaryViewState {
   /** The person's choice, valid for the lesson it was made for (a new lesson starts on the lesson); null when nobody chose. */
   choice: { view: SecondaryView; lesson: unknown } | null;
-  /** The compact shell has no room for the secondary sidebar: its current view is offered in place of the primary one. */
-  inPrimary: boolean;
   show: (view: SecondaryView) => void;
-  setInPrimary: (inPrimary: boolean) => void;
 }
 
 export const useSecondaryView = create<SecondaryViewState>((set) => ({
   choice: null,
-  inPrimary: false,
   show: (view) => set({ choice: { view, lesson: useLearnUi.getState().workspace } }),
-  setInPrimary: (inPrimary) => set({ inPrimary }),
 }));
 
 /** The reading asked for last: an older one that ends after it says nothing. */

@@ -45,6 +45,7 @@ import { boardsEn } from './catalog/boards';
 import { statusTextEn } from './catalog/statusText';
 import { u2CommandsEn } from './catalog/u2Commands';
 import { u2TestsEn } from './catalog/u2Tests';
+import { renameEn } from './catalog/rename';
 import { u2FindEn } from './catalog/u2Find';
 import { u2SearchEn } from './catalog/u2Search';
 import { u2ReviewEn } from './catalog/u2Review';
@@ -58,6 +59,7 @@ import { u2PanelEn } from './catalog/u2Panel';
 import { u3GuideEn } from './catalog/u3Guide';
 import { u3LearnEn } from './catalog/u3Learn';
 import { u3ReadingEn } from './catalog/u3Reading';
+import { plantConfigEn } from './catalog/plantConfig';
 import { u3PlantEn } from './catalog/u3Plant';
 import { u3FaceplateEn } from './catalog/u3Faceplate';
 import { forceByteEn } from './catalog/forceByte';
@@ -243,7 +245,7 @@ export const baseEn = {
   'common.save': 'Save',
   'common.discard': 'Discard',
   // Project navigator
-  'explorer.actions': 'Explorer actions',
+  'explorer.actions': 'Project actions',
   'explorer.newFile': 'New file',
   'explorer.newFolder': 'New folder',
   'explorer.refresh': 'Refresh',
@@ -330,9 +332,9 @@ export const baseEn = {
   'connection.link.shell': 'text shell link',
   'deploy.title': 'Deploy to the board?',
   'deploy.description.running':
-    'The board is running a program. Deploy stops it, writes the new one and leaves the board stopped. Run is a separate action. Retained variables keep their values only if the board already had this same build: after a rebuild they start again from their declared values.',
+    'The board is running a program. Deploy stops it, writes the new one and leaves the board stopped. Run is a separate action. Retained variables keep their values only if the board already had this same program. The firmware 2.0.0 and 2.0.1 can also keep them in a changed program: check them after the deploy.',
   'deploy.description.stopped':
-    'Deploy writes the program and leaves the board stopped. Run is a separate action. Retained variables keep their values only if the board already had this same build: after a rebuild they start again from their declared values.',
+    'Deploy writes the program and leaves the board stopped. Run is a separate action. Retained variables keep their values only if the board already had this same program. The firmware 2.0.0 and 2.0.1 can also keep them in a changed program: check them after the deploy.',
   'deploy.action.stopAndDeploy': 'Stop program and deploy',
   'deploy.action.deploy': 'Deploy',
   'deploy.close': 'Close',
@@ -445,6 +447,25 @@ export const baseEn = {
   'menu.closeWindow': 'Close window',
   'menu.minimize': 'Minimize',
   'menu.zoomWindow': 'Zoom',
+  'menu.front': 'Bring all to front',
+  'menu.about': 'About {app}',
+  'menu.services': 'Services',
+  'menu.hide': 'Hide {app}',
+  'menu.hideOthers': 'Hide others',
+  'menu.unhide': 'Show all',
+  'menu.quitApp': 'Quit {app}',
+  // The dialogs of the operating system (electron/main.ts, electron/projectArchiveDialogs.ts)
+  'native.chooseFolder': 'Choose project folder',
+  'native.archive.filter': 'ZPLC project archive',
+  'native.archive.export': 'Export project archive',
+  'native.archive.import': 'Import project archive',
+  'native.archive.folder': 'Choose an empty folder to import the project into',
+  'native.firmware.title': 'Build runtime firmware locally',
+  'native.firmware.cancel': 'Cancel',
+  'native.firmware.build': 'Build locally',
+  'native.firmware.question': 'Build runtime firmware for {board}?',
+  'native.firmware.detail':
+    'This runs west/CMake/Kconfig/Python from the selected checkout on this computer. Only continue if you trust it. It creates and removes a temporary build directory. It does not flash, deploy, connect to hardware, or qualify hardware.',
   'menu.fullScreen': 'Toggle full screen',
   'menu.zoomIn': 'Zoom in',
   'menu.zoomOut': 'Zoom out',
@@ -546,7 +567,7 @@ export const baseEn = {
   'panel.watch.format.time': 'Time',
   'panel.watch.sort': 'Sort by {column}',
   'panel.watch.members': 'Watch one of its members, such as {path}',
-  'panel.watch.prepared.count': '{count} prepared values not written yet',
+  'panel.watch.prepared.count': 'Prepared values not written yet: {count}',
   'panel.watch.prepared.write': 'Write prepared values',
   'panel.watch.prepared.discard': 'Discard prepared',
   'panel.watch.prepared.value': 'prepared {value}',
@@ -557,11 +578,12 @@ export const baseEn = {
   'panel.watch.forceHint.forced': 'Forced until cleared',
   'panel.watch.forceHint.waiting': 'Waiting for the first value of this variable',
   'panel.watch.forceHint.force': 'Force current value',
+  'panel.watch.textTooLong': 'Not written: this STRING holds {max} bytes, and a letter with an accent takes two.',
   'panel.watch.forceChangeUnconfirmed': 'Force change could not be confirmed. Verify the state of the board before operating.',
   'panel.watch.releaseUnconfirmed': 'Force release could not be confirmed. Reconnect and verify before operating.',
   'panel.inspector.empty.title': 'No file selected',
-  'panel.inspector.empty.description': 'Choose a file in the project explorer to see its details.',
-  'panel.inspector.empty.action': 'Show the project explorer',
+  'panel.inspector.empty.description': 'Choose a file in “Project” to see its details.',
+  'panel.inspector.empty.action': 'Show “Project”',
   'panel.tests.empty.title': 'No project folder open',
   'panel.tests.empty.description': 'Workspace tests run against a project folder on disk.',
   'panel.explorer.empty.title': 'The project has no files',
@@ -655,7 +677,7 @@ export const baseEn = {
   'search.placeholder': 'Search the project files',
   'search.matchCase': 'Match case',
   'search.searching': 'Searching…',
-  'search.summary': 'Matches: {count} in {files} files',
+  'search.summary': 'Matches: {count}. Files: {files}.',
   'search.truncated': 'Only the first {count} matches are shown',
   'search.open': 'Open {file} at line {line}',
   'commandBar.palette': 'Command palette',
@@ -713,6 +735,7 @@ export const en = {
   ...statusTextEn,
   ...u2CommandsEn,
   ...u2TestsEn,
+  ...renameEn,
   ...u2FindEn,
   ...u2SearchEn,
   ...u2ReviewEn,
@@ -727,6 +750,7 @@ export const en = {
   ...u3LearnEn,
   ...u3ReadingEn,
   ...u3PlantEn,
+  ...plantConfigEn,
   ...u3FaceplateEn,
   ...forceByteEn,
   ...u3IoModeEn,

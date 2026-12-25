@@ -471,15 +471,16 @@ describe('Check is one action from the Guide (GDE-004)', () => {
 describe('Reflect is listed but locked until a pass or the solution (CRS-017)', () => {
   const last = lesson.stages.length;
   const reflect = () => dom.screen.getByRole('button', { name: new RegExp(`^${dom.t('u3Guide.jump', { n: last })}`) }) as HTMLButtonElement;
-  const text = () => dom.t('u3Guide.reflectLocked');
   const title = () => document.querySelector('[data-guide-stage] h3')!.textContent;
   const reflectTitle = lesson.stages[last - 1]!.title;
+  const text = () => dom.t('u3Guide.reflectLocked', { stage: reflectTitle });
 
   it('CRS-017 locked with no pass and no solution: the list says what opens it; jump and Next refuse it', async () => {
     open();
     const { user } = dom.render(<Guide />);
     expect(reflect().getAttribute('aria-disabled')).toBe('true');
-    expect(reflect().textContent).toContain(dom.t('u3Guide.locked'));
+    expect(reflect().textContent).toBe(String(last));
+    expect(reflect().querySelector('svg')).not.toBeNull();
     expect(document.getElementById(reflect().getAttribute('aria-describedby')!)!.textContent).toBe(text());
     reflect().focus();
     expect(document.activeElement).toBe(reflect());

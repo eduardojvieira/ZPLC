@@ -38,9 +38,11 @@
  *
  *   - before the active record: restore finds the previous program through the active record, or, if that
  *     record is damaged, through the newest COMMITTED slot;
- *   - a half-written slot (some chunks new, some old) is never accepted: its metadata still describes the old
- *     program, the header CRC and the footer of the payload then disagree with it, and the artifact fails its
- *     own CRC-32 and the admission check;
+ *   - a half-written slot (some chunks new, some old) is never accepted: the artifact fails its own CRC-32 and
+ *     the admission check. Its metadata still describes the old program, and the header CRC and the length there
+ *     need not disagree: two programs of one size that end with their build identity share both. So a payload
+ *     written whole, before its metadata, can pass for the program the slot held before; it is a complete
+ *     program that a deploy admitted, and it counts only when the active record or its slot is damaged;
  *   - a PREPARED slot that the active record does not name is not a program;
  *   - an active record that names a PREPARED slot is a deploy whose last metadata write was lost: the slot is
  *     complete (it was read back) and is restored.

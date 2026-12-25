@@ -80,7 +80,7 @@ Desplazar un 1 da la máscara de cualquier bit: `SHL(WORD#1, 3)` dio `16#0008`.
 
 Un `BOOL` no entra en una operación con `WORD` hasta que se convierte. `BOOL_TO_WORD(TRUE)` dio `16#0001`, `BOOL_TO_WORD(FALSE)` dio `16#0000`, y `SHL(BOOL_TO_WORD(TRUE), 3)` dio `16#0008`. La línea `R := W OR TRUE;` se rechaza: "the operator OR takes two BOOL or two bit strings, not a BOOL with a WORD".
 
-ZPLC lee y escribe un bit por su número: `R.1 := TRUE;` en una palabra en `16#0000` dio `16#0002`. No acepta la forma `R.%X1 := TRUE;`: el compilador se detiene con "Expected member name after ., got IO_ADDRESS '%X1'". Un número de bit llega a un solo bit; una máscara puede llegar a varios bits en una operación.
+ZPLC lee y escribe un bit por su número: `R.1 := TRUE;` en una palabra en `16#0000` dio `16#0002`. No acepta la forma `R.%X1 := TRUE;`: el compilador se detiene con "Expected member name after ., got '%X1'". Un número de bit llega a un solo bit; una máscara puede llegar a varios bits en una operación.
 
 ## Ejemplo resuelto
 

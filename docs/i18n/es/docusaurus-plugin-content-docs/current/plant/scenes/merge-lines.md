@@ -1,26 +1,26 @@
 ---
-title: 'Unión de dos líneas'
-sidebar_label: 'Unión de dos líneas'
-description: 'La escena merge-lines: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+title: 'Fusión de dos líneas'
+sidebar_label: 'Fusión de dos líneas'
+description: 'La escena merge-lines: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
 
-# Unión de dos líneas
+# Fusión de dos líneas
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/merge-lines. Do not edit. >>> */}
 
 {/* capture-pending: plant/scenes/merge-lines.png (SR-18) */}
 
-Dos líneas de alimentación cargan tres cajas cada una y se encuentran en una zona de unión. El programa concede la zona a una línea a la vez, primero la línea A. Una concesión termina cuando su caja salió de la zona.
+Dos líneas de alimentación cargan tres cajas cada una y se encuentran en una zona de fusión. El programa concede la zona a una línea a la vez, primero la línea A. Una concesión termina cuando su caja salió de la zona.
 
 ## Qué enseña
 
 Compartir un recurso entre dos solicitantes, de modo que dos cajas nunca coincidan en la zona.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Cinta transportadora | 3 |
 | Emisor de piezas | 2 |
@@ -78,7 +78,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/merge-lines <<< */}
 

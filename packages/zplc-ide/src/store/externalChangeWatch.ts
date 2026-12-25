@@ -10,7 +10,6 @@
  * `tests/` lists the tests again, and one to `scene.json` or `plant-map.json` reloads the plant document; Studio's own
  * scene saves are not taken for outside changes (`plant/persistence/sceneFiles.ts` records them).
  */
-import { create } from 'zustand';
 import { t } from '../i18n';
 import { parseProjectChange } from '../../electron/projectFilesProtocol';
 import { projectRootId } from '../ipc/projectFilesHandles';
@@ -22,45 +21,14 @@ import { planExternalChanges } from './externalChanges';
 import { useProjectSources } from './projectSources';
 import { useIDEStore } from './useIDEStore';
 import { usePlantDocument } from './usePlantDocument';
-import { usePlantEdit } from '../plant/editSession';
+import { answerSceneFile, sceneEditText, sceneEditsOf, takeSceneFromDisk } from '../plant/editSession';
+import { SHOW_OUTPUT } from './consoleEntries';
+import { sameContent } from './diskCheck';
+import { settingsQuestion, unreadableSettings } from './settingsCheck';
 import { clearOwnWrites, forgetOwnWrite, hasOwnWrite, recordOwnWrite, takeOwnWrite } from '../plant/persistence/sceneFiles';
-import type { ZPLCProjectV2 } from '../types';
+import { ask, useExternalConflicts, type ExternalConflict, type ExternalNotice } from './externalConflicts';
 
-export interface ExternalConflict {
-  path: string;
-  name: string;
-  /** The text on disk, or null when the file was deleted. */ disk: string | null;
-  /** For `zplc.json` with unsaved Project Settings: the person's settings as text, and the settings on disk to load. */
-  settings?: { mine: string; config: ZPLCProjectV2 };
-  /** For `scene.json` or `plant-map.json` while the Scene Editor is open on the project's scene: the editor's scene as text. */
-  scene?: { mine: string };
-}
-
-/**
- * A file replaced from outside. `before` is what Studio had, when it knew (`kind: 'file'` only): with it the notice shows
- * what changed and can restore it. A `plant` or `project` notice only names the file.
- */
-export interface ExternalNotice {
-  path: string;
-  name: string;
-  kind: 'file' | 'plant' | 'project';
-  before?: string;
-  after?: string;
-  /** Why the last Restore did not happen, as the notice says it. */
-  error?: string;
-}
-
-/** What "What changed" shows: the text Studio had against the text on disk. */
-export interface ExternalReview {
-  path: string;
-  name: string;
-  before: string;
-  after: string;
-}
-
-export const useExternalConflicts = create<{ conflicts: ExternalConflict[]; notices: ExternalNotice[]; review: ExternalReview | null }>(
-  () => ({ conflicts: [], notices: [], review: null }),
-);
+export { useExternalConflicts, type ExternalConflict, type ExternalNotice, type ExternalReview } from './externalConflicts';
 const NOTICE_LIMIT = 8;
 
 const setConflicts = (update: (previous: ExternalConflict[]) => ExternalConflict[]) =>
@@ -252,11 +220,14 @@ export function resolveConflict(path: string, choice: 'mine' | 'disk'): void {
   const state = useIDEStore.getState();
   const file = [...state.loadedFiles.values()].find((candidate) => candidate.path === path);
   setConflicts((previous) => previous.filter((item) => item.path !== path));
+  // Each version keeps the text it may go over (RB-14). That of the settings was noted when the question read the file.
   if (conflict.scene) {
-    // Loading from disk ends the editing session and reads the scene again; keeping leaves the editor as it is.
-    if (choice === 'disk') {
-      usePlantEdit.getState().end();
-      usePlantDocument.getState().notifyExternalPlantChange();
+    if (conflict.disk !== null) answerSceneFile(path, conflict.disk, choice);
+    // Loading drops the unsaved edits of this file and reads it again; keeping leaves them as they are.
+    if (choice === 'disk' && conflict.disk !== null) {
+      takeSceneFromDisk(path, conflict.disk);
+      // The question about the other file of the scene goes with the last edit it was about.
+      setConflicts((previous) => previous.filter((item) => !item.scene || sceneEditText(item.path) !== undefined));
     }
     return;
   }
@@ -295,16 +266,17 @@ async function reloadProjectConfig(): Promise<void> {
   if (!before.directoryHandle || !before.projectConfig) return;
   const read = await readProjectConfig(before.directoryHandle);
   const state = useIDEStore.getState();
-  if (read.kind !== 'valid' || state.projectSession !== before.projectSession || state.directoryHandle !== before.directoryHandle) return;
+  if (state.projectSession !== before.projectSession || state.directoryHandle !== before.directoryHandle || read.kind === 'missing') return;
+  if (read.kind === 'invalid') {
+    const message = unreadableSettings(read);
+    state.addConsoleEntry({ type: 'error', message, source: 'system' });
+    useIDEStore.setState(SHOW_OUTPUT);
+    announce(message, 'assertive');
+    return;
+  }
   if (JSON.stringify(read.config) === JSON.stringify(state.projectConfig)) return;
   if (state.projectConfigDirty) {
-    const conflict: ExternalConflict = {
-      path: 'zplc.json',
-      name: 'zplc.json',
-      disk: JSON.stringify(read.config, null, 2),
-      settings: { mine: JSON.stringify(state.projectConfig, null, 2), config: read.config },
-    };
-    setConflicts((previous) => [...previous.filter((item) => item.path !== 'zplc.json'), conflict]);
+    ask(settingsQuestion(state.projectConfig!, read.config));
     return;
   }
   useIDEStore.setState({ projectConfig: read.config, projectName: read.config.name });
@@ -356,14 +328,6 @@ async function ownWritesIn(paths: readonly string[]): Promise<Set<string>> {
   return own;
 }
 
-/** The person's version of a scene file being edited in the Scene Editor on the project's scene, as a save would write it. */
-function editedSceneText(path: string): string | undefined {
-  const { editor, mapEditor, sceneRef } = usePlantEdit.getState();
-  if (!editor || sceneRef !== 'project') return undefined;
-  if (path === 'scene.json') return `${JSON.stringify(editor.toFile(), null, 2)}\n`;
-  return mapEditor ? JSON.stringify(mapEditor.map()) : undefined;
-}
-
 /** What one batch of changes made outside Studio does to the open project. */
 export async function followExternalChange(change: { paths: readonly string[]; overflow: boolean }): Promise<void> {
   const { paths, overflow } = change;
@@ -383,15 +347,25 @@ export async function followExternalChange(change: { paths: readonly string[]; o
   const scenes = overflow ? [...SCENE_FILES] : paths.filter((path) => SCENE_FILES.has(path));
   const conflicted = new Set(useExternalConflicts.getState().conflicts.map((conflict) => conflict.path));
   // An open scene file with unsaved changes is asked about already.
-  const followed = scenes.filter((path) => !own.has(path) && !conflicted.has(path));
+  let followed = scenes.filter((path) => !own.has(path) && !conflicted.has(path));
+  if (followed.includes('plant-map.json') && sceneEditsOf('plant-map.json') && sceneEditText('plant-map.json') === undefined) {
+    // The scene has unsaved edits and no map of its own, or one that could not be read: it takes the one on disk.
+    const disk = await readProjectText('plant-map.json');
+    if (disk !== undefined) {
+      takeSceneFromDisk('plant-map.json', disk ?? '');
+      addNotice({ path: 'plant-map.json', name: 'plant-map.json', kind: 'plant' });
+      followed = followed.filter((path) => path !== 'plant-map.json');
+    }
+  }
   if (followed.length === 0) return;
-  const edited = followed.map((path) => ({ path, mine: editedSceneText(path) }));
+  const edited = followed.map((path) => ({ path, mine: sceneEditText(path) }));
   if (edited.some((item) => item.mine !== undefined)) {
-    // The Scene Editor holds the person's version of the project's scene: they choose, and nothing is dropped (§5.2 gap 3a).
+    // The person has an unsaved version of the project's scene: they choose, and nothing is dropped (§5.2 gap 3a, R4-15).
     const asked: ExternalConflict[] = [];
     for (const { path, mine } of edited) {
       const disk = await readProjectText(path);
-      if (mine !== undefined && typeof disk === 'string' && disk !== mine) asked.push({ path, name: path, disk, scene: { mine } });
+      if (mine !== undefined && typeof disk === 'string' && !sameContent(disk, mine))
+        asked.push({ path, name: path, disk, scene: { mine } });
     }
     setConflicts((previous) => [...previous.filter((item) => !asked.some((next) => next.path === item.path)), ...asked]);
     return;

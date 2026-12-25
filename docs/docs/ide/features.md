@@ -40,7 +40,7 @@ An activity rail and a primary sidebar on the left hold the project navigator, s
 
 ## Layout, navigator and configuration editors
 
-From the top, the window has the application menu, the command bar (save, build, the target selector, the run controls, the project name, and the buttons of the Inspector, the command palette and **Project settings**), the status line, and then side by side the **activity rail**, the **primary sidebar**, the **editor area** over the **results panel**, and the **secondary sidebar**.
+From the top, the window has the application menu, the command bar (save, build, the target selector, the run controls, the project name, and the buttons of the Inspector, the command palette and the **Preferences**), the status line, and then side by side the **activity rail**, the **primary sidebar**, the **editor area** over the **results panel**, and the **secondary sidebar**.
 
 - **Activity rail.** Project, Search, Tests, Plant and Learn. Choosing one swaps the primary sidebar; the chosen one is marked by a bar at its edge and a filled button, not by colour alone. Tests also shows the Test results tab of the results panel, and Learn also opens the Learn home over the editor area.
 - **Primary sidebar.** Project shows the navigator, Search finds text and references in the project ([Search and references](./find-and-references.md)), Tests lists the tests of the project and runs them ([Tests and results](./tests.md)), Plant lists the scene and its signals ([The plant in the workbench](../plant/workspace.md)), and Learn shows the course outline while no lesson is open ([The lesson guide](../learn/guide.md)).
@@ -60,7 +60,7 @@ In the Objects mode, the header of each group of the project's objects has a **N
 
 ### Configuration editors
 
-**Tasks**, **I/O mapping**, **Network**, **Communication** and **Target** each open as a tab of the editor area, from the navigator, from the palette or from **Project settings**. All the tabs edit one document, `zplc.json`: **Save configuration** writes it, and closing the last tab that shows it with unsaved edits asks whether to save, discard or keep editing. **Project settings**, from the root of the navigator or the command bar, keeps the project metadata. It holds only what belongs to the project: theme, density and language are in [Preferences](./preferences.md).
+**Tasks**, **I/O mapping**, **Network**, **Communication** and **Target** each open as a tab of the editor area, from the navigator, from the palette or from **Project settings**. All the tabs edit one document, `zplc.json`: **Save configuration** writes it, and closing the last tab that shows it with unsaved edits asks whether to save, discard or keep editing. **Project settings**, from the button at the root of the navigator or from the palette, keeps the project metadata. It holds only what belongs to the project: theme, density and language are in [Preferences](./preferences.md).
 
 ### Search
 
@@ -72,7 +72,7 @@ Each separator between two regions lights up under the pointer, fills while you 
 
 ### Window sizes
 
-The main path (open a project, edit, build, simulate, watch) fits a window of 1366 by 768 pixels with no clipped control. The window can be as small as 1024 by 768: at 1100 pixels wide or less the rail shows icons only, the secondary sidebar hides itself and a switch at the top of the primary sidebar shows its views there, and the theme, settings and shortcut commands move into the **More commands** menu of the command bar.
+The main path (open a project, edit, build, simulate, watch) fits a window of 1366 by 768 pixels with no clipped control. The window can be as small as 1024 by 768: at 1100 pixels wide or less the rail shows icons only, the secondary sidebar hides itself and a switch at the top of the primary sidebar shows its views there (an open lesson goes there by itself), and the theme, settings and shortcut commands move into the **More commands** menu of the command bar.
 
 **Reset the layout** (command palette) puts the regions back as they were at the first start: the sidebars and their sizes, the results panel open on Output, and one group in the editor area. It then says "The layout is back to its defaults. Your preferences and files were not changed."
 

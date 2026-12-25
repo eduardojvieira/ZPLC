@@ -22,7 +22,7 @@ En Windows puede leer esta lección y escribir su programa, pero no comprobarlo:
 - Nivel: Avanzado
 - Tiempo estimado: 25 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [structures-arrays-call-panel](./structures-arrays-call-panel.md)

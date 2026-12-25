@@ -7,7 +7,7 @@
 import { t } from '../i18n';
 import type { DebugMap } from '../compiler';
 import { DeviceAdmissionError } from '../runtime/deviceHandshake';
-import { deployRefusalText } from '../runtime/refusalText';
+import { deployRefusalText, deployRefusalTitle } from '../runtime/refusalText';
 import { useDeployedProgram } from '../store/deployedProgram';
 import { useNotifications } from '../store/notifications';
 import { confirmDeploy, showDeployRefusal } from './deployConfirm';
@@ -29,7 +29,8 @@ export interface DeployDeps {
   compilerRunId: () => number;
   compileRevision: () => number;
   systemInfo: () => unknown;
-  loadProgram: (data: Uint8Array, debugMap: DebugMap, board?: string) => Promise<void>;
+  /** `stopAccepted`: the dialog that the person accepted said that the PLC is running and that the deploy stops it. */
+  loadProgram: (data: Uint8Array, debugMap: DebugMap, board: string | undefined, options: { stopAccepted: boolean }) => Promise<void>;
   setProgramLoadState: (state: LoadState) => void;
   log: (entry: { type: 'info' | 'success' | 'warning' | 'error'; message: string; source: 'runtime' }) => void;
 }
@@ -88,7 +89,7 @@ export async function performHardwareDeploy(deps: DeployDeps): Promise<void> {
     programSendStarted = true;
     deployOperation = notices.begin({ kind: 'deploy', title: t('notices.deploy.running'), detail: description, details: 'output' });
     useDeployedProgram.getState().clear(); // LRN-023: the board may no longer hold the program a hash names
-    await deps.loadProgram(dataToUpload, result.debugMap, started.board);
+    await deps.loadProgram(dataToUpload, result.debugMap, started.board, { stopAccepted: deps.running });
     void useDeployedProgram.getState().publish(dataToUpload);
     if (
       nextProgramLoadStateAfterDeploy(deployedRevision, deps.compileRevision(), deployedCompilerRunId, deps.compilerRunId()) ===
@@ -113,11 +114,12 @@ export async function performHardwareDeploy(deps: DeployDeps): Promise<void> {
     const unconfirmed = programSendStarted && denied === null;
     deps.setProgramLoadState(PROGRAM_LOAD_STATE.EMPTY);
     const failure = unconfirmed ? t('deploy.unconfirmed') : (denied ?? t('deploy.preflightFailed'));
-    log({ type: 'error', message: unconfirmed ? failure : `${t('refusal.title.deploy')}. ${failure}`, source: 'runtime' });
+    const title = t(error instanceof DeviceAdmissionError ? deployRefusalTitle(error) : 'refusal.title.deploy');
+    log({ type: 'error', message: unconfirmed ? failure : `${title}. ${failure}`, source: 'runtime' });
     const refusal = {
       kind: 'deploy' as const,
       status: 'error' as const,
-      title: t(unconfirmed ? 'notices.deploy.failed' : 'refusal.title.deploy'),
+      title: unconfirmed ? t('notices.deploy.failed') : title,
       detail: failure,
       details: 'output' as const,
     };

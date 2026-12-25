@@ -1,4 +1,6 @@
 import { transpileToST } from '../compiler';
+import { currentLocale, t } from '../i18n';
+import { compilerMessageText } from '../langsvc/compilerMessageText';
 import type { FileLanguage } from '../types';
 
 type Report = (entry: { type: 'error'; message: string; source: 'transpiler' }) => void;
@@ -12,12 +14,18 @@ export function generateStructuredText(file: { language: FileLanguage; content: 
   try {
     const result = transpileToST(file.content, file.language);
     if (!result.success) {
-      result.errors.forEach((message) => report({ type: 'error', message, source: 'transpiler' }));
+      result.errors.forEach((message) =>
+        report({ type: 'error', message: compilerMessageText(message, currentLocale(), 'TRANSLATION_FAILED'), source: 'transpiler' }),
+      );
       return null;
     }
     return result.source;
   } catch (e) {
-    report({ type: 'error', message: `Transpiler error: ${e instanceof Error ? e.message : String(e)}`, source: 'transpiler' });
+    report({
+      type: 'error',
+      message: t('toolbarMsg.transpilerError', { reason: e instanceof Error ? e.message : String(e) }),
+      source: 'transpiler',
+    });
     return null;
   }
 }

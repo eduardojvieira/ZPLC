@@ -20,7 +20,7 @@ Cablee el lazo de nivel de un tanque como un diagrama de bloques de función: un
 - Nivel: Avanzado
 - Tiempo estimado: 40 minutos
 - Lenguajes: FBD
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Control de nivel de un tanque](../../plant/scenes/tank-level-control.md)
 - Requisitos previos: [plant-tank-pid](./plant-tank-pid.md)
@@ -28,7 +28,7 @@ Cablee el lazo de nivel de un tanque como un diagrama de bloques de función: un
 ## Objetivos
 
 - Cablee un bloque de función PID_Compact en un diagrama: consigna, variable de proceso, ganancias, tiempo de ciclo y límites de salida a la izquierda, la salida a la derecha.
-- Siga un valor por el diagrama, desde el número entero bruto del nivel hasta metros y de ahí a la válvula de entrada.
+- Siga un valor por el diagrama, desde el número entero crudo del nivel hasta metros y de ahí a la válvula de entrada.
 
 ## Etapas
 

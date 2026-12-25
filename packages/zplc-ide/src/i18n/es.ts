@@ -46,6 +46,7 @@ import { boardsEs } from './catalog/boards';
 import { statusTextEs } from './catalog/statusText';
 import { u2CommandsEs } from './catalog/u2Commands';
 import { u2TestsEs } from './catalog/u2Tests';
+import { renameEs } from './catalog/rename';
 import { u2FindEs } from './catalog/u2Find';
 import { u2SearchEs } from './catalog/u2Search';
 import { u2ReviewEs } from './catalog/u2Review';
@@ -59,6 +60,7 @@ import { u2PanelEs } from './catalog/u2Panel';
 import { u3GuideEs } from './catalog/u3Guide';
 import { u3LearnEs } from './catalog/u3Learn';
 import { u3ReadingEs } from './catalog/u3Reading';
+import { plantConfigEs } from './catalog/plantConfig';
 import { u3PlantEs } from './catalog/u3Plant';
 import { u3FaceplateEs } from './catalog/u3Faceplate';
 import { forceByteEs } from './catalog/forceByte';
@@ -224,10 +226,10 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'toolbar.run.text': 'Ejecutar',
   'toolbar.step.label': 'Avanzar un ciclo',
   'toolbar.stop.label': 'Detener',
-  'toolbar.reset.label': 'Reiniciar el runtime',
-  'toolbar.reset.title': 'Reiniciar',
+  'toolbar.reset.label': 'Restablecer el runtime',
+  'toolbar.reset.title': 'Restablecer',
   'toolbar.reset.simulation':
-    'Reiniciar: el programa empieza de nuevo desde sus valores declarados y la simulación borra las variables retenidas. Detener las conserva.',
+    'Restablecer: el programa empieza de nuevo desde sus valores declarados y la simulación borra las variables retenidas. Detener las conserva.',
   'toolbar.theme.label': 'Opciones de tema',
   'toolbar.theme.title': 'Tema: {theme}',
   'toolbar.theme.use': 'Usar el tema {theme}',
@@ -244,7 +246,7 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'common.save': 'Guardar',
   'common.discard': 'Descartar',
   // Project navigator
-  'explorer.actions': 'Acciones del explorador',
+  'explorer.actions': 'Acciones del proyecto',
   'explorer.newFile': 'Nuevo archivo',
   'explorer.newFolder': 'Nueva carpeta',
   'explorer.refresh': 'Actualizar',
@@ -281,10 +283,10 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'confirm.stop.title': '¿Detener el programa de la placa?',
   'confirm.stop.description': 'El programa se detiene y cada salida pasa a su valor seguro. Ejecutar lo inicia de nuevo.',
   'confirm.stop.action': 'Detener programa',
-  'confirm.reset.title': '¿Reiniciar el programa de la placa?',
+  'confirm.reset.title': '¿Restablecer el programa de la placa?',
   'confirm.reset.description':
     'El programa se detiene y espera “Ejecutar”. Su primer ciclo después de eso pone los valores declarados. La placa conserva las variables retenidas: las guarda y las restaura. Después de una falla, restaura las últimas guardadas antes de la falla.',
-  'confirm.reset.action': 'Reiniciar programa',
+  'confirm.reset.action': 'Restablecer programa',
   'confirm.force.title': '¿Forzar {name}?',
   'confirm.force.description': 'La placa mantiene {name} en {value} hasta que se libere el forzado, sin importar lo que haga el programa.',
   'confirm.force.action': 'Forzar variable',
@@ -332,9 +334,9 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'connection.link.shell': 'enlace de shell de texto',
   'deploy.title': '¿Cargar en la placa?',
   'deploy.description.running':
-    'La placa está ejecutando un programa. La carga lo detiene, escribe el nuevo y deja la placa detenida. Ejecutar es una acción aparte. Las variables retenidas conservan sus valores solo si la placa ya tenía esta misma compilación: tras recompilar vuelven a sus valores declarados.',
+    'La placa está ejecutando un programa. La carga lo detiene, escribe el nuevo y deja la placa detenida. Ejecutar es una acción aparte. Las variables retenidas conservan sus valores solo si la placa ya tenía este mismo programa. El firmware 2.0.0 y el 2.0.1 también pueden conservarlos en un programa que cambió: compruébelos después de la carga.',
   'deploy.description.stopped':
-    'La carga escribe el programa y deja la placa detenida. Ejecutar es una acción aparte. Las variables retenidas conservan sus valores solo si la placa ya tenía esta misma compilación: tras recompilar vuelven a sus valores declarados.',
+    'La carga escribe el programa y deja la placa detenida. Ejecutar es una acción aparte. Las variables retenidas conservan sus valores solo si la placa ya tenía este mismo programa. El firmware 2.0.0 y el 2.0.1 también pueden conservarlos en un programa que cambió: compruébelos después de la carga.',
   'deploy.action.stopAndDeploy': 'Detener programa y cargar',
   'deploy.action.deploy': 'Cargar',
   'deploy.close': 'Cerrar',
@@ -383,7 +385,7 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'deploy.safe.off': 'apagada',
   'deploy.transfer.framed':
     'Los fragmentos se envían en orden. La placa informa el tamaño y el CRC-32 de lo que guarda, y deben coincidir con lo anunciado.',
-  'deploy.transfer.shell': 'Este firmware usa la shell de texto anterior. La placa responde cada línea y el programa no se lee de vuelta.',
+  'deploy.transfer.shell': 'Este firmware usa el shell de texto anterior. La placa responde cada línea y el programa no se lee de vuelta.',
   'status.label': 'Estado operativo',
   'status.mode': 'Modo',
   'status.debug': 'Depuración',
@@ -394,7 +396,7 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'status.cycles': 'ciclos',
   'status.taskInterval': 'intervalo de tarea',
   'status.tasks': 'tareas',
-  'status.overruns': 'sobrepasos',
+  'status.overruns': 'ciclos excedidos',
   // Notifications
   'panel.output': 'Salida',
   'panel.problems': 'Problemas',
@@ -410,7 +412,7 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   // Recovery of unsaved work
   'recovery.title': 'Recuperar cambios sin guardar',
   'recovery.intro': `${PRODUCT_NAME} no se cerró correctamente la última vez. Estos archivos tenían cambios sin guardar. Restaurar devuelve los cambios al editor, todavía sin guardar; Descartar los elimina.`,
-  'recovery.keptAt': '{path} · conservado a las {time}',
+  'recovery.keptAt': '{path} · conservado hoy, {time}',
   'recovery.keptOn': '{path} · conservado el {date}',
   'recovery.discardLabel': 'Descartar {name}',
   'recovery.restore': 'Restaurar',
@@ -448,6 +450,25 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'menu.closeWindow': 'Cerrar la ventana',
   'menu.minimize': 'Minimizar',
   'menu.zoomWindow': 'Ampliar',
+  'menu.front': 'Traer todo al frente',
+  'menu.about': 'Acerca de {app}',
+  'menu.services': 'Servicios',
+  'menu.hide': 'Ocultar {app}',
+  'menu.hideOthers': 'Ocultar los demás',
+  'menu.unhide': 'Mostrar todo',
+  'menu.quitApp': 'Salir de {app}',
+  // Los diálogos del sistema operativo (electron/main.ts, electron/projectArchiveDialogs.ts)
+  'native.chooseFolder': 'Elegir la carpeta del proyecto',
+  'native.archive.filter': 'Proyecto de ZPLC en ZIP',
+  'native.archive.export': 'Exportar el proyecto como ZIP',
+  'native.archive.import': 'Importar un proyecto en ZIP',
+  'native.archive.folder': 'Elegir una carpeta vacía para importar el proyecto',
+  'native.firmware.title': 'Compilar el firmware del runtime en este equipo',
+  'native.firmware.cancel': 'Cancelar',
+  'native.firmware.build': 'Compilar en este equipo',
+  'native.firmware.question': '¿Compilar el firmware del runtime para {board}?',
+  'native.firmware.detail':
+    'Esto ejecuta west, CMake, Kconfig y Python en este equipo desde la copia de trabajo elegida. Continúe solo si confía en ella. Crea y elimina una carpeta de compilación temporal. No graba, no carga programas, no se conecta al hardware ni prueba que el hardware funcione.',
   'menu.fullScreen': 'Alternar pantalla completa',
   'menu.zoomIn': 'Acercar',
   'menu.zoomOut': 'Alejar',
@@ -480,14 +501,14 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'command.file.save': 'Guardar',
   'command.file.open': 'Abrir proyecto…',
   'command.file.new': 'Nuevo proyecto…',
-  'command.file.export': 'Exportar el archivo del proyecto…',
+  'command.file.export': 'Exportar el proyecto como ZIP…',
   'command.view.commandPalette': 'Paleta de comandos…',
   'command.view.toggleConsole': 'Mostrar u ocultar el panel de resultados',
   'command.view.output': 'Mostrar la salida',
   'command.view.problems': 'Mostrar los problemas',
   'command.view.tests': 'Mostrar las pruebas',
   'command.view.trace': 'Mostrar la traza',
-  'command.view.watch': 'Mostrar las variables vigiladas',
+  'command.view.watch': 'Mostrar “Observación”',
   'command.view.themeLight': 'Usar el tema claro',
   'command.view.themeDark': 'Usar el tema oscuro',
   'command.view.themeHighContrast': 'Usar el tema de alto contraste',
@@ -506,7 +527,7 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'command.debug.pause': 'Pausar',
   'command.debug.stop': 'Detener',
   'command.debug.step': 'Avanzar un ciclo',
-  'command.debug.reset': 'Reiniciar el runtime',
+  'command.debug.reset': 'Restablecer el runtime',
   'command.debug.liveValues': 'Alternar los valores en vivo en el editor',
   'command.help.shortcuts': 'Atajos de teclado',
   'shortcut.key.ctrl': 'Ctrl',
@@ -534,7 +555,7 @@ const baseEs: Record<keyof typeof baseEn, string> = {
     'Los archivos cambiaron fuera de ZPLC después de la última compilación. Compile de nuevo para ver sus problemas.',
   'panel.trace.empty.title': 'Aún no hay muestras de traza',
   'panel.trace.empty.description': '«{step}» recoge muestras de traza después de «{run}» y luego «{pause}».',
-  'panel.watch.empty.title': 'No hay variables vigiladas',
+  'panel.watch.empty.title': 'No hay variables en “Observación”',
   'panel.watch.empty.description': 'Agregue una variable para seguir su valor mientras el programa se ejecuta.',
   'panel.watch.empty.action': 'Agregar una variable',
   'panel.watch.col.name': 'Nombre',
@@ -550,7 +571,7 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'panel.watch.format.time': 'Tiempo',
   'panel.watch.sort': 'Ordenar por {column}',
   'panel.watch.members': 'Observe uno de sus miembros, como {path}',
-  'panel.watch.prepared.count': '{count} valores preparados sin escribir',
+  'panel.watch.prepared.count': 'Valores preparados sin escribir: {count}',
   'panel.watch.prepared.write': 'Escribir los valores preparados',
   'panel.watch.prepared.discard': 'Descartar lo preparado',
   'panel.watch.prepared.value': 'preparado {value}',
@@ -561,16 +582,17 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'panel.watch.forceHint.forced': 'Forzado hasta que se libere',
   'panel.watch.forceHint.waiting': 'Esperando el primer valor de esta variable',
   'panel.watch.forceHint.force': 'Forzar el valor actual',
+  'panel.watch.textTooLong': 'No se escribió: este STRING admite {max} bytes, y una letra con acento ocupa dos.',
   'panel.watch.forceChangeUnconfirmed': 'No se pudo confirmar el cambio del forzado. Verifique el estado de la placa antes de operar.',
   'panel.watch.releaseUnconfirmed': 'No se pudo confirmar la liberación de los forzados. Vuelva a conectar y verifique antes de operar.',
   'panel.inspector.empty.title': 'Ningún archivo seleccionado',
-  'panel.inspector.empty.description': 'Elija un archivo en el explorador del proyecto para ver sus detalles.',
-  'panel.inspector.empty.action': 'Mostrar el explorador del proyecto',
+  'panel.inspector.empty.description': 'Elija un archivo en “Proyecto” para ver sus detalles.',
+  'panel.inspector.empty.action': 'Mostrar “Proyecto”',
   'panel.tests.empty.title': 'No hay una carpeta de proyecto abierta',
   'panel.tests.empty.description': 'Las pruebas del espacio de trabajo se ejecutan sobre una carpeta de proyecto en el disco.',
   'panel.explorer.empty.title': 'El proyecto no tiene archivos',
   'panel.explorer.empty.description': 'Cree un archivo de programa para comenzar.',
-  'app.workbenchFailedTitle': 'No se pudo cargar el banco de trabajo',
+  'app.workbenchFailedTitle': 'No se pudo cargar el área de trabajo',
   'welcome.group.first-steps.title': 'Primeros pasos',
   'welcome.group.first-steps.blurb': 'Una idea en cada uno. Comience aquí.',
   'welcome.group.motors.title': 'Motores y variadores',
@@ -660,7 +682,7 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'search.placeholder': 'Buscar en el proyecto',
   'search.matchCase': 'Distinguir mayúsculas',
   'search.searching': 'Buscando…',
-  'search.summary': 'Coincidencias: {count} en {files} archivos',
+  'search.summary': 'Coincidencias: {count}. Archivos: {files}.',
   'search.truncated': 'Solo se muestran las primeras {count} coincidencias',
   'search.open': 'Abrir {file} en la línea {line}',
   'commandBar.palette': 'Paleta de comandos',
@@ -717,6 +739,7 @@ export const es: Record<MessageKey, string> = {
   ...statusTextEs,
   ...u2CommandsEs,
   ...u2TestsEs,
+  ...renameEs,
   ...u2FindEs,
   ...u2SearchEs,
   ...u2ReviewEs,
@@ -731,6 +754,7 @@ export const es: Record<MessageKey, string> = {
   ...u3LearnEs,
   ...u3ReadingEs,
   ...u3PlantEs,
+  ...plantConfigEs,
   ...u3FaceplateEs,
   ...forceByteEs,
   ...u3IoModeEs,

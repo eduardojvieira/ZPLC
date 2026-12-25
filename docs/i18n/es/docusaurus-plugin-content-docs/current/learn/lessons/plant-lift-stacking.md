@@ -20,7 +20,7 @@ Lleve un cajón a un elevador, alimente cinco piezas dentro de él una por una y
 - Nivel: Avanzado
 - Tiempo estimado: 45 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Elevador con apilado](../../plant/scenes/lift-stacking.md)
 - Requisitos previos: [plant-counted-queue](./plant-counted-queue.md)

@@ -3,7 +3,8 @@
  * and its proposed value. Each is checked against the project and offered only when it can run; nothing runs until the person clicks it.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { useT } from '../../i18n';
+import { useT, type MessageKey } from '../../i18n';
+import { translate } from '../../i18n/translate';
 import type { AiProposal } from '../../ai/proposals';
 import { useAppSettings } from '../../store/useAppSettings';
 import { useIDEStore } from '../../store/useIDEStore';
@@ -11,8 +12,28 @@ import { Button } from '../../ui';
 import { checkProposals, runProposal, type ProposalCheck } from './editorProposals';
 import { liveDeps } from './liveDeps';
 
+/** The values of the settings, as their controls in Preferences name them; a size is its number. */
+const VALUE_KEYS: Readonly<Record<string, MessageKey>> = {
+  light: 'theme.light',
+  dark: 'theme.dark',
+  'high-contrast': 'theme.highContrast',
+  system: 'theme.system',
+  auto: 'preferences.language.auto',
+  en: 'preferences.language.en',
+  es: 'preferences.language.es',
+  comfortable: 'preferences.density.comfortable',
+  compact: 'preferences.density.compact',
+};
+
 export function AgentProposals({ proposals }: { proposals: readonly AiProposal[] }) {
-  const { t } = useT();
+  const { t, locale } = useT();
+  const settingValue = useCallback(
+    (value: string | number): string => {
+      const key = VALUE_KEYS[value];
+      return key ? translate(locale, key) : String(value);
+    },
+    [locale],
+  );
   const theme = useIDEStore((state) => state.theme);
   const settings = useAppSettings((state) => state.settings);
   const [checks, setChecks] = useState<ProposalCheck[]>([]);
@@ -54,11 +75,11 @@ export function AgentProposals({ proposals }: { proposals: readonly AiProposal[]
                   : proposal.name === 'editorFontSize'
                     ? t('console.settingFontSize')
                     : t('console.settingTabSize');
-          return t('console.proposalSetting', { setting: name, value: String(proposal.value) });
+          return t('console.proposalSetting', { setting: name, value: settingValue(proposal.value) });
         }
       }
     },
-    [t],
+    [t, settingValue],
   );
   const reason = (check: ProposalCheck): string =>
     check.state === 'missing-file'
@@ -97,7 +118,7 @@ export function AgentProposals({ proposals }: { proposals: readonly AiProposal[]
               {label(check.proposal)}
             </Button>
             {check.state === 'ready' && check.current !== undefined && (
-              <span className="text-[var(--color-surface-400)]">{t('console.proposalNow', { value: String(check.current) })}</span>
+              <span className="text-[var(--color-surface-400)]">{t('console.proposalNow', { value: settingValue(check.current) })}</span>
             )}
             {check.state !== 'ready' && <span className="text-[var(--color-accent-yellow)]">{reason(check)}</span>}
           </li>

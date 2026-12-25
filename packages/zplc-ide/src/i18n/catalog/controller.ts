@@ -58,6 +58,7 @@ export const controllerEn = {
   'controller.opiSize': 'OPI size',
   'controller.iOPreview': 'I/O preview',
   'controller.opiFirst8Bytes': 'OPI (first 8 bytes):',
+  'controller.outputsNotRead': 'The outputs could not be read from the board.',
   'controller.updated': 'Updated {value}',
 } as const;
 
@@ -120,5 +121,6 @@ export const controllerEs: Record<keyof typeof controllerEn, string> = {
   'controller.opiSize': 'Tamaño de OPI',
   'controller.iOPreview': 'Vista previa de E/S',
   'controller.opiFirst8Bytes': 'OPI (primeros 8 bytes):',
+  'controller.outputsNotRead': 'No se pudieron leer las salidas de la placa.',
   'controller.updated': 'Actualizado {value}',
 };

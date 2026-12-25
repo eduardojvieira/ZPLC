@@ -60,7 +60,7 @@ function Detail({ label, value, numeric = false }: { label: string; value: strin
 
 /** Persistent, read-only operational truth for the current project session. */
 export function OperationalStatusBar({ mode, adapterType, connected, status, connecting, faulted, notices }: OperationalStatusBarProps) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const isProjectOpen = useIDEStore((state) => state.isProjectOpen);
   const projectConfig = useIDEStore((state) => state.projectConfig);
   const controllerInfo = useIDEStore((state) => state.controllerInfo);
@@ -124,7 +124,7 @@ export function OperationalStatusBar({ mode, adapterType, connected, status, con
     { label: t('studio.status.detail.runtime'), value: presentation.runtime },
     {
       label: t('studio.status.detail.cycles'),
-      value: presentation.cycles?.toLocaleString() ?? none,
+      value: presentation.cycles?.toLocaleString(locale) ?? none,
       numeric: presentation.cycles !== undefined,
     },
     {
@@ -213,7 +213,7 @@ export function OperationalStatusView({
   ioMode?: IoModeStatus;
   notices?: ReactNode;
 }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   return (
     <section
       aria-label={t('status.label')}
@@ -245,14 +245,14 @@ export function OperationalStatusView({
                 )}
               </span>
               {presentation.taskIntervalMs !== undefined && (
-                <Detail label={t('studio.status.interval')} value={`${presentation.taskIntervalMs.toLocaleString()} ms`} numeric />
+                <Detail label={t('studio.status.interval')} value={`${presentation.taskIntervalMs.toLocaleString(locale)} ms`} numeric />
               )}
               {debug !== undefined && <Detail label={t('status.debug')} value={debug} />}
               {presentation.forceCount !== undefined && presentation.force?.kind !== 'active' && (
-                <Detail label={t('studio.status.forces')} value={presentation.forceCount.toLocaleString()} numeric />
+                <Detail label={t('studio.status.forces')} value={presentation.forceCount.toLocaleString(locale)} numeric />
               )}
               {presentation.overruns !== undefined && presentation.overruns > 0 && (
-                <Detail label={t('studio.status.overruns')} value={presentation.overruns.toLocaleString()} numeric />
+                <Detail label={t('studio.status.overruns')} value={presentation.overruns.toLocaleString(locale)} numeric />
               )}
             </div>
           </div>

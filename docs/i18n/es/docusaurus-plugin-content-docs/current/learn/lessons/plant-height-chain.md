@@ -20,7 +20,7 @@ Distinga tres alturas de caja con dos barreras, recuerde la respuesta hasta que 
 - Nivel: Avanzado
 - Tiempo estimado: 60 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Clasificación por altura con transferencia de cadenas](../../plant/scenes/height-sorting-chain.md)
 - Requisitos previos: [plant-colour-separation](./plant-colour-separation.md)

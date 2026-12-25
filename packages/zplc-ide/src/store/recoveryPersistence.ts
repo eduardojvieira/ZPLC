@@ -1,11 +1,11 @@
 /**
  * Keeping the modified files where a crash cannot take them (IDE-006), without ever getting in the way of the editor.
  *
- * Whenever a file's content changes, the content of every modified file is sent to the main process once the typing
+ * Whenever a file or a document changes, the content of every modified one is sent to the main process once the typing
  * stops for a moment (and no later than a fixed wait after the first change of a stretch of typing); a file that is no
  * longer modified (saved, discarded, closed with the project, deleted) has its entry removed. The user's own save,
  * discard and close choices therefore leave nothing behind, and only an exit that did not go through them does.
- * A failure is silent: the previous entry stays and the next flush tries again.
+ * After a failure the previous entry stays and the next flush tries again; the person is told once that no copy is kept (RB-13).
  */
 import { discardRecovery, writeRecovery } from '../ipc/recoveryBridge';
 import { projectRootId } from '../ipc/projectFilesHandles';
@@ -18,6 +18,8 @@ export const RECOVERY_MAX_WAIT_MS = 4000;
 export interface ModifiedFile {
   path: string;
   content: string;
+  /** The text the disk had when this version was made from it: null when there was no file, undefined when nobody knows. */
+  disk?: string | null;
 }
 export interface RecoverySnapshot {
   rootId: string;
@@ -31,23 +33,29 @@ export interface RecoveryPlan {
 }
 
 /** What to send: the modified files whose kept content is missing or older, and the kept files that are no longer modified. */
-export function planRecovery(kept: ReadonlyMap<string, string>, modified: readonly ModifiedFile[]): RecoveryPlan {
+export function planRecovery(
+  kept: ReadonlyMap<string, string>,
+  modified: readonly ModifiedFile[],
+  keptDisk: ReadonlyMap<string, string | null | undefined> = new Map(),
+): RecoveryPlan {
   const current = new Set(modified.map((file) => file.path));
   return {
-    write: modified.filter((file) => kept.get(file.path) !== file.content),
+    write: modified.filter((file) => kept.get(file.path) !== file.content || keptDisk.get(file.path) !== file.disk),
     discard: [...kept.keys()].filter((path) => !current.has(path)),
   };
 }
 
 /** Where the entries go; both answer whether the main process did it. */
 export interface RecoveryTarget {
-  write(rootId: string, path: string, content: string): Promise<boolean>;
+  write(rootId: string, path: string, content: string, disk?: string | null): Promise<boolean>;
   discard(rootId: string, path: string): Promise<boolean>;
 }
 
 type Timer = ReturnType<typeof setTimeout>;
 export interface RecoverySaverOptions {
   target: RecoveryTarget;
+  /** The copies stopped being kept: called once, and again only after they were kept meanwhile (RB-13). */
+  onNotKept?: () => void;
   /** The moment of sending decides what is sent: null when no project is open. */
   take: () => RecoverySnapshot | null;
   delayMs?: number;
@@ -59,6 +67,7 @@ export interface RecoverySaverOptions {
 
 export function createRecoverySaver({
   target,
+  onNotKept,
   take,
   delayMs = RECOVERY_WRITE_DELAY_MS,
   maxWaitMs = RECOVERY_MAX_WAIT_MS,
@@ -69,9 +78,11 @@ export function createRecoverySaver({
   /** The project the entries below were sent for, and the content last kept for each of its files. */
   let rootId: string | null = null;
   const kept = new Map<string, string>();
+  const keptDisk = new Map<string, string | null | undefined>();
   let timer: Timer | null = null;
   let firstQueuedAt = 0;
   let chain: Promise<void> = Promise.resolve();
+  let told = false;
 
   const stop = () => {
     if (timer !== null) {
@@ -87,24 +98,32 @@ export function createRecoverySaver({
       const previous = rootId;
       await Promise.all([...kept.keys()].map((path) => target.discard(previous, path)));
       kept.clear();
+      keptDisk.clear();
       rootId = null;
     }
     if (snapshot === null) return;
     rootId = snapshot.rootId;
-    const plan = planRecovery(kept, snapshot.modified);
+    const plan = planRecovery(kept, snapshot.modified, keptDisk);
     // The writes go first: after a rename the old path has the only copy of the text, maybe an older one, until the new path has one.
     // So while a text could not be kept (an entry already there has another text), only the entries of saved files go: any other may be
     // the one it was renamed from.
     let missing = false;
     await Promise.all(
       plan.write.map(async (file) => {
-        if (await target.write(snapshot.rootId, file.path, file.content)) kept.set(file.path, file.content);
-        else missing = true;
+        if (await target.write(snapshot.rootId, file.path, file.content, file.disk)) {
+          kept.set(file.path, file.content);
+          keptDisk.set(file.path, file.disk);
+        } else missing = true;
       }),
     );
+    if (missing && !told) onNotKept?.();
+    if (plan.write.length > 0) told = missing;
     await Promise.all(
       plan.discard.map(async (path) => {
-        if ((!missing || snapshot.saved?.has(path)) && (await target.discard(snapshot.rootId, path))) kept.delete(path);
+        if ((!missing || snapshot.saved?.has(path)) && (await target.discard(snapshot.rootId, path))) {
+          kept.delete(path);
+          keptDisk.delete(path);
+        }
       }),
     );
   }
@@ -152,7 +171,7 @@ export interface RecoveryStoreState {
   isProjectOpen?: boolean;
   projectSession: number;
   directoryHandle?: unknown;
-  loadedFiles: ReadonlyMap<string, { path: string; content: string; isModified: boolean }>;
+  loadedFiles: ReadonlyMap<string, { path: string; content: string; isModified: boolean; diskContent?: string | null }>;
 }
 export interface RecoveryStoreLike<S extends RecoveryStoreState> {
   getState(): S;
@@ -164,6 +183,11 @@ export interface RecoveryWiring {
   schedule?: RecoverySaverOptions['schedule'];
   cancel?: RecoverySaverOptions['cancel'];
   now?: () => number;
+  onNotKept?: () => void;
+  /** A file has unsaved changes in its tab and in a document of its own, and only the latter are kept: called once while it lasts. */
+  onTwice?: () => void;
+  /** The unsaved work outside the text files (`unsavedDocuments.ts`): the settings, the scenes and their plant maps. */
+  documents?: { list: () => ModifiedFile[]; watch: (changed: () => void) => () => void };
 }
 
 let active: { flush(): Promise<void>; adopt(rootId: string, path: string, content: string): void } | null = null;
@@ -178,9 +202,9 @@ export function startRecoveryPersistence<S extends RecoveryStoreState>(
 ): () => void {
   const bridge = () => (typeof window === 'undefined' ? undefined : window.electronAPI?.recovery);
   const target: RecoveryTarget = wiring.target ?? {
-    write: async (rootId, path, content) => {
+    write: async (rootId, path, content, disk) => {
       const current = bridge();
-      return current ? writeRecovery(current, rootId, path, content) : false;
+      return current ? writeRecovery(current, rootId, path, content, disk) : false;
     },
     discard: async (rootId, path) => {
       const current = bridge();
@@ -188,6 +212,7 @@ export function startRecoveryPersistence<S extends RecoveryStoreState>(
     },
   };
   const rootIdOf = wiring.rootIdOf ?? ((state: RecoveryStoreState) => projectRootId(state.directoryHandle));
+  let toldTwice = false;
   const saver = createRecoverySaver({
     target,
     take: () => {
@@ -197,11 +222,18 @@ export function startRecoveryPersistence<S extends RecoveryStoreState>(
       const modified: ModifiedFile[] = [];
       const saved = new Set<string>();
       for (const file of state.loadedFiles.values()) {
-        if (file.isModified) modified.push({ path: file.path, content: file.content });
+        if (file.isModified) modified.push({ path: file.path, content: file.content, disk: file.diskContent });
         else saved.add(file.path);
       }
-      return { rootId, modified, saved };
+      // One copy per file: of zplc.json changed in its tab and in Project Settings, the one of the settings is kept.
+      const documents = wiring.documents?.list() ?? [];
+      const paths = new Set(documents.map((document) => document.path));
+      const twice = modified.some((file) => paths.has(file.path));
+      if (twice && !toldTwice) wiring.onTwice?.();
+      toldTwice = twice;
+      return { rootId, modified: [...modified.filter((file) => !paths.has(file.path)), ...documents], saved };
     },
+    onNotKept: wiring.onNotKept,
     schedule: wiring.schedule,
     cancel: wiring.cancel,
     now: wiring.now,
@@ -219,6 +251,9 @@ export function startRecoveryPersistence<S extends RecoveryStoreState>(
       saver.queue();
     }
   });
+  const unwatch = wiring.documents?.watch(() => {
+    if (enabled()) saver.queue();
+  });
   const flush = () => {
     void saver.flush();
   };
@@ -228,6 +263,7 @@ export function startRecoveryPersistence<S extends RecoveryStoreState>(
   active = handle;
   return () => {
     unsubscribe();
+    unwatch?.();
     if (typeof window !== 'undefined') window.removeEventListener('pagehide', flush);
     saver.dispose();
     if (active === handle) active = null;
