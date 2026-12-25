@@ -182,55 +182,58 @@ function StepPanel({ model, step, readOnly, onChange }: PanelProps & { step: SFC
                       }}
                     />
                   )}
-                  <Select
-                    aria-label={label('declare.action.action')}
-                    value={name}
-                    disabled={readOnly}
-                    data-applied=""
-                    className="min-w-[4.5rem] flex-1 font-mono"
-                    onChange={(event) => change(changeStepAction(model, step.id, index, { actionName: event.target.value }))}
-                  >
-                    {!actions.some((other) => other.name === name) && <option value={name}>{name}</option>}
-                    {actions.map((other) => (
-                      <option key={other.id} value={other.name}>
-                        {other.name}
-                      </option>
-                    ))}
-                  </Select>
-                  {!readOnly && (
-                    <>
-                      <IconButton
-                        size="sm"
-                        variant="ghost"
-                        label={label('declare.action.up')}
-                        icon={<ArrowUp size={14} aria-hidden="true" />}
-                        disabled={index === 0}
-                        data-declare-field={`action:${index}:up`}
-                        onClick={() => move(index, -1)}
-                      />
-                      <IconButton
-                        size="sm"
-                        variant="ghost"
-                        label={label('declare.action.down')}
-                        icon={<ArrowDown size={14} aria-hidden="true" />}
-                        disabled={index === refs.length - 1}
-                        data-declare-field={`action:${index}:down`}
-                        onClick={() => move(index, 1)}
-                      />
-                      <IconButton
-                        size="sm"
-                        variant="ghost"
-                        label={label('declare.action.remove')}
-                        icon={<X size={14} aria-hidden="true" />}
-                        onClick={() => {
-                          setRefusal(null);
-                          wanted.current = 'action:add';
-                          onChange(removeStepAction(model, step.id, index));
-                          announce(t('declare.done.actionRemoved', { name }));
-                        }}
-                      />
-                    </>
-                  )}
+                  {/* the name and its buttons take the next line together when they do not fit beside the qualifier */}
+                  <div className="flex max-w-full flex-auto items-center gap-1">
+                    <Select
+                      aria-label={label('declare.action.action')}
+                      value={name}
+                      disabled={readOnly}
+                      data-applied=""
+                      className="w-auto min-w-0 flex-auto font-mono"
+                      onChange={(event) => change(changeStepAction(model, step.id, index, { actionName: event.target.value }))}
+                    >
+                      {!actions.some((other) => other.name === name) && <option value={name}>{name}</option>}
+                      {actions.map((other) => (
+                        <option key={other.id} value={other.name}>
+                          {other.name}
+                        </option>
+                      ))}
+                    </Select>
+                    {!readOnly && (
+                      <>
+                        <IconButton
+                          size="sm"
+                          variant="ghost"
+                          label={label('declare.action.up')}
+                          icon={<ArrowUp size={14} aria-hidden="true" />}
+                          disabled={index === 0}
+                          data-declare-field={`action:${index}:up`}
+                          onClick={() => move(index, -1)}
+                        />
+                        <IconButton
+                          size="sm"
+                          variant="ghost"
+                          label={label('declare.action.down')}
+                          icon={<ArrowDown size={14} aria-hidden="true" />}
+                          disabled={index === refs.length - 1}
+                          data-declare-field={`action:${index}:down`}
+                          onClick={() => move(index, 1)}
+                        />
+                        <IconButton
+                          size="sm"
+                          variant="ghost"
+                          label={label('declare.action.remove')}
+                          icon={<X size={14} aria-hidden="true" />}
+                          onClick={() => {
+                            setRefusal(null);
+                            wanted.current = 'action:add';
+                            onChange(removeStepAction(model, step.id, index));
+                            announce(t('declare.done.actionRemoved', { name }));
+                          }}
+                        />
+                      </>
+                    )}
+                  </div>
                 </li>
               );
             })}

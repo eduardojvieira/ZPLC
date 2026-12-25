@@ -131,6 +131,37 @@ for (const language of ['LD', 'FBD', 'SFC'] as const)
       });
   });
 
+for (const [width, qualifier] of [
+  [1366, 'N'],
+  [1366, 'L'],
+  [1024, 'N'],
+  [1024, 'L'],
+] as const)
+  test(`${width}x768, ${qualifier}: the name of an action is whole, and its buttons are in its line (LNG-033)`, async () => {
+    await app.cdp.command('Emulation.setDeviceMetricsOverride', { width, height: 768, deviceScaleFactor: 1, mobile: false });
+    const model = JSON.parse(withVariables('SFC', 0)) as { steps: object[] };
+    const actions = ['A_RUN', 'A_COUNT', 'Close_the_gate'].map((name) => ({ id: name, name, type: 'ST', body: ';' }));
+    const refs = actions.map(({ name }) => ({ qualifier, actionName: name, ...(qualifier === 'L' ? { time: 'T#500ms' } : {}) }));
+    await app.open(
+      { name: 'main', language: 'SFC', content: JSON.stringify({ ...model, steps: [{ ...model.steps[0], actions: refs }], actions }) },
+      'es',
+    );
+    await app.click('.react-flow__node-step');
+    await app.click('[data-declare-view="element"]');
+    const wrong = await app.eval<string[]>(
+      `[...document.querySelectorAll('[data-step-actions] li')].flatMap((row) => { ` +
+        `const name = [...row.querySelectorAll('select')].at(-1); const whole = name.cloneNode(false); ` +
+        `whole.append(new Option(name.value)); ` +
+        `whole.style.cssText = 'position:fixed;flex:none;width:max-content;max-width:none'; row.append(whole); ` +
+        `const cut = whole.offsetWidth - name.offsetWidth; whole.remove(); ` +
+        `const middle = (el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; }; ` +
+        `const apart = [...row.querySelectorAll('button')].filter((button) => Math.abs(middle(button) - middle(name)) > 4); ` +
+        `return [...(cut > 0 ? [name.value + ' is cut by ' + cut] : []), ` +
+        `...apart.map((button) => button.getAttribute('aria-label') + ' is in another line')]; })`,
+    );
+    expect(wrong).toEqual([]);
+  });
+
 describe('what is undone and what is deleted in the table of variables (LNG-010, LNG-031)', () => {
   const variable = (name: string, address?: string) => ({ name, type: 'BOOL', ...(address ? { address } : {}) });
   const outputs = async () =>
