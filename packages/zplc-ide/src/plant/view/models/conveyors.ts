@@ -119,6 +119,13 @@ function rollers(length: number, span: number, top: number, radius: number, pitc
 }
 
 /**
+ * How far the load on rollers has gone, for their keys. With motion reduced it goes nowhere, so those of a bed that runs are drawn up,
+ * where they are seen (VIS-016).
+ */
+const keyTravel = (view: PartView, { travel, stillMarks }: ModelContext, radius: number): number =>
+  travel === 0 && stillMarks && isRunning(view) ? (radius * Math.PI) / 2 : travel;
+
+/**
  * What shows that rollers turn (PL-24): a flat key through each, as long as the roller, whose two edges stand a little out of it. It
  * turns with the load, so a bed that runs is seen to run by its rollers.
  */
@@ -559,7 +566,7 @@ function rollerModel(view: PartView, context: ModelContext): Piece[] {
     piece('rail-a', slotted(rail.width, rail.height, length, 'x'), [0, railTop - rail.height / 2, -railZ], 'frame'),
     piece('rail-b', slotted(rail.width, rail.height, length, 'x'), [0, railTop - rail.height / 2, railZ], 'frame'),
     ...frameLegs(length, railZ, railTop - rail.height, -view.pose.p[1], context.stops),
-    ...rollerKeys(length, width, top, ROLLER.radius, ROLLER.pitch, context.travel),
+    ...rollerKeys(length, width, top, ROLLER.radius, ROLLER.pitch, keyTravel(view, context, ROLLER.radius)),
     ...(context.stillMarks ? rimmed(directionMarks(length, top + 0.0035, speedOf(view))) : []),
     ...(context.parts ? rollerHardware(view, context) : []),
   ];
@@ -749,7 +756,7 @@ function chainModel(view: PartView, context: ModelContext): Piece[] {
   }
   // Lowered, the rollers carry along x; raised, the strands carry across, along z.
   const across = view.state.axis === 'z';
-  pieces.push(...rollerKeys(length, width, bed, CHAIN.radius, CHAIN.pitch, across ? 0 : context.travel));
+  pieces.push(...rollerKeys(length, width, bed, CHAIN.radius, CHAIN.pitch, across ? 0 : keyTravel(view, context, CHAIN.radius)));
   // The links that stand up from each strand, as many as fit, go with it.
   const { link } = CHAIN;
   const room = width - link.length;
@@ -823,7 +830,7 @@ function turntableModel(view: PartView, context: ModelContext): Piece[] {
     for (const side of [-1, 1])
       for (const mark of directionMarks(size, top + 0.002, speedOf(view)))
         pieces.push({ ...mark, slot: `${mark.slot}-${side > 0 ? 'b' : 'a'}`, at: [mark.at[0], mark.at[1], side * 0.32 * size] });
-  return [...pieces, ...rollerKeys(size, size - 2 * rail.width, top, TABLE.radius, TABLE.pitch, context.travel)];
+  return [...pieces, ...rollerKeys(size, size - 2 * rail.width, top, TABLE.radius, TABLE.pitch, keyTravel(view, context, TABLE.radius))];
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

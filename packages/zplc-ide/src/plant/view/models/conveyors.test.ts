@@ -320,6 +320,10 @@ describe('roller conveyor model (VIS-014, VIS-016)', () => {
     for (const [k, rim] of rims.entries()) expect(markReach(rim)).toBeGreaterThan(1.3 * markReach(marks(running(view))[k]!));
     expect(marks(running(view), 0.1)).toEqual(marks(running(view)));
     expect(marks(running(view, -0.5)).every((m) => m.yaw === -Math.PI / 2)).toBe(true);
+    // The rollers do not turn then: while it runs, the key of each is up, where it is seen, and flat while it does not.
+    const tall = (v: PartView) =>
+      shown(partModel(v, { travel: 0, stillMarks: true })!, 'key-').map((p) => pieceExtent(p)[1] > ROLLER.radius);
+    expect([new Set(tall(running(view))), new Set(tall(view))]).toEqual([new Set([true]), new Set([false])]);
   });
 });
 
