@@ -203,9 +203,9 @@ function asWritten(detail: string, names: GeneratedNames | undefined): string {
 
 /**
  * What the compiler says at a place of the Structured Text generated from a chart, with the names that the person reads on it.
- * When the text of an action or of a condition ends too soon, the compiler finds the word that the transpiler writes after it, `END_IF;` alone in its line or the `);` that closes the
- * assignment: the person did not write that one, so the message says that their text ends there. Nor does it ask them for that `)` when a
- * condition goes on after its expression: it says that the rest is one too many.
+ * When the text of an action or of a condition ends too soon, the compiler finds the word that the transpiler writes after it,
+ * `END_IF;` alone in its line or the `);` that closes the assignment: the person did not write that one, so the
+ * message says that their text ends there. Nor does it ask them for that `)` when a condition goes on after its expression: it says that the rest is one too many.
  */
 export function inTheTextOf(
   element: SourceElementId | undefined,
