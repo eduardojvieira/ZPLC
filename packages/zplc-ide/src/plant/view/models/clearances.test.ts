@@ -12,16 +12,17 @@ import { depthOf, grown, solidsOf, type Solid } from './clearance';
 import { randomDrive } from '../randomDrive.fixtures';
 import { rehearse } from '../rehearsal';
 import { contextOf, partModel, planScene, rotate } from './index';
+import { OPERATOR } from './operator';
 
 const SCENES = join(import.meta.dir, '../../../../plant-scenes');
 /** What the second look added, and to which parts so far. */
-const ADDED = /^(motor|drive|chain|cable|plug|guide|gate|tag|gland|conduit)/;
+const ADDED = /^(motor|drive|chain|cable|plug|guide|gate|tag|gland|conduit|station|stand)/;
 /** A sensor turns its plate to who opens the scene (PL-20), from one end of its belts or the other: both ways count. */
 const EYES = [
   [1, 0, -1],
   [-1, 0, 1],
 ] as const;
-const MACHINES: ReadonlySet<string> = new Set(['belt', 'sensor', 'emitter', 'push-button']);
+const MACHINES: ReadonlySet<string> = new Set(['belt', 'sensor', 'emitter', ...Object.keys(OPERATOR)]);
 /** Pieces may touch, and a bracket may bite a little into what it is bolted to. */
 const TOUCH = 0.006;
 

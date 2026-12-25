@@ -8,6 +8,7 @@
  */
 import type { PartView, Vec3 } from '../../contracts';
 import type { Role } from '../look';
+import { withFootRoom } from './operator';
 import { withPlateRoom } from './sensors';
 import {
   AIM,
@@ -136,7 +137,7 @@ function siteOf(view: PartView, context: ModelContext): Site {
   // Its own frame and beam are views too, and it draws them itself.
   const own = new Set([view.id, `${view.id}-frame`, `${view.id}-beam`]);
   const others = (context.parts ?? []).filter((p) => !own.has(p.id));
-  const taken = others.map((p) => withPlateRoom(p, others));
+  const taken = others.map((p) => withFootRoom(withPlateRoom(p, others)));
   // A person works where most of the sensors and controls are; the columns stand on the other side.
   let front = 0;
   for (const { pose } of others) {

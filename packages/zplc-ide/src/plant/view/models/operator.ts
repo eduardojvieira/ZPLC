@@ -16,14 +16,15 @@ import type { Role } from '../look';
 import {
   box,
   cable,
+  conjugate,
   FACING,
   floorBox,
   MIN_STAND,
   piece,
   rod,
   rotate,
-  tagPlate,
-  tagSize,
+  slotted,
+  TAG,
   type ModelContext,
   type ModelFamily,
   type Piece,
@@ -62,26 +63,127 @@ function pedestal(floor: number, top: number): Piece[] {
   ];
 }
 
+/** A place of the world in the frame of a control, and how far a thing square to the world is turned there. */
+const localOf = (view: PartView) => (x: number, y: number, z: number) =>
+  rotate(conjugate(view.pose.q), [x - view.pose.p[0], y - view.pose.p[1], z - view.pose.p[2]]);
+const yawOf = (view: PartView): number => 2 * Math.atan2(view.pose.q[1], view.pose.q[3]);
+
+/** A station: how high the panel that carries its boxes is, its columns and how far each stands in from an end, and its foot plate. */
+const CONSOLE = { panel: 0.1, column: 0.06, inset: 0.12, plate: 0.01 } as const;
+/** Whether the panel of a station runs along the z of the world, and not along its x. */
+const alongZ = ({ min, max }: ControlStation): boolean => max[1] - min[1] > max[0] - min[0];
+
 /**
- * The body a station's leader draws for all its members: one steel box over the station footprint from the floor up to the lowest
- * control box, and a plate at the floor, in the leader's frame (the footprint and heights are in world space).
+ * What a station's leader draws for all its members: a panel over the station footprint under the lowest control box, on two columns
+ * and a plate at the floor, with the conduit of its wires, in the leader's frame (the footprint and heights are in world space).
  */
 function stationBody(view: PartView, station: ControlStation): Piece[] {
-  const [q0, q1, q2, q3] = view.pose.q;
-  const local = (x: number, y: number, z: number) =>
-    rotate([-q0, -q1, -q2, q3], [x - view.pose.p[0], y - view.pose.p[1], z - view.pose.p[2]]);
+  const local = localOf(view);
   // The body is square to the world: in the leader's frame it turns back by the leader's own yaw.
-  const yaw = -2 * Math.atan2(view.pose.q[1], view.pose.q[3]);
-  const plate = 0.01;
+  const yaw = -yawOf(view);
+  const { panel, column: size, inset, plate } = CONSOLE;
   const cx = (station.min[0] + station.max[0]) / 2;
   const cz = (station.min[1] + station.max[1]) / 2;
   const [w, d] = [station.max[0] - station.min[0], station.max[1] - station.min[1]];
-  const height = station.top - station.floor - plate;
+  const base = station.floor + plate;
+  const foot = piece('station-plate', box([w + 0.04, plate, d + 0.04], 0.003), local(cx, base - plate / 2, cz), 'steel', true, yaw);
+  const height = station.top - base;
+  if (height <= 0) return [foot];
+  // Too low for columns, the panel itself stands on the plate.
+  const under = height < panel + MIN_STAND ? base : station.top - panel;
+  const body = piece('station-body', box([w, station.top - under, d], 0.004), local(cx, (station.top + under) / 2, cz), 'steel', true, yaw);
+  if (under === base) return [body, foot];
+  const long = alongZ(station);
+  /** A place `u` along the panel and `v` to the side of it. */
+  const at = (u: number, y: number, v: number) => (long ? local(cx + v, y, cz + u) : local(cx + u, y, cz + v));
+  const reach = (long ? d : w) / 2 - inset;
+  const side = size / 2 + 0.008;
+  const end = (long ? w : d) / 2 + 0.075;
+  const path = [
+    at(-reach, under - 0.002, -side),
+    at(-reach, (under + base) / 2, -side),
+    at(-reach, base + 0.06, -side),
+    at(-reach, base + 0.016, -side - 0.03),
+    at(-reach, base + 0.009, -end + 0.04),
+    at(-reach, station.floor + 0.012, -end),
+  ];
   return [
-    ...(height > 0
-      ? [piece('station-body', box([w, height, d], 0.004), local(cx, station.floor + plate + height / 2, cz), 'steel', true, yaw)]
-      : []),
-    piece('station-plate', box([w + 0.04, plate, d + 0.04], 0.003), local(cx, station.floor + plate / 2, cz), 'steel', true, yaw),
+    body,
+    foot,
+    ...[-reach, reach].map((u, k) =>
+      piece(`station-column-${k}`, slotted(size, size, under - base, 'y'), at(u, (under + base) / 2, 0), 'frame', true, yaw),
+    ),
+    cable('conduit', path, 0.007),
+    ...floorBox('conduit', path.at(-1)!, station.floor - view.pose.p[1]),
+  ];
+}
+
+/** The sign of a control: the widest and the highest that it may be, and how far apart its lines are, for capitals of 1. */
+const SIGN = { width: ENCLOSURE.size[0], pitch: 1.6 } as const;
+/** The lines, the capitals and the size of a sign with this name: a long name is on two lines, broken where one of its words begins. */
+function signSize(name: string): { lines: string[]; capital: number; width: number; height: number } {
+  const room = SIGN.width - 2 * TAG.border;
+  const natural = (lines: readonly string[]) => Math.max(...lines.map((line) => engrave(line, TAG.capital).width));
+  const breaks = [...name.matchAll(/(?<=[a-z\d_])(?=[A-Z])/g)].map(({ index }) => [name.slice(0, index), name.slice(index)]);
+  const lines = [[name], ...breaks].reduce((best, next) =>
+    Math.min(room, natural(best)) === room && natural(next) < natural(best) ? next : best,
+  );
+  const capital = TAG.capital * Math.min(1, room / natural(lines));
+  return {
+    ...{ lines, capital },
+    width:
+      engrave(
+        lines.reduce((a, b) => (natural([b]) > natural([a]) ? b : a)),
+        capital,
+      ).width +
+      2 * TAG.border,
+    height: capital * (1.35 + (lines.length - 1) * SIGN.pitch) + 2 * TAG.border * 0.8,
+  };
+}
+
+/** The sign with the name of a control (PL-20), never wider than its box; as `tagPlate`, with a slot `tag-<id>-text` for each line. */
+function sign(id: string, name: string, at: Vec3, facing: number): Piece[] {
+  const { lines, capital, width, height } = signSize(name);
+  const q: Quat = [0, Math.sin(facing / 2), 0, Math.cos(facing / 2)];
+  const put = (slot: string, shape: Piece['shape'], along: number, up: number, out: number, role: Role): Piece => {
+    const o = rotate(q, [along, 0, out]);
+    return { ...piece(slot, shape, [at[0] + o[0], at[1] + up, at[2] + o[2]], role), ...(facing === 0 ? {} : { q }) };
+  };
+  return [
+    put(`tag-${id}`, box([width, height, TAG.thick], 0.0008), 0, 0, TAG.thick / 2, 'plate'),
+    ...lines.map((text, k) => {
+      const up = ((lines.length - 1) / 2 - k) * SIGN.pitch * capital;
+      return put(`tag-${id}-text${k ? `-${k + 1}` : ''}`, { kind: 'text', text, height: capital }, 0, up, TAG.thick + 0.0006, 'ink');
+    }),
+  ];
+}
+
+/** The two signs of a control that is a member of a station: on both long faces of the panel, under its own box. */
+function stationSigns(view: PartView, station: ControlStation): Piece[] {
+  const local = localOf(view);
+  const [x, , z] = view.pose.p;
+  const y = station.top - CONSOLE.panel / 2;
+  const yaw = yawOf(view);
+  const { min, max } = station;
+  return alongZ(station)
+    ? [
+        ...sign('front', view.name, local(max[0], y, z), FACING.right - yaw),
+        ...sign('back', view.name, local(min[0], y, z), FACING.left - yaw),
+      ]
+    : [
+        ...sign('front', view.name, local(x, y, max[1]), FACING.front - yaw),
+        ...sign('back', view.name, local(x, y, min[1]), FACING.back - yaw),
+      ];
+}
+
+/** One sign round a post, from `back` to `front` of it, under `top`, lettered on both faces: from no side is it the back of a plate. */
+function postSign(name: string, top: number, back: number, front: number): Piece[] {
+  const { width, height } = signSize(name);
+  const y = top - height / 2;
+  return [
+    ...sign('front', name, [0, y, front], FACING.front),
+    ...sign('back', name, [0, y, back], FACING.back),
+    piece('tag-body', box([width - 0.004, height - 0.004, front - back], 0.002), [0, y, (front + back) / 2], 'collar'),
   ];
 }
 
@@ -107,24 +209,29 @@ function pushButtonModel(view: PartView, context: ModelContext): Piece[] {
     enclosure!,
     piece('collar', rod(PUSH_BUTTON.radius + 0.007, 0.014, 'y'), [0, collarTop - 0.007, 0], 'collar'),
     ...stand,
-    ...(context.parts ? controlFittings(view, !context.station) : []),
+    ...controlFittings(view, context),
   ];
 }
 
 /**
- * What a control box has besides its control (PL-10): its lid with four screws, the legend plate under the operator with the name of the
- * control, and, on a pedestal of its own (`alone`), the conduit of its wires and a name plate to read from afar on both sides.
+ * What a control box in a plant has besides its control (PL-10): its lid with four screws, the legend plate under the operator with the
+ * name of the control (`legend`), and its sign to read from afar on both sides; on a pedestal of its own, the conduit of its wires too.
  */
-function controlFittings(view: PartView, alone: boolean): Piece[] {
+function controlFittings(view: PartView, { parts, station }: ModelContext, legend = true): Piece[] {
+  if (!parts) return [];
   const [w, h, d] = ENCLOSURE.size;
   const top = ENCLOSURE.top;
   const floor = -view.pose.p[1];
-  const legend = Math.min(0.0085, (0.0085 * 0.092) / engrave(view.name, 0.0085).width);
+  const letters = Math.min(0.0085, (0.0085 * 0.092) / engrave(view.name, 0.0085).width);
   const flat: Quat = [Math.sin(-Math.PI / 4), 0, 0, Math.cos(-Math.PI / 4)]; // lies on its back, read from +z
   const pieces: Piece[] = [
-    piece('lid', box([w + 0.004, 0.018, d + 0.004], 0.004), [0, top - 0.0085, 0], 'housing'),
-    piece('legend', box([0.1, 0.002, d - 0.008], 0.0008), [0, top + 0.0013, 0], 'collar'),
-    { ...piece('legend-text', { kind: 'text', text: view.name, height: legend }, [0, top + 0.0028, 0.0445], 'plate'), q: flat },
+    piece('lid', box([w + 0.004, 0.018, d + 0.004], 0.004), [0, top - 0.0085, 0], view.part === 'emergency-stop' ? 'safety' : 'housing'),
+    ...(legend
+      ? [
+          piece('legend', box([0.1, 0.002, d - 0.008], 0.0008), [0, top + 0.0013, 0], 'collar'),
+          { ...piece('legend-text', { kind: 'text', text: view.name, height: letters }, [0, top + 0.0028, 0.0445], 'plate'), q: flat },
+        ]
+      : []),
     ...[-1, 1].flatMap((x) =>
       [-1, 1].map((z) =>
         piece(`lid-screw-${x}${z}`, rod(0.0042, 0.003, 'y'), [x * (w / 2 - 0.009), top + 0.001, z * (d / 2 - 0.009)], 'steel'),
@@ -132,10 +239,9 @@ function controlFittings(view: PartView, alone: boolean): Piece[] {
     ),
   ];
   const under = top - h;
-  if (!alone || under - floor < 0.2) return pieces;
+  if (station) return [...pieces, ...stationSigns(view, station)];
+  if (under - floor < 0.12) return pieces;
   const back = -0.041;
-  const sign = tagSize(view.name, 0.3);
-  const signY = under - 0.065; // low enough to be read from higher up, under the box
   const end: Vec3 = [0.03, floor + 0.009, back - 0.102];
   pieces.push(
     piece('gland', rod(0.011, 0.016, 'y'), [0, under - 0.008, back], 'collar'),
@@ -143,8 +249,8 @@ function controlFittings(view: PartView, alone: boolean): Piece[] {
       'conduit',
       [
         [0, under - 0.012, back],
-        [0, under - 0.1, back],
-        [0, floor + 0.12, back],
+        [0, floor + (under - floor) * 0.65, back],
+        [0, floor + (under - floor) * 0.45, back],
         [0, floor + 0.05, back - 0.008],
         [0.012, floor + 0.022, back - 0.045],
         end,
@@ -152,10 +258,7 @@ function controlFittings(view: PartView, alone: boolean): Piece[] {
       0.007,
     ),
     ...floorBox('conduit', end, floor),
-    ...tagPlate('front', view.name, [0, signY, 0.03], FACING.front, 0.3),
-    ...tagPlate('back', view.name, [0, signY, back - 0.007], FACING.back, 0.3),
-    // One sign round the post, lettered on both faces: from no side is it the bare back of a plate.
-    piece('tag-body', box([sign.width + 0.012, sign.height - 0.004, 0.037 - back], 0.002), [0, signY, (0.023 + back) / 2], 'collar'),
+    ...postSign(view.name, under - 0.022, back - 0.007, 0.03), // low enough to be read from higher up, under the box
   );
   return pieces;
 }
@@ -187,6 +290,7 @@ function selectorModel(view: PartView, context: ModelContext): Piece[] {
       const at = toward(turn, SELECTOR.detentRadius, ENCLOSURE.top + 0.001);
       return piece(`detent-${k}`, box([0.005, 0.002, 0.012], 0), at, 'mark', true, turn);
     }),
+    ...controlFittings(view, context, false),
   ];
 }
 
@@ -205,6 +309,7 @@ function emergencyStopModel(view: PartView, context: ModelContext): Piece[] {
     piece('collar', rod(0.036, 0.012, 'y'), [0, ENCLOSURE.top + 0.006, 0], 'collar'),
     piece('stem', rod(stem, headBottom - ENCLOSURE.top, 'y'), [0, (headBottom + ENCLOSURE.top) / 2, 0], 'steel'),
     piece('head', rod(radius, head, 'y'), [0, headTop - head / 2, 0], 'painted'),
+    ...controlFittings(view, context, false),
   ];
 }
 
@@ -225,6 +330,18 @@ function indicatorModel(view: PartView, context: ModelContext): Piece[] {
       ? [piece('halo', rod(INDICATOR.haloRadius, INDICATOR.haloThick, 'y'), [0, collarTop + INDICATOR.haloThick / 2, 0], 'lamp')]
       : []),
     piece('lens', rod(INDICATOR.lensRadius, INDICATOR.lens, 'y'), [0, collarTop + INDICATOR.lens / 2, 0], lit ? 'lamp' : 'lampOff'),
+    // The lens is rounded at its top.
+    ...(context.parts
+      ? [
+          piece(
+            'lens-top',
+            rod(INDICATOR.lensRadius * 0.78, 0.006, 'y'),
+            [0, collarTop + INDICATOR.lens + 0.003, 0],
+            lit ? 'lamp' : 'lampOff',
+          ),
+        ]
+      : []),
+    ...controlFittings(view, context),
   ];
 }
 
@@ -232,7 +349,7 @@ function indicatorModel(view: PartView, context: ModelContext): Piece[] {
 // Stack light: a steel pole from the floor with three segments, red on top, amber, green; a lit one is lamp and wider
 // ---------------------------------------------------------------------------------------------------------------------
 
-export const STACK_LIGHT = { segment: 0.07, off: 0.034, lit: 0.04, cap: 0.006, pole: 0.012 } as const;
+export const STACK_LIGHT = { segment: 0.07, off: 0.034, lit: 0.04, cap: 0.006, pole: 0.012, stand: 0.5 } as const;
 const STACK_COLOURS = ['green', 'amber', 'red'] as const; // bottom to top
 const SIGNAL_ROLE: Record<(typeof STACK_COLOURS)[number], readonly [Role, Role]> = {
   green: ['signalGreen', 'signalGreenOff'],
@@ -240,16 +357,37 @@ const SIGNAL_ROLE: Record<(typeof STACK_COLOURS)[number], readonly [Role, Role]>
   red: ['signalRed', 'signalRedOff'],
 };
 
-function stackLightModel(view: PartView): Piece[] {
+/** The wires of a stack light leave its pole at the foot, for a box on the floor. */
+function stackLightCable(floor: number): Piece[] {
+  const path: Vec3[] = [
+    [0, floor + 0.05, -0.008],
+    [0, floor + 0.04, -0.035],
+    [0, floor + 0.021, -0.06],
+    [0, floor + 0.014, -0.115],
+  ];
+  return [cable('conduit', path, 0.0055), ...floorBox('conduit', path.at(-1)!, floor)];
+}
+
+/** A stack light with the room that its foot and the box of its cable take on the floor. Any other part is as it is. */
+export function withFootRoom(view: PartView): PartView {
+  if (view.part !== 'stack-light') return view;
+  return { ...view, pose: { ...view.pose, size: [0.13, view.pose.size[1], 0.31] } };
+}
+
+function stackLightModel(view: PartView, context: ModelContext): Piece[] {
   const { segment, off, lit, cap, pole } = STACK_LIGHT;
   const floor = -view.pose.p[1];
-  const rise = -floor > MIN_STAND ? -floor : 0;
+  const low = -floor <= MIN_STAND;
+  // One that a scene puts on the floor is on a pole too: nobody would see it among the machines (PL-11).
+  const foot = low && context.parts ? floor + STACK_LIGHT.stand : 0;
+  const rise = low && !context.parts ? 0 : foot - floor;
   return [
     ...(rise ? [piece(`${STAND}pole`, rod(pole, rise, 'y'), [0, floor + rise / 2, 0], 'steel')] : []),
     ...(rise ? [piece(`${STAND}base`, box([0.12, 0.012, 0.12], 0.003), [0, floor + 0.006, 0], 'steel')] : []),
+    ...(context.parts ? [...stackLightCable(floor), ...postSign(view.name, foot - 0.012, -0.013, 0.013)] : []),
     // A ring at the foot of each segment is as wide as a lit one, so the footprint is the same lit or not.
     ...STACK_COLOURS.flatMap((colour, k) => {
-      const base = k * segment;
+      const base = foot + k * segment;
       const on = view.state[colour] === true;
       return [
         piece(`ring-${colour}`, rod(lit, cap, 'y'), [0, base + cap / 2, 0], 'housing'),
@@ -261,7 +399,7 @@ function stackLightModel(view: PartView): Piece[] {
         ),
       ];
     }),
-    piece('cap', rod(lit, cap, 'y'), [0, STACK_COLOURS.length * segment + cap / 2, 0], 'housing'),
+    piece('cap', rod(lit, cap, 'y'), [0, foot + STACK_COLOURS.length * segment + cap / 2, 0], 'housing'),
   ];
 }
 
@@ -314,6 +452,7 @@ function potentiometerModel(view: PartView, context: ModelContext): Piece[] {
       const bottomY = boxY - 0.022;
       return piece(`bar-${i}`, box([0.014, h, 0.004], 0.001), [x, bottomY + h / 2, face + 0.004], i < litBars ? 'lamp' : 'lampOff');
     }),
+    ...controlFittings(view, context, false),
   ];
 }
 
@@ -399,6 +538,7 @@ function numericDisplayModel(view: PartView, context: ModelContext): Piece[] {
     piece('window', box([win[0], win[1], 0.002], 0), [0, y, face + 0.001], 'lens'),
     ...[...digits].flatMap((ch, i) => [...(SEGMENTS[ch] ?? '')].map((name) => segment(i, name, x(i), y, face + 0.003))),
     ...(point >= 0 ? [decimalPoint(point, x(point), y, face + 0.003)] : []),
+    ...controlFittings(view, context, false),
   ];
 }
 
