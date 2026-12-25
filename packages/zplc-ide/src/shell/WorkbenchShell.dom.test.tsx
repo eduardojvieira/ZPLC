@@ -1081,6 +1081,51 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
     }
   });
 
+  // A browser finishes the updates of one listener of a resize before it calls the next one; an event sent by a script does not.
+  it('F-029 the Guide changes sidebar in one update, whichever part of the shell hears of the new width first', async () => {
+    setWidth(1024);
+    const listeners = new Set<() => void>();
+    const { addEventListener, removeEventListener } = window;
+    window.addEventListener = ((type: string, listener: () => void, options?: AddEventListenerOptions) => {
+      if (type === 'resize') listeners.add(listener);
+      addEventListener.call(window, type, listener, options);
+    }) as typeof window.addEventListener;
+    window.removeEventListener = ((type: string, listener: () => void, options?: EventListenerOptions) => {
+      if (type === 'resize') listeners.delete(listener);
+      removeEventListener.call(window, type, listener, options);
+    }) as typeof window.removeEventListener;
+    await mount();
+    await openLesson();
+    const place = () => {
+      const active = document.activeElement?.closest('[data-sidebar-kind]')?.getAttribute('data-sidebar-kind');
+      return [active, document.querySelector<HTMLDetailsElement>('[data-sidebar-kind] section details')?.open];
+    };
+    await dom.act(async () => {
+      document.querySelector<HTMLDetailsElement>('[data-sidebar-kind] section details')!.open = true;
+      document.getElementById('learn-title')!.focus();
+    });
+    expect(place()).toEqual(['primary', true]);
+    const environment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    const before = environment.IS_REACT_ACT_ENVIRONMENT;
+    environment.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      for (const [width, sidebar] of [
+        [1366, 'secondary'],
+        [1024, 'primary'],
+      ] as const) {
+        window.innerWidth = width;
+        for (const listener of [...listeners]) {
+          listener();
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        expect([width, ...place()]).toEqual([width, sidebar, true]);
+      }
+    } finally {
+      Object.assign(window, { addEventListener, removeEventListener });
+      environment.IS_REACT_ACT_ENVIRONMENT = before;
+    }
+  });
+
   it('F-029 the focus goes to the title of the Guide when its control is not there after the move', async () => {
     setWidth(1366);
     await mount();
