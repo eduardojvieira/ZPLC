@@ -31,7 +31,7 @@ const BUDGET: Readonly<Record<string, readonly [triangles: number, alone: number
   emitter: [3596, 0],
   'stop-blade': [7696, 9],
   pusher: [8068, 8],
-  'diverter-arm': [7500, 28], // its cylinder swings with its hoses
+  'diverter-arm': [7524, 28], // its cylinder swings with its hoses
   aligner: [4500, 8],
   remover: [9556, 0],
   'sensor-diffuse': [5380, 19], // each dash of a beam goes when the beam is whole
@@ -41,8 +41,8 @@ const BUDGET: Readonly<Record<string, readonly [triangles: number, alone: number
   'sensor-capacitive': [3652, 9],
   'limit-switch': [4208, 5],
   'light-array': [7528, 41],
-  scale: [4728, 0],
-  'vision-sensor': [3128, 32],
+  scale: [4752, 0],
+  'vision-sensor': [3152, 32],
 };
 
 const sizes = new Map<string, number>();

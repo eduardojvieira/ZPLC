@@ -86,6 +86,17 @@ describe('PL-20 a name plate is read from both ends of the belt', () => {
       }
     expect(blank).toEqual([]);
   });
+
+  it('the two plates of a scale and of a camera stand off their post, each with a steel back and not a blank pale one', async () => {
+    for (const [id, name] of [
+      ['weight-sorting', 'Scale1'],
+      ['vision-sorting', 'Vision1'],
+    ] as const) {
+      const { pieces } = await drawn(shipped(id), name);
+      const backs = pieces.filter((p) => /^tag-.*-backing$/.test(p.slot));
+      expect([name, backs.map((p) => p.role)]).toEqual([name, ['steel', 'steel']]);
+    }
+  });
 });
 
 describe('VIS-016 the state of a sensor on a post is seen past its own name', () => {

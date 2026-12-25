@@ -17,6 +17,7 @@ import {
   FACING,
   floorBox,
   MIN_STAND,
+  openPlate,
   piece,
   pluggedCable,
   rod,
@@ -191,8 +192,8 @@ function mastWiring(view: PartView, mount: Vec3 | null | undefined, x: number, z
   return [
     cable('cable', [...from, [beside, low, z], ...down], 0.0035),
     ...(mount ? [] : floorBox('cable', down.at(-1)!, floor)),
-    ...tagPlate('front', view.name, [x, tagY, z + 0.015], FACING.front, NAME_WIDEST),
-    ...tagPlate('back', view.name, [x, tagY, z - 0.015], FACING.back, NAME_WIDEST),
+    ...openPlate('front', view.name, [x, tagY, z + 0.015], FACING.front, NAME_WIDEST),
+    ...openPlate('back', view.name, [x, tagY, z - 0.015], FACING.back, NAME_WIDEST),
   ];
 }
 

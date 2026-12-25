@@ -21,7 +21,6 @@ import {
   pneumaticCylinder,
   rod,
   slotted,
-  tagPlate,
   type Aim,
   type ModelContext,
   type Piece,
@@ -335,8 +334,8 @@ export function diverterWorks(view: PartView, context: ModelContext): Piece[] {
       end,
     ]),
     ...floorBox('supply', end, floor),
-    ...tagPlate('back', view.name, [-post, y - 0.09, -lever - 0.032], FACING.back, 0.14),
-    ...tagPlate('front', view.name, [-post, y - 0.09, -lever + 0.02], FACING.front, 0.14),
+    ...openPlate('back', view.name, [-post, y - 0.09, -lever - 0.032], FACING.back, 0.14),
+    ...openPlate('front', view.name, [-post, y - 0.09, -lever + 0.02], FACING.front, 0.14),
     piece('tag-stay', box([0.02, 0.02, 0.014], 0), [-post + 0.012, y - 0.09, -lever - 0.026], 'steel'),
   );
   // The shaft turns in a bearing right beside the rail of the belt, held by a column that stands clear of it.

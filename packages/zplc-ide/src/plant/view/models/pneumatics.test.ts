@@ -72,8 +72,8 @@ describe('PL-10 what stops, pushes and diverts', () => {
     expect(wrong).toEqual([]);
   }, 60_000);
 
-  it('PL-20 a name plate of a stop or a pusher, whose back is in the open, has a steel back and not a blank pale one', async () => {
-    for (const { name, moments } of (await all()).filter(({ moments: [first] }) => first!.view.part !== 'diverter-arm'))
+  it('PL-20 the name plates stand in the open, so each has a steel back and not a blank pale one', async () => {
+    for (const { name, moments } of await all())
       for (const [side, way] of [
         ['back', 1],
         ['front', -1],
