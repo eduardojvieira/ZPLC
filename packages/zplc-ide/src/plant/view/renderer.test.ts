@@ -250,6 +250,8 @@ function fakeThree() {
     lineTo() {}
   }
   const drawn: { x: number; y: number; z: number }[] = [];
+  /** The size of each plane that was made, and into how many it is cut each way. */
+  const planes: number[][] = [];
   const mesh = class extends Obj {
     constructor(
       public geometry: unknown,
@@ -325,7 +327,12 @@ function fakeThree() {
       }
       dispose() {}
     },
-    PlaneGeometry: Geometry,
+    PlaneGeometry: class extends Geometry {
+      constructor(...size: number[]) {
+        super();
+        planes.push(size);
+      }
+    },
     BufferGeometry: Geometry,
     BufferAttribute: class {},
     TubeGeometry: Geometry,
@@ -344,7 +351,7 @@ function fakeThree() {
       }
     },
   };
-  return { THREE: THREE as unknown as typeof import('three'), drawn, colorsSet, mats, scenes };
+  return { THREE: THREE as unknown as typeof import('three'), drawn, colorsSet, mats, scenes, planes };
 }
 
 /** Every outline in the scene: edge lines on parts and wireframe instanced passes, with their colours. */
@@ -554,6 +561,14 @@ describe('display preferences reach the renderer', () => {
       if (had === undefined) delete (globalThis as { document?: unknown }).document;
       else (globalThis as { document?: unknown }).document = had;
     }
+  });
+
+  // In two triangles of 200 m its depth was off by more than the height of what lies on it: the painted line and the shade under the
+  // machines were lost in 6 of the 21 first views.
+  it('PL-02 the floor is cut into tiles of a few metres, so what lies on it is not lost in it', () => {
+    const [width, height, across, along] = build().planes[0]!;
+    expect(width).toBeGreaterThanOrEqual(200);
+    expect([width! / (across ?? 1) <= 5, height! / (along ?? 1) <= 5]).toEqual([true, true]);
   });
 
   it('VIS-009 VIS-018 setPalette recolours the floor and the items, and parts keep their own colours, including ones that exist', () => {

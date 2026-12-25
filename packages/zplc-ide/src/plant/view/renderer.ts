@@ -460,7 +460,8 @@ export function createRenderer(
   const sun = new THREE.DirectionalLight(0xffffff, 1.6);
   sun.position.set(6, 12, 8);
   world.add(hemi, sun);
-  const floorGeometry = new THREE.PlaneGeometry(200, 200);
+  // In tiles of 5 m: the depth of two triangles as large as the floor is off by more than what lies on it is high.
+  const floorGeometry = new THREE.PlaneGeometry(200, 200, 40, 40);
   const floorMaterial = new THREE.MeshStandardMaterial({ color: palette.floor, roughness: 0.9 });
   floorMaterial.name = 'floor';
   const floor = new THREE.Mesh(floorGeometry, floorMaterial);
