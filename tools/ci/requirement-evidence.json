@@ -2013,8 +2013,9 @@
   "COM-028": [
     {"kind":"unit","ref":"packages/zplc-ide/src/components/DeployDialog.dom.test.tsx","test":"Hardware deploy admission and confirmation (COM-028, UX-019) in a DOM"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployComparison.test.ts","test":"UX-019 says how the program travels, and that the older text shell does not read it back (COM-028)"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"COM-028 a deploy whose result is unknown is never said as a program that was not sent"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"COM-028 and UX-019 the deploy goes through the dialog and nowhere else"},
-    {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"COM-028 passes on whether the dialog said that the PLC stops, and says what the board holds when it knows"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"COM-028 passes on whether the dialog said that the board stops, and says what the board holds when it knows"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"COM-028 refuses to write when the project changed while the dialog was open"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"COM-028 reports an unconfirmed device state when the transfer fails after it started"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"COM-028 writes the confirmed program only after the person chose the action, and leaves it deployed and stopped"},
@@ -2219,6 +2220,7 @@
   ],
   "IDE-019": [
     {"kind":"unit","ref":"packages/zplc-ide/src/components/DebugWatchPanel.dom.test.tsx","test":"Watch and force (CMP-054, IDE-019, UX-009) in a DOM"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/components/sharedByteForce.dom.test.tsx","test":"A force on one BOOL of a byte that cannot be told or done (IDE-019)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/watchTable.test.ts","test":"a value typed into the Watch table (IDE-019)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/watchTable.test.ts","test":"completing a symbol for the Watch table (IDE-019)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/watchTable.test.ts","test":"sorting the Watch rows (IDE-019)"},
@@ -2226,7 +2228,9 @@
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"18 Force an input while stopped at a breakpoint","partial":true},
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"8 Force an input and release it","partial":true},
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"8b Simulate on the WebAssembly runtime when the native one is off","partial":true},
-    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"8c The Watch table completes, sorts, and writes a prepared value","partial":true}
+    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"8c The Watch table completes, sorts, and writes a prepared value","partial":true},
+    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"8d The first force moves no row, and its count shows whole beside a long fault, in Spanish at 1024 by 768","partial":true},
+    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"8e Force Stop, the second bit of its byte: only Stop changes, and the others of the byte are shown as held","partial":true}
   ],
   "IDE-020": [
     {"kind":"unit","ref":"packages/zplc-ide/src/components/Console.dom.test.tsx","test":"Output, Problems and Tests tabs (IDE-020, IDE-031) in a DOM"},
@@ -2316,7 +2320,9 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/connectionManager.test.ts","test":"never starts a physical load for denied or stale hardware admission","note":"a denied or stale admission never reaches the device"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/deviceHandshake.test.ts","test":"device handshake admission","note":"the deploy admission checks (protocol, board, ABI, draft counter, I/O description) refuse with stable codes"},
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"18 Force an input while stopped at a breakpoint","partial":true},
-    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"8 Force an input and release it","partial":true}
+    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"8 Force an input and release it","partial":true},
+    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"8d The first force moves no row, and its count shows whole beside a long fault, in Spanish at 1024 by 768","partial":true},
+    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"8e Force Stop, the second bit of its byte: only Stop changes, and the others of the byte are shown as held","partial":true}
   ],
   "IDE-030": [
     {"kind":"unit","ref":"packages/zplc-ide/electron/aiProvider.test.ts","test":"optional AI provider (IDE-030)"},
@@ -2689,9 +2695,9 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/components/DeployDialog.test.tsx","test":"UX-019 explains a refusal by admission above the table, in an alert"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/DeployDialog.test.tsx","test":"UX-019 highlights a mismatch by text and icon, gives its message, and offers only Close"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/DeployDialog.test.tsx","test":"UX-019 keeps the Spanish dialog complete"},
-    {"kind":"unit","ref":"packages/zplc-ide/src/components/DeployDialog.test.tsx","test":"UX-019 names the action by its effect: Stop PLC and deploy when the PLC runs, Deploy otherwise, with Cancel beside it"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/components/DeployDialog.test.tsx","test":"UX-019 names the action by its effect: Stop program and deploy when one runs, Deploy otherwise, with Cancel beside it"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/DeployDialog.test.tsx","test":"UX-019 resolves true only when the person confirms, and a blocked deploy can never be confirmed"},
-    {"kind":"unit","ref":"packages/zplc-ide/src/components/DeployDialog.test.tsx","test":"UX-019 states what the outputs do during the transfer and that the PLC stays stopped"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/components/DeployDialog.test.tsx","test":"UX-019 states what the outputs do during the transfer and that the board stays stopped"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployComparison.test.ts","test":"UX-019 compares board, profile, firmware and ABI version, program identity, size and tasks, in that order"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployComparison.test.ts","test":"UX-019 compares nothing and blocks when the device gave no valid system information"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployComparison.test.ts","test":"UX-019 deploy comparison of the project and the device"},
@@ -2703,7 +2709,7 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployComparison.test.ts","test":"UX-019 speaks Spanish with the words of the rest of the interface"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployComparison.test.ts","test":"UX-019 states the safe values of the outputs during the transfer exactly as the runtime guarantees them (RT-023)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"COM-028 and UX-019 the deploy goes through the dialog and nowhere else"},
-    {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"UX-019 names the action \"Stop PLC and deploy\" when the PLC is running"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"UX-019 names the action \"Stop program and deploy\" when the board is running"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"UX-019 never writes when no dialog can be shown, because nobody was asked"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"UX-019 sends nothing when the person cancels, and says so"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"UX-019 shows the rows that do not match when the device refuses the program, and writes nothing"},
@@ -2812,6 +2818,7 @@
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"47 The main path is completed with the keyboard alone"}
   ],
   "UX-026": [
+    {"kind":"unit","ref":"packages/zplc-ide/src/components/DebugWatchPanel.test.tsx","test":"UX-026 the strip that counts them is no live region: the announcer says it, and the button of the strip is not read with it"},
     {"kind":"unit","ref":"packages/zplc-ide/src/store/notifications.test.ts","test":"what the notification store says to the shared announcer (UX-026)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/ui/LiveRegions.dom.test.tsx","test":"Live regions (UX-026) in a DOM"},
     {"kind":"unit","ref":"packages/zplc-ide/src/ui/audit.test.ts","test":"structural accessibility audit of markup (UX-024, UX-026 stopgap)","partial":true},

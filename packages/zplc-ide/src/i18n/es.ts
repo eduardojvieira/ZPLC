@@ -22,6 +22,7 @@ import { studioTransportEs } from './catalog/studioTransport';
 import { studioFlowEs } from './catalog/studioFlow';
 import { studioNoticesEs } from './catalog/studioNotices';
 import { programFaultEs } from './catalog/programFault';
+import { refusalEs } from './catalog/refusal';
 import { studioStatusEs } from './catalog/studioStatus';
 import { compilerMessageEs } from './catalog/compilerMessage';
 import { editorGesturesEs } from './catalog/editorGestures';
@@ -62,6 +63,7 @@ import { u3ReadingEs } from './catalog/u3Reading';
 import { plantConfigEs } from './catalog/plantConfig';
 import { u3PlantEs } from './catalog/u3Plant';
 import { u3FaceplateEs } from './catalog/u3Faceplate';
+import { forceByteEs } from './catalog/forceByte';
 import { u3IoModeEs } from './catalog/u3IoMode';
 
 /**
@@ -202,13 +204,13 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'toolbar.simulation.label': 'Modo de simulación',
   'toolbar.simulation.title': 'Modo de simulación (se ejecuta en este equipo)',
   'toolbar.simulation.text': 'Simular',
-  'toolbar.hardware.label': 'Modo de hardware',
-  'toolbar.hardware.title': 'Modo de hardware (serie)',
-  'toolbar.hardware.text': 'Hardware',
+  'toolbar.hardware.label': 'Modo de placa',
+  'toolbar.hardware.title': 'Modo de placa (serie)',
+  'toolbar.hardware.text': 'Placa',
   'toolbar.connect': 'Conectar',
   'toolbar.disconnect': 'Desconectar',
-  'toolbar.deploy.label': 'Cargar el programa .zplc actual en el dispositivo conectado; la ejecución permanece detenida',
-  'toolbar.deploy.title': 'Cargar el .zplc actual en el dispositivo; la ejecución permanece detenida',
+  'toolbar.deploy.label': 'Cargar el programa actual en la placa conectada; queda detenido',
+  'toolbar.deploy.title': 'Cargar el programa actual en la placa; queda detenido',
   'toolbar.deploy.text': 'Cargar',
   'toolbar.live.disable': 'Desactivar la vista previa en vivo en línea',
   'toolbar.live.enable': 'Activar la vista previa en vivo en línea',
@@ -278,19 +280,18 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'fileMenu.delete': 'Eliminar',
   'deleteFile.title': 'Eliminar archivo',
   'deleteFile.action': 'Eliminar archivo',
-  'confirm.stop.title': '¿Detener el PLC?',
+  'confirm.stop.title': '¿Detener el programa de la placa?',
   'confirm.stop.description': 'El programa se detiene y cada salida pasa a su valor seguro. Ejecutar lo inicia de nuevo.',
-  'confirm.stop.action': 'Detener PLC',
-  'confirm.reset.title': '¿Restablecer el PLC?',
+  'confirm.stop.action': 'Detener programa',
+  'confirm.reset.title': '¿Restablecer el programa de la placa?',
   'confirm.reset.description':
     'El programa se detiene y espera “Ejecutar”. Su primer ciclo después de eso pone los valores declarados. La placa conserva las variables retenidas: las guarda y las restaura. Después de una falla, restaura las últimas guardadas antes de la falla.',
-  'confirm.reset.action': 'Restablecer PLC',
+  'confirm.reset.action': 'Restablecer programa',
   'confirm.force.title': '¿Forzar {name}?',
-  'confirm.force.description':
-    'El dispositivo mantiene {name} en {value} hasta que se libere el forzado, sin importar lo que haga el programa.',
+  'confirm.force.description': 'La placa mantiene {name} en {value} hasta que se libere el forzado, sin importar lo que haga el programa.',
   'confirm.force.action': 'Forzar variable',
   'confirm.forceChange.title': '¿Cambiar el valor forzado de {name}?',
-  'confirm.forceChange.description': 'El dispositivo mantiene {name} en {value} hasta que se libere el forzado.',
+  'confirm.forceChange.description': 'La placa mantiene {name} en {value} hasta que se libere el forzado.',
   'confirm.forceChange.action': 'Cambiar valor forzado',
   'confirm.release.title': '¿Liberar el forzado de {name}?',
   'confirm.release.description': '{name} vuelve a seguir al programa y su salida puede cambiar de inmediato.',
@@ -325,26 +326,26 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   // Operational status bar
   'connection.disconnected': 'Sin conexión',
   'connection.simulation.native': 'Simulación',
-  'connection.simulation.wasm': 'Simulación · runtime de software',
-  'connection.hardware.connecting': 'Conectando con el hardware',
-  'connection.hardware.connected': 'Hardware real',
-  'connection.hardware.faulted': 'Falla del hardware',
+  'connection.simulation.wasm': 'Simulación · limitada',
+  'connection.hardware.connecting': 'Conectando con la placa',
+  'connection.hardware.connected': 'Placa conectada',
+  'connection.hardware.faulted': 'Falla de la placa',
   'connection.link.framed': 'enlace con tramas',
   'connection.link.shell': 'enlace de shell de texto',
-  'deploy.title': '¿Cargar en el dispositivo?',
+  'deploy.title': '¿Cargar en la placa?',
   'deploy.description.running':
-    'El PLC está en ejecución. La carga lo detiene, escribe el programa y deja el PLC detenido. Ejecutar es una acción aparte.',
-  'deploy.description.stopped': 'La carga escribe el programa y deja el PLC detenido. Ejecutar es una acción aparte.',
-  'deploy.action.stopAndDeploy': 'Detener PLC y cargar',
+    'La placa está ejecutando un programa. La carga lo detiene, escribe el nuevo y deja la placa detenida. Ejecutar es una acción aparte. Las variables retenidas conservan sus valores solo si la placa ya tenía este mismo programa. El firmware 2.0.0 y el 2.0.1 también pueden conservarlos en un programa que cambió: compruébelos después de la carga.',
+  'deploy.description.stopped':
+    'La carga escribe el programa y deja la placa detenida. Ejecutar es una acción aparte. Las variables retenidas conservan sus valores solo si la placa ya tenía este mismo programa. El firmware 2.0.0 y el 2.0.1 también pueden conservarlos en un programa que cambió: compruébelos después de la carga.',
+  'deploy.action.stopAndDeploy': 'Detener programa y cargar',
   'deploy.action.deploy': 'Cargar',
   'deploy.close': 'Cerrar',
   'deploy.blocked.title': 'Carga bloqueada',
-  'deploy.blocked.description': 'El proyecto y el dispositivo no coinciden. No se envió nada al dispositivo.',
-  'deploy.refused.generic': 'El dispositivo rechazó este programa antes de recibir un solo byte.',
-  'deploy.table.caption': 'El proyecto comparado con el dispositivo',
+  'deploy.blocked.description': 'ZPLC no envió el programa. No se escribió nada en la placa.',
+  'deploy.table.caption': 'El proyecto comparado con la placa',
   'deploy.col.item': 'Elemento',
   'deploy.col.project': 'Proyecto',
-  'deploy.col.device': 'Dispositivo',
+  'deploy.col.device': 'Placa conectada',
   'deploy.col.check': 'Comprobación',
   'deploy.row.board': 'Placa',
   'deploy.row.profile': 'Perfil de placa',
@@ -353,7 +354,8 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'deploy.row.identity': 'Programa',
   'deploy.row.size': 'Tamaño',
   'deploy.row.tasks': 'Tareas',
-  'deploy.value.notReported': 'El dispositivo no lo informa',
+  'deploy.value.notReported': 'La placa no lo informa',
+  'deploy.value.noBoard': 'Ninguna placa que ZPLC conozca',
   'deploy.value.anyFirmware': 'Cualquiera con una ABI compatible',
   'deploy.value.abi': '{major}.{minor}, borrador de contrato {draft}',
   'deploy.value.abiNoDraft': '{major}.{minor}, sin borrador de contrato',
@@ -368,23 +370,22 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'deploy.status.unreported': 'Sin informar',
   'deploy.status.info': 'No se compara',
   'deploy.mismatch.profile':
-    'El proyecto compila para {project} y el dispositivo informa {device}. Elija el destino correcto en los ajustes del proyecto o conecte el dispositivo correcto.',
+    'El proyecto compila para {project} y la placa informa {device}. Elija el destino correcto en los ajustes del proyecto o conecte la placa correcta.',
   'deploy.mismatch.abi':
-    'El programa usa la ABI {project} y el dispositivo ejecuta la ABI {device}. Recompile el programa o instale el firmware correspondiente.',
-  'deploy.mismatch.size': 'El programa pesa {size} bytes y el dispositivo acepta como máximo {max}.',
-  'deploy.mismatch.tasks': 'El programa tiene {count} tareas y el dispositivo admite {max}.',
-  'deploy.mismatch.noDevice': 'El dispositivo no informó datos válidos del sistema.',
+    'El programa usa la ABI {project} y la placa ejecuta la ABI {device}. Recompile el programa o instale el firmware correspondiente.',
+  'deploy.mismatch.size': 'El programa pesa {size} bytes y la placa acepta como máximo {max}.',
+  'deploy.mismatch.tasks': 'El programa tiene {count} tareas y la placa admite {max}.',
+  'deploy.mismatch.noDevice': 'La placa no informó datos válidos del sistema.',
   'deploy.safe.none':
-    'Todas las salidas permanecen apagadas mientras el programa anterior se detiene, se escribe el nuevo y el PLC permanece detenido.',
+    'Todas las salidas permanecen apagadas mientras el programa anterior se detiene, se escribe el nuevo y la placa permanece detenida.',
   'deploy.safe.declared':
-    'Todas las salidas permanecen en su valor seguro mientras el programa anterior se detiene, se escribe el nuevo y el PLC permanece detenido. Declarado por el proyecto: {values}. Las demás salidas están apagadas.',
-  'deploy.safe.scope': `Esto se comprueba con pruebas en el equipo y en el simulador. La aplicación ${PRODUCT_NAME} no mide los pines de esta placa.`,
+    'Todas las salidas permanecen en su valor seguro mientras el programa anterior se detiene, se escribe el nuevo y la placa permanece detenida. Declarado por el proyecto: {values}. Las demás salidas están apagadas.',
+  'deploy.safe.scope': `Esto se comprueba con pruebas en el equipo y en simulación. La aplicación ${PRODUCT_NAME} no mide los pines de esta placa.`,
   'deploy.safe.on': 'encendida',
   'deploy.safe.off': 'apagada',
   'deploy.transfer.framed':
-    'Los fragmentos se envían en orden. El dispositivo informa el tamaño y el CRC-32 de lo que guarda, y deben coincidir con lo anunciado.',
-  'deploy.transfer.shell':
-    'Este firmware usa el shell de texto anterior. El dispositivo responde cada línea y el programa no se lee de vuelta.',
+    'Los fragmentos se envían en orden. La placa informa el tamaño y el CRC-32 de lo que guarda, y deben coincidir con lo anunciado.',
+  'deploy.transfer.shell': 'Este firmware usa el shell de texto anterior. La placa responde cada línea y el programa no se lee de vuelta.',
   'status.label': 'Estado operativo',
   'status.mode': 'Modo',
   'status.debug': 'Depuración',
@@ -518,10 +519,10 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'command.build.downloadProgram': 'Descargar el programa .zplc',
   'command.build.viewAssembly': 'Ver el código ensamblador',
   'command.online.simulation': 'Usar el modo de simulación',
-  'command.online.hardware': 'Usar el modo de hardware',
+  'command.online.hardware': 'Usar el modo de placa',
   'command.online.connect': 'Conectar',
   'command.online.disconnect': 'Desconectar',
-  'command.online.deploy': 'Cargar en el dispositivo',
+  'command.online.deploy': 'Cargar en la placa',
   'command.debug.run': 'Ejecutar',
   'command.debug.pause': 'Pausar',
   'command.debug.stop': 'Detener',
@@ -582,7 +583,7 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'panel.watch.forceHint.waiting': 'Esperando el primer valor de esta variable',
   'panel.watch.forceHint.force': 'Forzar el valor actual',
   'panel.watch.textTooLong': 'No se escribió: este STRING admite {max} bytes, y una letra con acento ocupa dos.',
-  'panel.watch.forceChangeUnconfirmed': 'No se pudo confirmar el cambio del forzado. Verifique el estado del dispositivo antes de operar.',
+  'panel.watch.forceChangeUnconfirmed': 'No se pudo confirmar el cambio del forzado. Verifique el estado de la placa antes de operar.',
   'panel.watch.releaseUnconfirmed': 'No se pudo confirmar la liberación de los forzados. Vuelva a conectar y verifique antes de operar.',
   'panel.inspector.empty.title': 'Ningún archivo seleccionado',
   'panel.inspector.empty.description': 'Elija un archivo en “Proyecto” para ver sus detalles.',
@@ -628,7 +629,7 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'navigator.group.tasks': 'Tareas',
   'navigator.group.io': 'Mapeo de E/S',
   'navigator.group.communication': 'Comunicación',
-  'navigator.group.device': 'Dispositivo',
+  'navigator.group.device': 'Placa',
   'navigator.empty': 'Todavía no hay nada',
   'navigator.kind.STRUCT': 'Estructura',
   'navigator.kind.ENUM': 'Enumeración',
@@ -711,6 +712,7 @@ export const es: Record<MessageKey, string> = {
   ...studioFlowEs,
   ...studioNoticesEs,
   ...programFaultEs,
+  ...refusalEs,
   ...studioStatusEs,
   ...compilerMessageEs,
   ...plantEditorEs,
@@ -754,5 +756,6 @@ export const es: Record<MessageKey, string> = {
   ...u3PlantEs,
   ...plantConfigEs,
   ...u3FaceplateEs,
+  ...forceByteEs,
   ...u3IoModeEs,
 };

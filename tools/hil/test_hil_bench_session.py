@@ -83,7 +83,7 @@ class BenchSheetTest(unittest.TestCase):
                 self.assertFalse(indent and "<<" in code)
                 self.assertNotRegex(code, r"<[a-z][^>\n]*>")
                 # fish: bash accepts these lines, and sets nothing.
-                self.assertNotRegex(code, r"(?m)^\s*set -(g|x|gx)\b")
+                self.assertNotRegex(code, r"(?m)^\s*set -(g|x|gx|Ux)\b")
                 done = subprocess.run(["bash", "-n", "-c", code], capture_output=True, text=True)
                 self.assertEqual((done.returncode, done.stderr), (0, ""))
 

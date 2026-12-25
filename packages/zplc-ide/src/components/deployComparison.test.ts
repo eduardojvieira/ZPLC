@@ -51,9 +51,9 @@ describe('UX-019 deploy comparison of the project and the device', () => {
 
   it('UX-019 shows what the device does not report as such and never invents it, and does not block on it', () => {
     const compared = compareDeployFacts(withDevice({ maxArtifactBytes: null, maxTasks: null }), t);
-    expect(row(compared, 'identity')).toMatchObject({ device: 'Not reported by the device', status: 'unreported' });
-    expect(row(compared, 'size')).toMatchObject({ device: 'Not reported by the device', status: 'unreported' });
-    expect(row(compared, 'tasks')).toMatchObject({ device: 'Not reported by the device', status: 'unreported' });
+    expect(row(compared, 'identity')).toMatchObject({ device: 'Not reported by the board', status: 'unreported' });
+    expect(row(compared, 'size')).toMatchObject({ device: 'Not reported by the board', status: 'unreported' });
+    expect(row(compared, 'tasks')).toMatchObject({ device: 'Not reported by the board', status: 'unreported' });
     expect(compared.blocked).toBe(false);
   });
 
@@ -61,7 +61,7 @@ describe('UX-019 deploy comparison of the project and the device', () => {
     const compared = compareDeployFacts(withDevice({ boardProfile: 'rpi_pico/rp2040' }), t);
     expect(row(compared, 'board').status).toBe('mismatch');
     expect(row(compared, 'profile')).toMatchObject({ status: 'mismatch', device: 'rpi_pico/rp2040' });
-    expect(row(compared, 'profile').message).toContain('builds for stm32f746g_disco/stm32f746xx and the device reports rpi_pico/rp2040');
+    expect(row(compared, 'profile').message).toContain('builds for stm32f746g_disco/stm32f746xx and the board reports rpi_pico/rp2040');
     expect(compared.blocked).toBe(true);
   });
 
@@ -79,10 +79,10 @@ describe('UX-019 deploy comparison of the project and the device', () => {
   it('UX-019 highlights a program larger than the device accepts and more tasks than it supports', () => {
     const size = compareDeployFacts(withDevice({ maxArtifactBytes: 256 }), t);
     expect(row(size, 'size')).toMatchObject({ status: 'mismatch' });
-    expect(row(size, 'size').message).toBe('The program is 512 bytes and the device accepts at most 256.');
+    expect(row(size, 'size').message).toBe('The program is 512 bytes and the board accepts at most 256.');
     const tasks = compareDeployFacts(withDevice({ maxTasks: 1 }), t);
     expect(row(tasks, 'tasks')).toMatchObject({ status: 'mismatch', device: 'Up to 1' });
-    expect(row(tasks, 'tasks').message).toBe('The program has 2 tasks and the device supports 1.');
+    expect(row(tasks, 'tasks').message).toBe('The program has 2 tasks and the board supports 1.');
     expect(size.blocked && tasks.blocked).toBe(true);
   });
 
@@ -90,13 +90,13 @@ describe('UX-019 deploy comparison of the project and the device', () => {
     const compared = compareDeployFacts({ ...facts, device: null }, t);
     expect(compared.blocked).toBe(true);
     expect(compared.rows.every((entry) => entry.status === 'unreported')).toBe(true);
-    expect(compared.rows.every((entry) => entry.device === 'Not reported by the device')).toBe(true);
-    expect(compared.notes).toContain('The device did not report valid system information.');
+    expect(compared.rows.every((entry) => entry.device === 'Not reported by the board')).toBe(true);
+    expect(compared.notes).toContain('The board did not report valid system information.');
   });
 
   it('UX-019 states the safe values of the outputs during the transfer exactly as the runtime guarantees them (RT-023)', () => {
     expect(compareDeployFacts(facts, t).safeState).toBe(
-      'Every output stays off while the old program stops, the new one is written and the PLC stays stopped.',
+      'Every output stays off while the old program stops, the new one is written and the board stays stopped.',
     );
     const declared = compareDeployFacts(
       {
@@ -111,7 +111,7 @@ describe('UX-019 deploy comparison of the project and the device', () => {
     expect(declared.safeState).toContain('Declared by the project: %QX0.1: on, %QX0.3: off.');
     expect(declared.safeState).toContain('Every other output is off.');
     expect(declared.scope).toBe(
-      'This is checked by host and simulator tests. The ZPLC application does not measure the pins of this board.',
+      'This is checked by tests on the computer and in simulation. The ZPLC application does not measure the pins of this board.',
     );
   });
 
@@ -122,7 +122,7 @@ describe('UX-019 deploy comparison of the project and the device', () => {
 
   it('UX-019 speaks Spanish with the words of the rest of the interface', () => {
     const es = compareDeployFacts(withDevice({ maxTasks: 1 }), translatorFor('es').t);
-    expect(row(es, 'tasks').message).toBe('El programa tiene 2 tareas y el dispositivo admite 1.');
+    expect(row(es, 'tasks').message).toBe('El programa tiene 2 tareas y la placa admite 1.');
     expect(row(es, 'tasks').label).toBe('Tareas');
   });
 });

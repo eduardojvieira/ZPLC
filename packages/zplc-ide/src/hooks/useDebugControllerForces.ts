@@ -3,13 +3,28 @@
  * useDebugController.ts).
  */
 
-import { useEffect, useCallback, type RefObject } from 'react';
+import { useEffect, useCallback, useRef, type RefObject } from 'react';
 import { useIDEStore } from '../store/useIDEStore';
 import type { IDebugAdapter, VMState, WatchVariable, WatchForceEntry, WatchForceState } from '../runtime/debugAdapter';
-import { WATCH_FORCE_STATE, bytesToHex, valueToBytes } from '../runtime/debugAdapter';
+import { WATCH_FORCE_STATE, bytesToHex, getTypeSize, valueToBytes } from '../runtime/debugAdapter';
+import {
+  WriteNotSentError,
+  byteWithBit,
+  changeByte,
+  forcesOfListed,
+  refuseHeld,
+  refuseOverlap,
+  samePoint,
+  withBit,
+} from '../runtime/sharedByte';
+import { stillHeldText } from '../runtime/forceText';
+import { useNotifications } from '../store/notifications';
+import { t } from '../i18n';
 import type { DebugMap } from '../compiler';
-import { findVariable } from '../compiler';
+import { confirmedByBoard } from './boardCommand';
 import { isCurrentSerialAdapter, shouldMarkForceCommandFailureUnconfirmed } from './forceReconciliation';
+
+const forceEntries = (): WatchForceEntry[] => [...useIDEStore.getState().debug.forcedValues.values()];
 
 export function useDebugControllerForces({
   adapter,
@@ -35,20 +50,39 @@ export function useDebugControllerForces({
   const markForcedValuesUnconfirmed = useIDEStore((state) => state.markForcedValuesUnconfirmed);
 
   const setValue = useCallback(
-    async (address: number, value: number | boolean | string, type: WatchVariable['type'], maxLength?: number) => {
+    async (address: number, value: number | boolean | string, type: WatchVariable['type'], maxLength?: number, bitOffset?: number) => {
       const currentAdapter = adapterRef.current;
       if (!currentAdapter) return;
       if (currentAdapter.type === 'serial') {
-        throw new Error('Direct value edits are simulation-only. Use Force for hardware.');
+        throw new Error('Direct value edits are simulation-only. Use Force for a board.');
       }
       if (forcesUnconfirmed) {
         throw new Error('Force state unconfirmed. Reconnect and verify before operating.');
       }
-      const bytes = valueToBytes(value, type, maxLength);
-      await currentAdapter.setValue(address, bytes);
+      refuseHeld({ address, size: getTypeSize(type, maxLength), bitOffset }, forceEntries());
+      if (bitOffset === undefined) {
+        const bytes = valueToBytes(value, type, maxLength);
+        await currentAdapter.setValue(address, bytes);
+      } else {
+        await changeByte(
+          currentAdapter,
+          address,
+          (byte) => Uint8Array.of(withBit(byte, bitOffset, Boolean(value))),
+          (bytes) => currentAdapter.setValue(address, bytes),
+        );
+      }
     },
     [adapterRef, forcesUnconfirmed],
   );
+
+  /** One change of the forces at a time: two bits of a byte that are forced together must each see what the other sent. */
+  const line = useRef<{ adapter: IDebugAdapter | null; last: Promise<void> }>({ adapter: null, last: Promise.resolve() });
+  const inTurn = useCallback(async (currentAdapter: IDebugAdapter, change: () => Promise<void>): Promise<void> => {
+    const before = line.current.adapter === currentAdapter ? line.current.last : Promise.resolve();
+    const mine = before.then(change);
+    line.current = { adapter: currentAdapter, last: mine.catch(() => undefined) };
+    return mine;
+  }, []);
 
   const buildForceEntry = useCallback(
     (
@@ -58,6 +92,7 @@ export function useDebugControllerForces({
       bytes: Uint8Array,
       maxLength: number | undefined,
       state: WatchForceState,
+      bitOffset: number | undefined,
     ): WatchForceEntry => ({
       path,
       address,
@@ -65,6 +100,7 @@ export function useDebugControllerForces({
       type,
       bytesHex: bytesToHex(bytes),
       maxLength,
+      ...(bitOffset === undefined ? {} : { bitOffset }),
       state,
     }),
     [],
@@ -78,6 +114,7 @@ export function useDebugControllerForces({
       type: WatchVariable['type'],
       force: boolean,
       maxLength?: number,
+      bitOffset?: number,
     ) => {
       if (forcesUnconfirmed) {
         throw new Error('Force state unconfirmed. Reconnect and verify before operating.');
@@ -88,28 +125,49 @@ export function useDebugControllerForces({
         throw new Error('A value that has not been read cannot be forced.');
       }
 
-      try {
-        if (force) {
-          const bytes = valueToBytes(value as number | boolean | string, type, maxLength);
-          await currentAdapter.forceValue(address, bytes);
-          setForcedValue(buildForceEntry(path, address, type, bytes, maxLength, WATCH_FORCE_STATE.FORCED));
-          return;
-        }
+      await inTurn(currentAdapter, async () => {
+        const point = { address, size: getTypeSize(type, maxLength), bitOffset };
+        useNotifications.getState().dismissKind('force'); // what it said of the forces before this change
+        try {
+          if (force) {
+            refuseOverlap(point, forceEntries());
+            let bytes: Uint8Array;
+            if (bitOffset === undefined) bytes = valueToBytes(value as number | boolean | string, type, maxLength);
+            else {
+              // The byte that is forced already is the one that was sent, not the one a board publishes a scan later.
+              const sent = forceEntries().find((entry) => entry.address === address);
+              const memory = sent ? { peek: async () => Uint8Array.of(Number.parseInt(sent.bytesHex, 16)) } : currentAdapter;
+              bytes = await byteWithBit(memory, { address, bitOffset }, Boolean(value));
+              if (adapterRef.current !== currentAdapter) throw new WriteNotSentError('unreadable');
+            }
+            await currentAdapter.forceValue(address, bytes);
+            setForcedValue(buildForceEntry(path, address, type, bytes, maxLength, WATCH_FORCE_STATE.FORCED, bitOffset));
+            return;
+          }
 
-        await currentAdapter.clearForcedValue(address);
-        // The runtime keeps forces by address, so a release lifts every spelling of the path that holds this address.
-        clearForcedValue(path);
-        for (const entry of useIDEStore.getState().debug.forcedValues.values()) {
-          if (entry.address === address) clearForcedValue(entry.path);
+          // Another bit of the byte is forced too: releasing the byte would let go of it, so this bit is held with it from now on.
+          const others = forceEntries().filter((entry) => entry.address === address && !samePoint(entry, point));
+          if (others.length === 0) await confirmedByBoard('release', currentAdapter, () => currentAdapter.clearForcedValue(address));
+          else {
+            const detail = stillHeldText(
+              path,
+              others.map((entry) => entry.path),
+            );
+            const title = t('forceByte.releasedTitle', { name: path });
+            useNotifications.getState().report({ kind: 'force', status: 'warning', title, detail, details: 'watch' });
+          }
+          clearForcedValue(path);
+          // A release lifts every spelling of the path that names this variable.
+          for (const entry of forceEntries()) if (samePoint(entry, point)) clearForcedValue(entry.path);
+        } catch (error) {
+          if (!(error instanceof WriteNotSentError) && shouldMarkForceCommandFailureUnconfirmed(adapterRef.current, currentAdapter)) {
+            markForcedValuesUnconfirmed();
+          }
+          throw error;
         }
-      } catch (error) {
-        if (shouldMarkForceCommandFailureUnconfirmed(adapterRef.current, currentAdapter)) {
-          markForcedValuesUnconfirmed();
-        }
-        throw error;
-      }
+      });
     },
-    [adapterRef, buildForceEntry, clearForcedValue, forcesUnconfirmed, markForcedValuesUnconfirmed, setForcedValue],
+    [adapterRef, buildForceEntry, clearForcedValue, forcesUnconfirmed, inTurn, markForcedValuesUnconfirmed, setForcedValue],
   );
 
   const clearAllForcedValues = useCallback(async () => {
@@ -117,7 +175,7 @@ export function useDebugControllerForces({
     if (!currentAdapter) return;
     const isHardware = currentAdapter.type === 'serial';
     try {
-      await currentAdapter.clearAllForcedValues();
+      await confirmedByBoard('release', currentAdapter, () => inTurn(currentAdapter, () => currentAdapter.clearAllForcedValues()));
       if (isHardware && isCurrentSerialAdapter(adapterRef.current, currentAdapter) && currentAdapter.connected) {
         clearForcedValues();
       } else if (!useIDEStore.getState().debug.forcesUnconfirmed) {
@@ -129,7 +187,12 @@ export function useDebugControllerForces({
       }
       throw error;
     }
-  }, [adapterRef, clearForcedValues, markForcedValuesUnconfirmed]);
+  }, [adapterRef, clearForcedValues, inTurn, markForcedValuesUnconfirmed]);
+
+  const anyForce = useIDEStore((state) => state.debug.forcedValues.size > 0);
+  useEffect(() => {
+    if (!anyForce) useNotifications.getState().dismissKind('force'); // nothing is held any more
+  }, [anyForce]);
 
   // Stop, Reset, a load and a fault empty the force table of the runtime (R4-11). A fault shows as a change of state; a request does not
   // always (Reset of a stopped program), so `forcesEpoch` counts those that the adapter made, whoever asked for them.
@@ -159,24 +222,9 @@ export function useDebugControllerForces({
         if (cancelled || !isCurrentSerialAdapter(adapterRef.current, currentAdapter) || !currentAdapter.connected) {
           return;
         }
+        const known = forceEntries().filter((entry) => entry.state === WATCH_FORCE_STATE.FORCED);
         clearForcedValues();
-
-        for (const entry of entries) {
-          const matchedPath =
-            watchVariables.find((watchPath) => watchPath === entry.path) ??
-            watchVariables.find((watchPath) => {
-              if (!debugMap) {
-                return false;
-              }
-              const found = findVariable(debugMap, watchPath);
-              return found?.absoluteAddr === entry.address;
-            });
-
-          setForcedValue({
-            ...entry,
-            path: matchedPath ?? entry.path,
-          });
-        }
+        for (const entry of entries) for (const force of forcesOfListed(entry, known, debugMap, watchVariables)) setForcedValue(force);
       })
       .catch((err) => {
         if (cancelled || !isCurrentSerialAdapter(adapterRef.current, currentAdapter)) {

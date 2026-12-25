@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef } from 'react';
 
 import type { IDebugAdapter } from '../runtime/debugAdapter';
 import { decodeInput, inputReadPlan, inputWrite, type DeclaredInput, type IoPoint } from '../runtime/declaredInputs';
+import { changeByte, refuseHeld } from '../runtime/sharedByte';
 import { useIDEStore } from '../store/useIDEStore';
 
 export function useDeclaredInputs(adapter: IDebugAdapter | null | undefined) {
@@ -21,14 +22,17 @@ export function useDeclaredInputs(adapter: IDebugAdapter | null | undefined) {
     async (input: DeclaredInput, value: boolean | number) => {
       const currentAdapter = adapterRef.current;
       if (!currentAdapter || !currentAdapter.connected) throw new Error('Connect the simulator before setting an input.');
-      if (currentAdapter.type === 'serial') throw new Error('Inputs can be set in simulation only. Use Force for hardware.');
+      if (currentAdapter.type === 'serial') throw new Error('Inputs can be set in simulation only. Use Force for a board.');
       if (forcesUnconfirmed) throw new Error('Force state unconfirmed. Reconnect and verify before operating.');
+      refuseHeld(input, useIDEStore.getState().debug.forcedValues.values());
+      const send = async (bytes: Uint8Array) => {
+        if (adapterRef.current !== currentAdapter || !currentAdapter.connected)
+          throw new Error('The simulator changed before the input was set.');
+        await currentAdapter.setValue(input.address, bytes);
+      };
       // A bit of a shared byte is set by writing the byte as it is now with that bit changed.
-      const current = input.bitOffset !== undefined ? (await currentAdapter.peek(input.address, 1))[0] : undefined;
-      const write = inputWrite(input, value, current);
-      if (adapterRef.current !== currentAdapter || !currentAdapter.connected)
-        throw new Error('The simulator changed before the input was set.');
-      await currentAdapter.setValue(write.address, write.bytes);
+      if (input.bitOffset === undefined) await send(inputWrite(input, value).bytes);
+      else await changeByte(currentAdapter, input.address, (byte) => inputWrite(input, value, byte).bytes, send);
     },
     [forcesUnconfirmed],
   );

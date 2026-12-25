@@ -145,8 +145,8 @@ describe('the serial adapter on firmware that speaks the link (COM-019, COM-023,
     adapter.setEventHandlers({ onStateChange: (state) => states.push(state) });
     const trace: string[] = [];
     await adapter.loadProgram(program(), { trace: (event) => trace.push(`${event.kind}: ${event.message}`) });
-    expect(trace[0]).toContain('over the device link');
-    expect(trace.at(-1)).toContain('The device holds');
+    expect(trace[0]).toContain('to the board');
+    expect(trace.at(-1)).toContain('The board holds');
     await adapter.start();
     expect(adapter.state).toBe('running');
     await adapter.stop();

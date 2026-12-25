@@ -33,6 +33,11 @@ import { useVmInfo } from '../store/vmInfo';
 import { lookUpWatch } from '../commands/bind/find';
 import { announce } from '../utils/announce';
 import { PanelEmptyState } from './panelStates';
+import { HeldMark } from './HeldMark';
+import { placeForceText } from '../runtime/forceText';
+import { refusalText } from '../runtime/refusalText';
+import { WriteNotSentError, alsoHeldBy, forcesOn, heldVariables, samePoint } from '../runtime/sharedByte';
+import type { DebugController } from '../hooks/useDebugController';
 
 /** What the force checkbox of a row says when the pointer or the focus is on it. */
 function forceHint(t: ReturnType<typeof useT>['t'], state: string | undefined, forcesUnconfirmed: boolean, forceable: boolean): string {
@@ -56,16 +61,9 @@ function formatAddress(address: number | null): string {
   return `0x${address.toString(16).padStart(4, '0').toUpperCase()}`;
 }
 
-type SetValueFn = (address: number, value: number | boolean | string, type: WatchVariable['type'], maxLength?: number) => Promise<void>;
+type SetValueFn = DebugController['setValue'];
 
-type ToggleForceValueFn = (
-  path: string,
-  address: number,
-  value: number | boolean | string | null,
-  type: WatchVariable['type'],
-  force: boolean,
-  maxLength?: number,
-) => Promise<void>;
+type ToggleForceValueFn = DebugController['toggleForceValue'];
 
 /** Shows a message when it appears: the row that failed can lie far below it. One function, so a later render does not scroll again. */
 const reveal = (element: HTMLElement | null) => {
@@ -227,7 +225,7 @@ export function DebugWatchPanel({
     maxLength?: number,
   ) => {
     const row = variables.find((entry) => entry.path === path)?.result;
-    if (address === null || !type || controlsBlocked || plantOwns(path) || row?.aggregate) return;
+    if (address === null || !type || controlsBlocked || plantOwns(path) || row?.aggregate || row?.heldBy) return;
 
     const forceState = row?.forceEntry?.state;
     const action = resolveWatchCommitAction(forceState, hasActiveSerialSession);
@@ -244,6 +242,10 @@ export function DebugWatchPanel({
 
   const parseDraftValue = parseWatchDraft;
 
+  /** What went wrong with a change: nothing was sent and why, or the runtime did not confirm it. */
+  const showChangeError = (error: unknown) =>
+    setForceChangeError(error instanceof WriteNotSentError ? refusalText(error, t) : t('panel.watch.forceChangeUnconfirmed'));
+
   /** A text longer than its STRING is not written nor cut: the row stays open with the reason. */
   const refusesText = (value: number | boolean | string | null, maxLength: number | undefined): boolean => {
     if (typeof value !== 'string' || maxLength === undefined || fitsString(value, maxLength)) return false;
@@ -254,20 +256,20 @@ export function DebugWatchPanel({
   /** Write one value the way the row allows: a set, or a change of the force it holds. Errors become the force-change error. */
   const commitValue = async (cell: EditingCell, coerced: number | boolean | string): Promise<void> => {
     if (plantOwns(cell.path)) return;
-    const currentRow = variables.find((entry) => entry.path === cell.path);
-    const action = resolveWatchCommitAction(currentRow?.result.forceEntry?.state, hasActiveSerialSession);
+    const row = variables.find((entry) => entry.path === cell.path)?.result;
+    const action = resolveWatchCommitAction(row?.forceEntry?.state, hasActiveSerialSession);
     if (!canEditWatchValue(action, Boolean(setValue), Boolean(toggleForceValue))) return;
     try {
       if (action === WATCH_COMMIT_ACTION.UPDATE_FORCE) {
         if (!toggleForceValue) return;
         if (!(await proceedAfterConfirmation(device, () => confirmForceChange(cell.path, coerced)))) return;
-        await toggleForceValue(cell.path, cell.address, coerced, cell.type, true, cell.maxLength);
+        await toggleForceValue(cell.path, cell.address, coerced, cell.type, true, cell.maxLength, row?.bitOffset);
       } else {
         if (!setValue) return;
-        await setValue(cell.address, coerced, cell.type, cell.maxLength);
+        await setValue(cell.address, coerced, cell.type, cell.maxLength, row?.bitOffset);
       }
-    } catch {
-      setForceChangeError(t('panel.watch.forceChangeUnconfirmed'));
+    } catch (error) {
+      showChangeError(error);
     }
   };
 
@@ -327,11 +329,21 @@ export function DebugWatchPanel({
     if (nextForced && refusesText(draftValue, maxLength)) return;
 
     setForceChangeError(null);
+    const row = variables.find((entry) => entry.path === path)?.result;
+    const bitOffset = row?.bitOffset;
+    const point = { address, size: row?.size ?? 1, ...(bitOffset === undefined ? {} : { bitOffset }) };
+    // The variables that this force holds besides its own, or that its release lets go of; and the forces that keep the byte after it.
+    const others = [...forcedValues.values()].filter((entry) => !samePoint(entry, point));
+    const sharing = alsoHeldBy(point, debugMap, others);
+    const heldBy = forcesOn(point, others).holders.map((entry) => entry.path);
     try {
-      if (!(await proceedAfterConfirmation(device, () => (nextForced ? confirmForce(path, draftValue) : confirmRelease(path))))) return;
-      await toggleForceValue(path, address, draftValue, type, nextForced, maxLength);
-    } catch {
-      setForceChangeError(t('panel.watch.forceChangeUnconfirmed'));
+      const goAhead = nextForced
+        ? await proceedAfterConfirmation(device, () => confirmForce(path, draftValue, sharing))
+        : await proceedAfterConfirmation(device, () => confirmRelease(path, { heldBy, freed: sharing }));
+      if (!goAhead) return;
+      await toggleForceValue(path, address, draftValue, type, nextForced, maxLength, bitOffset);
+    } catch (error) {
+      showChangeError(error);
     }
   };
 
@@ -348,6 +360,13 @@ export function DebugWatchPanel({
       setReleaseBusy(false);
     }
   };
+
+  const forceExplanation = forcesUnconfirmed
+    ? t('workbench.watch.mayRetain')
+    : t(`workbench.watch.remainActive.${hasActiveSerialSession ? 'board' : 'simulation'}`);
+
+  const heldToo = useMemo(() => heldVariables(debugMap, forcedValues.values()), [debugMap, forcedValues]);
+  const placeForce = placeForceText([...forcedValues.keys()]);
 
   // Status indicator color
   const statusColor =
@@ -417,52 +436,56 @@ export function DebugWatchPanel({
         </p>
       )}
 
-      {hasForceEvidence && (
+      {/* The strip of the forces keeps its place and its height while forces come and go, so no row moves under the pointer; it sticks to
+          the top of the tab, above the head of the table. What holds a force is said under the table, where it pushes nothing. */}
+      {(variables.length > 0 || hasForceEvidence) && (
         <div
-          className={`mx-3 mt-3 rounded-md border px-3 py-2 ${
+          key={forcesUnconfirmed ? 'unconfirmed' : 'known'}
+          data-forces
+          className={`sticky top-0 z-10 flex min-h-9 items-center gap-2 border-b px-3 text-xs ${
             forcesUnconfirmed
-              ? 'border-[var(--color-accent-yellow)] bg-[var(--color-surface-700)] text-[var(--color-surface-100)]'
-              : 'border-[var(--color-surface-500)] bg-[var(--color-surface-700)] text-[var(--color-surface-200)]'
+              ? 'border-[var(--color-accent-yellow)] bg-[var(--color-surface-700)] py-1 text-[var(--color-surface-100)]'
+              : 'border-[var(--color-surface-600)] bg-[var(--color-surface-700)] text-[var(--color-surface-200)]'
           }`}
-          role={forcesUnconfirmed ? 'alert' : 'status'}
-          aria-live={forcesUnconfirmed ? 'assertive' : 'polite'}
+          // no live region: the announcer says each change of the forces (useStatusAnnouncements), and this would repeat it with its button
         >
-          <div className="flex items-start gap-2">
-            <AlertTriangle
-              size={16}
-              className={
-                forcesUnconfirmed
-                  ? 'mt-0.5 shrink-0 text-[var(--color-accent-yellow)]'
-                  : 'mt-0.5 shrink-0 text-[var(--color-accent-yellow)]'
-              }
-              aria-hidden="true"
-            />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold">
+          {hasForceEvidence ? (
+            <>
+              <AlertTriangle size={16} className="shrink-0 text-[var(--color-accent-yellow)]" aria-hidden="true" />
+              <p className={`min-w-0 flex-1 font-semibold ${forcesUnconfirmed ? '' : 'truncate'}`}>
                 {forcesUnconfirmed ? t('workbench.watch.forceUnconfirmed') : tn('workbench.watch.activeForces', forcedValues.size)}
+                {/* in the strip, which has its place already: no row moves and nothing is covered, however often a force changes */}
+                {heldToo.length > 0 && (
+                  <span data-held-too className="ml-3 font-normal text-[var(--color-accent-yellow)]">
+                    {t('forceByte.alsoHeldNames', { names: heldToo.join(', ') })}
+                  </span>
+                )}
+                <span className="ui-visually-hidden"> {forceExplanation}</span>
               </p>
-              <p className="mt-0.5 text-[11px] text-[var(--color-surface-300)]">
-                {forcesUnconfirmed
-                  ? t('workbench.watch.mayRetain')
-                  : t(`workbench.watch.remainActive.${hasActiveSerialSession ? 'board' : 'simulation'}`)}
-              </p>
-            </div>
-          </div>
-          <div className="mt-2 flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                void handleReleaseAllForces();
-              }}
-              disabled={!clearAllForcedValues || !releaseEnabled}
-              className="motion-reduce:transition-none"
-            >
-              {releaseBusy && <LoaderCircle size={12} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
-              {t('workbench.watch.releaseAll')}
-            </Button>
-            {releaseError && <span className="text-[11px] text-[var(--color-accent-yellow)]">{releaseError}</span>}
-          </div>
+              {releaseError && (
+                <span role="alert" className="text-[11px] text-[var(--color-accent-yellow)]">
+                  {releaseError}
+                </span>
+              )}
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  void handleReleaseAllForces();
+                }}
+                disabled={!clearAllForcedValues || !releaseEnabled}
+                className="shrink-0 motion-reduce:transition-none"
+              >
+                {releaseBusy && <LoaderCircle size={12} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+                {t('workbench.watch.releaseAll')}
+              </Button>
+            </>
+          ) : (
+            // the release is announced on its own (useStatusAnnouncements): this only fills the strip
+            <span aria-hidden="true" className="text-[var(--text-tertiary)]">
+              {t('workbench.inspector.noForces')}
+            </span>
+          )}
         </div>
       )}
 
@@ -520,7 +543,7 @@ export function DebugWatchPanel({
       )}
 
       {/* Variable List */}
-      {/* no scrolling box of its own: the tab scrolls, so the sticky head of the table sticks to the top of the tab */}
+      {/* no scrolling box of its own: the tab scrolls, so the sticky head of the table sticks under the strip of the forces */}
       <div className="flex-1">
         {variables.length === 0 ? (
           <PanelEmptyState
@@ -532,7 +555,7 @@ export function DebugWatchPanel({
           />
         ) : (
           <table className="w-full">
-            <thead className="sticky top-0 bg-[var(--color-surface-700)]">
+            <thead className="sticky top-9 bg-[var(--color-surface-700)]">
               <tr className="text-left text-[11px] text-[var(--text-tertiary)] uppercase tracking-wide">
                 <SortHeader column="name" label={t('panel.watch.col.name')} sort={sort} setSort={setSort} t={t} />
                 <SortHeader column="value" label={t('panel.watch.col.value')} sort={sort} setSort={setSort} t={t} />
@@ -549,6 +572,7 @@ export function DebugWatchPanel({
                 const valueEditable =
                   result.address !== null &&
                   !result.aggregate &&
+                  !result.heldBy &&
                   !controlsBlocked &&
                   !plantOwns(path) &&
                   canEditWatchValue(action, Boolean(setValue), Boolean(toggleForceValue));
@@ -622,6 +646,7 @@ export function DebugWatchPanel({
                           {formatWatchValue(result.value, result.type, format)}
                         </span>
                       )}
+                      <HeldMark names={result.heldBy} />
                       {fedRow(path) && (
                         <Tooltip content={t('u3Faceplate.fromPlantHint')}>
                           <span tabIndex={0} className="ml-2 text-[11px] text-[var(--color-accent-yellow)]" data-from-plant="true">
@@ -690,6 +715,21 @@ export function DebugWatchPanel({
               })}
             </tbody>
           </table>
+        )}
+        {hasForceEvidence && (
+          <p aria-hidden="true" className="px-3 py-2 text-[11px] text-[var(--color-surface-300)]">
+            {forceExplanation}
+          </p>
+        )}
+        {heldToo.length > 0 && !placeForce && (
+          <p data-held-why className="px-3 pb-2 text-[11px] text-[var(--color-surface-300)]">
+            {tn('forceByte.alsoHeld', heldToo.length, { names: heldToo.join(', ') })}
+          </p>
+        )}
+        {placeForce && (
+          <p data-place-force className="px-3 pb-2 text-[11px] text-[var(--color-accent-yellow)]">
+            {placeForce}
+          </p>
         )}
       </div>
 

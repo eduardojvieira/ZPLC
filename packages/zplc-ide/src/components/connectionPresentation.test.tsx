@@ -29,7 +29,7 @@ describe('UX-018 connection indicator presentation', () => {
     });
     expect(present({ adapterType: 'wasm', connected: true })).toMatchObject({
       state: 'simulation-wasm',
-      label: 'Simulation · software runtime',
+      label: 'Simulation · degraded',
       tone: 'info',
       icon: 'globe',
     });
@@ -38,7 +38,7 @@ describe('UX-018 connection indicator presentation', () => {
   it('UX-018 shows that Studio is reaching for a real device while it connects', () => {
     expect(present({ mode: 'hardware', connecting: true })).toMatchObject({
       state: 'hardware-connecting',
-      label: 'Connecting to hardware',
+      label: 'Connecting to the board',
       icon: 'loader',
     });
   });
@@ -46,22 +46,22 @@ describe('UX-018 connection indicator presentation', () => {
   it('UX-018 says real hardware with the board and the link when they are known', () => {
     expect(present({ mode: 'hardware', adapterType: 'serial', connected: true })).toMatchObject({
       state: 'hardware-connected',
-      label: 'Real hardware',
+      label: 'Board connected',
       tone: 'warning',
       icon: 'cpu',
     });
     expect(present({ mode: 'hardware', adapterType: 'serial', connected: true, board: 'rpi_pico', link: 'framed' }).label).toBe(
-      'Real hardware · rpi_pico · framed link',
+      'Board connected · rpi_pico · framed link',
     );
     expect(present({ mode: 'hardware', adapterType: 'serial', connected: true, link: 'shell' }).label).toBe(
-      'Real hardware · text shell link',
+      'Board connected · text shell link',
     );
   });
 
   it('UX-018 shows a fault of the hardware as a fault, in red with its own icon', () => {
     expect(present({ mode: 'hardware', adapterType: 'serial', connected: true, faulted: true, board: 'rpi_pico' })).toMatchObject({
       state: 'hardware-faulted',
-      label: 'Hardware fault · rpi_pico',
+      label: 'Board fault · rpi_pico',
       tone: 'danger',
       icon: 'alert',
     });
@@ -81,13 +81,13 @@ describe('UX-018 connection indicator presentation', () => {
       }
     }
     expect(simulations.every((sim) => /^Simulation/.test(sim.label))).toBe(true);
-    expect(hardware.every((real) => /hardware/i.test(real.label))).toBe(true);
+    expect(hardware.every((real) => /board/i.test(real.label))).toBe(true);
   });
 
   it('UX-018 speaks Spanish when the interface does', () => {
     const es = translatorFor('es').t;
     expect(presentConnection({ ...idle, adapterType: 'serial', connected: true, mode: 'hardware', board: 'rpi_pico' }, es).label).toBe(
-      'Hardware real · rpi_pico',
+      'Placa conectada · rpi_pico',
     );
   });
 });
@@ -97,7 +97,7 @@ describe('UX-018 connection indicator rendering', () => {
     const out = renderToStaticMarkup(
       <ConnectionIndicator indicator={present({ mode: 'hardware', adapterType: 'serial', connected: true, board: 'rpi_pico' })} />,
     );
-    expect(out).toContain('Real hardware · rpi_pico');
+    expect(out).toContain('Board connected · rpi_pico');
     expect(out).toContain('data-connection="hardware-connected"');
     expect(out).toContain('data-tone="warning"');
     expect(out).toMatch(/<svg[^>]*aria-hidden="true"/);

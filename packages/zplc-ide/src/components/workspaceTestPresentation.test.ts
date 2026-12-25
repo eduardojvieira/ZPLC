@@ -135,7 +135,12 @@ describe('presentWorkspaceTestResult', () => {
       evidence: validEvidence,
     });
 
-    expect(presentation).toMatchObject({ kind: 'passed', message: 'Host POSIX scenarios passed.', scenarioCount: 1, hasEvidence: true });
+    expect(presentation).toMatchObject({
+      kind: 'passed',
+      message: 'The scenarios passed in simulation.',
+      scenarioCount: 1,
+      hasEvidence: true,
+    });
     expect(presentation.artifacts).toEqual(validEvidence.artifacts);
     expect(presentation.message).not.toMatch(/hardware|HIL/i);
   });
@@ -151,7 +156,12 @@ describe('presentWorkspaceTestResult', () => {
       evidence: { ...validEvidence, operation: 'scenario-run' },
     });
 
-    expect(presentation).toMatchObject({ kind: 'passed', message: 'Host POSIX scenario passed.', scenarioCount: 1, hasEvidence: true });
+    expect(presentation).toMatchObject({
+      kind: 'passed',
+      message: 'The scenario passed in simulation.',
+      scenarioCount: 1,
+      hasEvidence: true,
+    });
     expect(presentation.operation).toBe('scenario-run');
   });
 
@@ -275,7 +285,7 @@ describe('presentWorkspaceTestResult', () => {
   });
 
   it.each([
-    ['TEST_CANCELLED', 'cancelled', 'Host scenario run was cancelled.'],
+    ['TEST_CANCELLED', 'cancelled', 'The scenario run was cancelled.'],
     ['TEST_TIMEOUT', 'timeout', 'The test run took too long and was stopped. Run it again, or run fewer tests at once.'],
   ])('keeps %s as non-evidence', (code, kind, message) => {
     const presentation = presentWorkspaceTestResult({

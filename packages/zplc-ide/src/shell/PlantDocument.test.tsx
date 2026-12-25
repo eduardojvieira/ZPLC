@@ -179,6 +179,57 @@ describe('the plant document (PLS-001, PLS-002)', () => {
     }
   });
 
+  it('SCN-006 another project that opens with its scene.json does not keep the saved scene chosen in the one before', async () => {
+    const folder = {
+      async *values() {
+        yield { kind: 'file', name: 'first.scene.json' };
+        yield { kind: 'file', name: 'line.scene.json' };
+      },
+    };
+    const missing = () => Promise.reject(Object.assign(new Error('missing'), { name: 'NotFoundError' }));
+    const root = (scenes: () => Promise<unknown>) => ({ getDirectoryHandle: scenes, getFileHandle: missing }) as never;
+    const before = useIDEStore.getState();
+    useIDEStore.setState({ directoryHandle: root(async () => folder) });
+    const built: string[] = [];
+    const createPlantCore = (scene: { name: string }) => {
+      built.push(scene.name);
+      return new Promise<never>(() => undefined);
+    };
+    const deps = { loadEngine: async () => ({ createPlantCore }) as never };
+    try {
+      const { user, container } = dom.render(<PlantDocument controller={undefined} visible deps={deps} />);
+      const chosen = () => dom.screen.getByLabelText(dom.t('plant.panel.scene')) as HTMLSelectElement;
+      await dom.waitFor(() => expect(chosen().value).toBe('file:first'));
+      await user.selectOptions(chosen(), 'file:line');
+      expect(chosen().value).toBe('file:line');
+      // what opening a project does: the new folder and the files of its session, in one step
+      const content = JSON.stringify({
+        schemaVersion: 1,
+        name: 'Second',
+        parts: [],
+        cameras: [{ name: 'Overview', position: [0, 8, 8], target: [0, 0, 0] }],
+      });
+      const scene = { id: 'file:scene.json', name: 'scene.json', path: 'scene.json', parentPath: '', language: 'JSON', content };
+      dom.act(() =>
+        useIDEStore.setState((state) => ({
+          directoryHandle: root(missing),
+          loadedFiles: new Map([[scene.id, scene as never]]),
+          projectSession: state.projectSession + 1,
+        })),
+      );
+      await dom.waitFor(() => expect(built).toEqual(['Second']));
+      expect(container.textContent).not.toContain('file:line');
+    } finally {
+      dom.act(() =>
+        useIDEStore.setState({
+          directoryHandle: before.directoryHandle,
+          loadedFiles: before.loadedFiles,
+          projectSession: before.projectSession,
+        }),
+      );
+    }
+  });
+
   it('AIX-012 a scene written from outside shows in the plant document without a restart', async () => {
     let scene: string | undefined;
     const notFound = () => Promise.reject(Object.assign(new Error('missing'), { name: 'NotFoundError' }));

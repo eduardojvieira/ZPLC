@@ -7,6 +7,7 @@ const dom = await setupDom();
 await stubProjectLoader();
 const { connectionManager } = await import('../runtime/connectionManager');
 const { TerminalTab } = await import('./TerminalTab');
+const { boardLeft } = await import('./leaveBoard');
 const { ActionConfirmHost } = await import('./ActionConfirmHost');
 const { bindCommands, publishCommandState, resetCommandsForTest } = await import('../commands/bus');
 const { useIDEStore } = await import('../store/useIDEStore');
@@ -105,6 +106,31 @@ describe('Terminal tab in a DOM (VF-007)', () => {
     expect(dialog.textContent).toContain(dom.t('studio.flow.leaveBoard.breakpoints'));
     await user.click(dom.screen.getByRole('button', { name: dom.t('common.cancel') }));
     expect(link.connected).toBe(true);
+  });
+
+  it('R4-11 what is left on a board: only what is of the board, and each sentence only when it is true', () => {
+    const state = (mode: string, more: object = {}) =>
+      dom.patchStore(useIDEStore, {
+        debug: {
+          ...useIDEStore.getState().debug,
+          mode: mode as never,
+          forcedValues: new Map([['Start', { path: 'Start', address: 0 } as never]]),
+          forcesUnconfirmed: false,
+          breakpoints: new Map([['main', new Set([3])]]),
+          ...more,
+        },
+      });
+    const say = (key: 'running' | 'paused' | 'breakpoints' | 'forces') => dom.t(`studio.flow.leaveBoard.${key}`);
+    state('hardware');
+    expect(boardLeft('running')).toBe(`${say('running')} ${say('breakpoints')} ${say('forces')}`);
+    expect(boardLeft('paused')).toBe(`${say('paused')} ${say('forces')}`);
+    expect(boardLeft('idle')).toBe(say('forces'));
+    // the Terminal opened this link; the force in the list is of the simulation
+    state('simulation');
+    expect(boardLeft('running')).toBe(`${say('running')} ${say('breakpoints')}`);
+    expect(boardLeft('idle')).toBeNull();
+    state('hardware', { forcedValues: new Map(), breakpoints: new Map([['main', new Set()]]) });
+    expect(boardLeft('running')).toBe(say('running'));
   });
 
   it('R4-10 with a session of the command bar, Disconnect is the one of the command bar, with its question and its order', async () => {

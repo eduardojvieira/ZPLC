@@ -41,6 +41,18 @@ describe('Watch and force (CMP-054, IDE-019, UX-009) in a DOM', () => {
     expect(useIDEStore.getState().debug.watchVariables).toEqual([]);
   });
 
+  it('says where a value can be edited: on a board only a force changes it, in a simulation both', () => {
+    const force = async () => undefined;
+    prepare({ mode: 'hardware', watchVariables: ['Main.counter'] });
+    const board = dom.render(<DebugWatchPanel hasActiveSerialSession toggleForceValue={force} />);
+    expect(document.body.textContent).toContain('Direct value edits are simulation-only. Use Force for a board.');
+    board.unmount();
+    prepare({ mode: 'simulation', watchVariables: ['Main.counter'] });
+    dom.render(<DebugWatchPanel toggleForceValue={force} />);
+    expect(document.body.textContent).toContain(dom.t('workbench.watch.hintSimulation'));
+    expect(document.body.textContent).not.toContain(dom.t('workbench.watch.hintSerial'));
+  });
+
   it('closes the add form with its named button and clears it', async () => {
     prepare();
     const { user } = dom.render(<DebugWatchPanel />);
@@ -102,10 +114,10 @@ END_PROGRAM`;
     expect(dom.screen.getByText(dom.t('workbench.watch.startDebugging'))).toBeTruthy();
   });
 
-  it('announces unconfirmed forces as an alert', () => {
+  it('shows unconfirmed forces in words; the announcer raises them (utils/forceAnnouncements.test.ts)', () => {
     prepare({ watchVariables: ['A'], mode: 'running', forcesUnconfirmed: true });
     dom.render(<DebugWatchPanel hasActiveSerialSession />);
-    expect(dom.screen.getAllByRole('alert').length).toBeGreaterThan(0);
+    expect(document.querySelector('[data-forces]')!.textContent).toContain(dom.t('workbench.watch.forceUnconfirmed'));
   });
 
   it('a text that does not fit its STRING is not written, and the row says how much it holds', async () => {

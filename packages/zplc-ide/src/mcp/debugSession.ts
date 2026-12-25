@@ -23,6 +23,7 @@ import { exchangeOnce, planExchange, type ExchangeLayout } from '../plant/sessio
 import type { PlantMapV2 } from '../plants/plantMap';
 import type { NativeAdapter } from '../runtime/nativeAdapter';
 import { listIoMap } from '../runtime/ioMap';
+import { byteWithBit } from '../runtime/sharedByte';
 import { findSignalVariable, readWatch, resolveWatch, watchableSignals, type ResolvedWatch } from '../test-engine';
 import { validateSceneScript, type SceneScriptEvent } from '../test-engine/scenePort';
 import { nativeSimulatorReady, workspaceLesson } from './resources';
@@ -833,14 +834,12 @@ function encodeProblem(watch: ResolvedWatch, value: boolean | number): string | 
 }
 
 async function encode(adapter: NativeAdapter, watch: ResolvedWatch, value: boolean | number): Promise<Uint8Array> {
+  if (watch.type === 'BOOL' && watch.bitOffset !== undefined)
+    return byteWithBit(adapter, { address: watch.address, bitOffset: watch.bitOffset }, Boolean(value));
   const bytes = new Uint8Array(watch.size);
   const view = new DataView(bytes.buffer);
   if (watch.type === 'BOOL') {
-    if (watch.bitOffset === undefined) bytes[0] = value ? 1 : 0;
-    else {
-      const current = (await adapter.peek(watch.address, 1))[0]!;
-      bytes[0] = value ? current | (1 << watch.bitOffset) : current & ~(1 << watch.bitOffset);
-    }
+    bytes[0] = value ? 1 : 0;
     return bytes;
   }
   const number = value as number;
