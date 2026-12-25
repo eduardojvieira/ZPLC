@@ -19,13 +19,15 @@ type Sent = Record<string, unknown>;
 const sent: Sent[] = [];
 const answers: unknown[] = [];
 let status: Record<string, unknown> = { configured: true, enabled: true, keyStored: true, vaultAvailable: true };
+const HOSTED = { endpoint: 'https://api.example.test', model: 'gpt-test' };
+let provider = HOSTED;
 
 function bridge() {
   sent.length = 0;
   (window as unknown as { electronAPI?: unknown }).electronAPI = {
     aiProvider: {
       getStatus: async () => status,
-      getConfig: async () => ({ enabled: status.enabled, endpoint: 'https://api.example.test', model: 'gpt-test' }),
+      getConfig: async () => ({ enabled: status.enabled, ...provider }),
       request: async (request: Sent) => {
         sent.push(request);
         return answers.shift() ?? { ok: true, answer: `answer ${sent.length}` };
@@ -54,6 +56,7 @@ afterEach(() => {
   useKeptValues.setState({ session: null, values: {} });
   useAssistantProvider.setState({ available: false });
   answers.length = 0;
+  provider = HOSTED;
   status = { configured: true, enabled: true, keyStored: true, vaultAvailable: true };
 });
 
@@ -297,23 +300,107 @@ describe('the follow-up turns (AI-18)', () => {
   });
 });
 
-describe('the Assistant made anew in the other sidebar (AI-18, UX-023)', () => {
-  /** A request that the test answers, or that the person cancels. */
-  const heldRequest = () => {
-    let answer: (value: unknown) => void = () => undefined;
-    const cancelled: string[] = [];
-    const api = (window as unknown as { electronAPI: { aiProvider: Record<string, unknown> } }).electronAPI.aiProvider;
-    api.request = (request: Sent) => {
-      sent.push(request);
-      return new Promise((resolve) => (answer = resolve));
-    };
-    api.cancel = async () => {
-      cancelled.push('cancel');
-      answer({ ok: false, code: 'CANCELLED' });
-      return { requested: true };
-    };
-    return { answer: (text: string) => dom.act(async () => answer({ ok: true, answer: text })), cancelled };
+/** A request that the test answers, or that the person cancels. */
+const heldRequest = () => {
+  let answer: (value: unknown) => void = () => undefined;
+  const cancelled: string[] = [];
+  const api = (window as unknown as { electronAPI: { aiProvider: Record<string, unknown> } }).electronAPI.aiProvider;
+  api.request = (request: Sent) => {
+    sent.push(request);
+    return new Promise((resolve) => (answer = resolve));
   };
+  api.cancel = async () => {
+    cancelled.push('cancel');
+    answer({ ok: false, code: 'CANCELLED' });
+    return { requested: true };
+  };
+  return { answer: (text: string) => dom.act(async () => answer({ ok: true, answer: text })), cancelled };
+};
+
+describe('what was said to one provider is not sent to another (AI-18)', () => {
+  const LOCAL = { endpoint: 'http://localhost:11434', model: 'llama' };
+  /** The person saves another provider in Preferences: the form reads the provider again after a save. */
+  const saveProvider = (next: typeof HOSTED) =>
+    dom.act(async () => {
+      provider = next;
+      await useAssistantProvider.getState().refresh();
+    });
+  const said = (request: Sent | undefined) => ((request?.history ?? []) as Array<{ text: string }>).map((turn) => turn.text);
+
+  for (const locale of ['en', 'es'] as const)
+    it(`AI-18 the request to a new provider carries nothing said to the old one, and a line says so (${locale})`, async () => {
+      provider = LOCAL;
+      const view = await render(locale);
+      const line = () => view.queryByText(dom.tFor(locale)('assistant.providerChanged')) !== null;
+      await view.ask('secret recipe');
+      expect(line()).toBe(false);
+      await saveProvider(HOSTED);
+      expect(line()).toBe(true);
+      expect(view.queryByText('answer 1') === null).toBe(false); // the text stays on the screen
+      await view.ask('and now?');
+      expect(JSON.stringify(sent[1])).not.toContain('secret recipe');
+      expect(JSON.stringify(sent[1])).not.toContain('answer 1');
+      expect(sent[1]!.history).toBeUndefined();
+      // the new provider remembers what was said to it, and only that
+      await view.ask('third');
+      expect(said(sent[2])).toEqual(['and now?', 'answer 2']);
+      expect(line()).toBe(true);
+    });
+
+  it('AI-18 context attached for the old provider is not sent to the new one; context attached after is', async () => {
+    provider = LOCAL;
+    const view = await render();
+    const problem = (code: string) => diagnosticIntent({ message: `Undeclared ${code}`, file: 'src/Main.st', line: 14, code });
+    dom.act(() => openAssistantWith(problem('E_OLD')));
+    await dom.waitFor(() => expect(view.prompt().value.length).toBeGreaterThan(5));
+    await saveProvider(HOSTED);
+    expect(view.queryByText(dom.t('assistant.providerChanged')) === null).toBe(false);
+    await view.ask('what is a scan?');
+    expect(JSON.stringify(sent[0])).not.toContain('E_OLD');
+    dom.act(() => openAssistantWith(problem('E_NEW')));
+    await dom.waitFor(() => expect(view.queryByText(/E_NEW/) === null).toBe(false));
+    expect(view.queryByText(dom.t('assistant.providerChanged')) === null).toBe(true);
+    await view.ask('and this?');
+    expect(JSON.stringify(sent[1]!.diagnostics)).toContain('E_NEW');
+  });
+
+  it('AI-18 another model of the same provider goes on with the conversation', async () => {
+    const view = await render();
+    await view.ask('question 1');
+    await saveProvider({ ...HOSTED, model: 'gpt-other' });
+    expect(view.queryByText(dom.t('assistant.providerChanged')) === null).toBe(true);
+    await view.ask('question 2');
+    expect(said(sent[1])).toEqual(['question 1', 'answer 1']);
+  });
+
+  it('AI-18 an answer of the old provider that arrives after the change is not sent to the new one', async () => {
+    provider = LOCAL;
+    const view = await render();
+    const held = heldRequest();
+    await view.user.type(view.prompt(), 'secret recipe');
+    await view.user.click(view.send());
+    await dom.waitFor(() => expect(sent).toHaveLength(1));
+    await saveProvider(HOSTED);
+    await held.answer('late answer');
+    await view.user.clear(view.prompt());
+    await view.user.type(view.prompt(), 'and now?');
+    await view.user.click(view.send());
+    await dom.waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]!.history).toBeUndefined();
+  });
+
+  it('AI-18 the provider is read for each request: a change that this window did not hear of counts too', async () => {
+    provider = LOCAL;
+    const view = await render();
+    await view.ask('secret recipe');
+    provider = HOSTED; // saved in another window
+    await view.ask('and now?');
+    expect(sent[1]!.history).toBeUndefined();
+    expect(view.queryByText(dom.t('assistant.providerChanged')) === null).toBe(false);
+  });
+});
+
+describe('the Assistant made anew in the other sidebar (AI-18, UX-023)', () => {
   const again = async () => {
     const view = dom.render(<AssistantView />);
     await dom.settle();
