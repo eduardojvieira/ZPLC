@@ -89,9 +89,14 @@ function functionBlocks(blocks: Row[], connections: Row[], tell: Tell): void {
   }
 }
 
-/** A condition without the spaces, the letter case and the parentheses around the whole of it, none of which change what it says. */
+/**
+ * A condition without the spaces, the letter case and the parentheses around the whole of it, none of which change what it says. What is
+ * between quotes stays as it is: there `'a'` and `'A'` are two texts.
+ */
 function bare(condition: unknown): string {
-  let text = String(condition).trim().replace(/\s+/g, ' ').toUpperCase();
+  let text = String(condition)
+    .trim()
+    .replace(/(['"])(?:\$.|(?!\1).)*\1|\s+|[^\s'"]+/g, (part, quote) => (quote ? part : part.trim() === '' ? ' ' : part.toUpperCase()));
   const whole = (): boolean => {
     let depth = 0;
     return (

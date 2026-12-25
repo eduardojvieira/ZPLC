@@ -87,7 +87,7 @@ function read(content: string): ElementNames | undefined {
       const name = names.get(`block:${id}`);
       return name === undefined ? whole : `'${name}.${pin}'`;
     });
-  /** The words of the Spanish catalog(compilerMessage.ts) for the kinds of element. */
+  /** The words of the Spanish catalog (compilerMessage.ts) for the kinds of element. */
   const SPANISH: Record<string, ParsedElement['kind']> = {
     peldaño: 'rung',
     paso: 'step',

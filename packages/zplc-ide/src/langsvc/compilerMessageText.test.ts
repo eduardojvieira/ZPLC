@@ -383,6 +383,54 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
   ],
   'compiler.sfcEmptyAction': [() => sfc({ action: { body: ' ' } }), ["La acción 'a1' no tiene instrucciones"]],
   'compiler.sfcStepTwice': [() => sfc({ step: { name: 'Work' } }), ["Hay dos pasos con el nombre 'Work'"]],
+  'compiler.sfcActionUnnamed': [
+    () => sfc({ step: { actions: [{ actionName: '', qualifier: 'N' }] } }),
+    ["Una acción del paso 's1' no tiene nombre"],
+  ],
+  'compiler.sfcActionNameEmpty': [() => sfc({ action: { name: '' } })[0]!, ["La acción 'a1' no tiene nombre"]],
+  'compiler.sfcActionMany': [
+    () => {
+      const action = { id: 'a1', name: 'Turn', type: 'ST', body: 'Lamp := TRUE;' };
+      const position = { x: 0, y: 0 };
+      const steps = [{ id: 's1', name: 'Wait', isInitial: true, position, actions: [{ actionName: 'Turn', qualifier: 'N' }] }];
+      return transpileToST(
+        JSON.stringify({
+          name: 'C',
+          variables: { local: [], outputs: DECLARED.outputs },
+          steps,
+          transitions: [],
+          actions: [action, { ...action, id: 'a2' }],
+        }),
+        'SFC',
+      ).errors;
+    },
+    ["ejecuta la acción 'Turn' y hay más de una con ese nombre"],
+  ],
+  'compiler.sfcActionName': [() => sfc({ action: { name: 'Turn on' } }), ['El nombre de una acción lleva solo letras']],
+  'compiler.sfcActionKeyword': [() => sfc({ action: { name: 'IF' } }), ['una acción no puede ser una palabra del lenguaje']],
+  'compiler.sfcStepName': [() => sfc({ step: { name: 'Wait here' } }), ['El nombre de un paso lleva solo letras']],
+  'compiler.sfcStepKeyword': [() => sfc({ step: { name: 'IF' } }), ['un paso no puede ser una palabra del lenguaje']],
+  'compiler.sfcStepWritten': [
+    () => sfc({ action: { body: 'Wait.X := TRUE;' } }),
+    ["La acción 'a1' escribe 'Wait.X', que solo se puede leer"],
+  ],
+  'compiler.sfcBodyComment': [() => sfc({ action: { body: '(* c *)' } }), ["La acción 'a1' no puede llevar comentarios"]],
+  'compiler.sfcBodyWord': [() => sfc({ action: { body: 'RETURN;' } }), ["La acción 'a1' no puede llevar RETURN"]],
+  'compiler.sfcBodyBranch': [() => sfc({ action: { body: 'ELSE' } }), ["En la acción 'a1', ELSE está fuera de un IF"]],
+  'compiler.sfcBodyUntil': [() => sfc({ action: { body: 'UNTIL TRUE' } }), ['UNTIL está fuera de un REPEAT']],
+  'compiler.sfcBodyUnmatched': [() => sfc({ action: { body: 'END_IF;' } }), ["En la acción 'a1', END_IF no cierra nada"]],
+  'compiler.sfcBodyOpen': [() => sfc({ action: { body: 'IF Lamp THEN' } }), ["En la acción 'a1' falta cerrar IF"]],
+  'compiler.sfcConditionComment': [
+    () => sfc({ transition: { condition: '(* c *) TRUE' } }),
+    ["transición 't1' no puede llevar comentarios"],
+  ],
+  'compiler.sfcConditionSingle': [() => sfc({ transition: { condition: 'Lamp; Lamp' } }), ['debe ser una sola expresión']],
+  'compiler.sfcConditionOpen': [() => sfc({ transition: { condition: '(Lamp' } }), ["transición 't1' falta cerrar un paréntesis"]],
+  'compiler.sfcConditionClose': [() => sfc({ transition: { condition: 'Lamp)' } }), ['sobra un paréntesis de cierre']],
+  'compiler.boxOutputUnknown': [
+    () => ld(box('f', 'MOVE', ['N'], 'Nobody')),
+    ["La salida de la caja de función 'f' necesita una variable declarada, y 'Nobody' no lo está"],
+  ],
   'compiler.sfcNoInitial': [() => sfc({ step: { isInitial: false } }), ['no tiene paso inicial']],
   'compiler.sfcDeclaredAgain': [() => twice('SFC', 'Go', 'Go'), ["La variable 'Go' ya está declarada"]],
   'compiler.declaredAgain': [() => twice('LD', 'Go', 'Go'), ["La variable 'Go' está declarada dos veces"]],

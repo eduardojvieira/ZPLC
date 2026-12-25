@@ -130,6 +130,7 @@ describe('a diagram that builds without doing what it shows (WE-13)', () => {
       { name: 'Ready', type: 'BOOL' },
       { name: 'Go', type: 'BOOL' },
       { name: 'Pump', type: 'TON' },
+      { name: 'Label', type: 'STRING' },
     ];
     const warned = (one: string, other: string) => {
       [first.condition, second.condition] = [one, other];
@@ -141,9 +142,13 @@ describe('a diagram that builds without doing what it shows (WE-13)', () => {
       ['(Ready)', 'NOT  ready'],
       ['Pump.Q', 'NOT Pump.Q'],
       ['Ready AND Go', 'NOT (Ready AND Go)'],
+      ["Label = 'a'", "not (LABEL  = 'a')"],
     ] as const)
       expect([one, other, warned(one, other)]).toEqual([one, other, 0]);
     for (const [one, other] of [
+      // the letter case and the spaces of a text are part of it
+      ["Label = 'a'", "NOT (Label = 'A')"],
+      ["Label = 'a b'", "NOT (Label = 'a  b')"],
       ['Ready', 'Ready'],
       ['Ready', 'NOT Go'],
       ['Ready AND Go', 'NOT Ready AND Go'],
