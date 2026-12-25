@@ -44,12 +44,12 @@ The plant map is what binds each signal of the scene to a variable of your progr
 
 ## The card of a device
 
-In the 3D view, belts, diffuse sensors, push buttons and some emitters carry a plate with their name in the scene, such as `EyeFar`. Point at any device to see its card, with its name, beside it. The card says what the device is in a real plant and, for each of its signals, the variable of the program that the plant map binds, its address, whether it is an input or an output of the program, and its value now. A command that the program has not written yet reads "Not read yet", and an address appears once the program is built.
+In the 3D view, almost every device carries a plate with its name in the scene, such as `EyeFar`. Point at any device to see its card, with its name, beside it. The card says what the device is in a real plant and, for each of its signals, the variable of the program that the plant map binds, its address, whether it is an input or an output of the program, and its value now. A command that the program has not written yet reads "Not read yet", and an address appears once the program is built.
 
 - **Pointer.** A click keeps the card open until you click another device, click the floor or press Escape.
-- **Keyboard.** With the view focused, **Enter** goes to the next device and **Shift+Enter** to the one before; a screen reader says the card. **Escape** closes it.
+- **Keyboard.** With the view focused, **Enter** goes to the next device and **Shift+Enter** to the one before; a screen reader says the card. **Page Down** and **Page Up** read a card that is longer than the view, and **Escape** closes it.
 
-The state of a device is also on the device itself. The light on a sensor is lit while it detects. A belt that runs shows it in its band, in the joint of the band and in the fan of its motor; with reduced motion or high contrast it carries still arrow heads instead. A diffuse optical sensor sends out a beam of light and detects the item that sends part of it back: the view draws the beam, dashed while it meets nothing, and the red spot on the item that it meets.
+The state of a device is also on the device itself. The light on a sensor is lit while it detects. A belt that runs shows it in its band, in the joint of the band and in the fan of its motor; with reduced motion or high contrast it carries still arrow heads instead. The rollers of a conveyor that runs turn, and the key in each shows it. A diffuse optical sensor sends out a beam of light and detects the item that sends part of it back: the view draws the beam, dashed while it meets nothing, and the red spot on the item that it meets.
 
 ## The Inspector for a part
 
