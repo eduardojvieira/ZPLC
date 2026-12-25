@@ -99,8 +99,8 @@ export class FramedSerialAdapter extends SerialAdapter {
   }
 
   /**
-   * How long one request to the device may wait for its answer. Tests on a loaded machine raise it. A request that makes the board write
-   * its flash waits for STORING_TIMEOUT_MS instead.
+   * How long one request to the device may wait for its answer. Tests on a loaded machine raise it. A request that makes the board work
+   * on its flash waits for STORING_TIMEOUT_MS instead.
    */
   linkRequestTimeoutMs = 1200;
 

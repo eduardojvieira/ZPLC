@@ -94,7 +94,7 @@ describe('COM-028 the wait for a board that stores a program', () => {
     expect((seen.outcome as Error).message).toContain('the port is gone');
   });
 
-  it('gives a stop and a reset the long limit, and keeps the short one for a read and for the start of a transfer', async () => {
+  it('gives a stop, a reset and the start of a transfer the long limit, and keeps the short one for a read and for a part', async () => {
     jest.useFakeTimers();
     const outcomeAfterShortLimit = async (ask: (link: DeviceLink) => Promise<unknown>) => {
       const seen = watch(ask(slowDevice(null, committed()).link));
@@ -106,8 +106,11 @@ describe('COM-028 the wait for a board that stores a program', () => {
     expect(await outcomeAfterShortLimit((link) => link.request('STOP', {}))).toBe('waiting');
     expect(await outcomeAfterShortLimit((link) => link.request('RESET', {}))).toBe('waiting');
     expect(await outcomeAfterShortLimit((link) => link.request('CONFIG_SAVE', {}))).toBe('waiting');
+    // it reads the stored program back through the whole index of the flash
+    expect(await outcomeAfterShortLimit((link) => link.request('PROGRAM_BEGIN', { size: 4, crc32: 1 }))).toBe('waiting');
     expect(await outcomeAfterShortLimit((link) => link.request('STATUS', {}))).toBeInstanceOf(LinkTimeoutError);
-    expect(await outcomeAfterShortLimit((link) => link.request('PROGRAM_BEGIN', { size: 4, crc32: 1 }))).toBeInstanceOf(LinkTimeoutError);
+    const part = { offset: 0, data: new Uint8Array(4) };
+    expect(await outcomeAfterShortLimit((link) => link.request('PROGRAM_CHUNK', part))).toBeInstanceOf(LinkTimeoutError);
   });
 
   it('gives the text commands that write flash the long limit too', () => {

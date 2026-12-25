@@ -67,17 +67,23 @@ export class LinkTimeoutError extends Error {
 }
 
 /**
- * How long to wait for a board that writes its flash before it answers. It is calculated from the data sheets and not measured on a
- * board: the slowest case is 16.3 s, a commit on a GIGA whose storage is full and whose every erase takes the longest that the chip
- * allows. The board answers nothing else meanwhile, and its session lives for 30 s from the request (idle_timeout_s).
+ * How long to wait for a board that works on its flash before it answers. It covers the typical times of the chips, and not every erase
+ * at the maximum of its data sheet. The worst commits found, calculated and never measured on a board: Pico, 23 sector erases, 1.8 s
+ * typical and 14.8 s at the maximum; GIGA, 30 erases, 13.7 s typical and 44 s at the maximum. A stop can take 31 erases on the GIGA.
+ * A longer wait here alone gains nothing: the session in the firmware also ends 30 s after the request (idle_timeout_s).
  */
 export const STORING_TIMEOUT_MS = 30_000;
 
-/** The requests that write flash, or stop the program and with that save its retained values. PROGRAM_BEGIN and PROGRAM_CHUNK do not. */
+/**
+ * The requests that write flash, or stop the program and with that save its retained values. PROGRAM_BEGIN writes nothing, but it reads
+ * the stored program back, and NVS walks its whole index for each record: with a full index that can pass the limit of a read.
+ * PROGRAM_CHUNK only fills the memory.
+ */
 const STORING_REQUESTS: ReadonlySet<MessageName> = new Set<MessageName>([
   'STOP',
   'RESET',
   'PLANT_EXIT',
+  'PROGRAM_BEGIN',
   'PROGRAM_COMMIT',
   'CONFIG_SAVE',
   'CONFIG_RESET',
@@ -92,7 +98,7 @@ const STORING_REQUESTS: ReadonlySet<MessageName> = new Set<MessageName>([
 export interface DeviceLinkOptions {
   /** Milliseconds to wait for the answer to a request (default 2000). */
   requestTimeoutMs?: number;
-  /** The same for a request that makes the board write its flash (default `STORING_TIMEOUT_MS`). */
+  /** The same for a request that makes the board work on its flash (default `STORING_TIMEOUT_MS`). */
   storingTimeoutMs?: number;
   /** The largest payload this side accepts (default the device default, 512). */
   maxPayload?: number;
