@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import type { PartView, PlantSceneFile, ScenePart } from '../../contracts';
 import { createPlantCore } from '../../core/plantCore';
 import { rehearse } from '../rehearsal';
-import { contextOf, partModel, pieceExtent, planScene, type ModelContext, type Piece } from './index';
+import { contextOf, partModel, pieceExtent, planScene, rotate, type ModelContext, type Piece } from './index';
 import { bottom, shown, slot } from './models.fixtures';
 
 const KINDS = [
@@ -80,6 +80,11 @@ describe('VIS-016 the state of a sensor on a post is seen past its own name', ()
       const plate = Math.min(...pieces.filter((p) => /^tag-(plate|side)/.test(p.slot) && p.slot !== 'tag-stem').map(bottom));
       const lamp = slot(pieces, 'lamp');
       expect(plate - reach(lamp, 1)).toBeGreaterThan(0.035);
+      // And it says its name on both faces: a blank plate over a sensor looks like a mistake.
+      const faces = pieces
+        .filter((p) => p.slot.startsWith('tag-') && p.shape.kind === 'text')
+        .map((p) => rotate(p.q ?? [0, 0, 0, 1], [0, 0, 1])[0]);
+      expect(faces.map(Math.round).sort()).toEqual([-1, 1]);
     });
 });
 

@@ -381,20 +381,23 @@ function sensorBody(kind: unknown, on: boolean, length: number, floor: number): 
           piece('bezel', box([0.003, 0.068, 0.064], 0.0005), [-0.0015, 0, 0], lit(on)),
           piece('lens-a', rod(0.011, 0.004, 'x'), [-0.0005, 0.017, 0], 'lens'),
           piece('lens-b', rod(0.011, 0.004, 'x'), [-0.0005, -0.017, 0], 'lens'),
-          piece('lamp', box([0.04, 0.004, 0.03], 0.001), [back, 0.01, 0], lit(on)),
+          piece('lamp', box([0.052, 0.022, 0.0385], 0.001), [back, -0.001, 0], lit(on)), // the top of the housing, as of the others
         ],
       };
     }
     default: {
       // The diffuse housing; the retro-reflective one adds the reflector its beam is aimed at, on its own post.
       const back = -0.036;
+      // The one with a reflector stands on a post, far from the eye: what glows of it is larger.
+      const far = kind === 'retro-reflective';
+      const [rim, cap]: [Vec3, number] = far ? [[0.008, 0.08, 0.072], 0.034] : [[0.008, 0.06, 0.052], 0.022];
       const pieces: Piece[] = [
         piece('housing', box([0.07, 0.048, 0.04], 0.005), [back, 0, 0], 'housing'),
         piece('lens', box([0.002, 0.036, 0.026], 0.0006), [0.0006, 0, 0], 'lens'), // the dark window the light goes out and comes back by
         piece('emitter', rod(0.0042, 0.001, 'x'), [0.0018, 0, 0], 'emit'), // its light source, which never goes out
         piece('receiver', rod(0.0065, 0.001, 'x'), [0.0017, -0.0115, 0], 'glass'),
-        piece('bezel', box([0.008, 0.06, 0.052], 0.0015), [-0.004, 0, 0], lit(on)), // a rim round its face that glows while it detects
-        piece('lamp', box([0.062, 0.022, 0.043], 0.002), [back, 0.018, 0], lit(on)), // the top of the housing, seen from every side
+        piece('bezel', box(rim, 0.0015), [-0.004, 0, 0], lit(on)), // a rim round its face that glows while it detects
+        piece('lamp', box([0.062, cap, 0.043], 0.002), [back, 0.029 - cap / 2, 0], lit(on)), // the top of the housing, seen from every side
         ...[-1, 1].flatMap((side) =>
           [
             [back + 0.024, 0.015],
@@ -402,7 +405,7 @@ function sensorBody(kind: unknown, on: boolean, length: number, floor: number): 
           ].map(([sx, sy], k) => piece(`screw-${k}${side}`, rod(0.0038, 0.002, 'z'), [sx!, sy!, side * 0.0205], 'steel')),
         ),
       ];
-      if (kind === 'retro-reflective') {
+      if (far) {
         pieces.push(
           piece('reflector', box([0.006, 0.08, 0.08], 0.001), [length + 0.003, 0, 0], 'collar'),
           piece('reflector-face', box([0.001, 0.07, 0.07], 0), [length - 0.0005, 0, 0], on ? 'mark' : 'emit'), // it shines, or not
@@ -548,11 +551,16 @@ function sensorTag(view: PartView, context: ModelContext, body: Pick<Body, 'unde
   }
   const covered = stacked(view, context, 1);
   if (covered && under - floor < 0.27) return [];
-  if (covered) return tagPlate('side', view.name, [seat[0], under - 0.145, 0], FACING.left, NAME_WIDEST);
+  /** Its name on both faces, with what holds it `between` them. */
+  const both = (x: number, y: number, between: number) => [
+    ...tagPlate('side', view.name, [x, y, 0], FACING.left, NAME_WIDEST),
+    ...tagPlate('behind', view.name, [x + between, y, 0], FACING.right, NAME_WIDEST),
+  ];
+  if (covered) return both(seat[0], under - 0.145, 0.016);
   // On a stem over the housing, so that who looks down from behind the plate sees the lamp and the light before it.
   return [
     piece('tag-stem', box([0.004, TAG_STEM, 0.014], 0), [seat[0] + 0.002, seat[1] + TAG_STEM / 2, 0], 'steel'),
-    ...tagPlate('side', view.name, [seat[0], seat[1] + TAG_STEM + height / 2, 0], FACING.left, NAME_WIDEST),
+    ...both(seat[0], seat[1] + TAG_STEM + height / 2, 0),
   ];
 }
 
