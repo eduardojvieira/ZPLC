@@ -54,6 +54,9 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   notación E (`1.2E7`).
 - En los editores SFC y FBD, una tecla pulsada justo después de insertar un paso (S) o de mover el cursor ya no se
   pierde: S y luego F2 nombra el paso nuevo de inmediato.
+- Algunos diagramas que compilaban en 2.0.1 dejan de compilar: un elemento de escalera al que no llega ningún cable en una
+  rama dentro de otra rama, y un cable de FBD a una entrada que el bloque no lee. El mensaje nombra el elemento o el cable, y
+  [Pasar desde 2.0](#pasar-desde-20) indica qué hacer.
 
 ### Texto estructurado
 
@@ -238,6 +241,19 @@ archivos del proyecto.
    También deja de compilar un proyecto que desplaza o rota un `REAL`, un `LREAL` o un `BOOL`, o con una cantidad que no es
    entera: use `*` o `/`, o convierta antes el valor. En la lista de instrucciones, escriba sin comillas el valor inicial de
    un `INT`, un `BOOL` o un `TIME`: `n : INT := '5';` compilaba en 2.0 y ahora se rechaza.
+
+   También dejan de compilar algunos programas de escalera y de diagrama de bloques de función. No le ocurre a ningún ejemplo,
+   lección ni plantilla de archivo nuevo de 2.0.1.
+   - **Escalera: "ningún cable llega a este elemento".** Un solo caso compilaba en 2.0.1: una rama paralela dentro de otra,
+     con un elemento en la fila que agregó la rama interior, a la izquierda de la columna donde esa rama comienza. Un contacto
+     en ese lugar no hacía nada por la salida del peldaño: elimínelo, y el programa es el que compilaba 2.0.1. Una bobina en
+     ese lugar tomaba la energía del punto donde comienza la rama exterior, así que, sin nada antes de esa rama, estaba
+     siempre activada. Si la necesita, elimínela de allí y póngala en un peldaño propio, con los contactos que llevan a la
+     rama exterior delante de ella. Revise la máquina que esa bobina acciona antes de decidir.
+   - **FBD: "no lee la entrada".** Un cable va a una entrada que el bloque no tiene en el editor, como `IN3` de un `MAX`, en
+     un archivo escrito a mano o por otro programa. El cable no hacía nada: `MAX` de 1, 2 y 9, con el 9 en `IN3`, daba 2.
+     Quite el cable para conservar lo que hacía 2.0.1, o encadene dos bloques `MAX` para comparar tres valores. Si es un
+     `NOT` con una segunda entrada, ponga un `NOT` nuevo en su lugar.
 
 2. Si un cliente MCP llama a `trace_get` solo con `scenarioId`, o lee `zplc://runtime/trace/{scenarioId}`, ahora recibe
    los cambios de la ejecución. Para obtener la traza completa como la respondía 2.0, llame a `trace_get` con
