@@ -21,7 +21,8 @@ const SEED =
 
 /**
  * Where the forced row of the Watch table, or its force box, lies outside a box that clips it (an ancestor with overflow other than
- * visible, less the sticky strip of the forces and head of the table) or outside the window, once the row was scrolled into view; empty when both show.
+ * visible, less the sticky strip of the forces and head of the table) or outside the window, once the row was scrolled into view;
+ * empty when both show.
  */
 const clipped = (): string[] => {
   const row = document.querySelector('[data-forced="true"]')?.closest('tr');
@@ -106,8 +107,8 @@ describe('the rows of the Watch table keep their place when the forces come and 
       await app.eval(SEED);
       const hold = (paths: string[], more = '') =>
         app.eval(
-          `import('/src/store/useIDEStore.ts').then(({ useIDEStore }) => { const s = useIDEStore.getState(); useIDEStore.setState({ debug: ` +
-            `{ ...s.debug, forcedValues: new Map(${JSON.stringify(paths)}.map((path, address) => [path, { path, address, type: 'BOOL', ` +
+          `import('/src/store/useIDEStore.ts').then(({ useIDEStore }) => { const s = useIDEStore.getState(); useIDEStore.setState({ ` +
+            `debug: { ...s.debug, forcedValues: new Map(${JSON.stringify(paths)}.map((path, address) => [path, { path, address, type: 'BOOL', ` +
             `bytesHex: '00', state: 'forced' }])) ${more} } }); return new Promise((done) => setTimeout(() => done(true), 200)); })`,
         );
       await hold([], `, watchVariables: ['Start', ...Array.from({ length: 40 }, (_, i) => 'Extra' + i)]`);
@@ -126,7 +127,8 @@ describe('the rows of the Watch table keep their place when the forces come and 
       await hold(['Start']);
       const shown = await app.eval<{ inView: boolean; onTop: boolean; text: string }>(
         `(() => { const tab = ${TAB}; tab.scrollTop = tab.scrollHeight; void tab.offsetHeight; ` +
-          `const banner = tab.querySelector('[data-forces]'); const at = banner.getBoundingClientRect(); const view = tab.getBoundingClientRect(); ` +
+          `const banner = tab.querySelector('[data-forces]'); const at = banner.getBoundingClientRect(); ` +
+          `const view = tab.getBoundingClientRect(); ` +
           `const button = banner.querySelector('button').getBoundingClientRect(); ` +
           `return { inView: at.top >= view.top - 1 && at.bottom <= view.bottom + 1, text: banner.textContent, ` +
           `onTop: banner.contains(document.elementFromPoint(button.left + button.width / 2, button.top + button.height / 2)) }; })()`,
