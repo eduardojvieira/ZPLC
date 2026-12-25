@@ -13,6 +13,7 @@ import type { ProjectBlock } from '../../models/projectBlocks';
 import { defaultPowerInput } from '../../transpiler/ldToST';
 import { validateLDBlockPins } from '../../transpiler/ldToSTValidation';
 import { useT } from '../../i18n';
+import { compilerMessageText } from '../../langsvc/compilerMessageText';
 import { useProjectGlobals } from '../useProjectBlocks';
 import { Button, IconButton, Select, TextField, Textarea } from '../../ui';
 import {
@@ -104,7 +105,7 @@ export function ElementProperties({
   onChange: apply,
   onClose,
 }: ElementPropertiesProps) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const projectGlobals = useProjectGlobals();
   // a pin is judged when its field is left, not at each letter: half a time literal is not a mistake yet
   const [typing, setTyping] = useState(false);
@@ -278,7 +279,7 @@ export function ElementProperties({
           }
         >
           {errors.map((error) => (
-            <div key={error}>{error}</div>
+            <div key={error}>{compilerMessageText(error, locale)}</div>
           ))}
         </div>
       )}

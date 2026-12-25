@@ -239,6 +239,22 @@ describe('LD ElementProperties panel for function blocks', () => {
     expect(dom.screen.getByRole('alert').textContent).toContain('TIME');
   });
 
+  it('says in Spanish what is wrong with a pin', () => {
+    const element: LDElement = {
+      id: 'fb1',
+      type: 'function_block',
+      fbType: 'TON',
+      instance: 'T1',
+      parameters: { PT: 'not_a_time' },
+      row: 0,
+      col: 1,
+    };
+    dom.render(<ElementProperties element={element} variables={variables} onChange={() => undefined} onClose={() => undefined} />, {
+      locale: 'es',
+    });
+    expect(dom.screen.getByRole('alert').textContent).toContain("La entrada 'PT' del bloque de función 'fb1' debe ser una duración");
+  });
+
   it('preserves extra fields on the element that the panel does not show', async () => {
     const initial = {
       id: 'fb1',

@@ -46,8 +46,28 @@ function ldRungs(rungs: Rungs, wires: Record<string, boolean> = {}): string[] {
   }
   return transpileToST(JSON.stringify(model), 'LD').errors;
 }
-const ldVariables = (...local: Json[]) =>
-  transpileToST(JSON.stringify({ name: 'main', variables: { local, inputs: [], outputs: [] }, rungs: [] }), 'LD').errors;
+/** An empty diagram of the language that declares this variable. */
+const declaring = (language: 'LD' | 'FBD' | 'SFC', one: Json, section = 'local') =>
+  JSON.stringify({
+    name: 'main',
+    ...{
+      LD: { rungs: [] },
+      FBD: { blocks: [], connections: [] },
+      SFC: { steps: [{ id: 's', name: 'Wait', isInitial: true, position: { x: 0, y: 0 } }], transitions: [], actions: [] },
+    }[language],
+    variables: { local: [], inputs: [], outputs: [], [section]: [one] },
+  });
+const variables = (language: 'LD' | 'FBD' | 'SFC', one: Json, section?: string) =>
+  transpileToST(declaring(language, one, section), language).errors;
+/** What the compiler says of a chart that declares it, once its translation is taken. */
+function built(one: Json): string {
+  try {
+    compileSingleFileWithTask(declaring('SFC', one), 'SFC', { sourceRef: 'main.sfc.json' });
+  } catch (error) {
+    return (error as { detail?: string }).detail ?? String(error);
+  }
+  return '';
+}
 const block = (instance: string, fbType: string, parameters: Json) => ({ id: 'fb', type: 'function_block', fbType, instance, parameters });
 const branch = (endCol: number) => [{ id: 'b1', startCol: 0, endCol, rows: [0, 1] }];
 
@@ -225,18 +245,60 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
       ),
     ['Peldaño 1, fila 2, columna 2: aquí comienza una rama y ningún cable lleva energía'],
   ],
-  'compiler.ldVariableType': [
-    () => ldVariables({ name: 'Lamp', type: 'BOLO' }),
+  // what is wrong with a declaration (LNG-031)
+  'compiler.variableType': [
+    () => variables('LD', { name: 'Lamp', type: 'BOLO' }),
     ["Variable 'Lamp' (local): el tipo 'BOLO' no se admite en LD"],
   ],
-  'compiler.ldVariableArea': [
-    () => ldVariables({ name: 'Lamp', type: 'BOOL', address: '%IX0.0' }),
+  'compiler.variableArea': [
+    () => variables('LD', { name: 'Lamp', type: 'BOOL', address: '%IX0.0' }),
     ["Variable 'Lamp' (local): su dirección debe comenzar con %M"],
   ],
-  'compiler.ldVariableAddress': [
-    () => ldVariables({ name: 'Lamp', type: 'BOOL', address: '%Z' }),
-    ["Variable 'Lamp' (local): su dirección no es válida"],
+  'compiler.variableAddress': [
+    () => variables('LD', { name: 'Lamp', type: 'BOOL', address: '%Z' }),
+    ["Variable 'Lamp' (local): su dirección no es válida: %Z"],
   ],
+  'compiler.address': [
+    () => variables('FBD', { name: 'Lamp', type: 'BOOL', address: '%Z' }),
+    ["Variable 'Lamp' (local): Esta dirección no es válida: %Z"],
+  ],
+  'compiler.bitAddress': [
+    () => built({ name: 'Lamp', type: 'INT', address: '%MX0.0' }),
+    ['La dirección de un solo bit es para una variable BOOL'],
+  ],
+  'compiler.workAddress': [() => built({ name: 'Lamp', type: 'TON', address: '%MW0' }), ['El programa ya usa esa dirección %M']],
+  'compiler.blockAddress': [() => variables('LD', { name: 'Hold', type: 'TON', address: '%MW0' }), ["El bloque 'Hold' no lleva dirección"]],
+  'compiler.blockInitial': [() => variables('LD', { name: 'Hold', type: 'TON', initialValue: 1 }), ["El bloque 'Hold' no lleva valor"]],
+  'compiler.initialNone': [
+    () => variables('LD', { name: 'Lamp', type: 'BOOL', initialValue: true }, 'outputs'),
+    ["Variable 'Lamp' (outputs): en esta sección no lleva valor inicial"],
+  ],
+  'compiler.initialLiteral': [() => variables('LD', { name: 'B', type: 'BYTE', initialValue: 2.5 }), ['debe ser un literal BYTE']],
+  'compiler.initialNotLiteral': [() => variables('LD', { name: 'B', type: 'BYTE', initialValue: 'x' }), ["'x' no es un literal BYTE"]],
+  'compiler.initialRange': [() => variables('LD', { name: 'B', type: 'BYTE', initialValue: 300 }), ["'300' no cabe en BYTE (de 0 a 255)"]],
+  'compiler.initialInteger': [() => variables('LD', { name: 'N', type: 'INT', initialValue: 'x' }), ['un entero que quepa en INT']],
+  'compiler.initialReal': [() => variables('LD', { name: 'R', type: 'REAL', initialValue: 'x' }), ['debe ser un número REAL']],
+  'compiler.initialType': [() => variables('LD', { name: 'Lamp', type: 'BOOL', initialValue: 3 }), ['su valor inicial debe ser BOOL']],
+  'compiler.initialTime': [() => variables('LD', { name: 'T1', type: 'TIME', initialValue: 'T#x' }), ['no es un tiempo válido: T#x']],
+  'compiler.initialUnsupported': [
+    () => variables('LD', { name: 'D', type: 'DATE', initialValue: 'x' }),
+    ['el tipo DATE no lleva valor inicial'],
+  ],
+  'compiler.initialNotTime': [
+    () => variables('FBD', { name: 'D', type: 'TIME', initialValue: 'T#1x' }),
+    ["'T#1x' comienza como un tiempo y no lo es"],
+  ],
+  'compiler.initialised': [() => declared('S : STRING := 3;'), ["'S', de tipo STRING, no puede comenzar con 3"]],
+  'compiler.sfcComment': [() => variables('SFC', { name: 'Lamp', type: 'BOOL', comment: 'a *) b' }), ['de la variable Lamp no puede']],
+  'compiler.fbdComment': [() => variables('FBD', { name: 'Lamp', type: 'BOOL', comment: 'a *) b' }), ['no puede contener (* ni *)']],
+  'compiler.variableComment': [() => variables('LD', { name: 'Lamp', type: 'BOOL', comment: 'a *) b' }), ['no puede contener (* ni *)']],
+  'compiler.ldName': [() => variables('LD', { name: 'IF', type: 'BOOL' }), ["El nombre 'IF' (local) no es un identificador"]],
+  'compiler.ldTypeName': [() => variables('LD', { name: 'Lamp', type: '2x' }), ["El tipo '2x' (local) no es un identificador"]],
+  'compiler.fbdName': [() => variables('FBD', { name: '2L', type: 'BOOL' }), ["Variable '2L' (local): su nombre no es un identificador"]],
+  'compiler.fbdTypeName': [() => variables('FBD', { name: 'Lamp', type: '2x' }), ["'2x' no es el nombre de un tipo"]],
+  'compiler.sfcName': [() => variables('SFC', { name: '2L', type: 'BOOL' }), ['debe ser un identificador']],
+  'compiler.sfcKeyword': [() => variables('SFC', { name: 'IF', type: 'BOOL' }), ['es una palabra reservada']],
+  'compiler.sfcTypeName': [() => variables('SFC', { name: 'Lamp', type: '2x' }), ['El tipo de la variable Lamp no es']],
   'compiler.rungWire': [
     () => ldRungs([{ cols: 3, grid: [[contact('c1', 'Go'), null, coil('k', 'Lamp')]] }], { '0,1': false }),
     ['Peldaño 1, fila 1, columna 2: la primera fila no tiene cable aquí'],

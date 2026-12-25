@@ -1,4 +1,6 @@
 import { transpileToST } from '../compiler';
+import { currentLocale } from '../i18n';
+import { compilerMessageText } from '../langsvc/compilerMessageText';
 import { collectProjectBlocks, type ProjectSourceFile } from '../models/projectBlocks';
 import { collectProjectGlobals } from '../models/projectGlobals';
 import type { FileLanguage } from '../types';
@@ -19,7 +21,8 @@ export function generateStructuredText(
   try {
     const result = transpileToST(file.content, file.language, undefined, collectProjectBlocks(project), collectProjectGlobals(project));
     if (!result.success) {
-      result.errors.forEach((message) => report({ type: 'error', message, source: 'transpiler' }));
+      for (const error of result.errors)
+        report({ type: 'error', message: compilerMessageText(error, currentLocale()), source: 'transpiler' });
       return null;
     }
     return result.source;

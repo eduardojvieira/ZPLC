@@ -111,12 +111,8 @@ function refusedFields(
     const found = problems(section, { ...typed, [field]: variable[field] });
     if (found.length > 0) refused.push({ field, reason: found[0] });
   }
-  if (refused.length > 0) return refused;
-  // each field is good alone: at fault is the one without which the build takes the rest
-  const field = (['address', 'initialValue', 'comment'] as const).find(
-    (each) => variable[each] !== undefined && problems(section, { ...variable, [each]: undefined }).length === 0,
-  );
-  return [{ field: field ?? 'name', reason: problems(section, variable)[0] }];
+  // no declaration is known that is refused while each of its fields is taken alone; one that is would still be refused
+  return refused.length > 0 ? refused : [{ field: 'name', reason: problems(section, variable)[0] }];
 }
 
 /**
