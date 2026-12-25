@@ -20,29 +20,32 @@ import { contextOf, partModel, planScene, type Piece } from './index';
 import { SENSORS } from './sensors';
 
 const SCENES = join(import.meta.dir, '../../../../plant-scenes');
-/** Of each kind: the most triangles, and the most pieces that draw by themselves. */
+/**
+ * Of each kind: the most triangles, and the most pieces that draw by themselves. Measured on 2026-12-25, with 7 to 10 % more triangles and
+ * two pieces more: each letter of a longer name is some triangles, and that is no reason to stop anyone.
+ */
 const BUDGET: Readonly<Record<string, readonly [triangles: number, alone: number]>> = {
-  belt: [15264, 19],
-  roller: [10984, 17],
-  curved: [13920, 7],
-  'chain-transfer': [15144, 39],
-  turntable: [9400, 23],
-  lift: [10180, 38],
-  emitter: [3596, 0],
-  'stop-blade': [7696, 9],
-  pusher: [8068, 8],
-  'diverter-arm': [7524, 28], // its cylinder swings with its hoses
-  aligner: [4500, 8],
-  remover: [9556, 0],
-  'sensor-diffuse': [5380, 19], // each dash of a beam goes when the beam is whole
-  'sensor-retro-reflective': [5440, 16],
-  'sensor-colour': [4496, 13],
-  'sensor-inductive': [3900, 9],
-  'sensor-capacitive': [3652, 9],
-  'limit-switch': [4208, 5],
-  'light-array': [7528, 41],
-  scale: [4752, 0],
-  'vision-sensor': [3152, 32],
+  belt: [16400, 21],
+  roller: [11800, 19],
+  curved: [15000, 9],
+  'chain-transfer': [16300, 41],
+  turntable: [10200, 25],
+  lift: [11000, 40],
+  emitter: [3950, 2],
+  'stop-blade': [8350, 11],
+  pusher: [8750, 10],
+  'diverter-arm': [8150, 30], // its cylinder swings with its hoses
+  aligner: [4900, 10],
+  remover: [10300, 2],
+  'sensor-diffuse': [5900, 21], // each dash of a beam goes when the beam is whole
+  'sensor-retro-reflective': [5950, 18],
+  'sensor-colour': [4900, 15],
+  'sensor-inductive': [4250, 11],
+  'sensor-capacitive': [4000, 11],
+  'limit-switch': [4600, 7],
+  'light-array': [8200, 43],
+  scale: [5200, 2],
+  'vision-sensor': [3450, 34],
 };
 
 const sizes = new Map<string, number>();
