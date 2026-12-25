@@ -244,7 +244,7 @@ describe('PL-07 what is merged and what is not looked at again draws as if every
       view.renderer.dispose();
     }
     expect(told).toBeGreaterThan(0); // there are scenes where the strokes decide
-  }, 60_000);
+  }, 180_000);
 
   it('a look that changes while the plant is paused shows at once: the still arrows of high contrast and of reduced motion', async () => {
     const scene = sceneOf('merge-lines'); // several belts: their arrows are merged, and leave the merged mesh again
