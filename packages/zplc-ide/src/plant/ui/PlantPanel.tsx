@@ -275,9 +275,13 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
   if (own && edited?.key === refKey && edited.writes !== mapWrites && !pending && !editing && stopped) setEdited(undefined);
   // The edits of a shipped scene (or of the empty floor) became a scene of the project: the panel that shows them goes on with that one,
   // so the next edit writes to it, and the shipped scene is as it was again. A running plant is not changed under the run: after Stop.
-  const [moved, setMoved] = useState<typeof session.movedTo>(null);
+  // The layout can build the panel again while the plant feeds a board: the session keeps the move until a panel has taken it.
+  const [moved, setMoved] = useState<typeof session.movedTo>(held ? session.movedTo : null);
   const [goesOn, setGoesOn] = useState<typeof session.movedTo>(null); // the last one it went on with, which is told once
   useEffect(() => usePlantEdit.subscribe((next, previous) => void (next.movedTo !== previous.movedTo && setMoved(next.movedTo))), []);
+  useEffect(() => {
+    if (!moved && usePlantEdit.getState().movedTo) usePlantEdit.setState({ movedTo: null });
+  }, [moved]);
   if (moved && (moved.ref !== refKey || (stopped && !editing))) {
     setMoved(null);
     if (edited?.key === moved.ref) setEdited(undefined);
