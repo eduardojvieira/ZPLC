@@ -437,8 +437,7 @@ export function DebugWatchPanel({
               ? 'border-[var(--color-accent-yellow)] bg-[var(--color-surface-700)] py-1 text-[var(--color-surface-100)]'
               : 'border-[var(--color-surface-600)] bg-[var(--color-surface-700)] text-[var(--color-surface-200)]'
           }`}
-          role={forcesUnconfirmed ? 'alert' : 'status'}
-          aria-live={forcesUnconfirmed ? 'assertive' : 'polite'}
+          // no live region: the announcer says each change of the forces (useStatusAnnouncements), and this would repeat it with its button
         >
           {hasForceEvidence ? (
             <>
@@ -447,7 +446,11 @@ export function DebugWatchPanel({
                 {forcesUnconfirmed ? t('workbench.watch.forceUnconfirmed') : tn('workbench.watch.activeForces', forcedValues.size)}
                 <span className="ui-visually-hidden"> {forceExplanation}</span>
               </p>
-              {releaseError && <span className="text-[11px] text-[var(--color-accent-yellow)]">{releaseError}</span>}
+              {releaseError && (
+                <span role="alert" className="text-[11px] text-[var(--color-accent-yellow)]">
+                  {releaseError}
+                </span>
+              )}
               <Button
                 variant="secondary"
                 size="sm"

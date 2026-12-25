@@ -7,7 +7,7 @@ Use esta página para poner un programa en un dispositivo con seguridad y para l
 1. Compile, pruebe y simule el programa que piensa cargar.
 2. Elija el perfil de placa exacto y conecte el runtime que le corresponde.
 3. Abra el diálogo de carga y lea la comparación: placa, firmware, ABI, hash del programa, tamaño y número de tareas.
-4. Confirme la carga usted mismo. El PLC queda detenido después, así que revise su estado antes de pulsar Ejecutar.
+4. Confirme la carga usted mismo. La placa queda detenida después, así que revise su estado antes de pulsar Ejecutar.
 
 ## Las cuatro operaciones
 
@@ -52,11 +52,11 @@ El diálogo compara el proyecto con la placa, fila por fila:
 
 Cada fila tiene un veredicto en palabras y un icono: Coincide, No coincide, Sin informar o No se compara. Una fila que no coincide se resalta, y una frase bajo la tabla dice qué está mal y qué hacer. Una placa que no coincide no se puede confirmar. El diálogo se llama entonces "Carga bloqueada", no se envía nada y su único botón es Cerrar. Su primera frase dice por qué ZPLC no envió el programa y qué hacer: el proyecto no tiene placa, es para otra placa, el programa es demasiado grande o el firmware es de otra versión. La placa no rechazó nada: ZPLC compara antes de enviar.
 
-El diálogo también declara qué hacen las salidas. El firmware mantiene cada salida en su valor seguro mientras el programa anterior se detiene, se escribe el nuevo y el PLC permanece detenido. El valor seguro es apagado, salvo que el proyecto declare otro valor para esa salida, que el diálogo entonces lista. Las pruebas en el host y en el simulador comprueban esto. ZPLC no mide los pines de una placa, y solo un registro de hardware en el lazo (HIL) lo hace.
+Una carga que puede seguir adelante también declara qué hacen las salidas. El firmware mantiene cada salida en su valor seguro mientras el programa anterior se detiene, se escribe el nuevo y la placa permanece detenida. El valor seguro es apagado, salvo que el proyecto declare otro valor para esa salida, que el diálogo entonces lista. Las pruebas en el host y en el simulador comprueban esto. ZPLC no mide los pines de una placa, y solo un registro de hardware en el lazo (HIL) lo hace.
 
 El diálogo dice qué pasa con las [variables retenidas](../guides/retained-variables.md). Conservan sus valores solo si la placa ya tenía esta misma compilación. Tras recompilar, el programa tiene otra identidad, así que vuelven a sus valores declarados.
 
-El botón de acción se nombra por su efecto: **Detener PLC y cargar** cuando el PLC está en ejecución o en pausa, y **Cargar** cuando está detenido. El foco empieza en Cancelar, así que Intro o Espacio no confirman por accidente, y Escape cancela. Ejecutar es una acción aparte después de la carga.
+El botón de acción se nombra por su efecto: **Detener programa y cargar** cuando la placa está en ejecución o en pausa, y **Cargar** cuando está detenida. El foco empieza en Cancelar, así que Intro o Espacio no confirman por accidente, y Escape cancela. Ejecutar es una acción aparte después de la carga.
 
 ## Diálogos de alerta
 

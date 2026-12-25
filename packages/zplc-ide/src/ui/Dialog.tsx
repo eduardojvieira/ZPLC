@@ -204,7 +204,7 @@ export interface AlertDialogProps {
   title: ReactNode;
   description: ReactNode;
   /**
-   * The name of the action, a verb phrase: "Stop PLC and deploy", never "OK". Null when there is nothing to confirm and the dialog only
+   * The name of the action, a verb phrase: "Stop program and deploy", never "OK". Null when there is nothing to confirm and the dialog only
    * informs.
    */
   actionLabel: string | null;

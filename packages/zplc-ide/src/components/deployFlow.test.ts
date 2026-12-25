@@ -138,11 +138,11 @@ describe('COM-028 and UX-019 the deploy goes through the dialog and nowhere else
     expect(useDeployedProgram.getState().sha256).toBe([...sent].map((byte) => byte.toString(16).padStart(2, '0')).join(''));
   });
 
-  it('UX-019 names the action "Stop PLC and deploy" when the PLC is running', async () => {
+  it('UX-019 names the action "Stop program and deploy" when the board is running', async () => {
     open();
     const { deps, calls } = harness({ running: true });
     const flow = performHardwareDeploy(deps);
-    await answerWhenAsked(false, (request) => expect(request).toMatchObject({ actionLabel: 'Stop PLC and deploy', destructive: true }));
+    await answerWhenAsked(false, (request) => expect(request).toMatchObject({ actionLabel: 'Stop program and deploy', destructive: true }));
     await flow;
     expect(calls).toEqual([]);
   });

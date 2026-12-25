@@ -1217,7 +1217,7 @@ async function languageChain(app: App, { root, project, runtime }: JourneyContex
       `[...document.querySelectorAll('[role="alertdialog"] button')].map((item) => item.textContent.trim())`,
     );
     assert(
-      actions.length === 2 && actions[0] === 'Cancel' && /^(Deploy|Stop PLC and deploy)$/.test(actions[1]!),
+      actions.length === 2 && actions[0] === 'Cancel' && /^(Deploy|Stop program and deploy)$/.test(actions[1]!),
       `The deploy dialog offers ${JSON.stringify(actions)}, not Cancel and the action.`,
     );
     await app.click(
@@ -6818,7 +6818,7 @@ export const JOURNEYS: Journey[] = [
         `The deploy dialog has no title or is not modal: ${JSON.stringify(shown)}`,
       );
       assert(
-        JSON.stringify(shown.buttons) === JSON.stringify(['Cancel', 'Stop PLC and deploy']),
+        JSON.stringify(shown.buttons) === JSON.stringify(['Cancel', 'Stop program and deploy']),
         `The deploy dialog must offer Cancel and the named action: ${JSON.stringify(shown.buttons)}`,
       );
       for (const row of ['Board', 'Board profile', 'Firmware version', 'ABI version', 'Program', 'Size', 'Tasks'])

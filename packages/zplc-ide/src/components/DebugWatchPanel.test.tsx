@@ -164,6 +164,27 @@ describe('the hints of the Force boxes speak the language of the interface (F-09
   }
 });
 
+describe('the forces of the Watch are announced once', () => {
+  const held = { path: 'Start', address: 0, bitOffset: 0, type: 'BOOL', bytesHex: '00' };
+  const live = () =>
+    [...document.querySelectorAll('[role="status"], [role="alert"], [aria-live]')]
+      .filter((region) => region.closest('[data-live-region]') === null)
+      .map((region) => region.textContent);
+
+  it('UX-026 the strip that counts them is no live region: the announcer says it, and the button of the strip is not read with it', () => {
+    for (const [state, forcesUnconfirmed] of [
+      [WATCH_FORCE_STATE.FORCED, false],
+      [WATCH_FORCE_STATE.UNCONFIRMED, true],
+    ] as const) {
+      prepare({ forcedValues: new Map([['Start', { ...held, state }]]), forcesUnconfirmed });
+      const view = dom.render(<DebugWatchPanel toggleForceValue={async () => {}} clearAllForcedValues={async () => {}} />);
+      expect(dom.screen.getByRole('button', { name: dom.t('workbench.watch.releaseAll') })).toBeTruthy();
+      expect(live()).toEqual([]);
+      view.unmount();
+    }
+  });
+});
+
 describe('the force errors of the Watch speak the language of the interface', () => {
   it('in Spanish a force change that fails says so in Spanish', async () => {
     prepare();

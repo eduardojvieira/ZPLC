@@ -170,7 +170,7 @@ Listen for "Forced LED_Output", then "Force released on LED_Output". When severa
 The deploy dialog is shown for a device, not for the simulator. Without a board you cannot open it, so this step stays **not run** in a check on a bench without hardware. Record that, and do not mark it as passed. If a person at the bench has a board connected:
 
 1. Choose **Deploy**.
-2. Listen for the title "Deploy to the board?", the description (it says that deploy leaves the PLC stopped and that Run is a separate action), and the comparison table with its caption and column headers.
+2. Listen for the title "Deploy to the board?", the description (it says that deploy leaves the board stopped and that Run is a separate action), and the comparison table with its caption and column headers.
 3. Close the dialog with Escape.
 
 Listen for focus moving into the dialog on open, staying inside it with Tab, and returning to the **Deploy** button on close.

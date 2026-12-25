@@ -2672,9 +2672,9 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/components/DeployDialog.test.tsx","test":"UX-019 explains a refusal by admission above the table, in an alert"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/DeployDialog.test.tsx","test":"UX-019 highlights a mismatch by text and icon, gives its message, and offers only Close"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/DeployDialog.test.tsx","test":"UX-019 keeps the Spanish dialog complete"},
-    {"kind":"unit","ref":"packages/zplc-ide/src/components/DeployDialog.test.tsx","test":"UX-019 names the action by its effect: Stop PLC and deploy when the PLC runs, Deploy otherwise, with Cancel beside it"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/components/DeployDialog.test.tsx","test":"UX-019 names the action by its effect: Stop program and deploy when the board runs one, Deploy otherwise, with Cancel beside it"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/DeployDialog.test.tsx","test":"UX-019 resolves true only when the person confirms, and a blocked deploy can never be confirmed"},
-    {"kind":"unit","ref":"packages/zplc-ide/src/components/DeployDialog.test.tsx","test":"UX-019 states what the outputs do during the transfer and that the PLC stays stopped"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/components/DeployDialog.test.tsx","test":"UX-019 states what the outputs do during the transfer and that the board stays stopped"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployComparison.test.ts","test":"UX-019 compares board, profile, firmware and ABI version, program identity, size and tasks, in that order"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployComparison.test.ts","test":"UX-019 compares nothing and blocks when the device gave no valid system information"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployComparison.test.ts","test":"UX-019 deploy comparison of the project and the device"},
@@ -2686,7 +2686,7 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployComparison.test.ts","test":"UX-019 speaks Spanish with the words of the rest of the interface"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployComparison.test.ts","test":"UX-019 states the safe values of the outputs during the transfer exactly as the runtime guarantees them (RT-023)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"COM-028 and UX-019 the deploy goes through the dialog and nowhere else"},
-    {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"UX-019 names the action \"Stop PLC and deploy\" when the PLC is running"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"UX-019 names the action \"Stop program and deploy\" when the board is running"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"UX-019 never writes when no dialog can be shown, because nobody was asked"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"UX-019 sends nothing when the person cancels, and says so"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"UX-019 shows the rows that do not match when the device refuses the program, and writes nothing"},
@@ -2781,6 +2781,7 @@
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"47 The main path is completed with the keyboard alone"}
   ],
   "UX-026": [
+    {"kind":"unit","ref":"packages/zplc-ide/src/components/DebugWatchPanel.test.tsx","test":"UX-026 the strip that counts them is no live region: the announcer says it, and the button of the strip is not read with it"},
     {"kind":"unit","ref":"packages/zplc-ide/src/store/notifications.test.ts","test":"what the notification store says to the shared announcer (UX-026)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/ui/LiveRegions.dom.test.tsx","test":"Live regions (UX-026) in a DOM"},
     {"kind":"unit","ref":"packages/zplc-ide/src/ui/audit.test.ts","test":"structural accessibility audit of markup (UX-024, UX-026 stopgap)","partial":true},

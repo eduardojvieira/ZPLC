@@ -278,13 +278,13 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'fileMenu.delete': 'Eliminar',
   'deleteFile.title': 'Eliminar archivo',
   'deleteFile.action': 'Eliminar archivo',
-  'confirm.stop.title': '¿Detener el PLC?',
+  'confirm.stop.title': '¿Detener el programa de la placa?',
   'confirm.stop.description': 'El programa se detiene y cada salida pasa a su valor seguro. Ejecutar lo inicia de nuevo.',
-  'confirm.stop.action': 'Detener PLC',
-  'confirm.reset.title': '¿Reiniciar el PLC?',
+  'confirm.stop.action': 'Detener programa',
+  'confirm.reset.title': '¿Reiniciar el programa de la placa?',
   'confirm.reset.description':
     'El programa se detiene y espera “Ejecutar”. Su primer ciclo después de eso pone los valores declarados. La placa conserva las variables retenidas: las guarda y las restaura. Después de una falla, restaura las últimas guardadas antes de la falla.',
-  'confirm.reset.action': 'Reiniciar PLC',
+  'confirm.reset.action': 'Reiniciar programa',
   'confirm.force.title': '¿Forzar {name}?',
   'confirm.force.description': 'La placa mantiene {name} en {value} hasta que se libere el forzado, sin importar lo que haga el programa.',
   'confirm.force.action': 'Forzar variable',
@@ -332,10 +332,10 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'connection.link.shell': 'enlace de shell de texto',
   'deploy.title': '¿Cargar en la placa?',
   'deploy.description.running':
-    'El PLC está en ejecución. La carga lo detiene, escribe el programa y deja el PLC detenido. Ejecutar es una acción aparte. Las variables retenidas conservan sus valores solo si la placa ya tenía esta misma compilación: tras recompilar vuelven a sus valores declarados.',
+    'La placa está ejecutando un programa. La carga lo detiene, escribe el nuevo y deja la placa detenida. Ejecutar es una acción aparte. Las variables retenidas conservan sus valores solo si la placa ya tenía esta misma compilación: tras recompilar vuelven a sus valores declarados.',
   'deploy.description.stopped':
-    'La carga escribe el programa y deja el PLC detenido. Ejecutar es una acción aparte. Las variables retenidas conservan sus valores solo si la placa ya tenía esta misma compilación: tras recompilar vuelven a sus valores declarados.',
-  'deploy.action.stopAndDeploy': 'Detener PLC y cargar',
+    'La carga escribe el programa y deja la placa detenida. Ejecutar es una acción aparte. Las variables retenidas conservan sus valores solo si la placa ya tenía esta misma compilación: tras recompilar vuelven a sus valores declarados.',
+  'deploy.action.stopAndDeploy': 'Detener programa y cargar',
   'deploy.action.deploy': 'Cargar',
   'deploy.close': 'Cerrar',
   'deploy.blocked.title': 'Carga bloqueada',
@@ -375,9 +375,9 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'deploy.mismatch.tasks': 'El programa tiene {count} tareas y la placa admite {max}.',
   'deploy.mismatch.noDevice': 'La placa no informó datos válidos del sistema.',
   'deploy.safe.none':
-    'Todas las salidas permanecen apagadas mientras el programa anterior se detiene, se escribe el nuevo y el PLC permanece detenido.',
+    'Todas las salidas permanecen apagadas mientras el programa anterior se detiene, se escribe el nuevo y la placa permanece detenida.',
   'deploy.safe.declared':
-    'Todas las salidas permanecen en su valor seguro mientras el programa anterior se detiene, se escribe el nuevo y el PLC permanece detenido. Declarado por el proyecto: {values}. Las demás salidas están apagadas.',
+    'Todas las salidas permanecen en su valor seguro mientras el programa anterior se detiene, se escribe el nuevo y la placa permanece detenida. Declarado por el proyecto: {values}. Las demás salidas están apagadas.',
   'deploy.safe.scope': `Esto se comprueba con pruebas en el equipo y en simulación. La aplicación ${PRODUCT_NAME} no mide los pines de esta placa.`,
   'deploy.safe.on': 'encendida',
   'deploy.safe.off': 'apagada',

@@ -7,7 +7,7 @@ Use this page to put a program on a device safely, and to read what the ZPLC app
 1. Compile, test and simulate the program you mean to deploy.
 2. Pick the exact board profile and connect the runtime that matches it.
 3. Open the deploy dialog and read the comparison: board, firmware, ABI, program hash, size and task count.
-4. Confirm the deploy yourself. The PLC stays stopped afterwards, so check its state before you press Run.
+4. Confirm the deploy yourself. The board stays stopped afterwards, so check its state before you press Run.
 
 ## The four operations
 
@@ -52,11 +52,11 @@ The dialog compares the project with the board, row by row:
 
 Each row has a verdict in words and an icon: Matches, Does not match, Not reported or Not compared. A row that does not match is highlighted, and a sentence under the table says what is wrong and what to do. A board that does not match cannot be confirmed. The dialog is then called "Deploy blocked", nothing is sent, and its only button is Close. Its first sentence says why ZPLC did not send the program, and what to do: the project has no board, it is for another board, the program is too large, or the firmware is of another version. The board did not refuse anything: ZPLC compares before it sends.
 
-The dialog also states what the outputs do. The firmware keeps every output at its safe value while the old program stops, the new one is written and the PLC stays stopped. The safe value is off, unless the project declares another value for that output, which the dialog then lists. Host and simulator tests check this. ZPLC does not measure the pins of a board, and only a hardware-in-the-loop record does.
+A deploy that can go ahead also states what the outputs do. The firmware keeps every output at its safe value while the old program stops, the new one is written and the board stays stopped. The safe value is off, unless the project declares another value for that output, which the dialog then lists. Host and simulator tests check this. ZPLC does not measure the pins of a board, and only a hardware-in-the-loop record does.
 
 The dialog says what happens to the [retained variables](../guides/retained-variables.md). They keep their values only if the board already had this same build. After a rebuild the program has another identity, so they start again from their declared values.
 
-The action button is named by its effect: **Stop PLC and deploy** when the PLC is running or paused, and **Deploy** when it is stopped. Focus starts on Cancel, so Enter or Space does not confirm by accident, and Escape cancels. Run is a separate action after the deploy.
+The action button is named by its effect: **Stop program and deploy** when the board is running or paused, and **Deploy** when it is stopped. Focus starts on Cancel, so Enter or Space does not confirm by accident, and Escape cancels. Run is a separate action after the deploy.
 
 ## Alert dialogs
 

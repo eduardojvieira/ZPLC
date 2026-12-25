@@ -96,7 +96,7 @@ describe('UX-019 deploy comparison of the project and the device', () => {
 
   it('UX-019 states the safe values of the outputs during the transfer exactly as the runtime guarantees them (RT-023)', () => {
     expect(compareDeployFacts(facts, t).safeState).toBe(
-      'Every output stays off while the old program stops, the new one is written and the PLC stays stopped.',
+      'Every output stays off while the old program stops, the new one is written and the board stays stopped.',
     );
     const declared = compareDeployFacts(
       {

@@ -38,10 +38,15 @@ describe('UX-020 physical actions on a device ask first', () => {
 
   it('UX-020 names the action on the button of STOP and RESET and treats both as destructive', async () => {
     const stop = await ask(confirmStop);
-    expect(stop.shown).toMatchObject({ title: 'Stop the PLC?', actionLabel: 'Stop PLC', cancelLabel: 'Cancel', destructive: true });
+    expect(stop.shown).toMatchObject({
+      title: 'Stop the program on the board?',
+      actionLabel: 'Stop program',
+      cancelLabel: 'Cancel',
+      destructive: true,
+    });
     expect(stop.result).toBe(true);
     const reset = await ask(confirmReset, false);
-    expect(reset.shown).toMatchObject({ title: 'Reset the PLC?', actionLabel: 'Reset PLC', destructive: true });
+    expect(reset.shown).toMatchObject({ title: 'Reset the program on the board?', actionLabel: 'Reset program', destructive: true });
     expect(reset.result).toBe(false);
   });
 

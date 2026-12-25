@@ -36,10 +36,10 @@ const confirmation = { facts } as HardwareDeployConfirmation;
 const body = (request: ReturnType<typeof deployRequest>) => renderToStaticMarkup(<>{request.body}</>);
 
 describe('UX-019 deploy dialog', () => {
-  it('UX-019 names the action by its effect: Stop PLC and deploy when the PLC runs, Deploy otherwise, with Cancel beside it', () => {
+  it('UX-019 names the action by its effect: Stop program and deploy when the board runs one, Deploy otherwise, with Cancel beside it', () => {
     const running = deployRequest(facts, { running: true });
     expect(running).toMatchObject({
-      actionLabel: 'Stop PLC and deploy',
+      actionLabel: 'Stop program and deploy',
       cancelLabel: 'Cancel',
       destructive: true,
       title: 'Deploy to the board?',
@@ -47,7 +47,7 @@ describe('UX-019 deploy dialog', () => {
     expect(running.description).toContain('Deploy stops it');
     const stopped = deployRequest(facts, { running: false });
     expect(stopped).toMatchObject({ actionLabel: 'Deploy', cancelLabel: 'Cancel', destructive: false });
-    expect(stopped.description).toContain('leaves the PLC stopped');
+    expect(stopped.description).toContain('leaves the board stopped');
     // WE-19: a rebuilt program has another identity, so the board does not restore the retained values
     for (const request of [running, stopped])
       expect(request.description).toContain('after a rebuild they start again from their declared values');
@@ -67,9 +67,9 @@ describe('UX-019 deploy dialog', () => {
     expect(auditMarkup(out)).toEqual([]);
   });
 
-  it('UX-019 states what the outputs do during the transfer and that the PLC stays stopped', () => {
+  it('UX-019 states what the outputs do during the transfer and that the board stays stopped', () => {
     const out = body(deployRequest(facts, { running: false }));
-    expect(out).toContain('Every output stays off while the old program stops, the new one is written and the PLC stays stopped.');
+    expect(out).toContain('Every output stays off while the old program stops, the new one is written and the board stays stopped.');
     expect(out).toContain('The ZPLC application does not measure the pins of this board.');
   });
 
@@ -83,6 +83,12 @@ describe('UX-019 deploy dialog', () => {
     expect(out).toMatch(/data-status="mismatch"[\s\S]*?<svg[^>]*aria-hidden="true"/);
     expect(out).toContain('The project builds for stm32f746g_disco/stm32f746xx and the board reports rpi_pico/rp2040.');
     expect(out).toContain('data-deploy-problems');
+    // WE-16: what the outputs do during a deploy is not said of one that will not take place
+    for (const stopped of [out, body(deployRequest(facts, { running: true, refusal: 'The program is too large.' }))]) {
+      expect(stopped).not.toContain('data-deploy-safe-state');
+      expect(stopped).not.toContain('Every output');
+      expect(stopped).not.toContain('CRC-32');
+    }
   });
 
   it('UXV F-047 writes a mismatch in the text colour of the dialog and keeps the danger colour on its icon', () => {
@@ -106,7 +112,7 @@ describe('UX-019 deploy dialog', () => {
   it('UX-019 resolves true only when the person confirms, and a blocked deploy can never be confirmed', async () => {
     const unmount = mountConfirmHost();
     const yes = confirmDeploy(confirmation, true);
-    expect(currentConfirmation()?.actionLabel).toBe('Stop PLC and deploy');
+    expect(currentConfirmation()?.actionLabel).toBe('Stop program and deploy');
     answerConfirmation(true);
     expect(await yes).toBe(true);
     const no = confirmDeploy(confirmation, false);

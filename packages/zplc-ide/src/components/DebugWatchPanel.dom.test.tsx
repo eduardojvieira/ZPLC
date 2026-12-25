@@ -114,10 +114,10 @@ END_PROGRAM`;
     expect(dom.screen.getByText(dom.t('workbench.watch.startDebugging'))).toBeTruthy();
   });
 
-  it('announces unconfirmed forces as an alert', () => {
+  it('shows unconfirmed forces in words; the announcer raises them (utils/forceAnnouncements.test.ts)', () => {
     prepare({ watchVariables: ['A'], mode: 'running', forcesUnconfirmed: true });
     dom.render(<DebugWatchPanel hasActiveSerialSession />);
-    expect(dom.screen.getAllByRole('alert').length).toBeGreaterThan(0);
+    expect(document.querySelector('[data-forces]')!.textContent).toContain(dom.t('workbench.watch.forceUnconfirmed'));
   });
 
   it('scrolls the message of a failed force into view, since the row that failed can lie far below it', async () => {
