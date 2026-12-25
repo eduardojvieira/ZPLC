@@ -90,6 +90,31 @@ describe('a line that names an address or a value runs only when the board has i
     expect(port.ran).toEqual(['zplc dbg force set 0x10']);
   });
 
+  test('a secret stays out of every error', async () => {
+    for (const command of [
+      'zplc config set wifi_pass hunter22',
+      'zplc config set mqtt_username hunter22',
+      'zplc cert chunk hunter22',
+      'wifi connect -s "net" -k 1 -p "hunter22"',
+      'wifi connect -s net --psk hunter22',
+    ]) {
+      const said = async (port: Port, options?: { waitFor?: string; timeoutMs?: number; ok?: string }) => {
+        const link = new ShellLink(open(port)) as unknown as { run(command: string, options?: object): Promise<string> };
+        const error = await link.run(command, options).then(
+          () => new Error('no error'),
+          (thrown: Error) => thrown,
+        );
+        expect(error.message).toContain(command.split(' ')[1]!);
+        expect(error.message).not.toContain('hunter');
+      };
+      const noisy = new Port();
+      noisy.damage = damaged('hunter', 'hunte', Infinity);
+      await said(noisy);
+      await said(new Port(), { waitFor: 'never', timeoutMs: 20 });
+      await said(new Port(), { ok: 'OK: something else' });
+    }
+  });
+
   test('an echo that was off is turned on, and a stop does not wait for one', async () => {
     const port = new Port();
     port.echo = false;

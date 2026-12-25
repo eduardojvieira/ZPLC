@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import signal
 import sys
 import unittest
@@ -407,11 +408,52 @@ class CheckedLines(unittest.TestCase):
                 tester.send("zplc stop")
                 self.assertEqual(wire.ran, ["zplc stop"], "and what is left on the line does not wait for the next Enter")
 
-    def test_a_password_stays_out_of_the_error(self):
-        for command in ("zplc config set wifi_pass hunter22", 'wifi connect -s "net" -k 1 -p "hunter22"'):
-            with self.assertRaises(checked_line.LineError) as raised:
-                checked_line.send_line(Wire("hunter22", "hunter2", times=-1), command)
-            self.assertNotIn("hunter", str(raised.exception))
+    SECRETS = [
+        *(f"zplc config set {key} hunter22" for key in ("wifi_pass", "mqtt_username", "mqtt_password", "azure_sas_key")),
+        "zplc cert chunk 68756e746572", 'wifi connect -s "net" -k 1 -p "hunter 22"', "wifi connect -s net --psk hunter22 -k 1", "wifi connect -s net --passphrase=hunter22",
+    ]
+    SECRET = re.compile("hunter|68756e")
+
+    def test_a_secret_stays_out_of_the_errors(self):
+        for command in self.SECRETS:
+            with self.subTest(command=command):
+                with self.assertRaises(checked_line.LineError) as raised:
+                    checked_line.send_line(Wire("e", "", times=-1), command)
+                self.assertNotRegex(str(raised.exception), self.SECRET)
+                self.assertIn(command.split()[1], str(raised.exception))
+
+    def test_a_secret_stays_out_of_the_log_and_of_the_answer(self):
+        class Repeats(Wire):
+            def _answer(self, line):  # a log line meanwhile: the shell prints the line that runs again, broken at the width of the terminal
+                self._rx += f"{NVS}\r\n{PROMPT} {line[:-3]}\r\n{line[-3:]}\r\nERROR: bad value {line.split()[-1]}\r\n{PROMPT}".encode()
+
+        for command in self.SECRETS:
+            for damage in (("", "", 0), ("e", "", -1)):
+                with self.subTest(command=command, damaged=bool(damage[2])):
+                    tester = ZPLCTester(transport=Repeats(*damage))
+                    answer = ""
+                    try:
+                        answer = tester.send(command)
+                    except checked_line.LineError:
+                        pass
+                    text = json.dumps([tester.log, answer])
+                    self.assertNotRegex(text, self.SECRET)
+                    self.assertNotIn("r22", text)
+                    self.assertIn(command.split()[1], text)
+        plain = ZPLCTester(transport=Wire())
+        plain.send("zplc config set wifi_ssid plant")
+        self.assertIn(("tx", "zplc config set wifi_ssid plant"), plain.log)
+
+    def test_the_secret_keys_are_the_ones_that_the_firmware_never_shows(self):
+        root = Path(__file__).resolve().parents[2]
+        shell = (root / "firmware/app/src/shell_cmds.c").read_text()
+        hidden = re.findall(r"zplc_config_get_(\w+)\(buf, sizeof\(buf\)\);\s*shell_print\(sh, \"[^\"]*\", secret_state\(buf\)\);", shell)
+        self.assertGreater(len(hidden), 3)
+        self.assertEqual(len(hidden), shell.count("secret_state(buf)"))
+        self.assertEqual(sorted(checked_line.SECRET_KEYS), sorted(hidden))
+        copy = (root / "packages/zplc-hil/src/checkedLine.ts").read_text()
+        listed = re.search(r"SECRET_KEYS = \[([^\]]*)\]", copy)
+        self.assertEqual(sorted(re.findall(r"'(\w+)'", listed[1] if listed else "")), sorted(hidden))
 
     def test_a_damaged_character_that_is_an_enter_is_told_and_not_sent_again(self):
         wire = Wire(" 0x1000 01", " 0x10\r00 01")
