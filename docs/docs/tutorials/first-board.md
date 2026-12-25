@@ -48,7 +48,7 @@ resets, or the board starts in download mode.
 The release pipeline builds one image of the runtime for every board of the manifest, for each release it makes, named
 `zplc-runtime-<version>-<board>.<ext>`, with its checksum in `SHA256SUMS` and the evidence level of the board in the
 release notes. The installers carry the images of the Raspberry Pi Pico and the ESP32-S3: in ZPLC, open the example
-project of the table and choose **Target** under **Device** in the Project view (or **Target** in **Project settings**).
+project of the table and choose **Target** under **Board** in the Project view (or **Target** in **Project settings**).
 ZPLC shows the file for the board, its SHA-256, where it is and the steps to flash it.
 ZPLC only shows them; you flash (step 2). Every release since ZPLC 2.0.0 carries these images ([Boards and
 releases](../release-notes/index.md#boards-and-releases)); none has yet been flashed and run on a board. To build the

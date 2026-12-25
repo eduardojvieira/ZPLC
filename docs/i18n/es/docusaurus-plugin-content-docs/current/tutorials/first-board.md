@@ -56,7 +56,7 @@ descarga.
 El canal de publicación compila una imagen del runtime para cada placa del manifiesto, en cada versión que hace, con el nombre `zplc-runtime-<versión>-<placa>.<extensión>`; su
 suma de verificación está en `SHA256SUMS` y el nivel de evidencia de la placa, en las
 notas de la versión. Los instaladores llevan las imágenes de la Raspberry Pi Pico y
-de la ESP32-S3: en ZPLC, abra el proyecto de ejemplo de la tabla y elija **Destino**, bajo **Dispositivo**, en la
+de la ESP32-S3: en ZPLC, abra el proyecto de ejemplo de la tabla y elija **Destino**, bajo **Placa**, en la
 vista Proyecto (o **Destino** en **Configuración del proyecto**). ZPLC muestra el archivo de la placa, su SHA-256, dónde está
 y los pasos para grabarlo. ZPLC
 solo las muestra: usted graba (paso 2). Cada versión desde ZPLC 2.0.0 lleva estas imágenes ([Placas y
