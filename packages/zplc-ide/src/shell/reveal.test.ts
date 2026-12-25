@@ -51,5 +51,4 @@ describe('applying a row (SHL-010)', () => {
     reveal('lessonChecked');
     expect(useShellLayout.getState().secondaryVisible).toBe(true);
     expect(useIDEStore.getState().activeConsoleTab).toBe('output');
-  });
-});
+  });});

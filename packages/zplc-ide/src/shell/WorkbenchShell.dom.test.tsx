@@ -6,12 +6,14 @@ const dom = await setupDom();
 await stubProjectLoader();
 await stubMonaco();
 const { DEFAULT_SHELL_STATE, SHELL_STATE_KEY, parseShellState, useShellLayout } = await import('../store/useShellLayout');
-const { useLearnLayout } = await import('../store/useLearnLayout');
+const { applyLessonLayout, useLearnLayout } = await import('../store/useLearnLayout');
+const { reveal } = await import('./reveal');
 const { WorkbenchShell } = await import('./WorkbenchShell');
 const { useCollapsible } = await import('./useCollapsible');
 const { useLearnUi } = await import('../learn/learnUi');
 const { useIDEStore } = await import('../store/useIDEStore');
 const { resetLayoutSizes } = await import('../utils/layoutStorage');
+const { LESSON_INDEX } = await import('../generated/lessonIndex');
 
 const StubEditor = () => <div data-testid="stub-editor" />;
 const StubConsole = () => <div data-testid="stub-console" />;
@@ -547,11 +549,156 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
     expect(savedPrimary()).toBe(false);
   });
 
-  it('F-029 in the compact shell the primary sidebar holds the Guide during a lesson, so it stays', async () => {
+  /** The sidebar of every Guide on screen, read by its Check button. */
+  const guides = () =>
+    [...document.querySelectorAll('[data-learn-check]')].map((check) =>
+      check.closest('[data-sidebar-kind]')?.getAttribute('data-sidebar-kind'),
+    );
+  /** The switch of the compact primary sidebar between the view of the activity and the lesson. */
+  const choose = async (key: 'shell.activity.learn' | 'shell.secondary.lesson') => {
+    const group = dom.screen.getByRole('group', { name: dom.t('shell.primary.secondaryView') });
+    await dom.act(async () => dom.within(group).getByRole('button', { name: dom.t(key) }).click());
+    await dom.settle();
+  };
+  const REAL = LESSON_INDEX.lessons[0]!.id;
+  const openLesson = async (lessonId = REAL) => {
+    await dom.act(async () => {
+      useLearnUi.setState({ selected: lessonId, workspace: { lessonId, session: useIDEStore.getState().projectSession } } as never);
+      useShellLayout.getState().showActivity('learn');
+    });
+    await dom.settle();
+  };
+  const resize = async (width: number) => {
+    await dom.act(async () => setWidth(width));
+    await dom.settle();
+  };
+
+  it('F-029 in the compact shell the primary sidebar holds the Guide itself when a lesson opens', async () => {
     setWidth(1024);
     await mount();
-    await dom.act(async () => startLesson());
+    await openLesson();
+    expect(guides()).toEqual(['primary']);
+  });
+
+  it('F-029 shrinking the window moves the Guide to the primary sidebar, and widening takes it back, with no empty panel', async () => {
+    setWidth(1366);
+    await mount();
+    await openLesson();
+    expect(guides()).toEqual(['secondary']);
+    await resize(1024);
+    expect(guides()).toEqual(['primary']);
+    await resize(1366);
+    expect(guides()).toEqual(['secondary']);
+    expect(primary()).toBeNull();
+  });
+
+  it('F-029 a lesson opened in the small window has its Guide in place after widening, with no empty panel beside it', async () => {
+    setWidth(1024);
+    await mount();
+    await openLesson();
+    await resize(1366);
+    expect(guides()).toEqual(['secondary']);
+    expect(primary()).toBeNull();
+  });
+
+  it('F-029 a Guide closed in the small window stays closed through widening and shrinking, until another lesson opens', async () => {
+    setWidth(1024);
+    await mount();
+    await openLesson();
+    await dom.act(async () => useShellLayout.getState().togglePrimary());
     await dom.settle();
-    expect(primary()).not.toBeNull();
+    for (const width of [1366, 1024]) {
+      await resize(width);
+      expect([width, guides()]).toEqual([width, []]);
+    }
+    await openLesson(LESSON_INDEX.lessons[1]!.id);
+    expect(guides()).toEqual(['primary']);
+  });
+
+  it('F-029 a Guide closed in the wide window is not opened by shrinking it', async () => {
+    setWidth(1366);
+    await mount();
+    await openLesson();
+    await dom.act(async () => useShellLayout.getState().setSecondaryVisible(false));
+    for (const width of [1024, 1366]) {
+      await resize(width);
+      expect([width, guides()]).toEqual([width, []]);
+    }
+  });
+
+  it('F-029 the lesson list chosen in the small window shows the lessons, and is there again after a visit to a wide one', async () => {
+    setWidth(1024);
+    await mount();
+    await openLesson();
+    await choose('shell.activity.learn');
+    expect(guides()).toEqual([]);
+    expect(primary()!.querySelector('[data-learn-outline]')).not.toBeNull();
+    await resize(1366);
+    expect(guides()).toEqual(['secondary']);
+    expect(primary()).toBeNull();
+    await resize(1024);
+    expect(guides()).toEqual([]);
+    expect(primary()!.querySelector('[data-learn-outline]')).not.toBeNull();
+    await choose('shell.secondary.lesson');
+    expect(guides()).toEqual(['primary']);
+  });
+
+  it('F-029 the rail shows its activity in place of the Guide in the small window', async () => {
+    setWidth(1024);
+    await mount();
+    await openLesson();
+    await clickRail('search');
+    expect(guides()).toEqual([]);
+    expect(primary()!.querySelector('h2')?.textContent).toBe(dom.t('shell.activity.search'));
+  });
+
+  it('F-029 there is one Guide when the person opens the secondary sidebar in the small window', async () => {
+    setWidth(1024);
+    await mount();
+    await openLesson();
+    await dom.act(async () => useShellLayout.getState().toggleSecondary());
+    await dom.settle();
+    expect(guides()).toEqual(['secondary']);
+  });
+
+  it('F-029 the result of a check and the lesson layout show the Guide in the primary sidebar of the small window, once', async () => {
+    setWidth(1024);
+    await mount();
+    await openLesson();
+    for (const show of [() => reveal('lessonChecked'), () => applyLessonLayout()]) {
+      await dom.act(async () => useShellLayout.getState().setPrimaryVisible(false));
+      await dom.settle();
+      expect(guides()).toEqual([]);
+      await dom.act(async () => show());
+      await dom.settle();
+      expect(guides()).toEqual(['primary']);
+    }
+    await resize(1366);
+    expect(guides()).toEqual(['secondary']);
+  });
+
+  it('F-029 leaving the lesson in the small window brings the view of the activity back', async () => {
+    setWidth(1024);
+    await mount();
+    await openLesson();
+    await dom.act(async () => useIDEStore.setState({ projectSession: useIDEStore.getState().projectSession + 1 }));
+    await dom.settle();
+    expect(primary()!.querySelector('h2')?.textContent).toBe(dom.t('shell.activity.learn'));
+  });
+
+  it('UX-023 a visit to the small window keeps the sidebars of the wide one, on screen and in what the next launch reads', async () => {
+    setWidth(1366);
+    await mount();
+    await dom.act(async () => {
+      useShellLayout.getState().setSecondaryVisible(true);
+      useShellLayout.getState().setPrimaryVisible(false);
+    });
+    await resize(1024);
+    expect(useShellLayout.getState().secondaryVisible).toBe(false);
+    const saved = parseShellState(localStorage.getItem(SHELL_STATE_KEY));
+    expect([saved.primaryVisible, saved.secondaryVisible]).toEqual([false, true]);
+    await resize(1366);
+    const { primaryVisible, secondaryVisible } = useShellLayout.getState();
+    expect([primaryVisible, secondaryVisible]).toEqual([false, true]);
   });
 });
