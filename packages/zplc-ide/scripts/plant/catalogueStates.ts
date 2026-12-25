@@ -219,12 +219,16 @@ export const CATALOGUE: readonly CatalogueKind[] = [
   kind('pick-place', [0.3, 0.03, 0.2], 0.735, ARM_AXES, [
     { label: 'home, open' },
     { label: 'moved, open', state: { x: 0.8, y: 0.3 } },
-    { label: 'moved, gripping', state: { x: 0.8, y: 0.3, holding: true, closeFraction: 1 } },
+    { label: 'moved, gripping', state: { x: 0.8, y: 0.3, holding: true, closeFraction: 1 }, signals: { gripped: true } },
   ]),
   kind('gantry', [0.3, 0.03, 0.2], 0.2, GANTRY_AXES, [
     { label: 'home, open' },
     { label: 'moved on X, Y, Z', state: { x: 0.9, y: 0.6, z: 0.6 } },
-    { label: 'moved, gripping', state: { x: 0.9, y: 0.6, z: 0.6, holding: true, closeFraction: 1 } },
+    {
+      label: 'moved, gripping',
+      state: { x: 0.9, y: 0.6, z: 0.6, holding: true, closeFraction: 1 },
+      signals: { gripped: true },
+    },
   ]),
   // stations
   machine(

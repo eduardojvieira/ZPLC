@@ -207,7 +207,8 @@ describe('manipulator models (VIS-014)', () => {
   it('VIS-016 (S3-02) clamp gripper draws actuator housing, closing jaws with rubber pads, and gripping status lamp', async () => {
     const base = moved(await rest('pick-place'), [0.4, 0.5, 0]);
     const openView: PartView = { ...base, state: { ...base.state, gripper: 'clamp', closeFraction: 0, holding: false } };
-    const gripView: PartView = { ...base, state: { ...base.state, gripper: 'clamp', closeFraction: 1, holding: true } };
+    const gripped = { ...base.signals, gripped: true };
+    const gripView: PartView = { ...base, signals: gripped, state: { ...base.state, gripper: 'clamp', closeFraction: 1, holding: true } };
     const open = model(openView);
     const grip = model(gripView);
 
@@ -227,7 +228,8 @@ describe('manipulator models (VIS-014)', () => {
   it('VIS-016 (S3-02) vacuum gripper draws manifold, 4 rubber suction cups that engage when gripping, and status lamp', async () => {
     const base = moved(await rest('gantry'), [0.5, 0.4, 0.3]);
     const openView: PartView = { ...base, state: { ...base.state, gripper: 'vacuum', closeFraction: 0, holding: false } };
-    const gripView: PartView = { ...base, state: { ...base.state, gripper: 'vacuum', closeFraction: 1, holding: true } };
+    const gripped = { ...base.signals, gripped: true };
+    const gripView: PartView = { ...base, signals: gripped, state: { ...base.state, gripper: 'vacuum', closeFraction: 1, holding: true } };
     const open = model(openView);
     const grip = model(gripView);
 
@@ -238,6 +240,23 @@ describe('manipulator models (VIS-014)', () => {
     for (let i = 0; i < 4; i++) expect(slot(open, `cup-${i}`).role).toBe('rubber');
     // When gripping, suction bellows compress upward toward the manifold.
     expect(slot(grip, 'cup-0').at[1]).toBeGreaterThan(slot(open, 'cup-0').at[1]);
+  });
+
+  it('PL-23 the lamp of a gripper says what `gripped` says: not that its jaws close, and not what a broken sensor hides', async () => {
+    const scene = sceneTransfer as unknown as PlantSceneFile;
+    const lampAfter = async (fault?: string) => {
+      const core = await createPlantCore(scene);
+      cores.push(core);
+      if (fault) core.act('Pick1', fault);
+      core.apply({ 'Pick1.grip': true }); // with nothing under it
+      core.advance(1000);
+      const view = core.snapshot().parts.find((p) => p.part === 'pick-place')!;
+      expect(view.state.closeFraction).toBe(1);
+      return [view.signals.gripped, slot(model(view), 'gripper-lamp').role, slot(model(view), 'gripper-front-lamp').role];
+    };
+    expect(await lampAfter()).toEqual([false, 'lampOff', 'lampOff']);
+    expect(await lampAfter('gripFail')).toEqual([false, 'lampOff', 'lampOff']);
+    expect(await lampAfter('grippedStuckOn')).toEqual([true, 'lamp', 'lamp']);
   });
 
   it('VIS-014 (S3-07) pick-place and gantry have steel linear rails, drive motor housings, gussets, and Y guide hardware', async () => {
@@ -264,7 +283,10 @@ describe('manipulator models (VIS-014)', () => {
 
   it('VIS-016 (C10) a gantry that grips shows the striped mark across its head and along its bridge; open, the mark is dark', async () => {
     const base = moved(await rest('gantry'), [0.9, 0.6, 0.6]);
-    const at = (holding: boolean) => model({ ...base, state: { ...base.state, holding, closeFraction: holding ? 1 : 0 } });
+    const at = (holding: boolean) => {
+      const state = { ...base.state, holding, closeFraction: holding ? 1 : 0 };
+      return model({ ...base, signals: { ...base.signals, gripped: holding }, state });
+    };
     const marks = (pieces: readonly Piece[]) => pieces.filter((p) => p.slot.startsWith('grip-'));
     const open = marks(at(false));
     const grip = marks(at(true));

@@ -506,7 +506,7 @@ function telescope(site: Site, headTop: number): Piece[] {
       const k = i + 1;
       const wide = tidy(mast.slide + mast.step * (count - k));
       const end = bottom - mast.lip * k - (site.out * k) / count;
-      return piece(`stage-${k}`, box([wide, tall, wide], 0.003), [0, end + tall / 2, 0], 'frame');
+      return piece(`stage-${k}`, box([wide, tall, wide], 0.003), [0, end + tall / 2, 0], 'steel');
     }),
     piece('slide', slotted(mast.slide, mast.slide, last, 'y'), [0, headTop + last / 2, 0], 'frame'),
   ];
@@ -517,7 +517,12 @@ function telescope(site: Site, headTop: number): Piece[] {
 // ---------------------------------------------------------------------------------------------------------------------
 
 const isClamp = (view: PartView): boolean => view.state.gripper === 'clamp';
-const isGripping = (view: PartView): boolean => view.state.holding === true || clamp01(num(view.state.closeFraction)) > 0.5;
+const isHolding = (view: PartView): boolean => view.state.holding === true;
+/** What its lamps say (PL-23): the signal `gripped`, as the program reads it, also when the sensor is broken; without it, the truth. */
+const saysGripped = (view: PartView): boolean => {
+  const signal = view.signals.gripped;
+  return typeof signal === 'boolean' ? signal : isHolding(view);
+};
 
 /** Where the plate the telescope ends on is, and the top of the bezel that lies over it, seen from the middle of the pad. */
 function headOf(view: PartView): { top: number; bezel: number } {
@@ -554,7 +559,7 @@ function gripper(view: PartView, site: Site): Piece[] {
   const { vacuum, clamp, bezel } = MANIPULATOR;
   const { padHalf: half } = site;
   const head = headOf(view);
-  const lamp: Role = isGripping(view) ? 'lamp' : 'lampOff';
+  const lamp: Role = saysGripped(view) ? 'lamp' : 'lampOff';
   const body = (isClamp(view) ? clamp : vacuum).body;
   const bezelY = head.bezel - bezel.height / 2;
   const out: Piece[] = [
@@ -574,7 +579,7 @@ function gripper(view: PartView, site: Site): Piece[] {
     );
     return out;
   }
-  const held = isGripping(view);
+  const held = isHolding(view);
   // Free, a cup hangs a little lower; what it takes presses it flat and wide against the plate.
   const drop = held ? 0 : Math.max(0, Math.min(vacuum.drop, -half - site.floor));
   const tall = tidy(2 * half + (held ? 0 : vacuum.drop));
@@ -605,7 +610,7 @@ function gripMark(view: PartView, deck: number, far: number, near: number): Piec
   // Flush with the face of the bridge that the carriage rides on, and out over its back.
   const u = -BEHIND + MANIPULATOR.beam / 2 - bar.width / 2;
   return Array.from({ length: bands }, (_, i) => {
-    const role: Role = !isGripping(view) ? 'lampOff' : i % 2 === 0 ? 'lamp' : 'rubber';
+    const role: Role = !saysGripped(view) ? 'lampOff' : i % 2 === 0 ? 'lamp' : 'rubber';
     const n = i + 0.5;
     return [
       piece(`grip-mark-${i}`, box([across, thickness, depth], 0.002), [across * (n - bands / 2), top + thickness / 2, 0], role),
