@@ -862,6 +862,72 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
       expect(dom.screen.getByText(dom.t('studio.status.state.pausedDeploy'))).toBeTruthy();
     });
 
+    it('MSG-007 a running program that is not the current build says that a deploy is needed, when the board says which it is', async () => {
+      let answer: Held = isOnBoard(twins.onBoard);
+      const { buildAgain, connectElsewhere } = await builtOnBoard(() => answer, 'running', twins.onBoard);
+      const reads = (key: 'running' | 'runningDeploy') => dom.screen.getByText(dom.t(`studio.status.state.${key}`));
+      expect(reads('running')).toBeTruthy();
+      await buildAgain(twins.current);
+      expect(reads('runningDeploy')).toBeTruthy();
+      answer = null;
+      connectElsewhere();
+      await dom.settle();
+      expect(reads('running')).toBeTruthy(); // this board does not say it, and ZPLC does not guess
+    });
+
+    it('the rail says that the build is deployed for the connection and the build it was said of, and not while a deploy goes on', async () => {
+      let answer: Held = isOnBoard(twins.current);
+      const { user, board, buildAgain, connectElsewhere } = await builtOnBoard(() => answer, 'idle', twins.current);
+      const reads = (key: 'deployedStopped' | 'deployNeeded') =>
+        dom.waitFor(() => expect(dom.screen.getByText(dom.t(`studio.status.state.${key}`))).toBeTruthy());
+      await reads('deployedStopped');
+      answer = null;
+      connectElsewhere();
+      await reads('deployNeeded');
+      answer = isOnBoard(twins.current);
+      connectElsewhere();
+      await reads('deployedStopped');
+      answer = null;
+      await buildAgain(twins.onBoard);
+      await reads('deployNeeded');
+
+      answer = isOnBoard(twins.onBoard);
+      let done: (() => void) | undefined;
+      board.loadProgram = () => new Promise<void>((resolve) => (done = resolve));
+      connectElsewhere();
+      await reads('deployedStopped');
+      await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.deploy.label')) }));
+      await user.click(
+        dom
+          .within(await dom.screen.findByRole('alertdialog'))
+          .getAllByRole('button')
+          .at(-1)!,
+      );
+      await dom.waitFor(() => expect(done).toBeDefined());
+      await reads('deployNeeded');
+      await dom.act(async () => done!());
+      await reads('deployedStopped');
+    });
+
+    it('an error of the question that comes after a disconnection is not shown', async () => {
+      let fail: (error: Error) => void = () => undefined;
+      let waits = false;
+      const { user, calls } = await builtOnBoard(
+        () => (waits ? new Promise<Held>((_resolve, reject) => (fail = reject)) : isOnBoard(twins.onBoard)),
+        'idle',
+        twins.current,
+      );
+      waits = true;
+      await user.click(runButton());
+      const failed = fail;
+      await user.click(dom.screen.getByRole('button', { name: dom.t('toolbar.disconnect') }));
+      await dom.waitFor(() => expect(calls.at(-1)).toBe('disconnect'));
+      await dom.settle();
+      await dom.act(async () => failed(new Error('Connection closed')));
+      await dom.settle();
+      expect(notices().some((n) => n.title === dom.t('refusal.title.run'))).toBe(false);
+    });
+
     // `artifact` does not start with the identity of its program: its size and its CRC-32 are those of another one too
     const sameSizeAndCrc = { loaded: true, size: artifact.length, crc32: crc32(artifact) };
 

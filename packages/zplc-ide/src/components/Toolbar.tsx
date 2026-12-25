@@ -220,11 +220,12 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const hasCurrentCompileResult = useIDEStore((s) => isCompileResultCurrent(lastCompileResult?.compilerRunId ?? null, s.compilerRunId));
   // A connection has an adapter of its own. A deploy counts for the connection that confirmed it, and so does what a board said it holds.
   const [deployedTo, setDeployedTo] = useState<IDebugAdapter | null>(null);
-  const [recognised, setRecognised] = useState<{ adapter: IDebugAdapter; result: LastCompileResult } | null>(null);
+  const [toldHeld, setToldHeld] = useState<{ adapter: IDebugAdapter; result: LastCompileResult; held: HeldProgram } | null>(null);
   const deployedHere = programLoadState === PROGRAM_LOAD_STATE.LOADED && deployedTo !== null && deployedTo === adapter;
-  const isRecognised = hasCurrentCompileResult && recognised?.adapter === adapter && recognised?.result === lastCompileResult;
+  const held =
+    hasCurrentCompileResult && toldHeld?.adapter === adapter && toldHeld?.result === lastCompileResult ? toldHeld.held : 'untold';
   const programLoaded =
-    executionMode === EXECUTION_MODE.SIMULATE ? programLoadState === PROGRAM_LOAD_STATE.LOADED : deployedHere || isRecognised;
+    executionMode === EXECUTION_MODE.SIMULATE ? programLoadState === PROGRAM_LOAD_STATE.LOADED : deployedHere || held === 'current';
   // Read from a ref: a step of Run's sequence runs after the build that made the result, in the same closure.
   const currentCompileResult = () => {
     const result = lastCompileRef.current;
@@ -910,7 +911,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     if (!result) return offerStep('build');
     uploadInFlightRef.current = true;
     setIsUploading(true);
-    setRecognised(null);
+    setToldHeld(null);
     try {
       await performHardwareDeploy({
         result,
@@ -947,7 +948,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     if (!result || !isConnected || !adapter) return 'untold';
     const held = await heldProgramOf(adapter, selectRuntimeArtifact(result));
     if (currentCompileResult() !== result) return 'other'; // it was built again meanwhile
-    setRecognised(held === 'current' ? { adapter, result } : null);
+    setToldHeld({ adapter, result, held });
     if (held === 'current') {
       const { debug, setDebugMap } = useIDEStore.getState();
       if (debug.debugMap !== result.debugMap) setDebugMap(result.debugMap);
@@ -982,7 +983,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     if (programLoaded) return;
     const soon = setTimeout(() => recogniseHeldProgram(), 0);
     return () => clearTimeout(soon);
-  }, [executionMode, isConnected, hasCurrentCompileResult, lastCompileResult, controlsBusy, programLoaded]);
+  }, [executionMode, isConnected, adapter, hasCurrentCompileResult, lastCompileResult, controlsBusy, programLoaded]);
 
   const runSituation = (): RunSituation => ({
     target: executionMode === EXECUTION_MODE.HARDWARE ? 'board' : 'simulation',
@@ -1402,6 +1403,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       vmState,
       executionMode,
       programLoaded,
+      otherProgram: held === 'other',
       currentBuild: hasCurrentCompileResult,
       anyBuild: lastCompileResult !== null,
     },

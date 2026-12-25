@@ -505,6 +505,15 @@ The interface speaks about the user's things in one word each. A message that re
   | Fault | Fault, with its reason |
   | Simulated time slower than real time (PLS-013) | Running slower than real time |
 
+  **Proposed, not approved: the owner decides.** Two rows for a board that stands with a program that is not the current build. The code on `fix/text-upload-proof` words them this way already.
+
+  | State | Shown as |
+  |---|---|
+  | Board running, and it says that its program is not the current build | Running · deploy needed |
+  | Board paused, the current build not deployed | Paused · deploy needed |
+
+  A board with a firmware older than 2.1.0 does not say which program it holds, so while it runs it reads "Running".
+
 #### Verification
 - The i18n guard gains the per-surface term list and the vocabulary; its own tests cover both languages (MSG-001, MSG-002).
 - A journey counts the boundary statements on the Test results tab, the Guide and the plant document (MSG-003).
