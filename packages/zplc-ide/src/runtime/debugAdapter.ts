@@ -274,6 +274,12 @@ export interface IDebugAdapter {
    */
   loadProgram(bytecode: Uint8Array, options?: LoadProgramOptions): Promise<void>;
 
+  /**
+   * The program that a board holds, or null when its firmware does not say. `toRun` opens the session that a start needs anyway: that
+   * ends a transfer that another connection left half done, whose bytes the board would otherwise count as its program.
+   */
+  heldProgram?(toRun: boolean): Promise<{ loaded: boolean; size: number; crc32: number } | null>;
+
   // =========================================================================
   // Execution Control
   // =========================================================================

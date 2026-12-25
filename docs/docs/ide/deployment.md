@@ -58,6 +58,8 @@ The dialog says what happens to the [retained variables](../guides/retained-vari
 
 The action button is named by its effect: **Stop program and deploy** when the board is running or paused, and **Deploy** when it is stopped. Focus starts on Cancel, so Enter or Space does not confirm by accident, and Escape cancels. Run is a separate action after the deploy.
 
+After a new connection you do not need to deploy again if the board already holds the current build: ZPLC compares its size and checksum, and Run starts it. If the board holds another program, holds none, or does not say which one it holds, Run starts nothing. A notice says which of these it is and offers **Deploy**. A firmware that speaks only the text protocol never says it, and after a refused deploy the board does not say it until it is reset.
+
 ## Alert dialogs
 
 Every destructive or physical action is confirmed in an alert dialog. Its action button names the action, Cancel has the initial focus, Escape cancels, and neither a click outside the dialog nor a stray key dismisses it. The dialog appears for:

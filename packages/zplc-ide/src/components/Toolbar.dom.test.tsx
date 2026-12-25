@@ -26,6 +26,7 @@ const { plantTransport } = await import('../runtime/transport');
 const { registerPlantTransport } = await import('../store/useTransport');
 const { publishVmInfo } = await import('../store/vmInfo');
 const { LinkError } = await import('../runtime/link/deviceLink');
+const { crc32 } = await import('../runtime/link/frame');
 type RunProps = Parameters<typeof RunControls>[0];
 
 const debugController = {} as never;
@@ -617,6 +618,58 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     expect(calls).not.toContain('start');
     expect(calls).not.toContain('loadProgram');
     expect(notices().find((n) => n.status === 'warning')?.recover?.label).toBe(dom.t('studio.flow.offer.deploy.action'));
+  });
+
+  describe('FLW-003 Run after a new connection asks the board which program it holds', () => {
+    const artifact = BUILD_OK.artifact.zplcFile;
+    const builtOnBoard = async (held: { loaded: boolean; size: number; crc32: number } | null, state = 'idle') => {
+      openProject(BUILD_OK, { board: 'rpi_pico' });
+      const { controller, calls } = simulatorController({ state: 'idle', session: true });
+      const board = controller as unknown as { adapter: unknown; vmState: string; connectHardware: () => Promise<void> };
+      board.connectHardware = async () => {
+        calls.push('connectHardware');
+        board.adapter = { connected: true, type: 'serial', heldProgram: async () => held };
+        board.vmState = state;
+      };
+      const { user } = dom.render(<Toolbar debugController={controller} />);
+      await chooseBoard(user);
+      await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.build.label')) }));
+      await user.click(dom.screen.getByRole('menuitem', { name: new RegExp(dom.t('toolbar.compile.label')) }));
+      await dom.waitFor(() => expect(notices().some((n) => n.title === dom.t('toolbarMsg.buildSucceeded'))).toBe(true));
+      await user.click(dom.screen.getByRole('button', { name: dom.t('toolbar.connect') }));
+      await dom.waitFor(() => expect(calls).toContain('connectHardware'));
+      await dom.settle();
+      return { user, calls };
+    };
+    const offered = () => notices().find((n) => n.status === 'warning');
+
+    it('starts it when it is the current build, with no deploy, and the rail says that it is deployed', async () => {
+      const { user, calls } = await builtOnBoard({ loaded: true, size: artifact.length, crc32: crc32(artifact) });
+      expect(dom.screen.getByText(dom.t('studio.status.state.deployedStopped'))).toBeTruthy();
+      await user.click(runButton());
+      await dom.waitFor(() => expect(calls).toContain('start'));
+      expect(calls).not.toContain('loadProgram');
+      expect(offered()).toBeUndefined();
+    });
+
+    it('resumes it when the board stands paused with the current build', async () => {
+      const { user, calls } = await builtOnBoard({ loaded: true, size: artifact.length, crc32: crc32(artifact) }, 'paused');
+      await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.resume.label')) }));
+      await dom.waitFor(() => expect(calls).toContain('resume'));
+      expect(offered()).toBeUndefined();
+    });
+
+    it.each([
+      ['another program', { loaded: true, size: artifact.length, crc32: 1 }, 'studio.flow.offer.deploy.other'],
+      ['no program', { loaded: false, size: 0, crc32: 0 }, 'studio.flow.offer.deploy.none'],
+      ['a program that the firmware does not name', null, 'studio.flow.offer.deploy.untold'],
+    ] as const)('starts nothing when it holds %s: it says so and offers Deploy', async (_what, held, title) => {
+      const { user, calls } = await builtOnBoard(held);
+      await user.click(runButton());
+      await dom.waitFor(() => expect(offered()?.title).toBe(dom.t(title)));
+      expect(offered()?.recover?.label).toBe(dom.t('studio.flow.offer.deploy.action'));
+      expect(calls).not.toContain('start');
+    });
   });
 
   it('FLW-006 Build with the preference on Always saves first and does not refuse', async () => {
