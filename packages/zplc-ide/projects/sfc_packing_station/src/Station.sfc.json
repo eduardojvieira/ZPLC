@@ -139,8 +139,8 @@
       "name": "BATCH_FULL",
       "isInitial": false,
       "position": {
-        "x": 150,
-        "y": 850
+        "x": 820,
+        "y": 1000
       },
       "actions": [
         {
@@ -160,7 +160,7 @@
       "name": "JAMMED",
       "isInitial": false,
       "position": {
-        "x": 450,
+        "x": 560,
         "y": 850
       },
       "actions": [
@@ -197,7 +197,7 @@
       "condition": "Stop OR EStop",
       "comment": "A Start pressed during a stop does not count",
       "position": {
-        "x": 300,
+        "x": -20,
         "y": 350
       }
     },
@@ -221,7 +221,7 @@
       "condition": "Stop OR EStop",
       "comment": "Stop or emergency stop",
       "position": {
-        "x": 300,
+        "x": -20,
         "y": 550
       }
     },
@@ -245,7 +245,7 @@
       "condition": "Stop OR EStop",
       "comment": "Stop or emergency stop",
       "position": {
-        "x": 300,
+        "x": -20,
         "y": 750
       }
     },
@@ -257,7 +257,7 @@
       "condition": "step_seen.T >= T#50ms",
       "comment": "The sensor is blocked",
       "position": {
-        "x": 375,
+        "x": 560,
         "y": 750
       }
     },
@@ -269,7 +269,7 @@
       "condition": "NOT Part AND Count >= 3",
       "comment": "The third part has passed",
       "position": {
-        "x": 225,
+        "x": 820,
         "y": 750
       }
     },
@@ -292,8 +292,8 @@
       "condition": "Reset",
       "comment": "",
       "position": {
-        "x": 225,
-        "y": 950
+        "x": -20,
+        "y": 1100
       }
     },
     {
@@ -303,7 +303,7 @@
       "condition": "Reset AND NOT Part",
       "comment": "Reset works only once the sensor is clear",
       "position": {
-        "x": 375,
+        "x": -20,
         "y": 950
       }
     }

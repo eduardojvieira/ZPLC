@@ -101,7 +101,9 @@ yet. See [Plant I/O mode](../plant/io-mode.md) and [Hardware support](../referen
 ## Moving from 2.0
 
 1. Build the project. A string form that 2.0 built into a program that did something else (such as `CONCAT` with a number,
-   or `<` between two strings) now stops the build at its own line, and the message says what to write instead.
+   or `<` between two strings) now stops the build at its own line, and the message says what to write instead. Some
+   diagrams stop building too: a Ladder element that no wire reaches in a branch inside another branch, and an FBD wire to an
+   input that the block does not read. See [Moving from 2.0](./index.md#moving-from-20) in the release notes.
 2. If an MCP client calls `trace_get` with only `scenarioId`, or reads `zplc://runtime/trace/{scenarioId}`, and needs the
    whole trace, call `trace_get` with `mode: "full"`.
 3. Check a program that stores `LEN`, `FIND`, `STRCMP`, `UPTIME` or `CYCLE_TIME` in a `REAL` or an `LREAL`: the value

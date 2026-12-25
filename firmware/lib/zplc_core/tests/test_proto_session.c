@@ -717,6 +717,8 @@ static void test_open_messages_and_the_shape_of_a_response(void) {
             (u32_at(s->payload + ZPLC_PROTO_HELLO_RSP_CAPABILITIES_OFF) & ZPLC_PROTO_CAP_AUTH) != 0U &&
             (u32_at(s->payload + ZPLC_PROTO_HELLO_RSP_CAPABILITIES_OFF) & ZPLC_PROTO_CAP_SIGNATURE) == 0U,
         "the capabilities are the ones the port has");
+  CHECK(s != NULL && (u32_at(s->payload + ZPLC_PROTO_HELLO_RSP_CAPABILITIES_OFF) & ZPLC_PROTO_CAP_PROGRAM_IDENTITY) != 0U,
+        "a port that takes programs says that PROGRAM_INFO is of the loaded one");
 
   client_forget(&c);
   (void)send_plain(&c, ZPLC_PROTO_MSG_IDENTITY, NULL, 0U);

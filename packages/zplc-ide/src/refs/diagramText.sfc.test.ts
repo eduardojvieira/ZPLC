@@ -64,7 +64,7 @@ describe('SFC document text', () => {
   });
 
   test('FND-004 an SFC document that does not parse gives no occurrences and ok false', () => {
-    const broken = { ...press, content: '{"name":"x","steps":[],"transitions":[]}' };
+    const broken = { ...press, content: '{"name":"x","steps":[]}' };
     nothing(diagramOccurrences(broken));
     expect(diagramFields(broken)).toEqual([]);
   });

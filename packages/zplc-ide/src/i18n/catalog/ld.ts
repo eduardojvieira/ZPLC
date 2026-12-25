@@ -4,6 +4,8 @@ export const ldEn = {
   'ld.rungCount.other': '{count} rungs',
   // LDEditor.tsx
   'ld.elementProperties': 'Element properties',
+  'ld.closeProperties': 'Close the properties',
+  'ld.propertiesApply': 'What you type is in the diagram at once. Undo takes it back.',
   'ld.variableName': 'Variable name',
   'ld.instanceName': 'Instance name',
   'ld.functionName': 'Function',
@@ -44,6 +46,8 @@ export const ldEs: Record<keyof typeof ldEn, string> = {
   'ld.rungCount.other': '{count} peldaños',
   // LDEditor.tsx
   'ld.elementProperties': 'Propiedades del elemento',
+  'ld.closeProperties': 'Cerrar las propiedades',
+  'ld.propertiesApply': 'Lo que escribe queda en el diagrama al momento. Deshacer lo quita.',
   'ld.variableName': 'Nombre de la variable',
   'ld.instanceName': 'Nombre de la instancia',
   'ld.functionName': 'Función',

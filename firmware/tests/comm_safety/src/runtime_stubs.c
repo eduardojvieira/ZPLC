@@ -19,6 +19,8 @@ volatile size_t program_expected_size;
 volatile size_t program_received_size;
 uint8_t *program_staging_buffer = s_program_staging_buf;
 volatile size_t program_staging_received_size;
+volatile uint32_t program_loaded_crc32;
+void program_loaded_set(size_t size) { program_received_size = size; }
 
 /* The Wi-Fi link is kept up by main.c; this suite has no radio and links the shell alone. */
 int zplc_wifi_request_connect(void) { return -ENOTSUP; }

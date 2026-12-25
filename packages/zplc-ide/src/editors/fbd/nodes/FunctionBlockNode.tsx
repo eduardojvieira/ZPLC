@@ -46,8 +46,8 @@ function formatLiveValue(value: unknown, type: string): string {
   if (type === 'BOOL') {
     return value ? 'TRUE' : 'FALSE';
   }
-  if (type === 'TIME') {
-    const ms = typeof value === 'number' ? value : 0;
+  if (type === 'TIME' && typeof value === 'number') {
+    const ms = value;
     if (ms >= 60000) {
       const mins = Math.floor(ms / 60000);
       const secs = ((ms % 60000) / 1000).toFixed(1);
@@ -62,6 +62,8 @@ function formatLiveValue(value: unknown, type: string): string {
   }
   return String(value);
 }
+
+const PIN_NAME = 'zplc-cut max-w-[72px] truncate leading-tight text-xs text-[var(--text-secondary)] font-mono';
 
 const FunctionBlockNode = memo(({ id, data, selected }: NodeProps) => {
   const { type, instanceName, comment, pinValues, pinFlags, debugActive, onOpenMonitor, onChangeData, readOnly, inputs, outputs } =
@@ -79,8 +81,7 @@ const FunctionBlockNode = memo(({ id, data, selected }: NodeProps) => {
     }
   }, [onOpenMonitor, instanceName, type]);
 
-  // Width needs to be larger when debug is active to show values
-  const baseWidth = debugActive ? 160 : 120;
+  // Online, the value of a pin is drawn under its name and takes no width: the block keeps its size and covers no neighbour (SU-27)
   const maxPorts = Math.max(ports.inputs.length, ports.outputs.length);
   const portHeight = debugActive ? 28 : 24; // More space for value display
   const bodyHeight = Math.max(maxPorts * portHeight + 16, 60);
@@ -119,7 +120,7 @@ const FunctionBlockNode = memo(({ id, data, selected }: NodeProps) => {
             ${selected ? 'border-[var(--color-accent-blue)] ring-2 ring-[var(--color-accent-blue)]' : 'border-[var(--border-color)]'}
             zplc-visual-card bg-[var(--visual-node)]
           `}
-          style={{ minWidth: baseWidth }}
+          style={{ minWidth: 120 }}
         >
           {/* Header with type name */}
           <div
@@ -161,7 +162,11 @@ const FunctionBlockNode = memo(({ id, data, selected }: NodeProps) => {
               {ports.inputs.map((port) => {
                 const { display, tone } = getPortValue(port.name);
                 return (
-                  <div key={port.name} className="flex items-center gap-1 relative" style={{ height: portHeight }}>
+                  <div
+                    key={port.name}
+                    className={`flex relative ${debugActive ? 'items-start' : 'items-center'}`}
+                    style={{ height: portHeight }}
+                  >
                     <Handle
                       type="target"
                       position={Position.Left}
@@ -170,13 +175,14 @@ const FunctionBlockNode = memo(({ id, data, selected }: NodeProps) => {
                       style={{ top: '50%' }}
                     />
                     <Tooltip content={port.name}>
-                      <span className="max-w-[72px] truncate text-xs text-[var(--text-secondary)] font-mono pl-3">{port.name}</span>
+                      <span className={`${PIN_NAME} pl-3`}>{port.name}</span>
                     </Tooltip>
                     {debugActive && display && (
                       <SignalValue
                         tone={tone}
                         className={
-                          'text-[length:var(--font-size-caption)] font-mono ml-1 px-1 py-0.5 ' + 'rounded bg-[var(--color-surface-900)]/50'
+                          'absolute left-2 top-3.5 whitespace-nowrap rounded px-1 font-mono leading-tight ' +
+                          'text-[length:var(--font-size-caption)] bg-[var(--color-surface-900)]/50'
                         }
                       >
                         {display}
@@ -192,19 +198,24 @@ const FunctionBlockNode = memo(({ id, data, selected }: NodeProps) => {
               {ports.outputs.map((port) => {
                 const { display, tone } = getPortValue(port.name);
                 return (
-                  <div key={port.name} className="flex items-center gap-1 relative" style={{ height: portHeight }}>
+                  <div
+                    key={port.name}
+                    className={`flex relative ${debugActive ? 'items-start' : 'items-center'}`}
+                    style={{ height: portHeight }}
+                  >
                     {debugActive && display && (
                       <SignalValue
                         tone={tone}
                         className={
-                          'text-[length:var(--font-size-caption)] font-mono mr-1 px-1 py-0.5 ' + 'rounded bg-[var(--color-surface-900)]/50'
+                          'absolute right-2 top-3.5 whitespace-nowrap rounded px-1 font-mono leading-tight ' +
+                          'text-[length:var(--font-size-caption)] bg-[var(--color-surface-900)]/50'
                         }
                       >
                         {display}
                       </SignalValue>
                     )}
                     <Tooltip content={port.name}>
-                      <span className="max-w-[72px] truncate text-xs text-[var(--text-secondary)] font-mono pr-3">{port.name}</span>
+                      <span className={`${PIN_NAME} text-right pr-3`}>{port.name}</span>
                     </Tooltip>
                     <Handle
                       type="source"
@@ -228,7 +239,7 @@ const FunctionBlockNode = memo(({ id, data, selected }: NodeProps) => {
               }
             >
               <Tooltip content={instanceName}>
-                <span className="max-w-[110px] truncate text-xs text-[var(--text-tertiary)] font-mono">{instanceName}</span>
+                <span className="zplc-cut max-w-[110px] truncate text-xs text-[var(--text-tertiary)] font-mono">{instanceName}</span>
               </Tooltip>
               {debugActive && <SignalValue tone={hasActiveOutput ? 'true' : 'false'} className="text-xs" />}
             </div>

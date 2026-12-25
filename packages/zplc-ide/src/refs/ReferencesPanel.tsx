@@ -5,7 +5,8 @@
 import type { KeyboardEvent } from 'react';
 import { lookUp, showSearch } from '../commands/bind/find';
 import { useT } from '../i18n';
-import { describeElementInUi } from '../models/sourceElements';
+import { elementPlace } from '../components/elementPlace';
+import { indexedText } from './sources';
 import { sourcesRunId } from '../store/sourceRuns';
 import { inputAddressLabel } from '../runtime/declaredInputs';
 import { listIoMap, outputAddressLabel } from '../runtime/ioMap';
@@ -44,7 +45,7 @@ export function ReferencesPanel() {
       case 'text':
         return t('refs.place.line', { line: place.line });
       case 'element':
-        return describeElementInUi(place.element);
+        return elementPlace(place.file, place.element, indexedText(place.file));
       case 'table':
         return t('search.table', { name: place.name });
       case 'config':

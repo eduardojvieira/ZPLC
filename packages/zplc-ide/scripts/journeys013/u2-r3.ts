@@ -44,18 +44,18 @@ export const journeysU2R3: Journey[] = [
         );
 
       await search(app, 'StopPB');
-      await open(app, "Open src/SealIn.ld.json, LD rung 'rung_1', cell 0,0");
+      await open(app, 'Open src/SealIn.ld.json, Rung 1, column 1');
       await app.until(
         'the cell of the match under the cursor',
         async () => (await app.visible(css('[data-ld-rung-id="rung_1"] [data-ld-cursor="0,0"]'))) || undefined,
       );
 
       await search(app, 'PartSensor');
-      await open(app, "Open src/BatchCount.fbd.json, FBD block 'var_sensor'");
+      await open(app, 'Open src/BatchCount.fbd.json, Block PartSensor');
       await selected('var_sensor');
 
       await search(app, 'Fault');
-      await open(app, "Open src/PressCell.sfc.json, SFC transition 't_start' condition");
+      await open(app, 'Open src/PressCell.sfc.json, Transition IDLE → FEEDING');
       await app.until(
         'the transition selected',
         async () =>

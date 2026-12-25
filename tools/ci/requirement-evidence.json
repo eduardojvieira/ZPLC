@@ -900,7 +900,9 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/conformance/conformance.test.ts","test":"CMP-055 every instruction of a statement resolves to that statement in the debug map"}
   ],
   "CMP-056": [
+    {"kind":"unit","ref":"packages/zplc-compiler/src/assembler/artifact.test.ts","test":"CMP-056 every program of one size has its own file CRC-32, with and without tags"},
     {"kind":"unit","ref":"packages/zplc-compiler/src/assembler/artifact.test.ts","test":"the build identity of an artifact (CMP-056)"},
+    {"kind":"unit","ref":"packages/zplc-compiler/src/compiler/compiler.test.ts","test":"CMP-056 two different programs of one size give files with different CRC-32"},
     {"kind":"unit","ref":"packages/zplc-compiler/src/compiler/depths.test.ts","test":"the build identity ties a debug map to its program (CMP-056)"},
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_loader_verify.c","test":"CMP-056: the build identity is one 32-bit value in a BUILD segment, once,"}
   ],
@@ -1008,6 +1010,9 @@
   "LNG-001": [
     {"kind":"unit","ref":"tools/docs/generate_language_capabilities.test.ts","test":"LNG-001 language capability table: one row per language and capability, from named tests","note":"the table on the Languages page (EN and ES) is generated from tools/docs/language-capabilities.json: each of the 40 cells names a journey of the ZPLC application that must exist, and the generator refuses an empty cell, a board-only cell, a unit test and a conformance case. Build, simulate and deploy of each language name the chain journey 64a to 64e, which creates a program, edits, saves, reopens, builds, simulates, steps, watches, then clicks Deploy against the native runtime behind the shell of an emulated board and watches the value change there; no physical board is involved. The pass state of each named journey comes from the CI job that runs them, not from this test."},
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"15 New file: create, edit, save, reopen","partial":true},
+    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"28m A Ladder program is written from zero: declare, draw, run","partial":true},
+    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"28n A Function Block Diagram is written from zero: declare, draw, run","partial":true},
+    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"28o A Sequential Function Chart is written from zero: declare, draw, give a step its action, run","partial":true},
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"3 Edit Structured Text, save, reopen","partial":true},
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"5 Build successfully","partial":true},
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"54 Instruction List is edited, saved and reopened","partial":true},
@@ -1143,9 +1148,11 @@
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"9 Undo after switching tabs"}
   ],
   "LNG-010": [
+    {"kind":"unit","ref":"packages/zplc-ide/src/editors/declare/DeclarePane.browser.test.ts","test":"what is undone and what is deleted in the table of variables (LNG-010, LNG-031)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/gesture.test.ts","test":"one drag is one undo step, and the selection comes back (LNG-010, WP-55)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/gesture.test.ts","test":"which changes of a canvas end a gesture (LNG-010)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/ld/graphModel.test.ts","test":"LD selection (LNG-010)"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/editors/ld/ldNested.test.tsx","test":"LNG-010 the field that an edit changed is part of its gesture, so undo does not join two of them"},
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/sfc/graphModel.test.ts","test":"SFC selection (LNG-010)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/visualHistory.test.ts","test":"visual snapshot history (LNG-010)"},
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"28i An element dropped on a rung is inserted as the keyboard inserts it","partial":true},
@@ -1200,7 +1207,8 @@
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"28g A function block diagram is edited from the keyboard","partial":true},
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"28h A sequential function chart is edited from the keyboard","partial":true},
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"28i An element dropped on a rung is inserted as the keyboard inserts it","partial":true},
-    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"28ja Two blocks are selected and aligned from the keyboard alone","partial":true}
+    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"28ja Two blocks are selected and aligned from the keyboard alone","partial":true},
+    {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"28q The seal-in of a motor is written from zero with the keyboard alone","partial":true}
   ],
   "LNG-013": [
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/fbd/graphModel.test.ts","test":"LNG-013 drawing a wire between two pins"},
@@ -1227,6 +1235,7 @@
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"4c Errors of the project are shown while typing","partial":true}
   ],
   "LNG-016": [
+    {"kind":"unit","ref":"packages/zplc-ide/src/components/CodeEditor.browser.test.ts","test":"a rename that is refused says why, on the screen (SU-18, LNG-016)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/langsvc/assist.test.ts","test":"signature help (LNG-016)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/langsvc/format.test.ts","test":"document formatting (LNG-016)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/langsvc/monacoProviders.test.ts","test":"the language service providers (LNG-015, LNG-016)"},
@@ -1559,6 +1568,7 @@
     {"kind":"c-test","ref":"firmware/tests/runtime_boot/src/main.c","test":"RT-024: the start-up plan. The scheduler, the program store and the control link start before any network or"}
   ],
   "RT-025": [
+    {"kind":"unit","ref":"packages/zplc-compiler/src/assembler/artifact.test.ts","test":"RT-025 two programs of one size have different CRC words, so that a 2.0.x runtime tells them apart"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/wasmRetain.test.ts","test":"RETAIN on the WebAssembly runtime follows the rules of the firmware (RT-025, RT-027)"},
     {"kind":"unit","ref":"tools/ci/hw-software-review.test.ts","test":"the software review of the hardware requirements (HIL-001, HIL-002, HIL-010, RT-025, COM-016, IO-006, DOC-004)"},
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_native_runtime_session.c","test":"RETAIN persistence of the host runtime (RT-025, RT-026, RT-027)"},
@@ -2002,6 +2012,8 @@
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_proto_session.c","test":"program transfer (COM-020, COM-021, COM-023, COM-024, COM-025, COM-028)."}
   ],
   "COM-025": [
+    {"kind":"unit","ref":"packages/zplc-ide/src/runtime/connectionManager.test.ts","test":"COM-025 a pass gives up on a damaged answer long before a command of a person does"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/runtime/connectionManager.test.ts","test":"COM-025 a state that the board pushes while a pass reads the state before it is not overwritten by that answer"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/framedSerialAdapter.native.test.ts","test":"the serial adapter on firmware that speaks the link (COM-019, COM-023, COM-025, COM-028)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/framedSerialAdapter.plant.test.ts","test":"FramedSerialAdapter.plantBoardPort (LNK-012, COM-025)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/link/deviceLink.native.test.ts","test":"a download: chunks with progress, a read-back that is the announced CRC-32, STOP afterwards, RUN as its own request (COM-028, COM-025)"},
@@ -2051,6 +2063,7 @@
     {"kind":"manual","ref":"firmware/tests/app_device_link/test_app_device_link.py","partial":true,"note":"the download is proven on the engine, the native runtime and the Zephyr shell (announced CRC-32, read-back, STOP before and Run as its own request); no download is run against a board, which AGENTS.md rule 8 keeps with a person"}
   ],
   "COM-029": [
+    {"kind":"unit","ref":"packages/zplc-ide/src/runtime/firmwareAnswers.test.ts","test":"COM-029 an answer that comes after ZPLC gave up on it"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/framedSerialAdapter.native.test.ts","test":"the serial adapter on firmware that speaks only the text shell (COM-029)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/link/deviceLink.native.test.ts","test":"a hello and an identity recognise the device (COM-019, COM-029)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/link/linkParts.test.ts","test":"which firmware this is (COM-029)"},
@@ -2456,6 +2469,7 @@
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"48 The main screens pass the rendered accessibility check in light, dark and high contrast","partial":true}
   ],
   "UX-006": [
+    {"kind":"unit","ref":"packages/zplc-ide/src/editors/cutText.browser.test.ts","test":"Texts of a diagram (UX-006)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/editors/ld/LDElement.portNames.test.tsx","test":"UX-006 draws the port names of a function block in debug at the 11px floor, never smaller than the instance name"},
     {"kind":"unit","ref":"packages/zplc-ide/src/theme/tokens.test.ts","test":"type, shape and density tokens (UX-006, UX-007, UX-008)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/theme/typography.test.ts","test":"UX-006 gives values, addresses and times tabular, slashed-zero numerals through one class"},

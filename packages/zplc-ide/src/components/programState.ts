@@ -23,6 +23,7 @@ export type ProgramStateKey =
   | 'paused'
   | 'pausedAt'
   | 'pausedOlder'
+  | 'pausedDeploy'
   | 'fault'
   | 'faultReason';
 
@@ -71,6 +72,7 @@ export function programStateOf(input: ProgramStateInput): ProgramState {
     case 'paused':
     case 'held':
       if (!currentBuild) return { key: 'pausedOlder', params: {}, tone: 'attention', action };
+      if (board && !programLoaded) return { key: 'pausedDeploy', params: {}, tone: 'attention' };
       return input.place
         ? { key: 'pausedAt', params: { place: input.place }, tone: 'attention' }
         : { key: 'paused', params: {}, tone: 'attention' };

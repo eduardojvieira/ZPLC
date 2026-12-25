@@ -21,7 +21,7 @@ ZPLC incluye estas escenas, en orden de dificultad. Cada una tiene un archivo de
 | [Ensamble de dos ejes, numérico](./scenes/two-axis-assembly-numeric.md) | 40 s | Cinta transportadora ×3, Emisor de piezas ×2, Tope retráctil ×2, Sensor óptico difuso ×2, Manipulador de dos ejes, Retirador de piezas, Pulsador, Torre de luces |
 | [Almacén con transelevador](./scenes/stacker-crane-warehouse.md) | 90 s | Transelevador, Cinta transportadora ×2, Emisor de piezas, Retirador de piezas, Sensor óptico difuso, Pulsador ×4, Torre de luces |
 | [Búfer y liberación](./scenes/buffer-release.md) | 36 s | Cinta transportadora ×2, Emisor de piezas, Tope retráctil, Sensor óptico difuso ×3, Retirador de piezas, Pulsador ×2, Piloto luminoso ×2 |
-| [Fusión de dos líneas](./scenes/merge-lines.md) | 25 s | Cinta transportadora ×3, Emisor de piezas ×2, Tope retráctil ×2, Sensor óptico difuso ×3, Retirador de piezas, Pulsador, Piloto luminoso |
+| [Fusión de dos líneas](./scenes/merge-lines.md) | 40 s | Cinta transportadora ×3, Emisor de piezas ×2, Tope retráctil ×2, Sensor óptico difuso ×3, Retirador de piezas, Pulsador, Piloto luminoso |
 | [Elevador con apilado](./scenes/lift-stacking.md) | 60 s | Cinta transportadora ×3, Emisor de piezas ×2, Elevador, Retirador de piezas, Sensor óptico difuso ×3, Pulsador, Torre de luces |
 | [Elevadores de tres niveles](./scenes/three-level-lifts.md) | 95 s | Cinta transportadora ×3, Emisor de piezas, Elevador ×2, Retirador de piezas, Sensor óptico difuso ×3, Pulsador, Paro de emergencia, Torre de luces |
 | [Control de nivel de un tanque](./scenes/tank-level-control.md) | 90 s | Tanque, Potenciómetro ×2, Indicador numérico, Torre de luces |

@@ -498,6 +498,13 @@ export class FramedSerialAdapter extends SerialAdapter {
     return (await this.ask((link) => link.request('STATUS', {}))).program_loaded !== 0;
   }
 
+  override async heldProgram(): Promise<{ loaded: boolean; size: number; crc32: number } | null> {
+    // without the capability the checksum can be of a transfer that was cut or refused, while another program is loaded
+    if (!this.link?.has('PROGRAM_IDENTITY')) return super.heldProgram();
+    const { loaded, size, crc32: checksum } = await this.ask((link) => link.request('PROGRAM_INFO', {}));
+    return { loaded: loaded !== 0, size, crc32: checksum };
+  }
+
   override async loadProgram(bytecode: Uint8Array, options?: LoadProgramOptions): Promise<void> {
     if (!this.link) return super.loadProgram(bytecode, options);
     if (!this._connected) throw new Error('Not connected');

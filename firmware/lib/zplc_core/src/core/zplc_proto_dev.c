@@ -90,6 +90,7 @@ static int capability_bit(const zplc_proto_ops_t *ops, uint32_t bit) {
   case ZPLC_PROTO_CAP_BREAKPOINTS:
     return ops->bp_add != NULL && ops->bp_remove != NULL && ops->bp_clear != NULL && ops->bp_list != NULL;
   case ZPLC_PROTO_CAP_PROGRAM:
+  case ZPLC_PROTO_CAP_PROGRAM_IDENTITY: /* what program_info has to tell: zplc_proto_ops_t */
     return ops->program_begin != NULL && ops->program_chunk != NULL && ops->program_commit != NULL && ops->program_abort != NULL &&
            ops->program_info != NULL;
   case ZPLC_PROTO_CAP_WATCH:
@@ -1775,7 +1776,7 @@ int zplc_proto_dev_init(zplc_proto_dev_t *dev, const zplc_proto_ops_t *ops, uint
 
     if ((flag & (ZPLC_PROTO_CAP_MEMORY | ZPLC_PROTO_CAP_FORCE | ZPLC_PROTO_CAP_RUN_CONTROL | ZPLC_PROTO_CAP_BREAKPOINTS |
                  ZPLC_PROTO_CAP_PROGRAM | ZPLC_PROTO_CAP_WATCH | ZPLC_PROTO_CAP_AUTH | ZPLC_PROTO_CAP_CONFIG | ZPLC_PROTO_CAP_CREDENTIALS |
-                 ZPLC_PROTO_CAP_SIGNATURE | ZPLC_PROTO_CAP_PLANT)) != 0U &&
+                 ZPLC_PROTO_CAP_SIGNATURE | ZPLC_PROTO_CAP_PLANT | ZPLC_PROTO_CAP_PROGRAM_IDENTITY)) != 0U &&
         capability_bit(ops, flag) != 0) {
       dev->capabilities |= flag;
     }

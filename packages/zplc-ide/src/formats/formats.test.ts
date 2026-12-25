@@ -204,7 +204,9 @@ describe('AIX-013 the worked examples pass the real parsers', () => {
 
     const broken = exampleOf('sfc') as { steps: Array<{ isInitial: boolean }> };
     for (const step of broken.steps) step.isInitial = false;
-    expect(loadSFCFile('Cycle.sfc.json', JSON.stringify(broken)).ok).toBe(false);
+    // the build refuses it, and the editor still opens it: the step is added there
+    expect(() => build('SFC', 'Cycle', '.sfc.json', broken)).toThrow('The chart has no initial step');
+    expect(loadSFCFile('Cycle.sfc.json', JSON.stringify(broken)).ok).toBe(true);
   });
 
   it('scene: parseScene and validateScene accept the example; an unknown part is refused', async () => {

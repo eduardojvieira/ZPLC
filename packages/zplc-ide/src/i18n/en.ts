@@ -25,7 +25,10 @@ import { refusalEn } from './catalog/refusal';
 import { studioStatusEn } from './catalog/studioStatus';
 import { compilerMessageEn } from './catalog/compilerMessage';
 import { editorGesturesEn } from './catalog/editorGestures';
+import { editorRefusalsEn } from './catalog/editorRefusals';
+import { canvasEn } from './catalog/canvas';
 import { ldEn } from './catalog/ld';
+import { declareEn } from './catalog/declare';
 import { importArchiveEn } from './catalog/importArchive';
 import { faceplateEn } from './catalog/faceplate';
 import { interlockEn } from './catalog/interlock';
@@ -487,7 +490,6 @@ export const baseEn = {
   'a11y.ld.fbInstance': 'Function block instance',
   'a11y.ld.comment': 'Rung comment',
   'a11y.sfc.stepName': 'Step name',
-  'a11y.sfc.transitionCondition': 'Transition condition',
   'shell.editor.label': 'Editor',
   'a11y.fbd.node': '{kind} {name}',
   'a11y.sfc.step': 'Step {name}',
@@ -715,7 +717,10 @@ export const en = {
   ...plantEditorLearnerEn,
   ...plantCourseEn,
   ...editorGesturesEn,
+  ...editorRefusalsEn,
+  ...canvasEn,
   ...ldEn,
+  ...declareEn,
   ...importArchiveEn,
   ...faceplateEn,
   ...interlockEn,

@@ -12,13 +12,15 @@ import { memo, useState, useCallback, useRef, useEffect } from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import { Timer } from 'lucide-react';
 import { SignalChip, TextField, Tooltip } from '../../../ui';
-import { SIGNAL_CUES, signalTone } from '../../../theme/signalTone';
+import { signalTone } from '../../../theme/signalTone';
 import { t } from '../../../i18n';
 import { isSaveKey } from '../../../commands/shortcuts';
 
 interface StepAction {
   qualifier: string;
   actionName: string;
+  /** For L and D: the time the action is limited to, or delayed by. */
+  time?: string;
 }
 
 interface StepData {
@@ -116,7 +118,9 @@ const SFCStepNode = memo(({ id, data, selected }: NodeProps) => {
   // the step in the signal vocabulary: active is a confirmed TRUE, idle is FALSE, a state that was not read is unknown
   const tone = signalTone({ forced, fault, type: 'BOOL', value: stateUnavailable ? null : isActive });
   const stateWord =
-    tone === 'forced' || tone === 'fault' ? SIGNAL_CUES[tone].label : stateUnavailable ? 'UNAVAILABLE' : isStepActive ? 'ACTIVE' : 'IDLE';
+    tone === 'forced' || tone === 'fault'
+      ? t(`canvas.state.${tone}`)
+      : t(stateUnavailable ? 'canvas.state.unavailable' : isStepActive ? 'canvas.state.active' : 'canvas.state.idle');
 
   // Dynamic classes based on state
   const stepBoxClasses = `
@@ -148,7 +152,7 @@ const SFCStepNode = memo(({ id, data, selected }: NodeProps) => {
         <div className={`sfc-step-box flex h-full w-full items-center justify-center ${stepBoxClasses}`}>
           {/* Step name */}
           <div
-            className="relative w-full cursor-pointer px-3 text-center"
+            className="relative w-full cursor-pointer px-1 text-center"
             onDoubleClick={() => !debugActive && !readOnly && setIsEditing(true)}
           >
             {isEditing ? (
@@ -168,7 +172,7 @@ const SFCStepNode = memo(({ id, data, selected }: NodeProps) => {
             ) : (
               <span
                 className={
-                  `block max-h-[36px] overflow-hidden break-words text-center font-semibold ` +
+                  `zplc-cut line-clamp-2 [overflow-wrap:anywhere] text-center font-semibold ` +
                   `leading-tight ${isStepActive ? 'text-[var(--signal-true-fg)]' : 'text-[var(--text-primary)]'}`
                 }
               >
@@ -238,7 +242,7 @@ const SFCStepNode = memo(({ id, data, selected }: NodeProps) => {
                       : 'bg-[var(--visual-panel)] text-[var(--text-secondary)] border-[var(--border-color)]'
                   }`}
                 >
-                  {action.qualifier}
+                  {action.time ? `${action.qualifier} ${action.time}` : action.qualifier}
                 </div>
                 {/* Action name */}
                 <Tooltip content={action.actionName}>
@@ -268,8 +272,8 @@ const SFCStepNode = memo(({ id, data, selected }: NodeProps) => {
       {comment && !debugActive && (
         <div
           className={
-            'absolute top-full left-1/2 mt-1 w-[120px] -translate-x-1/2 px-1 text-[length:var(--font-size-caption)] italic ' +
-            'text-[var(--text-tertiary)] text-center truncate'
+            'zplc-cut zplc-cut-note line-clamp-1 absolute top-full left-1/2 mt-1 w-[120px] -translate-x-1/2 px-1 italic ' +
+            'text-[length:var(--font-size-caption)] text-[var(--text-tertiary)] text-center'
           }
         >
           {comment}

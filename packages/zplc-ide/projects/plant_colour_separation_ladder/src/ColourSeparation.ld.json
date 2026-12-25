@@ -43,13 +43,13 @@
         "name": "Waiting",
         "type": "BOOL",
         "address": "%I0.1",
-        "comment": "EyeBlade.detect: a workpiece waits against the blade"
+        "comment": "EyeStop.detect: a workpiece waits against the blade"
       },
       {
         "name": "IsRed",
         "type": "BOOL",
         "address": "%I0.2",
-        "comment": "ColourSensor.isRed: the workpiece at the blade is red"
+        "comment": "Colour1.match: the workpiece at the blade is red"
       },
       {
         "name": "Extended",
@@ -87,7 +87,7 @@
         "name": "Hold",
         "type": "BOOL",
         "address": "%Q0.3",
-        "comment": "Blade1.extend: the blade holds the workpiece while true"
+        "comment": "Stop1.extend: the blade holds the workpiece while true"
       },
       {
         "name": "Push",

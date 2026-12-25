@@ -134,6 +134,27 @@ describe('UXV-004 F-032 the text of a Ladder function block', () => {
     expectReadableBox(block('COMM_PUBLISH', 'Publisher_Main'));
   });
 
+  it('shows the preset of a timer or a counter offline, and a time with its unit online (SU-38)', () => {
+    const drawn = (parameters: Record<string, string>, values?: DebugValuesMap) =>
+      renderToStaticMarkup(
+        <svg>
+          <LDElement
+            element={{ id: 'b1', type: 'function_block', fbType: 'TON', instance: 'T1', row: 0, col: 0, parameters } as LDElementModel}
+            x={0}
+            y={0}
+            debugValues={values}
+          />
+        </svg>,
+      );
+    const offline = drawn({ PT: 'T#500ms' });
+    expectReadableBox(offline);
+    expect(texts(offline).map((text) => text.text)).toContain('T#500ms');
+    expect(drawn({})).not.toContain('data-ld-preset');
+    // the monitor gives ET as the number the program stores
+    const online = drawn({ PT: 'T#5s' }, new Map([['T1.ET', sample(1500, 'DINT')]]) as DebugValuesMap);
+    expect(texts(online).map((text) => text.text)).toContain('1.5s');
+  });
+
   it('in debug, sets each output on a row of its own: the port name and its value side by side at the floor', () => {
     const ton = new Map([
       ['T1.Q', sample(true, 'BOOL')],

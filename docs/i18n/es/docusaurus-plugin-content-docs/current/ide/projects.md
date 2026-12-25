@@ -13,7 +13,7 @@ Un proyecto es una carpeta que usted elige. Esta página muestra cómo crear uno
 
 ## Crear y abrir proyectos
 
-**Nuevo proyecto**, en la pantalla de bienvenida y en el menú Archivo, pide cuatro cosas: el nombre del proyecto, la carpeta donde va, el destino (la simulación en esta computadora, o una placa del manifiesto) y el lenguaje del primer programa. El nombre empieza siendo el de la carpeta que usted elige, hasta que escriba otro. La carpeta contiene el proyecto mismo: ZPLC no crea ninguna carpeta dentro de ella, y rechaza una carpeta que ya contenga un `zplc.json`, un `.gitignore` o el primer programa. El proyecto nuevo tiene `src/main` en el lenguaje elegido, una lista de variables globales, una tarea principal que ejecuta ese programa y el destino elegido, y se compila sin ningún cambio.
+**Nuevo proyecto**, en la pantalla de bienvenida y en el menú Archivo, pide cuatro cosas: el nombre del proyecto, la carpeta donde va, el destino (la simulación en esta computadora, o una placa del manifiesto) y el lenguaje del primer programa. El nombre empieza siendo el de la carpeta que usted elige, hasta que escriba otro. La carpeta contiene el proyecto mismo: ZPLC no crea ninguna carpeta dentro de ella, y rechaza una carpeta que ya contenga un `zplc.json`, un `.gitignore`, el primer programa o un `src/globals.st`. El proyecto nuevo tiene `src/main` en el lenguaje elegido, `src/globals.st`, vacío, para sus variables globales, una tarea principal que ejecuta ese programa y el destino elegido, y se compila sin ningún cambio.
 
 La pantalla de bienvenida ofrece además **Abrir proyecto**, **Aprender** y los ejemplos incluidos, agrupados por tema y, dentro de un tema con varios niveles, por nivel (Principiante, Intermedio, Avanzado). Un proyecto que no se puede abrir se informa en la pantalla, junto a la acción, nunca en un cuadro de mensaje del sistema.
 
@@ -60,6 +60,17 @@ La compilación lee los archivos de texto estructurado que están directamente e
 Una biblioteca es una ruta relativa de nombres simples con `/`, dentro del proyecto y listada una sola vez; `src` y `tests` no son bibliotecas. **Carpeta de biblioteca…** en la sección Declaraciones agrega una y escribe `zplc.json`, su **x** la quita, y el árbol de archivos marca la carpeta como `library`. Las declaraciones de una biblioteca aparecen en la lista Declaraciones, en el grupo **Proyecto** de las paletas de diagrama de bloques de función y de escalera, y en el autocompletado y la ayuda emergente del editor de texto estructurado.
 
 Un archivo de texto estructurado que no está en `src` ni directamente en una carpeta de biblioteca no lo lee ninguna compilación. ZPLC lo dice como lo hace la compilación: el archivo se marca como `sin compilar` en el árbol, la sección lista su carpeta con un botón **Incluir como biblioteca**, y **Compilar** informa `SOURCE_NOT_COMPILED`. Una carpeta dentro de una biblioteca tampoco se lee; lístela como una biblioteca propia. Una carpeta de biblioteca que se renombra o se borra sigue en la lista, marcada "no está en el proyecto", hasta que usted la quita. Un proyecto que espera que se aplique su migración desde la versión 1 no puede cambiar sus bibliotecas hasta que la migración se aplique.
+
+### Un archivo `.gvl` de una versión anterior
+
+Hasta la versión 2.0.1, un proyecto nuevo tenía sus variables globales en `src/globals.gvl`, un archivo que ninguna compilación lee. Si su proyecto tiene un archivo `.gvl`, **Compilar** lo dice con una advertencia, y el proyecto compila igual que antes. ZPLC nunca cambia, mueve ni borra el archivo. Una variable que solo declara un archivo `.gvl` no existe para sus programas, y los editores no la ofrecen.
+
+Para usar sus variables:
+
+1. Cree un archivo de texto estructurado directamente en `src`, con un nombre que no tenga otro archivo. La advertencia sugiere uno, por ejemplo `src/globals.st`.
+2. Pase allí el texto del archivo `.gvl`, con su `VAR_GLOBAL` y su `END_VAR`.
+3. Seleccione **Compilar**. Si un nombre está declarado dos veces, la compilación lo nombra: conserve una de las dos declaraciones.
+4. Borre el archivo `.gvl` cuando ya no lo necesite. La advertencia termina con él.
 
 Nivel de evidencia: host. `packages/zplc-ide/src/project/libraries.test.ts` y `packages/zplc-ide/src/project/unlistedSources.test.ts` cubren las reglas, y el recorrido 32 de `bun run test:journeys` lista una biblioteca en la aplicación real y compila el proyecto con ella.
 

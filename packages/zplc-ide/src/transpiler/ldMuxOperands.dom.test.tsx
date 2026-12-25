@@ -3,12 +3,13 @@
  * commands `addOperand` and `removeOperand` of the keyboard; the transpiler reads the operands of the document.
  */
 import { describe, expect, it } from 'bun:test';
+import { useState } from 'react';
 import { setupDom, stubProjectLoader } from '../test/dom';
 import type { LDElement, LDModel, LDRung } from '../models/ld';
 
 const dom = await setupDom();
 await stubProjectLoader();
-const { ElementProperties } = await import('../editors/ld/LDEditor');
+const { ElementProperties } = await import('../editors/ld/LDElementProperties');
 const { LD_OPERAND_COMMANDS, runLDCommand } = await import('../editors/ld/keyboard');
 const { functionSlots, withOperandAdded, withOperandRemoved } = await import('../editors/ld/ldFunctions');
 const { transpileLDToST } = await import('./ldToST');
@@ -65,15 +66,17 @@ describe('LNG-030 the operands of a MUX box', () => {
 
   it('the slot editor of the box has Add input and Remove input, and saves the operands', async () => {
     let saved: LDElement | undefined;
-    const { user } = dom.render(
-      <ElementProperties element={mux(['K', 'A', 'B'])} onChange={(element) => (saved = element)} onClose={() => undefined} />,
-    );
+    const Edited = () => {
+      const [element, setElement] = useState(mux(['K', 'A', 'B']));
+      saved = element;
+      return <ElementProperties element={element} onChange={setElement} onClose={() => undefined} />;
+    };
+    const { user } = dom.render(<Edited />);
     const remove = dom.screen.getByRole('button', { name: 'Remove input' }) as HTMLButtonElement;
     expect(remove.disabled).toBe(true);
     await user.click(dom.screen.getByRole('button', { name: 'Add input' }));
     expect(dom.screen.getByLabelText('Operand IN2')).toBeDefined();
     await user.type(dom.screen.getByLabelText('Operand IN2'), 'C');
-    await user.click(dom.screen.getByRole('button', { name: 'Save' }));
     expect(saved?.operands).toEqual(['K', 'A', 'B', 'C']);
   });
 

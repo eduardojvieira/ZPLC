@@ -99,8 +99,22 @@ export interface SerialConnection {
   _abortController: AbortController;
   // Internal: live data listeners for non-destructive stream observation
   _dataListeners: Set<(chunk: string) => void>;
+  // Internal: a command of this connection got no answer in time, and its answer can still come (receivedFor)
+  gaveUp?: boolean;
   // Internal: one-shot notification for an unexpected reader termination
   onReaderTerminated?: (reason: string) => void;
+}
+
+/**
+ * What the board sent for `command`. The shell echoes a command when it takes it, before its answer, so once a command got no answer in
+ * time only what follows the echo of this one counts: the answer that was missed can still come. A long echo is wrapped by the shell.
+ */
+export function receivedFor(connection: SerialConnection, command: string): string {
+  const received = connection._rxBuffer;
+  if (!connection.gaveUp) return received;
+  const letters = [...command].map((letter) => letter.replace(/[\\^$.*+?()[\]{}|]/, '\\$&'));
+  const last = [...received.matchAll(new RegExp(`${letters.join('(?:\\r\\n)?')}(?=\\r?\\n)`, 'g'))].at(-1);
+  return last ? received.slice(last.index + last[0].length) : '';
 }
 
 export interface UploadBytecodeOptions {
@@ -345,7 +359,7 @@ export async function disconnect(connection: SerialConnection): Promise<void> {
  *
  * We need to be flexible and find the response anywhere in the buffer.
  */
-async function waitForResponse(connection: SerialConnection, timeoutMs: number): Promise<string> {
+async function waitForResponse(connection: SerialConnection, command: string, timeoutMs: number): Promise<string> {
   const startTime = Date.now();
 
   // Regex to strip ANSI escape codes
@@ -358,7 +372,7 @@ async function waitForResponse(connection: SerialConnection, timeoutMs: number):
 
   while (Date.now() - startTime < timeoutMs) {
     // Clean the buffer of ANSI codes first
-    const cleanBuffer = connection._rxBuffer.replace(ansiRegex, '');
+    const cleanBuffer = receivedFor(connection, command).replace(ansiRegex, '');
 
     // Search for response pattern anywhere in buffer
     const match = cleanBuffer.match(responseRegex);
@@ -390,6 +404,7 @@ async function waitForResponse(connection: SerialConnection, timeoutMs: number):
   console.error('[WebSerial] Timeout waiting for response.');
   console.error('[WebSerial] Buffer contents (cleaned):', sanitizeUploadTraceText(cleanBuffer));
   console.error('[WebSerial] Buffer length:', cleanBuffer.length);
+  connection.gaveUp = true;
   throw new Error('Command timeout');
 }
 
@@ -410,7 +425,7 @@ async function sendCommand(connection: SerialConnection, command: string, timeou
   await new Promise((r) => setTimeout(r, 50));
 
   // Wait for response
-  const response = await waitForResponse(connection, timeoutMs);
+  const response = await waitForResponse(connection, command, timeoutMs);
   debugLog('[WebSerial] Response:', sanitizeUploadTraceText(response));
 
   return response;

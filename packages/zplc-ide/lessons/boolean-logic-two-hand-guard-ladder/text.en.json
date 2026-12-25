@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/TwoHandLd.ld.json three rungs are drawn: PressEnable, GuardLamp and OneHandWarning. Today the press can be enabled when it must not be. Make the press enabled only with both hands on the buttons and the guard closed.",
+      "body": "In src/TwoHandLd.ld.json three rungs are drawn: PressEnable, GuardLamp and OneHandWarning. Today the press can be enabled when it must not be. Make the press enabled only with both hands on the buttons and the guard closed. The OneHandWarning rung has only its coil: build its two parallel paths, so that it is ON with exactly one hand.",
       "checkpoint": "You can name the three conditions that must all be TRUE for PressEnable, and say whether they combine as AND or as OR."
     },
     {
@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. PressEnable is ON at {{t:30}} ms although GuardClosed is FALSE. Change it so that PressEnable is ON only while LeftHand, RightHand and GuardClosed are all TRUE: ON at {{t:20}} ms, OFF at {{t:30}} ms. Leave the GuardLamp and OneHandWarning rungs as they are.",
+      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. PressEnable is ON at {{t:30}} ms although GuardClosed is FALSE. Change it so that PressEnable is ON only while LeftHand, RightHand and GuardClosed are all TRUE: ON at {{t:20}} ms, OFF at {{t:30}} ms. Then build the OneHandWarning rung, which has only its coil, so the warning is always ON. It must be ON only while exactly one hand is on a button, as at {{t:40}} ms. Leave the GuardLamp rung as it is.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Each contact in series is one more condition that must hold. The GuardLamp rung also reads the guard, with a contact that conducts while the guard is open. Which kind of contact does the press need, and where must it stand so that both hands and the guard are all required?"
+      "text": "Each contact in series is one more condition that must hold. The GuardLamp rung reads the guard with a contact that conducts while the guard is open: which kind does the press need? For the warning, say in words the two cases with one hand. Each case is one path with two contacts: one hand on and the other hand off."
     }
   ],
   "faultCases": ["PressEnable is ON at {{t:30}} ms although GuardClosed is FALSE."]

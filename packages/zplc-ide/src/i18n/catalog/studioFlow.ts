@@ -32,7 +32,9 @@ export const studioFlowEn = {
   'studio.flow.offer.connect.action': 'Connect',
   'studio.flow.offer.build': 'Build the project to run it on the board.',
   'studio.flow.offer.build.action': 'Build',
-  'studio.flow.offer.deploy': 'The current build is not on the board. Deploy it to run it.',
+  'studio.flow.offer.deploy.other': 'The board holds a program that is not the current build. Deploy the current build to run it.',
+  'studio.flow.offer.deploy.none': 'The board holds no program. Deploy the current build to run it.',
+  'studio.flow.offer.deploy.untold': 'The board does not say which program it holds. Deploy the current build to run it.',
   'studio.flow.offer.deploy.action': 'Deploy',
   // The target selector (FLW-007).
   'studio.flow.target.title': 'Where the run goes: {target}',
@@ -94,7 +96,10 @@ export const studioFlowEs: Record<keyof typeof studioFlowEn, string> = {
   'studio.flow.offer.connect.action': 'Conectar',
   'studio.flow.offer.build': 'Compile el proyecto para ejecutarlo en la placa.',
   'studio.flow.offer.build.action': 'Compilar',
-  'studio.flow.offer.deploy': 'La compilación actual no está en la placa. Cárguela para ejecutarla.',
+  'studio.flow.offer.deploy.other':
+    'La placa tiene un programa que no es la compilación actual. Cargue la compilación actual para ejecutarla.',
+  'studio.flow.offer.deploy.none': 'La placa no tiene ningún programa. Cargue la compilación actual para ejecutarla.',
+  'studio.flow.offer.deploy.untold': 'La placa no indica qué programa tiene. Cargue la compilación actual para ejecutarla.',
   'studio.flow.offer.deploy.action': 'Cargar',
   'studio.flow.target.title': 'Adónde va la ejecución: {target}',
   'studio.flow.target.simulation': 'Simulación',

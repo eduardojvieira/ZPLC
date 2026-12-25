@@ -402,6 +402,47 @@ describe('ConnectionManager lifecycle', () => {
     expect(updates).toEqual([[], []]);
   });
 
+  it('COM-025 a state that the board pushes while a pass reads the state before it is not overwritten by that answer', async () => {
+    const before = deferred<unknown>();
+    const read = { uptime_ms: 0, stats: { cycles: 0 }, opi: [] };
+    let passes = 0;
+    let push: (event: { name: string }) => void = () => undefined;
+    const adapter = createAdapter({
+      linkStatus: () => ({ source: 'events' }),
+      linkEvents: { subscribe: (handler: typeof push) => ((push = handler), () => undefined) },
+      getStatus: async () => {
+        passes += 1;
+        return passes === 1 ? before.promise : { state: 'paused', ...read };
+      },
+    });
+    const manager = new ConnectionManager();
+    injectAdapter(manager, adapter);
+    await manager.connect();
+    const states: string[] = [];
+    manager.onStatusUpdate((value) => value && states.push(value.state));
+    push({ name: 'EVT_STATUS' }); // it runs: a pass reads the status
+    push({ name: 'EVT_STATUS' }); // and it pauses at a breakpoint before that answer is read
+    before.resolve({ state: 'running', ...read });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await manager.disconnect();
+    expect(passes).toBe(2);
+    expect(states).toEqual(['paused']);
+  });
+
+  it('COM-025 a pass gives up on a damaged answer long before a command of a person does', async () => {
+    const limits: unknown[] = [];
+    const adapter = createAdapter({
+      connected: true,
+      getStatus: async (timeoutMs?: number) => {
+        limits.push(timeoutMs);
+        throw new Error('Command timeout');
+      },
+    });
+    readyManager(adapter).refreshStatus();
+    await Promise.resolve();
+    expect(limits).toEqual([3000]);
+  });
+
   it('R4-08 a status asked for while a pass is in flight is read again after it, once', async () => {
     const first = deferred<{ state: string; uptime_ms: number; stats: { cycles: number }; opi: number[] }>();
     const read = { uptime_ms: 0, stats: { cycles: 0 }, opi: [] };

@@ -115,6 +115,115 @@ describe('Sequential function chart editor in a browser (VF-007, LNG-012)', () =
     await app.axNode('group', t('a11y.sfc.step', { name: 'LED_IDLE' }));
   });
 
+  // external review 4: Tab gave the focus to a step and did not select it, and T then put a transition that nothing leads to
+  test('T on a step reached with Tab puts the transition below that step, wired to it', async () => {
+    const app = await browserApp();
+    await openBlinky(app);
+    await app.eval(`document.querySelector('.react-flow__node[data-id="step_led_off"]').focus()`);
+    expect(await selected(app)).toEqual([]);
+    await app.press('t');
+    await chartSize(app, 2, 3);
+    const added = (await openDocument<Chart>(app)).transitions.at(-1)!;
+    expect(added.fromStep).toBe('step_led_off');
+  });
+
+  test('a double click on a condition asks for it with the list of F2: the condition to correct, and a new name to declare', async () => {
+    const app = await browserApp();
+    await openBlinky(app);
+    const guard = '.react-flow__node[data-id="trans_on_to_off"] [data-sfc-guard]';
+    const condition = 'step_led_on.T >= T#500ms';
+    const ask = async (open: () => Promise<void>) => {
+      await open();
+      const box = await app.axNode('combobox', /condition/i);
+      expect(box.focused).toBe(true);
+      expect(box.value).toBe(condition);
+      await app.type('Go');
+      await app.axNode('option', 'Declare Go as BOOL');
+    };
+    await select(app, 'trans_on_to_off');
+    await ask(() => app.press('F2'));
+    await app.press('Escape');
+    await app.until('the list closed', `!document.querySelector('[data-keyboard-picker]')`);
+    await ask(async () => {
+      await app.click(guard);
+      await app.click(guard, { count: 2 });
+    });
+    await app.press('Enter');
+    await app.until('the list closed', `!document.querySelector('[data-keyboard-picker]')`);
+    const chart = await openDocument<Chart & { variables: { local: Array<{ name: string; type: string }> } }>(app);
+    expect(chart.transitions.find((transition) => transition.id === 'trans_on_to_off')?.condition).toBe('Go');
+    expect(chart.variables.local).toContainEqual({ name: 'Go', type: 'BOOL' });
+  });
+
+  // the variable of the condition was deleted, and another one begins with its name: Enter bound the condition to that one
+  test('a condition that is opened and left with Enter is as it was, whatever name begins with it', async () => {
+    const app = await browserApp();
+    const model = JSON.parse(BLINKY) as Chart & { variables: { local: Array<{ name: string; type: string }> } };
+    model.variables.local = [{ name: 'Motor_2', type: 'BOOL' }];
+    model.transitions.find((transition) => transition.id === 'trans_on_to_off')!.condition = 'Motor';
+    await app.open({ name: 'main.sfc.json', language: 'SFC', content: JSON.stringify(model) });
+    const before = await app.fileContent();
+    const guard = '.react-flow__node[data-id="trans_on_to_off"] [data-sfc-guard]';
+    await select(app, 'trans_on_to_off');
+    for (const open of [
+      () => app.press('F2'),
+      async () => {
+        await app.click(guard);
+        await app.click(guard, { count: 2 });
+      },
+    ]) {
+      await open();
+      expect((await app.axNode('combobox', /condition/i)).value).toBe('Motor');
+      await app.axNode('option', /^Motor_2/);
+      await app.press('Enter');
+      await app.until('the list closed', `!document.querySelector('[data-keyboard-picker]')`);
+      expect(await app.fileContent()).toBe(before);
+    }
+  });
+
+  test.each(['mouse', 'keyboard'])(
+    'a new element put with the %s comes into view, with the lower panel and the variables open',
+    async (by) => {
+      const app = await browserApp();
+      await openBlinky(app);
+      // chosen before the panels take the height
+      await select(app, 'trans_off_to_on');
+      await app.eval(`import('/src/store/useIDEStore.ts').then(({ useIDEStore }) => useIDEStore.setState({ isConsoleCollapsed: false }))`);
+      await app.click('[data-declare-view="variables"]');
+      await app.eval(`document.querySelector('.react-flow__node[data-id="trans_off_to_on"]').focus({ preventScroll: true })`);
+      for (const [name, steps, transitions, id] of [
+        ['Transition', 2, 3, 'transition_1'],
+        ['Step', 3, 3, 'step_1'],
+        ['Transition', 3, 4, 'transition_2'],
+        ['Step', 4, 4, 'step_2'],
+      ] as const) {
+        if (by === 'mouse') await app.click(`button[aria-label="${t('editors.insert', { name })}"]`);
+        else await app.press(name === 'Step' ? 's' : 't');
+        await chartSize(app, steps, transitions);
+        await app.until(
+          `${id} in view`,
+          `(() => { const node = document.querySelector('.react-flow__node[data-id="${id}"]'); if (!node) return false; ` +
+            `const r = node.getBoundingClientRect(), v = document.querySelector('.react-flow').getBoundingClientRect(); ` +
+            `return r.width > 0 && r.top >= v.top && r.bottom <= v.bottom && r.left >= v.left && r.right <= v.right; })()`,
+          10_000,
+        );
+      }
+    },
+  );
+
+  test('D shows the variables and D hides them, from the canvas and back to it', async () => {
+    const app = await browserApp();
+    await openBlinky(app);
+    await select(app, 'step_led_on');
+    await app.press('d');
+    await app.until('the table', `document.querySelector('[data-variable-table]') !== null`);
+    const before = await app.fileContent();
+    await app.press('d');
+    await app.until('no table', `document.querySelector('[data-variable-table]') === null`);
+    expect(await app.fileContent()).toBe(before);
+    await app.until('the canvas with the focus', `document.activeElement?.getAttribute('role') === 'region'`);
+  });
+
   test('i opens the element palette and Enter inserts the chosen element', async () => {
     const app = await browserApp();
     await openBlinky(app);
@@ -122,6 +231,7 @@ describe('Sequential function chart editor in a browser (VF-007, LNG-012)', () =
     await app.press('i');
     await app.until('the palette focused', `document.activeElement?.getAttribute('role') === 'combobox'`);
     await app.axNode('option', /step/i);
+    await app.press('ArrowDown');
     await app.press('Enter');
     await app.until('a node added', `document.querySelectorAll('.react-flow__node').length === 5`);
   });
@@ -185,5 +295,30 @@ describe('the Sequential function chart editor publishes its selection (SHL-009)
       'the selection cleared',
       `import('/src/shell/useSelection.ts').then(({ useSelection }) => useSelection.getState().element === null)`,
     );
+  });
+});
+
+describe('what the chart refuses or does otherwise is on the screen (SU-18)', () => {
+  const shownText =
+    `(() => { const box = document.querySelector('[data-editor-refused], [data-editor-notice]'); ` +
+    `return box && box.getBoundingClientRect().height > 10 ? box.textContent : null; })()`;
+
+  test('a new step beside a transition that already leads to one says so, and the next command takes the notice away', async () => {
+    const app = await browserApp();
+    await openBlinky(app);
+    await select(app, 'trans_on_to_off');
+    await app.press('s');
+    await chartSize(app, 3, 2);
+    expect(await app.until<string>('the notice', shownText)).toContain('already leads to a step');
+    await app.press('Home');
+    await app.until('no notice', `!document.querySelector('[data-editor-notice]')`);
+  });
+
+  test('a refusal is on the screen in the language of the interface', async () => {
+    const app = await browserApp();
+    await openBlinky(app, 'es');
+    await app.eval(`document.querySelector('[aria-keyshortcuts="F1"]').focus()`);
+    await app.press('c');
+    expect(await app.until<string>('the refusal', shownText)).toContain('Seleccione antes un paso o una transición');
   });
 });

@@ -14,7 +14,8 @@ import { getDefaultPorts, type FBDModel, type FBDPort } from '../../models/fbd';
 import { stdFunction } from '../../catalog/stdFunctions';
 import { judgeConnection } from '../../models/pinTypes';
 import { fbdNeedsInstance } from '../../transpiler/fbdToST';
-import { findProjectBlock, projectPalette, type ProjectBlock } from '../../models/projectBlocks';
+import { findProjectBlock, projectPalette, type ProjectBlock, type ProjectSourceFile } from '../../models/projectBlocks';
+import type { ProjectGlobal } from '../../models/projectGlobals';
 import { FBD_VALUE_BLOCKS, blockGroupLabel, fbdPaletteCategories } from './palette';
 import { connectBlocks, edgesToConnections, nodesToBlocks } from './graphModel';
 import { getNodeType } from './nodes/nodeType';
@@ -23,8 +24,13 @@ import type { PickerItem } from '../picker';
 import { EXTEND_COMMANDS, extendSelection, isExtendCommand } from '../extendSelection';
 import { ARRANGE_COMMANDS, arrangeSelection, isArrangeCommand } from '../arrange';
 import type { CanvasCommands } from '../useCanvasKeyboard';
-import { declaredSymbols, sameType, symbolItems } from '../symbols';
+import { declareItems } from '../declare/offer';
+import { initialValueText } from '../declare/rules';
+import { availableSymbols, isProjectSymbol, sameType, symbolItems, typesForSlot } from '../symbols';
 import { t, tn } from '../../i18n';
+import { parseConstant } from './constantText';
+
+export { parseConstant };
 
 export interface FBDState {
   nodes: Node[];
@@ -51,6 +57,12 @@ export interface FBDOutcome extends FBDState {
   title?: string;
   /** Whether the prompt takes text that is not in the list. */
   allowFreeText?: boolean;
+  /** What the block that is asked about holds now. */
+  initial?: string;
+  /** The types that a name nobody declared may be declared with (LNG-032). */
+  declareTypes?: readonly string[];
+  /** A variable the command declares, in the same gesture. */
+  declare?: { name: string; type: string };
 }
 
 export interface FBDArgument {
@@ -59,6 +71,8 @@ export interface FBDArgument {
   position?: { x: number; y: number };
   /** The symbol, instance name or constant that answers a bind prompt. */
   name?: string;
+  /** The type `name` is declared with, as a local variable, before the block is bound to it. */
+  declare?: string;
   /** The id of the wire chosen from a connect prompt. */
   wire?: string;
   /** The id of the wire chosen from a disconnect prompt. */
@@ -97,7 +111,14 @@ export const FBD_INPUT_COMMANDS: readonly string[] = ['addInput', 'removeInput']
 export const fbdTakesMoreInputs = (type: string): boolean => stdFunction(type)?.variadic === true;
 
 /** The commands of the table that the editor runs because they need the screen: the clipboard, the breakpoint, the list. */
-export const FBD_EDITOR_COMMANDS: readonly string[] = ['copySelection', 'pasteSelection', 'toggleBreakpoint', 'showCommands', 'fitView'];
+export const FBD_EDITOR_COMMANDS: readonly string[] = [
+  'copySelection',
+  'pasteSelection',
+  'toggleBreakpoint',
+  'showVariables',
+  'showCommands',
+  'fitView',
+];
 
 const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
 /** A variable reference: a name, or a member or element of one (`Pump.Run`, `Table[3]`). */
@@ -215,28 +236,6 @@ export function placeBlock(
 // Binding
 // ---------------------------------------------------------------------------
 
-const CONSTANT_BOOL = /^(TRUE|FALSE)$/i;
-const CONSTANT_TIME = /^(?:T|TIME)#(.+)$/i;
-const CONSTANT_INTEGER = /^[+-]?\d+$/;
-const CONSTANT_REAL = /^[+-]?\d+\.\d+(?:[eE][+-]?\d+)?$/;
-const CONSTANT_STRING = /^'((?:[^']|'')*)'$/;
-
-/**
- * The type and value of a constant from what was typed: TRUE or FALSE, a whole number (which names no type, so that it
- * goes where any number does), a real number, a time `T#500ms`, or a string in single quotes. Nothing else is a value.
- */
-export function parseConstant(text: string): { dataType?: string; value: boolean | number | string } | undefined {
-  const typed = text.trim();
-  if (CONSTANT_BOOL.test(typed)) return { dataType: 'BOOL', value: typed.toUpperCase() === 'TRUE' };
-  const time = CONSTANT_TIME.exec(typed);
-  if (time) return { dataType: 'TIME', value: `T#${time[1]}` };
-  if (CONSTANT_INTEGER.test(typed)) return { value: Number(typed) };
-  if (CONSTANT_REAL.test(typed)) return { dataType: 'REAL', value: Number(typed) };
-  const string = CONSTANT_STRING.exec(typed);
-  if (string) return { dataType: 'STRING', value: string[1]!.replaceAll("''", "'") };
-  return undefined;
-}
-
 type Binding = 'variable' | 'instance' | 'constant' | 'none';
 
 function bindingOf(node: Node): Binding {
@@ -247,12 +246,45 @@ function bindingOf(node: Node): Binding {
   return 'none';
 }
 
-function askBinding(model: FBDModel, state: FBDState, node: Node): FBDOutcome {
+/** The type a variable block has to have for the wires it has: the one of the first pin at the other end that says one. */
+function wiredType(
+  model: FBDModel,
+  state: FBDState,
+  node: Node,
+  globals: readonly ProjectGlobal[],
+  projectBlocks?: readonly ProjectBlock[],
+): string | undefined {
+  const symbols = availableSymbols(model.variables, globals);
+  let generic: string | undefined;
+  for (const edge of state.edges) {
+    const source = edge.source === node.id;
+    if (!source && edge.target !== node.id) continue;
+    const other = state.nodes.find((candidate) => candidate.id === (source ? edge.target : edge.source));
+    if (!other) continue;
+    const name = data(other).variableName;
+    const variable = typeof name === 'string' ? symbols.find((symbol) => symbol.name.toUpperCase() === name.toUpperCase()) : undefined;
+    const constant = blockType(other) === 'constant' ? (data(other).dataType as string | undefined) : undefined;
+    const ports = getDefaultPorts(blockType(other), projectBlocks);
+    const handle = source ? edge.targetHandle : edge.sourceHandle;
+    const port = (source ? ports.inputs : ports.outputs).find((candidate) => candidate.name === handle)?.type;
+    const type = variable?.type ?? constant ?? port;
+    if (type && !/^ANY(_|$)/i.test(type)) return type;
+    generic ??= type;
+  }
+  return generic;
+}
+
+function askBinding(
+  model: FBDModel,
+  state: FBDState,
+  node: Node,
+  globals: readonly ProjectGlobal[],
+  projectBlocks?: readonly ProjectBlock[],
+): FBDOutcome {
   const binding = bindingOf(node);
   const at = `${blockTitle(node)}`;
-  if (binding === 'none')
-    return refuse(state, `${blockType(node)} has nothing to bind: it holds neither a variable, an instance nor a value.`);
-  const symbols = declaredSymbols(model.variables);
+  if (binding === 'none') return refuse(state, t('refuse.nothingToBind', { name: blockType(node) }));
+  const symbols = availableSymbols(model.variables, globals);
   if (binding === 'constant') {
     return {
       ...state,
@@ -260,18 +292,20 @@ function askBinding(model: FBDModel, state: FBDState, node: Node): FBDOutcome {
       say: t('fbd.constant.say', { at }),
       prompt: { kind: 'bind', blockId: node.id },
       choices: [],
+      initial: initialValueText(data(node).value, String(data(node).dataType ?? '')),
       allowFreeText: true,
       title: t('fbd.constant.title'),
     };
   }
   if (binding === 'instance') {
-    const own = symbols.filter((symbol) => sameType(symbol.type, blockType(node)));
+    const own = symbols.filter((symbol) => sameType(symbol.type, blockType(node)) && !isProjectSymbol(symbol));
     return {
       ...state,
       changed: false,
       say: t('fbd.instance.say', { type: blockType(node) }),
       prompt: { kind: 'bind', blockId: node.id },
       choices: symbolItems(own),
+      initial: data(node).instanceName as string,
       allowFreeText: true,
       title: t('fbd.instance.title', { type: blockType(node) }),
     };
@@ -281,13 +315,23 @@ function askBinding(model: FBDModel, state: FBDState, node: Node): FBDOutcome {
     changed: false,
     say: t('fbd.bind.say', { at }),
     prompt: { kind: 'bind', blockId: node.id },
-    choices: symbolItems(symbols),
+    // an output block writes its variable
+    choices: symbolItems(blockType(node) === 'output' ? symbols.filter((symbol) => symbol.section !== 'constant') : symbols),
+    initial: data(node).variableName as string | undefined,
     allowFreeText: true,
+    declareTypes: typesForSlot(wiredType(model, state, node, globals, projectBlocks)),
     title: t('fbd.bind.title'),
   };
 }
 
-function bindTo(model: FBDModel, state: FBDState, node: Node, answer: string): FBDOutcome {
+function bindTo(
+  model: FBDModel,
+  state: FBDState,
+  node: Node,
+  answer: string,
+  globals: readonly ProjectGlobal[],
+  declare?: string,
+): FBDOutcome {
   const text = answer.trim();
   const binding = bindingOf(node);
   const patch = (fields: Record<string, unknown>, say: string): FBDOutcome => ({
@@ -298,16 +342,14 @@ function bindTo(model: FBDModel, state: FBDState, node: Node, answer: string): F
     changed: true,
     say,
   });
-  if (binding === 'none') return refuse(state, `${blockType(node)} has nothing to bind.`);
+  if (binding === 'none') return refuse(state, t('refuse.nothingToBind', { name: blockType(node) }));
   if (binding === 'constant') {
     const parsed = parseConstant(text);
-    if (!parsed)
-      return refuse(state, `'${text}' is not a value: write TRUE, FALSE, a number, a time such as T#500ms, or a string in single quotes.`);
-    return patch({ value: parsed.value, dataType: parsed.dataType }, `Set the constant to ${text}.`);
+    if (!parsed) return refuse(state, t('refuse.notAValue', { text }));
+    return patch({ value: parsed.value, dataType: parsed.dataType }, t('done.constant', { text }));
   }
   if (binding === 'instance') {
-    if (!IDENTIFIER.test(text))
-      return refuse(state, `'${text}' is not a name: use letters, digits and underscores, not starting with a digit.`);
+    if (!IDENTIFIER.test(text)) return refuse(state, t('refuse.notAName', { text }));
     if (
       state.nodes.some(
         (candidate) =>
@@ -316,17 +358,22 @@ function bindTo(model: FBDModel, state: FBDState, node: Node, answer: string): F
           (data(candidate).instanceName as string).toLowerCase() === text.toLowerCase(),
       )
     ) {
-      return refuse(state, `${text} is already the instance name of another block.`);
+      return refuse(state, t('refuse.instanceTaken', { name: text }));
     }
-    return patch({ instanceName: text }, `Named the instance ${text}.`);
+    return patch({ instanceName: text }, t('done.instanceNamed', { name: text }));
   }
-  if (!REFERENCE.test(text)) return refuse(state, `'${text}' is not a variable: use a declared name, or a member such as Pump.Run.`);
-  const declared = declaredSymbols(model.variables).find((symbol) => symbol.name === text);
+  if (!REFERENCE.test(text)) return refuse(state, t('refuse.notAVariable', { text }));
+  if (declare !== undefined)
+    return {
+      ...patch({ variableName: text, dataType: declare, address: undefined }, t('declare.done.added', { name: text, type: declare })),
+      declare: { name: text, type: declare },
+    };
+  const declared = availableSymbols(model.variables, globals).find((symbol) => symbol.name === text);
   return patch(
     { variableName: text, dataType: declared?.type, address: declared?.address ?? data(node).address },
     declared
-      ? `Bound ${blockType(node)} to ${text}, type ${declared.type}.`
-      : `Bound ${blockType(node)} to ${text}, which is not declared in this file.`,
+      ? t('done.bound', { block: blockType(node), name: text, type: declared.type })
+      : t('done.boundUndeclared', { block: blockType(node), name: text }),
   );
 }
 
@@ -411,6 +458,7 @@ export function runFBDCommand(
   command: string,
   argument: FBDArgument = {},
   projectBlocks?: readonly ProjectBlock[],
+  globals: readonly ProjectGlobal[] = [],
 ): FBDOutcome {
   if (isArrangeCommand(command)) {
     const arranged = arrangeSelection(state.nodes, command);
@@ -433,39 +481,36 @@ export function runFBDCommand(
     case 'focusUp':
     case 'focusDown': {
       const direction = command.slice('focus'.length).toLowerCase() as Direction;
-      if (state.nodes.length === 0) return refuse(state, 'There are no blocks on the diagram.');
+      if (state.nodes.length === 0) return refuse(state, t('refuse.noBlocks'));
       if (!here) return select(state, firstNode(state.nodes)!);
       const next = nearestNode(state.nodes, here, direction);
       return next ? select(state, next) : { ...state, changed: false, say: t(`fbd.noBlock.${direction}`, { name: blockTitle(here) }) };
     }
     case 'focusFirst': {
       const first = firstNode(state.nodes);
-      return first ? select(state, first) : refuse(state, 'There are no blocks on the diagram.');
+      return first ? select(state, first) : refuse(state, t('refuse.noBlocks'));
     }
     case 'insertVariable':
-      return insert(model, state, 'variable', argument, projectBlocks);
+      return insert(model, state, 'variable', argument, projectBlocks, globals);
     case 'insertConstant':
-      return insert(model, state, 'constant', argument, projectBlocks);
+      return insert(model, state, 'constant', argument, projectBlocks, globals);
     case 'insertElement':
       return argument.blockType
-        ? insert(model, state, argument.blockType, argument, projectBlocks)
-        : refuse(state, 'Choose the block to insert.');
+        ? insert(model, state, argument.blockType, argument, projectBlocks, globals)
+        : refuse(state, t('refuse.chooseBlock'));
     case 'openPalette':
       return { ...state, changed: false, say: t('keyboard.palette.block'), prompt: { kind: 'palette' } };
     case 'bindVariable': {
-      if (!here) return refuse(state, 'Select a block first.');
-      return argument.name === undefined ? askBinding(model, state, here) : bindTo(model, state, here, argument.name);
+      if (!here) return refuse(state, t('refuse.selectBlock'));
+      return argument.name === undefined
+        ? askBinding(model, state, here, globals, projectBlocks)
+        : bindTo(model, state, here, argument.name, globals, argument.declare);
     }
     case 'connect': {
-      if (!here) return refuse(state, 'Select a block first: a wire is drawn from or to the selected block.');
+      if (!here) return refuse(state, t('refuse.selectBlockToWire'));
       if (argument.wire === undefined) {
         const choices = wireChoices(currentModel(model, state), here.id, projectBlocks);
-        if (choices.length === 0)
-          return refuse(
-            state,
-            `${blockTitle(here)} has no wire that can be drawn: every pin that fits is already wired, or no pin of another block takes ` +
-              `its type.`,
-          );
+        if (choices.length === 0) return refuse(state, t('refuse.noFreePin', { name: blockTitle(here) }));
         return {
           ...state,
           changed: false,
@@ -478,10 +523,10 @@ export function runFBDCommand(
       return drawWire(model, state, argument.wire, projectBlocks);
     }
     case 'disconnect': {
-      if (!here) return refuse(state, 'Select a block first.');
+      if (!here) return refuse(state, t('refuse.selectBlock'));
       if (argument.edgeId === undefined) {
         const choices = wiresOf(currentModel(model, state), state, here.id);
-        if (choices.length === 0) return refuse(state, `${blockTitle(here)} has no wire to remove.`);
+        if (choices.length === 0) return refuse(state, t('refuse.noWire', { name: blockTitle(here) }));
         return {
           ...state,
           changed: false,
@@ -491,7 +536,7 @@ export function runFBDCommand(
           title: t('keyboard.removeWireTitle', { name: blockTitle(here) }),
         };
       }
-      if (!state.edges.some((edge) => edge.id === argument.edgeId)) return refuse(state, 'That wire is not on the diagram any more.');
+      if (!state.edges.some((edge) => edge.id === argument.edgeId)) return refuse(state, t('refuse.wireGone'));
       return {
         nodes: state.nodes,
         edges: state.edges.filter((edge) => edge.id !== argument.edgeId),
@@ -500,13 +545,14 @@ export function runFBDCommand(
       };
     }
     case 'editComment': {
-      if (!here) return refuse(state, 'Select a block first.');
+      if (!here) return refuse(state, t('refuse.selectBlock'));
       if (argument.text === undefined)
         return {
           ...state,
           changed: false,
           say: t('keyboard.commentOf', { name: blockTitle(here) }),
           prompt: { kind: 'comment', blockId: here.id },
+          initial: data(here).comment as string | undefined,
         };
       const text = argument.text.trim();
       return {
@@ -521,7 +567,7 @@ export function runFBDCommand(
     case 'deleteSelection': {
       const doomed = new Set(state.nodes.filter((node) => node.selected).map((node) => node.id));
       const wires = state.edges.filter((edge) => edge.selected || doomed.has(edge.source) || doomed.has(edge.target));
-      if (doomed.size === 0 && wires.length === 0) return refuse(state, 'Nothing is selected to delete.');
+      if (doomed.size === 0 && wires.length === 0) return refuse(state, t('refuse.nothingToDelete'));
       const gone = new Set(wires.map((edge) => edge.id));
       return {
         nodes: state.nodes.filter((node) => !doomed.has(node.id)),
@@ -598,7 +644,8 @@ function insert(
   state: FBDState,
   type: string,
   argument: FBDArgument,
-  projectBlocks?: readonly ProjectBlock[],
+  projectBlocks: readonly ProjectBlock[] | undefined,
+  globals: readonly ProjectGlobal[],
 ): FBDOutcome {
   const placed = placeBlock(state, type, projectBlocks, argument.position);
   const outcome: FBDOutcome = {
@@ -612,7 +659,7 @@ function insert(
   };
   // a variable or a constant is of no use until it holds something: what it holds is asked at once
   if (type === 'variable' || type === 'constant' || type === 'input' || type === 'output') {
-    const asked = askBinding(model, { nodes: placed.nodes, edges: placed.edges }, placed.node);
+    const asked = askBinding(model, { nodes: placed.nodes, edges: placed.edges }, placed.node, globals, projectBlocks);
     return {
       ...outcome,
       say: `${outcome.say} ${asked.say}`,
@@ -620,6 +667,7 @@ function insert(
       choices: asked.choices,
       title: asked.title,
       allowFreeText: asked.allowFreeText,
+      declareTypes: asked.declareTypes,
     };
   }
   return outcome;
@@ -630,10 +678,10 @@ function drawWire(model: FBDModel, state: FBDState, wire: string, projectBlocks?
   try {
     parsed = JSON.parse(wire);
   } catch {
-    return refuse(state, 'That wire is not one of the choices.');
+    return refuse(state, t('refuse.notAChoice'));
   }
   if (!Array.isArray(parsed) || parsed.length !== 4 || parsed.some((part) => typeof part !== 'string'))
-    return refuse(state, 'That wire is not one of the choices.');
+    return refuse(state, t('refuse.notAChoice'));
   const [source, sourceHandle, target, targetHandle] = parsed as [string, string, string, string];
   const result = connectBlocks(
     currentModel(model, state),
@@ -642,7 +690,7 @@ function drawWire(model: FBDModel, state: FBDState, wire: string, projectBlocks?
     { source, sourceHandle, target, targetHandle },
     projectBlocks,
   );
-  if (result.refusal !== undefined) return refuse(state, `Wire refused: ${result.refusal}.`);
+  if (result.refusal !== undefined) return refuse(state, t('refuse.wire', { reason: result.refusal }));
   return {
     nodes: state.nodes,
     edges: result.edges,
@@ -652,10 +700,17 @@ function drawWire(model: FBDModel, state: FBDState, wire: string, projectBlocks?
 }
 
 /** What the canvas keyboard hook needs of the function block editor: the commands over its document, and its questions. */
-export function fbdCanvasCommands(model: FBDModel, projectBlocks: readonly ProjectBlock[]): CanvasCommands<FBDArgument> {
+export function fbdCanvasCommands(
+  model: FBDModel,
+  projectBlocks: readonly ProjectBlock[],
+  globals: readonly ProjectGlobal[],
+  /** The files of the open project when they are asked for: a new name is judged with them. */
+  project: () => readonly ProjectSourceFile[],
+): CanvasCommands<FBDArgument> {
   return {
     editor: 'fbd',
-    run: (nodes, edges, command, argument) => runFBDCommand(model, { nodes, edges }, command, argument, projectBlocks),
+    run: (nodes, edges, command, argument) => runFBDCommand(model, { nodes, edges }, command, argument, projectBlocks, globals),
+    declareItems: (types, text) => declareItems({ language: 'FBD', model }, globals, types, text, project()),
     palette: () => paletteChoices(projectBlocks),
     paletteTitle: t('fbd.paletteTitle'),
     palettePlaceholder: t('fbd.palettePlaceholder'),
@@ -667,12 +722,13 @@ export function fbdCanvasCommands(model: FBDModel, projectBlocks: readonly Proje
       'focusFirst',
       ...EXTEND_COMMANDS,
       'toggleBreakpoint',
+      'showVariables',
       'showCommands',
       'fitView',
     ]),
     answer: {
       palette: (id) => ({ blockType: id }),
-      bind: (name) => ({ name }),
+      bind: (name, declare) => ({ name, declare }),
       connect: (wire) => ({ wire }),
       disconnect: (edgeId) => ({ edgeId }),
       comment: (text) => ({ text }),

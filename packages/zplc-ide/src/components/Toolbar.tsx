@@ -23,9 +23,9 @@ import type { CommandId } from '../commands/registry';
 import { withShortcut } from '../commands/shortcutLabels';
 import { useDebugController } from '../hooks/useDebugController';
 import type { DebugMap } from '../compiler';
+import type { IDebugAdapter } from '../runtime/debugAdapter';
 import { GeneratedCodeDialog } from './GeneratedCodeDialog';
 import {
-  canRunCurrentProgram,
   isCompileResultCurrent,
   type LastCompileResult,
   nextProgramLoadStateAfterCompile,
@@ -38,6 +38,7 @@ import { useLearnLayout } from '../store/useLearnLayout';
 import { getStatusDisplay } from './programState';
 import { CommandBarCenter } from '../shell/CommandBarCenter';
 import { generateStructuredText } from './visualToStructuredText';
+import { openProjectFiles } from '../editors/useProjectBlocks';
 import { downloadBlob } from '../utils/downloadBlob';
 import { isWorkspaceTestRunCurrent, presentWorkspaceCompileResult, resolveWorkspaceCompileRoute } from './workspaceTestPresentation';
 import { shownProjectBridge } from '../ipc/shownProjectBridge';
@@ -53,6 +54,7 @@ import { Notifications } from './Notifications';
 import { useDropdownMenu } from './useDropdownMenu';
 import { canLinkProjectWorkspace, linkProjectWorkspace, linkRefusal } from '../utils/workspaceTestLink';
 import { performHardwareDeploy } from './deployFlow';
+import { heldProgramOf, type HeldProgram } from './heldProgram';
 import { connectionManager } from '../runtime/connectionManager';
 import { boardLeft, confirmDisconnect } from './leaveBoard';
 import { confirmReset, confirmStop, needsPhysicalConfirmation, proceedAfterConfirmation } from './physicalActions';
@@ -217,6 +219,13 @@ export function Toolbar({ debugController }: ToolbarProps) {
     : vmState === 'idle' || vmState === 'disconnected' || (vmState === 'error' && executionMode === EXECUTION_MODE.SIMULATE);
   const controlsBusy = isConnecting || isUploading || isModeTransitioning || isRunPreparing;
   const hasCurrentCompileResult = useIDEStore((s) => isCompileResultCurrent(lastCompileResult?.compilerRunId ?? null, s.compilerRunId));
+  // A connection has an adapter of its own. A deploy counts for the connection that confirmed it, and so does what a board said it holds.
+  const [deployedTo, setDeployedTo] = useState<IDebugAdapter | null>(null);
+  const [recognised, setRecognised] = useState<{ adapter: IDebugAdapter; result: LastCompileResult } | null>(null);
+  const deployedHere = programLoadState === PROGRAM_LOAD_STATE.LOADED && deployedTo !== null && deployedTo === adapter;
+  const isRecognised = hasCurrentCompileResult && recognised?.adapter === adapter && recognised?.result === lastCompileResult;
+  const programLoaded =
+    executionMode === EXECUTION_MODE.SIMULATE ? programLoadState === PROGRAM_LOAD_STATE.LOADED : deployedHere || isRecognised;
   // Read from a ref: a step of Run's sequence runs after the build that made the result, in the same closure.
   const currentCompileResult = () => {
     const result = lastCompileRef.current;
@@ -451,7 +460,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       source: 'transpiler',
     });
 
-    const source = generateStructuredText(file, addConsoleEntry);
+    const source = generateStructuredText(file, addConsoleEntry, openProjectFiles());
     if (source !== null) {
       addConsoleEntry({
         type: 'success',
@@ -587,6 +596,18 @@ export function Toolbar({ debugController }: ToolbarProps) {
           return { ok: false };
         }
         const canonical = presentWorkspaceCompileResult(response);
+        // each in Problems, and in Output that there are some: a build with warnings alone is a build that passed
+        const sayWarnings = () => {
+          const { warnings = [] } = canonical;
+          for (const { code, message, path, line, column, element } of warnings) {
+            // one about a whole file is at its beginning; zplc.json is no file of the editor
+            const place =
+              path === undefined ? {} : path === 'zplc.json' ? { file: path } : { file: path, line: line ?? 1, column: column ?? 1 };
+            addCompilerMessage({ type: 'warning', code, message, ...place, ...(element ? { element } : {}) });
+          }
+          if (warnings.length > 0)
+            addConsoleEntry({ type: 'warning', message: tn('toolbarMsg.buildWarnings', warnings.length), source: 'compiler' });
+        };
         if (!canonical.ok) {
           const first = canonical.diagnostics[0];
           // the notice is short: what is wrong; Problems has the rest
@@ -628,6 +649,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
               ...(diagnostic.element ? { element: diagnostic.element } : {}),
             });
           }
+          sayWarnings();
           markCompilerMessagesChecked();
           return located === undefined ? { ok: false } : { ok: false, message: located };
         }
@@ -660,6 +682,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
           }),
           source: 'compiler',
         });
+        sayWarnings();
         markCompilerMessagesChecked();
         finishNotice({
           kind: 'build',
@@ -902,6 +925,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     if (!result) return offerStep('build');
     uploadInFlightRef.current = true;
     setIsUploading(true);
+    setRecognised(null);
     try {
       await performHardwareDeploy({
         result,
@@ -915,7 +939,10 @@ export function Toolbar({ debugController }: ToolbarProps) {
         compileRevision: () => compileRevisionRef.current,
         systemInfo: getHardwareSystemInfo,
         loadProgram,
-        setProgramLoadState,
+        setProgramLoadState: (state) => {
+          setProgramLoadState(state);
+          setDeployedTo(state === PROGRAM_LOAD_STATE.LOADED ? adapter : null);
+        },
         log: addConsoleEntry,
       });
     } finally {
@@ -929,19 +956,62 @@ export function Toolbar({ debugController }: ToolbarProps) {
   // On a board a plan is never more than `run`: a missing step is an offer, and Connect and Deploy stay a person's actions.
   // ==========================================================================
 
+  /** Asks the board which program it holds: one that is the current build is as good as deployed, whoever sent it (FLW-003). */
+  const askHeldProgram = async (): Promise<HeldProgram> => {
+    const result = currentCompileResult();
+    if (!result || !isConnected || !adapter) return 'untold';
+    const held = await heldProgramOf(adapter, selectRuntimeArtifact(result));
+    if (currentCompileResult() !== result) return 'other'; // it was built again meanwhile
+    setRecognised(held === 'current' ? { adapter, result } : null);
+    if (held === 'current') {
+      const { debug, setDebugMap } = useIDEStore.getState();
+      if (debug.debugMap !== result.debugMap) setDebugMap(result.debugMap);
+    } else if (held !== 'untold') setDeployedTo(null);
+    return held;
+  };
+
+  /** The same before Run, Resume or Step: whether the program may go on, or null when the board could not be asked, which is said. */
+  const heldForRun = async (command: 'run' | 'resume' | 'step'): Promise<{ held: HeldProgram; loaded: boolean } | null> => {
+    // The person can disconnect while the board is asked: that ends the command, and there is nothing to offer.
+    const stillConnected = () => !isConnected || controllerRef.current.adapter === adapter;
+    runInFlightRef.current = true;
+    try {
+      const held = await askHeldProgram();
+      if (!stillConnected()) return null;
+      // what the board said before is worth nothing when it does not say it now: only a deploy that it confirmed in this connection is
+      return { held, loaded: held === 'current' || (held === 'untold' && deployedHere) };
+    } catch (e) {
+      if (stillConnected()) reportRefusal(command, e);
+      return null;
+    } finally {
+      runInFlightRef.current = false;
+    }
+  };
+
+  // The rail does not say "deploy needed" of a board that holds the current build already: after a new connection, or a build.
+  const recogniseHeldProgram = useEffectEvent(() => {
+    if (!connectionManager.passthroughMode) void askHeldProgram().catch(() => undefined);
+  });
+  useEffect(() => {
+    if (executionMode !== EXECUTION_MODE.HARDWARE || !isConnected || !hasCurrentCompileResult || controlsBusy) return;
+    if (programLoaded) return;
+    const soon = setTimeout(() => recogniseHeldProgram(), 0);
+    return () => clearTimeout(soon);
+  }, [executionMode, isConnected, hasCurrentCompileResult, lastCompileResult, controlsBusy, programLoaded]);
+
   const runSituation = (): RunSituation => ({
     target: executionMode === EXECUTION_MODE.HARDWARE ? 'board' : 'simulation',
     modified: hasUnsavedChanges(),
     saveBeforeRun: useAppSettings.getState().settings.saveBeforeRun,
     buildIsCurrent: currentCompileResult() !== null,
     sessionOpen: isConnected,
-    programLoaded: programLoadState === PROGRAM_LOAD_STATE.LOADED,
+    programLoaded,
     state: transport.state,
     plantBound: transport.kind === 'plant',
   });
 
   /** A refusal is an offer: the notice names the step that is missing and has it as its button (FLW-004). */
-  const offerStep = (offer: RunOffer) => {
+  const offerStep = (offer: RunOffer, held: HeldProgram = 'untold') => {
     const offered = { ...offerStateRef.current };
     // The button acts only while what it was offered for still holds, and then through the latest handlers.
     const holds = () => {
@@ -961,7 +1031,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     useNotifications.getState().report({
       kind: 'run',
       status: 'warning',
-      title: t(`studio.flow.offer.${offer}`),
+      title: offer === 'deploy' ? t(`studio.flow.offer.deploy.${held === 'current' ? 'untold' : held}`) : t(`studio.flow.offer.${offer}`),
       details: 'output',
       recover: {
         label: t(`studio.flow.offer.${offer}.action`),
@@ -1092,8 +1162,10 @@ export function Toolbar({ debugController }: ToolbarProps) {
 
   const handleStart = async (keyboardInitiated = false) => {
     if (controlsBusy || runInFlightRef.current) return;
-    const plan = planRun(runSituation(), 'run');
-    if (plan.kind === 'offer') return offerStep(plan.offer);
+    const board = executionMode === EXECUTION_MODE.HARDWARE ? await heldForRun('run') : undefined;
+    if (board === null) return;
+    const plan = planRun(board ? { ...runSituation(), programLoaded: board.loaded } : runSituation(), 'run');
+    if (plan.kind === 'offer') return offerStep(plan.offer, board?.held);
     if (plan.kind === 'nothing') return;
     if (executionMode === EXECUTION_MODE.SIMULATE) return executeSteps(plan, keyboardInitiated);
 
@@ -1156,15 +1228,19 @@ export function Toolbar({ debugController }: ToolbarProps) {
     }
   };
 
-  // A paused simulation resumes whatever the state of the build; a board only runs what is deployed (UX-020, P7).
-  const canResumeOrStep = () =>
-    executionMode === EXECUTION_MODE.SIMULATE || canRunCurrentProgram(executionMode, Boolean(currentCompileResult()), programLoadState);
+  // A paused simulation resumes whatever the state of the build; a board only runs the current build, once it holds it (UX-020, P7).
+  const refusesToGoOn = async (command: 'resume' | 'step') => {
+    if (executionMode === EXECUTION_MODE.SIMULATE) return false;
+    const board = await heldForRun(command);
+    if (!board) return true;
+    if (currentCompileResult() && board.loaded) return false;
+    offerStep(currentCompileResult() ? 'deploy' : 'build', board.held);
+    return true;
+  };
 
   const handleResume = async (keyboardInitiated = false) => {
-    if (controlsBusy) return;
-    if (!canResumeOrStep()) {
-      return offerStep('deploy');
-    }
+    if (controlsBusy || runInFlightRef.current) return;
+    if (await refusesToGoOn('resume')) return;
     pendingExecutionFocusRef.current = keyboardInitiated ? 'running' : null;
     focusOriginRef.current = document.activeElement;
     try {
@@ -1229,13 +1305,13 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const handleStep = async () => {
     if (controlsBusy || runInFlightRef.current) return;
     if (isPaused) {
-      if (!canResumeOrStep()) {
-        return offerStep('deploy');
-      }
+      if (await refusesToGoOn('step')) return;
       return stepOnce();
     }
-    const plan = planRun(runSituation(), 'step');
-    if (plan.kind === 'offer') return offerStep(plan.offer);
+    const board = executionMode === EXECUTION_MODE.HARDWARE ? await heldForRun('step') : undefined;
+    if (board === null) return;
+    const plan = planRun(board ? { ...runSituation(), programLoaded: board.loaded } : runSituation(), 'step');
+    if (plan.kind === 'offer') return offerStep(plan.offer, board?.held);
     if (plan.kind !== 'steps') return;
     if (executionMode === EXECUTION_MODE.HARDWARE || (plan.steps.length === 1 && plan.steps[0] === 'holdBeforeFirstScan'))
       return stepOnce();
@@ -1340,7 +1416,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       isConnected,
       vmState,
       executionMode,
-      programLoaded: programLoadState === PROGRAM_LOAD_STATE.LOADED,
+      programLoaded,
       currentBuild: hasCurrentCompileResult,
       anyBuild: lastCompileResult !== null,
     },

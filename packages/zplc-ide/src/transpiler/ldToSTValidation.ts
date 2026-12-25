@@ -3,11 +3,12 @@
  * field is checked, and each problem names the element it is about. Split out of ldToST.ts (IDE-014).
  */
 
-import type { LDBranch, LDCell } from '../models/ld';
+import { branchPaths, type LDBranch, type LDCell } from '../models/ld';
 import { DataType, getFB, parseIOAddress, parseTimeLiteral, TokenType } from '@zplc/compiler';
 import { getFunctionBlockNamesForVisualEditors } from '../catalog/blockCatalog';
 import { getDefaultPorts } from '../models/fbd';
 import { findProjectBlock, type ProjectBlock } from '../models/projectBlocks';
+import type { ProjectGlobal } from '../models/projectGlobals';
 import {
   LD_BRANCH_SHAPE,
   LD_COIL_TYPES,
@@ -19,13 +20,13 @@ import {
 } from '../models/ldSupport';
 import { GENERIC_CLASSES, oneGenericType, outsideClass, selectsNoString } from '../models/pinTypes';
 import type { StdFunction } from '../catalog/stdFunctions';
-import { walkRung } from './ldPower';
+import { rungPlace, unpoweredMessage, walkRung } from './ldPower';
 import { Problems, cellElement, rungElement, rungItemElement, type SourceElementId } from '../models/sourceElements';
 
 export type UnknownRecord = Record<string, unknown>;
 interface SymbolInfo {
   variable: UnknownRecord;
-  section: 'local' | 'inputs' | 'outputs';
+  section: 'local' | 'inputs' | 'outputs' | 'global' | 'constant';
   area?: 'I' | 'Q' | 'M';
 }
 interface Writer {
@@ -58,11 +59,19 @@ const GENERATED_STATE = /^(_rung\d+_result(_\d+)?|_edge_r\d+_.*)$/i;
  * synchronous, so the blocks of one call are set at its start and cleared at its end.
  */
 let projectBlocks: readonly ProjectBlock[] = [];
-/** Sets the project's function blocks for the transpilation in progress; the transpiler clears them at its end. */
+/** The global variables of the project, for the transpilation in progress (LNG-032): a rung reads and writes them by name. */
+let projectGlobals: readonly ProjectGlobal[] = [];
 /** The function blocks of the transpilation in progress. */
 export const transpilationBlocks = (): readonly ProjectBlock[] => projectBlocks;
-export function setTranspilationBlocks(blocks: readonly ProjectBlock[]): void {
+/** Sets what the project declares for the transpilation in progress; the transpiler clears it at its end. */
+export function setTranspilationBlocks(blocks: readonly ProjectBlock[], globals: readonly ProjectGlobal[] = []): void {
   projectBlocks = blocks;
+  projectGlobals = globals;
+}
+/** The globals join the declared names; a variable of the document with the same name is the one the rung means, as in the compiler. */
+function addGlobals(symbols: Map<string, SymbolInfo>): void {
+  for (const { name, type, constant } of projectGlobals)
+    if (!symbols.has(key(name))) symbols.set(key(name), { variable: { name, type }, section: constant ? 'constant' : 'global' });
 }
 /** A function block of the project of this name. A project function is not placeable; the IEC ones are the `function` element. */
 function projectBlock(name: unknown): ProjectBlock | undefined {
@@ -113,11 +122,17 @@ function validateVariable(value: unknown, section: SymbolInfo['section'], symbol
   }
   if (!isIdentifier(value.name)) errors.push(`${section} variable name '${String(value.name)}' is not a safe identifier`);
   if (!isTypeName(value.type)) errors.push(`${section} variable type '${String(value.type)}' is not a safe identifier`);
-  else if (!isSupportedLDType(value.type)) errors.push(`${section} variable type '${value.type}' is not supported by LD`);
+  else if (!isSupportedLDType(value.type))
+    errors.push(`${section} variable '${String(value.name)}' type '${value.type}' is not supported by LD`);
   let area: SymbolInfo['area'];
   if (typeof value.name === 'string' && isIdentifier(value.name)) {
     const existing = symbols.get(key(value.name));
-    if (existing) errors.push(`Duplicate variable '${value.name}' differs only by case`);
+    if (existing)
+      errors.push(
+        existing.variable.name === value.name
+          ? `The variable '${value.name}' is declared twice`
+          : `Duplicate variable '${value.name}' differs only by case`,
+      );
     else symbols.set(key(value.name), { variable: value, section });
   }
   if (value.address !== undefined) {
@@ -281,6 +296,7 @@ function resolveDestination(
   const variable = isIdentifier(value) ? symbols.get(key(value)) : undefined;
   if (!variable) errors.push(`${subject} '${String(value)}' must reference a declared variable`);
   else if (variable.section === 'inputs') errors.push(`${subject} '${String(value)}' must not write a VAR_INPUT`);
+  else if (variable.section === 'constant') errors.push(`${subject} '${String(value)}' must not write a VAR_GLOBAL CONSTANT`);
   else if (requireBool && String(variable.variable.type).toUpperCase() !== 'BOOL')
     errors.push(`${subject} '${String(value)}' must reference a declared BOOL variable`);
 }
@@ -667,10 +683,11 @@ export function validateLDBlockPins(
   element: { id: string; fbType?: string; parameters?: Record<string, string>; outputs?: Record<string, string> },
   variables: { local?: unknown[]; inputs?: unknown[]; outputs?: unknown[] } | undefined,
   blocks: readonly ProjectBlock[] = [],
+  globals: readonly ProjectGlobal[] = [],
 ): string[] {
   if (!element.fbType || CUSTOM_MODBUS_BLOCKS.has(element.fbType) || !variables) return [];
-  const previous = projectBlocks;
-  setTranspilationBlocks(blocks);
+  const previous = [projectBlocks, projectGlobals] as const;
+  setTranspilationBlocks(blocks, globals);
   try {
     const errors = new Problems();
     const symbols = new Map<string, SymbolInfo>();
@@ -684,13 +701,14 @@ export function validateLDBlockPins(
         }
       }
     }
+    addGlobals(symbols);
     const declaredBlock = projectBlock(element.fbType);
     const ports = getDefaultPorts(element.fbType, declaredBlock ? [declaredBlock] : undefined);
     const writers = new Map<string, Writer[]>();
     validateFunctionBlockPorts(element as UnknownRecord, element.fbType, ports, symbols, writers, 0, errors);
     return [...errors.messages];
   } finally {
-    setTranspilationBlocks(previous);
+    setTranspilationBlocks(...previous);
   }
 }
 
@@ -721,6 +739,7 @@ export function validateLDForTranspilation(input: unknown): Problems {
     if (GENERATED_STATE.test(String(symbol.variable.name)))
       errors.push(`Variable '${String(symbol.variable.name)}' collides with generated rung state`);
   }
+  addGlobals(symbols);
   const rungIds = new Set<string>();
   const writers = new Map<string, Writer[]>();
   const rungs = input.rungs as unknown[];
@@ -812,10 +831,13 @@ export function validateLDForTranspilation(input: unknown): Problems {
     const box = writerTypes.find((writer) => writer.type === 'function');
     // the second writer is the one that is wrong: the first was there before it
     if (writerTypes.length < 2 || allowedSetReset || onlyBoxes) continue;
-    const named = coil && box ? `: a coil (${String(coil.element)}) and a function box (${String(box.element)})` : '';
+    const named =
+      coil && box
+        ? `: a coil (${String(coil.element)}) and a function box (${String(box.element)})`
+        : ': use one coil for it, with its conditions in parallel branches, or a set coil and a reset coil in two rungs';
     // a coil and a box: report at the later of the two the message names, so Studio selects an element it mentions (LNG-003)
     const anchor = coil && box ? (writerTypes.indexOf(box) > writerTypes.indexOf(coil) ? box : coil) : writerTypes[1]!;
-    errors.push(`Multiple writers target '${destination}'${named}`, anchor.element);
+    errors.push(`Multiple writers target '${String(symbols.get(destination)?.variable.name ?? destination)}'${named}`, anchor.element);
   }
   return errors;
 }
@@ -840,6 +862,9 @@ function validateGridPowerPath(rung: UnknownRecord, errors: Problems, rungKey: s
   const branches = branchRecords(rung);
   const branchAt = (row: number, col: number) =>
     branches.some((branch) => branch.rows.includes(row) && col >= branch.startCol && col <= branch.endCol);
+  // an element is on a wire only on a path of a branch: the row of an inner branch is wired where that branch is (R4-03)
+  const pathAt = (row: number, col: number) =>
+    branches.some((branch) => col >= branch.startCol && col <= branch.endCol && branchPaths(branches, branch).includes(row));
   let structural = true;
   let requiredEnd = -1;
   grid.forEach((row, rowIndex) => {
@@ -860,31 +885,25 @@ function validateGridPowerPath(rung: UnknownRecord, errors: Problems, rungKey: s
       const here = cellElement(rungKey, rowIndex, colIndex);
       if (cell.element.type === 'left_rail' || cell.element.type === 'right_rail')
         errors.push(`Rung '${String(rung.id)}' rails are not allowed in a grid`, here);
-      if (!cell.hasWire) errors.push(`Rung '${String(rung.id)}' element '${String(cell.element.id)}' must be on a wire`, here);
       if (rowIndex === 0) requiredEnd = Math.max(requiredEnd, colIndex);
-      if (rowIndex > 0 && !branchAt(rowIndex, colIndex)) {
-        errors.push(
-          `Rung '${String(rung.id)}' row ${rowIndex} element '${String(cell.element.id)}' must be inside a branch; ${LD_BRANCH_SHAPE}`,
-          here,
-        );
-      }
+      const lost = rowIndex > 0 && !pathAt(rowIndex, colIndex);
+      // a lower row in a rung with no branch is what an agent writes who does not know the shape of one: it is given (R4-27)
+      const shape = lost && branches.length === 0 ? `; ${LD_BRANCH_SHAPE}` : '';
+      if (!cell.hasWire || lost) errors.push(unpoweredMessage(rung, 'element', rowIndex, colIndex) + shape, here);
     });
   });
   for (const branch of branches) {
     // The main line carries the power over every branch that starts on it
     if (branch.rows[0] === 0) requiredEnd = Math.max(requiredEnd, branch.endCol);
-    // A row that a nested branch added is wired only where that branch is: it checks that row itself
-    const nestedRows = new Set(
-      branches
-        .filter((other) => other.parentBranchId !== undefined && key(other.parentBranchId) === key(branch.id))
-        .flatMap((other) => other.rows.slice(1)),
-    );
-    for (const rowIndex of branch.rows.filter((row) => !nestedRows.has(row))) {
+    for (const rowIndex of branchPaths(branches, branch)) {
       const row = grid[rowIndex];
       if (!Array.isArray(row)) continue;
       const inside = row.slice(branch.startCol, branch.endCol + 1);
       if (rowIndex !== branch.rows[0] && !inside.some((cell) => isRecord(cell) && isRecord(cell.element))) {
-        errors.push(`Rung '${String(rung.id)}' branch '${String(branch.id)}' row ${rowIndex} must contain an element`);
+        errors.push(
+          `${rungPlace(rung, rowIndex)}: this path of the branch has no element. Put one on it, or remove the branch`,
+          cellElement(rungKey, rowIndex, branch.startCol),
+        );
       }
       // The power of a parallel row reaches the join only over a wire the whole way across the branch
       const lastCol =
@@ -896,7 +915,7 @@ function validateGridPowerPath(rung: UnknownRecord, errors: Problems, rungKey: s
           : branch.endCol;
       for (let col = branch.startCol; col <= lastCol; col++) {
         if (!isRecord(row[col]) || row[col].hasWire !== true) {
-          errors.push(`Rung '${String(rung.id)}' branch '${String(branch.id)}' must be wired across row ${rowIndex}`);
+          errors.push(`${rungPlace(rung, rowIndex, col)}: the path of the branch has no wire here`, cellElement(rungKey, rowIndex, col));
           break;
         }
       }
@@ -906,16 +925,18 @@ function validateGridPowerPath(rung: UnknownRecord, errors: Problems, rungKey: s
   if (Array.isArray(primaryRow)) {
     for (let col = 0; col <= requiredEnd; col++) {
       if (!isRecord(primaryRow[col]) || primaryRow[col].hasWire !== true)
-        errors.push(`Rung '${String(rung.id)}' row 0 must be wired continuously through column ${col}`);
+        errors.push(`${rungPlace(rung, 0, col)}: the first row has no wire here`, cellElement(rungKey, 0, col));
     }
   }
   for (let rowIndex = 1; rowIndex < grid.length; rowIndex++) {
     const row = grid[rowIndex];
     if (!Array.isArray(row)) continue;
     row.forEach((cell, colIndex) => {
-      if (isRecord(cell) && (cell.hasWire === true || cell.element !== null) && !branchAt(rowIndex, colIndex))
+      // an element that no wire reaches is one problem, and it is already said
+      if (!isRecord(cell) || isRecord(cell.element)) return;
+      if ((cell.hasWire === true || cell.element !== null) && !branchAt(rowIndex, colIndex))
         errors.push(
-          `Rung '${String(rung.id)}' row ${rowIndex} has orphaned wiring at column ${colIndex}`,
+          `${rungPlace(rung, rowIndex, colIndex)}: this cell is on no branch, so it must have no wire and no element`,
           cellElement(rungKey, rowIndex, colIndex),
         );
     });
@@ -927,11 +948,7 @@ function validateGridPowerPath(rung: UnknownRecord, errors: Problems, rungKey: s
       rail: true,
       join: (values: boolean[]) => values.some(Boolean),
       element: (_element, _row, _col, power) => power,
-      unpowered: (what, row, col) =>
-        errors.push(
-          `Rung '${String(rung.id)}' ${what}`,
-          row === undefined || col === undefined ? undefined : cellElement(rungKey, row, col),
-        ),
+      unpowered: (what, row, col) => errors.push(unpoweredMessage(rung, what, row, col), cellElement(rungKey, row, col)),
     });
   }
 }

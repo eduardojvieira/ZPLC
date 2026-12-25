@@ -76,7 +76,7 @@ export async function placeContact(app: App, rung: number, key: 'C' | 'N' | 'O',
 
 /**
  * Opens the Element properties panel of the block just placed (the cursor and the focus are on it) with Enter, sets its pins and
- * saves the panel.
+ * closes the panel.
  */
 export async function setPins(app: App, instance: string, pins: Record<string, string>): Promise<void> {
   await app.press('Enter');
@@ -95,12 +95,8 @@ export async function setPins(app: App, instance: string, pins: Record<string, s
       async () => (await app.eval<string>(`document.querySelector(${JSON.stringify(field)}).value`)) === value || undefined,
     );
   }
-  // the Save button of the panel, not the Save of the toolbar
-  await app.click(
-    `[...document.querySelector(${JSON.stringify(INSTANCE_FIELD)}).closest('.zplc-visual-node').querySelectorAll('button')]` +
-      `.find((b) => b.textContent.trim() === 'Save')`,
-    'the Save button of Element properties',
-  );
+  // what is typed is in the diagram already: Enter in a field closes the panel (R4-05)
+  await app.press('Enter');
   await app.until('the Element properties panel to close', async () => !(await app.visible(css(INSTANCE_FIELD))) || undefined);
 }
 
@@ -173,7 +169,8 @@ export const journeysLdBlockPanel: Journey[] = [
       await placeContact(app, 2, 'C', 'TON_1.Q');
       await cursorAt(app, 2, 1);
       await placeBlock(app, 2, 'CTU', 'CTU_1');
-      await setPins(app, 'CTU_1', { 'Input PV (INT)': '3' });
+      // it counts while the two rows are added to Watch: on a loaded machine that takes longer than a few pulses
+      await setPins(app, 'CTU_1', { 'Input PV (INT)': '24' });
       await saveBuildRun(app, 'CTU');
       await watch(app, 'CTU_1.Q');
       await watch(app, 'CTU_1.CV');
@@ -182,9 +179,9 @@ export const journeysLdBlockPanel: Journey[] = [
         async () => (Number(await watchValue(app, 'CTU_1.CV')) >= 1 && (await watchValue(app, 'CTU_1.Q')) === 'FALSE') || undefined,
         15_000,
       );
-      await app.until('CTU_1.Q to turn TRUE at PV', async () => (await watchValue(app, 'CTU_1.Q')) === 'TRUE' || undefined, 15_000);
+      await app.until('CTU_1.Q to turn TRUE at PV', async () => (await watchValue(app, 'CTU_1.Q')) === 'TRUE' || undefined, 45_000);
       const cv = await watchValue(app, 'CTU_1.CV');
-      assert(Number(cv) >= 3, `CTU_1.Q is TRUE with CV ${cv}.`);
+      assert(Number(cv) >= 24, `CTU_1.Q is TRUE with CV ${cv}.`);
     },
   },
   {
@@ -195,7 +192,8 @@ export const journeysLdBlockPanel: Journey[] = [
     partly: [],
     run: async (app, { root }) => {
       await createNewLadderProject(app, root, 'ld-ctud');
-      await pulseRung(app, 'T#3s');
+      // it runs while three rows are added to Watch: on a loaded machine that takes longer than three seconds
+      await pulseRung(app, 'T#12s');
       await addRung(app, 2);
       await placeContact(app, 2, 'C', 'TON_1.Q');
       await cursorAt(app, 2, 1);
@@ -215,7 +213,7 @@ export const journeysLdBlockPanel: Journey[] = [
       await cursorAt(app, 4, 1);
       await placeBlock(app, 4, 'TON', 'TON_3');
       await saveBuildRun(app, 'CTUD');
-      // QD is TRUE while CV is 0, the first three seconds
+      // QD is TRUE while CV is 0, until the first pulse
       await watch(app, 'TON_2.Q');
       await watch(app, 'TON_3.Q');
       await watch(app, 'CTUD_1.CV');
@@ -227,7 +225,7 @@ export const journeysLdBlockPanel: Journey[] = [
       await app.until(
         'CTUD_1 to count up to PV: the contact on QU passes power (TON_3.Q TRUE) and the one on QD does not (TON_2.Q FALSE)',
         async () => ((await watchValue(app, 'TON_3.Q')) === 'TRUE' && (await watchValue(app, 'TON_2.Q')) === 'FALSE') || undefined,
-        20_000,
+        45_000,
       );
       const cv = await watchValue(app, 'CTUD_1.CV');
       assert(Number(cv) >= 2, `QU is TRUE with CV ${cv}.`);

@@ -25,6 +25,16 @@
         "comment": "The box of the grant has been seen in the zone"
       },
       {
+        "name": "Passed",
+        "type": "BOOL",
+        "comment": "The box of the grant is past its blade"
+      },
+      {
+        "name": "PassT",
+        "type": "TON",
+        "comment": "Times one second after the box of the grant leaves its sensor"
+      },
+      {
         "name": "LoadedA",
         "type": "CTU",
         "comment": "Counts the boxes loaded on feeder A"

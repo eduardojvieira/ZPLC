@@ -800,6 +800,29 @@ static void test_a_damaged_transfer_is_detected(void) {
   CHECK(transferred == 0U, "and none passes the CRC-32 that the transfer announced");
 }
 
+/* The compiler of 2.0.x writes BUILD last and the later one writes it first: the loader takes both, and reads the same program. */
+static void test_the_build_segment_may_come_first(void) {
+  static uint8_t last[256];
+  static uint8_t first[256];
+  const size_t length = make_real_program(last, OP_HALT);
+  const size_t bodies = ZPLC_FILE_HEADER_SIZE + 3U * ZPLC_SEGMENT_ENTRY_SIZE;
+  const size_t rest = length - ZPLC_BUILD_ENTRY_SIZE - bodies;
+  zplc_program_view_t a;
+  zplc_program_view_t b;
+
+  memcpy(first, last, ZPLC_FILE_HEADER_SIZE);
+  memcpy(first + 32U, last + 48U, ZPLC_SEGMENT_ENTRY_SIZE);
+  memcpy(first + 40U, last + 32U, 2U * ZPLC_SEGMENT_ENTRY_SIZE);
+  memcpy(first + bodies, last + bodies + rest, ZPLC_BUILD_ENTRY_SIZE);
+  memcpy(first + bodies + ZPLC_BUILD_ENTRY_SIZE, last + bodies, rest);
+  refresh_crc(first, length);
+  CHECK(zplc_loader_verify(last, length, workspace, sizeof(workspace), &a) == ZPLC_LOADER_OK, "BUILD last is accepted");
+  CHECK(zplc_loader_verify(first, length, workspace, sizeof(workspace), &b) == ZPLC_LOADER_OK, "BUILD first is accepted");
+  CHECK(a.build_id == b.build_id && a.code_size == b.code_size && memcmp(a.code, b.code, a.code_size) == 0 &&
+            a.task_count == b.task_count && memcmp(a.tasks, b.tasks, ZPLC_TASK_DEF_SIZE) == 0,
+        "and it is the same program");
+}
+
 /* RT-023: the declared safe values travel in a SAFE segment of entries
  * {offset u16, bit u8, value u8}. `entries` are written once per segment,
  * `segments` times. */
@@ -948,6 +971,7 @@ int main(void) {
   test_declared_call_depth();
   test_build_identity();
   test_a_damaged_transfer_is_detected();
+  test_the_build_segment_may_come_first();
   test_declared_safe_values();
   if (failures != 0)
     return 1;

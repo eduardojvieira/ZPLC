@@ -1,12 +1,12 @@
 {
   "note": "What firmware/app on native_sim (Pico channel map) answers to linkQuestions.ts, not a physical board.",
   "programs": {
-    "good": "5a504c430100000000000000ffb0df4a3400000014000000030003000600000001000000340000002000000010000000400000000400000090030080ff3f920e00400184ff3f810020a4400120850020810020a440022085002040011040003480001040fe3031840010110100000001102700000300040001000000fe587590",
-    "faulty": "5a504c4301000000000000004cb8affc1900000014000000030003000600000001000000190000002000000010000000400000000400000090030080ff3f920e00400184ff3f4005810220a42385002001000000011027000003000200010000000c3dec06",
+    "good": "5a504c430100000000000000132a218034000000140000000300030006000000400000000400000001000000340000002000000010000000fe58759090030080ff3f920e00400184ff3f810020a4400120850020810020a440022085002040011040003480001040fe3031840010110100000001102700000300040001000000",
+    "faulty": "5a504c430100000000000000602010e0190000001400000003000300060000004000000004000000010000001900000020000000100000000c3dec0690030080ff3f920e00400184ff3f4005810220a4238500200100000001102700000300020001000000",
     "breakpoint": 24
   },
   "answers": {
-    "hello": "{\"transport\":\"SERIAL\",\"maxPayload\":288,\"capabilities\":4351,\"keyProvisioned\":false,\"idleTimeoutS\":30,\"signatureRequired\":false}",
+    "hello": "{\"transport\":\"SERIAL\",\"maxPayload\":288,\"capabilities\":12543,\"keyProvisioned\":false,\"idleTimeoutS\":30,\"signatureRequired\":false}",
     "identity": "{\"abi_major\":1,\"abi_minor\":0,\"draft_counter\":6,\"io_hash\":3530659518,\"io_input_bytes\":18,\"io_output_bytes\":1,\"io_channels\":14,\"code_size_max\":24576,\"work_size\":8192,\"retain_size\":4096,\"ipi_size\":4096,\"opi_size\":4096,\"board\":\"native_sim\",\"board_profile\":\"native_sim/native/64\",\"io_board_id\":\"rpi-pico-rp2040\"}",
     "status, blank": "{\"state\":0,\"fault\":0,\"program_loaded\":0,\"forces\":0,\"program_size\":0,\"program_generation\":0}",
     "run with no program": "REFUSED STATE",
@@ -19,7 +19,7 @@
     "remove a breakpoint with no program": "REFUSED STATE",
     "deploy": "done",
     "status, loaded": "{\"state\":0,\"fault\":0,\"program_loaded\":1,\"forces\":0,\"program_size\":128,\"program_generation\":1}",
-    "program info": "{\"loaded\":1,\"size\":128,\"crc32\":1212868666,\"generation\":1}",
+    "program info": "{\"loaded\":1,\"size\":128,\"crc32\":1774833250,\"generation\":1}",
     "step when stopped": "{\"state\":2} | EVT_STATUS 2",
     "resume when stopped": "{\"state\":1} | EVT_STATUS 1",
     "run": "REFUSED STATE",

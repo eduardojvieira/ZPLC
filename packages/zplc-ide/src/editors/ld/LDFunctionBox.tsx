@@ -47,6 +47,8 @@ export interface LDFunctionBoxProps {
   pins?: Readonly<Record<string, Reading>>;
   onClick?: () => void;
   onDragStart?: (element: LDElementModel) => void;
+  /** The rung it is dragged from: its id is of that rung alone. */
+  rungId?: string;
   draggable?: boolean;
 }
 
@@ -64,6 +66,7 @@ export default function LDFunctionBox({
   pins: live,
   onClick,
   onDragStart,
+  rungId,
   draggable = false,
 }: LDFunctionBoxProps) {
   const operands = element.operands ?? [];
@@ -181,7 +184,7 @@ export default function LDFunctionBox({
             if (!draggable) return;
             event.dataTransfer.setData(
               'application/zplc-ld-element',
-              JSON.stringify({ type: element.type, isMove: true, elementId: element.id, fromRow: element.row, fromCol: element.col }),
+              JSON.stringify({ type: element.type, isMove: true, fromRung: rungId, fromRow: element.row, fromCol: element.col }),
             );
             event.dataTransfer.effectAllowed = 'move';
             event.dataTransfer.setDragImage(event.currentTarget, CELL_WIDTH / 2, CELL_HEIGHT / 2);

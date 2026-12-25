@@ -12,14 +12,30 @@ Un archivo de escalera es un modelo de peldaños, no texto. La compilación lo v
 ## Armar un peldaño
 
 1. Abra un archivo de escalera del proyecto, o cree uno con **Nuevo archivo**. Un proyecto nuevo también puede empezar con un programa en escalera.
-2. Declare las variables que usa el peldaño en la tabla de variables del archivo, con su tipo y, para una entrada o salida física, su dirección (`%IX0.0`, `%QX0.0`; vea la [tabla de direcciones](../reference/language-ld.md#direccionamiento-de-es)).
+2. Declare las variables que usa el peldaño en la tabla encima del diagrama, con su tipo y, para una entrada o salida física, su dirección (`%IX0.0`, `%QX0.0`; vea la [tabla de direcciones](../reference/language-ld.md#direccionamiento-de-es)). [Declarar las variables](#declarar-las-variables) dice cómo; también puede declarar cada una cuando un contacto o una bobina la pide.
 3. Elija **Agregar peldaño**. El cursor es un marco azul sobre una celda del peldaño.
 4. Ponga un contacto a la izquierda y una bobina a la derecha. Pulse un elemento de la caja de herramientas para insertarlo en el cursor, arrástrelo a la cuadrícula o use las teclas: `C` inserta un contacto, `N` un contacto invertido y `O` una bobina; `Insert` o `I` abre la paleta como una lista de búsqueda.
-5. Pulse `F2` sobre un elemento para asociarle una variable de los símbolos declarados. Un contacto o una bobina soltados desde la caja de herramientas muestran `???` hasta que se asocian.
-6. Use **Agregar una rama paralela** para dar al peldaño un segundo camino, y **Subir el peldaño**, **Bajar el peldaño** y **Eliminar el peldaño** para ordenar los peldaños.
+5. Pulse `F2` sobre un elemento para enlazarlo a una variable declarada, o a una nueva que la lista declara. Un contacto o una bobina soltados desde la caja de herramientas muestran `???` hasta que se enlazan.
+6. Para dar a la energía un segundo camino alrededor de un contacto, seleccione el contacto y pulse **Agregar una rama paralela** en el peldaño, la tecla `B` o **Rama** en la caja de herramientas. El camino nuevo queda unido a ambos lados del contacto y el cursor espera en él el elemento siguiente. `Alt+Derecha` ensancha la rama sobre la columna siguiente, y `Mayús+B` la quita con lo que hay en su camino. Use **Subir el peldaño**, **Bajar el peldaño** y **Eliminar el peldaño** para ordenar los peldaños.
 7. Compile el proyecto (`Ctrl+B`) y lea la pestaña Problemas. Un problema nombra el peldaño y la celda a los que se refiere, y al activarlo se selecciona ese elemento.
 
 Cada acción también se puede hacer con el teclado; la [referencia de teclado](../reference/visual-editor-keyboard.md) lista las teclas.
+
+## Declarar las variables
+
+Las variables del programa están en un panel encima del diagrama. El botón **Variables** lo abre y lo cierra, y también la tecla `D`; en un programa que no declara nada está abierto.
+
+- **Agregar variable** crea una fila con un nombre para reemplazar. Cada celda se aplica con Enter o al salir de ella, y Escape devuelve el valor anterior. Cada cambio es un paso de deshacer.
+- La **sección** es Entrada, Salida o Local. El **tipo** es uno de los elementales, un bloque de función de la biblioteca o un tipo que el proyecto declara.
+- La **dirección** sigue a la sección: una Entrada lleva una dirección `%I`, una Salida una `%Q` y una Local una `%M`. Para escribir una salida física, cambie la sección a Salida y después escriba la dirección.
+- Solo una Local lleva **valor inicial**; un bloque de función no lleva dirección ni valor inicial.
+- La compilación juzga cada cambio antes de que el programa lo tome. Un nombre, un tipo, una dirección o un valor que ella rechazaría no se toma, y el panel dice cuál es y por qué. Una salida en la dirección de una entrada, o una entrada en la dirección de una salida, tampoco se toma. Dos variables que escriben la misma salida, y una dirección de otro tamaño que el tipo, se toman, y el panel lo advierte.
+- Un nombre nuevo se cambia también en el diagrama. Los miembros de otros bloques, el texto entre comillas y los comentarios con la misma palabra quedan como están. El mapa de planta, las pruebas y la tabla de observación nombran la variable por su cuenta: cámbiela también allí.
+- Al eliminar una variable que el diagrama usa, primero se dice en cuántos lugares. Esos lugares conservan el nombre, y la compilación los rechaza hasta que usted la declare de nuevo o los cambie.
+
+También puede declarar mientras dibuja. Cuando un contacto, una bobina o un operando pide su variable, escriba un nombre nuevo y elija **Declarar _Start_ como BOOL**: el nombre se declara como Local, con el tipo del lugar que lo pide, y se enlaza en el mismo paso de deshacer. Un nombre declarado que empieza con lo que usted escribió queda primero en la lista.
+
+Las variables globales que declaran los archivos de texto estructurado del proyecto están en la misma lista. Un contacto o un operando lee cualquiera de ellas; una bobina o una salida no escribe una `VAR_GLOBAL CONSTANT`. La instancia de un bloque de función es siempre una variable del programa.
 
 Una variable `BYTE`, `WORD`, `DWORD` o `LWORD` admite un valor inicial comprobado frente a su tipo: un entero decimal no negativo, un literal con base 2, 8 o 16 (con separadores `_` opcionales, como `16#FF`), o un literal con el prefijo del mismo tipo (como `BYTE#16#FF` o `LWORD#16#FFFF_FFFF`), dentro del rango del tipo (0 a 255 para `BYTE`, 65535 para `WORD`, 4294967295 para `DWORD` y 18446744073709551615 para `LWORD`). Se rechazan al compilar los valores negativos, los valores por encima del máximo, los literales con el prefijo de otro tipo, las bases no admitidas y los valores no enteros.
 
@@ -43,7 +59,7 @@ Lea un peldaño desde el riel izquierdo hacia el derecho. Los contactos en serie
 
 Un bloque de función colocado en un peldaño recibe la energía del peldaño por su entrada predeterminada (`IN` en `TON`, `TOF` y `TP`; `CLK` en `R_TRIG` y `F_TRIG`; `CU` en `CTU` y `CTUD`; `CD` en `CTD`; `S1` en `SR`; `S` en `RS`; `EN` en los bloques de comunicación) siempre que esa entrada no tenga un valor asignado y ninguna otra entrada sea `CONNECTED`.
 
-En el panel **Propiedades del elemento**, se pueden editar todos los pines de entrada y salida del bloque de función seleccionado (incluidos los bloques de función del proyecto):
+En el panel **Propiedades del elemento**, se pueden editar todos los pines de entrada y salida del bloque de función seleccionado (incluidos los bloques de función del proyecto). Lo que escribe queda en el diagrama al momento, así que guardar, compilar y ejecutar lo usan, y **Deshacer** lo quita:
 
 - En cada pin de entrada, puede dejarlo vacío (la entrada predeterminada toma la energía del peldaño), escribir `CONNECTED` en una entrada `BOOL` para alimentarla desde el peldaño, o escribir un literal o una variable declarada. Al vaciar un campo, el valor se elimina. Un temporizador con `PT` vacío funciona con `T#0s`, así que fije el tiempo antes de ejecutarlo.
 - En cada pin de salida, puede escribir una variable declarada para guardar esa salida (`Q`, `ET`, `QU`, `QD`, `CV`, etc.).
@@ -97,14 +113,16 @@ Los pines de operandos de los primeros quince bloques son `IN1` e `IN2` para las
 
 ## Errores comunes
 
-| Error                                           | Qué ocurre                                                   | Qué hacer                                                                                                     |
-| ----------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| Dos bobinas gobiernan la misma salida           | La compilación lo rechaza con `Multiple writers target ...`. | Combine las condiciones en un peldaño, o use una bobina de activación y una de desactivación en dos peldaños. |
-| Una caja y una bobina escriben una variable     | La compilación lo rechaza y nombra ambos elementos.          | Dé a la caja su propia variable de salida y léala con un contacto.                                            |
-| `DIV` o `MOD` con un divisor que puede ser cero | La VM entra en falla y las salidas se borran.                | Ponga en serie, antes de la caja, un `NE` con el divisor y 0.                                                 |
-| Una caja con un operando o una salida vacíos    | La compilación informa de la caja por peldaño y celda.       | Pulse `F2` sobre la caja y asocie cada ranura.                                                                |
-| Un contacto o una bobina siguen mostrando `???` | No están asociados a una variable.                           | Pulse `F2` y elija un símbolo declarado.                                                                      |
-| Un salto o una etiqueta                         | La compilación lo rechaza con un mensaje.                    | Use una rama, o mueva la lógica a un programa de texto estructurado.                                          |
+| Error                                                      | Qué ocurre                                                                                                                                                                                                                | Qué hacer                                                                                                     |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Dos bobinas gobiernan la misma salida                      | La compilación lo rechaza con `Multiple writers target ...`.                                                                                                                                                              | Combine las condiciones en un peldaño, o use una bobina de activación y una de desactivación en dos peldaños. |
+| Una caja y una bobina escriben una variable                | La compilación lo rechaza y nombra ambos elementos.                                                                                                                                                                       | Dé a la caja su propia variable de salida y léala con un contacto.                                            |
+| `DIV` o `MOD` con un divisor que puede ser cero            | La VM entra en falla y las salidas se borran.                                                                                                                                                                             | Ponga en serie, antes de la caja, un `NE` con el divisor y 0.                                                 |
+| Una caja con un operando o una salida vacíos               | La compilación informa de la caja por peldaño y celda.                                                                                                                                                                    | Pulse `F2` sobre la caja y enlace cada ranura.                                                                |
+| Un contacto o una bobina siguen mostrando `???`            | No están enlazados a una variable.                                                                                                                                                                                        | Pulse `F2` y elija un símbolo declarado.                                                                      |
+| Un archivo antiguo tiene un elemento en una fila sin cable | Un aviso sobre el peldaño nombra la celda, y la compilación lo rechaza. ZPLC 2.0.1 pudo ignorar un contacto en ese lugar, aunque lo siguiera una bobina o un bloque. Una bobina o un bloque en ese lugar sí se ejecutaba. | Verifique qué debe hacer el peldaño. Después mueva el elemento a un cable, o elimínelo.                       |
+| Un camino de una rama es solo un cable                     | Los contactos de los otros caminos no tienen efecto, y un aviso sobre el peldaño lo dice.                                                                                                                                 | Ponga un elemento en ese cable, o quite la rama.                                                              |
+| Un salto o una etiqueta                                    | La compilación lo rechaza con un mensaje.                                                                                                                                                                                 | Use una rama, o mueva la lógica a un programa de texto estructurado.                                          |
 
 ## Verla en ejecución
 

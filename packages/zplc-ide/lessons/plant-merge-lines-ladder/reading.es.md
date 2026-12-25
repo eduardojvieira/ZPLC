@@ -80,6 +80,7 @@ Aquí el operador de la báscula da `WeighDone` para terminar una concesión, y 
 - Omitir el contacto normalmente cerrado de la concesión de mayor prioridad en el segundo peldaño de concesión. Ambas bobinas de activación se disparan en el mismo ciclo de escaneo cuando ambas líneas esperan, abriendo ambos topes a la vez.
 - Usar una bobina normal para una concesión. Junto a las bobinas de borrado no compila; sin ellas, el propio contacto normalmente cerrado de la concesión la apaga en el siguiente ciclo de escaneo, el tope retráctil parpadea y ninguna caja pasa.
 - Borrar una concesión en cuanto `Zone` está en FALSE. `Zone` ya es FALSE cuando se da la concesión, así que la concesión termina en el mismo ciclo de escaneo, el tope retráctil nunca se abre y las cajas esperan detrás de él.
+- Dejar un tope retráctil abajo hasta que termina la concesión. La concesión dura hasta que la caja sale de `Zone`, y para entonces la caja siguiente de ese alimentador ya llegó al tope abierto y la sigue hasta la fusión. La parte trasera de una caja pasa el tope medio segundo después de dejar el sensor, y la caja siguiente tarda unos dos segundos en llegar, así que cierre el tope un segundo después de que el sensor se apague.
 
 > [!NOTE]
 > Un enclavamiento en diagrama de escalera evita que la secuencia simulada abra ambos topes juntos; no es una función de seguridad para una máquina real.
@@ -104,4 +105,4 @@ options:
 
 ## Qué hará en la práctica
 
-El proyecto inicial en `src/MergeLines.ld.json` declara todas las variables locales, contadores, entradas y salidas sin peldaños. El escenario acciona el pulsador de inicio a los {{t:200}} ms y comprueba que las seis cajas — tres de cada alimentador — salgan por la cinta de salida sin colisiones y con `Done` encendida a los {{t:40000}} ms. Dibuje los peldaños de carga de los alimentadores, los enclavamientos de concesión por prioridad y los enclavamientos de los topes, guarde el archivo y pulse {{ui:learn.check}}.
+El proyecto inicial en `src/MergeLines.ld.json` declara todas las variables locales, contadores, entradas y salidas sin peldaños. El escenario acciona el pulsador de inicio a los {{t:200}} ms y comprueba que las seis cajas — tres de cada alimentador — salgan por la cinta de salida sin colisiones y con `Done` encendida a los {{t:50000}} ms. Dibuje los peldaños de carga de los alimentadores, los enclavamientos de concesión por prioridad y los enclavamientos de los topes, guarde el archivo y pulse {{ui:learn.check}}.

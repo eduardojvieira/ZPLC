@@ -80,6 +80,7 @@ Here the scale operator gives `WeighDone` to end a grant, and the outputs are ac
 - Omitting the normally closed contact of the higher-priority grant on the second grant rung. Both set coils fire on the same scan when both lines wait, opening both blades together.
 - Using a normal coil for a grant. Next to the reset coils it does not compile; without them, the grant's own normally closed contact switches it off on the next scan, the blade flickers and no box gets through.
 - Clearing a grant as soon as `Zone` is FALSE. `Zone` is already FALSE when the grant is given, so the grant ends on the same scan, the blade never opens and the boxes wait behind it.
+- Leaving a blade down until the grant ends. The grant lasts until the box has left `Zone`, and by then the next box of that feeder has reached the open blade and follows it into the merge. The back of a box is past the blade half a second after it leaves the sensor, and the next box needs about two seconds to arrive, so close the blade one second after the sensor goes dark.
 
 > [!NOTE]
 > A Ladder interlock keeps the simulated sequence from opening both blades together; it is not a safety function for a real machine.
@@ -104,4 +105,4 @@ options:
 
 ## What you will do in the practice
 
-The starting diagram in `src/MergeLines.ld.json` declares all local variables, counters, inputs and outputs with no rungs. The scenario presses the start button at {{t:200}} ms and checks that all six boxes — three from each feeder — leave the outfeed with no collisions and with `Done` on at {{t:40000}} ms. Draw the feeder loading, priority grant latches and blade interlock rungs, save the file and press {{ui:learn.check}}.
+The starting diagram in `src/MergeLines.ld.json` declares all local variables, counters, inputs and outputs with no rungs. The scenario presses the start button at {{t:200}} ms and checks that all six boxes — three from each feeder — leave the outfeed with no collisions and with `Done` on at {{t:50000}} ms. Draw the feeder loading, priority grant latches and blade interlock rungs, save the file and press {{ui:learn.check}}.

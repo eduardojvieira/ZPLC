@@ -274,6 +274,9 @@ export interface IDebugAdapter {
    */
   loadProgram(bytecode: Uint8Array, options?: LoadProgramOptions): Promise<void>;
 
+  /** The program that is loaded on a board, which a start would run, or null when its firmware does not say. */
+  heldProgram?(): Promise<{ loaded: boolean; size: number; crc32: number } | null>;
+
   // =========================================================================
   // Execution Control
   // =========================================================================

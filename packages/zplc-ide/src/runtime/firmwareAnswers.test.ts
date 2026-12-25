@@ -9,11 +9,12 @@ import { parseDeviceTraceChunk, parseDeviceTraceStatus } from './deviceTrace';
 import { parseDeviceHandshake } from './deviceHandshake';
 import { deriveHardwareDebugState } from './debugStatus';
 import { buildProvisioningCommands } from './provisioningCommands';
+import { receivedFor, type SerialConnection } from '../uploader/webserial';
 import { SerialAdapter } from './serialAdapter';
 import { parseForcedValues, parseStatusInfo } from './serialResponses';
 
-/** A port whose device answers each typed line with `answer(line)`; undefined is silence. */
-function portOf(answer: (line: string) => string | undefined) {
+/** A port whose device answers each typed line with `answer(line)`; undefined is silence, and `later` can say something in its own time. */
+function portOf(answer: (line: string) => string | undefined, later?: (line: string, push: (text: string) => void) => void) {
   const typed: string[] = [];
   let push: (text: string) => void = () => undefined;
   const port = {
@@ -27,6 +28,7 @@ function portOf(answer: (line: string) => string | undefined) {
           typed.push(line);
           const text = answer(line);
           if (text !== undefined) push(text);
+          later?.(line, (said) => push(said));
         }
       },
     }),
@@ -170,6 +172,57 @@ describe('what the firmware answers is what ZPLC reads', () => {
     blank.disableAutoPolling = true;
     await blank.connect();
     await expect(blank.start()).rejects.toThrow('ERROR: Scheduler start failed (-2)');
+  });
+});
+
+describe('COM-029 an answer that comes after ZPLC gave up on it', () => {
+  /** A board that is busy when `late` is typed: it keeps what comes after it and answers everything in order, `afterMs` later. */
+  function busyBoard(late: string, afterMs: number) {
+    let busy: Promise<void> = Promise.resolve();
+    const said: Record<string, string> = {
+      'zplc status --json': firmwareAnswer('status running'),
+      'zplc mqtt status --json': firmwareAnswer('mqtt status'),
+      'zplc stop': firmwareAnswer('stop'),
+    };
+    let first = true;
+    return portOf(
+      () => undefined,
+      (line, push) => {
+        const answer = said[line];
+        if (answer === undefined) return;
+        const slow = line === late && !first;
+        if (line === late) first = false; // the handshake of the connection is answered at once
+        busy = busy.then(() => (slow ? new Promise((resolve) => setTimeout(resolve, afterMs)) : undefined)).then(() => push(answer));
+      },
+    );
+  }
+  async function slowStatus() {
+    busyBoard('zplc status --json', 400);
+    const adapter = new SerialAdapter();
+    adapter.disableAutoPolling = true;
+    await adapter.connect();
+    await expect(adapter.getStatus(100)).rejects.toThrow('timeout');
+    return adapter;
+  }
+
+  it('is not taken for the answer of the next question', async () => {
+    const adapter = await slowStatus();
+    expect(await adapter.getMqttStatus()).toEqual(firmwareJson('mqtt status') as never);
+    expect((await adapter.getStatus()).state).toBe('running');
+    expect(await adapter.getMqttStatus()).toEqual(firmwareJson('mqtt status') as never);
+  });
+
+  it('is told apart by the echo of the command, also of one that the shell wraps', () => {
+    const [late, own] = [firmwareAnswer('stop'), firmwareAnswer('reset')];
+    const waiting = { _rxBuffer: late, gaveUp: true } as SerialConnection;
+    expect(receivedFor(waiting, 'zplc reset')).toBe('');
+    expect(receivedFor({ ...waiting, gaveUp: false }, 'zplc reset')).toBe(late); // nothing is owed: what came is the answer
+    waiting._rxBuffer = late + own;
+    expect(receivedFor(waiting, 'zplc reset')).toBe(own.slice('zplc reset'.length));
+    expect(receivedFor({ ...waiting, _rxBuffer: 'zplc dbg peek 0x2000 16\r\nMemory' }, 'zplc dbg peek 0x2000 1')).toBe('');
+    const wrapped = firmwareAnswer('link hello').replace('0100', '01\r\n00');
+    const command = firmwareAnswer('link hello').split('\r\n')[0]!;
+    expect(receivedFor({ ...waiting, _rxBuffer: late + wrapped }, command)).toContain('ZF:');
   });
 });
 

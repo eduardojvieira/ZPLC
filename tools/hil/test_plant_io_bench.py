@@ -92,6 +92,7 @@ class FakeBoard(ShellDevice):
         self.fails, self.seen = {}, {}  # what happens at the nth message of a name: "gone", "silent", "late" or "ctrl-c"
         self.away = 0  # how many times the port cannot be opened after it went away
         self.generation, self.last_frame, self.last_request, self.cut = 1, 0.0, 0.0, "port"
+        self.capabilities = bench.CAP_PLANT | bench.CAP_PROGRAM_IDENTITY
         # the board's own clock (`uptime_ms` of `zplc sys info --json`); a board powered by the cable restarts when it comes back
         self.powered_by_usb, self.booted, self.mirror_at_pull = powered_by_usb, self.clock() - 120.0, None
 
@@ -175,7 +176,7 @@ class FakeBoard(ShellDevice):
         if name in ("PLANT_ENTER", "PLANT_FRAME"):
             self.last_frame = self.clock()
         if name == "HELLO":
-            return [self.reply(frame, 0, struct.pack("<BBHIBBHB", 1, 1, 512, 1 << 12, 0, 0, 30, 0))]
+            return [self.reply(frame, 0, struct.pack("<BBHIBBHB", 1, 1, 512, self.capabilities, 0, 0, 30, 0))]
         if name == "SESSION_OPEN":
             return [self.reply(frame, 0, struct.pack("<IHB", 7, 30, 0))]
         if name == "EVENTS_SET":
@@ -424,6 +425,13 @@ class RunTests(BenchCase):
         code, _, _ = self.run_bench(device)
         self.assertEqual(code, 1)
         self.assertEqual(self.evidence()["measurements"]["timeouts"], 1)
+
+    def test_a_firmware_that_does_not_say_which_program_is_loaded_stops_the_run(self):
+        device = FakeBoard()
+        device.capabilities = bench.CAP_PLANT
+        code, _, _ = self.run_bench(device)
+        self.assertEqual(code, 1)
+        self.assertIn("PROGRAM_IDENTITY", self.evidence()["run"]["stopped_by"])
 
     def test_a_program_other_than_the_one_given_stops_the_run(self):
         for name, other in (("size", container(b"another program")), ("CRC-32", container(b"Echo-program-bytes"))):

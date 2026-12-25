@@ -24,7 +24,7 @@ import { bytesToHex, bytesToValue, getTypeSize } from './debugAdapter';
 import { LinkError } from './link/deviceLink';
 import { assertMemoryAccess, CONTRACT_REGION_SIZES, MemoryAccessError, outputAddress, type RegionSizes } from './memoryAccess';
 
-import { uploadBytecode } from '../uploader/webserial';
+import { receivedFor, uploadBytecode } from '../uploader/webserial';
 import { parsePeekBytes, groupVariablesForBatchPeek, extractVariableBytes, parseMpeekResponse, buildMpeekArgument } from './peekParser';
 import type { MpeekRequest } from './peekParser';
 import { debugLog } from '../utils/debugLog';
@@ -70,6 +70,11 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
   /** Whether the device says that it holds a program; the text shell does not say it. */
   async holdsProgram(): Promise<boolean> {
     return false;
+  }
+
+  /** The text shell does not say which program it is either. */
+  async heldProgram(): Promise<{ loaded: boolean; size: number; crc32: number } | null> {
+    return null;
   }
 
   // =========================================================================
@@ -197,7 +202,8 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
     let sawMemoryDump = false;
 
     while (Date.now() - startTime < COMMAND_TIMEOUT_MS) {
-      const buffer = this.connection._rxBuffer;
+      if (!this.connection) throw new Error('Connection closed');
+      const buffer = receivedFor(this.connection, command);
       if (buffer !== lastBufferSnapshot) {
         lastBufferSnapshot = buffer;
         lastActivityAt = Date.now();
@@ -243,6 +249,7 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
       await new Promise((r) => setTimeout(r, 25));
     }
 
+    if (this.connection) this.connection.gaveUp = true;
     throw new Error('Command timeout');
   }
 
