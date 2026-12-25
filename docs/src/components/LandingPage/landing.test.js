@@ -183,6 +183,7 @@ describe('the sections', async () => {
   mock.module('@docusaurus/Link', () => ({
     default: ({ to, children, ...rest }) => React.createElement('a', { href: to, ...rest }, children),
   }));
+  mock.module('@docusaurus/Head', () => ({ default: () => null }));
   mock.module('@docusaurus/useBaseUrl', () => ({ default: (path) => path, useBaseUrlUtils: () => ({ withBaseUrl: (path) => path }) }));
   mock.module('@docusaurus/useBrokenLinks', () => ({ default: () => ({ collectAnchor: () => {} }) }));
   mock.module('@docusaurus/useIsBrowser', () => ({ default: () => false }));

@@ -1,3 +1,4 @@
+import Head from '@docusaurus/Head';
 import { useBaseUrlUtils } from '@docusaurus/useBaseUrl';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import useIsBrowser from '@docusaurus/useIsBrowser';
@@ -43,12 +44,27 @@ export function useRun() {
 }
 
 /**
- * Asks for the picture of the look, which the theme has already written on the page, before the style sheet and the scripts arrive. It
- * asks with the usual priority: on a slow line a high one painted the picture no sooner.
+ * The look as the theme is about to write it on the page: from the address, from what the visitor chose before, or from their system.
+ * The script of the theme says it only in the body.
  */
 const ASK_FIRST =
-  "(function(s){var l=document.createElement('link');l.rel='preload';l.as='image';" +
-  "l.href=s[document.documentElement.dataset.theme==='dark'?'dark':'light'];document.head.appendChild(l)})";
+  "(function(s){var t;try{t=new URLSearchParams(location.search).get('docusaurus-theme')||localStorage.getItem('theme')}catch(e){}" +
+  "var l=document.createElement('link');l.rel='preload';l.as='image';" +
+  "l.href=s[t]||s[matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'];document.head.appendChild(l)})";
+
+/**
+ * Asks for the largest picture of the first screen, in the look of the page, with the style sheet and not after it. The script has to be
+ * in the head: one that comes after a style sheet waits for it, and on a slow line that is half a second. Only one picture is asked for
+ * so early, because each of them delays the style sheet, and with it the text.
+ */
+export function AskFirst({ sources }) {
+  if (useIsBrowser()) return null;
+  return (
+    <Head>
+      <script>{`${ASK_FIRST}(${JSON.stringify(sources)})`}</script>
+    </Head>
+  );
+}
 
 /**
  * A capture in the look of the page. Until the scripts arrive the page holds both looks, and the theme hides one with `display: none`:
@@ -57,19 +73,14 @@ const ASK_FIRST =
 export function Capture({ sources, alt, width, height, className, first = false }) {
   const alive = useIsBrowser();
   return (
-    <>
-      {first && !alive && (
-        <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: `${ASK_FIRST}(${JSON.stringify(sources)})` }} />
-      )}
-      <ThemedImage
-        sources={sources}
-        alt={alt}
-        width={width}
-        height={height}
-        className={className}
-        loading={first && alive ? 'eager' : 'lazy'}
-        decoding="async"
-      />
-    </>
+    <ThemedImage
+      sources={sources}
+      alt={alt}
+      width={width}
+      height={height}
+      className={className}
+      loading={first && alive ? 'eager' : 'lazy'}
+      decoding="async"
+    />
   );
 }

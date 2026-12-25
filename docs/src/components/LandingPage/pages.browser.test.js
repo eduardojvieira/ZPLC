@@ -144,9 +144,14 @@ afterAll(async () => {
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Opens a page of the new language and waits until its scripts drive it. */
-async function open(page, width, height, motion) {
+async function open(page, width, height, motion, scheme = 'light') {
   await cdp.command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 600 });
-  await cdp.command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: motion }] });
+  await cdp.command('Emulation.setEmulatedMedia', {
+    features: [
+      { name: 'prefers-reduced-motion', value: motion },
+      { name: 'prefers-color-scheme', value: scheme },
+    ],
+  });
   await cdp.command('Page.navigate', { url: `http://127.0.0.1:${server.port}/ZPLC/xx/${page}` });
   await cdp.evaluate(`(async () => {
     const drawn = () => document.readyState === 'complete' && document.documentElement.dataset.hasHydrated === 'true';
@@ -245,26 +250,38 @@ for (const [width, height] of [
     LIMIT,
   );
 
-for (const [look, other] of [
-  ['light', 'dark'],
-  ['dark', 'light'],
+// the look comes from the address, from what the visitor chose before, or from their system
+for (const [look, other, from, page, stored, scheme] of [
+  ['light', 'dark', 'the address', '?docusaurus-theme=light', '', 'dark'],
+  ['dark', 'light', 'the address', '?docusaurus-theme=dark', '', 'light'],
+  ['light', 'dark', 'a choice made before', '', 'light', 'dark'],
+  ['dark', 'light', 'a choice made before', '', 'dark', 'light'],
+  ['light', 'dark', 'the system', '', '', 'light'],
+  ['dark', 'light', 'the system', '', '', 'dark'],
 ])
   test(
-    `the page in ${look} fetches no picture of the ${other} look, and asks for its own first`,
+    `the page in ${look}, by ${from}, asks for its still before the style sheet and fetches no picture of the ${other} look`,
     async () => {
-      await open(`?docusaurus-theme=${look}`, 390, 844, 'reduce');
+      const choose = (theme) => cdp.evaluate(theme ? `localStorage.setItem('theme', '${theme}')` : `localStorage.removeItem('theme')`);
+      // a page of the site, whose storage it is
+      await open('download/', 390, 844, 'reduce', scheme);
+      await choose(stored);
+      await open(page, 390, 844, 'reduce', scheme);
       await pause(500);
-      const [names, first] = await cdp.evaluate(`(() => {
+      // a script that comes after a style sheet waits for it: what it asks for is asked late
+      const [names, early] = await cdp.evaluate(`(() => {
         const file = (address) => address.split('/').at(-1);
+        const styles = document.querySelector('link[rel=stylesheet]');
+        const before = (link) => link.compareDocumentPosition(styles) & Node.DOCUMENT_POSITION_FOLLOWING;
         const fetched = performance.getEntriesByType('resource').map((entry) => entry.name);
-        const asked = [...document.querySelectorAll('link[rel=preload][href*="/landing/run/"]')];
         return [
           fetched.filter((name) => name.includes('/landing/run/')).map(file),
-          asked.map((link) => file(link.href)),
+          [...document.querySelectorAll('link[rel=preload][href*="/landing/run/"]')].filter(before).map((link) => file(link.href)),
         ];
       })()`);
-      expect([...new Set(names)].sort()).toEqual([`plant-${look}.webp`, `program-${look}-en-0.webp`]);
-      expect(first.sort()).toEqual([`plant-${look}.webp`, `program-${look}-en-0.webp`]);
+      await choose('');
+      expect(names.sort()).toEqual([`plant-${look}.webp`, `program-${look}-en-0.webp`]);
+      expect(early).toEqual([`plant-${look}.webp`]);
     },
     LIMIT,
   );
