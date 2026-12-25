@@ -58,17 +58,29 @@ async function peekByte(memory: ReadableMemory, address: number): Promise<number
  */
 interface WaitingWrite {
   sent: number;
-  /** What the byte can read as until a scan takes `sent`: as before the first write that waits, or as one of those in between. */
-  until: readonly number[];
+  /**
+   * What the byte can read as until a scan takes `sent`: as before the first write that waits, or as one of those in between. Undefined
+   * stands for a value that was not read. Anything else is a force, or another hand, and then the byte is what it reads.
+   */
+  until: readonly (number | undefined)[];
   scan: number;
   /** The scan count at which `sent` has been taken for certain. */
   due: number;
 }
 interface ByteWrites {
   last: Map<number, WaitingWrite>;
+  /** One change of a byte at a time: it reads, then writes. */
   turn: Promise<unknown>;
+  /** The writes that were sent, remembered in the order they were sent. */
+  noted: Promise<unknown>;
 }
 const writesOf = new WeakMap<object, ByteWrites>();
+
+function writesTo(memory: object): ByteWrites {
+  const writes = writesOf.get(memory) ?? { last: new Map(), turn: Promise.resolve(), noted: Promise.resolve() };
+  writesOf.set(memory, writes);
+  return writes;
+}
 
 /**
  * To be called by the adapter when its program starts, stops, resets or is loaded: the writes that waited are done or gone, and the
@@ -79,24 +91,71 @@ export function forgetWrites(memory: object): void {
   if (writes) writes.last = new Map();
 }
 
-/** The scan that a program is at while it is in one of `states`, or null: it is not, or the runtime does not say. */
-async function scanOf(memory: ReadableMemory, ...states: string[]): Promise<number | null> {
+/** The scan that a program is at, or null when nothing waits for one: it neither runs nor is paused, or the runtime does not say. */
+async function scanOf(memory: ReadableMemory): Promise<number | null> {
   const cycles = await memory.getInfo?.().then(
     (info) => info.cycles,
     () => null,
   );
-  return states.includes(memory.state ?? '') && typeof cycles === 'number' ? cycles : null;
+  return (memory.state === 'running' || memory.state === 'paused') && typeof cycles === 'number' ? cycles : null;
 }
 
-/** The byte as it is, and the write to it that still waits for its scan, if there is one: that is what the byte is about to be. */
-async function readByte(memory: ReadableMemory, address: number): Promise<{ byte: number; waiting: WaitingWrite | null }> {
-  const last = writesOf.get(memory)?.last.get(address);
-  // The scan is asked before the byte: a scan that runs between the two shows in the byte. What waited goes on waiting during a pause.
-  const scan = last ? await scanOf(memory, 'running', 'paused') : null;
+/** Whether `last` still waits at this scan, with the byte as it reads. A count that went back is of another run. */
+const stillWaits = (last: WaitingWrite | undefined, scan: number | null, byte: number | undefined): last is WaitingWrite =>
+  last !== undefined &&
+  scan !== null &&
+  scan >= last.scan &&
+  scan < last.due &&
+  (last.until.includes(byte) || last.until.includes(undefined));
+
+/** The byte that the next change is made from: what a write that still waits for its scan is about to give, or what there is. */
+async function readByte(memory: ReadableMemory, address: number): Promise<number> {
+  const writes = writesOf.get(memory);
+  await writes?.noted; // a write under way is seen
+  const last = writes?.last.get(address);
+  // The scan is asked before the byte: a scan that runs between the two shows in the byte.
+  const scan = last ? await scanOf(memory) : null;
   const byte = await peekByte(memory, address);
-  // From the scan it is due, what the byte reads is what there is. A count that went back is of another run.
-  const waits = last && scan !== null && scan >= last.scan && scan < last.due && last.until.includes(byte);
-  return { byte, waiting: waits ? last : null };
+  return stillWaits(last, scan, byte) ? last.sent : byte;
+}
+
+/**
+ * Sends a write of the adapter and remembers it while it may wait for its scan. To be used by the adapter for every write of memory: a
+ * bit is made from the last value of its byte, whoever wrote it.
+ *
+ * A write to an input waits when the program runs. The adapter hears of a pause or a resume after the runtime does, so a write that meets
+ * one may wait whatever the state says: only between two moments without a run was it taken at once, and then nothing is remembered.
+ */
+export function notingWrite(memory: ReadableMemory, address: number, bytes: Uint8Array, send: () => Promise<unknown>): Promise<unknown> {
+  if (getMemoryRegion(address) !== 'ipi') return send();
+  const writes = writesTo(memory);
+  const { last } = writes; // a Reset that comes meanwhile makes a new one, and this write is not remembered
+  const ran = memory.state === 'running';
+  // Asked before the write and not waited for: the write is not held back, and the runtime answers in the order it is asked.
+  const scanBefore = last.size > 0 ? scanOf(memory) : null;
+  const before = ran || last.size > 0 ? memory.peek(address, bytes.length).catch(() => null) : null;
+  const sent = send();
+  sent.catch(() => undefined); // said to the caller below, when its turn to be remembered comes
+  const mine = writes.noted.then(async () => {
+    const scanThen = await scanBefore;
+    const read = await before;
+    await sent; // a write that was refused changes nothing
+    const scan = ran || memory.state === 'running' ? await scanOf(memory) : null;
+    // The scan under way does not take it, the one after it does, unless an earlier write to its bytes is taken there: then the next one.
+    let due = (scan ?? 0) + 2;
+    const cells = Array.from(bytes, (value, index) => {
+      const old = last.get(address + index);
+      const waiting = stillWaits(old, scanThen, read?.[index]) ? old : null;
+      if (waiting) due = Math.max(due, waiting.due + 1);
+      return { value, until: waiting ? [...waiting.until, waiting.sent] : [read?.[index]] };
+    });
+    cells.forEach(({ value, until }, index) => {
+      if (scan === null) last.delete(address + index);
+      else last.set(address + index, { sent: value, until, scan, due });
+    });
+  });
+  writes.noted = mine.catch(() => undefined);
+  return mine;
 }
 
 /** Writes a byte made from the byte that the runtime has, one write at a time. Without that byte nothing is sent. */
@@ -106,31 +165,16 @@ export function changeByte(
   change: (byte: number) => Uint8Array,
   send: (bytes: Uint8Array) => Promise<void>,
 ): Promise<void> {
-  const writes = writesOf.get(memory) ?? { last: new Map(), turn: Promise.resolve() };
-  writesOf.set(memory, writes);
-  const mine = writes.turn.then(async () => {
-    const { last } = writes; // a Reset that comes meanwhile makes a new one, and this write is not remembered
-    const { byte, waiting } = await readByte(memory, address);
-    const bytes = change(waiting?.sent ?? byte);
-    await send(bytes);
-    // Only a write to an input of a running program waits. Any other is taken at once, and the runtime drops those it replaces.
-    const scan = getMemoryRegion(address) === 'ipi' ? await scanOf(memory, 'running') : null;
-    if (scan === null) last.delete(address);
-    else {
-      // The scan under way does not take it, the one after it does, unless another write to the byte is taken there: then the next one.
-      const due = Math.max(scan + 2, waiting ? waiting.due + 1 : 0);
-      last.set(address, { sent: bytes[0]!, until: waiting ? [...waiting.until, waiting.sent] : [byte], scan, due });
-    }
-  });
+  const writes = writesTo(memory);
+  const mine = writes.turn.then(async () => send(change(await readByte(memory, address))));
   writes.turn = mine.catch(() => undefined);
   return mine;
 }
 
 /** The byte that sets one bit and keeps the other seven as the runtime has them now. */
 export async function byteWithBit(memory: ReadableMemory, point: { address: number; bitOffset: number }, on: boolean): Promise<Uint8Array> {
-  await writesOf.get(memory)?.turn; // a write under way is seen
-  const { byte, waiting } = await readByte(memory, point.address);
-  return Uint8Array.of(withBit(waiting?.sent ?? byte, point.bitOffset, on));
+  await writesOf.get(memory)?.turn; // a change under way is seen
+  return Uint8Array.of(withBit(await readByte(memory, point.address), point.bitOffset, on));
 }
 
 /** Two spellings of one variable (`Start`, `Motor.Start`), or two names for one address, are the same point. */

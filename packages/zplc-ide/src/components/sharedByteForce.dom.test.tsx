@@ -406,16 +406,75 @@ describe('A force on one BOOL of a byte that cannot be told or done (IDE-019)', 
       60_000,
     );
 
+    /** The program with a scan every 1500 ms, just after one: the next is far. */
+    const openSlow = async () => {
+      const slow = compileSingleFileWithTask(SOURCE, 'ST', { sourceRef: 'src/main.st', programName: 'Main', intervalMs: 1500 });
+      await open(make);
+      await adapter.stop();
+      await adapter.loadProgram(slow.zplcFile);
+      await adapter.start();
+      const cycles = async () => (await adapter.getInfo()).cycles;
+      await dom.waitFor(async () => expect(await cycles()).toBeGreaterThan(0));
+      return cycles;
+    };
+    /** The byte once every write that waited has had its scan. */
+    const settled = async (cycles: () => Promise<number>) => {
+      const from = await cycles();
+      await dom.waitFor(async () => expect(await cycles()).toBeGreaterThan(from + 2), { timeout: 8_000 });
+      return (await adapter.peek(0, 1))[0];
+    };
+
+    itHere(
+      `a bit whose write goes out just before Pause, or just before Resume, is not lost to the next one, on ${runtime}`,
+      async () => {
+        const cycles = await openSlow();
+        /** Writes a bit and sends the command right behind that write, before its answer. */
+        const writeAnd = async (bit: number, command: () => Promise<void>, first = false) => {
+          const send = adapter.setValue.bind(adapter);
+          let done: Promise<void> | undefined;
+          adapter.setValue = async (address, bytes) => {
+            if (first) done ??= command();
+            const sent = send(address, bytes);
+            done ??= command();
+            return sent;
+          };
+          await api.setValue(0, true, 'BOOL', undefined, bit);
+          adapter.setValue = send;
+          await done;
+        };
+        await writeAnd(0, () => adapter.pause());
+        await api.setValue(0, true, 'BOOL', undefined, 3);
+        expect((await adapter.peek(0, 1))[0]).toBe(0b1001);
+        await writeAnd(1, () => adapter.resume(), true); // this one meets a program that runs again: it waits
+        await api.setValue(0, true, 'BOOL', undefined, 7);
+        expect(await settled(cycles)).toBe(0b1000_1011);
+      },
+      20_000,
+    );
+
+    itHere(
+      `a whole byte written directly is what the next bit is made from, running and paused, on ${runtime}`,
+      async () => {
+        const cycles = await openSlow();
+        await api.setValue(0, true, 'BOOL', undefined, 0);
+        await adapter.pause();
+        await api.setValue(0, 0, 'BYTE');
+        await api.setValue(0, true, 'BOOL', undefined, 3);
+        expect((await adapter.peek(0, 1))[0]).toBe(0b1000); // the runtime dropped what waited
+        await adapter.resume();
+        expect(await settled(cycles)).toBe(0b1000);
+        await api.setValue(0, true, 'BOOL', undefined, 0);
+        await api.setValue(0, 0b110_0000, 'BYTE'); // both wait for their scans
+        await api.setValue(0, true, 'BOOL', undefined, 3);
+        expect(await settled(cycles)).toBe(0b110_1000);
+      },
+      30_000,
+    );
+
     itHere(
       `bits written before a pause and during it are both there, at once and after the program goes on, on ${runtime}`,
       async () => {
-        const slow = compileSingleFileWithTask(SOURCE, 'ST', { sourceRef: 'src/main.st', programName: 'Main', intervalMs: 1500 });
-        await open(make);
-        await adapter.stop();
-        await adapter.loadProgram(slow.zplcFile);
-        await adapter.start();
-        const cycles = async () => (await adapter.getInfo()).cycles;
-        await dom.waitFor(async () => expect(await cycles()).toBeGreaterThan(0)); // the next scan is far
+        const cycles = await openSlow();
         await api.setValue(0, true, 'BOOL', undefined, 0);
         await api.setValue(0, true, 'BOOL', undefined, 1);
         await adapter.pause();
