@@ -487,7 +487,7 @@ describe('WorkbenchShell sidebar widths the person chose (UX-017, UX-023)', () =
     });
   });
 
-  it('UX-017 a window width gives the same sidebars whatever the path to it, and it is always the secondary one that gives way', async () => {
+  it('UX-017 a window width gives the same sidebars whatever the path to it, and the secondary one always gives way', async () => {
     await inWindow(1366, async (to) => {
       await press('primary-separator', 'ArrowRight', 2);
       await press('secondary-separator', 'ArrowLeft', 2);
@@ -504,7 +504,7 @@ describe('WorkbenchShell sidebar widths the person chose (UX-017, UX-023)', () =
     });
   });
 
-  it('UX-017 the rule holds again on the next change of the window after the person made the secondary sidebar take from the other', async () => {
+  it('UX-017 the next change of the window settles a primary sidebar that gave way to the one the person moved', async () => {
     save('{"primary":440,"secondary":370}');
     await inWindow(1130, async (to) => {
       expect(widths()).toEqual([440, 322]);
