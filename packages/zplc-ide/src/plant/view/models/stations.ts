@@ -610,7 +610,8 @@ function telescope(reach: number, stroke: number): Piece[] {
     ...[-1, 1].map((end, i) =>
       piece(`fork-tie-${'ab'[i]}`, box([2 * (fork.offset - fork.width / 2), half - 0.004, 0.03], 0), [0, half / 2, end * 0.28], 'fork'),
     ),
-    piece('slide', box([2 * fork.offset + 0.04, half - 0.002, slideLength(stroke)], 0.002), [0, -half / 2, -reach / 2], 'steel'),
+    // In the colour of the fork: where it is has to be seen from the first view (VIS-016).
+    piece('slide', box([2 * fork.offset + 0.04, half - 0.002, slideLength(stroke)], 0.002), [0, -half / 2, -reach / 2], 'fork'),
   ];
 }
 

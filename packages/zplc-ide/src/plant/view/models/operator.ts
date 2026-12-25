@@ -121,8 +121,8 @@ function stationBody(view: PartView, station: ControlStation): Piece[] {
 /** The sign of a control: the widest that it may be, and how far apart its lines are, for capitals of 1. */
 const SIGN = { width: ENCLOSURE.size[0] - 0.006, pitch: 1.6 } as const;
 /** The lines, the capitals and the size of a sign with this name: a long name is on two lines, broken where one of its words begins. */
-function signSize(name: string): { lines: string[]; capital: number; width: number; height: number } {
-  const room = SIGN.width - 2 * TAG.border;
+function signSize(name: string, widest: number): { lines: string[]; capital: number; width: number; height: number } {
+  const room = widest - 2 * TAG.border;
   const natural = (lines: readonly string[]) => Math.max(...lines.map((line) => engrave(line, TAG.capital).width));
   const breaks = [...name.matchAll(/(?<=[a-z\d_])(?=[A-Z])/g)].map(({ index }) => [name.slice(0, index), name.slice(index)]);
   const lines = [[name], ...breaks].reduce((best, next) =>
@@ -142,8 +142,8 @@ function signSize(name: string): { lines: string[]; capital: number; width: numb
 }
 
 /** The sign with the name of a control (PL-20), never wider than its box; as `tagPlate`, with a slot `tag-<id>-text` for each line. */
-function sign(id: string, name: string, at: Vec3, facing: number): Piece[] {
-  const { lines, capital, width, height } = signSize(name);
+function sign(id: string, name: string, at: Vec3, facing: number, widest: number = SIGN.width): Piece[] {
+  const { lines, capital, width, height } = signSize(name, widest);
   const q: Quat = [0, Math.sin(facing / 2), 0, Math.cos(facing / 2)];
   const put = (slot: string, shape: Piece['shape'], along: number, up: number, out: number, role: Role): Piece => {
     const o = rotate(q, [along, 0, out]);
@@ -177,13 +177,13 @@ function stationSigns(view: PartView, station: ControlStation): Piece[] {
 }
 
 /** One sign round a post, from `back` to `front` of it, under `top`, lettered on both faces: from no side is it the back of a plate. */
-function postSign(name: string, top: number, back: number, front: number): Piece[] {
-  const { width, height } = signSize(name);
+function postSign(name: string, top: number, back: number, front: number, widest: number = SIGN.width): Piece[] {
+  const { width, height } = signSize(name, widest);
   const y = top - height / 2;
   return [
-    ...sign('front', name, [0, y, front], FACING.front),
-    ...sign('back', name, [0, y, back], FACING.back),
-    piece('tag-body', box([width - 0.004, height - 0.004, front - back], 0.002), [0, y, (front + back) / 2], 'collar'),
+    ...sign('front', name, [0, y, front], FACING.front, widest),
+    ...sign('back', name, [0, y, back], FACING.back, widest),
+    piece('tag-body', box([width - 0.004, height - 0.004, front - back], 0.002), [0, y, (front + back) / 2], 'housing'),
   ];
 }
 
@@ -290,7 +290,7 @@ function selectorModel(view: PartView, context: ModelContext): Piece[] {
     piece('knob', rod(0.028, knobTop - collarTop, 'y'), [0, (knobTop + collarTop) / 2, 0], 'rubber'),
     piece('lever', box(lever, 0.006), [0, knobTop + lever[1] / 2, 0], 'rubber', true, yaw),
     // A white line on the lever from its pivot to the end that points, as on a real selector's handle.
-    piece('pointer', box([0.006, 0.002, 0.04], 0), toward(yaw, 0.025, knobTop + lever[1] + 0.001), 'mark', true, yaw),
+    piece('pointer', box([0.01, 0.002, 0.048], 0), toward(yaw, 0.026, knobTop + lever[1] + 0.001), 'mark', true, yaw),
     ...Array.from({ length: n }, (_, k) => {
       const turn = selectorYaw(k, n);
       const at = toward(turn, SELECTOR.detentRadius, ENCLOSURE.top + 0.001);
@@ -390,7 +390,7 @@ function stackLightModel(view: PartView, context: ModelContext): Piece[] {
   return [
     ...(rise ? [piece(`${STAND}pole`, rod(pole, rise, 'y'), [0, floor + rise / 2, 0], 'steel')] : []),
     ...(rise ? [piece(`${STAND}base`, box([0.12, 0.012, 0.12], 0.003), [0, floor + 0.006, 0], 'steel')] : []),
-    ...(context.parts ? [...stackLightCable(floor), ...postSign(view.name, foot - 0.012, -0.013, 0.013)] : []),
+    ...(context.parts ? [...stackLightCable(floor), ...postSign(view.name, foot - 0.012, -0.013, 0.013, 0.1)] : []),
     // A ring at the foot of each segment is as wide as a lit one, so the footprint is the same lit or not.
     ...STACK_COLOURS.flatMap((colour, k) => {
       const base = foot + k * segment;

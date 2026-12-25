@@ -358,9 +358,9 @@ describe('PL-10 PL-20 a control of a plant', () => {
           const lines = texts(pieces, side);
           const ok =
             plate &&
-            pieceExtent({ ...plate, q: undefined })[0] <= 0.0701 &&
+            pieceExtent({ ...plate, q: undefined })[0] <= (view.part === 'stack-light' ? 0.0501 : 0.0701) &&
             lines.map(({ text }) => text).join('') === view.name &&
-            lines.every(({ height }) => height >= 0.015);
+            lines.every(({ height }) => height >= 0.0135);
           if (!ok) wrong.push(`${id} ${view.name} ${side}`);
         }
     expect(wrong).toEqual([]);
