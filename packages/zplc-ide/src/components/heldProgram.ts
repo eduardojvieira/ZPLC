@@ -16,15 +16,9 @@ const crcNamesTheProgram = (artifact: Uint8Array): boolean =>
  * Compares the program of the board with `artifact` by size and CRC-32. It is `current` only for a file whose CRC-32 names its program;
  * a file of 2.0.x on the board has another CRC-32 and is `other`, also when it is of the same project. The CRC-32 has 32 bits: another
  * program of the same size is taken for the current build in about 1 case in 4 billion.
- *
- * With `toRun` the answer is to start the program, and not only to show it: see `heldProgram` of the adapter.
  */
-export async function heldProgramOf(
-  adapter: Pick<IDebugAdapter, 'heldProgram'> | null,
-  artifact: Uint8Array,
-  toRun: boolean,
-): Promise<HeldProgram> {
-  const held = (await adapter?.heldProgram?.(toRun)) ?? null;
+export async function heldProgramOf(adapter: Pick<IDebugAdapter, 'heldProgram'> | null, artifact: Uint8Array): Promise<HeldProgram> {
+  const held = (await adapter?.heldProgram?.()) ?? null;
   if (held === null) return 'untold';
   if (!held.loaded) return 'none';
   if (held.size !== artifact.length || held.crc32 !== crc32(artifact)) return 'other';

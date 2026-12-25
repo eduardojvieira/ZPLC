@@ -154,6 +154,8 @@ typedef struct {
   /** Verify, store and activate; the program stays stopped. Fills what the device holds, read back. */
   int (*program_commit)(void *context, zplc_proto_program_info_t *info);
   void (*program_abort)(void *context);
+  /** Size and CRC-32 of the file that is loaded, never of one that program_chunk is filling or that was refused: a client
+   *  starts the program on this answer (ZPLC_PROTO_CAP_PROGRAM_IDENTITY). */
   int (*program_info)(void *context, zplc_proto_program_info_t *info);
 
   /** Signed programs (COM-026): the public key the artifact has to be signed with. A port that holds one refuses

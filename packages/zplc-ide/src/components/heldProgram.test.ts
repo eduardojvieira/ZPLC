@@ -12,18 +12,18 @@ describe('FLW-003 which program a board holds, by the real compiler', () => {
     it(`does not take the program of the board for the current build: ${name}`, async () => {
       expect(onBoard).not.toEqual(current);
       expect(onBoard.length).toBe(current.length); // the pair is worth nothing if the size tells them apart
-      for (const toRun of [false, true]) expect(await heldProgramOf(boardWith(onBoard), current, toRun)).toBe('other');
+      expect(await heldProgramOf(boardWith(onBoard), current)).toBe('other');
     });
 
   for (const { name, onBoard, current } of pairsBesideTheCode())
     it(`nor one that differs only in ${name}`, async () => {
       expect(onBoard).not.toEqual(current);
-      expect(await heldProgramOf(boardWith(onBoard), current, true)).toBe('other');
+      expect(await heldProgramOf(boardWith(onBoard), current)).toBe('other');
     });
 
   it('takes the same file for the current build, and a build of the same project makes the same file', async () => {
     const { current } = twinPrograms()[0]!;
-    expect(await heldProgramOf(boardWith(twinPrograms()[0]!.current), current, true)).toBe('current');
+    expect(await heldProgramOf(boardWith(twinPrograms()[0]!.current), current)).toBe('current');
   });
 
   it('takes a name, a comment and the settings that a deploy does not carry for no difference: the files are the same', () => {
@@ -44,20 +44,20 @@ describe('FLW-003 which program a board holds, by the real compiler', () => {
 
     it('on the board, it is never the current build, not even the one of the same program', async () => {
       for (const { onBoard, current } of twinPrograms())
-        for (const old of [onBoard, current]) expect(await heldProgramOf(boardWith(asOldCompiler(old)), current, true)).toBe('other');
+        for (const old of [onBoard, current]) expect(await heldProgramOf(boardWith(asOldCompiler(old)), current)).toBe('other');
     });
 
     it('on both sides, the board does not say which one it holds', async () => {
       for (const { onBoard, current } of twinPrograms())
-        expect(await heldProgramOf(boardWith(asOldCompiler(onBoard)), asOldCompiler(current), true)).toBe('untold');
+        expect(await heldProgramOf(boardWith(asOldCompiler(onBoard)), asOldCompiler(current))).toBe('untold');
     });
   });
 
   it('says "other" of a program of another size, "none" of an empty board and "untold" of a firmware that does not say', async () => {
     const { onBoard } = twinPrograms()[0]!;
-    expect(await heldProgramOf(boardWith(onBoard.slice(1)), onBoard, true)).toBe('other');
-    expect(await heldProgramOf({ heldProgram: async () => ({ loaded: false, size: 0, crc32: 0 }) }, onBoard, true)).toBe('none');
-    expect(await heldProgramOf({ heldProgram: async () => null }, onBoard, true)).toBe('untold');
-    expect(await heldProgramOf(null, onBoard, true)).toBe('untold');
+    expect(await heldProgramOf(boardWith(onBoard.slice(1)), onBoard)).toBe('other');
+    expect(await heldProgramOf({ heldProgram: async () => ({ loaded: false, size: 0, crc32: 0 }) }, onBoard)).toBe('none');
+    expect(await heldProgramOf({ heldProgram: async () => null }, onBoard)).toBe('untold');
+    expect(await heldProgramOf(null, onBoard)).toBe('untold');
   });
 });

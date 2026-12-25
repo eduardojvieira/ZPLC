@@ -102,6 +102,7 @@ El código cubre el encabezado y la carga útil, de modo que el número de secue
 | `CREDENTIALS` | 10 | Subir y borrar credenciales. |
 | `SIGNATURE` | 11 | El dispositivo acepta solo artefactos firmados con la clave que tiene (COM-026). |
 | `PLANT` | 12 | Modo E/S de planta: las entradas enlazadas toman sus valores de un enlace de planta y las salidas se publican hacia él (LNK-012). |
+| `PROGRAM_IDENTITY` | 13 | PROGRAM_INFO siempre responde sobre el programa cargado, también durante una transferencia y después de una que se cortó o se rechazó. Sin este bit, su CRC-32 puede ser de los bytes de esa transferencia. |
 
 ## Clases de acceso
 
@@ -228,7 +229,7 @@ Una respuesta empieza con su byte de estado. Tras `RANGE` la respuesta lleva `ad
 | `PROGRAM_CHUNK` | 0x41 | `SESSION` | Un fragmento del programa, en su desplazamiento. Los fragmentos llegan en orden. |
 | `PROGRAM_COMMIT` | 0x42 | `SESSION` | Comprobar el CRC-32, verificar el artefacto y activarlo. El runtime sigue detenido. |
 | `PROGRAM_ABORT` | 0x43 | `SESSION` | Descartar una transferencia en curso. |
-| `PROGRAM_INFO` | 0x44 | `READ` | Tamaño, CRC-32 y generación del programa cargado, calculados sobre lo que el dispositivo tiene. |
+| `PROGRAM_INFO` | 0x44 | `READ` | Tamaño, CRC-32 y generación del programa cargado. El tamaño y el CRC-32 son del archivo completo que se ejecuta, no de uno en transferencia (capacidad PROGRAM_IDENTITY). |
 | `PROGRAM_SIGN` | 0x45 | `SESSION` | La firma Ed25519 del artefacto que se transfiere, enviada después de su último fragmento y antes de confirmar. Se necesita cuando el dispositivo tiene una clave pública. |
 | `CONFIG_SET` | 0x50 | `SESSION` | Cambiar un valor de configuración. |
 | `CONFIG_SAVE` | 0x51 | `SESSION` | Guardar la configuración. |
@@ -754,7 +755,7 @@ sin campos
 
 ### PROGRAM_INFO (0x44)
 
-Tamaño, CRC-32 y generación del programa cargado, calculados sobre lo que el dispositivo tiene. Acceso: `READ`.
+Tamaño, CRC-32 y generación del programa cargado. El tamaño y el CRC-32 son del archivo completo que se ejecuta, no de uno en transferencia (capacidad PROGRAM_IDENTITY). Acceso: `READ`.
 
 **Solicitud**
 

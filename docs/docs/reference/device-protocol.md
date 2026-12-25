@@ -102,6 +102,7 @@ The code covers the header and the payload, so the sequence number and the direc
 | `CREDENTIALS` | 10 | Upload and erase credentials. |
 | `SIGNATURE` | 11 | The device accepts only artifacts signed with the key it holds (COM-026). |
 | `PLANT` | 12 | Plant I/O mode: bound inputs take their values from a plant link and the outputs are published to it (LNK-012). |
+| `PROGRAM_IDENTITY` | 13 | PROGRAM_INFO always answers about the loaded program, also during a transfer and after one that was cut or refused. Without this bit its CRC-32 can be of the bytes of that transfer. |
 
 ## Access classes
 
@@ -228,7 +229,7 @@ A response starts with its status byte. After `RANGE` the response carries `addr
 | `PROGRAM_CHUNK` | 0x41 | `SESSION` | One chunk of the program, at its offset. Chunks arrive in order. |
 | `PROGRAM_COMMIT` | 0x42 | `SESSION` | Check the CRC-32, verify the artifact and activate it. The runtime stays stopped. |
 | `PROGRAM_ABORT` | 0x43 | `SESSION` | Drop a transfer that is in progress. |
-| `PROGRAM_INFO` | 0x44 | `READ` | Size, CRC-32 and generation of the loaded program, computed over what the device holds. |
+| `PROGRAM_INFO` | 0x44 | `READ` | Size, CRC-32 and generation of the loaded program. The size and the CRC-32 are of the whole file that runs, not of one in transfer (capability PROGRAM_IDENTITY). |
 | `PROGRAM_SIGN` | 0x45 | `SESSION` | The Ed25519 signature of the artifact being transferred, sent after its last chunk and before the commit. Needed when the device holds a public key. |
 | `CONFIG_SET` | 0x50 | `SESSION` | Change one configuration value. |
 | `CONFIG_SAVE` | 0x51 | `SESSION` | Persist the configuration. |
@@ -754,7 +755,7 @@ no fields
 
 ### PROGRAM_INFO (0x44)
 
-Size, CRC-32 and generation of the loaded program, computed over what the device holds. Access: `READ`.
+Size, CRC-32 and generation of the loaded program. The size and the CRC-32 are of the whole file that runs, not of one in transfer (capability PROGRAM_IDENTITY). Access: `READ`.
 
 **Request**
 

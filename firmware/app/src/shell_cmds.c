@@ -136,6 +136,8 @@ extern volatile size_t program_expected_size;
 extern volatile size_t program_received_size;
 extern uint8_t *program_staging_buffer;
 extern volatile size_t program_staging_received_size;
+extern volatile uint32_t program_loaded_crc32;
+extern void program_loaded_set(size_t size);
 
 #ifndef CONFIG_ZPLC_SCHEDULER
 static uint8_t program_admission_workspace[ZPLC_LOADER_VERIFY_WORKSPACE_SIZE];
@@ -917,7 +919,7 @@ static int cmd_sched_data(const struct shell *sh, size_t argc, char **argv) {
       return ret;
     }
     /* The staging buffer now holds the loaded artifact and the store holds the same program: the one copy. */
-    program_received_size = program_staging_received_size;
+    program_loaded_set(program_staging_received_size);
     shell_print(sh, "OK: Program loaded (%zu bytes); use 'zplc start' to execute", program_received_size);
     program_expected_size = 0;
     program_staging_received_size = 0;
@@ -1023,7 +1025,7 @@ static int sched_reset_loaded_program(void) {
     return sched_reset_runtime(NULL, 0U);
   }
   rc = zplc_program_reload_scheduler(program_staging_buffer, program_buffer_size + ZPLC_PROGRAM_STORE_FOOTER_SIZE, &size);
-  program_received_size = rc > 0 ? size : 0U;
+  program_loaded_set(rc > 0 ? size : 0U);
   return rc < 0 ? rc : 0;
 }
 
@@ -1949,7 +1951,7 @@ static int cmd_zplc_data(const struct shell *sh, size_t argc, char **argv) {
       return ret;
     }
     memcpy(program_buffer, program_staging_buffer, program_staging_received_size);
-    program_received_size = program_staging_received_size;
+    program_loaded_set(program_staging_received_size);
     legacy_scan_interval_ms = new_scan_interval_ms;
     cycle_count = 0;
     step_requested = 0;
@@ -4497,13 +4499,13 @@ static int lk_program_commit(void *context, zplc_proto_program_info_t *info) {
     program_received_size = 0U;
     return (int)ZPLC_PROTO_ERR_FAILED;
   }
-  program_received_size = size;
+  program_loaded_set(size);
   program_expected_size = 0U;
   program_staging_received_size = 0U;
   link_generation++;
   info->loaded = 1U;
   info->size = (uint32_t)size;
-  info->crc32 = zplc_crc32(program_staging_buffer, size); /* the copy the runtime executes, as stored */
+  info->crc32 = program_loaded_crc32; /* of the bytes that were stored, read back and loaded */
   info->generation = link_generation;
   return 0;
 }
@@ -4515,12 +4517,13 @@ static void lk_program_abort(void *context) {
   }
 }
 
+/* Of the loaded program, whatever a transfer left in the staging buffer (ZPLC_PROTO_CAP_PROGRAM_IDENTITY). */
 static int lk_program_info(void *context, zplc_proto_program_info_t *info) {
   ARG_UNUSED(context);
   memset(info, 0, sizeof(*info));
   info->loaded = program_received_size != 0U ? 1U : 0U;
   info->size = (uint32_t)program_received_size;
-  info->crc32 = program_received_size != 0U ? zplc_crc32(program_staging_buffer, program_received_size) : 0U;
+  info->crc32 = program_received_size != 0U ? program_loaded_crc32 : 0U;
   info->generation = link_generation;
   return 0;
 }
