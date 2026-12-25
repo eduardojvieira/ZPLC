@@ -57,16 +57,17 @@ These do not judge a result, so they cannot fail a run. A person runs them to lo
 listed with their reason in [`non-gating.json`](non-gating.json), which `test_hil_scripts.py` keeps in step with this
 table and with the directory.
 
-| Script              | Purpose                                                                                                           |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `check_alive.py`    | Wake a board's shell with a CR, ask `help`, and print what comes back.                                            |
-| `check_hw.py`       | Open the port, wake the shell, ask `help` and print the first bytes of the answer.                                |
-| `debug_peek.py`     | Write the input and output images with `zplc dbg poke` while the board is stopped, then read them back.           |
-| `inspect_zplc.py`   | Print the header, segment table and contract draft of a `.zplc` file (no device).                                 |
-| `rescue.py`         | Send a break, then `zplc stop` ten times and `zplc reset`, to bring back a board that is stuck.                   |
-| `rescue_device.py`  | Send Ctrl+C and Enter five times, then `zplc stop`, and say whether the board answered.                           |
-| `sniff.py`          | Load a four-byte program, start it in verbose HIL mode and print every line the shell says for five seconds.      |
-| `plant_io_bench.py` | Plant I/O mode on a board: latency per frame, continuity and three physical checks a person confirms (see below). |
+| Script              | Purpose                                                                                                                                |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `check_alive.py`    | Wake a board's shell with a CR, ask `help`, and print what comes back.                                                                 |
+| `check_hw.py`       | Open the port, wake the shell, ask `help` and print the first bytes of the answer.                                                     |
+| `debug_peek.py`     | Write the input and output images with `zplc dbg poke` while the board is stopped, then read them back.                                |
+| `inspect_zplc.py`   | Print the header, segment table and contract draft of a `.zplc` file (no device).                                                      |
+| `rescue.py`         | Send a break, then `zplc stop` ten times and `zplc reset`, to bring back a board that is stuck.                                        |
+| `rescue_device.py`  | Send Ctrl+C and Enter five times, then `zplc stop`, and say whether the board answered.                                                |
+| `sniff.py`          | Load a four-byte program, start it in verbose HIL mode and print every line the shell says for five seconds.                           |
+| `plant_io_bench.py` | Plant I/O mode on a board: latency per frame, continuity and three physical checks a person confirms (see below).                      |
+| `store_times.py`    | Deploy, run and stop two programs in turn, and print how long the board takes to answer while its store fills up (`BENCH-2.1.md`, S3). |
 
 ## Plant I/O mode on a board (LNK-011, LNK-014, LNK-016)
 
