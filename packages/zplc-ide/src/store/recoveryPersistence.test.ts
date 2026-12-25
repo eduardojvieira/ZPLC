@@ -354,6 +354,34 @@ describe('recovery wiring to the store (IDE-006)', () => {
     expect(time.pending).toBe(0);
   });
 
+  it('says once that no copy is kept, and again only after copies were kept meanwhile (RB-13)', async () => {
+    const time = clock();
+    const store = fakeStore(base);
+    let room = false;
+    let told = 0;
+    startRecoveryPersistence(store, {
+      target: { write: async () => room, discard: async () => true },
+      rootIdOf: () => 'r',
+      schedule: time.schedule,
+      cancel: time.cancel,
+      now: time.now,
+      onNotKept: () => (told += 1),
+    });
+    const type = async (text: string) => {
+      store.set({ loadedFiles: new Map([['file:src/A.st', file('src/A.st', text, true)]]) });
+      time.advance(RECOVERY_WRITE_DELAY_MS);
+      await settle();
+    };
+    await type('a');
+    await type('ab');
+    expect(told).toBe(1);
+    room = true;
+    await type('abc');
+    room = false;
+    await type('abcd');
+    expect(told).toBe(2);
+  });
+
   it('drops the entries at once when the project closes, without waiting for the delay', async () => {
     const time = clock();
     const sink = target();

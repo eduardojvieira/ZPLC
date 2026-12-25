@@ -40,7 +40,7 @@ function PlantDocumentView({ controller, visible, deps }: PlantDocumentProps) {
   const { t } = useT();
   const debugMap = useIDEStore((state) => state.debug.debugMap);
   const rootScene = useProjectSceneTexts().scene !== undefined;
-  const savedScenes = useProjectScenes().names.length > 0;
+  const savedScenes = useProjectScenes().length > 0;
   // A person asked for a scene: shipped, empty or saved (SCN-001, SCN-016); the scene panel stays until the project changes.
   const [asked, setAsked] = useState(false);
   const sceneOpen = rootScene || savedScenes || asked;

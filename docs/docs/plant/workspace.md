@@ -37,6 +37,7 @@ The plant map is what binds each signal of the scene to a variable of your progr
 {/* capture-pending: screens/plant-map-editor-en.png (U3-D2) */}
 
 - **No plant yet.** The tab says "This project has no plant yet" and offers **Add a plant**.
+- **A map that cannot be read.** When the file is cut short, has a key that ZPLC does not know or comes from a newer version, the plant map and the plant document say so and name the file. Its bindings are not shown, and no save writes over it: correct the file, or delete it to start a new map. The scene can still be edited and saved.
 - **Problems of the plant map.** Each signal that is not bound, or that is bound to a variable of another type, is listed: "BeltToSensor.Run is not bound to a program variable". Activating a problem moves the focus to the row of its signal. The same problems are in the **Problems** tab, under **Plant**.
 - **Binding.** In the row of a signal, type the program point, written `Program.Variable`, and press **Bind**; **Unbind** removes it. ZPLC never binds a signal by guessing from a name.
 - **Create declarations.** Writes the declarations of the signals into the program open in the editor, in its language: the names and the types, never an address. When no program is open, choose the language in **Language of the program**; the declarations are then copied, and ZPLC says so, for you to paste. When every variable is already there, ZPLC says so and adds nothing.

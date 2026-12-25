@@ -21,10 +21,10 @@ const setWidth = (width: number) => {
 afterEach(() => {
   setWidth(1400);
   useAssistantProvider.setState({ available: false, refresh: async () => {} });
-  useSecondaryView.setState({ choice: null, inPrimary: false });
+  useSecondaryView.setState({ choice: null });
   useLearnUi.setState({ workspace: null });
   useSelection.getState().clear();
-  useShellLayout.setState({ activityView: 'project' });
+  useShellLayout.setState({ activityView: 'project', secondaryInPrimary: false, secondaryVisible: false });
 });
 // The store is shared by every file of the process: the files after this one read the provider of the bridge again.
 const { refresh } = useAssistantProvider.getState();

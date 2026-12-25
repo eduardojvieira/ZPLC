@@ -197,18 +197,18 @@ async function runJourney(harness: Harness, journey: Journey, scratch: string): 
   const capMs = (journeyCapSeconds() ?? 0) * 1000;
   waiting.deadline = capMs > 0 ? Date.now() + capMs : undefined;
   try {
-    launched = await launchApp(harness, root, journey.environment, journey.gl ? { gl: journey.gl } : {});
+    launched = await launchApp(harness, root, journey.environment, journey);
     const notes: string[] = [];
     const relaunch = async () => {
       notes.push(...launched!.notes);
       await launched!.stop();
-      launched = await launchApp(harness, root, journey.environment, journey.gl ? { gl: journey.gl } : {});
+      launched = await launchApp(harness, root, journey.environment, journey);
       return launched.app;
     };
     const crash = async () => {
       notes.push(...launched!.notes);
       await launched!.crash();
-      launched = await launchApp(harness, root, journey.environment, journey.gl ? { gl: journey.gl } : {});
+      launched = await launchApp(harness, root, journey.environment, journey);
       return launched.app;
     };
     let timer: ReturnType<typeof setTimeout> | undefined;

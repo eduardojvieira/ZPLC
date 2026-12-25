@@ -193,7 +193,7 @@ const SHOW_ASSISTANT =
   `const { useShellLayout } = await import('/src/store/useShellLayout.ts'); ` +
   `const { shellDensity } = await import('/src/shell/shellDensity.ts'); ` +
   `const compact = shellDensity(window.innerWidth) === 'compact'; useSecondaryView.getState().show('assistant'); ` +
-  `useSecondaryView.getState().setInPrimary(compact); ` +
+  `useShellLayout.getState().setSecondaryInPrimary(compact); ` +
   `if (compact) useShellLayout.getState().setPrimaryVisible(true); else useShellLayout.getState().setSecondaryVisible(true); `;
 
 /** The routes of this share, in the order they run in their launch; each starts what it needs itself. */

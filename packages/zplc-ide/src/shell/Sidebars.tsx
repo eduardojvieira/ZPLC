@@ -103,9 +103,11 @@ function SecondarySwitch({ shown, available, label }: { shown: SecondaryView; av
 export function PrimarySidebar() {
   const { t } = useT();
   const view = useShellLayout((state) => state.activityView);
-  const compact = useShellDensity() === 'compact';
-  const offered = useSecondaryView((state) => state.inPrimary) && compact;
-  const setInPrimary = useSecondaryView((state) => state.setInPrimary);
+  // The view of the secondary sidebar is offered here while that sidebar has no room; opened from the View menu, it holds the view itself.
+  const secondaryVisible = useShellLayout((state) => state.secondaryVisible);
+  const compact = useShellDensity() === 'compact' && !secondaryVisible;
+  const offered = useShellLayout((state) => state.secondaryInPrimary) && compact;
+  const setInPrimary = useShellLayout((state) => state.setSecondaryInPrimary);
   const { shown, available } = useShownSecondaryView();
   const title = offered ? t(SECONDARY_VIEWS[shown].titleKey) : t(PRIMARY_VIEWS[view].titleKey);
   return (

@@ -23,6 +23,8 @@ Las acciones de hardware son aparte: compilar el firmware del runtime, grabarlo,
 
 La pausa, la reanudación y el paso mantienen el programa donde está. **Detener** termina el ciclo en curso y pone las salidas a cero, pero las variables conservan sus valores, y el siguiente **Ejecutar** continúa desde ellos. **Reiniciar** hace que el programa empiece de nuevo desde sus valores declarados. La tabla vale para la simulación nativa y para el planificador de Zephyr de una placa conectada.
 
+Si el simulador no responde a **Detener** en 5 segundos, ZPLC lo termina. Cuando el simulador termina sin que usted lo pida, un aviso lo dice: su proyecto no cambia, y **Ejecutar** inicia una simulación nueva.
+
 | Acción                   | Imagen de salida                          | Forzados     | El ciclo                                                                                                                                   |
 | ------------------------ | ----------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | Pausar (`F6`)            | Se conserva                               | Se conservan | Pausa entre ciclos.                                                                                                                        |

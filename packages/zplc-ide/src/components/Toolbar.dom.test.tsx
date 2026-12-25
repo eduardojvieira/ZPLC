@@ -1,3 +1,4 @@
+import { absentFile } from '../test/absentFile';
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { isFocused, setupDom, stubProjectLoader } from '../test/dom';
 
@@ -1227,6 +1228,7 @@ describe('Save of the plant document (FLW-005) in a DOM', () => {
     const handle = {
       getDirectoryHandle: async () => ({
         getFileHandle: async (name: string) => ({
+          getFile: absentFile,
           createWritable: async () => ({ write: async () => void written.push(name), close: async () => {} }),
         }),
       }),

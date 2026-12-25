@@ -23,6 +23,8 @@ Hardware actions are separate: build the runtime firmware, flash it, deploy a co
 
 Pause, resume and step keep the program where it is. **Stop** ends the scan in progress and puts the outputs to zero, but the variables keep their values, and the next **Run** goes on from them. **Reset** makes the program start again from its declared values. The table holds for the native simulation and for the Zephyr scheduler of a connected board.
 
+If the simulator does not answer **Stop** within 5 seconds, ZPLC ends it. When the simulator ends without you asking for it, a notice says so: your project does not change, and **Run** starts a new simulation.
+
 | Action                 | Output image                     | Forces  | The scan                                                                                                                       |
 | ---------------------- | -------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | Pause (`F6`)           | Kept                             | Kept    | Pauses between scans.                                                                                                          |

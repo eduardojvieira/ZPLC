@@ -36,6 +36,7 @@ export type ProjectFilesErrorCode =
   | 'not-a-directory'
   | 'not-empty'
   | 'too-large'
+  | 'no-space'
   | 'denied' // the operating system refused (permissions, read-only volume)
   | 'failed'
   | ProjectArchiveErrorCode; // the archive operations answer with their own codes, listed in projectArchiveProtocol.ts

@@ -37,7 +37,7 @@ While the page is open, Tab stays inside it. Escape closes it and gives the keyb
 
 - the starter program of the lesson opens in the editor area;
 - the plant document opens beside it when the lesson has a plant or a scene;
-- the secondary sidebar shows the guide, except when the window is 1100 pixels wide or less, or while the editor is maximised.
+- the secondary sidebar shows the guide, except while the editor is maximised. In a window 1100 pixels wide or less the primary sidebar shows it: the switch **Learn | Lesson** at its top changes between the lessons and the guide, and the guide goes back beside the editor when you widen the window.
 
 **Lesson layout** (View menu and command palette) arranges the workbench this way again at any time. **Read again**, in the guide, brings the reading page back.
 
