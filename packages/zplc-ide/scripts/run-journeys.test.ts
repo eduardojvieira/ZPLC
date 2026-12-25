@@ -12,6 +12,7 @@ import {
   shardJourneys,
   runProblems,
 } from './run-journeys';
+import { pageEventLines, viteReloads } from './journeyApp';
 import { bypassingWaits } from './journeysWaitScan';
 import { CAP_MARGIN_MS, JOURNEY_TIME_FACTOR, journeyFactor, scaleWait, waitBound, waitFor, waiting } from './journeyTiming';
 import type { Journey } from './journeys';
@@ -236,6 +237,37 @@ describe('the cap of one journey', () => {
     expect(
       layoutLine({ inner: [1440, 900], dpr: 1, primaryVisible: true, secondaryVisible: false, primary: 280, secondary: 0, group: 1100 }),
     ).toBe('  layout 1440x900@1 primary(visible)=280 secondary(hidden)=0 group=1100');
+  });
+});
+
+describe('what a failed journey says of its page', () => {
+  test('the lines of Vite that name a reload or its cause are kept, and nothing else of its output', () => {
+    const output = [
+      '  VITE v7.3.8  ready in 174 ms',
+      '  \u001b[32m➜\u001b[39m  Local:   http://127.0.0.1:3200/',
+      '5:08:43 AM [vite] (client) \u001b[32m✨ new dependencies optimized: monaco-editor/esm/nls.messages.es.js\u001b[39m',
+      '5:08:43 AM [vite] (client) ✨ optimized dependencies changed. reloading',
+      '5:09:00 AM [vite] (client) hmr update /src/index.css',
+      '5:09:01 AM [vite] (client) page reload src/main.tsx',
+      '',
+    ].join('\n');
+    expect(viteReloads(output)).toEqual([
+      '✨ new dependencies optimized: monaco-editor/esm/nls.messages.es.js',
+      '✨ optimized dependencies changed. reloading',
+      'page reload src/main.tsx',
+    ]);
+  });
+
+  test('each event has its moment from the start of the journey, and a journey with none says so', () => {
+    const events = [
+      { at: 13_250, what: 'vite: page reload src/main.tsx' },
+      { at: 13_400, what: 'page: http://127.0.0.1:3200/' },
+    ];
+    expect(pageEventLines(events, 1_000)).toEqual([
+      '  at 12.3 s vite: page reload src/main.tsx', // 12.25 rounded
+      '  at 12.4 s page: http://127.0.0.1:3200/',
+    ]);
+    expect(pageEventLines([], 1_000)).toEqual(['  no page navigation and no reload by Vite']);
   });
 });
 
