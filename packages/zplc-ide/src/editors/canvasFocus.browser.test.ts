@@ -81,6 +81,30 @@ for (const table of [false, true]) {
   });
 }
 
+// A node that the canvas draws again is hidden until it is measured, and cannot take the focus: the request for it waits. The bad order,
+// which a loaded machine makes now and then, is made here every time: the transition cannot take the focus until the step has it.
+test('SFC: a request for the focus that still waits does not take it from the element that came after', async () => {
+  const app = await start('SFC', 'step_led_off');
+  await app.press('t');
+  await app.until('the transition', `document.querySelector('[data-id="transition_1"]') !== null`);
+  await focusOn(app, 'transition_1');
+  await app.eval(
+    `(() => { const focus = HTMLElement.prototype.focus; window.__refused = window.__taken = 0; ` +
+      `HTMLElement.prototype.focus = function (options) { const late = this.dataset.id === 'transition_1'; ` +
+      `if (late && !window.__held) return void window.__refused++; if (late) window.__taken++; focus.call(this, options); ` +
+      `if (this.dataset.id === 'step_1' && document.activeElement === this) window.__held = true; }; return true; })()`,
+  );
+  await app.press('F2');
+  await app.until('the picker', `${PICKER} != null`);
+  await app.type('Go');
+  await Promise.all([app.press('Enter'), app.press('s')]);
+  await app.until('the step to have held the focus', 'window.__held === true');
+  await Bun.sleep(1_000);
+  // it often comes back to the step, when the document that the S made is drawn, and it is lost when that was drawn before
+  expect(await app.eval<number>('window.__taken')).toBe(0);
+  expect(await app.eval(`document.activeElement.getAttribute('data-id')`)).toBe('step_1');
+});
+
 // the name that is held is kept: nothing changes, and the next key is one of the editor all the same
 test('FBD, SFC: F2, Enter and a key at once, ten times, with the name that is held', async () => {
   for (const [language, id] of [

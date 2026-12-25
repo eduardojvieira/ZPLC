@@ -145,16 +145,17 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
 
   /**
    * The focus goes to what is selected, after a change that was not a key on it: a paste, an undo, a redo. The arrows that nudge a node and
-   * a screen reader follow the focus. The canvas takes it at once, and a single node in the next frame.
+   * a screen reader follow the focus. The canvas takes it at once, also from a node of before when nothing is selected now, and a single
+   * node in the next frame.
    */
   const followSelection = useCallback(() => {
     const wrapper = wrapperRef.current;
     const held = document.activeElement;
     if (!wrapper || (held && held !== document.body && (!wrapper.contains(held) || keysBelongToControl(held)))) return;
     const nodes = (nodesRef.current ?? []).filter((node) => node.selected);
-    if (nodes.length === 0 && !(edgesRef.current ?? []).some((edge) => edge.selected)) return;
     const holder = held?.closest('.react-flow__node')?.getAttribute('data-id');
     if (nodes.some((node) => node.id === holder)) return;
+    if (!holder && nodes.length === 0 && !(edgesRef.current ?? []).some((edge) => edge.selected)) return;
     wrapper.focus({ preventScroll: true });
     if (nodes.length === 1) seat(nodes[0]!.id);
   }, [edgesRef, nodesRef, seat, wrapperRef]);
@@ -272,10 +273,11 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
       if (readOnly && !commands.readOnlyCommands.has(command)) return;
       if (command === 'toggleBreakpoint' && !(nodesRef.current ?? []).some((node) => node.selected)) return;
       event.preventDefault();
-      // A command acts on what is shown as selected, and on nothing when nothing is. The element that only has the focus (Tab gives it, an
-      // undo leaves it there) is where the arrows start when nothing is selected.
+      // A command acts on what is shown as selected, and on nothing when nothing is. When nothing is, the element that Tab reached is where
+      // the arrows start and what a new element goes beside: neither changes it.
       const focused = focusedNode(event);
-      if (focused && /^(focus|extend)/.test(command) && !(nodesRef.current ?? []).some((node) => node.selected)) selectNode(focused.id);
+      const beside = /^(focus|extend|insert|openPalette)/.test(command);
+      if (focused && beside && !(nodesRef.current ?? []).some((node) => node.selected)) selectNode(focused.id);
       run(command);
     },
     [commands, focusedNode, nodesRef, readOnly, run, selectNode, wrapperRef],

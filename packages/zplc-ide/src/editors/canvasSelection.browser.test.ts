@@ -191,7 +191,11 @@ for (const { language, name, content, copied, other, left } of CANVASES)
     test('Delete does nothing when an undo leaves nothing selected', async () => {
       const { app, before } = await start();
       const total = await drawn(app);
-      await app.click('.react-flow__pane');
+      // the corner of the canvas, where no element is
+      const pane = await app.eval<{ right: number; top: number }>(
+        `(({ right, top }) => ({ right, top }))(document.querySelector('.react-flow__pane').getBoundingClientRect())`,
+      );
+      await app.clickAt(pane.right - 15, pane.top + 15);
       await app.until('nothing selected', `document.querySelector('.react-flow__node.selected') === null`);
       await app.eval(`document.querySelector('[aria-label$="canvas"]').focus(); true`);
       await app.press(language === 'FBD' ? 'k' : 's');
