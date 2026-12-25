@@ -618,6 +618,17 @@ describe('WorkbenchShell sidebar widths the person chose (UX-017, UX-023)', () =
     });
   });
 
+  // that the library gives the default width then needs its hit test, so it is seen in the window (journey 45)
+  it('UX-017 the width that a double click on a separator leaves is chosen, for that sidebar only', async () => {
+    for (const id of ['primary', 'secondary'] as const)
+      await inWindow(1366, async () => {
+        expect(saved()).toBeNull();
+        await dom.act(async () => dom.fireEvent.doubleClick(document.getElementById(`${id}-separator`)!));
+        await dom.settle();
+        expect(saved()).toEqual({ [id]: 280 });
+      });
+  });
+
   it('SHL-007 leaving a maximised document gives the chosen widths back, and Reset layout forgets them', async () => {
     save('{"primary":420,"secondary":350}');
     await inWindow(1366, async (to) => {
@@ -1151,6 +1162,47 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
     await dom.act(async () => rail.focus());
     await resize(1024);
     expect(document.activeElement?.getAttribute('data-activity')).toBe('project');
+  });
+
+  it('F-029 a Guide that was closed opens as new: it does not take the focus, nor open what was open', async () => {
+    setWidth(1366);
+    await mount();
+    await openLesson();
+    await dom.act(async () => {
+      document.querySelector<HTMLDetailsElement>('[data-sidebar-kind] section details')!.open = true;
+      document.getElementById('learn-title')!.focus();
+    });
+    await dom.act(async () => useShellLayout.getState().setSecondaryVisible(false));
+    await dom.settle();
+    const rail = document.querySelector<HTMLElement>('[data-activity="project"]')!;
+    await dom.act(async () => rail.focus());
+    await dom.act(async () => useShellLayout.getState().setSecondaryVisible(true));
+    await dom.settle();
+    expect(guides()).toEqual(['secondary']);
+    expect(document.activeElement?.getAttribute('data-activity')).toBe('project');
+    expect(document.querySelector<HTMLDetailsElement>('[data-sidebar-kind] section details')!.open).toBe(false);
+  });
+
+  const SHOWN: Array<[string, () => void]> = [
+    ['its command', () => void useShellLayout.getState().showSecondary()],
+    ['the switch', () => useShellLayout.getState().setSecondaryInPrimary(true)],
+    [
+      'closing and opening the sidebar that holds it',
+      () => {
+        void useShellLayout.getState().showSecondary();
+        useShellLayout.getState().togglePrimary();
+        useShellLayout.getState().togglePrimary();
+      },
+    ],
+  ];
+  it.each(SHOWN)('UX-023 the Inspector shown in the small window with %s does not open the sidebar of the wide one', async (_, show) => {
+    setWidth(1024);
+    await mount();
+    await dom.act(async () => show());
+    await dom.settle();
+    await resize(1366);
+    const { primaryVisible, secondaryVisible } = useShellLayout.getState();
+    expect([primaryVisible, secondaryVisible]).toEqual([true, false]);
   });
 
   const REOPENED: Array<[string, () => void]> = [
