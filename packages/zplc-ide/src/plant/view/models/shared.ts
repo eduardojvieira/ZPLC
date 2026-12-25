@@ -78,6 +78,8 @@ export interface ModelContext {
   stillMarks?: boolean;
   /** Where the beam of a sensor meets an item, in metres from its lens; absent when it meets none (PL-22). */
   spot?: number | null;
+  /** The colour of that item, if it has one: the light that a colour sensor gets back (PL-22). */
+  spotColour?: 'red' | 'blue';
   /** The way from the scene to who looks at it when it opens: what is there to be read is on that side. */
   eye?: Vec3;
 }

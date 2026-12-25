@@ -21,7 +21,7 @@ import { STATIONS } from './stations';
 export { BELT } from './conveyors';
 export { EMITTER } from './flow';
 export { PUSH_BUTTON } from './operator';
-export { beamSpot, SENSOR, sensorMount } from './sensors';
+export { beamHit, beamSpot, SENSOR, sensorMount } from './sensors';
 export { pieceExtent, rotate, type ModelContext, type Piece, type PieceShape, type Section } from './shared';
 
 /** The families in the order of plan-vis C1 to C7. */

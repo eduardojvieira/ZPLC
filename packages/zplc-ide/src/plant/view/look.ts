@@ -82,7 +82,7 @@ export type Skin = 'painted-steel' | 'brushed-metal' | 'rubber-belt' | 'plastic'
  * sheath; `hose` the blue tube of the air; `chrome` the polished rod of a cylinder; `plate` and `ink` an engraved name plate and its
  * letters; `joint` the vulcanised joint of a belt; `bandRun` the band while it runs, whose weave runs together into a
  * smoother and paler surface, as the eye and a camera see it; `emit` the light source of a photoelectric sensor and `spot`
- * its light on what it meets.
+ * its light on what it meets (`spotWhite`, `spotRed` and `spotBlue` for a colour sensor).
  */
 export type Role =
   | 'frame'
@@ -118,7 +118,10 @@ export type Role =
   | 'ink'
   | 'joint'
   | 'emit'
-  | 'spot';
+  | 'spot'
+  | 'spotWhite'
+  | 'spotRed'
+  | 'spotBlue';
 
 /** A ramp step of the design tokens (src/theme/tokens.ts) as a colour number; ramps are the same in every theme. */
 const rampColour = (name: string): number => parseInt(TOKENS.find((t) => t.name === name)!.light.slice(1), 16);
@@ -223,6 +226,13 @@ export function roleLook(role: Role, part: string, palette: Palette): RoleLook {
       return light(flat ? palette.beam : 0xff3b30);
     case 'spot':
       return light(flat ? palette.beam : 0xff5a4a, flat ? 1 : 0.85);
+    // The white light of a colour sensor, and what a red or a blue item gives back of it: paler than the item, so it is seen on it.
+    case 'spotWhite':
+      return light(0xffffff, flat ? 1 : 0.85);
+    case 'spotRed':
+      return light(0xff8a8a, flat ? 1 : 0.9);
+    case 'spotBlue':
+      return light(0x8ec5ff, flat ? 1 : 0.9);
     case 'fork':
       return surface('painted-steel', tone(FORK_COLOUR), 0.5, 0.2);
     case 'zone':

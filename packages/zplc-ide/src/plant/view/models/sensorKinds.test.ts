@@ -1,0 +1,116 @@
+/** What every kind of sensor has in a scene (PL-10, PL-11, PL-20), and what each shows of how it works (PL-22). */
+import { describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { PartView, PlantSceneFile, ScenePart } from '../../contracts';
+import { createPlantCore } from '../../core/plantCore';
+import { rehearse } from '../rehearsal';
+import { contextOf, partModel, pieceExtent, planScene, type ModelContext, type Piece } from './index';
+import { bottom, shown, slot } from './models.fixtures';
+
+const KINDS = [
+  ['Diffuse1', 'sensor-diffuse'],
+  ['Retro1', 'sensor-retro'],
+  ['Inductive1', 'sensor-inductive'],
+  ['Capacitive1', 'sensor-capacitive'],
+  ['Colour1', 'sensor-colour'],
+  ['Array1', 'light-array'],
+  ['Scale1', 'scale'],
+  ['Vision1', 'vision-sensor'],
+  ['Limit1', 'limit-switch'],
+] as const;
+/** One of each on its own, apart from the others: each on a post or a stand of its own. */
+const apart: PlantSceneFile = {
+  schemaVersion: 1,
+  name: 'kinds',
+  parts: KINDS.map(([name, part], i): ScenePart => ({
+    ...{ id: name.toLowerCase(), part, name, position: [0, 0.6, 3 * i], rotationYDeg: 0, config: {} },
+  })),
+  cameras: [],
+};
+const shipped = (id: string) =>
+  JSON.parse(readFileSync(join(import.meta.dir, '../../../../plant-scenes', id, 'scene.json'), 'utf8')) as PlantSceneFile;
+
+/** A part as the renderer draws it when the scene opens, after `fault` if one is asked for. */
+async function drawn(scene: PlantSceneFile, name: string, more: Partial<ModelContext> = {}, fault?: string) {
+  const core = await createPlantCore(scene);
+  try {
+    const { parts, strokes } = rehearse(scene)!;
+    planScene(parts, strokes);
+    if (fault) core.act(name, fault);
+    core.advance(20);
+    const view: PartView = core.snapshot().parts.find((p) => p.name === name)!;
+    return { view, pieces: partModel(view, { ...contextOf(view, parts), eye: [1, 0, 1], ...more })!.filter((p) => p.visible) };
+  } finally {
+    core.dispose();
+  }
+}
+const reach = (p: Piece, axis: 0 | 1 | 2) => p.at[axis] + pieceExtent(p)[axis];
+
+describe('PL-10, PL-20 every sensor is wired and has its name', () => {
+  for (const [name, part] of KINDS)
+    it(`${part}: a cable from it to a box on the floor, and a plate with its name`, async () => {
+      const { view, pieces } = await drawn(apart, name);
+      expect(slot(pieces, 'cable').role).toBe('cable');
+      expect(bottom(slot(pieces, 'cable-box')) + view.pose.p[1]).toBeCloseTo(0, 6);
+      const names = pieces.filter((p) => p.slot.startsWith('tag-') && p.shape.kind === 'text');
+      expect(names.length).toBeGreaterThan(0);
+      for (const p of names) expect(p.shape.kind === 'text' && p.shape.text).toBe(name);
+      expect(new Set(pieces.map((p) => p.slot)).size).toBe(pieces.length);
+      for (const p of pieces) expect([p.slot, bottom(p) + view.pose.p[1] > -1e-6]).toEqual([p.slot, true]);
+    });
+
+  for (const [scene, name] of [
+    ['colour-separation', 'Colour1'],
+    ['height-sorting-turntable', 'LightArray1'],
+    ['weight-sorting', 'Scale1'],
+    ['vision-sorting', 'Vision1'],
+  ] as const)
+    it(`${scene}: ${name} is wired and named where it is mounted`, async () => {
+      const { pieces } = await drawn(shipped(scene), name);
+      expect(pieces.some((p) => p.slot === 'cable')).toBe(true);
+      expect(pieces.some((p) => p.shape.kind === 'text' && p.shape.text === name)).toBe(true);
+    });
+});
+
+describe('PL-22 the true principle', () => {
+  for (const [name, kind] of [
+    ['Inductive1', 'inductive'],
+    ['Capacitive1', 'capacitive'],
+  ] as const)
+    it(`an ${kind} sensor has a short field before its face, as far as it reaches, and never a beam`, async () => {
+      for (const fault of [undefined, 'stuckOn'] as const) {
+        const { view, pieces } = await drawn(apart, name, {}, fault);
+        const range = view.state.beamLength as number;
+        expect(pieces.filter((p) => p.role === 'beam' || /^(beam|dash|spot)/.test(p.slot))).toEqual([]);
+        const field = shown(pieces, 'field');
+        expect(field.length).toBeGreaterThan(1);
+        expect(Math.max(...field.map((p) => reach(p, 0)))).toBeCloseTo(range, 2);
+        // On, it is full: VIS-003 asks for a shape, and not only for a colour.
+        expect(pieces.some((p) => p.slot === 'field')).toBe(fault === 'stuckOn');
+      }
+    });
+
+  it('a colour sensor lights the item in the colour that it reads, and in its own white light where there is none', async () => {
+    const spot = async (spotColour?: 'red' | 'blue') =>
+      slot((await drawn(apart, 'Colour1', { spot: 0.2, spotColour }, 'stuckOn')).pieces, 'spot');
+    expect([(await spot('red')).role, (await spot('blue')).role, (await spot()).role]).toEqual(['spotRed', 'spotBlue', 'spotWhite']);
+    expect(reach(await spot('red'), 0)).toBeCloseTo(0.2, 2);
+    expect(shown((await drawn(apart, 'Colour1', { spot: null })).pieces, 'spot')).toEqual([]);
+  });
+
+  it('the light of a retro-reflective sensor goes to its reflector and comes back; an item stops both', async () => {
+    const clear = await drawn(apart, 'Retro1', { spot: null });
+    const range = clear.view.state.beamLength as number;
+    for (const way of [/^dash-\d/, /^dash-back-\d/]) {
+      const dashes = clear.pieces.filter((p) => way.test(p.slot));
+      expect(dashes.length).toBeGreaterThan(3);
+      expect(Math.max(...dashes.map((p) => reach(p, 0)))).toBeGreaterThan(range - 0.1);
+    }
+    expect(slot(clear.pieces, 'dash-1').at[1]).not.toBeCloseTo(slot(clear.pieces, 'dash-back-1').at[1], 3);
+    const cut = await drawn(apart, 'Retro1', { spot: 0.5 }, 'stuckOn');
+    expect(shown(cut.pieces, 'dash-')).toEqual([]);
+    expect(reach(slot(cut.pieces, 'beam'), 0)).toBeCloseTo(0.5, 2);
+    expect(slot(cut.pieces, 'spot').at[0]).toBeCloseTo(0.5, 2);
+  });
+});

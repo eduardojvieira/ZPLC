@@ -23,7 +23,19 @@ const EYES = [
   [-1, 0, 1],
 ] as const;
 const MACHINES: ReadonlySet<string> = new Set([
-  ...['belt', 'sensor', 'emitter', 'stop-blade', 'pusher', 'diverter-arm', 'chain-transfer', 'turntable'],
+  ...[
+    'belt',
+    'sensor',
+    'emitter',
+    'stop-blade',
+    'pusher',
+    'diverter-arm',
+    'chain-transfer',
+    'turntable',
+    'light-array',
+    'scale',
+    'vision-sensor',
+  ],
   ...Object.keys(OPERATOR),
 ]);
 /** What holds a stop, a pusher or an arm is new too. */

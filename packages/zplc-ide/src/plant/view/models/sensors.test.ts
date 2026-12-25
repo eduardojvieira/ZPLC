@@ -213,8 +213,12 @@ describe('sensor kinds (owner decision 4; VIS-014)', () => {
     }
   });
 
-  it('every kind keeps the cues of VIS-016: the output lamp, the bezel and the beam, solid or dashed', async () => {
-    for (const m of await kinds()) for (const s of ['lamp', 'bezel', 'beam', 'dash-0']) expect(slot(m, s)).toBeDefined();
+  // PL-22: an inductive and a capacitive sensor have no beam; their cue is the field before the face.
+  it('every kind keeps the cues of VIS-016: the output lamp, the bezel, and its beam or its field', async () => {
+    for (const [i, m] of (await kinds()).entries()) {
+      const near = KINDS[i] === 'inductive' || KINDS[i] === 'capacitive';
+      for (const s of ['lamp', 'bezel', ...(near ? ['field', 'field-edge-ya'] : ['beam', 'dash-0'])]) expect(slot(m, s)).toBeDefined();
+    }
   });
 });
 
