@@ -4347,10 +4347,7 @@ export const JOURNEYS: Journey[] = [
         'the label of rung 1',
       );
       await app.press('Ctrl+Alt+0');
-      await app.until(
-        'Ladder to say that it fitted',
-        async () => (await said()).includes('Every rung is shown from its left edge') || undefined,
-      );
+      await app.until('Ladder to say that it fitted', async () => (await said()).includes('Every rung is shown whole') || undefined);
       await app.press('Shift+F10');
       await app.until(
         'the menu of the rung',
