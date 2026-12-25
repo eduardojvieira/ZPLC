@@ -862,7 +862,7 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
       expect(dom.screen.getByText(dom.t('studio.status.state.pausedDeploy'))).toBeTruthy();
     });
 
-    it('MSG-007 a running program that is not the current build says that a deploy is needed, when the board says which it is', async () => {
+    it('MSG-007 a board that runs another program than the current build, and says it, reads that a deploy is needed', async () => {
       let answer: Held = isOnBoard(twins.onBoard);
       const { buildAgain, connectElsewhere } = await builtOnBoard(() => answer, 'running', twins.onBoard);
       const reads = (key: 'running' | 'runningDeploy') => dom.screen.getByText(dom.t(`studio.status.state.${key}`));
@@ -875,7 +875,7 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
       expect(reads('running')).toBeTruthy(); // this board does not say it, and ZPLC does not guess
     });
 
-    it('the rail says that the build is deployed for the connection and the build it was said of, and not while a deploy goes on', async () => {
+    it('the rail says "deployed" only of the connection and the build it was said of, and not while a deploy goes on', async () => {
       let answer: Held = isOnBoard(twins.current);
       const { user, board, buildAgain, connectElsewhere } = await builtOnBoard(() => answer, 'idle', twins.current);
       const reads = (key: 'deployedStopped' | 'deployNeeded') =>

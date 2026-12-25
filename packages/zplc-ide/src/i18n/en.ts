@@ -353,6 +353,8 @@ export const baseEn = {
   'deploy.row.size': 'Size',
   'deploy.row.tasks': 'Tasks',
   'deploy.value.notReported': 'Not reported by the board',
+  'deploy.value.noProgram': 'No program',
+  'deploy.value.held': '{size} bytes, CRC-32 {crc}',
   'deploy.value.noBoard': 'No board that ZPLC knows',
   'deploy.value.anyFirmware': 'Any with a matching ABI',
   'deploy.value.abi': '{major}.{minor}, contract draft {draft}',
@@ -365,6 +367,7 @@ export const baseEn = {
   'deploy.value.upTo': 'Up to {count}',
   'deploy.status.match': 'Matches',
   'deploy.status.mismatch': 'Does not match',
+  'deploy.status.replaced': 'Will be replaced',
   'deploy.status.unreported': 'Not reported',
   'deploy.status.info': 'Not compared',
   'deploy.mismatch.profile':

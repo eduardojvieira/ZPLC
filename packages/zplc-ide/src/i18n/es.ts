@@ -355,6 +355,8 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'deploy.row.size': 'Tamaño',
   'deploy.row.tasks': 'Tareas',
   'deploy.value.notReported': 'La placa no lo informa',
+  'deploy.value.noProgram': 'Ningún programa',
+  'deploy.value.held': '{size} bytes, CRC-32 {crc}',
   'deploy.value.noBoard': 'Ninguna placa que ZPLC conozca',
   'deploy.value.anyFirmware': 'Cualquiera con una ABI compatible',
   'deploy.value.abi': '{major}.{minor}, borrador de contrato {draft}',
@@ -367,6 +369,7 @@ const baseEs: Record<keyof typeof baseEn, string> = {
   'deploy.value.upTo': 'Hasta {count}',
   'deploy.status.match': 'Coincide',
   'deploy.status.mismatch': 'No coincide',
+  'deploy.status.replaced': 'Se reemplaza',
   'deploy.status.unreported': 'Sin informar',
   'deploy.status.info': 'No se compara',
   'deploy.mismatch.profile':

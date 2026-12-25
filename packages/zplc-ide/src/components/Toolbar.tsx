@@ -924,6 +924,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
         compilerRunId: () => useIDEStore.getState().compilerRunId,
         compileRevision: () => compileRevisionRef.current,
         systemInfo: getHardwareSystemInfo,
+        heldProgram: async () => (await adapter?.heldProgram?.()) ?? null,
         loadProgram,
         setProgramLoadState: (state) => {
           setProgramLoadState(state);

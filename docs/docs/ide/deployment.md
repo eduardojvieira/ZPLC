@@ -41,16 +41,16 @@ Every deploy goes through one dialog, whether you start it from the toolbar, the
 
 The dialog compares the project with the board, row by row:
 
-| Row                     | What is compared                                                                                                                           |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Board and board profile | The board the project builds for and the board the board reports.                                                                          |
-| Firmware version        | The firmware the board reports. The project does not pin one.                                                                              |
-| ABI version             | The bytecode version and the contract draft of the program and of the board.                                                               |
-| Program                 | The name and the SHA-256 of the program. The board does not report which program it holds, so that cell reads "Not reported by the board". |
-| Size                    | The program size and the largest program the board accepts, when it says so.                                                               |
-| Tasks                   | The number of tasks of the program and the number the board supports.                                                                      |
+| Row                     | What is compared                                                                                                                                                                |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Board and board profile | The board the project builds for and the board the board reports.                                                                                                               |
+| Firmware version        | The firmware the board reports. The project does not pin one.                                                                                                                   |
+| ABI version             | The bytecode version and the contract draft of the program and of the board.                                                                                                    |
+| Program                 | The name and the SHA-256 of the program, and the size and the CRC-32 of the one that the board holds. A firmware older than 2.1.0 does not say it: "Not reported by the board". |
+| Size                    | The program size and the largest program the board accepts, when it says so.                                                                                                    |
+| Tasks                   | The number of tasks of the program and the number the board supports.                                                                                                           |
 
-Each row has a verdict in words and an icon: Matches, Does not match, Not reported or Not compared. A row that does not match is highlighted, and a sentence under the table says what is wrong and what to do. A board that does not match cannot be confirmed. The dialog is then called "Deploy blocked", nothing is sent, and its only button is Close. Its first sentence says why ZPLC did not send the program, and what to do: the project has no board, it is for another board, the program is too large, or the firmware is of another version. The board did not refuse anything: ZPLC compares before it sends.
+Each row has a verdict in words and an icon: Matches, Does not match, Will be replaced (the board holds another program), Not reported or Not compared. A row that does not match is highlighted, and a sentence under the table says what is wrong and what to do. A board that does not match cannot be confirmed. The dialog is then called "Deploy blocked", nothing is sent, and its only button is Close. Its first sentence says why ZPLC did not send the program, and what to do: the project has no board, it is for another board, the program is too large, or the firmware is of another version. The board did not refuse anything: ZPLC compares before it sends.
 
 A deploy that can go ahead also states what the outputs do. The firmware keeps every output at its safe value while the old program stops, the new one is written and the board stays stopped. The safe value is off, unless the project declares another value for that output, which the dialog then lists. Host and simulator tests check this. ZPLC does not measure the pins of a board, and only a hardware-in-the-loop record does.
 

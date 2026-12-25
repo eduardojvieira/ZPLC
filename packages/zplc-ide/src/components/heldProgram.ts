@@ -5,6 +5,9 @@ import { crc32 } from '../runtime/link/frame';
 /** What a board holds against the current build. `untold`: it cannot be known which program it holds. */
 export type HeldProgram = 'current' | 'other' | 'none' | 'untold';
 
+/** What a board says of its program. */
+export type ToldProgram = { loaded: boolean; size: number; crc32: number };
+
 /**
  * Whether the CRC-32 of the file depends on the program in it. It does when the identity of the program is at the start of the file. In
  * the files of 2.0.0 and 2.0.1 it is at the end, and every program of one size has the same CRC-32 (buildIdOf, codegen.ts).
@@ -18,7 +21,11 @@ const crcNamesTheProgram = (artifact: Uint8Array): boolean =>
  * program of the same size is taken for the current build in about 1 case in 4 billion.
  */
 export async function heldProgramOf(adapter: Pick<IDebugAdapter, 'heldProgram'> | null, artifact: Uint8Array): Promise<HeldProgram> {
-  const held = (await adapter?.heldProgram?.()) ?? null;
+  return compareHeldProgram((await adapter?.heldProgram?.()) ?? null, artifact);
+}
+
+/** The same for what the board answered, `null` when it does not say it. */
+export function compareHeldProgram(held: ToldProgram | null, artifact: Uint8Array): HeldProgram {
   if (held === null) return 'untold';
   if (!held.loaded) return 'none';
   if (held.size !== artifact.length || held.crc32 !== crc32(artifact)) return 'other';

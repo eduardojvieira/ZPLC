@@ -2733,6 +2733,7 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployComparison.test.ts","test":"UX-019 highlights a different board profile on the board and the profile rows, with a message for the profile"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployComparison.test.ts","test":"UX-019 highlights a program larger than the device accepts and more tasks than it supports"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployComparison.test.ts","test":"UX-019 says how the program travels, and that the older text shell does not read it back (COM-028)"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/components/deployComparison.test.ts","test":"UX-019 says which program the board holds, by its size and CRC-32, and never blocks on it"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployComparison.test.ts","test":"UX-019 shows what the device does not report as such and never invents it, and does not block on it"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployComparison.test.ts","test":"UX-019 speaks Spanish with the words of the rest of the interface"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployComparison.test.ts","test":"UX-019 states the safe values of the outputs during the transfer exactly as the runtime guarantees them (RT-023)"},
@@ -2741,6 +2742,7 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"UX-019 never writes when no dialog can be shown, because nobody was asked"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"UX-019 sends nothing when the person cancels, and says so"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"UX-019 shows the rows that do not match when the device refuses the program, and writes nothing"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"UX-019 the dialog says what the board answered about its program, and opens too when it did not answer"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/hardwareDeployConfirmation.test.ts","test":"UX-019 gathers facts without throwing when the device said nothing valid or the bytes are not an artifact"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/hardwareDeployConfirmation.test.ts","test":"UX-019 gathers the facts of a deploy that admission refuses, so the dialog can show what does not match"},
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"44 The connection indicator, the deploy dialog and the alert dialogs","partial":true}

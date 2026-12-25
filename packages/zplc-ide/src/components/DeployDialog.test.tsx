@@ -29,6 +29,7 @@ const facts: DeployFacts = {
     maxArtifactBytes: 4096,
     maxTasks: 4,
   },
+  held: null,
   declaredSafe: [],
   transfer: 'framed',
 };

@@ -5,6 +5,7 @@ import { connectionManager } from '../runtime/connectionManager';
 import { parseDeviceHandshake, parseDeviceSystemInfo, readArtifactAbi, validateHardwareDeployAdmission } from '../runtime/deviceHandshake';
 
 import type { DeployFacts } from './deployComparison';
+import { compareHeldProgram, type ToldProgram } from './heldProgram';
 
 export interface HardwareDeployConfirmation {
   readonly projectBoard: string;
@@ -52,6 +53,7 @@ export async function gatherDeployFacts({
   projectBoard,
   projectName = null,
   systemInfo,
+  held = null,
   taskCount,
   transfer = connectionManager.linkInfo.firmware?.protocol.kind === 'framed' ? 'framed' : 'text-shell',
 }: {
@@ -59,6 +61,7 @@ export async function gatherDeployFacts({
   projectBoard: string | undefined;
   projectName?: string | null;
   systemInfo: unknown;
+  held?: ToldProgram | null;
   taskCount: number;
   transfer?: 'framed' | 'text-shell';
 }): Promise<DeployFacts> {
@@ -97,6 +100,7 @@ export async function gatherDeployFacts({
             maxArtifactBytes: info.memory.max_artifact_size ?? null,
             maxTasks: info.capabilities.max_tasks,
           },
+    held: held && { program: attempt(() => compareHeldProgram(held, bytecode), 'untold'), size: held.size, crc32: held.crc32 },
     declaredSafe: attempt(() => declaredSafeOf(bytecode), []),
     transfer,
   };
@@ -108,6 +112,7 @@ export async function createHardwareDeployConfirmation({
   projectBoard,
   projectName = null,
   systemInfo,
+  held = null,
   taskCount,
   transfer = connectionManager.linkInfo.firmware?.protocol.kind === 'framed' ? 'framed' : 'text-shell',
 }: {
@@ -115,6 +120,7 @@ export async function createHardwareDeployConfirmation({
   projectBoard: string | undefined;
   projectName?: string | null;
   systemInfo: unknown;
+  held?: ToldProgram | null;
   taskCount: number;
   transfer?: 'framed' | 'text-shell';
 }): Promise<HardwareDeployConfirmation> {
@@ -125,7 +131,7 @@ export async function createHardwareDeployConfirmation({
   if (!zephyrBoard || !option || !Number.isSafeInteger(taskCount) || taskCount < 1) {
     throw new Error('ZPLC_DEVICE_ARTIFACT_INVALID');
   }
-  const facts = await gatherDeployFacts({ bytecode, projectBoard, projectName, systemInfo, taskCount, transfer });
+  const facts = await gatherDeployFacts({ bytecode, projectBoard, projectName, systemInfo, held, taskCount, transfer });
   return {
     projectBoard: option.label,
     deviceBoard: handshake.board,
