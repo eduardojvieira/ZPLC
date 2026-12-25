@@ -638,7 +638,10 @@ function floating(pieces: readonly Placed[]): string[] {
   return [...left].map((p) => p.name).sort();
 }
 
-/** What may slide inside what: a rod in its cylinder or its bushing, a fan about its hub, the bend of a chain over its links. Everything else that moves against something keeps clear of it. */
+/**
+ * What may slide inside what: a rod in its cylinder or its bushing, a fan about its hub, the bend of a chain over its links. Everything
+ * else that moves against something keeps clear of it.
+ */
 const SLIDES = [
   [/-rod$/, /-(barrel|cap-front|cap-rear|gland)$/],
   [/guide-rod/, /bushing/],
@@ -896,7 +899,7 @@ describe('PL-10 the layer palletizer is a machine', () => {
     expect(changed(all[1]!, all[2]!, (v) => v.part === 'layer-pusher', eye)).toBeGreaterThan(5);
   });
 
-  it('PL-07 each view draws what it publishes itself, so the renderer may leave alone one that did not change, and hides nothing', async () => {
+  it('PL-07 each view draws what it publishes, so the renderer may leave alone one that did not change, and hides nothing', async () => {
     const shots = await run(alone(palletizerPart), slowly(strokes, 100));
     expect(stale(shots, mine)).toEqual([]);
     expect(shots.flatMap((s) => hidden(s, mine))).toEqual([]);
@@ -1032,7 +1035,7 @@ describe('PL-10 the stacker crane is a machine', () => {
     expect(changed(all[5]!, all[6]!, (v) => v.id === 'crane', eye)).toBeGreaterThan(5);
   });
 
-  it('PL-07 each view draws what it publishes itself, so the renderer may leave alone one that did not change, and hides nothing', async () => {
+  it('PL-07 each view draws what it publishes, so the renderer may leave alone one that did not change, and hides nothing', async () => {
     const lift = [[C({ bay: 0, level: 1, forkLeft: false }), 5000] as const, [C({ level: 0 }), 5000] as const]; // the carriage alone
     const shots = await run(alone(scenePart(0)), slowly([...strokes, ...lift], 200));
     expect(stale(shots, mine)).toEqual([]);
@@ -1119,7 +1122,7 @@ describe('PL-10 the machining centre is a machine', () => {
     expect([...found]).toEqual([]);
   });
 
-  it('PL-11 in its scene each machine keeps clear of its neighbour, the belts and every device; a lowered door lies where the core puts it', async () => {
+  it('PL-11 in its scene each machine keeps clear of all round it, and a lowered door lies where the core puts it', async () => {
     const scene = line as unknown as PlantSceneFile;
     const found = new Set<string>();
     for (const start of [false, true]) {
@@ -1169,7 +1172,7 @@ describe('PL-10 the machining centre is a machine', () => {
     expect(changed(shots[3]!, shots[5]!, mine, eye)).toBeGreaterThan(5);
   });
 
-  it('PL-07 each view draws what it publishes itself, so the renderer may leave alone one that did not change, and hides nothing', async () => {
+  it('PL-07 each view draws what it publishes, so the renderer may leave alone one that did not change, and hides nothing', async () => {
     const shots = await run(cell, slowly(strokes, 50));
     expect(stale(shots, mine)).toEqual([]);
     expect(shots.flatMap((s) => hidden(s, mine))).toEqual([]);
