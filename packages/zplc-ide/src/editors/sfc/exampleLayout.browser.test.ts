@@ -25,7 +25,7 @@ interface Part {
 const partsOf = (app: BrowserApp): Promise<Part[]> =>
   app.eval(`(() => {
     const parts = { box: '.sfc-step-box', actions: '[data-sfc-actions]', bar: '.sfc-transition-node > .absolute > .relative',
-      condition: '[data-sfc-guard]', comment: '.sfc-step-node > .italic, [data-sfc-transition-comment]' };
+      axis: '.sfc-transition-axis', condition: '[data-sfc-guard]', comment: '.sfc-step-node > .italic, [data-sfc-transition-comment]' };
     return [...document.querySelectorAll('.react-flow__node')].flatMap((node) => {
       const at = node.getBoundingClientRect();
       const zoom = at.width / node.offsetWidth;
@@ -53,7 +53,36 @@ const overlaps = (parts: Part[]): string[] =>
       .map((other) => `${one.element} (${one.part}) and ${other.element} (${other.part})`),
   );
 
-test('no two elements of a bundled chart are drawn on top of each other', async () => {
+interface Wire {
+  id: string;
+  points: Array<{ x: number; y: number }>;
+}
+
+const wiresOf = (app: BrowserApp): Promise<Wire[]> =>
+  app.eval(`[...document.querySelectorAll('.react-flow__edge')].map((edge) => ({ id: edge.dataset.id,
+    points: [...edge.querySelector('.sfc-edge-path').getAttribute('d').matchAll(/(-?[\\d.]+),(-?[\\d.]+)/g)]
+      .map(([, x, y]) => ({ x: Number(x), y: Number(y) })) }))`);
+
+/** The wires that run through something; the one that leaves a step passes over the comment written below that step, as it always does. */
+const runsThrough = (wires: Wire[], parts: Part[]): string[] =>
+  wires.flatMap(({ id, points }) =>
+    parts
+      .filter(({ element, part }) => !(part === 'comment' && id.startsWith(`${element}_to_`)))
+      .filter((shape) =>
+        points.slice(1).some((to, index) => {
+          const from = points[index]!;
+          return (
+            Math.max(from.x, to.x) > shape.left + 0.5 &&
+            Math.min(from.x, to.x) < shape.right - 0.5 &&
+            Math.max(from.y, to.y) > shape.top + 0.5 &&
+            Math.min(from.y, to.y) < shape.bottom - 0.5
+          );
+        }),
+      )
+      .map(({ element, part }) => `the wire ${id} and ${element} (${part})`),
+  );
+
+test('no two elements of a bundled chart are drawn on top of each other, and no wire runs through one', async () => {
   const app = await browserApp();
   const found: string[] = [];
   for (const chart of CHARTS) {
@@ -67,7 +96,9 @@ test('no two elements of a bundled chart are drawn on top of each other', async 
     );
     const parts = await partsOf(app);
     expect(parts.length).toBeGreaterThanOrEqual(steps.length + 2 * transitions.length);
-    found.push(...overlaps(parts).map((pair) => `${chart}: ${pair}`));
+    const wires = await wiresOf(app);
+    expect(wires.length).toBeGreaterThanOrEqual(transitions.length);
+    found.push(...[...overlaps(parts), ...runsThrough(wires, parts)].map((pair) => `${chart}: ${pair}`));
   }
   expect(CHARTS.length).toBeGreaterThan(0);
   expect(found).toEqual([]);
