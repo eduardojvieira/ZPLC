@@ -109,7 +109,6 @@ describe('runtime snapshot normalization', () => {
         },
         tasks: [
           {
-            slot: 0,
             id: 3,
             prio: 2,
             interval_us: 20000,

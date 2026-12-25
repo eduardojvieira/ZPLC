@@ -11,14 +11,7 @@
  */
 
 import { ZPLC_REPO_VERSION } from '../version';
-import {
-  MEMORY_MAP,
-  WATCH_FORCE_STATE,
-  type DebugAdapterEvents,
-  type LoadProgramOptions,
-  type VMState,
-  type WatchForceEntry,
-} from './debugAdapter';
+import { WATCH_FORCE_STATE, type DebugAdapterEvents, type LoadProgramOptions, type VMState, type WatchForceEntry } from './debugAdapter';
 import { assertMemoryAccess } from './memoryAccess';
 import { SerialAdapter } from './serialAdapter';
 import { addDataListener, removeDataListener } from '../uploader/webserial';
@@ -349,12 +342,6 @@ export class FramedSerialAdapter extends SerialAdapter {
       offset += 4 + size;
     }
     return entries;
-  }
-
-  override async getOPI(offset: number): Promise<number> {
-    if (!this.link) return super.getOPI(offset);
-    const bytes = await this.peek(MEMORY_MAP.opi.baseAddress + offset, 1);
-    return bytes[0] ?? 0;
   }
 
   override async setIPI(offset: number, value: number): Promise<void> {

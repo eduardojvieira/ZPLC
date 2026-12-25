@@ -128,9 +128,10 @@ export interface RuntimeTaskSnapshot {
   taskId: number;
   state: string;
   cycles: number;
-  overruns: number;
+  /** A board tells neither the overruns nor the priority of a task. */
+  overruns?: number;
   intervalUs: number;
-  priority: number;
+  priority?: number;
   pc: number;
   sp: number;
   halted: boolean;
