@@ -83,7 +83,13 @@ mkdir -p "$BENCH" && cd "$REPO" && . tools/firmware-test/env.sh
 ## Before the bench (person, once)
 
 The native-simulator rehearsal must pass first (it did: L192, and again on 2026-11-24 at 20, 10 and 50 ms, all
-`ok` under `validate_plant_io_evidence.py --level native-sim`). Then, in any window:
+`ok` under `validate_plant_io_evidence.py --level native-sim`).
+
+**Compile every program of this session again, with this checkout.** Use no `.zplc` file and no build from before. A compiler up to 2.0.1,
+or one of 2.1 from before the identity went to the start of the file, gives **the same CRC-32 to every program of one size**: another
+program then passes for this one. The scripts refuse such a file, and the step of the echo program shows which kind you have.
+
+Then, in any window:
 
 ```bash
 echo "$REPO"; git -C "$REPO" log --oneline -1; git -C "$REPO" status --short   # the commit under test, and no file after it
@@ -113,9 +119,17 @@ Out1 := In1;
 END_PROGRAM
 EOF
 bun packages/zplc-ide/src/cli/index.ts compile "$BENCH/echo.st" --output "$BENCH/echo.zplc"
+python3 tools/hil/inspect_zplc.py "$BENCH/echo.zplc"
 ```
 
-At `18868df8` it is 136 bytes with CRC-32 `e3ab27e9`, the same as the rehearsal record.
+The line `Identity:` must end with **first in the file**. If it says **NOT first in the file**, stop here: this checkout does not have the
+compiler that the bench needs. **Write down** the `SHA-256` and the `Identity` in the record. What each number proves:
+
+- **SHA-256**: which file it is.
+- **Identity**: which program it is. It changes with the code and the tasks, and two builds of one program have the same one.
+- **CRC-32**, the only one of the three that the board reports. With the identity first, it proves that the transfer buffer of the board
+  holds this file. It does **not** prove that the board **runs** it: a transfer that did not end can leave other bytes in that buffer. That is why the
+  bench asks if you deployed this file in this session. With the identity after the program, it proves only the size.
 
 **[person]** **The record.** The window `record` is for it: one copy of the table for each board, open all the time. The `-n` keeps a copy that you
 began before:
@@ -184,8 +198,10 @@ identifiers: do not plug it in during the Pico runs.
 3. **[person]** Deploy the echo program (it is stored in flash and survives a reset, which restores it stopped):
 
    ```bash
-   python3 -B -c 'import sys; sys.path.insert(0, "tools/hil"); from zplc_tester import ZPLCTester; t = ZPLCTester(board=sys.argv[1]); t.upload_bytecode(open(sys.argv[2], "rb").read()); print(t.send("zplc version")); t.close()' esp32s3_devkitc "$BENCH/echo.zplc"
+   python3 -B -c 'import sys; sys.path.insert(0, "tools/hil"); from zplc_tester import ZPLCTester; t = ZPLCTester(board=sys.argv[1]); t.upload_bytecode(open(sys.argv[2], "rb").read()); print(t.send("zplc version")); t.close(); print("DEPLOYED with no error:", sys.argv[2])' esp32s3_devkitc "$BENCH/echo.zplc"
    ```
+
+   The last line must be **DEPLOYED with no error**. Without it the program was not deployed: do it again. Deploy nothing else before the runs.
 
 4. **[person]** The three runs (see "How a run goes" for the prompts). The first command, 20 ms, is the **must**:
 
@@ -251,7 +267,8 @@ connected and its outputs are safe to drive. The agent types no board id and no 
 
 | Prompt of the bench                                              | Who answers                                     | What the person sees or does                                                                                                                                                                                                                                                                                                                            |
 | ---------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Type the board id (...) to start`                               | **[person]** says go; **[person]** types the id | Nothing yet. The bench sends RUN if the program is stopped, enters the mode and streams for about 5000 frame periods (100 s at 20 ms, 250 s at 50 ms; at 10 ms it goes as fast as the link answers). The LEDs stay off.                                                                                                                                 |
+| `Type the board id (...) to start`                               | **[person]** says go; **[person]** types the id | Nothing yet. The bench compares the size and the CRC-32 that the board reports with the file, and asks the next question. After your `yes` it sends RUN if the program is stopped, enters the mode and streams for about 5000 frame periods (100 s at 20 ms, 250 s at 50 ms; at 10 ms it goes as fast as the link answers). The LEDs stay off.          |
+| `Did you deploy ... in this session ...?`                        | **[person]**                                    | Answer `yes` only if the deploy step of this session ended with **DEPLOYED with no error**, with this file, and nothing was deployed after it. The SHA-256 must be the one in your record. With any other answer nothing starts: deploy it again, and give the next try its own `--out`.                                                                |
 | `1. MIRROR OFF ... Did the LED stay off?`                        | **[person]**                                    | For 5 s the program's outputs toggle in the image, but both LEDs stay **off**: the pins are held at their safe level. Answer `yes` only if they stayed off.                                                                                                                                                                                             |
 | `2. MIRROR ON ... Did the LED follow the outputs?`               | **[person]**                                    | For 5 s both LEDs **light and flicker**: DO0 toggles every frame and DO1 every second frame (at 10 and 20 ms DO0 looks dimmed rather than blinking; at 50 ms both visibly blink).                                                                                                                                                                       |
 | `3. LINK LOSS ... Ready to pull the cable?`                      | **[person]**                                    | The LEDs still flicker (mirroring is on). Answer `yes`, then **pull the data cable** (ESP32-S3: the one in the port marked USB; Pico: its USB cable). Watch the LEDs: they must go **off** as the board leaves the mode (on the Pico when it sees the line drop, on the ESP32-S3 within the 500 ms timeout). The bench notices the pull and waits 10 s. |
@@ -269,7 +286,7 @@ opens, and the tester waits 1 s) leaves a file that says so. Keep it, give the n
 Only the `--out` file, `$EV/plant-io-<board>-usb-serial[-10ms|-50ms].json`, in the format of
 `specs/012-zplc-2-1-plant-simulation/evidence/plant-io.schema.json`: `level: "hil"`, the board id, the transport, the
 commit and dirty state of the checkout, the firmware identity and its `zplc version` output, the date, the tool
-versions, the program size and CRC-32, `rtt_ms` and `gap_ms` (count, p50, p95, p99, max), `late`, `rejected`, the
+versions, the program (its size, its CRC-32, the SHA-256 of the file and its identity), `rtt_ms` and `gap_ms` (count, p50, p95, p99, max), `late`, `rejected`, the
 bench's own counts, the exit (`closed`) or the board's own exit events, the gap limit, and the three physical
 sequences with `confirmed_by: "person"`. The link-loss sequence also holds the mirror flag when the cable went out and
 the uptime marker: `uptime_before_ms`, `uptime_after_ms`, `host_elapsed_ms` and `read_slack_ms`. Then, **[person]**:

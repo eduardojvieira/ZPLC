@@ -62,7 +62,7 @@ table and with the directory.
 | `check_alive.py`    | Wake a board's shell with a CR, ask `help`, and print what comes back.                                                                 |
 | `check_hw.py`       | Open the port, wake the shell, ask `help` and print the first bytes of the answer.                                                     |
 | `debug_peek.py`     | Write the input and output images with `zplc dbg poke` while the board is stopped, then read them back.                                |
-| `inspect_zplc.py`   | Print the header, segment table and contract draft of a `.zplc` file (no device).                                                      |
+| `inspect_zplc.py`   | Print the SHA-256, the identity, the header and the segment table of a `.zplc` file, and what its CRC-32 proves (no device).           |
 | `rescue.py`         | Send a break, then `zplc stop` ten times and `zplc reset`, to bring back a board that is stuck.                                        |
 | `rescue_device.py`  | Send Ctrl+C and Enter five times, then `zplc stop`, and say whether the board answered.                                                |
 | `sniff.py`          | Load a four-byte program, start it in verbose HIL mode and print every line the shell says for five seconds.                           |
@@ -75,16 +75,24 @@ table and with the directory.
 records the round trip and the exchange gap of every frame, and asks a person to confirm three physical behaviours.
 `validate_plant_io_evidence.py` judges the file it writes against
 `specs/012-zplc-2-1-plant-simulation/evidence/plant-io.schema.json`. **A person runs both; no agent does.** The bench
-refuses to start unless stdin is a terminal and the person types the board id. It never flashes and never deploys: it
-checks that the program the board holds has the CRC-32 of the file given with `--program`. It sends RUN only if that
-program is stopped, and says so first.
+refuses to start unless stdin is a terminal and the person types the board id. It never flashes and never deploys. It
+goes on, and sends RUN if the program is stopped, only when three things hold. Otherwise it stops and says what to do:
+
+1. The file given with `--program` **starts with its identity**. The compiler of 2.1 writes it there. Up to 2.0.1 it comes after the
+   program, and then every program of one size has the same CRC-32: compile the program again.
+2. The board reports the **size and the CRC-32** of that file.
+3. The person says that this file was **deployed in this session**, with no error and with nothing deployed after it.
+
+The CRC-32 alone does not prove which program the board runs: the board computes it over its transfer buffer, where a transfer that
+did not end can leave other bytes. The evidence and the bench record name the file by its **SHA-256** and its **identity**, which
+`python3 tools/hil/inspect_zplc.py echo.zplc` prints. `store_times.py`, which deploys its programs itself, refuses a file that breaks the first rule too.
 
 The synthetic map: inputs are 4 BOOL (IPI 0.0 to 0.3), an INT (IPI 2) and a REAL (IPI 4); outputs are 2 BOOL (OPI 0.0
 and OPI 0.1). The echo program copies IPI 0.0 and IPI 0.1 to OPI 0.0 and OPI 0.1, so every response must carry the
 two input bits of the frame the scan latched (`applied_seq`).
 
 What the evidence holds: `level` (`hil` only for a real serial port; `native-sim` for the rehearsal), the commit of this
-checkout, the firmware identity and `zplc version` output, the date, the tool versions, `rtt_ms` and `gap_ms`
+checkout, the firmware identity and `zplc version` output, the program (size, CRC-32, SHA-256 and identity), the date, the tool versions, `rtt_ms` and `gap_ms`
 (`count`, `p50`, `p95`, `p99`, `max`), the counts the board reports (`late`, `rejected`) and the bench's own
 (`timeouts`, `refused`, `applied_seq` regressions, `echo_mismatches`), and the three physical sequences. `rtt_ms` is the
 time from writing a request to reading its response; `gap_ms` is the time between two consecutive responses. `late`
@@ -135,6 +143,7 @@ port, the six runs, what the person sees at each prompt, the evidence files and 
 
    ```bash
    bun packages/zplc-ide/src/cli/index.ts compile echo.st --output echo.zplc
+   python3 tools/hil/inspect_zplc.py echo.zplc   # the identity must be "first in the file"
    ```
 
 3. Run the bench once per board and frame period (20 ms, then 10 ms and 50 ms: the latency evidence at three frame

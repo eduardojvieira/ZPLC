@@ -26,6 +26,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+from inspect_zplc import proof_problem  # noqa: E402
 from plant_io_bench import ERR, MAX_PAYLOAD, BenchError, Link  # noqa: E402
 
 BOARDS = HERE.parents[1] / "firmware" / "app" / "boards" / "boards.json"
@@ -143,6 +144,8 @@ def main(argv=None, *, is_tty=None, ask=input, open_tester=None, clock=time.mono
         return fail("--deploys must be positive")
     if missing := [str(path) for path in args.programs if not path.is_file()]:
         return fail(f"not a file: {', '.join(missing)}")
+    if problem := next(filter(None, map(proof_problem, args.programs)), None):
+        return fail(f"{problem}. Nothing was started")
     if args.out.exists():
         return fail(f"{args.out} exists: give this try a name of its own")
     if not (sys.stdin.isatty() if is_tty is None else is_tty):
