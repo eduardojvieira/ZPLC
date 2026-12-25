@@ -61,6 +61,10 @@ interface Seen {
 }
 /** The parts that say a number on their front. */
 const READ: ReadonlySet<string> = new Set(['scale', 'numeric-display', 'vision-sensor']);
+/** The controls that a person puts a hand on: the lights and the displays are only looked at. */
+const OPERATED: ReadonlySet<string> = new Set(['push-button', 'selector-switch', 'emergency-stop', 'potentiometer']);
+/** The name of one of those is worth this many of the others: a person has to find it to do anything. */
+const OPERATED_NAME = 4;
 
 /** The pieces of a part that are light or paint, not a body. */
 export const LIGHT = /^(beam|dash|field|edge|mark|corner|tag)/;
@@ -263,6 +267,7 @@ export function openingView(snapshot: Seen, bounds: Bounds, aspect: number, auth
   const nearest = Math.min(...candidates.map((c) => c.camera.distance));
   const from = authored ? cameraFromPreset(authored).azimuthDeg : 0;
   const controls = seen.targets.filter((t) => t.facing);
+  const operated = new Set(snapshot.parts.filter(({ part }) => OPERATED.has(part)).map(({ name }) => name));
   /**
    * What makes one picture nicer than another that shows as much: large, from a person's height, with the sensors and controls near and
    * the controls turned to it, from the side the scene was drawn from, and with some of the hall over it.
@@ -286,7 +291,10 @@ export function openingView(snapshot: Seen, bounds: Bounds, aspect: number, auth
   };
   const equal = candidates
     .filter((c) => c.hidden <= fewest + SAME)
-    .map(({ camera }) => ({ camera, cost: cost(camera), read: platesRead(camera, snapshot, seen).length }))
+    .map(({ camera }) => {
+      const names = platesRead(camera, snapshot, seen);
+      return { camera, cost: cost(camera), read: names.reduce((sum, name) => sum + (operated.has(name) ? OPERATED_NAME : 1), 0) };
+    })
     .sort((a, b) => a.cost - b.cost);
   // The nicest picture, but for one that lets three names in five be read, or fewer, that another nearly as nice does: a lesson calls
   // the devices by their names (PL-20). Then it is the nicest of those that let the most be read. One name more is not worth a turn.

@@ -5,7 +5,7 @@ import type { PlantSceneFile, PlantSnapshot } from '../contracts';
 import { createPlantCore } from '../core/plantCore';
 import { cameraPosition, firstViewCamera, fitCamera, type CameraState } from './camera';
 import { snapshotBounds } from './geometry';
-import { rotate } from './models';
+import { planScene, rotate } from './models';
 import { hallSeen, hiddenDevices, openingCandidates, openingView, platesRead, STANDING_M, sunDirection } from './opening';
 import { rehearse } from './rehearsal';
 
@@ -85,6 +85,27 @@ describe('PL-05 the opening view', () => {
       if (id === 'buffer-release') expect(read).toEqual(expect.arrayContaining(['Buffer1', 'StartButton']));
     }
     expect(few).toEqual([]);
+  }, 120_000);
+
+  // What a person has to press comes before the names of the rest: at these sizes the view opened with the bin in front.
+  it('PL-20 the name of a control that a person operates is read, in the shapes of view where it was lost', async () => {
+    const lost: string[] = [];
+    for (const [id, name, ...sizes] of [
+      ['counted-queue', 'StartButton', [1280, 720], [1024, 768], [644, 471]],
+      // Not at 720 x 800: there the letters of the buttons are too small from every side.
+      ['buffer-release', 'StartButton', [1280, 720], [1024, 768], [644, 471]],
+      ['height-sorting-chain', 'StartButton', [507, 256]],
+      ['three-level-lifts', 'StartButton', [644, 471]],
+    ] as ReadonlyArray<readonly [string, string, ...Array<readonly [number, number]>]>) {
+      const scene = JSON.parse(readFileSync(join(SCENES, id, 'scene.json'), 'utf8')) as PlantSceneFile;
+      const rest = rehearse(scene)!;
+      planScene(rest.parts, rest.strokes);
+      for (const [w, h] of sizes) {
+        const opened = openingView(rest, snapshotBounds(rest)!, w / h, scene.cameras[0]);
+        if (!platesRead(opened, rest).includes(name)) lost.push(`${id} ${w}x${h}: ${opened.azimuthDeg}`);
+      }
+    }
+    expect(lost).toEqual([]);
   }, 120_000);
 
   it('PL-20 a plate is read when it is turned to the camera, near enough and with nothing in front', async () => {
