@@ -256,7 +256,9 @@ export const moduleTextEn = {
   'ld.refuse.outerBranch': 'The branch around this one ends before that column: widen it first.',
   'ld.fault.cell': 'row {row}, column {col}',
   'ld.fault.off':
-    'In rung {rung} no wire reaches the element at {cells}, so the program does not build. ZPLC 2.0.1 may have ignored a contact there, also when a coil or a block followed it. A coil or a block there did run. Check what the rung has to do. Then move the element onto a wire, or delete it.',
+    'In rung {rung} no wire reaches the element at {cells}, so the program does not build. Move the element onto a wire, or delete it.',
+  'ld.fault.offBefore':
+    'ZPLC 2.0.1 may have ignored a contact there, also when a coil or a block followed it. A coil or a block there did run. Check first what the rung has to do.',
   'ld.fault.start':
     'In rung {rung} a branch starts at {cells}, where no wire brings power, so the program does not build. Remove the branch, or start it on a path that has power there.',
   'ld.fault.short':
@@ -645,7 +647,9 @@ export const moduleTextEs: Record<keyof typeof moduleTextEn, string> = {
   'ld.refuse.outerBranch': 'La rama que rodea a esta termina antes de esa columna: ensánchela antes.',
   'ld.fault.cell': 'la fila {row}, columna {col}',
   'ld.fault.off':
-    'En el peldaño {rung}, ningún cable llega al elemento de {cells}, así que el programa no compila. ZPLC 2.0.1 pudo ignorar un contacto en ese lugar, aunque lo siguiera una bobina o un bloque. Una bobina o un bloque en ese lugar sí se ejecutaba. Verifique qué debe hacer el peldaño. Después mueva el elemento a un cable o elimínelo.',
+    'En el peldaño {rung}, ningún cable llega al elemento de {cells}, así que el programa no compila. Mueva el elemento a un cable o elimínelo.',
+  'ld.fault.offBefore':
+    'ZPLC 2.0.1 pudo ignorar un contacto en ese lugar, aunque lo siguiera una bobina o un bloque. Una bobina o un bloque en ese lugar sí se ejecutaba. Verifique primero qué debe hacer el peldaño.',
   'ld.fault.start':
     'En el peldaño {rung}, una rama comienza en {cells}, donde ningún cable lleva energía, así que el programa no compila. Quite la rama o comiéncela en un camino que tenga energía en ese lugar.',
   'ld.fault.short':

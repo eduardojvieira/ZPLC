@@ -8,6 +8,7 @@ import { checkProject } from '@zplc/compiler';
 
 import { box, coil, contact, ldFile, rungsFile, variable } from '../transpiler/ldFunctionFixture';
 import { compileSingleFileWithTask, transpileToST } from '../compiler/index';
+import { diagramWarnings } from '../transpiler/diagramWarnings';
 import { compilerMessageText, matchedTemplate, type TemplateKey } from './compilerMessageText';
 
 // The messages of the reference page, one for each code: the tests of the compiler hold each to what a build says. The package
@@ -59,6 +60,14 @@ const declaring = (language: 'LD' | 'FBD' | 'SFC', one: Json, section = 'local')
   });
 const variables = (language: 'LD' | 'FBD' | 'SFC', one: Json, section?: string) =>
   transpileToST(declaring(language, one, section), language).errors;
+const twice = (language: 'LD' | 'SFC', ...names: string[]) => {
+  const model = JSON.parse(declaring(language, {})) as { variables: { local: Json[] } };
+  model.variables.local = names.map((name) => ({ name, type: 'BOOL' }));
+  return transpileToST(JSON.stringify(model), language).errors;
+};
+const warned = (language: 'LD' | 'FBD' | 'SFC', model: Json) =>
+  diagramWarnings(JSON.stringify(model), language).map(({ message }) => message);
+const unwired = (type: string) => warned('FBD', { blocks: [{ id: 'n1', type }] });
 /** What the compiler says of a chart that declares it, once its translation is taken. */
 function built(one: Json): string {
   try {
@@ -359,6 +368,52 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
   ],
   'compiler.sfcEmptyAction': [() => sfc({ action: { body: ' ' } }), ["La acción 'a1' no tiene instrucciones"]],
   'compiler.sfcStepTwice': [() => sfc({ step: { name: 'Work' } }), ["Hay dos pasos con el nombre 'Work'"]],
+  'compiler.sfcNoInitial': [() => sfc({ step: { isInitial: false } }), ['no tiene paso inicial']],
+  'compiler.sfcDeclaredAgain': [() => twice('SFC', 'Go', 'Go'), ["La variable 'Go' ya está declarada"]],
+  'compiler.declaredAgain': [() => twice('LD', 'Go', 'Go'), ["La variable 'Go' está declarada dos veces"]],
+  'compiler.declaredCase': [() => twice('LD', 'Go', 'GO'), ["La variable 'GO' ya está declarada"]],
+  'compiler.fbdUnknown': [() => fbd([{ id: 'n1', type: 'MIXER' }]), ["El bloque 'n1' (MIXER) no existe"]],
+  // the warnings of a diagram that builds
+  'compiler.rungEmpty': [() => warned('LD', rungsFile(DECLARED, [{ cols: 1, grid: [[null]] }])), ["El peldaño 'r1' está vacío"]],
+  'compiler.rungLost': [() => warned('LD', ldFile(DECLARED, contact('c1', 'Go'))), ["El peldaño 'r1' no escribe nada"]],
+  'compiler.contactBare': [
+    () =>
+      warned(
+        'LD',
+        rungsFile(DECLARED, [
+          {
+            cols: 2,
+            grid: [
+              [null, coil('k', 'Lamp')],
+              [contact('c1', 'Go'), null],
+            ],
+            branches: branch(0),
+          },
+        ]),
+      ),
+    ["El contacto 'c1' no tiene efecto"],
+  ],
+  'compiler.contactAfter': [
+    () => warned('LD', ldFile(DECLARED, contact('c1', 'Go'), coil('k', 'Lamp'), contact('c2', 'Go'))),
+    ["El contacto 'c2' está después de la bobina"],
+  ],
+  'compiler.secondInitial': [
+    () => warned('SFC', { steps: ['a', 'b'].map((id) => ({ id, isInitial: true })) }),
+    ["El paso 'b' es un segundo paso inicial"],
+  ],
+  'compiler.stepUnreached': [
+    () => warned('SFC', { steps: ['a', 'b'].map((id) => ({ id, isInitial: id === 'a' })) }),
+    ["El paso 'b' nunca está activo"],
+  ],
+  'compiler.effectNoStart': [() => unwired('TON'), ["El bloque 'n1' (TON) no tiene cable en IN: el temporizador nunca arranca"]],
+  'compiler.effectNoTime': [
+    () => warned('LD', ldFile(DECLARED, block('Hold', 'TON', { IN: 'CONNECTED' }))),
+    ["El bloque de función 'fb' no tiene valor en PT: el tiempo es cero"],
+  ],
+  'compiler.effectNoCount': [() => unwired('CTU'), ['el contador nunca cuenta']],
+  'compiler.effectLimit': [() => unwired('CTUD'), ['así que QU es TRUE desde el principio']],
+  'compiler.effectNoLoad': [() => unwired('CTD'), ['el contador no tiene nada que cargar']],
+  'compiler.effectNoEdge': [() => unwired('R_TRIG'), ['el bloque nunca ve un flanco']],
 };
 
 describe('the messages of the compiler in the language of the interface', () => {

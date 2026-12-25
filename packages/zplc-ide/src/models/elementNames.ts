@@ -17,6 +17,8 @@ export interface ElementNames {
   cell(id: string): { rung: string; row: number; col: number } | undefined;
   /** A message of a translator, which speaks of the ids of the file, with the names. */
   inMessage(message: string): string;
+  /** The same of a message that is in Spanish already. */
+  inSpanish(message: string): string;
 }
 
 let last: { content: string; names: ElementNames | undefined } | undefined;
@@ -79,9 +81,35 @@ function read(content: string): ElementNames | undefined {
     const cell = cells.get(id);
     return cell && `rung ${cell.rung}, ${cell.row > 0 ? `row ${cell.row + 1}, ` : ''}column ${cell.col + 1}`;
   };
+  /** The words of the Spanish catalog (compilerMessage.ts) for the kinds of element. */
+  const SPANISH: Record<string, ParsedElement['kind']> = {
+    peldaño: 'rung',
+    paso: 'step',
+    transición: 'transition',
+    acción: 'action',
+    bloque: 'block',
+    'bloque de función': 'element',
+    'caja de función': 'element',
+  };
+  const spanishPlace = (rung: string, row: number, col: number): string =>
+    `peldaño ${rung}, ${row > 0 ? `fila ${row + 1}, ` : ''}columna ${col + 1}`;
   return {
     of,
     cell: (id) => cells.get(id),
+    inSpanish: (message) =>
+      message
+        .replace(/\b(contacto|bobina) '([^']*)'/g, (whole, what: string, id: string) => {
+          const cell = cells.get(id);
+          return cell ? `${what} del ${spanishPlace(cell.rung, cell.row, cell.col)}` : whole;
+        })
+        .replace(/(peldaño|paso|transición|acción|bloque de función|caja de función|bloque) '([^']*)'/gi, (_, what: string, id: string) => {
+          return `${what} '${of(SPANISH[what.toLowerCase()]!, id)}'`;
+        })
+        .replace(/\((rung:[^()\s]+)\)/g, (whole, element: SourceElementId) => {
+          const parsed = parseElement(element);
+          const cell = parsed?.kind === 'element' ? cells.get(parsed.id) : parsed;
+          return parsed?.rung && cell ? `(${spanishPlace(of('rung', parsed.rung), cell.row ?? 0, cell.col ?? 0)})` : whole;
+        }),
     inMessage: (message) =>
       message
         .replace(/\b(Contact|Coil) '([^']*)'( '')?/g, (whole, what: string, id: string, empty?: string) =>

@@ -28,11 +28,11 @@ export function diagramProblem(
   const message = problem.message
     .replace(' (position in the generated Structured Text)', '')
     .replace(element ? `${describeElement(element)}: ` : '', '');
-  const named = names?.inMessage(message) ?? message;
-  // in another language the text of the catalog goes first: with the names when it is still one of the catalog with them in it
-  const known = locale === 'en' || matchedTemplate(named) !== undefined || matchedTemplate(message) === undefined;
+  // the catalog knows the message by the words of the build: it is translated first, and then the names go in
+  const translated = locale === 'es' && matchedTemplate(message) !== undefined;
+  const words = compilerMessageText(translated ? message : (names?.inMessage(message) ?? message), locale, code);
   return {
-    message: compilerMessageText(known ? named : message, locale, code),
+    message: translated ? (names?.inSpanish(words) ?? words) : words,
     ...(element ? { place: describeElementInUi(element, names) } : {}),
   };
 }
