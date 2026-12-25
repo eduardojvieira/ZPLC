@@ -9,6 +9,7 @@ const { RunControls } = await import('./ToolbarRunControls');
 const { createRef } = await import('react');
 const { ActionConfirmHost } = await import('./ActionConfirmHost');
 const { useNotifications } = await import('../store/notifications');
+const { useExternalConflicts } = await import('../store/externalChangeWatch');
 const { useAppSettings } = await import('../store/useAppSettings');
 const { AI_COMMAND_PROPOSALS } = await import('../ai/proposals');
 const { COMMANDS } = await import('../commands/registry');
@@ -1276,5 +1277,19 @@ describe('Command bar on a reading page (GDE-006)', () => {
     const { container } = dom.render(<Toolbar debugController={debugController} />);
     expect(container.querySelectorAll(RUN_CONTROLS).length).toBeGreaterThan(0);
     expect(statusRail()).not.toBeNull();
+  });
+
+  it('ST-09 both kinds of notice stand in the status rail, and stay on screen over a reading page, which has no rail', () => {
+    projectOpen();
+    dom.patchStore(useNotifications, {
+      items: [{ id: 'a', kind: 'build', status: 'error', title: 'Build failed', details: 'problems', startedAt: 0, finishedAt: 1 }],
+    } as never);
+    dom.patchStore(useExternalConflicts, { notices: [{ path: 'src/Main.st', name: 'Main.st', kind: 'file' }] } as never);
+    const { container } = dom.render(<Toolbar debugController={debugController} />);
+    const NOTICES = '[data-notification], [data-external-notice]';
+    expect(statusRail()!.querySelectorAll(NOTICES).length).toBe(2);
+    dom.act(() => useLearnLayout.setState({ reading: true }));
+    expect(statusRail()).toBeNull();
+    expect(container.querySelectorAll(NOTICES).length).toBe(2);
   });
 });
