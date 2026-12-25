@@ -556,7 +556,24 @@ describe('display preferences reach the renderer', () => {
     }
   });
 
-  // Nothing of a plant is under its floor. When the floor was in the depth buffer, what lies a hair over it was lost in it from across the
+  // A person may set a part too low: a stop that goes down under a belt at 0.3 m was drawn over the floor.
+  it('PL-02 what a part has under the floor is hidden, by a plane that is not seen and lies clear of all that is on the floor', () => {
+    const { scenes } = build();
+    type Drawn = {
+      material?: { name?: string; depthWrite?: boolean; colorWrite?: boolean };
+      renderOrder?: number;
+      position: { z: number };
+      children: Drawn[];
+    };
+    const floor = ((scenes[0]?.children ?? []) as Drawn[]).find((o) => o.material?.name === 'floor')!;
+    const [ground] = floor.children;
+    expect([ground?.material?.colorWrite, ground?.material?.depthWrite]).toEqual([false, true]);
+    // After the floor, which it would hide from afar, and before all the rest. The z of the floor is up.
+    expect([ground!.renderOrder! > floor.renderOrder!, ground!.renderOrder! < -1]).toEqual([true, true]);
+    expect([ground!.position.z <= -0.02, ground!.position.z >= -0.05]).toEqual([true, true]);
+  });
+
+  // Nothing of a shipped plant is under its floor. When the floor was in the depth buffer, what lies a hair over it was lost in it from across the
   // cell: the painted line and the shade of the machines in 6 of the 21 first views, and the pool of a tank from 9 m.
   it('PL-02 the floor is drawn before everything else and hides nothing, so what lies on it is not lost in it', () => {
     const { r, scenes } = build();

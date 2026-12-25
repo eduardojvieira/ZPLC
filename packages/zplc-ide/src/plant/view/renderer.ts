@@ -460,7 +460,8 @@ export function createRenderer(
   const sun = new THREE.DirectionalLight(0xffffff, 1.6);
   sun.position.set(6, 12, 8);
   world.add(hemi, sun);
-  // Drawn first and never in the depth buffer: nothing is under it, and no depth buffer tells it from what lies a hair over it.
+  // Drawn first and never in the depth buffer, which cannot tell it from what lies a hair over it. What a part has under it, as a stop
+  // that a person sets too low, is hidden by a plane that is not seen, 30 mm down: clear of all that lies on the floor, from anywhere.
   const floorGeometry = new THREE.PlaneGeometry(200, 200);
   const floorMaterial = new THREE.MeshStandardMaterial({ color: palette.floor, roughness: 0.9 });
   floorMaterial.name = 'floor';
@@ -469,6 +470,13 @@ export function createRenderer(
   floor.renderOrder = -10;
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
+  const groundMaterial = new THREE.MeshBasicMaterial();
+  groundMaterial.colorWrite = false;
+  groundMaterial.depthWrite = true;
+  const ground = new THREE.Mesh(floorGeometry, groundMaterial);
+  ground.renderOrder = -9;
+  ground.position.z = -0.03;
+  floor.add(ground);
   world.add(floor);
   const surroundings = addons.surroundings?.(THREE, renderer, world, floor);
   const batches = addons.batches?.(THREE, world);
@@ -1465,6 +1473,7 @@ export function createRenderer(
       (ghost?.material as THREE_NS.Material | undefined)?.dispose();
       floorGeometry.dispose();
       floorMaterial.dispose();
+      groundMaterial.dispose();
       for (const layer of layers) {
         layer.mesh.dispose();
         layer.material.dispose();
