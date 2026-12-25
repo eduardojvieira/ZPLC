@@ -120,7 +120,7 @@ def watchdog_line(board: dict[str, object], spanish: bool) -> str:
         return (
             f"- **{label}:** "
             + (
-                "activo, tiempo de espera {t} ms (hasta {m} ms según las tareas); en STOP {s}, en pausa o en un punto de parada {p}, en falla retenida {f}"
+                "activo, tiempo de espera {t} ms (hasta {m} ms según las tareas); en STOP {s}, en pausa o en un punto de interrupción {p}, en falla retenida {f}"
                 if spanish
                 else "on, timeout {t} ms (up to {m} ms for the task set); in STOP {s}, paused or at a breakpoint {p}, in a latched fault {f}"
             ).format(

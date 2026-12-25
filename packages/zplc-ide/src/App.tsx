@@ -20,6 +20,7 @@ import { LearnHome } from './components/LearnHome';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { NewProjectDialog } from './components/NewProjectDialog';
 import { useLearnUi } from './learn/learnUi';
+import { useProjectTitle } from './learn/useProjectTitle';
 import { CloseGuard } from './components/CloseGuard';
 import { SerialPortChooser } from './components/SerialPortChooser';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -86,7 +87,7 @@ function App() {
   useMainProcessBridge();
 
   const isProjectOpen = useIDEStore((s) => s.isProjectOpen);
-  const projectName = useIDEStore((s) => s.projectName);
+  const projectTitle = useProjectTitle();
   const learnHomeOpen = useLearnUi((s) => s.homeOpen);
 
   const debugController = useDebugController();
@@ -101,10 +102,10 @@ function App() {
   // The declarations of the project's files and library folders, for the tree and the editors (IDE-023).
   useEffect(() => trackProjectSources(useIDEStore), []);
 
-  // The window takes the page title: the open project's name before the product's (UX-016).
+  // The window takes the page title: the open project, or its lesson, before the product's name (UX-016).
   useEffect(() => {
-    document.title = windowTitle(projectName);
-  }, [projectName]);
+    document.title = windowTitle(projectTitle);
+  }, [projectTitle]);
 
   // A change made outside ZPLC reloads an unmodified file and asks about a modified one (IDE-004).
   useEffect(() => startExternalChangeWatch(), []);

@@ -182,7 +182,7 @@ export const journeysPlant: Journey[] = [
     partly: ['FLW-001', 'PLT-012'],
     run: async (app, { root }) => {
       await openScene(app, root, SHIPPED.smallest);
-      const rail = () => app.eval<string>(`document.querySelector('[aria-label="Operational status"]')?.innerText ?? ''`);
+      const rail = () => app.eval<string>(`document.querySelector('[data-status-line]')?.innerText ?? ''`);
       const stop = async () => {
         await app.click(button(shortcutName('Stop', 'Shift+F5'), 'prefix'), 'Stop');
         await app.until('the rail to say Stopped', async () => /Stopped/.test(await rail()) || undefined, 30_000);

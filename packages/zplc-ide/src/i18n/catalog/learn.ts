@@ -71,7 +71,7 @@ export const learnEn = {
   'learn.refusal': 'The program could not be graded ({reason}); fix the build or check that the simulator is available.',
   'learn.copyExercise': 'Copy {title} exercise',
   'learn.openTests': 'Open Tests',
-  'learn.previouslyCompleted': 'Previously completed',
+  'learn.completed': 'Completed',
   'learn.notCompleted': 'Not completed',
 } as const;
 
@@ -147,6 +147,6 @@ export const learnEs: Record<keyof typeof learnEn, string> = {
   'learn.refusal': 'No se pudo calificar el programa ({reason}); corrija la compilación o compruebe que el simulador esté disponible.',
   'learn.copyExercise': 'Copiar el ejercicio {title}',
   'learn.openTests': 'Abrir las pruebas',
-  'learn.previouslyCompleted': 'Completada anteriormente',
+  'learn.completed': 'Completada',
   'learn.notCompleted': 'Sin completar',
 };

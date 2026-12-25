@@ -36,7 +36,7 @@ Hay 116 escenarios.
 | LRN-013   | Elegir una placa en Learn                         | 6          |
 | LRN-024   | Verificación en hardware, rotulada aparte         | 7          |
 | RT-025    | RETAIN tras un ciclo de energía                   | 8          |
-| LNG-004   | Puntos de parada en elementos del fuente          | 8          |
+| LNG-004   | Puntos de interrupción en elementos del fuente    | 8          |
 | IO-006    | Entrada y salida analógica                        | 6          |
 | COM-016   | TLS y el generador aleatorio                      | 5          |
 | DOC-004   | Primera placa y compilar desde el código          | 6          |
@@ -980,9 +980,9 @@ Para cada uno, el hecho de silicio que una persona comprueba en un banco:
 - **Solo el silicio:** comportamiento del controlador de flash de cada placa, ninguno medido
 - **Veredicto:** debería pasar
 
-## LNG-004 Puntos de parada en elementos del fuente
+## LNG-004 Puntos de interrupción en elementos del fuente
 
-### LNG-004.01 Un punto de parada en una linea IL
+### LNG-004.01 Un punto de interrupción en una linea IL
 
 - **Placas:** Raspberry Pi Pico, ESP32-S3-DevKitC-1
 - **Código:** `packages/zplc-ide/src/compiler/debugElements.ts:38` annotateDebugMapElements; `packages/zplc-ide/src/compiler/debugElements.ts:117` elementBreakpointLine; `packages/zplc-ide/src/editors/elementBreakpoints.ts:55` toggleElementBreakpoint
@@ -992,7 +992,7 @@ Para cada uno, el hecho de silicio que una persona comprueba en un banco:
 - **Solo el silicio:** nada mas alla del software; el veredicto es completo en software
 - **Veredicto:** debería pasar
 
-### LNG-004.02 Un punto de parada en un peldaño de Ladder
+### LNG-004.02 Un punto de interrupción en un peldaño de Ladder
 
 - **Placas:** Raspberry Pi Pico, ESP32-S3-DevKitC-1
 - **Código:** `packages/zplc-ide/src/compiler/debugElements.ts:38` annotateDebugMapElements; `packages/zplc-ide/src/compiler/debugElements.ts:126` breakpointLineElement
@@ -1001,7 +1001,7 @@ Para cada uno, el hecho de silicio que una persona comprueba en un banco:
 - **Solo el silicio:** nada mas alla del software; el veredicto es completo en software
 - **Veredicto:** debería pasar
 
-### LNG-004.03 Un punto de parada en un bloque FBD
+### LNG-004.03 Un punto de interrupción en un bloque FBD
 
 - **Placas:** Raspberry Pi Pico, ESP32-S3-DevKitC-1
 - **Código:** `packages/zplc-ide/src/compiler/debugElements.ts:38` annotateDebugMapElements; `packages/zplc-ide/src/compiler/debugElements.ts:131` breakpointElements
@@ -1010,7 +1010,7 @@ Para cada uno, el hecho de silicio que una persona comprueba en un banco:
 - **Solo el silicio:** nada mas alla del software; el veredicto es completo en software
 - **Veredicto:** debería pasar
 
-### LNG-004.04 Un punto de parada en un paso SFC y en una transicion SFC
+### LNG-004.04 Un punto de interrupción en un paso SFC y en una transicion SFC
 
 - **Placas:** Raspberry Pi Pico, ESP32-S3-DevKitC-1
 - **Código:** `packages/zplc-ide/src/compiler/debugElements.ts:38` annotateDebugMapElements; `packages/zplc-ide/src/models/sourceElements.ts`; `packages/zplc-ide/src/compiler/debugElements.ts:140` elementAtPc
@@ -1029,7 +1029,7 @@ Para cada uno, el hecho de silicio que una persona comprueba en un banco:
 - **Solo el silicio:** nada mas alla del software; el veredicto es completo en software
 - **Veredicto:** debería pasar
 
-### LNG-004.06 El punto de parada se arma en una placa por contador de programa y detiene el planificador
+### LNG-004.06 El punto de interrupción se arma en una placa por contador de programa y detiene el planificador
 
 - **Placas:** Raspberry Pi Pico, ESP32-S3-DevKitC-1
 - **Código:** `firmware/app/src/shell_cmds.c:4705` dbg bp add/remove/clear/list; `firmware/lib/zplc_core/src/hal/zephyr/zplc_scheduler_zephyr.c:2444` zplc_sched_debug_add_breakpoint; `firmware/lib/zplc_core/src/hal/zephyr/zplc_scheduler_zephyr.c:2166` zplc_sched_pause; `packages/zplc-ide/src/runtime/serialAdapter.ts`
@@ -1038,7 +1038,7 @@ Para cada uno, el hecho de silicio que una persona comprueba en un banco:
 - **Solo el silicio:** una detencion en un chip real por el enlace serie; la ruta de la placa no tiene ejecucion en hardware
 - **Veredicto:** debería pasar
 
-### LNG-004.07 Una placa en pausa o en un punto de parada mantiene alimentado su watchdog y sus salidas definidas
+### LNG-004.07 Una placa en pausa o en un punto de interrupción mantiene alimentado su watchdog y sus salidas definidas
 
 - **Placas:** Raspberry Pi Pico, ESP32-S3-DevKitC-1
 - **Código:** `firmware/lib/zplc_core/src/hal/zephyr/zplc_scheduler_zephyr.c:619` wait under a feeding profile; `firmware/lib/zplc_core/src/core/zplc_failsafe.c:114` zplc_wdt_action; `firmware/lib/zplc_core/src/hal/zephyr/zplc_scheduler_zephyr.c:442` watchdog_policy
@@ -1048,7 +1048,7 @@ Para cada uno, el hecho de silicio que una persona comprueba en un banco:
 - **Solo el silicio:** el contador real del watchdog: su tolerancia de tiempo y que los pines caen de verdad al nivel seguro mientras el chip se reinicia
 - **Veredicto:** debería pasar
 
-### LNG-004.08 Un punto de parada sigue a su elemento de una compilacion a otra
+### LNG-004.08 Un punto de interrupción sigue a su elemento de una compilacion a otra
 
 - **Placas:** Raspberry Pi Pico, ESP32-S3-DevKitC-1
 - **Código:** `packages/zplc-ide/src/editors/elementBreakpoints.ts:78` reconcileElementBreakpoints; `packages/zplc-ide/src/compiler/debugElements.ts:131` breakpointElements

@@ -32,9 +32,7 @@ describe('InterlockCoverage (IDE-032)', () => {
   });
 
   it('cannot be run until the project is saved and linked, and says what to do', () => {
-    expect(render({ availability: 'link-required' })).toContain(
-      'Save the project and choose zplc.json in Tests to check declared interlocks.',
-    );
+    expect(render({ availability: 'link-required' })).toContain('Open the project folder in the desktop app to check declared interlocks.');
     expect(render({ availability: 'unsaved' })).toContain('Save all changes before checking declared interlocks.');
     expect(render({ availability: 'desktop-unavailable' })).toContain('requires the desktop app');
     expect(render({ availability: 'project-required' })).toContain('Open a saved project folder');

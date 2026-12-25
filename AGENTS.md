@@ -48,7 +48,7 @@ are evidence-gated; source presence alone is not a product qualification.
    person; never write one, and never raise a board above `cross-build` by hand:
    the level is derived from the records that `boards.json` references.
 9. **Pins and I/O have one source**: `firmware/app/boards/boards.json` holds the
-   channels, addresses, pins and safe values of every board. Studio, the build,
+   channels, addresses, pins and safe values of every board. ZPLC, the build,
    the firmware and the generated board reference read it, and the build fails
    when it disagrees with a board's devicetree. Change the file, not a copy.
 10. **A network message has no authority over the controller**: nothing that
@@ -62,9 +62,9 @@ are evidence-gated; source presence alone is not a product qualification.
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `firmware/lib/zplc_core/`          | The VM, loader and HAL implementations (C99)                                                                      |
 | `firmware/app/`                    | The Zephyr application and board overlays                                                                         |
-| `firmware/apps/posix_host/`        | The native runtime that Studio uses as its simulator                                                              |
+| `firmware/apps/posix_host/`        | The native runtime that the application simulates with                                                            |
 | `packages/zplc-compiler/`          | Structured Text compiler and assembler                                                                            |
-| `packages/zplc-ide/`               | ZPLC Studio (Electron), the CLI, the MCP server and the example projects in `projects/`                           |
+| `packages/zplc-ide/`               | The application (Electron), the CLI, the MCP server and the example projects in `projects/`                       |
 | `packages/zplc-hil/`, `tools/hil/` | Hardware-in-the-loop tools; they need a bench                                                                     |
 | `tools/contract/`                  | The generated binary contract                                                                                     |
 | `tools/firmware-test/`             | The firmware test method on Linux                                                                                 |
@@ -81,7 +81,7 @@ Pick the role that matches the task and keep to its concerns.
 
 - **FirmwareEngineer**: the C core, the HAL and the Zephyr application. Memory
   safety and determinism first.
-- **IDE_Craftsman**: Studio and the compiler in TypeScript. Strict types, the
+- **IDE_Craftsman**: the application and the compiler in TypeScript. Strict types, the
   narrow IPC surface, and what a user sees.
 - **QA_Industrial**: tests, CI and hardware validation. Evidence levels stated
   exactly.
@@ -95,6 +95,6 @@ Pick the role that matches the task and keep to its concerns.
 
 ## Current stack
 
-ANSI C99 core; TypeScript 5.9, React 19 and Electron 43 for Studio; Bun 1.3 as
+ANSI C99 core; TypeScript 5.9, React 19 and Electron 43 for the application; Bun 1.3 as
 package manager and test runner; Zephyr 4.4 pinned by `west.yml` with SDK 1.0.1;
 Docusaurus 3 for the site. `CHANGELOG.md` records what changed and when.

@@ -9,6 +9,7 @@ const { RunControls } = await import('./ToolbarRunControls');
 const { createRef } = await import('react');
 const { ActionConfirmHost } = await import('./ActionConfirmHost');
 const { useNotifications } = await import('../store/notifications');
+const { useExternalConflicts } = await import('../store/externalChangeWatch');
 const { useAppSettings } = await import('../store/useAppSettings');
 const { AI_COMMAND_PROPOSALS } = await import('../ai/proposals');
 const { COMMANDS } = await import('../commands/registry');
@@ -173,6 +174,16 @@ describe('Command bar transport (PLS-003, decision D-26) in a DOM', () => {
     },
   );
 
+  it('Reset in the simulation, which asks nothing, says before and after that the retained variables are lost', async () => {
+    const { controller } = liveController();
+    const { user } = dom.render(<Toolbar debugController={controller} />);
+    dom.act(() => button('toolbar.reset.label').focus());
+    const hint = await dom.screen.findByRole('tooltip');
+    expect(hint.textContent).toContain('the simulation erases the retained variables. Stop keeps them.');
+    await user.click(button('toolbar.reset.label'));
+    expect(useIDEStore.getState().consoleEntries.at(-1)!.message).toBe('Reset: the simulation erased the retained variables.');
+  });
+
   it('PLS-003 with a plant transport registered, the command bar drives the plant session and not the debug controller', async () => {
     const { controller, calls } = liveController();
     const plantCalls: string[] = [];
@@ -320,6 +331,9 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
         .filter((n) => n.status === 'success')
         .map((n) => n.title),
     ).toEqual([dom.t('studio.flow.done.run')]);
+    // ST-08 the save is a normal event, said with its way to the preference and with no warning
+    const said = notices().find((n) => n.title === dom.t('studio.flow.savedFirst'));
+    expect(said).toMatchObject({ status: 'info', recover: { label: dom.t('studio.flow.savedFirst.action') } });
   });
 
   it('FLW-001 Run by the keyboard leaves the focus on Pause once the sequence ends, not on a disabled button', async () => {
@@ -342,6 +356,10 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     runButton().focus();
     try {
       await user.keyboard('{Enter}');
+      // A browser takes the focus off a button that it disables, which this DOM does not; the bar then moves it to Pause.
+      const elsewhere = document.body.appendChild(document.createElement('button'));
+      dom.act(() => elsewhere.focus());
+      elsewhere.remove();
     } finally {
       await dom.settle();
     }
@@ -352,6 +370,8 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     HTMLButtonElement.prototype.focus = focus;
     expect(focusedWhileDisabled).toEqual([]);
     expect(document.activeElement).toBe(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.pause.label')) }));
+    // The program moved the focus: the hint of Pause stays closed, or it covers the notice of the run.
+    expect(dom.screen.queryAllByRole('tooltip').length).toBe(0);
   });
 
   it('FLW-001 Run by the keyboard leaves the focus where a dialog that opened meanwhile put it, not on Pause', async () => {
@@ -461,7 +481,7 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     await dom.waitFor(() => {
       const shown = entriesForLevel(useIDEStore.getState().consoleEntries, 'normal').map((entry) => entry.message);
       expect(shown).toContain(dom.t('toolbarMsg.buildingSavedWorkspaceLocally'));
-      expect(shown.some((message) => message.startsWith('Built the project:'))).toBe(true);
+      expect(shown.find((message) => message.startsWith('Built the project:'))).toMatch(/, 1 task, contract/);
     });
   });
 
@@ -1241,5 +1261,19 @@ describe('Command bar on a reading page (GDE-006)', () => {
     const { container } = dom.render(<Toolbar debugController={debugController} />);
     expect(container.querySelectorAll(RUN_CONTROLS).length).toBeGreaterThan(0);
     expect(statusRail()).not.toBeNull();
+  });
+
+  it('ST-09 both kinds of notice stand in the status rail, and stay on screen over a reading page, which has no rail', () => {
+    projectOpen();
+    dom.patchStore(useNotifications, {
+      items: [{ id: 'a', kind: 'build', status: 'error', title: 'Build failed', details: 'problems', startedAt: 0, finishedAt: 1 }],
+    } as never);
+    dom.patchStore(useExternalConflicts, { notices: [{ path: 'src/Main.st', name: 'Main.st', kind: 'file' }] } as never);
+    const { container } = dom.render(<Toolbar debugController={debugController} />);
+    const NOTICES = '[data-notification], [data-external-notice]';
+    expect(statusRail()!.querySelectorAll(NOTICES).length).toBe(2);
+    dom.act(() => useLearnLayout.setState({ reading: true }));
+    expect(statusRail()).toBeNull();
+    expect(container.querySelectorAll(NOTICES).length).toBe(2);
   });
 });

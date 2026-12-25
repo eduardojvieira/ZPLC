@@ -326,9 +326,12 @@ async function answerPrompt(cdp: Cdp, label: string): Promise<void> {
 async function promptGone(cdp: Cdp): Promise<void> {
   await waitFor('unsaved-changes prompt to close', async () => ((await cdp.evaluate(dialogTitle)) === null ? true : undefined));
 }
+/** The newest sample of the Trace tab: each column name followed by its value, and the count of cycles; null with no sample. */
 const card =
-  `(() => { const panel = document.querySelector('[aria-label="Live native POSIX motor"]'); if (!panel) return null; const ` +
-  `text = panel.textContent ?? ''; return { text, cycles: Number((text.match(/·\\s*(\\d+) cycles/) ?? [])[1]) }; })()`;
+  `(() => { const table = document.querySelector('#console-panel-trace table'); const row = table?.querySelector('tbody tr'); ` +
+  `if (!row) return null; const names = [...table.querySelectorAll('thead th')].map((cell) => cell.textContent ?? ''); ` +
+  `const values = [...row.querySelectorAll('td')].map((cell) => cell.textContent ?? ''); ` +
+  `return { text: names.map((name, index) => name + values[index]).join(' '), cycles: Number(values[names.indexOf('Cycles')]) }; })()`;
 
 async function main(): Promise<void> {
   const runtime = preflight();
@@ -964,11 +967,11 @@ async function main(): Promise<void> {
     );
     const armed = await waitFor('armed native scan', async () => {
       const state = (await cdp!.evaluate(card)) as { text: string; cycles: number } | null;
-      return state && state.cycles > 0 && state.text.includes('Motor.ForwardOFF') && state.text.includes('Motor.ReverseOFF')
+      return state && state.cycles > 0 && state.text.includes('Motor.ForwardFALSE') && state.text.includes('Motor.ReverseFALSE')
         ? state
         : undefined;
     });
-    // The motor inputs belong to the faceplate in the Watch tab (PLS-007); the Trace panel only shows what they do to the outputs.
+    // The motor inputs belong to the faceplate in the Watch tab (PLS-007); the Trace table only shows what they do to the outputs.
     const openTab = (name: string) =>
       waitFor(`${name} tab`, async () =>
         (await cdp!.evaluate(
@@ -1001,7 +1004,7 @@ async function main(): Promise<void> {
     await setInput('Start', true);
     const started = await waitFor('post-Start native scan', async () => {
       const state = (await cdp!.evaluate(card)) as { text: string; cycles: number } | null;
-      return state && state.cycles > armed.cycles && state.text.includes('Motor.ForwardON') && state.text.includes('Motor.ReverseOFF')
+      return state && state.cycles > armed.cycles && state.text.includes('Motor.ForwardTRUE') && state.text.includes('Motor.ReverseFALSE')
         ? state
         : undefined;
     });
@@ -1010,16 +1013,16 @@ async function main(): Promise<void> {
       const state = (await cdp!.evaluate(card)) as { text: string; cycles: number } | null;
       return state &&
         state.cycles > started.cycles &&
-        state.text.includes('Motor.ForwardOFF') &&
-        state.text.includes('Motor.ReverseOFF') &&
-        state.text.includes('E-stop: asserted')
+        state.text.includes('Motor.ForwardFALSE') &&
+        state.text.includes('Motor.ReverseFALSE') &&
+        state.text.includes('Motor.EStopTRUE')
         ? state
         : undefined;
     });
     await setInput('EStop', false);
     await waitFor('post-release native scan', async () => {
       const state = (await cdp!.evaluate(card)) as { text: string; cycles: number } | null;
-      return state && state.cycles > stopped.cycles && state.text.includes('E-stop: released') ? state : undefined;
+      return state && state.cycles > stopped.cycles && state.text.includes('Motor.EStopFALSE') ? state : undefined;
     });
     // The bar's Stop (Shift+F5) ends the simulator session that Run began: the Disconnect of the old bar.
     await waitFor('Stop', async () =>
@@ -1030,11 +1033,12 @@ async function main(): Promise<void> {
         ? true
         : undefined,
     );
-    await waitFor('motor panel removal', async () =>
-      (await cdp!.evaluate('document.querySelector("[aria-label=\\"Live native POSIX motor\\"]") ? undefined : true')) === true
+    await waitFor('the status line to say Stopped', async () =>
+      (await cdp!.evaluate(`document.querySelector('[data-status-line]')?.textContent?.includes('Stopped') === true`)) === true
         ? true
         : undefined,
     );
+    assert((await cdp.evaluate(card)) !== null, 'The trace lost its samples when the simulation stopped.');
     await waitFor('Test results tab', async () =>
       (await cdp!.evaluate(
         `(() => { const tab = [...document.querySelectorAll('button')].find((item) => ` +
