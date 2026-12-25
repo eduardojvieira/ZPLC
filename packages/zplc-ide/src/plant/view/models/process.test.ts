@@ -381,10 +381,10 @@ describe('PL-10 PL-11 the tank in its plant', () => {
   }, 60_000);
 
   it('PL-11 VIS-002 in its two scenes it touches no other part, and the box of the scene is the one it was', async () => {
-    // The box on the floor for the wires of DrainPot ends the first at the back; the one of the panel and a sign end the other.
+    // The box on the floor for the wires of DrainPot ends the first at the back; the one of the panel ends the other.
     const was: Record<string, { min: Vec3; max: Vec3 }> = {
       'tank-level-control': { min: [-0.7, 0, -0.3805], max: [0.7, 0.99, 0.6] },
-      'timed-tank': { min: [-0.7925, 0, -0.2], max: [0.67, 0.99, 0.6] },
+      'timed-tank': { min: [-0.7925, 0, -0.2], max: [0.66, 0.99, 0.6] },
     };
     for (const [id, box] of Object.entries(was)) {
       const { parts, items } = (await sceneCore(id)).snapshot();

@@ -69,7 +69,7 @@ const localOf = (view: PartView) => (x: number, y: number, z: number) =>
 const yawOf = (view: PartView): number => 2 * Math.atan2(view.pose.q[1], view.pose.q[3]);
 
 /** A station: how high the panel that carries its boxes is, its columns and how far each stands in from an end, and its foot plate. */
-const CONSOLE = { panel: 0.1, column: 0.06, inset: 0.12, plate: 0.01 } as const;
+const CONSOLE = { panel: 0.11, column: 0.06, inset: 0.12, plate: 0.01 } as const;
 /** Whether the panel of a station runs along the z of the world, and not along its x. */
 const alongZ = ({ min, max }: ControlStation): boolean => max[1] - min[1] > max[0] - min[0];
 
@@ -152,7 +152,7 @@ function sign(id: string, name: string, at: Vec3, facing: number, widest: number
   return [
     put(`tag-${id}`, box([width, height, TAG.thick], 0.0008), 0, 0, TAG.thick / 2, 'plate'),
     ...lines.map((text, k) => {
-      const up = ((lines.length - 1) / 2 - k) * SIGN.pitch * capital;
+      const up = (((lines.length - 1) / 2 - k) * SIGN.pitch + (lines.length > 1 ? 0.12 : 0)) * capital; // room for the tails under it
       return put(`tag-${id}-text${k ? `-${k + 1}` : ''}`, { kind: 'text', text, height: capital }, 0, up, TAG.thick + 0.0006, 'ink');
     }),
   ];
