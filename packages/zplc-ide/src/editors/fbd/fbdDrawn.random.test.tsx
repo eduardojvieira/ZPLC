@@ -140,7 +140,8 @@ it(`draws every pin and wire of ${FILES} random files that build, and no wire is
           throw new Error(`${block.id} is drawn with ${pins[side].join()}, the file gives it ${names.join()}\n${told()}`);
       }
     }
-    // another variable at the start of a wire, or no wire at an output, has to be another program; a block whose result goes nowhere is seen
+    // another variable at the start of a wire, or no wire at an output, has to be another program
+    // a block whose result goes nowhere is seen
     const used = type === 'variable' || type === 'output' || connections.some(({ from }) => from.block === 'it');
     for (const wire of used ? model.connections : []) {
       const changed =
