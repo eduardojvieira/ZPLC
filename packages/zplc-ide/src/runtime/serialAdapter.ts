@@ -72,6 +72,12 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
     return false;
   }
 
+  /** The text shell does not say which program it is either. */
+  async heldProgram(toRun: boolean): Promise<{ loaded: boolean; size: number; crc32: number } | null> {
+    void toRun; // the framed link needs it
+    return null;
+  }
+
   // =========================================================================
   // Execution Control
   // =========================================================================

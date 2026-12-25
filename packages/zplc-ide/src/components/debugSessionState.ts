@@ -33,10 +33,6 @@ export function shouldAutoLoadBeforeStart(executionMode: ExecutionMode, vmState:
   return executionMode === 'simulate' && vmState === 'idle' && programLoadState === PROGRAM_LOAD_STATE.EMPTY;
 }
 
-export function canRunCurrentProgram(executionMode: ExecutionMode, hasCompileResult: boolean, programLoadState: ProgramLoadState): boolean {
-  return hasCompileResult && (executionMode === 'simulate' || programLoadState === PROGRAM_LOAD_STATE.LOADED);
-}
-
 export function nextProgramLoadStateAfterCompile(): ProgramLoadState {
   return PROGRAM_LOAD_STATE.EMPTY;
 }

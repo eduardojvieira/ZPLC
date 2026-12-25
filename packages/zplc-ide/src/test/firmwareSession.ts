@@ -13,9 +13,13 @@ import { join } from 'node:path';
 import { compileMultiTaskProject } from '../compiler';
 import type { WatchVariable } from '../runtime/debugAdapter';
 import { FramedSerialAdapter } from '../runtime/framedSerialAdapter';
+import type { DeviceLink } from '../runtime/link/deviceLink';
+import { crc32 } from '../runtime/link/frame';
 import { SerialAdapter } from '../runtime/serialAdapter';
 import { plugIn, startFirmwareBoard, type FirmwareBoard } from './firmwareBoard';
+import { heldProgramOf } from '../components/heldProgram';
 import { askLinkQuestions, linkPrograms, type LinkPrograms } from './linkQuestions';
+import { twinPrograms } from './twinPrograms';
 
 const image = process.env.ZPLC_FIRMWARE_SIM ?? '';
 const SOURCE = `PROGRAM Main
@@ -86,6 +90,20 @@ describe('a session with the real firmware on native_sim, not a physical board',
     }
     const recorded = JSON.parse(readFileSync(LINK_ANSWERS, 'utf8')) as { programs: LinkPrograms; answers: Record<string, string> };
     expect(await askLinkQuestions(board.port, recorded.programs)).toEqual(recorded.answers);
+  });
+
+  it('FLW-003 a board with another program of the same size is not taken for one with the current build', async () => {
+    folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
+    board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
+    plugIn(board.port);
+    const adapter = new FramedSerialAdapter();
+    adapter.disableAutoPolling = true;
+    await adapter.connect();
+    for (const { name, onBoard, current } of twinPrograms()) {
+      await adapter.loadProgram(onBoard);
+      expect(await heldProgramOf(adapter, current, true), name).not.toBe('current');
+    }
+    await adapter.disconnect();
   });
 
   for (const [link, Adapter] of Object.entries(LINKS)) {
@@ -166,9 +184,12 @@ describe('a session with the real firmware on native_sim, not a physical board',
       expect(await stateOf(adapter)).toBe('idle');
       expect(await values(adapter, 'Kept')).toEqual([stored]); // a fault stores nothing: the last record comes back
 
+      const same = link === 'framed' ? { loaded: true, size: built.zplcFile.length, crc32: crc32(built.zplcFile) } : null;
+      expect(await adapter.heldProgram(true)).toEqual(same);
       const damaged = built.zplcFile.slice();
       damaged[damaged.length - 1]! ^= 0xff;
       await expect(adapter.loadProgram(damaged)).rejects.toThrow();
+      expect(await adapter.heldProgram(true)).toBeNull(); // the refusal wiped what the checksum is of
       await adapter.start(); // the program it held is still there
 
       board.unplug();
@@ -183,8 +204,25 @@ describe('a session with the real firmware on native_sim, not a physical board',
       board = await startFirmwareBoard(image, flash);
       adapter = await plug();
       expect(await values(adapter, 'Kept')).toEqual([kept]);
+      expect(await adapter.heldProgram(false)).toEqual(same); // after a power cycle too
       await adapter.start();
       await until('it goes on from what it kept', async () => Number((await values(adapter, 'Kept'))[0]) > Number(kept));
+
+      if (link === 'framed') {
+        // the cable goes out after the last part of another program and before it is stored: the board never took that program
+        await adapter.stop();
+        const { changing } = adapter as unknown as { changing: (run: (link: DeviceLink) => Promise<unknown>) => Promise<unknown> };
+        const send = changing.bind(adapter);
+        const { chunk_max: part } = (await send((l) => l.request('PROGRAM_BEGIN', { size: damaged.length, crc32: crc32(damaged) }))) as {
+          chunk_max: number;
+        };
+        for (let offset = 0; offset < damaged.length; offset += part)
+          await send((l) => l.request('PROGRAM_CHUNK', { offset, data: damaged.subarray(offset, offset + part) }));
+        board.unplug();
+        await until('ZPLC sees the cable out', () => !adapter.connected);
+        adapter = await plug();
+        expect(await adapter.heldProgram(true)).toBeNull();
+      }
       await adapter.disconnect();
     });
   }

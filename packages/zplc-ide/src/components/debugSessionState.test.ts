@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
 import {
-  canRunCurrentProgram,
   isCompileResultCurrent,
   nextProgramLoadStateAfterDeploy,
   nextProgramLoadStateAfterCompile,
@@ -17,7 +16,6 @@ describe('debugSessionState', () => {
       'Deploy was not confirmed. The state of the program on the board is unknown; reconnect and inspect before proceeding.',
     );
     expect(t('deploy.unconfirmed')).not.toContain('not deployed');
-    expect(canRunCurrentProgram('hardware', true, PROGRAM_LOAD_STATE.EMPTY)).toBe(false);
   });
 
   it('auto-loads only simulation sessions before start when idle and program state is empty', () => {
@@ -27,12 +25,6 @@ describe('debugSessionState', () => {
 
   it('does not auto-load before start when a program is already marked loaded', () => {
     expect(shouldAutoLoadBeforeStart('simulate', 'idle', PROGRAM_LOAD_STATE.LOADED)).toBe(false);
-  });
-
-  it('requires an explicitly deployed program before hardware can run', () => {
-    expect(canRunCurrentProgram('hardware', true, PROGRAM_LOAD_STATE.EMPTY)).toBe(false);
-    expect(canRunCurrentProgram('hardware', true, PROGRAM_LOAD_STATE.LOADED)).toBe(true);
-    expect(canRunCurrentProgram('simulate', true, PROGRAM_LOAD_STATE.EMPTY)).toBe(true);
   });
 
   it('accepts only the compile result built for the current compiler generation', () => {
