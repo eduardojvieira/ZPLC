@@ -29,6 +29,7 @@ import { watchOwnerPath } from '../runtime/faceplateState';
 import { canEditWatchValue, canReleaseForces, canToggleForce, resolveWatchCommitAction, WATCH_COMMIT_ACTION } from './debugWatchPanelLogic';
 import { Button, Checkbox, IconButton, Select, TextField, Tooltip } from '../ui';
 import { useT } from '../i18n';
+import { useVmInfo } from '../store/vmInfo';
 import { lookUpWatch } from '../commands/bind/find';
 import { announce } from '../utils/announce';
 import { PanelEmptyState } from './panelStates';
@@ -159,6 +160,7 @@ export function DebugWatchPanel({
 
   // Get debug state from store
   const debugMode = useIDEStore((state) => state.debug.mode);
+  const faulted = useVmInfo()?.fault !== undefined;
   const isPolling = useIDEStore((state) => state.debug.isPolling);
   const debugMap = useIDEStore((state) => state.debug.debugMap);
   const liveValues = useIDEStore((state) => state.debug.liveValues);
@@ -177,7 +179,7 @@ export function DebugWatchPanel({
   );
   const hasForceEvidence = forcedValues.size > 0 || forcesUnconfirmed;
   const controlsBlocked = debugMode === 'none' || forcesUnconfirmed;
-  const releaseEnabled = canReleaseForces(hasActiveSerialSession, hasForceEvidence, releaseBusy);
+  const releaseEnabled = canReleaseForces(hasActiveSerialSession || debugMode === 'simulation', hasForceEvidence, releaseBusy);
   // Only a real device is asked before a force changes (UX-020); a simulation has nothing physical to protect.
   const device = hasActiveSerialSession ? 'hardware' : 'simulate';
   /** A plant-fed row is set by the plant, so it takes a value only once forced (PLS-007, LNK-006). */
@@ -409,6 +411,12 @@ export function DebugWatchPanel({
         </div>
       )}
 
+      {faulted && (
+        <p role="status" className="mx-3 mt-2 border-l-2 border-[var(--signal-fault-border)] px-2 text-xs text-[var(--color-surface-100)]">
+          {t('fault.lastValues')}
+        </p>
+      )}
+
       {hasForceEvidence && (
         <div
           className={`mx-3 mt-3 rounded-md border px-3 py-2 ${
@@ -434,7 +442,9 @@ export function DebugWatchPanel({
                 {forcesUnconfirmed ? t('workbench.watch.forceUnconfirmed') : tn('workbench.watch.activeForces', forcedValues.size)}
               </p>
               <p className="mt-0.5 text-[11px] text-[var(--color-surface-300)]">
-                {forcesUnconfirmed ? t('workbench.watch.mayRetain') : t('workbench.watch.remainActive')}
+                {forcesUnconfirmed
+                  ? t('workbench.watch.mayRetain')
+                  : t(`workbench.watch.remainActive.${hasActiveSerialSession ? 'board' : 'simulation'}`)}
               </p>
             </div>
           </div>

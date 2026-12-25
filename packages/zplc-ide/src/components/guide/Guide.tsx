@@ -9,7 +9,7 @@ import { buildCourseView, trackSupport } from '../../learn/course';
 import { useLearnUi } from '../../learn/learnUi';
 import { useLearnProgress } from '../../learn/progressState';
 import { useGuideCheckCommand } from '../../commands/bind/guide';
-import { useLessonCheck } from '../../learn/useLessonCheck';
+import { lessonRefusalText, useLessonCheck } from '../../learn/useLessonCheck';
 import { AskAssistantButton } from '../agent/AskAssistantButton';
 import { lessonIntent } from '../../store/useAssistantEntry';
 import { useT } from '../../i18n';
@@ -150,7 +150,7 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
   const refusalText = declined
     ? t(`u3Guide.check.${declined}` as 'u3Guide.check.cancelled')
     : refusal
-      ? t('learn.refusal', { reason: refusal.codes.join(', ') || refusal.reason })
+      ? lessonRefusalText(refusal, t)
       : lessonCheck.otherRuns(lesson.id)
         ? t('u3Guide.check.otherRuns')
         : noAnswer

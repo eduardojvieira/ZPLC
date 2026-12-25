@@ -1,5 +1,7 @@
 import { isErrorCode } from '@zplc/compiler';
 import { isSourceElementId } from '../models/sourceElements';
+import { parseLocatedFault } from '../../shared/programFault';
+import { faultText } from '../runtime/programFault';
 import type { FactExpect, ScenarioKind } from '../test-engine';
 import type { CanonicalWorkspaceBuildEvidence, WorkspaceTestArtifact } from '../store/buildEvidence';
 import { t, type MessageKey } from '../i18n';
@@ -276,6 +278,11 @@ const DIAGNOSTIC_CODES = new Set([
   'SCENE_FACT_UNKNOWN',
   'SCENE_BINDING_INVALID',
 ]);
+/** The program under test stopped with a fault: the message says which one and where (R4-09). */
+const faultMessage = (code: string, value: unknown): string | undefined => {
+  const fault = code === 'RUNTIME_FAILED' ? parseLocatedFault(value) : undefined;
+  return fault && t('fault.test', { fault: faultText(fault, t) });
+};
 const diagnosticMessage = (code: string): string | undefined =>
   DIAGNOSTIC_CODES.has(code) ? t(`testDiag.${code}` as MessageKey) : undefined;
 const invalidDiagnostic = (): WorkspaceTestDiagnostic => ({ code: 'TEST_RESULT_INVALID', message: t('testDiag.resultInvalid') });
@@ -358,7 +365,9 @@ function diagnostics(value: unknown): WorkspaceTestDiagnostic[] | null {
   for (const item of items) {
     const diagnostic = record(item);
     if (!diagnostic || typeof diagnostic.code !== 'string' || diagnostic.code.length === 0) return null;
-    const message = isErrorCode(diagnostic.code) ? compilerMessage(diagnostic.message) : diagnosticMessage(diagnostic.code);
+    const message = isErrorCode(diagnostic.code)
+      ? compilerMessage(diagnostic.message)
+      : (faultMessage(diagnostic.code, diagnostic.fault) ?? diagnosticMessage(diagnostic.code));
     result.push({
       ...(message ? { code: diagnostic.code, message } : invalidDiagnostic()),
       ...(safePath(diagnostic.path) ? { path: safePath(diagnostic.path) } : {}),
@@ -1226,9 +1235,15 @@ export function presentWorkspaceTestResult(value: unknown): WorkspaceTestPresent
     return { kind: 'cancelled', message: t('testDiag.runCancelled'), diagnostics: evidence.diagnostics, artifacts: [], hasEvidence: false };
   if (codes.has('TEST_TIMEOUT'))
     return { kind: 'timeout', message: t('testDiag.runTimeout'), diagnostics: evidence.diagnostics, artifacts: [], hasEvidence: false };
-  if (codes.has('SIMULATOR_UNAVAILABLE') || codes.has('RUNTIME_FAILED')) {
-    return unavailable(evidence);
+  const stopped = evidence.diagnostics.findIndex((diagnostic) => diagnostic.code === 'RUNTIME_FAILED');
+  if (stopped >= 0 && !codes.has('SIMULATOR_UNAVAILABLE')) {
+    const { message } = evidence.diagnostics[stopped]!;
+    const raw = record(array(record(result.evidence)?.diagnostics)?.[stopped]);
+    return parseLocatedFault(raw?.fault)
+      ? { kind: 'invalid', message, ...evidence, hasEvidence: false }
+      : { ...unavailable(evidence), message };
   }
+  if (codes.has('SIMULATOR_UNAVAILABLE')) return unavailable(evidence);
   if (codes.has('SCENARIO_ASSERTION_FAILED')) {
     const safePreview = previewForFailure(result.preview, evidence);
     const identity = savedTestInputIdentity(result.savedTestInputIdentity, evidence);
@@ -1245,7 +1260,7 @@ export function presentWorkspaceTestResult(value: unknown): WorkspaceTestPresent
   }
   return {
     kind: 'invalid',
-    message: t('testDiag.couldNotRun'),
+    message: t('testDiag.couldNotRun', { reason: evidence.diagnostics[0]!.message }),
     ...evidence,
     hasEvidence: evidence.artifacts.some((artifact) => artifact.kind === 'trace'),
   };

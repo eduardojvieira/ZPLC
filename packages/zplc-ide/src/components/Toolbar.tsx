@@ -12,7 +12,7 @@
  * simulation and hardware connection state.
  */
 
-import { useState, useRef, useEffect, useEffectEvent } from 'react';
+import { useState, useRef, useEffect, useEffectEvent, useSyncExternalStore } from 'react';
 import { Settings, Save } from 'lucide-react';
 import { useIDEStore } from '../store/useIDEStore';
 import { useActiveFileInfo, useToolbarState } from '../store/regionSubscriptions';
@@ -44,13 +44,15 @@ import { isWorkspaceTestRunCurrent, presentWorkspaceCompileResult, resolveWorksp
 import { shownProjectBridge } from '../ipc/shownProjectBridge';
 import { recordRefusal, refusalWords, useWaitingOperations } from '../ipc/workspaceTurn';
 import { useNotifications } from '../store/notifications';
-import { vmInfoNow } from '../store/vmInfo';
+import { subscribeVmInfo, vmInfoNow } from '../store/vmInfo';
+import { faultText, locateFault } from '../runtime/programFault';
 import { activeTransport, useRegisteredPlantTransport } from '../store/useTransport';
 import { ExternalNotices } from './ExternalChangePrompt';
 import { Notifications } from './Notifications';
 import { useDropdownMenu } from './useDropdownMenu';
 import { canLinkProjectWorkspace, linkProjectWorkspace, linkRefusal } from '../utils/workspaceTestLink';
 import { performHardwareDeploy } from './deployFlow';
+import { boardLeft, confirmDisconnect } from './leaveBoard';
 import { confirmReset, confirmStop, needsPhysicalConfirmation, proceedAfterConfirmation } from './physicalActions';
 import { RunControls } from './ToolbarRunControls';
 import { BuildMenu } from './ToolbarBuildMenu';
@@ -72,6 +74,9 @@ import { usePlantDocument } from '../store/usePlantDocument';
 // =============================================================================
 
 /** The commands whose behaviour lives in the toolbar (UX-015). */
+/** How long the notice of a fault waits for the cause; one request to a board waits 1.2 s for its answer. */
+const FAULT_CAUSE_WAIT_MS = 3_000;
+
 const TOOLBAR_COMMANDS = [
   'file.save',
   'file.saveAll',
@@ -176,7 +181,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const connectionButtonRef = useRef<HTMLButtonElement>(null);
   const pendingConnectionFocusRef = useRef<boolean | null>(null);
   const executionButtonRef = useRef<HTMLButtonElement>(null);
-  const pendingExecutionFocusRef = useRef<'running' | 'paused' | null>(null);
+  const pendingExecutionFocusRef = useRef<'running' | 'paused' | 'stopped' | null>(null);
   // Where the focus was when the action that asked for a focus move started (focusIfStillOnBar).
   const focusOriginRef = useRef<Element | null>(null);
   const uploadInFlightRef = useRef(false);
@@ -204,7 +209,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
   // A simulation that has not started its session is stopped too: Run starts it (FLW-008).
   const isStopped = plantBound
     ? transport.state === 'stopped' || transport.state === 'faulted'
-    : vmState === 'idle' || vmState === 'disconnected';
+    : vmState === 'idle' || vmState === 'disconnected' || (vmState === 'error' && executionMode === EXECUTION_MODE.SIMULATE);
   const controlsBusy = isConnecting || isUploading || isModeTransitioning || isRunPreparing;
   const hasCurrentCompileResult = useIDEStore((s) => isCompileResultCurrent(lastCompileResult?.compilerRunId ?? null, s.compilerRunId));
   // Read from a ref: a step of Run's sequence runs after the build that made the result, in the same closure.
@@ -215,6 +220,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const storeCompileResult = (result: LastCompileResult) => {
     lastCompileRef.current = result;
     setLastCompileResult(result);
+    if (result.debugMap) useIDEStore.setState({ builtProgram: { debugMap: result.debugMap, compilerRunId: result.compilerRunId } });
   };
 
   useEffect(() => {
@@ -225,12 +231,12 @@ export function Toolbar({ debugController }: ToolbarProps) {
 
   useEffect(() => {
     const pendingTarget = pendingExecutionFocusRef.current;
-    if (!pendingTarget || (pendingTarget === 'running' ? !isRunning : !isPaused)) return;
+    if (!pendingTarget || !{ running: isRunning, paused: isPaused, stopped: isStopped }[pendingTarget]) return;
     // The button is disabled while Run's sequence or a connection is in flight: keep the request until the controls are free.
     if (controlsBusy) return;
     pendingExecutionFocusRef.current = null;
     requestAnimationFrame(() => focusIfStillOnBar(executionButtonRef.current, focusOriginRef.current));
-  }, [isPaused, isRunning, controlsBusy]);
+  }, [isPaused, isRunning, isStopped, controlsBusy]);
 
   // The folder is the main process's: link the project to its workspace as it opens, so that Tests finds it ready (IDE-001).
   useEffect(() => {
@@ -262,6 +268,44 @@ export function Toolbar({ debugController }: ToolbarProps) {
     },
     [],
   );
+
+  // A program that stopped with a fault says so once, with the cause, the place and the way out (R4-08). A fault of the first scan
+  // comes while Run still ends its sequence: it is told after it, so that the notice that stays is not "Running".
+  // A board says its state first and the cause when it is asked: the notice waits for it up to a limit, and a later answer completes it.
+  const faultNotice = useRef<string | null>(null);
+  const faultCauseTold = useRef(false);
+  const causeKnown = useSyncExternalStore(subscribeVmInfo, () => vmInfoNow()?.fault !== undefined);
+  const [causeLate, setCauseLate] = useState(false);
+  useEffect(() => {
+    if (vmState !== 'error' || causeKnown) return;
+    const limit = setTimeout(() => setCauseLate(true), FAULT_CAUSE_WAIT_MS);
+    return () => {
+      clearTimeout(limit);
+      setCauseLate(false);
+    };
+  }, [vmState, causeKnown]);
+  useEffect(() => {
+    const notices = useNotifications.getState();
+    const dismissNotice = () => {
+      if (faultNotice.current === null) return;
+      for (const item of notices.items) if (item.status === 'error' && item.detail === faultNotice.current) notices.dismiss(item.id);
+      faultNotice.current = null;
+    };
+    if (vmState !== 'error') return dismissNotice();
+    if (isRunPreparing || !(causeKnown || causeLate)) return;
+    if (faultNotice.current !== null && (!causeKnown || faultCauseTold.current)) return;
+    dismissNotice();
+    faultCauseTold.current = causeKnown;
+    const info = (causeKnown ? vmInfoNow() : null) ?? { pc: 0, error: 0, fault: 'unknown' };
+    const fault = faultText(locateFault(info, useIDEStore.getState().debug.debugMap), t);
+    const detail =
+      controllerRef.current.adapter?.type === 'serial'
+        ? t('fault.notice.board', { fault, reset: t('toolbar.reset.label') })
+        : t('fault.notice.simulation', { fault });
+    faultNotice.current = detail;
+    notices.report({ kind: 'run', status: 'error', title: t('fault.notice.title'), detail, details: 'output' });
+    addConsoleEntry({ type: 'error', message: `${t('fault.notice.title')}. ${detail}`, source: 'runtime' });
+  }, [vmState, isRunPreparing, causeKnown, causeLate, addConsoleEntry, t]);
 
   // ==========================================================================
   // File Operations
@@ -737,8 +781,12 @@ export function Toolbar({ debugController }: ToolbarProps) {
     if (useIDEStore.getState().debug.mpeekEnabled !== on) toggleMpeek();
   };
 
+  /** The session is with a board. A simulation ends with its session, so nothing of it is left behind. */
+  const onBoard = adapter?.type === 'serial';
+
   const handleConnect = async () => {
     if (controlsBusy) return;
+    if (isConnected && onBoard && !(await confirmDisconnect(vmState))) return;
 
     pendingConnectionFocusRef.current = !isConnected;
     focusOriginRef.current = document.activeElement;
@@ -800,10 +848,11 @@ export function Toolbar({ debugController }: ToolbarProps) {
   /** Changes where Run goes. A running program is asked about first (FLW-007, UX-020): the session ends with the change. */
   const handleExecutionModeChange = async (nextMode: ExecutionMode) => {
     if (nextMode === executionMode || controlsBusy) return;
-    if (isRunning || isPaused) {
+    const left = onBoard ? boardLeft(vmState) : null;
+    if (isRunning || isPaused || left !== null) {
       const yes = await confirmAction({
         title: t('studio.flow.target.change.title'),
-        description: t('studio.flow.target.change.description'),
+        description: left ?? t('studio.flow.target.change.description'),
         actionLabel: t('studio.flow.target.change.action'),
         cancelLabel: t('common.cancel'),
         destructive: true,
@@ -1130,7 +1179,11 @@ export function Toolbar({ debugController }: ToolbarProps) {
   };
 
   const handleStop = async () => {
+    const origin = document.activeElement;
     if (controlsBusy || !(await proceedAfterConfirmation(executionMode, confirmStop))) return;
+    // The Stop button leaves the bar with the run: a focus that was on the bar goes to Run. One in the editor stays there.
+    pendingExecutionFocusRef.current = origin?.closest('[role="toolbar"]') ? 'stopped' : null;
+    focusOriginRef.current = origin;
     await stopTransport(transport);
   };
 
@@ -1155,6 +1208,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       await target.stop();
       addConsoleEntry({ type: 'info', message: t('toolbarMsg.stopped'), step: true, source: 'runtime' });
     } catch (e) {
+      pendingExecutionFocusRef.current = null;
       addConsoleEntry({
         type: 'error',
         message: t('toolbarMsg.stopFailed', { value: e instanceof Error ? e.message : String(e) }),

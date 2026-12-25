@@ -49,6 +49,8 @@ export interface StatusInfo {
     halted: boolean;
     error: number;
   };
+  /** The latched fault; the reason is `none` while there is none. */
+  fault?: { reason: string; task_id: number | null };
   /** The output image, which only a firmware without the scheduler sends. */
   opi?: number[];
 }

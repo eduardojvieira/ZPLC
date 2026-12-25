@@ -87,11 +87,26 @@ Un elemento en reposo sobre el piso nunca cuenta como colocado, así que una caj
 | `placed:<Nombre>`           | Elementos que dejó y que quedaron en reposo.                                                             |
 | `drops:<Nombre>`            | Elementos que dejó caer.                                                                                 |
 | `axis:<Nombre>:x`, `y`, `z` | Posición de cada eje en metros, redondeada a 0,001.                                                      |
+| `itemsDropped`              | Elementos que cayeron al suelo, desde cualquier parte de la planta.                                      |
 | `itemsAssembled`            | Tapas que han reposado sobre una base durante 40 pasos de la planta (0,2 s), centradas a menos de 0,1 m. |
 | `stacked:pallet:<n>`        | Elementos que reposan sobre la tarima número `<n>`, directamente o a través de otros elementos.          |
 | `layers:pallet:<n>`         | Altura de la pila más alta sobre esa tarima, en elementos.                                               |
 
 La numeración de las tarimas sigue el orden en que la escena las crea, desde 0. `stacked`, `layers` e `itemsAssembled` describen el estado de la planta, no lo que hizo el programa: leen igual para una tarima que llegó en una cinta que para una que cargó una pinza, ignoran los elementos en movimiento, y un elemento debe reposar sobre su soporte a menos de 5 mm para contar. Cada tarima cuenta un elemento solo cuando al menos el 30 % de la huella del elemento queda sobre su soporte. Un escenario puede comprobar cualquiera de ellos con `fact:`.
+
+### Elementos en el suelo
+
+`itemsDropped` cuenta un elemento cuando cae al suelo y ninguna parte lo sostiene, tanto si lo soltó una pinza como si salió por el extremo de una cinta. Cada elemento cuenta una sola vez, por mucho que rebote, y se queda donde cayó.
+
+Estos no cuentan:
+
+- un elemento que reposa sobre una tarima, en un cajón, sobre una parte o sobre otro elemento: no toca el suelo;
+- un elemento que una pinza sostiene contra el suelo, hasta que la pinza lo suelta;
+- un elemento que está en el suelo desde el comienzo;
+- un elemento que un retirador se lleva antes de que caiga al suelo;
+- una tarima apoyada en el suelo, que es su lugar.
+
+Un elemento o una tarima que cae fuera del suelo de la planta, a 50 m de su centro, también cuenta, y la planta lo retira. Una superficie a menos de 1 cm del suelo cuenta como suelo.
 
 ## El paletizador de capas
 

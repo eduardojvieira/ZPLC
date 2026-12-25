@@ -21,6 +21,7 @@ import { studioDocumentsEs } from './catalog/studioDocuments';
 import { studioTransportEs } from './catalog/studioTransport';
 import { studioFlowEs } from './catalog/studioFlow';
 import { studioNoticesEs } from './catalog/studioNotices';
+import { programFaultEs } from './catalog/programFault';
 import { studioStatusEs } from './catalog/studioStatus';
 import { compilerMessageEs } from './catalog/compilerMessage';
 import { editorGesturesEs } from './catalog/editorGestures';
@@ -688,6 +689,7 @@ export const es: Record<MessageKey, string> = {
   ...studioTransportEs,
   ...studioFlowEs,
   ...studioNoticesEs,
+  ...programFaultEs,
   ...studioStatusEs,
   ...compilerMessageEs,
   ...plantEditorEs,
