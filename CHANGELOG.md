@@ -237,6 +237,12 @@ and version when the release is cut (see `RELEASING.md`).
 - Ladder, FBD and SFC have a table of the variables of the program, and a variable can also be declared while you draw.
 - The actions of an SFC step and the priority of a transition are edited in a panel.
 - FBD draws every pin and wire of a block. An SFC condition is shown whole, or cut with "…" and whole when you point at it.
+- Ladder shows the name of a contact or a coil whole, on two lines when it is long, and the properties of a function block
+  say "Rung power" instead of `CONNECTED`; files do not change.
+- In SFC the lines between steps and transitions are continuous. In SFC and FBD, when a panel opens over the diagram, the
+  selected element is shown whole if any part of it was in view.
+- After a new connection, **Run** starts the program that the board already holds when it is the current build, with no new
+  deploy. If it is not, ZPLC says why and offers Deploy. With firmware older than 2.1.0, deploy once after each connection.
 - New projects keep their global variables in `src/globals.st`, which **Build** reads. Before, they were in
   `src/globals.gvl`, which no build reads. If a project has a `.gvl` file, Build warns that it does not read it and says how
   to move its variables. The project builds as before, and ZPLC does not change the file.
