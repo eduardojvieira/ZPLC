@@ -1875,6 +1875,7 @@
   "COM-014": [
     {"kind":"unit","ref":"packages/zplc-ide/src/components/settings/CommunicationSection.dom.test.tsx","test":"Communication settings (UX-013, COM-011, COM-014) in a DOM"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/provisioningCommands.test.ts","test":"MQTT security (COM-014)"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/runtime/provisioningCommands.test.ts","test":"a zplc.json written by hand that lacks a setting (COM-014)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/serialAdapter.test.ts","test":"keeps the standing warnings of the status and rejects nothing for them (COM-014)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/types/index.test.ts","test":"names no broker and starts with MQTT off, over TLS with the certificate verified (COM-014)"},
     {"kind":"c-test","ref":"firmware/tests/comm_safety/src/main.c","test":"COM-014"},
