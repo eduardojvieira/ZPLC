@@ -1322,3 +1322,38 @@ describe('a plant map saved by the map editor and the plant shown (FLW-005, SCN-
     await dom.waitFor(() => expect(runPoint()).toBe('BeltToSensor.RunSaved'));
   });
 });
+
+describe('Plant I/O mode in the plant panel (LNK-008)', () => {
+  it('LNK-008 the question names the unbound inputs and the network of the project that is open', async () => {
+    const { compileMultiTaskProject } = await import('../../compiler');
+    const { connectionManager } = await import('../../runtime/connectionManager');
+    const { publishCommandState, resetCommandsForTest } = await import('../../commands/bus');
+    const { createFakeBoard } = await import('../board/fakeBoard');
+    const shipped = (path: string) => readFileSync(join(SCENES, '../projects/plant_build_belt_scene_starter', path), 'utf8');
+    const config = { ...JSON.parse(shipped('zplc.json')), communication: { modbus: { enabled: true } } };
+    const { debugMap } = compileMultiTaskProject(config, [
+      { name: 'BeltToSensor.st', content: shipped('src/BeltToSensor.st'), language: 'ST' },
+    ]);
+    const file = (name: string) => [name, { id: name, name, path: name, content: shipped(name) }] as const;
+    dom.patchStore(useIDEStore, {
+      loadedFiles: new Map([file('scene.json'), file('plant-map.json')]) as never,
+      projectConfig: config,
+      debug: { ...useIDEStore.getState().debug, debugMap: debugMap as never },
+    });
+    const port = connectionManager.plantBoardPort;
+    connectionManager.plantBoardPort = () => createFakeBoard().port;
+    try {
+      publishCommandState({ mode: 'hardware', connected: true });
+      const r = rig('ok', 'stopped');
+      const { user } = dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
+      await user.click(await dom.screen.findByRole('button', { name: dom.t('command.plant.feedBoard') }));
+      const said = dom.screen.getByRole('alertdialog').textContent;
+      expect(said).toContain('EyeFar (%IX0.1)');
+      expect(said).toContain(dom.t('plantIo.confirm.network'));
+      await user.click(dom.screen.getByRole('button', { name: dom.t('plant.ioMode.cancel') }));
+    } finally {
+      connectionManager.plantBoardPort = port;
+      resetCommandsForTest();
+    }
+  });
+});
