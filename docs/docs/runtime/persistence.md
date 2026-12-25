@@ -94,12 +94,16 @@ Two records alternate, so a power cut during a save never destroys the last good
 | 4      | 2    | Format version, 1                                           |
 | 6      | 2    | Reserved, zero                                              |
 | 8      | 4    | Sequence number, never 0                                    |
-| 12     | 4    | Program identity: the CRC32 word of the artifact header     |
+| 12     | 4    | Program identity: the identity word, described below        |
 | 16     | 4    | Program identity: the code-size word of the artifact header |
 | 20     | 4    | Layout hash                                                 |
 | 24     | 4    | Payload length, the size of the `RETAIN` region             |
 | 28     | n    | Payload, the region bytes                                   |
 | 28+n   | 4    | CRC-32 of every byte before it                              |
+
+The identity word is the CRC-32 of 8 bytes: the CRC32 word of the artifact header and the [build identity](./isa.md#task-depth-and-build-identity) of the program, little-endian. The build identity changes with the code and the tasks, and the header word changes with the communication tags and the safe values, so a change of any of them discards the retained values. The header word alone is not enough: it is the same for every program of one size that has neither tags nor safe values. For an artifact without a build identity the identity word is the header word.
+
+The runtime of 2.0.0 and 2.0.1 stored the header word alone. A later runtime refuses such a record once, with the reason `identity_mismatch`, and starts from an initialised region. [Retained variables](../guides/retained-variables.md#3-what-discards-the-values) says what to do with a board that still has that firmware.
 
 The layout hash is a CRC-32 over the region size, the region address, the ISA version, the contract draft counter and the program identity. A program that changes by one byte has another identity, so a rebuild discards the retained values: the runtime has no variable-level layout to carry them across a change.
 
