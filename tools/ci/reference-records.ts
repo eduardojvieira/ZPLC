@@ -69,7 +69,7 @@ if (import.meta.main) {
   for (const { record, ...found } of provenance(before, after)) {
     console.log(`${record}: ${found.recorded.length} recorded again, each with a source that changed`);
     for (const key of found.recorded) console.log(`  ${key}`);
-    if (found.same.length > 0) console.log(`  the source changed and the entry did not (the test of the record says if it is right): ${found.same.join(', ')}`);
+    for (const key of found.same) console.log(`  not recorded, its source changed: ${key} (the test of the record says if that is right)`);
     for (const key of found.refused) console.error(`  REFUSED ${key}: the entry changed and its source did not`);
     refused += found.refused.length;
   }
