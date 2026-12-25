@@ -2010,6 +2010,7 @@
   "COM-028": [
     {"kind":"unit","ref":"packages/zplc-ide/src/components/DeployDialog.dom.test.tsx","test":"Hardware deploy admission and confirmation (COM-028, UX-019) in a DOM"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployComparison.test.ts","test":"UX-019 says how the program travels, and that the older text shell does not read it back (COM-028)"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"COM-028 a deploy whose result is unknown is never said as a program that was not sent"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"COM-028 and UX-019 the deploy goes through the dialog and nowhere else"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"COM-028 refuses to write when the project changed while the dialog was open"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"COM-028 reports an unconfirmed device state when the transfer fails after it started"},

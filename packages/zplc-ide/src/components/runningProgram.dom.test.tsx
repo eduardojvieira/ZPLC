@@ -279,7 +279,8 @@ itNative(
   'R4-11 a fault that no command caused takes the forces out of the list, because the state changed',
   async () => {
     write(
-      'PROGRAM Main\nVAR_INPUT Start AT %I0.0 : BOOL; END_VAR\nVAR X : INT; Z : INT; END_VAR\nIF Start THEN\n  X := X / Z;\nEND_IF;\nEND_PROGRAM',
+      'PROGRAM Main\nVAR_INPUT Start AT %I0.0 : BOOL; END_VAR\nVAR X : INT; Z : INT; END_VAR\n' +
+        'IF Start THEN\n  X := X / Z;\nEND_IF;\nEND_PROGRAM',
     );
     const { user } = dom.render(<Workbench />);
     await user.click(press('toolbar.run.label'));
