@@ -1024,6 +1024,15 @@ describe('PL-10 the stacker crane is a machine', () => {
     expect([lamp(false), lamp(true)]).toEqual(['lampOff', 'lamp']);
   });
 
+  it('PL-23 the bars of light on the carriage are lit while the fork is out of the middle, when the crane must not travel', async () => {
+    for (const [i, pieces] of (await poses()).entries()) {
+      const bars = pieces.filter((p) => p.name.startsWith('crane/fork-out'));
+      expect(bars.length).toBeGreaterThan(3);
+      const out = Math.abs(named(pieces, 'crane/fork-a').at[2] - named(pieces, 'crane/carriage-member-a').at[2] - 0.085) > 0.01;
+      expect([i, ...new Set(bars.map((p) => p.piece.role))]).toEqual([i, out ? 'lamp' : 'lampOff']);
+    }
+  });
+
   it('PL-23 the fork is plainly out or in, in shape alone', async () => {
     const all = await run(warehouse as unknown as PlantSceneFile, strokes);
     const eye = { position: [-2.6, 1.6, -2.4], target: [0, 0.5, 0] } satisfies { position: Vec3; target: Vec3 };
@@ -1041,7 +1050,7 @@ describe('PL-10 the stacker crane is a machine', () => {
     // It was 40 348 triangles, 40 pieces that move and 3 still materials; the braces and ties of the rack have lost their round edges.
     const got = cost(await poses());
     expect(got.triangles).toBeLessThanOrEqual(20000);
-    expect(got.moving).toBeLessThanOrEqual(105);
+    expect(got.moving).toBeLessThanOrEqual(109); // 105 before the bars of light on the carriage
     expect(got.still).toBeLessThanOrEqual(7);
     expect(got.bodies).toBeLessThanOrEqual(26); // what the moving ones would take, one mesh for each rigid body and material
   });

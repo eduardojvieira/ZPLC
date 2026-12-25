@@ -607,9 +607,7 @@ function telescope(reach: number, stroke: number): Piece[] {
   const half = fork.thickness / 2; // the core's plate holds both: the tines above, the slide they run on below
   return [
     ...[-1, 1].map((side, i) => piece(`fork-${'ab'[i]}`, box([fork.width, half, fork.length]), [side * fork.offset, half / 2, 0], 'fork')),
-    ...[-1, 1].map((end, i) =>
-      piece(`fork-tie-${'ab'[i]}`, box([2 * (fork.offset - fork.width / 2), half - 0.004, 0.03], 0), [0, half / 2, end * 0.28], 'fork'),
-    ),
+    piece('fork-tie', box([2 * (fork.offset - fork.width / 2), half - 0.008, fork.length - 0.02], 0), [0, half / 2 - 0.002, 0], 'fork'),
     // In the colour of the fork: where it is has to be seen from the first view (VIS-016).
     piece('slide', box([2 * fork.offset + 0.04, half - 0.002, slideLength(stroke)], 0.002), [0, -half / 2, -reach / 2], 'fork'),
   ];
@@ -624,6 +622,20 @@ function loadEye(loaded: boolean): Piece[] {
   ];
 }
 
+/** Bars of light on the cheeks, lit while the fork is out of the middle: the crane must not travel then (PL-23, VIS-016). */
+function forkOut(reach: number): Piece[] {
+  const [y0, y1] = STACKER.lift.cheek;
+  const role = Math.abs(reach) > 0.01 ? 'lamp' : 'lampOff';
+  const bar = (id: string, size: Vec3, x: number, z: number) => piece(`fork-out-${id}`, box(size, 0), [x, (y0 + y1) / 2, z], role);
+  return [
+    bar('a', [0.006, 0.212, 0.08], -0.232, 0.056),
+    bar('b', [0.006, 0.212, 0.08], 0.232, 0.056),
+    bar('c', [0.068, 0.212, 0.006], -0.194, 0.103),
+    bar('d', [0.068, 0.212, 0.006], 0.194, 0.103),
+    bar('e', [0.068, 0.212, 0.006], -0.194, -0.103),
+  ];
+}
+
 /** The lifting carriage wrapping the twin mast columns, its guide rollers, fork drive, and telescopic forks. */
 const carriage: ModelBuilder = (view, context) => {
   const { carriage: car, fork, slide, mastColumnX } = STACKER;
@@ -632,7 +644,7 @@ const carriage: ModelBuilder = (view, context) => {
     const rackView = craneView(view, context, 'rack');
     const stroke = rackView ? strokeFrom(fromView(mastView, rackView)[2]) : setting(context, 'forkStrokeM');
     const reach = -fromView(view, mastView)[2]; // how far the fork stands from the mast
-    const carried = [...carriageFrame(), ...forkDrive(reach), ...loadEye(view.signals.loaded === true)];
+    const carried = [...carriageFrame(), ...forkDrive(reach), ...loadEye(view.signals.loaded === true), ...forkOut(reach)];
     const height = tidy(view.pose.p[1]);
     return [
       ...telescope(reach, stroke),
