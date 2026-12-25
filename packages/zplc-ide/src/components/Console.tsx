@@ -31,6 +31,8 @@ import { requestElementSelection } from '../editors/elementSelectionRequests';
 import { useProjectBlocks, useProjectGlobals } from '../editors/useProjectBlocks';
 import { Badge, Button, FileInput, IconButton } from '../ui';
 import { useT } from '../i18n';
+import { joinWarnings } from '../langsvc/liveDiagnostics';
+import { currentProjectFiles } from '../langsvc/session';
 import { CommandEmptyState } from './panelStates';
 import { useAppSettings } from '../store/useAppSettings';
 import { outputLevelOf } from '../utils/appSettings';
@@ -115,14 +117,18 @@ export function Console({ debugController }: ConsoleProps) {
     activeFile?.isModified,
     workspaceScenarioLink?.workspaceId,
   ]);
-  const liveSTDiagnostics =
+  const live =
     stBufferDiagnostics &&
     stBufferDiagnostics.projectSession === projectSession &&
     stBufferDiagnostics.compilerRunId === compilerRunId &&
     stBufferDiagnostics.fileId === activeFileId &&
     stBufferDiagnostics.file === activeFile?.path
       ? stBufferDiagnostics.diagnostics
-      : [];
+      : null;
+  const { build: buildMessages, live: liveSTDiagnostics } = useMemo(
+    () => joinWarnings(compilerMessages, live, currentProjectFiles()),
+    [compilerMessages, live],
+  );
   useBuiltMapProblems();
   const wrongPoints = usePlantMapProblems((state) => state.built.length);
   const errorCount =
@@ -131,7 +137,7 @@ export function Console({ debugController }: ConsoleProps) {
   // the build is right: what is wrong is a binding of the plant map, a warning beside it as its row shows
   const warningCount =
     wrongPoints +
-    compilerMessages.filter((message) => message.type === 'warning').length +
+    buildMessages.filter((message) => message.type === 'warning').length +
     liveSTDiagnostics.filter((message) => message.type === 'warning').length;
   const problemSummary = `${tn('workbench.inspector.errors', errorCount)} · ${tn('workbench.inspector.warnings', warningCount)}`;
 
@@ -277,7 +283,7 @@ export function Console({ debugController }: ConsoleProps) {
             <ProblemsPanel
               summary={problemSummary}
               live={liveSTDiagnostics}
-              buildMessages={compilerMessages}
+              buildMessages={buildMessages}
               checked={compilerMessagesChecked}
               earlierBuild={compilerResultsFromEarlierBuild}
               fileTree={fileTree}

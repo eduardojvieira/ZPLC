@@ -163,6 +163,37 @@ export const compilerMessageEn = {
   'compiler.declaredCase': "Duplicate variable '{name}' differs only by case",
   'compiler.sfcDeclaredAgain': "Duplicate variable name '{name}'",
   'compiler.sfcNoInitial': 'The chart has no initial step: add one from the toolbox',
+  // the warnings of a build; a narrowing is an error in a project that asks for it
+  'compiler.hexLiteral': 'The hexadecimal literal 0x{digits} is not IEC 61131-3 syntax: write 16#{digits}',
+  'compiler.realLiteral':
+    'The real literal {literal} is not IEC 61131-3 syntax (a fraction is required before the exponent): write {right}',
+  'compiler.narrowingRealStrict':
+    'Implicit narrowing from LREAL to REAL: the value is rounded to single precision (about 7 significant digits) and a magnitude ' +
+    'above 3.4e38 becomes an infinity; use LREAL_TO_REAL if that is intended. This is an error because compiler.strictTypes is on',
+  'compiler.narrowingReal':
+    'Implicit narrowing from LREAL to REAL: the value is rounded to single precision (about 7 significant digits) and a magnitude ' +
+    'above 3.4e38 becomes an infinity; use LREAL_TO_REAL if that is intended',
+  'compiler.narrowingStrict':
+    'Implicit narrowing from {from} to {to}: a value that does not fit keeps only its low {bits} bits; use an explicit conversion if ' +
+    'that is intended. This is an error because compiler.strictTypes is on',
+  'compiler.narrowing':
+    'Implicit narrowing from {from} to {to}: a value that does not fit keeps only its low {bits} bits; use an explicit conversion if ' +
+    'that is intended',
+  'compiler.unreachable':
+    'This statement can never run: the statement before it leaves the list (RETURN, EXIT or CONTINUE, or an IF or CASE that always ' +
+    'leaves)',
+  'compiler.writeOnly': "The variable '{name}' of {kind} {owner} is written and never read",
+  'compiler.watchdogReset':
+    'WATCHDOG_RESET() does nothing: the runtime feeds the hardware watchdog itself after each completed scan, so a program neither ' +
+    'needs nor can feed it; remove the call (it is not a safety control)',
+  'compiler.optimizationIgnored':
+    "compiler.optimization '{level}' changes nothing: the compiler has one code generator and builds the same code at every level; " +
+    "use 'none'",
+  'compiler.notListed': "'{file}' is not compiled: it is neither in src nor in a folder listed in libraries of zplc.json",
+  'compiler.programNotRun':
+    "The program '{name}' is not compiled, so its code was not checked: no task runs it; name it in the programs of a task in zplc.json",
+  'compiler.blockNotUsed':
+    "The function block '{name}' is not compiled, so its code was not checked: no program uses it; use it in a program that a task runs",
   'compiler.globalListNotRead':
     "'{file}' is not read by the build, so the programs cannot use the variables it declares. To use them, move its text to a " +
     "new Structured Text file of src, such as '{target}'",
@@ -461,6 +492,38 @@ export const compilerMessageEs: Record<keyof typeof compilerMessageEn, string> =
   'compiler.declaredCase': "La variable '{name}' ya está declarada: las mayúsculas no distinguen dos nombres",
   'compiler.sfcDeclaredAgain': "La variable '{name}' ya está declarada",
   'compiler.sfcNoInitial': 'El diagrama no tiene paso inicial: agregue uno desde la caja de herramientas',
+  'compiler.hexLiteral': 'El literal hexadecimal 0x{digits} no es de IEC 61131-3: escriba 16#{digits}',
+  'compiler.realLiteral': 'El literal real {literal} no es de IEC 61131-3 (hace falta una fracción antes del exponente): escriba {right}',
+  'compiler.narrowingRealStrict':
+    'Conversión implícita de LREAL a REAL: el valor se redondea a precisión simple (unos 7 dígitos significativos) y una magnitud ' +
+    'mayor que 3.4e38 pasa a ser infinita; use LREAL_TO_REAL si eso es lo que quiere. Es un error porque compiler.strictTypes está ' +
+    'activado',
+  'compiler.narrowingReal':
+    'Conversión implícita de LREAL a REAL: el valor se redondea a precisión simple (unos 7 dígitos significativos) y una magnitud ' +
+    'mayor que 3.4e38 pasa a ser infinita; use LREAL_TO_REAL si eso es lo que quiere',
+  'compiler.narrowingStrict':
+    'Conversión implícita de {from} a {to}: un valor que no cabe conserva solo sus {bits} bits más bajos; use una conversión explícita ' +
+    'si eso es lo que quiere. Es un error porque compiler.strictTypes está activado',
+  'compiler.narrowing':
+    'Conversión implícita de {from} a {to}: un valor que no cabe conserva solo sus {bits} bits más bajos; use una conversión explícita ' +
+    'si eso es lo que quiere',
+  'compiler.unreachable':
+    'Esta instrucción nunca se ejecuta: la instrucción anterior sale de la lista (RETURN, EXIT o CONTINUE, o un IF o CASE que siempre ' +
+    'sale)',
+  'compiler.writeOnly': "La variable '{name}' de {kind} {owner} se escribe y nunca se lee",
+  'compiler.watchdogReset':
+    'WATCHDOG_RESET() no hace nada: el runtime alimenta el watchdog del hardware después de cada ciclo completo, así que un programa no ' +
+    'necesita ni puede hacerlo; quite la llamada (no es un control de seguridad)',
+  'compiler.optimizationIgnored':
+    "compiler.optimization '{level}' no cambia nada: el compilador tiene un solo generador de código y produce el mismo código en todos " +
+    "los niveles; use 'none'",
+  'compiler.notListed': "'{file}' no se compila: no está en src ni en una carpeta incluida en libraries de zplc.json",
+  'compiler.programNotRun':
+    "El programa '{name}' no se compila, así que su código no se comprobó: ninguna tarea lo ejecuta; nómbrelo en los programas de una " +
+    'tarea de zplc.json',
+  'compiler.blockNotUsed':
+    "El bloque de función '{name}' no se compila, así que su código no se comprobó: ningún programa lo usa; úselo en un programa que " +
+    'ejecute una tarea',
   'compiler.globalListNotRead':
     "La compilación no lee '{file}', así que los programas no pueden usar las variables que declara. Para usarlas, pase su texto a un " +
     "archivo nuevo de texto estructurado de src, por ejemplo '{target}'",

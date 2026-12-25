@@ -44,7 +44,7 @@ CODE exceeds the target memory profile: 46012 bytes required, 45056 bytes availa
 
 ## Advertencias
 
-Una compilación que termina bien aún puede señalar algo que merece una revisión. Cada advertencia tiene un código estable, una posición y, en un proyecto, el archivo al que pertenece. La aplicación, la línea de comandos (`Warning:`) y la API de herramientas muestran las mismas advertencias para el mismo proyecto.
+Una compilación que termina bien aún puede señalar algo que merece una revisión. Cada advertencia tiene un código estable, una posición y, en un proyecto, el archivo al que pertenece. La aplicación, la línea de comandos (`Warning:`) y la API de herramientas muestran las mismas advertencias para el mismo proyecto. En la aplicación están en **Problemas**, y **Salida** dice cuántas hay. Una compilación que solo da advertencias es una compilación correcta: usted puede ejecutar y desplegar el programa.
 
 | Código                         | Se informa cuando                                                                                                                                                                                                                                                                                                    | Nivel     |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |

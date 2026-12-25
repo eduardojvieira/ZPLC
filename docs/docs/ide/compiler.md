@@ -44,7 +44,7 @@ CODE exceeds the target memory profile: 46012 bytes required, 45056 bytes availa
 
 ## Warnings
 
-A build that succeeds can still point at something that deserves a look. Every warning has a stable code, a position and, in a project, the file it belongs to. The application, the command line (`Warning:`) and the Tool API show the same warnings for the same project.
+A build that succeeds can still point at something that deserves a look. Every warning has a stable code, a position and, in a project, the file it belongs to. The application, the command line (`Warning:`) and the Tool API show the same warnings for the same project. In the application they are in **Problems**, and **Output** says how many there are. A build that gives only warnings is a build that passed: you can run it and deploy it.
 
 | Code                           | Reported when                                                                                                                                                                                                                                                            | Level     |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
