@@ -486,6 +486,9 @@ describe('two rungs that use the same element ids (R4-03)', () => {
     await app.eval(`document.querySelector('.zplc-visual-editor').focus()`);
     await app.press('ArrowDown');
     await waitCursor(app, 'rung_2:0,0');
+    // a command on the element of the cursor selects it, and a selection made with a key does not open the panel
+    await app.press('Ctrl+ArrowRight');
+    await app.until('the element moved', `${cell('rung_2', '0,1')} !== null`);
     await app.until('the panel closed', `${panel} === null`);
   });
 
