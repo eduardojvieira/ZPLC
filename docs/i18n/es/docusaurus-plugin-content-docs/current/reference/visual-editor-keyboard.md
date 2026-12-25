@@ -38,7 +38,7 @@ El cursor es una celda de un peldaño, dibujada como un marco azul. Hacer clic e
 | --- | --- |
 | `C` | Inserta un contacto normalmente abierto en el cursor y pregunta qué variable lee |
 | `N` | Inserta un contacto normalmente cerrado en el cursor |
-| `P` | Inserta un contacto de flanco positivo en el cursor |
+| `P` | Inserta un contacto de flanco ascendente (P) en el cursor |
 | `O` | Inserta una bobina en el cursor y pregunta qué variable escribe |
 | `S` | Inserta una bobina de activación (set) en el cursor |
 | `R` | Inserta una bobina de desactivación (reset) en el cursor |
@@ -109,7 +109,7 @@ El cursor es el bloque seleccionado. Las flechas sin modificador desplazan el bl
 | `Ctrl+Alt+ArrowRight` | Añade a la selección el bloque más cercano a la derecha |
 | `Ctrl+Alt+ArrowUp` | Añade a la selección el bloque más cercano por encima |
 | `Ctrl+Alt+ArrowDown` | Añade a la selección el bloque más cercano por debajo |
-| `Ctrl+Alt+A` | Selecciona todos los bloques, para alinearlos o borrarlos juntos |
+| `Ctrl+Alt+A` | Selecciona todos los bloques, para alinearlos o eliminarlos juntos |
 
 ### Insertar elementos
 
@@ -184,7 +184,7 @@ El cursor es el paso o la transición seleccionados. Las flechas sin modificador
 | `Ctrl+Alt+ArrowRight` | Añade a la selección el elemento más cercano a la derecha |
 | `Ctrl+Alt+ArrowUp` | Añade a la selección el elemento más cercano por encima |
 | `Ctrl+Alt+ArrowDown` | Añade a la selección el elemento más cercano por debajo |
-| `Ctrl+Alt+A` | Selecciona todos los elementos, para alinearlos o borrarlos juntos |
+| `Ctrl+Alt+A` | Selecciona todos los elementos, para alinearlos o eliminarlos juntos |
 
 ### Insertar elementos
 
