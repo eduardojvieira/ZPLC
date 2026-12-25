@@ -367,6 +367,10 @@ describe('aligner, chute and remover models (VIS-014)', () => {
           const mark = marks.find((p) => p.slot === k)!;
           const inner = mark.at[axis]! + pieceExtent(mark)[axis]!;
           expect(half + inner - 2 * pad).toBeGreaterThan(0.05);
+          // High enough over the floor not to be lost in it from across the cell, and lower than the foot.
+          const top = world(v, mark, 1) + pieceExtent(mark)[1];
+          expect(top).toBeGreaterThan(0.007);
+          expect(top).toBeLessThan(2 * pieceExtent(foot)[1]);
         }
         const emitter = partModel(view('emitter', [0.1, 0.1, 0.1], [0, 0.5, 0], {}))!;
         expect(new Set(marks.map((p) => p.role))).toEqual(new Set(emitter.map((p) => p.role)));

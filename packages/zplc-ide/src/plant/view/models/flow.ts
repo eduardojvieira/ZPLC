@@ -488,7 +488,7 @@ function removerModel(view: PartView): Piece[] {
     const { bar, thickness } = EMITTER;
     const [hx, hz] = [width / 2, depth / 2];
     const mark = Math.min(EMITTER.mark + 2 * pad, hx, hz);
-    const markY = floor + 0.001 + thickness / 2;
+    const markY = floor + 0.006 + thickness / 2; // lower than the foot; at 3 mm the floor won over it from across the cell
     pieces.push(
       piece(`mark-${i}-x`, box([mark, thickness, bar], 0), [sx * (hx - mark / 2), markY, sz * (hz - bar / 2)], 'zone'),
       piece(`mark-${i}-z`, box([bar, thickness, mark - bar], 0), [sx * (hx - bar / 2), markY, sz * (hz - bar - (mark - bar) / 2)], 'zone'),
