@@ -1671,6 +1671,102 @@ static void test_input_writes_of_every_width_and_the_refusals(void) {
   zplc_native_runtime_session_shutdown(&session);
 }
 
+/* LRN-017, RT-009: a write to a paused program is the newest value of its bytes. The writes that waited since before the
+ * pause do not come back over it, and those to other bytes still reach the program one scan after the other. */
+static void test_input_write_during_a_pause_is_the_newest(void) {
+  static const char pause[] = "{\"id\":\"p\",\"type\":\"request\",\"method\":\"execution.pause\",\"params\":{}}";
+  static const char resume[] = "{\"id\":\"r\",\"type\":\"request\",\"method\":\"execution.resume\",\"params\":{}}";
+  static const char step[] = "{\"id\":\"s\",\"type\":\"request\",\"method\":\"execution.step\",\"params\":{}}";
+  static const char start[] = "{\"id\":\"start\",\"type\":\"request\",\"method\":\"execution.start\",\"params\":{}}";
+  zplc_native_runtime_session_t session;
+  char event[4096];
+  uint8_t program[32];
+  size_t length = 0U;
+  uint8_t *ipi;
+  uint8_t *opi;
+
+  printf("\n=== Test: an input write during a pause is the newest ===\n");
+
+  length = emit_op1(program, length, OP_NOP);
+  length = emit_mem8(program, length, OP_LOAD8, ZPLC_MEM_IPI_BASE);
+  length = emit_mem8(program, length, OP_STORE8, ZPLC_MEM_OPI_BASE);
+  length = emit_halt(program, length);
+  zplc_native_runtime_session_init(&session);
+  load_session_program(&session, program, length);
+  ipi = zplc_mem_get_region(ZPLC_MEM_IPI_BASE);
+  opi = zplc_mem_get_region(ZPLC_MEM_OPI_BASE);
+  (void)session_call(&session, start);
+
+  (void)write_input_bytes(&session, 0U, "01");
+  (void)write_input_bytes(&session, 0U, "05");
+  (void)write_input_bytes(&session, 16U, "3412");
+  (void)write_input_bytes(&session, 48U, "7856");
+  (void)write_input_bytes(&session, 32U, "01");
+  (void)write_input_bytes(&session, 32U, "00");
+  (void)session_call(&session, pause);
+  TEST_ASSERT(ipi[0] == 0U && ipi[16] == 0U && ipi[32] == 0U, "a pause alone changes no input: the writes wait for their scan");
+  (void)write_input_bytes(&session, 0U, "03");
+  (void)write_input_bytes(&session, 17U, "AA");
+  (void)write_input_bytes(&session, 48U, "BB");
+  TEST_ASSERT(ipi[0] == 3U && ipi[17] == 0xAAU, "a write to the paused program is taken at once");
+  TEST_ASSERT(ipi[16] == 0U && ipi[32] == 0U, "and takes no other waiting byte with it");
+  (void)session_call(&session, step);
+  TEST_ASSERT(ipi[0] == 3U && opi[0] == 3U, "the write that waited since before the pause does not come back over it");
+  TEST_ASSERT(ipi[16] == 0x34U && ipi[17] == 0xAAU, "a wider write that waited gives only the bytes that were not written since");
+  TEST_ASSERT(ipi[48] == 0xBBU && ipi[49] == 0x56U, "also when it is its first byte that was written");
+  TEST_ASSERT(ipi[32] == 1U, "a press on another byte is still seen by the next scan");
+  (void)session_call(&session, resume);
+  (void)write_input_bytes(&session, 0U, "83");
+  (void)zplc_native_runtime_session_tick(&session, 100U, event, sizeof(event));
+  TEST_ASSERT(ipi[0] == 0x83U && opi[0] == 0x83U, "a write after the pause waits for one scan, not for those of the writes it replaced");
+  TEST_ASSERT(ipi[32] == 0U, "and the release comes one scan after the press");
+
+  /* A force holds its byte over the writes that wait and over those of the pause. */
+  (void)write_input_bytes(&session, 0U, "11");
+  (void)session_call(&session, "{\"id\":\"f\",\"type\":\"request\",\"method\":\"force.set\","
+                               "\"params\":{\"address\":0,\"bytes_hex\":\"40\"}}");
+  (void)session_call(&session, pause);
+  (void)write_input_bytes(&session, 0U, "22");
+  TEST_ASSERT(ipi[0] == 0x40U, "a write during the pause does not change a forced byte");
+  (void)session_call(&session, step);
+  TEST_ASSERT(ipi[0] == 0x40U && opi[0] == 0x40U, "nor does one that waited");
+  (void)session_call(&session, "{\"id\":\"c\",\"type\":\"request\",\"method\":\"force.clear\",\"params\":{\"address\":0}}");
+  (void)session_call(&session, step);
+  TEST_ASSERT(ipi[0] == 0x22U && opi[0] == 0x22U, "the release gives the byte the value of the pause, not the older one that waited");
+
+  /* A breakpoint holds a scan: what waits does not enter it, a debugger's write does. */
+  (void)session_call(&session, "{\"id\":\"bp\",\"type\":\"request\",\"method\":\"breakpoint.add\",\"params\":{\"pc\":1}}");
+  (void)session_call(&session, resume);
+  (void)write_input_bytes(&session, 0U, "01");
+  (void)write_input_bytes(&session, 0U, "00");
+  (void)zplc_native_runtime_session_tick(&session, 200U, event, sizeof(event));
+  TEST_ASSERT(session.state == ZPLC_NATIVE_SESSION_PAUSED && session.scan_in_flight != 0U && ipi[0] == 1U,
+              "the scan that a breakpoint holds has the press and not the release");
+  (void)write_input_bytes(&session, 0U, "09");
+  (void)session_call(&session, resume);
+  (void)zplc_native_runtime_session_tick(&session, 300U, event, sizeof(event));
+  TEST_ASSERT(opi[0] == 9U && ipi[0] == 9U, "the held scan ends with the value written during the hold");
+  (void)zplc_native_runtime_session_tick(&session, 400U, event, sizeof(event));
+  TEST_ASSERT(ipi[0] == 9U, "and the release that waited is not applied after it");
+
+  /* Stop and reset drop what waits, also after a pause. */
+  (void)session_call(&session, resume);
+  (void)write_input_bytes(&session, 0U, "77");
+  (void)session_call(&session, "{\"id\":\"stop\",\"type\":\"request\",\"method\":\"execution.stop\",\"params\":{}}");
+  (void)session_call(&session, start);
+  (void)zplc_native_runtime_session_tick(&session, 500U, event, sizeof(event));
+  TEST_ASSERT(ipi[0] == 0U, "a stop drops them");
+  (void)session_call(&session, resume);
+  (void)write_input_bytes(&session, 0U, "77");
+  (void)session_call(&session, pause);
+  (void)session_call(&session, "{\"id\":\"reset\",\"type\":\"request\",\"method\":\"execution.reset\",\"params\":{}}");
+  (void)session_call(&session, start);
+  (void)zplc_native_runtime_session_tick(&session, 600U, event, sizeof(event));
+  TEST_ASSERT(ipi[0] == 0U, "and so does a reset during the pause");
+
+  zplc_native_runtime_session_shutdown(&session);
+}
+
 static void test_stop_reset_and_load_abandon_interrupted_scan(void) {
   zplc_native_runtime_session_t session;
   char event[4096];
@@ -5095,6 +5191,7 @@ int main(void) {
   test_simulation_pulse_lasts_until_scan_completes();
   test_input_writes_apply_at_the_next_scan_start();
   test_input_writes_of_every_width_and_the_refusals();
+  test_input_write_during_a_pause_is_the_newest();
   test_stop_reset_and_load_abandon_interrupted_scan();
   test_zplc_program_load_uses_task_interval();
   test_host_observed_poll_cadence();

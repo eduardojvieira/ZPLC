@@ -2053,6 +2053,31 @@ static int handle_memory_read(const zplc_native_request_t *request, char *respon
                       bytes_hex);
 }
 
+/* LRN-017: a write taken at once is the newest value of its bytes, so a write that has waited since before the pause must
+ * not come back over it. A waiting write whose bytes are all replaced is dropped; one that is wider keeps its place in the
+ * queue with the new values in it. The writes to other bytes are untouched: a press still waits for the scan that sees it,
+ * and a scan that a breakpoint holds gets nothing but what was written during the hold. */
+static void session_supersede_staged_inputs(zplc_native_runtime_session_t *session, uint16_t address, const uint8_t *bytes, size_t length) {
+  const size_t end = (size_t)address + length;
+  uint8_t index;
+  uint8_t kept = 0U;
+
+  for (index = 0U; index < session->staged_input_count; ++index) {
+    zplc_native_staged_input_t entry = session->staged_inputs[index];
+    const size_t entry_end = (size_t)entry.address + entry.length;
+    size_t at;
+
+    if (address <= entry.address && entry_end <= end) {
+      continue;
+    }
+    for (at = address > entry.address ? address : entry.address; at < end && at < entry_end; ++at) {
+      entry.bytes[at - entry.address] = bytes[at - address];
+    }
+    session->staged_inputs[kept++] = entry;
+  }
+  session->staged_input_count = kept;
+}
+
 static int handle_memory_write(zplc_native_runtime_session_t *session, const zplc_native_request_t *request, char *response,
                                size_t response_size) {
   uint8_t bytes[64];
@@ -2091,6 +2116,7 @@ static int handle_memory_write(zplc_native_runtime_session_t *session, const zpl
       zplc_force_write_bytes(address, bytes, (uint16_t)bytes_length) != 0) {
     return format_error_response(request->id, "INVALID_REQUEST", "memory.write address or bytes are invalid", response, response_size);
   }
+  session_supersede_staged_inputs(session, address, bytes, bytes_length);
 
   return format_jsonf(response, response_size, "{\"id\":\"%s\",\"type\":\"response\",\"result\":{}}", request->id);
 }

@@ -36,7 +36,7 @@ Pressure := Setpoint + 2.5;
 END_PROGRAM
 ```
 
-A value that arrives for a `{subscribe}` variable is written into the process image through the same force-aware interface as every other outside write. A variable you forced keeps its forced value, and the write takes effect at the next scan.
+A value that arrives for a `{subscribe}` variable is written into the process image through the same force-aware interface as every other outside write. A variable you forced keeps its forced value, and the write takes effect at the next scan. The acknowledgement that the broker gets says that the message arrived, not that the value was written ([A write that waits when the scans end](../runtime/scheduler.md#a-write-that-waits-when-the-scans-end)).
 
 ## 2. Configure the session
 

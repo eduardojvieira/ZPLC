@@ -1910,6 +1910,10 @@ int zplc_sched_load(const uint8_t *binary, size_t size) {
   }
   count = zplc_core_load_tasks(binary, size, defs, CONFIG_ZPLC_MAX_TASKS, workspace, ZPLC_LOADER_VERIFY_WORKSPACE_SIZE);
   zplc_verify_scratch_give();
+  /* The writes that wait were made for the program that this one replaces: its first scan must not take them. */
+  if (zplc_exchange_discard() != 0) {
+    count = -1;
+  }
   mem_unlock();
   if (count < 0) {
     zplc_hal_log("[SCHED] Failed to parse .zplc file: %d\n", count);

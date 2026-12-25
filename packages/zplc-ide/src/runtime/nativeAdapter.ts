@@ -37,7 +37,7 @@ import {
   type NativeRuntimeSnapshot,
 } from './nativeProtocol';
 import { ProgramFaultError, vmInfoOf } from './programFault';
-import { forgetWrites } from './sharedByte';
+import { forgetWrites, notingWrite } from './sharedByte';
 import { isNativeCapabilityProfile, normalizeNativeRuntimeSnapshot } from './runtimeSnapshot';
 
 interface NativeMemoryReadResult {
@@ -703,11 +703,12 @@ export class NativeAdapter implements IDebugAdapter {
     assertMemoryAccess(address, bytes.length, 'write');
     // The last part first: a scan between two parts never sees the new length of a text with its end still missing.
     const parts = Math.max(1, Math.ceil(bytes.length / MEMORY_REQUEST_BYTES));
-    for (let offset = (parts - 1) * MEMORY_REQUEST_BYTES; offset >= 0; offset -= MEMORY_REQUEST_BYTES)
-      await this.request('memory.write', {
-        address: address + offset,
-        bytes_hex: bytesToHex(bytes.subarray(offset, offset + MEMORY_REQUEST_BYTES)),
-      });
+    for (let offset = (parts - 1) * MEMORY_REQUEST_BYTES; offset >= 0; offset -= MEMORY_REQUEST_BYTES) {
+      const part = bytes.subarray(offset, offset + MEMORY_REQUEST_BYTES);
+      await notingWrite(this, address + offset, part, () =>
+        this.request('memory.write', { address: address + offset, bytes_hex: bytesToHex(part) }),
+      );
+    }
   }
 
   async setValue(address: number, bytes: Uint8Array): Promise<void> {
