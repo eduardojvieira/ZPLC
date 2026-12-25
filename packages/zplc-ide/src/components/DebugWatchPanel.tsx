@@ -340,6 +340,10 @@ export function DebugWatchPanel({
     }
   };
 
+  const forceExplanation = forcesUnconfirmed
+    ? t('workbench.watch.mayRetain')
+    : t(`workbench.watch.remainActive.${hasActiveSerialSession ? 'board' : 'simulation'}`);
+
   // Status indicator color
   const statusColor =
     debugMode === 'none'
@@ -408,52 +412,47 @@ export function DebugWatchPanel({
         </p>
       )}
 
-      {hasForceEvidence && (
+      {/* The strip of the forces keeps its place and its height while forces come and go, so no row moves under the pointer; it sticks to
+          the top of the tab, above the head of the table. What holds a force is said under the table, where it pushes nothing. */}
+      {(variables.length > 0 || hasForceEvidence) && (
         <div
-          className={`mx-3 mt-3 rounded-md border px-3 py-2 ${
+          key={forcesUnconfirmed ? 'unconfirmed' : 'known'}
+          data-forces
+          className={`sticky top-0 z-10 flex min-h-9 items-center gap-2 border-b px-3 text-xs ${
             forcesUnconfirmed
-              ? 'border-[var(--color-accent-yellow)] bg-[var(--color-surface-700)] text-[var(--color-surface-100)]'
-              : 'border-[var(--color-surface-500)] bg-[var(--color-surface-700)] text-[var(--color-surface-200)]'
+              ? 'border-[var(--color-accent-yellow)] bg-[var(--color-surface-700)] py-1 text-[var(--color-surface-100)]'
+              : 'border-[var(--color-surface-600)] bg-[var(--color-surface-700)] text-[var(--color-surface-200)]'
           }`}
           role={forcesUnconfirmed ? 'alert' : 'status'}
           aria-live={forcesUnconfirmed ? 'assertive' : 'polite'}
         >
-          <div className="flex items-start gap-2">
-            <AlertTriangle
-              size={16}
-              className={
-                forcesUnconfirmed
-                  ? 'mt-0.5 shrink-0 text-[var(--color-accent-yellow)]'
-                  : 'mt-0.5 shrink-0 text-[var(--color-accent-yellow)]'
-              }
-              aria-hidden="true"
-            />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold">
+          {hasForceEvidence ? (
+            <>
+              <AlertTriangle size={16} className="shrink-0 text-[var(--color-accent-yellow)]" aria-hidden="true" />
+              <p className={`min-w-0 flex-1 font-semibold ${forcesUnconfirmed ? '' : 'truncate'}`}>
                 {forcesUnconfirmed ? t('workbench.watch.forceUnconfirmed') : tn('workbench.watch.activeForces', forcedValues.size)}
+                <span className="ui-visually-hidden"> {forceExplanation}</span>
               </p>
-              <p className="mt-0.5 text-[11px] text-[var(--color-surface-300)]">
-                {forcesUnconfirmed
-                  ? t('workbench.watch.mayRetain')
-                  : t(`workbench.watch.remainActive.${hasActiveSerialSession ? 'board' : 'simulation'}`)}
-              </p>
-            </div>
-          </div>
-          <div className="mt-2 flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                void handleReleaseAllForces();
-              }}
-              disabled={!clearAllForcedValues || !releaseEnabled}
-              className="motion-reduce:transition-none"
-            >
-              {releaseBusy && <LoaderCircle size={12} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
-              {t('workbench.watch.releaseAll')}
-            </Button>
-            {releaseError && <span className="text-[11px] text-[var(--color-accent-yellow)]">{releaseError}</span>}
-          </div>
+              {releaseError && <span className="text-[11px] text-[var(--color-accent-yellow)]">{releaseError}</span>}
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  void handleReleaseAllForces();
+                }}
+                disabled={!clearAllForcedValues || !releaseEnabled}
+                className="shrink-0 motion-reduce:transition-none"
+              >
+                {releaseBusy && <LoaderCircle size={12} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+                {t('workbench.watch.releaseAll')}
+              </Button>
+            </>
+          ) : (
+            // the release is announced on its own (useStatusAnnouncements): this only fills the strip
+            <span aria-hidden="true" className="text-[var(--text-tertiary)]">
+              {t('workbench.inspector.noForces')}
+            </span>
+          )}
         </div>
       )}
 
@@ -511,7 +510,7 @@ export function DebugWatchPanel({
       )}
 
       {/* Variable List */}
-      {/* no scrolling box of its own: the tab scrolls, so the sticky head of the table sticks to the top of the tab */}
+      {/* no scrolling box of its own: the tab scrolls, so the sticky head of the table sticks under the strip of the forces */}
       <div className="flex-1">
         {variables.length === 0 ? (
           <PanelEmptyState
@@ -523,7 +522,7 @@ export function DebugWatchPanel({
           />
         ) : (
           <table className="w-full">
-            <thead className="sticky top-0 bg-[var(--color-surface-700)]">
+            <thead className="sticky top-9 bg-[var(--color-surface-700)]">
               <tr className="text-left text-[11px] text-[var(--text-tertiary)] uppercase tracking-wide">
                 <SortHeader column="name" label={t('panel.watch.col.name')} sort={sort} setSort={setSort} t={t} />
                 <SortHeader column="value" label={t('panel.watch.col.value')} sort={sort} setSort={setSort} t={t} />
@@ -681,6 +680,11 @@ export function DebugWatchPanel({
               })}
             </tbody>
           </table>
+        )}
+        {hasForceEvidence && (
+          <p aria-hidden="true" className="px-3 py-2 text-[11px] text-[var(--color-surface-300)]">
+            {forceExplanation}
+          </p>
         )}
       </div>
 

@@ -147,7 +147,7 @@ itNative(
 
     await force();
     expect(forces()).toBe(1);
-    expect(dom.screen.getByText(dom.t('workbench.watch.remainActive.simulation'))).toBeTruthy();
+    expect(document.body.textContent).toContain(dom.t('workbench.watch.remainActive.simulation'));
     expect(releaseAll()!.disabled).toBe(false);
     await user.click(releaseAll()!);
     await dom.waitFor(() => expect(forces()).toBe(0));

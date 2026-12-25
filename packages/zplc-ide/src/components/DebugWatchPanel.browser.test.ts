@@ -21,7 +21,7 @@ const SEED =
 
 /**
  * Where the forced row of the Watch table, or its force box, lies outside a box that clips it (an ancestor with overflow other than
- * visible, less the sticky head of the table) or outside the window, once the row was scrolled into view; empty when both show.
+ * visible, less the sticky strip of the forces and head of the table) or outside the window, once the row was scrolled into view; empty when both show.
  */
 const clipped = (): string[] => {
   const row = document.querySelector('[data-forced="true"]')?.closest('tr');
@@ -33,7 +33,8 @@ const clipped = (): string[] => {
     if (getComputedStyle(e).overflowY === 'visible') continue;
     const at = e.getBoundingClientRect();
     const head = e.querySelector('thead')?.getBoundingClientRect();
-    const covered = head && head.top <= at.top + 1 ? head.bottom - at.top : 0;
+    const strip = e.querySelector('[data-forces]')?.getBoundingClientRect();
+    const covered = head && strip && strip.top <= at.top + 1 && head.top <= strip.bottom + 1 ? head.bottom - at.top : 0;
     views.push({
       name: `${e.tagName.toLowerCase()}.${String(e.className).split(' ').slice(0, 2).join('.')}`,
       top: at.top + covered,
@@ -138,7 +139,7 @@ describe('the rows of the Watch table keep their place when the forces come and 
 
 // The head of the Watch table stays in view while the tab scrolls a long list, so the columns keep their names.
 describe('the head of a long Watch list', () => {
-  test('stays at the top of the tab while the tab scrolls to the end of the list', async () => {
+  test('stays at the top of the tab, under the strip of the forces, while the tab scrolls to the end of the list', async () => {
     const app = await browserApp();
     await app.cdp.command('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
     await app.open({ name: 'main.st', language: 'ST', content: ST }, 'en');
@@ -148,12 +149,13 @@ describe('the head of a long Watch list', () => {
         `debug: { ...s.debug, watchVariables: ['Start', ...Array.from({ length: 40 }, (_, i) => 'Extra' + i)] } }); return true; })`,
     );
     await app.until('the long list', `document.querySelectorAll('[role="tabpanel"] tbody tr').length > 40`);
-    const gap = await app.eval<number>(
+    const gaps = await app.eval<number[]>(
       `(() => { const tab = document.querySelector('[role="tabpanel"][aria-labelledby="console-tab-watch"]'); ` +
         `tab.scrollTop = tab.scrollHeight; void tab.offsetHeight; ` +
         `const head = tab.querySelector('[data-forced]').closest('table').querySelector('thead'); ` +
-        `return Math.round(head.getBoundingClientRect().top - tab.getBoundingClientRect().top); })()`,
+        `const strip = tab.querySelector('[data-forces]').getBoundingClientRect(); ` +
+        `return [strip.top - tab.getBoundingClientRect().top, head.getBoundingClientRect().top - strip.bottom].map(Math.round); })()`,
     );
-    expect(gap).toBe(0);
+    expect(gaps).toEqual([0, 0]);
   });
 });
