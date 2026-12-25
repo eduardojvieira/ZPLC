@@ -350,7 +350,10 @@ describe('a panel that takes room from the chart (SU-27)', () => {
     const idle = stepId('IDLE');
     const app = await open(1366, idle);
     const from = await app.eval<{ x: number; y: number }>(
-      `(() => { const r = document.querySelector('.react-flow').getBoundingClientRect(); return { x: r.right - 260, y: r.bottom - 40 }; })()`,
+      `(() => {
+        const r = document.querySelector('.react-flow').getBoundingClientRect();
+        return { x: r.right - 260, y: r.bottom - 40 };
+      })()`,
     );
     await app.drag(from, { x: from.x, y: from.y - 420 });
     expect((await seen(app, idle)).whole).toBe(false);
