@@ -10,6 +10,7 @@ import { box, coil, contact, ldFile, rungsFile, variable } from '../transpiler/l
 import { compileSingleFileWithTask, transpileToST } from '../compiler/index';
 import type { FBDModel } from '../models/fbd';
 import { INTEGER_LITERAL, judgeConnection, pinTypeProblem } from '../models/pinTypes';
+import { globalListMessage } from '../project/unlistedSources';
 import { compileScenario } from '../test-engine';
 import { diagramWarnings } from '../transpiler/diagramWarnings';
 import { compilerMessageText, matchedTemplate, type TemplateKey } from './compilerMessageText';
@@ -607,6 +608,10 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
   'compiler.branchInvalid': [
     () => ldRungs([{ cols: 1, grid: [[coil('k', 'Lamp')]], branches: [{}] }]),
     ["Una rama del peldaño 'r1' no es válida: quítela"],
+  ],
+  'compiler.globalListNotRead': [
+    () => globalListMessage('src/globals.gvl'),
+    ["La compilación no lee 'src/globals.gvl'", "por ejemplo 'src/globals.st'"],
   ],
   // why a wire is refused while it is drawn
   'compiler.wireEndGone': [() => refusedWire('BOOL', 'BOOL', { to: 'gone' }), ['un extremo del cable no está en el diagrama']],

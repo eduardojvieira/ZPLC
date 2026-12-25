@@ -63,8 +63,26 @@ export function safeMessage(value: unknown): string | undefined {
   return text === '' ? undefined : [...text].slice(0, MAX_MESSAGE_CHARS).join('').trim();
 }
 
+/**
+ * The `.gvl` files that a build says it did not read, whether it passed or failed: at most 16 project paths. The application words the
+ * warning itself (`globalListMessage` of src/project/unlistedSources.ts).
+ */
+export function unreadGlobals(value: unknown): string[] {
+  const evidence = record(record(value)?.evidence);
+  if (!Array.isArray(evidence?.diagnostics)) return [];
+  return evidence.diagnostics
+    .filter(isUnreadGlobals)
+    .flatMap((each) => safeRelativePath(record(each)!.path) ?? [])
+    .slice(0, 16);
+}
+function isUnreadGlobals(value: unknown): boolean {
+  const diagnostic = record(value);
+  return diagnostic?.code === 'SOURCE_NOT_COMPILED' && typeof diagnostic.path === 'string' && /\.gvl$/i.test(diagnostic.path);
+}
+
 export type WorkspaceCompileFailure = {
   ok: false;
+  unreadGlobals?: string[];
   evidence: {
     outcome: 'failed';
     diagnostics: Array<{
@@ -84,6 +102,7 @@ export function workspaceCompileFailure(value: unknown): WorkspaceCompileFailure
   const evidence = record(record(value)?.evidence);
   const diagnostics = Array.isArray(evidence?.diagnostics)
     ? evidence.diagnostics.slice(0, 128).flatMap((value) => {
+        if (isUnreadGlobals(value)) return []; // a warning, sent apart
         const diagnostic = record(value);
         if (!diagnostic || typeof diagnostic.code !== 'string' || diagnostic.code.length === 0 || diagnostic.code.length > 96) return [];
         const message = safeMessage(diagnostic.message);
@@ -101,5 +120,6 @@ export function workspaceCompileFailure(value: unknown): WorkspaceCompileFailure
         ];
       })
     : [];
-  return { ok: false, evidence: { outcome: 'failed', diagnostics } };
+  const unread = unreadGlobals(value);
+  return { ok: false, evidence: { outcome: 'failed', diagnostics }, ...(unread.length > 0 ? { unreadGlobals: unread } : {}) };
 }

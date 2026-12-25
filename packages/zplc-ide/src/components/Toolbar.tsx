@@ -18,6 +18,7 @@ import { useIDEStore } from '../store/useIDEStore';
 import { useActiveFileInfo, useToolbarState } from '../store/regionSubscriptions';
 import { currentLocale, useT } from '../i18n';
 import { compilerMessageText } from '../langsvc/compilerMessageText';
+import { globalListMessage } from '../project/unlistedSources';
 import { bindCommands, publishCommandState, runCommand } from '../commands/bus';
 import type { CommandId } from '../commands/registry';
 import { withShortcut } from '../commands/shortcutLabels';
@@ -588,6 +589,14 @@ export function Toolbar({ debugController }: ToolbarProps) {
           return { ok: false };
         }
         const canonical = presentWorkspaceCompileResult(response);
+        // a warning of a build that passes, and of one that fails: a variable that only a .gvl declares is often why
+        const warnOfUnreadGlobals = () => {
+          for (const file of canonical.unreadGlobals ?? []) {
+            const message = globalListMessage(file);
+            addCompilerMessage({ type: 'warning', code: 'SOURCE_NOT_COMPILED', message, file, line: 1, column: 1 });
+            addConsoleEntry({ type: 'warning', message: compilerMessageText(message, currentLocale()), source: 'compiler' });
+          }
+        };
         if (!canonical.ok) {
           const first = canonical.diagnostics[0];
           // the notice is short: what is wrong; Problems has the rest
@@ -629,6 +638,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
               ...(diagnostic.element ? { element: diagnostic.element } : {}),
             });
           }
+          warnOfUnreadGlobals();
           markCompilerMessagesChecked();
           return located === undefined ? { ok: false } : { ok: false, message: located };
         }
@@ -661,6 +671,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
           }),
           source: 'compiler',
         });
+        warnOfUnreadGlobals();
         markCompilerMessagesChecked();
         finishNotice({
           kind: 'build',

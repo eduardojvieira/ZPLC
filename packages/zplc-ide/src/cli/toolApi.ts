@@ -494,9 +494,13 @@ async function compile<Operation extends CompileOperation>(root: string, operati
   const options = buildOptionsOf(loaded.workspace.project);
   // Said of a build that fails too: a variable that only such a file declares is often why.
   const globalLists = selectWarnings(
-    (await findGlobalLists(loaded.workspace)).map(
-      (path): CompilerWarning => ({ code: 'SOURCE_NOT_COMPILED', message: globalListMessage(path), line: 0, column: 0, sourceRef: path }),
-    ),
+    (await findGlobalLists(loaded.workspace)).map((path): CompilerWarning => ({
+      code: 'SOURCE_NOT_COMPILED',
+      message: globalListMessage(path),
+      line: 0,
+      column: 0,
+      sourceRef: path,
+    })),
     options.reportWarnings,
   );
   try {

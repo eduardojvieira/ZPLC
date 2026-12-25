@@ -5,6 +5,9 @@ import { isFocused, setupDom, stubProjectLoader } from '../test/dom';
 const dom = await setupDom();
 await stubProjectLoader();
 const { useIDEStore } = await import('../store/useIDEStore');
+const { compilerMessageText } = await import('../langsvc/compilerMessageText');
+const { entriesForLevel } = await import('../store/consoleEntries');
+const { translate } = await import('../i18n/translate');
 const { Toolbar } = await import('./Toolbar');
 const { RunControls } = await import('./ToolbarRunControls');
 const { createRef } = await import('react');
@@ -511,7 +514,6 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     const { user } = dom.render(<Toolbar debugController={controller} />);
     await user.click(runButton());
     await dom.waitFor(() => expect(calls).toContain('start'));
-    const { entriesForLevel } = await import('../store/consoleEntries');
     await dom.waitFor(() => {
       const shown = entriesForLevel(useIDEStore.getState().consoleEntries, 'normal').map((entry) => entry.message);
       expect(shown).toContain(dom.t('toolbarMsg.buildingSavedWorkspaceLocally'));
@@ -536,6 +538,43 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     expect(notice.recover?.label).toBe(dom.t('toolbarMsg.buildFailed.action'));
     notice.recover?.run();
     expect(go).toHaveBeenCalledWith('src/main.st', 3, 2);
+  });
+
+  it.each([
+    ['en', 'passes', { ...BUILD_OK, unreadGlobals: ['src/globals.gvl'] }],
+    ['es', 'passes', { ...BUILD_OK, unreadGlobals: ['src/globals.gvl'] }],
+    [
+      'es',
+      'fails',
+      {
+        ok: false,
+        evidence: {
+          outcome: 'failed',
+          diagnostics: [{ code: 'UNKNOWN_IDENTIFIER', message: 'm', path: 'src/main.st', line: 3, column: 2 }],
+        },
+        unreadGlobals: ['src/globals.gvl'],
+      },
+    ],
+  ] as const)('says in %s, when the build %s, that it does not read a .gvl file and where its text goes', async (locale, ends, answer) => {
+    openProject(answer);
+    dom.patchStore(useIDEStore, { consoleEntries: [] });
+    const { user } = dom.render(<Toolbar debugController={debugController} />, { locale });
+    await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.tFor(locale)('toolbar.build.label')) }));
+    await user.click(dom.screen.getAllByRole('menuitem')[0]!);
+    await dom.waitFor(() => expect(notices().some((n) => n.status === (ends === 'passes' ? 'success' : 'error'))).toBe(true));
+    const { compilerMessages, consoleEntries } = useIDEStore.getState();
+    expect(compilerMessages.map(({ type, file, line }) => [type, file, line])).toEqual([
+      ...(ends === 'passes' ? [] : [['error', 'src/main.st', 3]]),
+      ['warning', 'src/globals.gvl', 1],
+    ] as never);
+    // Output says it in the language of the interface; Problems translates the text of the compiler, which is the one kept
+    const said = translate(locale, 'compiler.globalListNotRead', { file: 'src/globals.gvl', target: 'src/globals.st' });
+    expect(
+      entriesForLevel(consoleEntries, 'normal')
+        .filter(({ type }) => type === 'warning')
+        .map(({ message }) => message),
+    ).toEqual([said]);
+    expect(compilerMessageText(compilerMessages.at(-1)!.message, locale)).toBe(said);
   });
 
   it('a build error that has a translation is shown in the language of the interface, and kept as the compiler wrote it', async () => {

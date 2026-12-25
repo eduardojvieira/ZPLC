@@ -10,6 +10,8 @@
  * folder is neither scanned nor entered.
  */
 
+import { translate } from '../i18n/translate';
+
 export const UNLISTED_SCAN_FOLDERS = 64;
 export const UNLISTED_SCAN_FILES = 256;
 export const UNLISTED_SCAN_SKIP: ReadonlySet<string> = new Set(['src', 'tests', 'build', 'node_modules', 'dist', 'coverage']);
@@ -69,10 +71,12 @@ export const isGlobalListFile = (name: string): boolean => /\.gvl$/i.test(name);
 export const scanGlobalLists = async (list: ListFolder, listed: readonly string[]): Promise<string[]> =>
   (await walk(list, [...listed, ''], new Set(), isGlobalListFile)).sort();
 
-/**
- * What the build says of a `.gvl` file. The application shows it in the language of the interface by this text
- * (`compiler.globalListNotRead` of i18n/catalog/compilerMessage.ts).
- */
+/** What the build says of a `.gvl` file, in English as all it says; the application shows it by `langsvc/compilerMessageText.ts`. */
 export const globalListMessage = (path: string): string =>
-  `'${path}' is not read by the build, so the programs cannot use the variables it declares. To use them, move its text to a ` +
-  `Structured Text file of src, such as 'src/${path.split('/').at(-1)!.replace(/\.gvl$/i, '.st')}'`;
+  translate('en', 'compiler.globalListNotRead', {
+    file: path,
+    target: `src/${path
+      .split('/')
+      .at(-1)!
+      .replace(/\.gvl$/i, '.st')}`,
+  });

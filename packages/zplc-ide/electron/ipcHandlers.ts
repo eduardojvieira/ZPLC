@@ -70,7 +70,7 @@ import {
 } from './security.js';
 import { ToolWorkerError } from './toolWorkerHost.js';
 import type { ToolWorkerRequest } from './toolWorkerProtocol.js';
-import { record, workspaceCompileFailure } from './workspaceCompileFailure.js';
+import { record, unreadGlobals, workspaceCompileFailure } from './workspaceCompileFailure.js';
 
 /** The renderer document that owns the window: its web contents and the epoch of the document it loaded. */
 export interface RendererOwner {
@@ -200,8 +200,10 @@ export function toWorkspaceCompileEnvelope(value: unknown, execution?: unknown):
     !record(debugMap.memoryLayout)
   )
     return workspaceCompileFailure(undefined);
+  const unread = unreadGlobals(value);
   return {
     ok: true,
+    ...(unread.length > 0 ? { unreadGlobals: unread } : {}),
     summary: { name: summary.name, taskCount, codeSize },
     artifact: {
       zplcFile: result.zplcFile,

@@ -163,14 +163,16 @@ export interface WorkspaceCompileDiagnostic {
   element?: string;
 }
 
-export type WorkspaceCompilePresentation =
+/** `unreadGlobals`: the `.gvl` files of the project, which the build did not read. */
+export type WorkspaceCompilePresentation = { unreadGlobals?: string[] } & (
   | {
       ok: true;
       summary: { name: string; taskCount: number; codeSize: number };
       artifact: { zplcFile: Uint8Array; bytecode: Uint8Array; assembly: string; debugMap: Record<string, unknown> };
       zplcEvidence: WorkspaceTestArtifact;
     }
-  | { ok: false; diagnostics: WorkspaceCompileDiagnostic[] };
+  | { ok: false; diagnostics: WorkspaceCompileDiagnostic[] }
+);
 
 /** Pure, non-authoritative Console copy state; store guards remain the authority. */
 export function workspaceTestAvailability(input: {
@@ -398,6 +400,8 @@ function safeCompilerLocation(value: unknown): number | undefined {
 export function presentWorkspaceCompileResult(value: unknown): WorkspaceCompilePresentation {
   const result = record(value);
   if (!result || typeof result.ok !== 'boolean') return { ok: false, diagnostics: [] };
+  const paths = (array(result.unreadGlobals) ?? []).slice(0, 16).flatMap((path) => safePath(path) ?? []);
+  const unread = paths.length > 0 ? { unreadGlobals: paths } : {};
 
   if (!result.ok) {
     const evidence = record(result.evidence);
@@ -405,6 +409,7 @@ export function presentWorkspaceCompileResult(value: unknown): WorkspaceCompileP
     if (parsed === null) return { ok: false, diagnostics: [] };
     return {
       ok: false,
+      ...unread,
       diagnostics: parsed.map((diagnostic, index) => {
         const rawDiagnostics = array(evidence?.diagnostics);
         const raw = rawDiagnostics ? record(rawDiagnostics[index]) : null;
@@ -453,6 +458,7 @@ export function presentWorkspaceCompileResult(value: unknown): WorkspaceCompileP
 
   return {
     ok: true,
+    ...unread,
     summary: { name: summary.name, taskCount, codeSize },
     artifact: { zplcFile: artifact.zplcFile, bytecode: artifact.bytecode, assembly: artifact.assembly, debugMap },
     zplcEvidence: { kind: 'zplc', sha256: zplcEvidence.sha256, byteLength: zplcEvidence.byteLength },
