@@ -65,10 +65,10 @@ export const journeysU3G4: Journey[] = [
         await app.until(`the window to be ${width} wide`, async () => (await app.eval<number>('innerWidth')) === width || undefined);
       };
       /**
-       * The sidebars on screen, and where the Guide is: its Check button inside the window and its title across it, in the sidebar named.
-       * The title may be above the fold: the Guide keeps how far the person scrolled it.
+       * The sidebars on screen, and where the Guide is: its title and its Check button inside the window, in the sidebar named. Once it
+       * `moved`, the title may be above the fold: the Guide keeps how far the person scrolled it.
        */
-      const sidebars = () =>
+      const sidebars = (moved: boolean) =>
         app.eval<string>(
           `(() => { const across = (el) => { const r = el?.getBoundingClientRect(); return Boolean(r) && r.width > 0 && r.left >= 0 && ` +
             `r.right <= innerWidth; }; const inside = (el) => across(el) && el.getBoundingClientRect().top >= 0 && ` +
@@ -76,13 +76,13 @@ export const journeysU3G4: Journey[] = [
             `return [...document.querySelectorAll('[data-sidebar-kind]')].filter((el) => el.getBoundingClientRect().width > 100)` +
             // the width to the nearest 5 px: a sidebar keeps its own when the window changes, however often
             `.map((el) => el.dataset.sidebarKind + ' of ' + Math.round(el.getBoundingClientRect().width / 5) * 5 + ` +
-            `(across(el.querySelector('#learn-title')) && ` +
+            `(${moved ? 'across' : 'inside'}(el.querySelector('#learn-title')) && ` +
             `inside(el.querySelector('[data-learn-check]')) ? ' with the Guide' : '')).join(', '); })()`,
         );
-      const expectSidebars = async (when: string, expected: string) => {
+      const expectSidebars = async (when: string, expected: string, moved = true) => {
         let seen = '';
         await app
-          .until(`the sidebars ${when}`, async () => (seen = await sidebars()) === expected || undefined, 10_000)
+          .until(`the sidebars ${when}`, async () => (seen = await sidebars(moved)) === expected || undefined, 10_000)
           .catch(() => assert(false, `The sidebars ${when} are "${seen}", not "${expected}".`));
       };
 
@@ -98,7 +98,7 @@ export const journeysU3G4: Journey[] = [
       await app.click(css(`[data-learn-path-start="${LESSON}"]`), 'Start of the lesson');
       await app.until('the reading page', async () => (await app.visible(css(`[data-learn-reading="${LESSON}"]`))) || undefined, 45_000);
       await app.press('Escape');
-      await expectSidebars('after the reading page at 1024', 'primary of 280 with the Guide');
+      await expectSidebars('after the reading page at 1024', 'primary of 280 with the Guide', false);
       // the person is on the third stage, with its checkpoint open, and the keyboard is on Check: all of it goes with the Guide
       await app.click(css(`[aria-label=${JSON.stringify(translate(locale, 'u3Guide.jump', { n: 3 }))}]`), 'the third stage of the lesson');
       await app.click(css('[data-guide-stage] summary'), 'the expected checkpoint of the stage');
