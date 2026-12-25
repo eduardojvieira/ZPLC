@@ -123,7 +123,7 @@ test('rejects an altered SHA or version comment', () => {
 
 test('requires every frozen Bun install to guard the checked-out root lockfile', async () => {
   const expectedInstallCounts = new Map([
-    ['.github/workflows/ci.yml', 4],
+    ['.github/workflows/ci.yml', 5],
     ['.github/workflows/nightly-quality.yml', 2],
     ['.github/workflows/release.yml', 4],
     ['.github/workflows/deploy-docs.yml', 1],

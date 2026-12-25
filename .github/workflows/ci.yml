@@ -543,7 +543,9 @@ jobs:
 
       - name: Install the dependencies of ZPLC
         working-directory: zplc
-        run: bun install --frozen-lockfile
+        run: |
+          test -f bun.lock
+          bun install --frozen-lockfile
 
       - name: Hold a session of ZPLC with the application
         working-directory: zplc/packages/zplc-ide
