@@ -49,10 +49,19 @@ it('keeps the way of a real return: down, left, up and into the target from abov
   const { points, returns } = wire(-300);
   expect(returns).toBe(true);
   expect(points).toEqual([
+    [0, 500],
     [0, 512],
     [-80, 512],
-    [-80, 172],
-    [0, 172],
-    [0, 188],
+    [-80, 184],
+    [0, 184],
+    [0, 200],
   ]);
+});
+
+it('goes from element to element, so that no line of the chart is cut: the handles between them are not drawn', () => {
+  for (const targetX of [0, 260])
+    for (const gap of [0, 10, 23, 40, 44, 64, 100, 300, -300]) {
+      const { points } = wire(gap, targetX);
+      expect({ gap, targetX, from: points[0], to: points.at(-1) }).toEqual({ gap, targetX, from: [0, 500], to: [targetX, 500 + gap] });
+    }
 });

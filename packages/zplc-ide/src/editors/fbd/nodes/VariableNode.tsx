@@ -12,6 +12,7 @@ import type { NodeProps } from '@xyflow/react';
 import NodeComment from './NodeComment';
 import { Pins } from './Pins';
 import { pinsOf } from './pinsOf';
+import { useT } from '../../../i18n';
 import { SignalValue, Tooltip } from '../../../ui';
 import { SIGNAL_CUES, SIGNAL_TEXT_CLASS, sampleTone } from '../../../theme/signalTone';
 
@@ -30,7 +31,11 @@ interface VariableData {
   pinFlags?: Record<string, { forced?: boolean; fault?: boolean } | undefined>;
 }
 
+/** What the node is, in the words of the variables table. */
+const KIND = { variable: 'ld.fbOutputVariable', input: 'declare.section.inputs', output: 'declare.section.outputs' } as const;
+
 const VariableNode = memo(({ id, data, selected }: NodeProps) => {
+  const { t } = useT();
   const {
     type = 'variable',
     variableName = '???',
@@ -85,7 +90,7 @@ const VariableNode = memo(({ id, data, selected }: NodeProps) => {
           {/* Header */}
           <div className={`${getHeaderColor()} px-2 py-1 flex items-center justify-center gap-1 rounded-t`}>
             <span className="text-[var(--text-primary)] text-xs">{getIcon()}</span>
-            <span className="text-[var(--text-primary)] font-mono text-xs font-medium">{type.toUpperCase()}</span>
+            <span className="text-[var(--text-primary)] font-mono text-xs font-medium">{t(KIND[type]).toUpperCase()}</span>
           </div>
 
           {/* Variable name */}

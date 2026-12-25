@@ -63,11 +63,24 @@ const wiresOf = (app: BrowserApp): Promise<Wire[]> =>
     points: [...edge.querySelector('.sfc-edge-path').getAttribute('d').matchAll(/(-?[\\d.]+),(-?[\\d.]+)/g)]
       .map(([, x, y]) => ({ x: Number(x), y: Number(y) })) }))`);
 
-/** The wires that run through something; the one that leaves a step passes over the comment written below that step, as it always does. */
+/** The ends of the wires that leave a gap, or a step to one side, before the line or the box that they join. */
+const cutEnds = (wires: Wire[], parts: Part[]): string[] => {
+  const drawn = parts.filter(({ part }) => part === 'box' || part === 'axis');
+  return wires.flatMap(({ id, points }) =>
+    [points[0]!, points.at(-1)!].flatMap((end, last) =>
+      drawn.some(
+        (shape) => Math.abs(end.y - (last ? shape.top : shape.bottom)) <= 0.5 && Math.abs(end.x - (shape.left + shape.right) / 2) <= 0.5,
+      )
+        ? []
+        : [`the wire ${id} is cut at its ${last ? 'end' : 'start'}`],
+    ),
+  );
+};
+
+/** The wires that run through something. */
 const runsThrough = (wires: Wire[], parts: Part[]): string[] =>
   wires.flatMap(({ id, points }) =>
     parts
-      .filter(({ element, part }) => !(part === 'comment' && id.startsWith(`${element}_to_`)))
       .filter((shape) =>
         points.slice(1).some((to, index) => {
           const from = points[index]!;
@@ -82,7 +95,7 @@ const runsThrough = (wires: Wire[], parts: Part[]): string[] =>
       .map(({ element, part }) => `the wire ${id} and ${element} (${part})`),
   );
 
-test('no two elements of a bundled chart are drawn on top of each other, and no wire runs through one', async () => {
+test('no two elements of a bundled chart are drawn on top of each other, no wire runs through one, and none is cut', async () => {
   const app = await browserApp();
   const found: string[] = [];
   for (const chart of CHARTS) {
@@ -98,7 +111,7 @@ test('no two elements of a bundled chart are drawn on top of each other, and no 
     expect(parts.length).toBeGreaterThanOrEqual(steps.length + 2 * transitions.length);
     const wires = await wiresOf(app);
     expect(wires.length).toBeGreaterThanOrEqual(transitions.length);
-    found.push(...[...overlaps(parts), ...runsThrough(wires, parts)].map((pair) => `${chart}: ${pair}`));
+    found.push(...[...overlaps(parts), ...runsThrough(wires, parts), ...cutEnds(wires, parts)].map((pair) => `${chart}: ${pair}`));
   }
   expect(CHARTS.length).toBeGreaterThan(0);
   expect(found).toEqual([]);

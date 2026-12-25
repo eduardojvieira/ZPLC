@@ -26,6 +26,7 @@ import {
   withOperandRemoved,
   withSlot,
 } from './ldFunctions';
+import { RUNG_POWER } from './ldLabels';
 
 interface ElementPropertiesProps {
   element: LDElement;
@@ -42,39 +43,41 @@ interface ElementPropertiesProps {
 const FIELD =
   'w-full bg-[var(--color-surface-700)] border border-[var(--border-color)] rounded px-2 py-1 text-sm text-[var(--text-secondary)]';
 
-/** The text being typed. The document gets it without the spaces around it, and an undo or another view changes what is shown. */
-function useDraft(value: string): [string, (text: string) => void] {
-  const [draft, setDraft] = useState(value);
-  const [seen, setSeen] = useState(value);
-  if (seen !== value) {
-    setSeen(value);
-    if (draft.trim() !== value) setDraft(value);
-  }
-  return [draft, setDraft];
-}
-
 interface PropertyFieldProps {
   label: string;
   /** The accessible name, when the label alone does not say what the field is. */
   name?: string;
   value: string | undefined;
+  /** The words for the power of the rung, in a field that can hold it. */
+  power?: string;
   placeholder?: string;
   list?: string;
   multiline?: boolean;
   onEdit: (text: string) => void;
 }
 
-function PropertyField({ label, name = label, value = '', placeholder, list, multiline, onEdit }: PropertyFieldProps) {
+function PropertyField({ label, name = label, value = '', power, placeholder, list, multiline, onEdit }: PropertyFieldProps) {
   const id = useId();
-  const [draft, setDraft] = useDraft(value);
+  const shown = power && value === RUNG_POWER ? power : value;
+  /** What the document gets for a text: without the spaces around it, and with its own word for the power of the rung. */
+  const stored = (text: string) => (power && text.trim().toLowerCase() === power.toLowerCase() ? RUNG_POWER : text.trim());
+  const [draft, setDraft] = useState(shown);
+  const [seen, setSeen] = useState(shown);
+  // an undo, another view or another language changes what is shown
+  if (seen !== shown) {
+    setSeen(shown);
+    if (stored(draft) !== value) setDraft(shown);
+  }
   const edit = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     // what is typed is in the document: its history undoes it, and not that of the browser, which reaches this field from anywhere
     if (((event.nativeEvent as InputEvent).inputType ?? '').startsWith('history')) return;
     const text = event.target.value;
     setDraft(text);
-    if (text.trim() !== value) onEdit(text.trim());
+    if (stored(text) !== value) onEdit(stored(text));
   };
-  const shared = { bare: true, id, 'aria-label': name, value: draft, placeholder, 'data-applied': '' } as const;
+  // the word of the file, typed by hand, is said in words when the field is left: a name can begin with it
+  const onBlur = () => stored(draft) === value && setDraft(shown);
+  const shared = { bare: true, id, 'aria-label': name, value: draft, placeholder, onBlur, 'data-applied': '' } as const;
   return (
     <div>
       <label htmlFor={id} className="block text-xs text-[var(--text-tertiary)] mb-1">
@@ -209,6 +212,7 @@ export function ElementProperties({
             key={`in-${pin.name}`}
             label={t('ld.fbInputPin', { pin: pin.name, type: pin.type })}
             value={element.parameters?.[pin.name]}
+            power={t('ld.rungPower')}
             // no example preset: an empty PT is not written and the block runs with PT = T#0s, a T#1s hint would read as a default
             placeholder={pin.name.toUpperCase() === defaultPower ? t('ld.rungPowerDefault') : isBool ? t('ld.fbPinPlaceholder') : undefined}
             list={isBool ? 'ld-declared-symbols-bool' : 'ld-declared-symbols'}
@@ -259,11 +263,14 @@ export function ElementProperties({
         }
       }}
     >
-      <div className="flex items-center gap-2 mb-1">
-        <h3 className="text-sm font-bold text-[var(--text-primary)]">{t('ld.elementProperties')}</h3>
-        <span className="min-w-0 truncate font-mono text-xs text-[var(--text-secondary)]">
-          {isFB ? element.fbType : isFunction ? element.functionName : ldElementKind(element.type)}
-        </span>
+      <div className="flex items-start gap-2 mb-1">
+        {/* the kind goes under the title when both do not fit: cut, "T…" says nothing */}
+        <div className="min-w-0 flex flex-wrap items-baseline gap-x-2">
+          <h3 className="text-sm font-bold text-[var(--text-primary)]">{t('ld.elementProperties')}</h3>
+          <span className="min-w-0 break-words font-mono text-xs text-[var(--text-secondary)]">
+            {isFB ? element.fbType : isFunction ? element.functionName : ldElementKind(element.type)}
+          </span>
+        </div>
         <IconButton className="ml-auto shrink-0" size="sm" label={t('ld.closeProperties')} icon={<X size={14} />} onClick={onClose} />
       </div>
       {/* a short editor keeps its height for the first field */}
@@ -278,8 +285,14 @@ export function ElementProperties({
             'border border-[var(--color-accent-red)] rounded px-2 py-1.5 space-y-1'
           }
         >
+          {/* the build names the element by its id, which is only in the file: here it is the block that is open */}
           {errors.map((error) => (
-            <div key={error}>{compilerMessageText(error, locale)}</div>
+            <div key={error}>
+              {compilerMessageText(
+                error.replace(`'${element.id}'`, () => `'${element.instance || element.fbType}'`),
+                locale,
+              )}
+            </div>
           ))}
         </div>
       )}
@@ -299,7 +312,7 @@ export function ElementProperties({
         ))}
       </datalist>
       <datalist id="ld-declared-symbols-bool">
-        <option value="CONNECTED" />
+        <option value={t('ld.rungPower')} />
         {symbols.map((symbol) => (
           <option key={symbol} value={symbol} />
         ))}

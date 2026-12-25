@@ -73,7 +73,8 @@ const SFCTransitionNode = memo(({ data, selected }: NodeProps) => {
         }
       />
 
-      <div className="sfc-transition-axis absolute left-[60px] top-0 h-full border-l-2 border-[var(--visual-wire)]" aria-hidden="true" />
+      {/* 2 px wide and centred on the wires, at 60 px */}
+      <div className="sfc-transition-axis absolute left-[59px] top-0 h-full border-l-2 border-[var(--visual-wire)]" aria-hidden="true" />
       {/* Transition bar is the IEC flow center; condition is an annotation to its right. */}
       <div className="absolute left-[28px] top-[38px] h-[3px] w-16">
         {/* The horizontal transition bar */}

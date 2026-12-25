@@ -114,6 +114,7 @@ export const compilerMessageEn = {
   'compiler.coilType': "Coil '{id}' '{variable}' must reference a declared BOOL variable",
   'compiler.coilInput': "Coil '{id}' '{variable}' must not write a VAR_INPUT",
   'compiler.blockInstance': "Function block '{id}' instance '{instance}' must be declared as {type}",
+  'compiler.blockPower': "Function block '{id}' input '{port}' cannot take the power of the rung: only a BOOL input can",
   'compiler.blockTime': "Function block '{id}' input '{port}' must be TIME",
   'compiler.blockInput': "Function block '{id}' input '{port}' must be a {type} literal or matching symbol",
   'compiler.boxOutput': "Function '{id}' ({name}) needs an output variable",
@@ -441,6 +442,8 @@ export const compilerMessageEs: Record<keyof typeof compilerMessageEn, string> =
   'compiler.coilType': "La bobina '{id}' necesita una variable BOOL, y '{variable}' es de otro tipo",
   'compiler.coilInput': "La bobina '{id}' no puede escribir '{variable}', que es una entrada (VAR_INPUT)",
   'compiler.blockInstance': "La instancia '{instance}' del bloque de función '{id}' debe estar declarada con el tipo {type}",
+  'compiler.blockPower':
+    "La entrada '{port}' del bloque de función '{id}' no puede tomar la energía del peldaño: solo puede una entrada BOOL",
   'compiler.blockTime': "La entrada '{port}' del bloque de función '{id}' debe ser una duración, por ejemplo T#500ms",
   'compiler.blockInput': "La entrada '{port}' del bloque de función '{id}' debe ser un valor o una variable de tipo {type}",
   'compiler.boxOutput': "La caja de función '{id}' ({name}) necesita una variable de salida",
