@@ -275,7 +275,7 @@ it('R4-08 a board that reports a fault is asked for its cause at once, and the n
   }
 });
 
-it('WE-07 a command that a board did not confirm because the cable was pulled says so, and the notice stays until a new connection', async () => {
+it('WE-07 a command that a board did not confirm, its cable pulled, says so until a new connection', async () => {
   const manager = connectionManager as unknown as { adapter: unknown; connectionPublished: boolean; publishDisconnected(): void };
   const never = () => new Promise<void>(() => undefined);
   const makeBoard = () => ({

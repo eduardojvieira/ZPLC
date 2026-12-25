@@ -2672,7 +2672,7 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/components/DeployDialog.test.tsx","test":"UX-019 explains a refusal by admission above the table, in an alert"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/DeployDialog.test.tsx","test":"UX-019 highlights a mismatch by text and icon, gives its message, and offers only Close"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/DeployDialog.test.tsx","test":"UX-019 keeps the Spanish dialog complete"},
-    {"kind":"unit","ref":"packages/zplc-ide/src/components/DeployDialog.test.tsx","test":"UX-019 names the action by its effect: Stop program and deploy when the board runs one, Deploy otherwise, with Cancel beside it"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/components/DeployDialog.test.tsx","test":"UX-019 names the action by its effect: Stop program and deploy when one runs, Deploy otherwise, with Cancel beside it"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/DeployDialog.test.tsx","test":"UX-019 resolves true only when the person confirms, and a blocked deploy can never be confirmed"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/DeployDialog.test.tsx","test":"UX-019 states what the outputs do during the transfer and that the board stays stopped"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployComparison.test.ts","test":"UX-019 compares board, profile, firmware and ABI version, program identity, size and tasks, in that order"},

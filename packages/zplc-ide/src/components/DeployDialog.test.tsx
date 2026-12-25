@@ -36,7 +36,7 @@ const confirmation = { facts } as HardwareDeployConfirmation;
 const body = (request: ReturnType<typeof deployRequest>) => renderToStaticMarkup(<>{request.body}</>);
 
 describe('UX-019 deploy dialog', () => {
-  it('UX-019 names the action by its effect: Stop program and deploy when the board runs one, Deploy otherwise, with Cancel beside it', () => {
+  it('UX-019 names the action by its effect: Stop program and deploy when one runs, Deploy otherwise, with Cancel beside it', () => {
     const running = deployRequest(facts, { running: true });
     expect(running).toMatchObject({
       actionLabel: 'Stop program and deploy',

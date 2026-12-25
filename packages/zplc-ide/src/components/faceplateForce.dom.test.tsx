@@ -95,7 +95,7 @@ describe('The faceplate reads a force by its path, then by its address, as the W
     expect(Array.from(held)).toEqual([]);
   });
 
-  it('P6 a bit that shares its byte is held with it and shown so: it cannot be set, it can be forced, and each force has its release', async () => {
+  it('P6 a bit of a forced byte is shown as held: it cannot be set, it can be forced, and each force has its release', async () => {
     const user = await open();
     const row = (path: string) => document.querySelector(`[data-faceplate] [data-input="${path}"]`)!;
     const isHeld = (path: string) => row(path).querySelector('[data-held]') !== null;
