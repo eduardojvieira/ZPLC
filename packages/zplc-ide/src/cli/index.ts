@@ -493,7 +493,12 @@ export async function main(args = Bun.argv.slice(2), output: Output = console, o
   else if (result.ok && command === 'safety-check') output.log('safety-check coverage checked');
   else if (result.ok && command === 'compile') output.log(`compile passed (contract draft ${ZPLC_CONSTANTS.DRAFT_COUNTER})`);
   else if (result.ok) output.log(`${command} passed`);
-  else result.evidence.diagnostics.forEach((diagnostic) => output.error(`Error: ${describeDiagnostic(diagnostic)}`));
+  else
+    for (const diagnostic of result.evidence.diagnostics) {
+      // a failed build says beside its errors which files it did not read
+      const kind = diagnostic.code === 'SOURCE_NOT_COMPILED' ? 'Warning' : 'Error';
+      output.error(`${kind}: ${describeDiagnostic(diagnostic)}`);
+    }
   // a build that passed can still say what it accepted that the language reference does not define (CMP-031)
   if (result.ok && !values.json && (command === 'compile' || command === 'check'))
     result.evidence.diagnostics.forEach((warning) => output.error(`Warning: ${describeDiagnostic(warning)}`));

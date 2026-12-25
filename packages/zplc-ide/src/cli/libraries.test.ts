@@ -126,16 +126,21 @@ describe('a library folder of the project (CMP-046)', () => {
   });
 
   it('warns of the .gvl file too when the build fails for a variable that only that file declares', async () => {
-    const main = 'PROGRAM Main\nVAR lamp AT %Q0.0 : BOOL; END_VAR\n    lamp := SystemReady;\nEND_PROGRAM\n';
+    const program = 'PROGRAM Main\nVAR lamp AT %Q0.0 : BOOL; END_VAR\n    lamp := SystemReady;\nEND_PROGRAM\n';
     const list = 'VAR_GLOBAL\n  SystemReady : BOOL := FALSE;\nEND_VAR\n';
-    const failed = await compilerCompile(await workspace({ 'src/Main.st': main, 'src/globals.gvl': list }));
+    const failed = await compilerCompile(await workspace({ 'src/Main.st': program, 'src/globals.gvl': list }));
     expect(failed.ok).toBe(false);
     expect(failed.evidence.diagnostics.map(({ code, path }) => [code, path])).toEqual([
       ['UNKNOWN_IDENTIFIER', 'src/Main.st'],
       ['SOURCE_NOT_COMPILED', 'src/globals.gvl'],
     ]);
+    // the command line calls each what it is
+    const lines: string[] = [];
+    const root = await workspace({ 'src/Main.st': program, 'src/globals.gvl': list });
+    expect(await main(['check', root], { log: (line) => lines.push(line), error: (line) => lines.push(line) })).toBe(1);
+    expect(lines.map((line) => line.split(' ').slice(0, 2).join(' '))).toEqual(['Error: src/Main.st:3:13:', "Warning: 'src/globals.gvl'"]);
     // what the warning says to do is what makes it build
-    const moved = await compilerCompile(await workspace({ 'src/Main.st': main, 'src/globals.st': list }));
+    const moved = await compilerCompile(await workspace({ 'src/Main.st': program, 'src/globals.st': list }));
     expect(moved.ok).toBe(true);
     expect(moved.evidence.diagnostics).toEqual([]);
   });
