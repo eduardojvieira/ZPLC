@@ -134,7 +134,8 @@ export const toolbarMsgEs: Record<keyof typeof toolbarMsgEn, string> = {
   'toolbarMsg.modeChangeFailed': 'No se pudo cambiar el modo: {value}',
   'toolbarMsg.connectFirst': 'Conéctese primero.',
   'toolbarMsg.noCompiledBytecodeCompile': 'Todavía no hay una compilación. Compile primero.',
-  'toolbarMsg.simulatorReceivedAnEarlier': 'La simulación recibió una compilación anterior. Compile el código fuente actual antes de ejecutar.',
+  'toolbarMsg.simulatorReceivedAnEarlier':
+    'La simulación recibió una compilación anterior. Compile el código fuente actual antes de ejecutar.',
   'toolbarMsg.failedToLoad': 'No se pudo cargar: {value}',
   'toolbarMsg.executionStarted': 'Ejecución iniciada',
   'toolbarMsg.runFailed': 'Falló la ejecución: {value}',

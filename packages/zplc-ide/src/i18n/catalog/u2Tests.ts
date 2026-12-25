@@ -120,7 +120,8 @@ export const u2TestsEs: Record<keyof typeof u2TestsEn, string> = {
   'u2Tests.unavailable.cancelled': 'Se canceló antes de terminar. Iníciela de nuevo para obtener un resultado.',
   'u2Tests.unavailable.timeout':
     'Tardó demasiado y se detuvo. Cierre otros programas que ocupen el equipo e inténtelo de nuevo; si vuelve a ocurrir, busque en su programa un bucle que no termina.',
-  'u2Tests.unavailable.run-failed': 'La simulación se detuvo antes de dar un resultado. Inténtelo de nuevo; si vuelve a ocurrir, reinicie la aplicación.',
+  'u2Tests.unavailable.run-failed':
+    'La simulación se detuvo antes de dar un resultado. Inténtelo de nuevo; si vuelve a ocurrir, reinicie la aplicación.',
   'u2Tests.unavailable.unknown':
     'Terminó sin dar un resultado. Inténtelo de nuevo; si vuelve a ocurrir, cierre el proyecto y ábralo otra vez.',
   'u2Tests.unavailable.log': 'Sin respuesta a una operación del proyecto: {operation} ({reason})',

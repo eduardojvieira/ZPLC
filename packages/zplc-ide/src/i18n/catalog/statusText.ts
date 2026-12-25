@@ -60,7 +60,8 @@ export const statusTextEs: Record<keyof typeof statusTextEn, string> = {
   'statusText.force.unconfirmed': 'Estado de los forzados sin confirmar — verifique y vuelva a conectar antes de operar.',
   'statusText.force.active.one': '{count} forzado activo',
   'statusText.force.active.other': '{count} forzados activos',
-  'statusText.browserLimits': 'Simulación, limitada. No disponible: {unavailable}. Degradado: {degraded}. El tiempo sigue la ventana de la aplicación.',
+  'statusText.browserLimits':
+    'Simulación, limitada. No disponible: {unavailable}. Degradado: {degraded}. El tiempo sigue la ventana de la aplicación.',
   'statusText.group.timers': 'Temporizadores',
   'statusText.group.counters': 'Contadores',
   'statusText.group.edgeDetection': 'Detección de flancos',

@@ -307,7 +307,8 @@ export const moduleTextEn = {
   'library.alreadyLibrary': 'That folder is already a library.',
   'library.rootNotAllowed': 'The project root cannot be a library: choose a folder inside it.',
   'deploy.preflightFailed': 'ZPLC could not check the program against the board. Build it again and repeat the deploy.',
-  'deploy.unconfirmed': 'Deploy was not confirmed. The state of the program on the board is unknown; reconnect and inspect before proceeding.',
+  'deploy.unconfirmed':
+    'Deploy was not confirmed. The state of the program on the board is unknown; reconnect and inspect before proceeding.',
   'deploy.log.earlierBuild': 'The board received an earlier build. Deploy the current build before "Run".',
   'deploy.log.deployed': 'Program deployed and stopped.',
   'deploy.log.projectChanged': 'Project changed before deploy confirmation. Build the current source before deploying.',
@@ -397,7 +398,8 @@ export const moduleTextEs: Record<keyof typeof moduleTextEn, string> = {
   'debugger.disconnected': 'Sesión de depuración desconectada',
   'debugger.releaseUnconfirmed':
     'Se desconectó, pero no se pudo confirmar la liberación de los forzados. Vuelva a conectar y verifique antes de operar.',
-  'debugger.connectionLost': 'Se perdió la conexión con la placa. No se confirmó el estado de los forzados; vuelva a conectar y verifique antes de operar.',
+  'debugger.connectionLost':
+    'Se perdió la conexión con la placa. No se confirmó el estado de los forzados; vuelva a conectar y verifique antes de operar.',
   'debugger.error': 'Error de depuración: {message}',
   'debugger.atLine': ', línea {line}',
   'debugger.breakpointHit': 'Punto de interrupción alcanzado en PC=0x{pc}{line}',
@@ -630,7 +632,8 @@ export const moduleTextEs: Record<keyof typeof moduleTextEn, string> = {
   'library.alreadyLibrary': 'Esa carpeta ya es una biblioteca.',
   'library.rootNotAllowed': 'La raíz del proyecto no puede ser una biblioteca: elija una carpeta dentro de ella.',
   'deploy.preflightFailed': 'ZPLC no pudo comprobar el programa con la placa. Compílelo de nuevo y repita la carga.',
-  'deploy.unconfirmed': 'No se confirmó la carga. Se desconoce el estado del programa en la placa; vuelva a conectar e inspeccione antes de continuar.',
+  'deploy.unconfirmed':
+    'No se confirmó la carga. Se desconoce el estado del programa en la placa; vuelva a conectar e inspeccione antes de continuar.',
   'deploy.log.earlierBuild': 'La placa recibió una compilación anterior. Cargue la compilación actual antes de ejecutar.',
   'deploy.log.deployed': 'Programa cargado y detenido.',
   'deploy.log.projectChanged': 'El proyecto cambió antes de confirmar la carga. Compile el código actual antes de cargar.',

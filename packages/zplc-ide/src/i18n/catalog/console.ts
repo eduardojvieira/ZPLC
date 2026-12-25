@@ -51,7 +51,8 @@ export const consoleEn = {
   'console.editRequiresTheActive': 'Edit requires the active program under src/ (any language) saved and unmodified.',
   'console.boundedDiagnosticsHostTrace': 'Bounded diagnostics: {length}; host trace samples: {length2}.',
   'console.noProgramOpen': 'No saved program is open, so none is sent. Editor content that is not saved is never sent.',
-  'console.projectSummarySent': 'ZPLC will also send the list of programs, the tasks and zplc.json without its credentials (Wi-Fi, MQTT and key paths never leave this machine).',
+  'console.projectSummarySent':
+    'ZPLC will also send the list of programs, the tasks and zplc.json without its credentials (Wi-Fi, MQTT and key paths never leave this machine).',
   'console.doNotPutSecrets':
     'Do not put secrets in the prompt. Known sensitive patterns in the prompt or context are rejected before network access; do not paste secrets. Terminal, raw serial, and physical controls are excluded.',
   'console.sendRequest': 'Send request',
@@ -305,7 +306,8 @@ export const consoleEs: Record<keyof typeof consoleEn, string> = {
   'console.boundedDiagnosticsHostTrace': 'Diagnósticos acotados: {length}; muestras de traza del host: {length2}.',
   'console.noProgramOpen':
     'No hay un programa guardado abierto, así que no se envía ninguno. El contenido del editor sin guardar nunca se envía.',
-  'console.projectSummarySent': 'ZPLC también enviará la lista de programas, las tareas y zplc.json sin sus credenciales (las de Wi-Fi, MQTT y las rutas de claves nunca salen de este equipo).',
+  'console.projectSummarySent':
+    'ZPLC también enviará la lista de programas, las tareas y zplc.json sin sus credenciales (las de Wi-Fi, MQTT y las rutas de claves nunca salen de este equipo).',
   'console.doNotPutSecrets':
     'No incluya secretos en la solicitud. Los patrones sensibles conocidos en la solicitud o en el contexto se rechazan antes de acceder a la red; no pegue secretos. Se excluyen el terminal, el puerto serie en bruto y los controles físicos.',
   'console.sendRequest': 'Enviar la solicitud',

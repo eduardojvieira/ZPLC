@@ -84,6 +84,7 @@ export const faceplateEs: Record<keyof typeof faceplateEn, string> = {
   'faceplate.notRunning': 'La simulación no está en ejecución. Inicie la simulación para operar las entradas.',
   'faceplate.faulted': 'La simulación se detuvo por una falla. Reiníciela para operar las entradas.',
   'faceplate.hardware': 'Las entradas se operan en simulación. En una placa, fuerce una entrada desde la tabla de observación.',
-  'faceplate.noCapability': 'Esta simulación no aplica los cambios de entrada en el límite del ciclo, así que las entradas son de solo lectura.',
+  'faceplate.noCapability':
+    'Esta simulación no aplica los cambios de entrada en el límite del ciclo, así que las entradas son de solo lectura.',
   'faceplate.failed': 'No se pudo cambiar la entrada.',
 };
