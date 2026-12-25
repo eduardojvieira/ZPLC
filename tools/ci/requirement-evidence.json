@@ -1441,6 +1441,7 @@
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_sched_core.c","test":"RT-010, RT-012): the image lock is taken before the latch and released before the pins are written."},
     {"kind":"c-test","ref":"firmware/tests/modbus_tcp/src/main.c","test":"RT-010, COM-010: a write the scan's queue has no room for is a busy server (exception 6), not an invalid address;"},
     {"kind":"c-test","ref":"firmware/tests/modbus_tcp/src/main.c","test":"RT-010: the exchange the server reads and writes through is a fake that records how it was used."},
+    {"kind":"c-test","ref":"firmware/tests/mqtt_broker_double/src/main.c","test":"commands of QoS 1 and 2 for a variable (COM-006, RT-010)"},
     {"kind":"c-test","ref":"firmware/tests/scheduler_admission/src/main.c","test":"RT-010, RT-012: an outside write waits for the input latch and never for the scan, and a read sees the last commit."},
     {"kind":"c-test","ref":"firmware/tests/scheduler_admission/src/main.c","test":"RT-010, RT-016: a write that waited when its program stopped never reaches the program that is loaded next."},
     {"kind":"c-test","ref":"firmware/tests/scheduler_admission/src/main.c","test":"RT-010, RT-030: with no scan a write applies at once, and a lock that cannot be taken is reported."},
@@ -1828,7 +1829,8 @@
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_modbus_client_pdu.c","test":"The frames of the Modbus clients, and the unit of their timeouts (COM-006, COM-012).","partial":true,"note":"Modbus TCP and the MQTT client of the controller and of the simulation runtime run against protocol and broker doubles; the cloud blocks are verified only at the handler with a stand-in service, and Modbus RTU needs a device that was not used"},
     {"kind":"c-test","ref":"firmware/tests/modbus_client_tcp/src/main.c","test":"A TCP response may arrive in pieces; the client puts it back together (COM-006).","partial":true,"note":"Modbus TCP and the MQTT client of the controller and of the simulation runtime run against protocol and broker doubles; the cloud blocks are verified only at the handler with a stand-in service, and Modbus RTU needs a device that was not used"},
     {"kind":"c-test","ref":"firmware/tests/modbus_client_tcp/src/main.c","test":"COM-006, COM-012, COM-018: the Modbus TCP client of the product against a","partial":true,"note":"Modbus TCP and the MQTT client of the controller and of the simulation runtime run against protocol and broker doubles; the cloud blocks are verified only at the handler with a stand-in service, and Modbus RTU needs a device that was not used"},
-    {"kind":"c-test","ref":"firmware/tests/mqtt_broker_double/src/main.c","test":"COM-006: the MQTT client of the controller, and the blocks that use it, against a broker written for the test."}
+    {"kind":"c-test","ref":"firmware/tests/mqtt_broker_double/src/main.c","test":"COM-006: the MQTT client of the controller, and the blocks that use it, against a broker written for the test."},
+    {"kind":"c-test","ref":"firmware/tests/mqtt_broker_double/src/main.c","test":"commands of QoS 1 and 2 for a variable (COM-006, RT-010)"}
   ],
   "COM-007": [
     {"kind":"unit","ref":"tools/docs/communication_blocks.test.ts","test":"the communication blocks say what each was verified against (COM-007)"}

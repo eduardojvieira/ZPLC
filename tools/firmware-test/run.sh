@@ -53,8 +53,8 @@ modes (what each one proves: docs/docs/development/firmware-testing.md):
             or a storage user has no flash partition of its own (IO-008)
             (board ids after "size" restrict it: run.sh size rpi-pico-rp2040)
   tidy      clang-tidy (warnings are errors, .clang-tidy) over the core, the POSIX HAL and the
-            host application; also the Zephyr HAL and firmware/app when the Opta build of
-            `size` or `app` is in $ZPLC_FW_WS/out. Needs clang-tidy; not part of `all`
+            host application; also the Zephyr HAL and firmware/app for the Opta and the
+            GIGA builds of `size` or `app` in $ZPLC_FW_WS/out. Needs clang-tidy; not part of `all`
   all       every mode above except tidy
 
 Host, QEMU, size and static-analysis results are not hardware evidence.
@@ -302,20 +302,23 @@ json.dump(board, open(sys.argv[2], "w"), indent=2)
 }
 
 # ---------------------------------------------------------------------- tidy
-# VF-018: the host pass always runs. The Zephyr pass needs the compile database of a west build, so it runs only when
-# the Opta build of `size` or `app` (the board that has MQTT, Modbus and the shell) is already in the output directory.
+# VF-018: the host pass always runs. The Zephyr pass needs the compile database of a west build, so it runs for each of
+# these builds of `size` or `app` that is already in the output directory: the Opta (MQTT, the cloud blocks and the
+# shell) and the GIGA (Modbus RTU, which the Opta image does not have).
 run_tidy() {
-  local tree="${OUT}/size/arduino-opta-wifi-m7" rc=0 zephyr=() text
-  if [ -f "${tree}/compile_commands.json" ]; then zephyr=(--zephyr-build "${tree}"); fi
-  echo "==> tidy: clang-tidy over the core, the POSIX HAL and the host application${zephyr[0]:+, and the Zephyr build ${tree}}"
-  python3 -B "${ZPLC_FW_REPO}/tools/ci/run_clang_tidy.py" ${zephyr[@]+"${zephyr[@]}"} > "${OUT}/tidy.log" 2>&1 || rc=$?
-  text="$(tail -n 4 "${OUT}/tidy.log")"
+  local rc=0 one=0 id tree built=""
+  echo "==> tidy: clang-tidy over the core, the POSIX HAL, the host application and the Zephyr builds there are"
+  python3 -B "${ZPLC_FW_REPO}/tools/ci/run_clang_tidy.py" > "${OUT}/tidy.log" 2>&1 || rc=$?
+  for id in arduino-opta-wifi-m7 arduino-giga-r1-m7; do
+    tree="${OUT}/size/${id}"
+    [ -f "${tree}/compile_commands.json" ] || continue
+    one=0
+    python3 -B "${ZPLC_FW_REPO}/tools/ci/run_clang_tidy.py" --zephyr-only --zephyr-build "${tree}" >> "${OUT}/tidy.log" 2>&1 || one=$?
+    [ "${one}" -gt "${rc}" ] && rc="${one}"
+    built+=" ${id}"
+  done
   if [ "${rc}" -eq 0 ]; then
-    if [[ "${text}" == *"Zephyr pass skipped"* ]]; then
-      record "PASS tidy clang-tidy clean on the core, the POSIX HAL and the host application; Zephyr pass skipped, no west build tree"
-    else
-      record "PASS tidy clang-tidy clean on the core, the POSIX HAL, the host application and the Zephyr build"
-    fi
+    record "PASS tidy clang-tidy clean on the core, the POSIX HAL and the host application; Zephyr builds:${built:- none, pass skipped}"
   elif [ "${rc}" -eq 2 ]; then
     record "FAIL tidy clang-tidy could not run (see ${OUT}/tidy.log)"
   else
