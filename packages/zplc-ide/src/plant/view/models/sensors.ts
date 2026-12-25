@@ -405,7 +405,7 @@ function sensorBody(kind: unknown, on: boolean, length: number, floor: number): 
       if (kind === 'retro-reflective') {
         pieces.push(
           piece('reflector', box([0.006, 0.08, 0.08], 0.001), [length + 0.003, 0, 0], 'collar'),
-          piece('reflector-face', box([0.001, 0.07, 0.07], 0), [length - 0.0005, 0, 0], on ? 'mark' : 'emit'), // it shines while the light comes back
+          piece('reflector-face', box([0.001, 0.07, 0.07], 0), [length - 0.0005, 0, 0], on ? 'mark' : 'emit'), // it shines, or not
         );
         const post = -0.03 - floor;
         if (post > MIN_STAND)
