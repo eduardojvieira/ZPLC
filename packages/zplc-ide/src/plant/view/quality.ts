@@ -174,6 +174,11 @@ async function passes(port: QualityPort): Promise<boolean | undefined> {
         if (warmed >= WARMUP_FRAMES && warmedMs >= WARMUP_MS) row = ms > HOPELESS_MS ? 1 : ROW;
         continue;
       }
+      if (row === 1 && ms <= HOPELESS_MS) {
+        // It was a spike and not the machine: a frame alone says that a level fails, and never that it is too slow by a little.
+        [row, judged, slow] = [ROW, 0, 0];
+        continue;
+      }
       judged += 1;
       port.judged?.(ms / row);
       if (ms / row > FRAME_BUDGET_MS && ++slow > SLOW_ALLOWED) return false;

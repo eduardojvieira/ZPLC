@@ -207,6 +207,21 @@ describe('PL-01 the measure', () => {
     expect(Math.max(...asked)).toBe(1);
   });
 
+  // The last frame of the warm-up alone said it: one slow moment there, and frames were judged one by one, each charged for the sum.
+  it('one spike in the warm-up, whichever frame it falls on, does not change how a level is judged', async () => {
+    for (let spike = 1; spike <= 24; spike++) {
+      let drawn = 0;
+      const asked: number[] = [];
+      const draw = (frames: number) => {
+        asked.push(frames);
+        drawn += 1;
+        return frames > 1 ? frames * 8 : drawn === spike ? 40 : 14; // alone a frame costs 14 ms, and 8 in a view that runs
+      };
+      expect([spike, await measureQuality({ ...fakeProbe(() => 0).port, draw }, 'high')]).toEqual([spike, 'high']);
+      expect([spike, asked.filter((frames) => frames === 3).length]).toEqual([spike, 20]);
+    }
+  });
+
   it('a result at the bar can differ from one start to the next, and the first high is the one that stays', async () => {
     // Runs that cost 11.9 or 12.1 ms a frame, as the machine happens to be: a level passes with one of them over the bar, not with two.
     const start = (over: number) => {
