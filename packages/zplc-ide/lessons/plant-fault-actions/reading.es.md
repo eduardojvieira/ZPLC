@@ -50,7 +50,7 @@ La estación tiene quince elementos. Las tablas dicen qué es cada uno en una pl
 
 Dos de los tres sensores miden la caja. `BeamLow` mira a través de la cinta de entrada a 0,25 m sobre la cinta y `BeamHigh` a 0,35 m, así que una caja baja no interrumpe ninguno, una caja mediana interrumpe solo `BeamLow`, y una caja alta interrumpe los dos. El tercer sensor, `EyeChain`, ve una caja detenida en el tope.
 
-`Source1` suelta una caja cada 5 s, hasta nueve cajas. En los 40 s del escenario suelta ocho; en una ejecución sin falla, las cinco primeras llegan a un contenedor antes del final: cuatro medianas y una alta. Una caja mediana o alta interrumpe una barrera durante 0,8 s al pasar.
+`Source1` suelta una caja cada 5 s, cinco cajas en total. En una ejecución sin falla las cinco llegan a un contenedor antes de que termine el escenario: cuatro medianas y una alta. Una caja mediana o alta interrumpe una barrera durante 0,8 s al pasar.
 
 ## Un sensor que cuenta algo falso
 

@@ -15,15 +15,6 @@
   "expectations": [
     { "kind": "AT", "atMs": 100, "condition": { "HeightSort.Hold": false, "HeightSort.Busy": false, "HeightSort.Done": false } },
     {
-      "kind": "ALWAYS",
-      "condition": {
-        "fact:misrouted:BinShort": false,
-        "fact:misrouted:BinMedium": false,
-        "fact:misrouted:BinTall": false,
-        "fact:itemsDropped": false
-      }
-    },
-    {
       "kind": "EVENTUALLY",
       "fromMs": 0,
       "withinMs": 77000,
@@ -38,6 +29,15 @@
         "fact:sorted:BinShort": 1,
         "fact:sorted:BinMedium": 5,
         "fact:sorted:BinTall": 1
+      }
+    },
+    {
+      "kind": "ALWAYS",
+      "condition": {
+        "fact:misrouted:BinShort": false,
+        "fact:misrouted:BinMedium": false,
+        "fact:misrouted:BinTall": false,
+        "fact:itemsDropped": false
       }
     },
     { "kind": "NEVER", "condition": { "HeightSort.Done": true, "fact:count:EyeTable": 6 } }

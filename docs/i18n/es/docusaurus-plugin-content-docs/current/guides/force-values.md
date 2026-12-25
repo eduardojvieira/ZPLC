@@ -39,13 +39,14 @@ El panel **E/S en vivo**, al comienzo de la pestaña Observación, enumera cada 
 | Detención                                             | Se borran, y la imagen de salida se pone en cero                  |
 | Una falla del runtime                                 | Se borran, como con la detención                                  |
 | Carga de un programa nuevo                            | Se borran: una carga es un arranque en frío                       |
+| Desconectar una placa, o cambiar el destino           | Se liberan: ZPLC lo dice y pregunta antes                         |
 | Una prueba de escenario                               | Se conservan, y la prueba no los ve: corre en un simulador propio |
 
 Un forzado admite los tipos de hasta 32 bits. [Pausa, reanudación, paso y parada](../runtime/scheduler.md#pausa-reanudación-paso-y-parada) tiene la tabla completa y sus pruebas, incluido lo que hace una salida forzada en la primera confirmación después de una reanudación.
 
 ## En un controlador
 
-En una placa conectada, una persona fuerza desde la tabla de observación, y ZPLC pregunta antes: **Forzar variable** confirma un forzado, y también pregunta al liberarlo o cambiarlo. Una persona ante la consola del dispositivo tiene las mismas operaciones en el shell:
+En una placa conectada, una persona fuerza desde la tabla de observación, y ZPLC pregunta antes: **Forzar variable** confirma un forzado, y también pregunta al liberarlo o cambiarlo. **Desconectar** y un cambio de destino liberan todos los forzados, así que una salida puede cambiar de inmediato, mientras el programa de la placa sigue en ejecución con sus salidas encendidas. ZPLC dice las dos cosas antes de que usted confirme. Para detener el programa, pulse **Detener** antes de desconectar. Una persona ante la consola del dispositivo tiene las mismas operaciones en el shell:
 
 ```bash
 zplc dbg force list

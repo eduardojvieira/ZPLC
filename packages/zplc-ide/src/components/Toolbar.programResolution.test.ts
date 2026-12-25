@@ -127,7 +127,7 @@ describe('canonical workspace build failures', () => {
 
   it('retains keyboard execution focus across Run, Pause, and Resume control replacement only', () => {
     expect(toolbarSource).toContain('const executionButtonRef = useRef<HTMLButtonElement>(null);');
-    expect(toolbarSource).toContain("const pendingExecutionFocusRef = useRef<'running' | 'paused' | null>(null);");
+    expect(toolbarSource).toContain("const pendingExecutionFocusRef = useRef<'running' | 'paused' | 'stopped' | null>(null);");
     expect(toolbarSource).toContain("pendingExecutionFocusRef.current = keyboardInitiated ? 'running' : null;");
     expect(toolbarSource).toContain("pendingExecutionFocusRef.current = keyboardInitiated ? 'paused' : null;");
     expect(toolbarSource).toContain('handleResume(true);');
