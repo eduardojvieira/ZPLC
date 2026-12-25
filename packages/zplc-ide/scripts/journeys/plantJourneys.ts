@@ -4,6 +4,7 @@
  * each display mode in 3D) is measured by `scripts/plant/bench.ts` on software GL and on a real window, never here.
  * These journeys give no timing evidence.
  */
+import { pause } from '../journeyTiming';
 import { join } from 'node:path';
 import { assert } from '../run-desktop-smoke';
 import { button, css, type App } from '../journeyApp';
@@ -138,7 +139,7 @@ export const journeysPlant: Journey[] = [
         for (const value of [1000, 1440]) {
           await width(value);
           await app.until(`the window at ${value} px`, async () => (await app.eval<number>('innerWidth')) === value || undefined);
-          await new Promise((resolve) => setTimeout(resolve, 1_500)); // what the narrow window stopped, it stopped at once
+          await pause(1_500); // what the narrow window stopped, it stopped at once
           assert(/Running/.test(await rail()), `At ${value} px the rail says: ${await rail()}`);
           const facts = await plantFacts(app);
           assert(facts.includes('Emitted: 1'), `At ${value} px the plant started again: ${facts}`);
