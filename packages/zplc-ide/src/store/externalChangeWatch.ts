@@ -13,7 +13,7 @@
 import { t } from '../i18n';
 import { parseProjectChange } from '../../electron/projectFilesProtocol';
 import { projectRootId } from '../ipc/projectFilesHandles';
-import { findFileInTree, readFileContent, readProjectConfig, writeFileContent } from '../utils/fileSystem';
+import { findFileInTree, readFileContent, readProjectConfig, writeFileContent, readTextAt } from '../utils/fileSystem';
 import { announce } from '../utils/announce';
 import { debugLog } from '../utils/debugLog';
 import { useProjectTests } from '../projectTests/useProjectTests';
@@ -260,6 +260,44 @@ export function resolveConflict(path: string, choice: 'mine' | 'disk'): void {
 
 const SCENE_FILES = new Set(['scene.json', 'plant-map.json']);
 
+/** The texts of the scene files of the project when it was opened, or when they were last told of: a file that has its text is no news. */
+const toldTexts = new Map<string, string | null>();
+useIDEStore.subscribe(({ directoryHandle }, previous) => {
+  if (directoryHandle === previous.directoryHandle) return;
+  toldTexts.clear();
+  if (!directoryHandle) return;
+  for (const path of SCENE_FILES)
+    void readTextAt(directoryHandle, path)
+      .then((text) => {
+        if (useIDEStore.getState().directoryHandle === directoryHandle && !toldTexts.has(path)) toldTexts.set(path, text);
+      })
+      .catch(() => undefined);
+});
+
+/** The paths whose text is another one than the last time. */
+async function newTexts(paths: readonly string[]): Promise<Set<string>> {
+  const changed = new Set<string>();
+  for (const path of paths) {
+    const text = await readProjectText(path);
+    if (text === undefined || !toldTexts.has(path) || toldTexts.get(path) !== text) changed.add(path);
+    if (text !== undefined) toldTexts.set(path, text);
+  }
+  return changed;
+}
+
+/** An open question about a scene file shows the text that is on disk now, and ends when the disk has nothing that is unknown. */
+async function followQuestions(paths: readonly string[]): Promise<void> {
+  for (const path of paths) {
+    const asked = useExternalConflicts.getState().conflicts.find((conflict) => conflict.path === path && conflict.scene);
+    const disk = asked && (await readProjectText(path));
+    if (!asked?.scene || disk === undefined) continue;
+    const mine = sceneEditText(path) ?? asked.scene.mine;
+    if (disk !== null && disk.trim() !== '' && isUnseen(disk, sceneKnownText(path), mine)) {
+      if (disk !== asked.disk) ask({ ...asked, disk, scene: { mine } });
+    } else setConflicts((previous) => previous.filter((item) => item.path !== path));
+  }
+}
+
 /** Reads the project settings again after `zplc.json` changed on disk; unsaved Project Settings are asked about, never replaced. */
 async function reloadProjectConfig(): Promise<void> {
   const before = useIDEStore.getState();
@@ -345,9 +383,13 @@ export async function followExternalChange(change: { paths: readonly string[]; o
   if (touched((path) => path === 'zplc.json')) await reloadProjectConfig();
   if (touched((path) => path.startsWith('tests/'))) await useProjectTests.getState().refresh();
   const scenes = overflow ? [...SCENE_FILES] : paths.filter((path) => SCENE_FILES.has(path));
+  const changed = await newTexts(scenes);
   const conflicted = new Set(useExternalConflicts.getState().conflicts.map((conflict) => conflict.path));
+  await followQuestions(scenes);
   // An open scene file with unsaved changes is asked about already.
-  let followed = scenes.filter((path) => !own.has(path) && !conflicted.has(path));
+  let followed = scenes.filter(
+    (path) => !own.has(path) && !conflicted.has(path) && (changed.has(path) || sceneEditText(path) !== undefined),
+  );
   if (followed.includes('plant-map.json') && sceneEditsOf('plant-map.json') && sceneEditText('plant-map.json') === undefined) {
     // The scene has unsaved edits and no map of its own, or one that could not be read: it takes the one on disk.
     const disk = await readProjectText('plant-map.json');

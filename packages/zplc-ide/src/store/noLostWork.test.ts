@@ -11,6 +11,7 @@ const { followExternalChange, resolveConflict, useExternalConflicts } = await im
 const { offerPlantMapSave, saveActiveConfiguration, saveAllDocuments, usePlantMapSave } = await import('./saveAll');
 const { useIDEStore } = await import('./useIDEStore');
 const { useConfigEditors } = await import('./useConfigEditors');
+const { usePlantDocument } = await import('./usePlantDocument');
 const { offerPlantMap } = await import('../plant/mapOffer');
 const { saveProjectPlantMap, saveScene } = await import('../plant/persistence/sceneFiles');
 const { readProjectConfig } = await import('../utils/fileSystem');
@@ -504,6 +505,37 @@ describe('the watch of the folder tells of a file whose unsaved version waits', 
       expect(questions()).toEqual([]);
     });
   }
+
+  it('a scene that was only touched is not told as changed, with a map that waits or with nothing that waits', async () => {
+    const before = usePlantDocument.getState().sceneRevision;
+    await told();
+    offerPlantMap(root(), 'project', mine, mapText);
+    await told();
+    expect([questions(), notices(), usePlantDocument.getState().sceneRevision]).toEqual([[], [], before]);
+    disk.set('scene.json', JSON.stringify({ ...JSON.parse(sceneText), name: 'Theirs' }));
+    await told();
+    expect([notices(), usePlantDocument.getState().sceneRevision]).toEqual([['scene.json'], before + 1]);
+    useExternalConflicts.setState({ notices: [] });
+    await told(); // the change was told already
+    expect([notices(), usePlantDocument.getState().sceneRevision]).toEqual([[], before + 1]);
+  });
+
+  for (const [what, change] of WAITING)
+    it(`${what}: the open question follows the file, and goes when the file is back to the first text`, async () => {
+      const later = theirs.replace('Main.Theirs', 'Main.Later');
+      change();
+      disk.set('plant-map.json', theirs);
+      await told(['plant-map.json']);
+      disk.set('plant-map.json', later);
+      await told(['plant-map.json']);
+      expect(useExternalConflicts.getState().conflicts.map((conflict) => conflict.disk)).toEqual([later]);
+      expect((await saveAllDocuments()).saved).toBe(0);
+      expect(disk.get('plant-map.json')).toBe(later);
+      disk.set('plant-map.json', mapText);
+      await told(['plant-map.json']);
+      expect(questions()).toEqual([]);
+      expect((await saveAllDocuments()).failed).toEqual([]);
+    });
 
   it('the save of ZPLC is no change from outside', async () => {
     offerPlantMap(root(), 'project', mine, mapText);
