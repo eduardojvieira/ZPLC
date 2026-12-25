@@ -11,9 +11,12 @@
  *   - `zplc dbg bp list` and `zplc dbg force list` when there are some: they are listed / the lists are empty;
  *   - `zplc dbg info` at a breakpoint: its address / always 2;
  *   - a challenge with no key: UNSUPPORTED on native_sim / a nonce; the generation of the program counts otherwise.
+ *
+ * With `oldProgramInfo` it is a board whose firmware has no PROGRAM_IDENTITY: it does not announce it, and PROGRAM_INFO gives the size of
+ * the loaded program with the CRC-32 of the transfer buffer, which a cut or refused deploy leaves with other bytes.
  */
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { encodeFrame, FrameDecoder, KIND, parseFrame, type Frame } from '../runtime/link/frame';
+import { crc32, encodeFrame, FrameDecoder, KIND, parseFrame, type Frame } from '../runtime/link/frame';
 import { decodeEvent, decodeFields, decodeResponse, encodeRequest, encodeResponse } from '../runtime/link/messages';
 import { eventNameOf, messageNameOf, type ResponseOf } from '../runtime/link/messages';
 import { CAPABILITY, ENUMS, MESSAGES, type MessageName } from '../runtime/link/protocol.generated';
@@ -30,6 +33,52 @@ function recordedHello(): ResponseOf<'HELLO'> {
 }
 const HELLO = recordedHello();
 
+/** Larger than any program that a board takes: only the bytes up to the size of the loaded one are read. */
+const BUFFER_BYTES = 1 << 20;
+
+/** The one buffer of an old firmware: a transfer writes it, and it is the loaded program only until the next transfer. */
+class TransferBuffer {
+  private bytes = new Uint8Array(BUFFER_BYTES);
+  private loaded = this.bytes;
+  private open = false;
+  private asked: Frame | null = null;
+
+  request(frame: Frame): void {
+    this.asked = frame;
+  }
+
+  private forget(): void {
+    if (this.open) this.bytes = new Uint8Array(BUFFER_BYTES);
+    this.open = false;
+  }
+
+  /** What a request that was answered did to the buffer. */
+  answered(name: MessageName, ok: boolean): void {
+    if (name === 'PROGRAM_BEGIN' && ok) {
+      this.bytes = new Uint8Array(BUFFER_BYTES);
+      this.open = true;
+    } else if (name === 'PROGRAM_CHUNK' && ok) {
+      const { offset, data } = decodeFields(MESSAGES.PROGRAM_CHUNK.request, this.asked!.payload) as { offset: number; data: Uint8Array };
+      this.bytes.set(data, offset);
+    } else if (name === 'PROGRAM_COMMIT' && ok) {
+      this.loaded = this.bytes.slice();
+      this.open = false;
+    } else if (name === 'PROGRAM_COMMIT' || name === 'PROGRAM_ABORT' || name === 'SESSION_CLOSE') this.forget();
+    else if (name === 'RESET' && ok) {
+      this.bytes = this.loaded.slice();
+      this.open = false;
+    }
+  }
+
+  sessionEnded(): void {
+    this.forget();
+  }
+
+  checksum(size: number): number {
+    return crc32(this.bytes.subarray(0, size));
+  }
+}
+
 export class BoardDouble {
   /** The lines ZPLC typed; one that starts with `!` says that a line has no recorded answer. */
   readonly transcript: string[] = [];
@@ -41,9 +90,12 @@ export class BoardDouble {
   private pauseAsked = false;
   private breakpoints = 0;
   private lastBreakpoint = 0;
+  /** Only of an old firmware. */
+  private readonly buffer: TransferBuffer | null;
 
-  /** `runtime` is zplc_runtime, `persist` the folder that stands for the flash, and `toPage` takes what the board writes. */
-  constructor(runtime: string, board: string, persist: string, toPage: (text: string) => void) {
+  /** `runtime` is zplc_runtime, `persist` the empty folder that stands for the flash, and `toPage` takes what the board writes. */
+  constructor(runtime: string, board: string, persist: string, toPage: (text: string) => void, { oldProgramInfo = false } = {}) {
+    this.buffer = oldProgramInfo ? new TransferBuffer() : null;
     this.board = board;
     this.toPage = toPage;
     this.child = spawn(runtime, ['--device-link'], {
@@ -89,6 +141,7 @@ export class BoardDouble {
     if (!('frame' in parsed)) return bytes;
     const { frame } = parsed;
     const name = messageNameOf(frame.message);
+    this.buffer?.request(frame);
     if (name === 'PAUSE') this.pauseAsked = true;
     if (name === 'BP_ADD') this.lastBreakpoint = decodeFields(MESSAGES.BP_ADD.request, frame.payload).pc as number;
     if (name !== 'HELLO') return bytes;
@@ -105,8 +158,10 @@ export class BoardDouble {
       this.now.cycles = cycles;
       this.stands(state, null);
     }
+    if (frame.kind === KIND.EVENT && eventNameOf(frame.message) === 'EVT_SESSION_END') this.buffer?.sessionEnded();
     const name = frame.kind === KIND.RESPONSE ? messageNameOf(frame.message) : null;
     const answer = name === null ? null : decodeResponse(name, frame.payload);
+    if (name !== null && answer) this.buffer?.answered(name, answer.ok);
     if (name !== null && answer?.ok) {
       const values = answer.values as { state?: number; cycles?: number; count?: number; program_loaded?: number };
       if (name === 'PROGRAM_COMMIT') this.now.state = 'idle';
@@ -117,6 +172,10 @@ export class BoardDouble {
       if (name === 'BP_CLEAR') this.breakpoints = 0;
       if (name === 'HELLO') return this.reply(frame, 'HELLO', this.hello(answer.values as ResponseOf<'HELLO'>));
       if (name === 'IDENTITY') return this.reply(frame, 'IDENTITY', this.identity());
+      if (name === 'PROGRAM_INFO' && this.buffer) {
+        const info = answer.values as ResponseOf<'PROGRAM_INFO'>;
+        return this.reply(frame, name, { ...info, crc32: info.loaded === 0 ? 0 : this.buffer.checksum(info.size) });
+      }
     }
     return encodeSame(frame);
   }
@@ -128,7 +187,8 @@ export class BoardDouble {
   /** As the firmware said it, except the plant I/O mode, which this runtime does not serve and so does not announce. */
   private hello(own: ResponseOf<'HELLO'>): ResponseOf<'HELLO'> {
     const { transport, idle_timeout_s, signature_required } = HELLO;
-    return { ...own, transport, idle_timeout_s, signature_required, capabilities: HELLO.capabilities & ~CAPABILITY.PLANT };
+    const absent = CAPABILITY.PLANT | (this.buffer ? CAPABILITY.PROGRAM_IDENTITY : 0);
+    return { ...own, transport, idle_timeout_s, signature_required, capabilities: HELLO.capabilities & ~absent };
   }
 
   private identity(): ResponseOf<'IDENTITY'> {

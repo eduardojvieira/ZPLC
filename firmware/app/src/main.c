@@ -22,6 +22,7 @@
 #include "zplc_wifi_link.h"
 #include <zephyr/kernel.h>
 #include <zplc_core.h>
+#include <zplc_crc32.h>
 #include <zplc_fw_identity.h>
 #include <zplc_debug.h>
 #include <zplc_failsafe.h>
@@ -91,6 +92,14 @@ volatile size_t program_expected_size = 0;
 volatile size_t program_received_size = 0;
 uint8_t *program_staging_buffer = s_program_staging_buf;
 volatile size_t program_staging_received_size = 0;
+volatile uint32_t program_loaded_crc32 = 0;
+
+/* The staging buffer holds the bytes that were just loaded, and the next transfer or a refused one overwrites them while the
+ * program goes on running. So the CRC-32 that names the loaded program is taken here and not when somebody asks for it. */
+void program_loaded_set(size_t size) {
+  program_loaded_crc32 = size != 0U ? zplc_crc32(program_staging_buffer, size) : 0U;
+  program_received_size = size;
+}
 
 /* ============================================================================
  * Legacy Single-Task Mode (when scheduler is disabled)
@@ -205,7 +214,7 @@ static int try_restore_legacy_program(void) {
   }
 
   memcpy(program_buffer, program_staging_buffer, saved_len);
-  program_received_size = saved_len;
+  program_loaded_set(saved_len);
   legacy_scan_interval_ms = restored_scan_interval_ms;
   step_requested = 0;
   ret = zplc_legacy_apply_safe_outputs_locked();
@@ -356,7 +365,7 @@ static int boot_runtime_scheduler(void) {
 
   /* Try to restore a previously saved program from NVS */
   restored_tasks = zplc_boot_restore_scheduler(program_staging_buffer, sizeof(s_program_staging_buf), &restored_size);
-  program_received_size = restored_size;
+  program_loaded_set(restored_size);
 
   if (restored_tasks > 0) {
     zplc_hal_log("[SCHED] Program restored from Flash. Waiting for 'zplc start'.\n");
