@@ -63,6 +63,8 @@ function formatLiveValue(value: unknown, type: string): string {
   return String(value);
 }
 
+const PIN_NAME = 'zplc-cut max-w-[72px] truncate leading-tight text-xs text-[var(--text-secondary)] font-mono';
+
 const FunctionBlockNode = memo(({ id, data, selected }: NodeProps) => {
   const { type, instanceName, comment, pinValues, pinFlags, debugActive, onOpenMonitor, onChangeData, readOnly, inputs, outputs } =
     data as unknown as FunctionBlockData;
@@ -173,9 +175,7 @@ const FunctionBlockNode = memo(({ id, data, selected }: NodeProps) => {
                       style={{ top: '50%' }}
                     />
                     <Tooltip content={port.name}>
-                      <span className="max-w-[72px] truncate leading-tight text-xs text-[var(--text-secondary)] font-mono pl-3">
-                        {port.name}
-                      </span>
+                      <span className={`${PIN_NAME} pl-3`}>{port.name}</span>
                     </Tooltip>
                     {debugActive && display && (
                       <SignalValue
@@ -215,9 +215,7 @@ const FunctionBlockNode = memo(({ id, data, selected }: NodeProps) => {
                       </SignalValue>
                     )}
                     <Tooltip content={port.name}>
-                      <span className="max-w-[72px] truncate leading-tight text-xs text-[var(--text-secondary)] font-mono pr-3">
-                        {port.name}
-                      </span>
+                      <span className={`${PIN_NAME} text-right pr-3`}>{port.name}</span>
                     </Tooltip>
                     <Handle
                       type="source"
@@ -241,7 +239,7 @@ const FunctionBlockNode = memo(({ id, data, selected }: NodeProps) => {
               }
             >
               <Tooltip content={instanceName}>
-                <span className="max-w-[110px] truncate text-xs text-[var(--text-tertiary)] font-mono">{instanceName}</span>
+                <span className="zplc-cut max-w-[110px] truncate text-xs text-[var(--text-tertiary)] font-mono">{instanceName}</span>
               </Tooltip>
               {debugActive && <SignalValue tone={hasActiveOutput ? 'true' : 'false'} className="text-xs" />}
             </div>

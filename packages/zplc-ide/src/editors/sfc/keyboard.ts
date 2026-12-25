@@ -110,8 +110,7 @@ const isStep = (node: Node): boolean => node.type === 'step';
 /** What a step or transition is called when it is announced or listed. */
 export function nodeTitle(node: Node): string {
   if (isStep(node)) return String(data(node).name ?? node.id);
-  const condition = String(data(node).condition ?? 'TRUE');
-  return `T(${condition.length > 24 ? `${condition.slice(0, 23)}…` : condition})`;
+  return `T(${String(data(node).condition ?? 'TRUE')})`;
 }
 
 const refuse = (state: SFCState, say: string): SFCOutcome => ({ ...state, changed: false, refused: true, say });

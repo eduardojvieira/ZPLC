@@ -152,7 +152,7 @@ const SFCStepNode = memo(({ id, data, selected }: NodeProps) => {
         <div className={`sfc-step-box flex h-full w-full items-center justify-center ${stepBoxClasses}`}>
           {/* Step name */}
           <div
-            className="relative w-full cursor-pointer px-3 text-center"
+            className="relative w-full cursor-pointer px-1 text-center"
             onDoubleClick={() => !debugActive && !readOnly && setIsEditing(true)}
           >
             {isEditing ? (
@@ -172,7 +172,7 @@ const SFCStepNode = memo(({ id, data, selected }: NodeProps) => {
             ) : (
               <span
                 className={
-                  `block max-h-[36px] overflow-hidden break-words text-center font-semibold ` +
+                  `zplc-cut line-clamp-2 [overflow-wrap:anywhere] text-center font-semibold ` +
                   `leading-tight ${isStepActive ? 'text-[var(--signal-true-fg)]' : 'text-[var(--text-primary)]'}`
                 }
               >
@@ -272,8 +272,8 @@ const SFCStepNode = memo(({ id, data, selected }: NodeProps) => {
       {comment && !debugActive && (
         <div
           className={
-            'absolute top-full left-1/2 mt-1 w-[120px] -translate-x-1/2 px-1 text-[length:var(--font-size-caption)] italic ' +
-            'text-[var(--text-tertiary)] text-center truncate'
+            'zplc-cut zplc-cut-note line-clamp-1 absolute top-full left-1/2 mt-1 w-[120px] -translate-x-1/2 px-1 italic ' +
+            'text-[length:var(--font-size-caption)] text-[var(--text-tertiary)] text-center'
           }
         >
           {comment}

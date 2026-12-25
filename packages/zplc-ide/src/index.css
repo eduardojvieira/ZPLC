@@ -49,6 +49,25 @@
 .react-flow__handle.valid {
   opacity: 1 !important;
 }
+/* A text that its room cuts with "…" (UX-006) is whole while its node is under the pointer or holds the focus. */
+.zplc-visual-editor .react-flow__node:is(:hover, :focus) {
+  z-index: 1001 !important;
+}
+.zplc-visual-editor .react-flow__node:is(:hover, :focus) .zplc-cut {
+  display: block;
+  overflow: visible;
+  text-overflow: clip;
+  -webkit-line-clamp: none;
+}
+/* the name of an output grows into its block, not over its wire */
+.zplc-visual-editor .react-flow__node:is(:hover, :focus) .zplc-cut.text-right {
+  display: flex;
+  justify-content: flex-end;
+}
+/* the ones on the canvas and not on a box: what is below them does not show through */
+.zplc-visual-editor .react-flow__node:is(:hover, :focus) .zplc-cut-note {
+  background: var(--visual-canvas);
+}
 .sfc-edge-path {
   fill: none;
   stroke-linejoin: miter;

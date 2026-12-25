@@ -131,7 +131,7 @@
       "name": "WAIT",
       "isInitial": false,
       "position": {
-        "x": 200,
+        "x": -100,
         "y": 450
       },
       "actions": [
@@ -216,7 +216,7 @@
       "name": "FINISHED",
       "isInitial": false,
       "position": {
-        "x": 200,
+        "x": 520,
         "y": 1450
       },
       "actions": [
@@ -259,7 +259,7 @@
       "condition": "step_loading.T >= T#10ms",
       "comment": "",
       "position": {
-        "x": 200,
+        "x": -100,
         "y": 350
       },
       "priority": 2
@@ -271,7 +271,7 @@
       "condition": "step_wait.T >= T#2s",
       "comment": "",
       "position": {
-        "x": 200,
+        "x": -100,
         "y": 550
       }
     },
@@ -315,7 +315,7 @@
       "condition": "step_count.T >= T#10ms AND Sent >= 5",
       "comment": "",
       "position": {
-        "x": 200,
+        "x": 520,
         "y": 1350
       },
       "priority": 1
