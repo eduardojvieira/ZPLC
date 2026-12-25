@@ -38,7 +38,12 @@ END_PROGRAM
 
 Un valor que llega para una variable `{subscribe}` se escribe en la imagen de proceso por la misma interfaz que respeta los forzados, como toda escritura externa. Una variable que usted forzó conserva su valor forzado, y la escritura surte efecto en el ciclo siguiente. La confirmación que recibe el broker dice que el mensaje llegó, no que el valor se escribió ([Una escritura que espera cuando terminan los ciclos](../runtime/scheduler.md#una-escritura-que-espera-cuando-terminan-los-ciclos)).
 
-Con `subscribeQos` 1 o 2, el broker envía un mensaje de nuevo cuando el enlace se pierde antes de que el controlador lo confirme. El controlador no guarda una lista de los mensajes que recibió, de modo que el mismo valor puede escribirse dos veces, con 2 igual que con 1. Envíe valores que puedan repetirse, como una consigna, y no pasos para sumar. En el firmware 2.0.0 y 2.0.1 no use 2: el controlador no confirma esos mensajes y, en el límite del broker, los comandos dejan de llegar.
+Lo que pasa con un comando que el controlador no había confirmado cuando se perdió el enlace depende de `cleanSession`, con `subscribeQos` 1 o 2:
+
+- **`true`, el valor por defecto**: el broker olvida la sesión, de modo que el comando puede perderse. Envíelo de nuevo cuando el controlador haya vuelto.
+- **`false`**: el broker conserva la sesión y envía el comando de nuevo. El controlador no guarda una lista de los mensajes que recibió, de modo que el mismo valor puede escribirse dos veces, con 2 igual que con 1. Envíe valores que puedan repetirse, como una consigna, y no pasos para sumar.
+
+En el firmware 2.0.0 y 2.0.1 no use 2: el controlador no confirma esos mensajes y, en el límite del broker, los comandos dejan de llegar.
 
 ## 2. Configure la sesión
 
