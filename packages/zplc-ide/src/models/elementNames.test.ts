@@ -28,8 +28,8 @@ const DIAGRAM = JSON.stringify({
     { id: 'hold', type: 'TON', instanceName: 'HoldTimer' },
     { id: 'v1', type: 'variable', variableName: 'Button' },
     { id: 'and_1', type: 'AND' },
-    { id: 'or_1', type: 'OR' },
-    { id: 'or_2', type: 'OR' },
+    { id: 'or_1', type: 'OR', position: { x: 0, y: 200 } },
+    { id: 'or_2', type: 'OR', position: { x: 0, y: 50 } },
   ],
 });
 
@@ -57,8 +57,8 @@ describe('a message of a translator with the names of the diagram (WE-12)', () =
     [CHART, "Action 'a1' body must be a non-empty string", "Action 'RunFeeder' body must be a non-empty string"],
     [DIAGRAM, "FBD block 'hold' (TON): input 'IN' is not wired", "FBD block 'HoldTimer' (TON): input 'IN' is not wired"],
     [DIAGRAM, "FBD block 'and_1' (AND): it has no inputs", "FBD block 'AND' (AND): it has no inputs"],
-    // two blocks of one type and no name: only the id tells them apart
-    [DIAGRAM, "FBD block 'or_2' (OR): it has no inputs", "FBD block 'or_2' (OR): it has no inputs"],
+    // two blocks of one type and no name: their place from the top tells them apart
+    [DIAGRAM, "FBD block 'or_2' (OR): it has no inputs", "FBD block 'OR 1' (OR): it has no inputs"],
   ] as const)
     it(shown, () => expect(elementNames(content)!.inMessage(message)).toBe(shown));
 

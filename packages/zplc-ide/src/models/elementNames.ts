@@ -56,9 +56,13 @@ function read(content: string): ElementNames | undefined {
   });
 
   const blocks = rows(model.blocks);
+  const height = (block: Row): number => Number((block.position as Row | undefined)?.y ?? 0);
   for (const block of blocks) {
-    const alone = blocks.filter((other) => other.type === block.type).length === 1;
-    put('block', block.id, text(block.instanceName) ?? text(block.variableName) ?? (alone ? text(block.type) : undefined));
+    // one with no name of its own is told by its type, and by its place from the top when there are more of the type
+    const alike = blocks.filter((other) => other.type === block.type).sort((a, b) => height(a) - height(b));
+    const type = text(block.type);
+    const place = type && (alike.length > 1 ? `${type} ${alike.indexOf(block) + 1}` : type);
+    put('block', block.id, text(block.instanceName) ?? text(block.variableName) ?? place);
   }
 
   const steps = new Map(rows(model.steps).map((step) => [step.id, text(step.name)]));
