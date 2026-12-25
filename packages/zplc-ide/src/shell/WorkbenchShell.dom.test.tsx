@@ -742,7 +742,7 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
     expect(guides()).toEqual(['primary']);
   });
 
-  it('F-029 another lesson shows its Guide in the small window although the person had taken another view during the last one', async () => {
+  it('F-029 another lesson shows its Guide in the small window after another view was taken during the last one', async () => {
     setWidth(1024);
     await mount();
     await openLesson();
@@ -782,7 +782,7 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
     expect(savedPrimary()).toBe(true);
   });
 
-  it('SHL-007 a window that changes its width while the document is maximised stays maximised, with the Guide in place afterwards', async () => {
+  it('SHL-007 a new window width while maximised keeps it maximised, and the Guide is in place afterwards', async () => {
     setWidth(1366);
     await mount();
     await openLesson();
