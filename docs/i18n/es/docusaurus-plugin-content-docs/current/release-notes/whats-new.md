@@ -63,6 +63,8 @@ lista todas las lecciones.
   su componente.
 - **El Inspector.** La barra lateral derecha contiene el Inspector, con el formulario del componente seleccionado de una
   escena.
+- **El engranaje.** El engranaje de la barra de comandos abre **Preferencias**. Los ajustes del proyecto se abren con
+  **Configuración del proyecto**, en la actividad Proyecto o al principio de Preferencias.
 - **El menú Edición.** **Editar la planta** y **Terminar de editar la planta** están en el menú Edición y en la paleta de
   comandos. Los botones Deshacer y Rehacer del documento de la planta ya no están: **Deshacer** y **Rehacer** del menú
   Edición actúan sobre la escena.

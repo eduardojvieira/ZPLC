@@ -1,6 +1,8 @@
 /** Text of milestone U2 of spec 013 for Preferences and Project settings (SHL-011, SHL-012). */
 export const u2PreferencesEn = {
   'preferences.title': 'Preferences',
+  'preferences.scope':
+    'These preferences are yours, in every project. The board, the tasks and the communication are in the settings of the project.',
   'preferences.close': 'Close the preferences',
   'preferences.back': 'Back to the start',
   'preferences.assistant.heading': 'Assistant',
@@ -11,6 +13,8 @@ export const u2PreferencesEn = {
 } as const;
 export const u2PreferencesEs: Record<keyof typeof u2PreferencesEn, string> = {
   'preferences.title': 'Preferencias',
+  'preferences.scope':
+    'Estas preferencias son suyas, en todos los proyectos. La placa, las tareas y la comunicación están en la configuración del proyecto.',
   'preferences.close': 'Cerrar las preferencias',
   'preferences.back': 'Volver al inicio',
   'preferences.assistant.heading': 'Asistente',
