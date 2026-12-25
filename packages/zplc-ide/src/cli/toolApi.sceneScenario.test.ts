@@ -68,11 +68,11 @@ describe('testsRun on a project whose scenario drives a plant scene', () => {
   });
 
   itNative('keeps the result of a scenario without a scene block byte-identical to before', async () => {
-    // The hashes were taken from the Tool API before scene scenarios were supported.
+    // The hash of the trace was taken before scene scenarios were supported; the artifact names the program at its start since 2.1.
     const result = await testsRun(join(PROJECTS, 'blinky'));
     expect(result.ok).toBe(true);
     expect(result.evidence.artifacts.map(({ kind, sha256 }) => `${kind}:${sha256}`)).toEqual([
-      'zplc:d4546ecb775b638f59bd620222e094b15f21fffcf742ca1b9a2c09206183f292',
+      'zplc:635e479dd7d7d81b2a3f048bcf21b0e0227e4e8263dae0d3aec3c96fd2a83041',
       'trace:47b7271f9411b9394c914bb0537d84c230edbfae437abeae885fe307f882cf9b',
     ]);
   });
