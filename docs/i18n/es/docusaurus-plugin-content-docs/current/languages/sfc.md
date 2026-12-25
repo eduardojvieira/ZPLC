@@ -88,18 +88,18 @@ Un diagrama de más de 14 pasos se compila y se ejecuta en el runtime nativo.
 
 ## Errores comunes
 
-| Error                                                             | Qué ocurre                                                              | Qué hacer                                                                 |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Dos pasos con el mismo nombre                                     | La compilación lo rechaza, porque `Paso.T` sería ambiguo.               | Dé a cada paso un nombre distinto.                                        |
-| Una variable con el nombre de un paso                             | La compilación lo rechaza por el mismo motivo.                          | Cambie el nombre de la variable o del paso.                               |
-| `L` o `D` sin tiempo                                              | La compilación dice que el calificador necesita un tiempo, como `T#2s`. | Escriba un literal `TIME`.                                                |
-| Un tiempo en `N`, `S`, `R` o `P`                                  | La compilación dice que el calificador no admite tiempo.                | Deje el tiempo vacío.                                                     |
-| Un nombre de acción que no se resuelve                            | La compilación nombra el paso y la acción.                              | Defina la acción, o corrija el nombre.                                    |
-| Una condición de transición vacía                                 | La compilación la rechaza.                                              | Escriba una expresión `BOOL`; `TRUE` se dispara siempre.                  |
-| Una transición que no referencia un paso conocido                 | La compilación la rechaza y nombra la transición.                       | Vuelva a conectarla a pasos existentes.                                   |
-| Dos transiciones salen de un paso y una no tiene prioridad        | Una advertencia, salvo que una condición sea la otra con NOT: el orden del archivo decide cuál va primero.           | Dé una prioridad a las dos.                                               |
-| Un cuerpo de acción en un lenguaje distinto de texto estructurado | Solo se admiten acciones en texto estructurado.                         | Escriba el cuerpo en texto estructurado.                                  |
-| Un paso en el que no entra ninguna transición                     | Un punto de interrupción no tiene dónde detenerse.                      | Ponga el punto de interrupción en un paso en el que entre una transición. |
+| Error                                                             | Qué ocurre                                                                                                 | Qué hacer                                                                 |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Dos pasos con el mismo nombre                                     | La compilación lo rechaza, porque `Paso.T` sería ambiguo.                                                  | Dé a cada paso un nombre distinto.                                        |
+| Una variable con el nombre de un paso                             | La compilación lo rechaza por el mismo motivo.                                                             | Cambie el nombre de la variable o del paso.                               |
+| `L` o `D` sin tiempo                                              | La compilación dice que el calificador necesita un tiempo, como `T#2s`.                                    | Escriba un literal `TIME`.                                                |
+| Un tiempo en `N`, `S`, `R` o `P`                                  | La compilación dice que el calificador no admite tiempo.                                                   | Deje el tiempo vacío.                                                     |
+| Un nombre de acción que no se resuelve                            | La compilación nombra el paso y la acción.                                                                 | Defina la acción, o corrija el nombre.                                    |
+| Una condición de transición vacía                                 | La compilación la rechaza.                                                                                 | Escriba una expresión `BOOL`; `TRUE` se dispara siempre.                  |
+| Una transición que no referencia un paso conocido                 | La compilación la rechaza y nombra la transición.                                                          | Vuelva a conectarla a pasos existentes.                                   |
+| Dos transiciones salen de un paso y una no tiene prioridad        | Una advertencia, salvo que una condición sea la otra con NOT: el orden del archivo decide cuál va primero. | Dé una prioridad a las dos.                                               |
+| Un cuerpo de acción en un lenguaje distinto de texto estructurado | Solo se admiten acciones en texto estructurado.                                                            | Escriba el cuerpo en texto estructurado.                                  |
+| Un paso en el que no entra ninguna transición                     | Un punto de interrupción no tiene dónde detenerse.                                                         | Ponga el punto de interrupción en un paso en el que entre una transición. |
 
 ## Verlo en ejecución
 

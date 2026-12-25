@@ -88,18 +88,18 @@ A chart of more than 14 steps builds and runs on the native runtime.
 
 ## Common mistakes
 
-| Mistake                                                 | What happens                                                    | What to do                                             |
-| ------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------ |
-| Two steps with the same name                            | The build refuses it, because `Step.T` would be ambiguous.      | Give every step a distinct name.                       |
-| A variable named like a step                            | The build refuses it for the same reason.                       | Rename the variable or the step.                       |
-| `L` or `D` with no time                                 | The build says that the qualifier needs a time, such as `T#2s`. | Write a `TIME` literal.                                |
-| A time on `N`, `S`, `R` or `P`                          | The build says that the qualifier does not support time.        | Leave the time empty.                                  |
-| An action name that does not resolve                    | The build names the step and the action.                        | Define the action, or fix the name.                    |
-| An empty transition condition                           | The build refuses it.                                           | Write a `BOOL` expression; `TRUE` always fires.        |
-| A transition that does not reference a known step       | The build refuses it and names the transition.                  | Reconnect it to existing steps.                        |
-| Two transitions leave a step with no priority of theirs | A warning, unless one condition is the other with NOT: the order in the file decides which goes first.      | Give both a priority.                                  |
-| An action body in a language other than Structured Text | Only Structured Text actions are supported.                     | Write the body in Structured Text.                     |
-| A step that no transition enters                        | It has no place for a breakpoint to stop.                       | Set the breakpoint on a step that a transition enters. |
+| Mistake                                                 | What happens                                                                                           | What to do                                             |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| Two steps with the same name                            | The build refuses it, because `Step.T` would be ambiguous.                                             | Give every step a distinct name.                       |
+| A variable named like a step                            | The build refuses it for the same reason.                                                              | Rename the variable or the step.                       |
+| `L` or `D` with no time                                 | The build says that the qualifier needs a time, such as `T#2s`.                                        | Write a `TIME` literal.                                |
+| A time on `N`, `S`, `R` or `P`                          | The build says that the qualifier does not support time.                                               | Leave the time empty.                                  |
+| An action name that does not resolve                    | The build names the step and the action.                                                               | Define the action, or fix the name.                    |
+| An empty transition condition                           | The build refuses it.                                                                                  | Write a `BOOL` expression; `TRUE` always fires.        |
+| A transition that does not reference a known step       | The build refuses it and names the transition.                                                         | Reconnect it to existing steps.                        |
+| Two transitions leave a step with no priority of theirs | A warning, unless one condition is the other with NOT: the order in the file decides which goes first. | Give both a priority.                                  |
+| An action body in a language other than Structured Text | Only Structured Text actions are supported.                                                            | Write the body in Structured Text.                     |
+| A step that no transition enters                        | It has no place for a breakpoint to stop.                                                              | Set the breakpoint on a step that a transition enters. |
 
 ## Watch it run
 
