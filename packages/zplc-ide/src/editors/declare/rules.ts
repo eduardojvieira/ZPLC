@@ -18,6 +18,7 @@ import {
 } from '../../models/declarations';
 import { collectProjectBlocks, type ProjectSourceFile } from '../../models/projectBlocks';
 import type { SFCAction, SFCModel } from '../../models/sfc';
+import { elementAtLine, inTheTextOf } from '../../models/sourceElements';
 import { parseConstant } from '../fbd/constantText';
 
 export type DeclarationField = 'name' | 'type' | 'address' | 'initialValue' | 'comment';
@@ -83,7 +84,12 @@ function problemsOf(content: string, language: VisualLanguage, project: readonly
     // an error of another file of the project is not about this declaration: the build says it
     return error.errors
       .filter((each) => each.sourceRef === PROBE)
-      .map((each) => each.detail.replace(/^Compilation of '[^']*' failed: /, ''));
+      .map((each) =>
+        inTheTextOf(elementAtLine(translated.sourceMap, each.line), translated.source, each).replace(
+          /^Compilation of '[^']*' failed: /,
+          '',
+        ),
+      );
   }
 }
 

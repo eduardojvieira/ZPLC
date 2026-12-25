@@ -719,6 +719,36 @@ describe('the messages of the compiler in the language of the interface', () => 
     expect(compilerMessageText(other, 'es')).toBe(other);
   });
 
+  it('an action or a condition that ends too soon: the build says that the text ends there, in both languages', () => {
+    const chart = JSON.parse(declaring('SFC', { name: 'Motor', type: 'BOOL' })) as Record<string, Json[]>;
+    const said = (body: string, condition: string) => {
+      const model = {
+        ...chart,
+        steps: [{ ...chart.steps![0], actions: [{ qualifier: 'N', actionName: 'a1' }] }],
+        actions: [{ id: 'a1', name: 'a1', type: 'ST', body }],
+        transitions: [{ id: 't1', fromStep: 's', toStep: 's', condition }],
+      };
+      try {
+        compileSingleFileWithTask(JSON.stringify(model), 'SFC', { sourceRef: 'main.sfc.json' });
+      } catch (error) {
+        const { detail } = error as { detail: string };
+        return [detail, compilerMessageText(detail, 'es')].map((text) => text.replace(/ \([^()]*\)$/, ''));
+      }
+      return [];
+    };
+    expect(said('Motor', 'TRUE')).toEqual([
+      "SFC action 'a1' body: Expected := after assignment target, got the end of the text",
+      "Instrucciones de la acción 'a1': Falta := después del nombre y se encontró el final del texto: := da un valor a una variable; = solo compara",
+    ]);
+    expect(said('Motor := TRUE', 'TRUE')[1]).toBe("Instrucciones de la acción 'a1': Falta ; antes del final del texto");
+    expect(said('Motor := TRUE;', 'Motor AND')).toEqual([
+      "SFC transition 't1' condition: Expected expression, got the end of the text",
+      "Condición de la transición 't1': Falta un valor antes del final del texto: una variable, un número o una expresión",
+    ]);
+    // the parenthesis is the one of the person here
+    expect(said('Motor := TRUE;', '(Motor AND )')[0]).toBe("SFC transition 't1' condition: Expected expression, got ')'");
+  });
+
   it('a message with no text of its own is shown first, as it is, and the Spanish sentence of its code below', () => {
     const silent = Object.entries(ERROR_EXAMPLES).filter(([code, { message }]) => {
       const shown = compilerMessageText(message, 'es', code);

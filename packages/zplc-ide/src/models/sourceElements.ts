@@ -180,6 +180,19 @@ export function elementAtLine(map: readonly SourceMapRange[] | undefined, line: 
   return best?.element;
 }
 
+/**
+ * What the compiler says at a place of the Structured Text generated from a chart. When the text of an action or of a condition ends too
+ * soon, the compiler finds the word that the transpiler writes after it, `END_IF;` alone in its line or the `);` that closes the
+ * assignment: the person did not write that one, so the message says that their text ends there.
+ */
+export function inTheTextOf(element: SourceElementId | undefined, generated: string, at: { detail: string; line: number; column: number }) {
+  const line = generated.split('\n')[at.line - 1] ?? '';
+  const after =
+    (element?.startsWith('action:') && at.column === 1 && line === 'END_IF;') ||
+    (element?.startsWith('transition:') && line.slice(at.column - 1) === ');');
+  return after ? at.detail.replace(/\bgot '(?:END_IF|\))'/, 'got the end of the text') : at.detail;
+}
+
 /** The generated lines written for `element` and for the parts of it, ascending. */
 export function linesOfElement(map: readonly SourceMapRange[] | undefined, element: SourceElementId): number[] {
   const lines = new Set<number>();

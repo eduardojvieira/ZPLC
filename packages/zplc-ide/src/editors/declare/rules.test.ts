@@ -236,4 +236,12 @@ describe('LNG-033 the body of an action is judged as the build does', () => {
     }
     expect(said('Pump := TRUE;')).toContain('Pump');
   });
+
+  it('says that the text ends, not a word that is only in the translation', () => {
+    expect(said('Motor')).toBe('Expected := after assignment target, got the end of the text');
+    expect(said('Motor := (TRUE')).toBe('Expected ) after expression, got the end of the text');
+    expect(said('Motor := TRUE;\nMotor :=\n')).toBe('Expected expression, got the end of the text');
+    // the END_IF is the one of the person here
+    expect(said('IF Motor THEN\nMotor := TRUE\nEND_IF;')).toBe("Expected ; after assignment, got 'END_IF'");
+  });
 });

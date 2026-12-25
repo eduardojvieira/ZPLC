@@ -15,9 +15,9 @@ type CatalogKey = keyof typeof compilerMessageEn;
 type PlaceKey = Extract<CatalogKey, `compiler.at.${string}`>;
 export type TemplateKey = Exclude<CatalogKey, PlaceKey | 'compiler.generatedPosition'>;
 
-/** The end of the file stands where a text of the program would be: it takes that place in the templates. */
-const END = "'el final del archivo'";
-const withEnd = (message: string): string => message.replace('got the end of the file', `got ${END}`);
+/** The end of the file, or of what a person wrote in a chart, stands where a text of the program would be: it takes that place. */
+const withEnd = (message: string): string =>
+  message.replace(/got the end of the (file|text)/, (_, of) => `got 'el final del ${of === 'file' ? 'archivo' : 'texto'}'`);
 const POSITION = compilerMessageEn['compiler.generatedPosition'];
 
 /**
@@ -97,8 +97,8 @@ export function compilerMessageText(full: string, locale: Locale, code?: string)
     // after it: what the compiler proposes, such as the nearest names, and the note about the generated text
     const after = text.slice(match.index + match[0].length).replace(POSITION, () => translate(locale, 'compiler.generatedPosition'));
     return `${place}${translate(locale, key, inWords(match.groups, locale))}${after}`
-      .replace(`de ${END}`, 'del final del archivo')
-      .replace(END, 'el final del archivo');
+      .replace(/de 'el (final del (?:archivo|texto))'/, 'del $1')
+      .replace(/'(el final del (?:archivo|texto))'/, '$1');
   }
   // the reference page writes the words of the language between backticks; here they are plain
   return isErrorCode(code) ? `${message}\n${ERROR_CODE_TABLE[code].summary[locale].replaceAll('`', '')}` : message;

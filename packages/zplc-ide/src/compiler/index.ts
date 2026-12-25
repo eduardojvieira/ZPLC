@@ -84,12 +84,13 @@ import { getCompilerMemoryProfile } from '../config/boardProfiles.ts';
 import { checkLocatedVariables, locatedVariablesOf } from '../boards/ioAdmission.ts';
 import { checkedSafeOutputs, type DeclaredSafeOutput, type DeclaredSafeOutputs } from '../boards/safeOutputs.ts';
 import { normalizeAddress } from '../boards/boardIoMapping.ts';
-import { annotateDebugMapElements } from './debugElements.ts';
+import { annotateDebugMapElements, type TranslatedSource } from './debugElements.ts';
 import {
   ElementError,
   describeElement,
   elementAtLine,
   ilLineElement,
+  inTheTextOf,
   parseElement,
   type ElementDiagnostic,
   type MonitorEntry,
@@ -599,7 +600,7 @@ function collectProjectSymbols(sources: ProgramSource[]): ILProjectSymbols {
  */
 function relocateToSource(
   each: CompilerError,
-  translated: ReadonlyMap<string, { language: PLCLanguage; map: readonly SourceMapRange[] }>,
+  translated: ReadonlyMap<string, TranslatedSource>,
   visualSourceRefs: ReadonlySet<string>,
 ): CompilerError {
   if (!each.sourceRef || !visualSourceRefs.has(each.sourceRef) || each.line <= 0) return each;
@@ -614,7 +615,7 @@ function relocateToSource(
   const named = element === undefined || origin?.language === 'IL' ? '' : `${describeElement(element)}: `;
   const error = new CompilerError(
     each.code,
-    `${named}${each.detail} (position in the generated Structured Text)`,
+    `${named}${origin ? inTheTextOf(element, origin.generated, each) : each.detail} (position in the generated Structured Text)`,
     each.line,
     each.column,
     each.phase,
@@ -699,7 +700,7 @@ export function compileMultiTaskProject(config: ZPLCProjectConfig, programSource
   const compiledPrograms = new Set<string>();
   const visualSourceRefs = new Set<string>();
   // what each visual or IL source was translated from: the language, and the element of every generated line
-  const translated = new Map<string, { language: PLCLanguage; map: readonly SourceMapRange[]; monitor?: readonly MonitorEntry[] }>();
+  const translated = new Map<string, TranslatedSource>();
   const programFiles = new Set<ProgramSource>();
   // what a diagram says that is allowed and does nothing (WE-13)
   const suspect: CompilerWarning[] = [];
@@ -740,6 +741,7 @@ export function compileMultiTaskProject(config: ZPLCProjectConfig, programSource
         if (transpiled.sourceMap)
           translated.set(source.sourceRef ?? progName, {
             language: source.language,
+            generated: transpiled.source,
             map: transpiled.sourceMap,
             ...(transpiled.monitor ? { monitor: transpiled.monitor } : {}),
           });
