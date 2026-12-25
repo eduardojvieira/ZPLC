@@ -941,6 +941,46 @@ describe('opening and saving scenes (SCN-001, SCN-006, SCN-016)', () => {
       await dom.act(async () => running.stop());
       await dom.waitFor(() => expect(chosen()).toBe(`file:${saved(project)[0]}`));
     });
+
+    it('LNK-008 a save while the plant feeds a board neither ends the mode nor changes the scene; the panel goes on after it', async () => {
+      const { compileMultiTaskProject } = await import('../../compiler');
+      const { connectionManager } = await import('../../runtime/connectionManager');
+      const { publishCommandState, resetCommandsForTest } = await import('../../commands/bus');
+      const { stopIoMode } = await import('../../store/ioModeStatus');
+      const { createFakeBoard } = await import('../board/fakeBoard');
+      const { isFeeding } = await import('./boardFeed');
+      const shipped = (path: string) => readFileSync(join(SCENES, '../projects/plant_build_belt_scene', path), 'utf8');
+      const { debugMap } = compileMultiTaskProject(JSON.parse(shipped('zplc.json')), [
+        { name: 'BeltToSensor.st', content: shipped('src/BeltToSensor.st'), language: 'ST' },
+      ]);
+      const board = createFakeBoard();
+      const port = connectionManager.plantBoardPort;
+      connectionManager.plantBoardPort = () => board.port;
+      try {
+        const { project, save, place, edit } = await open();
+        const before = chosen();
+        await edit();
+        place(2);
+        await click('[data-plant-edit-done]');
+        await ready();
+        dom.patchStore(useIDEStore, { debug: { ...useIDEStore.getState().debug, debugMap: debugMap as never } });
+        await dom.act(async () => publishCommandState({ mode: 'hardware', connected: true }));
+        await dom.waitFor(() => expect(document.querySelector('button[data-command="plant.feedBoard"]:not(:disabled)')).toBeTruthy());
+        await click('button[data-command="plant.feedBoard"]');
+        await click('[role="alertdialog"] button:last-of-type');
+        await dom.waitFor(() => expect(board.state.frames).toBeGreaterThan(2));
+        await save();
+        expect(saved(project)).toHaveLength(1);
+        const frames = board.state.frames;
+        await dom.waitFor(() => expect(board.state.frames).toBeGreaterThan(frames + 2));
+        expect({ feeding: isFeeding(), exits: board.state.exits, scene: chosen() }).toEqual({ feeding: true, exits: 0, scene: before });
+        await dom.act(() => stopIoMode());
+        await dom.waitFor(() => expect(chosen()).toBe(`file:${saved(project)[0]}`));
+      } finally {
+        connectionManager.plantBoardPort = port;
+        resetCommandsForTest();
+      }
+    });
   });
 
   it('SCN-006 a name the project already holds, or a path, is refused and nothing is written', async () => {
