@@ -1,7 +1,7 @@
 /**
  * The same questions on the device link to the firmware (firmwareSession.ts, in the CI job that builds it) and to the double of a board
- * (boardDouble.native.test.ts). Both must give the answers of fixtures/firmwareLinkAnswers.json, so the double cannot say what a board does
- * not. An answer is the response or the refusal, and the events and the notices of ZPLC that came with it; times and counts of scans are
+ * (boardDouble.native.test.ts). Both must give the answers of fixtures/firmwareLinkAnswers.json, so for these questions the double says
+ * what the firmware says. An answer is the response or the refusal, and the events and the notices of ZPLC that came with it; times and counts of scans are
  * left out.
  *
  *   ZPLC_RECORD=1 ZPLC_FIRMWARE_SIM=<image> bun test --timeout 90000 ./src/test/firmwareSession.ts      records them again
