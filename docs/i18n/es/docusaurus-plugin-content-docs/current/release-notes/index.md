@@ -247,10 +247,12 @@ archivos del proyecto.
    - **Escalera: "ningún cable llega a este elemento".** Un solo caso compilaba en 2.0.1: una rama paralela dentro de otra,
      con un elemento en la fila que agregó la rama interior, a la izquierda de la columna donde esa rama comienza. El editor
      de 2.0.1 dibujaba un cable en esa celda; 2.1 no dibuja ninguno.
-     - Una **bobina** o un **bloque de función** en ese lugar funcionaba como lo dibujaba 2.0.1: tomaba la energía del punto
-       donde comienza la rama exterior, a través de los contactos que tuviera delante en su fila. Para conservar ese elemento,
-       elimínelo de allí y póngalo en un peldaño propio, encima de este, con los contactos que llevan a la rama exterior y los
-       que tenía delante en su fila.
+     - Una **bobina** o un **bloque de función** en ese lugar recibía energía como lo dibujaba 2.0.1: desde el punto donde
+       comienza la rama exterior, a través de los contactos que tuviera delante en su fila. Para conservar ese elemento,
+       elimínelo de allí y póngalo en un peldaño propio, encima de este, con los contactos que llevan a la rama exterior y
+       los que tenía delante en su fila. Si es un bloque de función, dé al nuevo el mismo nombre de instancia y escriba otra
+       vez su preselección: la compilación no se detiene si faltan. 2.0.1 ignoraba la salida de un bloque de función en ese
+       lugar para la salida del peldaño.
      - Un **contacto** en ese lugar se dibujaba sobre el cable, pero 2.0.1 lo ignoraba para la salida del peldaño. Elimínelo,
        y la salida es la que compilaba 2.0.1. Si el peldaño necesita ese contacto, elimínelo de allí, inserte una rama paralela
        alrededor del contacto que está encima y póngalo en la fila nueva. La salida entonces cambia: revise antes la máquina

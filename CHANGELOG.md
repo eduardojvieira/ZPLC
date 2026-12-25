@@ -279,14 +279,16 @@ last two entries are about the MCP server.
 - Some Ladder and Function Block Diagram programs that built in 2.0.1 stop building. The message names the element or the
   wire.
   - In Ladder, one case: a parallel branch inside another one, and an element on the row that the inner branch added, to the
-    left of the column where the inner branch starts. The 2.0.1 editor drew a wire through that cell; 2.1 draws none, and the
-    message is `Rung 1, row 3, column 1: no wire reaches this element. Move it onto a wire, or delete it`. A coil or a function
-    block there worked as 2.0.1 drew it: it took the power of the point where the outer branch starts, through any contact
-    before it on its row. To keep it, delete it there and put it in a rung of its own, above this one, with the contacts that
-    lead to the outer branch and those before it on its row in front of it. A contact there was drawn on the wire, but 2.0.1
-    ignored it for the output of the rung. Delete it, and the output is the one that 2.0.1 built. If the rung needs that
-    contact, delete it there, insert a parallel branch around the contact above it and put it on the new row; the output then
-    changes.
+    left of the column where the inner branch starts. The 2.0.1 editor drew a wire through that cell; 2.1 draws none, and
+    the message is `Rung 1, row 3, column 1: no wire reaches this element. Move it onto a wire, or delete it`. A coil or a
+    function block there took power as 2.0.1 drew it: from the point where the outer branch starts, through any contact
+    before it on its row. To keep it, delete it there and put it in a rung of its own, above this one, with the contacts
+    that lead to the outer branch and those before it on its row in front of it. For a function block, give the new one the
+    same instance name and type its preset again: the build does not stop without them. The output of a function block there
+    was drawn on the wire, but 2.0.1 ignored it for the output of the rung, as it did with a contact. A contact there was
+    drawn on the wire, but 2.0.1 ignored it for the output of the rung. Delete it, and the output is the one that 2.0.1
+    built. If the rung needs that contact, delete it there, insert a parallel branch around the contact above it and put it
+    on the new row; the output then changes.
   - In FBD, a wire to an input that the block does not read, such as `IN3` of a `MAX` or a second input of a `NOT`. The
     editor of 2.0.1 does not give a block such an input, so this is a file written by hand or by another program. The wire
     did nothing: `MAX` of 1, 2 and 9, with the 9 on `IN3`, gave 2. The message names the block and the input, and goes on:
@@ -321,7 +323,7 @@ are accepted as before.
    write instead. A `VAR_EXTERNAL` in a function block or a method must name a `VAR_GLOBAL` of the same type, and must not
    share its name with a variable of the block or the method. In a Ladder or Function Block Diagram program, go to the
    element or the wire that the message names, and move it or delete it. A Ladder coil or function block that the build
-   refuses did work in 2.0.1: before you delete it, read under Breaking changes where to put it.
+   refuses did run in 2.0.1: before you delete it, read under Breaking changes where to put it.
 2. If an MCP client calls `trace_get` with only `scenarioId`, or reads `zplc://runtime/trace/{scenarioId}`, and needs
    the whole trace, call `trace_get` with `mode: "full"`.
 3. Check a program that stores `LEN`, `FIND`, `STRCMP`, `UPTIME` or `CYCLE_TIME` in a `REAL` or an `LREAL`: the value changes
