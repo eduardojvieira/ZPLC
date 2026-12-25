@@ -183,14 +183,7 @@ function plainFittings(v: Vessel, context: ModelContext): Piece[] {
   } else {
     // The switches sit on the back (-z) wall at the heights of the core's levelLow and levelHigh, as fractions of the vessel.
     for (const s of SWITCHES)
-      pieces.push(
-        piece(
-          `level-switch-${s[0]}`,
-          box([0.05, 0.05, 0.04], 0.004),
-          [0, switchY(s, v, context), -(r + 0.009)],
-          'housing',
-        ),
-      );
+      pieces.push(piece(`level-switch-${s[0]}`, box([0.05, 0.05, 0.04], 0.004), [0, switchY(s, v, context), -(r + 0.009)], 'housing'));
   }
   return pieces;
 }
@@ -548,7 +541,7 @@ function display(id: string, at: Vec3, kind: typeof TRANSMITTER | typeof METER, 
   ];
 }
 
-/** The level transmitter on the lid: its display has the level as the program reads it, so a sensor that sticks is seen beside the gauge. */
+/** The level transmitter on the lid: its display has the level the program reads, so a sensor that sticks is seen beside the gauge. */
 function transmitter(view: PartView, { lid }: Vessel): Piece[] {
   const { head, up, display: lcd } = TRANSMITTER;
   const at: Vec3 = [0, lid + up, 0];
@@ -669,11 +662,7 @@ function upperLines(v: Vessel, context: ModelContext): Piece[] {
   const tap: Vec3 = [postX(v) + HEADER.post / 2 + 0.006, inletY - 0.07, headerZ(v)];
   const pieces = [
     ...junctionBox(v, v.numeric ? [1, 2, 3] : [2, 3]),
-    ...pluggedCable('inlet-cable', pilot, '-y', [
-      [x - 0.01, inletY - 0.06, 0.02],
-      [x - 0.035, inletY - 0.15, -0.06],
-      ...junction.above(3),
-    ]),
+    ...pluggedCable('inlet-cable', pilot, '-y', [[x - 0.01, inletY - 0.06, 0.02], [x - 0.035, inletY - 0.15, -0.06], ...junction.above(3)]),
     port,
     airHose('inlet-hose', [
       air,
@@ -778,9 +767,7 @@ function plantFittings(view: PartView, context: ModelContext, v: Vessel): Piece[
     ...valve('outlet', v, valves.outlet),
     ...streams(view, v, valves, room.drain),
     ...gauge(view, v),
-    ...(v.numeric
-      ? [...transmitter(view, v), ...meter('inlet', view, v), ...meter('outlet', view, v)]
-      : levelSwitches(view, context, v)),
+    ...(v.numeric ? [...transmitter(view, v), ...meter('inlet', view, v), ...meter('outlet', view, v)] : levelSwitches(view, context, v)),
     // ponytail: with no room for the header there is no post to take the upper cables to, and they are left out.
     ...(room.header ? upperLines(v, context) : []),
     ...lowerLines(v),

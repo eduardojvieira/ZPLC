@@ -239,8 +239,8 @@ const collide = (a: Piece, b: Piece): boolean =>
 const isFluid = (p: Piece) => p.role === 'liquid';
 const isLine = (p: Piece) => p.shape.kind === 'tube' && (p.role === 'cable' || p.role === 'hose');
 /** The assembly a piece belongs to: within one, pieces are bolted, welded or screwed into each other. */
-const assembly = (p: Piece): string =>
-  /^(vessel|cap|rim|flange|leg-|stem-|foot-|brace)/.test(p.slot) ? 'tank' : /-(cable|hose)/.test(p.slot) ? p.slot : p.slot.replace(/-.*/, '');
+const assembly = ({ slot }: Piece): string =>
+  /^(vessel|cap|rim|flange|leg-|stem-|foot-|brace)/.test(slot) ? 'tank' : /-(cable|hose)/.test(slot) ? slot : slot.replace(/-.*/, '');
 /** Where one assembly is joined to another: what goes into what. */
 const JOINTS: ReadonlyArray<readonly [RegExp, RegExp]> = [
   [/^(inlet|outlet)-pipe$/, /^(cap|vessel|rim)/],
@@ -281,10 +281,11 @@ const barAngle = (pieces: Piece[], valve: string): number => {
 
 describe('PL-10 PL-11 the tank in its plant', () => {
   it('PL-10 it is filled from a header on a post and emptied into a drain in the floor, each through a valve', () => {
+    const pipework = ['header-run', 'header-riser', 'header-post', 'inlet-branch', 'outlet-drop', 'drain-frame'];
+    const needed = [...pipework, 'inlet-valve', 'outlet-valve'];
     for (const variant of VARIANTS) {
       const pieces = inPlant(plantTank(), variant);
-      for (const name of ['header-run', 'header-riser', 'header-post', 'inlet-branch', 'inlet-valve', 'outlet-valve', 'outlet-drop', 'drain-frame'])
-        expect([name, has(pieces, name)]).toEqual([name, true]);
+      for (const name of needed) expect([name, has(pieces, name)]).toEqual([name, true]);
       expect(new Set(pieces.map((p) => p.slot)).size).toBe(pieces.length);
     }
   });
@@ -326,11 +327,11 @@ describe('PL-10 PL-11 the tank in its plant', () => {
     );
   });
 
-  it('PL-11 nothing floats: from the floor up every piece touches another, at every level and with the valves shut, half way and open', () => {
+  it('PL-11 nothing floats: from the floor up every piece touches another, at every level and with the valves shut or open', () => {
     const FLOOR = -SIZE[1] / 2;
     everyState((pieces, label) => {
       const held = new Set(pieces.filter((p) => bottom(p) <= FLOOR + 0.0015));
-      for (let grew = true; grew; ) {
+      for (let grew = true; grew;) {
         grew = false;
         for (const p of pieces)
           if (!held.has(p) && [...held].some((o) => boxesMeet(p, o, 0.0015))) {
@@ -360,7 +361,8 @@ describe('PL-10 PL-11 the tank in its plant', () => {
   it('PL-11 what moves is clear of all else through its whole stroke: the bars of the valves, the ring of the gauge, the floats', () => {
     for (const variant of VARIANTS)
       for (let k = 0; k <= 10; k++) {
-        const pieces = inPlant(plantTank(k / 10, flowing(variant, k / 10, k / 10, k / 10)), variant).filter((p) => p.visible && !isFluid(p));
+        const part = plantTank(k / 10, flowing(variant, k / 10, k / 10, k / 10));
+        const pieces = inPlant(part, variant).filter((p) => p.visible && !isFluid(p));
         for (const moving of pieces.filter((p) => /-bar$|^gauge-ring$|^level-float/.test(p.slot)))
           for (const p of pieces) {
             if (p === moving || (moving.slot === 'gauge-ring' && p.slot === 'gauge-tube')) continue; // the ring goes round the tube
@@ -555,9 +557,18 @@ describe('PL-22 PL-23 the tank tells its state', () => {
     const at = (fraction: number) => inPlant(plantTank(fraction, flowing('digital', 0, 0, fraction)), 'digital');
     const lifted = (pieces: Piece[]) => ['low', 'high'].map((id) => rotate(turnOf(slot(pieces, `level-float-${id}`)), [1, 0, 0])[1] > -0.1);
     const lamps = (pieces: Piece[]) => ['low', 'high'].map((id) => slot(pieces, `level-lamp-${id}`).role);
-    expect([lifted(at(0.1)), lamps(at(0.1))]).toEqual([[false, false], ['lamp', 'lampOff']]);
-    expect([lifted(at(0.5)), lamps(at(0.5))]).toEqual([[true, false], ['lampOff', 'lampOff']]);
-    expect([lifted(at(0.9)), lamps(at(0.9))]).toEqual([[true, true], ['lampOff', 'lamp']]);
+    expect([lifted(at(0.1)), lamps(at(0.1))]).toEqual([
+      [false, false],
+      ['lamp', 'lampOff'],
+    ]);
+    expect([lifted(at(0.5)), lamps(at(0.5))]).toEqual([
+      [true, false],
+      ['lampOff', 'lampOff'],
+    ]);
+    expect([lifted(at(0.9)), lamps(at(0.9))]).toEqual([
+      [true, true],
+      ['lampOff', 'lamp'],
+    ]);
     const pieces = inPlant(plantTank(), 'digital', undefined, { lowFraction: 0.3, highFraction: 0.9 });
     const vessel = slot(pieces, 'vessel');
     const up = (id: string) => (slot(pieces, `level-head-${id}`).at[1] - bottom(vessel)) / (top(vessel) - bottom(vessel));
@@ -639,9 +650,8 @@ describe('PL-22 PL-23 the tank tells its state', () => {
     };
     for (const variant of VARIANTS) {
       const view = plantTank(0.5, flowing(variant, 1, 1));
-      const before = cost(variant === 'digital' ? digital(view) : numeric(view), /^$/);
-      const after = cost(inPlant(view, variant), /-bar$|^gauge-ring$|^(transmitter|inlet-meter|outlet-meter)-digit-|^level-(float|lamp)|-lamp$/);
-      console.log(`${variant}: before ${JSON.stringify(before)}, after ${JSON.stringify(after)}`);
+      const alone = /-bar$|^gauge-ring$|^(transmitter|inlet-meter|outlet-meter)-digit-|^level-(float|lamp)|-lamp$/; // what moves or changes
+      const after = cost(inPlant(view, variant), alone);
       expect(after.triangles).toBeLessThan(16_000);
       expect(after.draws + after.inShadow).toBeLessThan(80);
     }
