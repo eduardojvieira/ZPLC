@@ -57,7 +57,7 @@ import InstanceMonitor from './InstanceMonitor';
 import { useMonitor } from '../../monitoring/useMonitor';
 import type { Reading, SignalFlags } from '../../monitoring/elementStates';
 import { pinFlagsOf, pinValuesOf } from './pinState';
-import { useProjectBlocks, useProjectGlobals } from '../useProjectBlocks';
+import { openProjectFiles, useProjectBlocks, useProjectGlobals } from '../useProjectBlocks';
 import { addDeclaration } from '../../models/declarations';
 import { togglePane } from '../declare/paneState';
 import { fbdCanvasCommands, fbdInputMenuItems } from './keyboard';
@@ -462,7 +462,10 @@ function FBDEditorInner({
   );
 
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const commands = useMemo(() => fbdCanvasCommands(model, projectBlocks, projectGlobals), [model, projectBlocks, projectGlobals]);
+  const commands = useMemo(
+    () => fbdCanvasCommands(model, projectBlocks, projectGlobals, openProjectFiles),
+    [model, projectBlocks, projectGlobals],
+  );
   const reveal = useCallback(
     (id: string) => {
       const node = getInternalNode(id);

@@ -8,7 +8,7 @@ import { useMemo } from 'react';
 import type { LDElement, LDModel } from '../../models/ld';
 import type { ProjectBlock } from '../../models/projectBlocks';
 import { declarationOf, declareItems } from '../declare/offer';
-import { useProjectGlobals } from '../useProjectBlocks';
+import { openProjectFiles, useProjectGlobals } from '../useProjectBlocks';
 import { actionsOf, keysText } from '../keymap';
 import SearchList from '../SearchList';
 import { freeTextOf, type PickerItem } from '../picker';
@@ -74,7 +74,7 @@ export default function LDPrompts({ ask, model, element, projectBlocks, onInsert
       freeTextLabel={(text) => t('editors.ld.useUndeclared', { text })}
       placeholder={t('editors.ld.searchSymbols')}
       emptyText={choices.free ? t('editors.ld.noSymbol') : t('editors.ld.noVariable')}
-      declare={(text) => declareItems({ language: 'LD', model }, globals, choices.declare, text)}
+      declare={(text) => declareItems({ language: 'LD', model }, globals, choices.declare, text, openProjectFiles())}
       onChoose={(item) => {
         const declared = declarationOf(item);
         if (declared) onBind(declared.name, declared.type);

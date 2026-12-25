@@ -10,6 +10,7 @@
 
 import type { Edge, Node } from '@xyflow/react';
 import type { SFCModel } from '../../models/sfc';
+import type { ProjectSourceFile } from '../../models/projectBlocks';
 import type { ProjectGlobal } from '../../models/projectGlobals';
 import { declareItems } from '../declare/offer';
 import { SFC_PALETTE } from '../../models/sfcSupport';
@@ -460,11 +461,16 @@ function drawWire(state: SFCState, wire: string): SFCOutcome {
 }
 
 /** What the canvas keyboard hook needs of the sequential function chart editor: the commands over its document, and its questions. */
-export function sfcCanvasCommands(model: SFCModel, globals: readonly ProjectGlobal[] = []): CanvasCommands<SFCArgument> {
+export function sfcCanvasCommands(
+  model: SFCModel,
+  globals: readonly ProjectGlobal[],
+  /** The files of the open project when they are asked for: a new name is judged with them. */
+  project: () => readonly ProjectSourceFile[],
+): CanvasCommands<SFCArgument> {
   return {
     editor: 'sfc',
     run: (nodes, edges, command, argument) => runSFCCommand(model, { nodes, edges }, command, argument, globals),
-    declareItems: (types, text) => declareItems({ language: 'SFC', model }, globals, types, text),
+    declareItems: (types, text) => declareItems({ language: 'SFC', model }, globals, types, text, project()),
     palette: paletteChoices,
     paletteTitle: t('sfc.paletteTitle'),
     palettePlaceholder: t('sfc.palettePlaceholder'),

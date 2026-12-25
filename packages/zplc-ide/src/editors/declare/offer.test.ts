@@ -37,7 +37,7 @@ describe('LNG-032 a name nobody declared is declared from the picker', () => {
       { id: 'StartPB', label: 'StartPB' },
       { id: 'AutoStart', label: 'AutoStart' },
     ];
-    const declare = (text: string) => declareItems({ language: 'LD', model }, globals, ['BOOL'], text);
+    const declare = (text: string) => declareItems({ language: 'LD', model }, globals, ['BOOL'], text, []);
     const labels = (query: string) => visibleItems(items, query, { allowFreeText: true, declare }).map((item) => item.label);
     expect(labels('Motor')).toEqual(['Declare Motor as BOOL', expect.stringContaining('Motor')]);
     expect(labels('Start').slice(0, 3)).toEqual(['StartPB', 'Declare Start as BOOL', 'AutoStart']);
@@ -89,7 +89,7 @@ describe('LNG-032 a name nobody declared is declared from the picker', () => {
     const bound = runFBDCommand(model, { nodes, edges }, 'bindVariable', { name: 'Wait', declare: 'TIME' });
     expect(bound.declare).toEqual({ name: 'Wait', type: 'TIME' });
     expect(bound.nodes[0]!.data).toMatchObject({ variableName: 'Wait', dataType: 'TIME' });
-    expect(fbdCanvasCommands(model, []).declareItems(['TIME'], 'Wait')).toHaveLength(1);
+    expect(fbdCanvasCommands(model, [], [], () => []).declareItems(['TIME'], 'Wait')).toHaveLength(1);
   });
 
   it('SFC: a condition declares a BOOL', () => {
@@ -100,7 +100,7 @@ describe('LNG-032 a name nobody declared is declared from the picker', () => {
     expect(bound.declare).toEqual({ name: 'Go', type: 'BOOL' });
     expect(bound.nodes[0]!.data.condition).toBe('Go');
     // a step of the chart has that name already
-    expect(sfcCanvasCommands(model).declareItems(['BOOL'], 'Init')).toEqual([]);
+    expect(sfcCanvasCommands(model, [], () => []).declareItems(['BOOL'], 'Init')).toEqual([]);
   });
 });
 

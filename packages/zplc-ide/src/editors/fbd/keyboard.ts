@@ -14,7 +14,7 @@ import { getDefaultPorts, type FBDModel, type FBDPort } from '../../models/fbd';
 import { stdFunction } from '../../catalog/stdFunctions';
 import { judgeConnection } from '../../models/pinTypes';
 import { fbdNeedsInstance } from '../../transpiler/fbdToST';
-import { findProjectBlock, projectPalette, type ProjectBlock } from '../../models/projectBlocks';
+import { findProjectBlock, projectPalette, type ProjectBlock, type ProjectSourceFile } from '../../models/projectBlocks';
 import type { ProjectGlobal } from '../../models/projectGlobals';
 import { FBD_VALUE_BLOCKS, blockGroupLabel, fbdPaletteCategories } from './palette';
 import { connectBlocks, edgesToConnections, nodesToBlocks } from './graphModel';
@@ -704,12 +704,14 @@ function drawWire(model: FBDModel, state: FBDState, wire: string, projectBlocks?
 export function fbdCanvasCommands(
   model: FBDModel,
   projectBlocks: readonly ProjectBlock[],
-  globals: readonly ProjectGlobal[] = [],
+  globals: readonly ProjectGlobal[],
+  /** The files of the open project when they are asked for: a new name is judged with them. */
+  project: () => readonly ProjectSourceFile[],
 ): CanvasCommands<FBDArgument> {
   return {
     editor: 'fbd',
     run: (nodes, edges, command, argument) => runFBDCommand(model, { nodes, edges }, command, argument, projectBlocks, globals),
-    declareItems: (types, text) => declareItems({ language: 'FBD', model }, globals, types, text),
+    declareItems: (types, text) => declareItems({ language: 'FBD', model }, globals, types, text, project()),
     palette: () => paletteChoices(projectBlocks),
     paletteTitle: t('fbd.paletteTitle'),
     palettePlaceholder: t('fbd.palettePlaceholder'),

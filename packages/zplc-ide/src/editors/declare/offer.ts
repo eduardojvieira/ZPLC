@@ -5,18 +5,20 @@ import { findProjectGlobal, type ProjectGlobal } from '../../models/projectGloba
 import { t } from '../../i18n';
 import type { ProjectSourceFile } from '../../models/projectBlocks';
 import type { PickerItem } from '../picker';
-import { openProjectFiles } from '../useProjectBlocks';
 import { declarationRefusal } from './rules';
 
 const PREFIX = 'declare:';
 
-/** One item for each type the build accepts the name with; none for a name that is taken, or that is no name. */
+/**
+ * One item for each type the build accepts the name with; none for a name that is taken, or that is no name. `project` are the files
+ * of the open project: a name they use for something else is not offered.
+ */
 export function declareItems(
   document: VisualDocument,
   globals: readonly ProjectGlobal[],
   types: readonly string[],
   text: string,
-  project: readonly ProjectSourceFile[] = openProjectFiles(),
+  project: readonly ProjectSourceFile[],
 ): PickerItem[] {
   if (declarationNamed(document.model, text) || findProjectGlobal(globals, text)) return [];
   return types

@@ -58,7 +58,7 @@ import {
 } from './debugInfo';
 import { selectOnly } from '../graphNav';
 import { useCanvasKeyboard } from '../useCanvasKeyboard';
-import { useProjectGlobals } from '../useProjectBlocks';
+import { openProjectFiles, useProjectGlobals } from '../useProjectBlocks';
 import { addDeclaration } from '../../models/declarations';
 import { togglePane } from '../declare/paneState';
 import { appliedNodeChanges, edgeChangesCommit, nodeChangesCommit } from '../gesture';
@@ -553,7 +553,7 @@ function SFCEditorInner({
     [breakpoints, commitGraph, debugActive, elementOfNode, fitView, model, readOnly, stepDebugInfo, transitionDebugInfo],
   );
 
-  const commands = useMemo(() => sfcCanvasCommands(model, projectGlobals), [model, projectGlobals]);
+  const commands = useMemo(() => sfcCanvasCommands(model, projectGlobals, openProjectFiles), [model, projectGlobals]);
   const reveal = useCallback(
     (id: string) => {
       const node = getInternalNode(id);
