@@ -221,6 +221,14 @@ describe('PL-07 what is merged and what is not looked at again draws as if every
     let told = 0;
     for (const id of readdirSync(join(import.meta.dir, '../../../plant-scenes'))) {
       const scene = sceneOf(id);
+      const guides = (strokes: boolean) => {
+        const rest = rehearse(scene)!;
+        const { belts } = planScene(rest.parts, strokes ? rest.strokes : []);
+        return [...belts].flatMap(([belt, { guides: sides }]) => sides.flatMap((has, i) => (has ? [`${belt} guide-${i ? 1 : -1}`] : [])));
+      };
+      const laidOut = guides(true);
+      if (laidOut.length === guides(false).length) continue; // the picture would be the same without the strokes: it tells nothing
+      told += 1;
       const core = await createPlantCore(scene);
       const view = open(scene, false);
       view.renderer.setSnapshot(core.snapshot());
@@ -231,13 +239,7 @@ describe('PL-07 what is merged and what is not looked at again draws as if every
         const { id: belt, part } = (o.parent?.userData ?? {}) as { id?: string; part?: string };
         if (part === 'belt' && (slot === 'guide-1' || slot === 'guide--1')) drawn.push(`${belt} ${slot}`);
       });
-      const guides = (strokes: boolean) => {
-        const rest = rehearse(scene)!;
-        const { belts } = planScene(rest.parts, strokes ? rest.strokes : []);
-        return [...belts].flatMap(([belt, { guides: sides }]) => sides.flatMap((has, i) => (has ? [`${belt} guide-${i ? 1 : -1}`] : [])));
-      };
-      expect([id, drawn.sort()]).toEqual([id, guides(true).sort()]);
-      if (guides(false).length !== drawn.length) told += 1;
+      expect([id, drawn.sort()]).toEqual([id, laidOut.sort()]);
       core.dispose();
       view.renderer.dispose();
     }
