@@ -183,7 +183,7 @@ export default {
         'La aplicación está firmada solo ad hoc, así que macOS pregunta la primera vez que la abre: elija Done y luego Open Anyway en ' +
         'System Settings, Privacy & Security.',
       linux:
-        'El .deb y el .rpm traen las bibliotecas que ZPLC necesita y la regla de los puertos serie de tres placas: Raspberry Pi Pico, ' +
+        'El .deb y el .rpm traen las bibliotecas que ZPLC necesita y la regla de los puertos serie de Raspberry Pi Pico, ' +
         'RP2040-Zero y ESP32-S3-DevKitC-1. Use el AppImage solo cuando ningún paquete sirva en su distribución.',
     },
     firstLaunch: { windows: 'Primer inicio en Windows', macos: 'Primer inicio en macOS', linux: 'Instalar en Linux' },

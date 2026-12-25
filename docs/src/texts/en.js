@@ -175,7 +175,7 @@ export default {
         'The app is signed only ad hoc, so macOS asks the first time you open it: choose Done, then Open Anyway in System Settings, ' +
         'Privacy & Security.',
       linux:
-        'The .deb and the .rpm bring the libraries ZPLC needs and the rule for the serial ports of three boards: Raspberry Pi Pico, ' +
+        'The .deb and the .rpm bring the libraries ZPLC needs and the rule for the serial ports of the Raspberry Pi Pico, ' +
         'RP2040-Zero and ESP32-S3-DevKitC-1. Use the AppImage only when neither fits your distribution.',
     },
     firstLaunch: { windows: 'First launch on Windows', macos: 'First launch on macOS', linux: 'Installing on Linux' },
