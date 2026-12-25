@@ -99,6 +99,12 @@ typedef struct {
 } zplc_force_entry_t;
 
 static zplc_force_entry_t force_entries[ZPLC_FORCE_MAX_ENTRIES];
+static uint8_t force_active_count; /* the active entries: 0 is the one test a load or a store costs with no force */
+
+static void force_table_clear(void) {
+  memset(force_entries, 0, sizeof(force_entries));
+  force_active_count = 0U;
+}
 
 /* ============================================================================
  * Internal Helper Macros
@@ -295,6 +301,26 @@ static int force_hold_byte(uint16_t addr, uint8_t value) {
   return 0;
 }
 
+/* The value the bytes would hold with no force: `value` was read from the memory, and a held byte of it gives way to what the
+ * program last gave that byte. */
+static uint32_t force_program_value(uint32_t addr, uint32_t value, uint32_t size) {
+  uint32_t index;
+  uint32_t byte;
+
+  for (index = 0U; index < ZPLC_FORCE_MAX_ENTRIES; index++) {
+    const zplc_force_entry_t *entry = &force_entries[index];
+
+    for (byte = 0U; byte < size && entry->active != 0U; byte++) {
+      const uint32_t at = addr + byte;
+
+      if (at >= entry->addr && at < (uint32_t)entry->addr + entry->size) {
+        value = (value & ~((uint32_t)0xFFU << (8U * byte))) | ((uint32_t)entry->program[at - entry->addr] << (8U * byte));
+      }
+    }
+  }
+  return value;
+}
+
 static int raw_write_bytes(uint16_t addr, const uint8_t *bytes, uint16_t size) {
   uint8_t *ptr;
 
@@ -339,6 +365,10 @@ static int mem_write_bytes(uint32_t addr, const uint8_t *bytes, uint8_t size) {
     return ZPLC_VM_OUT_OF_BOUNDS;
   }
 
+  if (force_active_count == 0U) {
+    memcpy(ptr, bytes, size);
+    return ZPLC_VM_OK;
+  }
   for (uint8_t i = 0; i < size; i++) {
     if (force_hold_byte((uint16_t)(addr + i), bytes[i])) { /* addr + i < 0x5000 */
       continue;
@@ -452,7 +482,7 @@ int zplc_mem_init(void) {
   memset(mem_work, 0, sizeof(mem_work));
   memset(mem_retain, 0, sizeof(mem_retain));
   memset(mem_code, 0, sizeof(mem_code));
-  memset(force_entries, 0, sizeof(force_entries));
+  force_table_clear();
   code_size = 0;
   declared_safe_entries = 0U;
   return 0;
@@ -605,6 +635,7 @@ int zplc_force_set_bytes(uint16_t addr, const uint8_t *bytes, uint16_t size) {
   }
 
   force_entries[free_index].active = 1U;
+  force_active_count++;
   force_entries[free_index].addr = addr;
   force_entries[free_index].size = size;
   memcpy(force_entries[free_index].bytes, bytes, size);
@@ -616,6 +647,7 @@ int zplc_force_set_bytes(uint16_t addr, const uint8_t *bytes, uint16_t size) {
 static void force_release(zplc_force_entry_t *entry) {
   if (entry->active) {
     (void)raw_write_bytes(entry->addr, entry->program, entry->size);
+    force_active_count--;
   }
   memset(entry, 0, sizeof(*entry));
 }
@@ -1331,6 +1363,106 @@ uint16_t zplc_vm_get_pc(const zplc_vm_t *vm) {
  * @param vm Pointer to VM instance
  * @return VM error code (ZPLC_VM_OK if successful)
  */
+/* ============================================================================
+ * Bit writes under a force (COM-020)
+ * ============================================================================
+ *
+ * The code writes one bit of a byte, a word or a double word by loading it, changing the bit and storing it. On a held location
+ * the load would bring the forced bits, the store would hand them over as the program's own, and an output that no program
+ * writes would keep the forced value after the release. So a load whose value only goes back to the same place, with bits set
+ * or cleared by a constant, gets the value the program has there, and the store computes what it computes with no force.
+ *
+ * The forms are those of emitStore() and emitBitAssignment() of the compiler (packages/zplc-compiler/src/compiler/codegen.ts),
+ * which are the same since 2.0.0; forceBitWrites.test.ts fails when one of them is not recognised here:
+ *
+ *   LOADn a  [EXTn]  PUSHm c  AND|OR|XOR  STOREn a          w.3 := x, and OutByte := OutByte AND 16#FE written by hand
+ *   LOAD8 a  PUSH8 c  AND  OR  STORE8 a                      a BOOL at %Q0.1: the new bit is under the byte
+ *   LOADIn  [EXTn]  PUSHm c  AND|OR|XOR  STOREIn             through an address; the same address is under the loaded one
+ *   LOAD64 a, or two LOADI32  <pair of words>                the 64-bit types
+ *
+ * Any other load reads the forced value, so a program that computes with it (a seal-in, Motor := Motor OR Start) writes what it
+ * computed, and that is the program's value at the release.
+ *
+ * Nothing jumps out of a form, so the load that starts it always ends in its store. A jump into the middle of one does not pass
+ * by the load, and changes nothing. The code past the end of the task reads as zeros, which are no form.
+ */
+#define FORM_BYTES 32U
+
+/* PUSH32 low, PUSH32 high, ROT, op, ROT, ROT, op, SWAP: an operation of a 64-bit value with a constant. */
+#define PAIR_BYTES 16U
+static int form_is_pair(const uint8_t *form) {
+  return form[0] == OP_PUSH32 && form[5] == OP_PUSH32 && form[10] == OP_ROT &&
+         (form[11] == OP_AND || form[11] == OP_OR || form[11] == OP_XOR) && form[12] == OP_ROT && form[13] == OP_ROT &&
+         form[14] == form[11] && form[15] == OP_SWAP;
+}
+
+/* The end of a 64-bit bit write through an address: PICK 2, PUSH8 4, ADD, SWAP, STOREI32, STOREI32. */
+static int form_stores_pair(const uint8_t *form) {
+  static const uint8_t stores[] = {OP_PICK, 2U, OP_PUSH8, 4U, OP_ADD, OP_SWAP, OP_STOREI32, OP_STOREI32};
+
+  return memcmp(form, stores, sizeof(stores)) == 0;
+}
+
+/* Whether the load at vm->pc, of `size` bytes at `addr`, starts a bit write of that same place. An indirect load has taken its
+ * address from the stack, and has pushed nothing yet. */
+static int load_starts_bit_write(const zplc_vm_t *vm, uint32_t addr, uint32_t size, int indirect) {
+  const uint32_t from = (uint32_t)vm->pc + (indirect ? 1U : 3U);
+  uint8_t form[FORM_BYTES];
+  uint32_t left;
+  uint32_t at = 0U;
+  uint8_t store;
+
+  if (from >= vm->code_size) {
+    return 0;
+  }
+  left = vm->code_size - from;
+  memset(form, 0, sizeof(form));
+  memcpy(form, vm->code + from, left < FORM_BYTES ? left : FORM_BYTES);
+
+  if (size == 8U) {
+    return form_is_pair(form) && form[PAIR_BYTES] == OP_STORE64 && (uint32_t)READ_U16(form, PAIR_BYTES + 1U) == addr;
+  }
+  if (indirect && size == 4U && form[0] == OP_SWAP) { /* the low word of 64 bits: the high one is loaded next */
+    static const uint8_t next[] = {OP_SWAP, OP_PUSH8, 4U, OP_ADD, OP_LOADI32};
+
+    return vm->sp >= 2U && vm->stack[vm->sp - 1U] == addr && vm->stack[vm->sp - 2U] == addr && memcmp(form, next, sizeof(next)) == 0 &&
+           form_is_pair(form + sizeof(next)) && form_stores_pair(form + sizeof(next) + PAIR_BYTES);
+  }
+  if (indirect && size == 4U && form_is_pair(form)) { /* the high word: under it are the low one and the address */
+    return vm->sp >= 2U && vm->stack[vm->sp - 2U] == addr - 4U && form_stores_pair(form + PAIR_BYTES);
+  }
+
+  if (form[at] == OP_EXT8 || form[at] == OP_EXT16) {
+    at++;
+  }
+  if (form[at] != OP_PUSH8 && form[at] != OP_PUSH16 && form[at] != OP_PUSH32) {
+    return 0;
+  }
+  at += 1U + zplc_opcode_operand_size(form[at]);
+  if (form[at] != OP_AND && form[at] != OP_OR && form[at] != OP_XOR) {
+    return 0;
+  }
+  if (!indirect && size == 1U && form[at] == OP_AND && form[at + 1U] == OP_OR) {
+    at++;
+  }
+  at++;
+  if (indirect) {
+    store = size == 1U ? OP_STOREI8 : (size == 2U ? OP_STOREI16 : OP_STOREI32);
+    return form[at] == store && vm->sp >= 1U && vm->stack[vm->sp - 1U] == addr;
+  }
+  store = size == 1U ? OP_STORE8 : (size == 2U ? OP_STORE16 : OP_STORE32);
+  return form[at] == store && (uint32_t)READ_U16(form, at + 1U) == addr;
+}
+
+/* The value a load gives: what it read, except that a bit write of a held place gets what the program has there. `offset` is
+ * where the word lies in the `size` bytes that the instruction loads. */
+static uint32_t loaded_value(const zplc_vm_t *vm, uint32_t addr, uint32_t value, uint32_t size, uint32_t offset, int indirect) {
+  if (force_active_count == 0U || !load_starts_bit_write(vm, addr, size, indirect)) {
+    return value;
+  }
+  return force_program_value(addr + offset, value, size == 8U ? 4U : size);
+}
+
 int zplc_vm_step(zplc_vm_t *vm) {
   uint8_t opcode;
   uint8_t operand8;
@@ -1477,13 +1609,16 @@ int zplc_vm_step(zplc_vm_t *vm) {
     a = VM_POP(vm); /* address */
     {
       uint8_t val8;
+      uint32_t value;
+
       mem_result = mem_read8(a, &val8);
       if (mem_result != ZPLC_VM_OK) {
         vm->error = (uint8_t)mem_result;
         vm->halted = 1;
         return mem_result;
       }
-      VM_PUSH(vm, (uint32_t)val8);
+      value = loaded_value(vm, a, val8, 1U, 0U, 1);
+      VM_PUSH(vm, value);
     }
     vm->pc++;
     break;
@@ -1494,13 +1629,16 @@ int zplc_vm_step(zplc_vm_t *vm) {
     a = VM_POP(vm); /* address */
     {
       uint32_t val32;
+      uint32_t value;
+
       mem_result = mem_read32(a, &val32);
       if (mem_result != ZPLC_VM_OK) {
         vm->error = (uint8_t)mem_result;
         vm->halted = 1;
         return mem_result;
       }
-      VM_PUSH(vm, val32);
+      value = loaded_value(vm, a, val32, 4U, 0U, 1);
+      VM_PUSH(vm, value);
     }
     vm->pc++;
     break;
@@ -1539,13 +1677,16 @@ int zplc_vm_step(zplc_vm_t *vm) {
     a = VM_POP(vm); /* address */
     {
       uint16_t val16;
+      uint32_t value;
+
       mem_result = mem_read16(a, &val16);
       if (mem_result != ZPLC_VM_OK) {
         vm->error = (uint8_t)mem_result;
         vm->halted = 1;
         return mem_result;
       }
-      VM_PUSH(vm, (uint32_t)val16);
+      value = loaded_value(vm, a, val16, 2U, 0U, 1);
+      VM_PUSH(vm, value);
     }
     vm->pc++;
     break;
@@ -2203,13 +2344,16 @@ int zplc_vm_step(zplc_vm_t *vm) {
     operand16 = READ_U16(code, vm->pc + 1);
     {
       uint8_t val8;
+      uint32_t value;
+
       mem_result = mem_read8(operand16, &val8);
       if (mem_result != ZPLC_VM_OK) {
         vm->error = (uint8_t)mem_result;
         vm->halted = 1;
         return mem_result;
       }
-      VM_PUSH(vm, (uint32_t)val8);
+      value = loaded_value(vm, operand16, val8, 1U, 0U, 0);
+      VM_PUSH(vm, value);
     }
     vm->pc += 3;
     break;
@@ -2219,13 +2363,16 @@ int zplc_vm_step(zplc_vm_t *vm) {
     operand16 = READ_U16(code, vm->pc + 1);
     {
       uint16_t val16;
+      uint32_t value;
+
       mem_result = mem_read16(operand16, &val16);
       if (mem_result != ZPLC_VM_OK) {
         vm->error = (uint8_t)mem_result;
         vm->halted = 1;
         return mem_result;
       }
-      VM_PUSH(vm, (uint32_t)val16);
+      value = loaded_value(vm, operand16, val16, 2U, 0U, 0);
+      VM_PUSH(vm, value);
     }
     vm->pc += 3;
     break;
@@ -2235,13 +2382,16 @@ int zplc_vm_step(zplc_vm_t *vm) {
     operand16 = READ_U16(code, vm->pc + 1);
     {
       uint32_t val32;
+      uint32_t value;
+
       mem_result = mem_read32(operand16, &val32);
       if (mem_result != ZPLC_VM_OK) {
         vm->error = (uint8_t)mem_result;
         vm->halted = 1;
         return mem_result;
       }
-      VM_PUSH(vm, val32);
+      value = loaded_value(vm, operand16, val32, 4U, 0U, 0);
+      VM_PUSH(vm, value);
     }
     vm->pc += 3;
     break;
@@ -2251,12 +2401,15 @@ int zplc_vm_step(zplc_vm_t *vm) {
     operand16 = READ_U16(code, vm->pc + 1);
     {
       uint32_t low, high;
+
       mem_result = mem_read64(operand16, &low, &high);
       if (mem_result != ZPLC_VM_OK) {
         vm->error = (uint8_t)mem_result;
         vm->halted = 1;
         return mem_result;
       }
+      low = loaded_value(vm, operand16, low, 8U, 0U, 0);
+      high = loaded_value(vm, operand16, high, 8U, 4U, 0);
       VM_PUSH(vm, low);
       VM_PUSH(vm, high);
     }
@@ -2918,14 +3071,14 @@ void zplc_core_cold_start(void) {
   memset(mem_opi, 0, sizeof(mem_opi));
   memset(mem_work, 0, sizeof(mem_work));
   memset(mem_retain, 0, sizeof(mem_retain));
-  memset(force_entries, 0, sizeof(force_entries));
+  force_table_clear();
 }
 
 void zplc_core_warm_start(void) {
   memset(mem_ipi, 0, sizeof(mem_ipi));
   memset(mem_opi, 0, sizeof(mem_opi));
   memset(mem_work, 0, sizeof(mem_work));
-  memset(force_entries, 0, sizeof(force_entries));
+  force_table_clear();
 }
 
 int zplc_core_shutdown(void) {
