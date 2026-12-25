@@ -75,6 +75,23 @@ const declaring = (language: 'LD' | 'FBD' | 'SFC', one: Json, section = 'local')
     }[language],
     variables: { local: [], inputs: [], outputs: [], [section]: [one] },
   });
+/** What the build says of a chart with this action and this condition. */
+function chartSays(body: string, condition: string): string {
+  const chart = JSON.parse(declaring('SFC', { name: 'Motor', type: 'BOOL' })) as Record<string, Json[]>;
+  const model = {
+    ...chart,
+    variables: { local: [variable('Motor', 'BOOL'), variable('Label', 'STRING')], inputs: [], outputs: [] },
+    steps: [{ ...chart.steps![0], actions: [{ qualifier: 'N', actionName: 'a1' }] }],
+    actions: [{ id: 'a1', name: 'a1', type: 'ST', body }],
+    transitions: [{ id: 't1', fromStep: 's', toStep: 's', condition }],
+  };
+  try {
+    compileSingleFileWithTask(JSON.stringify(model), 'SFC', { sourceRef: 'main.sfc.json' });
+  } catch (error) {
+    return (error as { detail: string }).detail;
+  }
+  return '';
+}
 const variables = (language: 'LD' | 'FBD' | 'SFC', one: Json, section?: string) =>
   transpileToST(declaring(language, one, section), language).errors;
 const twice = (language: 'LD' | 'SFC', ...names: string[]) => {
@@ -174,6 +191,26 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
     ["El VAR_OUTPUT 'rest' de la FUNCTION F", 'use un FUNCTION_BLOCK'],
   ],
   // the first typing errors
+  'compiler.oneExpression': [
+    () => chartSays('Motor := TRUE;', 'Motor Motor'),
+    ["No se esperaba 'Motor' después de la condición", 'un operador, como AND u OR'],
+  ],
+  'compiler.expectedMember': [() => real('q := s.;'), ["Falta el nombre de un miembro después del punto, antes de ';'"]],
+  'compiler.expectedAddress': [() => declared('Lamp AT : BOOL;'), ["Falta la dirección después de AT, por ejemplo %IX0.0, antes de ':'"]],
+  'compiler.expectedBase': [
+    () => file('FUNCTION_BLOCK F EXTENDS\nVAR\n n : INT;\nEND_VAR\nEND_FUNCTION_BLOCK\n'),
+    ["Falta el nombre de un FUNCTION_BLOCK después de EXTENDS, antes de 'VAR'"],
+  ],
+  'compiler.expectedBounds': [() => declared('A : ARRAY[1] OF INT;'), ["Falta .. entre los límites del ARRAY, antes de ']'"]],
+  'compiler.expectedCounter': [
+    () => real('FOR 1 TO 2 DO n := 1; END_FOR;'),
+    ["Falta la variable que cuenta las vueltas del FOR, antes de '1'"],
+  ],
+  'compiler.expectedMethod': [
+    () => file('INTERFACE I\nVAR\nEND_VAR\nEND_INTERFACE\n'),
+    ["Una INTERFACE solo contiene métodos: falta METHOD antes de 'VAR'"],
+  ],
+  'compiler.expectedTagEnd': [() => declared('A : INT {publish;'), ["Falta }, que cierra la etiqueta, antes de ';'"]],
   'compiler.expectedAfter': [() => real('n := 5'), ["Falta ; antes de 'END_PROGRAM'"]],
   'compiler.expected': [() => file('PROGRAM P\n'), ['Falta END_PROGRAM antes del final del archivo']],
   'compiler.expectedCloser': [() => real('IF b THEN n := 1;'), ["Falta END_IF, que cierra el IF de la línea 5, antes de 'END_PROGRAM'"]],
@@ -720,22 +757,8 @@ describe('the messages of the compiler in the language of the interface', () => 
   });
 
   it('an action or a condition that ends too soon: the build says that the text ends there, in both languages', () => {
-    const chart = JSON.parse(declaring('SFC', { name: 'Motor', type: 'BOOL' })) as Record<string, Json[]>;
-    const said = (body: string, condition: string) => {
-      const model = {
-        ...chart,
-        steps: [{ ...chart.steps![0], actions: [{ qualifier: 'N', actionName: 'a1' }] }],
-        actions: [{ id: 'a1', name: 'a1', type: 'ST', body }],
-        transitions: [{ id: 't1', fromStep: 's', toStep: 's', condition }],
-      };
-      try {
-        compileSingleFileWithTask(JSON.stringify(model), 'SFC', { sourceRef: 'main.sfc.json' });
-      } catch (error) {
-        const { detail } = error as { detail: string };
-        return [detail, compilerMessageText(detail, 'es')].map((text) => text.replace(/ \([^()]*\)$/, ''));
-      }
-      return [];
-    };
+    const said = (body: string, condition: string) =>
+      [chartSays(body, condition), compilerMessageText(chartSays(body, condition), 'es')].map((text) => text.replace(/ \([^()]*\)$/, ''));
     expect(said('Motor', 'TRUE')).toEqual([
       "SFC action 'a1' body: Expected := after assignment target, got the end of the text",
       "Instrucciones de la acción 'a1': Falta := después del nombre y se encontró el final del texto: " +
@@ -748,6 +771,20 @@ describe('the messages of the compiler in the language of the interface', () => 
     ]);
     // the parenthesis is the one of the person here
     expect(said('Motor := TRUE;', '(Motor AND )')[0]).toBe("SFC transition 't1' condition: Expected expression, got ')'");
+  });
+
+  it('a condition of more than one expression: the parenthesis that the translation closes is not asked of the person', () => {
+    const said = (condition: string) =>
+      chartSays('Motor := TRUE;', condition).replace(/^SFC transition 't1' condition: | \([^()]*\)$/g, '');
+    const unexpected = (found: string) =>
+      `Unexpected '${found}' after the condition: it is one expression, so join its parts with an operator, such as AND or OR`;
+    expect(said('Motor Motor')).toBe(unexpected('Motor'));
+    expect(said('(Motor) 5')).toBe(unexpected('5'));
+    expect(said("Label = ')(' Motor")).toBe(unexpected('Motor'));
+    expect(said('Motor AND\nMotor Motor')).toBe(unexpected('Motor'));
+    // the person opened this one, and did not close it before the second name
+    expect(said('(Motor Motor)')).toBe("Expected ) after expression, got 'Motor'");
+    expect(said('Motor AND\n(Motor Motor)')).toBe("Expected ) after expression, got 'Motor'");
   });
 
   it('a message with no text of its own is shown first, as it is, and the Spanish sentence of its code below', () => {
