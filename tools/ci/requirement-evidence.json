@@ -2056,6 +2056,7 @@
     {"kind":"manual","ref":"firmware/tests/app_device_link/test_app_device_link.py","partial":true,"note":"the download is proven on the engine, the native runtime and the Zephyr shell (announced CRC-32, read-back, STOP before and Run as its own request); no download is run against a board, which AGENTS.md rule 8 keeps with a person"}
   ],
   "COM-029": [
+    {"kind":"unit","ref":"packages/zplc-ide/src/runtime/firmwareAnswers.test.ts","test":"COM-029 an answer that comes after ZPLC gave up on it"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/framedSerialAdapter.native.test.ts","test":"the serial adapter on firmware that speaks only the text shell (COM-029)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/link/deviceLink.native.test.ts","test":"a hello and an identity recognise the device (COM-019, COM-029)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/link/linkParts.test.ts","test":"which firmware this is (COM-029)"},
