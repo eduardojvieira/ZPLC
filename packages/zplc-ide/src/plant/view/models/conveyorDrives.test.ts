@@ -113,6 +113,11 @@ describe('PL-10 the lift of a chain transfer', () => {
     expect(wrong).toEqual([]);
   });
 
+  it('PL-20 its two name plates hang in the open under the rails, each with a steel back and not a blank pale one', async () => {
+    const { pieces } = await drawn(chainScene, 'Chain1');
+    expect(['front', 'back'].map((side) => slot(pieces, `tag-${side}-backing`).role)).toEqual(['steel', 'steel']);
+  });
+
   it('PL-11 what is bolted to its frame stays where it is while the strands rise, and every piece keeps its shape', async () => {
     const [low, high] = [await drawn(chainScene, 'Chain1'), await drawn(chainScene, 'Chain1', { 'Chain1.lift': true }, 800)];
     for (const p of low.pieces) {

@@ -384,6 +384,7 @@ describe('the part under the pointer and the focused part (VIS-003)', () => {
   function hoverRig(of = shipped) {
     const highlights: Array<string | null> = [];
     const picks: Array<readonly [number, number]> = [];
+    const orbits: Array<readonly [number, number]> = [];
     const drawn: PlantSnapshot[] = [];
     let send: (snapshot: PlantSnapshot) => void = () => undefined;
     const fake: PlantRenderer = {
@@ -392,7 +393,7 @@ describe('the part under the pointer and the focused part (VIS-003)', () => {
       setQuality: () => undefined,
       setCameraPreset: () => undefined,
       cameraState: () => CAMERA,
-      orbit: () => undefined,
+      orbit: (dx, dy) => void orbits.push([dx, dy]),
       pan: () => undefined,
       zoom: () => undefined,
       onContext: () => () => undefined,
@@ -442,7 +443,7 @@ describe('the part under the pointer and the focused part (VIS-003)', () => {
     };
     const label = () => document.querySelector<HTMLElement>('[data-plant-part-label]');
     return {
-      ...{ highlights, picks, drawn, mount, label, written },
+      ...{ highlights, picks, orbits, drawn, mount, label, written },
       send: (snapshot: PlantSnapshot) => send(snapshot),
       /** What the plant had published before the view opened. */
       publish: (snapshot: PlantSnapshot) => void (latest = snapshot),
@@ -640,6 +641,11 @@ describe('the part under the pointer and the focused part (VIS-003)', () => {
     first.focus();
     dom.fireEvent.keyDown(first, { key: 'PageDown' });
     expect(first.scrollTop).toBeGreaterThan(150);
+    // But for the arrows: there they scroll the card, and on the view they turn the camera.
+    dom.fireEvent.keyDown(first, { key: 'ArrowDown' });
+    expect(r.orbits).toHaveLength(0);
+    dom.fireEvent.keyDown(canvas, { key: 'ArrowDown' });
+    expect(r.orbits).toHaveLength(1);
     dom.fireEvent.keyDown(first, { key: 'Enter' });
     await dom.settle();
     expect([r.label()?.dataset.plantPartLabel, document.activeElement === canvas]).toEqual(['b2', true]);
@@ -686,6 +692,7 @@ describe('the part under the pointer and the focused part (VIS-003)', () => {
     // One that fits says nothing of it, and an orbit goes on through it.
     const short = await tall(200);
     expect(short.className).toContain('pointer-events-none');
+    expect(short.hasAttribute('tabindex')).toBe(false); // nothing to do there: Tab goes past it
     expect(short.textContent).not.toContain(dom.t('plant.card.more'));
   });
 

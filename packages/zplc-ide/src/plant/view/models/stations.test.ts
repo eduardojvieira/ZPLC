@@ -886,12 +886,13 @@ describe('PL-10 the layer palletizer is a machine', () => {
     expect(jaw(all[0]!) - jaw(all[4]!)).toBeGreaterThan(0.15);
   });
 
-  it('PL-23 the front switch of the pusher is lit when the program reads squared, at every step of its stroke', async () => {
+  it('PL-23 the front switch of the pusher is lit when the program reads squared, and the rear one only at rest, at every step', async () => {
     const scene = palletizing as unknown as PlantSceneFile;
     const core = await createPlantCore(scene);
     try {
       const { parts } = core.snapshot();
       const { name } = scene.parts.find((p) => p.part === 'layer-palletizer')!;
+      const rest = parts.find((p) => p.part === 'layer-pusher')!.pose.p;
       const wrong: string[] = [];
       for (const square of [true, false]) {
         core.apply({ [`${name}.square`]: square });
@@ -899,9 +900,11 @@ describe('PL-10 the layer palletizer is a machine', () => {
           core.advance(5);
           const now = core.snapshot().parts;
           const pusher = now.find((p) => p.part === 'layer-pusher')!;
-          const lamp = partModel(pusher, contextOf(pusher, parts))!.find((p) => p.slot === 'push-lamp-front')!;
+          const pieces = partModel(pusher, contextOf(pusher, parts))!;
+          const lit = ['rear', 'front'].map((end) => pieces.find((p) => p.slot === `push-lamp-${end}`)!.role === 'lamp');
           const { squared } = now.find((p) => p.part === 'layer-palletizer')!.signals;
-          if ((lamp.role === 'lamp') !== squared) wrong.push(`${square ? 'out' : 'back'} ${ms} ms: ${lamp.role}, squared ${squared}`);
+          const told = [Math.hypot(...pusher.pose.p.map((v, i) => v - rest[i]!)) < 1e-6, squared];
+          if (lit.join() !== told.join()) wrong.push(`${square ? 'out' : 'back'} ${ms} ms: lit ${lit.join()}, told ${told.join()}`);
         }
       }
       expect(wrong).toEqual([]);
