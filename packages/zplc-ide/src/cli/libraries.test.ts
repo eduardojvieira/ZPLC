@@ -107,6 +107,70 @@ describe('a library folder of the project (CMP-046)', () => {
     );
   });
 
+  it('warns of a .gvl file, which it does not read, says where its variables go, and builds as before', async () => {
+    const files = { 'src/Main.st': PLAIN, 'src/globals.gvl': 'VAR_GLOBAL\n  SystemReady : BOOL := FALSE;\nEND_VAR\n' };
+    const root = await workspace(files);
+    const built = await compilerCompile(root);
+    expect(built.ok).toBe(true);
+    expect(built.evidence.diagnostics).toMatchObject([{ code: 'SOURCE_NOT_COMPILED', path: 'src/globals.gvl' }]);
+    expect(built.evidence.diagnostics[0]!.message).toContain("new Structured Text file of src, such as 'src/globals.st'");
+    // the artifact is the one of the same project without the file, and the file is as the person left it
+    const without = await compilerCompile(await workspace({ 'src/Main.st': PLAIN }));
+    expect(Buffer.from(built.zplcFile!).equals(Buffer.from(without.zplcFile!))).toBe(true);
+    expect(await readFile(join(root, 'src/globals.gvl'), 'utf8')).toBe(files['src/globals.gvl']);
+    // a file with an error in it, or with a name that src declares too, stops nothing
+    const broken = await compilerCompile(await workspace({ 'src/Main.st': PLAIN, 'src/G.gvl': 'VAR_GLOBAL Go : ;\n' }));
+    expect(broken.ok).toBe(true);
+    // a project that asked for no warnings gets none
+    expect((await compilerCompile(await workspace(files, { compiler: { warnings: 'none' } }))).evidence.diagnostics).toEqual([]);
+  });
+
+  it('names for the text of each .gvl file a file that is not there yet', async () => {
+    const root = await workspace(
+      {
+        'src/Main.st': PLAIN,
+        'src/main.gvl': 'x',
+        'src/globals.gvl': 'x',
+        'src/Tags.gvl': 'x',
+        'src/TAGS.st': 'VAR_GLOBAL END_VAR\n',
+        'lib/globals.gvl': 'x',
+      },
+      { libraries: ['lib'] },
+    );
+    const { diagnostics } = (await compilerCompile(root)).evidence;
+    expect(diagnostics.map(({ path, message }) => [path, /such as '([^']*)'/.exec(message)?.[1]])).toEqual([
+      ['lib/globals.gvl', 'src/globals.st'],
+      ['src/Tags.gvl', 'src/Tags_2.st'],
+      ['src/globals.gvl', 'src/globals_2.st'],
+      ['src/main.gvl', 'src/main_2.st'],
+    ]);
+  });
+
+  it('warns of the .gvl file when a task runs a program that is not there', async () => {
+    const lost = await compilerCompile(await workspace({ 'src/Other.st': PLAIN, 'src/Main.gvl': 'x' }));
+    expect(lost.evidence.diagnostics.map(({ code }) => code)).toEqual(['PROGRAM_NOT_FOUND', 'SOURCE_NOT_COMPILED']);
+  });
+
+  it('warns of the .gvl file too when the build fails for a variable that only that file declares', async () => {
+    const program = 'PROGRAM Main\nVAR lamp AT %Q0.0 : BOOL; END_VAR\n    lamp := SystemReady;\nEND_PROGRAM\n';
+    const list = 'VAR_GLOBAL\n  SystemReady : BOOL := FALSE;\nEND_VAR\n';
+    const failed = await compilerCompile(await workspace({ 'src/Main.st': program, 'src/globals.gvl': list }));
+    expect(failed.ok).toBe(false);
+    expect(failed.evidence.diagnostics.map(({ code, path }) => [code, path])).toEqual([
+      ['UNKNOWN_IDENTIFIER', 'src/Main.st'],
+      ['SOURCE_NOT_COMPILED', 'src/globals.gvl'],
+    ]);
+    // the command line calls each what it is
+    const lines: string[] = [];
+    const root = await workspace({ 'src/Main.st': program, 'src/globals.gvl': list });
+    expect(await main(['check', root], { log: (line) => lines.push(line), error: (line) => lines.push(line) })).toBe(1);
+    expect(lines.map((line) => line.split(' ').slice(0, 2).join(' '))).toEqual(['Error: src/Main.st:3:13:', "Warning: 'src/globals.gvl'"]);
+    // what the warning says to do is what makes it build
+    const moved = await compilerCompile(await workspace({ 'src/Main.st': program, 'src/globals.st': list }));
+    expect(moved.ok).toBe(true);
+    expect(moved.evidence.diagnostics).toEqual([]);
+  });
+
   it('names a program that no task runs, and a block that no program uses, as not compiled (R4-25)', async () => {
     const files = {
       'src/Main.st': PLAIN,

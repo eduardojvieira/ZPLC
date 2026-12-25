@@ -13,7 +13,7 @@ A project is a folder that you choose. This page shows how to create one and ope
 
 ## Create and open projects
 
-**New project**, on the Welcome screen and in the File menu, asks for four things: the project name, the folder it goes in, the target (the simulation on this computer, or a board of the manifest) and the language of the first program. The name starts as the name of the folder you choose, until you type another. The folder holds the project itself: ZPLC creates no folder inside it, and refuses a folder that already holds a `zplc.json`, a `.gitignore` or the first program. The new project has `src/main` in the chosen language, a global variable list, a main task that runs that program and the chosen target, and it builds without a change.
+**New project**, on the Welcome screen and in the File menu, asks for four things: the project name, the folder it goes in, the target (the simulation on this computer, or a board of the manifest) and the language of the first program. The name starts as the name of the folder you choose, until you type another. The folder holds the project itself: ZPLC creates no folder inside it, and refuses a folder that already holds a `zplc.json`, a `.gitignore`, the first program or a `src/globals.st`. The new project has `src/main` in the chosen language, `src/globals.st`, empty, for its global variables, a main task that runs that program and the chosen target, and it builds without a change.
 
 The Welcome screen also offers **Open project**, **Learn** and the bundled examples, grouped by topic and, inside a topic with several levels, by level (Beginner, Intermediate, Advanced). A project that cannot be opened is reported on the screen, next to the action, never in a system message box.
 
@@ -60,6 +60,17 @@ The build reads the Structured Text files directly in `src` and directly in each
 A library is a relative path of plain names with `/`, inside the project and listed once; `src` and `tests` are not libraries. **Library folder...** in the Declarations section adds one and writes `zplc.json`, its **x** takes it away, and the file tree marks the folder `library`. The declarations of a library appear in the Declarations list, in the **Project** group of the Function Block Diagram and Ladder palettes, and in the completion and hover of the Structured Text editor.
 
 A Structured Text file that is neither in `src` nor directly in a library folder is read by no build. ZPLC says so as the build does: the file is marked `not compiled` in the tree, the section lists its folder with a **List as library** button, and **Build** reports `SOURCE_NOT_COMPILED`. A folder inside a library is not read either; list it as a library of its own. A library folder that is renamed or deleted stays in the list, marked "not in the project", until you remove it. A project that waits for its version 1 migration cannot change its libraries until the migration is applied.
+
+### A `.gvl` file from an earlier version
+
+Up to version 2.0.1, a new project had its global variables in `src/globals.gvl`, a file that no build reads. If your project has a `.gvl` file, **Build** says so with a warning, and the project builds as before. ZPLC never changes, moves or deletes the file. A variable that only a `.gvl` file declares does not exist for your programs, and the editors do not offer it.
+
+To use its variables:
+
+1. Create a Structured Text file directly in `src` with a name that no other file has. The warning suggests one, for example `src/globals.st`.
+2. Move the text of the `.gvl` file there, with its `VAR_GLOBAL` and `END_VAR`.
+3. Select **Build**. If a name is declared twice, the build names it: keep one of the two declarations.
+4. Delete the `.gvl` file when you no longer need it. The warning ends with it.
 
 Evidence level: host. `packages/zplc-ide/src/project/libraries.test.ts` and `packages/zplc-ide/src/project/unlistedSources.test.ts` cover the rules, and journey 32 of `bun run test:journeys` lists a library in the real application and builds the project with it.
 

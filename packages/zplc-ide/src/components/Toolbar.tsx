@@ -588,6 +588,14 @@ export function Toolbar({ debugController }: ToolbarProps) {
           return { ok: false };
         }
         const canonical = presentWorkspaceCompileResult(response);
+        // a warning of a build that passes, and of one that fails: a variable that only a .gvl declares is often why
+        const sayWarnings = () => {
+          for (const { code, message, path, line, column, element } of canonical.warnings ?? []) {
+            const place = path ? { file: path, line: line ?? 1, column: column ?? 1 } : {};
+            addCompilerMessage({ type: 'warning', code, message, ...place, ...(element ? { element } : {}) });
+            addConsoleEntry({ type: 'warning', message: compilerMessageText(message, currentLocale(), code), source: 'compiler' });
+          }
+        };
         if (!canonical.ok) {
           const first = canonical.diagnostics[0];
           // the notice is short: what is wrong; Problems has the rest
@@ -629,6 +637,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
               ...(diagnostic.element ? { element: diagnostic.element } : {}),
             });
           }
+          sayWarnings();
           markCompilerMessagesChecked();
           return located === undefined ? { ok: false } : { ok: false, message: located };
         }
@@ -661,6 +670,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
           }),
           source: 'compiler',
         });
+        sayWarnings();
         markCompilerMessagesChecked();
         finishNotice({
           kind: 'build',
