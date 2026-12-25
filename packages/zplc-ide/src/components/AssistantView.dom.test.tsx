@@ -54,7 +54,7 @@ afterEach(() => {
   delete (window as unknown as { electronAPI?: unknown }).electronAPI;
   useAssistantEntry.getState().take();
   useKeptValues.setState({ session: null, values: {} });
-  useAssistantProvider.setState({ available: false });
+  useAssistantProvider.setState({ available: false, address: null });
   answers.length = 0;
   provider = HOSTED;
   status = { configured: true, enabled: true, keyStored: true, vaultAvailable: true };
@@ -358,7 +358,7 @@ describe('what was said to one provider is not sent to another (AI-18)', () => {
     await view.ask('what is a scan?');
     expect(JSON.stringify(sent[0])).not.toContain('E_OLD');
     dom.act(() => openAssistantWith(problem('E_NEW')));
-    await dom.waitFor(() => expect(view.queryByText(/E_NEW/) === null).toBe(false));
+    await dom.waitFor(() => expect(view.getByRole('group', { name: dom.t('assistant.chip.region') }).textContent).toContain('E_NEW'));
     expect(view.queryByText(dom.t('assistant.providerChanged')) === null).toBe(true);
     await view.ask('and this?');
     expect(JSON.stringify(sent[1]!.diagnostics)).toContain('E_NEW');

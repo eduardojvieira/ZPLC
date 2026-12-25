@@ -14,8 +14,9 @@ import { useKept } from '../store/useKept';
 import { useReviewDocument } from '../store/useReviewDocument';
 import { useAssistantEntry, type AttachedContext } from '../store/useAssistantEntry';
 import { presentAgentResponse } from './agent/agentResponse';
-import { addTurn, historyOf, type Turn } from './agent/conversation';
+import { addTurn, historyFor, type Turn } from './agent/conversation';
 import { presentAiProviderStatus, type AiProviderMode, type AiProviderStatusPresentation } from './aiProviderPresentation';
+import { focusFromProgram } from '../ui/logic/programFocus';
 import { sha256Text } from './candidateSources';
 import { AgentTab } from './console/AgentTab';
 import { type AgentState, type CandidateReviewState } from './ConsoleReviewPanels';
@@ -31,6 +32,13 @@ const NO_TURNS: Turn[] = [];
 const isAboutProvider = (state: AgentState): boolean => state === 'idle' || state === 'loading' || state === 'unavailable';
 /** One request at a time: until it ends, nothing else says how the Assistant is, and no other can be sent. */
 const isUnderWay = (state: AgentState): boolean => state === 'sending' || state === 'cancelling';
+
+/** The attached context, and the address of the provider it was attached for; null until that is read, which the view does as it opens. */
+type Attached = AttachedContext & { to: string | null };
+const mayGoTo = (address: string | null, chip: Attached | null): chip is Attached => chip !== null && (chip.to ?? address) === address;
+
+/** The selection in the field of a view that has just gone with the focus in it, until the end of the same update. */
+let leaving: [start: number, end: number] | null = null;
 
 export function AssistantView() {
   const { t, locale } = useT();
@@ -50,24 +58,48 @@ export function AssistantView() {
   const [mode, setMode] = useKept<AiProviderMode>('assistant.mode', 'ask');
   const [prompt, setPrompt] = useKept('assistant.prompt', '');
   const [agentState, setAgentState] = useKept<AgentState>('assistant.state', 'idle');
-  const [chip, setChip] = useKept<AttachedContext | null>('assistant.chip', null);
+  const [chip, setChip] = useKept<Attached | null>('assistant.chip', null);
   const [turns, setTurns] = useKept<Turn[]>('assistant.turns', NO_TURNS);
   const [status, setStatus] = useState<AiProviderStatusPresentation>({ kind: 'invalid' });
   const review = useReviewDocument((state) => state.review) as CandidateReviewState;
   const reviewBusy = useReviewDocument((state) => state.busy);
   const promptRef = useRef<HTMLTextAreaElement>(null);
   const pending = useAssistantEntry((state) => state.pending);
+  const address = useAssistantProvider((state) => state.address);
+  const chipGoes = mayGoTo(address, chip);
+  const said = historyFor(turns, address);
+  const providerChanged = address !== null && ((chip !== null && !chipGoes) || said.length < turns.length);
+
+  // The other sidebar takes the view in one update (UX-023): the keyboard goes with the field, at the same place of the text (UX-025).
+  useLayoutEffect(() => {
+    const field = promptRef.current;
+    if (field && leaving) {
+      focusFromProgram(field);
+      field.setSelectionRange(...leaving);
+    }
+    leaving = null;
+    return () => {
+      if (!field || document.activeElement !== field) return;
+      leaving = [field.selectionStart, field.selectionEnd];
+      queueMicrotask(() => {
+        leaving = null;
+      });
+    };
+  }, []);
 
   // A place that asked for the Assistant (AIX-003) sets its mode, prefills the request and attaches its context once, before it is drawn.
   useLayoutEffect(() => {
     if (!pending) return;
     setMode(pending.mode);
     setPrompt(pending.prompt ?? '');
-    setChip(pending.context);
+    setChip({ ...pending.context, to: useAssistantProvider.getState().address });
     setAgentState((now) => (isUnderWay(now) ? now : 'idle'));
     useAssistantEntry.getState().take();
     promptRef.current?.focus();
   }, [pending, setMode, setPrompt, setChip, setAgentState]);
+  useEffect(() => {
+    if (address !== null) setChip((now) => (now?.to === null ? { ...now, to: address } : now));
+  }, [address, chip, setChip]);
 
   /** Reads the provider's status. The view that opens reads it too, and leaves a request on its way, and its answer, as they are. */
   const readStatus = useCallback(
@@ -166,11 +198,21 @@ export function AssistantView() {
         locale,
         ...(sentFile ? { activeFile: { fileId: sentFile.id, path: sentFile.path } } : {}),
         ...(mode === 'debug' ? { diagnostics, trace } : {}),
-        // what the place that opened the Assistant attached (AIX-003): the fields of this same request, never a second context
-        ...(chip ? chip.fields : {}),
-        ...(turns.length > 0 ? { history: historyOf(turns) } : {}),
       };
-      const response = await projectTurn('assistant', () => aiProvider.request(request));
+      // The provider is read when the turn of the request comes: it can change while the request waits, or in another window.
+      const { to, response } = await projectTurn('assistant', async () => {
+        const to = await useAssistantProvider.getState().readAddress();
+        const history = historyFor(turns, to);
+        return {
+          to,
+          response: await aiProvider.request({
+            ...request,
+            // what the place that opened the Assistant attached (AIX-003): the fields of this same request, never a second context
+            ...(mayGoTo(to, chip) ? chip.fields : {}),
+            ...(history.length > 0 ? { history } : {}),
+          }),
+        };
+      });
       const latest = useIDEStore.getState();
       const latestFile = latest.activeFileId ? latest.loadedFiles.get(latest.activeFileId) : undefined;
       if (
@@ -205,7 +247,7 @@ export function AssistantView() {
           }
         : undefined;
       const presentation = presentAgentResponse(response, sent);
-      if (presentation.kind === 'answer') setTurns((previous) => addTurn(previous, prompt.trim(), presentation.answer));
+      if (presentation.kind === 'answer') setTurns((previous) => addTurn(previous, prompt.trim(), presentation.answer, to));
       setAgentState({ kind: 'response', presentation, ...(expectedEdit ? { expectedEdit } : {}) });
     } catch {
       setAgentState('error');
@@ -266,9 +308,12 @@ export function AssistantView() {
         workspaceTestBusy={reviewBusy}
         chip={chip}
         removeChip={() => setChip(null)}
-        turnCount={turns.length / 2}
+        chipGoes={chipGoes}
+        turnCount={said.length / 2}
+        providerChanged={providerChanged}
         newConversation={() => {
           setTurns([]);
+          if (!chipGoes) setChip(null);
           setAgentState('idle');
         }}
         promptRef={promptRef}
