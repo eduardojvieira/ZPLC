@@ -58,7 +58,9 @@ The dialog says what happens to the [retained variables](../guides/retained-vari
 
 The action button is named by its effect: **Stop program and deploy** when the board is running or paused, and **Deploy** when it is stopped. Focus starts on Cancel, so Enter or Space does not confirm by accident, and Escape cancels. Run is a separate action after the deploy.
 
-After a new connection, deploy the current build again before you press Run, even if you think that the board already holds it. ZPLC cannot prove yet that it is the same program, because two different programs can have the same size and checksum. Until then Run starts nothing. A notice says that the board holds another program, holds none, or does not say which one it holds, and offers **Deploy**.
+After a new connection you do not need to deploy again if the board already holds the current build: ZPLC compares the size and the checksum of the two files, and Run starts the program. If the board holds another program, holds none, or does not say which one it holds, Run starts nothing. A notice says which of these it is and offers **Deploy**.
+
+A program that ZPLC 2.0.0 or 2.0.1 built counts as another program, even if the project did not change since: deploy it once more. A firmware that speaks only the text protocol never says which program it holds, and after a refused deploy the board does not say it until it is reset.
 
 ## Alert dialogs
 

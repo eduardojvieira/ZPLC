@@ -27,6 +27,7 @@ const { registerPlantTransport } = await import('../store/useTransport');
 const { publishVmInfo } = await import('../store/vmInfo');
 const { LinkError } = await import('../runtime/link/deviceLink');
 const { crc32 } = await import('../runtime/link/frame');
+const { twinPrograms } = await import('../test/twinPrograms');
 type RunProps = Parameters<typeof RunControls>[0];
 
 const debugController = {} as never;
@@ -621,9 +622,10 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
   });
 
   describe('FLW-003 Run after a new connection asks the board which program it holds', () => {
-    const artifact = BUILD_OK.artifact.zplcFile;
-    const builtOnBoard = async (held: { loaded: boolean; size: number; crc32: number } | null, state = 'idle') => {
-      openProject(BUILD_OK, { board: 'rpi_pico' });
+    const artifact: Uint8Array = BUILD_OK.artifact.zplcFile;
+    const builtOnBoard = async (held: { loaded: boolean; size: number; crc32: number } | null, state = 'idle', file = artifact) => {
+      const zplcEvidence = { ...BUILD_OK.zplcEvidence, byteLength: file.length };
+      openProject({ ...BUILD_OK, artifact: { ...BUILD_OK.artifact, zplcFile: file }, zplcEvidence }, { board: 'rpi_pico' });
       const { controller, calls } = simulatorController({ state: 'idle', session: true });
       const board = controller as unknown as { adapter: unknown; vmState: string; connectHardware: () => Promise<void> };
       board.connectHardware = async () => {
@@ -643,7 +645,34 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     };
     const offered = () => notices().find((n) => n.status === 'warning');
 
-    // the size and the CRC-32 of a file are those of another program too (heldProgram.test.ts)
+    const twins = twinPrograms()[0]!;
+    const isOnBoard = (file: Uint8Array) => ({ loaded: true, size: file.length, crc32: crc32(file) });
+
+    it('starts it when it is the current build, with no deploy, and the rail says that it is deployed', async () => {
+      const { user, calls } = await builtOnBoard(isOnBoard(twins.current), 'idle', twins.current);
+      await dom.waitFor(() => expect(dom.screen.getByText(dom.t('studio.status.state.deployedStopped'))).toBeTruthy());
+      await user.click(runButton());
+      await dom.waitFor(() => expect(calls).toContain('start'));
+      expect(calls).not.toContain('loadProgram');
+      expect(offered()).toBeUndefined();
+    });
+
+    it('resumes it when the board stands paused with the current build', async () => {
+      const { user, calls } = await builtOnBoard(isOnBoard(twins.current), 'paused', twins.current);
+      await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.resume.label')) }));
+      await dom.waitFor(() => expect(calls).toContain('resume'));
+      expect(offered()).toBeUndefined();
+    });
+
+    it('starts nothing when the project was built again and the board holds the program of before, of the same size', async () => {
+      const { user, calls } = await builtOnBoard(isOnBoard(twins.onBoard), 'idle', twins.current);
+      expect(dom.screen.getByText(dom.t('studio.status.state.deployNeeded'))).toBeTruthy();
+      await user.click(runButton());
+      await dom.waitFor(() => expect(offered()?.title).toBe(dom.t('studio.flow.offer.deploy.other')));
+      expect(calls).not.toContain('start');
+    });
+
+    // `artifact` does not start with the identity of its program: its size and its CRC-32 are those of another one too
     const sameSizeAndCrc = { loaded: true, size: artifact.length, crc32: crc32(artifact) };
 
     it('does not resume a paused program that only has the size and the CRC-32 of the current build', async () => {

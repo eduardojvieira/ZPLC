@@ -19,7 +19,7 @@ import { SerialAdapter } from '../runtime/serialAdapter';
 import { plugIn, startFirmwareBoard, type FirmwareBoard } from './firmwareBoard';
 import { heldProgramOf } from '../components/heldProgram';
 import { askLinkQuestions, linkPrograms, type LinkPrograms } from './linkQuestions';
-import { twinPrograms } from './twinPrograms';
+import { asOldCompiler, pairsBesideTheCode, twinPrograms } from './twinPrograms';
 
 const image = process.env.ZPLC_FIRMWARE_SIM ?? '';
 const SOURCE = `PROGRAM Main
@@ -99,9 +99,13 @@ describe('a session with the real firmware on native_sim, not a physical board',
     const adapter = new FramedSerialAdapter();
     adapter.disableAutoPolling = true;
     await adapter.connect();
-    for (const { name, onBoard, current } of twinPrograms()) {
+    for (const { name, onBoard, current } of [...twinPrograms(), ...pairsBesideTheCode()]) {
       await adapter.loadProgram(onBoard);
-      expect(await heldProgramOf(adapter, current, true), name).not.toBe('current');
+      expect(await heldProgramOf(adapter, current, true), name).toBe('other');
+      await adapter.loadProgram(asOldCompiler(current)); // the same program, in the file that 2.0.x made of it
+      expect(await heldProgramOf(adapter, current, true), `${name}, by 2.0.x`).toBe('other');
+      await adapter.loadProgram(current);
+      expect(await heldProgramOf(adapter, current, true), name).toBe('current');
     }
     await adapter.disconnect();
   });
