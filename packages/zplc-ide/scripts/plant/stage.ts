@@ -12,6 +12,8 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { BodyPose, PlantCore, PlantSceneFile, PlantSnapshot } from '../../src/plant/contracts';
 import { createPlantCore } from '../../src/plant/core/plantCore';
+import { lastCommands } from '../../src/plant/ui/deviceCard';
+import { withCommands } from '../../src/plant/view/commands';
 import { applyDisplayPrefs, type DisplayMode, type DisplayTarget } from '../../src/plant/view/displayModes';
 import type { QualityLevel } from '../../src/plant/view/quality';
 import { ADDONS, createRenderer, type PlantRenderer } from '../../src/plant/view/renderer';
@@ -102,9 +104,10 @@ export async function openStage(sceneOrId: string | PlantSceneFile, options: Sta
   const renderer = built;
   applyDisplayPrefs(renderer as PlantRenderer & DisplayTarget, { mode: options.mode, reducedMotion: options.reducedMotion ?? false });
   renderer.resize(options.width, options.height);
+  const commands = lastCommands(core);
   const publish = () => {
     const snapshot = core.snapshot();
-    renderer.setSnapshot(snapshot);
+    renderer.setSnapshot(withCommands(snapshot, core.signals, commands())); // as the plant panel draws it
     return snapshot;
   };
   publish();

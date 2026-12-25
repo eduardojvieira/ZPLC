@@ -5,14 +5,15 @@
  * document is visible (spec 013 PLS-010): a hidden canvas gets no snapshot and no resize, and the renderer draws only when it
  * has something new, so no frame is made. The plant core and the session never depend on it (P14).
  */
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useT } from '../../i18n';
-import type { PlantSceneFile, ScenePart, Vec3 } from '../contracts';
+import type { PlantSceneFile, PlantSnapshot, ScenePart, Vec3 } from '../contracts';
 import { catalogue as shippedCatalogue, type Catalogue } from '../core/catalogue';
 import { dragPlan, pointerToGround, type DragPlan } from '../editor/pointer';
 import type { SceneEditor } from '../editor/model';
 import { prefersReducedMotion } from '../../theme/motion';
 import { cameraKeyAction } from '../view/camera';
+import { withCommands } from '../view/commands';
 import { applyDisplayPrefs, type DisplayPrefs, type DisplayTarget } from '../view/displayModes';
 import { qualitySettings, sceneIdentity, type QualityLevel } from '../view/quality';
 import type { PlantRenderer, Viewpoint } from '../view/renderer';
@@ -107,6 +108,12 @@ export function PlantCanvas(props: PlantCanvasProps) {
     callbacks.current = props;
     visible.current = props.visible;
   });
+  // What is drawn also shows what the program told each part (PL-23), which the plant does not publish.
+  const signalDefs = useMemo(() => scene.parts.flatMap((part) => shippedCatalogue.get(part.part)?.signals(part) ?? []), [scene]);
+  const asTold = useCallback(
+    (snapshot: PlantSnapshot) => withCommands(snapshot, signalDefs, callbacks.current.signals?.commands() ?? {}),
+    [signalDefs],
+  );
 
   useEffect(() => {
     const element = canvas.current;
@@ -123,7 +130,10 @@ export function PlantCanvas(props: PlantCanvasProps) {
       chosen: () => callbacks.current.quality,
       flat: () => callbacks.current.display.mode === 'high-contrast',
       pixels: () => (visible.current && !document.hidden ? pixelsOf(element) : 0),
-      snapshot: () => feed.latest(),
+      snapshot: () => {
+        const latest = feed.latest();
+        return latest && asTold(latest);
+      },
       settle: () => {
         if (!callbacks.current.display.reducedMotion && !prefersReducedMotion()) fadeFrom(element);
       },
@@ -164,11 +174,11 @@ export function PlantCanvas(props: PlantCanvasProps) {
         if (visible.current && element.clientWidth > 0 && element.clientHeight > 0)
           result.resize(element.clientWidth, element.clientHeight);
         const initial = feed.latest();
-        if (initial && visible.current) result.setSnapshot(initial);
+        if (initial && visible.current) result.setSnapshot(asTold(initial));
         automatic.attach(result);
         cleanups.push(
           feed.subscribe((snapshot) => {
-            if (visible.current) result.setSnapshot(snapshot);
+            if (visible.current) result.setSnapshot(asTold(snapshot));
           }),
         );
         let lostTimer: ReturnType<typeof setTimeout> | undefined;
@@ -226,8 +236,8 @@ export function PlantCanvas(props: PlantCanvasProps) {
     if (!props.visible || !renderer || !element) return;
     if (element.clientWidth > 0 && element.clientHeight > 0) renderer.resize(element.clientWidth, element.clientHeight);
     const snapshot = feed.latest();
-    if (snapshot) renderer.setSnapshot(snapshot);
-  }, [props.visible, feed]);
+    if (snapshot) renderer.setSnapshot(asTold(snapshot));
+  }, [props.visible, feed, asTold]);
   useEffect(() => {
     const element = canvas.current;
     if (!element || typeof ResizeObserver === 'undefined') return;

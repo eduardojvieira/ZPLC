@@ -383,9 +383,11 @@ describe('the part under the pointer and the focused part (VIS-003)', () => {
   function hoverRig() {
     const highlights: Array<string | null> = [];
     const picks: Array<readonly [number, number]> = [];
+    const drawn: PlantSnapshot[] = [];
+    let send: (snapshot: PlantSnapshot) => void = () => undefined;
     const fake: PlantRenderer = {
       webgl2: true,
-      setSnapshot: () => undefined,
+      setSnapshot: (snapshot) => void drawn.push(snapshot),
       setQuality: () => undefined,
       setCameraPreset: () => undefined,
       cameraState: () => CAMERA,
@@ -402,7 +404,7 @@ describe('the part under the pointer and the focused part (VIS-003)', () => {
       boxOf: () => [0.1, 0.4, 0.4, 0.6],
     };
     const engine = { loadRenderer: async () => fake } as unknown as PlantEngine;
-    const feed: SnapshotFeed = { latest: () => undefined, subscribe: () => () => undefined, count: () => 0 };
+    const feed: SnapshotFeed = { latest: () => undefined, subscribe: (listener) => ((send = listener), () => undefined), count: () => 0 };
     const written: Record<string, boolean> = {};
     const signals = {
       map: { signals: { 'Belt1.run': { direction: 'command', type: 'BOOL', point: 'Main.BeltRun' } } },
@@ -431,8 +433,31 @@ describe('the part under the pointer and the focused part (VIS-003)', () => {
       return canvas;
     };
     const label = () => document.querySelector<HTMLElement>('[data-plant-part-label]');
-    return { highlights, picks, mount, label, written };
+    return { highlights, picks, drawn, mount, label, written, send: (snapshot: PlantSnapshot) => send(snapshot) };
   }
+
+  it('PL-23 the view is given what the program told each part last, which the plant itself does not publish', async () => {
+    const r = hoverRig();
+    await r.mount();
+    const pose = {
+      id: 'b1',
+      part: 'belt',
+      kind: 'box' as const,
+      size: [1, 0.1, 0.5] as const,
+      p: [0, 0.5, 0] as const,
+      q: [0, 0, 0, 1] as const,
+    };
+    const snapshot: PlantSnapshot = {
+      ...{ timeMs: 0, scans: 0, items: [], facts: {} },
+      parts: [{ id: 'b1', part: 'belt', name: 'Belt1', pose, state: { speedMps: 0 }, signals: {} }],
+    };
+    r.send(snapshot);
+    expect(r.drawn.at(-1)!.parts[0]!.signals).toEqual({ 'Belt1.run': false });
+    r.written['Belt1.run'] = true;
+    r.send(snapshot);
+    expect(r.drawn.at(-1)!.parts[0]!.signals).toEqual({ 'Belt1.run': true });
+    expect(snapshot.parts[0]!.signals).toEqual({}); // what the facts and the cues are read from
+  });
 
   it('VIS-003 a pointer over a part marks it and shows its card, with its name and signals; leaving the part removes both', async () => {
     const r = hoverRig();
