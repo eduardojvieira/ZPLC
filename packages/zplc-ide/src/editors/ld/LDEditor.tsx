@@ -10,7 +10,7 @@
  * - Every action from the keyboard: a cursor, the element palette, binding from the declared symbols (LNG-012)
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Trash2, ChevronDown, ChevronUp, Rows3 } from 'lucide-react';
 import {
   type LDModel,
@@ -187,8 +187,9 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
     [placeCursor],
   );
 
+  // with the drawing of the document, not after it: a key typed in between would act where the cursor was
   const lastModelRef = useRef(model);
-  useEffect(() => {
+  useLayoutEffect(() => {
     latestModelRef.current = normalizedModel;
     if (lastModelRef.current === model) return;
     lastModelRef.current = model;

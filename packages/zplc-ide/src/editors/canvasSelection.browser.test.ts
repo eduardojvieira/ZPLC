@@ -307,8 +307,16 @@ describe('LD: a key acts on what is selected', () => {
     await app.until('the element gone', `document.querySelector('[data-ld-element-id="${element}"]') === null`);
     const other = before[1]!;
     await app.click(`[data-ld-rung-id="${other.id}"] [data-ld-element-id="${other.held[0]}"]`);
+    // the cursor is on the element from the moment it is drawn: a key typed right then would act on the one of before
+    await app.eval(
+      `(() => { window.__back = null; new MutationObserver((_, self) => { ` +
+        `if (!document.querySelector('[data-ld-element-id="${element}"]')) return; self.disconnect(); ` +
+        `window.__back = document.querySelector('[data-ld-cursor-at]').dataset.ldCursorAt; ` +
+        `}).observe(document.body, { childList: true, subtree: true }); return true; })()`,
+    );
     await app.press('Ctrl+z');
-    await app.until('the element back', `document.querySelector('[data-ld-element-id="${element}"]') !== null`);
+    await app.until('the element back', 'window.__back !== null');
+    expect(await app.eval<string>('window.__back')).toBe(`${rung}:0,0`);
     expect([await cursor(app), await chosen(app)]).toEqual([`${rung}:0,0`, element]);
     await app.press('Delete');
     await app.until('the element gone', `document.querySelector('[data-ld-element-id="${element}"]') === null`);
