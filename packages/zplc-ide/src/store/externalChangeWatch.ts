@@ -21,9 +21,9 @@ import { planExternalChanges } from './externalChanges';
 import { useProjectSources } from './projectSources';
 import { useIDEStore } from './useIDEStore';
 import { usePlantDocument } from './usePlantDocument';
-import { answerSceneFile, sceneEditText, sceneEditsOf, takeSceneFromDisk } from '../plant/editSession';
+import { answerSceneFile, sceneEditText, sceneEditsOf, sceneKnownText, takeSceneFromDisk } from '../plant/editSession';
 import { SHOW_OUTPUT } from './consoleEntries';
-import { sameContent } from './diskCheck';
+import { isUnseen } from './diskCheck';
 import { settingsQuestion, unreadableSettings } from './settingsCheck';
 import { clearOwnWrites, forgetOwnWrite, hasOwnWrite, recordOwnWrite, takeOwnWrite } from '../plant/persistence/sceneFiles';
 import { ask, useExternalConflicts, type ExternalConflict, type ExternalNotice } from './externalConflicts';
@@ -360,15 +360,17 @@ export async function followExternalChange(change: { paths: readonly string[]; o
   if (followed.length === 0) return;
   const edited = followed.map((path) => ({ path, mine: sceneEditText(path) }));
   if (edited.some((item) => item.mine !== undefined)) {
-    // The person has an unsaved version of the project's scene: they choose, and nothing is dropped (§5.2 gap 3a, R4-15).
+    // The person has an unsaved version of the project's scene: they choose, and nothing is dropped (§5.2 gap 3a, R4-15). A file that
+    // was written again with the text it had, or whose permissions changed, is told of too: there is nothing to choose.
     const asked: ExternalConflict[] = [];
     for (const { path, mine } of edited) {
       const disk = await readProjectText(path);
-      if (mine !== undefined && typeof disk === 'string' && !sameContent(disk, mine))
+      if (mine !== undefined && typeof disk === 'string' && isUnseen(disk, sceneKnownText(path), mine))
         asked.push({ path, name: path, disk, scene: { mine } });
     }
     setConflicts((previous) => [...previous.filter((item) => !asked.some((next) => next.path === item.path)), ...asked]);
-    return;
+    followed = edited.filter((item) => item.mine === undefined).map((item) => item.path);
+    if (followed.length === 0) return;
   }
   usePlantDocument.getState().notifyExternalPlantChange();
   // An open scene file that was reloaded already has its notice, with what changed.

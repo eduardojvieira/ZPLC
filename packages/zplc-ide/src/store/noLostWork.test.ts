@@ -463,6 +463,67 @@ describe('a version on disk that the watch did not report (RB-14)', () => {
   });
 });
 
+describe('the watch of the folder tells of a file whose unsaved version waits', () => {
+  const root = () => useIDEStore.getState().directoryHandle!;
+  const theirs = mapText.replace(/"point": "[^"]*"/, '"point": "Main.Theirs"');
+  const mine = mapText.replace(/"point": "[^"]*"/, '"point": "Main.Mine"');
+  const told = (paths = ['scene.json', 'plant-map.json']) => followExternalChange({ paths, overflow: false });
+  const notices = () => useExternalConflicts.getState().notices.map((notice) => notice.path);
+  /** What waits: the map a rename or the map editor changed, a scene in edit, one closed with Done. */
+  const WAITING: Array<[string, () => void]> = [
+    ['a map that waits to be saved', () => offerPlantMap(root(), 'project', mine, mapText)],
+    ['a scene that is being edited', () => edit('project')],
+    ['a scene that Done closed', () => edit('project', true)],
+  ];
+
+  for (const [what, change] of WAITING) {
+    it(`${what}: the same text written again, or new permissions only, is no change and asks nothing`, async () => {
+      change();
+      const waiting = JSON.stringify(unsavedDocuments());
+      await told(); // the permissions: the text was not touched
+      disk.set('plant-map.json', `${JSON.stringify(JSON.parse(mapText))}\n`); // the same map, laid out by another program
+      disk.set('scene.json', sceneText);
+      await told();
+      expect(questions()).toEqual([]);
+      expect(JSON.stringify(unsavedDocuments())).toBe(waiting);
+      expect((await saveAllDocuments()).failed).toEqual([]);
+    });
+
+    it(`${what}: a real change from outside is asked about, and both versions stay until the answer`, async () => {
+      change();
+      const waiting = JSON.stringify(unsavedDocuments());
+      disk.set('plant-map.json', theirs);
+      await told(['plant-map.json']);
+      expect(questions()).toEqual(['plant-map.json']);
+      await autosaveDocuments();
+      await saveAllDocuments();
+      expect(disk.get('plant-map.json')).toBe(theirs);
+      expect(JSON.stringify(unsavedDocuments())).toBe(waiting);
+      resolveConflict('plant-map.json', 'mine');
+      await told(['plant-map.json']); // the person knows this version now
+      expect(questions()).toEqual([]);
+    });
+  }
+
+  it('the save of ZPLC is no change from outside', async () => {
+    offerPlantMap(root(), 'project', mine, mapText);
+    await saveAllDocuments();
+    await told();
+    offerPlantMap(root(), 'project', mapText, mine);
+    await told(['plant-map.json']); // a late report of the same save, when a new version waits already
+    expect(questions()).toEqual([]);
+  });
+
+  it('a scene that changed is followed, though the map beside it waits and did not change', async () => {
+    offerPlantMap(root(), 'project', mine, mapText);
+    disk.set('scene.json', JSON.stringify({ ...JSON.parse(sceneText), name: 'Theirs' }));
+    await told();
+    expect(questions()).toEqual([]);
+    expect(notices()).toEqual(['scene.json']);
+    expect(usePlantMapSave.getState().offers.project?.text).toBe(mine);
+  });
+});
+
 describe('a save of a scene or of a plant map that fails (RB-11)', () => {
   it('says in Output which file and why, from Save, from Save all and from the plant map editor', async () => {
     const full = { ...directory(''), getFileHandle: async () => Promise.reject(new Error('the disk is full')) };
