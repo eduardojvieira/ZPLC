@@ -8,7 +8,7 @@ import { memo } from 'react';
 import type { NodeProps } from '@xyflow/react';
 import NodeComment from './NodeComment';
 import { Pins } from './Pins';
-import { pinsOf } from './pinsOf';
+import { pinsOf, widthOf } from './pinsOf';
 import { Tooltip } from '../../../ui';
 
 interface MathData {
@@ -61,7 +61,7 @@ const MathNode = memo(({ id, data, selected }: NodeProps) => {
       <Tooltip content={comment || type}>
         <div
           className={`
-            ${type.length > 2 && !['ADD', 'SUB', 'MUL', 'DIV', 'MOD', 'ABS'].includes(type) ? 'w-20' : 'w-16'} rounded border-2
+            ${widthOf(pins)} rounded border-2
             zplc-visual-card relative bg-[var(--visual-node)] border-[var(--color-accent-blue)]
             ${selected ? 'ring-2 ring-[var(--color-accent-blue)]' : ''}
           `}

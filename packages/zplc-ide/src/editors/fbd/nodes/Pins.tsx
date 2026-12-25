@@ -6,8 +6,7 @@
 
 import { Handle, Position } from '@xyflow/react';
 import type { FBDPort } from '../../../models/fbd';
-
-const namesNothing = (name: string, index: number): boolean => name === 'IN' || name === 'OUT' || name === `IN${index + 1}`;
+import { namesShown } from './pinsOf';
 
 /** `top` is where a pin is, from its place in the list; without it the pins are spread evenly over the side. */
 export function Pins({
@@ -20,7 +19,7 @@ export function Pins({
   top?: (index: number) => number | string;
 }) {
   const input = side === 'input';
-  const named = !pins.every(({ name }, index) => namesNothing(name, index));
+  const named = namesShown(pins);
   return pins.map(({ name }, index) => {
     const place = { top: top?.(index) ?? `${((index + 1) * 100) / (pins.length + 1)}%` };
     return (

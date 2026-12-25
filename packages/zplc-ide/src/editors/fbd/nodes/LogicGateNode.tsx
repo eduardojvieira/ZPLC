@@ -8,7 +8,7 @@ import { memo } from 'react';
 import type { NodeProps } from '@xyflow/react';
 import NodeComment from './NodeComment';
 import { Pins } from './Pins';
-import { pinsOf } from './pinsOf';
+import { pinsOf, widthOf } from './pinsOf';
 import { Tooltip } from '../../../ui';
 
 interface LogicGateData {
@@ -52,7 +52,7 @@ const LogicGateNode = memo(({ id, data, selected }: NodeProps) => {
       <Tooltip content={comment || type}>
         <div
           className={`
-            w-16 rounded border-2 
+            ${widthOf(pins)} rounded border-2 
             ${selected ? 'border-[var(--color-accent-blue)] ring-2 ring-[var(--color-accent-blue)]' : 'border-[var(--border-color)]'}
             zplc-visual-card relative bg-[var(--visual-node)]
           `}
