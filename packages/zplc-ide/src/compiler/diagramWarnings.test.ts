@@ -97,6 +97,30 @@ describe('a diagram that builds without doing what it shows (WE-13)', () => {
     ]);
   });
 
+  it('FBD: two blocks that write one variable', () => {
+    const model = read('blinky_fbd/src/main.fbd.json');
+    expect(warningsOf(model, 'FBD')).toEqual([]);
+    model.blocks.push({ id: 'again', type: 'output', variableName: 'led_output', position: { x: 0, y: 900 } });
+    model.connections.push({ id: 'w_again', from: { block: 'not_led', port: 'OUT' }, to: { block: 'again', port: 'IN' } });
+    expect(warningsOf(model, 'FBD')).toEqual([
+      "block:again FBD block 'again' (output) writes 'led_output', which another block writes too: only the last one that runs counts. " +
+        'Write it in one place',
+    ]);
+  });
+
+  it('SFC: two transitions of one step, one with no priority', () => {
+    const chart = read('blinky_sfc/src/main.sfc.json');
+    const [first] = chart.transitions;
+    const second = { ...first, id: 't_too' };
+    chart.transitions.push(second);
+    expect(warningsOf(chart, 'SFC')).toEqual([
+      `transition:t_too Transition 't_too' leaves the same step as transition '${first.id}', and no priority says which is ` +
+        'tried first: the order in the file decides. Give each its own priority',
+    ]);
+    [first.priority, second.priority] = [1, 2];
+    expect(warningsOf(chart, 'SFC')).toEqual([]);
+  });
+
   it('SFC: a second initial step, and a step that nothing reaches', () => {
     const model = read('blinky_sfc/src/main.sfc.json');
     expect(warningsOf(model, 'SFC')).toEqual([]);

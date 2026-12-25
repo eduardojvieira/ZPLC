@@ -19,6 +19,8 @@ import { isSaveKey } from '../../../commands/shortcuts';
 interface StepAction {
   qualifier: string;
   actionName: string;
+  /** For L and D: the time the action is limited to, or delayed by. */
+  time?: string;
 }
 
 interface StepData {
@@ -240,7 +242,7 @@ const SFCStepNode = memo(({ id, data, selected }: NodeProps) => {
                       : 'bg-[var(--visual-panel)] text-[var(--text-secondary)] border-[var(--border-color)]'
                   }`}
                 >
-                  {action.qualifier}
+                  {action.time ? `${action.qualifier} ${action.time}` : action.qualifier}
                 </div>
                 {/* Action name */}
                 <Tooltip content={action.actionName}>

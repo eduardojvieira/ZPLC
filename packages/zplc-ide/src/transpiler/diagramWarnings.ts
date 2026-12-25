@@ -9,6 +9,7 @@ import {
   cellElement,
   rungElement,
   stepElement,
+  transitionElement,
   type ElementDiagnostic,
   type SourceElementId,
 } from '../models/sourceElements.ts';
@@ -73,6 +74,19 @@ function functionBlocks(blocks: Row[], connections: Row[], tell: Tell): void {
     for (const [pin, effect] of Object.entries(NEEDED[String(type)] ?? {}))
       if (!wired.has(`${String(id)}.${pin}`))
         tell(`FBD block '${String(id)}' (${String(type)}) has nothing wired to ${pin}: ${effect}`, blockElement(String(id)));
+  // the last one that runs wins, and the drawing does not show which one that is
+  const writers = new Set<string>();
+  for (const { id, type, variableName } of blocks) {
+    if ((type !== 'output' && type !== 'variable') || !wired.has(`${String(id)}.IN`)) continue;
+    const name = String(variableName);
+    if (writers.has(name.toUpperCase()))
+      tell(
+        `FBD block '${String(id)}' (${String(type)}) writes '${name}', which another block writes too: ` +
+          'only the last one that runs counts. Write it in one place',
+        blockElement(String(id)),
+      );
+    writers.add(name.toUpperCase());
+  }
 }
 
 function chart(steps: Row[], transitions: Row[], tell: Tell): void {
@@ -83,6 +97,19 @@ function chart(steps: Row[], transitions: Row[], tell: Tell): void {
   for (const { id, isInitial } of steps)
     if (isInitial !== true && !entered.has(id))
       tell(`Step '${String(id)}' is never active: no transition leads to it`, stepElement(String(id)));
+  // the order in which they are tried decides which one fires, and without a priority the drawing does not show it
+  const leaves = ({ fromStep, fromSteps }: Row): unknown[] => (Array.isArray(fromSteps) ? fromSteps : [fromStep]);
+  transitions.forEach((later, index) => {
+    const told = (other: Row): boolean =>
+      typeof other.priority === 'number' && typeof later.priority === 'number' && other.priority !== later.priority;
+    const rival = transitions.slice(0, index).find((other) => leaves(other).some((step) => leaves(later).includes(step)) && !told(other));
+    if (rival)
+      tell(
+        `Transition '${String(later.id)}' leaves the same step as transition '${String(rival.id)}', and no priority says which is ` +
+          'tried first: the order in the file decides. Give each its own priority',
+        transitionElement(String(later.id)),
+      );
+  });
 }
 
 /** The warnings of a diagram that translated, which has therefore the form of one. */
