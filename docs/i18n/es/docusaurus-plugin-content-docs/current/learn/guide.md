@@ -37,7 +37,7 @@ Mientras la página está abierta, Tab se queda dentro de ella. Escape la cierra
 
 - el programa del proyecto inicial de la lección se abre en el área del editor;
 - el documento de la planta se abre a su lado cuando la lección tiene una planta o una escena;
-- la barra lateral secundaria muestra la guía, salvo cuando la ventana mide 1100 píxeles de ancho o menos, o mientras el editor está maximizado.
+- la barra lateral secundaria muestra la guía, salvo mientras el editor está maximizado. En una ventana de 1100 píxeles de ancho o menos la muestra la barra lateral principal: el selector **Aprender | Lección** de su parte superior alterna entre las lecciones y la guía, y la guía vuelve al lado del editor cuando usted ensancha la ventana.
 
 **Disposición de la lección** (menú Ver y paleta de comandos) vuelve a preparar el entorno de trabajo de este modo en cualquier momento. **Volver a leer**, en la guía, devuelve la página de lectura.
 
