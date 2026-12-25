@@ -1233,6 +1233,7 @@
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"4c Errors of the project are shown while typing","partial":true}
   ],
   "LNG-016": [
+    {"kind":"unit","ref":"packages/zplc-ide/src/components/CodeEditor.browser.test.ts","test":"a rename that is refused says why, on the screen (SU-18, LNG-016)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/langsvc/assist.test.ts","test":"signature help (LNG-016)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/langsvc/format.test.ts","test":"document formatting (LNG-016)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/langsvc/monacoProviders.test.ts","test":"the language service providers (LNG-015, LNG-016)"},

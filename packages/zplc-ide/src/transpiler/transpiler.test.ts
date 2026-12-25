@@ -2445,7 +2445,7 @@ describe('SFC to ST Transpiler', () => {
 
     it('returns structured failures for malformed direct input', () => {
       expectRejected(null as never, 'SFC model must be an object');
-      expectRejected({ name: 'Malformed', steps: [], transitions: [] } as SFCModel, 'at least one initial step');
+      expectRejected({ name: 'Malformed', steps: [], transitions: [] } as SFCModel, 'The chart has no initial step');
 
       const invalidInitial = validModel();
       invalidInitial.steps[0].isInitial = 'false' as never;
@@ -2479,7 +2479,7 @@ describe('SFC to ST Transpiler', () => {
 
       const duplicateName = validModel();
       duplicateName.steps[1].name = 'Idle';
-      expectRejected(duplicateName, 'Duplicate step name');
+      expectRejected(duplicateName, "Two steps are called 'Idle'");
     });
 
     it('rejects transitions that cannot be compiled', () => {

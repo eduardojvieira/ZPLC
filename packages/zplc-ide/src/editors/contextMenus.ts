@@ -89,11 +89,14 @@ export interface RungMenuContext {
   count: number;
   readOnly: boolean;
   canPaste: boolean;
+  /** The menu was asked on an element of the rung, and the rung has parallel branches. */
+  element?: boolean;
+  branches?: boolean;
   run: (command: string) => void;
 }
 
-/** The menu of a rung of the ladder: the commands of the key table that act on the rung, and the fit. */
-export function rungMenuItems({ index, count, readOnly, canPaste, run }: RungMenuContext): MenuItem[] {
+/** The menu of a rung of the ladder: the commands of the key table that act on the element it was asked on and on the rung, and the fit. */
+export function rungMenuItems({ index, count, readOnly, canPaste, element = false, branches, run }: RungMenuContext): MenuItem[] {
   const item = (id: string, label: string, over: Partial<MenuItem> = {}): MenuItem => ({
     id,
     label,
@@ -103,8 +106,21 @@ export function rungMenuItems({ index, count, readOnly, canPaste, run }: RungMen
   });
   const unless = (reason: string | undefined): Partial<MenuItem> => (reason ? { disabled: true, disabledReason: reason } : {});
   const editing = readOnly ? t('editor.menu.readOnly') : undefined;
+  const ofElement: Array<[string, string]> = [
+    ['activate', t('editor.menu.properties')],
+    ['bindVariable', t('editor.menu.bind.fbd')],
+    ['insertBranch', t('editor.menu.addBranch')],
+  ];
+  if (branches)
+    ofElement.push(
+      ['widenBranch', t('editor.menu.widenBranch')],
+      ['narrowBranch', t('editor.menu.narrowBranch')],
+      ['removeBranch', t('editor.menu.removeBranch')],
+    );
   return [
-    item('addRung', t('editor.menu.addRung'), unless(editing)),
+    ...(element ? ofElement.map(([id, label]) => item(id, label, unless(editing))) : []),
+    ...(element ? [item('deleteElement', t('editor.menu.deleteElement'), { destructive: true, ...unless(editing) })] : []),
+    item('addRung', t('editor.menu.addRung'), { ...(element ? { separatorBefore: true } : {}), ...unless(editing) }),
     item('moveRungUp', t('editor.menu.moveRungUp'), unless(editing ?? (index > 0 ? undefined : t('editor.menu.firstRung')))),
     item('moveRungDown', t('editor.menu.moveRungDown'), unless(editing ?? (index < count - 1 ? undefined : t('editor.menu.lastRung')))),
     item('copyRung', t('editor.menu.copyRung')),

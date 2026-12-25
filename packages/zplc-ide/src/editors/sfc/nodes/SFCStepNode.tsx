@@ -12,7 +12,7 @@ import { memo, useState, useCallback, useRef, useEffect } from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import { Timer } from 'lucide-react';
 import { SignalChip, TextField, Tooltip } from '../../../ui';
-import { SIGNAL_CUES, signalTone } from '../../../theme/signalTone';
+import { signalTone } from '../../../theme/signalTone';
 import { t } from '../../../i18n';
 import { isSaveKey } from '../../../commands/shortcuts';
 
@@ -116,7 +116,9 @@ const SFCStepNode = memo(({ id, data, selected }: NodeProps) => {
   // the step in the signal vocabulary: active is a confirmed TRUE, idle is FALSE, a state that was not read is unknown
   const tone = signalTone({ forced, fault, type: 'BOOL', value: stateUnavailable ? null : isActive });
   const stateWord =
-    tone === 'forced' || tone === 'fault' ? SIGNAL_CUES[tone].label : stateUnavailable ? 'UNAVAILABLE' : isStepActive ? 'ACTIVE' : 'IDLE';
+    tone === 'forced' || tone === 'fault'
+      ? t(`canvas.state.${tone}`)
+      : t(stateUnavailable ? 'canvas.state.unavailable' : isStepActive ? 'canvas.state.active' : 'canvas.state.idle');
 
   // Dynamic classes based on state
   const stepBoxClasses = `

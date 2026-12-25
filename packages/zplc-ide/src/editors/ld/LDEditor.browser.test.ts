@@ -394,6 +394,39 @@ describe('the Ladder editor in the room it has (R4-03 to R4-06)', () => {
   });
 });
 
+describe('the keyboard keeps working and sees what it reaches (SU-19, SU-20)', () => {
+  test('undo that removes the focused element leaves the keyboard with the editor', async () => {
+    const app = await browserApp();
+    await openBlinky(app);
+    await clickCell(app, 'rung_1', 0, 3);
+    await waitCursor(app, 'rung_1:0,3');
+    await app.press('c');
+    await app.axNode('combobox', t('ld.contactReads'));
+    await app.type('OnTimer');
+    await app.press('Enter');
+    await app.until('the contact to hold the focus', `document.activeElement?.closest('[data-ld-element-id]') !== null`);
+    await app.press('Ctrl+z');
+    await app.press('Ctrl+z');
+    await app.until('the contact gone', `document.querySelectorAll('[data-ld-rung-id="rung_1"] [data-ld-element-id]').length === 2`);
+    await app.until('the focus in the editor', `document.querySelector('.zplc-visual-editor').contains(document.activeElement)`);
+    const cursor = `document.querySelector('.zplc-visual-editor').getAttribute('data-ld-cursor-at')`;
+    const at = await app.eval<string | null>(cursor);
+    await app.press('ArrowLeft');
+    await app.until('the key to move the cursor', `${cursor} !== ${JSON.stringify(at)}`);
+  });
+
+  test('a button of a rung that holds the focus is seen', async () => {
+    const app = await browserApp();
+    await openBlinky(app);
+    await app.eval(`document.querySelector('[data-ld-rung-id] button[aria-label="${t('ld.deleteRung')}"]').focus()`);
+    await app.until(
+      'the button to be opaque',
+      `document.activeElement.getAttribute('aria-label') === '${t('ld.deleteRung')}' && ` +
+        `getComputedStyle(document.activeElement.parentElement).opacity === '1'`,
+    );
+  });
+});
+
 describe('two rungs that use the same element ids (R4-03)', () => {
   const STARTER = readFileSync(join(import.meta.dir, '../../../projects/ld_edges_starter/src/BoxEdges.ld.json'), 'utf8');
   const open = (app: BrowserApp) => app.open({ name: 'main.ld.json', language: 'LD', content: STARTER });
@@ -441,6 +474,37 @@ describe('two rungs that use the same element ids (R4-03)', () => {
     await app.until('the comment gone', `document.querySelector('textarea[aria-label=${JSON.stringify(t('ld.comment'))}]')?.value === ''`);
     expect(await first()).toMatchObject([{ variable: 'BoxSensor' }, { variable: 'Other' }]);
     expect((await first())[1].comment).toBeUndefined();
+  });
+
+  test('the panel is of the rung it was opened for: the same id in the next rung does not take it', async () => {
+    const app = await browserApp();
+    await open(app);
+    await app.until('the ladder', `${cell('rung_1', '0,0')} !== null`);
+    await app.click('[data-ld-rung-id="rung_1"] [data-ld-cell="0,0"] [data-ld-element-id]');
+    const panel = `document.querySelector('input[aria-label=${JSON.stringify(t('a11y.ld.variable'))}]')`;
+    await app.until('the panel', `${panel} !== null`);
+    await app.eval(`document.querySelector('.zplc-visual-editor').focus()`);
+    await app.press('ArrowDown');
+    await waitCursor(app, 'rung_2:0,0');
+    // a command on the element of the cursor selects it, and a selection made with a key does not open the panel
+    await app.press('Ctrl+ArrowRight');
+    await app.until('the element moved', `${cell('rung_2', '0,1')} !== null`);
+    await app.until('the panel closed', `${panel} === null`);
+  });
+
+  test('F2 asks for the element of the cursor: a coil of the second rung, not the contact of the first one with its id', async () => {
+    const app = await browserApp();
+    const model = JSON.parse(STARTER) as { rungs: Array<{ grid: Array<Array<{ element: { id: string } | null }>> }> };
+    const [contact, coil] = model.rungs[1]!.grid[0]!.flatMap(({ element }) => (element ? [element] : []));
+    [contact!.id, coil!.id] = ['another', contact!.id];
+    await app.open({ name: 'main.ld.json', language: 'LD', content: JSON.stringify(model) });
+    await app.until('the ladder', `${cell('rung_2', '0,7')} !== null`);
+    await app.eval(`document.querySelector('.zplc-visual-editor').focus()`);
+    await app.press('ArrowDown');
+    await app.press('End');
+    await waitCursor(app, 'rung_2:0,7');
+    await app.press('F2');
+    await app.axNode('combobox', t('ld.coilWrites'));
   });
 });
 

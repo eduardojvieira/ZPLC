@@ -12,6 +12,7 @@ import type { FileTreeNode } from '../types';
 import { compilerMessageText } from '../langsvc/compilerMessageText';
 import { CommandEmptyState } from './panelStates';
 import { orderProblems } from './consoleAttention';
+import { diagramProblem } from './elementPlace';
 import { AskAssistantButton } from './agent/AskAssistantButton';
 import { diagnosticIntent } from '../store/useAssistantEntry';
 import { plantMapProblemText } from '../plant/ui/plantMapProblems';
@@ -66,6 +67,10 @@ export function ProblemsPanel({
               const node = msg.file && fileTree ? findFileInTree(fileTree, msg.file) : null;
               // a diagram has no lines: a finding of its translation has no position, and its element is found on activation
               const inDiagram = node?.type === 'file' && (node.language === 'LD' || node.language === 'FBD' || node.language === 'SFC');
+              // the place of a finding in a diagram is its element; a line would be one of the Structured Text made from it (WE-12)
+              const { message, place } = inDiagram
+                ? diagramProblem(msg, locale)
+                : { message: compilerMessageText(msg.message, locale, msg.code), place: undefined };
               const navigable = Boolean(node?.type === 'file' && node.path === msg.file && ((msg.line && msg.line >= 1) || inDiagram));
               const content = (
                 <>
@@ -76,14 +81,13 @@ export function ProblemsPanel({
                     <span className="sr-only">
                       {msg.type === 'info' ? t('console.info') : msg.type === 'warning' ? t('console.warning') : t('console.error')}:{' '}
                     </span>
-                    <span className="whitespace-pre-line text-[var(--color-surface-100)]">
-                      {compilerMessageText(msg.message, locale, msg.code)}
-                    </span>
+                    <span className="whitespace-pre-line text-[var(--color-surface-100)]">{message}</span>
                     {msg.file && (
                       <span className="ml-2 text-[var(--color-surface-400)] text-xs">
                         {msg.file}
-                        {msg.line !== undefined && `:${msg.line}`}
-                        {msg.column !== undefined && `:${msg.column}`}
+                        {place ? ` · ${place}` : null}
+                        {!inDiagram && msg.line !== undefined && `:${msg.line}`}
+                        {!inDiagram && msg.column !== undefined && `:${msg.column}`}
                       </span>
                     )}
                     {msg.code && (

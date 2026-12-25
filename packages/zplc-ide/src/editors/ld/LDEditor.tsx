@@ -31,6 +31,7 @@ import type { LDDropData } from './ldDragData';
 import { actionFor, keysBelongToControl } from '../keymap';
 import { useProjectBlocks, useProjectGlobals } from '../useProjectBlocks';
 import { togglePane } from '../declare/paneState';
+import { useKeepFocusInside } from '../useKeepFocusInside';
 import { declaredSymbols } from '../symbols';
 import {
   changedField,
@@ -132,6 +133,7 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
   const [commentRequest, setCommentRequest] = useState({ rungId: '', count: 0 });
   const [focusRequest, setFocusRequest] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
+  useKeepFocusInside(rootRef);
   const projectBlocks = useProjectBlocks();
   const projectGlobals = useProjectGlobals();
 
@@ -453,9 +455,12 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
 
   // The menu of a rung acts on that rung: the cursor goes to it when it is elsewhere, and a command runs at the cursor (UX-033)
   const focusRung = useCallback(
-    (rungId: string) => {
-      if (cursorRef.current?.rungId !== rungId) placeCursor({ rungId, row: 0, col: 0 });
-      select({ rungId, elementId: null });
+    (rungId: string, elementId?: string) => {
+      const cells = latestModelRef.current.rungs.find((rung) => rung.id === rungId)?.grid?.flat() ?? [];
+      const element = elementId === undefined ? undefined : cells.find((cell) => cell.element?.id === elementId)?.element;
+      if (element?.row !== undefined && element.col !== undefined) placeCursor({ rungId, row: element.row, col: element.col });
+      else if (cursorRef.current?.rungId !== rungId) placeCursor({ rungId, row: 0, col: 0 });
+      select({ rungId, elementId: element?.id ?? null });
     },
     [placeCursor, select],
   );
@@ -486,7 +491,9 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
           rootRef.current?.querySelector('[data-ld-rung-id]');
         if (rung) {
           e.preventDefault();
-          openContextMenuOn(rung.querySelector('svg') ?? rung);
+          const at = cursorRef.current;
+          const element = rung.querySelector(`[data-ld-cell="${at?.row},${at?.col}"] [data-ld-element-id]`);
+          openContextMenuOn(element ?? rung.querySelector('svg') ?? rung);
         }
         return;
       }
@@ -562,13 +569,6 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
 
   const propertiesOpen =
     selectedElement !== null && !readOnly && propertiesFor.elementId === selectedElement.id && propertiesFor.rungId === selectedRungId;
-  // an undo from one of its fields can take the element away, and the properties with it: the focus goes to the diagram, not to the page
-  const propertiesWereOpen = useRef(false);
-  useEffect(() => {
-    if (propertiesWereOpen.current && !propertiesOpen && document.activeElement === document.body)
-      rootRef.current?.focus({ preventScroll: true });
-    propertiesWereOpen.current = propertiesOpen;
-  }, [propertiesOpen]);
 
   return (
     <div
@@ -700,13 +700,19 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
                           }`}
                         />
                       </Tooltip>
-                      <LDRungFaults rung={rung} onArrange={readOnly ? undefined : (ordered) => handleRungChange(rung.id, ordered)} />
+                      <LDRungFaults
+                        rung={rung}
+                        variables={normalizedModel.variables}
+                        onArrange={readOnly ? undefined : (ordered) => handleRungChange(rung.id, ordered)}
+                      />
                       <LDRungMenu
                         rungId={rung.id}
                         index={idx}
                         count={normalizedModel.rungs.length}
                         readOnly={readOnly}
                         canPaste={hasCopied}
+                        element={selectedRungId === rung.id && selectedElement !== null}
+                        branches={(rung.branches?.length ?? 0) > 0}
                         onOpen={focusRung}
                         onCommand={runOnRung}
                       >
@@ -735,7 +741,10 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
 
                       {/* Rung controls */}
                       {!readOnly && (
-                        <div className="absolute -top-2 -right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div
+                          className="absolute -top-2 -right-2 flex gap-1 opacity-0 transition-opacity
+                            group-hover:opacity-100 focus-within:opacity-100"
+                        >
                           {/* Add a parallel branch */}
                           <Button
                             variant="bare"

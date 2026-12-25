@@ -63,12 +63,14 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
   const [primaryPanel, setPrimaryPanel] = usePanelCallbackRef();
   const [secondaryPanel, setSecondaryPanel] = usePanelCallbackRef();
 
-  // The Welcome screen closes with the button that opened the project, so the focus would fall to the page body (UX-025, UX-028): it goes
-  // to the editor region.
+  // The Welcome screen closes with the button that opened the project, so the focus would fall to the page body (UX-025, UX-028), and
+  // so does Learn (SU-19): it goes to the diagram that is open, which hears the keys of its table, or to the editor region.
   const editorRegion = useRef<HTMLElement>(null);
   useEffect(() => {
-    claimLostFocus(editorRegion.current, document.activeElement, document.body);
-  }, []);
+    if (learnHomeOpen) return;
+    const diagram = editorRegion.current?.querySelector<HTMLElement>('[role="region"][aria-keyshortcuts="F1"]');
+    claimLostFocus(diagram ?? editorRegion.current, document.activeElement, document.body);
+  }, [learnHomeOpen]);
 
   // SHL-007: the command, and Escape when nothing else is open that would use it.
   useEffect(() => bindCommands({ 'view.maximiseDocument': toggleMaximise }), []);

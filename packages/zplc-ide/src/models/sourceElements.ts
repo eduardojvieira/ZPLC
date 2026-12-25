@@ -19,6 +19,7 @@
  */
 
 import { t } from '../i18n';
+import type { ElementNames } from './elementNames';
 import type { DebugMonitorEntry, DebugPowerExpr } from '@zplc/compiler';
 
 export type SourceElementId = string;
@@ -284,19 +285,20 @@ export class ElementError extends Error {
 }
 
 /** `describeElement` in the interface language, for what the author reads in the Studio (search results, the place bar). */
-export function describeElementInUi(element: SourceElementId): string {
+export function describeElementInUi(element: SourceElementId, names?: ElementNames): string {
   const parsed = parseElement(element);
   if (!parsed) return element;
-  const { id } = parsed;
+  const id = names?.of(parsed.kind, parsed.id) ?? parsed.id;
+  const rung = parsed.rung === undefined ? '' : (names?.of('rung', parsed.rung) ?? parsed.rung);
   switch (parsed.kind) {
     case 'line':
       return t('place.ilLine', { id });
     case 'rung':
       return t('place.rung', { id });
     case 'cell':
-      return t('place.cell', { rung: parsed.rung ?? '', row: parsed.row ?? 0, col: parsed.col ?? 0 });
+      return t(parsed.row ? 'place.cellInRow' : 'place.cell', { rung, row: (parsed.row ?? 0) + 1, col: (parsed.col ?? 0) + 1 });
     case 'element':
-      return t('place.element', { rung: parsed.rung ?? '', id });
+      return t('place.element', { rung, id });
     case 'block':
       return t('place.block', { id });
     case 'connection':

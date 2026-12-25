@@ -4,7 +4,7 @@
  * (the element to insert, the name to bind, the wire to draw) is asked with the search list.
  */
 
-import { t } from '../i18n';
+import { currentLocale, t } from '../i18n';
 import { useCallback, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type RefObject } from 'react';
 import type { Edge, Node } from '@xyflow/react';
 import { announce } from '../utils/announce';
@@ -12,9 +12,12 @@ import { isArrangeCommand } from './arrange';
 import { selectOnly } from './graphNav';
 import { isContextMenuKey, openContextMenuOn } from './contextMenuKey';
 import { actionFor, actionsOf, keysBelongToControl, keysText, type VisualEditor } from './keymap';
+import { useBringIntoView } from './canvasView';
+import EditorRefusal from './EditorRefusal';
 import { freeTextOf, type PickerItem } from './picker';
 import SearchList from './SearchList';
 import { declarationOf } from './declare/offer';
+import { useKeepFocusInside } from './useKeepFocusInside';
 
 type PromptKind = 'palette' | 'bind' | 'connect' | 'disconnect' | 'comment';
 
@@ -25,6 +28,8 @@ export interface CanvasOutcome {
   changed: boolean;
   say: string;
   refused?: boolean;
+  /** The command did something other than what its name says: what it says is shown, not only spoken (SU-18). */
+  notice?: boolean;
   prompt?: { kind: PromptKind };
   choices?: PickerItem[];
   title?: string;
@@ -86,8 +91,6 @@ export interface CanvasKeyboardOptions<Argument> {
   decorate: (node: Node) => Node;
   /** The commands that need what only the editor holds. */
   editorCommand: (command: string) => void;
-  /** Brings a node into view: one that a command made where the canvas does not reach. */
-  reveal: (id: string) => void;
   /** Whether a node holds a comment, to offer clearing it. */
   commentOf: (node: Node) => string | undefined;
 }
@@ -100,9 +103,13 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
   overlay: ReactElement | null;
   status: ReactElement;
 } {
-  const { commands, nodesRef, edgesRef, readOnly, wrapperRef, commit, show, decorate, editorCommand, commentOf, reveal } = options;
+  const { commands, nodesRef, edgesRef, readOnly, wrapperRef, commit, show, decorate, editorCommand, commentOf } = options;
+  useKeepFocusInside(wrapperRef);
+  const bringIntoView = useBringIntoView();
   const [ask, setAsk] = useState<Ask | null>(null);
   const [status, setStatus] = useState('');
+  // what a command refused, or did otherwise than asked, is on the screen until the next command or until it is dismissed
+  const [shown, setShown] = useState<{ text: string; refused: boolean } | null>(null);
 
   const apply = useCallback(
     (outcome: CanvasOutcome, announced = false) => {
@@ -110,8 +117,9 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
       if (outcome.changed) commit(nodes, outcome.edges, outcome.declare);
       else show(nodes, outcome.edges);
       // an alignment is said once, by the shared announcer; the status region says the rest (UX-033)
-      if (announced) announce(outcome.say, outcome.refused ? 'assertive' : 'polite');
-      else setStatus(outcome.say);
+      if (announced && !outcome.refused) announce(outcome.say, 'polite');
+      else setStatus(outcome.refused ? '' : outcome.say); // the alert on the screen says a refusal
+      setShown(outcome.refused || outcome.notice ? { text: outcome.say, refused: outcome.refused === true } : null);
       const prompt = outcome.prompt;
       // a node that is replaced while the canvas is rebuilt takes the focus with it: the canvas itself holds it meanwhile
       if (outcome.changed && !prompt && !wrapperRef.current?.contains(document.activeElement)) wrapperRef.current?.focus();
@@ -128,16 +136,16 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
         const has = selected !== undefined && commentOf(selected) !== undefined;
         setAsk({
           kind: 'comment',
-          title: 'Comment',
-          items: has ? [{ id: '__clear', label: 'Clear the comment' }] : [],
+          title: t('editors.canvas.comment'),
+          items: has ? [{ id: '__clear', label: t('editors.canvas.clearComment') }] : [],
           allowFreeText: true,
           initial: outcome.initial,
-          placeholder: 'Type the comment',
+          placeholder: t('editors.canvas.typeComment'),
         });
       } else if (prompt) {
         setAsk({
           kind: prompt.kind,
-          title: outcome.title ?? 'Choose',
+          title: outcome.title ?? t('editors.canvas.choose'),
           items: outcome.choices ?? [],
           allowFreeText: outcome.allowFreeText === true,
           declareTypes: outcome.declareTypes,
@@ -164,15 +172,9 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
             const target = [...(wrapper?.querySelectorAll<HTMLElement>('.react-flow__node') ?? [])].find(
               (element) => element.getAttribute('data-id') === id,
             );
-            // the browser would scroll the canvas to it, and React Flow undoes that scroll: the canvas is moved below, if it has to be
+            // the browser would scroll the canvas to it, and React Flow undoes that scroll: the canvas is moved instead
             target?.focus({ preventScroll: true });
-            if (document.activeElement === target) {
-              const seen = wrapper?.getBoundingClientRect();
-              const box = target?.getBoundingClientRect();
-              if (outcome.changed && seen && box)
-                if (box.left < seen.left || box.right > seen.right || box.top < seen.top || box.bottom > seen.bottom) reveal(id);
-              return;
-            }
+            if (target && document.activeElement === target) return bringIntoView(id);
             // until the node can take it, the canvas holds the focus, so that the next key is still a key of the editor
             if (!wrapper?.contains(document.activeElement)) wrapper?.focus();
             if (target && attempt < 30) focus(attempt + 1);
@@ -180,7 +182,7 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
         focus(0);
       }
     },
-    [commands, commentOf, commit, decorate, reveal, show, wrapperRef],
+    [bringIntoView, commands, commentOf, commit, decorate, show, wrapperRef],
   );
 
   const run = useCallback(
@@ -192,10 +194,14 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
       if (command === 'showCommands') {
         setAsk({
           kind: 'commands',
-          title: `Commands of the ${commands.editor === 'fbd' ? 'function block' : 'sequential function chart'} editor`,
-          items: actionsOf(commands.editor).map((action) => ({ id: action.id, label: action.description.en, detail: keysText(action) })),
+          title: t(commands.editor === 'fbd' ? 'editors.fbd.commands' : 'editors.sfc.commands'),
+          items: actionsOf(commands.editor).map((action) => ({
+            id: action.id,
+            label: action.description[currentLocale()],
+            detail: keysText(action),
+          })),
           allowFreeText: false,
-          placeholder: 'Type to search the commands',
+          placeholder: t('editors.ld.searchCommands'),
         });
         return;
       }
@@ -295,9 +301,16 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
   }, [ask, commands, readOnly, run]);
 
   const statusRegion = (
-    <div role="status" aria-live="polite" data-visual-status className="sr-only">
-      {status}
-    </div>
+    <>
+      <div role="status" aria-live="polite" data-visual-status className="sr-only">
+        {status}
+      </div>
+      {shown && (
+        <div className="absolute inset-x-2 top-2 z-20 flex justify-center">
+          <EditorRefusal reason={shown.text} notice={!shown.refused} onDismiss={() => setShown(null)} />
+        </div>
+      )}
+    </>
   );
   return { onKeyDown, onKeyDownCapture, run, overlay, status: statusRegion };
 }

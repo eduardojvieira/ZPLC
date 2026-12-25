@@ -1,18 +1,20 @@
 /** What of a rung would be read wrong in its drawing, over it: a rung of a file of before is never shown as if it were right (R4-03). */
 
 import { useMemo } from 'react';
-import { rungFaults, type LDRung } from '../../models/ld';
+import { rungFaults, type LDRung, type LDVariables } from '../../models/ld';
 import { useT } from '../../i18n';
 import { Button } from '../../ui';
 import { orderPaths } from './pathOrder';
 
 interface Props {
   rung: LDRung;
+  /** The variables of the diagram: two of one address are one for the order of the paths. */
+  variables: LDVariables;
   /** Takes the rung with its paths in order, where no wire crosses another. Absent when the diagram is not edited. */
   onArrange?: (ordered: LDRung) => void;
 }
 
-export function LDRungFaults({ rung, onArrange }: Props) {
+export function LDRungFaults({ rung, variables, onArrange }: Props) {
   const { t } = useT();
   const faults = useMemo(() => rungFaults(rung), [rung]);
   if (faults.length === 0) return null;
@@ -20,7 +22,8 @@ export function LDRungFaults({ rung, onArrange }: Props) {
   const cells = (kind: 'off' | 'start' | 'short') => faults.flatMap((fault) => (fault.kind === kind ? [at(fault)] : [])).join('; ');
   const [off, start, short] = [cells('off'), cells('start'), cells('short')];
   const crossed = faults.some(({ kind }) => kind === 'crossed');
-  const order = crossed && onArrange ? orderPaths(rung) : undefined;
+  const order = crossed && onArrange ? orderPaths(rung, variables) : undefined;
+  const names = order?.kept?.names;
   return (
     <div
       role="note"
@@ -46,7 +49,11 @@ export function LDRungFaults({ rung, onArrange }: Props) {
       {order?.kept && (
         <p>
           {t('ld.fault.kept', { first: at(order.kept.first), second: at(order.kept.second) })}{' '}
-          {order.kept.name ? t('ld.fault.keptName', { name: order.kept.name }) : t('ld.fault.keptBlock')}
+          {names === undefined
+            ? t('ld.fault.keptBlock')
+            : names[0] === names[1]
+              ? t('ld.fault.keptName', { name: names[0] })
+              : t('ld.fault.keptAddress', { written: names[0], used: names[1] })}
         </p>
       )}
     </div>

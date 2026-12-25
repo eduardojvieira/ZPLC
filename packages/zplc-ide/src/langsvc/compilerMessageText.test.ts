@@ -174,7 +174,7 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
         { cols: 1, grid: [[coil('k', 'Lamp')]] },
         { cols: 1, grid: [[box('f', 'SEL', ['Go', 'Go', 'Go'], 'Lamp')]] },
       ]),
-    ["Más de un elemento escribe 'LAMP'", 'una bobina (', 'una caja de función ('],
+    ["Más de un elemento escribe 'Lamp'", 'una bobina (', 'una caja de función ('],
   ],
   'compiler.writtenTwice': [
     () =>
@@ -182,7 +182,7 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
         { cols: 1, grid: [[coil('k', 'Lamp')]] },
         { cols: 1, grid: [[coil('k', 'Lamp')]] },
       ]),
-    ["Más de un elemento escribe 'LAMP'"],
+    ["Más de un elemento escribe 'Lamp': use una sola bobina"],
   ],
   'compiler.branchEmpty': [
     () =>

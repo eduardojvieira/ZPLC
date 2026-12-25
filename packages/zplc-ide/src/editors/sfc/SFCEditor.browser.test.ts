@@ -297,3 +297,28 @@ describe('the Sequential function chart editor publishes its selection (SHL-009)
     );
   });
 });
+
+describe('what the chart refuses or does otherwise is on the screen (SU-18)', () => {
+  const shownText =
+    `(() => { const box = document.querySelector('[data-editor-refused], [data-editor-notice]'); ` +
+    `return box && box.getBoundingClientRect().height > 10 ? box.textContent : null; })()`;
+
+  test('a new step beside a transition that already leads to one says so, and the next command takes the notice away', async () => {
+    const app = await browserApp();
+    await openBlinky(app);
+    await select(app, 'trans_on_to_off');
+    await app.press('s');
+    await chartSize(app, 3, 2);
+    expect(await app.until<string>('the notice', shownText)).toContain('already leads to a step');
+    await app.press('Home');
+    await app.until('no notice', `!document.querySelector('[data-editor-notice]')`);
+  });
+
+  test('a refusal is on the screen in the language of the interface', async () => {
+    const app = await browserApp();
+    await openBlinky(app, 'es');
+    await app.eval(`document.querySelector('[aria-keyshortcuts="F1"]').focus()`);
+    await app.press('c');
+    expect(await app.until<string>('the refusal', shownText)).toContain('Seleccione antes un paso o una transición');
+  });
+});

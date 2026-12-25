@@ -103,6 +103,10 @@ options:
   - { text: 'El tiempo que lleva ejecutándose el programa', feedback: 'El tiempo lo manejan los temporizadores, que vienen más adelante en el curso.' }
 ```
 
+## Cómo dibujar un peldaño
+
+El editor tiene la caja de herramientas a la izquierda; en una ventana angosta, el botón {{ui:editors.ld.toolbox}} la muestra. Haga clic en una celda vacía del peldaño y después pulse un elemento de la caja, por ejemplo uno de {{ui:editors.ld.contacts}}: aparece en esa celda y una lista pregunta qué variable lee. Elija la variable y pulse Intro. Haga clic en un elemento para ver sus propiedades, donde cambia su variable o, en un temporizador, su tiempo. {{ui:ld.addRung}} agrega un peldaño al final, y Ctrl+Z deshace el último cambio.
+
 ## Qué hará en la práctica
 
 El proyecto inicial tiene un peldaño con la bobina Lamp, y la lámpara está encendida antes de que alguien pulse algo. Usted hará que la lámpara se encienda solo mientras StartButton está pulsado, y después pulsará {{ui:learn.check}} para ejecutar su programa con el plan de la lección. Su primer peldaño le tomará solo unos minutos.

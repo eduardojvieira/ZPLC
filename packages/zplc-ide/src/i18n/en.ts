@@ -24,6 +24,9 @@ import { programFaultEn } from './catalog/programFault';
 import { studioStatusEn } from './catalog/studioStatus';
 import { compilerMessageEn } from './catalog/compilerMessage';
 import { editorGesturesEn } from './catalog/editorGestures';
+import { editorRefusalsEn } from './catalog/editorRefusals';
+import { canvasEn } from './catalog/canvas';
+import { renameEn } from './catalog/rename';
 import { ldEn } from './catalog/ld';
 import { declareEn } from './catalog/declare';
 import { importArchiveEn } from './catalog/importArchive';
@@ -689,6 +692,9 @@ export const en = {
   ...plantEditorLearnerEn,
   ...plantCourseEn,
   ...editorGesturesEn,
+  ...editorRefusalsEn,
+  ...canvasEn,
+  ...renameEn,
   ...ldEn,
   ...declareEn,
   ...importArchiveEn,

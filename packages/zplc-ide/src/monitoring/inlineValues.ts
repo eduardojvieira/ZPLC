@@ -143,6 +143,8 @@ export function inlineValues(
   targets: readonly InlineTarget[],
   read: (variable: string) => MonitoredValue | undefined,
   format: (value: number | boolean | string, type: string) => string,
+  /** What is said after the value of a variable, such as that it is forced (UX-009). */
+  note: (variable: string) => string = () => '',
 ): InlineValue[] {
   const perLine = new Map<number, InlineValue[]>();
   for (const target of targets) {
@@ -158,7 +160,7 @@ export function inlineValues(
       line: target.line,
       column: target.column,
       label: target.label,
-      text: reading === undefined ? '—' : format(reading, type),
+      text: `${reading === undefined ? '—' : format(reading, type)}${note(target.variable)}`,
       type: type || null,
       isBool: type.toUpperCase() === 'BOOL',
       isTrue: reading === true || reading === 1,

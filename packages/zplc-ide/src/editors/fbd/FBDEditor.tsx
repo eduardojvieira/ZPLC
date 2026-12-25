@@ -13,8 +13,6 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import {
   ReactFlow,
   Background,
-  Controls,
-  MiniMap,
   applyEdgeChanges,
   applyNodeChanges,
   useReactFlow,
@@ -60,7 +58,7 @@ import { pinFlagsOf, pinValuesOf } from './pinState';
 import { openProjectFiles, useProjectBlocks, useProjectGlobals } from '../useProjectBlocks';
 import { addDeclaration } from '../../models/declarations';
 import { togglePane } from '../declare/paneState';
-import { fbdCanvasCommands, fbdInputMenuItems } from './keyboard';
+import { blockTitle, fbdCanvasCommands, fbdInputMenuItems } from './keyboard';
 import { useCanvasKeyboard } from '../useCanvasKeyboard';
 import { useElementSelection } from '../elementSelection';
 import { useElementBreakpoints } from '../elementBreakpoints';
@@ -72,7 +70,9 @@ import { announce } from '../../utils/announce';
 import { ContextMenu } from '../../ui';
 import EditorRefusal from '../EditorRefusal';
 import { useCanvasContextMenu } from '../useCanvasContextMenu';
-import { FIT_VIEW_OPTIONS, ZOOM_MAX, ZOOM_MIN } from '../viewBounds';
+import { ZOOM_MAX, ZOOM_MIN } from '../viewBounds';
+import { namedWires, useCanvasWords, useFitOptions, useKeepMeasured } from '../canvasView';
+import { DiagramTools } from '../DiagramTools';
 
 // =============================================================================
 // Props
@@ -163,7 +163,10 @@ function FBDEditorInner({
   pinFlags,
   onOpenMonitor,
 }: FBDEditorInnerProps) {
-  const { screenToFlowPosition, fitView, getInternalNode, getZoom, setCenter } = useReactFlow();
+  const { screenToFlowPosition, fitView } = useReactFlow();
+  const words = useCanvasWords();
+  const keepMeasured = useKeepMeasured();
+  const fit = useFitOptions();
   const projectBlocks = useProjectBlocks();
   const projectGlobals = useProjectGlobals();
 
@@ -254,11 +257,12 @@ function FBDEditorInner({
       initialEdges,
       getVisualSelection(fileKeyRef.current),
     );
-    nodesRef.current = shown.nodes;
+    const shownNodes = keepMeasured(shown.nodes, nodesRef.current);
+    nodesRef.current = shownNodes;
     edgesRef.current = shown.edges;
-    replaceNodes(shown.nodes);
+    replaceNodes(shownNodes);
     replaceEdges(shown.edges);
-  }, [initialNodes, initialEdges, readOnly]);
+  }, [initialNodes, initialEdges, keepMeasured, readOnly]);
 
   // Breakpoints on blocks: execution stops at the first statement the block generates (LNG-004)
   const breakpoints = useElementBreakpoints();
@@ -280,19 +284,23 @@ function FBDEditorInner({
   );
   const shownEdges = useMemo(
     () =>
-      !debugActive
-        ? edges
-        : edges.map((edge) => ({
-            ...edge,
-            type: 'debug',
-            style: undefined,
-            data: {
-              liveValue: pins.get(edge.source)?.[edge.sourceHandle ?? 'OUT'],
-              debugActive: true,
-              ...pinFlags.get(edge.source)?.[edge.sourceHandle ?? 'OUT'],
-            },
-          })),
-    [edges, debugActive, pins, pinFlags],
+      namedWires(
+        !debugActive
+          ? edges
+          : edges.map((edge) => ({
+              ...edge,
+              type: 'debug',
+              style: undefined,
+              data: {
+                liveValue: pins.get(edge.source)?.[edge.sourceHandle ?? 'OUT'],
+                debugActive: true,
+                ...pinFlags.get(edge.source)?.[edge.sourceHandle ?? 'OUT'],
+              },
+            })),
+        nodes,
+        blockTitle,
+      ),
+    [edges, nodes, debugActive, pins, pinFlags],
   );
 
   // Activating a problem of this diagram selects the block or the wire it is about, and brings it into view (LNG-003)
@@ -419,7 +427,7 @@ function FBDEditorInner({
   const editorCommand = useCallback(
     (command: string) => {
       if (command === 'fitView') {
-        void fitView({ ...FIT_VIEW_OPTIONS, duration: animationMs(200) });
+        void fitView({ ...fit, duration: animationMs(200) });
         announce(t('editor.fit.diagram'));
         return;
       }
@@ -458,25 +466,13 @@ function FBDEditorInner({
       const nextEdges = [...edgesRef.current.map((edge) => ({ ...edge, selected: false })), ...connectionsToEdges(addedConnections)];
       commitGraph(nextNodes, nextEdges);
     },
-    [breakpoints, commitGraph, fitView, model, onOpenMonitor, readOnly],
+    [breakpoints, commitGraph, fit, fitView, model, onOpenMonitor, readOnly],
   );
 
   const wrapperRef = useRef<HTMLDivElement>(null);
   const commands = useMemo(
     () => fbdCanvasCommands(model, projectBlocks, projectGlobals, openProjectFiles),
     [model, projectBlocks, projectGlobals],
-  );
-  const reveal = useCallback(
-    (id: string) => {
-      const node = getInternalNode(id);
-      if (!node) return;
-      const { x, y } = node.internals.positionAbsolute;
-      void setCenter(x + (node.measured.width ?? 0) / 2, y + (node.measured.height ?? 0) / 2, {
-        zoom: getZoom(),
-        duration: animationMs(200),
-      });
-    },
-    [getInternalNode, getZoom, setCenter],
   );
   const keyboard = useCanvasKeyboard({
     commands,
@@ -488,7 +484,6 @@ function FBDEditorInner({
     show: showGraph,
     decorate,
     editorCommand,
-    reveal,
     commentOf: (node) =>
       typeof (node.data as Record<string, unknown>).comment === 'string'
         ? ((node.data as Record<string, unknown>).comment as string)
@@ -592,9 +587,9 @@ function FBDEditorInner({
             snapGrid={[10, 10]}
             minZoom={ZOOM_MIN}
             maxZoom={ZOOM_MAX}
-            fitViewOptions={FIT_VIEW_OPTIONS}
             // Use CSS variable for background
             style={{ backgroundColor: 'var(--color-surface-900)' }}
+            ariaLabelConfig={words}
             proOptions={{ hideAttribution: true }}
           >
             <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="var(--color-surface-500)" />
@@ -603,17 +598,7 @@ function FBDEditorInner({
                 <EditorRefusal lead={t('editors.fbd.wireRefused')} reason={refusal} onDismiss={() => setRefusal(null)} />
               </Panel>
             )}
-            <Controls
-              className="!bg-[var(--color-surface-800)] !border-[var(--color-surface-600)] !rounded-lg"
-              showZoom
-              showFitView
-              showInteractive={!readOnly}
-            />
-            <MiniMap
-              className="!bg-[var(--color-surface-800)] !border-[var(--color-surface-600)] !rounded-lg"
-              nodeColor="var(--visual-wire)"
-              maskColor="color-mix(in srgb, var(--visual-canvas) 70%, transparent)"
-            />
+            <DiagramTools readOnly={readOnly} nodeColor="var(--visual-wire)" />
           </ReactFlow>
           {keyboard.overlay}
           {keyboard.status}

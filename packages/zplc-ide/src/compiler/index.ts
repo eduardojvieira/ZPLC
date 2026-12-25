@@ -68,6 +68,7 @@ export { transpileSFCToST } from './transpilers/sfc.ts';
 export { transpileILToST } from './transpilers/il.ts';
 
 import { transpileLDToST } from './transpilers/ld.ts';
+import { diagramWarnings } from '../transpiler/diagramWarnings.ts';
 import { transpileFBDToST } from './transpilers/fbd.ts';
 import { transpileSFCToST } from './transpilers/sfc.ts';
 import { transpileILToST } from './transpilers/il.ts';
@@ -700,6 +701,8 @@ export function compileMultiTaskProject(config: ZPLCProjectConfig, programSource
   // what each visual or IL source was translated from: the language, and the element of every generated line
   const translated = new Map<string, { language: PLCLanguage; map: readonly SourceMapRange[]; monitor?: readonly MonitorEntry[] }>();
   const programFiles = new Set<ProgramSource>();
+  // what a diagram says that is allowed and does nothing (WE-13)
+  const suspect: CompilerWarning[] = [];
 
   for (const task of config.tasks) {
     for (const progName of task.programs) {
@@ -732,6 +735,8 @@ export function compileMultiTaskProject(config: ZPLCProjectConfig, programSource
       if (!transpiled.success) throw transpileFailure(transpiled, source.sourceRef);
       if (source.language !== 'ST') {
         visualSourceRefs.add(source.sourceRef ?? progName);
+        for (const each of diagramWarnings(source.content, source.language))
+          suspect.push({ ...each, code: 'DIAGRAM_INCOMPLETE', line: 0, column: 0, sourceRef: source.sourceRef ?? progName });
         if (transpiled.sourceMap)
           translated.set(source.sourceRef ?? progName, {
             language: source.language,
@@ -798,7 +803,7 @@ export function compileMultiTaskProject(config: ZPLCProjectConfig, programSource
     const found = result.warnings.filter((warning) => !warning.sourceRef || !visualSourceRefs.has(warning.sourceRef));
     return {
       ...result,
-      warnings: selectWarnings([...optionWarnings(options), ...found], options.reportWarnings),
+      warnings: selectWarnings([...optionWarnings(options), ...suspect, ...found], options.reportWarnings),
       declaredSafe: safeDeclared.declared,
     };
   } catch (error) {

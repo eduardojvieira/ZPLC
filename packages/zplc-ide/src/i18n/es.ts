@@ -25,6 +25,9 @@ import { programFaultEs } from './catalog/programFault';
 import { studioStatusEs } from './catalog/studioStatus';
 import { compilerMessageEs } from './catalog/compilerMessage';
 import { editorGesturesEs } from './catalog/editorGestures';
+import { editorRefusalsEs } from './catalog/editorRefusals';
+import { canvasEs } from './catalog/canvas';
+import { renameEs } from './catalog/rename';
 import { ldEs } from './catalog/ld';
 import { declareEs } from './catalog/declare';
 import { importArchiveEs } from './catalog/importArchive';
@@ -695,6 +698,9 @@ export const es: Record<MessageKey, string> = {
   ...plantEditorLearnerEs,
   ...plantCourseEs,
   ...editorGesturesEs,
+  ...editorRefusalsEs,
+  ...canvasEs,
+  ...renameEs,
   ...ldEs,
   ...declareEs,
   ...importArchiveEs,

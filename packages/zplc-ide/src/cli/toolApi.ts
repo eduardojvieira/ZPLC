@@ -319,6 +319,7 @@ export function compilerWarningDiagnostics(warnings: CompilerWarning[]): ToolDia
     line: warning.line,
     column: warning.column,
     ...(warning.sourceRef ? { path: warning.sourceRef } : {}),
+    ...(warning.element ? { element: warning.element } : {}),
   }));
 }
 /** The first error of a failed compile as one diagnostic. */

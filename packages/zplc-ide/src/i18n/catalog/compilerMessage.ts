@@ -87,7 +87,9 @@ export const compilerMessageEn = {
   'compiler.operandEmpty': "Function '{id}' ({name}) operand {pin} is empty",
   'compiler.operandUnknown': "Function '{id}' ({name}) operand {pin} '{operand}' is neither a declared variable nor a literal",
   'compiler.coilAndBox': "Multiple writers target '{name}': a coil ({coil}) and a function box ({box})",
-  'compiler.writtenTwice': "Multiple writers target '{name}'",
+  'compiler.writtenTwice':
+    "Multiple writers target '{name}': use one coil for it, with its conditions in parallel branches, or a set coil and a reset coil " +
+    'in two rungs',
   'compiler.branchEmpty': 'Rung {rung}, row {row}: this path of the branch has no element. Put one on it, or remove the branch',
   'compiler.branchWire': 'Rung {rung}, row {row}, column {column}: the path of the branch has no wire here',
   // what is wrong with a declaration, after the place that names the variable
@@ -136,7 +138,7 @@ export const compilerMessageEn = {
   'compiler.sfcNoAction': "Step '{id}' action '{action}' does not resolve",
   'compiler.sfcActionTime': "Step '{id}' {qualifier} action qualifier needs a time, such as T#2s",
   'compiler.sfcEmptyAction': "Action '{id}' body must be a non-empty string",
-  'compiler.sfcStepTwice': "Duplicate step name '{name}' makes .T references ambiguous",
+  'compiler.sfcStepTwice': "Two steps are called '{name}': give each step a name of its own",
   'compiler.at.compilation': "Compilation of '{name}' failed: ",
   'compiler.at.cell': "LD rung '{rung}', cell {cell}: ",
   'compiler.at.fbdVariable': "FBD {section} variable '{name}': ",
@@ -236,7 +238,9 @@ export const compilerMessageEs: Record<keyof typeof compilerMessageEn, string> =
   'compiler.operandUnknown':
     "La entrada {pin} de la caja de función '{id}' ({name}) tiene '{operand}', que no es una variable declarada ni un valor",
   'compiler.coilAndBox': "Más de un elemento escribe '{name}': una bobina ({coil}) y una caja de función ({box})",
-  'compiler.writtenTwice': "Más de un elemento escribe '{name}': deje uno solo",
+  'compiler.writtenTwice':
+    "Más de un elemento escribe '{name}': use una sola bobina, con sus condiciones en ramas en paralelo, o una bobina de activación y " +
+    'otra de desactivación en dos peldaños',
   'compiler.branchEmpty': 'Peldaño {rung}, fila {row}: este camino de la rama no tiene ningún elemento. Ponga uno o quite la rama',
   'compiler.branchWire': 'Peldaño {rung}, fila {row}, columna {column}: el camino de la rama no tiene cable aquí',
   'compiler.variableType': "el tipo '{type}' no se admite en LD",

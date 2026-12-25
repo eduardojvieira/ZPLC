@@ -151,7 +151,7 @@ export const journeysU2Q1: Journey[] = [
       await app.click(css('#project-search'), 'the search field');
       await pressMod(app, 'Ctrl+A');
       await app.type('Permit');
-      const blockMatch = css(`button[aria-label*="BatchCount.fbd.json, FBD block 'var_sensor'"]`);
+      const blockMatch = css('button[aria-label*="BatchCount.fbd.json, Block Permit"]');
       await app.until('the match in the block', async () => (await app.visible(blockMatch)) || undefined);
       await app.click(blockMatch, 'the match in the block');
       await selectedNode(app, 'var_sensor');
@@ -162,12 +162,12 @@ export const journeysU2Q1: Journey[] = [
       assert(heading.startsWith('References to Permit:'), `Unexpected header: ${heading}`);
       const reference = (prefix: string) => css(`[data-references-panel] button[aria-label^="${prefix}"]`);
       for (const prefix of [
-        'Open src/SealIn.ld.json, LD, LD rung',
-        'Open src/BatchCount.fbd.json, FBD, FBD block',
-        'Open src/PressCell.sfc.json, SFC, SFC transition',
+        'Open src/SealIn.ld.json, LD, Rung',
+        'Open src/BatchCount.fbd.json, FBD, Block',
+        'Open src/PressCell.sfc.json, SFC, Transition',
       ])
         assert(await app.visible(reference(prefix)), `The references do not list "${prefix}"`);
-      await app.click(reference('Open src/PressCell.sfc.json, SFC, SFC transition'), 'the reference in a transition');
+      await app.click(reference('Open src/PressCell.sfc.json, SFC, Transition'), 'the reference in a transition');
       await selectedNode(app, 't_start');
 
       // the palette opens the I/O mapping, a function block and a preference

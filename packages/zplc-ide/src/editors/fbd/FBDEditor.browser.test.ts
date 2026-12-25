@@ -277,6 +277,61 @@ describe('the Function block diagram editor publishes its selection (SHL-009)', 
   });
 });
 
+/** The selected blocks that are not whole inside the canvas; null while no block is selected. */
+const SELECTED_OUTSIDE =
+  `(() => { const c = document.querySelector('.react-flow').getBoundingClientRect(); ` +
+  `const nodes = [...document.querySelectorAll('.react-flow__node.selected')]; return nodes.length === 0 ? null : nodes.filter((n) => { ` +
+  `const r = n.getBoundingClientRect(); return r.width === 0 || r.left < c.left - 1 || r.top < c.top - 1 || r.right > c.right + 1 || ` +
+  `r.bottom > c.bottom + 1; }).length; })()`;
+const blocks = (count: number) => `document.querySelectorAll('.react-flow__node').length === ${count}`;
+const addTimer = async (app: BrowserApp, total: number) => {
+  await app.press('Insert');
+  await app.until('the list', `document.activeElement?.tagName === 'INPUT'`);
+  await app.type('TOF');
+  await app.press('Enter');
+  await app.until('the new block', blocks(total));
+};
+
+describe('what the diagram shows, and the keyboard after an undo (SU-27, SU-19, WS-04)', () => {
+  test('it opens readable, and a block that is added out of the view is brought into it', async () => {
+    const app = await browserApp();
+    await openBlinky(app);
+    await app.axNode('group', label('TON', 'OffTimer'));
+    expect(
+      await app.eval<number>(`new DOMMatrix(getComputedStyle(document.querySelector('.react-flow__viewport')).transform).a`),
+    ).toBeGreaterThanOrEqual(0.75);
+    expect(await app.eval<boolean>(`document.querySelector('.react-flow__minimap') === null`)).toBe(true);
+    await select(app, 'ton_off');
+    for (let added = 1; added <= 4; added++) {
+      await addTimer(app, 9 + added);
+      await app.until('the new block whole in the view', `${SELECTED_OUTSIDE} === 0`);
+    }
+  });
+
+  test('undo that removes the focused block leaves the keyboard with the editor', async () => {
+    const app = await browserApp();
+    await openBlinky(app);
+    await select(app, 'ton_off');
+    await addTimer(app, 10);
+    await app.until('the block to hold the focus', `document.activeElement?.classList.contains('react-flow__node')`);
+    await app.press('Ctrl+z');
+    await app.until('the block gone', blocks(9));
+    await app.until('the focus in the editor', `document.querySelector('[aria-keyshortcuts="F1"]').contains(document.activeElement)`);
+    await app.press('Alt+ArrowLeft');
+    await app.until('the key to move the cursor', `document.querySelectorAll('.react-flow__node.selected').length === 1`);
+  });
+
+  test('the buttons of the canvas and the wires are named in the language of the interface', async () => {
+    const app = await browserApp();
+    await openBlinky(app, 'es');
+    const es = translatorFor('es').t;
+    await app.axNode('button', es('canvas.zoomIn'));
+    await app.axNode('button', es('canvas.fitView'));
+    await app.axNode('group', /^Cable de .+ a .+/);
+    expect((await app.ax()).map((node) => node.name).filter((name) => /^(Zoom|Fit|Edge from)/.test(name))).toEqual([]);
+  });
+});
+
 describe('the FBD palette in a narrow toolbox (UXV-004)', () => {
   test('the palette keeps its width in the compact density, so every block group name stays inside its header', async () => {
     const app = await browserApp();

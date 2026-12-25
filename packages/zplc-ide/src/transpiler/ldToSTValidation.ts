@@ -127,7 +127,12 @@ function validateVariable(value: unknown, section: SymbolInfo['section'], symbol
   let area: SymbolInfo['area'];
   if (typeof value.name === 'string' && isIdentifier(value.name)) {
     const existing = symbols.get(key(value.name));
-    if (existing) errors.push(`Duplicate variable '${value.name}' differs only by case`);
+    if (existing)
+      errors.push(
+        existing.variable.name === value.name
+          ? `The variable '${value.name}' is declared twice`
+          : `Duplicate variable '${value.name}' differs only by case`,
+      );
     else symbols.set(key(value.name), { variable: value, section });
   }
   if (value.address !== undefined) {
@@ -826,10 +831,13 @@ export function validateLDForTranspilation(input: unknown): Problems {
     const box = writerTypes.find((writer) => writer.type === 'function');
     // the second writer is the one that is wrong: the first was there before it
     if (writerTypes.length < 2 || allowedSetReset || onlyBoxes) continue;
-    const named = coil && box ? `: a coil (${String(coil.element)}) and a function box (${String(box.element)})` : '';
+    const named =
+      coil && box
+        ? `: a coil (${String(coil.element)}) and a function box (${String(box.element)})`
+        : ': use one coil for it, with its conditions in parallel branches, or a set coil and a reset coil in two rungs';
     // a coil and a box: report at the later of the two the message names, so Studio selects an element it mentions (LNG-003)
     const anchor = coil && box ? (writerTypes.indexOf(box) > writerTypes.indexOf(coil) ? box : coil) : writerTypes[1]!;
-    errors.push(`Multiple writers target '${destination}'${named}`, anchor.element);
+    errors.push(`Multiple writers target '${String(symbols.get(destination)?.variable.name ?? destination)}'${named}`, anchor.element);
   }
   return errors;
 }

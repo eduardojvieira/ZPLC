@@ -16,8 +16,6 @@ import {
   ReactFlow,
   ReactFlowProvider,
   Background,
-  Controls,
-  MiniMap,
   applyEdgeChanges,
   applyNodeChanges,
   useReactFlow,
@@ -47,7 +45,7 @@ import {
   pasteSFCFragment,
   type SFCClipboardFragment,
 } from './graphModel';
-import { sfcCanvasCommands } from './keyboard';
+import { nodeTitle, sfcCanvasCommands } from './keyboard';
 import {
   stepDebugData,
   stepDebugInfoOf,
@@ -76,7 +74,9 @@ import { useMonitor } from '../../monitoring/useMonitor';
 import { announce } from '../../utils/announce';
 import { ContextMenu } from '../../ui';
 import { useCanvasContextMenu } from '../useCanvasContextMenu';
-import { FIT_VIEW_OPTIONS, ZOOM_MAX, ZOOM_MIN } from '../viewBounds';
+import { ZOOM_MAX, ZOOM_MIN } from '../viewBounds';
+import { namedWires, useCanvasWords, useFitOptions, useKeepMeasured } from '../canvasView';
+import { DiagramTools } from '../DiagramTools';
 import { useElementSelection } from '../elementSelection';
 import { useElementBreakpoints } from '../elementBreakpoints';
 import { markBreakpointNodes } from '../breakpointMarks';
@@ -223,7 +223,10 @@ function SFCEditorInner({
 }: SFCEditorInnerProps) {
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const projectGlobals = useProjectGlobals();
-  const { screenToFlowPosition, fitView, getInternalNode, getZoom, setCenter } = useReactFlow();
+  const { screenToFlowPosition, fitView } = useReactFlow();
+  const words = useCanvasWords();
+  const keepMeasured = useKeepMeasured();
+  const fit = useFitOptions(true);
 
   const updateNodeDataRef = useRef<((nodeId: string, data: Record<string, unknown>) => void) | undefined>(undefined);
   const [nodes, replaceNodes] = useReducer(
@@ -306,11 +309,12 @@ function SFCEditorInner({
       initialEdges,
       getVisualSelection(fileKeyRef.current),
     );
-    nodesRef.current = shown.nodes;
+    const shownNodes = keepMeasured(shown.nodes, nodesRef.current);
+    nodesRef.current = shownNodes;
     edgesRef.current = shown.edges;
-    replaceNodes(shown.nodes);
+    replaceNodes(shownNodes);
     replaceEdges(shown.edges);
-  }, [initialNodes, initialEdges, readOnly]);
+  }, [initialNodes, initialEdges, keepMeasured, readOnly]);
 
   // Update nodes when debug info changes
   useEffect(() => {
@@ -382,6 +386,7 @@ function SFCEditorInner({
     [],
   );
   const markedNodes = useMemo(() => markBreakpointNodes(nodes, elementOfNode, breakpoints), [nodes, elementOfNode, breakpoints]);
+  const shownEdges = useMemo(() => namedWires(edges, nodes, nodeTitle), [edges, nodes]);
 
   // Activating a problem of this chart selects the step or the transition it is about; an action is shown on the first
   // step that uses it, because the editor draws the actions inside the steps (LNG-003, LNG-026)
@@ -486,7 +491,7 @@ function SFCEditorInner({
   const editorCommand = useCallback(
     (command: string) => {
       if (command === 'fitView') {
-        void fitView({ ...FIT_VIEW_OPTIONS, duration: animationMs(200) });
+        void fitView({ ...fit, duration: animationMs(200) });
         announce(t('editor.fit.diagram'));
         return;
       }
@@ -550,22 +555,10 @@ function SFCEditorInner({
       ];
       commitGraph(nextNodes, nextEdges);
     },
-    [breakpoints, commitGraph, debugActive, elementOfNode, fitView, model, readOnly, stepDebugInfo, transitionDebugInfo],
+    [breakpoints, commitGraph, debugActive, elementOfNode, fit, fitView, model, readOnly, stepDebugInfo, transitionDebugInfo],
   );
 
   const commands = useMemo(() => sfcCanvasCommands(model, projectGlobals, openProjectFiles), [model, projectGlobals]);
-  const reveal = useCallback(
-    (id: string) => {
-      const node = getInternalNode(id);
-      if (!node) return;
-      const { x, y } = node.internals.positionAbsolute;
-      void setCenter(x + (node.measured.width ?? 0) / 2, y + (node.measured.height ?? 0) / 2, {
-        zoom: getZoom(),
-        duration: animationMs(200),
-      });
-    },
-    [getInternalNode, getZoom, setCenter],
-  );
   const keyboard = useCanvasKeyboard({
     commands,
     nodesRef,
@@ -576,7 +569,6 @@ function SFCEditorInner({
     show: showGraph,
     decorate,
     editorCommand,
-    reveal,
     commentOf: (node) =>
       typeof (node.data as Record<string, unknown>).comment === 'string'
         ? ((node.data as Record<string, unknown>).comment as string)
@@ -627,7 +619,7 @@ function SFCEditorInner({
         >
           <ReactFlow
             nodes={markedNodes}
-            edges={edges}
+            edges={shownEdges}
             onNodesChange={handleNodesChange}
             onEdgesChange={handleEdgesChange}
             onConnect={onConnect}
@@ -654,36 +646,23 @@ function SFCEditorInner({
             deleteKeyCode={null}
             connectionMode={ConnectionMode.Strict}
             defaultViewport={{ x: 50, y: 50, zoom: 1 }}
-            fitView
-            fitViewOptions={FIT_VIEW_OPTIONS}
             snapToGrid
             snapGrid={[10, 10]}
             minZoom={ZOOM_MIN}
             maxZoom={ZOOM_MAX}
             style={{ backgroundColor: 'var(--color-surface-900)' }}
+            ariaLabelConfig={words}
             proOptions={{ hideAttribution: true }}
           >
             <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="var(--color-surface-500)" />
-            <Controls
-              className="!bg-[var(--color-surface-800)] !border-[var(--color-surface-600)] !rounded-lg"
-              showZoom
-              showFitView
-              showInteractive={!readOnly}
-            />
-            <MiniMap
-              className="!bg-[var(--color-surface-800)] !border-[var(--color-surface-600)] !rounded-lg"
-              nodeColor={(n) => {
-                if (n.type === 'step') {
-                  const data = n.data as Record<string, unknown>;
-                  if (debugActive && data.isActive) return 'var(--signal-true-border)'; // an active step is a confirmed TRUE
-                  return 'var(--color-surface-300)';
-                }
-                if (n.type === 'transition') {
-                  return 'var(--visual-wire)';
-                }
-                return 'var(--visual-wire)';
+            <DiagramTools
+              readOnly={readOnly}
+              actions
+              nodeColor={(node) => {
+                if (node.type !== 'step') return 'var(--visual-wire)';
+                // an active step is a confirmed TRUE
+                return debugActive && node.data.isActive ? 'var(--signal-true-border)' : 'var(--color-surface-300)';
               }}
-              maskColor="color-mix(in srgb, var(--visual-canvas) 70%, transparent)"
             />
 
             {/* Debug mode indicator */}

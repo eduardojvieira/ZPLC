@@ -182,8 +182,9 @@ export function parseSFCModel(jsonString: string): SFCModel {
     const parsed = JSON.parse(jsonString);
     return validateSFCModel(parsed);
   } catch (e) {
-    if (e instanceof Error) {
-      throw new Error(`Failed to parse SFC model: ${e.message}`);
+    // a finding about the chart is said as it is; only a file that cannot be read says so
+    if (e instanceof SyntaxError) {
+      throw new Error(`The file of the chart cannot be read: ${e.message}`);
     }
     throw e;
   }
@@ -237,7 +238,7 @@ export function validateSFCModel(obj: unknown): SFCModel {
   // Check for at least one initial step
   const initialSteps = (model.steps as SFCStep[]).filter((s) => s.isInitial);
   if (initialSteps.length === 0) {
-    throw new Error('SFC model must have at least one initial step');
+    throw new Error('The chart has no initial step: add one from the toolbox');
   }
 
   return model as unknown as SFCModel;
