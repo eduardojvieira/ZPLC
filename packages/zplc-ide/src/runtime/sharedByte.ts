@@ -158,6 +158,9 @@ export function refuseOverlap(point: MemoryPoint, forces: Iterable<WatchForceEnt
     );
 }
 
+/** Whether a force has the name of a place and not of a variable: it has no row to release it from, only "Release all forces". */
+export const isPlaceName = (path: string): boolean => /^(%|0x)/.test(path);
+
 /** `%IB0` or `%QB3`; an address in the memory of the program has no such name. */
 function byteLabel(address: number): string {
   const region = getMemoryRegion(address);

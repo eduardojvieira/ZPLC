@@ -1804,6 +1804,11 @@ export const JOURNEYS: Journey[] = [
 
       await app.click(css('input[aria-label="Force Stop"]'), 'the Force checkbox of Stop, to release it');
       await reads('Start TRUE forced, Stop TRUE held');
+      const notice = await app.eval<string>(`document.querySelector('[data-notification="force"]')?.innerText ?? ''`);
+      assert(
+        notice.includes(translate('en', 'forceByte.stillHeld', { name: 'Stop', names: 'Start' })),
+        `The release does not say why Stop keeps its value: ${JSON.stringify(notice)}`,
+      );
       await savePicture(app, 'ZPLC_JOURNEY_HELD_SHOT');
       await app.click(css('input[aria-label="Force Start"]'), 'the Force checkbox of Start, to release it');
       await reads('Start FALSE, Stop FALSE');

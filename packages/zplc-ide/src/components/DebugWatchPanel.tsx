@@ -34,6 +34,7 @@ import { lookUpWatch } from '../commands/bind/find';
 import { announce } from '../utils/announce';
 import { PanelEmptyState } from './panelStates';
 import { HeldMark } from './HeldMark';
+import { placeForceText } from '../runtime/forceText';
 import { refusalText } from '../runtime/refusalText';
 import { WriteNotSentError, alsoHeldBy, forcesOn, samePoint } from '../runtime/sharedByte';
 import type { DebugController } from '../hooks/useDebugController';
@@ -354,6 +355,8 @@ export function DebugWatchPanel({
   const forceExplanation = forcesUnconfirmed
     ? t('workbench.watch.mayRetain')
     : t(`workbench.watch.remainActive.${hasActiveSerialSession ? 'board' : 'simulation'}`);
+
+  const placeForce = placeForceText([...forcedValues.keys()]);
 
   // Status indicator color
   const statusColor =
@@ -697,6 +700,11 @@ export function DebugWatchPanel({
         {hasForceEvidence && (
           <p aria-hidden="true" className="px-3 py-2 text-[11px] text-[var(--color-surface-300)]">
             {forceExplanation}
+          </p>
+        )}
+        {placeForce && (
+          <p data-place-force className="px-3 pb-2 text-[11px] text-[var(--color-accent-yellow)]">
+            {placeForce}
           </p>
         )}
       </div>

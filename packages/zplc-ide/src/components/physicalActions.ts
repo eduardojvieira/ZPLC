@@ -6,6 +6,7 @@
  */
 import { t, tn } from '../i18n';
 import { confirmAction } from '../store/actionConfirm';
+import { stillHeldText } from '../runtime/forceText';
 
 export function needsPhysicalConfirmation(mode: 'simulate' | 'hardware'): boolean {
   return mode === 'hardware';
@@ -80,7 +81,7 @@ export const confirmRelease = (
     title: t('confirm.release.title', { name }),
     description:
       heldBy.length > 0
-        ? t('forceByte.stillHeld', { name, names: heldBy.join(', ') })
+        ? stillHeldText(name, heldBy)
         : freed.length > 0
           ? `${alone} ${tn('forceByte.alsoFreed', freed.length, { names: freed.join(', ') })}`
           : alone,

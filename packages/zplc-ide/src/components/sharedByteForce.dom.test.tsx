@@ -19,6 +19,7 @@ const { compileSingleFileWithTask } = await import('../compiler');
 const { NativeAdapter } = await import('../runtime/nativeAdapter');
 const { describePolledDebugVariable } = await import('../hooks/debugPollingPaths');
 const { useIDEStore } = await import('../store/useIDEStore');
+const { useNotifications } = await import('../store/notifications');
 const { useDebugControllerForces } = await import('../hooks/useDebugControllerForces');
 const { answerConfirmation, currentConfirmation, mountConfirmHost } = await import('../store/actionConfirm');
 const { DebugWatchPanel } = await import('./DebugWatchPanel');
@@ -75,6 +76,7 @@ const settle = async () => {
 const box = (name: string) =>
   dom.screen.getByRole<HTMLInputElement>('checkbox', { name: dom.t('workbench.watch.forcePath', { path: name }) });
 const held = () => WATCHED.filter((name) => dom.screen.getByRole('cell', { name }).closest('tr')!.querySelector('[data-held]') !== null);
+const forceNotices = () => useNotifications.getState().items.filter(({ kind }) => kind === 'force');
 const forced = () => WATCHED.filter((name) => box(name).checked);
 const bytes = async () => (await adapter.listForcedValues()).map((entry) => [entry.address, entry.bytesHex.toUpperCase()]);
 
@@ -217,12 +219,19 @@ for (const [runtime, make, itHere] of RUNTIMES) {
         await list(1);
         expect([forced(), held()]).toEqual([['B0', 'B3'], ['B7']]);
 
-        await toggle('B0');
+        // the person reads, at the release, that the value stays and whose force keeps it; a board says it before too
+        const said = await toggle('B0');
+        const stays = dom.t('forceByte.stillHeld', { name: 'B0', names: 'B3' });
+        expect(said).toBe(adapter.type === 'serial' ? stays : null);
+        expect(forceNotices()).toMatchObject([
+          { status: 'warning', title: dom.t('forceByte.releasedTitle', { name: 'B0' }), detail: stays },
+        ]);
         expect([forced(), held()]).toEqual([['B3'], ['B0', 'B7']]);
         expect((await settle())(['S0', 'S3', 'S7'])).toEqual(['S0', 'S3']);
         expect(await bytes()).toEqual([[0, '09']]);
 
         await toggle('Alone');
+        expect(forceNotices()).toEqual([]); // it spoke of the change before this one
         await user.click(dom.screen.getByRole('button', { name: dom.t('workbench.watch.releaseAll') }));
         if (currentConfirmation()) await dom.act(async () => answerConfirmation(true));
         await settle();
@@ -311,6 +320,9 @@ describe('A force on one BOOL of a byte that cannot be told or done (IDE-019)', 
     // one declared variable in the byte: it is that one. Several: nobody knows which.
     expect([forced(), held()]).toEqual([['Alone'], ['B0', 'B3', 'B7']]);
     expect(useIDEStore.getState().debug.forcedValues.has('%IB0')).toBe(true);
+    // it has no row to release it from, and the panel says what frees it
+    const releaseAll = dom.t('workbench.watch.releaseAll');
+    expect(document.querySelector('[data-place-force]')!.textContent).toBe(dom.t('forceByte.place', { names: '%IB0', releaseAll }));
 
     await toggle('B0');
     await dom.act(() => api.toggleForceValue('B0', 0, true, 'BOOL', true, undefined, 0));
@@ -322,6 +334,7 @@ describe('A force on one BOOL of a byte that cannot be told or done (IDE-019)', 
     ]);
     // its release leaves the byte as the board had it held: it was not this session that forced it
     await toggle('B0');
+    expect(forceNotices()[0]!.detail).toBe(dom.t('forceByte.stillHeldPlace', { name: 'B0', names: '%IB0', releaseAll }));
     expect(await bytes()).toHaveLength(2);
     expect(held()).toEqual(['B0', 'B3', 'B7']);
   });

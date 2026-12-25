@@ -17,6 +17,9 @@ import {
   samePoint,
   withBit,
 } from '../runtime/sharedByte';
+import { stillHeldText } from '../runtime/forceText';
+import { useNotifications } from '../store/notifications';
+import { t } from '../i18n';
 import type { DebugMap } from '../compiler';
 import { confirmedByBoard } from './boardCommand';
 import { isCurrentSerialAdapter, shouldMarkForceCommandFailureUnconfirmed } from './forceReconciliation';
@@ -124,6 +127,7 @@ export function useDebugControllerForces({
 
       await inTurn(currentAdapter, async () => {
         const point = { address, size: getTypeSize(type, maxLength), bitOffset };
+        useNotifications.getState().dismissKind('force'); // what it said of the forces before this change
         try {
           if (force) {
             refuseOverlap(point, forceEntries());
@@ -142,8 +146,16 @@ export function useDebugControllerForces({
           }
 
           // Another bit of the byte is forced too: releasing the byte would let go of it, so this bit is held with it from now on.
-          const others = forceEntries().some((entry) => entry.address === address && !samePoint(entry, point));
-          if (!others) await confirmedByBoard('release', currentAdapter, () => currentAdapter.clearForcedValue(address));
+          const others = forceEntries().filter((entry) => entry.address === address && !samePoint(entry, point));
+          if (others.length === 0) await confirmedByBoard('release', currentAdapter, () => currentAdapter.clearForcedValue(address));
+          else {
+            const detail = stillHeldText(
+              path,
+              others.map((entry) => entry.path),
+            );
+            const title = t('forceByte.releasedTitle', { name: path });
+            useNotifications.getState().report({ kind: 'force', status: 'warning', title, detail, details: 'watch' });
+          }
           clearForcedValue(path);
           // A release lifts every spelling of the path that names this variable.
           for (const entry of forceEntries()) if (samePoint(entry, point)) clearForcedValue(entry.path);
@@ -176,6 +188,11 @@ export function useDebugControllerForces({
       throw error;
     }
   }, [adapterRef, clearForcedValues, inTurn, markForcedValuesUnconfirmed]);
+
+  const anyForce = useIDEStore((state) => state.debug.forcedValues.size > 0);
+  useEffect(() => {
+    if (!anyForce) useNotifications.getState().dismissKind('force'); // nothing is held any more
+  }, [anyForce]);
 
   // Stop, Reset, a load and a fault empty the force table of the runtime (R4-11). A fault shows as a change of state; a request does not
   // always (Reset of a stopped program), so `forcesEpoch` counts those that the adapter made, whoever asked for them.

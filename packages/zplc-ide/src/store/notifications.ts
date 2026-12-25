@@ -19,8 +19,11 @@ import { create } from 'zustand';
 import type { ConsoleTab } from '../types';
 import { announce } from '../utils/announce';
 
-/** `board`: a command that a board did not confirm (hooks/boardCommand.ts). No other result takes its place, and the limit never drops it. */
-export type NotificationKind = 'build' | 'save' | 'deploy' | 'connection' | 'tests' | 'run' | 'plant' | 'board';
+/**
+ * `board`: a command that a board did not confirm (hooks/boardCommand.ts). No other result takes its place, and the limit never drops it.
+ * `force`: a variable that was released and stays held, with its byte, by the force on another.
+ */
+export type NotificationKind = 'build' | 'save' | 'deploy' | 'connection' | 'tests' | 'run' | 'plant' | 'board' | 'force';
 export type NotificationStatus = 'running' | 'success' | 'info' | 'warning' | 'error' | 'cancelled';
 
 /** The way back from a failure: what the button says, and what it does. */

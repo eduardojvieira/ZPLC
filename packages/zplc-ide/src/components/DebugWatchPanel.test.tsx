@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { afterAll, describe, expect, it } from 'bun:test';
 
 import type { DebugMap } from '../compiler';
 import { WATCH_FORCE_STATE } from '../runtime/debugAdapter';
@@ -60,6 +60,12 @@ function prepare(debug: Record<string, unknown> = {}) {
   } as never);
 }
 
+/** Start and Stop share a byte, so a force on one asks first. */
+afterAll(mountConfirmHost());
+const answerForce = async () => {
+  await dom.waitFor(() => expect(currentConfirmation()).not.toBeNull());
+  await dom.act(async () => answerConfirmation(true));
+};
 const row = (path: string) => dom.screen.getByRole('cell', { name: path }).closest('tr')!;
 // the plant map binds Start of the program Motor; the Watch table names a variable by its bare name
 const fed = plantFedPaths({ drives: { start: { path: 'Motor.Start' } } });
@@ -101,6 +107,7 @@ describe('One owner per input in the Watch tab (PLS-007, LNK-006, UX-009)', () =
     const force = dom.screen.getByRole('checkbox', { name: dom.t('workbench.watch.forcePath', { path: 'Start' }) }) as HTMLInputElement;
     expect(force.disabled).toBe(false);
     await user.click(force);
+    await answerForce();
     expect(forces).toHaveLength(1);
     expect(forces[0]![0]).toBe('Start');
     expect(forces[0]![4]).toBe(true);
@@ -171,6 +178,7 @@ describe('the force errors of the Watch speak the language of the interface', ()
       { locale: 'es' },
     );
     await user.click(dom.screen.getByRole('checkbox', { name: es('workbench.watch.forcePath', { path: 'Stop' }) }));
+    await answerForce();
     await dom.waitFor(() => expect(dom.screen.getByRole('alert').textContent).toBe(es('panel.watch.forceChangeUnconfirmed')));
     expect(es('panel.watch.forceChangeUnconfirmed')).not.toBe(dom.t('panel.watch.forceChangeUnconfirmed'));
   });
