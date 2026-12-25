@@ -7,6 +7,7 @@ import type { ZPLCProjectConfig } from '../types';
 
 await mock.module('../utils/projectLoader', () => projectLoaderStub());
 const { compileMultiTaskProject } = await import('.');
+const { diagramWarnings } = await import('../transpiler/diagramWarnings');
 
 const PROJECTS = join(import.meta.dir, '..', '..', 'projects');
 const read = (path: string) => JSON.parse(readFileSync(join(PROJECTS, path), 'utf8'));
@@ -119,6 +120,19 @@ describe('a diagram that builds without doing what it shows (WE-13)', () => {
     ]);
     [first.priority, second.priority] = [1, 2];
     expect(warningsOf(chart, 'SFC')).toEqual([]);
+  });
+
+  it('SFC: a condition with an unclosed quote and many $ is compared at once', () => {
+    const chart = read('blinky_sfc/src/main.sfc.json');
+    const [first] = chart.transitions;
+    // 38 of them first: when each $ multiplies the time, that takes seconds and fails here, and 5000 would never end
+    for (const count of [38, 5_000]) {
+      first.condition = `Label = '${'$'.repeat(count)}`;
+      const content = JSON.stringify({ ...chart, transitions: [first, { ...first, id: 't_too' }] });
+      const start = performance.now();
+      expect(diagramWarnings(content, 'SFC')).toHaveLength(1);
+      expect(performance.now() - start).toBeLessThan(200);
+    }
   });
 
   it('SFC: two transitions of one step whose conditions cannot both be true have no order to decide', () => {

@@ -96,7 +96,7 @@ function functionBlocks(blocks: Row[], connections: Row[], tell: Tell): void {
 function bare(condition: unknown): string {
   let text = String(condition)
     .trim()
-    .replace(/(['"])(?:\$.|(?!\1).)*\1|\s+|[^\s'"]+/g, (part, quote) => (quote ? part : part.trim() === '' ? ' ' : part.toUpperCase()));
+    .replace(/(['"])(?:\$.|(?!\1|\$).)*\1|\s+|[^\s'"]+/g, (part, quote) => (quote ? part : part.trim() === '' ? ' ' : part.toUpperCase()));
   const whole = (): boolean => {
     let depth = 0;
     return (
