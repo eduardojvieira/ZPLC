@@ -7676,6 +7676,7 @@ export const JOURNEYS: Journey[] = [
           }
         }
         // the settings are two documents since U2-H2: the project's fields, and the person's preferences
+        await app.click(css('[data-activity="project"]'), 'the Project activity, which has the button of the settings');
         await app.click(button('Project settings'), 'the Project settings button');
         await app.until('Project settings', async () => (await app.visible(css('[data-open-config-editor]'))) || undefined);
         await audit('Project settings');
@@ -7845,6 +7846,8 @@ export const JOURNEYS: Journey[] = [
           !inspector.toLowerCase().includes(phrase.toLowerCase()),
           `The Inspector still says "${phrase}" in English: ${inspector.slice(0, 400)}`,
         );
+      // the gear of the command bar opens Preferences: the settings of the project open from the Project activity
+      await app.click(css('[data-activity="project"]'), 'the Project activity');
       await app.click(button('Configuración del proyecto'), 'the Configuración del proyecto button');
       await app.until(
         'the project settings in Spanish',
