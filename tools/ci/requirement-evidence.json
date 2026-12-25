@@ -2774,7 +2774,6 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/shell/WorkbenchShell.dom.test.tsx","test":"WorkbenchShell initial sidebar state (UX-023)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/shell/WorkbenchShell.dom.test.tsx","test":"WorkbenchShell sidebar widths the person chose (UX-017, UX-023)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/shell/keptText.dom.test.tsx","test":"UX-023 a value being typed for a part survives the move of the Inspector, and a refused one does not come back"},
-    {"kind":"unit","ref":"packages/zplc-ide/src/shell/keptText.dom.test.tsx","test":"UX-023 an address being typed for the controller is there when the Inspector is shown again"},
     {"kind":"unit","ref":"packages/zplc-ide/src/shell/keptText.dom.test.tsx","test":"UX-023 the filter of the parts is there when the Plant activity is shown again"},
     {"kind":"unit","ref":"packages/zplc-ide/src/shell/keptText.dom.test.tsx","test":"UX-023 the name typed in an open question of the project is there while the lesson takes the place of the project"},
     {"kind":"unit","ref":"packages/zplc-ide/src/shell/keptText.dom.test.tsx","test":"UX-023 the request to the Assistant is there in the other sidebar, and back"},

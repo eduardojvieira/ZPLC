@@ -29,6 +29,8 @@ const staleReview = (): void => {
 const NO_TURNS: Turn[] = [];
 /** The states that say how the provider is, and not how a request went. */
 const isAboutProvider = (state: AgentState): boolean => state === 'idle' || state === 'loading' || state === 'unavailable';
+/** One request at a time: until it ends, nothing else says how the Assistant is, and no other can be sent. */
+const isUnderWay = (state: AgentState): boolean => state === 'sending' || state === 'cancelling';
 
 export function AssistantView() {
   const { t, locale } = useT();
@@ -62,7 +64,7 @@ export function AssistantView() {
     setMode(pending.mode);
     setPrompt(pending.prompt ?? '');
     setChip(pending.context);
-    setAgentState('idle');
+    setAgentState((now) => (isUnderWay(now) ? now : 'idle'));
     useAssistantEntry.getState().take();
     promptRef.current?.focus();
   }, [pending, setMode, setPrompt, setChip, setAgentState]);
@@ -70,8 +72,7 @@ export function AssistantView() {
   /** Reads the provider's status. The view that opens reads it too, and leaves a request on its way, and its answer, as they are. */
   const readStatus = useCallback(
     async (opening: boolean) => {
-      const show = (next: AgentState) =>
-        setAgentState((now) => (now === 'sending' || now === 'cancelling' || (opening && !isAboutProvider(now)) ? now : next));
+      const show = (next: AgentState) => setAgentState((now) => (isUnderWay(now) || (opening && !isAboutProvider(now)) ? now : next));
       await Promise.resolve();
       if (!aiProvider) {
         show('unavailable');
@@ -100,7 +101,7 @@ export function AssistantView() {
   // the open program, in any of the five languages, goes with a request in every mode; an edit also needs it saved and unmodified
   const contextFile = activeFile && isCandidateSourcePath(activeFile.path) && activeFile.handle ? activeFile : undefined;
   const editFile = contextFile && !contextFile.isModified ? contextFile : undefined;
-  const busy = agentState === 'sending' || agentState === 'cancelling';
+  const busy = isUnderWay(agentState);
   const proposalCurrent =
     typeof agentState === 'object' &&
     agentState.kind === 'response' &&
