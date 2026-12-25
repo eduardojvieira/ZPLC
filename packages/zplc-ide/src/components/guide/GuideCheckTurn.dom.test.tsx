@@ -366,7 +366,7 @@ describe('a check that the project, the simulator or the lesson stopped', () => 
     [['SIMULATION_UNSUPPORTED_PROJECT'], 'interval', 'intervalo'],
     [['TEST_SCENARIO_INVALID'], 'steps of the lesson', 'pasos de la lección'],
     [['SIMULATOR_UNAVAILABLE'], 'did not start', 'no arrancó'],
-    [['RUNTIME_FAILED'], 'simulator stopped', 'simulador se detuvo'],
+    [['RUNTIME_FAILED'], 'The simulation stopped', 'La simulación se detuvo'],
     [['WORKSPACE_MISSING'], 'missing', 'falta'],
     [['WORKSPACE_SYMLINK'], 'link', 'enlace'],
     [['WORKSPACE_LIMIT'], 'too large', 'demasiado grande'],
