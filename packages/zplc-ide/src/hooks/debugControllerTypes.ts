@@ -42,7 +42,14 @@ export interface DebugControllerActions {
   /** Reset VM */
   reset: () => Promise<void>;
   /** Force a value in IPI */
-  setValue: (address: number, value: number | boolean | string, type: WatchVariable['type'], maxLength?: number) => Promise<void>;
+  setValue: (
+    address: number,
+    value: number | boolean | string,
+    type: WatchVariable['type'],
+    maxLength?: number,
+    /** The bit of a BOOL that shares its byte: without it the whole byte is written. */
+    bitOffset?: number,
+  ) => Promise<void>;
   /** Enable or disable a runtime-owned forced value (a release needs no value, a force needs one) */
   toggleForceValue: (
     path: string,
@@ -51,6 +58,8 @@ export interface DebugControllerActions {
     type: WatchVariable['type'],
     force: boolean,
     maxLength?: number,
+    /** The bit of a BOOL that shares its byte: without it the whole byte is forced. */
+    bitOffset?: number,
   ) => Promise<void>;
   /** Clear all forced values before disconnecting */
   clearAllForcedValues: () => Promise<void>;

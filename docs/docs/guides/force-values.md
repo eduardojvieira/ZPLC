@@ -29,6 +29,19 @@ AI assistants and the MCP server never force a value, change RUN/STOP, flash, de
 
 The **Live I/O** panel at the top of the Watch tab lists every input the running program declares. A `BOOL` has a switch (**Set TRUE** and **Set FALSE**) and a **Hold** push button; a number has a slider, or a box with **Set**. **Force** there holds the input at its present value, and **Set** then changes the forced value. In the simulator, an input you forced keeps its last forced value after you release the force, until you set it again.
 
+### Inputs that share a byte
+
+`%I0.0` to `%I0.7` are eight bits of one byte, and the runtime holds whole bytes. A force on `%I0.1` changes only that bit, but it also holds the other seven at the value they have at that moment: until you release it, neither the program nor a real input changes them. The same goes for the bits of an output byte.
+
+- ZPLC says so before the force, with the names of the declared variables that it also holds.
+- While the force lasts, those variables are marked **Held** in the Watch table and in **Live I/O**, and you cannot set them there. You can force them.
+- When you release one of two forces in the same byte, its variable keeps its value and is marked **Held** until you release the other one.
+- After you connect to a board that already holds such a byte, ZPLC cannot know which bit was forced. It counts one force for the byte (`%IB0`) and marks its variables **Held**. **Release all forces** releases it.
+
+:::warning Keep a real stop out of a byte that you force
+If a start and a stop button are wired to the same input byte, a force on the start input also holds the stop input. A press of the real stop button does not reach the program until you release the force.
+:::
+
 ## What a force does
 
 | Event                                               | Forces                                                                  |

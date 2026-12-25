@@ -61,6 +61,7 @@ import { u3LearnEs } from './catalog/u3Learn';
 import { u3ReadingEs } from './catalog/u3Reading';
 import { u3PlantEs } from './catalog/u3Plant';
 import { u3FaceplateEs } from './catalog/u3Faceplate';
+import { forceByteEs } from './catalog/forceByte';
 import { u3IoModeEs } from './catalog/u3IoMode';
 
 /**
@@ -731,5 +732,6 @@ export const es: Record<MessageKey, string> = {
   ...u3ReadingEs,
   ...u3PlantEs,
   ...u3FaceplateEs,
+  ...forceByteEs,
   ...u3IoModeEs,
 };

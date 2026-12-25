@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { describe, expect, it } from 'bun:test';
+import { afterAll, describe, expect, it } from 'bun:test';
 
 import type { DebugMap } from '../compiler';
 import type { IDebugAdapter } from '../runtime/debugAdapter';
@@ -10,6 +10,8 @@ await stubProjectLoader();
 const { useIDEStore } = await import('../store/useIDEStore');
 const { useDebugControllerForces } = await import('../hooks/useDebugControllerForces');
 const { FaceplatePanel } = await import('./FaceplatePanel');
+const { answerConfirmation, currentConfirmation, mountConfirmHost } = await import('../store/actionConfirm');
+afterAll(mountConfirmHost());
 
 const bit = (addr: number, bitOffset: number) => ({ addr, type: 'BOOL', region: 'IPI', size: 1, bitOffset, tags: {} });
 const program = (vars: Record<string, unknown>) => ({ type: 'PROGRAM', entryPoint: 0, vars, sourceMap: [], breakpoints: [] });
@@ -71,6 +73,11 @@ function Harness() {
 }
 
 const box = (path: string) => document.querySelector(`[data-faceplate] [data-input="${path}"] input[type="checkbox"]`) as HTMLInputElement;
+/** Answers the question that a force of a shared byte asks. */
+const answer = async (yes: boolean) => {
+  await dom.waitFor(() => expect(currentConfirmation()).not.toBeNull());
+  await dom.act(async () => answerConfirmation(yes));
+};
 const keys = () => Array.from(useIDEStore.getState().debug.forcedValues.keys());
 
 async function open() {
@@ -86,19 +93,41 @@ async function open() {
 describe('The faceplate reads a force by its path, then by its address, as the Watch table does (spec 014)', () => {
   it('P2 a force set from the Watch by the bare name shows as forced in the faceplate, and one click releases it', async () => {
     const user = await open();
-    await dom.act(() => mine.api!.toggleForceValue('Start', 0, 1, 'BYTE', true));
+    await dom.act(() => mine.api!.toggleForceValue('Start', 0, true, 'BOOL', true, undefined, 0));
     await dom.waitFor(() => expect(box('Motor.Start').checked).toBe(true));
     await user.click(box('Motor.Start'));
     await dom.waitFor(() => expect(keys()).toEqual([]));
     expect(Array.from(held)).toEqual([]);
   });
 
-  it('P6 bits that share a byte are forced and released together, as the runtime does', async () => {
+  it('P6 a bit that shares its byte is held with it and shown so: it cannot be set, it can be forced, and each force has its release', async () => {
     const user = await open();
+    const row = (path: string) => document.querySelector(`[data-faceplate] [data-input="${path}"]`)!;
+    const isHeld = (path: string) => row(path).querySelector('[data-held]') !== null;
+    const switchOf = (path: string) => row(path).querySelector<HTMLButtonElement>('[role="switch"]')!;
+
     await user.click(box('Motor.Start'));
+    await dom.waitFor(() => expect(currentConfirmation()?.description).toContain('Stop'));
+    await answer(false);
+    expect(Array.from(held)).toEqual([]);
+
+    await user.click(box('Motor.Start'));
+    await answer(true);
     await dom.waitFor(() => expect(box('Motor.Start').checked).toBe(true));
-    await dom.waitFor(() => expect(box('Motor.Stop').checked).toBe(true));
-    expect(keys()).toEqual(['Motor.Start']);
+    expect([box('Motor.Stop').checked, isHeld('Motor.Stop'), switchOf('Motor.Stop').disabled]).toEqual([false, true, true]);
+    expect([isHeld('Motor.Start'), switchOf('Motor.Start').disabled, isHeld('Pump.Start')]).toEqual([false, false, false]);
+
+    // Stop is held already: forcing it holds nothing new, so nothing is asked
+    await user.click(box('Motor.Stop'));
+    await dom.waitFor(() => expect(keys()).toEqual(['Motor.Start', 'Motor.Stop']));
+    expect(isHeld('Motor.Stop')).toBe(false);
+    await user.click(switchOf('Motor.Stop'));
+    await dom.waitFor(() => expect(Array.from(held)).toEqual([[0, '02']]));
+
+    await user.click(box('Motor.Start'));
+    await dom.waitFor(() => expect(keys()).toEqual(['Motor.Stop']));
+    expect(isHeld('Motor.Start')).toBe(true);
+    expect(Array.from(held)).toEqual([[0, '02']]);
     await user.click(box('Motor.Stop'));
     await dom.waitFor(() => expect(keys()).toEqual([]));
     expect(Array.from(held)).toEqual([]);
@@ -107,10 +136,11 @@ describe('The faceplate reads a force by its path, then by its address, as the W
   it('P4 two programs: releasing the bare Start leaves the Start of the other program forced', async () => {
     const user = await open();
     await user.click(box('Motor.Start'));
+    await answer(true);
     await dom.waitFor(() => expect(box('Motor.Start').checked).toBe(true));
     await user.click(box('Pump.Start'));
     await dom.waitFor(() => expect(box('Pump.Start').checked).toBe(true));
-    await dom.act(() => mine.api!.toggleForceValue('Start', 0, null, 'BYTE', false));
+    await dom.act(() => mine.api!.toggleForceValue('Start', 0, null, 'BOOL', false, undefined, 0));
     await dom.waitFor(() => expect(box('Motor.Start').checked).toBe(false));
     expect(box('Pump.Start').checked).toBe(true);
     expect(keys()).toEqual(['Pump.Start']);

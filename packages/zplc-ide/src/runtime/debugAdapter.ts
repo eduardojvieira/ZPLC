@@ -113,8 +113,13 @@ export interface WatchForceEntry {
   address: number;
   size?: number;
   type: WatchVariable['type'];
+  /** The bytes that the runtime holds: the whole byte for a BOOL that shares it. */
   bytesHex: string;
   maxLength?: number;
+  /** For a BOOL that shares its byte: its bit. The runtime holds the byte once, whatever number of its bits were forced. */
+  bitOffset?: number;
+  /** A shared byte that the runtime holds and this session did not force: which of its variables was forced is not known. */
+  listed?: true;
   state: WatchForceState;
 }
 

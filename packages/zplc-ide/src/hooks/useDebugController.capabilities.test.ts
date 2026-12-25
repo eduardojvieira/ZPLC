@@ -175,7 +175,7 @@ describe('native simulation input controller boundary', () => {
 describe('direct watch-write hardware boundary', () => {
   it('rejects a serial adapter before encoding or writing and retains the captured adapter as owner', () => {
     const source = readFileSync(join(import.meta.dir, 'useDebugControllerForces.ts'), 'utf8');
-    const action = source.slice(source.indexOf('const setValue ='), source.indexOf('const buildForceEntry ='));
+    const action = source.slice(source.indexOf('const setValue ='), source.indexOf('const line ='));
     const serialGuard = action.indexOf("currentAdapter.type === 'serial'");
     const encode = action.indexOf('valueToBytes(value, type, maxLength)');
     const write = action.indexOf('await currentAdapter.setValue(address, bytes);');

@@ -60,6 +60,7 @@ import { u3LearnEn } from './catalog/u3Learn';
 import { u3ReadingEn } from './catalog/u3Reading';
 import { u3PlantEn } from './catalog/u3Plant';
 import { u3FaceplateEn } from './catalog/u3Faceplate';
+import { forceByteEn } from './catalog/forceByte';
 import { u3IoModeEn } from './catalog/u3IoMode';
 
 /**
@@ -727,6 +728,7 @@ export const en = {
   ...u3ReadingEn,
   ...u3PlantEn,
   ...u3FaceplateEn,
+  ...forceByteEn,
   ...u3IoModeEn,
 } as const;
 

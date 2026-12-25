@@ -5,6 +5,7 @@
 
 import { type StateCreator } from 'zustand';
 import { WATCH_FORCE_STATE } from '../runtime/debugAdapter';
+import { samePoint } from '../runtime/sharedByte';
 import { breakpointFileKey, getBreakpointPCForLine } from '../utils/breakpoints';
 import { withLiveValues } from './liveValues';
 import { NATIVE_TRACE_LIMIT } from '../runtime/nativeTrace';
@@ -178,9 +179,12 @@ export const createDebugActions: StateCreator<
   setForcedValue: (entry) =>
     set((state) => {
       const forcedValues = new Map(state.debug.forcedValues);
-      // One force per address: a second spelling of the path (`Start` for `Motor.Start`) updates the force that is there.
-      const held = Array.from(forcedValues.values()).find((other) => other.address === entry.address);
+      // One force per variable: a second spelling of the path (`Start` for `Motor.Start`) updates the force that is there.
+      const held = Array.from(forcedValues.values()).find((other) => samePoint(other, entry));
       const path = held?.path ?? entry.path;
+      // The runtime holds the byte once: the other bits forced in it are now in the byte that was sent.
+      for (const other of forcedValues.values())
+        if (other.address === entry.address) forcedValues.set(other.path, { ...other, bytesHex: entry.bytesHex });
       forcedValues.set(path, { ...entry, path });
       return {
         debug: { ...state.debug, forcedValues },

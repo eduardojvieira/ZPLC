@@ -11,7 +11,8 @@ import type { DebugController } from '../hooks/useDebugController';
 import { useDeclaredInputs } from '../hooks/useDeclaredInputs';
 import { useT } from '../i18n';
 import { refusalText } from '../runtime/refusalText';
-import { inputWrite, type DeclaredInput } from '../runtime/declaredInputs';
+import type { DeclaredInput } from '../runtime/declaredInputs';
+import { alsoHeldBy, forcesOn, type MemoryPoint } from '../runtime/sharedByte';
 import type { WatchVariable } from '../runtime/debugAdapter';
 import { faceplateUnavailable, latestWins, settleInputs } from '../runtime/faceplateState';
 import { listIoMap } from '../runtime/ioMap';
@@ -19,6 +20,7 @@ import { useIDEStore } from '../store/useIDEStore';
 import { useRegisteredPlantTransport } from '../store/useTransport';
 import { announce } from '../utils/announce';
 import { faceplateVmState } from './faceplateVmState';
+import { confirmForce } from './physicalActions';
 import { Faceplate, type FaceplateInputRow, type FaceplateOutputRow, type InputPhase } from './Faceplate';
 
 /** The types a force carries: the Watch table's own (up to 32 bits). */
@@ -38,9 +40,13 @@ export function FaceplatePanel({
   const { t } = useT();
   const debugMap = useIDEStore((state) => state.debug.debugMap);
   const forcedValues = useIDEStore((state) => state.debug.forcedValues);
-  /** The force a point holds: by its path, else by its address, as the Watch table reads it. */
-  const forceOf = (point: { path: string; address: number }) =>
-    forcedValues.get(point.path) ?? Array.from(forcedValues.values()).find((entry) => entry.address === point.address);
+  /** The force of a point, and the forces on others that hold its bytes, as the Watch table reads them. */
+  const forcesOf = (point: MemoryPoint) => forcesOn(point, forcedValues.values());
+  const forceOf = (point: MemoryPoint) => forcesOf(point).own;
+  const heldBy = (point: MemoryPoint): { heldBy?: string[] } => {
+    const names = forcesOf(point).holders.map((entry) => entry.path);
+    return names.length > 0 ? { heldBy: names } : {};
+  };
   const ioMap = useMemo(() => listIoMap(debugMap), [debugMap]);
   const adapter = controller?.adapter ?? null;
   const connected = Boolean(adapter?.connected);
@@ -113,6 +119,7 @@ export function FaceplatePanel({
     value: connected && simulated ? (values.get(input.path) ?? null) : null,
     phase: phases.get(input.path) ?? 'idle',
     forced: forceOf(input)?.state === 'forced',
+    ...heldBy(input),
     forceable: FORCE_TYPES.has(input.type),
     plantFed: plantFed?.has(input.path) === true,
   }));
@@ -120,15 +127,14 @@ export function FaceplatePanel({
     output,
     value: connected && simulated ? (values.get(output.path) ?? null) : null,
     forced: forceOf(output)?.state === 'forced',
+    ...heldBy(output),
   }));
 
-  /** Forces the input at `value`: the whole byte, as it is now with this bit changed, for a bit that shares its byte. */
-  const forceAt = async (input: DeclaredInput, value: boolean | number) => {
-    if (!controller || !adapter) return;
-    const current = input.bitOffset !== undefined ? (await adapter.peek(input.address, 1))[0] : undefined;
-    const write = inputWrite(input, value, current);
-    if (input.bitOffset !== undefined) await controller.toggleForceValue(input.path, input.address, write.bytes[0]!, 'BYTE', true);
-    else await controller.toggleForceValue(input.path, input.address, value, input.type as WatchVariable['type'], true);
+  /** `value` null releases the force. A bit that shares its byte goes with its bit: the controller keeps the rest of the byte. */
+  const forceAt = async (input: DeclaredInput, value: boolean | number | null) => {
+    if (!controller) return;
+    const type = input.type as WatchVariable['type'];
+    await controller.toggleForceValue(input.path, input.address, value, type, value !== null, undefined, input.bitOffset);
   };
 
   const run = async (action: () => Promise<void>) => {
@@ -182,17 +188,12 @@ export function FaceplatePanel({
       onHold={(input, down) => set(input, down)}
       onForce={(input, force) => {
         void run(async () => {
-          if (!controller) return;
           const present = values.get(input.path);
-          if (!force)
-            await controller.toggleForceValue(
-              input.path,
-              input.address,
-              null,
-              input.bitOffset !== undefined ? 'BYTE' : (input.type as WatchVariable['type']),
-              false,
-            );
-          else if (present !== undefined) await forceAt(input, present);
+          if (!force) await forceAt(input, null);
+          else if (present !== undefined) {
+            const alsoHeld = alsoHeldBy(input, debugMap, forcedValues.values());
+            if (await confirmForce(input.path, present, { mode: 'simulate', alsoHeld })) await forceAt(input, present);
+          }
         });
       }}
     />

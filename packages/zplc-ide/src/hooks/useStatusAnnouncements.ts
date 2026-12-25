@@ -11,6 +11,7 @@ import { forceAnnouncements, type ForceSnapshot } from '../utils/forceAnnounceme
 
 const snapshotOf = (state: ReturnType<typeof useIDEStore.getState>): ForceSnapshot => ({
   paths: [...state.debug.forcedValues.keys()],
+  entries: [...state.debug.forcedValues.values()],
   unconfirmed: state.debug.forcesUnconfirmed,
 });
 

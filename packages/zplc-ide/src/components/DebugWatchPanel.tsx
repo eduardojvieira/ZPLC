@@ -33,6 +33,10 @@ import { useVmInfo } from '../store/vmInfo';
 import { lookUpWatch } from '../commands/bind/find';
 import { announce } from '../utils/announce';
 import { PanelEmptyState } from './panelStates';
+import { HeldMark } from './HeldMark';
+import { refusalText } from '../runtime/refusalText';
+import { WriteNotSentError, alsoHeldBy, forcesOn, samePoint } from '../runtime/sharedByte';
+import type { DebugController } from '../hooks/useDebugController';
 
 /** What the force checkbox of a row says when the pointer or the focus is on it. */
 function forceHint(t: ReturnType<typeof useT>['t'], state: string | undefined, forcesUnconfirmed: boolean, forceable: boolean): string {
@@ -56,16 +60,9 @@ function formatAddress(address: number | null): string {
   return `0x${address.toString(16).padStart(4, '0').toUpperCase()}`;
 }
 
-type SetValueFn = (address: number, value: number | boolean | string, type: WatchVariable['type'], maxLength?: number) => Promise<void>;
+type SetValueFn = DebugController['setValue'];
 
-type ToggleForceValueFn = (
-  path: string,
-  address: number,
-  value: number | boolean | string | null,
-  type: WatchVariable['type'],
-  force: boolean,
-  maxLength?: number,
-) => Promise<void>;
+type ToggleForceValueFn = DebugController['toggleForceValue'];
 
 /** Shows a message when it appears: the row that failed can lie far below it. One function, so a later render does not scroll again. */
 const reveal = (element: HTMLElement | null) => {
@@ -227,7 +224,7 @@ export function DebugWatchPanel({
     maxLength?: number,
   ) => {
     const row = variables.find((entry) => entry.path === path)?.result;
-    if (address === null || !type || controlsBlocked || plantOwns(path) || row?.aggregate) return;
+    if (address === null || !type || controlsBlocked || plantOwns(path) || row?.aggregate || row?.heldBy) return;
 
     const forceState = row?.forceEntry?.state;
     const action = resolveWatchCommitAction(forceState, hasActiveSerialSession);
@@ -244,23 +241,27 @@ export function DebugWatchPanel({
 
   const parseDraftValue = parseWatchDraft;
 
+  /** What went wrong with a change: nothing was sent and why, or the runtime did not confirm it. */
+  const showChangeError = (error: unknown) =>
+    setForceChangeError(error instanceof WriteNotSentError ? refusalText(error, t) : t('panel.watch.forceChangeUnconfirmed'));
+
   /** Write one value the way the row allows: a set, or a change of the force it holds. Errors become the force-change error. */
   const commitValue = async (cell: EditingCell, coerced: number | boolean | string): Promise<void> => {
     if (plantOwns(cell.path)) return;
-    const currentRow = variables.find((entry) => entry.path === cell.path);
-    const action = resolveWatchCommitAction(currentRow?.result.forceEntry?.state, hasActiveSerialSession);
+    const row = variables.find((entry) => entry.path === cell.path)?.result;
+    const action = resolveWatchCommitAction(row?.forceEntry?.state, hasActiveSerialSession);
     if (!canEditWatchValue(action, Boolean(setValue), Boolean(toggleForceValue))) return;
     try {
       if (action === WATCH_COMMIT_ACTION.UPDATE_FORCE) {
         if (!toggleForceValue) return;
         if (!(await proceedAfterConfirmation(device, () => confirmForceChange(cell.path, coerced)))) return;
-        await toggleForceValue(cell.path, cell.address, coerced, cell.type, true, cell.maxLength);
+        await toggleForceValue(cell.path, cell.address, coerced, cell.type, true, cell.maxLength, row?.bitOffset);
       } else {
         if (!setValue) return;
-        await setValue(cell.address, coerced, cell.type, cell.maxLength);
+        await setValue(cell.address, coerced, cell.type, cell.maxLength, row?.bitOffset);
       }
-    } catch {
-      setForceChangeError(t('panel.watch.forceChangeUnconfirmed'));
+    } catch (error) {
+      showChangeError(error);
     }
   };
 
@@ -318,11 +319,21 @@ export function DebugWatchPanel({
     }
 
     setForceChangeError(null);
+    const row = variables.find((entry) => entry.path === path)?.result;
+    const bitOffset = row?.bitOffset;
+    const point = { address, size: row?.size ?? 1, ...(bitOffset === undefined ? {} : { bitOffset }) };
+    // The variables that this force holds besides its own, or that its release lets go of; and the forces that keep the byte after it.
+    const others = [...forcedValues.values()].filter((entry) => !samePoint(entry, point));
+    const sharing = alsoHeldBy(point, debugMap, others);
+    const heldBy = forcesOn(point, others).holders.map((entry) => entry.path);
     try {
-      if (!(await proceedAfterConfirmation(device, () => (nextForced ? confirmForce(path, draftValue) : confirmRelease(path))))) return;
-      await toggleForceValue(path, address, draftValue, type, nextForced, maxLength);
-    } catch {
-      setForceChangeError(t('panel.watch.forceChangeUnconfirmed'));
+      const goAhead = nextForced
+        ? await confirmForce(path, draftValue, { mode: device, alsoHeld: sharing })
+        : await proceedAfterConfirmation(device, () => confirmRelease(path, { heldBy, freed: sharing }));
+      if (!goAhead) return;
+      await toggleForceValue(path, address, draftValue, type, nextForced, maxLength, bitOffset);
+    } catch (error) {
+      showChangeError(error);
     }
   };
 
@@ -539,6 +550,7 @@ export function DebugWatchPanel({
                 const valueEditable =
                   result.address !== null &&
                   !result.aggregate &&
+                  !result.heldBy &&
                   !controlsBlocked &&
                   !plantOwns(path) &&
                   canEditWatchValue(action, Boolean(setValue), Boolean(toggleForceValue));
@@ -612,6 +624,7 @@ export function DebugWatchPanel({
                           {formatWatchValue(result.value, result.type, format)}
                         </span>
                       )}
+                      <HeldMark names={result.heldBy} />
                       {fedRow(path) && (
                         <Tooltip content={t('u3Faceplate.fromPlantHint')}>
                           <span tabIndex={0} className="ml-2 text-[11px] text-[var(--color-accent-yellow)]" data-from-plant="true">

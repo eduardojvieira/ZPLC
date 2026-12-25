@@ -4,7 +4,7 @@
  * names the action and whose Cancel takes the initial focus. A simulation has nothing physical to protect, so it is
  * never asked (`needsPhysicalConfirmation`).
  */
-import { t } from '../i18n';
+import { t, tn } from '../i18n';
 import { confirmAction } from '../store/actionConfirm';
 
 export function needsPhysicalConfirmation(mode: 'simulate' | 'hardware'): boolean {
@@ -41,14 +41,25 @@ export const confirmReset = (): Promise<boolean> =>
     destructive: true,
   });
 
-export const confirmForce = (name: string, value: number | boolean | string | null): Promise<boolean> =>
-  confirmAction({
+/**
+ * Before a new force. A board always asks; a simulation asks only when the force holds other variables too (`alsoHeld`, those that share
+ * the byte), because the person named one of them and nothing else would say it.
+ */
+export const confirmForce = async (
+  name: string,
+  value: number | boolean | string | null,
+  { mode = 'hardware', alsoHeld = [] }: { mode?: 'simulate' | 'hardware'; alsoHeld?: readonly string[] } = {},
+): Promise<boolean> => {
+  if (!needsPhysicalConfirmation(mode) && alsoHeld.length === 0) return true;
+  const what = t(mode === 'hardware' ? 'confirm.force.description' : 'forceByte.simulation', { name, value: forceValueText(value) });
+  return confirmAction({
     title: t('confirm.force.title', { name }),
-    description: t('confirm.force.description', { name, value: forceValueText(value) }),
+    description: alsoHeld.length === 0 ? what : `${what} ${tn('forceByte.alsoHeld', alsoHeld.length, { names: alsoHeld.join(', ') })}`,
     actionLabel: t('confirm.force.action'),
     cancelLabel: cancelLabel(),
     destructive: true,
   });
+};
 
 export const confirmForceChange = (name: string, value: number | boolean | string | null): Promise<boolean> =>
   confirmAction({
@@ -59,14 +70,25 @@ export const confirmForceChange = (name: string, value: number | boolean | strin
     destructive: true,
   });
 
-export const confirmRelease = (name: string): Promise<boolean> =>
-  confirmAction({
+/** `heldBy`: the forces that keep the byte after this release; `freed`: the variables that were held only by this one. */
+export const confirmRelease = (
+  name: string,
+  { heldBy = [], freed = [] }: { heldBy?: readonly string[]; freed?: readonly string[] } = {},
+): Promise<boolean> => {
+  const alone = t('confirm.release.description', { name });
+  return confirmAction({
     title: t('confirm.release.title', { name }),
-    description: t('confirm.release.description', { name }),
+    description:
+      heldBy.length > 0
+        ? t('forceByte.stillHeld', { name, names: heldBy.join(', ') })
+        : freed.length > 0
+          ? `${alone} ${tn('forceByte.alsoFreed', freed.length, { names: freed.join(', ') })}`
+          : alone,
     actionLabel: t('confirm.release.action'),
     cancelLabel: cancelLabel(),
     destructive: true,
   });
+};
 
 export const confirmReleaseAll = (): Promise<boolean> =>
   confirmAction({
