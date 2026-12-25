@@ -32,7 +32,11 @@ export function ControllerView() {
   const [mqttStatus, setMqttStatus] = useState<MqttRuntimeStatus | null>(connectionManager.mqttStatus);
   const [lastUpdateTime, setLastUpdateTime] = useState<Date | null>(null);
   const [linkInfo, setLinkInfo] = useState<LinkInfo>(connectionManager.linkInfo);
-  const [modbusDrafts, setModbusDrafts] = useState<Record<number, string>>({});
+  /**
+   * The addresses being typed, by the index of their binding: for the board that is connected, whose bindings those are. They go with its
+   * connection and with this view, and are not kept as other typed text is (`useKept`): another board has other variables there.
+   */
+  const [modbusDrafts, setModbusDrafts] = useState<Record<number, string | undefined>>({});
   const [readOutputs, setReadOutputs] = useState<number[] | 'refused' | null>(null);
 
   // UI state
@@ -53,6 +57,7 @@ export function ControllerView() {
         setSystemInfo(null);
         setStatus(null);
         setReadOutputs(null);
+        setModbusDrafts({});
         setLastUpdateTime(null);
       }
     });
@@ -101,6 +106,9 @@ export function ControllerView() {
   const outputs = status?.opi?.slice(0, PREVIEW_BYTES) ?? readOutputs;
   const tellsPriority = status?.tasks?.some((task) => task.prio !== undefined) ?? false;
 
+  /** The board took a change: its field shows the address that the board has, not the one that was typed. */
+  const showBoardAddress = (index: number): void => setModbusDrafts((typed) => ({ ...typed, [index]: undefined }));
+
   const applyModbusOverride = async (entry: CommunicationMapEntry) => {
     const draft = modbusDrafts[entry.index] ?? String(entry.effective_value);
     const nextAddress = parseInt(draft, 10);
@@ -109,10 +117,12 @@ export function ControllerView() {
     }
 
     await connectionManager.setModbusAddress(entry.index, nextAddress);
+    showBoardAddress(entry.index);
   };
 
   const clearModbusOverride = async (entry: CommunicationMapEntry) => {
     await connectionManager.clearModbusAddress(entry.index);
+    showBoardAddress(entry.index);
   };
 
   /**

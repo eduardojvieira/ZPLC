@@ -4,6 +4,7 @@
  */
 import { useState } from 'react';
 import { translatorFor, useT } from '../../i18n';
+import { useKept } from '../../store/useKept';
 import { Button, Select, TextField } from '../../ui';
 import type { PartDefinition, ScenePart } from '../contracts';
 import type { ProblemAt } from './validate';
@@ -36,7 +37,7 @@ export function PartList(props: PartListProps) {
   const { t } = useT();
   const text = translatorFor(locale).t; // the catalogue speaks the language it is shown in
   const [choice, setChoice] = useState('');
-  const [filter, setFilter] = useState('');
+  const [filter, setFilter] = useKept(`${idPrefix}plant.partFilter`, '');
   const needle = filter.trim().toLowerCase();
   const shown = needle ? catalogue.filter((d) => d.names[locale].toLowerCase().includes(needle)) : catalogue;
   const chosen = shown.find((d) => d.id === choice)?.id ?? shown[0]?.id ?? '';

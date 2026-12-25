@@ -15,6 +15,7 @@ const { LearnPanel } = await import('./LearnPanel');
 const { LearnHome } = await import('./LearnHome');
 const { LearnReadingView } = await import('./LearnReadingView');
 const { LearnOutline } = await import('./learn/LearnOutline');
+const { useKeptValues } = await import('../store/useKept');
 const { useLearnLayout } = await import('../store/useLearnLayout');
 const { usePlantDocument } = await import('../store/usePlantDocument');
 const { useShellLayout } = await import('../store/useShellLayout');
@@ -42,6 +43,7 @@ function Shell() {
 }
 
 beforeEach(() => {
+  useKeptValues.setState({ session: null, values: {} });
   (WITH as { reading?: unknown }).reading = PAGE;
   delete (WITHOUT as { reading?: unknown }).reading;
   (window as unknown as Record<string, unknown>).showDirectoryPicker = () => undefined;
@@ -206,6 +208,14 @@ describe('the reading view (LRN-039)', () => {
     await dom.waitFor(() => expect(useLearnUi.getState().reading).toBeNull());
     expect(started).toEqual([WITH.id]);
     expect(dialog()).toBeNull();
+  });
+
+  it('GDE-001 the same lesson started again is at its first stage', async () => {
+    await open(WITH.id);
+    expect(useLearnUi.getState().workspace?.lessonId).toBe(WITH.id);
+    await dom.act(async () => useLearnUi.setState({ stage: { lessonId: WITH.id, index: 2 } }));
+    await dom.act(async () => void (await useLearnUi.getState().startLesson(WITH.id)));
+    expect(useLearnUi.getState().stage).toBeNull();
   });
 
   it('GDE-002 after Practice the workspace is open with the exercise in front, and the page can be read again', async () => {

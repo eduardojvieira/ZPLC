@@ -207,13 +207,15 @@ export const journeysU2H5: Journey[] = [
       await resize(1366);
       await expectWidths('back in the wide window', 440, 370);
 
-      // a window too narrow for both: the secondary one gives way, always by the same, and no frame shows the primary one squeezed
-      // The width a frame draws is the last one a ResizeObserver reports in it. An animation frame runs before the observers of the same
-      // frame, so it takes that report at the start of the next one; measured there, it would see a layout that is never drawn.
+      // a window too narrow for both: the secondary one gives way, always by the same, and no frame shows either at another width
+      // The widths a frame draws are the last ones a ResizeObserver reports in it. An animation frame runs before the observers of the
+      // same frame, so it takes that report at the start of the next one; measured there, it would see a layout that is never drawn.
       await app.eval(
-        `(() => { window.__widths = []; let drawn = 440; const primary = document.getElementById('primary'); ` +
-          `new ResizeObserver(() => { drawn = Math.round(primary.offsetWidth); }).observe(primary); ` +
-          `const look = () => { window.__widths.push(drawn); window.__look = requestAnimationFrame(look); }; look(); })()`,
+        `(() => { window.__drawn = {}; const [primary, secondary] = ['primary', 'secondary'].map((id) => document.getElementById(id)); ` +
+          `let drawn; const observer = new ResizeObserver(() => { ` +
+          `drawn = [innerWidth, Math.round(primary.offsetWidth), Math.round(secondary.offsetWidth)]; }); ` +
+          `for (const element of [primary.parentElement, primary, secondary]) observer.observe(element); ` +
+          `const look = () => { if (drawn) window.__drawn[drawn] = drawn; window.__look = requestAnimationFrame(look); }; look(); })()`,
       );
       const squeezed = new Map<number, number>();
       for (const width of [1180, 1130, 1131, 1130, 1160, 1366, 1130, 1180, 1366]) {
@@ -227,11 +229,15 @@ export const journeysU2H5: Journey[] = [
         squeezed.set(width, secondary);
       }
       assert(squeezed.get(1130)! < 360, `Nothing gave way at 1130 px: the secondary sidebar is ${squeezed.get(1130)} px.`);
-      const frames = await app.eval<number[]>(`(cancelAnimationFrame(window.__look), [...new Set(window.__widths)])`);
+      const frames = await app.eval<[number, number, number][]>(`(cancelAnimationFrame(window.__look), Object.values(window.__drawn))`);
       assert(
-        frames.every((width) => Math.abs(width - 440) <= 3),
-        `The primary sidebar was seen at ${frames.join(', ')} px while the window changed.`,
+        [...squeezed.keys()].every((width) => frames.some(([at]) => at === width)),
+        `Not every window width was seen drawn: ${frames.join('; ')}.`,
       );
+      const wrong = frames.filter(
+        ([at, primary, secondary]) => Math.abs(primary - 440) > 3 || Math.abs(secondary - (squeezed.get(at) ?? 0)) > 3,
+      );
+      assert(wrong.length === 0, `Frames drew the sidebars at another width (window, primary, secondary): ${wrong.join('; ')}.`);
       await expectWidths('after the narrow windows', 440, 370);
 
       // a hidden sidebar comes back at its width, by its command and by dragging its separator open again

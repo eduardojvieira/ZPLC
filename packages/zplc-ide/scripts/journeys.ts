@@ -6954,19 +6954,23 @@ export const JOURNEYS: Journey[] = [
         'the double click to restore the default size',
         async () => Math.abs((await value('primary-separator')) - moved) > 0.5 || undefined,
       );
-      await press('primary-separator', 'ArrowRight');
       // the width is stored just after it is on screen, so the first reading can come before it
-      let [stored, shown]: [number | null, number] = [null, 0];
-      const kept = async () => {
-        [stored, shown] = await app.eval<[number | null, number]>(
-          `(() => { const saved = JSON.parse(localStorage.getItem('zplc-ide-shell.widths') ?? 'null'); ` +
-            `return [saved?.primary ?? null, document.getElementById('primary').getBoundingClientRect().width]; })()`,
-        );
-        return (stored !== null && Math.abs(stored - shown) < 2) || undefined;
+      const expectStored = async (after: string) => {
+        let [stored, shown]: [number | null, number] = [null, 0];
+        const kept = async () => {
+          [stored, shown] = await app.eval<[number | null, number]>(
+            `(() => { const saved = JSON.parse(localStorage.getItem('zplc-ide-shell.widths') ?? 'null'); ` +
+              `return [saved?.primary ?? null, document.getElementById('primary').getBoundingClientRect().width]; })()`,
+          );
+          return (stored !== null && Math.abs(stored - shown) < 2) || undefined;
+        };
+        await app
+          .until('the separator position to be stored', kept, 1_000)
+          .catch(() => assert(false, `The separator position is not kept after ${after}: stored ${stored}, shown ${shown}.`));
       };
-      await app
-        .until('the separator position to be stored', kept, 10_000)
-        .catch(() => assert(false, `The separator position is not kept: stored ${stored}, shown ${shown}.`));
+      await expectStored('the double click');
+      await press('primary-separator', 'ArrowRight');
+      await expectStored('an arrow');
 
       // the main path at 1366: edit, save, build, simulate, watch
       await openFile(app, 'src/main.st');

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { setupDom, stubProjectLoader } from '../test/dom';
 import type { FileTreeNode, ProjectFileWithHandle } from '../types';
@@ -9,6 +9,13 @@ const { useIDEStore } = await import('../store/useIDEStore');
 const { pendingElementSelection, clearElementSelection } = await import('../editors/elementSelectionRequests');
 const { SearchView } = await import('./SearchView');
 const { lookUp, showSearch } = await import('../commands/bind/find');
+const { useKeptValues } = await import('../store/useKept');
+const { useReferences } = await import('../refs/useReferences');
+// the stores are shared by every file of the process: the next test finds the search, with nothing typed
+afterEach(() => {
+  useKeptValues.setState({ session: null, values: {} });
+  useReferences.getState().clear();
+});
 
 const PATH = 'src/SealIn.ld.json';
 const content = readFileSync(new URL('../../projects/seal_in_ladder/src/SealIn.ld.json', import.meta.url), 'utf8');
@@ -70,8 +77,6 @@ describe('the Search view over diagrams (FND-003) in a DOM', () => {
 describe('the References mode of the Search view (FND-004) in a DOM', () => {
   it('FND-004 the References mode appears only when there is a result', async () => {
     prepare();
-    const { useReferences } = await import('../refs/useReferences');
-    useReferences.getState().clear();
     const { user } = dom.render(<SearchView />);
     expect(dom.screen.queryByRole('button', { name: dom.t('search.modeReferences') })).toBeNull();
     dom.act(() =>
@@ -86,7 +91,6 @@ describe('the References mode of the Search view (FND-004) in a DOM', () => {
     await user.click(dom.screen.getByRole('button', { name: dom.t('search.modeSearch') }));
     expect(dom.screen.getByLabelText(dom.t('search.query'))).toBeTruthy();
     expect(dom.screen.queryByText(dom.t('refs.notDeclared', { name: 'Start' }))).toBeNull();
-    useReferences.getState().clear();
   });
 });
 
