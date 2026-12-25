@@ -1673,8 +1673,14 @@ export const JOURNEYS: Journey[] = [
       await app.type('// ');
       await app.click(button('Run (F5)', 'prefix'), 'Run after the correction');
       await app.until('the corrected program to run', async () => (await rail()).includes('Running') || undefined, 60_000);
-      const before = await cycles(app);
-      await app.until('the cycles to pass the scan that faulted', async () => (await cycles(app)) > before + 120 || undefined, 60_000);
+      // the details show no count until the first status of the new run
+      const before = await app.until('the count of cycles', async () => ((n) => (Number.isNaN(n) ? undefined : { n }))(await cycles(app)));
+      let last = before.n;
+      await app
+        .until('the cycles to pass the scan that faulted', async () => (last = await cycles(app)) > before.n + 120 || undefined, 60_000)
+        .catch((error: Error) => {
+          throw new Error(`${error.message}: from ${before.n} to ${last}`);
+        });
       assert(!(await app.visible(notice)), 'The notice of the fault stays after the program runs again.');
       assert(!(await outputText(app)).includes('INVALID_STATE'), 'Output holds a refusal of the runtime.');
     },
