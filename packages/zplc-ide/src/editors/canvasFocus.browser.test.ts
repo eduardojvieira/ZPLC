@@ -121,13 +121,13 @@ for (const [language, element, change] of [
   ['LD', '[data-ld-element-id]', 'Alt+ArrowDown'],
 ] as const)
   for (const place of ['a cell of the table', 'a dialog'])
-    test(`${language}: a request for the focus that still waits does not take it from ${place}`, async () => {
-      const app = await openLate(language, true, element);
-      await app.eval(`window.__late = ${LATE_MS}`);
-      for (const key of [change, 'Ctrl+z']) {
-        await app.click(element);
-        await Bun.sleep(LATE_MS * 3);
+    for (const key of [change, 'Ctrl+z'])
+      test(`${language}, ${key}: a request for the focus that still waits does not take it from ${place}`, async () => {
+        const app = await openLate(language, true, element);
+        await app.eval(`window.__late = ${LATE_MS}`);
         await app.press('Ctrl+c');
+        if (key === 'Ctrl+z') await app.press('Delete');
+        await Bun.sleep(LATE_MS * 8);
         const before = await app.fileContent();
         await app.eval(
           `import('/src/store/actionConfirm.ts').then((question) => { window.__moved = null; window.__taken = []; ` +
@@ -143,15 +143,12 @@ for (const [language, element, change] of [
         await Bun.sleep(LATE_MS * 8);
         const after = await app.fileContent();
         expect(after).not.toBe(before);
-        expect({ key, taken: await app.eval<string[]>('window.__taken') }).toEqual({ key, taken: [] });
+        expect(await app.eval<string[]>('window.__taken')).toEqual([]);
         expect(await app.eval<boolean>('document.activeElement === window.__moved')).toBe(true);
-        if (place !== 'a dialog') continue;
+        if (place !== 'a dialog') return;
         await app.press('Backspace');
         expect(await app.fileContent()).toBe(after);
-        await app.press('Escape');
-        await app.until('the question closed', `document.querySelector('${QUESTION}') === null`);
-      }
-    });
+      });
 
 // the name that is held is kept: nothing changes, and the next key is one of the editor all the same
 test('FBD, SFC: F2, Enter and a key at once, ten times, with the name that is held', async () => {

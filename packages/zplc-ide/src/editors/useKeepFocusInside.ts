@@ -4,6 +4,16 @@
  */
 
 import { useEffect, type RefObject } from 'react';
+import { keysBelongToControl } from './keymap';
+
+/**
+ * Whether the person took the focus from the diagram since `before` had it, to a field, a button or a dialog. A request for the focus that
+ * waited for a frame stops then: what they type next is not for the diagram (LNG-012).
+ */
+export function focusWentAway(root: HTMLElement | null, before: Element | null): boolean {
+  const now = document.activeElement;
+  return now !== null && now !== before && now !== document.body && (!root?.contains(now) || keysBelongToControl(now));
+}
 
 export function useKeepFocusInside(rootRef: RefObject<HTMLElement | null>): void {
   useEffect(() => {

@@ -41,7 +41,7 @@ import type { LDDropData } from './ldDragData';
 import { actionFor, keysBelongToControl } from '../keymap';
 import { useProjectBlocks, useProjectGlobals } from '../useProjectBlocks';
 import { togglePane } from '../declare/paneState';
-import { useKeepFocusInside } from '../useKeepFocusInside';
+import { focusWentAway, useKeepFocusInside } from '../useKeepFocusInside';
 import { declaredSymbols } from '../symbols';
 import {
   changedField,
@@ -587,6 +587,7 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
     const at = cursorRef.current;
     if (focusRequest === 0 || !at) return;
     let frame = 0;
+    const before = document.activeElement;
     // the list that was just answered is still being removed in the first frame: the focus waits for it
     const focus = (attempt: number) => {
       frame = requestAnimationFrame(() => {
@@ -596,6 +597,7 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
         }
         const rung = [...document.querySelectorAll('[data-ld-rung-id]')].find((node) => node.getAttribute('data-ld-rung-id') === at.rungId);
         rung?.querySelector('[data-ld-cursor]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+        if (focusWentAway(rootRef.current, before)) return;
         const element = rung?.querySelector(`[data-ld-cell="${at.row},${at.col}"] [data-ld-element-id]`) as HTMLElement | null;
         (element ?? rootRef.current)?.focus({ preventScroll: true });
       });

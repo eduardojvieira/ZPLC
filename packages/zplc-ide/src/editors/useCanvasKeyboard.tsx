@@ -17,7 +17,7 @@ import EditorRefusal from './EditorRefusal';
 import { freeTextOf, type PickerItem } from './picker';
 import SearchList from './SearchList';
 import { declarationOf } from './declare/offer';
-import { useKeepFocusInside } from './useKeepFocusInside';
+import { focusWentAway, useKeepFocusInside } from './useKeepFocusInside';
 
 type PromptKind = 'palette' | 'bind' | 'connect' | 'disconnect' | 'comment';
 
@@ -118,11 +118,12 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
 
   // Gives a node the focus. The list that was just answered is still being removed in the first frame, and the canvas draws a new node
   // hidden until it has measured it: a node that is hidden cannot take the focus, so the focus is asked for until it holds. The last node
-  // that was asked for is the one that gets it: an earlier one, still waiting, would take it back.
+  // that was asked for is the one that gets it: an earlier one, still waiting, would take it back. None gets it once the person left.
   const seating = useRef(0);
   const seat = useCallback(
     (id: string): void => {
       const turn = ++seating.current;
+      const before = document.activeElement;
       const focus = (attempt: number) =>
         requestAnimationFrame(() => {
           if (turn !== seating.current) return;
@@ -131,6 +132,7 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
             return;
           }
           const wrapper = wrapperRef.current;
+          if (focusWentAway(wrapper, before)) return;
           const target = [...(wrapper?.querySelectorAll<HTMLElement>('.react-flow__node') ?? [])].find(
             (element) => element.getAttribute('data-id') === id,
           );
