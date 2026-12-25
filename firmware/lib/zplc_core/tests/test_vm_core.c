@@ -2842,6 +2842,371 @@ static void test_a_released_force_gives_the_value_back_to_the_program(void) {
   TEST_ASSERT_EQ(opi[0], 0x00, "Clearing every force releases it the same way");
 }
 
+/* COM-020: a program that writes one bit of a held byte gives the other bits nothing.
+ *
+ * The compiler writes a bit by loading the byte, changing the bit and storing the byte (emitStore() and emitBitAssignment() of
+ * codegen.ts). The forms below are what it emits. After a release the memory has to be what the same run leaves with no force
+ * at all, whatever was forced, and wherever in the sequence the force began or ended. */
+#define A16(address) (uint8_t)((address) & 0xFFU), (uint8_t)((address) >> 8)
+#define BIT_BYTE 0x1000U
+#define BIT_WORD 0x1004U
+
+typedef struct {
+  const char *name;
+  uint16_t addr;
+  uint8_t size;
+  uint8_t length;
+  uint8_t code[64];
+} bit_write_t;
+
+static const bit_write_t BIT_WRITES[] = {
+    {"set %Q0.0",
+     BIT_BYTE,
+     1U,
+     17U,
+     {OP_PUSH8, 1, OP_DUP, OP_PUSH8, 0, OP_SHL, OP_LOAD8, A16(BIT_BYTE), OP_PUSH8, 0xFE, OP_AND, OP_OR, OP_STORE8, A16(BIT_BYTE), OP_DROP}},
+    {"reset %Q0.1",
+     BIT_BYTE,
+     1U,
+     17U,
+     {OP_PUSH8, 0, OP_DUP, OP_PUSH8, 1, OP_SHL, OP_LOAD8, A16(BIT_BYTE), OP_PUSH8, 0xFD, OP_AND, OP_OR, OP_STORE8, A16(BIT_BYTE), OP_DROP}},
+    {"set BYTE.3", BIT_BYTE, 1U, 9U, {OP_LOAD8, A16(BIT_BYTE), OP_PUSH8, 8, OP_OR, OP_STORE8, A16(BIT_BYTE)}},
+    {"reset BYTE.3", BIT_BYTE, 1U, 10U, {OP_LOAD8, A16(BIT_BYTE), OP_PUSH16, 0xF7, 0, OP_AND, OP_STORE8, A16(BIT_BYTE)}},
+    {"reset SINT.7", BIT_BYTE, 1U, 10U, {OP_LOAD8, A16(BIT_BYTE), OP_EXT8, OP_PUSH8, 0x7F, OP_AND, OP_STORE8, A16(BIT_BYTE)}},
+    {"set WORD.11", BIT_WORD, 2U, 10U, {OP_LOAD16, A16(BIT_WORD), OP_PUSH16, 0, 8, OP_OR, OP_STORE16, A16(BIT_WORD)}},
+    {"reset WORD.11", BIT_WORD, 2U, 12U, {OP_LOAD16, A16(BIT_WORD), OP_PUSH32, 0xFF, 0xF7, 0, 0, OP_AND, OP_STORE16, A16(BIT_WORD)}},
+    {"set INT.15", BIT_WORD, 2U, 13U, {OP_LOAD16, A16(BIT_WORD), OP_EXT16, OP_PUSH32, 0, 0x80, 0, 0, OP_OR, OP_STORE16, A16(BIT_WORD)}},
+    {"set DWORD.31", BIT_WORD, 4U, 12U, {OP_LOAD32, A16(BIT_WORD), OP_PUSH32, 0, 0, 0, 0x80, OP_OR, OP_STORE32, A16(BIT_WORD)}},
+    {"reset DWORD.31", BIT_WORD, 4U, 12U, {OP_LOAD32, A16(BIT_WORD), OP_PUSH32, 0xFF, 0xFF, 0xFF, 0x7F, OP_AND, OP_STORE32, A16(BIT_WORD)}},
+    {"set LWORD.40", BIT_WORD, 8U, 22U, {OP_LOAD64, A16(BIT_WORD), OP_PUSH32, 0,      0,     0,       0,          OP_PUSH32,    0, 1, 0, 0,
+                                         OP_ROT,    OP_OR,         OP_ROT,    OP_ROT, OP_OR, OP_SWAP, OP_STORE64, A16(BIT_WORD)}},
+    {"reset LWORD.3", BIT_WORD, 8U, 22U, {OP_LOAD64, A16(BIT_WORD), OP_PUSH32, 0xF7,    0xFF,       0xFF,         0xFF,
+                                          OP_PUSH32, 0xFF,          0xFF,      0xFF,    0xFF,       OP_ROT,       OP_AND,
+                                          OP_ROT,    OP_ROT,        OP_AND,    OP_SWAP, OP_STORE64, A16(BIT_WORD)}},
+    {"set BYTE.3 through an address",
+     BIT_BYTE,
+     1U,
+     11U,
+     {OP_PUSH16, A16(BIT_BYTE), OP_PUSH16, A16(BIT_BYTE), OP_LOADI8, OP_PUSH8, 8, OP_OR, OP_STOREI8}},
+    {"reset WORD.3 through an address",
+     BIT_WORD,
+     2U,
+     14U,
+     {OP_PUSH16, A16(BIT_WORD), OP_PUSH16, A16(BIT_WORD), OP_LOADI16, OP_PUSH32, 0xF7, 0xFF, 0, 0, OP_AND, OP_STOREI16}},
+    {"set DWORD.31 through an address",
+     BIT_WORD,
+     4U,
+     14U,
+     {OP_PUSH16, A16(BIT_WORD), OP_PUSH16, A16(BIT_WORD), OP_LOADI32, OP_PUSH32, 0, 0, 0, 0x80, OP_OR, OP_STOREI32}},
+    {"set LWORD.40 through an address", BIT_WORD, 8U, 38U, {OP_PUSH16,  A16(BIT_WORD),
+                                                            OP_PUSH16,  A16(BIT_WORD),
+                                                            OP_DUP,     OP_LOADI32,
+                                                            OP_SWAP,    OP_PUSH8,
+                                                            4,          OP_ADD,
+                                                            OP_LOADI32, OP_PUSH32,
+                                                            0,          0,
+                                                            0,          0,
+                                                            OP_PUSH32,  0,
+                                                            1,          0,
+                                                            0,          OP_ROT,
+                                                            OP_OR,      OP_ROT,
+                                                            OP_ROT,     OP_OR,
+                                                            OP_SWAP,    OP_PICK,
+                                                            2,          OP_PUSH8,
+                                                            4,          OP_ADD,
+                                                            OP_SWAP,    OP_STOREI32,
+                                                            OP_STOREI32}},
+};
+
+/* One run of a form with `before` in its bytes. A force of `forced` on `held` bytes from `held_at` begins before instruction
+ * `from` and ends before instruction `to`; from == to is a run with no force. The bytes at the end go to `out`. */
+static int run_bit_write(const bit_write_t *form, uint8_t before, uint8_t forced, uint8_t held_at, uint8_t held, unsigned from, unsigned to,
+                         uint8_t *out) {
+  static zplc_vm_t vm;
+  const uint16_t held_addr = (uint16_t)(form->addr + held_at);
+  const uint8_t *opi = zplc_mem_get_region(ZPLC_MEM_OPI_BASE);
+  uint8_t code[65];
+  uint8_t bytes[8];
+  unsigned step;
+  int ok = 1;
+
+  zplc_core_init();
+  memcpy(code, form->code, form->length);
+  code[form->length] = OP_HALT;
+  memset(bytes, before, sizeof(bytes));
+  ok &= zplc_test_load_raw(code, (size_t)form->length + 1U) == 0;
+  ok &= zplc_force_write_bytes(form->addr, bytes, form->size) == 0;
+  ok &= zplc_vm_init(&vm) == 0 && zplc_vm_set_entry(&vm, 0U, (uint32_t)form->length + 1U) == 0;
+  memset(bytes, forced, sizeof(bytes));
+  for (step = 0U; step <= to || vm.halted == 0U; step++) {
+    if (from != to && step == from) {
+      ok &= zplc_force_set_bytes(held_addr, bytes, held) == 0;
+    }
+    if (from != to && step == to) {
+      ok &= zplc_force_clear(held_addr) == 0;
+    }
+    if (vm.halted == 0U) {
+      (void)zplc_vm_step(&vm);
+    }
+    if (step >= from && step < to) {
+      ok &= opi[held_addr - ZPLC_MEM_OPI_BASE] == forced;
+    }
+  }
+  ok &= vm.error == ZPLC_VM_HALTED && vm.sp == 0U && zplc_force_get_count() == 0U;
+  memcpy(out, opi + (form->addr - ZPLC_MEM_OPI_BASE), form->size);
+  return ok;
+}
+
+static void test_a_bit_write_takes_nothing_from_a_force(void) {
+  static const uint8_t values[] = {0x00, 0xFF, 0x02, 0xA5};
+  size_t index;
+
+  printf("\n=== Test: a bit write takes nothing from a force (COM-020) ===\n");
+  for (index = 0U; index < sizeof(BIT_WRITES) / sizeof(BIT_WRITES[0]); index++) {
+    const bit_write_t *form = &BIT_WRITES[index];
+    unsigned wrong = 0U;
+    unsigned moments = 0U;
+    unsigned b, f, from, to;
+
+    for (b = 0U; b < sizeof(values); b++) {
+      uint8_t alone[8];
+      uint8_t held[8];
+
+      wrong += run_bit_write(form, values[b], 0U, 0U, 0U, 0U, 0U, alone) ? 0U : 1U;
+      for (f = 0U; f < sizeof(values); f++) {
+        for (from = 0U; from < 24U; from++) {
+          for (to = from + 1U; to <= 24U; to++) {
+            const int whole =
+                run_bit_write(form, values[b], values[f], 0U, form->size, from, to, held) && memcmp(alone, held, form->size) == 0;
+            const int last = run_bit_write(form, values[b], values[f], (uint8_t)(form->size - 1U), 1U, from, to, held) &&
+                             memcmp(alone, held, form->size) == 0;
+
+            wrong += (whole && last) ? 0U : 1U;
+            moments++;
+          }
+        }
+      }
+    }
+    if (wrong != 0U) {
+      fprintf(stderr, "%s: %u of %u differ from the run with no force\n", form->name, wrong, moments);
+    }
+    TEST_ASSERT(wrong == 0U, form->name);
+  }
+}
+
+/* The defect as a person sees it: DO1 forced on, a program that only writes DO0, the release. And two tasks on one byte. */
+static void test_an_output_no_program_writes_goes_off_at_the_release(void) {
+  static zplc_vm_t first;
+  static zplc_vm_t second;
+  const uint8_t on = 0x02U;
+  const uint8_t *opi;
+  uint8_t code[64];
+  const size_t first_size = BIT_WRITES[0].length + 1U;
+  const size_t total = first_size + BIT_WRITES[2].length + 1U;
+
+  printf("\n=== Test: an output that no program writes goes off at the release ===\n");
+  zplc_core_init();
+  opi = zplc_mem_get_region(ZPLC_MEM_OPI_BASE);
+  memcpy(code, BIT_WRITES[0].code, BIT_WRITES[0].length);
+  code[first_size - 1U] = OP_HALT;
+  memcpy(code + first_size, BIT_WRITES[2].code, BIT_WRITES[2].length);
+  code[total - 1U] = OP_HALT;
+  (void)zplc_test_load_raw(code, total);
+  (void)zplc_vm_init(&first);
+  (void)zplc_vm_init(&second);
+  (void)zplc_vm_set_entry(&first, 0U, (uint32_t)total);
+  (void)zplc_vm_set_entry(&second, (uint16_t)first_size, (uint32_t)(total - first_size));
+  TEST_ASSERT_EQ(zplc_force_set_bytes(BIT_BYTE, &on, 1U), 0, "DO1 is forced on");
+  (void)zplc_vm_run_cycle(&first);
+  (void)zplc_vm_run_cycle(&second);
+  TEST_ASSERT_EQ(opi[0], 0x02, "the byte holds the force while two tasks write DO0 and DO3");
+  TEST_ASSERT_EQ(zplc_force_clear(BIT_BYTE), 0, "the force is released");
+  TEST_ASSERT_EQ(opi[0], 0x09, "DO1 is off, and DO0 and DO3 have what each task wrote");
+}
+
+/* What a program computes from the forced value is the program's: it reads the force as everything else does. */
+static void test_a_program_that_reads_a_forced_value_gets_it(void) {
+  const uint8_t forced = 0x03U;
+  const uint8_t mask = 0x04U;
+  const uint8_t *opi;
+  static const uint8_t reads[] = {/* another byte := OutByte OR 16#08, direct and through an address */
+                                  OP_LOAD8, A16(BIT_BYTE), OP_PUSH8, 8, OP_OR, OP_STORE8, A16(BIT_BYTE + 1U), OP_PUSH16, A16(BIT_BYTE + 2U),
+                                  OP_PUSH16, A16(BIT_BYTE), OP_LOADI8, OP_PUSH8, 16, OP_OR, OP_STOREI8,
+                                  /* OutByte := OutByte AND 16#FE; written by hand, the bytes are those of a bit write */
+                                  OP_LOAD8, A16(BIT_BYTE), OP_PUSH16, 0xFE, 0, OP_AND, OP_STORE8, A16(BIT_BYTE),
+                                  /* another byte := OutByte */
+                                  OP_LOAD8, A16(BIT_BYTE), OP_STORE8, A16(BIT_BYTE + 3U), OP_HALT};
+  /* OutByte := OutByte OR Mask; the opcodes of a seal-in, Motor := Motor OR Start */
+  static const uint8_t seal_in[] = {OP_LOAD8, A16(BIT_BYTE), OP_LOAD8, A16(0x2000U), OP_OR, OP_STORE8, A16(BIT_BYTE), OP_HALT};
+
+  printf("\n=== Test: a program that reads a forced value gets it ===\n");
+  zplc_core_init();
+  opi = zplc_mem_get_region(ZPLC_MEM_OPI_BASE);
+  (void)zplc_test_load_raw(reads, sizeof(reads));
+  (void)zplc_force_write_bytes(BIT_BYTE, (const uint8_t[]){0x81U}, 1U);
+  (void)zplc_force_set_bytes(BIT_BYTE, &forced, 1U);
+  (void)zplc_core_run(0);
+  TEST_ASSERT_EQ(opi[1], 0x0B, "a load for another place reads the forced value");
+  TEST_ASSERT_EQ(opi[2], 0x13, "and so does one through an address");
+  TEST_ASSERT_EQ(opi[3], 0x03, "and one after the byte was masked by hand");
+  (void)zplc_force_clear(BIT_BYTE);
+  TEST_ASSERT_EQ(opi[0], 0x80, "the mask changed the program's own value: the forced bits are gone at the release");
+
+  zplc_core_init();
+  (void)zplc_test_load_raw(seal_in, sizeof(seal_in));
+  (void)zplc_force_write_bytes(0x2000U, &mask, 1U);
+  (void)zplc_force_set_bytes(BIT_BYTE, &forced, 1U);
+  (void)zplc_core_run(0);
+  (void)zplc_force_clear(BIT_BYTE);
+  TEST_ASSERT_EQ(opi[0], 0x07, "a seal-in on the forced value is what the program wrote, and it stays");
+}
+
+/* A force that is set again on its address and grows must not take bytes that another force holds: it would keep the other one's
+ * forced value as the program's, and give it back at the release. */
+static void test_a_force_does_not_grow_over_another(void) {
+  const uint8_t on[4] = {0xFFU, 0xFFU, 0xFFU, 0xFFU};
+  uint16_t size = 0U;
+
+  printf("\n=== Test: a force does not grow over another ===\n");
+  zplc_core_init();
+  (void)zplc_force_set_bytes(0x1000U, on, 1U);
+  (void)zplc_force_set_bytes(0x1002U, on, 1U);
+  TEST_ASSERT_EQ(zplc_force_set_bytes(0x1000U, on, 4U), -3, "growing over another force is refused like any overlap");
+  (void)zplc_force_get(0U, NULL, &size, NULL, 0U);
+  TEST_ASSERT_EQ(size, 1U, "and the first force stays as it was");
+  TEST_ASSERT_EQ(zplc_force_set_bytes(0x1000U, on, 2U), 0, "growing up to it is accepted");
+  zplc_force_clear_all();
+  TEST_ASSERT_EQ(zplc_opi_read32(0U), 0U, "every byte goes back to its value before the forces");
+}
+
+/* A random program of bit writes, and forces that a person sets, changes and releases at any scan. The bits are never data for
+ * the program, so at every scan with no force the outputs are those of the same program run with no force at all. */
+#define RANDOM_PROGRAMS 400U
+#define RANDOM_SCANS 24U
+#define RANDOM_OUTPUTS 16U
+
+static uint32_t random_state;
+
+static uint32_t random_below(uint32_t limit) {
+  random_state = random_state * 1664525U + 1013904223U;
+  return (random_state >> 8) % limit;
+}
+
+/* place := place OR constant, or AND: a double word, named or through its address. */
+static size_t emit_masked_dword(uint8_t *code, size_t at, uint16_t place, int indirect, uint8_t operation, uint32_t constant) {
+  if (indirect) {
+    at = emit_push16(code, at, place);
+    at = emit_push16(code, at, place);
+    code[at++] = OP_LOADI32;
+  } else {
+    at = emit_load32(code, at, place);
+  }
+  at = emit_push32(code, at, constant);
+  code[at++] = operation;
+  if (indirect) {
+    code[at++] = OP_STOREI32;
+    return at;
+  }
+  return emit_store32(code, at, place);
+}
+
+/* An input in WORK decides one bit of the outputs, in one of the forms of the compiler. */
+static size_t emit_random_bit_write(uint8_t *code, size_t at) {
+  const uint16_t input = (uint16_t)(0x2000U + random_below(8U));
+  const uint8_t bit = (uint8_t)random_below(8U);
+  const uint16_t place = (uint16_t)(0x1000U + random_below(RANDOM_OUTPUTS / 4U) * 4U);
+  const uint32_t mask = (uint32_t)1U << (random_below(4U) * 8U + bit);
+  const uint32_t shape = random_below(3U);
+  size_t to_else;
+  size_t to_end;
+
+  code[at++] = OP_LOAD8;
+  code[at++] = (uint8_t)input;
+  code[at++] = (uint8_t)(input >> 8);
+  if (shape == 0U) { /* a BOOL at %Qx.y */
+    const uint8_t rest[] = {OP_DUP, OP_PUSH8, bit,       OP_SHL,     OP_LOAD8, A16(place), OP_PUSH8, (uint8_t)~(1U << bit),
+                            OP_AND, OP_OR,    OP_STORE8, A16(place), OP_DROP};
+
+    memcpy(code + at, rest, sizeof(rest));
+    return at + sizeof(rest);
+  }
+  to_else = at; /* w.bit := input, as IF input THEN set ELSE reset */
+  at = emit_masked_dword(code, at + 3U, place, shape == 2U, OP_OR, mask);
+  to_end = at;
+  at += 3U;
+  (void)emit_jz(code, to_else, (uint16_t)at);
+  at = emit_masked_dword(code, at, place, shape == 2U, OP_AND, ~mask);
+  (void)emit_jmp(code, to_end, (uint16_t)at);
+  return at;
+}
+
+static void test_random_forces_leave_no_trace(void) {
+  static uint8_t code[2048];
+  static uint8_t inputs[RANDOM_SCANS][8];
+  static uint8_t alone[RANDOM_SCANS][RANDOM_OUTPUTS];
+  const uint8_t *opi;
+  unsigned program;
+  unsigned compared = 0U;
+  unsigned wrong = 0U;
+  unsigned faults = 0U;
+
+  printf("\n=== Test: random forces leave no trace in the bits of the program (COM-020) ===\n");
+  random_state = 20261225U;
+  for (program = 0U; program < RANDOM_PROGRAMS; program++) {
+    size_t size = 0U;
+    unsigned writes = 1U + random_below(20U);
+    unsigned run, scan, index;
+
+    while (writes-- != 0U) {
+      size = emit_random_bit_write(code, size);
+    }
+    code[size++] = OP_HALT;
+    for (scan = 0U; scan < RANDOM_SCANS; scan++) {
+      for (index = 0U; index < 8U; index++) {
+        inputs[scan][index] = (uint8_t)random_below(2U);
+      }
+    }
+    for (run = 0U; run < 2U; run++) { /* 0: no force; 1: forces */
+      zplc_core_init();
+      opi = zplc_mem_get_region(ZPLC_MEM_OPI_BASE);
+      faults += zplc_test_load_raw(code, size) != 0;
+      for (scan = 0U; scan < RANDOM_SCANS; scan++) {
+        unsigned moves = run == 0U ? 0U : random_below(4U);
+
+        while (moves-- != 0U) { /* set, change (the same address again), release one, release all */
+          const uint16_t addr = (uint16_t)(0x1000U + random_below(RANDOM_OUTPUTS));
+          const uint16_t held = (uint16_t)(1U + random_below(6U));
+          uint8_t bytes[6];
+
+          for (index = 0U; index < sizeof(bytes); index++) {
+            bytes[index] = (uint8_t)random_below(256U);
+          }
+          if (random_below(3U) != 0U && (uint32_t)addr + held <= 0x1000U + RANDOM_OUTPUTS) {
+            (void)zplc_force_set_bytes(addr, bytes, held);
+          } else if (random_below(2U) != 0U) {
+            (void)zplc_force_clear(addr);
+          } else {
+            zplc_force_clear_all();
+          }
+        }
+        (void)zplc_force_write_bytes(0x2000U, inputs[scan], 8U);
+        (void)zplc_vm_run_cycle(zplc_core_get_default_vm());
+        faults += zplc_core_get_default_vm()->error != ZPLC_VM_HALTED;
+        if (run == 0U) {
+          memcpy(alone[scan], opi, RANDOM_OUTPUTS);
+        } else if (scan + 1U == RANDOM_SCANS || random_below(4U) == 0U) {
+          zplc_force_clear_all();
+          wrong += memcmp(alone[scan], opi, RANDOM_OUTPUTS) != 0;
+          compared++;
+        }
+      }
+    }
+  }
+  TEST_ASSERT_EQ(faults, 0, "every random program runs");
+  TEST_ASSERT(compared > RANDOM_PROGRAMS, "the outputs are compared after a release");
+  TEST_ASSERT_EQ(wrong, 0, "after a release the outputs are those of the run with no force");
+}
+
 static void test_comm_status_reads_fb_status_word(void) {
   uint8_t code[16];
   size_t len = 0;
@@ -3036,6 +3401,11 @@ int main(void) {
   /* Force Override Tests */
   test_force_overrides();
   test_a_released_force_gives_the_value_back_to_the_program();
+  test_a_bit_write_takes_nothing_from_a_force();
+  test_an_output_no_program_writes_goes_off_at_the_release();
+  test_a_program_that_reads_a_forced_value_gets_it();
+  test_a_force_does_not_grow_over_another();
+  test_random_forces_leave_no_trace();
 
   /* Communication opcode regression tests */
   test_comm_status_reads_fb_status_word();
