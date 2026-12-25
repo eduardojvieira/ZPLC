@@ -64,15 +64,19 @@ export const journeysU3G4: Journey[] = [
         await app.cdp.command('Emulation.setDeviceMetricsOverride', { width, height: 768, deviceScaleFactor: 1, mobile: false });
         await app.until(`the window to be ${width} wide`, async () => (await app.eval<number>('innerWidth')) === width || undefined);
       };
-      /** The sidebars on screen, and where the Guide is: its title and its Check button inside the window, in the sidebar named. */
+      /**
+       * The sidebars on screen, and where the Guide is: its Check button inside the window and its title across it, in the sidebar named.
+       * The title may be above the fold: the Guide keeps how far the person scrolled it.
+       */
       const sidebars = () =>
         app.eval<string>(
-          `(() => { const inside = (el) => { const r = el?.getBoundingClientRect(); return Boolean(r) && r.width > 0 && r.left >= 0 && ` +
-            `r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; }; ` +
+          `(() => { const across = (el) => { const r = el?.getBoundingClientRect(); return Boolean(r) && r.width > 0 && r.left >= 0 && ` +
+            `r.right <= innerWidth; }; const inside = (el) => across(el) && el.getBoundingClientRect().top >= 0 && ` +
+            `el.getBoundingClientRect().bottom <= innerHeight; ` +
             `return [...document.querySelectorAll('[data-sidebar-kind]')].filter((el) => el.getBoundingClientRect().width > 100)` +
             // the width to the nearest 5 px: a sidebar keeps its own when the window changes, however often
             `.map((el) => el.dataset.sidebarKind + ' of ' + Math.round(el.getBoundingClientRect().width / 5) * 5 + ` +
-            `(inside(el.querySelector('#learn-title')) && ` +
+            `(across(el.querySelector('#learn-title')) && ` +
             `inside(el.querySelector('[data-learn-check]')) ? ' with the Guide' : '')).join(', '); })()`,
         );
       const expectSidebars = async (when: string, expected: string) => {
