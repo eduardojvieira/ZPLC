@@ -727,7 +727,9 @@ export class ConnectionManager {
       await adapter.loadProgram(bytecode, options);
     } catch (error) {
       // Only a refusal says what the board holds. After a lost answer it can have taken the program, and nothing it says later tells it.
-      if (error instanceof LinkError && this.isCurrent(generation, adapter) && (await isStopped().catch(() => false)))
+      // FAILED is no refusal at the commit: the device can have stored the new program, or cleared both (lk_program_commit, shell_cmds.c).
+      const refused = error instanceof LinkError && !(error.request === 'PROGRAM_COMMIT' && error.errorName === 'FAILED');
+      if (refused && this.isCurrent(generation, adapter) && (await isStopped().catch(() => false)))
         throw new DeviceAdmissionError(
           hadProgram ? DEVICE_ADMISSION_CODE.PROGRAM_KEPT : DEVICE_ADMISSION_CODE.PROGRAM_REFUSED,
           error.message,

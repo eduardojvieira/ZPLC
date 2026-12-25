@@ -268,9 +268,13 @@ describe('ConnectionManager lifecycle', () => {
     expect(await outcome(refused, true)).toEqual(['ZPLC_DEVICE_PROGRAM_KEPT', refused.message]);
     // a board that held nothing has no program from before
     expect(await outcome(refused, false)).toEqual(['ZPLC_DEVICE_PROGRAM_REFUSED', refused.message]);
+    // FAILED before the commit changed nothing; at the commit the store can have the new program, or none (lk_program_commit)
+    const failed = (request: string) => new LinkError(`${request} was refused: FAILED`, 9, 'FAILED', null, request);
+    expect((await outcome(failed('PROGRAM_CHUNK'), true))[0]).toBe('ZPLC_DEVICE_PROGRAM_KEPT');
     // The answer to the commit was lost: the board can have taken it, lost its power, and be back as after any other boot.
-    for (const lost of [new LinkTimeoutError('No answer to message 1 within 2000 ms'), new Error('The link is closed')])
-      expect(await outcome(lost, true)).toEqual(['ZPLC_DEVICE_RESULT_UNKNOWN', undefined]);
+    const lost = [new LinkTimeoutError('No answer to message 1 within 2000 ms'), new Error('The link is closed')];
+    for (const unknown of [failed('PROGRAM_COMMIT'), ...lost])
+      expect(await outcome(unknown, true)).toEqual(['ZPLC_DEVICE_RESULT_UNKNOWN', undefined]);
     expect(await outcome(refused, true, 'running')).toEqual(['ZPLC_DEVICE_RESULT_UNKNOWN', undefined]);
   });
 
