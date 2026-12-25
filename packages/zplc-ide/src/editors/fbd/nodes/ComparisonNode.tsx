@@ -5,8 +5,10 @@
  */
 
 import { memo } from 'react';
-import { Handle, Position, type NodeProps } from '@xyflow/react';
+import type { NodeProps } from '@xyflow/react';
 import NodeComment from './NodeComment';
+import { Pins } from './Pins';
+import { pinsOf } from './pinsOf';
 import { Tooltip } from '../../../ui';
 
 interface ComparisonData {
@@ -18,6 +20,8 @@ interface ComparisonData {
 
 const ComparisonNode = memo(({ id, data, selected }: NodeProps) => {
   const { type, comment, onChangeData, readOnly } = data as unknown as ComparisonData;
+  const pins = pinsOf(data);
+  const count = Math.max(pins.inputs.length, pins.outputs.length);
 
   // Get operator symbol
   const getSymbol = () => {
@@ -50,33 +54,13 @@ const ComparisonNode = memo(({ id, data, selected }: NodeProps) => {
           `}
         >
           {/* Comparison body */}
-          <div className="relative h-14 flex items-center justify-center">
-            {/* Input handles */}
-            <Handle
-              type="target"
-              position={Position.Left}
-              id="IN1"
-              className="!w-3 !h-3 !rounded-[2px] !bg-[var(--visual-wire)] !border-2 !border-[var(--color-surface-300)]"
-              style={{ top: '30%' }}
-            />
-            <Handle
-              type="target"
-              position={Position.Left}
-              id="IN2"
-              className="!w-3 !h-3 !rounded-[2px] !bg-[var(--visual-wire)] !border-2 !border-[var(--color-surface-300)]"
-              style={{ top: '70%' }}
-            />
+          <div className="relative flex items-center justify-center" style={{ height: Math.max(56, count * 20 + 16) }}>
+            <Pins side="input" pins={pins.inputs} top={pins.inputs.length === 2 ? (index) => (index === 0 ? '30%' : '70%') : undefined} />
 
             {/* Symbol */}
             <span className="text-2xl font-bold text-[var(--text-primary)]">{getSymbol()}</span>
 
-            {/* Output handle */}
-            <Handle
-              type="source"
-              position={Position.Right}
-              id="OUT"
-              className="!w-3 !h-3 !rounded-full !bg-[var(--visual-wire)] !border-2 !border-[var(--color-surface-300)]"
-            />
+            <Pins side="output" pins={pins.outputs} />
           </div>
 
           {/* Type label */}

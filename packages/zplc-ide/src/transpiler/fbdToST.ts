@@ -24,6 +24,7 @@ import {
   Listing,
   Problems,
   blockElement,
+  connectionElement,
   type ElementDiagnostic,
   type MonitorEntry,
   type SourceMapRange,
@@ -183,6 +184,17 @@ export function transpileFBDToST(model: FBDModel, blocks?: readonly ProjectBlock
       if (kinds.get(block.id) === 'read' && wired.length > 0) {
         fail(block, `its input '${wired[0].port}' is wired, but an input block is only read; use a variable block to write`);
       }
+    }
+    // A wire that the program would not read is an error at that wire, never a wire that does nothing (LNG-002)
+    for (const { id, to } of validatedModel.connections) {
+      const block = blockMap.get(to.block)!;
+      const read = readPins(block, kinds.get(block.id)!);
+      if (read && !read.includes(to.port))
+        errors.push(
+          `FBD block '${block.id}' (${block.type}): it does not read the input '${to.port}', so the wire to it does nothing. ` +
+            (read.length > 0 ? `Remove the wire, or take it to ${read.join(', ')}` : 'Remove the wire'),
+          connectionElement(id),
+        );
     }
     if (errors.length > 0) return failed();
 
@@ -388,7 +400,7 @@ export function transpileFBDToST(model: FBDModel, blocks?: readonly ProjectBlock
 
         case 'function': {
           // MAX, MIN, LIMIT, SEL: one type for the data inputs; SEL's selector is a BOOL
-          const names = block.type === 'LIMIT' ? ['MN', 'IN', 'MX'] : block.type === 'SEL' ? ['G', 'IN0', 'IN1'] : ['IN1', 'IN2'];
+          const names = readPins(block, kind)!;
           const sources = names.map((port) => required(block, port));
           if (sources.some((s) => !s)) return '';
           const operands = sources as Source[];
@@ -708,6 +720,28 @@ function classify(block: FBDBlock, blocks?: readonly ProjectBlock[]): Kind | und
   if (getFB(type)) return 'registry';
   if (stdFunction(type)) return 'stdfunction';
   return undefined;
+}
+
+/**
+ * The inputs that the statement of a block reads, when they are fixed; undefined for a block that takes every input it is given (a gate, an
+ * operator) or that is called with the ones that are wired, whose names the compiler judges.
+ */
+function readPins(block: FBDBlock, kind: Kind): readonly string[] | undefined {
+  switch (kind) {
+    case 'constant':
+      return [];
+    case 'variable':
+    case 'output':
+      return ['IN'];
+    case 'gate':
+      return block.type === 'NOT' ? (block.inputs ?? []).slice(0, 1).map(({ name }) => name) : undefined;
+    case 'function':
+      return block.type === 'LIMIT' ? ['MN', 'IN', 'MX'] : block.type === 'SEL' ? ['G', 'IN0', 'IN1'] : ['IN1', 'IN2'];
+    case 'modbus':
+      return ['EN', 'IN', 'ADDR'];
+    default:
+      return kind === 'standard' ? FB_INPUT_ORDER[block.type] : undefined;
+  }
 }
 
 // =============================================================================
