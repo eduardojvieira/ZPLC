@@ -378,7 +378,7 @@ describe('the first view fits the whole scene (VIS-002)', () => {
     }
   }, 120_000);
 
-  it('VIS-002 the renderer tells the choice of the view where the crates are filled: lift-stacking opens looking into the raised one', async () => {
+  it('VIS-002 the renderer tells the choice of the view where the crates are filled: lift-stacking looks into the raised one', async () => {
     const scene = loadScene('lift-stacking');
     const rest = rehearse(scene)!;
     const bounds = snapshotBounds(rest)!;

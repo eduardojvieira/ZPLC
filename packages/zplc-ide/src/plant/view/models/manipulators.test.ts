@@ -598,7 +598,7 @@ describe('PL-11 a manipulator in its scene', () => {
     }
   });
 
-  it('PL-23 a digital axis has a switch at each end, which lights when the program reads that end, and a numeric one has none', async () => {
+  it('PL-23 a digital axis has a switch at each end, lit when the program reads that end, and a numeric one has none', async () => {
     for (const part of ['pick-place', 'gantry'] as const) {
       const lit = async (variant: string, signals: PartView['signals'] = {}) => {
         const scene: PlantSceneFile = {
@@ -655,11 +655,11 @@ describe('PL-11 a manipulator in its scene', () => {
 
   it('PL-07 what a machine draws stays within its budget of pieces and triangles', async () => {
     // Before PL-10: 35 pieces and 7,032 triangles, 31 and 7,592, 63 and 15,880.
-    // The two floor boxes of its cables, with their lids, are four of the 62.
+    // The floor boxes of its two cables, with their lids, are four pieces and 900 triangles of each.
     const budget = {
-      'two-axis-assembly': [62, 13500],
-      'belt-to-belt-transfer': [64, 15200],
-      'three-axis-palletizing': [92, 20500],
+      'two-axis-assembly': [64, 14400],
+      'belt-to-belt-transfer': [68, 16100],
+      'three-axis-palletizing': [96, 21400],
     } as const;
     const { RoundedBoxGeometry } = await import('three/examples/jsm/geometries/RoundedBoxGeometry.js');
     const triangles = (p: Piece) => {

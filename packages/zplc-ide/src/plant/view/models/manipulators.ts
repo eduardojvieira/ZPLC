@@ -440,7 +440,7 @@ function cableChain({ axis, stroke, end, bottom, across, shelf }: ChainPlace): P
   ];
 }
 
-/** The bracket that carries the moving end of a chain: from the top of the carriage back over what lies between, and down onto its links. */
+/** The bracket that carries the moving end of a chain: from the top of the carriage back over what lies between, down onto its links. */
 function chainArm(carriageTop: number, over: number, place: ChainPlace): Piece {
   const { mast, carriage: car } = MANIPULATOR;
   const thick = 0.012;
