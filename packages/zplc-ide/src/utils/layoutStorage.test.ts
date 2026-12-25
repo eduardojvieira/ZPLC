@@ -2,7 +2,14 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Group, Panel, Separator } from 'react-resizable-panels';
-import { createLayoutStorage, useWorkspaceLayout, WORKSPACE_LAYOUT_ID } from './layoutStorage';
+import {
+  createLayoutStorage,
+  readSidebarWidths,
+  SHELL_LAYOUT_ID,
+  SIDEBAR_WIDTHS_KEY,
+  useWorkspaceLayout,
+  WORKSPACE_LAYOUT_ID,
+} from './layoutStorage';
 
 const KEY = `react-resizable-panels:${WORKSPACE_LAYOUT_ID}`;
 const memory = (initial: Record<string, string> = {}) => {
@@ -50,6 +57,37 @@ describe('layout storage wrapper', () => {
     expect(noAccessor.getItem(KEY)).toBeNull();
     expect(() => noAccessor.setItem(KEY, '{"editor":50}')).not.toThrow();
     expect(createLayoutStorage(() => undefined).getItem(KEY)).toBeNull();
+  });
+});
+
+describe('the widths of the sidebars (UX-017)', () => {
+  const SHARES = `react-resizable-panels:${SHELL_LAYOUT_ID}`;
+  const read = (saved: Record<string, string>, groupWidth = 1000) => {
+    const store = memory(saved);
+    return {
+      widths: readSidebarWidths(
+        groupWidth,
+        createLayoutStorage(() => store),
+      ),
+      kept: store.data.get(SIDEBAR_WIDTHS_KEY),
+    };
+  };
+
+  it('reads pixels as they were saved, whatever the window is, inside the limits of a sidebar', () => {
+    expect(read({ [SIDEBAR_WIDTHS_KEY]: '{"primary":440,"secondary":370}' }, 600).widths).toEqual({ primary: 440, secondary: 370 });
+    expect(read({ [SIDEBAR_WIDTHS_KEY]: '{"primary":20,"secondary":9000}' }).widths).toEqual({ primary: 200, secondary: 520 });
+  });
+
+  it('reads the shares of an earlier version as widths, keeps them in pixels, and takes a hidden sidebar for one with no width', () => {
+    const { widths, kept } = read({ [SHARES]: '{"primary":30,"center":70,"secondary":0}' }, 1200);
+    expect(widths).toEqual({ primary: 360 });
+    expect(JSON.parse(kept!)).toEqual({ primary: 360 });
+  });
+
+  it('prefers the pixels, and has no width for an entry it cannot read', () => {
+    expect(read({ [SIDEBAR_WIDTHS_KEY]: '{"primary":300}', [SHARES]: '{"primary":50,"secondary":50}' }).widths).toEqual({ primary: 300 });
+    for (const bad of ['{broken', '[1]', '{"primary":"300"}', 'null']) expect(read({ [SIDEBAR_WIDTHS_KEY]: bad }).widths).toEqual({});
+    expect(read({}).kept).toBeUndefined();
   });
 });
 

@@ -6,6 +6,8 @@ type Sidebar = keyof SidebarWidths;
 type Panel = ReturnType<typeof usePanelCallbackRef>[0];
 const SIDEBARS: readonly Sidebar[] = ['primary', 'secondary'];
 export const SIDEBAR_DEFAULT_WIDTH = 280;
+/** The element of the group that holds the sidebars and the editor: the first one in the frame of the shell. */
+const groupOf = (frame: HTMLElement | null): HTMLElement | null => frame?.querySelector<HTMLElement>('[data-group]') ?? null;
 
 /**
  * Keeps the two sidebars at the widths the person chose (UX-017, UX-023), and each panel the same as the flag that says whether it is
@@ -16,31 +18,34 @@ export const SIDEBAR_DEFAULT_WIDTH = 280;
  * are kept here, in pixels, and given back after each change of the window or of what is shown.
  */
 export function useSidebarWidths(
-  frame: RefObject<HTMLElement | null>,
   primary: Panel,
   primaryVisible: boolean,
   secondary: Panel,
   secondaryVisible: boolean,
 ): {
+  /** The element that holds the group of the sidebars and the editor. */
+  frame: RefObject<HTMLDivElement | null>;
   /** The person moved the separator of a sidebar. */
   moved: (sidebar: Sidebar) => void;
   onLayoutChanged: (layout: Layout, meta: { isUserInteraction: boolean }) => void;
 } {
+  const frame = useRef<HTMLDivElement>(null);
   const chosen = useRef<SidebarWidths | null>(null);
   const shares = useRef<Layout>({});
   const panels = useRef({ primary: null as Panel, secondary: null as Panel });
 
   /** The visible sidebars at their chosen widths, or at the default one; the library keeps the editor its minimum. */
   const restore = useCallback(() => {
-    const group = frame.current?.querySelector<HTMLElement>('[data-group]')?.offsetWidth ?? 0;
-    // a window that is not laid out yet has no width to read a saved share against
-    if (chosen.current === null && (group > 0 || !frame.current)) chosen.current = readSidebarWidths(group);
+    const group = groupOf(frame.current)?.offsetWidth ?? 0;
+    // a window that is hidden or not laid out yet has no width to give a sidebar a part of: this runs again when it has one
+    if (frame.current && group === 0) return;
+    chosen.current ??= readSidebarWidths(group);
     for (const id of SIDEBARS) {
       const panel = panels.current[id];
       const width = chosen.current?.[id] ?? SIDEBAR_DEFAULT_WIDTH;
       if (panel && !panel.isCollapsed() && Math.abs(panel.getSize().inPixels - width) > 1) panel.resize(`${width}px`);
     }
-  }, [frame]);
+  }, []);
 
   useEffect(
     () =>
@@ -68,7 +73,7 @@ export function useSidebarWidths(
 
   // The library lays the group out when its own observer sees the new width; the widths are given back in the frame after that.
   useEffect(() => {
-    const element = frame.current;
+    const element = groupOf(frame.current);
     if (!element || typeof ResizeObserver === 'undefined') return undefined;
     let width = element.offsetWidth;
     let pending = 0;
@@ -83,7 +88,7 @@ export function useSidebarWidths(
       observer.disconnect();
       cancelAnimationFrame(pending);
     };
-  }, [frame, restore]);
+  }, [restore]);
 
   const moved = useCallback((sidebar: Sidebar) => {
     // after the panel has its new width on screen
@@ -106,5 +111,5 @@ export function useSidebarWidths(
     [moved],
   );
 
-  return { moved, onLayoutChanged };
+  return { frame, moved, onLayoutChanged };
 }

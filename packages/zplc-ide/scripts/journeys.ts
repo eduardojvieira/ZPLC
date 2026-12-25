@@ -6953,12 +6953,11 @@ export const JOURNEYS: Journey[] = [
         async () => Math.abs((await value('primary-separator')) - moved) > 0.5 || undefined,
       );
       await press('primary-separator', 'ArrowRight');
-      const saved = await value('primary-separator');
-      const stored = await app.eval<number | null>(
-        `(() => { try { return JSON.parse(localStorage.getItem('react-resizable-panels:zplc-ide-shell.v1') ?? 'null')?.primary ?? null; ` +
-          `} catch { return null; } })()`,
+      const [stored, shown] = await app.eval<[number | null, number]>(
+        `(() => { const saved = JSON.parse(localStorage.getItem('zplc-ide-shell.widths') ?? 'null'); ` +
+          `return [saved?.primary ?? null, document.getElementById('primary').getBoundingClientRect().width]; })()`,
       );
-      assert(stored !== null && Math.abs(stored - saved) < 1, `The separator position is not kept: stored ${stored}, shown ${saved}.`);
+      assert(stored !== null && Math.abs(stored - shown) < 2, `The separator position is not kept: stored ${stored}, shown ${shown}.`);
 
       // the main path at 1366: edit, save, build, simulate, watch
       await openFile(app, 'src/main.st');

@@ -283,6 +283,7 @@ describe('WorkbenchShell secondary sidebar against a transient zero-size layout'
 function fakePanel(minSize: number) {
   let size = 0;
   let remembered: number | undefined;
+  let dragged: () => void = () => undefined;
   const calls: string[] = [];
   return {
     calls,
@@ -307,19 +308,20 @@ function fakePanel(minSize: number) {
       size = Number.parseFloat(to);
       calls.push(`resize ${to}`);
     },
-    /** The person drags the separator to a width (set by `Collapsible`). */
-    drag: (_: string): void => undefined,
+    onDragged: (listener: () => void) => {
+      dragged = listener;
+    },
+    /** The person drags the separator to a width. */
+    drag: (to: string) => {
+      size = Number.parseFloat(to);
+      dragged();
+    },
   };
 }
 
 function Collapsible({ panel, visible }: { panel: ReturnType<typeof fakePanel>; visible: boolean }) {
-  const { moved } = useSidebarWidths({ current: null }, panel as never, visible, null, false);
-  useEffect(() => {
-    panel.drag = (to) => {
-      panel.resize(to);
-      moved('primary');
-    };
-  }, [panel, moved]);
+  const { moved } = useSidebarWidths(panel as never, visible, null, false);
+  useEffect(() => panel.onDragged(() => moved('primary')), [panel, moved]);
   return null;
 }
 
@@ -449,7 +451,7 @@ describe('WorkbenchShell sidebar widths the person chose (UX-017, UX-023)', () =
     await dom.settle();
   };
 
-  it('UX-023 both sidebars, wide by choice, come back as wide after a visit to the small window, where the primary one keeps its own', async () => {
+  it('UX-023 both sidebars, wide by choice, come back so after a visit to the small one, where the primary keeps its own', async () => {
     await inWindow(1366, async (to) => {
       await press('primary-separator', 'ArrowRight', 2);
       await press('secondary-separator', 'ArrowLeft', 2);
@@ -459,6 +461,18 @@ describe('WorkbenchShell sidebar widths the person chose (UX-017, UX-023)', () =
       expect(widths()).toEqual([primary!, 0]);
       await to(1366);
       expect(widths()).toEqual([primary!, secondary!]);
+    });
+  });
+
+  it('UX-017 sidebars that a narrower window squeezes, with both still shown, get their widths back when it widens', async () => {
+    await inWindow(1366, async (to) => {
+      await press('primary-separator', 'ArrowRight', 2);
+      await press('secondary-separator', 'ArrowLeft', 2);
+      const chosen = widths();
+      await to(1130);
+      expect(widthOf('primary') + widthOf('secondary')).toBeLessThan(chosen[0]! + chosen[1]!);
+      await to(1366);
+      expect(widths()).toEqual(chosen);
     });
   });
 

@@ -117,9 +117,11 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
     [primaryPanel, secondaryPanel, consolePanel],
   );
 
-  const frame = useRef<HTMLDivElement>(null);
-  const widths = useSidebarWidths(frame, primaryPanel, primaryVisible, secondaryPanel, secondaryVisible);
-  const { moved } = widths;
+  const {
+    frame,
+    moved,
+    onLayoutChanged: onSidebarsChanged,
+  } = useSidebarWidths(primaryPanel, primaryVisible, secondaryPanel, secondaryVisible);
   const primaryMoved = useCallback(() => moved('primary'), [moved]);
   const secondaryMoved = useCallback(() => moved('secondary'), [moved]);
 
@@ -180,12 +182,7 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
             else showActivity(view);
           }}
         />
-        <Group
-          orientation="horizontal"
-          className="h-full min-w-0 flex-1"
-          groupRef={setShellGroup}
-          onLayoutChanged={widths.onLayoutChanged}
-        >
+        <Group orientation="horizontal" className="h-full min-w-0 flex-1" groupRef={setShellGroup} onLayoutChanged={onSidebarsChanged}>
           <Panel
             id="primary"
             panelRef={setPrimaryPanel}

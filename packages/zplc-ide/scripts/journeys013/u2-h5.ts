@@ -148,9 +148,78 @@ export const journeysU2H5: Journey[] = [
           (await app.eval<boolean>(`document.getElementById('console-tab-output')?.getAttribute('aria-selected') === 'true'`)) || undefined,
       );
       const saved = await app.eval<string[]>(
-        `Object.keys(localStorage).filter((key) => key.includes('zplc-ide-shell.v1') || key.includes('zplc-ide-workspace'))`,
+        `Object.keys(localStorage).filter((key) => key.includes('zplc-ide-shell.') || key.includes('zplc-ide-workspace'))`,
       );
       assert(saved.length === 0, `Saved panel sizes remain after the reset: ${saved.join(', ')}`);
+    },
+  },
+  {
+    name: 'UX-017 The widths a person drags the sidebars to come back after a small window and after a restart in another width',
+    example: 'motor_start_stop',
+    proves: ['UX-017'],
+    partly: ['UX-023'],
+    run: async (app, { project }) => {
+      const resize = async (width: number) => {
+        await app.cdp.command('Emulation.setDeviceMetricsOverride', { width, height: 768, deviceScaleFactor: 1, mobile: false });
+        await app.until(`the window to be ${width} wide`, async () => (await app.eval<number>('innerWidth')) === width || undefined);
+      };
+      const widths = () =>
+        app.eval<[number, number]>(
+          `['primary', 'secondary'].map((id) => Math.round(document.getElementById(id)?.getBoundingClientRect().width ?? -1))`,
+        );
+      const expectWidths = async (when: string, primary: number, secondary: number) => {
+        let seen: number[] = [];
+        const near = async () => {
+          seen = await widths();
+          return (Math.abs(seen[0]! - primary) <= 3 && Math.abs(seen[1]! - secondary) <= 3) || undefined;
+        };
+        await app
+          .until(`the widths ${when}`, near, 10_000)
+          .catch(() => assert(false, `The sidebars ${when} are ${seen.join(' and ')} px wide, not ${primary} and ${secondary}.`));
+        // and they stay so: nothing gives another width a moment later
+        await pause(300);
+        assert(await near(), `The sidebars ${when} moved to ${seen.join(' and ')} px, from ${primary} and ${secondary}.`);
+      };
+      /** A real drag of a separator by a number of pixels, in steps as a hand does it. */
+      const drag = async (separator: string, by: number) => {
+        const [x, y] = await app.eval<[number, number]>(
+          `(() => { const r = document.getElementById(${JSON.stringify(separator)}).getBoundingClientRect(); ` +
+            `return [r.left + r.width / 2, r.top + r.height / 2]; })()`,
+        );
+        const event = (type: string, at: number, buttons: number) =>
+          app.cdp.command('Input.dispatchMouseEvent', { type, x: at, y, button: 'left', buttons, clickCount: 1 });
+        await event('mouseMoved', x, 0);
+        await event('mousePressed', x, 1);
+        for (let step = 1; step <= 8; step++) await event('mouseMoved', x + (by * step) / 8, 1);
+        await event('mouseReleased', x + by, 0);
+      };
+      const inspector = () => app.click(css('[data-toggle-inspector]'), 'the button of the secondary sidebar');
+
+      await resize(1366);
+      await openProject(app, project, 'en');
+      await inspector();
+      await expectWidths('at first', 280, 280);
+      await drag('primary-separator', 160);
+      await drag('secondary-separator', -90);
+      await expectWidths('after the drags', 440, 370);
+      await resize(1024);
+      await expectWidths('in the small window', 440, 0);
+      await resize(1366);
+      await expectWidths('back in the wide window', 440, 370);
+
+      // a hidden sidebar comes back at its width, by its command and by dragging its separator open again
+      await inspector();
+      await expectWidths('with the secondary sidebar hidden', 440, 0);
+      await inspector();
+      await expectWidths('with the secondary sidebar shown again', 440, 370);
+      await drag('secondary-separator', 60);
+      await expectWidths('after a drag of the second one alone', 440, 310);
+
+      // a restart in a window of another width: pixels, not a share of the window
+      await app.reload();
+      await resize(1600);
+      await openProject(app, project, 'en');
+      await expectWidths('after a restart at 1600', 440, 310);
     },
   },
 ];

@@ -95,11 +95,19 @@ export const journeysU3G4: Journey[] = [
       await app.until('the reading page', async () => (await app.visible(css(`[data-learn-reading="${LESSON}"]`))) || undefined, 45_000);
       await app.press('Escape');
       await expectSidebars('after the reading page at 1024', 'primary of 280 with the Guide');
+      // the keyboard is on Check, and stays on it as the Guide changes sidebar
+      await app.eval(`document.querySelector('[data-learn-check]').focus()`);
+      const expectFocusOnCheck = async (when: string) => {
+        const active = await app.eval<string>(`document.activeElement?.outerHTML.slice(0, 120) ?? ''`);
+        assert(active.includes('data-learn-check'), `The focus ${when} is on ${active}, not on Check.`);
+      };
       for (const time of ['first', 'second']) {
         await resize(1366);
         await expectSidebars(`after widening to 1366 for the ${time} time`, 'secondary of 280 with the Guide');
+        await expectFocusOnCheck(`after widening to 1366 for the ${time} time`);
         await resize(1024);
         await expectSidebars(`after shrinking to 1024 for the ${time} time`, 'primary of 280 with the Guide');
+        await expectFocusOnCheck(`after shrinking to 1024 for the ${time} time`);
       }
       await app.click(css('[data-activity="project"]'), 'the Project activity');
       await expectSidebars('with the Project activity at 1024', 'primary of 280');

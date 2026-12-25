@@ -97,7 +97,7 @@ export function resetLayoutSizes(resolve: () => StorageLike | undefined = () => 
     const store = resolve() as Storage | undefined;
     if (store) {
       const keys = Array.from({ length: store.length }, (_, index) => store.key(index) ?? '');
-      for (const key of keys) 
+      for (const key of keys)
         if (key.includes(WORKSPACE_LAYOUT_ID) || key.includes(SHELL_LAYOUT_ID) || key === SIDEBAR_WIDTHS_KEY) store.removeItem(key);
     }
   } catch {
