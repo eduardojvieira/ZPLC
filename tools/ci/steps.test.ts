@@ -85,7 +85,13 @@ describe('runSteps', () => {
       sleep;
     const result = runSteps([step(trailFile('tree'), 'hang', code, { timeoutMs: 1500 })], () => {});
     const pid = Number(readFileSync(pidFile, 'utf8'));
-    const alive = () => existsSync(`/proc/${pid}`) && !readFileSync(`/proc/${pid}/stat`, 'utf8').includes(') Z ');
+    const alive = () => {
+      try {
+        return !readFileSync(`/proc/${pid}/stat`, 'utf8').includes(') Z ');
+      } catch {
+        return false; // it is gone, perhaps between two looks
+      }
+    };
     for (let wait = 0; wait < 40 && alive(); wait += 1) await Bun.sleep(50);
     const survived = alive();
     if (survived) process.kill(pid, 'SIGKILL');
