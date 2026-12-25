@@ -62,6 +62,8 @@ export interface StatusInfo {
     halted: boolean;
     error: number;
   };
+  /** The latched fault; the reason is `none` while there is none. */
+  fault?: { reason: string; task_id: number | null };
   opi: number[];
 }
 
