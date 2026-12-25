@@ -207,6 +207,30 @@ export const journeysU2H5: Journey[] = [
       await resize(1366);
       await expectWidths('back in the wide window', 440, 370);
 
+      // a window too narrow for both: the secondary one gives way, always by the same, and no frame shows the primary one squeezed
+      await app.eval(
+        `(() => { window.__widths = []; const look = () => { window.__widths.push(Math.round(document.getElementById('primary')` +
+          `.getBoundingClientRect().width)); window.__look = requestAnimationFrame(look); }; look(); })()`,
+      );
+      const squeezed = new Map<number, number>();
+      for (const width of [1180, 1130, 1131, 1130, 1160, 1366, 1130, 1180, 1366]) {
+        await resize(width);
+        await pause(200);
+        const [, secondary] = await widths();
+        assert(
+          Math.abs((squeezed.get(width) ?? secondary) - secondary) <= 1,
+          `At ${width} px the secondary sidebar is ${secondary} px, and was ${squeezed.get(width)}.`,
+        );
+        squeezed.set(width, secondary);
+      }
+      assert(squeezed.get(1130)! < 360, `Nothing gave way at 1130 px: the secondary sidebar is ${squeezed.get(1130)} px.`);
+      const frames = await app.eval<number[]>(`(cancelAnimationFrame(window.__look), [...new Set(window.__widths)])`);
+      assert(
+        frames.every((width) => Math.abs(width - 440) <= 3),
+        `The primary sidebar was seen at ${frames.join(', ')} px while the window changed.`,
+      );
+      await expectWidths('after the narrow windows', 440, 370);
+
       // a hidden sidebar comes back at its width, by its command and by dragging its separator open again
       await inspector();
       await expectWidths('with the secondary sidebar hidden', 440, 0);

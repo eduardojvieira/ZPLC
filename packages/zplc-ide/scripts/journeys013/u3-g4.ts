@@ -95,11 +95,20 @@ export const journeysU3G4: Journey[] = [
       await app.until('the reading page', async () => (await app.visible(css(`[data-learn-reading="${LESSON}"]`))) || undefined, 45_000);
       await app.press('Escape');
       await expectSidebars('after the reading page at 1024', 'primary of 280 with the Guide');
-      // the keyboard is on Check, and stays on it as the Guide changes sidebar
+      // the person is on the third stage, with its checkpoint open, and the keyboard is on Check: all of it goes with the Guide
+      await app.click(css(`[aria-label=${JSON.stringify(translate(locale, 'u3Guide.jump', { n: 3 }))}]`), 'the third stage of the lesson');
+      await app.click(css('[data-guide-stage] summary'), 'the expected checkpoint of the stage');
       await app.eval(`document.querySelector('[data-learn-check]').focus()`);
+      const place = () =>
+        app.eval<string>(
+          `JSON.stringify([document.querySelector('[data-guide-stage] h3')?.textContent, ` +
+            `document.querySelector('[data-guide-stage] details')?.open, document.activeElement?.hasAttribute('data-learn-check')])`,
+        );
+      const start = await place();
+      assert(start.endsWith('true,true]'), `The place before the changes is ${start}.`);
       const expectFocusOnCheck = async (when: string) => {
-        const active = await app.eval<string>(`document.activeElement?.outerHTML.slice(0, 120) ?? ''`);
-        assert(active.includes('data-learn-check'), `The focus ${when} is on ${active}, not on Check.`);
+        const now = await place();
+        assert(now === start, `The place (stage, checkpoint open, focus on Check) ${when} is ${now}, not ${start}.`);
       };
       for (const time of ['first', 'second']) {
         await resize(1366);
