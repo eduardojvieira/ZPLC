@@ -149,7 +149,15 @@ Una escritura que llega mientras el programa corre espera al ciclo siguiente. Si
 | Restablecer                          | Se descarta                  | Se descarta: el programa se carga de nuevo                                                                                |
 | Carga de otro programa               | Se descarta                  | Se descarta. Una escritura que estaba en camino cuando se reemplazó el programa se rechaza: nunca llega al programa nuevo |
 
-En el firmware 2.0.0 y 2.0.1 una carga no la descarta: el primer ciclo del programa que se carga recibe una escritura hecha para el anterior. En una placa con uno de ellos, reinicie la placa entre la carga y el arranque cuando otro dispositivo escriba en ella. Las suites de Zephyr `scheduler_admission` y `scheduler_run_control` comprueban las filas de la pausa, la parada y la carga en `native_sim`; la fila de Restablecer se leyó en el código.
+Una escritura que se descarta ya se había respondido como hecha al dispositivo que la envió, porque la respuesta dice que el controlador aceptó la escritura, no que un ciclo la recibió. Cuando importe, haga que ese dispositivo lea el valor de vuelta, o que lo escriba de nuevo después del arranque. Una escritura que se rechaza se responde así:
+
+- **Modbus TCP**: excepción 6 (dispositivo servidor ocupado), de modo que el cliente puede reintentar.
+- **Modbus RTU**: excepción 2 (dirección de datos ilegal), la única que da el servidor serie para una escritura que falla.
+- **MQTT**: sin respuesta. La confirmación de un mensaje QoS 1 dice que el mensaje llegó, no que su valor se escribió. El rechazo queda en el registro del controlador y en el último error de su estado MQTT. Con QoS 2 el controlador no confirma el mensaje: suscríbase con 0 o 1.
+
+Estas respuestas se leyeron en el código, salvo la de Modbus TCP, que tiene una prueba.
+
+En el firmware 2.0.0 y 2.0.1 una carga no descarta la escritura que espera: el primer ciclo del programa que se carga recibe una escritura hecha para el anterior. En una placa con uno de ellos, reinicie la placa entre la carga y el arranque cuando otro dispositivo escriba en ella. Las suites de Zephyr `scheduler_admission` y `scheduler_run_control` comprueban las filas de la pausa, la parada y la carga en `native_sim`; la fila de Restablecer se leyó en el código.
 
 ## Estado seguro de una salida
 

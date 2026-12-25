@@ -36,7 +36,7 @@ Pressure := Setpoint + 2.5;
 END_PROGRAM
 ```
 
-Un valor que llega para una variable `{subscribe}` se escribe en la imagen de proceso por la misma interfaz que respeta los forzados, como toda escritura externa. Una variable que usted forzó conserva su valor forzado, y la escritura surte efecto en el ciclo siguiente.
+Un valor que llega para una variable `{subscribe}` se escribe en la imagen de proceso por la misma interfaz que respeta los forzados, como toda escritura externa. Una variable que usted forzó conserva su valor forzado, y la escritura surte efecto en el ciclo siguiente. La confirmación que recibe el broker dice que el mensaje llegó, no que el valor se escribió ([Una escritura que espera cuando terminan los ciclos](../runtime/scheduler.md#una-escritura-que-espera-cuando-terminan-los-ciclos)).
 
 ## 2. Configure la sesión
 

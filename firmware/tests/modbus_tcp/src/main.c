@@ -287,6 +287,10 @@ ZTEST(modbus_tcp, test_production_mapped_write_preflights_entire_range) {
   zassert_equal(process_image[1], 0x22U, "and the high byte");
   zassert_equal(exchange_begin_calls, 1U, "the reservation was asked for once");
   zassert_equal(exchange_add_calls, 0U, "nothing was added to a reservation that was refused");
+  exchange_begin_result = ZPLC_EXCHANGE_ERR_LOCK;
+  zassert_equal(zplc_modbus_write_mapped(0U, 1U, one, false, false, ZPLC_MODBUS_AREA_HOLDING_REGISTER), -EBUSY,
+                "and so does a program that is being loaded: the address is valid, the client may try again");
+  zassert_equal(exchange_add_calls, 0U, "with nothing added");
   exchange_begin_result = 0;
   exchange_begin_calls = 0U;
   zassert_true(zplc_modbus_write_mapped(0U, 2U, two, false, true, ZPLC_MODBUS_AREA_HOLDING_REGISTER) < 0, "second address unmapped");

@@ -230,6 +230,15 @@ static void test_a_write_without_a_scan_is_the_newest(void) {
     (void)zplc_exchange_latch();
     CHECK(memcmp(live(VAR - 1U), across, 6U) == 0, "a write wider than all that wait replaces them all");
 
+    /* The bytes past the end of a waiting write are the next one of the queue, not its own. */
+    start(1);
+    (void)zplc_exchange_write(VAR, wide, 1U);
+    (void)zplc_exchange_write(OTHER, other, 1U);
+    scanning = 0;
+    (void)write_as(batch, VAR, middle, 2U);
+    CHECK(zplc_exchange_latch() == 2U && live(OTHER)[0] == 0x66U, "a write longer than the one that waits leaves the next one whole");
+    CHECK(memcmp(live(VAR), middle, 2U) == 0, "and is there itself");
+
     /* The force holds over the write that waits and over the new one; its release gives the newest value back. */
     start(1);
     (void)zplc_exchange_write(VAR, wide, 1U);

@@ -149,7 +149,15 @@ A write that arrives while the program runs waits for the next scan. If the scan
 | Reset                              | Dropped              | Dropped: the program is loaded again                                                                            |
 | Load of another program            | Dropped              | Dropped. A write that was on its way when the program was replaced is refused: it never reaches the new program |
 
-In the firmware 2.0.0 and 2.0.1 a load does not drop it: the first scan of the program that is loaded has a write that was made for the one before. On a board with one of them, restart the board between the deploy and the start when another device writes to it. The Zephyr suites `scheduler_admission` and `scheduler_run_control` hold the rows of the pause, the stop and the load on `native_sim`; the row of the reset is read in the code.
+A write that is dropped was already answered as done to the device that sent it, because the answer says that the controller accepted the write, not that a scan had it. Have that device read the value back, or write it again after the start, when it matters. A write that is refused is answered in this way:
+
+- **Modbus TCP**: exception 6 (server device busy), so the client may try again.
+- **Modbus RTU**: exception 2 (illegal data address), the only one that the serial server gives for a write that fails.
+- **MQTT**: no answer. The acknowledgement of a QoS 1 message says that the message arrived, not that its value was written. The refusal is in the log of the controller and in the last error of its MQTT status. With QoS 2 the controller does not acknowledge the message at all: subscribe with 0 or 1.
+
+These answers are read in the code, except the one of Modbus TCP, which has a test.
+
+In the firmware 2.0.0 and 2.0.1 a load does not drop the write that waits: the first scan of the program that is loaded has a write that was made for the one before. On a board with one of them, restart the board between the deploy and the start when another device writes to it. The Zephyr suites `scheduler_admission` and `scheduler_run_control` hold the rows of the pause, the stop and the load on `native_sim`; the row of the reset is read in the code.
 
 ## Safe state of an output
 
