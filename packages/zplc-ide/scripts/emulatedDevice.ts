@@ -2,45 +2,23 @@
  * A device for the journeys that deploy (LNG-001): the real native runtime in its `--device-link` mode behind the text shell
  * of a board, reached through a WebSerial port that the page is given in place of a physical one. The page's own serial
  * code, handshake, deploy preflight and dialog run unchanged; only the wire is replaced. There is no serial port, no adapter
- * and no board: the "device" is a child process of the journey, and nothing outside the machine is touched.
+ * and no board: the "device" is a child process of the journey, and nothing outside the machine is touched. What the shell says is
+ * what the firmware said (src/test/firmwareShell.ts), so the page cannot pass here with an answer that no board gives.
  */
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ZPLC_CONSTANTS } from '@zplc/compiler';
-import { getBoardIoIdentity, getZephyrBoardTarget } from '../src/config/boardProfiles';
 import { FrameDecoder, KIND } from '../src/runtime/link/frame';
 import { decodeEvent, decodeResponse, eventNameOf, messageNameOf } from '../src/runtime/link/messages';
 import { bytesToLowerHex, hexToBytes } from '../src/runtime/link/shellTransport';
+import { frameLine, shellAnswer, type ShellState } from '../src/test/firmwareShell';
 import type { App } from './journeyApp';
 
 export interface EmulatedDevice {
   /** The shell lines the page wrote, in order. */
   readonly transcript: string[];
   stop(): void;
-}
-
-/** What the text shell of `board` answers to `zplc sys info --json`: the identity the deploy preflight compares. */
-function systemInfo(board: string): Record<string, unknown> {
-  const profile = getZephyrBoardTarget(board);
-  const io = getBoardIoIdentity(board);
-  if (!profile || !io) throw new Error(`The board ${board} has no profile or no I/O description to emulate.`);
-  return {
-    board: profile.split('/')[0],
-    board_profile: profile,
-    zplc_version: '2.0.0',
-    zephyr_version: '4.0.0',
-    uptime_ms: 1,
-    cpu_freq_mhz: 1,
-    device_protocol_version: 1,
-    bytecode_abi_major: ZPLC_CONSTANTS.VERSION_MAJOR,
-    bytecode_abi_minor: ZPLC_CONSTANTS.VERSION_MINOR,
-    draft_counter: ZPLC_CONSTANTS.DRAFT_COUNTER,
-    capabilities: { fpu: true, mpu: true, scheduler: true, max_tasks: 4 },
-    memory: { work_size: 8192, retain_size: 4096, ipi_size: 4096, opi_size: 4096, code_size: 45056, max_artifact_size: 45056 },
-    io: { schema: 1, board_id: io.boardId, hash: io.hash, channels: 0, input_bytes: io.inputBytes, output_bytes: io.outputBytes },
-  };
 }
 
 /** Starts the device and gives the page a serial port to it, as the one `navigator.serial.requestPort()` returns. */
@@ -52,15 +30,14 @@ export async function attachEmulatedDevice(app: App, runtime: string, board: str
   });
   child.stderr.on('data', () => undefined);
   const transcript: string[] = [];
-  const info = JSON.stringify(systemInfo(board));
   const toPage = (text: string) => {
     void app.eval(`window.__emulatedDevicePush(${JSON.stringify(text)})`).catch(() => undefined);
   };
   // what the runtime says of its own state, read from the frames it writes: the text `zplc status` of the shell must tell the same
-  let state = 'idle';
+  let state: ShellState['state'] = 'idle';
   let cycles = 0;
   const frames = new FrameDecoder();
-  const NAMES = ['idle', 'running', 'paused', 'error'];
+  const NAMES: readonly ShellState['state'][] = ['idle', 'running', 'paused', 'error'];
   // a frame the device writes is a line of the shell, after a newline
   child.stdout.on('data', (chunk: Buffer) => {
     const bytes = new Uint8Array(chunk);
@@ -77,7 +54,7 @@ export async function attachEmulatedDevice(app: App, runtime: string, board: str
         if (typeof values?.cycles === 'number') cycles = values.cycles;
       }
     }
-    toPage(`\nZF:${bytesToLowerHex(bytes)}\n`);
+    toPage(frameLine(bytesToLowerHex(bytes)));
   });
   await app.cdp.command('Runtime.addBinding', { name: '__emulatedDeviceWrite' });
   app.cdp.on('Runtime.bindingCalled', (params) => {
@@ -87,10 +64,17 @@ export async function attachEmulatedDevice(app: App, runtime: string, board: str
       const line = raw.trim();
       if (line === '') continue;
       transcript.push(line);
-      if (line.startsWith('zplc link ')) child.stdin.write(hexToBytes(line.slice('zplc link '.length)));
-      else if (line.startsWith('zplc sys info')) toPage(`${info}\r\n`);
-      else if (line.startsWith('zplc status')) toPage(`${JSON.stringify({ state, uptime_ms: 1, stats: { cycles }, opi: [0] })}\r\n`);
-      else toPage('OK: accepted\r\n');
+      if (line.startsWith('zplc link ')) {
+        toPage(`${line}\r\n`); // the shell echoes what it is typed
+        child.stdin.write(hexToBytes(line.slice('zplc link '.length)));
+      } else {
+        // the firmware's own words; a line that nobody recorded gets no answer, and the journey reads why in the transcript
+        try {
+          toPage(shellAnswer(line, board, { state, cycles }));
+        } catch (error) {
+          transcript.push(`! ${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
     }
   });
   await app.eval(

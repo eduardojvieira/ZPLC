@@ -72,6 +72,11 @@
       "pattern": "firmware/tests/app_plant_link/test_*.py",
       "job": "zephyr-twister",
       "command": "firmware/tests/app_plant_link/test_app_plant_link.py"
+    },
+    {
+      "pattern": "firmware/tests/app_serial_answers/test_*.py",
+      "job": "zephyr-twister",
+      "command": "firmware/tests/app_serial_answers/test_app_serial_answers.py"
     }
   ],
   "notRunInCi": [
