@@ -194,6 +194,21 @@ class UploadCount(unittest.TestCase):
                 self.assertIn("OK: Received", str(raised.exception))
                 self.assertEqual(board.pieces, piece, "nothing more is sent")
 
+    def test_the_part_of_a_deploy_before_a_power_cut_is_counted_too(self):
+        import hil_steps  # noqa: PLC0415
+
+        def part(board, fraction):
+            tester = ZPLCTester(transport=board)
+            return hil_steps.BenchSteps._upload_part(mock.Mock(tester=tester), list(range(40)), fraction)
+
+        for fraction, sent in ((0.05, 0), (0.7, 32), (1.0, 40)):
+            board = LossyLoader()
+            self.assertEqual((part(board, fraction), board.received, board.loaded), (sent, sent, sent == 40))
+        with self.assertRaises(UploadError):
+            part(LossyLoader(lose=2), 0.7)
+        with self.assertRaises(UploadError):
+            part(LossyLoader(lose=3), 1.0)
+
     def test_a_piece_that_was_taken_twice_raises(self):
         board = LossyLoader(silent=1)
         tester = ZPLCTester(transport=board)
@@ -391,6 +406,12 @@ class CheckedLines(unittest.TestCase):
                 wire.good = b""
                 tester.send("zplc stop")
                 self.assertEqual(wire.ran, ["zplc stop"], "and what is left on the line does not wait for the next Enter")
+
+    def test_a_password_stays_out_of_the_error(self):
+        for command in ("zplc config set wifi_pass hunter22", 'wifi connect -s "net" -k 1 -p "hunter22"'):
+            with self.assertRaises(checked_line.LineError) as raised:
+                checked_line.send_line(Wire("hunter22", "hunter2", times=-1), command)
+            self.assertNotIn("hunter", str(raised.exception))
 
     def test_a_damaged_character_that_is_an_enter_is_told_and_not_sent_again(self):
         wire = Wire(" 0x1000 01", " 0x10\r00 01")

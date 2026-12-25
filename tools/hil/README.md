@@ -28,6 +28,14 @@ Without a board, a script can run on a fake device with `ZPLC_HIL_DEVICE=null` (
 `ZPLC_HIL_DEVICE=host` with `ZPLC_NATIVE_SIM_BIN` naming the native runtime (`zplc_runtime`). A record made on a fake
 says so and is never hardware evidence.
 
+## A line that arrives damaged
+
+The text shell has no checksum: when a digit of a force, a write or an address is lost on the cable, the board acts on something else and
+still answers `OK`. So every tool sends its lines through `send_line` of `checked_line.py`: it types the line without Enter, compares the
+echo of the board, and only then sends Enter. A damaged line is cleared and typed again, three times at most, and then the tool says that
+nothing was run. The echo of the shell must be on: no tool here turns it off, and one that finds it off turns it on. A stop goes out at once,
+with no such wait.
+
 ## Exit status (HIL-004)
 
 | Status | Meaning                                                                                                          |

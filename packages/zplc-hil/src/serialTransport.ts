@@ -1,7 +1,18 @@
+import { CLEAR_LINE, isChecked, typeLine } from './checkedLine';
+import type { LineTimes, ShellLine } from './checkedLine';
 import type { ListedPort } from './ports';
 import type { ShellTransport } from './shellLink';
 
 const PROMPT = 'zplc:~$';
+const TIMES: LineTimes = { echoMs: 1000, syncMs: 2000 };
+
+/** What this uses of a port of `serialport`. */
+interface OpenPort {
+  on(event: 'data', listener: (chunk: Buffer) => void): unknown;
+  write(data: string, callback: (error?: Error | null) => void): unknown;
+  close(callback: (error?: Error | null) => void): void;
+  isOpen: boolean;
+}
 
 /** The serial ports that are plugged in. Asking is not opening. */
 export async function listSerialPorts(): Promise<ListedPort[]> {
@@ -17,20 +28,35 @@ export async function listSerialPorts(): Promise<ListedPort[]> {
 
 /**
  * The firmware shell on a serial port. pyserial's rule applies here too: DTR and RTS are held low, because on an ESP32
- * their toggling at open is the reset sequence, and the handle is kept open for the whole run.
+ * their toggling at open is the reset sequence, and the handle is kept open for the whole run. A line that names an address or a value
+ * runs only when the board echoed it whole (checkedLine.ts).
  */
 export class SerialShellTransport implements ShellTransport {
   private buffer = '';
   private readonly listeners = new Set<(line: string) => void>();
   private pendingLine = '';
-  private readonly port: {
-    write(data: string, callback: (error?: Error | null) => void): void;
-    close(callback: (error?: Error | null) => void): void;
-    isOpen: boolean;
+  /** No answer to an earlier line can still come. */
+  private synced = true;
+  private readonly port: OpenPort;
+  private readonly times: LineTimes;
+  private readonly line: ShellLine = {
+    text: () => this.buffer,
+    clear: () => {
+      this.buffer = '';
+    },
+    write: (typed) => this.write(typed),
   };
 
-  private constructor(port: SerialShellTransport['port']) {
+  private constructor(port: OpenPort, times: LineTimes) {
     this.port = port;
+    this.times = times;
+  }
+
+  /** The shell on a port that is open already. */
+  static on(port: OpenPort, times = TIMES): SerialShellTransport {
+    const transport = new SerialShellTransport(port, times);
+    port.on('data', (chunk) => transport.take(chunk.toString('utf8')));
+    return transport;
   }
 
   static async open(path: string, baudRate = 115200): Promise<SerialShellTransport> {
@@ -44,8 +70,7 @@ export class SerialShellTransport implements ShellTransport {
     await new Promise<void>((resolve) => {
       port.set({ dtr: false, rts: false }, () => resolve());
     });
-    const transport = new SerialShellTransport(port);
-    port.on('data', (chunk: Buffer) => transport.take(chunk.toString('utf8')));
+    const transport = SerialShellTransport.on(port);
     await new Promise((resolve) => setTimeout(resolve, 1000)); // the board resets when the port opens
     return transport;
   }
@@ -58,10 +83,20 @@ export class SerialShellTransport implements ShellTransport {
     for (const line of lines) for (const listener of this.listeners) listener(line);
   }
 
-  send(line: string, options: { waitFor?: string; timeoutMs?: number } = {}): Promise<string> {
-    const waitFor = options.waitFor ?? PROMPT;
-    this.buffer = '';
+  private write(typed: string): Promise<void> {
     return new Promise((resolve, reject) => {
+      this.port.write(typed, (error) => (error ? reject(error) : resolve()));
+    });
+  }
+
+  async send(line: string, options: { waitFor?: string; timeoutMs?: number } = {}): Promise<string> {
+    const waitFor = options.waitFor ?? PROMPT;
+    const checked = isChecked(line);
+    const synced = this.synced;
+    this.synced = false;
+    if (checked) await typeLine(this.line, line, synced, this.times);
+    this.buffer = checked ? line : ''; // the echo came before the Enter
+    const answer = await new Promise<string>((resolve, reject) => {
       const started = Date.now();
       let answered: number | undefined;
       const timer = setInterval(() => {
@@ -77,13 +112,13 @@ export class SerialShellTransport implements ShellTransport {
           reject(new Error(`no ${JSON.stringify(waitFor)} after ${line}`));
         }
       }, 10);
-      this.port.write(`${line}\r\n`, (error) => {
-        if (error) {
-          clearInterval(timer);
-          reject(error);
-        }
+      this.write(checked ? '\r\n' : `${CLEAR_LINE}${line}\r\n`).catch((error: Error) => {
+        clearInterval(timer);
+        reject(error);
       });
     });
+    this.synced = true;
+    return answer;
   }
 
   onLine(listener: (line: string) => void): () => void {

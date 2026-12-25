@@ -21,6 +21,7 @@ from pathlib import Path
 
 import hil_endpoints
 from bench import Unsupported
+from zplc_tester import PIECE
 
 ROOT = Path(__file__).resolve().parents[2]
 CLI = ROOT / "packages/zplc-ide/src/cli/index.ts"
@@ -664,15 +665,12 @@ class BenchSteps:
         return f"STOP after the power cycle, program restored, RETAIN kept ({kept})"
 
     def _upload_part(self, bytecode: list[int], fraction: float) -> int:
-        """Send `fraction` of a program's chunks; return how many bytes went."""
-        if "OK:" not in self.tester.send(f"zplc load {len(bytecode)}", wait_for="OK:"):
-            raise AssertionError("the board did not accept `zplc load`")
-        data = bytes(bytecode)
-        chunks = [data[at : at + 16] for at in range(0, len(data), 16)]
-        count = round(len(chunks) * fraction)
-        for chunk in chunks[:count]:
-            self.tester.send(f"zplc data {chunk.hex()}", wait_for="OK:")
-        return sum(len(c) for c in chunks[:count])
+        """Send `fraction` of a program and stop there, on purpose: the power is cut next. Return how many bytes went. Every piece that
+        goes is counted as in a whole deploy, so the cut is where the record says; only at 1.0 does the board load the program."""
+        chunks = -(-len(bytecode) // PIECE)
+        sent = min(round(chunks * fraction) * PIECE, len(bytecode))
+        self.tester.send_program(bytecode, upto=sent)
+        return sent
 
     def deploy_interruptions(self):
         """20 power cuts during deploys, at points spread over the transfer: the program is always A or B whole."""

@@ -89,6 +89,7 @@ except ImportError:
 # generated contract (tools/contract/contract.json); this script keeps no copy (HIL-008).
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "contract"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from checked_line import send_line  # noqa: E402
 from hil_ports import PortError, resolve_port  # noqa: E402
 from zplc_tester import MAY_BE_RUNNING, ZPLCTester, data_answer, end_like_ctrl_c, leave_stopped, load_answer  # noqa: E402
 from zplc_contract import (  # noqa: E402
@@ -120,7 +121,7 @@ def clean(line: bytes) -> str:
 def send_cmd(
     ser: serial.Serial, cmd: str, wait: float = 0.8, max_read_s: float = 3.0
 ) -> list[str]:
-    ser.write((cmd + "\r\n").encode())
+    send_line(ser, cmd, synced=False)
     time.sleep(wait)
     lines: list[str] = []
     deadline = time.time() + max_read_s
@@ -305,7 +306,7 @@ def send_cmd_wait_for(
     This is robust against boot-log noise that would otherwise fill the read window.
     """
     ser.reset_input_buffer()
-    ser.write((cmd + "\r\n").encode())
+    send_line(ser, cmd, synced=False)
     lines: list[str] = []
     deadline = time.time() + timeout_s
     while time.time() < deadline:
@@ -460,7 +461,7 @@ def peek_u16(ser: serial.Serial, addr: int) -> int:
     )
 
     ser.reset_input_buffer()
-    ser.write((f"zplc dbg peek {hex(addr)} 2\r\n").encode())
+    send_line(ser, f"zplc dbg peek {hex(addr)} 2", synced=False)
 
     deadline = time.time() + 8.0
     lines: list[str] = []

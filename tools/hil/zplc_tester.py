@@ -25,6 +25,7 @@ from typing import NamedTuple
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "contract"))
 from zplc_contract import Opcode  # noqa: E402
 
+from checked_line import LineError, is_checked, send_line  # noqa: E402
 from hil_devices import DeviceError, SerialTransport, open_fake  # noqa: E402
 from hil_ports import PortError, resolve_port  # noqa: E402
 from hil_record import IDENTITY_KEYS, parse_identity_text, parse_io_identity, parse_io_identity_text  # noqa: E402
@@ -192,6 +193,7 @@ class ZPLCTester:
         self.log: list[tuple[str, str]] = []
         self.workdir: str | None = None
         self.board = board
+        self.synced = True  # no answer to an earlier line can still come
         self.again = None  # opens the same port once more
         if transport is None:
             fake = os.environ.get("ZPLC_HIL_DEVICE")
@@ -253,13 +255,23 @@ class ZPLCTester:
     # shell -------------------------------------------------------------------------------------------
     def send(self, cmd, wait_for=PROMPT, timeout=5.0):
         """Send a command and wait for its answer: up to its prompt, or up to `wait_for`. Log lines and the prompts the
-        shell prints again after them are left out (shell_answer); at the timeout, what came is returned as it came."""
+        shell prints again after them are left out (shell_answer); at the timeout, what came is returned as it came.
+
+        A line that names an address or a value runs only when the board echoed it whole (checked_line.py): LineError when it did not,
+        and for a read of memory, which changes nothing, an empty answer."""
         while self.ser.in_waiting:
             self.ser.read(self.ser.in_waiting)
-        self.ser.write(f"{cmd}\r\n".encode())
+        synced, self.synced = self.synced, False
+        try:
+            send_line(self.ser, cmd, synced)
+        except LineError as error:
+            self.log += [("tx", f"(not sent whole) {cmd}"), ("rx", str(error))]
+            if cmd.startswith("zplc dbg peek"):
+                return ""
+            raise
         self.log.append(("tx", cmd))
         deadline = time.time() + timeout
-        raw = ""
+        raw = cmd if is_checked(cmd) else ""  # its echo came before the Enter
         answer = None
         while time.time() < deadline:
             if self.ser.in_waiting > 0:
@@ -278,6 +290,7 @@ class ZPLCTester:
                 else:
                     time.sleep(0.005)
             answer = shell_answer(raw, cmd.strip()) or answer
+        self.synced = answer is not None
         self.log.append(("rx", raw))
         return answer if answer is not None else raw
 
@@ -323,12 +336,13 @@ class ZPLCTester:
         self.send_program(bytecode)
         self.send("")
 
-    def send_program(self, bytecode, prefix="zplc") -> None:
+    def send_program(self, bytecode, prefix="zplc", upto: int | None = None) -> None:
         """Send a program with `<prefix> load` and `<prefix> data`. UploadError unless the device counts every piece as it was sent and
-        says at the end that it loaded the program: until then it holds the one from before, and `zplc start` would run that one."""
+        says at the end that it loaded the program: until then it holds the one from before, and `zplc start` would run that one.
+        `upto` leaves the load unfinished on purpose after that many bytes: a test cuts the power there."""
         data = bytes(bytecode)
         self._upload_command(f"{prefix} load {len(data)}", load_answer(len(data)), f"{prefix} load failed")
-        for at in range(0, len(data), PIECE):
+        for at in range(0, len(data) if upto is None else upto, PIECE):
             piece = data[at : at + PIECE]
             self._upload_command(f"{prefix} data {piece.hex()}", data_answer(len(piece), at + len(piece), len(data)), f"{prefix} data failed at byte {at}")
             self.settle(0.05)
@@ -341,7 +355,10 @@ class ZPLCTester:
         for attempt in range(3):
             while self.ser.in_waiting:
                 self.ser.read(self.ser.in_waiting)
-            response = self.send(command, timeout=5.0)
+            try:
+                response = self.send(command, timeout=5.0)
+            except LineError as error:
+                raise UploadError(f"{failure}: {error}") from error
             if wanted in response:
                 return
             counted = next((line.strip() for line in response.splitlines() if "OK:" in line), None)

@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from checked_line import send_line  # noqa: E402
 from hil_ports import PortError, resolve_port  # noqa: E402
 
 
@@ -150,7 +151,7 @@ def send_cmd(
     persists config to flash or handles an interrupt, and we must not drop
     subsequent log lines.
     """
-    ser.write((cmd + "\r\n").encode())
+    send_line(ser, cmd, synced=False)
     time.sleep(wait)
     lines: list[str] = []
     deadline = time.time() + max_read_s
