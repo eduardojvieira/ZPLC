@@ -70,6 +70,10 @@ export const learnEn = {
   'learn.grade.notRecorded.title': 'No recorded scenario',
   'learn.grade.notRecorded.body': 'Run {scenario} from Tests to record evidence.',
   'learn.noResult': 'The check gave no result',
+  'learn.refusal.missing':
+    'The lesson looks for each variable by its name, and the program has no {names}. If you renamed it, put the cursor on it, press F2 and write that name again. If not, declare it with that name.',
+  'learn.refusal.map':
+    'A signal of the plant is bound to a variable that the program does not have, or of another type. Correct the binding in the plant map.',
   'learn.refusal': 'The program could not be graded ({reason}); fix the build or check that the simulator is available.',
   'learn.copyExercise': 'Copy {title} exercise',
   'learn.openTests': 'Open Tests',
@@ -148,6 +152,10 @@ export const learnEs: Record<keyof typeof learnEn, string> = {
   'learn.grade.notRecorded.title': 'Sin escenario registrado',
   'learn.grade.notRecorded.body': 'Ejecute {scenario} desde “Pruebas” para registrar evidencia.',
   'learn.noResult': 'La comprobación no dio ningún resultado',
+  'learn.refusal.missing':
+    'La lección busca cada variable por su nombre, y el programa no tiene {names}. Si le cambió el nombre, ponga el cursor sobre ella, presione F2 y escriba ese nombre de nuevo. Si no, declárela con ese nombre.',
+  'learn.refusal.map':
+    'Una señal de la planta está enlazada a una variable que el programa no tiene, o de otro tipo. Corrija el enlace en el mapa de la planta.',
   'learn.refusal': 'No se pudo calificar el programa ({reason}); corrija la compilación o compruebe que el simulador esté disponible.',
   'learn.copyExercise': 'Copiar el ejercicio {title}',
   'learn.openTests': 'Abrir las pruebas',

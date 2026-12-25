@@ -31,7 +31,7 @@ import { useIDEStore } from '../store/useIDEStore';
 import { linkProjectWorkspace } from '../utils/workspaceTestLink';
 import { useLearnUi } from './learnUi';
 
-type Refused = { status: 'refused'; reason: string; codes: readonly string[]; fault?: LocatedFault };
+type Refused = { status: 'refused'; reason: string; codes: readonly string[]; fault?: LocatedFault; missing?: readonly string[] };
 type Outcome =
   | 'running'
   | { status: 'done'; record: GradeRecord; testResult?: unknown }
@@ -66,11 +66,16 @@ const doesNotBuild = (outcome: Outcome): boolean =>
   outcome.status === 'refused' &&
   outcome.codes.some((code) => code === 'COMPILE_FAILED' || code === 'PROGRAM_NOT_FOUND' || isMirroredErrorCode(code));
 
-/** Why there is no grade: the fault of the program when it stopped with one, else the codes of the run. */
-export const lessonRefusalText = (refusal: Refused, say: Translator['t']): string =>
-  refusal.fault
-    ? say('fault.check', { fault: faultText(refusal.fault, say) })
-    : say('learn.refusal', { reason: refusal.codes.join(', ') || refusal.reason });
+/**
+ * Why there is no grade: the fault of the program when it stopped with one, the variables of the lesson that it does not have, a point
+ * of the plant map that it does not have, else the codes of the run.
+ */
+export function lessonRefusalText(refusal: Refused, say: Translator['t']): string {
+  if (refusal.fault) return say('fault.check', { fault: faultText(refusal.fault, say) });
+  if (refusal.missing) return say('learn.refusal.missing', { names: refusal.missing.join(', ') });
+  if (refusal.codes.includes('SCENE_BINDING_INVALID')) return say('learn.refusal.map');
+  return say('learn.refusal', { reason: refusal.codes.join(', ') || refusal.reason });
+}
 
 /** The Guide says how a check ended; when it was closed before that, a notice says it. */
 function sayWithoutGuide(outcome: Outcome): void {
@@ -153,7 +158,13 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
         else if (answer?.codes.includes('TEST_TIMEOUT')) outcome = stoppedCheck('timeout');
         else if (answer?.codes.includes('TEST_CANCELLED')) outcome = stoppedCheck('cancelled');
         else if (answer)
-          outcome = { status: 'refused', reason: answer.reason, codes: answer.codes, ...(answer.fault ? { fault: answer.fault } : {}) };
+          outcome = {
+            status: 'refused',
+            reason: answer.reason,
+            codes: answer.codes,
+            ...(answer.fault ? { fault: answer.fault } : {}),
+            ...(answer.missing ? { missing: answer.missing } : {}),
+          };
         else outcome = stoppedCheck('run-failed');
       }
     } catch (error) {

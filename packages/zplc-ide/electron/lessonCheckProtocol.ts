@@ -21,8 +21,11 @@ export type LessonCheckReason = (typeof LESSON_CHECK_REASONS)[number];
 
 export type LessonCheckAnswer =
   | { ok: true; record: GradeRecord; testResult?: unknown; execution?: unknown }
-  /** `fault` is the one that stopped the program of the learner, when that is why there is no grade (R4-09). */
-  | { ok: false; reason: LessonCheckReason; codes: string[]; fault?: LocatedFault; execution?: unknown };
+  /**
+   * `fault` is the one that stopped the program of the learner, when that is why there is no grade (R4-09). `missing` are the variables
+   * that the lesson looks for by name and the program does not have.
+   */
+  | { ok: false; reason: LessonCheckReason; codes: string[]; fault?: LocatedFault; missing?: string[]; execution?: unknown };
 
 const WORKSPACE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const CODE = /^[A-Z][A-Z0-9_]{1,63}$/;
@@ -54,6 +57,14 @@ function codesOf(value: unknown): string[] {
   return codes;
 }
 
+const NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}(\.[A-Za-z_][A-Za-z0-9_]{0,63})?$/;
+
+/** A list of names of variables in its exact shape, or nothing. */
+function missingOf(value: unknown): { missing?: string[] } {
+  const names = Array.isArray(value) && value.length > 0 && value.length <= 8 ? (value as unknown[]) : [];
+  return names.length > 0 && names.every((name) => typeof name === 'string' && NAME.test(name)) ? { missing: names as string[] } : {};
+}
+
 /** The fault among the diagnostics of a run, in its exact shape. */
 function faultOf(value: Record<string, unknown>): { fault?: LocatedFault } {
   const diagnostics = isPlain(value.evidence) && Array.isArray(value.evidence.diagnostics) ? (value.evidence.diagnostics as unknown[]) : [];
@@ -78,7 +89,9 @@ export function lessonCheckAnswer(value: unknown, execution?: unknown): LessonCh
       : null;
   }
   const reason = LESSON_CHECK_REASONS.find((candidate) => candidate === value.reason);
-  return value.ok === false && reason ? { ok: false, reason, codes: codesOf(value), ...faultOf(value), ...withExecution } : null;
+  return value.ok === false && reason
+    ? { ok: false, reason, codes: codesOf(value), ...faultOf(value), ...missingOf(value.missing), ...withExecution }
+    : null;
 }
 
 /** The renderer's validation of an answer: the same exactness, so a record is never trusted for having crossed the bridge. */
@@ -104,7 +117,16 @@ export function parseLessonCheckAnswer(value: unknown): LessonCheckAnswer | unde
       ? (rest.codes as string[])
       : undefined;
   const fault = parseLocatedFault(rest.fault);
-  return rest.ok === false && keys === (fault ? 'codes,fault,ok,reason' : 'codes,ok,reason') && reason && codes
-    ? { ok: false, reason, codes, ...(fault ? { fault } : {}), ...(execution === undefined ? {} : { execution }) }
+  const { missing } = missingOf(rest.missing);
+  const expected = ['codes', ...(fault ? ['fault'] : []), ...(missing ? ['missing'] : []), 'ok', 'reason'].join();
+  return rest.ok === false && keys === expected && reason && codes
+    ? {
+        ok: false,
+        reason,
+        codes,
+        ...(fault ? { fault } : {}),
+        ...(missing ? { missing } : {}),
+        ...(execution === undefined ? {} : { execution }),
+      }
     : undefined;
 }

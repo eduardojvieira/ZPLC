@@ -316,6 +316,30 @@ describe('a program that faults during the check', () => {
   });
 });
 
+describe('a program that is not joined to the lesson', () => {
+  const said = async (locale: 'en' | 'es', extra: object) => {
+    const guide = await open(locale);
+    const answer = { ok: false, reason: 'not-graded', codes: ['SCENE_BINDING_INVALID'], ...extra };
+    Object.assign(host.electronAPI!.workspaceTests as object, { lessonCheck: async () => answer });
+    await guide.press();
+    await dom.waitFor(() => expect(status()).toBeTruthy());
+    return status();
+  };
+  it.each([
+    ['en', ['by its name', 'has no Main.Run', 'F2']],
+    ['es', ['por su nombre', 'no tiene Main.Run', 'F2']],
+  ] as const)('says in %s which variable the lesson looks for and what to do, with no code', async (locale, words) => {
+    const text = await said(locale, { missing: ['Main.Run'] });
+    for (const word of words) expect(text).toContain(word);
+    expect(text).not.toMatch(/[A-Z]+_[A-Z]+|simula/);
+  });
+  it.each(['en', 'es'] as const)('says in %s that the plant map is wrong when the names are there, with no code', async (locale) => {
+    const text = await said(locale, {});
+    expect(text).toBe(dom.tFor(locale)('learn.refusal.map'));
+    expect(text).not.toMatch(/[A-Z]+_[A-Z]+/);
+  });
+});
+
 describe('a refusal of the main process', () => {
   for (const locale of ['en', 'es'] as const)
     it.each([...WORKSPACE_REFUSALS])(`says in ${locale} why there is no result: %s`, async (code) => {

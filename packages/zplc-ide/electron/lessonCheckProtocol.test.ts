@@ -81,6 +81,17 @@ describe('the lesson check request and answer (LRN-022, LRN-026)', () => {
     expect(parseLessonCheckAnswer({ ok: false, reason: 'not-graded', codes: [], fault: { cause: 'x' } })).toBeUndefined();
   });
 
+  it('releases the names that the program lacks, as names and nothing else', () => {
+    const answer = (missing: unknown) => lessonCheckAnswer({ ok: false, reason: 'not-graded', missing });
+    const names = ['Main.Run', 'Main.Stop_2'];
+    expect(answer(names)).toEqual({ ok: false, reason: 'not-graded', codes: [], missing: names });
+    expect(parseLessonCheckAnswer(answer(names))).toEqual(answer(names)!);
+    for (const bad of [[], ['/home/x'], ['Main.Run', 3], 'Main.Run', Array.from({ length: 9 }, () => 'Main.Run')]) {
+      expect(answer(bad)).toEqual({ ok: false, reason: 'not-graded', codes: [] });
+      expect(parseLessonCheckAnswer({ ok: false, reason: 'not-graded', codes: [], missing: bad })).toBeUndefined();
+    }
+  });
+
   it('is validated again by the renderer, which trusts nothing that crossed the bridge', () => {
     expect(parseLessonCheckAnswer({ ok: true, record, execution: { jobId: 'j' } })).toEqual({
       ok: true,

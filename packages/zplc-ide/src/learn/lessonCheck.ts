@@ -26,7 +26,8 @@ import { assertTaskProgramCardinality, compileMultiTaskProject } from '../compil
 import { LESSON_INDEX } from '../generated/lessonIndex';
 import { createPlantCore } from '../plant/core/plantCore';
 import { faultOfRun } from '../runtime/programFault';
-import { compileScenario, runScenario } from '../test-engine';
+import { compileScenario, findSignalVariable, runScenario } from '../test-engine';
+import { PLANT_SIGNALS } from '../test-engine/plantSignals';
 import { buildSources } from '../utils/programSourceResolution';
 import { loadSceneContext, sceneBindingProblem } from './sceneRun';
 import { gradeRecordOf, type ObservedAssertion, type TraceSample } from './gradeRecord';
@@ -264,7 +265,8 @@ export interface LessonCheckOptions extends TestsRunOptions {
 }
 export type LessonCheckResult =
   | { ok: true; record: GradeRecord; evidence: ToolEvidence; testResult: TestRunResult }
-  | { ok: false; reason: 'unknown-lesson' | 'index-tampered' | 'not-graded'; evidence?: ToolEvidence };
+  /** `missing`: what the lesson looks for by its name and the program does not have, a variable that was renamed. */
+  | { ok: false; reason: 'unknown-lesson' | 'index-tampered' | 'not-graded'; evidence?: ToolEvidence; missing?: string[] };
 
 /** The 2.0 route: the program is copied next to the package scenario and run by the Tool API on a fresh native session. */
 async function runPlantLesson(root: string, lesson: LessonIndexEntry, bytes: Uint8Array, options: TestsRunOptions): Promise<LessonRun> {
@@ -311,6 +313,30 @@ function runLesson(root: string, lesson: LessonIndexEntry, bytes: Uint8Array, op
     : runPlantLesson(root, lesson, bytes, options);
 }
 
+/** The variables that the scenario of a lesson, or its plant of 2.0, names and the program of `root` does not have. */
+async function missingNames(root: string, canonical: string): Promise<{ missing?: string[] }> {
+  const scenario = JSON.parse(canonical) as {
+    plant?: string;
+    events?: Array<{ set?: object }>;
+    expectations?: Array<{ condition?: object; until?: object }>;
+  };
+  const plant = scenario.plant !== undefined && Object.hasOwn(PLANT_SIGNALS, scenario.plant) ? scenario.plant : undefined;
+  const names = [
+    ...(scenario.events ?? []).flatMap(({ set }) => Object.keys(set ?? {})),
+    ...(scenario.expectations ?? []).flatMap(({ condition, until }) => [...Object.keys(condition ?? {}), ...Object.keys(until ?? {})]),
+    ...(plant ? Object.values<string>(PLANT_SIGNALS[plant as keyof typeof PLANT_SIGNALS]) : []),
+  ].filter((name) => !name.startsWith('fact:'));
+  const loaded = await readWorkspace(root);
+  if (!loaded.ok) return {};
+  try {
+    const { debugMap } = compileLessonProject(loaded.workspace);
+    const missing = [...new Set(names)].filter((name) => !findSignalVariable(debugMap, name)).slice(0, 8);
+    return missing.length > 0 ? { missing } : {};
+  } catch {
+    return {}; // it does not build: the build says why
+  }
+}
+
 export async function lessonCheck(root: string, lessonId: string, options: LessonCheckOptions = {}): Promise<LessonCheckResult> {
   const lesson = (options.lessons ?? LESSON_INDEX.lessons).find((entry) => entry.id === lessonId);
   if (!lesson) return { ok: false, reason: 'unknown-lesson' };
@@ -319,7 +345,8 @@ export async function lessonCheck(root: string, lessonId: string, options: Lesso
   const parsed = parseScenarioFile(JSON.parse(lesson.scenario.canonical) as unknown);
   if (!parsed.scenario) return { ok: false, reason: 'index-tampered' };
   const lessonRun = await runLesson(root, lesson, bytes, options);
-  if (!lessonRun.finished) return { ok: false, reason: 'not-graded', evidence: lessonRun.evidence };
+  if (!lessonRun.finished)
+    return { ok: false, reason: 'not-graded', evidence: lessonRun.evidence, ...(await missingNames(root, lesson.scenario.canonical)) };
   const { trace, assertions } = lessonRun;
   if (assertions.length !== lesson.scenario.assertions) return { ok: false, reason: 'not-graded', evidence: lessonRun.evidence };
   const runtimeVersion = options.runtimeVersion ?? (await nativeRuntimeVersion(process.env));

@@ -61,6 +61,26 @@ describe('a scene lesson is graded by the lesson check (GDE-004)', () => {
   );
 
   itNative(
+    'a program without a variable that the lesson looks for is told which one, and a map with a wrong point is not',
+    async () => {
+      const rename = (from: string, to: string, files: string[]) => (root: string) => {
+        for (const name of files) {
+          const path = join(root, name);
+          writeFileSync(path, readFileSync(path, 'utf8').replace(new RegExp(`\\b${from}\\b`, 'g'), to));
+        }
+      };
+      // what F2 leaves: the program and the plant map agree, and the scenario of the lesson keeps the old name
+      const both = ['src/BeltToSensor.st', 'plant-map.json'];
+      const renamed = await grade('plant_belt_to_sensor', LESSON, {}, rename('Run', 'Drive', both));
+      expect(renamed).toMatchObject({ ok: false, reason: 'not-graded', missing: ['BeltToSensor.Run'] });
+      const map = await grade('plant_belt_to_sensor', LESSON, {}, rename('BeltToSensor.Emit', 'BeltToSensor.Nope', ['plant-map.json']));
+      expect(map).toMatchObject({ ok: false, reason: 'not-graded' });
+      expect('missing' in map).toBe(false);
+    },
+    60_000,
+  );
+
+  itNative(
     'a check that takes longer than its limit says so, for a lesson with a scene and for one without, and a cancelled one says that',
     async () => {
       expect(GRADE_LIMIT_MS).toBe(60_000); // the budget of the grading of a lesson (CRS-006)
