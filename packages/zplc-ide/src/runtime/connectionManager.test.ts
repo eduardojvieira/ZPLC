@@ -314,6 +314,49 @@ describe('ConnectionManager lifecycle', () => {
     expect(updates).toEqual([[], []]);
   });
 
+  it('R4-08 a status asked for while a pass is in flight is read again after it, once', async () => {
+    const first = deferred<{ state: string; uptime_ms: number; stats: { cycles: number }; opi: number[] }>();
+    const read = { uptime_ms: 0, stats: { cycles: 0 }, opi: [] };
+    let passes = 0;
+    const adapter = createAdapter({
+      connected: true,
+      getStatus: async () => {
+        passes += 1;
+        return passes === 1 ? first.promise : { state: 'error', ...read };
+      },
+    });
+    const manager = readyManager(adapter);
+    const states: string[] = [];
+    manager.onStatusUpdate((value) => value && states.push(value.state));
+    manager.refreshStatus();
+    manager.refreshStatus(); // the board faulted after the first pass had read
+    manager.refreshStatus();
+    first.resolve({ state: 'running', ...read });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(states).toEqual(['running', 'error']);
+    expect(passes).toBe(2);
+  });
+
+  it('R4-08 the status is not read while the Terminal has the link, and is read at once when it is left', async () => {
+    let passes = 0;
+    const adapter = createAdapter({
+      connected: true,
+      getStatus: async () => {
+        passes += 1;
+        return { state: 'error', uptime_ms: 0, stats: { cycles: 0 }, opi: [] };
+      },
+    });
+    const manager = readyManager(adapter);
+    manager.enablePassthrough();
+    manager.refreshStatus();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(passes).toBe(0);
+    manager.disablePassthrough();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(passes).toBe(1);
+    await manager.disconnect();
+  });
+
   it('does not publish an in-flight poll after passthrough is enabled', async () => {
     const status = deferred<{ state: string; uptime_ms: number; stats: { cycles: number }; opi: number[] }>();
     let snapshots = 0;

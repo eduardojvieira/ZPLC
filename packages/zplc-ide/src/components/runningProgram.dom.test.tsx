@@ -215,6 +215,7 @@ it('R4-08 a board that reports a fault is asked for its cause at once, and the n
   let events: DebugAdapterEvents = {};
   let state = 'running';
   let asked = 0;
+  let pc = 0;
   const board = {
     type: 'serial',
     connected: true,
@@ -234,7 +235,7 @@ it('R4-08 a board that reports a fault is asked for its cause at once, and the n
         uptime_ms: 1,
         stats: { cycles: 9 },
         opi: [],
-        vm: { pc: 0, sp: 0, halted: false, error: faulted ? 3 : 0 },
+        vm: { pc, sp: 0, halted: false, error: faulted ? 3 : 0 },
         ...(faulted ? { fault: { reason: 'vm_fault' } } : {}),
       };
     },
@@ -250,11 +251,22 @@ it('R4-08 a board that reports a fault is asked for its cause at once, and the n
     write(DIVIDES);
     dom.render(<Workbench />);
     await dom.act(() => controller.connectHardware());
+    const map = build().artifact.debugMap;
+    pc = map.pou.Main!.sourceMap.find(({ line }) => line === 5)!.pc;
+    dom.act(() => useIDEStore.getState().setDebugMap(map));
     state = 'error';
     dom.act(() => events.onStateChange!('error'));
     await dom.waitFor(() => expect(notices()).toHaveLength(1), { timeout: 2_000 });
     expect(notices()[0]!.detail).toContain('division by zero');
     expect(asked).toBeGreaterThan(0);
+    // the place is known, so the editor marks it, and a program that left the fault has no mark
+    expect(useIDEStore.getState().debug).toMatchObject({ currentPOU: 'Main', currentLine: 5 });
+    state = 'idle';
+    await dom.act(async () => {
+      connectionManager.refreshStatus();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    });
+    expect(useIDEStore.getState().debug.currentLine).toBeNull();
     await dom.act(() => controller.disconnect());
   } finally {
     connect.mockRestore();

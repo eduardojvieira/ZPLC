@@ -7,6 +7,7 @@ const { useIDEStore } = await import('../store/useIDEStore');
 const { Toolbar } = await import('./Toolbar');
 const { RunControls } = await import('./ToolbarRunControls');
 const { createRef } = await import('react');
+const { connectionManager } = await import('../runtime/connectionManager');
 const { ActionConfirmHost } = await import('./ActionConfirmHost');
 const { useNotifications } = await import('../store/notifications');
 const { useAppSettings } = await import('../store/useAppSettings');
@@ -586,7 +587,11 @@ describe('Leaving a board (R4-10, R4-11) in a DOM', () => {
   const forces = 'studio.flow.leaveBoard.forces';
   const forced = () =>
     dom.patchStore(useIDEStore, {
-      debug: { ...useIDEStore.getState().debug, forcedValues: new Map([['Start', { path: 'Start', address: 0 } as never]]) },
+      debug: {
+        ...useIDEStore.getState().debug,
+        mode: 'hardware',
+        forcedValues: new Map([['Start', { path: 'Start', address: 0 } as never]]),
+      },
     });
   /** The command bar with the board as its target and a session with it, as after Connect. */
   const onBoard = async (vmState: string) => {
@@ -750,10 +755,26 @@ describe('A program that stopped with a fault (R4-08) in a DOM', () => {
     (controller as unknown as { adapter: { type: string } }).adapter.type = 'serial';
     dom.render(<Toolbar debugController={controller} />);
     await dom.waitFor(() => expect(notices()).toHaveLength(1), { timeout: 5_000 });
-    expect(notices()[0]!.detail).toContain(dom.t('fault.cause.unknown'));
+    expect(notices()[0]!.detail).toContain(dom.t('fault.cause.noAnswer'));
+    expect(notices()[0]!.detail).not.toContain(dom.t('fault.cause.unknown'));
     dom.act(() => publishVmInfo(fault));
     expect(notices()).toHaveLength(1);
     expect(notices()[0]!.detail).toContain('division by zero');
+  }, 10_000);
+
+  it('with the Terminal open ZPLC does not ask the board, and the notice says that and how to know the cause', async () => {
+    withBoard();
+    publishVmInfo(null);
+    connectionManager.enablePassthrough();
+    try {
+      const { controller } = simulatorController({ state: 'error', session: true });
+      (controller as unknown as { adapter: { type: string } }).adapter.type = 'serial';
+      dom.render(<Toolbar debugController={controller} />);
+      await dom.waitFor(() => expect(notices()).toHaveLength(1), { timeout: 5_000 });
+      expect(notices()[0]!.detail).toContain(dom.t('fault.cause.terminal'));
+    } finally {
+      connectionManager.disablePassthrough();
+    }
   }, 10_000);
 
   it('with a plant the rail says the cause too, and Step can start the program again', () => {

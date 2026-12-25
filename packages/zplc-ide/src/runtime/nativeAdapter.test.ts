@@ -122,6 +122,37 @@ const request = async <TResult = unknown>(message: NativeRequest): Promise<TResu
   return (await requestMock(message)) as TResult;
 };
 
+describe('R4-11 the requests that can empty the forces', () => {
+  const requests: Record<string, (adapter: NativeAdapter) => Promise<unknown>> = {
+    'program.load': (adapter) => adapter.loadProgram(new Uint8Array(8)),
+    'execution.start': (adapter) => adapter.start(),
+    'execution.stop': (adapter) => adapter.stop(),
+    'execution.reset': (adapter) => adapter.reset(),
+    'simulation.clock.set': (adapter) => adapter.setClockMode('free'),
+  };
+  for (const [method, ask] of Object.entries(requests))
+    it(`${method} says so, also when it fails, and a read does not`, async () => {
+      const asked: string[] = [];
+      const adapter = new NativeAdapter({
+        startSession,
+        stopSession: async () => undefined,
+        onEvent: () => () => undefined,
+        request: async (message: NativeRequest) => {
+          asked.push(message.method);
+          throw new Error('refused');
+        },
+      } as never);
+      let count = 0;
+      Object.assign(adapter, { _connected: true });
+      adapter.setEventHandlers({ onForcesMayHaveChanged: () => (count += 1) });
+      await ask(adapter).catch(() => undefined);
+      expect(asked).toContain(method);
+      expect(count).toBe(1);
+      await adapter.listForcedValues().catch(() => undefined);
+      expect(count).toBe(1);
+    });
+});
+
 function createEventApi() {
   let eventHandler: ((event: { type: 'event'; method: string; params: Record<string, unknown> }) => void) | null = null;
 

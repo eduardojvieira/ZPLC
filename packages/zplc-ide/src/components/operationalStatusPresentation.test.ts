@@ -58,6 +58,13 @@ describe('presentOperationalStatus', () => {
       }).status.text;
     expect(shown('En ejecución')).toBe('En ejecución');
     expect(shown('Conectado · falta cargar')).toBe('Conectado · falta cargar');
+    // the place of a fault holds the name of a file, which a person names freely
+    for (const unit of ['Pump & valve', "Motor's", 'C# + [2]', 'Divisio\u0301n', 'x'.repeat(128)]) {
+      const text = `Fault: too many steps in one scan, as in an endless loop (${unit}, line 1000)`;
+      expect(shown(text)).toBe(text);
+    }
+    expect(shown('x'.repeat(300))).toBe('Status unavailable');
+    expect(shown('two\nlines')).toBe('Status unavailable');
     expect(shown('<script>')).toBe('Status unavailable');
     expect(shown('Run\u0000ning')).toBe('Status unavailable');
   });
