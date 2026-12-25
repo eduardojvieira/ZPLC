@@ -12,6 +12,7 @@ const file = (project: string, name: string) => readFileSync(join(import.meta.di
 const OPEN = {
   FBD: { name: 'main.fbd.json', language: 'FBD', content: file('blinky_fbd', 'main.fbd.json') },
   SFC: { name: 'main.sfc.json', language: 'SFC', content: file('blinky_sfc', 'main.sfc.json') },
+  LD: { name: 'main.ld.json', language: 'LD', content: file('blinky', 'main.ld.json') },
 } as const;
 const PICKER = `document.activeElement?.closest('[data-keyboard-picker]')`;
 const focusOn = (app: BrowserApp, id: string) =>
@@ -27,13 +28,17 @@ const LATE_FRAMES =
   `const Native = window.ResizeObserver; window.ResizeObserver = class extends Native { constructor(run) { ` +
   `super((entries, self) => window.__late ? setTimeout(() => run(entries, self), window.__late) : run(entries, self)); } };`;
 let prepared = false;
-const start = async (language: 'FBD' | 'SFC', id: string, table = false): Promise<BrowserApp> => {
+const openLate = async (language: keyof typeof OPEN, table: boolean, element: string): Promise<BrowserApp> => {
   const app = await browserApp();
   if (!prepared) await app.cdp.command('Page.addScriptToEvaluateOnNewDocument', { source: LATE_FRAMES });
   prepared = true;
   await app.open(OPEN[language]);
   if (table) await app.click('[data-declare-view="variables"]');
-  await app.click(`.react-flow__node[data-id="${id}"]`);
+  await app.click(element);
+  return app;
+};
+const start = async (language: 'FBD' | 'SFC', id: string, table = false): Promise<BrowserApp> => {
+  const app = await openLate(language, table, `.react-flow__node[data-id="${id}"]`);
   await focusOn(app, id);
   await app.eval(`window.__late = ${LATE_MS}`);
   return app;
@@ -104,6 +109,49 @@ test('SFC: a request for the focus that still waits does not take it from the el
   expect(await app.eval<number>('window.__taken')).toBe(0);
   expect(await app.eval(`document.activeElement.getAttribute('data-id')`)).toBe('step_1');
 });
+
+// The key asks for the focus, and before the late frame the person goes to a cell of the table, or a question opens: what they type
+// next is for the cell or the question, and a Backspace that the diagram heard would delete an element.
+const CELL = `document.querySelector('[data-declare-field$=":name"]')`;
+const QUESTION = `[role="alertdialog"]`;
+const ASK = `question.confirmAction({ title: 'A question', description: 'It has the focus.', actionLabel: 'Go on', cancelLabel: 'Cancel' })`;
+for (const [language, element, change] of [
+  ['FBD', '.react-flow__node[data-id="not_led"]', 'Ctrl+v'],
+  ['SFC', '.react-flow__node[data-id="step_led_off"]', 's'],
+  ['LD', '[data-ld-element-id]', 'Alt+ArrowDown'],
+] as const)
+  for (const place of ['a cell of the table', 'a dialog'])
+    test(`${language}: a request for the focus that still waits does not take it from ${place}`, async () => {
+      const app = await openLate(language, true, element);
+      await app.eval(`window.__late = ${LATE_MS}`);
+      for (const key of [change, 'Ctrl+z']) {
+        await app.click(element);
+        await Bun.sleep(LATE_MS * 3);
+        await app.press('Ctrl+c');
+        const before = await app.fileContent();
+        await app.eval(
+          `import('/src/store/actionConfirm.ts').then((question) => { window.__moved = null; window.__taken = []; ` +
+            `window.addEventListener('keydown', () => setTimeout(() => { ` +
+            `${place === 'a dialog' ? ASK : `${CELL}.focus()`}; ` +
+            `const went = () => { const to = document.activeElement; ` +
+            `if (${place === 'a dialog' ? `!to.closest('${QUESTION}')` : `to !== ${CELL}`}) return void setTimeout(went); window.__moved = to; ` +
+            `document.addEventListener('focusin', (event) => window.__taken.push(event.target.outerHTML.slice(0, 80))); }; went(); }), ` +
+            `{ once: true }); return true; })`,
+        );
+        await app.press(key);
+        await app.until(`the focus on ${place}`, 'window.__moved !== null');
+        await Bun.sleep(LATE_MS * 8);
+        const after = await app.fileContent();
+        expect(after).not.toBe(before);
+        expect({ key, taken: await app.eval<string[]>('window.__taken') }).toEqual({ key, taken: [] });
+        expect(await app.eval<boolean>('document.activeElement === window.__moved')).toBe(true);
+        if (place !== 'a dialog') continue;
+        await app.press('Backspace');
+        expect(await app.fileContent()).toBe(after);
+        await app.press('Escape');
+        await app.until('the question closed', `document.querySelector('${QUESTION}') === null`);
+      }
+    });
 
 // the name that is held is kept: nothing changes, and the next key is one of the editor all the same
 test('FBD, SFC: F2, Enter and a key at once, ten times, with the name that is held', async () => {
