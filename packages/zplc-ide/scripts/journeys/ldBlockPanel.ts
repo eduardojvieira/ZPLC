@@ -181,7 +181,7 @@ export const journeysLdBlockPanel: Journey[] = [
       );
       await app.until('CTU_1.Q to turn TRUE at PV', async () => (await watchValue(app, 'CTU_1.Q')) === 'TRUE' || undefined, 45_000);
       const cv = await watchValue(app, 'CTU_1.CV');
-      assert(Number(cv) >= 24,`CTU_1.Q is TRUE with CV ${cv}.`);
+      assert(Number(cv) >= 24, `CTU_1.Q is TRUE with CV ${cv}.`);
     },
   },
   {
