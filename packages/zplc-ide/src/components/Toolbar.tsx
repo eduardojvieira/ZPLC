@@ -46,6 +46,7 @@ import { recordRefusal, refusalWords, useWaitingOperations } from '../ipc/worksp
 import { useNotifications } from '../store/notifications';
 import { subscribeVmInfo, vmInfoNow } from '../store/vmInfo';
 import { faultText, locateFault, ProgramFaultError } from '../runtime/programFault';
+import { LinkLostError } from '../hooks/boardCommand';
 import { refusalText } from '../runtime/refusalText';
 import { activeTransport, useRegisteredPlantTransport } from '../store/useTransport';
 import { ExternalNotices } from './ExternalChangePrompt';
@@ -795,6 +796,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const reportRefusal = (command: 'run' | 'pause' | 'resume' | 'stop' | 'step' | 'reset' | 'modeChange', error: unknown) => {
     // The command did run: what failed is the program, and the notice of its fault says that (R4-08).
     if (error instanceof ProgramFaultError) return;
+    if (error instanceof LinkLostError) return; // the notice that the board did not confirm it is there already
     const detail = refusalText(error, t);
     addConsoleEntry({ type: 'error', message: t(`toolbarMsg.${command}Failed`, { value: detail }), source: 'runtime' });
     useNotifications.getState().report({ kind: 'run', status: 'error', title: t(`refusal.title.${command}`), detail, details: 'output' });

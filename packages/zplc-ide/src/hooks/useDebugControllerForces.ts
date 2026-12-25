@@ -18,6 +18,7 @@ import {
   withBit,
 } from '../runtime/sharedByte';
 import type { DebugMap } from '../compiler';
+import { confirmedByBoard } from './boardCommand';
 import { isCurrentSerialAdapter, shouldMarkForceCommandFailureUnconfirmed } from './forceReconciliation';
 
 const forceEntries = (): WatchForceEntry[] => [...useIDEStore.getState().debug.forcedValues.values()];
@@ -142,7 +143,7 @@ export function useDebugControllerForces({
 
           // Another bit of the byte is forced too: releasing the byte would let go of it, so this bit is held with it from now on.
           const others = forceEntries().some((entry) => entry.address === address && !samePoint(entry, point));
-          if (!others) await currentAdapter.clearForcedValue(address);
+          if (!others) await confirmedByBoard('release', currentAdapter, () => currentAdapter.clearForcedValue(address));
           clearForcedValue(path);
           // A release lifts every spelling of the path that names this variable.
           for (const entry of forceEntries()) if (samePoint(entry, point)) clearForcedValue(entry.path);
@@ -162,7 +163,7 @@ export function useDebugControllerForces({
     if (!currentAdapter) return;
     const isHardware = currentAdapter.type === 'serial';
     try {
-      await inTurn(currentAdapter, () => currentAdapter.clearAllForcedValues());
+      await confirmedByBoard('release', currentAdapter, () => inTurn(currentAdapter, () => currentAdapter.clearAllForcedValues()));
       if (isHardware && isCurrentSerialAdapter(adapterRef.current, currentAdapter) && currentAdapter.connected) {
         clearForcedValues();
       } else if (!useIDEStore.getState().debug.forcesUnconfirmed) {

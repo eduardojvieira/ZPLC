@@ -275,6 +275,81 @@ it('R4-08 a board that reports a fault is asked for its cause at once, and the n
   }
 });
 
+it('WE-07 a command that a board did not confirm because the cable was pulled says so, and the notice stays until a new connection', async () => {
+  const manager = connectionManager as unknown as { adapter: unknown; connectionPublished: boolean; publishDisconnected(): void };
+  const never = () => new Promise<void>(() => undefined);
+  const makeBoard = () => ({
+    type: 'serial',
+    connected: true,
+    state: 'running',
+    setEventHandlers: () => undefined,
+    listForcedValues: async () => [],
+    clearBreakpoints: async () => undefined,
+    readWatchVariables: async () => [],
+    getRuntimeSnapshot: async () => ({}),
+    getMqttStatus: async () => null,
+    getStatus: never,
+    // the port is lost with the command on the wire: no answer ever comes, not even an error
+    stop: never,
+    pause: never,
+    reset: never,
+    clearForcedValue: never,
+    clearAllForcedValues: never,
+  });
+  const connect = spyOn(connectionManager, 'connect').mockImplementation(async () => {
+    Object.assign(manager, { adapter: makeBoard(), connectionPublished: true });
+  });
+  const pull = () => {
+    (manager.adapter as { connected: boolean }).connected = false;
+    manager.adapter = null;
+    manager.publishDisconnected();
+  };
+  const boardNotices = () => useNotifications.getState().items.filter(({ kind }) => kind === 'board');
+  const detail = dom.t('refusal.lost.detail');
+  const release = dom.t('refusal.lost.detail.release');
+  try {
+    dom.render(<Workbench />);
+    for (const [command, title, text] of [
+      [() => controller.stop(), dom.t('refusal.title.stop'), detail],
+      [() => controller.reset(), dom.t('refusal.title.reset'), detail],
+      [() => controller.clearAllForcedValues(), dom.t('refusal.lost.title.release'), release],
+      [() => controller.toggleForceValue('In', 0, null, 'BOOL', false), dom.t('refusal.lost.title.release'), release],
+    ] as const) {
+      await dom.act(() => controller.connectHardware());
+      expect(boardNotices()).toEqual([]);
+      const asked = command().then(
+        () => 'done',
+        (error: Error) => error.name,
+      );
+      await dom.act(async () => pull());
+      expect(await asked).toBe('LinkLostError');
+      expect(boardNotices()).toMatchObject([{ status: 'error', title, detail: text }]);
+      // no other result takes its place, and it does not go by itself
+      dom.act(() => {
+        for (const kind of ['run', 'connection', 'build', 'save', 'tests', 'deploy', 'plant'] as const)
+          for (const status of ['error', 'success'] as const)
+            useNotifications.getState().report({ kind, status, title: kind, details: 'output' });
+        for (let index = 0; index < 12; index += 1)
+          useNotifications.getState().begin({ kind: 'run', title: `${index}`, details: 'output' });
+        useNotifications.getState().expire();
+      });
+      expect(boardNotices()).toHaveLength(1);
+      dom.act(() => useNotifications.setState({ items: boardNotices() }));
+    }
+    // the cable went while the question was on the screen: the command that the person then accepts was not sent
+    await dom.act(async () => {
+      await expect(controller.stop()).rejects.toThrow('before it confirmed: stop');
+    });
+    expect(boardNotices()).toMatchObject([{ title: dom.t('refusal.title.stop'), detail }]);
+    await dom.act(() => controller.connectHardware());
+    expect(boardNotices()).toEqual([]);
+    await dom.act(async () => pull());
+    expect(boardNotices()).toEqual([]); // nothing was asked of the board
+  } finally {
+    connect.mockRestore();
+  }
+});
+
 itNative(
   'R4-11 a fault that no command caused takes the forces out of the list, because the state changed',
   async () => {

@@ -21,6 +21,12 @@ export const refusalEn = {
   'refusal.title.step': 'The step did not run',
   'refusal.title.stop': 'Stop was not confirmed',
   'refusal.title.reset': 'Reset was not confirmed',
+  'refusal.lost.title.pause': 'Pause was not confirmed',
+  'refusal.lost.title.release': 'The release of the forces was not confirmed',
+  'refusal.lost.detail':
+    'The connection to the board was lost before it answered. Its program may be running with its outputs on. Look at the machine, and connect the board again to know its state.',
+  'refusal.lost.detail.release':
+    'The connection to the board was lost before it answered. Its program may be running with its outputs on, and it may still hold forced values. Look at the machine, and connect the board again to know its state.',
   'refusal.title.modeChange': 'The target did not change',
   'refusal.title.breakpoints': 'The program will not stop at the breakpoints',
   'refusal.title.deploy': 'ZPLC did not send the program',
@@ -71,6 +77,12 @@ export const refusalEs: Record<keyof typeof refusalEn, string> = {
   'refusal.title.step': 'El paso no se ejecutó',
   'refusal.title.stop': 'No se confirmó que el programa se detuvo',
   'refusal.title.reset': 'No se confirmó el restablecimiento',
+  'refusal.lost.title.pause': 'No se confirmó la pausa',
+  'refusal.lost.title.release': 'No se confirmó la liberación de los forzados',
+  'refusal.lost.detail':
+    'Se perdió la conexión con la placa antes de que respondiera. Su programa puede estar en ejecución con sus salidas encendidas. Mire la máquina y vuelva a conectar la placa para conocer su estado.',
+  'refusal.lost.detail.release':
+    'Se perdió la conexión con la placa antes de que respondiera. Su programa puede estar en ejecución con sus salidas encendidas, y la placa puede mantener todavía valores forzados. Mire la máquina y vuelva a conectar la placa para conocer su estado.',
   'refusal.title.modeChange': 'El destino no cambió',
   'refusal.title.breakpoints': 'El programa no se detendrá en los puntos de interrupción',
   'refusal.title.deploy': 'ZPLC no envió el programa',

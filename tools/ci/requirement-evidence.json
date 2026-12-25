@@ -2213,6 +2213,7 @@
   ],
   "IDE-019": [
     {"kind":"unit","ref":"packages/zplc-ide/src/components/DebugWatchPanel.dom.test.tsx","test":"Watch and force (CMP-054, IDE-019, UX-009) in a DOM"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/components/sharedByteForce.dom.test.tsx","test":"A force on one BOOL of a byte that cannot be told or done (IDE-019)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/watchTable.test.ts","test":"a value typed into the Watch table (IDE-019)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/watchTable.test.ts","test":"completing a symbol for the Watch table (IDE-019)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/watchTable.test.ts","test":"sorting the Watch rows (IDE-019)"},

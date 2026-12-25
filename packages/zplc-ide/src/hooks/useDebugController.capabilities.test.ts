@@ -199,7 +199,7 @@ describe('force without a value', () => {
     expect(refusal).toBeGreaterThanOrEqual(0);
     expect(action.indexOf('try {')).toBeGreaterThan(refusal);
     expect(encode).toBeGreaterThan(refusal);
-    expect(action).toContain('await currentAdapter.clearForcedValue(address);');
+    expect(action).toContain('currentAdapter.clearForcedValue(address)');
   });
 });
 

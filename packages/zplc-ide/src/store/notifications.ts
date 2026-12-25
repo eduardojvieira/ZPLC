@@ -19,7 +19,8 @@ import { create } from 'zustand';
 import type { ConsoleTab } from '../types';
 import { announce } from '../utils/announce';
 
-export type NotificationKind = 'build' | 'save' | 'deploy' | 'connection' | 'tests' | 'run' | 'plant';
+/** `board`: a command that a board did not confirm (hooks/boardCommand.ts). No other result takes its place, and the limit never drops it. */
+export type NotificationKind = 'build' | 'save' | 'deploy' | 'connection' | 'tests' | 'run' | 'plant' | 'board';
 export type NotificationStatus = 'running' | 'success' | 'info' | 'warning' | 'error' | 'cancelled';
 
 /** The way back from a failure: what the button says, and what it does. */
@@ -73,7 +74,7 @@ function bounded(list: AppNotification[]): AppNotification[] {
   let overflow = list.length - NOTIFICATION_LIMIT;
   if (overflow <= 0) return list;
   return list.filter((entry) => {
-    if (overflow > 0 && isFinished(entry)) {
+    if (overflow > 0 && isFinished(entry) && entry.kind !== 'board') {
       overflow -= 1;
       return false;
     }
