@@ -196,6 +196,16 @@ describe('lesson check (LRN-022, LRN-023, LRN-026)', () => {
       writeFileSync(join(root, lesson.starter.program), 'PROGRAM Motor\nthis is not Structured Text\nEND_PROGRAM\n');
       const broken = await lessonCheck(root, lesson.id);
       expect(broken).toMatchObject({ ok: false, reason: 'not-graded' });
+      expect('misfit' in broken).toBe(false);
+      const other = workspace();
+      solve(other);
+      const path = join(other, lesson.starter.program);
+      writeFileSync(path, readFileSync(path, 'utf8').replace(/\bForward\b/g, 'Ahead'));
+      expect(await lessonCheck(other, lesson.id)).toMatchObject({
+        ok: false,
+        reason: 'not-graded',
+        misfit: { kind: 'variable', names: ['Forward'], of: 'Motor' },
+      });
       expect(await lessonCheck(root, 'no-such-lesson')).toEqual({ ok: false, reason: 'unknown-lesson' });
     },
     60_000,

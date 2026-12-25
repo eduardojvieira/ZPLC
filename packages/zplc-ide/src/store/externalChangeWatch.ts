@@ -21,9 +21,10 @@ import { planExternalChanges } from './externalChanges';
 import { useProjectSources } from './projectSources';
 import { useIDEStore } from './useIDEStore';
 import { usePlantDocument } from './usePlantDocument';
-import { answerSceneFile, sceneEditText, sceneEditsOf, takeSceneFromDisk } from '../plant/editSession';
+import { answerSceneFile, sceneEditText, sceneEditsOf, sceneKnownText, takeSceneFromDisk } from '../plant/editSession';
 import { SHOW_OUTPUT } from './consoleEntries';
-import { sameContent } from './diskCheck';
+import { isUnseen } from './diskCheck';
+import { seenSettings } from '../utils/seenSettings';
 import { settingsQuestion, unreadableSettings } from './settingsCheck';
 import { clearOwnWrites, forgetOwnWrite, hasOwnWrite, recordOwnWrite, takeOwnWrite } from '../plant/persistence/sceneFiles';
 import { ask, useExternalConflicts, type ExternalConflict, type ExternalNotice } from './externalConflicts';
@@ -260,10 +261,25 @@ export function resolveConflict(path: string, choice: 'mine' | 'disk'): void {
 
 const SCENE_FILES = new Set(['scene.json', 'plant-map.json']);
 
+/** An open question about a scene file shows the text that is on disk now, and ends when the disk has nothing that is unknown. */
+async function followQuestions(paths: readonly string[]): Promise<void> {
+  for (const path of paths) {
+    const disk = await readProjectText(path);
+    // Looked for after the read: the person may have answered meanwhile.
+    const asked = useExternalConflicts.getState().conflicts.find((conflict) => conflict.path === path && conflict.scene);
+    if (!asked?.scene || disk === undefined) continue;
+    const mine = sceneEditText(path) ?? asked.scene.mine;
+    if (disk !== null && disk.trim() !== '' && isUnseen(disk, sceneKnownText(path), mine)) {
+      if (disk !== asked.disk) ask({ ...asked, disk, scene: { mine } });
+    } else setConflicts((previous) => previous.filter((item) => item.path !== path));
+  }
+}
+
 /** Reads the project settings again after `zplc.json` changed on disk; unsaved Project Settings are asked about, never replaced. */
 async function reloadProjectConfig(): Promise<void> {
   const before = useIDEStore.getState();
   if (!before.directoryHandle || !before.projectConfig) return;
+  const known = seenSettings(before.directoryHandle); // the read notes the text it finds
   const read = await readProjectConfig(before.directoryHandle);
   const state = useIDEStore.getState();
   if (state.projectSession !== before.projectSession || state.directoryHandle !== before.directoryHandle || read.kind === 'missing') return;
@@ -274,11 +290,19 @@ async function reloadProjectConfig(): Promise<void> {
     announce(message, 'assertive');
     return;
   }
-  if (JSON.stringify(read.config) === JSON.stringify(state.projectConfig)) return;
+  const mine = JSON.stringify(state.projectConfig);
+  const same = JSON.stringify(read.config) === mine;
   if (state.projectConfigDirty) {
-    ask(settingsQuestion(state.projectConfig!, read.config));
+    // The same rule as for the scene files: only a text nobody here has seen is asked about, and an open question follows the file.
+    const asked = useExternalConflicts.getState().conflicts.find((conflict) => conflict.settings);
+    const base = asked ? asked.settings!.known : known;
+    const question = settingsQuestion(state.projectConfig!, read.config, base);
+    if (same || !isUnseen(seenSettings(before.directoryHandle)!, base, mine))
+      setConflicts((previous) => previous.filter((conflict) => !conflict.settings));
+    else if (asked?.disk !== question.disk) ask(question);
     return;
   }
+  if (same) return;
   useIDEStore.setState({ projectConfig: read.config, projectName: read.config.name });
   addNotice({ path: 'zplc.json', name: 'zplc.json', kind: 'project' });
 }
@@ -345,6 +369,7 @@ export async function followExternalChange(change: { paths: readonly string[]; o
   if (touched((path) => path === 'zplc.json')) await reloadProjectConfig();
   if (touched((path) => path.startsWith('tests/'))) await useProjectTests.getState().refresh();
   const scenes = overflow ? [...SCENE_FILES] : paths.filter((path) => SCENE_FILES.has(path));
+  await followQuestions(scenes);
   const conflicted = new Set(useExternalConflicts.getState().conflicts.map((conflict) => conflict.path));
   // An open scene file with unsaved changes is asked about already.
   let followed = scenes.filter((path) => !own.has(path) && !conflicted.has(path));
@@ -360,15 +385,17 @@ export async function followExternalChange(change: { paths: readonly string[]; o
   if (followed.length === 0) return;
   const edited = followed.map((path) => ({ path, mine: sceneEditText(path) }));
   if (edited.some((item) => item.mine !== undefined)) {
-    // The person has an unsaved version of the project's scene: they choose, and nothing is dropped (§5.2 gap 3a, R4-15).
+    // The person has an unsaved version of the project's scene: they choose, and nothing is dropped (§5.2 gap 3a, R4-15). A file that
+    // was written again with the text it had, or whose permissions changed, is told of too: there is nothing to choose.
     const asked: ExternalConflict[] = [];
     for (const { path, mine } of edited) {
       const disk = await readProjectText(path);
-      if (mine !== undefined && typeof disk === 'string' && !sameContent(disk, mine))
+      if (mine !== undefined && typeof disk === 'string' && isUnseen(disk, sceneKnownText(path), mine))
         asked.push({ path, name: path, disk, scene: { mine } });
     }
     setConflicts((previous) => [...previous.filter((item) => !asked.some((next) => next.path === item.path)), ...asked]);
-    return;
+    followed = edited.filter((item) => item.mine === undefined).map((item) => item.path);
+    if (followed.length === 0) return;
   }
   usePlantDocument.getState().notifyExternalPlantChange();
   // An open scene file that was reloaded already has its notice, with what changed.

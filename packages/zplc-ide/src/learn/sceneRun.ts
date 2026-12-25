@@ -4,7 +4,7 @@ import type { PlantSceneFile } from '../plant/contracts';
 import { parseScene } from '../plant/core/scene';
 import { readWorkspaceProjectFile, type ToolDiagnostic } from '../cli/workspace';
 
-const SCENE_FILE_MAX_BYTES = 512 * 1024;
+export const SCENE_FILE_MAX_BYTES = 512 * 1024;
 const problem = (code: string, path: string, message: string): ToolDiagnostic => ({ code, message, path });
 
 /** True when a scenario file declares a `scene` block (it drives a plant scene instead of plain signals). */

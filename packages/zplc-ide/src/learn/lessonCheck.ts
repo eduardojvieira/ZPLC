@@ -16,19 +16,23 @@ import { dirname, join } from 'node:path';
 
 import productManifest from '../../../../package.json';
 import type { GradeRecord } from '../../shared/learnProgressModel';
+import type { LessonMisfit } from '../../shared/lessonMisfit';
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
 import { createNativeScenarioSession } from '../cli/nativeScenarioRuntime';
 import { testPreview } from '../cli/testPreview';
 import { scenarioRun, type TestRunResult, type TestsRunOptions, type ToolEvidence } from '../cli/toolApi';
 import { artifactEvidence, evidence } from '../cli/toolEvidence';
-import { readWorkspace, type ToolDiagnostic, type WorkspaceProject } from '../cli/workspace';
+import { readWorkspace, readWorkspaceProjectFile, type ToolDiagnostic, type WorkspaceProject } from '../cli/workspace';
 import { assertTaskProgramCardinality, compileMultiTaskProject } from '../compiler';
 import { LESSON_INDEX } from '../generated/lessonIndex';
 import { createPlantCore } from '../plant/core/plantCore';
+import { parseScene } from '../plant/core/scene';
+import { readMapText } from '../plant/mapText';
 import { faultOfRun } from '../runtime/programFault';
 import { compileScenario, runScenario } from '../test-engine';
 import { buildSources } from '../utils/programSourceResolution';
-import { loadSceneContext, sceneBindingProblem } from './sceneRun';
+import { findMisfit, type NamedScenario } from './lessonMisfit';
+import { loadSceneContext, SCENE_FILE_MAX_BYTES, sceneBindingProblem } from './sceneRun';
 import { gradeRecordOf, type ObservedAssertion, type TraceSample } from './gradeRecord';
 import { parseScenarioFile, type LessonIndexEntry } from './lessonPackage';
 
@@ -264,7 +268,8 @@ export interface LessonCheckOptions extends TestsRunOptions {
 }
 export type LessonCheckResult =
   | { ok: true; record: GradeRecord; evidence: ToolEvidence; testResult: TestRunResult }
-  | { ok: false; reason: 'unknown-lesson' | 'index-tampered' | 'not-graded'; evidence?: ToolEvidence };
+  /** `misfit`: what the lesson looks for by its name and does not find as it expects. */
+  | { ok: false; reason: 'unknown-lesson' | 'index-tampered' | 'not-graded'; evidence?: ToolEvidence; misfit?: LessonMisfit };
 
 /** The 2.0 route: the program is copied next to the package scenario and run by the Tool API on a fresh native session. */
 async function runPlantLesson(root: string, lesson: LessonIndexEntry, bytes: Uint8Array, options: TestsRunOptions): Promise<LessonRun> {
@@ -311,6 +316,30 @@ function runLesson(root: string, lesson: LessonIndexEntry, bytes: Uint8Array, op
     : runPlantLesson(root, lesson, bytes, options);
 }
 
+/** The codes of a scenario that the engine refused to bind to the project: only then a name can be the cause. */
+const NOT_BOUND = new Set(['SCENE_BINDING_INVALID', 'SCENE_FACT_UNKNOWN', 'TEST_SCENARIO_INVALID']);
+
+/** What the lesson looks for by its name in the project of `root` and does not find; nothing when the cause is another. */
+export async function misfitOf(root: string, canonical: string): Promise<{ misfit?: LessonMisfit }> {
+  const scenario = JSON.parse(canonical) as NamedScenario & { scene?: { file: string; map: string } };
+  const loaded = await readWorkspace(root);
+  if (!loaded.ok) return {};
+  const text = async (path: string | undefined): Promise<string | undefined> => {
+    const read = path === undefined ? undefined : await readWorkspaceProjectFile(root, path, SCENE_FILE_MAX_BYTES);
+    return read?.ok ? Buffer.from(read.bytes).toString('utf8') : undefined;
+  };
+  const scene = parseScene((await text(scenario.scene?.file)) ?? '');
+  const map = readMapText(await text(scenario.scene?.map)).map ?? undefined;
+  let debugMap: ReturnType<typeof compileLessonProject>['debugMap'] | undefined;
+  try {
+    debugMap = compileLessonProject(loaded.workspace).debugMap;
+  } catch {
+    // it does not build: the build says why
+  }
+  const misfit = findMisfit(scenario, { debugMap, map, ...('scene' in scene ? { scene: scene.scene } : {}) });
+  return misfit ? { misfit } : {};
+}
+
 export async function lessonCheck(root: string, lessonId: string, options: LessonCheckOptions = {}): Promise<LessonCheckResult> {
   const lesson = (options.lessons ?? LESSON_INDEX.lessons).find((entry) => entry.id === lessonId);
   if (!lesson) return { ok: false, reason: 'unknown-lesson' };
@@ -319,7 +348,11 @@ export async function lessonCheck(root: string, lessonId: string, options: Lesso
   const parsed = parseScenarioFile(JSON.parse(lesson.scenario.canonical) as unknown);
   if (!parsed.scenario) return { ok: false, reason: 'index-tampered' };
   const lessonRun = await runLesson(root, lesson, bytes, options);
-  if (!lessonRun.finished) return { ok: false, reason: 'not-graded', evidence: lessonRun.evidence };
+  if (!lessonRun.finished) {
+    const refused = lessonRun.evidence.diagnostics.some(({ code }) => NOT_BOUND.has(code));
+    const misfit = refused ? await misfitOf(root, lesson.scenario.canonical) : {};
+    return { ok: false, reason: 'not-graded', evidence: lessonRun.evidence, ...misfit };
+  }
   const { trace, assertions } = lessonRun;
   if (assertions.length !== lesson.scenario.assertions) return { ok: false, reason: 'not-graded', evidence: lessonRun.evidence };
   const runtimeVersion = options.runtimeVersion ?? (await nativeRuntimeVersion(process.env));

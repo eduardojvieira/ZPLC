@@ -15,6 +15,7 @@ const { LESSON_INDEX } = await import('../../generated/lessonIndex');
 const { useAppSettings } = await import('../../store/useAppSettings');
 const { useIDEStore } = await import('../../store/useIDEStore');
 const { useLearnUi } = await import('../../learn/learnUi');
+const { lessonRefusalText } = await import('../../learn/useLessonCheck');
 const { useLearnProgress } = await import('../../learn/progressState');
 const { useNotifications } = await import('../../store/notifications');
 const { TestsView } = await import('../../shell/TestsView');
@@ -313,6 +314,100 @@ describe('a program that faults during the check', () => {
     const { t } = { t: dom.tFor(locale) };
     const fault = `${t('fault.cause.endless')} (${t('studio.status.place', { unit: 'Main', line: 7 })})`;
     await dom.waitFor(() => expect(status()).toBe(t('fault.check', { fault })));
+  });
+});
+
+describe('a program that is not joined to the lesson', () => {
+  const said = async (locale: 'en' | 'es', extra: object) => {
+    const guide = await open(locale);
+    const answer = { ok: false, reason: 'not-graded', codes: ['SCENE_BINDING_INVALID'], ...extra };
+    Object.assign(host.electronAPI!.workspaceTests as object, { lessonCheck: async () => answer });
+    await guide.press();
+    await dom.waitFor(() => expect(status()).toBeTruthy());
+    return status();
+  };
+  // each cause, what the text has to name, and the step that corrects it
+  const CAUSES = [
+    [{ kind: 'variable', names: ['Run'], of: 'Main' }, ['Main', 'Run', 'F2'], ['Main', 'Run', 'F2']],
+    [{ kind: 'program', names: ['Main'] }, ['Main', 'program'], ['Main', 'programa']],
+    [{ kind: 'point', names: ['Main.Nope'] }, ['Main.Nope', 'plant map'], ['Main.Nope', 'mapa de la planta']],
+    [{ kind: 'part', names: ['Belt1'] }, ['Belt1', 'Place'], ['Belt1', 'Coloque']],
+    [{ kind: 'signal', names: ['Belt1.fly'] }, ['Belt1.fly', 'plant map'], ['Belt1.fly', 'mapa de la planta']],
+    [{ kind: 'type', names: ['Run'], of: 'BOOL' }, ['Run', 'BOOL'], ['Run', 'BOOL']],
+    [{ kind: 'output', names: ['Run'] }, ['Run', 'AT %Q'], ['Run', 'AT %Q']],
+    [{ kind: 'input', names: ['Start'] }, ['Start', 'AT %I'], ['Start', 'AT %I']],
+  ] as const;
+  for (const [misfit, en, es] of CAUSES)
+    it.each([
+      ['en', en],
+      ['es', es],
+    ] as const)(`${misfit.kind}: says in %s what does not fit and what to do, with no code`, async (locale, words) => {
+      const text = (await said(locale, { misfit }))!;
+      for (const word of words) expect(text).toContain(word);
+      expect(text).not.toMatch(/[A-Z]+_[A-Z]+|simula|\{/);
+      // F2 takes a plain name
+      if (misfit.kind === 'variable') expect(text).not.toContain('Main.Run');
+    });
+  it.each([
+    ['en', 'SCENE_BINDING_INVALID'],
+    ['es', 'SCENE_FACT_UNKNOWN'],
+  ] as const)('claims in %s no cause that is not known, and shows no code', async (locale, code) => {
+    expect(await said(locale, { codes: [code] })).toBe(dom.tFor(locale)('learn.refusal.scene'));
+  });
+});
+
+describe('a check that the project, the simulator or the lesson stopped', () => {
+  // the codes a check can end with, and what the text has to say of each
+  const ENDS = [
+    [['SCENE_INVALID'], 'scene.json', 'scene.json'],
+    [['SCENE_MAP_INVALID', 'SCENE_MAP_INVALID'], 'plant-map.json', 'plant-map.json'],
+    [['PROJECT_INVALID'], 'zplc.json', 'zplc.json'],
+    [['SCENARIO_TICK_MISMATCH'], 'interval', 'intervalo'],
+    [['SIMULATION_UNSUPPORTED_PROJECT'], 'interval', 'intervalo'],
+    [['TEST_SCENARIO_INVALID'], 'steps of the lesson', 'pasos de la lección'],
+    [['SIMULATOR_UNAVAILABLE'], 'did not start', 'no arrancó'],
+    [['RUNTIME_FAILED'], 'simulator stopped', 'simulador se detuvo'],
+    [['WORKSPACE_MISSING'], 'missing', 'falta'],
+    [['WORKSPACE_SYMLINK'], 'link', 'enlace'],
+    [['WORKSPACE_LIMIT'], 'too large', 'demasiado grande'],
+    [['WORKSPACE_DUPLICATE_SOURCE'], 'same name', 'mismo nombre'],
+    [['WORKSPACE_READ_FAILED'], 'changed', 'cambió'],
+    [['A_CODE_OF_TOMORROW'], 'does not know why', 'no sabe por qué'],
+    [[], 'does not know why', 'no sabe por qué'],
+  ] as const;
+  const end = async (locale: 'en' | 'es', codes: readonly string[], reason = 'not-graded') => {
+    useIDEStore.setState({ consoleEntries: [] });
+    const guide = await open(locale);
+    Object.assign(host.electronAPI!.workspaceTests as object, { lessonCheck: async () => ({ ok: false, reason, codes: [...codes] }) });
+    await guide.press();
+    await dom.waitFor(() => expect(status()).toBeTruthy());
+    return status()!;
+  };
+  const noCode = /[A-Z]+_[A-Z]+|not-graded|index-tampered|unknown-lesson|\{/;
+  for (const [codes, en, es] of ENDS)
+    it.each([
+      ['en', en],
+      ['es', es],
+    ] as const)(`says in %s what happened, with no code: ${codes[0] ?? 'no code at all'}`, async (locale, words) => {
+      const text = await end(locale, [...new Set(codes)]);
+      expect(text).toContain(words);
+      expect(text).not.toMatch(noCode);
+      // the code is kept for whoever helps, at the detailed level of Output only
+      const kept = useIDEStore.getState().consoleEntries.filter((entry) => entry.message.includes(`(${codes[0] ?? 'not-graded'}`));
+      expect(kept).toHaveLength(1);
+      expect(entriesForLevel(kept, 'normal')).toEqual([]);
+    });
+  it.each([
+    ['en', 'unknown-lesson', 'your project is not the cause'],
+    ['es', 'index-tampered', 'su proyecto no es la causa'],
+  ] as const)('says in %s that the lesson itself is damaged: %s', async (locale, reason, words) => {
+    const text = await end(locale, [], reason);
+    expect(text).toContain(words);
+    expect(text).not.toMatch(noCode);
+  });
+  it('a program that does not build is said without its codes wherever the text is shown', () => {
+    const refusal = { status: 'refused', reason: 'not-graded', codes: ['UNKNOWN_IDENTIFIER'] } as const;
+    expect(lessonRefusalText(refusal, dom.tFor('en'))).toBe(dom.tFor('en')('learn.grade.notBuilt.body'));
   });
 });
 

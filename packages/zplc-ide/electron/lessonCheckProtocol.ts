@@ -7,6 +7,7 @@
  * taken by the worker from the generated index. The answer is a grade record (validated exactly) or a short, fixed reason
  * with the codes of the diagnostics; no message, path or evidence of the run is released.
  */
+import { parseLessonMisfit, type LessonMisfit } from '../shared/lessonMisfit.js';
 import { parseLocatedFault, type LocatedFault } from '../shared/programFault.js';
 import { isLessonId, parseGradeRecord, type GradeRecord } from '../shared/learnProgressModel.js';
 
@@ -21,8 +22,11 @@ export type LessonCheckReason = (typeof LESSON_CHECK_REASONS)[number];
 
 export type LessonCheckAnswer =
   | { ok: true; record: GradeRecord; testResult?: unknown; execution?: unknown }
-  /** `fault` is the one that stopped the program of the learner, when that is why there is no grade (R4-09). */
-  | { ok: false; reason: LessonCheckReason; codes: string[]; fault?: LocatedFault; execution?: unknown };
+  /**
+   * `fault` is the one that stopped the program of the learner, when that is why there is no grade (R4-09); `misfit`, what the lesson looks
+   * for by its name and does not find.
+   */
+  | { ok: false; reason: LessonCheckReason; codes: string[]; fault?: LocatedFault; misfit?: LessonMisfit; execution?: unknown };
 
 const WORKSPACE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const CODE = /^[A-Z][A-Z0-9_]{1,63}$/;
@@ -78,7 +82,10 @@ export function lessonCheckAnswer(value: unknown, execution?: unknown): LessonCh
       : null;
   }
   const reason = LESSON_CHECK_REASONS.find((candidate) => candidate === value.reason);
-  return value.ok === false && reason ? { ok: false, reason, codes: codesOf(value), ...faultOf(value), ...withExecution } : null;
+  const misfit = parseLessonMisfit(value.misfit);
+  return value.ok === false && reason
+    ? { ok: false, reason, codes: codesOf(value), ...faultOf(value), ...(misfit ? { misfit } : {}), ...withExecution }
+    : null;
 }
 
 /** The renderer's validation of an answer: the same exactness, so a record is never trusted for having crossed the bridge. */
@@ -104,7 +111,16 @@ export function parseLessonCheckAnswer(value: unknown): LessonCheckAnswer | unde
       ? (rest.codes as string[])
       : undefined;
   const fault = parseLocatedFault(rest.fault);
-  return rest.ok === false && keys === (fault ? 'codes,fault,ok,reason' : 'codes,ok,reason') && reason && codes
-    ? { ok: false, reason, codes, ...(fault ? { fault } : {}), ...(execution === undefined ? {} : { execution }) }
+  const misfit = parseLessonMisfit(rest.misfit);
+  const expected = ['codes', ...(fault ? ['fault'] : []), ...(misfit ? ['misfit'] : []), 'ok', 'reason'].join();
+  return rest.ok === false && keys === expected && reason && codes
+    ? {
+        ok: false,
+        reason,
+        codes,
+        ...(fault ? { fault } : {}),
+        ...(misfit ? { misfit } : {}),
+        ...(execution === undefined ? {} : { execution }),
+      }
     : undefined;
 }
