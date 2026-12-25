@@ -1,7 +1,7 @@
 ---
-title: 'Cableado: Contadores en diagrama de bloques de función: contar piezas hasta completar un lote en Raspberry Pi Pico (RP2040)'
-sidebar_label: 'counter-batch-fbd'
-description: 'Cómo cablear la lección counter-batch-fbd en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado.'
+title: "Cableado: Contadores en diagrama de bloques de función: contar piezas hasta completar un lote en Raspberry Pi Pico (RP2040)"
+sidebar_label: "counter-batch-fbd"
+description: "Cómo cablear la lección counter-batch-fbd en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
 displayed_sidebar: docsSidebar
 ---

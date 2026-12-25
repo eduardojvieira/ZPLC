@@ -1,7 +1,7 @@
 ---
-title: 'Cableado: Retardo a la conexión y a la desconexión en escalera: temporizadores como bloques en un peldaño en ESP32-S3-DevKitC-1 (N8R8)'
-sidebar_label: 'timers-on-delay-off-delay-ladder'
-description: 'Cómo cablear la lección timers-on-delay-off-delay-ladder en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado.'
+title: "Cableado: Retardo a la conexión y a la desconexión en escalera: temporizadores como bloques en un peldaño en ESP32-S3-DevKitC-1 (N8R8)"
+sidebar_label: "timers-on-delay-off-delay-ladder"
+description: "Cómo cablear la lección timers-on-delay-off-delay-ladder en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
 displayed_sidebar: docsSidebar
 ---

@@ -1,7 +1,7 @@
 ---
-title: 'Cableado: Bloques de función: un biestable, dos bombas en ESP32-S3-DevKitC-1 (N8R8)'
-sidebar_label: 'function-block-pump-pair'
-description: 'Cómo cablear la lección function-block-pump-pair en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado.'
+title: "Cableado: Bloques de función: un biestable, dos bombas en ESP32-S3-DevKitC-1 (N8R8)"
+sidebar_label: "function-block-pump-pair"
+description: "Cómo cablear la lección function-block-pump-pair en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
 displayed_sidebar: docsSidebar
 ---

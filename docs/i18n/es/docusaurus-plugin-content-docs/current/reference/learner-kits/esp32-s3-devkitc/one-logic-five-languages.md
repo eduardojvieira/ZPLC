@@ -1,7 +1,7 @@
 ---
-title: 'Cableado: Una lógica en cinco lenguajes: un portón que se mantiene abierto en ESP32-S3-DevKitC-1 (N8R8)'
-sidebar_label: 'one-logic-five-languages'
-description: 'Cómo cablear la lección one-logic-five-languages en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado.'
+title: "Cableado: Una lógica en cinco lenguajes: un portón que se mantiene abierto en ESP32-S3-DevKitC-1 (N8R8)"
+sidebar_label: "one-logic-five-languages"
+description: "Cómo cablear la lección one-logic-five-languages en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
 displayed_sidebar: docsSidebar
 ---

@@ -1,7 +1,7 @@
 ---
-title: 'Cableado: Estructuras y arreglos: un panel de tres llamadas en Raspberry Pi Pico (RP2040)'
-sidebar_label: 'structures-arrays-call-panel'
-description: 'Cómo cablear la lección structures-arrays-call-panel en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado.'
+title: "Cableado: Estructuras y arreglos: un panel de tres llamadas en Raspberry Pi Pico (RP2040)"
+sidebar_label: "structures-arrays-call-panel"
+description: "Cómo cablear la lección structures-arrays-call-panel en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
 displayed_sidebar: docsSidebar
 ---

@@ -1,7 +1,7 @@
 ---
-title: 'Cableado: Verificar mi placa en ESP32-S3-DevKitC-1 (N8R8)'
-sidebar_label: 'verify-my-board'
-description: 'Cómo cablear la lección verify-my-board en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado.'
+title: "Cableado: Verificar mi placa en ESP32-S3-DevKitC-1 (N8R8)"
+sidebar_label: "verify-my-board"
+description: "Cómo cablear la lección verify-my-board en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
 displayed_sidebar: docsSidebar
 ---

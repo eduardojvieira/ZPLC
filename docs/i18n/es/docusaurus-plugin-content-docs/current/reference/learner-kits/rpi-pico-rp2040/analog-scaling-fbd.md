@@ -1,7 +1,7 @@
 ---
-title: 'Cableado: Escalado analógico en diagrama de bloques de función: una alarma de nivel alto en Raspberry Pi Pico (RP2040)'
-sidebar_label: 'analog-scaling-fbd'
-description: 'Cómo cablear la lección analog-scaling-fbd en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado.'
+title: "Cableado: Escalado analógico en diagrama de bloques de función: una alarma de nivel alto en Raspberry Pi Pico (RP2040)"
+sidebar_label: "analog-scaling-fbd"
+description: "Cómo cablear la lección analog-scaling-fbd en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
 displayed_sidebar: docsSidebar
 ---

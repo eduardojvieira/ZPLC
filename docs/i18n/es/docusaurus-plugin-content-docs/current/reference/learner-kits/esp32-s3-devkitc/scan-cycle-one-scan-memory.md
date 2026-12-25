@@ -1,7 +1,7 @@
 ---
-title: 'Cableado: Ciclo de escaneo y memoria de un ciclo en ESP32-S3-DevKitC-1 (N8R8)'
-sidebar_label: 'scan-cycle-one-scan-memory'
-description: 'Cómo cablear la lección scan-cycle-one-scan-memory en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado.'
+title: "Cableado: Ciclo de escaneo y memoria de un ciclo en ESP32-S3-DevKitC-1 (N8R8)"
+sidebar_label: "scan-cycle-one-scan-memory"
+description: "Cómo cablear la lección scan-cycle-one-scan-memory en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
 displayed_sidebar: docsSidebar
 ---

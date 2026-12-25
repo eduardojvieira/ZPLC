@@ -1,7 +1,7 @@
 ---
-title: 'Cableado: Enclavamientos en diagrama de escalera: un motor con inversión de giro en ESP32-S3-DevKitC-1 (N8R8)'
-sidebar_label: 'interlock-reversing-ladder'
-description: 'Cómo cablear la lección interlock-reversing-ladder en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado.'
+title: "Cableado: Enclavamientos en diagrama de escalera: un motor con inversión de giro en ESP32-S3-DevKitC-1 (N8R8)"
+sidebar_label: "interlock-reversing-ladder"
+description: "Cómo cablear la lección interlock-reversing-ladder en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
 displayed_sidebar: docsSidebar
 ---

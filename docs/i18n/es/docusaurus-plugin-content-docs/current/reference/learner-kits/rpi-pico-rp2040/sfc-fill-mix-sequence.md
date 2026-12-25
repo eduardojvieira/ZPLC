@@ -1,7 +1,7 @@
 ---
-title: 'Cableado: Una secuencia en diagrama funcional secuencial: llenar y luego mezclar en Raspberry Pi Pico (RP2040)'
-sidebar_label: 'sfc-fill-mix-sequence'
-description: 'Cómo cablear la lección sfc-fill-mix-sequence en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado.'
+title: "Cableado: Una secuencia en diagrama funcional secuencial: llenar y luego mezclar en Raspberry Pi Pico (RP2040)"
+sidebar_label: "sfc-fill-mix-sequence"
+description: "Cómo cablear la lección sfc-fill-mix-sequence en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
 displayed_sidebar: docsSidebar
 ---

@@ -1,7 +1,7 @@
 ---
-title: 'Cableado: Retener una alarma: set y reset, y cuál tiene prioridad en ESP32-S3-DevKitC-1 (N8R8)'
-sidebar_label: 'set-reset-alarm-latch'
-description: 'Cómo cablear la lección set-reset-alarm-latch en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado.'
+title: "Cableado: Retener una alarma: set y reset, y cuál tiene prioridad en ESP32-S3-DevKitC-1 (N8R8)"
+sidebar_label: "set-reset-alarm-latch"
+description: "Cómo cablear la lección set-reset-alarm-latch en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
 displayed_sidebar: docsSidebar
 ---

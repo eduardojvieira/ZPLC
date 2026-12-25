@@ -1,7 +1,7 @@
 ---
-title: 'Cableado: Lista de instrucciones: el resultado actual en un mando a dos manos en ESP32-S3-DevKitC-1 (N8R8)'
-sidebar_label: 'boolean-logic-two-hand-guard-il'
-description: 'Cómo cablear la lección boolean-logic-two-hand-guard-il en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado.'
+title: "Cableado: Lista de instrucciones: el resultado actual en un mando a dos manos en ESP32-S3-DevKitC-1 (N8R8)"
+sidebar_label: "boolean-logic-two-hand-guard-il"
+description: "Cómo cablear la lección boolean-logic-two-hand-guard-il en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
 displayed_sidebar: docsSidebar
 ---

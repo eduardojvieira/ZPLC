@@ -1,7 +1,7 @@
 ---
-title: 'Cableado: Escriba un parpadeador en texto estructurado en Raspberry Pi Pico (RP2040)'
-sidebar_label: 'blink-structured-text'
-description: 'Cómo cablear la lección blink-structured-text en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado.'
+title: "Cableado: Escriba un parpadeador en texto estructurado en Raspberry Pi Pico (RP2040)"
+sidebar_label: "blink-structured-text"
+description: "Cómo cablear la lección blink-structured-text en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
 displayed_sidebar: docsSidebar
 ---

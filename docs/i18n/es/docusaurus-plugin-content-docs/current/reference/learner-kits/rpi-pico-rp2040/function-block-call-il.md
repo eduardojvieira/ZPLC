@@ -1,7 +1,7 @@
 ---
-title: 'Cableado: Lista de instrucciones: llamar a un bloque de función y leer sus salidas en Raspberry Pi Pico (RP2040)'
-sidebar_label: 'function-block-call-il'
-description: 'Cómo cablear la lección function-block-call-il en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado.'
+title: "Cableado: Lista de instrucciones: llamar a un bloque de función y leer sus salidas en Raspberry Pi Pico (RP2040)"
+sidebar_label: "function-block-call-il"
+description: "Cómo cablear la lección function-block-call-il en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
 displayed_sidebar: docsSidebar
 ---

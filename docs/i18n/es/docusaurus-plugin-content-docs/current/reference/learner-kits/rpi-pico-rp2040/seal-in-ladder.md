@@ -1,7 +1,7 @@
 ---
-title: 'Cableado: Autorretención en diagrama de escalera: un motor que se mantiene encendido en Raspberry Pi Pico (RP2040)'
-sidebar_label: 'seal-in-ladder'
-description: 'Cómo cablear la lección seal-in-ladder en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado.'
+title: "Cableado: Autorretención en diagrama de escalera: un motor que se mantiene encendido en Raspberry Pi Pico (RP2040)"
+sidebar_label: "seal-in-ladder"
+description: "Cómo cablear la lección seal-in-ladder en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
 displayed_sidebar: docsSidebar
 ---

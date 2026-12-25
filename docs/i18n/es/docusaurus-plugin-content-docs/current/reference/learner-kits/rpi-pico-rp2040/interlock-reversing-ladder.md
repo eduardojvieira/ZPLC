@@ -1,7 +1,7 @@
 ---
-title: 'Cableado: Enclavamientos en diagrama de escalera: un motor con inversión de giro en Raspberry Pi Pico (RP2040)'
-sidebar_label: 'interlock-reversing-ladder'
-description: 'Cómo cablear la lección interlock-reversing-ladder en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado.'
+title: "Cableado: Enclavamientos en diagrama de escalera: un motor con inversión de giro en Raspberry Pi Pico (RP2040)"
+sidebar_label: "interlock-reversing-ladder"
+description: "Cómo cablear la lección interlock-reversing-ladder en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
 displayed_sidebar: docsSidebar
 ---

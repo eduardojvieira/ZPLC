@@ -1,7 +1,7 @@
 ---
-title: 'Cableado: Temporizadores: una luz con retardo a la desconexión y un filtro con retardo a la conexión en Raspberry Pi Pico (RP2040)'
-sidebar_label: 'timers-on-delay-off-delay'
-description: 'Cómo cablear la lección timers-on-delay-off-delay en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado.'
+title: "Cableado: Temporizadores: una luz con retardo a la desconexión y un filtro con retardo a la conexión en Raspberry Pi Pico (RP2040)"
+sidebar_label: "timers-on-delay-off-delay"
+description: "Cómo cablear la lección timers-on-delay-off-delay en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
 displayed_sidebar: docsSidebar
 ---

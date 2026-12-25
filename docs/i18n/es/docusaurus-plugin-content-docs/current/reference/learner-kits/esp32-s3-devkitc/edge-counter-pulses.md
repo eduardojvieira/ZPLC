@@ -1,7 +1,7 @@
 ---
-title: 'Cableado: Flancos y contador de pulsos en ESP32-S3-DevKitC-1 (N8R8)'
-sidebar_label: 'edge-counter-pulses'
-description: 'Cómo cablear la lección edge-counter-pulses en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado.'
+title: "Cableado: Flancos y contador de pulsos en ESP32-S3-DevKitC-1 (N8R8)"
+sidebar_label: "edge-counter-pulses"
+description: "Cómo cablear la lección edge-counter-pulses en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
 displayed_sidebar: docsSidebar
 ---

@@ -1,7 +1,7 @@
 ---
-title: 'Cableado: Estructuras y arreglos: un panel de tres llamadas en ESP32-S3-DevKitC-1 (N8R8)'
-sidebar_label: 'structures-arrays-call-panel'
-description: 'Cómo cablear la lección structures-arrays-call-panel en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado.'
+title: "Cableado: Estructuras y arreglos: un panel de tres llamadas en ESP32-S3-DevKitC-1 (N8R8)"
+sidebar_label: "structures-arrays-call-panel"
+description: "Cómo cablear la lección structures-arrays-call-panel en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
 displayed_sidebar: docsSidebar
 ---

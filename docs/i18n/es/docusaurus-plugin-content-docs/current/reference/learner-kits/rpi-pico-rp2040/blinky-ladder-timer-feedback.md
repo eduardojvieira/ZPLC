@@ -1,7 +1,7 @@
 ---
-title: 'Cableado: Oscilador TON y realimentación de salida en Raspberry Pi Pico (RP2040)'
-sidebar_label: 'blinky-ladder-timer-feedback'
-description: 'Cómo cablear la lección blinky-ladder-timer-feedback en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado.'
+title: "Cableado: Oscilador TON y realimentación de salida en Raspberry Pi Pico (RP2040)"
+sidebar_label: "blinky-ladder-timer-feedback"
+description: "Cómo cablear la lección blinky-ladder-timer-feedback en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
 displayed_sidebar: docsSidebar
 ---

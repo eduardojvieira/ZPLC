@@ -1,7 +1,7 @@
 ---
-title: 'Cableado: Lista de instrucciones: llamar a un temporizador de retardo a la desconexión y a la conexión en Raspberry Pi Pico (RP2040)'
-sidebar_label: 'timers-on-delay-off-delay-il'
-description: 'Cómo cablear la lección timers-on-delay-off-delay-il en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado.'
+title: "Cableado: Lista de instrucciones: llamar a un temporizador de retardo a la desconexión y a la conexión en Raspberry Pi Pico (RP2040)"
+sidebar_label: "timers-on-delay-off-delay-il"
+description: "Cómo cablear la lección timers-on-delay-off-delay-il en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
 displayed_sidebar: docsSidebar
 ---

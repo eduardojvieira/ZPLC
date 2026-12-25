@@ -1,7 +1,7 @@
 ---
-title: 'Cableado: Lista de instrucciones: aritmética, comparación y un salto en un flanco ascendente en Raspberry Pi Pico (RP2040)'
-sidebar_label: 'types-arithmetic-comparison-il'
-description: 'Cómo cablear la lección types-arithmetic-comparison-il en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado.'
+title: "Cableado: Lista de instrucciones: aritmética, comparación y un salto en un flanco ascendente en Raspberry Pi Pico (RP2040)"
+sidebar_label: "types-arithmetic-comparison-il"
+description: "Cómo cablear la lección types-arithmetic-comparison-il en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
 displayed_sidebar: docsSidebar
 ---

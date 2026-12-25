@@ -1,7 +1,7 @@
 ---
-title: 'Cableado: Arranque y parada seguros en Raspberry Pi Pico (RP2040)'
-sidebar_label: 'motor-start-stop-safe'
-description: 'Cómo cablear la lección motor-start-stop-safe en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado.'
+title: "Cableado: Arranque y parada seguros en Raspberry Pi Pico (RP2040)"
+sidebar_label: "motor-start-stop-safe"
+description: "Cómo cablear la lección motor-start-stop-safe en la Raspberry Pi Pico (RP2040), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
 displayed_sidebar: docsSidebar
 ---

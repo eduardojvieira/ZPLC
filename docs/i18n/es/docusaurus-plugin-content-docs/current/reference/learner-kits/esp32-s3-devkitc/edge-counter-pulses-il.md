@@ -1,7 +1,7 @@
 ---
-title: 'Cableado: Lista de instrucciones: contar pulsos con un CTU en ESP32-S3-DevKitC-1 (N8R8)'
-sidebar_label: 'edge-counter-pulses-il'
-description: 'Cómo cablear la lección edge-counter-pulses-il en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado.'
+title: "Cableado: Lista de instrucciones: contar pulsos con un CTU en ESP32-S3-DevKitC-1 (N8R8)"
+sidebar_label: "edge-counter-pulses-il"
+description: "Cómo cablear la lección edge-counter-pulses-il en la ESP32-S3-DevKitC-1 (N8R8), generado a partir de su archivo de cableado."
 tags: [learn, hardware, generated]
 displayed_sidebar: docsSidebar
 ---
