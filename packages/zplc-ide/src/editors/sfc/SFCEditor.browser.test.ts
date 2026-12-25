@@ -298,6 +298,68 @@ describe('the Sequential function chart editor publishes its selection (SHL-009)
   });
 });
 
+describe('a panel that takes room from the chart (SU-27)', () => {
+  const STATION = readFileSync(
+    join(import.meta.dir, '..', '..', '..', 'projects', 'sfc_packing_station', 'src', 'Station.sfc.json'),
+    'utf8',
+  );
+  const stepId = (name: string) => (JSON.parse(STATION) as Chart).steps.find((step) => step.name === name)!.id;
+  /** The zoom of the canvas, and whether the whole box of the step is in it, with nothing over its corners. */
+  const seen = (app: BrowserApp, id: string) =>
+    app.eval<{ zoom: number; whole: boolean }>(
+      `(() => { const node = document.querySelector('.react-flow__node[data-id="${id}"]'); const box = node.getBoundingClientRect(); ` +
+        `const canvas = document.querySelector('.react-flow').getBoundingClientRect(); ` +
+        `return { zoom: box.width / node.offsetWidth, whole: box.left >= canvas.left && box.right <= canvas.right && ` +
+        `box.top >= canvas.top && box.bottom <= canvas.bottom }; })()`,
+    );
+  const open = async (width: number, id: string, console = false) => {
+    const app = await browserApp();
+    await app.cdp.command('Emulation.setDeviceMetricsOverride', { width, height: 768, deviceScaleFactor: 1, mobile: false });
+    await app.open({ name: 'Station.sfc.json', language: 'SFC', content: STATION });
+    await app.click(`.react-flow__node[data-id="${id}"]`);
+    if (console)
+      await app.eval(`import('/src/store/useIDEStore.ts').then(({ useIDEStore }) => useIDEStore.setState({ isConsoleCollapsed: false }))`);
+    await Bun.sleep(400);
+    return app;
+  };
+
+  for (const width of [1366, 1024])
+    for (const view of ['element', 'variables'])
+      test(`${width}x768: opening the pane of the ${view} keeps the zoom, and the chosen step in view at a size that is read`, async () => {
+        const run = stepId('RUN');
+        const app = await open(width, run);
+        const before = await seen(app, run);
+        expect(before.whole).toBe(true);
+        await app.click(`[data-declare-view="${view}"]`);
+        await Bun.sleep(600);
+        const after = await seen(app, run);
+        expect(after).toEqual({ zoom: before.zoom, whole: true });
+        // the smallest zoom at which a diagram is opened: its texts are still read
+        expect(after.zoom).toBeGreaterThanOrEqual(0.749);
+      });
+
+  test('1024x768 with the lower panel open too: the chosen step is still in view', async () => {
+    const run = stepId('RUN');
+    const app = await open(1024, run, true);
+    await app.click('[data-declare-view="element"]');
+    await Bun.sleep(600);
+    expect((await seen(app, run)).whole).toBe(true);
+  });
+
+  test('a step that the person had moved out of view is not brought back by a panel', async () => {
+    const idle = stepId('IDLE');
+    const app = await open(1366, idle);
+    const from = await app.eval<{ x: number; y: number }>(
+      `(() => { const r = document.querySelector('.react-flow').getBoundingClientRect(); return { x: r.right - 260, y: r.bottom - 40 }; })()`,
+    );
+    await app.drag(from, { x: from.x, y: from.y - 420 });
+    expect((await seen(app, idle)).whole).toBe(false);
+    await app.click('[data-declare-view="variables"]');
+    await Bun.sleep(600);
+    expect((await seen(app, idle)).whole).toBe(false);
+  });
+});
+
 describe('what the chart refuses or does otherwise is on the screen (SU-18)', () => {
   const shownText =
     `(() => { const box = document.querySelector('[data-editor-refused], [data-editor-notice]'); ` +

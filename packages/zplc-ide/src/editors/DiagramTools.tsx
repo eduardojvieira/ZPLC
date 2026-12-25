@@ -32,6 +32,16 @@ export function DiagramTools({ readOnly, nodeColor, actions = false }: DiagramTo
     void setViewport(openingViewport(getNodesBounds(nodes), width, height, options)).then(() => asked && bringIntoView(asked.id));
   }, [bringIntoView, getNodes, getNodesBounds, height, measured, options, setViewport, width]);
 
+  // a panel that opens takes room from the canvas: the element it is about stays in view, at the zoom the person has
+  const size = useRef({ width, height });
+  useEffect(() => {
+    const before = size.current;
+    size.current = { width, height };
+    if (!opened.current || (before.width === width && before.height === height)) return;
+    const [chosen, ...others] = getNodes().filter((node) => node.selected);
+    if (chosen && others.length === 0) bringIntoView(chosen.id, before);
+  }, [bringIntoView, getNodes, height, width]);
+
   return (
     <>
       <Controls className={PANEL} showZoom showFitView showInteractive={!readOnly} fitViewOptions={options} />
