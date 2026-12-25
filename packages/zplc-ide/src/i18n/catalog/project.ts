@@ -13,7 +13,7 @@ export const projectEn = {
   'project.new.create': 'Create project',
   // ProjectSettings.tsx
   'project.noProjectConfigurationLoaded': 'No project configuration loaded',
-  'project.configureHardwareTargetI': 'Configure hardware target, I/O mapping, and runtime behavior',
+  'project.configureHardwareTargetI': 'Configure the target board, I/O mapping, and runtime behavior',
   'project.saveChangesToZplc': 'Save changes to zplc.json',
   'project.saveConfig': 'Save config',
   'project.projectMetadata': 'Project metadata',

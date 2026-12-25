@@ -21,7 +21,7 @@ export function useDeclaredInputs(adapter: IDebugAdapter | null | undefined) {
     async (input: DeclaredInput, value: boolean | number) => {
       const currentAdapter = adapterRef.current;
       if (!currentAdapter || !currentAdapter.connected) throw new Error('Connect the simulator before setting an input.');
-      if (currentAdapter.type === 'serial') throw new Error('Inputs can be set in simulation only. Use Force for hardware.');
+      if (currentAdapter.type === 'serial') throw new Error('Inputs can be set in simulation only. Use Force for a board.');
       if (forcesUnconfirmed) throw new Error('Force state unconfirmed. Reconnect and verify before operating.');
       // A bit of a shared byte is set by writing the byte as it is now with that bit changed.
       const current = input.bitOffset !== undefined ? (await currentAdapter.peek(input.address, 1))[0] : undefined;

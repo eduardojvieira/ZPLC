@@ -20,7 +20,7 @@ export const WASM_PROFILE_ID = 'wasm-browser';
 /** Where the RETAIN records of the runtime go: the open project's folder, or the memory of the page. */
 export type WasmRetainStorage = 'project' | 'memory';
 
-const NATIVE_ACTION = 'Use the native simulation of the desktop app, or a hardware session.';
+const NATIVE_ACTION = 'Use the native simulation of the desktop app, or a board.';
 
 export function wasmCapabilityProfile(storage: WasmRetainStorage = 'project'): NativeCapabilityProfile {
   return {
@@ -37,7 +37,7 @@ export function wasmCapabilityProfile(storage: WasmRetainStorage = 'project'): N
         reason:
           'Cyclic tasks run on the scheduler core of the firmware, but the browser releases them from its own timers; event and ' +
           'interrupt tasks do not exist in simulation.',
-        recommended_action: 'Confirm task timing and deadline behaviour on hardware.',
+        recommended_action: 'Confirm task timing and deadline behaviour on a board.',
       },
       {
         name: 'timing',
@@ -46,7 +46,7 @@ export function wasmCapabilityProfile(storage: WasmRetainStorage = 'project'): N
           'The scan period follows the browser clock and its timers, which are throttled in a background tab and have no real-time ' +
           'guarantee: a scan can run late and a deadline miss reports the browser, not the target. What is deterministic is the result ' +
           'of each scan, not when it happens.',
-        recommended_action: 'Use a scenario with a virtual clock in the native simulation for timing, or hardware.',
+        recommended_action: 'Use a scenario with a virtual clock in the native simulation for timing, or a board.',
       },
       storage === 'project'
         ? {
@@ -56,7 +56,7 @@ export function wasmCapabilityProfile(storage: WasmRetainStorage = 'project'): N
               'RETAIN follows the same rules as the firmware (checksum, layout, program identity, two alternating records), and the ' +
               'records are written to the build folder of the open project after the scan that saves them: closing the page between ' +
               'the save and the write can lose that one record, and the previous one stays valid.',
-            recommended_action: 'Confirm power-cycle behaviour of retained values on hardware.',
+            recommended_action: 'Confirm power-cycle behaviour of retained values on a board.',
           }
         : {
             name: 'retentive-memory',
@@ -88,13 +88,13 @@ export function wasmCapabilityProfile(storage: WasmRetainStorage = 'project'): N
         name: 'serial',
         status: 'unavailable',
         reason: 'The WebAssembly runtime has no serial port and does not speak the device link: it is a simulation, not a controller.',
-        recommended_action: 'Connect a controller in Hardware mode.',
+        recommended_action: 'Connect a board in board mode.',
       },
       {
         name: 'physical-io',
         status: 'unavailable',
         reason: 'There are no pins: inputs and outputs are the process image that ZPLC reads and writes.',
-        recommended_action: 'Wire the project to a board in a hardware session.',
+        recommended_action: 'Run the project on a board that is wired.',
       },
     ],
   };
