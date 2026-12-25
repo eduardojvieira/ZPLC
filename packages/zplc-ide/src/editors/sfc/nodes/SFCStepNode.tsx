@@ -268,12 +268,12 @@ const SFCStepNode = memo(({ id, data, selected }: NodeProps) => {
         className="!h-3 !w-3 !-bottom-1.5 !border-2 !border-[var(--color-accent-blue)] !bg-[var(--color-accent-blue)] transition-colors"
       />
 
-      {/* Comment (if present and not debugging) */}
+      {/* Comment (if present and not debugging): beside the line that leaves the step, not over it */}
       {comment && !debugActive && (
         <div
           className={
-            'zplc-cut zplc-cut-note line-clamp-1 absolute top-full left-1/2 mt-1 w-[120px] -translate-x-1/2 px-1 italic ' +
-            'text-[length:var(--font-size-caption)] text-[var(--text-tertiary)] text-center'
+            'zplc-cut zplc-cut-note line-clamp-1 absolute top-full left-1/2 ml-1 mt-1 w-[120px] px-1 text-left italic ' +
+            'text-[length:var(--font-size-caption)] text-[var(--text-tertiary)]'
           }
         >
           {comment}
