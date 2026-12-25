@@ -18,19 +18,22 @@ export function GuideStages({
   stages,
   reflectOpen,
   fault,
+  start = 0,
   onStage,
 }: {
   stages: readonly Stage[];
   reflectOpen: boolean;
   fault?: string;
-  /** Told the key of the stage the learner opens, for a question to the Assistant (AIX-002). */
-  onStage?: (key: string | undefined) => void;
+  /** The stage to open at. */
+  start?: number;
+  /** Told the stage the learner opens. */
+  onStage?: (index: number) => void;
 }) {
   const { t } = useT();
-  const [at, setAtIndex] = useState(0);
+  const [at, setAtIndex] = useState(start);
   const setAt = (index: number) => {
     setAtIndex(index);
-    onStage?.(stages[index]?.key);
+    onStage?.(index);
   };
   const reflectAt = stages.findIndex((candidate) => candidate.key === 'reflect');
   const editAt = stages.findIndex((candidate) => candidate.key === 'edit');
