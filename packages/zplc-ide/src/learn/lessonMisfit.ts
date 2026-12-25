@@ -33,12 +33,14 @@ const unique = (names: readonly string[]): string[] => [...new Set(names)].slice
 
 export function findMisfit(scenario: NamedScenario, { debugMap, scene, map }: Project): LessonMisfit | undefined {
   const inputs = (scenario.events ?? []).flatMap(({ set }) => Object.keys(set ?? {}));
-  const read = (scenario.expectations ?? []).flatMap(({ condition, until }) => [
-    ...Object.keys(condition ?? {}),
-    ...Object.keys(until ?? {}),
-  ]);
-  const facts = read.filter((name) => name.startsWith('fact:')).map((name) => name.split(':').slice(1));
-  const outputs = read.filter((name) => !name.startsWith('fact:'));
+  const isFact = (name: string) => name.startsWith('fact:');
+  const expectations = scenario.expectations ?? [];
+  const read = expectations.flatMap(({ condition }) => Object.keys(condition ?? {}));
+  const ends = expectations.flatMap(({ until }) => Object.keys(until ?? {}));
+  const facts = [...read, ...ends].filter(isFact).map((name) => name.split(':').slice(1));
+  const outputs = read.filter((name) => !isFact(name));
+  // the end of an UNTIL is an input: the engine reads it there
+  inputs.push(...ends.filter((name) => !isFact(name)));
   const operated = (scenario.scene?.script ?? []).flatMap(({ operate }) => (operate ? [operate.signal] : []));
   const mapped = Object.entries(map?.signals ?? {});
 

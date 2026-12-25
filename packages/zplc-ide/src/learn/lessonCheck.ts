@@ -316,8 +316,11 @@ function runLesson(root: string, lesson: LessonIndexEntry, bytes: Uint8Array, op
     : runPlantLesson(root, lesson, bytes, options);
 }
 
+/** The codes of a scenario that the engine refused to bind to the project: only then a name can be the cause. */
+const NOT_BOUND = new Set(['SCENE_BINDING_INVALID', 'SCENE_FACT_UNKNOWN', 'TEST_SCENARIO_INVALID']);
+
 /** What the lesson looks for by its name in the project of `root` and does not find; nothing when the cause is another. */
-async function misfitOf(root: string, canonical: string): Promise<{ misfit?: LessonMisfit }> {
+export async function misfitOf(root: string, canonical: string): Promise<{ misfit?: LessonMisfit }> {
   const scenario = JSON.parse(canonical) as NamedScenario & { scene?: { file: string; map: string } };
   const loaded = await readWorkspace(root);
   if (!loaded.ok) return {};
@@ -345,8 +348,11 @@ export async function lessonCheck(root: string, lessonId: string, options: Lesso
   const parsed = parseScenarioFile(JSON.parse(lesson.scenario.canonical) as unknown);
   if (!parsed.scenario) return { ok: false, reason: 'index-tampered' };
   const lessonRun = await runLesson(root, lesson, bytes, options);
-  if (!lessonRun.finished)
-    return { ok: false, reason: 'not-graded', evidence: lessonRun.evidence, ...(await misfitOf(root, lesson.scenario.canonical)) };
+  if (!lessonRun.finished) {
+    const refused = lessonRun.evidence.diagnostics.some(({ code }) => NOT_BOUND.has(code));
+    const misfit = refused ? await misfitOf(root, lesson.scenario.canonical) : {};
+    return { ok: false, reason: 'not-graded', evidence: lessonRun.evidence, ...misfit };
+  }
   const { trace, assertions } = lessonRun;
   if (assertions.length !== lesson.scenario.assertions) return { ok: false, reason: 'not-graded', evidence: lessonRun.evidence };
   const runtimeVersion = options.runtimeVersion ?? (await nativeRuntimeVersion(process.env));

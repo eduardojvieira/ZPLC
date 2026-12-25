@@ -119,6 +119,13 @@ describe('a scene lesson is graded by the lesson check (GDE-004)', () => {
         expect(codes(await grade('first_blink', 'first-blink-simulation', { timeoutMs: 0 }))).toEqual(['TEST_TIMEOUT']);
       }
       expect(codes(await grade('plant_belt_to_sensor', LESSON, { signal: AbortSignal.abort() }))).toEqual(['TEST_CANCELLED']);
+      // a run that was stopped names nobody, though the program has not what the lesson looks for
+      const emptied = replace(/PROGRAM (\w+)/, 'PROGRAM $1x', ['src/FirstBlink.st']);
+      for (const options of [{ timeoutMs: 0 }, { signal: AbortSignal.abort() }]) {
+        const stopped = await grade('first_blink', 'first-blink-simulation', options, emptied);
+        expect(stopped.ok ? 'graded' : stopped.misfit).toBeUndefined();
+      }
+      expect(await grade('first_blink', 'first-blink-simulation', {}, emptied)).toMatchObject({ misfit: { kind: 'program' } });
     },
     120_000,
   );
