@@ -389,6 +389,30 @@ describe('what was said to one provider is not sent to another (AI-18)', () => {
     expect(sent[1]!.history).toBeUndefined();
   });
 
+  it('AI-18 a request says for which provider it was prepared, and its refusal says what to do', async () => {
+    provider = { ...LOCAL, endpoint: 'http://localhost:11434/' };
+    const view = await render();
+    await view.ask('question 1');
+    expect(sent[0]!.preparedFor).toBe('http://localhost:11434');
+    answers.push({ ok: false, code: 'AI_CONTEXT_REJECTED', detail: 'provider-changed' });
+    await view.user.click(view.send());
+    expect(await view.findByText(dom.t('assistant.error.providerChanged'))).toBeTruthy();
+    expect(sent[1]!.preparedFor).toBe('http://localhost:11434');
+  });
+
+  it('AI-18 nothing is sent when the provider cannot be read', async () => {
+    const view = await render();
+    await view.user.type(view.prompt(), 'question 1');
+    await dom.waitFor(() => expect((view.send() as HTMLButtonElement).disabled).toBe(false));
+    const api = (window as unknown as { electronAPI: { aiProvider: Record<string, unknown> } }).electronAPI.aiProvider;
+    api.getConfig = async () => {
+      throw new Error('down');
+    };
+    await view.user.click(view.send());
+    await dom.waitFor(() => expect(view.queryByRole('button', { name: dom.t('console.cancelRequest') }) === null).toBe(true));
+    expect(sent).toEqual([]);
+  });
+
   it('AI-18 the provider is read for each request: a change that this window did not hear of counts too', async () => {
     provider = LOCAL;
     const view = await render();

@@ -93,6 +93,47 @@ describe('Assistant provider settings (SHL-011) in a DOM', () => {
   });
 });
 
+// AI-17: a key is only for the provider it was stored for; the main process removes it when another address is saved.
+describe('the key of a provider and another address (AI-17)', () => {
+  for (const locale of ['en', 'es'] as const)
+    it(`AI-17 says it before the address is saved, stores no key for the address of before, and asks for the new one after (${locale})`, async () => {
+      const t = dom.tFor(locale);
+      const saved: unknown[] = [];
+      const stored: string[] = [];
+      let endpoint = 'https://example.test/v1';
+      bridge({
+        saveConfig: ((config: { endpoint: string }) => {
+          saved.push(config);
+          endpoint = config.endpoint;
+          return Promise.resolve({ ok: true, keyRemoved: true });
+        }) as never,
+        storeKey: (key) => (stored.push(key), ok),
+        clearKey: () => ok,
+      });
+      const api = (window as unknown as { electronAPI: { aiProvider: Record<string, unknown> } }).electronAPI.aiProvider;
+      api.getConfig = async () => ({ enabled: true, endpoint, model: 'm1' });
+      const view = dom.render(<AssistantSettings />, { locale });
+      const address = () => view.getByLabelText(t('console.endpoint')) as HTMLInputElement;
+      const storeKey = () => view.getByRole('button', { name: t('console.storeKey') }) as HTMLButtonElement;
+      const warned = () => view.queryByText(t('assistant.keyOfAnother', { origin: 'https://example.test' })) !== null;
+      await dom.waitFor(() => expect(address().value).toBe('https://example.test/v1'));
+      await view.user.type(view.getByLabelText(t('console.apiKey')), 'invented');
+      expect([warned(), storeKey().disabled]).toEqual([false, false]);
+      // another path is the same provider
+      await view.user.type(address(), '/beta');
+      expect([warned(), storeKey().disabled]).toEqual([false, false]);
+      await view.user.clear(address());
+      await view.user.type(address(), 'https://other.test');
+      expect([warned(), storeKey().disabled]).toEqual([true, true]);
+      await view.user.click(view.getByRole('button', { name: t('configEditor.save') }));
+      await view.findByText(t('assistant.configSavedKeyRemoved', { origin: 'https://example.test' }));
+      expect(saved).toHaveLength(1);
+      expect([warned(), storeKey().disabled]).toEqual([false, false]);
+      await view.user.click(storeKey());
+      await dom.waitFor(() => expect(stored).toEqual(['invented']));
+    });
+});
+
 // AIX-006, AI-17: the connection test says plainly what is wrong and what to do; the form shows examples of what to type.
 describe('the connection test and the examples (AIX-006)', () => {
   const unused = { saveConfig: () => ok, storeKey: () => ok, clearKey: () => ok };
