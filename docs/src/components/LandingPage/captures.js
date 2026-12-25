@@ -43,8 +43,8 @@ export function useRun() {
 }
 
 /**
- * Asks for the picture of the look, which the theme has already written on the page, before the style sheet and the scripts arrive. Not
- * with a high priority: it would then delay the style sheet and the fonts, and the simulated phone of Lighthouse paints it 0.9 s later.
+ * Asks for the picture of the look, which the theme has already written on the page, before the style sheet and the scripts arrive. It
+ * asks with the usual priority: on a slow line a high one painted the picture no sooner.
  */
 const ASK_FIRST =
   "(function(s){var l=document.createElement('link');l.rel='preload';l.as='image';" +
