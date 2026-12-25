@@ -84,6 +84,22 @@ Everything below is host, simulator and build-level evidence. No board has been 
 
 On the firmware a periodic save runs on its own work queue, outside the scan, and holds the memory lock only for the copy of the region, never during the write to storage. On the host it runs in the main loop between two scans. A power cut between two saves loses the changes since the last record, which is why the interval exists; the flash budget below bounds it from the other side.
 
+### How much a power cut can lose
+
+On a board the firmware looks once per interval, counted from the load of the program, and it skips the save when the last record is younger than one interval. So the loss depends on what happened before the cut:
+
+- A program that has run without a stop loses the changes of up to about one interval.
+- After a `STOP` and a start of the same program, the loss can reach about **two intervals**. The stop stored a record between two looks, so the next look finds it too recent and leaves the save to the one after.
+
+| Board                                                                        | Interval | The most after a stop and a start, about |
+| ---------------------------------------------------------------------------- | -------- | ---------------------------------------- |
+| ESP32-S3-DevKitC-1, Arduino GIGA R1, Arduino Opta WiFi, STM32F746G Discovery | 60 s     | 2 minutes                                |
+| Raspberry Pi Pico, Waveshare RP2040-Zero                                     | 300 s    | 10 minutes                               |
+| STM32 Nucleo-H743ZI                                                          | 600 s    | 20 minutes                               |
+| A board that sets no interval of its own                                     | 3600 s   | 2 hours                                  |
+
+A look that finds the runtime busy with a command, such as a load or a stop, and a save that fails, leave the save to the next look, which adds one interval more. The host runtime looks between two scans, so it loses up to about one interval. This was read in the code. In one walk of the firmware on `native_sim`, with an interval of 60 s, the store came 2 minutes after a stop and a start. No board was measured.
+
 ### The record
 
 Two records alternate, so a power cut during a save never destroys the last good one. A save writes the older slot with a sequence number one above the newest. Each record is cut into chunks of at most `CONFIG_ZPLC_RETAIN_CHUNK_SIZE` bytes (1024 by default), stored under the keys `retain_a0`, `retain_a1`, ... and `retain_b0`, ..., because a storage entry can be smaller than the region.
@@ -197,4 +213,4 @@ The settings file system now mounts on every board that builds it, and formats `
 - **ZMS:** the Nucleo-H743ZI keeps its records in ZMS, which `hal_persist_keys` runs on `native_sim`; no board has run it. Its profile saves the `RETAIN` region at most every 600 s, because its flash is rated for 10,000 erase cycles.
 - A rebuild of the program, even one that only moves code, changes its identity and discards the retained values.
 - The single-task firmware mode (scheduler disabled) does not persist `RETAIN`.
-- Do not rely on `RETAIN` for recovery-critical state until the hardware records of the exact profile exist: a power cut at the wrong time loses the values since the last save.
+- Do not rely on `RETAIN` for recovery-critical state until the hardware records of the exact profile exist: a power cut at the wrong time loses the values since the last save, [up to about two intervals of them](#how-much-a-power-cut-can-lose).

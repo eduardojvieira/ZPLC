@@ -7,7 +7,47 @@ The run sheet for the HIL evidence of plant I/O mode on the two learner boards (
 ESP32-S3-DevKitC-1 and the Raspberry Pi Pico. Until these runs exist, no board has hardware evidence for plant I/O
 mode (P6), and `plant-io-qualification.json` offers no scene.
 
-Who does what. The owner, a person, types every command at the bench, in the tmux session `bench`
+## Your safety first
+
+- **Connect nothing dangerous to an output**: only the three LEDs, each with its resistor. No relay, motor, lamp, valve or mains. The
+  steps turn outputs on on purpose, and some of them leave an output on with the cable out.
+- **Know how to take the power away before you give it.** Each board has **two** sources, and one alone keeps it running: the **UART** and
+  the **USB** cable of the DevKitC-1; the **5 V supply** and the **USB** cable of the Pico. Keep both within reach.
+- **Change no wire with the power on.** Take both sources away first.
+
+**If an output stays on when it should be off:**
+
+1. **If ZPLC is closed, or a script is running** (the echo runs, S3), go straight to 2. Otherwise press **Stop** in ZPLC, or
+   **Stop feeding the board** in Plant I/O mode. The LEDs must go off.
+2. If they do not go off in 2 s, or ZPLC says **Not connected** or that something **was not confirmed**: take **both** power sources away. Do
+   not wait for the 30 s of ZPLC.
+3. Write down the step, which LED it was, and what the status bar and the notice said. Do not repeat the step.
+4. Give the power back. The board restores its program **stopped**: the LEDs must stay off. If one comes on, take the power away and end
+   the session: that is the finding.
+
+## If there is little time
+
+Do the steps marked **must**, one board from start to end, and then the other one. They go one after the other: each one begins where the
+**must** before it ends, also when you leave the **can** steps out. For a step that you leave out write "not done". The hardware evidence of the
+plant mode needs the echo run of 20 ms and the eleven steps of the mode; the other **must** steps are there to know that the board is safe to use.
+
+| Part, for one board                               | What it is for     | Must               | Can                   | Must, estimated | All, estimated                            |
+| ------------------------------------------------- | ------------------ | ------------------ | --------------------- | --------------- | ----------------------------------------- |
+| Prepare, build and wire (once for both)           | all                | all                |                       | 30 min          | 30 min                                    |
+| Flash, deploy the echo program and the three runs | the evidence       | the run of 20 ms   | the runs of 10 and 50 | 15 min          | 25 min                                    |
+| The mode                                          | the evidence       | 1 to 11            |                       | 35 min          | 35 min                                    |
+| Leaving a board, forces and faults                | to know it is safe | B1, B2, B4, B5, B7 | B3, B6, B8            | 20 min          | 30 min                                    |
+| The retained values                               | to know it is safe | R1, R2, R4         | R3                    | 10 min          | 12 min                                    |
+| What only a board can settle                      | to know it is safe | S1, S2, S3         | S4, S5, S6            | 30 min          | 55 min, and 45 min more for S6 (the GIGA) |
+
+With the must steps: **2 h 20 min for one board and 4 h 10 min for both**. The evidence alone, for one board: **1 h 20 min**. With everything but S6: **5 h 45 min for both**.
+**It is an estimate, not a measurement of a person.** On the simulator a script made the must steps, one after the other, in 7 minutes, and S3 in 2, the two
+firmwares took less than 2 minutes to build, and `bun run setup` 11 s with everything already downloaded. The rest is a guess: about four times
+that for a person who reads, writes and looks at LEDs, plus the wiring, the cables, and the waits of S1.
+
+## Who does what
+
+The owner, a person, types every command at the bench, in the tmux session `bench`
 (`tmux attach -t bench`): building firmware, flashing, deploying, running the bench scripts and making the hardware
 record. The owner, 2026-11-25: "Banco HIL: escribo yo, con tmux attach -t bench. Vos preparás la sesión y no tipeás
 respuestas ni iniciás un flasheo: el registro de hardware lo hace una persona (regla 8)." This is AGENTS.md rule 8
@@ -27,8 +67,8 @@ tools/hil/bench-session.sh
 
 It creates a detached tmux session `bench` with the windows `esp32s3`, `pico`, `zplc` and `record`, and types nothing in them
 (`--print` shows the tmux commands and runs nothing). Every window is **bash**, also when your login shell is fish, and starts in the
-checkout with `REPO`, `BENCH`, `EV`, `TMPDIR` and the environment of the firmware already set. If a session `bench` exists, it says so
-and changes nothing.
+checkout, with `REPO`, `BENCH`, `EV`, `TMPDIR` and the environment of the firmware already set. If a session `bench` exists, it says so
+and changes nothing. `esp32s3` and `pico` are for the commands of each board, `zplc` for ZPLC, and `record` for the table that you fill in.
 
 **[person]** Go in with `tmux attach -t bench`. `Ctrl+B` and then `N` goes to the next window.
 
@@ -76,6 +116,15 @@ bun packages/zplc-ide/src/cli/index.ts compile "$BENCH/echo.st" --output "$BENCH
 ```
 
 At `18868df8` it is 136 bytes with CRC-32 `e3ab27e9`, the same as the rehearsal record.
+
+**[person]** **The record.** The window `record` is for it: one copy of the table for each board, open all the time. The `-n` keeps a copy that you
+began before:
+
+```bash
+cp -n tools/hil/BENCH-2.1-record.md "$BENCH/record-pico.md"
+cp -n tools/hil/BENCH-2.1-record.md "$BENCH/record-esp32s3.md"
+"${EDITOR:-nano}" "$BENCH/record-esp32s3.md" "$BENCH/record-pico.md"
+```
 
 **[person]** Build **both** firmwares now, before the first run, from the commit under test:
 
@@ -138,7 +187,7 @@ identifiers: do not plug it in during the Pico runs.
    python3 -B -c 'import sys; sys.path.insert(0, "tools/hil"); from zplc_tester import ZPLCTester; t = ZPLCTester(board=sys.argv[1]); t.upload_bytecode(open(sys.argv[2], "rb").read()); print(t.send("zplc version")); t.close()' esp32s3_devkitc "$BENCH/echo.zplc"
    ```
 
-4. **[person]** The three runs (see "How a run goes" for the prompts):
+4. **[person]** The three runs (see "How a run goes" for the prompts). The first command, 20 ms, is the **must**:
 
    ```bash
    python3 tools/hil/plant_io_bench.py --board esp32s3_devkitc --transport usb-serial --program "$BENCH/echo.zplc" \
@@ -170,7 +219,7 @@ the bench default `--timeout-ms`): the mode ends with `TIMEOUT` (Findings 3 of t
    restarts and the validator refuses the run. To flash again, switch it off first.
 
 5. **[person]** Deploy, as for the ESP32-S3 with `rpi_pico` for the board.
-6. **[person]** The three runs:
+6. **[person]** The three runs. The first command, 20 ms, is the **must**:
 
    ```bash
    python3 tools/hil/plant_io_bench.py --board rpi_pico --transport usb-serial --program "$BENCH/echo.zplc" \
@@ -241,14 +290,14 @@ firmware of the commit under test on the board.
 One board at a time, after the echo runs. **[agent]**: nothing. The agent never opens ZPLC against a board, never presses the action
 and never records the result (rule 8). **[person]**: every step.
 
-The column "Seen on the simulator" is what a walk of 2026-12-25 saw: ZPLC in its window, and the firmware of this repository in
+The column "Seen on the simulator" is what a walk of 2026-12-25 saw, from the first step to the last, once with the must steps only and once with
+the can steps too (not S5 and S6): ZPLC in its window, and the firmware of this repository in
 its simulator (`native_sim`) in the place of the board. It is **not** evidence of a board: it has no USB, no DTR line and no real pin.
 "The cable comes out" was the loss of the simulated port, and "minimize" was the window hidden. The simulator has the pins of the
 **Pico**: nothing of this was walked for the **ESP32-S3**. Its wiring and its times are new for everybody.
 
-**Record** (the owner, by hand): the board id, the transport, the date, the commit of ZPLC and of the firmware, the operating system,
-and for every step yes or no and what was seen; for steps 4 and 8 to 11 also the times. A "no" or a missing step means no hardware
-evidence; do not round it up. Until this record exists, `docs/docs/plant/io-mode.md` says that the proof on a board is pending, and the
+**Record** (the owner, by hand): in the copy of `tools/hil/BENCH-2.1-record.md` that you opened in the window `record`. A "no" or a missing
+step of the mode means no hardware evidence; do not round it up. Until this record exists, `docs/docs/plant/io-mode.md` says that the proof on a board is pending, and the
 page cites no time. Windows and macOS stay "not measured" unless you run these steps there.
 
 ### Prepare it (person)
@@ -294,8 +343,10 @@ sed -i 's/"interval_ms": 10,/"interval_ms": 100,/' "$BENCH/queue/zplc.json"
 grep -h -e shortestPulseMs -e interval_ms "$BENCH/queue/scene.json" "$BENCH/queue/zplc.json"   # must print 20 and 100
 ```
 
-It runs **one batch only**: its counters are never set back. After a batch, a new press of the start button does nothing until
-**Reset**. **Stop** and **Run** do not set them back either.
+It runs **one batch only**, for two reasons. The counters of the program are never set back: after a batch, a new press of the start button
+does nothing until **Reset**. **Stop** and **Run** do not set them back either. And the emitter of the scene gives three boxes and no more
+until **Reset plant**, in the toolbar of the plant, which works only while the program is stopped. Without it DO0 stays on, the belt
+runs for ever and no box comes.
 
 **Project 2, an output that stays on.** The steps with the cable and the window need time, and a batch keeps DO0 on for less than
 8 s. This program keeps DO0 and DO2 on from the first press of the start button until the program stops:
@@ -330,9 +381,9 @@ END_PROGRAM
 EOF
 ```
 
-**Project 3, an output that is on at once.** DO0 is on while it runs, and it divides by zero after `Wait` scans of 10 ms: 30000 are
-about 5 minutes, 1000 about 10 s. Keep the line `Out1 := FALSE;`: on the simulator, an output that the program never writes stayed at the
-forced value after the release.
+**Project 3, an output that is on at once.** DO0 is on while it runs, and it divides by zero after `Wait` scans of 10 ms: 2000000 are
+about 5 hours and a half, 1000 about 10 s. It never writes `Out1`, on purpose: the firmware of 2.0.1 left such an
+output on after the release of a force, and this one must put it off (B2).
 
 ```bash
 cp -r "$REPO/packages/zplc-ide/projects/blinky_st" "$BENCH/leave"
@@ -340,8 +391,8 @@ cat > "$BENCH/leave/src/main.st" <<'EOF'
 PROGRAM BenchB
 
 VAR
-    Wait : INT := 30000;
-    Scans : INT;
+    Wait : DINT := 2000000;
+    Scans : DINT;
     Zero : INT;
     Result : INT;
 END_VAR
@@ -352,7 +403,6 @@ VAR_OUTPUT
 END_VAR
 
 Out0 := TRUE;
-Out1 := FALSE;
 IF Scans < Wait THEN
     Scans := Scans + 1;
 ELSE
@@ -382,30 +432,34 @@ off, the board lost its power: correct that first, because steps 8 and 10 would 
   confirm, tick **Mirror the outputs on the board**, and hold the start button of the plant for about half a second. A short click can
   fall between two frames.
 - Every end of the mode stops the program, and mirroring is off at every start: tick it each time.
-- After the cable was out or ZPLC was closed: **Connect**, **Deploy**, and then **Start**. ZPLC says **deploy needed** until you do.
+- After each new **Connect** ZPLC says **deploy needed**, and **Run** does nothing until you press **Deploy**, also when the program is on the board.
 - Opening **Learn** and a lesson, in step 7, keeps ZPLC busy for a moment: 0.2 to 0.3 s on this computer with other work running. The
   board waits 0.5 s. With a very heavy load the mode ended there each time: close other heavy programs before that step.
-- If boxes were left on the belt, press **Reset plant** before you feed.
+- **In project 1, press Reset plant before every Start** but the first one.
+- If **Stop** or **Reset** takes more than 3 s, a notice says that the board **has not answered** yet: it may be saving the retained values.
+  ZPLC waits up to 30 s. The LEDs show the outputs meanwhile: they must be off although the answer did not come. During a deploy the notice
+  can say **The board is storing the program**. Write down how long each one took.
 - If ZPLC says that the mode ended because the board received no frame in time, the link was slower than half a second for a moment.
   Write it down, and make a **Start**.
 
 ### The mode (person)
 
-Steps 1 to 6 with project 1, steps 7 to 11 with project 2.
+Steps 1 to 6 with project 1, steps 7 to 11 with project 2. **Each step begins where the one before it ends.** The column "How it stops" is for when
+you have to end a step before its time: after that, make a **Start** (in project 1, **Reset plant** first) and go on.
 
-| #   | Do                                                                                                                                                                                                                                                                                                                                                     | Must be seen on the board and in ZPLC                                                                                                                                                                                                                                                                                                                                     | How it stops                                      | Seen on the simulator                                                                                                                      |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1   | **Reset**, **Run**. Press **Feed the board from the plant**, read the question, press **Cancel**                                                                                                                                                                                                                                                       | The question says that the inputs that the map binds come from the plant, and names none that stays on its terminal (this map binds the three); that the pins stay at their safe level; that minimizing the window ends the mode and another tab does not; and that the board stops its program. No word about Modbus or MQTT. Nothing changed                            | **Stop**                                          | Yes                                                                                                                                        |
-| 2   | Feed again and confirm with **Feed the board**                                                                                                                                                                                                                                                                                                         | The status bar says **Plant I/O mode**. The three LEDs are **off**                                                                                                                                                                                                                                                                                                        | **Stop feeding the board**                        | Yes                                                                                                                                        |
-| 3   | Hold the start button of the plant for about half a second. Do not tick mirroring yet                                                                                                                                                                                                                                                                  | Three boxes go along the belt on the screen, in about 8 s. The LEDs stay **off**: the pins are held                                                                                                                                                                                                                                                                       | **Stop feeding the board**                        | Yes, three boxes                                                                                                                           |
-| 4   | Read the note of the plant document and the details of the status bar                                                                                                                                                                                                                                                                                  | **The program can miss a short pulse**: 20 ms in the scene, and at least 120 ms needed (one scan of 100 ms and a frame of 20 ms). Write down the four times. If the longest time between two answers reaches **100 ms**, a box can be lost also with this task: when fewer than three boxes came, press **Stop feeding the board** and make a **Start**. The mode goes on | **Stop feeding the board**                        | Yes. The needed time was 329 ms, on a computer with a heavy load                                                                           |
-| 5   | Tick **Mirror the outputs on the board**. The batch is over, so only DO2 comes on. Then press **Stop feeding the board** and make a **Start**                                                                                                                                                                                                          | **Mirroring on** in the status bar. DO0 is on for **less than 8 s**, while the belt runs. DO1 is on while you hold the button, and then gives two flashes of a tenth of a second, one for each box: look at it without blinking, and if you miss them the three boxes on the screen are enough. At the end DO0 is off and DO2 is on, and stays on                         | **Stop feeding the board**                        | Yes. The reading of the pins was too slow for the two flashes; the three boxes came                                                        |
-| 6   | With DO2 still on, press **Stop feeding the board**                                                                                                                                                                                                                                                                                                    | DO2 goes off at once. The status bar goes back to the board, and says that the program is **stopped**. The plant document says that you closed the mode                                                                                                                                                                                                                   | It is stopped                                     | Yes. DO2 off in about 0.2 s; the firmware said `idle`                                                                                      |
-| 7   | Project 2, **Start**. DO0 and DO2 are on. Open **Learn** in the rail on the left. In the list of the course open the first group, if it is closed, and click its first lesson, **What a PLC is: your first rung**: its reading page opens. Do not press a button that starts or opens the lesson: that asks to stop. Come back with **Show the plant** | DO0 and DO2 stay on all the time. In Learn and on the reading page the status bar keeps **Plant I/O mode**, **Mirroring on**, **Show the plant** and **Stop feeding the board**                                                                                                                                                                                           | **Stop feeding the board**, on any of those pages | Yes, with these clicks, two times. Earlier, on a computer with a very heavy load, the mode ended each time that Learn or the lesson opened |
-| 8   | With DO0 on, **pull the data cable**                                                                                                                                                                                                                                                                                                                   | The LEDs go off within about half a second: write down the time. ZPLC says that the mode ended because the board was disconnected. Plug the cable and **Connect**: the status bar does not say Running                                                                                                                                                                    | Power off if DO0 is still on after 2 s            | Yes. LEDs off after 0.5 to 0.7 s                                                                                                           |
-| 9   | **Connect**, **Deploy**, **Start**. With DO0 on, **minimize** the window. Wait, and open it again                                                                                                                                                                                                                                                      | The LEDs go off at once, with the window still minimized. A notification says that the window was minimized or hidden                                                                                                                                                                                                                                                     | Power off if DO0 is still on after 2 s            | Yes, with the window hidden: LEDs off after 0.1 s                                                                                          |
-| 10  | **Start**. With DO0 on, press **Stop feeding the board**, pull the data cable at once, and close the window                                                                                                                                                                                                                                            | The LEDs go off within about half a second. The window may **stay open**: the mode ended while ZPLC was going to ask, and then it closes nothing. Close it again: it closes at once and does not ask about the board                                                                                                                                                      | Power off if DO0 is still on after 2 s            | Yes. LEDs off after 0.6 s. The window stayed open the first time and closed the second                                                     |
-| 11  | Open ZPLC, plug the cable, **Connect**, **Deploy**, **Start**. With DO0 on, **close the window** and answer **Keep the window open**. Close it again and answer **Stop feeding the board**                                                                                                                                                             | The question is **Stop feeding the board?** The first answer changes nothing: DO0 stays on. With the second, the LEDs go off and the window closes                                                                                                                                                                                                                        | Power off if DO0 is still on after the close      | Yes, both answers. LEDs off as the window closed                                                                                           |
+| #       | Do                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Must be seen on the board and in ZPLC                                                                                                                                                                                                                                                                                                                                                       | How it stops                                      | Seen on the simulator                                                                                                       |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| 1 must  | Press **Disconnect** and open project 1: **Build**, **Connect**, **Deploy**. **Reset**, **Run**. Press **Feed the board from the plant**, read the question, press **Cancel**                                                                                                                                                                                                                                                                        | The question says that the inputs that the map binds come from the plant, and names none that stays on its terminal (this map binds the three); that the pins stay at their safe level; that minimizing the window ends the mode and another tab does not; and that the board stops its program. No word about Modbus or MQTT. Nothing changed                                              | **Stop**                                          | Yes                                                                                                                         |
+| 2 must  | The program is still running. Press **Feed the board from the plant** again and confirm with **Feed the board**                                                                                                                                                                                                                                                                                                                                      | The status bar says **Plant I/O mode**. The three LEDs are **off**                                                                                                                                                                                                                                                                                                                          | **Stop feeding the board**                        | Yes                                                                                                                         |
+| 3 must  | Hold the start button of the plant for about half a second. Do not tick mirroring yet                                                                                                                                                                                                                                                                                                                                                                | Three boxes go along the belt on the screen, in about 8 s. The LEDs stay **off**: the pins are held                                                                                                                                                                                                                                                                                         | **Stop feeding the board**                        | Yes, three boxes                                                                                                            |
+| 4 must  | Read the note of the plant document and the details of the status bar                                                                                                                                                                                                                                                                                                                                                                                | **The program can miss a short pulse**: 20 ms in the scene, and at least 120 ms needed (one scan of 100 ms and a frame of 20 ms). Write down the four times. If the longest time between two answers reaches **100 ms**, a box can be lost also with this task: when fewer than three boxes came, press **Stop feeding the board**, **Reset plant**, and make a **Start**. The mode goes on | **Stop feeding the board**                        | Yes. The needed time was 181 ms, on a computer with other work running                                                      |
+| 5 must  | Tick **Mirror the outputs on the board**. The batch is over, so only DO2 comes on. Then press **Stop feeding the board**, press **Reset plant**, and make a **Start**                                                                                                                                                                                                                                                                                | **Mirroring on** in the status bar. DO0 is on for **about 8 s**, while the belt runs. DO1 is on while you hold the button, and then gives two flashes of a tenth of a second, one for each box: look at it without blinking, and if you miss them the three boxes on the screen are enough. At the end DO0 is off and DO2 is on, and stays on                                               | **Stop feeding the board**                        | Yes: DO0 on for 7.8 s, the two flashes of DO1, and DO2 on at the end. **Without Reset plant no box came** and DO0 stayed on |
+| 6 must  | With DO2 still on, press **Stop feeding the board**                                                                                                                                                                                                                                                                                                                                                                                                  | DO2 goes off at once. The status bar goes back to the board, and says that the program is **stopped**. The plant document says that you closed the mode                                                                                                                                                                                                                                     | It is stopped                                     | Yes. DO2 off in about 0.2 s; the firmware said `idle`                                                                       |
+| 7 must  | Press **Disconnect** and open project 2: **Build**, **Connect**, **Deploy**, **Start**. DO0 and DO2 are on. Open **Learn** in the rail on the left. In the list of the course open the first group, if it is closed, and click its first lesson, **What a PLC is: your first rung**: its reading page opens. Do not press a button that starts or opens the lesson: that asks to stop. Come back with **Show the plant**, and leave the mode running | DO0 and DO2 stay on all the time. In Learn and on the reading page the status bar keeps **Plant I/O mode**, **Mirroring on**, **Show the plant** and **Stop feeding the board**                                                                                                                                                                                                             | **Stop feeding the board**, on any of those pages | Yes, with these clicks, two times. On a computer with a very heavy load the mode ended when Learn or the lesson opened      |
+| 8 must  | The mode is still running, with DO0 on: **pull the data cable**                                                                                                                                                                                                                                                                                                                                                                                      | The LEDs go off within about half a second: write down the time. ZPLC says that the mode ended because the board was disconnected. Plug the cable and **Connect**: the status bar does not say Running                                                                                                                                                                                      | Power off if DO0 is still on after 2 s            | Yes. LEDs off after 0.6 s                                                                                                   |
+| 9 must  | **Deploy**, **Start**. With DO0 on, **minimize** the window. Wait, and open it again                                                                                                                                                                                                                                                                                                                                                                 | The LEDs go off at once, with the window still minimized. A notification says that the window was minimized or hidden                                                                                                                                                                                                                                                                       | Power off if DO0 is still on after 2 s            | Yes, with the window hidden: LEDs off after 0.1 s                                                                           |
+| 10 must | **Start**. With DO0 on, press **Stop feeding the board**, pull the data cable at once, and close the window                                                                                                                                                                                                                                                                                                                                          | The LEDs go off within about half a second. The window may **stay open**: the mode ended while ZPLC was going to ask, and then it closes nothing. Close it again: it closes at once and does not ask about the board                                                                                                                                                                        | Power off if DO0 is still on after 2 s            | Yes. LEDs off in less than 0.1 s. The window closed by itself; in an earlier walk it stayed open the first time             |
+| 11 must | Plug the cable. Open ZPLC and project 2, choose the board, **Build**, **Connect**, **Deploy**, **Start**. With DO0 on, **close the window** and answer **Keep the window open**. Close it again and answer **Stop feeding the board**                                                                                                                                                                                                                | The question is **Stop feeding the board?** The first answer changes nothing: DO0 stays on. With the second, the LEDs go off and the window closes                                                                                                                                                                                                                                          | Power off if DO0 is still on after the close      | Yes, both answers. LEDs off as the window closed                                                                            |
 
 **Is the program really stopped?** With ZPLC open and connected, the status bar says it: **Deployed · stopped**, or **deploy needed**
 after a new connection, and not **Running**. After steps 10 and 11 ZPLC is closed. The LEDs off are the first sign; then open ZPLC,
@@ -420,19 +474,19 @@ question closes and nothing starts. That is expected: ask again.
 Not plant I/O mode: corrections of ZPLC of review 4, unit B, that no board has seen. Keep the three LEDs. In these checks **the
 program goes on when ZPLC or the cable goes away**: to stop it, press **Stop** in ZPLC, or power off, both sources.
 
-With project 3. **To force a variable**: in the **Watch** tab add its name, tick **Force** and accept: it holds the value it has.
-Then double-click the value, type `TRUE`, press Enter and accept.
+With project 3. Step 11 closed ZPLC: open it again. **Each step begins where the must before it ends**, also when you leave B3, B6 or B8 out. **To force a variable**: in the **Watch** tab add its name, tick **Force** and accept: it holds the value it has.
+Then double-click the value, type `TRUE`, press Enter and accept. **To release it**: tick **Force** again and accept.
 
-| #   | Do                                                                                                                                                                                             | Must be seen                                                                                                                                                                                                                                                                                | How it stops                                                         | Seen on the simulator                                                                                                                                      |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| B1  | Deploy and run. With DO0 on, press **Disconnect**. Cancel. Press it again and accept. Then **Connect**                                                                                         | The question says that the program goes on running with its outputs on. After Cancel it is still connected. After accepting, DO0 **stays on**. After Connect the status bar says **Running**                                                                                                | **Connect** and **Stop**; or power off                               | Yes                                                                                                                                                        |
-| B2  | Force `Out1` at TRUE. Press **Disconnect** and accept                                                                                                                                          | With the force DO1 comes on and DO0 **does not change**. The question also says that every forced value is released and that an output can change at once. After accepting, DO1 goes off and DO0 stays on                                                                                   | The same                                                             | Yes, all                                                                                                                                                   |
-| B3  | Connect. Force `Out1`. Put a breakpoint at the line `Result := 10 / Zero;`. Open the **Terminal** tab and press its **Disconnect**                                                             | The same question, with three things: the program goes on; it pauses with safe outputs if it reaches a breakpoint that is still on the board; the forces are released                                                                                                                       | The same                                                             | Yes, the three                                                                                                                                             |
-| B4  | Force `Out1` at TRUE and press **Stop**. Run, force again and press **Reset**. Run, force again and **Deploy** over the running program                                                        | After each one: no active force in ZPLC, and DO0 and DO1 off. Run again: DO0 on, DO1 off. The Deploy ends with **Program deployed and stopped**                                                                                                                                             | **Stop**                                                             | Yes, all                                                                                                                                                   |
-| B5  | Change `Wait` to 1000. Build, deploy, run, and wait 10 s. Then press **Run**; then **Reset** and **Run**                                                                                       | DO0 goes off. Within about 3 s a notice gives the cause, **division by zero**, with the program and the line. **Run** alone does not start it: "The program did not start", and it says to press **Reset** first. This is the board refusing in words. After Reset and Run, DO0 is on again | It stops by itself; then **Stop**                                    | Yes, all                                                                                                                                                   |
-| B6  | Change `Wait` to 0. Build, deploy, run                                                                                                                                                         | The same notice, although the fault comes in the first scan. DO0 is off                                                                                                                                                                                                                     | It stops by itself                                                   | Yes                                                                                                                                                        |
-| B7  | `Wait` at 30000 again. Build, deploy, run. Press **Stop**; when the question is open, take the cable in one hand, accept, and pull it at once                                                  | ZPLC must say that Stop was **not confirmed**, or that the board did not answer. **DO0 may stay on: the program may be running.** Plug the cable, **Connect**, read the status bar, and press **Stop**                                                                                      | Power off at once if you need it off; or plug, **Connect**, **Stop** | Yes: DO0 stayed on, and within about 1 s ZPLC said **Stop was not confirmed**. After **Connect** the status bar said **Running**, and **Stop** put DO0 off |
-| B8  | In **Project settings**, **Target**, choose the **other** board of this bench and save. Build. Choose the target in the command bar, **Connect** the board that you have, and press **Deploy** | **Deploy blocked**: nothing was sent, because the project is for another board. The table marks the board and its profile as **Does not match**. The only button is **Close**. The LEDs do not change                                                                                       | Nothing was started                                                  | Yes, with a project for the ESP32-S3 and the Pico                                                                                                          |
+| #       | Do                                                                                                                                                                                                                                                                                                                                | Must be seen                                                                                                                                                                                                                                                                                                                                                        | How it stops                                                         | Seen on the simulator                                                                                                                                      |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B1 must | Open project 3: **Build**, **Connect**, **Deploy**, **Run**. With DO0 on, press **Disconnect**. Cancel. Press it again and accept. Then **Connect**                                                                                                                                                                               | The question says that the program goes on running with its outputs on. After Cancel it is still connected. After accepting, DO0 **stays on**. After Connect the status bar says **Running**                                                                                                                                                                        | **Stop**; or power off                                               | Yes                                                                                                                                                        |
+| B2 must | It is connected and running. Force `Out1` at TRUE. Release it. Force it at TRUE again, press **Disconnect** and accept                                                                                                                                                                                                            | With the force DO1 comes on and DO0 **does not change**. **When you release it DO1 goes off at once and DO0 stays on**, although the program never writes `Out1`: write down how long it took. The question of Disconnect also says that every forced value is released and that an output can change at once. After accepting, DO1 goes off again and DO0 stays on | **Connect** and **Stop**; or power off                               | Yes, all. DO1 went off in less than 0.2 s, both times                                                                                                      |
+| B3 can  | Connect. Force `Out1`. Put a breakpoint at the line `Result := 10 / Zero;`. Open the **Terminal** tab and press its **Disconnect**. **At the end take the breakpoint away**: **Connect**, click its red dot, and **Disconnect**                                                                                                   | The same question, with three things: the program goes on; it pauses with safe outputs if it reaches a breakpoint that is still on the board; the forces are released                                                                                                                                                                                               | The same                                                             | Yes, the three                                                                                                                                             |
+| B4 must | **Connect**: the program is running, and ZPLC says **deploy needed**. **Deploy** and **Run**. Force `Out1` at TRUE and press **Stop**. Run, force again and press **Reset**. Run, force again and **Deploy** over the running program. **Run** at the end                                                                         | After each one: no active force in ZPLC, and DO0 and DO1 off. Run again: DO0 on, DO1 off. The Deploy ends with **Program deployed and stopped**                                                                                                                                                                                                                     | **Stop**                                                             | Yes, all                                                                                                                                                   |
+| B5 must | Press **Stop**. Change `Wait` to 1000. **Build**, **Deploy**, **Run**, and wait 10 s. Then press **Run**; then **Reset** and **Run**; and then **Stop**. If DO0 goes off, no fault comes, and the button **Resume** or **Paused at** a line appears, the breakpoint of B3 is still there: click its red dot, and press **Resume** | DO0 goes off. Within about 3 s a notice gives the cause, **division by zero**, with the program and the line. **Run** alone does not start it: "The program did not start", and it says to press **Reset** first. This is the board refusing in words. After Reset and Run, DO0 is on again                                                                         | It stops by itself; then **Stop**                                    | Yes, all                                                                                                                                                   |
+| B6 can  | Change `Wait` to 0. **Build**, **Deploy**, **Run**                                                                                                                                                                                                                                                                                | The same notice, although the fault comes in the first scan. DO0 is off                                                                                                                                                                                                                                                                                             | It stops by itself                                                   | Yes                                                                                                                                                        |
+| B7 must | `Wait` at 2000000 again. **Build**, **Deploy**, **Run**. Press **Stop**; when the question is open, take the cable in one hand, accept, and pull it at once                                                                                                                                                                       | ZPLC must say that Stop was **not confirmed**, or that the board did not answer. **DO0 may stay on: the program may be running.** Plug the cable, **Connect**, read the status bar, and press **Stop**                                                                                                                                                              | Power off at once if you need it off; or plug, **Connect**, **Stop** | Yes: DO0 stayed on, and within about 1 s ZPLC said **Stop was not confirmed**. After **Connect** the status bar said **Running**, and **Stop** put DO0 off |
+| B8 can  | Press **Disconnect**. In **Project settings**, **Target**, choose the **other** board of this bench and save. Build. Choose the target in the command bar, **Connect** the board that you have, and press **Deploy**. At the end choose your board again in **Target** and save                                                   | **Deploy blocked**: nothing was sent, because the project is for another board. The table marks the board and its profile as **Does not match**. The only button is **Close**. The LEDs do not change                                                                                                                                                               | Nothing was started                                                  | Yes, with a project for the ESP32-S3 and the Pico                                                                                                          |
 
 Not for the bench, because a person cannot cause them there: a refused **Pause**, **Stop**, **Step** or **Reset**; a project with no
 board (the target selector does not let you choose one); and a program that is too large (the build stops first).
@@ -448,6 +502,7 @@ PROGRAM BenchRetain
 
 VAR RETAIN
     Kept : DINT;
+    Setpoint : DINT := 50;
 END_VAR
 
 VAR
@@ -461,17 +516,147 @@ END_PROGRAM
 EOF
 ```
 
-It moves no output. Add `Kept` and `Lost` in the **Watch** tab.
+It moves no output. A variable that you add to the **Watch** tab while the program is stopped shows no value until the next **Run**. No line of the program writes `Setpoint`: it must be 50 in every step.
 
-| #   | Do                                                                              | Must be seen                                                                                                                                                                              | Seen on the simulator, built to keep them as the shipped boards do                                                                   |
-| --- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| R1  | **Reset**, **Run** for a minute, **Stop**. Write down both values               | Both grew. They are the same only on a board that never ran this program: `Kept` goes on from the value of an earlier try. Write down both, and look at how much each one grows from here | Yes, on a blank board: 338 and 338                                                                                                   |
-| R2  | **Reset**: read the question, accept, **Run**, and **Stop** after a few seconds | The question says that the board keeps the retained variables. `Kept` went on from the value of R1. `Lost` started from 0                                                                 | Yes for the values: `Kept` went on from 338 and `Lost` from 0. The question was not walked                                           |
-| R3  | **Deploy** the same build again, **Run**, **Stop**                              | `Kept` goes on. `Lost` starts from 0                                                                                                                                                      | Yes: `Kept` went on from 374                                                                                                         |
-| R4  | Change `Lost + 1` to `Lost + 2`. **Build**, **Deploy**, **Run**, **Stop**       | Both start from 0: it is another program, and its retained values are not those of the old one                                                                                            | Yes: after 0.3 s `Kept` was 32 and `Lost` 68, which is 34 scans of 2. With the firmware before `fix/retain-identity`, `Kept` went on |
+**To read the reason**: in the **Terminal** tab type `zplc sched status --json`. At the end of the answer, `retain` says the `reason`:
+`restored` when the board gave the stored values back, `identity_mismatch` when they belong to another program and it discarded them, and
+`none` when it has none. `saves` counts how many times it stored them since it started. The first time that a board starts the new
+firmware with values of the old one, the reason is `identity_mismatch`.
+
+| #       | Do                                                                                                                                                                                                                           | Must be seen                                                                                                                                                                              | Seen on the simulator, built to keep them as the shipped boards do         |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| R1 must | Press **Disconnect** and open project 4: **Build**, **Connect**, **Deploy**. **Reset**, **Run**. **While it runs**, add `Kept`, `Lost` and `Setpoint` in the **Watch** tab. After a minute, **Stop**. Write down both values | Both grew. They are the same only on a board that never ran this program: `Kept` goes on from the value of an earlier try. Write down both, and look at how much each one grows from here | Yes: 362 and 360 on a board that had not run it                            |
+| R2 must | **Reset**: read the question, accept, **Run**, and **Stop** after a few seconds                                                                                                                                              | The question says that the board keeps the retained variables. `Kept` went on from the value of R1. `Lost` started from 0                                                                 | Yes: `Kept` went on from 362 to 622, and `Lost` was 256. Reason `restored` |
+| R3 can  | **Deploy** the same build again, **Run**, **Stop**                                                                                                                                                                           | `Kept` goes on. `Lost` starts from 0                                                                                                                                                      | Yes: `Kept` went on. Reason `restored`                                     |
+| R4 must | Change `Lost + 1` to `Lost + 2`. **Build**, **Deploy**, and read the reason **before** you run. Then **Run**, **Stop**                                                                                                       | The reason is `identity_mismatch`. After the Run, `Kept` and `Lost` start from 0: it is another program, and the values of the old one are not for it. `Lost` is about double `Kept`      | Yes: `identity_mismatch`, and then `Kept` 162 and `Lost` 316               |
 
 **How to stop:** **Stop**. If a value does not agree with this table, that is the finding: write it down and do not repeat the step until
 it agrees.
+
+### What only a board can settle (person)
+
+The simulator has no flash that takes time, no power to cut and no network. Nobody has measured any of this on a board. **Write down the
+numbers, also when all goes well.**
+
+**Project 5, a slow task.** Its task runs every 10 s, so there is time to stop it between a write and the scan that takes it:
+
+```bash
+cp -r "$REPO/packages/zplc-ide/projects/blinky_st" "$BENCH/wait"
+sed -i 's/"interval_ms": 10,/"interval_ms": 10000,/' "$BENCH/wait/zplc.json"
+grep -h interval_ms "$BENCH/wait/zplc.json"   # must print 10000
+cat > "$BENCH/wait/src/main.st" <<'EOF'
+PROGRAM BenchWait
+
+VAR
+    Order : INT {modbus:40001};
+    Scans : INT;
+END_VAR
+
+Scans := Scans + 1;
+
+END_PROGRAM
+EOF
+```
+
+**Two large programs for each board, for S3 and S6.** They are close to the largest program that each board takes:
+
+```bash
+for board in pico:2400 esp32s3:780 giga:4400; do
+  name=big-${board%:*}
+  for p in a b; do
+    {
+      echo "PROGRAM Big_$p"; echo "VAR RETAIN Kept : DINT; END_VAR"; echo "VAR X : DINT; END_VAR"
+      echo "Kept := Kept + 1;"; echo "IF X > 0 THEN"
+      for i in $(seq "${board#*:}"); do echo "X := X + $((i % 100 + 200));"; done
+      [ "$p" = b ] && echo "X := 1;"
+      echo "END_IF;"; echo "END_PROGRAM"
+    } > "$BENCH/$name-$p.st"
+    bun packages/zplc-ide/src/cli/index.ts compile "$BENCH/$name-$p.st" --output "$BENCH/$name-$p.zplc"
+  done
+done
+```
+
+| #       | Do                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Must be seen, and what to write down                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | How it stops                                                                                                                                                                                                       | Seen on the simulator                                                                                                                                                                                       |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1 must | **A power cut with a force.** Project 4, as R4 left it. **Run**, and read `saves`. Force `Setpoint`, and set it to 999. Read `saves` again from time to time until it is **one more**: 1 to 2 min on the ESP32-S3, 5 to 10 min on the Pico. Write down `Kept`. Then take **both** power sources away. Give them back, **Connect**, read the reason, **Deploy** the same build and **Run**                                                                                                                                                                                                                                         | The reason is `restored`. After the Run **`Setpoint` is 50 and not 999**, and `Kept` goes on from a value that is lower than the one before the cut, but not 0. The Watch table shows no values until you run. **Write down** the reason, both values of `Kept`, and `save_errors`, which must be 0                                                                                                                                                                                                   | **Stop**                                                                                                                                                                                                           | Yes, with a store every 60 s as on the ESP32-S3: it took 2 min. `Setpoint` 50; `Kept` was 12494 at the cut and 11798 after the Run                                                                          |
+| S2 must | **A write that waits.** Press **Stop** and **Disconnect**, and open project 5: **Build**, **Connect**, **Deploy**, **Run**. While it runs, add `Order` and `Scans` in the **Watch** tab, and wait until `Scans` changes. At once, in the **Terminal** tab, type `zplc dbg poke 0x2000 77` (0x2000 is the address that the Watch table shows for `Order`; use the one that you see), and press **Stop** before the next 10 s are over. **Run**, and wait for a scan. Then **Stop**, **Reset**, **Run**, write and **Stop** in the same way, change `Scans + 1` to `Scans + 2`, **Build**, **Deploy**, **Run**, and wait for a scan | `Order` is still 0 when it stops. If it is 77 already, the scan was faster: do it again. With the **same** program, `Order` is 77 after the first scan. With the **other** program it must stay **0**: the write was not for it. **Write down** both values                                                                                                                                                                                                                                           | **Stop**                                                                                                                                                                                                           | Yes: 77 with the same program and 0 with the other, both after one scan                                                                                                                                     |
+| S3 must | **The time to store.** Press **Stop** and close ZPLC: the port has one owner. From here on **ZPLC is closed**: if an output stays on, take both power sources away. Run the command under this table and type the board id. If it seems to hang, **wait at least 90 s before `Ctrl+C`**: a slow answer is what this step looks for                                                                                                                                                                                                                                                                                                | The script fills the store and prints, as it measures them, four times for each of the 40 deploys: the **first command**, the **store**, the whole deploy and the **stop**. ZPLC waits 30 s for each answer, a limit that was calculated and never measured. **Write down the line `longest:` and the lines after it.** **More than 15 s is a finding too**, although ZPLC would wait: the longest time calculated for the Pico is 14.8 s. The script says **FINDING**, and **NOT enough** above 30 s | By itself, with the program stopped. `Ctrl+C` stops the program too, and says so; when the board does not answer, that can take 90 s more. If it says **THE PROGRAM MAY BE RUNNING**, take both power sources away | Yes, all 40 deploys of 24 KB, in 2 min: 28 ms, 59 ms, 1.8 s and 173 ms at the longest; and `Ctrl+C` while a program was running. The simulated flash takes no time, so these numbers say nothing of a board |
+| S4 can  | **The same with ZPLC**, with the store that S3 left full. Open ZPLC and project 4: **Build**, **Connect**, **Deploy**, **Run**, **Stop**, **Reset**                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | No error and no **was not confirmed**. **Write down** which notices came, and for how long                                                                                                                                                                                                                                                                                                                                                                                                            | **Stop**                                                                                                                                                                                                           | Yes, with answers delayed on purpose for 8 s: the notices of Stop and Reset came after 3 s and went away with the answer. The one of the store passed too fast to be seen                                   |
+| S5 can  | **The write that waits, by Modbus. ESP32-S3 only**, and only on a network of your own: see below the table. In project 5, put `Scans + 1` back first                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | As S2, with 1234 in the place of 77. During the deploy, the writer may say `exception 6` (busy): it is correct. **Write down** what it printed and both values of `Order`                                                                                                                                                                                                                                                                                                                             | **Stop**                                                                                                                                                                                                           | No: the simulator has no network. The tests of the firmware hold the busy answer and the write that waits, and the writer was tried against a server on this computer                                       |
+| S6 can  | **The GIGA**, if you have one: see below the table                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | As S3, with 200 deploys, because its store is large. **Write down** how the **first command** grows from the first deploy to the last: it is the time that the board needs to look a record up                                                                                                                                                                                                                                                                                                        | As S3                                                                                                                                                                                                              | No                                                                                                                                                                                                          |
+
+**S3.** In the window of the board. The script asks the board which one it is, and sends nothing to another one. It never writes over a file: for a
+second try, change the 1 at the end of the name to 2.
+
+```bash
+python3 tools/hil/store_times.py --board rpi_pico --programs "$BENCH/big-pico-a.zplc" "$BENCH/big-pico-b.zplc" --out "$BENCH/store-times-pico-1.txt"
+```
+
+```bash
+python3 tools/hil/store_times.py --board esp32s3_devkitc --programs "$BENCH/big-esp32s3-a.zplc" "$BENCH/big-esp32s3-b.zplc" --out "$BENCH/store-times-esp32s3-1.txt"
+```
+
+**S5.** The board joins your Wi-Fi and opens port 502 with no password, as Modbus is: do not do it on a network that others use. In the
+**Terminal** tab of ZPLC, one line at a time, with your own network name and password between the quotes:
+
+```text
+zplc config set wifi_ssid "your network"
+zplc config set wifi_security 1
+zplc config set wifi_pass "your password"
+zplc config set modbus_id 1
+zplc config set modbus_tcp_enabled 1
+zplc config set modbus_tcp_port 502
+zplc config save
+zplc sys reboot
+```
+
+**Connect** again and type `zplc net status`: it shows the address of the board. The writer, in the window `esp32s3`:
+
+```bash
+cat > "$BENCH/modbus_write.py" <<'EOF'
+# modbus_write.py ADDRESS VALUE [SECONDS]: writes holding register 0 of the board, once or again and again for some seconds
+import os, socket, struct, sys, time
+port = int(os.environ.get("MODBUS_PORT", "502"))
+host, value, until = sys.argv[1], int(sys.argv[2]), time.time() + float((sys.argv[3:] or ["0"])[0])
+seen = {}
+with socket.create_connection((host, port), 5) as link:
+    while True:
+        link.sendall(struct.pack(">HHHBBHH", 1, 0, 6, 1, 6, 0, value))
+        answer = link.recv(64)
+        text = "written" if answer[7] == 6 else f"exception {answer[8]}"
+        seen[text] = seen.get(text, 0) + 1
+        if time.time() >= until:
+            break
+        time.sleep(0.05)
+print(seen)
+EOF
+```
+
+Then make S2 with `python3 "$BENCH/modbus_write.py" ADDRESS 1234` in the place of `zplc dbg poke`, with the address of the board. To see the busy
+answer, start it with a third number, 30, press **Deploy** meanwhile, and write down the counts that it prints. That run writes `Order` in
+the new program too, because it goes on after the deploy. At the end, in the Terminal: `zplc config set modbus_tcp_enabled 0`, `zplc config set wifi_ssid ""`,
+`zplc config set wifi_pass ""`, `zplc config save` and `zplc sys reboot`.
+
+**S6.** It replaces the sketch of the GIGA and what is stored in its external flash. Unplug the other boards. With nothing on its pins, plug its
+USB cable and press **RST** twice, quickly: the green LED fades in and out.
+
+```bash
+(cd "$ZPLC_FW_WS" && west build -p always -b arduino_giga_r1/stm32h747xx/m7 zplc/firmware/app -d "$ZPLC_FW_WS/out/bench/arduino_giga_r1")
+```
+
+If it built with no error, flash it. This writes to the GIGA:
+
+```bash
+(cd "$ZPLC_FW_WS" && west flash --runner dfu-util --build-dir "$ZPLC_FW_WS/out/bench/arduino_giga_r1")
+```
+
+Press **RST** once, and then, in the same window:
+
+```bash
+PORT=$(find /dev/serial/by-id -name '*Zephyr*'); echo "$PORT"   # must print one line
+python3 tools/hil/store_times.py --board arduino_giga_r1 --port "$PORT" --deploys 200 --run-s 0.2 \
+  --programs "$BENCH/big-giga-a.zplc" "$BENCH/big-giga-b.zplc" --out "$BENCH/store-times-giga-1.txt"
+```
 
 ## What the owner must have ready
 
@@ -497,5 +682,5 @@ it agrees.
 - [ ] **Free ports.** No ZPLC connected to the board, no serial monitor (screen, minicom, picocom, the monitor of
       west), no other HIL script on the port. One learner board on USB at a time is simplest.
 - [ ] **Time.** About 20 minutes per board after the wiring: flash and deploy about 5, the three runs about 2, 2 and 5
-      minutes of streaming plus the sequences, and three cable pulls per board. About 45 minutes for both. The full session
-      with a scene, the checks of unit B and the RETAIN question: not measured, count on two hours per board.
+      minutes of streaming plus the sequences, and three cable pulls per board. For the rest see "If there is little time": it is an
+      estimate.
