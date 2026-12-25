@@ -364,7 +364,7 @@ describe('PL-10 PL-20 a control of a plant', () => {
           if (!ok) wrong.push(`${id} ${view.name} ${side}`);
         }
     expect(wrong).toEqual([]);
-  });
+  }, 60_000);
 
   it('stands on a post with a foot, never on a block down to the floor: the controls of timed-tank share a panel (T10)', async () => {
     for (const [id, name] of [

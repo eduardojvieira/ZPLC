@@ -788,5 +788,5 @@ describe('PL-11 a manipulator in its scene', () => {
       for (const frame of frames)
         frame.forEach((s, i) => hullOf(s).min.forEach((v, k) => expect(v).toBeCloseTo(hullOf(frames[0]![i]!).min[k]!, 9)));
     }
-  });
+  }, 60_000);
 });

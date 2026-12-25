@@ -46,17 +46,21 @@ function standing(parts: readonly PartView[], model: Model): Map<string, Way> {
     solidsOf(view, model(view, undefined, way) ?? [])
       .filter(({ slot }) => !TRAVELS.test(slot))
       .map((solid) => (solid.slot.startsWith('tag') ? grown(solid, ROUND / 2) : solid));
-  // The name plate of a belt finds its place after them.
+  // The name plate of a conveyor finds its place after them.
   const round = parts
     .filter((view) => !WAYS[view.part])
-    .flatMap((view) => solids(view, out.get(view.id)).filter(({ slot }) => view.part !== 'belt' || !slot.startsWith('tag')));
+    .flatMap((view) => solids(view, out.get(view.id)).filter(({ slot }) => !DRIVEN.test(view.part) || !slot.startsWith('tag')));
   for (const view of devices) {
-    const tries = Array.from({ length: WAYS[view.part]! }, (_, way) => {
+    let best = { way: 0, mine: [] as Solid[], depth: Infinity };
+    // The first that touches nothing, or the one that bites the least.
+    for (let way = 0; way < WAYS[view.part]! && best.depth > 0; way++) {
       const mine = solids(view, { way });
-      const depth = mine.reduce((sum, a) => sum + round.reduce((s, b) => s + Math.max(0, depthOf(a, b) - TOUCH), 0), 0);
-      return { way, mine, depth };
-    });
-    const best = tries.reduce((a, b) => (b.depth < a.depth - 1e-9 ? b : a));
+      const min = [0, 1, 2].map((i) => Math.min(...mine.map((solid) => solid.min[i]!))) as unknown as Vec3;
+      const max = [0, 1, 2].map((i) => Math.max(...mine.map((solid) => solid.max[i]!))) as unknown as Vec3;
+      const near = round.filter((other) => depthOf({ part: view.id, slot: '', min, max }, other) > 0);
+      const depth = mine.reduce((sum, a) => sum + near.reduce((s, b) => s + Math.max(0, depthOf(a, b) - TOUCH), 0), 0);
+      if (depth < best.depth - 1e-9) best = { way, mine, depth };
+    }
     out.set(view.id, { way: best.way });
     round.push(...best.mine);
   }
