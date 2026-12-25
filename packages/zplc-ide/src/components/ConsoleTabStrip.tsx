@@ -59,7 +59,7 @@ export function ConsoleTabStrip({
   const canHide = hidden < others.length;
   useLayoutEffect(() => {
     const strip = stripRef.current;
-    if (strip && canHide && strip.scrollWidth > strip.clientWidth + 1) setFit({ key: fitKey, hidden: hidden + 1 });
+    if (strip && canHide && strip.scrollWidth > strip.clientWidth) setFit({ key: fitKey, hidden: hidden + 1 });
   }, [canHide, hidden, fitKey]);
   useEffect(() => {
     const strip = stripRef.current;

@@ -14,20 +14,20 @@ describe('the tabs of the results panel keep the names that fit (SHL-003, SU-25)
     const measure = (name: 'scrollWidth' | 'clientWidth', get: (this: HTMLElement) => number) =>
       Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get });
     const before = (['scrollWidth', 'clientWidth'] as const).map((name) => Object.getOwnPropertyDescriptor(HTMLElement.prototype, name));
-    measure('clientWidth', () => 460);
+    let room = 460;
+    measure('clientWidth', () => room);
     measure('scrollWidth', function (this: HTMLElement) {
       return names(this).length * 100 + (ids.length - names(this).length) * 30;
     });
     try {
-      const { container } = dom.render(
-        <ConsoleTabStrip tabs={ids.map((id) => ({ id, label: id, icon: null }))} activeConsoleTab="watch" onSelect={() => undefined} />,
-      );
-      expect(names(container).map((tab) => tab.id)).toEqual([
-        'console-tab-output',
-        'console-tab-problems',
-        'console-tab-tests',
-        'console-tab-watch',
-      ]);
+      const shown = () => {
+        const strip = <ConsoleTabStrip tabs={ids.map((id) => ({ id, label: id, icon: null }))} activeConsoleTab="watch" onSelect={() => {}} />;
+        const { container } = dom.render(strip);
+        return names(container).map((tab) => tab.id);
+      };
+      expect(shown()).toEqual(['console-tab-output', 'console-tab-problems', 'console-tab-tests', 'console-tab-watch']);
+      room = 459; // one pixel too many is enough for the window to draw a scroll bar
+      expect(shown()).toEqual(['console-tab-output', 'console-tab-problems', 'console-tab-watch']);
     } finally {
       (['scrollWidth', 'clientWidth'] as const).forEach((name, index) => {
         if (before[index]) Object.defineProperty(HTMLElement.prototype, name, before[index]);
