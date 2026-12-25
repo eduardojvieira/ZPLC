@@ -1,0 +1,4 @@
+{
+  "note": "Contents of a record of tools/ci/reference-records.ts that the owner allowed as a whole, because the result of the compiler changed on purpose. Each one is { record, sha256, reason }: the SHA-256 of the file exactly as it was committed, and a reason that ends with the decision, (owner, 2026-12-25). It allows that content and no other.",
+  "states": []
+}
