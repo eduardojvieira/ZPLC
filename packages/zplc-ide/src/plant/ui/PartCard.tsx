@@ -4,7 +4,7 @@
  * not the canvas. The pointer goes through it: an orbit that crosses it goes on. A card taller than the view scrolls in it, once its
  * device is chosen: until then the pointer is on the device, and cannot go to the card.
  */
-import { useCallback, useLayoutEffect, useState, useSyncExternalStore, type RefObject } from 'react';
+import { useCallback, useLayoutEffect, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from 'react';
 import { useT } from '../../i18n';
 import { signalTone } from '../../theme/signalTone';
 import { SignalValue } from '../../ui';
@@ -26,8 +26,10 @@ export function PartCard(props: {
   kept: boolean;
   /** The card, for the keys of the view that scroll it. */
   element: RefObject<HTMLDivElement | null>;
+  /** The keys of the view, while the card has the focus. */
+  onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 }) {
-  const { part, shown, read, boxOf, kept, element } = props;
+  const { part, shown, read, boxOf, kept, element, onKeyDown } = props;
   const { t } = useT();
   const [at, setAt] = useState({ left: 0, top: 0 });
   /** Whether it is taller than the view, and whether some of it is still below. */
@@ -76,6 +78,10 @@ export function PartCard(props: {
         'shadow-[var(--elevation-overlay)]'
       }
       style={at}
+      role="group"
+      aria-label={`${card.name}, ${card.kind}`}
+      tabIndex={tall ? 0 : undefined} // the browser stops at what scrolls, also without this
+      onKeyDown={onKeyDown}
       onScroll={measure}
     >
       <p>

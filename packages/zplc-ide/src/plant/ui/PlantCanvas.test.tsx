@@ -605,20 +605,55 @@ describe('the part under the pointer and the focused part (VIS-003)', () => {
     expect(announcementsSnapshot().polite.message).toContain(PART_TEXT.belt!.plant.en);
   });
 
+  /** Gives the card, once it is open, a content of `scrollHeight` in a view of 256 px, and waits for the card to look again. */
+  const cardOf = async (r: ReturnType<typeof hoverRig>, scrollHeight: number) => {
+    const card = r.label()!;
+    Object.defineProperties(card, {
+      scrollHeight: { configurable: true, value: scrollHeight },
+      clientHeight: { configurable: true, value: 256 },
+    });
+    await new Promise((done) => setTimeout(done, 2 * UI_TICK_MS));
+    await dom.settle();
+    return card;
+  };
+
+  it('PL-21 the card of another device is read from its top', async () => {
+    const r = hoverRig();
+    const canvas = await r.mount();
+    dom.fireEvent.keyDown(canvas, { key: 'Enter' });
+    await dom.settle();
+    (await cardOf(r, 900)).scrollTop = 300;
+    dom.fireEvent.keyDown(canvas, { key: 'Enter' });
+    await dom.settle();
+    expect([r.label()?.dataset.plantPartLabel, r.label()?.scrollTop]).toEqual(['b2', 0]);
+  });
+
+  // It scrolls, so Tab stops at it: there it must say what it is, and the keys of the view must still work.
+  it('PL-21 Tab reaches a card that scrolls, which has a role, a name and the keys of the view', async () => {
+    const r = hoverRig();
+    const canvas = await r.mount();
+    dom.fireEvent.keyDown(canvas, { key: 'Enter' });
+    await dom.settle();
+    const first = await cardOf(r, 900);
+    expect([first.getAttribute('role'), first.tabIndex]).toEqual(['group', 0]);
+    expect(first.getAttribute('aria-label')).toBe(`Belt1, ${shippedCatalogue.get('belt')!.names.en}`);
+    first.focus();
+    dom.fireEvent.keyDown(first, { key: 'PageDown' });
+    expect(first.scrollTop).toBeGreaterThan(150);
+    dom.fireEvent.keyDown(first, { key: 'Enter' });
+    await dom.settle();
+    expect([r.label()?.dataset.plantPartLabel, document.activeElement === canvas]).toEqual(['b2', true]);
+    const second = await cardOf(r, 900);
+    second.focus();
+    dom.fireEvent.keyDown(second, { key: 'Escape' });
+    await dom.settle();
+    expect([r.label(), document.activeElement === canvas]).toEqual([null, true]);
+  });
+
   it('PL-21 a card taller than the view stays in it, says that there is more, and scrolls, also with the keyboard', async () => {
     const r = hoverRig();
     const canvas = await r.mount();
-    /** Gives the card, once it is open, a content of `scrollHeight` in a view of 256 px, and waits for the card to look again. */
-    const tall = async (scrollHeight: number) => {
-      const card = r.label()!;
-      Object.defineProperties(card, {
-        scrollHeight: { configurable: true, value: scrollHeight },
-        clientHeight: { configurable: true, value: 256 },
-      });
-      await new Promise((done) => setTimeout(done, 2 * UI_TICK_MS));
-      await dom.settle();
-      return card;
-    };
+    const tall = (scrollHeight: number) => cardOf(r, scrollHeight);
     // A pointer that goes over a device: the card does not take the pointer from the view, and says how to read the rest.
     dom.fireEvent.pointerMove(canvas, at(20, 50));
     await dom.settle();

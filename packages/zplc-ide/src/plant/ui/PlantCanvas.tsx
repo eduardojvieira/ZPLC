@@ -279,7 +279,7 @@ export function PlantCanvas(props: PlantCanvasProps) {
     setSelected({ of: scene, id: next.id });
     announce(cardText(read(next), t));
   };
-  const onKeyDown = (event: KeyboardEvent<HTMLCanvasElement>) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === 'Enter') {
       event.preventDefault();
       return step(event.shiftKey ? -1 : 1);
@@ -302,6 +302,13 @@ export function PlantCanvas(props: PlantCanvasProps) {
     if (action.kind === 'orbit') renderer.orbit(action.dxDeg, action.dyDeg);
     else if (action.kind === 'zoom') renderer.zoom(action.factor);
     else renderer.pan(action.dx, action.dz);
+  };
+  /** The card scrolls, so Tab stops at it too: the keys of the view work there, but for the arrows, which scroll it. */
+  const onCardKey = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key.startsWith('Arrow')) return;
+    // This card goes, and the focus with it: it returns to the view.
+    if (event.key === 'Enter' || event.key === 'Escape') canvas.current?.focus();
+    onKeyDown(event);
   };
   // Pointer: drag orbits, wheel zooms (VIS-002); the keyboard path above is the equivalent. While editing, a drag that starts
   // within PICK_M of a part moves that part instead (SCN-008); the numeric fields of the editor remain the pointer-free path.
@@ -415,6 +422,7 @@ export function PlantCanvas(props: PlantCanvasProps) {
           key={shown} // another device: its card is read from the top
           part={shownPart}
           shown={shown}
+          onKeyDown={onCardKey}
           read={read}
           boxOf={boxOf}
           kept={selected?.of === scene && selected.id === shown}
