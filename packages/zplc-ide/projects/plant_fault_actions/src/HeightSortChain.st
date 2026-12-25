@@ -122,7 +122,7 @@ Hold        := Active AND State <> 2;
 Lift        := State = 3 OR State = 4;
 MoveRight   := State = 4 AND Dir = 1;
 MoveLeft    := State = 4 AND Dir = 2;
-Busy        := Active AND Handled < 9 AND NOT Fault;
-Done        := Handled >= 9;
+Busy        := Active AND Handled < 5 AND NOT Fault;
+Done        := Handled >= 5;
 
 END_PROGRAM

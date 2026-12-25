@@ -10,7 +10,7 @@ import type {
   Vec3,
 } from '../contracts';
 import { catalogue, registerParts } from './catalogue';
-import { buildFacts, createContactTracker } from './facts';
+import { buildFacts, createContactTracker, createDropTracker } from './facts';
 import { loadJolt } from './jolt';
 import { chainParts } from './parts/chainTransfer';
 import { completionParts } from './parts/completion';
@@ -73,7 +73,7 @@ const SHIPPED: readonly RuntimePartDefinition[] = [
 const RUNTIMES = new Map(SHIPPED.map((d) => [d.id, d]));
 registerParts(SHIPPED.filter((d) => !catalogue.get(d.id)));
 
-const DROP_Y = -0.5; // PLT-010: an item whose centre falls below the floor plane minus 0.5 m is dropped
+const LOST_Y = -0.5; // a body whose centre is this far below the floor plane fell outside the floor slab: it is taken away
 const MAX_ITEMS = 1000;
 const ADDED_PALLET_KG = 25;
 const ADDED_BOX_KG = 2;
@@ -166,7 +166,7 @@ export async function createPlantCore(scene: PlantSceneFile, options: { seed?: n
       trace: createTrace(),
       contacts: createContactTracker(),
       support: createSupportTracker(),
-      dropped: 0,
+      drops: createDropTracker(),
       collided: 0,
       scans: 0,
       added: 0,
@@ -186,12 +186,9 @@ export async function createPlantCore(scene: PlantSceneFile, options: { seed?: n
   function postStep(): void {
     const items = trackedItems(m.world);
     const bodies = m.world.bodies();
-    for (const b of bodies) {
-      if (items.has(b.id) && b.p[1] < DROP_Y) {
-        removeTrackedItem(m.world, b.id);
-        m.dropped += 1;
-      }
-    }
+    // PLT-010: before the lost ones are taken away, so that an item that falls outside the floor counts too
+    m.drops.update(bodies, items, (id) => m.world.attachedTo(id) !== null, LOST_Y);
+    for (const b of bodies) if (items.has(b.id) && b.p[1] < LOST_Y) removeTrackedItem(m.world, b.id);
     m.collided += m.contacts.update(
       bodies.filter((b) => items.has(b.id)),
       items,
@@ -290,7 +287,7 @@ export async function createPlantCore(scene: PlantSceneFile, options: { seed?: n
     const items = trackedItems(m.world);
     return buildFacts({
       partFacts: m.runtimes.map((r) => r.rt.facts()),
-      dropped: m.dropped,
+      dropped: m.drops.count(),
       collided: m.collided,
       items,
       support: m.support.facts(),

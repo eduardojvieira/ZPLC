@@ -24,13 +24,12 @@ export const toolbarMsgEn = {
   'toolbarMsg.buildFailed.action': 'Go to the problem',
   'toolbarMsg.buildFailed.more': 'See “Problems”.',
   'toolbarMsg.canonicalWorkspaceBuildFailed': 'The project build failed',
-  'toolbarMsg.builtSavedWorkspaceLocally':
-    'Built the project: {length} bytes ({codeSize} code, {taskCount} tasks, contract draft {DRAFT_COUNTER})',
+  'toolbarMsg.builtSavedWorkspaceLocally': 'Built the project: {length} bytes ({codeSize} code, {tasks}, contract draft {DRAFT_COUNTER})',
   'toolbarMsg.buildSucceeded': 'Build succeeded',
   'toolbarMsg.bytes': '{name}: {length} bytes, {value}',
   'toolbarMsg.buildCancelled': 'Build cancelled',
   'toolbarMsg.noArtifactWasKept': 'No build output was kept.',
-  'toolbarMsg.buildRequiresASaved': `Build requires a saved folder opened in ${PRODUCT_NAME}. Open the project folder in the desktop app, then choose zplc.json in Tests.`,
+  'toolbarMsg.buildRequiresASaved': `Build requires a saved folder opened in ${PRODUCT_NAME}. Open the project folder in the desktop app. If it is open, close the project and open it again.`,
   'toolbarMsg.noCurrentCompiledBytecode': 'There is no current build. Build the current source first.',
   'toolbarMsg.downloaded': 'Downloaded: {fileName}',
   'toolbarMsg.failedToDownload': 'Failed to download: {value}',
@@ -72,6 +71,7 @@ export const toolbarMsgEn = {
   'toolbarMsg.stopFailed': 'Stop failed: {value}',
   'toolbarMsg.stepFailed': 'Step failed: {value}',
   'toolbarMsg.reset': 'Reset',
+  'toolbarMsg.resetSimulation': 'Reset: the simulation erased the retained variables.',
   'toolbarMsg.resetFailed': 'Reset failed: {value}',
 } as const;
 
@@ -99,12 +99,12 @@ export const toolbarMsgEs: Record<keyof typeof toolbarMsgEn, string> = {
   'toolbarMsg.buildFailed.more': 'Vea “Problemas”.',
   'toolbarMsg.canonicalWorkspaceBuildFailed': 'Falló la compilación del proyecto',
   'toolbarMsg.builtSavedWorkspaceLocally':
-    'Proyecto compilado: {length} bytes ({codeSize} de código, {taskCount} tareas, borrador de contrato {DRAFT_COUNTER})',
+    'Proyecto compilado: {length} bytes ({codeSize} de código, {tasks}, borrador de contrato {DRAFT_COUNTER})',
   'toolbarMsg.buildSucceeded': 'Compilación correcta',
   'toolbarMsg.bytes': '{name}: {length} bytes, {value}',
   'toolbarMsg.buildCancelled': 'Compilación cancelada',
   'toolbarMsg.noArtifactWasKept': 'No se conservó ningún resultado de la compilación.',
-  'toolbarMsg.buildRequiresASaved': `La compilación requiere una carpeta guardada abierta en ${PRODUCT_NAME}. Abra la carpeta del proyecto en la aplicación de escritorio y elija zplc.json en “Pruebas”.`,
+  'toolbarMsg.buildRequiresASaved': `La compilación requiere una carpeta guardada abierta en ${PRODUCT_NAME}. Abra la carpeta del proyecto en la aplicación de escritorio. Si está abierta, cierre el proyecto y ábralo de nuevo.`,
   'toolbarMsg.noCurrentCompiledBytecode': 'No hay una compilación actual. Compile primero el código fuente actual.',
   'toolbarMsg.downloaded': 'Descargado: {fileName}',
   'toolbarMsg.failedToDownload': 'No se pudo descargar: {value}',
@@ -147,5 +147,6 @@ export const toolbarMsgEs: Record<keyof typeof toolbarMsgEn, string> = {
   'toolbarMsg.stopFailed': 'Falló la detención: {value}',
   'toolbarMsg.stepFailed': 'Falló el avance de ciclo: {value}',
   'toolbarMsg.reset': 'Reiniciado',
+  'toolbarMsg.resetSimulation': 'Reiniciado: la simulación borró las variables retenidas.',
   'toolbarMsg.resetFailed': 'Falló el reinicio: {value}',
 };

@@ -27,6 +27,8 @@ describe('the notification list (IDE-021)', () => {
     const html = renderToStaticMarkup(
       <NotificationList items={[item({ detail: 'Motor.zplc, 420 bytes' })]} onOpenDetails={noop} onDismiss={noop} />,
     );
+    // a detail of several lines keeps its lines
+    expect(html).toMatch(/<p class="[^"]*whitespace-pre-line[^"]*">Motor\.zplc, 420 bytes/);
     expect(html).toContain('data-notification="build"');
     expect(html).toContain('data-status="success"');
     expect(html).toContain('Build succeeded');
@@ -98,6 +100,17 @@ describe('the notification list (IDE-021)', () => {
     expect(html).toContain('data-recover');
     expect(html).toContain('>Try again<');
     expect(tried).toBe(0);
+  });
+});
+
+describe('the place of the notices (ST-09)', () => {
+  it('takes room in the status rail instead of lying over the window, whatever a notice says', () => {
+    const items = (['running', 'success', 'info', 'warning', 'error', 'cancelled'] as const).map((status, index) =>
+      item({ id: String(index), status, detail: 'src/main.st, line 4: unexpected token' }),
+    );
+    const html = renderToStaticMarkup(<NotificationList items={items} onOpenDetails={noop} onDismiss={noop} />);
+    expect(html.match(/data-notification=/g)).toHaveLength(items.length);
+    expect(html).not.toMatch(/[" ](fixed|absolute|sticky|z-\d+|z-\[)/);
   });
 });
 

@@ -1600,7 +1600,7 @@ describe('the system policy (AIX-005, AI-21, rule 8)', () => {
       'Respect AGENTS.md rule 8: never claim hardware action, never request tools, and never initiate or propose forcing I/O, ' +
         'RUN/STOP/reset, flashing, deploying, recovery, serial port access, plant I/O mode, or shell execution on hardware or on a ' +
         'session a person runs, and never attach to a running session. Direct the user to perform physical operations manually: in ' +
-        "ZPLC Studio, or with the board's own tool for flashing.",
+        "ZPLC, or with the board's own tool for flashing.",
     );
     // after the rule 8 sentences, whose "them" means the physical operations and not files or a shell
     expect(SYSTEM_POLICY).toContain('(D-31, AIX-014). Never initiate filesystem operations or shell execution anywhere.');

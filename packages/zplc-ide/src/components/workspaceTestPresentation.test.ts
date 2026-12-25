@@ -11,7 +11,6 @@ import {
   presentRecordedPedestrianCrossing,
   presentRecordedTankLevel,
   presentWorkspaceCompileResult,
-  presentRecordedMotorOutput,
   presentWorkspaceTestResult,
   resolveWorkspaceCompileRoute,
   workspaceTestAvailability,
@@ -1084,75 +1083,6 @@ describe('presentWorkspaceTestResult', () => {
       },
     });
     expect(result).toMatchObject({ kind: 'infrastructure-unavailable', hasEvidence: false });
-  });
-});
-
-describe('presentRecordedMotorOutput', () => {
-  const completeMotorScenario = {
-    id: 'motor',
-    path: 'tests/motor.scenario.json',
-    passed: true,
-    totalSamples: 2,
-    totalSignals: 2,
-    totalAssertions: 1,
-    truncated: false,
-    assertions: [{ kind: 'AT' as const, passed: true, atMs: 0 }],
-    samples: [
-      { atMs: 10, outputs: { 'Motor.Forward': false, 'Motor.Reverse': true } },
-      { atMs: 25, outputs: { 'Motor.Forward': true, 'Motor.Reverse': false } },
-    ],
-  };
-
-  it('projects exact motor keys in Forward/Reverse order without changing recorded samples', () => {
-    expect(presentRecordedMotorOutput(completeMotorScenario)).toEqual({
-      signals: ['Motor.Forward', 'Motor.Reverse'],
-      samples: [
-        { atMs: 10, outputs: { 'Motor.Forward': false, 'Motor.Reverse': true } },
-        { atMs: 25, outputs: { 'Motor.Forward': true, 'Motor.Reverse': false } },
-      ],
-    });
-  });
-
-  it('projects one exact motor signal but hides unrelated or truncated scenarios', () => {
-    expect(
-      presentRecordedMotorOutput({
-        ...completeMotorScenario,
-        totalSignals: 1,
-        samples: completeMotorScenario.samples.map(({ atMs, outputs }) => ({
-          atMs,
-          outputs: { 'Motor.Reverse': outputs['Motor.Reverse'] },
-        })),
-      }),
-    ).toEqual({
-      signals: ['Motor.Reverse'],
-      samples: [
-        { atMs: 10, outputs: { 'Motor.Reverse': true } },
-        { atMs: 25, outputs: { 'Motor.Reverse': false } },
-      ],
-    });
-    expect(
-      presentRecordedMotorOutput({
-        ...completeMotorScenario,
-        samples: completeMotorScenario.samples.map(({ atMs }) => ({ atMs, outputs: { 'Motor.Output': false, 'Conveyor.Run': true } })),
-      }),
-    ).toBeUndefined();
-    expect(
-      presentRecordedMotorOutput({
-        ...completeMotorScenario,
-        samples: completeMotorScenario.samples.map(({ atMs, outputs }) => ({
-          atMs,
-          outputs: { 'Motor.Forward': outputs['Motor.Forward'], 'Conveyor.Run': true },
-        })),
-      }),
-    ).toBeUndefined();
-    expect(
-      presentRecordedMotorOutput({
-        ...completeMotorScenario,
-        samples: [completeMotorScenario.samples[0], { atMs: 25, outputs: { 'Motor.Forward': true } }],
-      }),
-    ).toBeUndefined();
-    expect(presentRecordedMotorOutput({ ...completeMotorScenario, truncated: true })).toBeUndefined();
-    expect(presentRecordedMotorOutput({ ...completeMotorScenario, totalSamples: 0, samples: [] })).toBeUndefined();
   });
 });
 

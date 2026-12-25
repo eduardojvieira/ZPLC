@@ -33,7 +33,7 @@ La línea de estado bajo la barra de comandos siempre dice a qué está conectad
 
 En una simulación el indicador nunca dice **Sin conexión**, porque la sesión es implícita; solo una placa se conecta y se desconecta, con **Conectar** y **Desconectar** en la barra de comandos. La línea de estado es una sola línea: el indicador, el estado del programa, el intervalo de ciclo y, si los hay, los sobrepasos. **Detalles** abre el runtime, los ciclos, las tareas, el firmware y el protocolo.
 
-La cantidad de forzados activos, con una marca ámbar, está al principio de la línea de estado, donde un estado largo no puede desplazarla. Una alerta roja bajo la línea la reemplaza cuando no se puede confirmar un forzado: reconecte y verifique antes de operar.
+La cantidad de forzados activos, con una marca ámbar, tiene un lugar propio al final de la línea de estado, junto a **Detalles**, donde ni un estado largo ni un aviso la desplazan. Una alerta roja bajo la línea la reemplaza cuando no se puede confirmar un forzado: reconecte y verifique antes de operar.
 
 ## El diálogo de carga
 

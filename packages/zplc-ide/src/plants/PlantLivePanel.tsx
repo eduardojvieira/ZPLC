@@ -21,11 +21,9 @@ import { useIDEStore } from '../store/useIDEStore';
 import { announce } from '../utils/announce';
 import { createPlantRun, type PlantKind } from './plantEngine';
 import { plantFacts } from './plantFacts';
-import { createPlantLoop } from './plantLoop';
+import { createPlantLoop, PLANT_POLL_MS } from './plantLoop';
 import { plantKindOf, resolvePlantMap, type PlantMap } from './plantMap';
 import { PlantView } from './PlantView';
-
-const POLL_MS = 100;
 
 interface Candidate {
   lessonId: string;
@@ -115,7 +113,7 @@ export function PlantLivePanel({ controller }: { controller: DebugController | u
       if (!cancelled)
         timer = setTimeout(() => {
           void tick();
-        }, POLL_MS);
+        }, PLANT_POLL_MS);
     };
     void tick();
     return () => {

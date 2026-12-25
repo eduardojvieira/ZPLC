@@ -33,7 +33,7 @@ The status line under the command bar always says what ZPLC is attached to, with
 
 In a simulation the indicator never says **Not connected**, because the session is implicit; only a board is connected and disconnected, with **Connect** and **Disconnect** in the command bar. The status line holds one line: the indicator, the program state, the scan interval, and the overruns when there are any. **Details** opens the runtime, the cycles, the tasks, the firmware and the protocol.
 
-The count of active forces, with an amber mark, stands at the start of the status line, where a long state cannot push it out. A red alert under the line replaces it when a force cannot be confirmed: reconnect and verify before you operate.
+The count of active forces, with an amber mark, has a place of its own at the end of the status line, beside **Details**, where neither a long state nor a notice pushes it out. A red alert under the line replaces it when a force cannot be confirmed: reconnect and verify before you operate.
 
 ## The deploy dialog
 

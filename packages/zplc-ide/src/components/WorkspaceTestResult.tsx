@@ -9,7 +9,6 @@ import {
   classifyWorkspaceTestBuildLink,
   presentRecordedConveyorPlant,
   presentRecordedMotorPlant,
-  presentRecordedMotorOutput,
   presentRecordedPedestrianCrossing,
   presentRecordedTankLevel,
   type WorkspaceTestPresentation,
@@ -229,7 +228,6 @@ function ScenarioPreview({
 }) {
   const { t } = useT();
   const signals = [...new Set(scenario.samples.flatMap((sample) => Object.keys(sample.outputs)))].sort();
-  const motorOutput = presentRecordedMotorOutput(scenario);
   const motorPlant = presentRecordedMotorPlant(scenario);
   const conveyorPlant = presentRecordedConveyorPlant(scenario);
   const pedestrianCrossing = presentRecordedPedestrianCrossing(scenario);
@@ -324,55 +322,7 @@ function ScenarioPreview({
           </tbody>
         </table>
       </div>
-      {motorOutput && (
-        <div data-recorded-motor-output className="space-y-2 border-t border-[var(--color-surface-700)] pt-2">
-          <p className="flex items-center gap-1.5 text-xs font-medium text-[var(--color-surface-200)]">
-            <Activity size={14} aria-hidden="true" />
-            {t('console.recordedMotorOutput')}
-          </p>
-          <div className="overflow-x-auto">
-            <div
-              role="group"
-              aria-label={t('console.recordedMotorOutputSamples')}
-              className="flex min-w-max rounded border border-[var(--color-surface-600)] bg-[var(--color-surface-700)] text-xs tabular-nums"
-            >
-              <div className="flex shrink-0 flex-col border-r border-[var(--color-surface-600)] text-[var(--color-surface-200)]">
-                <span className="flex h-7 items-center px-2 font-medium">{t('console.time')}</span>
-                {motorOutput.signals.map((signal) => (
-                  <span key={signal} className="flex h-7 items-center border-t border-[var(--color-surface-600)] px-2">
-                    {signal}
-                  </span>
-                ))}
-              </div>
-              {motorOutput.samples.map((sample) => (
-                <div
-                  key={sample.atMs}
-                  className={
-                    'flex min-w-[4.5rem] flex-col border-r border-[var(--color-surface-600)] last:border-r-0 text-center ' +
-                    'text-[var(--color-surface-100)]'
-                  }
-                >
-                  <span className="flex h-7 items-center justify-center px-2 font-medium">{t('console.ms2', { atMs: sample.atMs })}</span>
-                  {motorOutput.signals.map((signal) => {
-                    const state = sample.outputs[signal] ? 'ON' : 'OFF';
-                    return (
-                      <span
-                        key={signal}
-                        className="flex h-7 items-center justify-center border-t border-[var(--color-surface-600)] px-2"
-                        aria-label={t('console.atMs', { signal, state, atMs: sample.atMs })}
-                      >
-                        {state}
-                      </span>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
-          </div>
-          <p className="text-xs text-[var(--color-surface-200)]">{t('console.recordedNativePosixScenario')}</p>
-          {samplesShown}
-        </div>
-      )}
+      {!motorPlant && !conveyorPlant && !pedestrianCrossing && !tankLevel && samplesShown}
       {motorPlant && (
         <section
           data-recorded-motor-plant

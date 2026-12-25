@@ -244,7 +244,7 @@ export const completionParts: readonly RuntimePartDefinition[] = [
         'it turns TRUE. The lever does not block the item. Signal: contact. Faults: stuckOn, stuckOff.',
       es:
         'Una palanca mecánica delante de la pieza. La palanca es una caja de reachM de largo a lo largo de +x, 0,1 m de ancho y heightM ' +
-        'de alto, que parte de la posición de la pieza. contact es TRUE mientras el centro de una pieza o paleta está dentro, y el hecho ' +
+        'de alto, que parte de la posición de la pieza. contact es TRUE mientras el centro de una pieza o tarima está dentro, y el hecho ' +
         'count:Nombre cuenta cada vez que pasa a TRUE. La palanca no detiene la pieza. Señal: contact. Fallas: stuckOn, stuckOff.',
     },
     runtime: switchRuntime,

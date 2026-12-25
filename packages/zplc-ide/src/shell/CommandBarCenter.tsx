@@ -1,5 +1,5 @@
 /**
- * The middle and the end of the command bar (UX-011): the name of the project, the entry to the command palette, and, in
+ * The middle and the end of the command bar (UX-011): the title of the project, the entry to the command palette, and, in
  * the compact shell (UX-023), a menu that holds what the bar leaves out so that nothing is clipped at the 1024 pixel minimum.
  * The bar itself, with the build, connect and run controls, is the toolbar.
  */
@@ -8,7 +8,7 @@ import { useT } from '../i18n';
 import { runCommand } from '../commands/bus';
 import { commandById, type CommandId } from '../commands/registry';
 import { shortcutText, withShortcut } from '../commands/shortcutLabels';
-import { useIDEStore } from '../store/useIDEStore';
+import { useProjectTitle } from '../learn/useProjectTitle';
 import { useShellLayout } from '../store/useShellLayout';
 import { IconButton, MenuButton } from '../ui';
 
@@ -24,13 +24,13 @@ const OVERFLOW: readonly CommandId[] = [
 
 export function CommandBarCenter() {
   const { t } = useT();
-  const projectName = useIDEStore((state) => state.projectName);
+  const projectTitle = useProjectTitle();
   const inspectorShown = useShellLayout((state) => state.secondaryVisible);
   return (
     <>
       <div className="flex min-w-0 flex-1 items-center justify-center px-2">
         <span data-project-name className="truncate text-sm text-[var(--color-surface-200)]">
-          {projectName}
+          {projectTitle}
         </span>
       </div>
       <IconButton

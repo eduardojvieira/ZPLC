@@ -224,6 +224,8 @@ export const baseEn = {
   'toolbar.stop.label': 'Stop',
   'toolbar.reset.label': 'Reset runtime',
   'toolbar.reset.title': 'Reset',
+  'toolbar.reset.simulation':
+    'Reset: the program starts again from its declared values, and the simulation erases the retained variables. Stop keeps them.',
   'toolbar.theme.label': 'Theme options',
   'toolbar.theme.title': 'Theme: {theme}',
   'toolbar.theme.use': 'Use {theme} theme',
@@ -247,6 +249,11 @@ export const baseEn = {
   'explorer.closeProject': 'Close project',
   'explorer.project': 'Project',
   'explorer.files': 'Project files',
+  'explorer.mark.library': 'library',
+  'explorer.mark.library.why': 'A library folder: the build reads the Structured Text files directly in it (libraries of zplc.json).',
+  'explorer.mark.notCompiled': 'not compiled',
+  'explorer.mark.notCompiled.why':
+    'No build reads this file: it is neither in src nor directly in a library folder. List its folder under “Declarations”.',
   'explorer.loading': 'Loading...',
   'explorer.renameTitle': 'Rename {name}',
   'explorer.migration.heading': 'Migration preview',
@@ -272,7 +279,8 @@ export const baseEn = {
   'confirm.stop.description': 'The program stops and every output goes to its safe value. Run starts it again.',
   'confirm.stop.action': 'Stop PLC',
   'confirm.reset.title': 'Reset the PLC?',
-  'confirm.reset.description': 'The PLC returns to its initial state. Run starts it again.',
+  'confirm.reset.description':
+    'The program stops and waits for “Run”. Its first scan after that sets the declared values. The board keeps the retained variables: it stores them and restores them. After a fault, it restores the last ones stored before the fault.',
   'confirm.reset.action': 'Reset PLC',
   'confirm.force.title': 'Force {name}?',
   'confirm.force.description': 'The board holds {name} at {value} until you release the force, whatever the program does.',

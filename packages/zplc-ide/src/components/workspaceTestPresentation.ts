@@ -103,11 +103,6 @@ export interface CandidateChangeSetReviewPresentation {
   savedTestInputIdentity?: SavedTestInputIdentity;
 }
 
-export interface RecordedMotorOutput {
-  signals: Array<'Motor.Forward' | 'Motor.Reverse'>;
-  samples: Array<{ atMs: number; outputs: Partial<Record<'Motor.Forward' | 'Motor.Reverse', boolean>> }>;
-}
-
 export interface RecordedMotorPlant {
   kind: 'motor-v1';
   samples: Array<{ atMs: number; command: boolean; running: boolean; atSpeed: boolean; speedPermilleAfterTick: number }>;
@@ -1034,28 +1029,6 @@ function evidenceIsCut(scenario: WorkspaceTestPreview['scenarios'][number]): boo
     scenario.totalAssertions === scenario.assertions.length &&
     scenario.samples.every((sample) => Object.keys(sample.outputs).length === scenario.totalSignals)
   );
-}
-
-/** Projects already-validated scenario evidence; it never represents live output. */
-export function presentRecordedMotorOutput(scenario: WorkspaceTestPreview['scenarios'][number]): RecordedMotorOutput | undefined {
-  if (evidenceIsCut(scenario) || scenario.samples.length === 0) return undefined;
-  const signals = (['Motor.Forward', 'Motor.Reverse'] as const).filter((signal) => Object.hasOwn(scenario.samples[0]!.outputs, signal));
-  if (
-    signals.length === 0 ||
-    scenario.samples.some(
-      (sample) => Object.keys(sample.outputs).length !== signals.length || signals.some((signal) => !Object.hasOwn(sample.outputs, signal)),
-    )
-  )
-    return undefined;
-  return {
-    signals: [...signals],
-    samples: scenario.samples.map((sample) => ({
-      atMs: sample.atMs,
-      outputs: Object.fromEntries(signals.map((signal) => [signal, sample.outputs[signal]])) as Partial<
-        Record<'Motor.Forward' | 'Motor.Reverse', boolean>
-      >,
-    })),
-  };
 }
 
 /** Projects recorded motor-v1 evidence; it never represents a live plant. */

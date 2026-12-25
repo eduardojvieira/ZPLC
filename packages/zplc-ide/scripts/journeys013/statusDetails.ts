@@ -5,12 +5,8 @@ import { css, type App } from '../journeyApp';
  * are in the Details popover. Opens it, reads its text and closes it again, so a journey that polls it leaves the screen as it found it.
  */
 export async function statusDetailsText(app: App): Promise<string> {
-  const rail = '[aria-label="Operational status"]';
-  await app.click(
-    `[...document.querySelectorAll('button')].find((item) => ` +
-      `item.closest(${JSON.stringify(rail)}) && item.textContent?.includes('Details'))`,
-    'the status details',
-  );
+  // the notices of the same region have a Details button too: the rail's own carries the hook
+  await app.click(css('button[data-command="view.statusDetails"]'), 'the status details');
   // the dialog shown AND filled: a popover is mounted hidden until it has been placed
   const text = await app.until('the status details', async () => {
     if (!(await app.visible(css('[role="dialog"]')))) return undefined;

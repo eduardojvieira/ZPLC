@@ -16,6 +16,8 @@ export interface OperationalStatusPresentation {
   /** How many forces are active, when some are (FLW-011); the banner below carries the sentence. */
   forceCount?: number;
   force?: { kind: 'active' | 'unconfirmed'; text: string };
+  /** A session runs, so forces can come: the rail keeps their place. */
+  forceSlot?: boolean;
   /** What the connected runtime does not have or has only in part, when it is the browser runtime (IDE-025). */
   limits?: string;
 }
@@ -157,6 +159,7 @@ export function presentOperationalStatus(input: OperationalStatusInput): Operati
     ...(overruns !== undefined ? { overruns } : {}),
     ...(forceCount !== undefined && forceCount > 0 ? { forceCount } : {}),
     ...(force ? { force } : {}),
+    ...(compatibleSession && force?.kind !== 'unconfirmed' ? { forceSlot: true } : {}),
     ...(wasmConnected ? { limits: browserRuntimeLimits() } : {}),
   };
 }

@@ -96,18 +96,26 @@ describe('Operational status bar and force banner (IDE-029, UX-018) in a DOM', (
             runtime: 'Native',
             status: { text: 'Fault', tone: 'danger' },
             forceCount: 2,
+            forceSlot: true,
             force: { kind: 'active', text: '2 active forces' },
           } as never
         }
       />,
     );
     const chip = document.querySelector('[data-active-forces]') as HTMLElement;
-    const scroller = document.querySelector('[data-status-line]')!.parentElement!;
     expect(chip.textContent).toBe('2 active forces');
     expect(chip.querySelector('svg')).not.toBeNull();
-    expect(chip.parentElement).toBe(scroller.parentElement);
-    expect(chip.className).toContain('shrink-0');
+    expect(chip.parentElement!.className).toContain('shrink-0');
+    expect(document.querySelector('.overflow-x-auto')!.contains(chip)).toBe(false);
     expect(document.querySelectorAll('section > *')).toHaveLength(1);
+  });
+
+  it('keeps the place of the forces while a session runs, with none too, and has none without a session', () => {
+    const running = dom.render(<OperationalStatusView indicator={sim} presentation={view({})} />);
+    expect(dom.screen.getByText(dom.t('workbench.inspector.noForces')).parentElement!.className).toContain('min-w-40');
+    running.unmount();
+    dom.render(<OperationalStatusView indicator={sim} presentation={view({ connected: false })} />);
+    expect(dom.screen.queryByText(dom.t('workbench.inspector.noForces'))).toBeNull();
   });
 
   it('shows the debug state and the limits note when given', () => {
@@ -156,7 +164,7 @@ describe('FLW-011 the status rail in one line', () => {
     expect(items[0]).toContain('Simulation');
     expect(items[1]).toContain('Running');
     expect(items[2]).toContain('10 ms');
-    // the forces are not one of them: they stand before the line, where nothing pushes them out
+    // the forces are not one of them: they have a place of their own beside Details, where nothing pushes them out
     expect(items).toHaveLength(3);
     expect(dom.screen.getByText('2 active forces').hasAttribute('data-active-forces')).toBe(true);
   });

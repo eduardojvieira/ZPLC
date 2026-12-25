@@ -20,7 +20,6 @@ import {
   restoreExternal,
   showChanges,
   useExternalConflicts,
-  type ExternalNotice,
 } from '../store/externalChangeWatch';
 import { useIDEStore } from '../store/useIDEStore';
 
@@ -63,65 +62,65 @@ const NOTICE_TEXT = {
   project: 'studio.notice.externalProject',
 } as const;
 
-const NOTICE_CLASS =
-  'rounded border border-[var(--color-surface-600)] bg-[var(--color-surface-800)] px-3 py-2 text-sm ' +
-  'text-[var(--color-surface-100)] shadow-lg';
-
-function Notices({ notices }: { notices: ExternalNotice[] }) {
+/** The notices, in the status rail beside the ones of `NotificationsList.tsx`: they take room there and lie over nothing (ST-09). */
+export function ExternalNotices() {
   const { t } = useT();
+  const notices = useExternalConflicts((state) => state.notices);
   if (notices.length === 0) return null;
   return (
     <section
       aria-label={t('studio.notice.externalRegion')}
       data-external-notices
-      className="fixed bottom-12 right-4 z-50 flex w-[22.5rem] max-w-[calc(100vw-2rem)] flex-col gap-2"
+      className="flex max-h-40 min-w-0 flex-[1_1_20rem] flex-col gap-1 overflow-y-auto"
     >
-      {notices.map((notice) => {
-        const shown = notice.before !== undefined && notice.after !== undefined;
-        return (
-          <div key={notice.path} data-external-notice={notice.path} className={NOTICE_CLASS}>
-            <div className="flex items-start gap-2">
-              <div className="min-w-0 flex-1">
-                <p className="font-medium break-words">{t(NOTICE_TEXT[notice.kind], { name: notice.name })}</p>
-                {notice.name !== notice.path && <p className="mt-0.5 text-xs break-words text-[var(--color-surface-300)]">{notice.path}</p>}
-                {notice.error && (
-                  <p data-external-notice-error className="mt-1 text-xs break-words text-[var(--color-accent-red)]">
-                    {notice.error}
-                  </p>
-                )}
-              </div>
-              <IconButton
-                label={t('studio.notice.dismissLabel', { name: notice.name })}
-                variant="ghost"
-                size="sm"
-                icon={<X size={14} aria-hidden="true" />}
-                className="shrink-0"
-                onClick={() => dismissNotice(notice.path)}
-              />
-            </div>
-            {shown && (
-              <div className="mt-2 flex items-center gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label={t('studio.notice.whatChangedLabel', { name: notice.name })}
-                  onClick={() => showChanges(notice.path)}
-                >
-                  {t('studio.notice.whatChanged')}
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  aria-label={t('studio.notice.restoreLabel', { name: notice.name })}
-                  onClick={() => void restoreExternal(notice.path)}
-                >
-                  {t('studio.notice.restore')}
-                </Button>
-              </div>
+      {notices.map((notice) => (
+        <div
+          key={notice.path}
+          data-external-notice={notice.path}
+          className={
+            'flex shrink-0 items-center gap-2 border-l-4 border-[var(--color-accent-blue)] bg-[var(--color-surface-800)] pl-2 text-xs ' +
+            'text-[var(--color-surface-100)]'
+          }
+        >
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
+            <p className="min-w-0 font-medium break-words">{t(NOTICE_TEXT[notice.kind], { name: notice.name })}</p>
+            {notice.name !== notice.path && <p className="min-w-0 break-words text-[var(--color-surface-300)]">{notice.path}</p>}
+            {notice.error && (
+              <p data-external-notice-error className="min-w-0 break-words text-[var(--color-accent-red)]">
+                {notice.error}
+              </p>
             )}
           </div>
-        );
-      })}
+          {notice.before !== undefined && notice.after !== undefined && (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={t('studio.notice.whatChangedLabel', { name: notice.name })}
+                onClick={() => showChanges(notice.path)}
+              >
+                {t('studio.notice.whatChanged')}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                aria-label={t('studio.notice.restoreLabel', { name: notice.name })}
+                onClick={() => void restoreExternal(notice.path)}
+              >
+                {t('studio.notice.restore')}
+              </Button>
+            </>
+          )}
+          <IconButton
+            label={t('studio.notice.dismissLabel', { name: notice.name })}
+            variant="ghost"
+            size="sm"
+            icon={<X size={14} aria-hidden="true" />}
+            className="shrink-0"
+            onClick={() => dismissNotice(notice.path)}
+          />
+        </div>
+      ))}
     </section>
   );
 }
@@ -129,7 +128,6 @@ function Notices({ notices }: { notices: ExternalNotice[] }) {
 export function ExternalChangePrompt() {
   const { t } = useT();
   const conflicts = useExternalConflicts((state) => state.conflicts);
-  const notices = useExternalConflicts((state) => state.notices);
   const review = useExternalConflicts((state) => state.review);
   const loadedFiles = useIDEStore((state) => state.loadedFiles);
   const [comparing, setComparing] = useState<string | null>(null);
@@ -137,102 +135,96 @@ export function ExternalChangePrompt() {
 
   if (review) {
     return (
-      <>
-        <Notices notices={notices} />
-        <Modal
-          isOpen
-          onClose={closeReview}
-          title={t('studio.notice.reviewTitle', { name: review.name })}
-          widthClass="max-w-lg"
-          showCloseButton={false}
-        >
-          <div data-external-review={review.path}>
-            <p className="text-sm text-[var(--color-surface-200)]">{t('studio.notice.reviewIntro')}</p>
-            <Difference name={review.name} before={review.before} after={review.after} />
-            <div className="mt-3 flex justify-end gap-2">
-              <Button variant="primary" onClick={closeReview}>
-                {t('studio.notice.closeReview')}
-              </Button>
-              <Button aria-label={t('studio.notice.restoreLabel', { name: review.name })} onClick={() => void restoreExternal(review.path)}>
-                {t('studio.notice.restore')}
-              </Button>
-            </div>
-          </div>
-        </Modal>
-      </>
-    );
-  }
-  if (conflicts.length === 0) return <Notices notices={notices} />;
-  return (
-    <>
-      <Notices notices={notices} />
       <Modal
         isOpen
-        onClose={() => conflicts.forEach((conflict) => resolveConflict(conflict.path, 'mine'))}
-        title={t('externalChange.title')}
+        onClose={closeReview}
+        title={t('studio.notice.reviewTitle', { name: review.name })}
         widthClass="max-w-lg"
         showCloseButton={false}
       >
-        <div data-external-change-prompt>
-          <p className="mb-3 text-sm text-[var(--color-surface-200)]">{t('externalChange.intro')}</p>
-          <ul className="space-y-2">
-            {conflicts.map((conflict) => {
-              const buffer = conflict.settings?.mine ?? conflict.scene?.mine ?? mine(conflict.path);
-              return (
-                <li
-                  key={conflict.path}
-                  data-external-change={conflict.path}
-                  className="rounded border border-[var(--color-surface-600)] px-3 py-2"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-[var(--color-surface-100)]">{conflict.name}</p>
-                      <p className="truncate text-xs text-[var(--color-surface-400)]">
-                        {conflict.disk === null ? t('externalChange.deleted') : t('externalChange.changed')} · {conflict.path}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 gap-2">
-                      {conflict.disk !== null && buffer !== undefined && (
-                        <Button
-                          variant="ghost"
-                          aria-label={t('studio.notice.compareLabel', { name: conflict.name })}
-                          aria-expanded={comparing === conflict.path}
-                          onClick={() => setComparing(comparing === conflict.path ? null : conflict.path)}
-                        >
-                          {t('studio.notice.compare')}
-                        </Button>
-                      )}
-                      <Button
-                        variant="primary"
-                        aria-label={t('externalChange.keepLabel', { name: conflict.name })}
-                        onClick={() => resolveConflict(conflict.path, 'mine')}
-                      >
-                        {t('externalChange.keep')}
-                      </Button>
-                      <Button
-                        aria-label={
-                          conflict.disk === null
-                            ? t('externalChange.closeLabel', { name: conflict.name })
-                            : t('externalChange.loadLabel', { name: conflict.name })
-                        }
-                        onClick={() => resolveConflict(conflict.path, 'disk')}
-                      >
-                        {conflict.disk === null ? t('externalChange.close') : t('externalChange.load')}
-                      </Button>
-                    </div>
-                  </div>
-                  {comparing === conflict.path && conflict.disk !== null && buffer !== undefined && (
-                    <>
-                      <p className="mt-2 text-xs text-[var(--color-surface-300)]">{t('studio.notice.compareIntro')}</p>
-                      <Difference name={conflict.name} before={buffer} after={conflict.disk} />
-                    </>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+        <div data-external-review={review.path}>
+          <p className="text-sm text-[var(--color-surface-200)]">{t('studio.notice.reviewIntro')}</p>
+          <Difference name={review.name} before={review.before} after={review.after} />
+          <div className="mt-3 flex justify-end gap-2">
+            <Button variant="primary" onClick={closeReview}>
+              {t('studio.notice.closeReview')}
+            </Button>
+            <Button aria-label={t('studio.notice.restoreLabel', { name: review.name })} onClick={() => void restoreExternal(review.path)}>
+              {t('studio.notice.restore')}
+            </Button>
+          </div>
         </div>
       </Modal>
-    </>
+    );
+  }
+  if (conflicts.length === 0) return null;
+  return (
+    <Modal
+      isOpen
+      onClose={() => conflicts.forEach((conflict) => resolveConflict(conflict.path, 'mine'))}
+      title={t('externalChange.title')}
+      widthClass="max-w-lg"
+      showCloseButton={false}
+    >
+      <div data-external-change-prompt>
+        <p className="mb-3 text-sm text-[var(--color-surface-200)]">{t('externalChange.intro')}</p>
+        <ul className="space-y-2">
+          {conflicts.map((conflict) => {
+            const buffer = conflict.settings?.mine ?? conflict.scene?.mine ?? mine(conflict.path);
+            return (
+              <li
+                key={conflict.path}
+                data-external-change={conflict.path}
+                className="rounded border border-[var(--color-surface-600)] px-3 py-2"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-[var(--color-surface-100)]">{conflict.name}</p>
+                    <p className="truncate text-xs text-[var(--color-surface-400)]">
+                      {conflict.disk === null ? t('externalChange.deleted') : t('externalChange.changed')} · {conflict.path}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 gap-2">
+                    {conflict.disk !== null && buffer !== undefined && (
+                      <Button
+                        variant="ghost"
+                        aria-label={t('studio.notice.compareLabel', { name: conflict.name })}
+                        aria-expanded={comparing === conflict.path}
+                        onClick={() => setComparing(comparing === conflict.path ? null : conflict.path)}
+                      >
+                        {t('studio.notice.compare')}
+                      </Button>
+                    )}
+                    <Button
+                      variant="primary"
+                      aria-label={t('externalChange.keepLabel', { name: conflict.name })}
+                      onClick={() => resolveConflict(conflict.path, 'mine')}
+                    >
+                      {t('externalChange.keep')}
+                    </Button>
+                    <Button
+                      aria-label={
+                        conflict.disk === null
+                          ? t('externalChange.closeLabel', { name: conflict.name })
+                          : t('externalChange.loadLabel', { name: conflict.name })
+                      }
+                      onClick={() => resolveConflict(conflict.path, 'disk')}
+                    >
+                      {conflict.disk === null ? t('externalChange.close') : t('externalChange.load')}
+                    </Button>
+                  </div>
+                </div>
+                {comparing === conflict.path && conflict.disk !== null && buffer !== undefined && (
+                  <>
+                    <p className="mt-2 text-xs text-[var(--color-surface-300)]">{t('studio.notice.compareIntro')}</p>
+                    <Difference name={conflict.name} before={buffer} after={conflict.disk} />
+                  </>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </Modal>
   );
 }

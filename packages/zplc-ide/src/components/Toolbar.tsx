@@ -48,16 +48,18 @@ import { subscribeVmInfo, vmInfoNow } from '../store/vmInfo';
 import { faultText, locateFault, ProgramFaultError } from '../runtime/programFault';
 import { refusalText } from '../runtime/refusalText';
 import { activeTransport, useRegisteredPlantTransport } from '../store/useTransport';
+import { ExternalNotices } from './ExternalChangePrompt';
 import { Notifications } from './Notifications';
 import { useDropdownMenu } from './useDropdownMenu';
 import { canLinkProjectWorkspace, linkProjectWorkspace, linkRefusal } from '../utils/workspaceTestLink';
 import { performHardwareDeploy } from './deployFlow';
 import { connectionManager } from '../runtime/connectionManager';
 import { boardLeft, confirmDisconnect } from './leaveBoard';
-import { confirmReset, confirmStop, proceedAfterConfirmation } from './physicalActions';
+import { confirmReset, confirmStop, needsPhysicalConfirmation, proceedAfterConfirmation } from './physicalActions';
 import { RunControls } from './ToolbarRunControls';
 import { BuildMenu } from './ToolbarBuildMenu';
 import { Button, MenuButton } from '../ui';
+import { focusFromProgram } from '../ui/logic/programFocus';
 import { TargetSelector } from './TargetSelector';
 import { runSequence, type RunActions } from './runSequence';
 import { planRun, type RunOffer, type RunSituation } from '../runtime/runPlan';
@@ -118,7 +120,7 @@ interface ToolbarProps {
 function focusIfStillOnBar(button: HTMLButtonElement | null, origin: Element | null) {
   const active = document.activeElement;
   const moved = active && active !== origin && active !== document.body && !button?.closest('[role="toolbar"]')?.contains(active);
-  if (button && !moved) button.focus();
+  if (button && !moved) focusFromProgram(button);
 }
 
 // =============================================================================
@@ -181,7 +183,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const connectionButtonRef = useRef<HTMLButtonElement>(null);
   const pendingConnectionFocusRef = useRef<boolean | null>(null);
   const executionButtonRef = useRef<HTMLButtonElement>(null);
-  const pendingExecutionFocusRef = useRef<'running' | 'paused' | null>(null);
+  const pendingExecutionFocusRef = useRef<'running' | 'paused' | 'stopped' | null>(null);
   // Where the focus was when the action that asked for a focus move started (focusIfStillOnBar).
   const focusOriginRef = useRef<Element | null>(null);
   const uploadInFlightRef = useRef(false);
@@ -231,12 +233,12 @@ export function Toolbar({ debugController }: ToolbarProps) {
 
   useEffect(() => {
     const pendingTarget = pendingExecutionFocusRef.current;
-    if (!pendingTarget || (pendingTarget === 'running' ? !isRunning : !isPaused)) return;
+    if (!pendingTarget || !{ running: isRunning, paused: isPaused, stopped: isStopped }[pendingTarget]) return;
     // The button is disabled while Run's sequence or a connection is in flight: keep the request until the controls are free.
     if (controlsBusy) return;
     pendingExecutionFocusRef.current = null;
     requestAnimationFrame(() => focusIfStillOnBar(executionButtonRef.current, focusOriginRef.current));
-  }, [isPaused, isRunning, controlsBusy]);
+  }, [isPaused, isRunning, isStopped, controlsBusy]);
 
   // The folder is the main process's: link the project to its workspace as it opens, so that Tests finds it ready (IDE-001).
   useEffect(() => {
@@ -392,7 +394,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       savedFirstNoticeShown = true;
       useNotifications.getState().report({
         kind: 'save',
-        status: 'warning',
+        status: 'info',
         title: t('studio.flow.savedFirst'),
         details: 'output',
         recover: {
@@ -651,7 +653,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
           message: t('toolbarMsg.builtSavedWorkspaceLocally', {
             length: canonical.artifact.zplcFile.length,
             codeSize: canonical.summary.codeSize,
-            taskCount: canonical.summary.taskCount,
+            tasks: tn('toolbarMsg.tasks', canonical.summary.taskCount),
             DRAFT_COUNTER: ZPLC_CONSTANTS.DRAFT_COUNTER,
           }),
           source: 'compiler',
@@ -1172,7 +1174,11 @@ export function Toolbar({ debugController }: ToolbarProps) {
   };
 
   const handleStop = async () => {
+    const origin = document.activeElement;
     if (controlsBusy || !(await proceedAfterConfirmation(executionMode, confirmStop))) return;
+    // The Stop button leaves the bar with the run: a focus that was on the bar goes to Run. One in the editor stays there.
+    pendingExecutionFocusRef.current = origin?.closest('[role="toolbar"]') ? 'stopped' : null;
+    focusOriginRef.current = origin;
     await stopTransport(transport);
   };
 
@@ -1197,6 +1203,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       await target.stop();
       addConsoleEntry({ type: 'info', message: t('toolbarMsg.stopped'), step: true, source: 'runtime' });
     } catch (e) {
+      pendingExecutionFocusRef.current = null;
       reportRefusal('stop', e);
     }
   };
@@ -1236,7 +1243,12 @@ export function Toolbar({ debugController }: ToolbarProps) {
     if (controlsBusy || !(await proceedAfterConfirmation(executionMode, confirmReset))) return;
     try {
       await transport.reset();
-      addConsoleEntry({ type: 'info', message: t('toolbarMsg.reset'), step: true, source: 'runtime' });
+      addConsoleEntry({
+        type: 'info',
+        message: t(needsPhysicalConfirmation(executionMode) ? 'toolbarMsg.reset' : 'toolbarMsg.resetSimulation'),
+        step: true,
+        source: 'runtime',
+      });
     } catch (e) {
       reportRefusal('reset', e);
     }
@@ -1338,6 +1350,14 @@ export function Toolbar({ debugController }: ToolbarProps) {
   // ==========================================================================
   // Render
   // ==========================================================================
+
+  // Every notice of the window stands in the status rail, or in a row of its own over a reading page, which has no rail (ST-09).
+  const notices = (
+    <>
+      <Notifications />
+      <ExternalNotices />
+    </>
+  );
 
   return (
     <>
@@ -1487,8 +1507,9 @@ export function Toolbar({ debugController }: ToolbarProps) {
           generatedCode={generatedCode}
         />
       </div>
-      <Notifications />
-      {!reading && (
+      {reading ? (
+        <div className="bg-[var(--color-surface-900)] px-3 py-1.5 empty:hidden">{notices}</div>
+      ) : (
         <OperationalStatusBar
           mode={executionMode}
           adapterType={adapter?.type ?? null}
@@ -1496,6 +1517,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
           status={status}
           connecting={isConnecting}
           faulted={vmState === 'error'}
+          notices={notices}
         />
       )}
     </>
