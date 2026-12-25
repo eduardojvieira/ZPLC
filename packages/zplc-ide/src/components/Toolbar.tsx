@@ -176,7 +176,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const connectionButtonRef = useRef<HTMLButtonElement>(null);
   const pendingConnectionFocusRef = useRef<boolean | null>(null);
   const executionButtonRef = useRef<HTMLButtonElement>(null);
-  const pendingExecutionFocusRef = useRef<'running' | 'paused' | null>(null);
+  const pendingExecutionFocusRef = useRef<'running' | 'paused' | 'stopped' | null>(null);
   // Where the focus was when the action that asked for a focus move started (focusIfStillOnBar).
   const focusOriginRef = useRef<Element | null>(null);
   const uploadInFlightRef = useRef(false);
@@ -225,12 +225,12 @@ export function Toolbar({ debugController }: ToolbarProps) {
 
   useEffect(() => {
     const pendingTarget = pendingExecutionFocusRef.current;
-    if (!pendingTarget || (pendingTarget === 'running' ? !isRunning : !isPaused)) return;
+    if (!pendingTarget || !{ running: isRunning, paused: isPaused, stopped: isStopped }[pendingTarget]) return;
     // The button is disabled while Run's sequence or a connection is in flight: keep the request until the controls are free.
     if (controlsBusy) return;
     pendingExecutionFocusRef.current = null;
     requestAnimationFrame(() => focusIfStillOnBar(executionButtonRef.current, focusOriginRef.current));
-  }, [isPaused, isRunning, controlsBusy]);
+  }, [isPaused, isRunning, isStopped, controlsBusy]);
 
   // The folder is the main process's: link the project to its workspace as it opens, so that Tests finds it ready (IDE-001).
   useEffect(() => {
@@ -1130,7 +1130,11 @@ export function Toolbar({ debugController }: ToolbarProps) {
   };
 
   const handleStop = async () => {
+    const origin = document.activeElement;
     if (controlsBusy || !(await proceedAfterConfirmation(executionMode, confirmStop))) return;
+    // The Stop button leaves the bar with the run: a focus that was on the bar goes to Run. One in the editor stays there.
+    pendingExecutionFocusRef.current = origin?.closest('[role="toolbar"]') ? 'stopped' : null;
+    focusOriginRef.current = origin;
     await stopTransport(transport);
   };
 
@@ -1155,6 +1159,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       await target.stop();
       addConsoleEntry({ type: 'info', message: t('toolbarMsg.stopped'), step: true, source: 'runtime' });
     } catch (e) {
+      pendingExecutionFocusRef.current = null;
       addConsoleEntry({
         type: 'error',
         message: t('toolbarMsg.stopFailed', { value: e instanceof Error ? e.message : String(e) }),
