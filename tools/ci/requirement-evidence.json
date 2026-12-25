@@ -2784,6 +2784,7 @@
   ],
   "UX-026": [
     {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"UX-026 says that the board is storing the program while it does, and then that it is deployed"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/hooks/stopWithNotice.test.ts","test":"UX-026 a Stop that the board does not answer yet"},
     {"kind":"unit","ref":"packages/zplc-ide/src/store/notifications.test.ts","test":"what the notification store says to the shared announcer (UX-026)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/ui/LiveRegions.dom.test.tsx","test":"Live regions (UX-026) in a DOM"},
     {"kind":"unit","ref":"packages/zplc-ide/src/ui/audit.test.ts","test":"structural accessibility audit of markup (UX-024, UX-026 stopgap)","partial":true},

@@ -21,6 +21,9 @@ export const noticesEn = {
   'notices.deploy.earlier': 'Device received an earlier build',
   'notices.deploy.earlierDetail': 'Deploy the current build before running.',
   'notices.deploy.failed': 'Deploy failed',
+  'notices.stop.waiting': 'The board has not answered the stop yet',
+  'notices.stop.waitingDetail':
+    'It may be saving the retained values. ZPLC waits up to {seconds} s; until the board answers, do not assume that the program stopped.',
 } as const;
 
 export const noticesEs: Record<keyof typeof noticesEn, string> = {
@@ -45,4 +48,7 @@ export const noticesEs: Record<keyof typeof noticesEn, string> = {
   'notices.deploy.earlier': 'El dispositivo recibió una compilación anterior',
   'notices.deploy.earlierDetail': 'Cargue la compilación actual antes de ejecutar.',
   'notices.deploy.failed': 'Falló la carga',
+  'notices.stop.waiting': 'La placa todavía no respondió a la detención',
+  'notices.stop.waitingDetail':
+    'Puede estar guardando los valores retenidos. ZPLC espera hasta {seconds} s; hasta que la placa responda, no dé por detenido el programa.',
 };

@@ -59,6 +59,7 @@ export function describeBreakpointHit(
 
 export type { DebugControllerActions, DebugControllerState, DebugController } from './debugControllerTypes';
 import type { DebugController } from './debugControllerTypes';
+import { stopWithNotice } from './stopWithNotice';
 import { useDeviceLogQueue } from './useDeviceLogQueue';
 import { useDebugControllerPolling } from './useDebugControllerPolling';
 import { useDebugControllerForces } from './useDebugControllerForces';
@@ -643,7 +644,7 @@ export function useDebugController(): DebugController {
 
   const stop = useCallback(async () => {
     if (!adapterRef.current) return;
-    await adapterRef.current.stop();
+    await stopWithNotice(adapterRef.current);
     setCurrentExecution(null, null, null);
   }, [setCurrentExecution]);
 
