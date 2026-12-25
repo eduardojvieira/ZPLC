@@ -1571,6 +1571,10 @@ describe('SFC scan semantics (LNG-024, LNG-025, LNG-002)', () => {
     expect(rejected(withAction({ qualifier: 'D', time: 'soon' }))).toEqual([
       expect.stringContaining("Step 'a' D action qualifier has an invalid time"),
     ]);
+    // without its prefix the program would hold `2s`, which the compiler refuses far from the step
+    expect(rejected(withAction({ qualifier: 'L', time: '2s' }))).toEqual([
+      "Step 'a' L action qualifier has an invalid time: 2s is written T#2s",
+    ]);
     expect(rejected(withAction({ qualifier: 'P', time: 'T#1s' }))).toEqual(["Step 'a' P action qualifier does not support time"]);
   });
 
@@ -1970,7 +1974,7 @@ describe('LD power flow (LNG-021, LNG-022, LNG-002)', () => {
       branches: [{ id: 'ghost', startCol: 1, endCol: 1, rows: [1, 0] }],
     };
     const errors = rejected(model([rung]));
-    expect(errors.join('\n')).toContain("Rung 'r1' branch 'ghost' starts on row 1, which no power reaches at column 1");
+    expect(errors.join('\n')).toContain('Rung 1, row 2, column 2: a branch starts here, where no wire brings power');
   });
 
   it('names the element and rung of one it does not know', () => {
@@ -2441,7 +2445,7 @@ describe('SFC to ST Transpiler', () => {
 
     it('returns structured failures for malformed direct input', () => {
       expectRejected(null as never, 'SFC model must be an object');
-      expectRejected({ name: 'Malformed', steps: [], transitions: [] } as SFCModel, 'at least one initial step');
+      expectRejected({ name: 'Malformed', steps: [], transitions: [] } as SFCModel, 'The chart has no initial step');
 
       const invalidInitial = validModel();
       invalidInitial.steps[0].isInitial = 'false' as never;
@@ -2475,7 +2479,7 @@ describe('SFC to ST Transpiler', () => {
 
       const duplicateName = validModel();
       duplicateName.steps[1].name = 'Idle';
-      expectRejected(duplicateName, 'Duplicate step name');
+      expectRejected(duplicateName, "Two steps are called 'Idle'");
     });
 
     it('rejects transitions that cannot be compiled', () => {

@@ -457,6 +457,29 @@ export function nodeCentre(app: BrowserApp, id: string): Promise<{ x: number; y:
   );
 }
 
+/**
+ * What a canvas is between the tasks of the page while `act` runs, each time it changes: how many wires it has, which nodes are hidden, and
+ * whether the page itself holds the focus. A key is a task too: this is what the next key finds, however slow the machine is, and it does
+ * not depend on when the test sends that key.
+ */
+export async function canvasStates(app: BrowserApp, act: () => Promise<void>): Promise<CanvasState[]> {
+  await app.eval(
+    `(() => { const seen = (window.__states = []); let last; const channel = new MessageChannel(); channel.port1.onmessage = () => { ` +
+      `if (window.__states !== seen) return; const state = { wires: document.querySelectorAll('.react-flow__edge').length, ` +
+      `hidden: [...document.querySelectorAll('.react-flow__node')].filter((n) => n.style.visibility === 'hidden')` +
+      `.map((n) => n.getAttribute('data-id')), page: document.activeElement === document.body }; const text = JSON.stringify(state); ` +
+      `if (text !== last) seen.push(state); last = text; channel.port2.postMessage(0); }; channel.port2.postMessage(0); return true; })()`,
+  );
+  await act();
+  await Bun.sleep(300);
+  return await app.eval(`(() => { const seen = window.__states; window.__states = undefined; return seen; })()`);
+}
+export interface CanvasState {
+  wires: number;
+  hidden: string[];
+  page: boolean;
+}
+
 /** The centre of a port handle of a React Flow node (`data-handleid`), in page coordinates. */
 export function handleCentre(app: BrowserApp, node: string, handle: string): Promise<{ x: number; y: number }> {
   return app.eval(

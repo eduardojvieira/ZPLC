@@ -5,9 +5,10 @@
  */
 
 import { memo } from 'react';
-import { Handle, Position, type NodeProps } from '@xyflow/react';
-import { getDefaultPorts } from '../../../models/fbd';
+import type { NodeProps } from '@xyflow/react';
 import NodeComment from './NodeComment';
+import { Pins } from './Pins';
+import { pinsOf, widthOf } from './pinsOf';
 import { Tooltip } from '../../../ui';
 
 interface LogicGateData {
@@ -19,7 +20,7 @@ interface LogicGateData {
 
 const LogicGateNode = memo(({ id, data, selected }: NodeProps) => {
   const { type, comment, onChangeData, readOnly } = data as unknown as LogicGateData;
-  const ports = getDefaultPorts(type);
+  const pins = pinsOf(data);
 
   // Gate symbol
   const getSymbol = () => {
@@ -42,49 +43,35 @@ const LogicGateNode = memo(({ id, data, selected }: NodeProps) => {
   };
 
   const isInverted = type === 'NAND' || type === 'NOR' || type === 'NOT';
-  const inputCount = ports.inputs.length;
+  const inputCount = pins.inputs.length;
   const portHeight = 24;
-  const bodyHeight = Math.max(inputCount * portHeight + 16, 50);
+  const bodyHeight = Math.max(Math.max(inputCount, pins.outputs.length) * portHeight + 16, 50);
 
   return (
     <div className="zplc-visual-node flex flex-col items-center">
       <Tooltip content={comment || type}>
         <div
           className={`
-            w-16 rounded border-2 
+            ${widthOf(pins)} rounded border-2 
             ${selected ? 'border-[var(--color-accent-blue)] ring-2 ring-[var(--color-accent-blue)]' : 'border-[var(--border-color)]'}
             zplc-visual-card relative bg-[var(--visual-node)]
           `}
         >
           {/* Gate body */}
           <div className="relative flex items-center justify-center" style={{ height: bodyHeight }}>
-            {/* Input handles */}
-            {ports.inputs.map((port, idx) => (
-              <Handle
-                key={port.name}
-                type="target"
-                position={Position.Left}
-                id={port.name}
-                className="!w-3 !h-3 !rounded-[2px] !bg-[var(--visual-wire)] !border-2 !border-[var(--color-surface-300)]"
-                style={{
-                  top: 12 + idx * portHeight + (bodyHeight - inputCount * portHeight) / 2,
-                }}
-              />
-            ))}
+            <Pins side="input" pins={pins.inputs} top={(index) => 12 + index * portHeight + (bodyHeight - inputCount * portHeight) / 2} />
 
             {/* Symbol */}
             <span className="text-xl font-bold text-[var(--text-primary)]">{getSymbol()}</span>
 
-            {/* Output handle with optional inversion bubble */}
-            <div className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center">
-              {isInverted && <div className="w-2 h-2 rounded-full border-2 border-[var(--text-primary)] bg-[var(--visual-node)] -mr-1" />}
-              <Handle
-                type="source"
-                position={Position.Right}
-                id="OUT"
-                className="!w-3 !h-3 !rounded-full !bg-[var(--visual-wire)] !border-2 !border-[var(--color-surface-300)]"
+            {/* The inversion bubble, beside the output */}
+            {isInverted && (
+              <div
+                className="absolute right-0 top-1/2 -mr-1 h-2 w-2 -translate-y-1/2 rounded-full border-2
+                           border-[var(--text-primary)] bg-[var(--visual-node)]"
               />
-            </div>
+            )}
+            <Pins side="output" pins={pins.outputs} />
           </div>
 
           {/* Type label */}

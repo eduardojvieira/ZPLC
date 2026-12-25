@@ -19,6 +19,7 @@
  */
 
 import { t } from '../i18n';
+import type { ElementNames } from './elementNames';
 import type { DebugMonitorEntry, DebugPowerExpr } from '@zplc/compiler';
 
 export type SourceElementId = string;
@@ -179,6 +180,57 @@ export function elementAtLine(map: readonly SourceMapRange[] | undefined, line: 
   return best?.element;
 }
 
+/**
+ * The names that a transpiler made, in capitals, each with what the person writes for it: `X_STEP_INIT` is `Init.X`. One that only the
+ * program uses has nothing.
+ */
+export type GeneratedNames = ReadonlyMap<string, string | undefined>;
+
+const NEAR = '. Nearest valid names: ';
+
+/** What the compiler says, with the names of the person in place of the generated ones, and none offered that a person cannot write. */
+function asWritten(detail: string, names: GeneratedNames | undefined): string {
+  if (!names) return detail;
+  // the time of a step is a member of its timer: `T_step_run.ET`, or `T_step_run` alone when the compiler names the first word
+  const back = (text: string): string =>
+    text.replace(/(?<![\w.])([A-Za-z_]\w*)(?:\.ET\b)?/g, (word, name: string) => names.get(name.toUpperCase()) ?? word);
+  const [said, near] = detail.split(NEAR) as [string, string?];
+  if (near === undefined) return back(detail);
+  const only = (name: string): boolean => names.has(name.toUpperCase()) && names.get(name.toUpperCase()) === undefined;
+  const offered = near.split(', ').filter((name) => !only(name));
+  return back(said) + (offered.length > 0 ? NEAR + back(offered.join(', ')) : '');
+}
+
+/**
+ * What the compiler says at a place of the Structured Text generated from a chart, with the names that the person reads on it.
+ * When the text of an action or of a condition ends too soon, the compiler finds the word that the transpiler writes after it,
+ * `END_IF;` alone in its line or the `);` that closes the assignment: the person did not write that one, so the
+ * message says that their text ends there. Nor does it ask them for that `)` when a condition goes on
+ * after its expression: it says that the rest is one too many.
+ */
+export function inTheTextOf(
+  element: SourceElementId | undefined,
+  generated: string,
+  at: { detail: string; line: number; column: number },
+  names?: GeneratedNames,
+): string {
+  const detail = asWritten(at.detail, names);
+  const lines = generated.split('\n').slice(0, at.line);
+  const line = lines.pop() ?? '';
+  const condition = element?.startsWith('transition:') === true;
+  if (condition ? line.slice(at.column - 1) === ');' : element?.startsWith('action:') && at.column === 1 && line === 'END_IF;')
+    return detail.replace(/\bgot '(?:END_IF|\))'/, 'got the end of the text');
+  if (!condition) return detail;
+  // a condition can take more than one line: from its assignment to the word that was found
+  const before = [...lines, line.slice(0, at.column - 1)].join('\n');
+  const written = before.slice(before.lastIndexOf('\n_C_') + 1).replace(/'(?:\$.|[^'$])*'|"(?:\$.|[^"$])*"/g, '');
+  if (written.split('(').length - written.split(')').length !== 1) return detail;
+  return detail.replace(
+    /\bExpected \) after expression, got ('[^']*')/,
+    'Unexpected $1 after the condition: it is one expression, so join its parts with an operator, such as AND or OR',
+  );
+}
+
 /** The generated lines written for `element` and for the parts of it, ascending. */
 export function linesOfElement(map: readonly SourceMapRange[] | undefined, element: SourceElementId): number[] {
   const lines = new Set<number>();
@@ -284,19 +336,20 @@ export class ElementError extends Error {
 }
 
 /** `describeElement` in the interface language, for what the author reads in the Studio (search results, the place bar). */
-export function describeElementInUi(element: SourceElementId): string {
+export function describeElementInUi(element: SourceElementId, names?: ElementNames): string {
   const parsed = parseElement(element);
   if (!parsed) return element;
-  const { id } = parsed;
+  const id = names?.of(parsed.kind, parsed.id) ?? parsed.id;
+  const rung = parsed.rung === undefined ? '' : (names?.of('rung', parsed.rung) ?? parsed.rung);
   switch (parsed.kind) {
     case 'line':
       return t('place.ilLine', { id });
     case 'rung':
       return t('place.rung', { id });
     case 'cell':
-      return t('place.cell', { rung: parsed.rung ?? '', row: parsed.row ?? 0, col: parsed.col ?? 0 });
+      return t(parsed.row ? 'place.cellInRow' : 'place.cell', { rung, row: (parsed.row ?? 0) + 1, col: (parsed.col ?? 0) + 1 });
     case 'element':
-      return t('place.element', { rung: parsed.rung ?? '', id });
+      return t('place.element', { rung, id });
     case 'block':
       return t('place.block', { id });
     case 'connection':

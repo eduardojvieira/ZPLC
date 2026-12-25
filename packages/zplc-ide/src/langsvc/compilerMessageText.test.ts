@@ -8,7 +8,10 @@ import { checkProject } from '@zplc/compiler';
 
 import { box, coil, contact, ldFile, rungsFile, variable } from '../transpiler/ldFunctionFixture';
 import { compileSingleFileWithTask, transpileToST } from '../compiler/index';
+import type { FBDModel } from '../models/fbd';
+import { INTEGER_LITERAL, judgeConnection, pinTypeProblem } from '../models/pinTypes';
 import { compileScenario } from '../test-engine';
+import { diagramWarnings } from '../transpiler/diagramWarnings';
 import { compilerMessageText, matchedTemplate, type TemplateKey } from './compilerMessageText';
 
 // The messages of the reference page, one for each code: the tests of the compiler hold each to what a build says. The package
@@ -47,6 +50,66 @@ function ldRungs(rungs: Rungs, wires: Record<string, boolean> = {}): string[] {
     model.rungs[0]!.grid[row!]![col!]!.hasWire = hasWire;
   }
   return transpileToST(JSON.stringify(model), 'LD').errors;
+}
+/** Why the editor refuses a wire from an output of one type to an input of another. */
+function refusedWire(from: string, to: string, change: { type?: string; pin?: string; to?: string; taken?: boolean } = {}): string {
+  const wire = { from: { block: 'from', port: 'OUT' }, to: { block: 'to', port: 'IN' } };
+  const model = {
+    variables: { local: [], outputs: [] },
+    blocks: [
+      { id: 'from', type: 'TON', outputs: [{ name: 'OUT', type: from }] },
+      { id: 'to', type: change.type ?? 'TON', inputs: [{ name: 'IN', type: to }], outputs: [{ name: 'OUT', type: to }] },
+    ],
+    connections: change.taken ? [{ id: 'w', ...wire }] : [],
+  } as unknown as FBDModel;
+  return judgeConnection(model, wire.from, { block: change.to ?? 'to', port: change.pin ?? 'IN' }).reason ?? '';
+}
+/** An empty diagram of the language that declares this variable. */
+const declaring = (language: 'LD' | 'FBD' | 'SFC', one: Json, section = 'local') =>
+  JSON.stringify({
+    name: 'main',
+    ...{
+      LD: { rungs: [] },
+      FBD: { blocks: [], connections: [] },
+      SFC: { steps: [{ id: 's', name: 'Wait', isInitial: true, position: { x: 0, y: 0 } }], transitions: [], actions: [] },
+    }[language],
+    variables: { local: [], inputs: [], outputs: [], [section]: [one] },
+  });
+/** What the build says of a chart with this action and this condition. */
+function chartSays(body: string, condition: string): string {
+  const chart = JSON.parse(declaring('SFC', { name: 'Motor', type: 'BOOL' })) as Record<string, Json[]>;
+  const model = {
+    ...chart,
+    variables: { local: [variable('Motor', 'BOOL'), variable('Label', 'STRING')], inputs: [], outputs: [] },
+    steps: [{ ...chart.steps![0], actions: [{ qualifier: 'N', actionName: 'a1' }] }],
+    actions: [{ id: 'a1', name: 'a1', type: 'ST', body }],
+    transitions: [{ id: 't1', fromStep: 's', toStep: 's', condition }],
+  };
+  try {
+    compileSingleFileWithTask(JSON.stringify(model), 'SFC', { sourceRef: 'main.sfc.json' });
+  } catch (error) {
+    return (error as { detail: string }).detail;
+  }
+  return '';
+}
+const variables = (language: 'LD' | 'FBD' | 'SFC', one: Json, section?: string) =>
+  transpileToST(declaring(language, one, section), language).errors;
+const twice = (language: 'LD' | 'SFC', ...names: string[]) => {
+  const model = JSON.parse(declaring(language, {})) as { variables: { local: Json[] } };
+  model.variables.local = names.map((name) => ({ name, type: 'BOOL' }));
+  return transpileToST(JSON.stringify(model), language).errors;
+};
+const warned = (language: 'LD' | 'FBD' | 'SFC', model: Json) =>
+  diagramWarnings(JSON.stringify(model), language).map(({ message }) => message);
+const unwired = (type: string) => warned('FBD', { blocks: [{ id: 'n1', type }] });
+/** What the compiler says of a chart that declares it, once its translation is taken. */
+function built(one: Json): string {
+  try {
+    compileSingleFileWithTask(declaring('SFC', one), 'SFC', { sourceRef: 'main.sfc.json' });
+  } catch (error) {
+    return (error as { detail?: string }).detail ?? String(error);
+  }
+  return '';
 }
 const block = (instance: string, fbType: string, parameters: Json) => ({ id: 'fb', type: 'function_block', fbType, instance, parameters });
 const branch = (endCol: number) => [{ id: 'b1', startCol: 0, endCol, rows: [0, 1] }];
@@ -128,6 +191,26 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
     ["El VAR_OUTPUT 'rest' de la FUNCTION F", 'use un FUNCTION_BLOCK'],
   ],
   // the first typing errors
+  'compiler.oneExpression': [
+    () => chartSays('Motor := TRUE;', 'Motor Motor'),
+    ["No se esperaba 'Motor' después de la condición", 'un operador, como AND u OR'],
+  ],
+  'compiler.expectedMember': [() => real('q := s.;'), ["Falta el nombre de un miembro después del punto, antes de ';'"]],
+  'compiler.expectedAddress': [() => declared('Lamp AT : BOOL;'), ["Falta la dirección después de AT, por ejemplo %IX0.0, antes de ':'"]],
+  'compiler.expectedBase': [
+    () => file('FUNCTION_BLOCK F EXTENDS\nVAR\n n : INT;\nEND_VAR\nEND_FUNCTION_BLOCK\n'),
+    ["Falta el nombre de un FUNCTION_BLOCK después de EXTENDS, antes de 'VAR'"],
+  ],
+  'compiler.expectedBounds': [() => declared('A : ARRAY[1] OF INT;'), ["Falta .. entre los límites del ARRAY, antes de ']'"]],
+  'compiler.expectedCounter': [
+    () => real('FOR 1 TO 2 DO n := 1; END_FOR;'),
+    ["Falta la variable que cuenta las vueltas del FOR, antes de '1'"],
+  ],
+  'compiler.expectedMethod': [
+    () => file('INTERFACE I\nVAR\nEND_VAR\nEND_INTERFACE\n'),
+    ["Una INTERFACE solo contiene métodos: falta METHOD antes de 'VAR'"],
+  ],
+  'compiler.expectedTagEnd': [() => declared('A : INT {publish;'), ["Falta }, que cierra la etiqueta, antes de ';'"]],
   'compiler.expectedAfter': [() => real('n := 5'), ["Falta ; antes de 'END_PROGRAM'"]],
   'compiler.expected': [() => file('PROGRAM P\n'), ['Falta END_PROGRAM antes del final del archivo']],
   'compiler.expectedCloser': [() => real('IF b THEN n := 1;'), ["Falta END_IF, que cierra el IF de la línea 5, antes de 'END_PROGRAM'"]],
@@ -208,7 +291,7 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
         { cols: 1, grid: [[coil('k', 'Lamp')]] },
         { cols: 1, grid: [[box('f', 'SEL', ['Go', 'Go', 'Go'], 'Lamp')]] },
       ]),
-    ["Más de un elemento escribe 'LAMP'", 'una bobina (', 'una caja de función ('],
+    ["Más de un elemento escribe 'Lamp'", 'una bobina (', 'una caja de función ('],
   ],
   'compiler.writtenTwice': [
     () =>
@@ -216,7 +299,7 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
         { cols: 1, grid: [[coil('k', 'Lamp')]] },
         { cols: 1, grid: [[coil('k', 'Lamp')]] },
       ]),
-    ["Más de un elemento escribe 'LAMP'"],
+    ["Más de un elemento escribe 'Lamp': use una sola bobina"],
   ],
   'compiler.branchEmpty': [
     () =>
@@ -230,7 +313,7 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
           branches: branch(0),
         },
       ]),
-    ["La rama 'b1' del peldaño 'r1' necesita un elemento en la fila 1"],
+    ['Peldaño 1, fila 2: este camino de la rama no tiene ningún elemento'],
   ],
   'compiler.branchWire': [
     () =>
@@ -244,24 +327,96 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
           branches: branch(1),
         },
       ]),
-    ["La rama 'b1' del peldaño 'r1' debe estar cableada"],
+    ['Peldaño 1, fila 2, columna 2: el camino de la rama no tiene cable aquí'],
   ],
   'compiler.outsideBranch': [
     () =>
       ldRungs([
         {
-          cols: 2,
+          cols: 3,
           grid: [
-            [contact('c1', 'Go'), coil('k', 'Lamp')],
-            [contact('c2', 'Go'), null],
+            [contact('c1', 'Go'), null, coil('k', 'Lamp')],
+            [contact('c2', 'Go'), null, contact('c3', 'Go')],
           ],
+          branches: branch(0),
         },
       ]),
-    ["El elemento 'c2' de la fila 1 del peldaño 'r1'", 'las columnas que abarca'],
+    ['Peldaño 1, fila 2, columna 3: ningún cable llega a este elemento'],
   ],
+  // a branch that names no parent and leaves from a row that another one has already joined
+  'compiler.branchDead': [
+    () =>
+      ldRungs(
+        [
+          {
+            cols: 3,
+            grid: [
+              [contact('c1', 'Go'), null, coil('k', 'Lamp')],
+              [contact('c2', 'Go'), contact('c3', 'Go'), null],
+              [null, contact('c4', 'Go'), null],
+            ],
+            branches: [...branch(0), { id: 'b2', startCol: 1, endCol: 1, rows: [1, 2] }],
+          },
+        ],
+        { '1,1': true, '2,1': true },
+      ),
+    ['Peldaño 1, fila 2, columna 2: aquí comienza una rama y ningún cable lleva energía'],
+  ],
+  // what is wrong with a declaration (LNG-031)
+  'compiler.variableType': [
+    () => variables('LD', { name: 'Lamp', type: 'BOLO' }),
+    ["Variable 'Lamp' (Local): el tipo 'BOLO' no se admite en LD"],
+  ],
+  'compiler.variableArea': [
+    () => variables('LD', { name: 'Lamp', type: 'BOOL', address: '%IX0.0' }),
+    ["Variable 'Lamp' (Local): su dirección debe comenzar con %M"],
+  ],
+  'compiler.variableAddress': [
+    () => variables('LD', { name: 'Lamp', type: 'BOOL', address: '%Z' }),
+    ["Variable 'Lamp' (Local): su dirección no es válida: %Z"],
+  ],
+  'compiler.address': [
+    () => variables('FBD', { name: 'Lamp', type: 'BOOL', address: '%Z' }),
+    ["Variable 'Lamp' (Local): Esta dirección no es válida: %Z"],
+  ],
+  'compiler.bitAddress': [
+    () => built({ name: 'Lamp', type: 'INT', address: '%MX0.0' }),
+    ['La dirección de un solo bit es para una variable BOOL'],
+  ],
+  'compiler.workAddress': [() => built({ name: 'Lamp', type: 'TON', address: '%MW0' }), ['El programa ya usa esa dirección %M']],
+  'compiler.blockAddress': [() => variables('LD', { name: 'Hold', type: 'TON', address: '%MW0' }), ["El bloque 'Hold' no lleva dirección"]],
+  'compiler.blockInitial': [() => variables('LD', { name: 'Hold', type: 'TON', initialValue: 1 }), ["El bloque 'Hold' no lleva valor"]],
+  'compiler.initialNone': [
+    () => variables('LD', { name: 'Lamp', type: 'BOOL', initialValue: true }, 'outputs'),
+    ["Variable 'Lamp' (Salida): en esta sección no lleva valor inicial"],
+  ],
+  'compiler.initialLiteral': [() => variables('LD', { name: 'B', type: 'BYTE', initialValue: 2.5 }), ['debe ser un literal BYTE']],
+  'compiler.initialNotLiteral': [() => variables('LD', { name: 'B', type: 'BYTE', initialValue: 'x' }), ["'x' no es un literal BYTE"]],
+  'compiler.initialRange': [() => variables('LD', { name: 'B', type: 'BYTE', initialValue: 300 }), ["'300' no cabe en BYTE (de 0 a 255)"]],
+  'compiler.initialInteger': [() => variables('LD', { name: 'N', type: 'INT', initialValue: 'x' }), ['un entero que quepa en INT']],
+  'compiler.initialReal': [() => variables('LD', { name: 'R', type: 'REAL', initialValue: 'x' }), ['debe ser un número REAL']],
+  'compiler.initialType': [() => variables('LD', { name: 'Lamp', type: 'BOOL', initialValue: 3 }), ['su valor inicial debe ser BOOL']],
+  'compiler.initialUnsupported': [
+    () => variables('LD', { name: 'D', type: 'DATE', initialValue: 'x' }),
+    ['el tipo DATE no lleva valor inicial'],
+  ],
+  'compiler.initialNotTime': [
+    () => variables('FBD', { name: 'D', type: 'TIME', initialValue: 'T#1x' }),
+    ["'T#1x' comienza como un tiempo y no lo es"],
+  ],
+  'compiler.sfcComment': [() => variables('SFC', { name: 'Lamp', type: 'BOOL', comment: 'a *) b' }), ['de la variable Lamp no puede']],
+  'compiler.fbdComment': [() => variables('FBD', { name: 'Lamp', type: 'BOOL', comment: 'a *) b' }), ['no puede contener (* ni *)']],
+  'compiler.variableComment': [() => variables('LD', { name: 'Lamp', type: 'BOOL', comment: 'a *) b' }), ['no puede contener (* ni *)']],
+  'compiler.ldName': [() => variables('LD', { name: 'IF', type: 'BOOL' }), ["El nombre 'IF' (Local) no es un identificador"]],
+  'compiler.ldTypeName': [() => variables('LD', { name: 'Lamp', type: '2x' }), ["El tipo '2x' (Local) no es un identificador"]],
+  'compiler.fbdName': [() => variables('FBD', { name: '2L', type: 'BOOL' }), ["Variable '2L' (Local): su nombre no es un identificador"]],
+  'compiler.fbdTypeName': [() => variables('FBD', { name: 'Lamp', type: '2x' }), ["'2x' no es el nombre de un tipo"]],
+  'compiler.sfcName': [() => variables('SFC', { name: '2L', type: 'BOOL' }), ['debe ser un identificador']],
+  'compiler.sfcKeyword': [() => variables('SFC', { name: 'IF', type: 'BOOL' }), ['es una palabra reservada']],
+  'compiler.sfcTypeName': [() => variables('SFC', { name: 'Lamp', type: '2x' }), ['El tipo de la variable Lamp no es']],
   'compiler.rungWire': [
     () => ldRungs([{ cols: 3, grid: [[contact('c1', 'Go'), null, coil('k', 'Lamp')]] }], { '0,1': false }),
-    ["La fila 0 del peldaño 'r1' debe estar cableada"],
+    ['Peldaño 1, fila 1, columna 2: la primera fila no tiene cable aquí'],
   ],
   'compiler.looseWire': [
     () =>
@@ -277,7 +432,7 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
         ],
         { '1,0': true },
       ),
-    ['tiene un cable suelto en la columna 0'],
+    ['Peldaño 1, fila 2, columna 1: esta celda no está en ninguna rama'],
   ],
   // FBD and SFC
   'compiler.fbdUnwired': [() => fbd([{ id: 'n1', type: 'NOT' }]), ["La entrada 'IN' del bloque 'n1' (NOT) no está cableada"]],
@@ -319,6 +474,177 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
   ],
   'compiler.sfcEmptyAction': [() => sfc({ action: { body: ' ' } }), ["La acción 'a1' no tiene instrucciones"]],
   'compiler.sfcStepTwice': [() => sfc({ step: { name: 'Work' } }), ["Hay dos pasos con el nombre 'Work'"]],
+  'compiler.sfcActionUnnamed': [
+    () => sfc({ step: { actions: [{ actionName: '', qualifier: 'N' }] } }),
+    ["Una acción del paso 's1' no tiene nombre"],
+  ],
+  'compiler.sfcActionNameEmpty': [() => sfc({ action: { name: '' } })[0]!, ["La acción 'a1' no tiene nombre"]],
+  'compiler.sfcActionMany': [
+    () => {
+      const action = { id: 'a1', name: 'Turn', type: 'ST', body: 'Lamp := TRUE;' };
+      const position = { x: 0, y: 0 };
+      const steps = [{ id: 's1', name: 'Wait', isInitial: true, position, actions: [{ actionName: 'Turn', qualifier: 'N' }] }];
+      return transpileToST(
+        JSON.stringify({
+          name: 'C',
+          variables: { local: [], outputs: DECLARED.outputs },
+          steps,
+          transitions: [],
+          actions: [action, { ...action, id: 'a2' }],
+        }),
+        'SFC',
+      ).errors;
+    },
+    ["ejecuta la acción 'Turn' y hay más de una con ese nombre"],
+  ],
+  'compiler.sfcActionName': [() => sfc({ action: { name: 'Turn on' } }), ['El nombre de una acción lleva solo letras']],
+  'compiler.sfcActionKeyword': [() => sfc({ action: { name: 'IF' } }), ['una acción no puede ser una palabra del lenguaje']],
+  'compiler.sfcStepName': [() => sfc({ step: { name: 'Wait here' } }), ['El nombre de un paso lleva solo letras']],
+  'compiler.sfcStepKeyword': [() => sfc({ step: { name: 'IF' } }), ['un paso no puede ser una palabra del lenguaje']],
+  'compiler.sfcStepWritten': [
+    () => sfc({ action: { body: 'Wait.X := TRUE;' } }),
+    ["La acción 'a1' escribe 'Wait.X', que solo se puede leer"],
+  ],
+  'compiler.sfcBodyComment': [() => sfc({ action: { body: '(* c *)' } }), ["La acción 'a1' no puede llevar comentarios"]],
+  'compiler.sfcBodyWord': [() => sfc({ action: { body: 'RETURN;' } }), ["La acción 'a1' no puede llevar RETURN"]],
+  'compiler.sfcBodyBranch': [() => sfc({ action: { body: 'ELSE' } }), ["En la acción 'a1', ELSE está fuera de un IF"]],
+  'compiler.sfcBodyUntil': [() => sfc({ action: { body: 'UNTIL TRUE' } }), ['UNTIL está fuera de un REPEAT']],
+  'compiler.sfcBodyUnmatched': [() => sfc({ action: { body: 'END_IF;' } }), ["En la acción 'a1', END_IF no cierra nada"]],
+  'compiler.sfcBodyOpen': [() => sfc({ action: { body: 'IF Lamp THEN' } }), ["En la acción 'a1' falta cerrar IF"]],
+  'compiler.sfcConditionComment': [
+    () => sfc({ transition: { condition: '(* c *) TRUE' } }),
+    ["transición 't1' no puede llevar comentarios"],
+  ],
+  'compiler.sfcConditionSingle': [() => sfc({ transition: { condition: 'Lamp; Lamp' } }), ['debe ser una sola expresión']],
+  'compiler.sfcConditionOpen': [() => sfc({ transition: { condition: '(Lamp' } }), ["transición 't1' falta cerrar un paréntesis"]],
+  'compiler.sfcConditionClose': [() => sfc({ transition: { condition: 'Lamp)' } }), ['sobra un paréntesis de cierre']],
+  'compiler.boxOutputUnknown': [
+    () => ld(box('f', 'MOVE', ['N'], 'Nobody')),
+    ["La salida de la caja de función 'f' necesita una variable declarada, y 'Nobody' no lo está"],
+  ],
+  'compiler.sfcNoInitial': [() => sfc({ step: { isInitial: false } }), ['no tiene paso inicial']],
+  'compiler.sfcDeclaredAgain': [() => twice('SFC', 'Go', 'Go'), ["La variable 'Go' ya está declarada"]],
+  'compiler.declaredAgain': [() => twice('LD', 'Go', 'Go'), ["La variable 'Go' está declarada dos veces"]],
+  'compiler.declaredCase': [() => twice('LD', 'Go', 'GO'), ["La variable 'GO' ya está declarada"]],
+  'compiler.fbdUnknown': [() => fbd([{ id: 'n1', type: 'MIXER' }]), ["El bloque 'n1' (MIXER) no existe"]],
+  // the warnings of a diagram that builds
+  'compiler.rungEmpty': [() => warned('LD', rungsFile(DECLARED, [{ cols: 1, grid: [[null]] }])), ["El peldaño 'r1' está vacío"]],
+  'compiler.rungLost': [() => warned('LD', ldFile(DECLARED, contact('c1', 'Go'))), ["El peldaño 'r1' no escribe nada"]],
+  'compiler.contactBare': [
+    () =>
+      warned(
+        'LD',
+        rungsFile(DECLARED, [
+          {
+            cols: 2,
+            grid: [
+              [null, coil('k', 'Lamp')],
+              [contact('c1', 'Go'), null],
+            ],
+            branches: branch(0),
+          },
+        ]),
+      ),
+    ["El contacto 'c1' no tiene efecto"],
+  ],
+  'compiler.contactAfter': [
+    () => warned('LD', ldFile(DECLARED, contact('c1', 'Go'), coil('k', 'Lamp'), contact('c2', 'Go'))),
+    ["El contacto 'c2' está después de la bobina"],
+  ],
+  'compiler.secondInitial': [
+    () => warned('SFC', { steps: ['a', 'b'].map((id) => ({ id, isInitial: true })) }),
+    ["El paso 'b' es un segundo paso inicial"],
+  ],
+  'compiler.stepUnreached': [
+    () => warned('SFC', { steps: ['a', 'b'].map((id) => ({ id, isInitial: id === 'a' })) }),
+    ["El paso 'b' nunca está activo"],
+  ],
+  'compiler.writtenByTwo': [
+    () =>
+      warned('FBD', {
+        blocks: ['a', 'b'].map((id) => ({ id, type: 'output', variableName: 'Lamp' })),
+        connections: ['a', 'b'].map((block) => ({ to: { block, port: 'IN' } })),
+      }),
+    ["El bloque FBD 'b' (output) escribe 'Lamp', que también escribe otro bloque"],
+  ],
+  'compiler.noPriority': [
+    () => warned('SFC', { transitions: ['a', 'b'].map((id) => ({ id, fromStep: 's' })) }),
+    ["La transición 'b' sale del mismo paso que la transición 'a'", 'Dé a cada una su propia prioridad'],
+  ],
+  'compiler.wireNotReadPins': [
+    () =>
+      fbd(
+        [
+          { id: 'v', type: 'variable', variableName: 'N' },
+          { id: 'l', type: 'LIMIT', inputs: ['MN', 'IN', 'MX', 'X'].map((name) => ({ name, type: 'INT' })) },
+        ],
+        ['v', 'l', 'X'],
+      ),
+    ["no lee la entrada 'X'", 'Quite el cable o llévelo a MN, IN, MX'],
+  ],
+  'compiler.wireNotReadChain': [
+    () =>
+      fbd(
+        [
+          { id: 'v', type: 'variable', variableName: 'N' },
+          { id: 'm', type: 'MAX', inputs: ['IN1', 'IN2', 'IN3'].map((name) => ({ name, type: 'INT' })) },
+        ],
+        ['v', 'm', 'IN1'],
+        ['v', 'm', 'IN2'],
+        ['v', 'm', 'IN3'],
+      ),
+    ["no lee la entrada 'IN3'", 'encadene otro bloque MAX: cada uno lee dos'],
+  ],
+  'compiler.sfcTimePrefix': [
+    () => sfc({ step: { actions: [{ qualifier: 'L', actionName: 'a1', time: '2s' }] } }),
+    ["del paso 's1' se escribe T#2s, y dice 2s"],
+  ],
+  'compiler.sfcAlias': [() => sfc({ step: { name: 'S2' } }), ["Dos pasos comparten el nombre 's2'"]],
+  'compiler.branchInvalidId': [
+    () => ldRungs([{ cols: 1, grid: [[coil('k', 'Lamp')]], branches: branch(9) }]),
+    ["Una rama del peldaño 'r1' no es válida ('b1' en el archivo)"],
+  ],
+  'compiler.branchInvalid': [
+    () => ldRungs([{ cols: 1, grid: [[coil('k', 'Lamp')]], branches: [{}] }]),
+    ["Una rama del peldaño 'r1' no es válida: quítela"],
+  ],
+  // why a wire is refused while it is drawn
+  'compiler.wireEndGone': [() => refusedWire('BOOL', 'BOOL', { to: 'gone' }), ['un extremo del cable no está en el diagrama']],
+  'compiler.wireOutputs': [() => refusedWire('BOOL', 'BOOL', { pin: 'OUT' }), ['dos salidas no se unen']],
+  'compiler.wireEnds': [() => refusedWire('BOOL', 'BOOL', { pin: 'none' }), ['un cable une una salida con una entrada']],
+  'compiler.wireTaken': [() => refusedWire('BOOL', 'BOOL', { taken: true }), ["la entrada 'to.IN' ya tiene un cable"]],
+  'compiler.selectsNoString': [() => refusedWire('STRING', 'ANY', { type: 'MUX' }), ['MUX no elige entre textos STRING']],
+  'compiler.pinNumber': [() => refusedWire('BOOL', 'ANY_NUM', { type: 'NEG' }), ["la entrada 'IN' es BOOL; NEG toma un número"]],
+  'compiler.pinInteger': [() => refusedWire('REAL', 'ANY_INT', { type: 'SHL' }), ["la entrada 'IN' es REAL; SHL toma un entero"]],
+  'compiler.pinBits': [() => refusedWire('BOOL', 'ANY_BIT', { type: 'SHL' }), ["la entrada 'IN' es BOOL; SHL toma una cadena de bits"]],
+  'compiler.constantInto': [() => pinTypeProblem(INTEGER_LITERAL, 'ANY_STRING')!, ['una constante entera no entra en ANY_STRING']],
+  'compiler.constantOwnType': [() => pinTypeProblem(INTEGER_LITERAL, 'TIME')!, ['TIME solo toma su propio tipo']],
+  'compiler.realToInteger': [
+    () => refusedWire('REAL', 'INT'),
+    ["'from.OUT' no puede llegar a 'to.IN': REAL es un número real", 'REAL_TO_INT'],
+  ],
+  'compiler.pinConvert': [() => refusedWire('BOOL', 'INT'), ['BOOL no se convierte por sí solo en INT', 'con BOOL_TO_INT']],
+  'compiler.pinConvertAny': [() => refusedWire('BOOL', 'ANY_NUM'), ['BOOL no se convierte por sí solo en ANY_NUM']],
+  'compiler.wireNotRead': [
+    () =>
+      fbd(
+        [
+          { id: 'v', type: 'variable', variableName: 'N' },
+          { id: 'c', type: 'constant', value: 1, inputs: [{ name: 'X', type: 'INT' }] },
+        ],
+        ['v', 'c', 'X'],
+      ),
+    ["Bloque FBD 'c' (constant): no lee la entrada 'X', así que el cable que llega a ella no hace nada. Quite el cable"],
+  ],
+  'compiler.effectNoStart': [() => unwired('TON'), ["El bloque 'n1' (TON) no tiene cable en IN: el temporizador nunca arranca"]],
+  'compiler.effectNoTime': [
+    () => warned('LD', ldFile(DECLARED, block('Hold', 'TON', { IN: 'CONNECTED' }))),
+    ["El bloque de función 'fb' no tiene valor en PT: el tiempo es cero"],
+  ],
+  'compiler.effectNoCount': [() => unwired('CTU'), ['el contador nunca cuenta']],
+  'compiler.effectLimit': [() => unwired('CTUD'), ['así que QU es TRUE desde el principio']],
+  'compiler.effectNoLoad': [() => unwired('CTD'), ['el contador no tiene nada que cargar']],
+  'compiler.effectNoEdge': [() => unwired('R_TRIG'), ['el bloque nunca ve un flanco']],
   // IL
   'compiler.il.undeclared': [() => il('LD Stat', 'ST Motor'), ["Línea 6: 'Stat' no está declarado"]],
   'compiler.il.memberType': [() => il('LD T1.X'), ["Línea 6: no se puede determinar el tipo de 'T1.X': TON no tiene ningún miembro 'X'"]],
@@ -361,7 +687,7 @@ describe('the messages of the compiler in the language of the interface', () => 
     for (const words of spanish) expect(shown).toContain(words);
     expect(shown).not.toMatch(/\{\w+\}/);
     expect(shown).not.toMatch(/\b(the|must|cannot|does not)\b/);
-    expect(compilerMessageText(text, 'en')).toBe(text);
+    expect(compilerMessageText(text, 'en')).toBe(text.replace(/; a branch of the rung is .*/, ''));
   });
 
   it('a VAR_IN_OUT of a function has the same text', () => {
@@ -386,6 +712,26 @@ describe('the messages of the compiler in the language of the interface', () => 
     expect(shown).toEndWith('(posición en el texto estructurado generado)');
   });
 
+  it('an element on no branch is one problem, and only an agent reads what a branch looks like in the file', () => {
+    const lost = ldRungs([
+      {
+        cols: 2,
+        grid: [
+          [contact('c1', 'Go'), coil('k', 'Lamp')],
+          [contact('c2', 'Go'), null],
+        ],
+      },
+    ]);
+    expect(lost).toHaveLength(1);
+    expect(lost[0]).toContain('{"id": "b1"');
+    expect(compilerMessageText(lost[0]!, 'en')).toBe(
+      'Rung 1, row 2, column 1: no wire reaches this element. Move it onto a wire, or delete it',
+    );
+    expect(compilerMessageText(lost[0]!, 'es')).toBe(
+      'Peldaño 1, fila 2, columna 1: ningún cable llega a este elemento. Muévalo a un cable o elimínelo',
+    );
+  });
+
   it('what a message says about its place is translated too, and one whose place is not known is not half translated', () => {
     expect(compilerMessageText("Compilation of 'P' failed: Expected expression, got ';'", 'es')).toStartWith(
       "No se pudo compilar 'P': Falta",
@@ -398,8 +744,98 @@ describe('the messages of the compiler in the language of the interface', () => 
     expect(compilerMessageText(body, 'es')).toBe(
       "Las instrucciones de la acción 'a1' no son válidas: línea y columna 1:1: El carácter '@' no es parte del lenguaje",
     );
+    const time = sfc({ step: { actions: [{ qualifier: 'L', actionName: 'a1', time: 'T#2' }] } })[0]!;
+    expect(compilerMessageText(time, 'es')).toBe(
+      "El tiempo de una acción L del paso 's1' no es válido: T#2 no tiene unidad: escriba 2ms o 2s",
+    );
+    const initial = variables('LD', { name: 'T1', type: 'TIME', initialValue: 'T#2' })[0]!;
+    expect(compilerMessageText(initial, 'es')).toBe(
+      "Variable 'T1' (Local): su valor inicial no es un tiempo válido: T#2 no tiene unidad: escriba 2ms o 2s",
+    );
     const other = "Somewhere else: Unknown identifier 'x'";
     expect(compilerMessageText(other, 'es')).toBe(other);
+  });
+
+  it('an action or a condition that ends too soon: the build says that the text ends there, in both languages', () => {
+    const said = (body: string, condition: string) =>
+      [chartSays(body, condition), compilerMessageText(chartSays(body, condition), 'es')].map((text) => text.replace(/ \([^()]*\)$/, ''));
+    expect(said('Motor', 'TRUE')).toEqual([
+      "SFC action 'a1' body: Expected := after assignment target, got the end of the text",
+      "Instrucciones de la acción 'a1': Falta := después del nombre y se encontró el final del texto: " +
+        ':= da un valor a una variable; = solo compara',
+    ]);
+    expect(said('Motor := TRUE', 'TRUE')[1]).toBe("Instrucciones de la acción 'a1': Falta ; antes del final del texto");
+    expect(said('Motor := TRUE;', 'Motor AND')).toEqual([
+      "SFC transition 't1' condition: Expected expression, got the end of the text",
+      "Condición de la transición 't1': Falta un valor antes del final del texto: una variable, un número o una expresión",
+    ]);
+    // the parenthesis is the one of the person here
+    expect(said('Motor := TRUE;', '(Motor AND )')[0]).toBe("SFC transition 't1' condition: Expected expression, got ')'");
+  });
+
+  it('a condition of more than one expression: the parenthesis that the translation closes is not asked of the person', () => {
+    const said = (condition: string) =>
+      chartSays('Motor := TRUE;', condition).replace(/^SFC transition 't1' condition: | \([^()]*\)$/g, '');
+    const unexpected = (found: string) =>
+      `Unexpected '${found}' after the condition: it is one expression, so join its parts with an operator, such as AND or OR`;
+    expect(said('Motor Motor')).toBe(unexpected('Motor'));
+    expect(said('(Motor) 5')).toBe(unexpected('5'));
+    expect(said("Label = ')(' Motor")).toBe(unexpected('Motor'));
+    expect(said('Motor AND\nMotor Motor')).toBe(unexpected('Motor'));
+    // the person opened this one, and did not close it before the second name
+    expect(said('(Motor Motor)')).toBe("Expected ) after expression, got 'Motor'");
+    expect(said('Motor AND\n(Motor Motor)')).toBe("Expected ) after expression, got 'Motor'");
+  });
+
+  describe('a step in a message has the name that the person reads on the chart, not a word of the translation', () => {
+    const chart = (condition: string, body = 'Motor := TRUE;', extra: Array<ReturnType<typeof variable>> = []) => ({
+      name: 'Main',
+      variables: { local: [variable('Motor', 'BOOL'), ...extra], inputs: [], outputs: [] },
+      steps: [
+        { id: 'step_init', name: 'Init', isInitial: true, position: { x: 0, y: 0 }, actions: ['N', 'S', 'P'].map(does) },
+        { id: 'step_go', name: 'Run', isInitial: false, position: { x: 0, y: 200 }, actions: [] },
+      ],
+      actions: [{ id: 'act_1', name: 'act', type: 'ST', body }],
+      transitions: [{ id: 'tr_1', fromStep: 'step_init', toStep: 'step_go', condition, position: { x: 0, y: 100 } }],
+    });
+    const does = (qualifier: string) => ({ qualifier, actionName: 'act' });
+    const said = (...what: Parameters<typeof chart>): string[] => {
+      try {
+        compileSingleFileWithTask(JSON.stringify(chart(...what)), 'SFC', { sourceRef: 'main.sfc.json' });
+      } catch (error) {
+        const { detail } = error as { detail: string };
+        return (['en', 'es'] as const).map((locale) =>
+          compilerMessageText(detail, locale).replace(/^(SFC|Condición|Instrucciones)[^:]*: | \([^()]*\)$/g, ''),
+        );
+      }
+      return [];
+    };
+
+    it('in a condition and in an action, for the flag and for the time of a step', () => {
+      expect(said('Motor Init.X')[1]).toStartWith("No se esperaba 'Init.X' después de la condición");
+      expect(said('Motor step_init.x')[0]).toStartWith("Unexpected 'Init.X' after the condition");
+      expect(said('Motor Run.T')[1]).toStartWith("No se esperaba 'Run.T' después de la condición");
+      expect(said('Run.T.Y')[0]).toStartWith("Cannot access member 'Y' of 'Run.T'");
+      expect(said('Init.X(Motor)')).toEqual(["There is no function 'Init.X'", "No existe la función 'Init.X'"]);
+      expect(said('Motor', 'Motor := Run.X Init.X;')).toEqual(["Expected ; after assignment, got 'Init.X'", "Falta ; antes de 'Init.X'"]);
+    });
+
+    it('a variable that the person called like one of those words, for a step that the chart has not, stays as it is', () => {
+      const own = [variable('T_step_run', 'BOOL')];
+      expect(said('Motor T_step_run', undefined, own)[0]).toStartWith("Unexpected 'T_step_run' after the condition");
+      expect(said('Motor', 'Motor := TRUE T_step_run;', own)[1]).toBe("Falta ; antes de 'T_step_run'");
+    });
+
+    it('of the names it offers for a wrong one, none is a word that only the translation uses', () => {
+      expect(said('X_step_ini')).toEqual([
+        "Unknown identifier 'X_step_ini'. Nearest valid names: Init.X, Init.T, Run.X",
+        "El nombre 'X_step_ini' no está declarado. Nombres parecidos: Init.X, Init.T, Run.X",
+      ]);
+      for (const wrong of ['F_tr_1', 'C_tr_1', '_S_act_2'])
+        expect(said(wrong)[0]).not.toMatch(/_F_tr_1|_C_tr_1|_S_act_1|_XP_step_init|Nearest valid names: *$/);
+      // a near name of the person is still offered
+      expect(said('Moto')[0]).toBe("Unknown identifier 'Moto'. Nearest valid names: Motor");
+    });
   });
 
   it('a message with no text of its own is shown first, as it is, and the Spanish sentence of its code below', () => {

@@ -79,6 +79,7 @@ function fakeMonaco() {
       registerDocumentRangeFormattingEditProvider: register('formatRange'),
     },
     editor: {
+      getEditors: () => [],
       getModels: () => models,
       getModel: (uri: { path: string }) => models.find((model) => model.uri.path === uri.path) ?? null,
       createModel: (_content: string, _language: string, uri: { path: string; scheme: string; toString(): string }) => {

@@ -8,9 +8,10 @@
  */
 
 import { memo } from 'react';
-import { Handle, Position, type NodeProps } from '@xyflow/react';
+import type { NodeProps } from '@xyflow/react';
 import NodeComment from './NodeComment';
-import type { FBDPort } from '../../../models/fbd';
+import { Pins } from './Pins';
+import { pinsOf } from './pinsOf';
 import { SignalValue, Tooltip } from '../../../ui';
 import { SIGNAL_CUES, SIGNAL_TEXT_CLASS, sampleTone } from '../../../theme/signalTone';
 
@@ -22,8 +23,6 @@ interface VariableData {
   comment?: string;
   onChangeData?: (nodeId: string, data: Record<string, unknown>) => void;
   readOnly?: boolean;
-  inputs?: FBDPort[];
-  outputs?: FBDPort[];
   /** Online: whether the program is running under Studio, and the value of each pin from the debug map (LNG-006). */
   debugActive?: boolean;
   pinValues?: Record<string, number | boolean | string | undefined>;
@@ -40,8 +39,6 @@ const VariableNode = memo(({ id, data, selected }: NodeProps) => {
     comment,
     onChangeData,
     readOnly,
-    inputs,
-    outputs,
     debugActive,
     pinValues,
     pinFlags,
@@ -57,8 +54,7 @@ const VariableNode = memo(({ id, data, selected }: NodeProps) => {
     error: flags?.fault ? 'fault' : null,
   });
 
-  const isInput = outputs ? outputs.length > 0 : type === 'input' || type === 'variable';
-  const isOutput = inputs ? inputs.length > 0 : type === 'output' || type === 'variable';
+  const pins = pinsOf({ ...data, type });
 
   // Direction is a reference, not an energized/fault state.
   const getBorderColor = () => {
@@ -98,25 +94,8 @@ const VariableNode = memo(({ id, data, selected }: NodeProps) => {
               <span className="block max-w-[156px] break-words text-[var(--text-primary)] font-mono text-sm">{variableName}</span>
             </Tooltip>
 
-            {/* Input handle (for output/variable types - receives data) */}
-            {isOutput && (
-              <Handle
-                type="target"
-                position={Position.Left}
-                id="IN"
-                className="!w-3 !h-3 !rounded-[2px] !bg-[var(--visual-wire)] !border-2 !border-[var(--color-surface-300)]"
-              />
-            )}
-
-            {/* Output handle (for input/variable types - provides data) */}
-            {isInput && (
-              <Handle
-                type="source"
-                position={Position.Right}
-                id="OUT"
-                className="!w-3 !h-3 !rounded-full !bg-[var(--visual-wire)] !border-2 !border-[var(--color-surface-300)]"
-              />
-            )}
+            <Pins side="input" pins={pins.inputs} />
+            <Pins side="output" pins={pins.outputs} />
           </div>
 
           {debugActive && (

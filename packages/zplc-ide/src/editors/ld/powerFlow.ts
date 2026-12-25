@@ -14,7 +14,16 @@
  * drawing is made of the values alone, so it is one line with no gap and agrees with the values it shows.
  */
 
-import { convertToGridRung, isCoil, isGridBasedRung, normalizeGridRung, type LDBranch, type LDElement, type LDRung } from '../../models/ld';
+import {
+  branchPaths,
+  convertToGridRung,
+  isCoil,
+  isGridBasedRung,
+  normalizeGridRung,
+  type LDBranch,
+  type LDElement,
+  type LDRung,
+} from '../../models/ld';
 import { ldFunctionSpec } from '../../models/ldSupport';
 import { cellElement } from '../../models/sourceElements';
 import type { ElementState } from '../../monitoring/elementStates';
@@ -81,13 +90,15 @@ export function rungPower(rung: LDRung, states: ReadonlyMap<string, ElementState
     into: (row, col) => sides.get(`${row},${col}`)?.left === true,
     outOf,
     opens: (branch) => sides.get(`${branch.rows[0]},${branch.startCol}`)?.left === true,
-    closes: ({ rows, endCol }) => {
+    closes: (branch) => {
+      const { endCol } = branch;
       // branches that end at the same column and share a row close on one vertical wire
-      const joined = new Set(rows);
+      const joined = new Set(branchPaths(branches, branch));
       for (let size = 0; size !== joined.size;) {
         size = joined.size;
         for (const other of branches)
-          if (other.endCol === endCol && other.rows.some((row) => joined.has(row))) other.rows.forEach((row) => joined.add(row));
+          if (other.endCol === endCol && branchPaths(branches, other).some((row) => joined.has(row)))
+            branchPaths(branches, other).forEach((row) => joined.add(row));
       }
       return [...joined].some((row) => outOf(row, endCol));
     },

@@ -47,7 +47,7 @@
   {"id":"UXV-006","workstream":"UXV","title":"**In motion.** What a still picture cannot show MUST be checked running: the 3D view with the plant moving and its states changing, with the…","level":"MUST","mapped":false},
   {"id":"UXV-007","workstream":"UXV","title":"**Lessons.** Every lesson MUST be captured in both languages, in its reading and in its exercise, with the measures of UXV-004 run on all of…","level":"MUST","mapped":false},
   {"id":"UXV-008","workstream":"UXV","title":"**Correction.** The findings go through the fix waves (FIX, D-33).","level":"MUST","mapped":false},
-  {"id":"UXV-009","workstream":"UXV","title":"**The final pass.** The verification MUST run whole on the installers of the candidate, after every other fix wave and before the signature,…","level":"MUST","mapped":false},
+  {"id":"UXV-009","workstream":"UXV","title":"**The final pass** (owner statement S-24, 2026-12-06).","level":"MUST","mapped":false},
   {"id":"FIX-001","workstream":"FIX","title":"Each review is followed by a fix wave: its findings become tasks in the list of FRZ-001, blockers first.","level":"SHOULD","mapped":false},
   {"id":"FIX-002","workstream":"FIX","title":"A finding is closed only when the measure of REV-005 is run again and passes, and an independent verifier has read the change.","level":"SHOULD","mapped":false},
   {"id":"FIX-003","workstream":"FIX","title":"Each review has at most the waves decision D-33 gives.","level":"SHOULD","mapped":false},
@@ -69,5 +69,8 @@
   {"id":"RCN-005","workstream":"RCN","title":"A second candidate is built only for a blocker.","level":"SHOULD","mapped":false},
   {"id":"RCN-006","workstream":"RCN","title":"The release is cut with the version, the compiler version, the changelog and the documentation captures in one change, after the scope list…","level":"SHOULD","mapped":false},
   {"id":"LNG-029","workstream":"LNG","title":"An FBD diagram MUST be able to place every function the compiler registers (getAllFnNames(), 297), and the build MUST translate each one.","level":"MUST","mapped":false},
-  {"id":"LNG-030","workstream":"LNG","title":"A Ladder rung MUST be able to place every function the compiler registers (getAllFnNames(), 297) as a box with EN and ENO as LNG-028 says,…","level":"MUST","mapped":false}
+  {"id":"LNG-030","workstream":"LNG","title":"A Ladder rung MUST be able to place every function the compiler registers (getAllFnNames(), 297) as a box with EN and ENO as LNG-028 says,…","level":"MUST","mapped":false},
+  {"id":"LNG-031","workstream":"LNG","title":"The Ladder, FBD and SFC editors MUST show the variables of the program and edit them: name, section (input, output, local), type, address,…","level":"MUST","mapped":false},
+  {"id":"LNG-032","workstream":"LNG","title":"When an element asks for its variable, a name that is not declared MUST be offered first as a declaration with the type of the slot…","level":"MUST","mapped":false},
+  {"id":"LNG-033","workstream":"LNG","title":"The SFC editor MUST show and edit the actions of a step: add one that exists or a new one, remove, change the order, the qualifier among…","level":"MUST","mapped":false}
 ]

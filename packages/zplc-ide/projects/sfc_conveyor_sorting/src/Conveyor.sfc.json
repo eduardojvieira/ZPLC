@@ -158,7 +158,7 @@
       "condition": "Stop",
       "comment": "",
       "position": {
-        "x": 300,
+        "x": -20,
         "y": 350
       }
     },
@@ -169,7 +169,7 @@
       "condition": "Reset AND NOT JamDetected",
       "comment": "Reset works only once the jam is gone",
       "position": {
-        "x": 300,
+        "x": -20,
         "y": 550
       }
     }

@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { assert } from '../run-desktop-smoke';
-import { button, css, tab, type App } from '../journeyApp';
+import { button, css, tab, watchButton, type App } from '../journeyApp';
 import type { Journey } from '../journeys';
 import {
   copyExample,
@@ -152,7 +152,7 @@ export const journeysU3P: Journey[] = [
         await app.eval<boolean>(`[...(${faceRow}).querySelectorAll('button')].every((b) => b.disabled)`),
         'The faceplate lets a person press the input the plant feeds.',
       );
-      await app.click(button('Add to watch'), 'Add to watch');
+      await app.click(watchButton('Add to watch'), 'Add to watch');
       await app.click(css('input[placeholder^="Variable path"]'), 'the variable path');
       await app.type('Start');
       await app.press('Enter');

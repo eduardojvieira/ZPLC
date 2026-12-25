@@ -257,3 +257,40 @@ describe('Instruction List editor in a browser (VF-007, LNG-015)', () => {
     await app.axNodeOrSuggestState(SUGGESTION_ROLE, /^x\b/);
   });
 });
+
+describe('a rename that is refused says why, on the screen (SU-18, LNG-016)', () => {
+  const messageText =
+    `[...document.querySelectorAll('.monaco-editor .monaco-editor-overlaymessage')].filter((box) => ` +
+    `box.getBoundingClientRect().height > 5 && getComputedStyle(box).visibility !== 'hidden')` +
+    `.map((box) => box.textContent).join(' ') || null`;
+
+  test('F2 on a name that cannot be renamed', async () => {
+    const app = await browserApp();
+    await app.open({ name: 'main.st', language: 'ST', content: ST });
+    await app.click('.monaco-editor .view-lines');
+    await app.press('Ctrl+Home');
+    await app.press('End');
+    await app.press('F2');
+    expect(await app.until<string>('the reason', messageText)).toContain('Main is a program');
+  });
+
+  test('a new name that is not valid', async () => {
+    const app = await browserApp();
+    await app.open({ name: 'main.st', language: 'ST', content: ST });
+    await app.click('.monaco-editor .view-lines');
+    await app.press('Ctrl+Home');
+    await app.press('ArrowDown');
+    await app.press('ArrowDown');
+    await app.press('Home');
+    await app.press('F2');
+    await app.until('the rename field', `document.activeElement?.classList.contains('rename-input')`);
+    await app.type('1x');
+    await app.press('Enter');
+    // a refused new name is reported in the notices of the window, not over the text as the refusal of F2 is
+    const notices =
+      `[...document.querySelectorAll('body *')].filter((box) => box.children.length === 0 && ` +
+      `box.textContent.includes("'1x' is not a valid name") && box.checkVisibility() && ` +
+      `box.getBoundingClientRect().height > 5 && !box.closest('.monaco-aria-container')).length`;
+    expect(await app.until<number>('the reason', notices)).toBeGreaterThan(0);
+  });
+});

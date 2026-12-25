@@ -15,7 +15,7 @@ Every editing action of the three graphical editors can be done from the keyboar
 
 ## Ladder Diagram editor
 
-The cursor is a cell of a rung, drawn as a blue frame. Clicking a cell puts it there. Insert, bind and delete act on the cell under it.
+The cursor is a cell of a rung, drawn as a blue frame. Clicking a cell puts it there, and the element of the cell is selected. Insert, bind and delete act on that cell. After Escape, or after a rung is pasted, no element is selected: bind and delete do nothing until an arrow, Enter or a click selects one. The commands of a whole rung are the exception: Shift+Delete, Alt+Up and Alt+Down act on the rung of the frame even when no element is selected.
 
 ### Moving the cursor
 
@@ -42,7 +42,7 @@ The cursor is a cell of a rung, drawn as a blue frame. Clicking a cell puts it t
 | `O` | Insert a coil at the cursor and ask which variable it writes |
 | `S` | Insert a set coil at the cursor |
 | `R` | Insert a reset coil at the cursor |
-| `B` | Start a parallel branch at the cursor |
+| `B` | Add a parallel branch around the element under the cursor, or start one on an empty cell |
 | `Insert` or `I` | Open the element palette: type to search, Up and Down to choose, Enter to insert |
 | `Enter` | On an empty cell open the element palette; on an element select it and show its properties |
 
@@ -51,6 +51,7 @@ The cursor is a cell of a rung, drawn as a blue frame. Clicking a cell puts it t
 | Keys | What it does |
 | --- | --- |
 | `F2` | Bind the element under the cursor to a variable chosen from the declared symbols |
+| `D` | Show or hide the variables of the program, to declare, change or delete one |
 
 ### Editing
 
@@ -67,7 +68,6 @@ The cursor is a cell of a rung, drawn as a blue frame. Clicking a cell puts it t
 | `Ctrl+ArrowUp` | Move the element under the cursor one row up |
 | `Ctrl+ArrowDown` | Move the element under the cursor one row down |
 | `Ctrl+Enter` | Add a rung after the rung of the cursor |
-| `Ctrl+Shift+Enter` | Add an empty row to the rung of the cursor |
 | `Alt+ArrowUp` | Move the rung of the cursor up |
 | `Alt+ArrowDown` | Move the rung of the cursor down |
 | `Alt+ArrowRight` | Widen the innermost branch at the cursor by one column |
@@ -88,13 +88,13 @@ The cursor is a cell of a rung, drawn as a blue frame. Clicking a cell puts it t
 | `Ctrl+C` | Copy the selected rung |
 | `Ctrl+V` | Paste the copied rung after the selected rung |
 | `F9` | Set or clear the breakpoint of the selected rung |
-| `Ctrl+Alt+0` | Show every rung from its left edge |
+| `Ctrl+Alt+0` | Show every rung whole, or at its own size again |
 | `F1` | List every command of the editor with its keys, searchable |
 | `Escape` | Clear the selection and close the properties |
 
 ## Function Block Diagram editor
 
-The cursor is the selected block. The arrow keys without a modifier nudge the selected block on the canvas, as the canvas does; Tab moves between the blocks in the order of the file.
+The cursor is the selected block. The arrow keys without a modifier nudge the selected block on the canvas, as the canvas does; Tab moves between the blocks in the order of the file, and Enter or Space selects the one it reached. A command acts on what is selected, and changes nothing when nothing is. A new block still goes in then, beside the block that Tab reached.
 
 ### Moving the cursor
 
@@ -124,6 +124,7 @@ The cursor is the selected block. The arrow keys without a modifier nudge the se
 | Keys | What it does |
 | --- | --- |
 | `F2` or `Enter` | Bind the selected variable block, or name the selected function block instance, from the declared symbols; set the value of a constant |
+| `D` | Show or hide the variables of the program, to declare, change or delete one |
 
 ### Connecting
 
@@ -169,7 +170,7 @@ The cursor is the selected block. The arrow keys without a modifier nudge the se
 
 ## Sequential Function Chart editor
 
-The cursor is the selected step or transition. The arrow keys without a modifier nudge the selected element on the canvas, as the canvas does; Tab moves between the elements in the order of the file.
+The cursor is the selected step or transition. The arrow keys without a modifier nudge the selected element on the canvas, as the canvas does; Tab moves between the elements in the order of the file, and Enter or Space selects the one it reached. A command acts on what is selected, and changes nothing when nothing is. A new element still goes in then, below the one that Tab reached.
 
 ### Moving the cursor
 
@@ -200,6 +201,7 @@ The cursor is the selected step or transition. The arrow keys without a modifier
 | Keys | What it does |
 | --- | --- |
 | `F2` or `Enter` | Name the selected step, or set the condition of the selected transition from the declared symbols or by typing an expression |
+| `D` | Show or hide the variables of the program, to declare, change or delete one |
 
 ### Connecting
 
@@ -213,6 +215,7 @@ The cursor is the selected step or transition. The arrow keys without a modifier
 | Keys | What it does |
 | --- | --- |
 | `Shift+F2` | Edit the comment of the selected element |
+| `A` | Show or hide the actions of the selected step, or the priority of the selected transition |
 
 ### Structure
 
