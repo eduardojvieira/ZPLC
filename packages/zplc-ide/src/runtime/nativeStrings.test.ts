@@ -53,7 +53,8 @@ itNative('reads, writes and forces a text of 255 characters, and an unreadable v
     const scan = () => adapter.scenarioStep((now += 10));
     const watched = (name: string) => describePolledDebugVariable(built.debugMap!, name)!;
     const nowhere = { ...watched('Longest'), name: 'Nowhere', address: 0xfff0 };
-    const read = async () => (await adapter.readWatchVariables([...['Count', 'Plain', 'Longest', 'Seen'].map(watched), nowhere])).map((variable) => variable.value); // prettier-ignore
+    const all = [...['Count', 'Plain', 'Longest', 'Seen'].map(watched), nowhere];
+    const read = async () => (await adapter.readWatchVariables(all)).map((variable) => variable.value);
     await scan();
     expect(await read()).toEqual([expect.any(Number), 'plain', '', '', undefined]);
 

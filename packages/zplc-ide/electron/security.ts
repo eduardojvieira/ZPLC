@@ -101,7 +101,7 @@ const CANDIDATE_MANIFEST_MAX_LENGTH = 128 * 1024;
  * when this number drifts from it.
  */
 export const NATIVE_PROGRAM_MAX_BYTES = 0xb000;
-/** The largest value one force holds, a whole STRING[255]: ZPLC_FORCE_MAX_BYTES in zplc_core.h (checked by security.test.ts too). */
+/** The largest value one force holds, a whole STRING[255]: ZPLC_FORCE_MAX_BYTES in zplc_core.h, `forceBytesMax` of the device link. */
 export const NATIVE_FORCE_MAX_BYTES = 260;
 /**
  * What a request line may hold besides the hex of a program: ZPLC_NATIVE_REQUEST_ENVELOPE_MAX in

@@ -4,6 +4,8 @@ import { posix, win32 } from 'node:path';
 
 import { ZPLC_CONTRACT } from '@zplc/compiler';
 
+import { LIMITS } from '../src/runtime/link/protocol.generated';
+
 import {
   DEFAULT_DEVELOPMENT_RENDERER_PORT,
   NATIVE_FORCE_MAX_BYTES,
@@ -1010,8 +1012,8 @@ describe('Electron security boundary', () => {
     // The code region is part of the generated contract, which `bun run contract:check` keeps equal to zplc_isa.h.
     expect(ZPLC_CONTRACT.MEMORY_REGION.CODE.size).toBe(NATIVE_PROGRAM_MAX_BYTES);
     expect(define(session, 'ZPLC_NATIVE_REQUEST_ENVELOPE_MAX', '[0-9]+')).toBe(NATIVE_REQUEST_ENVELOPE_MAX);
-    const core = header('firmware/lib/zplc_core/include/zplc_core.h');
-    expect(define(core, 'ZPLC_FORCE_MAX_BYTES', '[0-9]+')).toBe(NATIVE_FORCE_MAX_BYTES);
+    // The same limit as a force on the device link, which the generated protocol names.
+    expect(NATIVE_FORCE_MAX_BYTES).toBe(LIMITS.forceBytesMax);
     // ZPLC_NATIVE_REQUEST_MAX is built from those two in C, exactly as NATIVE_REQUEST_BUFFER_SIZE is here.
     expect(session).toContain('#define ZPLC_NATIVE_REQUEST_MAX ((ZPLC_MEM_CODE_SIZE * 2U) + ZPLC_NATIVE_REQUEST_ENVELOPE_MAX)');
     expect(NATIVE_REQUEST_BUFFER_SIZE).toBe(NATIVE_PROGRAM_MAX_BYTES * 2 + NATIVE_REQUEST_ENVELOPE_MAX);
