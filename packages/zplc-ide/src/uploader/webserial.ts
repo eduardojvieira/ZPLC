@@ -74,7 +74,7 @@ declare global {
 
 import { STORING_TIMEOUT_MS } from '../runtime/link/deviceLink';
 import { commandTimeoutMs } from '../runtime/serialAdapterTypes';
-import { getUploadCommandSet } from '../runtime/uploadProtocol';
+import { getUploadCommandSet, isPartTaken, isReadyFor } from '../runtime/uploadProtocol';
 import { t } from '../i18n';
 import { SERIAL_VENDORS } from './serialVendors';
 import { formatChunkTrace, sanitizeUploadTraceCommand, sanitizeUploadTraceText, type UploadTraceCallback } from '../runtime/uploadTrace';
@@ -367,8 +367,8 @@ async function waitForResponse(connection: SerialConnection, command: string, ti
   const ansiRegex = /\x1B\[[0-9;]*[a-zA-Z]/g;
 
   // Regex to find response patterns anywhere in the buffer
-  // Match OK:, ERROR:, or WARN: followed by anything until newline
-  const responseRegex = /(OK:|ERROR:|WARN:)[^\r\n]*/;
+  // Match OK:, ERROR:, or WARN: followed by anything until newline, which has to be there: a line still on its way has no whole numbers
+  const responseRegex = /(OK:|ERROR:|WARN:)[^\r\n]*(?=[\r\n])/;
 
   while (Date.now() - startTime < timeoutMs) {
     // Clean the buffer of ANSI codes first
@@ -535,7 +535,7 @@ export async function uploadBytecode(
     trace?.({ kind: 'command', message: sanitizeUploadTraceCommand(loadCommand) });
     const loadResponse = await sendCommand(connection, loadCommand);
     trace?.({ kind: 'response', message: loadResponse });
-    if (loadResponse.startsWith('ERROR:')) {
+    if (!isReadyFor(loadResponse, bytecode.length)) {
       throw new Error(`Load failed: ${loadResponse}`);
     }
 
@@ -569,7 +569,7 @@ export async function uploadBytecode(
       }
       const dataResponse = await sendCommand(connection, `${commandSet.data} ${hexChunk}`, last ? STORING_TIMEOUT_MS : undefined);
       trace?.({ kind: 'response', message: dataResponse });
-      if (dataResponse.startsWith('ERROR:')) {
+      if (!isPartTaken(dataResponse, chunkSize, offset + chunkSize, bytecode.length)) {
         throw new Error(`Data transfer failed at offset ${offset}: ${dataResponse}`);
       }
 

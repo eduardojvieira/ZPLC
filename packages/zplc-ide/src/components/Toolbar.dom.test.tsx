@@ -29,7 +29,7 @@ const { LinkError } = await import('../runtime/link/deviceLink');
 const { crc32 } = await import('../runtime/link/frame');
 const { twinPrograms } = await import('../test/twinPrograms');
 const { shellJson } = await import('../test/firmwareShell');
-const { joinDeviceIo, parseDeviceSystemInfo } = await import('../runtime/deviceHandshake');
+const { DEVICE_ADMISSION_CODE, DeviceAdmissionError, joinDeviceIo, parseDeviceSystemInfo } = await import('../runtime/deviceHandshake');
 type RunProps = Parameters<typeof RunControls>[0];
 
 const debugController = {} as never;
@@ -676,7 +676,7 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
       await user.click(dom.screen.getByRole('button', { name: dom.t('toolbar.connect') }));
       await dom.waitFor(() => expect(calls).toContain('connectHardware'));
       await dom.settle();
-      return { user, calls, connectElsewhere, buildAgain };
+      return { user, calls, board, connectElsewhere, buildAgain };
     };
     const offered = () => notices().find((n) => n.status === 'warning');
     const deploy = async (user: Awaited<ReturnType<typeof builtOnBoard>>['user']) => {
@@ -729,6 +729,28 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
       await deploy(user);
       await user.click(runButton());
       await dom.waitFor(() => expect(calls.slice(-2)).toEqual(['loadProgram', 'start']));
+    });
+
+    it('COM-029 starts nothing after a deploy that failed, also after a good one, and says that the result is not known', async () => {
+      const { user, calls, board } = await builtOnBoard(null, 'idle', twins.current);
+      let fails = false;
+      board.loadProgram = async () => {
+        if (fails) throw new DeviceAdmissionError(DEVICE_ADMISSION_CODE.RESULT_UNKNOWN);
+      };
+      await deploy(user); // the bar takes the function above when it draws itself again
+      fails = true;
+      await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.deploy.label')) }));
+      await user.click(
+        dom
+          .within(await dom.screen.findByRole('alertdialog'))
+          .getAllByRole('button')
+          .at(-1)!,
+      );
+      await dom.waitFor(() => expect(notices().some((n) => n.detail === dom.t('deploy.unconfirmed'))).toBe(true));
+      expect(dom.screen.getByText(dom.t('studio.status.state.deployNeeded'))).toBeTruthy();
+      await user.click(runButton());
+      await dom.waitFor(() => expect(offered()?.title).toBe(dom.t('studio.flow.offer.deploy.untold')));
+      expect(calls).not.toContain('start');
     });
 
     it('does not start it in another connection to that firmware, whoever made the connection', async () => {

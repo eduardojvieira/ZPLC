@@ -22,6 +22,10 @@ class Shell implements ShellTransport {
   readonly sent: string[] = [];
   readonly memory = new Map<number, number>();
   failDataChunks = 0;
+  /** Bytes of each chunk that do not arrive. */
+  lostBytes = 0;
+  private size = 0;
+  private received = 0;
   scheduler = true;
   build = true;
   forceEntries: Array<{ addr: number; size: number; bytes: string }> = [];
@@ -36,13 +40,20 @@ class Shell implements ShellTransport {
     if (line === 'zplc version') return reply(this.build ? VERSION_TEXT : 'ZPLC Runtime v1.5.0\r\nBuilt: Oct 10 2026 12:00:00');
     if (line === 'zplc status --json')
       return reply('{"state":"running","uptime_ms":4200,"stats":{"cycles":42,"program_size":10},"opi":[0,0,0,0,0,0,0,0]}');
-    if (/^zplc (sched )?load \d+$/.test(line)) return reply('OK: Ready to receive bytes');
+    if (/^zplc (sched )?load \d+$/.test(line)) {
+      this.size = Number(line.split(' ').at(-1));
+      this.received = 0;
+      return reply(`OK: Ready to receive ${this.size} bytes`);
+    }
     if (/^zplc (sched )?data [0-9a-f]+$/.test(line)) {
       if (this.failDataChunks > 0) {
         this.failDataChunks -= 1;
         return reply('ERROR: chunk refused');
       }
-      return reply('OK: Received 16 bytes');
+      const bytes = Math.floor(line.split(' ').at(-1)!.length / 2) - this.lostBytes;
+      this.received += bytes;
+      if (this.received < this.size) return reply(`OK: Received ${bytes} bytes (${this.received}/${this.size})`);
+      return reply(`OK: Program loaded (${this.size} bytes)${this.scheduler ? "; use 'zplc start' to execute" : ''}`);
     }
     if (line.startsWith('zplc dbg peek')) {
       const [, , , address, length] = line.split(' ');
@@ -156,6 +167,13 @@ describe('the shell link speaks the firmware grammar (HIL-001)', () => {
     shell.failDataChunks = 1;
     await expect(new ShellLink(shell).load(Uint8Array.of(1, 2))).rejects.toThrow(/chunk refused/);
     expect(shell.sent.filter((line) => line.startsWith('zplc sched data'))).toHaveLength(1);
+  });
+
+  test('a chunk that arrives short fails the deploy, although the device answers OK (HIL-001.05)', async () => {
+    const shell = new Shell();
+    shell.lostBytes = 1;
+    await expect(new ShellLink(shell).load(Uint8Array.of(1, 2))).rejects.toThrow('Program loaded (2 bytes)');
+    await expect(new ShellLink(shell).load(new Uint8Array(20))).rejects.toThrow('Received 16 bytes (16/20)');
   });
 
   test('a chunk that gets no answer is sent again, and a third silence fails the deploy', async () => {

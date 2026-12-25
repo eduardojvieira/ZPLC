@@ -1,6 +1,7 @@
 // How long ZPLC waits while a board writes its flash (COM-019, COM-028). The board is scripted: this is no proof on a board.
 import { afterEach, describe, expect, it, jest } from 'bun:test';
 
+import { uploadAnswers } from '../../test/uploadAnswers';
 import { uploadBytecode, type SerialConnection } from '../../uploader/webserial';
 import { FramedSerialAdapter } from '../framedSerialAdapter';
 import { COMMAND_TIMEOUT_MS, commandTimeoutMs } from '../serialAdapterTypes';
@@ -219,6 +220,7 @@ describe('COM-028 a deploy to a board that takes its time to store', () => {
 describe('COM-028 the text shell, for a firmware without the framed link', () => {
   function shell(answerTo: (command: string) => boolean) {
     const sent: string[] = [];
+    const answer = uploadAnswers();
     const connection = {
       _rxBuffer: '',
       isConnected: true,
@@ -227,7 +229,7 @@ describe('COM-028 the text shell, for a firmware without the framed link', () =>
           const command = new TextDecoder().decode(data).trim();
           if (command === '') return;
           sent.push(command);
-          if (answerTo(command)) connection._rxBuffer = 'OK: accepted\n';
+          if (answerTo(command)) connection._rxBuffer = answer(command);
         },
       },
     } as unknown as SerialConnection;

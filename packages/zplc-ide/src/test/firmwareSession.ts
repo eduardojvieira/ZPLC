@@ -217,6 +217,154 @@ describe('a session with the real firmware on native_sim, not a physical board',
     });
   });
 
+  describe('COM-029 a deploy by the text link counts only when the board says that it has every byte', () => {
+    const io = {
+      declared: 'VAR Start AT %I40.0 : BOOL; Guard AT %I40.1 : BOOL; Motor AT %Q8.0 : BOOL; END_VAR',
+      config: { target: { board: 'posix' } },
+    };
+    const before = compiled('Motor := Start OR Guard;', io);
+    const next = compiled('Motor := Start AND Guard;', io);
+    const PART = 16;
+    const parts = Math.ceil(next.length / PART);
+
+    /** The port of the board with a line that damages: `on` can change what ZPLC types, and hold back what the board says. */
+    function damaged(port: SerialPort) {
+      const on: { typed: (line: string) => string; hold: boolean } = { typed: (line) => line, hold: false };
+      const held: Uint8Array[] = [];
+      let toZplc: ReadableStreamDefaultController<Uint8Array> | undefined;
+      let writable: WritableStream<Uint8Array> | null = null;
+      let readable: ReadableStream<Uint8Array> | null = null;
+      const line = Object.create(port) as SerialPort;
+      Object.defineProperties(line, {
+        open: {
+          value: async (options: never) => {
+            await port.open(options);
+            const writer = port.writable!.getWriter();
+            const decoder = new TextDecoder();
+            writable = new WritableStream({
+              write: (chunk) => writer.write(new TextEncoder().encode(on.typed(decoder.decode(chunk)))),
+            });
+            const reader = port.readable!.getReader();
+            readable = new ReadableStream({ start: (controller) => void (toZplc = controller), cancel: () => reader.cancel() });
+            void (async () => {
+              for (let read = await reader.read(); !read.done; read = await reader.read())
+                if (on.hold) held.push(read.value);
+                else toZplc!.enqueue(read.value);
+            })().catch((error) => toZplc!.error(error));
+          },
+        },
+        writable: { get: () => writable },
+        readable: { get: () => readable },
+      });
+      const release = () => {
+        on.hold = false;
+        for (const chunk of held.splice(0)) toZplc!.enqueue(chunk);
+      };
+      return { line, on, release };
+    }
+
+    const start = async () => {
+      folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
+      board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
+      const wire = damaged(board.port);
+      plugIn(wire.line);
+      const adapter = new SerialAdapter();
+      adapter.disableAutoPolling = true;
+      await adapter.connect();
+      await adapter.loadProgram(before);
+      return { adapter, ...wire };
+    };
+    /** With Start on and Guard off the motor of `before` runs, and the one of `next` does not. */
+    const runs = async (adapter: SerialAdapter): Promise<'before' | 'next'> => {
+      await adapter.start();
+      await adapter.pokeN(40, new Uint8Array([1]));
+      await Bun.sleep(200);
+      const [motor] = await adapter.peek(0x1008, 1);
+      await adapter.stop();
+      return motor === 1 ? 'before' : 'next';
+    };
+    /** Damages the part `index` (from 0) of the next deploy alone. */
+    const damagePart = (on: { typed: (line: string) => string }, index: number, how: (line: string) => string) => {
+      let seen = -1;
+      on.typed = (line) => (/^zplc (sched )?data /.test(line) && (seen += 1) === index ? how(line) : line);
+    };
+    const without = (characters: number) => (line: string) => line.replace(new RegExp(`[0-9a-f]{${characters}}(?=\\s*$)`), '');
+
+    const DAMAGE: Array<[string, (line: string) => string]> = [
+      ['one character lost', without(1)],
+      ['two characters lost', without(2)],
+      ['the part sent twice', (line) => line + line],
+    ];
+    const WHERE: Array<[string, number]> = [
+      ['the first', 0],
+      ['a middle', Math.floor(parts / 2)],
+      ['the last', parts - 1],
+    ];
+    for (const [what, how] of DAMAGE)
+      for (const [which, index] of WHERE)
+        it(`${what} in ${which} part: the deploy fails, and the board holds the program of before`, async () => {
+          const { adapter, on } = await start();
+          expect(next.length).toBe(before.length);
+          damagePart(on, index, how);
+          // the last part sent twice: the first of the two stored the program, and that answer is the one that counts
+          if (what === 'the part sent twice' && index === parts - 1) {
+            await adapter.loadProgram(next);
+            expect(await runs(adapter)).toBe('next');
+          } else {
+            await expect(adapter.loadProgram(next)).rejects.toThrow();
+            expect(await runs(adapter)).toBe('before');
+          }
+          on.typed = (line) => line;
+          await adapter.loadProgram(next); // and a new deploy starts from nothing
+          expect(await runs(adapter)).toBe('next');
+          await adapter.disconnect();
+        });
+
+    it('a digit of the size lost: the deploy fails before the first part', async () => {
+      const { adapter, on } = await start();
+      const typed: string[] = [];
+      on.typed = (line) => {
+        typed.push(line);
+        return line.replace(/^(zplc (?:sched )?load \d+)\d/, '$1');
+      };
+      await expect(adapter.loadProgram(next)).rejects.toThrow('Ready to receive');
+      expect(typed.filter((line) => line.includes('data'))).toEqual([]);
+      on.typed = (line) => line;
+      expect(await runs(adapter)).toBe('before');
+      await adapter.disconnect();
+    });
+
+    it('an answer that comes after ZPLC gave up is not the answer of the next deploy', async () => {
+      const { adapter, on, release } = await start();
+      damagePart(on, 1, (line) => {
+        on.hold = true;
+        return line;
+      });
+      await expect(adapter.loadProgram(next)).rejects.toThrow('timeout');
+      on.typed = (line) => line;
+      setTimeout(release, 300); // while the next deploy waits for its first answer
+      await adapter.loadProgram(next);
+      expect(await runs(adapter)).toBe('next');
+      await adapter.disconnect();
+    });
+
+    it('the cable goes out before the last part: the deploy fails, and the board holds the program of before', async () => {
+      const { adapter, on } = await start();
+      damagePart(on, parts - 1, () => {
+        board!.unplug();
+        return '';
+      });
+      await expect(adapter.loadProgram(next)).rejects.toThrow();
+      await until('ZPLC sees the cable out', () => !adapter.connected);
+      plugIn(board!.port);
+      const again = new SerialAdapter();
+      again.disableAutoPolling = true;
+      await again.connect();
+      expect(await runs(again)).toBe('before');
+      await again.disconnect();
+    });
+  });
+
   for (const [link, Adapter] of Object.entries(LINKS)) {
     it(`${link}: connect, deploy, run, watch, force, breakpoint, step, fault, reset, reconnect, power cycle`, async () => {
       expect(image, 'ZPLC_FIRMWARE_SIM must name the image of `tools/firmware-test/run.sh app-native`').not.toBe('');

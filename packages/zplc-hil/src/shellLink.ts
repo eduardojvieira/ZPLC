@@ -89,13 +89,25 @@ export class ShellLink implements DeviceLink {
     const identity = this.cached ?? (await this.identity());
     const prefix = identity.schedulerCommands ? 'zplc sched' : 'zplc';
     await this.stop();
-    await this.run(`${prefix} load ${zplc.length}`, { waitFor: 'OK:', timeoutMs: 10_000, ok: true });
+    /** A command that lost characters still gets an `OK:`, for what arrived: only the words with the exact numbers are success. */
+    const exact = async (command: string, words: string, timeoutMs: number) => {
+      const reply = await this.run(command, { waitFor: 'OK:', timeoutMs, ok: true });
+      if (!reply.split(/[\r\n;]+/).some((line) => line.trim() === words))
+        throw new DeviceCommandError(`${command}: "${words}" expected, ${reply.trim().slice(0, 200)}`);
+    };
+    await exact(`${prefix} load ${zplc.length}`, `OK: Ready to receive ${zplc.length} bytes`, 10_000);
     const hex = toHex(zplc);
     for (let at = 0; at < hex.length; at += CHUNK_HEX) {
       let attempt = 0;
+      const chunk = hex.slice(at, at + CHUNK_HEX);
+      const received = (at + chunk.length) / 2;
+      const words =
+        received < zplc.length
+          ? `OK: Received ${chunk.length / 2} bytes (${received}/${zplc.length})`
+          : `OK: Program loaded (${zplc.length} bytes)`;
       for (;;) {
         try {
-          await this.run(`${prefix} data ${hex.slice(at, at + CHUNK_HEX)}`, { waitFor: 'OK:', timeoutMs: 5_000, ok: true });
+          await exact(`${prefix} data ${chunk}`, words, 5_000);
           break;
         } catch (error) {
           // The device answered with a refusal (e.g. the loader's -13): that text is the finding, so it is not retried.

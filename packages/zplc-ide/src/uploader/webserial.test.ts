@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'bun:test';
 
+import { uploadAnswers } from '../test/uploadAnswers';
 import type { SerialConnection } from './webserial';
 import { connect, disconnect, uploadBytecode } from './webserial';
 
 describe('uploadBytecode', () => {
   it('deploys legacy bytecode stopped without emitting zplc start', async () => {
     const transcript: string[] = [];
+    const answer = uploadAnswers();
     const connection = {
       _rxBuffer: '',
       writer: {
@@ -13,7 +15,7 @@ describe('uploadBytecode', () => {
           const command = new TextDecoder().decode(data).trim();
           if (command) {
             transcript.push(command);
-            connection._rxBuffer = 'OK: accepted\\n';
+            connection._rxBuffer = answer(command);
           }
         },
       },
