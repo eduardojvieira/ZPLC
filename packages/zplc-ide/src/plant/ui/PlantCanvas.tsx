@@ -92,6 +92,7 @@ export function PlantCanvas(props: PlantCanvasProps) {
   // The part under the pointer; else the part whose control has the focus; else the one chosen with a click or the keyboard.
   const [hovered, setHovered] = useState<string | undefined>();
   const [selected, setSelected] = useState<{ of: PlantSceneFile; id: string } | undefined>();
+  const card = useRef<HTMLDivElement>(null);
   // Bumped when a renderer is ready, so a part focused before it existed is marked once it does.
   const [rendererReady, setRendererReady] = useState(0);
   const shown = hovered ?? props.focusedPart ?? (selected?.of === scene ? selected.id : undefined);
@@ -287,6 +288,13 @@ export function PlantCanvas(props: PlantCanvasProps) {
       event.preventDefault();
       return setSelected(undefined);
     }
+    if ((event.key === 'PageDown' || event.key === 'PageUp') && card.current) {
+      event.preventDefault();
+      // A little less than a page, so the last line read is still there.
+      const page = Math.max(40, card.current.clientHeight - 60);
+      card.current.scrollTop = Math.max(0, card.current.scrollTop + (event.key === 'PageDown' ? page : -page));
+      return;
+    }
     const action = cameraKeyAction(event.key, event.shiftKey);
     const renderer = live.current;
     if (!action || !renderer) return;
@@ -402,7 +410,17 @@ export function PlantCanvas(props: PlantCanvasProps) {
         onPointerLeave={() => setHovered(undefined)}
         onWheel={(event) => live.current?.zoom(event.deltaY < 0 ? 1.1 : 1 / 1.1)}
       />
-      {shown && shownPart && <PartCard part={shownPart} shown={shown} read={read} boxOf={boxOf} />}
+      {shown && shownPart && (
+        <PartCard
+          key={shown} // another device: its card is read from the top
+          part={shownPart}
+          shown={shown}
+          read={read}
+          boxOf={boxOf}
+          kept={selected?.of === scene && selected.id === shown}
+          element={card}
+        />
+      )}
     </div>
   );
 }

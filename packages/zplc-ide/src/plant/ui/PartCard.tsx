@@ -1,9 +1,10 @@
 /**
  * The card of a device in the 3D view (PL-21), drawn beside it: what it is in a real plant and, for each signal, its variable, its
  * address, its direction and its value now. It reads the plant itself at the pace of the panel's text, so a scan redraws the card and
- * not the canvas. The pointer goes through it: an orbit that crosses it goes on.
+ * not the canvas. The pointer goes through it: an orbit that crosses it goes on. A card taller than the view scrolls in it, once its
+ * device is chosen: until then the pointer is on the device, and cannot go to the card.
  */
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useLayoutEffect, useState, useSyncExternalStore, type RefObject } from 'react';
 import { useT } from '../../i18n';
 import { signalTone } from '../../theme/signalTone';
 import { SignalValue } from '../../ui';
@@ -21,11 +22,25 @@ export function PartCard(props: {
   read: (part: ScenePart) => Card;
   /** Where the device is on the view, as fractions of it. */
   boxOf: () => Box | null;
+  /** The device is chosen, and not only under the pointer or in focus: the card stays. */
+  kept: boolean;
+  /** The card, for the keys of the view that scroll it. */
+  element: RefObject<HTMLDivElement | null>;
 }) {
-  const { part, shown, read, boxOf } = props;
+  const { part, shown, read, boxOf, kept, element } = props;
   const { t } = useT();
-  const element = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState({ left: 0, top: 0 });
+  /** Whether it is taller than the view, and whether some of it is still below. */
+  const [{ tall, more }, setLong] = useState({ tall: false, more: false });
+  const measure = useCallback(() => {
+    const card = element.current;
+    if (!card) return;
+    const next = {
+      tall: card.scrollHeight > card.clientHeight + 1,
+      more: card.scrollHeight - card.clientHeight - card.scrollTop > 8,
+    };
+    setLong((was) => (was.tall === next.tall && was.more === next.more ? was : next));
+  }, [element]);
   const tick = useSyncExternalStore(
     (notify) => {
       const timer = setInterval(notify, UI_TICK_MS);
@@ -38,6 +53,7 @@ export function PartCard(props: {
     const card = element.current;
     const view = card?.parentElement;
     const box = boxOf();
+    measure();
     if (!card || !view || !box) return;
     const [w, h] = [view.clientWidth, view.clientHeight];
     const next = besideDevice(
@@ -46,17 +62,19 @@ export function PartCard(props: {
       { width: w, height: h },
     );
     setAt((was) => (was.left === next.left && was.top === next.top ? was : next));
-  }, [boxOf, shown, tick]);
+  }, [boxOf, element, measure, shown, tick]);
   const card = read(part);
   return (
     <div
       ref={element}
       data-plant-part-label={shown}
       className={
-        'pointer-events-none absolute w-80 max-w-full rounded border border-[var(--border-color)] bg-[var(--color-surface-900)] p-3 ' +
-        'text-sm text-[var(--text-primary)] shadow-[var(--elevation-overlay)]'
+        `${kept && tall ? '' : 'pointer-events-none '}absolute max-h-full w-80 max-w-full overflow-y-auto rounded border ` +
+        'border-[var(--border-color)] bg-[var(--color-surface-900)] p-3 text-sm text-[var(--text-primary)] ' +
+        'shadow-[var(--elevation-overlay)]'
       }
       style={at}
+      onScroll={measure}
     >
       <p>
         <strong className="font-mono">{card.name}</strong> <span className="text-[var(--text-secondary)]">{card.kind}</span>
@@ -76,6 +94,14 @@ export function PartCard(props: {
           {card.signals.length <= MEANINGS && signal.meaning && <p className="mt-1">{signal.meaning}</p>}
         </div>
       ))}
+      {more && (
+        <p
+          data-plant-card-more
+          className="sticky bottom-0 -mx-3 -mb-3 mt-2 border-t border-[var(--border-color)] bg-[var(--color-surface-900)] px-3 py-1 text-xs"
+        >
+          {t(kept ? 'plant.card.more' : 'plant.card.moreHover')}
+        </p>
+      )}
     </div>
   );
 }

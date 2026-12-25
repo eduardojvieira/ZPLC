@@ -71,7 +71,10 @@ export const plantViewEn = {
   'plant.panel.saved': 'The scene {name} is saved in the project.',
   'plant.panel.canvas': '3D view of the plant {scene}. Use the arrow keys to orbit, plus and minus to zoom, W A S D to pan.',
   'plant.card.keys':
-    'Press "Enter" to go to the next device and hear what it is, "Shift+Enter" for the one before and "Escape" to close its card.',
+    'Press "Enter" to go to the next device and hear what it is, "Shift+Enter" for the one before, "Page Down" to read the rest of a ' +
+    'long card and "Escape" to close it.',
+  'plant.card.more': 'More below: scroll the card, or press "Page Down".',
+  'plant.card.moreHover': 'More below: click the device to keep its card open.',
   'plant.panel.toolbar': 'Plant tools',
   'plant.panel.view': 'View',
   'plant.panel.view3d': '3D view',
@@ -259,7 +262,10 @@ export const plantViewEs: Record<keyof typeof plantViewEn, string> = {
   'plant.camera.level3': 'Nivel 3',
   'command.view.fitPlantScene': 'Encuadrar la escena',
   'plant.card.keys':
-    'Pulse «Intro» para pasar al dispositivo siguiente y saber qué es, «Mayús+Intro» para el anterior y «Escape» para cerrar su ficha.',
+    'Pulse «Intro» para pasar al dispositivo siguiente y saber qué es, «Mayús+Intro» para el anterior, «Av Pág» para leer el resto de ' +
+    'una ficha larga y «Escape» para cerrarla.',
+  'plant.card.more': 'Hay más abajo: desplace la ficha o pulse «Av Pág».',
+  'plant.card.moreHover': 'Hay más abajo: haga clic en el dispositivo para dejar abierta su ficha.',
   'plant.card.sensor': 'entrada del programa',
   'plant.card.command': 'salida del programa',
   'plant.card.noVariable': 'El programa no la usa',

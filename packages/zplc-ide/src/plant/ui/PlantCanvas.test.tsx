@@ -11,6 +11,7 @@ const { MEMORY_MAP } = await import('../../runtime/debugAdapter');
 const { announcementsSnapshot } = await import('../../utils/announce');
 const { PART_TEXT } = await import('../text/machineText');
 const { FRAME_BUDGET_MS, PLANT_QUALITY_STORAGE_KEY } = await import('../view/quality');
+const { UI_TICK_MS } = await import('./usePlantSession');
 import type { PartDefinition, PlantSceneFile, PlantSnapshot, ScenePart } from '../contracts';
 import type { PlantEngine } from './loadPlantEngine';
 import type { PlantRenderer, RendererOptions } from '../view/renderer';
@@ -575,6 +576,46 @@ describe('the part under the pointer and the focused part (VIS-003)', () => {
     expect(order).toEqual(['b1', 'b2', 'b1', 'b2']); // round the scene, and back
     expect(announcementsSnapshot().polite.message).toContain(`Belt2, ${shippedCatalogue.get('belt')!.names.en}.`);
     expect(announcementsSnapshot().polite.message).toContain(PART_TEXT.belt!.plant.en);
+  });
+
+  it('PL-21 a card taller than the view stays in it, says that there is more, and scrolls, also with the keyboard', async () => {
+    const r = hoverRig();
+    const canvas = await r.mount();
+    /** Gives the card, once it is open, a content of `scrollHeight` in a view of 256 px, and waits for the card to look again. */
+    const tall = async (scrollHeight: number) => {
+      const card = r.label()!;
+      Object.defineProperties(card, {
+        scrollHeight: { configurable: true, value: scrollHeight },
+        clientHeight: { configurable: true, value: 256 },
+      });
+      await new Promise((done) => setTimeout(done, 2 * UI_TICK_MS));
+      await dom.settle();
+      return card;
+    };
+    // A pointer that goes over a device: the card does not take the pointer from the view, and says how to read the rest.
+    dom.fireEvent.pointerMove(canvas, at(20, 50));
+    await dom.settle();
+    const hovered = await tall(900);
+    expect(hovered.className).toContain('max-h-full');
+    expect(hovered.className).toContain('pointer-events-none');
+    expect(hovered.textContent).toContain(dom.t('plant.card.moreHover'));
+    // The device chosen: its card scrolls.
+    dom.fireEvent.pointerLeave(canvas, at(20, 50));
+    await dom.settle();
+    dom.fireEvent.keyDown(canvas, { key: 'Enter' });
+    await dom.settle();
+    const kept = await tall(900);
+    expect(kept.className).toContain('overflow-y-auto');
+    expect(kept.className).not.toContain('pointer-events-none');
+    expect(kept.textContent).toContain(dom.t('plant.card.more'));
+    dom.fireEvent.keyDown(canvas, { key: 'PageDown' });
+    expect(kept.scrollTop).toBeGreaterThan(150);
+    dom.fireEvent.keyDown(canvas, { key: 'PageUp' });
+    expect(kept.scrollTop).toBe(0);
+    // One that fits says nothing of it, and an orbit goes on through it.
+    const short = await tall(200);
+    expect(short.className).toContain('pointer-events-none');
+    expect(short.textContent).not.toContain(dom.t('plant.card.more'));
   });
 
   it('VIS-003 a drag still orbits and does not pick', async () => {
