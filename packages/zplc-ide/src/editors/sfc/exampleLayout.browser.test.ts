@@ -32,8 +32,8 @@ const partsOf = (app: BrowserApp): Promise<Part[]> =>
       const place = new DOMMatrix(getComputedStyle(node).transform);
       return Object.entries(parts).flatMap(([part, selector]) => [...node.querySelectorAll(selector)].map((shape) => {
         const { left, top, right, bottom } = shape.getBoundingClientRect();
-        const x = (value) => Math.round(place.e + (value - at.left) / zoom);
-        const y = (value) => Math.round(place.f + (value - at.top) / zoom);
+        const x = (value) => place.e + (value - at.left) / zoom;
+        const y = (value) => place.f + (value - at.top) / zoom;
         return { element: node.dataset.id, part, left: x(left), top: y(top), right: x(right), bottom: y(bottom) };
       }));
     });
