@@ -200,6 +200,7 @@ describe('COM-028 and UX-019 the deploy goes through the dialog and nowhere else
       [DEVICE_ADMISSION_CODE.RUNNING, t('deploy.startedMeanwhile')],
       [DEVICE_ADMISSION_CODE.STOP_FAILED, t('deploy.stopFailed')],
       [DEVICE_ADMISSION_CODE.PROGRAM_KEPT, t('deploy.kept', { detail: 'the reason' })],
+      [DEVICE_ADMISSION_CODE.PROGRAM_REFUSED, t('deploy.notTaken', { detail: 'the reason' })],
       [DEVICE_ADMISSION_CODE.RESULT_UNKNOWN, t('deploy.unconfirmed')],
     ] as const) {
       open();

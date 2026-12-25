@@ -450,11 +450,9 @@ export class FramedSerialAdapter extends SerialAdapter {
   // -------------------------------------------------------------------------------------------------------------
   // Download (COM-028): checksum announced, chunks in order, a read-back that has to be the checksum
 
-  /** By its generation. Not by the checksum of PROGRAM_INFO, which after a transfer that failed is of what was left of that transfer. */
-  override async heldProgram(): Promise<string | null> {
-    if (!this.link) return super.heldProgram();
-    const status = await this.ask((link) => link.request('STATUS', {}));
-    return status.program_loaded ? `program ${status.program_generation}` : 'no program';
+  override async holdsProgram(): Promise<boolean> {
+    if (!this.link) return super.holdsProgram();
+    return (await this.ask((link) => link.request('STATUS', {}))).program_loaded !== 0;
   }
 
   override async loadProgram(bytecode: Uint8Array, options?: LoadProgramOptions): Promise<void> {

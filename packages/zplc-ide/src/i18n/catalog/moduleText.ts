@@ -312,6 +312,7 @@ export const moduleTextEn = {
   'deploy.startedMeanwhile': 'The PLC started while the dialog said that it was stopped. Nothing was sent. Deploy again to stop it.',
   'deploy.stopFailed': 'The PLC did not confirm that it stopped, so no program was sent. Check whether it is running.',
   'deploy.kept': 'The device did not take the program ({detail}). The PLC is stopped and holds the same program as before this deploy.',
+  'deploy.notTaken': 'The device did not take the program ({detail}). It has no program to run.',
   'deploy.unconfirmed': 'Deploy was not confirmed. Device program state is unknown; reconnect and inspect before proceeding.',
   'deploy.log.earlierBuild': 'Device received an earlier build. Deploy the current build before "Run".',
   'deploy.log.deployed': 'Program deployed and stopped.',
@@ -642,6 +643,7 @@ export const moduleTextEs: Record<keyof typeof moduleTextEn, string> = {
     'El PLC arrancó mientras el cuadro de diálogo decía que estaba detenido. No se envió nada. Cargue de nuevo para detenerlo.',
   'deploy.stopFailed': 'El PLC no confirmó que se detuvo, así que no se envió ningún programa. Compruebe si está en marcha.',
   'deploy.kept': 'El dispositivo no aceptó el programa ({detail}). El PLC está detenido y tiene el mismo programa que antes de esta carga.',
+  'deploy.notTaken': 'El dispositivo no aceptó el programa ({detail}). No tiene ningún programa para ejecutar.',
   'deploy.unconfirmed':
     'No se confirmó la carga. Se desconoce el estado del programa del dispositivo; vuelva a conectar e inspeccione antes de continuar.',
   'deploy.log.earlierBuild': 'El dispositivo recibió una compilación anterior. Cargue la compilación actual antes de ejecutar.',

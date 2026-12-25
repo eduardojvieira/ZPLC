@@ -53,8 +53,10 @@ export const DEVICE_ADMISSION_CODE = {
   RUNNING: 'ZPLC_DEVICE_RUNNING',
   /** The PLC did not stop: nothing was sent. */
   STOP_FAILED: 'ZPLC_DEVICE_STOP_FAILED',
-  /** The transfer failed, and the device says that it is stopped with the program it had. */
+  /** The device refused the program, so it is stopped with the one it had. */
   PROGRAM_KEPT: 'ZPLC_DEVICE_PROGRAM_KEPT',
+  /** The device refused the program, and it had none. */
+  PROGRAM_REFUSED: 'ZPLC_DEVICE_PROGRAM_REFUSED',
   RESULT_UNKNOWN: 'ZPLC_DEVICE_RESULT_UNKNOWN',
 } as const;
 

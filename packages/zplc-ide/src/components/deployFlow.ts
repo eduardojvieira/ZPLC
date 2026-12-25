@@ -40,6 +40,7 @@ function deployFailure(error: unknown, sendStarted: boolean): string {
   if (code === DEVICE_ADMISSION_CODE.RUNNING) return t('deploy.startedMeanwhile');
   if (code === DEVICE_ADMISSION_CODE.STOP_FAILED) return t('deploy.stopFailed');
   if (code === DEVICE_ADMISSION_CODE.PROGRAM_KEPT) return t('deploy.kept', { detail: detail ?? '' });
+  if (code === DEVICE_ADMISSION_CODE.PROGRAM_REFUSED) return t('deploy.notTaken', { detail: detail ?? '' });
   if (sendStarted && (code === undefined || code === DEVICE_ADMISSION_CODE.RESULT_UNKNOWN)) return t('deploy.unconfirmed');
   return detail ? t('deploy.refused', { detail }) : t('deploy.preflightFailed');
 }

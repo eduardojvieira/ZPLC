@@ -13,6 +13,7 @@
 import type { SerialAdapter } from './serialAdapter';
 import { FramedSerialAdapter } from './framedSerialAdapter';
 import type { PlantBoardPort } from '../plant/board/portTypes';
+import { LinkError } from './link/deviceLink';
 import type { FirmwareReport } from './link/firmwareProtocol';
 import type { RouterStatus } from './link/eventRouter';
 import type { CommunicationMapEntry, MqttRuntimeStatus, SystemInfo, StatusInfo } from './serialAdapter';
@@ -693,10 +694,10 @@ export class ConnectionManager {
     // A program is replaced while the runtime is stopped (RT-023), and only the person stops it: the dialog said so, or nothing is sent.
     const isStopped = async () => !['running', 'paused'].includes(deriveHardwareDebugState(await adapter.getStatus()).vmState);
     let stopped: boolean;
-    let held: string | null;
+    let hadProgram: boolean;
     try {
       stopped = await isStopped();
-      held = await adapter.heldProgram();
+      hadProgram = await adapter.holdsProgram();
     } catch {
       throw new DeviceAdmissionError(DEVICE_ADMISSION_CODE.PREFLIGHT_STALE);
     }
@@ -712,9 +713,12 @@ export class ConnectionManager {
     try {
       await adapter.loadProgram(bytecode, options);
     } catch (error) {
-      const unchanged = held !== null && this.isCurrent(generation, adapter) && (await adapter.heldProgram().catch(() => null)) === held;
-      if (unchanged && (await isStopped().catch(() => false)))
-        throw new DeviceAdmissionError(DEVICE_ADMISSION_CODE.PROGRAM_KEPT, error instanceof Error ? error.message : String(error));
+      // Only a refusal says what the board holds. After a lost answer it can have taken the program, and nothing it says later tells it.
+      if (error instanceof LinkError && this.isCurrent(generation, adapter) && (await isStopped().catch(() => false)))
+        throw new DeviceAdmissionError(
+          hadProgram ? DEVICE_ADMISSION_CODE.PROGRAM_KEPT : DEVICE_ADMISSION_CODE.PROGRAM_REFUSED,
+          error.message,
+        );
       throw new DeviceAdmissionError(DEVICE_ADMISSION_CODE.RESULT_UNKNOWN);
     }
     if (!this.isCurrent(generation, adapter) || !this.connected) {

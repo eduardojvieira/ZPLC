@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 
 import { ConnectionManager } from './connectionManager';
 import { DeviceAdmissionError } from './deviceHandshake';
+import { LinkError, LinkTimeoutError } from './link/deviceLink';
 import { ZPLC_CONSTANTS } from '@zplc/compiler';
 
 function deferred<T>() {
@@ -30,7 +31,7 @@ function createAdapter(overrides: Partial<Record<string, unknown>> = {}) {
     getMqttStatus: async () => null,
     getStatus: async () => ({ state: 'idle', uptime_ms: 0, stats: { cycles: 0 }, opi: [] }),
     getRuntimeSnapshot: async () => ({}),
-    heldProgram: async () => null,
+    holdsProgram: async () => false,
     ...overrides,
   };
   return adapter;
@@ -198,7 +199,7 @@ describe('ConnectionManager lifecycle', () => {
     const adapter = createAdapter({
       connected: true,
       getStatus: async () => ({ state, uptime_ms: 0, stats: { cycles: 1 } }),
-      heldProgram: async () => 'program 1',
+      holdsProgram: async () => true,
       stop: async () => {
         did.push('stop');
         state = 'idle';
@@ -249,24 +250,28 @@ describe('ConnectionManager lifecycle', () => {
   });
 
   it('says which program a stopped board holds after an upload that failed, and says so only when it knows', async () => {
-    const failing = (held: Array<string | null>, status = 'idle') =>
-      runningBoard({
-        heldProgram: async () => held.shift(),
-        getStatus: async () => ({ state: held.length > 1 ? 'running' : status, uptime_ms: 0, stats: { cycles: 1 } }),
+    const refused = new LinkError('PROGRAM_COMMIT was refused: PROGRAM_INVALID', 1, 'PROGRAM_INVALID');
+    const outcome = async (failure: Error, holdsProgram: boolean, after = 'idle') => {
+      let state = 'running';
+      const { manager } = runningBoard({
+        holdsProgram: async () => holdsProgram,
+        getStatus: async () => ({ state, uptime_ms: 0, stats: { cycles: 1 } }),
         loadProgram: async () => {
-          throw new Error('PROGRAM_COMMIT was refused: PROGRAM_INVALID');
+          state = after;
+          throw failure;
         },
       });
-    const deploy = async (board: ReturnType<typeof runningBoard>) =>
-      board.manager.deployProgram(validArtifact(), 'stm32f746g_disco', { stopAccepted: true }).catch((error: unknown) => error);
-    const kept = (await deploy(failing(['program 1', 'program 1']))) as DeviceAdmissionError;
-    expect([kept.code, kept.detail]).toEqual(['ZPLC_DEVICE_PROGRAM_KEPT', 'PROGRAM_COMMIT was refused: PROGRAM_INVALID']);
-    for (const unknown of [
-      failing(['program 1', 'program 2']),
-      failing(['program 1', null]),
-      failing(['program 1', 'program 1'], 'running'),
-    ])
-      expect(((await deploy(unknown)) as DeviceAdmissionError).code).toBe('ZPLC_DEVICE_RESULT_UNKNOWN');
+      const deploy = manager.deployProgram(validArtifact(), 'stm32f746g_disco', { stopAccepted: true });
+      const error = (await deploy.catch((reason: unknown) => reason)) as DeviceAdmissionError;
+      return [error.code, error.detail] as unknown[];
+    };
+    expect(await outcome(refused, true)).toEqual(['ZPLC_DEVICE_PROGRAM_KEPT', refused.message]);
+    // a board that held nothing has no program from before
+    expect(await outcome(refused, false)).toEqual(['ZPLC_DEVICE_PROGRAM_REFUSED', refused.message]);
+    // The answer to the commit was lost: the board can have taken it, lost its power, and be back as after any other boot.
+    for (const lost of [new LinkTimeoutError('No answer to message 1 within 2000 ms'), new Error('The link is closed')])
+      expect(await outcome(lost, true)).toEqual(['ZPLC_DEVICE_RESULT_UNKNOWN', undefined]);
+    expect(await outcome(refused, true, 'running')).toEqual(['ZPLC_DEVICE_RESULT_UNKNOWN', undefined]);
   });
 
   it('shares concurrent connects and publishes connected once', async () => {
