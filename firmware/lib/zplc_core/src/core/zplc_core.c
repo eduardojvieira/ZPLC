@@ -722,6 +722,18 @@ int zplc_force_write_bytes(uint16_t addr, const uint8_t *bytes, uint16_t size) {
   return 0;
 }
 
+int zplc_force_write_bit(uint16_t addr, uint8_t bit, uint8_t value) {
+  const uint8_t *ptr = mem_ptr_raw(addr, 1U);
+  uint8_t byte;
+
+  if (ptr == NULL || bit > 7U) {
+    return -2;
+  }
+  byte = (uint8_t)force_program_value(addr, *ptr, 1U);
+  byte = value != 0U ? (uint8_t)(byte | (1U << bit)) : (uint8_t)(byte & ~(1U << bit));
+  return zplc_force_write_bytes(addr, &byte, 1U);
+}
+
 /* ============================================================================
  * Thread-Safe Process Image Access
  * ============================================================================
