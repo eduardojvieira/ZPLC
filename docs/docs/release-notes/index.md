@@ -225,11 +225,14 @@ A 2.0 project opens in 2.1 as it is: what changes is in the build and in `trace_
    Some Ladder and Function Block Diagram programs stop building too. None of the examples, lessons or new-file templates of
    2.0.1 does.
    - **Ladder: "no wire reaches this element".** One case built in 2.0.1: a parallel branch inside another one, with an
-     element on the row that the inner branch added, to the left of the column where the inner branch starts. A contact there
-     did nothing for the output of the rung: delete it, and the program is the one that 2.0.1 built. A coil there took the
-     power of the point where the outer branch starts, so with nothing before that branch it was always on. If you need it,
-     delete it there and put it in a rung of its own, with the contacts that lead to the outer branch in front of it. Check
-     the machine that the coil drives before you decide.
+     element on the row that the inner branch added, to the left of the column where the inner branch starts. The 2.0.1 editor
+     drew a wire through that cell; 2.1 draws none.
+     - A **coil** or a **function block** there worked as 2.0.1 drew it: it took the power of the point where the outer branch
+       starts, through any contact before it on its row. To keep it, delete it there and put it in a rung of its own, above
+       this one, with the contacts that lead to the outer branch and those before it on its row in front of it.
+     - A **contact** there was drawn on the wire, but 2.0.1 ignored it for the output of the rung. Delete it, and the output
+       is the one that 2.0.1 built. If the rung needs that contact, delete it there, insert a parallel branch around the
+       contact above it and put it on the new row. The output then changes: check the machine that it drives first.
    - **FBD: "it does not read the input".** A wire goes to an input that the block does not have in the editor, such as `IN3`
      of a `MAX`, in a file written by hand or by another program. The wire did nothing: `MAX` of 1, 2 and 9, with the 9 on
      `IN3`, gave 2. Remove the wire to keep what 2.0.1 did, or chain two `MAX` blocks to compare three values. If it is a

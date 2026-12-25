@@ -276,15 +276,17 @@ last two entries are about the MCP server.
 - In Instruction List, a quoted text as the initial value of a variable that is not a `STRING` (`n : INT := '5';`,
   `b : BOOL := 'TRUE';`, `t : TIME := 'T#1s';`) is refused: 2.0 dropped the quotes and it built. Write the value without
   quotes.
-- Some Ladder and Function Block Diagram programs that built in 2.0.1 stop building, because they hold an element or a wire
-  that did not do what the drawing shows. The message names the element or the wire.
+- Some Ladder and Function Block Diagram programs that built in 2.0.1 stop building. The message names the element or the
+  wire.
   - In Ladder, one case: a parallel branch inside another one, and an element on the row that the inner branch added, to the
-    left of the column where the inner branch starts. No wire comes to that cell, but the 2.0.1 editor accepted an element
-    there. A contact there did nothing for the output of the rung. A coil there did not follow the branch it is drawn in: it
-    took the power of the point where the outer branch starts, so with nothing before that branch it was always on. The
-    message is `Rung 1, row 3, column 1: no wire reaches this element. Move it onto a wire, or delete it`. Delete a contact
-    that did nothing; the program is then the one that 2.0.1 built. For a coil that you need, delete it there and put it in a
-    rung of its own, with the contacts that lead to the outer branch in front of it.
+    left of the column where the inner branch starts. The 2.0.1 editor drew a wire through that cell; 2.1 draws none, and the
+    message is `Rung 1, row 3, column 1: no wire reaches this element. Move it onto a wire, or delete it`. A coil or a function
+    block there worked as 2.0.1 drew it: it took the power of the point where the outer branch starts, through any contact
+    before it on its row. To keep it, delete it there and put it in a rung of its own, above this one, with the contacts that
+    lead to the outer branch and those before it on its row in front of it. A contact there was drawn on the wire, but 2.0.1
+    ignored it for the output of the rung. Delete it, and the output is the one that 2.0.1 built. If the rung needs that
+    contact, delete it there, insert a parallel branch around the contact above it and put it on the new row; the output then
+    changes.
   - In FBD, a wire to an input that the block does not read, such as `IN3` of a `MAX` or a second input of a `NOT`. The
     editor of 2.0.1 does not give a block such an input, so this is a file written by hand or by another program. The wire
     did nothing: `MAX` of 1, 2 and 9, with the 9 on `IN3`, gave 2. The message names the block and the input, and goes on:
@@ -292,9 +294,9 @@ last two entries are about the MCP server.
     the wire the program is the one that 2.0.1 built; to compare three values, chain two `MAX` blocks. A `NOT` with a second
     input does not build without the wire either: put a new `NOT` in its place.
   - In FBD, two rare forms: a `SEL` of two `STRING` values whose output goes nowhere (with the output wired to a variable
-    2.0.1 refused it too), and a constant that starts as a time and goes on with other text (`T#5s; Q := TRUE`), which became
-    a statement of the program. Write the choice between two strings as an `IF` in Structured Text, and only the time in the
-    constant.
+    2.0.1 refused it too), and a constant that starts as a time and goes on with other text: `T#5s; Q := TRUE` added a
+    statement to the program; `T#5s + T#1s` was right, write `T#6s`. Write the choice between two strings as an `IF` in
+    Structured Text.
   - Not new: 2.0.1 refused a Ladder element in a lower row with no branch, a gap in a wire, an open branch, a path of a
     branch with no element and a wire that belongs to no branch. Only the message changed.
 - `trace_get` without `mode` now answers in mode `changes`; the 2.0 answer is `mode: "full"`. Before, a call with only
@@ -318,8 +320,8 @@ are accepted as before.
 1. Build the project. Each string form listed under Breaking changes stops the build at its own line; the message says what to
    write instead. A `VAR_EXTERNAL` in a function block or a method must name a `VAR_GLOBAL` of the same type, and must not
    share its name with a variable of the block or the method. In a Ladder or Function Block Diagram program, go to the
-   element or the wire that the message names, and move it or delete it. A Ladder coil that the build refuses did work in
-   2.0.1: before you delete it, read under Breaking changes where to put it.
+   element or the wire that the message names, and move it or delete it. A Ladder coil or function block that the build
+   refuses did work in 2.0.1: before you delete it, read under Breaking changes where to put it.
 2. If an MCP client calls `trace_get` with only `scenarioId`, or reads `zplc://runtime/trace/{scenarioId}`, and needs
    the whole trace, call `trace_get` with `mode: "full"`.
 3. Check a program that stores `LEN`, `FIND`, `STRCMP`, `UPTIME` or `CYCLE_TIME` in a `REAL` or an `LREAL`: the value changes

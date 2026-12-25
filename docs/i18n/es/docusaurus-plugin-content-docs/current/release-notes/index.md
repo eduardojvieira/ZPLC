@@ -245,11 +245,16 @@ archivos del proyecto.
    También dejan de compilar algunos programas de escalera y de diagrama de bloques de función. No le ocurre a ningún ejemplo,
    lección ni plantilla de archivo nuevo de 2.0.1.
    - **Escalera: "ningún cable llega a este elemento".** Un solo caso compilaba en 2.0.1: una rama paralela dentro de otra,
-     con un elemento en la fila que agregó la rama interior, a la izquierda de la columna donde esa rama comienza. Un contacto
-     en ese lugar no hacía nada por la salida del peldaño: elimínelo, y el programa es el que compilaba 2.0.1. Una bobina en
-     ese lugar tomaba la energía del punto donde comienza la rama exterior, así que, sin nada antes de esa rama, estaba
-     siempre activada. Si la necesita, elimínela de allí y póngala en un peldaño propio, con los contactos que llevan a la
-     rama exterior delante de ella. Revise la máquina que esa bobina acciona antes de decidir.
+     con un elemento en la fila que agregó la rama interior, a la izquierda de la columna donde esa rama comienza. El editor
+     de 2.0.1 dibujaba un cable en esa celda; 2.1 no dibuja ninguno.
+     - Una **bobina** o un **bloque de función** en ese lugar funcionaba como lo dibujaba 2.0.1: tomaba la energía del punto
+       donde comienza la rama exterior, a través de los contactos que tuviera delante en su fila. Para conservar ese elemento,
+       elimínelo de allí y póngalo en un peldaño propio, encima de este, con los contactos que llevan a la rama exterior y los
+       que tenía delante en su fila.
+     - Un **contacto** en ese lugar se dibujaba sobre el cable, pero 2.0.1 lo ignoraba para la salida del peldaño. Elimínelo,
+       y la salida es la que compilaba 2.0.1. Si el peldaño necesita ese contacto, elimínelo de allí, inserte una rama paralela
+       alrededor del contacto que está encima y póngalo en la fila nueva. La salida entonces cambia: revise antes la máquina
+       que acciona.
    - **FBD: "no lee la entrada".** Un cable va a una entrada que el bloque no tiene en el editor, como `IN3` de un `MAX`, en
      un archivo escrito a mano o por otro programa. El cable no hacía nada: `MAX` de 1, 2 y 9, con el 9 en `IN3`, daba 2.
      Quite el cable para conservar lo que hacía 2.0.1, o encadene dos bloques `MAX` para comparar tres valores. Si es un
