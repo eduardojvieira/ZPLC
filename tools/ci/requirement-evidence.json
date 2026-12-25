@@ -1876,6 +1876,7 @@
   "COM-014": [
     {"kind":"unit","ref":"packages/zplc-ide/src/components/settings/CommunicationSection.dom.test.tsx","test":"Communication settings (UX-013, COM-011, COM-014) in a DOM"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/provisioningCommands.test.ts","test":"MQTT security (COM-014)"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/runtime/provisioningCommands.test.ts","test":"a zplc.json written by hand that lacks a setting (COM-014)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/serialAdapter.test.ts","test":"keeps the standing warnings of the status and rejects nothing for them (COM-014)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/types/index.test.ts","test":"names no broker and starts with MQTT off, over TLS with the certificate verified (COM-014)"},
     {"kind":"c-test","ref":"firmware/tests/comm_safety/src/main.c","test":"COM-014"},
@@ -2025,6 +2026,9 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/framedSerialAdapter.native.test.ts","test":"the serial adapter on firmware that speaks the link (COM-019, COM-023, COM-025, COM-028)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/link/deviceLink.native.test.ts","test":"a download: chunks with progress, a read-back that is the announced CRC-32, STOP afterwards, RUN as its own request (COM-028, COM-025)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/link/deviceLink.native.test.ts","test":"the device link over the serial rules, the native runtime on a pipe (COM-019, COM-020, COM-023, COM-024, COM-025, COM-028)"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/runtime/link/storingTimeout.test.ts","test":"COM-028 a deploy to a board that takes its time to store"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/runtime/link/storingTimeout.test.ts","test":"COM-028 the text shell, for a firmware without the framed link"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/runtime/link/storingTimeout.test.ts","test":"COM-028 the wait for a board that stores a program"},
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"44 The connection indicator, the deploy dialog and the alert dialogs","partial":true},
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_proto_session.c","test":"COM-028: a download checks the CRC-32, reads back, and leaves the runtime stopped"},
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_proto_session.c","test":"program transfer (COM-020, COM-021, COM-023, COM-024, COM-025, COM-028)."},
@@ -2819,6 +2823,8 @@
   ],
   "UX-026": [
     {"kind":"unit","ref":"packages/zplc-ide/src/components/DebugWatchPanel.test.tsx","test":"UX-026 the strip that counts them is no live region: the announcer says it, and the button of the strip is not read with it"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/components/deployFlow.test.ts","test":"UX-026 says that the board is storing the program while it does, and then that it is deployed"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/hooks/askWithNotice.test.ts","test":"UX-026 a stop or a reset that the board does not answer yet"},
     {"kind":"unit","ref":"packages/zplc-ide/src/store/notifications.test.ts","test":"what the notification store says to the shared announcer (UX-026)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/ui/LiveRegions.dom.test.tsx","test":"Live regions (UX-026) in a DOM"},
     {"kind":"unit","ref":"packages/zplc-ide/src/ui/audit.test.ts","test":"structural accessibility audit of markup (UX-024, UX-026 stopgap)","partial":true},

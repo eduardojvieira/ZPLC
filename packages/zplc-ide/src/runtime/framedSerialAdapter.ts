@@ -14,8 +14,8 @@ import { ZPLC_REPO_VERSION } from '../version';
 import { WATCH_FORCE_STATE, type DebugAdapterEvents, type LoadProgramOptions, type VMState, type WatchForceEntry } from './debugAdapter';
 import { assertMemoryAccess } from './memoryAccess';
 import { SerialAdapter } from './serialAdapter';
-import { addDataListener, removeDataListener } from '../uploader/webserial';
-import { DeviceLink, LinkError, plantReasonName, type LinkEvent } from './link/deviceLink';
+import { addDataListener, removeDataListener, type SerialConnection } from '../uploader/webserial';
+import { DeviceLink, LinkError, STORING_TIMEOUT_MS, plantReasonName, type LinkEvent } from './link/deviceLink';
 import type { PlantBoardPort } from '../plant/board/portTypes';
 import { EventRouter, type RouterStatus } from './link/eventRouter';
 import { crc32 } from './link/frame';
@@ -98,7 +98,10 @@ export class FramedSerialAdapter extends SerialAdapter {
     );
   }
 
-  /** How long one request to the device may wait for its answer. Tests on a loaded machine raise it. */
+  /**
+   * How long one request to the device may wait for its answer. Tests on a loaded machine raise it. A request that makes the board work
+   * on its flash waits for STORING_TIMEOUT_MS instead.
+   */
   linkRequestTimeoutMs = 1200;
 
   override async connect(): Promise<void> {
@@ -120,6 +123,17 @@ export class FramedSerialAdapter extends SerialAdapter {
     this.releaseTransport();
     this.linkEvents.stop();
     await super.disconnect();
+  }
+
+  protected override handleUnexpectedReaderTermination(connection: SerialConnection, attempt: number, message: string): void {
+    if (this.isCurrentConnection(connection, attempt)) {
+      // a request that waits for its answer fails now, and not when its time is over
+      void this.link?.close().catch(() => undefined);
+      this.link = null;
+      this.releaseTransport();
+      this.linkEvents.stop();
+    }
+    super.handleUnexpectedReaderTermination(connection, attempt, message);
   }
 
   // -------------------------------------------------------------------------------------------------------------
@@ -511,6 +525,8 @@ export class FramedSerialAdapter extends SerialAdapter {
         trace?.({ kind: 'stage', message: t('link.signature') });
         await this.ask((link) => link.request('PROGRAM_SIGN', { signature }));
       }
+      trace?.({ kind: 'stage', message: t('link.storing', { seconds: STORING_TIMEOUT_MS / 1000 }) });
+      options?.onStoring?.();
       const done = await this.ask((link) => link.request('PROGRAM_COMMIT', {}));
       trace?.({ kind: 'response', message: t('link.holds', { bytes: done.size, crc: done.crc32.toString(16).padStart(8, '0') }) });
       if (done.size !== bytecode.length || done.crc32 !== checksum) {

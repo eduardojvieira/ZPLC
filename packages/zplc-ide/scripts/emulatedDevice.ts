@@ -2,8 +2,9 @@
  * A device for the journeys that deploy (LNG-001): the real native runtime in its `--device-link` mode behind the text shell
  * of a board, reached through a WebSerial port that the page is given in place of a physical one. The page's own serial
  * code, handshake, deploy preflight and dialog run unchanged; only the wire is replaced. There is no serial port, no adapter
- * and no board: the "device" is a child process of the journey, and nothing outside the machine is touched. What the shell says is
- * what the firmware said (src/test/boardDouble.ts), so the page cannot pass here with an answer that no board gives.
+ * and no board: the "device" is a child process of the journey, and nothing outside the machine is touched. Its answers are
+ * compared with those of the firmware only for the questions of src/test/linkQuestions.ts. src/test/boardDouble.ts lists where it is
+ * known to differ: a journey that depends on one of those says nothing of a board.
  */
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';

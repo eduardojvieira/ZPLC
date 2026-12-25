@@ -3,7 +3,7 @@
  */
 import type { DebugMap } from '../compiler';
 import type { DebugCapabilities } from '../runtime/debugCapabilities';
-import type { IDebugAdapter, VMState, WatchVariable } from '../runtime/debugAdapter';
+import type { IDebugAdapter, LoadProgramOptions, VMState, WatchVariable } from '../runtime/debugAdapter';
 import type { SystemInfo } from '../runtime/serialAdapter';
 
 export interface DebugControllerState {
@@ -28,7 +28,7 @@ export interface DebugControllerActions {
   /** Disconnect from current adapter */
   disconnect: () => Promise<void>;
   /** Load bytecode into the adapter */
-  loadProgram: (bytecode: Uint8Array, debugMap?: DebugMap, projectBoard?: string, options?: { stopAccepted?: boolean }) => Promise<void>;
+  loadProgram: (bytecode: Uint8Array, debugMap?: DebugMap, projectBoard?: string, options?: LoadProgramOptions) => Promise<void>;
   /** Start/resume execution */
   start: () => Promise<void>;
   /** Stop execution */

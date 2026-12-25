@@ -27,6 +27,7 @@ import { takeJsonReply } from './serialJson';
 import {
   COMMAND_TIMEOUT_MS,
   LINE_ENDING,
+  commandTimeoutMs,
   type CommunicationMapEntry,
   type CommunicationMapResponse,
   type MqttRuntimeStatus,
@@ -437,8 +438,10 @@ export abstract class SerialDeviceLink {
 
     // Read response with timeout by polling _rxBuffer
     const startTime = Date.now();
+    const timeoutMs = commandTimeoutMs(command);
 
-    while (Date.now() - startTime < COMMAND_TIMEOUT_MS) {
+    while (Date.now() - startTime < timeoutMs) {
+      if (!this.connection) throw new Error('Connection closed'); // the port was lost while the board worked
       // Check buffer for response lines
       const lines = this.connection._rxBuffer.split(/\r?\n/);
 

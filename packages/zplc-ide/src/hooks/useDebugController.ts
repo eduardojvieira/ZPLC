@@ -17,7 +17,7 @@ import { monitoredKeys, subscribeMonitorKeys } from '../monitoring/registry';
 import { onNativeTraceCleared, useIDEStore } from '../store/useIDEStore';
 import { useNotifications } from '../store/notifications';
 import { publishVmInfo, vmInfoNow } from '../store/vmInfo';
-import type { IDebugAdapter, VMState, VMInfo, DebugAdapterEvents } from '../runtime/debugAdapter';
+import type { IDebugAdapter, LoadProgramOptions, VMState, VMInfo, DebugAdapterEvents } from '../runtime/debugAdapter';
 import { connectSimulationAdapter } from '../runtime/simulationAdapterFactory';
 import { NativeAdapter } from '../runtime/nativeAdapter';
 import { connectionManager } from '../runtime/connectionManager';
@@ -61,6 +61,7 @@ export function describeBreakpointHit(
 
 export type { DebugControllerActions, DebugControllerState, DebugController } from './debugControllerTypes';
 import type { DebugController } from './debugControllerTypes';
+import { askWithNotice } from './askWithNotice';
 import { confirmedByBoard, linkLost, type SafeCommand } from './boardCommand';
 import { useDeviceLogQueue } from './useDeviceLogQueue';
 import { useDebugControllerPolling } from './useDebugControllerPolling';
@@ -557,7 +558,7 @@ export function useDebugController(): DebugController {
   // =========================================================================
 
   const loadProgram = useCallback(
-    async (bytecode: Uint8Array, newDebugMap?: DebugMap, projectBoard?: string, options?: { stopAccepted?: boolean }) => {
+    async (bytecode: Uint8Array, newDebugMap?: DebugMap, projectBoard?: string, options?: LoadProgramOptions) => {
       const currentAdapter = adapterRef.current;
       if (!currentAdapter) {
         throw new Error('No adapter connected');
@@ -677,7 +678,7 @@ export function useDebugController(): DebugController {
   const stop = useCallback(async () => {
     const currentAdapter = adapterFor('stop');
     if (!currentAdapter) return;
-    await confirmedByBoard('stop', currentAdapter, () => currentAdapter.stop());
+    await confirmedByBoard('stop', currentAdapter, () => askWithNotice(currentAdapter, 'stop'));
     setCurrentExecution(null, null, null);
   }, [adapterFor, setCurrentExecution]);
 
@@ -727,7 +728,7 @@ export function useDebugController(): DebugController {
     const reenableTrace = traceCaptureEnabledRef.current;
     invalidateNativeTrace();
     try {
-      await confirmedByBoard('reset', currentAdapter, () => currentAdapter.reset());
+      await confirmedByBoard('reset', currentAdapter, () => askWithNotice(currentAdapter, 'reset'));
       clearLiveValues();
       setCurrentExecution(null, null, null);
       if (adapterRef.current === currentAdapter) {

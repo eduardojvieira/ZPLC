@@ -72,15 +72,15 @@ declare global {
   }
 }
 
+import { STORING_TIMEOUT_MS } from '../runtime/link/deviceLink';
+import { commandTimeoutMs } from '../runtime/serialAdapterTypes';
 import { getUploadCommandSet } from '../runtime/uploadProtocol';
+import { t } from '../i18n';
 import { SERIAL_VENDORS } from './serialVendors';
 import { formatChunkTrace, sanitizeUploadTraceCommand, sanitizeUploadTraceText, type UploadTraceCallback } from '../runtime/uploadTrace';
 
 /** Maximum bytes per data chunk (16 bytes = 32 hex characters) - reduced for stability */
 const MAX_CHUNK_SIZE = 16;
-
-/** Command timeout in milliseconds - increased for reliability */
-const COMMAND_TIMEOUT_MS = 10000;
 
 /**
  * Connection state for the serial port
@@ -106,6 +106,7 @@ export interface SerialConnection {
 export interface UploadBytecodeOptions {
   hasSchedulerSupport?: boolean;
   trace?: UploadTraceCallback;
+  onStoring?: () => void;
 }
 
 /**
@@ -344,7 +345,7 @@ export async function disconnect(connection: SerialConnection): Promise<void> {
  *
  * We need to be flexible and find the response anywhere in the buffer.
  */
-async function waitForResponse(connection: SerialConnection, timeoutMs: number = COMMAND_TIMEOUT_MS): Promise<string> {
+async function waitForResponse(connection: SerialConnection, timeoutMs: number): Promise<string> {
   const startTime = Date.now();
 
   // Regex to strip ANSI escape codes
@@ -378,6 +379,7 @@ async function waitForResponse(connection: SerialConnection, timeoutMs: number =
 
       return response;
     }
+    if (connection.isConnected === false) throw new Error('Connection closed');
 
     // Wait a bit before checking again
     await new Promise((r) => setTimeout(r, 50));
@@ -394,7 +396,7 @@ async function waitForResponse(connection: SerialConnection, timeoutMs: number =
 /**
  * Send a command and wait for response
  */
-async function sendCommand(connection: SerialConnection, command: string): Promise<string> {
+async function sendCommand(connection: SerialConnection, command: string, timeoutMs = commandTimeoutMs(command)): Promise<string> {
   const encoder = new TextEncoder();
 
   // Clear buffer before sending
@@ -408,7 +410,7 @@ async function sendCommand(connection: SerialConnection, command: string): Promi
   await new Promise((r) => setTimeout(r, 50));
 
   // Wait for response
-  const response = await waitForResponse(connection);
+  const response = await waitForResponse(connection, timeoutMs);
   debugLog('[WebSerial] Response:', sanitizeUploadTraceText(response));
 
   return response;
@@ -544,7 +546,13 @@ export async function uploadBytecode(
         kind: 'command',
         message: formatChunkTrace(commandSet.data, chunkNum + 1, totalChunks, chunkSize),
       });
-      const dataResponse = await sendCommand(connection, `${commandSet.data} ${hexChunk}`);
+      // the last part makes the board store the program before it answers
+      const last = offset + chunkSize >= bytecode.length;
+      if (last) {
+        trace?.({ kind: 'stage', message: t('link.storing', { seconds: STORING_TIMEOUT_MS / 1000 }) });
+        options.onStoring?.();
+      }
+      const dataResponse = await sendCommand(connection, `${commandSet.data} ${hexChunk}`, last ? STORING_TIMEOUT_MS : undefined);
       trace?.({ kind: 'response', message: dataResponse });
       if (dataResponse.startsWith('ERROR:')) {
         throw new Error(`Data transfer failed at offset ${offset}: ${dataResponse}`);
