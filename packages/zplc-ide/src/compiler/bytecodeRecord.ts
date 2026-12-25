@@ -1,4 +1,4 @@
-/** One entry of bytecode-identity.json: the hash of what a program builds to. Its test and tools/ci/reference-records.ts make it with this. */
+/** One entry of bytecode-identity.json, the hash of what a program builds to: its test and tools/ci/reference-records.ts make it here. */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';

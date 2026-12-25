@@ -137,6 +137,24 @@ describe('an entry is refused', () => {
     expect((await check(base)).refused).toEqual(['projects/b', 'projects/c']);
   });
 
+  it('when its program was renamed or removed, and the compiler gives another result for what it was', async () => {
+    rmSync(join(root, 'packages/zplc-ide/projects/a/src/A.st')); // the project is renamed from a to c
+    rmSync(join(root, 'packages/zplc-ide/projects/a/zplc.json'));
+    write('packages/zplc-ide/projects/c/src/C.st', 'X := 1;');
+    write('packages/zplc-ide/projects/c/zplc.json', '{}');
+    await record();
+    const now = identityNow();
+    save();
+    expect((await check(base)).identity).toMatchObject({ added: ['projects/c'], removed: ['projects/a'], refused: [] });
+    compiler = 'v2';
+    write(IDENTITY, JSON.stringify({ ...now, 'projects/c': 'v2:X := 1;' }));
+    save();
+    const { identity } = await check(base);
+    expect(identity.removed).toEqual([]);
+    expect(identity.refused.map(({ key }) => key)).toEqual(['projects/a']);
+    expect(identity.refused[0]!.why).toContain('the old program does not give the old entry');
+  });
+
   it('when it is a fixture, when its program had no entry, and when the entry went and its program did not', async () => {
     setEntry('fixture/ld/TON', 'x');
     write('packages/zplc-ide/projects/d/src/D.st', 'W := 1;');
@@ -181,6 +199,7 @@ describe('a record that was allowed as a whole', () => {
     expect((await check(base)).refused).toEqual([LADDER, 'projects/a', 'projects/b'].sort());
     const { identity, refused } = await check(base, [permission()]);
     expect([identity.allowed, identity.start, refused]).toEqual(['the owner', format, [LADDER]]); // of one record, not of both
+    expect(identity.unchecked).toEqual(['projects/a', 'projects/b']); // what the permission covers is told
     expect((await check(base, [{ ...permission(), sha256: '0'.repeat(64) }])).refused.length).toBe(3);
   });
 
@@ -207,7 +226,8 @@ describe('a record that was allowed as a whole', () => {
     expect(read([good])).toEqual([good]);
     expect(() => read([{ ...good, record: 'other.json' }])).toThrow('record');
     expect(() => read([{ ...good, sha256: '*' }])).toThrow('sha256');
-    expect(() => read([{ ...good, reason: 'because' }])).toThrow('owner');
+    for (const reason of ['because', '(owner, 2026-99-99)', '(owner, 2026-02-30)', '(owner)'])
+      expect(() => read([{ ...good, reason }])).toThrow('the day of the decision');
   });
 });
 

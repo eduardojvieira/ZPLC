@@ -29,6 +29,11 @@ export const RECORDS = [
   'packages/zplc-ide/src/compiler/bytecode-identity.json',
 ] as const;
 export const ALLOWED_FILE = 'tools/ci/reference-records-allowed.json';
+/**
+ * The one removed entry whose old program gives another result by a decision: D-37 (owner, 2026-11-26) has FBD place SQRT, and this case
+ * was refused only for that. The case that took its place is NOW_TRANSLATED of stGoldenRecord.ts.
+ */
+const REMOVED_BY_D37 = 'conformance/lng/lng-002-fbd-function-not-translated.fbd.json';
 /** The code whose result the records hold; its tests are not part of it. */
 const COMPILER = /^packages\/(zplc-compiler\/src|zplc-ide\/src\/(compiler|transpiler|models))\/(?!.*(\.test\.|\.json$))/;
 
@@ -44,6 +49,7 @@ export interface Checked {
   record: string;
   /** The commit whose record and programs are the old ones. */ start: string;
   /** The written permission that made `start` the beginning. */ allowed?: string;
+  /** Entries that changed between the base and that commit: nothing checks them. */ unchecked: string[];
   recorded: string[];
   added: string[];
   removed: string[];
@@ -81,8 +87,10 @@ export function readAllowed(root = ROOT): Allowed[] {
     if (!RECORDS.some((known) => known === record))
       throw new Error(`${ALLOWED_FILE}: record: "${record}" is not one of ${RECORDS.join(', ')}`);
     if (!/^[0-9a-f]{64}$/.test(hash)) throw new Error(`${ALLOWED_FILE}: sha256: "${hash}" is not the SHA-256 of a file`);
-    if (!/\(owner, \d{4}-\d{2}-\d{2}\)/.test(reason))
-      throw new Error(`${ALLOWED_FILE}: reason: it has to name the decision: (owner, 2026-12-25)`);
+    const day = /\(owner, (\d{4}-\d{2}-\d{2})\)/.exec(reason)?.[1] ?? '';
+    const date = new Date(`${day}T00:00:00Z`);
+    if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== day)
+      throw new Error(`${ALLOWED_FILE}: reason: it has to name the day of the decision, as in (owner, 2026-12-25)`);
   }
   return states;
 }
@@ -120,11 +128,15 @@ export async function checkRecords(before: string, root: string, make: Make, all
   for (const record of RECORDS) {
     const from = startOf(root, base, record, allowed);
     const { start } = from;
-    const found: Checked = { record, ...from, recorded: [], added: [], removed: [], refused: [], compilerFiles: [] };
-    const old = has(root, start, record) ? (JSON.parse(git(root, 'show', `${start}:${record}`).toString()) as Entries) : {};
+    const found: Checked = { record, ...from, unchecked: [], recorded: [], added: [], removed: [], refused: [], compilerFiles: [] };
+    const at = (commit: string) =>
+      has(root, commit, record) ? (JSON.parse(git(root, 'show', `${commit}:${record}`).toString()) as Entries) : {};
+    const changed = (left: Entries, right: Entries) =>
+      [...new Set([...Object.keys(left), ...Object.keys(right)])].sort().filter((key) => !same(left[key], right[key]));
+    const old = at(start);
     const now = existsSync(join(root, record)) ? (JSON.parse(readFileSync(join(root, record), 'utf8')) as Entries) : {};
-    for (const key of [...new Set([...Object.keys(old), ...Object.keys(now)])].sort()) {
-      if (same(old[key], now[key])) continue;
+    if (from.allowed) found.unchecked = changed(at(base), old);
+    for (const key of changed(old, now)) {
       const source = sourceOf(key);
       const refuse = (why: string) => found.refused.push({ key, why });
       if (!source) refuse('a fixture has no program that can change');
@@ -132,13 +144,12 @@ export async function checkRecords(before: string, root: string, make: Make, all
       else if (!(key in old)) {
         if (has(root, start, source.file)) refuse('its program was there before, and had no entry');
         else found.added.push(key);
-      } else if (!(key in now)) {
-        if (existsSync(join(root, source.file))) refuse('the entry went and its program is still there');
-        else found.removed.push(key);
-      } else if (same(await withTree(root, start, source.folder, async (at) => await make(key, at, record)), old[key]))
-        found.recorded.push(key);
-      else
+      } else if (!(key in now) && existsSync(join(root, source.file))) refuse('the entry went and its program is still there');
+      else if (!(key in now) && key === REMOVED_BY_D37) found.removed.push(key);
+      // a program that was renamed or removed too: what the compiler makes of it must not go with it unseen
+      else if (!same(await withTree(root, start, source.folder, async (at) => await make(key, at, record)), old[key]))
         refuse(`the old program does not give the old entry any more: the compiler changed it, or ${start.slice(0, 9)} is too old a start`);
+      else found[key in now ? 'recorded' : 'removed'].push(key);
     }
     if (found.recorded.length + found.added.length > 0)
       found.compilerFiles = lines(git(root, 'diff', '--name-only', '--no-renames', start, '--')).filter((file) => COMPILER.test(file));
@@ -166,7 +177,11 @@ if (import.meta.main) {
   let refused = 0;
   for (const found of await checkRecords(base, ROOT, make, readAllowed())) {
     console.log(`${found.record}, since ${found.start.slice(0, 9)}`);
-    if (found.allowed) console.log(`${notice}${found.record} was allowed as a whole at that commit: ${found.allowed}`);
+    if (found.allowed)
+      console.log(
+        `${notice}${found.record} was allowed as a whole at that commit. ${found.unchecked.length} entries changed there and were NOT ` +
+          `checked. ${found.allowed}`,
+      );
     for (const list of ['recorded', 'added', 'removed'] as const) for (const key of found[list]) console.log(`  ${list} ${key}`);
     if (found.compilerFiles.length > 0) {
       console.log(
