@@ -1,6 +1,6 @@
 // The records of what the compiler makes of the programs of the repository, and who may change them (owner, 2026-12-25, owner-queue 21).
 //
-//   bun tools/ci/reference-records.ts <base>     a commit or a branch; the compiler package has to be built
+//   bun tools/ci/reference-records.ts <base>     a commit or a branch
 //
 // st-golden.json holds the Structured Text of each diagram and bytecode-identity.json the bytecode of each project. They watch the
 // compiler: the same program gives the same result. So an entry is recorded again only when its program changed on purpose. The check
@@ -8,9 +8,9 @@
 // there THEN has to give the entry of then, and the one that is there now the entry of now. So the compiler is the same and the program
 // is not. Otherwise the entry is refused, whatever else was touched (a comment, a line end, the program itself).
 //
-// What it cannot see: a change of the compiler that only shows in the new form of a program, recorded together with that program. The
-// old programs and every other entry still give what they gave, so nothing here is red. For that case it lists the files of the
-// compiler that changed together with recorded entries: somebody has to read them.
+// A change of the compiler that only shows in the new form of a program, recorded together with that program, is not refused: a lesson
+// may need it. So the program of now is built with the compiler of THEN too, and the entries that come out different are listed:
+// somebody has to read them. When the compiler of then cannot be built, the files of the compiler that changed are listed instead.
 //
 // The tests of the two records show the rest: every entry is what the compiler makes now, and none is missing.
 //
@@ -19,7 +19,7 @@
 // an entry.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -34,8 +34,10 @@ export const ALLOWED_FILE = 'tools/ci/reference-records-allowed.json';
  * was refused only for that. The case that took its place is NOW_TRANSLATED of stGoldenRecord.ts.
  */
 const REMOVED_BY_D37 = 'conformance/lng/lng-002-fbd-function-not-translated.fbd.json';
-/** The code whose result the records hold; its tests are not part of it. */
-const COMPILER = /^packages\/(zplc-compiler\/src|zplc-ide\/src\/(compiler|transpiler|models))\/(?!.*(\.test\.|\.json$))/;
+/** The code whose result the records hold, but not its tests and the MAKERS. */
+const COMPILER = /^packages\/zplc-(compiler\/src|ide\/src\/(compiler|transpiler|models|catalog|config|boards|cli(?=\/toolApi\.ts)))\//;
+const NOT_COMPILER = /\.test\.|\.json$|Record\.ts$/;
+const MAKERS = ['packages/zplc-ide/src/compiler/bytecodeRecord.ts', 'packages/zplc-ide/src/transpiler/stGoldenRecord.ts'] as const;
 
 /** What the compiler of now makes of the program of `key` in the tree at `root`: the entry of its record, or a promise of it. */
 export type Make = (key: string, root: string, record: string) => unknown;
@@ -54,7 +56,10 @@ export interface Checked {
   added: string[];
   removed: string[];
   refused: Array<{ key: string; why: string }>;
-  /** Files of the compiler that changed since `start`, when an entry was recorded or added. */ compilerFiles: string[];
+  /** Recorded or added entries that the compiler of `start` makes different: they depend on a change of the compiler. */
+  dependent: string[];
+  /** The files of the compiler that changed since `start`, when that compiler cannot be built to say which entries depend on it. */
+  compilerFiles: string[];
 }
 
 /** The folder that a build of `key` reads, and the file that says the program is there; undefined for a fixture, which has no file. */
@@ -109,26 +114,48 @@ function startOf(root: string, base: string, record: string, allowed: readonly A
   return { start: first ?? git(root, 'rev-parse', 'HEAD').toString().trim() };
 }
 
+/** Puts `paths`, as they were at `commit`, under `at`. */
+function extract(root: string, commit: string, paths: readonly string[], at: string): void {
+  const tar = spawnSync('tar', ['-x', '-C', at], { input: git(root, 'archive', '--format=tar', commit, ...paths), maxBuffer: MAX_OUTPUT });
+  if (tar.status !== 0) throw new Error(`tar: ${tar.stderr?.toString().trim() ?? tar.error?.message}`);
+}
+
 /** Runs `use` on a folder that has `folder` as it was at `commit`. */
 async function withTree<T>(root: string, commit: string, folder: string, use: (at: string) => Promise<T>): Promise<T> {
   const at = mkdtempSync(join(tmpdir(), 'reference-records-'));
   try {
-    const tar = spawnSync('tar', ['-x', '-C', at], { input: git(root, 'archive', '--format=tar', commit, folder), maxBuffer: MAX_OUTPUT });
-    if (tar.status !== 0) throw new Error(`tar: ${tar.stderr?.toString().trim() ?? tar.error?.message}`);
+    extract(root, commit, [folder], at);
     return await use(at);
   } finally {
     rmSync(at, { recursive: true, force: true });
   }
 }
 
-export async function checkRecords(before: string, root: string, make: Make, allowed: readonly Allowed[]): Promise<Checked[]> {
+/** `makeAt` gives the compiler as it was at a commit, or undefined when it cannot be built. */
+export async function checkRecords(
+  before: string,
+  root: string,
+  make: Make,
+  allowed: readonly Allowed[],
+  makeAt: (commit: string) => Promise<Make | undefined> = () => Promise.resolve(undefined),
+): Promise<Checked[]> {
   const base = git(root, 'merge-base', before, 'HEAD').toString().trim();
   const same = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
   const results: Checked[] = [];
   for (const record of RECORDS) {
     const from = startOf(root, base, record, allowed);
     const { start } = from;
-    const found: Checked = { record, ...from, unchecked: [], recorded: [], added: [], removed: [], refused: [], compilerFiles: [] };
+    const found: Checked = {
+      record,
+      ...from,
+      unchecked: [],
+      recorded: [],
+      added: [],
+      removed: [],
+      refused: [],
+      dependent: [],
+      compilerFiles: [],
+    };
     const at = (commit: string) =>
       has(root, commit, record) ? (JSON.parse(git(root, 'show', `${commit}:${record}`).toString()) as Entries) : {};
     const changed = (left: Entries, right: Entries) =>
@@ -151,8 +178,15 @@ export async function checkRecords(before: string, root: string, make: Make, all
         refuse(`the old program does not give the old entry any more: the compiler changed it, or ${start.slice(0, 9)} is too old a start`);
       else found[key in now ? 'recorded' : 'removed'].push(key);
     }
-    if (found.recorded.length + found.added.length > 0)
-      found.compilerFiles = lines(git(root, 'diff', '--name-only', '--no-renames', start, '--')).filter((file) => COMPILER.test(file));
+    const made = [...found.recorded, ...found.added];
+    const makeThen = made.length > 0 ? await makeAt(start) : undefined;
+    if (makeThen) {
+      const then = async (key: string) => await makeThen(key, root, record);
+      for (const key of made) if (!same(await then(key).catch(() => undefined), now[key])) found.dependent.push(key);
+    } else if (made.length > 0)
+      found.compilerFiles = lines(git(root, 'diff', '--name-only', '--no-renames', start, '--')).filter(
+        (file) => COMPILER.test(file) && !NOT_COMPILER.test(file),
+      );
     results.push(found);
   }
   return results;
@@ -164,18 +198,45 @@ if (import.meta.main) {
     console.error('usage: bun tools/ci/reference-records.ts <base>');
     process.exit(2);
   }
-  const { bytecodeEntry } = await import('../../packages/zplc-ide/src/compiler/bytecodeRecord');
-  const { goldenEntry, NOW_TRANSLATED } = await import('../../packages/zplc-ide/src/transpiler/stGoldenRecord');
   const golden = JSON.parse(readFileSync(join(ROOT, RECORDS[0]), 'utf8')) as Entries;
-  // A diagram of conformance/lng is in both records. An entry that the golden keeps from before (NOW_TRANSLATED) is taken as it is:
-  // it may be new since the base, and it is refused when it changes.
-  const make: Make = (key, root, record) => {
-    if (record === RECORDS[1]) return bytecodeEntry(key, root);
-    return NOW_TRANSLATED.has(key) ? golden[key] : goldenEntry(key, root);
+  /** The compiler of the repository at `tree`. */
+  const compilerIn = async (tree: string): Promise<Make> => {
+    const [{ bytecodeEntry }, { goldenEntry, NOW_TRANSLATED }] = await Promise.all(MAKERS.map((file) => import(join(tree, file))));
+    // A diagram of conformance/lng is in both records. An entry that the golden keeps from before (NOW_TRANSLATED) is taken as it is:
+    // it may be new since the base, and it is refused when it changes.
+    return (key, root, record) => {
+      if (record === RECORDS[1]) return bytecodeEntry(key, root);
+      return NOW_TRANSLATED.has(key) ? golden[key] : goldenEntry(key, root);
+    };
+  };
+  const trees = mkdtempSync(join(tmpdir(), 'reference-records-'));
+  process.on('exit', () => rmSync(trees, { recursive: true, force: true }));
+  /** The compiler as it was at `commit`, with the makers and the dependencies of now. */
+  const compilerAt = async (commit: string): Promise<Make | undefined> => {
+    const tree = join(trees, commit);
+    const ide = 'packages/zplc-ide/';
+    try {
+      if (!existsSync(tree)) {
+        mkdirSync(tree);
+        const sources = ['src', 'electron', 'shared', 'package.json'].map((name) => ide + name);
+        extract(ROOT, commit, ['package.json', 'firmware/app/boards', 'packages/zplc-compiler', ...sources], tree);
+        for (const file of MAKERS) cpSync(join(ROOT, file), join(tree, file));
+        mkdirSync(join(tree, ide, 'node_modules/@zplc'), { recursive: true });
+        // every dependency but the compiler package, whose link would lead to the compiler of now
+        const links = readdirSync(join(ROOT, ide, 'node_modules')).filter((name) => name !== '@zplc' && !name.startsWith('.'));
+        for (const name of ['node_modules', ...links.map((link) => `${ide}node_modules/${link}`)])
+          symlinkSync(join(ROOT, name), join(tree, name));
+        symlinkSync(join(tree, 'packages/zplc-compiler'), join(tree, ide, 'node_modules/@zplc/compiler'));
+      }
+      return await compilerIn(tree);
+    } catch (error) {
+      console.log(`  the compiler of ${commit.slice(0, 9)} cannot be built: ${error instanceof Error ? error.message : String(error)}`);
+      return undefined;
+    }
   };
   const notice = process.env.GITHUB_ACTIONS === 'true' ? '::warning::' : '  READ THIS: ';
   let refused = 0;
-  for (const found of await checkRecords(base, ROOT, make, readAllowed())) {
+  for (const found of await checkRecords(base, ROOT, await compilerIn(ROOT), readAllowed(), compilerAt)) {
     console.log(`${found.record}, since ${found.start.slice(0, 9)}`);
     if (found.allowed)
       console.log(
@@ -183,6 +244,13 @@ if (import.meta.main) {
           `checked. ${found.allowed}`,
       );
     for (const list of ['recorded', 'added', 'removed'] as const) for (const key of found[list]) console.log(`  ${list} ${key}`);
+    if (found.dependent.length > 0) {
+      console.log(
+        `${notice}${found.dependent.length} of these programs come out different with the compiler of ${found.start.slice(0, 9)}: their ` +
+          'entries depend on a change of the compiler, and somebody has to read them:',
+      );
+      for (const key of found.dependent) console.log(`    ${key}`);
+    }
     if (found.compilerFiles.length > 0) {
       console.log(
         `${notice}${found.compilerFiles.length} files of the compiler changed together with these entries. The old programs still give ` +

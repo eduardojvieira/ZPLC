@@ -16,12 +16,17 @@ const LADDER = 'packages/zplc-ide/projects/a/src/A.ld.json';
 
 let root = '';
 let compiler = 'v1';
-const make = (key: string, at: string): Promise<unknown> => {
+/** `v1, wrong for 2` is v1 for every program that has no 2. */
+const made = (version: string, key: string, at: string): Promise<unknown> => {
   const file = join(at, key.startsWith('projects/') ? `packages/zplc-ide/${key}/src/${key.slice(-1).toUpperCase()}.st` : key);
   if (!existsSync(file)) return Promise.resolve(undefined);
-  const code = readFileSync(file, 'utf8').replace(/\(\*[^]*?\*\)/g, '');
-  return Promise.resolve(`${compiler}:${code.replace(/\s+/g, ' ').trim()}`);
+  const code = readFileSync(file, 'utf8')
+    .replace(/\(\*[^]*?\*\)/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return Promise.resolve(`${code.includes('2') ? version : version.split(',')[0]}:${code}`);
 };
+const make = (key: string, at: string) => made(compiler, key, at);
 const git = (...args: string[]): string => {
   const run = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: root, encoding: 'utf8' });
   expect([args[0], run.status, run.status === 0 ? '' : run.stderr]).toEqual([args[0], 0, '']);
@@ -167,8 +172,29 @@ describe('an entry is refused', () => {
   });
 });
 
-describe('what the check cannot see', () => {
-  it('is told: the files of the compiler that changed together with an entry', async () => {
+describe('a change of the compiler that only shows in the new form of a program', () => {
+  it('is told by the entry: the compiler of then gives another result for the program of now', async () => {
+    write('packages/zplc-ide/projects/c/src/C.st', 'Z := 1;');
+    write('packages/zplc-ide/projects/c/zplc.json', '{}');
+    write(PROGRAM, 'X := 2;');
+    write(OTHER, 'Y := 3;');
+    compiler = 'v1, wrong for 2';
+    await record();
+    save();
+    const asked: string[] = [];
+    const [, identity] = await checkRecords(base, root, make, [], (commit) => {
+      asked.push(commit);
+      return Promise.resolve((key: string, at: string) => {
+        if (key === 'projects/c') throw new Error('it has no such function yet');
+        return made('v1', key, at);
+      });
+    });
+    expect(identity).toMatchObject({ recorded: ['projects/a', 'projects/b'], added: ['projects/c'], refused: [] });
+    expect([identity!.dependent, identity!.compilerFiles]).toEqual([['projects/a', 'projects/c'], []]);
+    expect(asked).toEqual([base]); // once, and only for a record with entries to look at
+  });
+
+  it('is told by the files of the compiler when the compiler of then cannot be built', async () => {
     write('packages/zplc-compiler/src/codegen.ts', 'v1');
     const start = save();
     write(PROGRAM, 'X := 2;');
@@ -176,9 +202,11 @@ describe('what the check cannot see', () => {
     expect((await check(start)).identity.compilerFiles).toEqual([]);
     write('packages/zplc-compiler/src/codegen.ts', 'v1 with another way for the number 2');
     write('packages/zplc-compiler/src/codegen.test.ts', 'a test is not the compiler');
+    write('packages/zplc-ide/src/catalog/stdFunctions.ts', 'the translators read it');
     save();
     const { golden, identity } = await check(start);
-    expect(identity.compilerFiles).toEqual(['packages/zplc-compiler/src/codegen.ts']);
+    expect(identity.compilerFiles).toEqual(['packages/zplc-compiler/src/codegen.ts', 'packages/zplc-ide/src/catalog/stdFunctions.ts']);
+    expect(identity.dependent).toEqual([]);
     expect(golden.compilerFiles).toEqual([]); // nothing was recorded there: its test covers every entry
   });
 });
