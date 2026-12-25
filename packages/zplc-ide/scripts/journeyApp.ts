@@ -531,15 +531,16 @@ export async function launchApp(
   root: string,
   environment: Record<string, string> = {},
   /** `gl: 'software'` gives the window SwiftShader (WebGL 2 on a machine with no GPU); the default launch has none (`--disable-gpu`). */
-  options: { gl?: 'software'; stable?: boolean } = {},
+  options: { gl?: 'software'; stable?: boolean; netLog?: true } = {},
 ): Promise<{ app: App; notes: string[]; stop(): Promise<void>; crash(): Promise<void> }> {
+  const flags = [...chromiumFlags(options), ...HOST_FLAGS, ...(options.netLog ? [`--log-net-log=${join(root, 'network.json')}`] : [])];
   if (harness.executable !== undefined) {
     const refused = packagedRefusal({ environment });
     if (refused) throw new NotRunnablePackaged(refused);
     // the same switches, private profile and persistence folder as the development host; no smoke port and no folder hook
     return launchPackagedApp(harness.executable, root, [], {
       environment: { ZPLC_PERSIST_ROOT: join(root, 'persist'), ...environment },
-      flags: [...chromiumFlags(options), ...HOST_FLAGS],
+      flags,
     });
   }
   const notes: string[] = [];
@@ -552,8 +553,7 @@ export async function launchApp(
     [
       electronPath,
       '--headless',
-      ...chromiumFlags(options),
-      ...HOST_FLAGS,
+      ...flags,
       `--zplc-smoke-port=${harness.vitePort}`,
       `--remote-debugging-port=${cdpPort}`,
       `--user-data-dir=${join(root, 'profile')}`,

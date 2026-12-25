@@ -45,6 +45,7 @@ import { migrateUserData } from './userDataMigration.js';
 import { createCloseGuard } from './closeGuard.js';
 import { completeGuardedAction, createReloadRequest, guardReloadChord, guardWindowClose } from './windowGuards.js';
 import { createProjectFiles } from './projectFiles.js';
+import { offerReloadAfterCrash } from './rendererCrash.js';
 import { createIpcHandlers, type RendererOwner, type ToolApiModule } from './ipcHandlers.js';
 import { resolveMcpCommand } from '../shared/mcpCommand.js';
 import { spawnAllowed, spawnVector } from '../shared/spawnAllowList.js';
@@ -328,6 +329,7 @@ function createWindow(): void {
       contextIsolation: true,
       sandbox: true,
       webSecurity: true,
+      spellcheck: false,
       preload: path.join(__dirname, '..', 'preload.cjs'),
     },
     // macOS specific
@@ -371,6 +373,14 @@ function createWindow(): void {
 
   webContents.on('render-process-gone', () => revokeRendererOwner(ownerWebContentsId));
   webContents.on('render-process-gone', () => closeGuard.release());
+  webContents.on('render-process-gone', (_event, { reason }) => {
+    void offerReloadAfterCrash(reason, {
+      t: (key) => commandMenu?.menuTranslator(shellPreferences.get().language)(key) ?? key,
+      ask: async (options) => (await dialog.showMessageBox(win, options)).response,
+      reload: () => webContents.reload(),
+      alive: () => !win.isDestroyed(),
+    });
+  });
   mainWindow.on('unresponsive', () => closeGuard.release());
   mainWindow.on('responsive', () => closeGuard.resume());
   webContents.on('destroyed', () => revokeRendererOwner(ownerWebContentsId));
@@ -620,6 +630,10 @@ function setupIPC(): void {
 app
   .whenReady()
   .then(async () => {
+    // ZPLC asks nothing of another machine by itself (NT-01). Off alone, here or in the window, the spelling checker of Chromium still
+    // fetches its dictionary from Google on the first start (measured on Linux); with no language there is nothing to fetch.
+    session.defaultSession.setSpellCheckerEnabled(false);
+    session.defaultSession.setSpellCheckerLanguages([]);
     const toolApi = (await import(toolApiUrl)) as Pick<ToolApiModule, 'isToolExecutionEnvelope'>;
     await toolExecutionAudit.open(app.getPath('userData'), toolApi.isToolExecutionEnvelope);
     // the classroom setting is read from <userData> on every request, fail closed;
@@ -643,7 +657,7 @@ app
       /* a leftover file is harmless */
     }
     try {
-      await recoveryStore.prune(new Set((await recentProjects.list()).map((entry) => entry.id)));
+      await recoveryStore.prune();
     } catch {
       /* a leftover file is harmless */
     }

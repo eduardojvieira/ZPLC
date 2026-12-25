@@ -53,6 +53,16 @@ describe('Dialog (UX-001) in a DOM', () => {
     expect(dom.screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('never opens with the focus on an action that destroys something (R4-20)', () => {
+    dom.render(
+      <Dialog open onClose={() => undefined} title="Recover" closeButton={false}>
+        <Button variant="danger">Discard</Button>
+        <Button variant="primary">Restore</Button>
+      </Dialog>,
+    );
+    expect(isFocused(dom.screen.getByRole('button', { name: 'Restore' }))).toBe(true);
+  });
+
   it('keeps Tab inside the dialog', async () => {
     const { user } = dom.render(<Host />);
     await user.click(dom.screen.getByRole('button', { name: 'Open dialog' }));

@@ -426,6 +426,7 @@ export class NativeAdapter implements IDebugAdapter {
         this.sessionGeneration += 1;
         this.setState('disconnected');
         this.events.onError?.('Native simulator session exited');
+        this.events.onSessionLost?.();
       }
     });
   }
