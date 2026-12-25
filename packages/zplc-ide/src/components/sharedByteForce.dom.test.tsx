@@ -405,6 +405,35 @@ describe('A force on one BOOL of a byte that cannot be told or done (IDE-019)', 
       },
       60_000,
     );
+
+    itHere(
+      `bits written before a pause and during it are both there, at once and after the program goes on, on ${runtime}`,
+      async () => {
+        const slow = compileSingleFileWithTask(SOURCE, 'ST', { sourceRef: 'src/main.st', programName: 'Main', intervalMs: 1500 });
+        await open(make);
+        await adapter.stop();
+        await adapter.loadProgram(slow.zplcFile);
+        await adapter.start();
+        const cycles = async () => (await adapter.getInfo()).cycles;
+        await dom.waitFor(async () => expect(await cycles()).toBeGreaterThan(0)); // the next scan is far
+        await api.setValue(0, true, 'BOOL', undefined, 0);
+        await api.setValue(0, true, 'BOOL', undefined, 1);
+        await adapter.pause();
+        const paused = await cycles();
+        expect((await adapter.peek(0, 1))[0]).toBe(0); // what the program has seen so far
+        await api.setValue(0, true, 'BOOL', undefined, 3);
+        expect((await adapter.peek(0, 1))[0]).toBe(0b1011);
+        await api.setValue(0, false, 'BOOL', undefined, 1);
+        expect((await adapter.peek(0, 1))[0]).toBe(0b1001);
+        expect(await cycles()).toBe(paused); // no scan came between
+        await adapter.resume();
+        await api.setValue(0, true, 'BOOL', undefined, 7);
+        await dom.waitFor(async () => expect(await cycles()).toBeGreaterThan(paused + 2), { timeout: 8_000 });
+        expect((await adapter.peek(0, 1))[0]).toBe(0b1000_1001);
+        expect((await settle())(['S0', 'S3', 'S7'])).toEqual(['S0', 'S3', 'S7']);
+      },
+      20_000,
+    );
   }
 
   itNative(

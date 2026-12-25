@@ -79,20 +79,20 @@ export function forgetWrites(memory: object): void {
   if (writes) writes.last = new Map();
 }
 
-/** The scan that a running program is at, or null when nothing waits for a scan: it does not run, or the runtime does not say. */
-async function scanOf(memory: ReadableMemory): Promise<number | null> {
+/** The scan that a program is at while it is in one of `states`, or null: it is not, or the runtime does not say. */
+async function scanOf(memory: ReadableMemory, ...states: string[]): Promise<number | null> {
   const cycles = await memory.getInfo?.().then(
     (info) => info.cycles,
     () => null,
   );
-  return memory.state === 'running' && typeof cycles === 'number' ? cycles : null;
+  return states.includes(memory.state ?? '') && typeof cycles === 'number' ? cycles : null;
 }
 
 /** The byte as it is, and the write to it that still waits for its scan, if there is one: that is what the byte is about to be. */
 async function readByte(memory: ReadableMemory, address: number): Promise<{ byte: number; waiting: WaitingWrite | null }> {
   const last = writesOf.get(memory)?.last.get(address);
-  // The scan is asked before the byte: a scan that runs between the two shows in the byte.
-  const scan = last ? await scanOf(memory) : null;
+  // The scan is asked before the byte: a scan that runs between the two shows in the byte. What waited goes on waiting during a pause.
+  const scan = last ? await scanOf(memory, 'running', 'paused') : null;
   const byte = await peekByte(memory, address);
   // From the scan it is due, what the byte reads is what there is. A count that went back is of another run.
   const waits = last && scan !== null && scan >= last.scan && scan < last.due && last.until.includes(byte);
@@ -113,8 +113,8 @@ export function changeByte(
     const { byte, waiting } = await readByte(memory, address);
     const bytes = change(waiting?.sent ?? byte);
     await send(bytes);
-    // only a write to an input waits; the rest of the memory takes it at once
-    const scan = getMemoryRegion(address) === 'ipi' ? await scanOf(memory) : null;
+    // Only a write to an input of a running program waits. Any other is taken at once, and the runtime drops those it replaces.
+    const scan = getMemoryRegion(address) === 'ipi' ? await scanOf(memory, 'running') : null;
     if (scan === null) last.delete(address);
     else {
       // The scan under way does not take it, the one after it does, unless another write to the byte is taken there: then the next one.
