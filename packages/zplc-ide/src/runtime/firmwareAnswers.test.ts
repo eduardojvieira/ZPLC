@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { ZPLC_CONSTANTS } from '@zplc/compiler';
 import { BOARD_OPTIONS, getZephyrBoardTarget } from '../config/boardProfiles';
-import { firmwareAnswer, firmwareJson, shellAnswer, type AnswerName } from '../test/firmwareShell';
+import { firmwareAnswer, firmwareJson, shellAnswer, shellJson, type AnswerName, type ShellState } from '../test/firmwareShell';
 import { parseDeviceTraceChunk, parseDeviceTraceStatus } from './deviceTrace';
 import { parseDeviceHandshake } from './deviceHandshake';
 import { deriveHardwareDebugState } from './debugStatus';
@@ -211,13 +211,44 @@ describe('the double of a board', () => {
     }
   });
 
+  /** The line of the answer that says whether the command was taken. */
+  const verdict = (line: string, state: ShellState['state']) =>
+    /(?:OK|WARN|ERROR): [^\r]*/.exec(shellAnswer(line, 'rpi_pico', { state, cycles: 0 }))?.[0];
+
+  it('answers a command by what the program is doing, as the firmware did in that state', () => {
+    expect(verdict('zplc start', 'blank')).toStartWith('ERROR: ');
+    expect(verdict('zplc start', 'idle')).toBe('OK: Scheduler started');
+    expect(verdict('zplc start', 'error')).toStartWith('ERROR: ');
+    expect(verdict('zplc dbg pause', 'running')).toBe('OK: Scheduler paused');
+    expect(verdict('zplc dbg pause', 'idle')).toBe('WARN: Not running (state=idle)');
+    expect(verdict('zplc dbg step', 'paused')).toBe('OK: Scheduler step complete');
+    expect(verdict('zplc dbg step', 'running')).toBe('ERROR: Cannot step (state=running)');
+    const status = shellJson('zplc status --json', 'rpi_pico', { state: 'breakpoint', cycles: 3, pc: 24 });
+    expect(status).toMatchObject({ state: 'paused', stats: { cycles: 3 }, vm: { pc: 24, error: 10 } });
+  });
+
+  it('refuses a setting out of its range in the words of the firmware', () => {
+    const set = (setting: string) => verdict(`zplc config set ${setting}`, 'idle');
+    expect(set('mqtt_port 99999')).toBe("ERROR: mqtt_port must be a whole number from 0 to 65535, got '99999'");
+    expect(set('mqtt_transport 9')).toBe("ERROR: mqtt_transport must be a whole number from 0 to 3, got '9'");
+    expect(set('wifi_security x')).toBe("ERROR: wifi_security must be a whole decimal number, got 'x'");
+    expect(set('nonsense 5')).toBe('ERROR: Unknown config key: nonsense');
+    for (const taken of ['mqtt_port 65535', 'mqtt_transport 3', 'ip banana', 'modbus_id 999'])
+      expect(set(taken)).toBe('OK: Config updated');
+  });
+
   it('has an answer of the firmware for every setting that a deploy provisions, and none of its own', () => {
-    const mqtt = { enabled: true, broker: 'b', clientId: 'c', topicNamespace: 'n', port: 8883, securityLevel: 'tls-server-verify' };
-    const client = { rtuClientEnabled: true, tcpClientEnabled: true, tcpClientHost: 'h' };
+    const names = { broker: 'b', clientId: 'c', topicNamespace: 'n', securityLevel: 'tls-server-verify' };
+    const publish = { keepAliveSec: 60, sessionExpirySec: 0, publishIntervalMs: 1000, publishQos: 1, subscribeQos: 1, lwtQos: 1 };
+    const mqtt = { enabled: true, port: 8883, ...names, ...publish };
+    const rtu = { rtuClientEnabled: true, rtuClientSlaveId: 1, rtuClientPollMs: 100 };
+    const tcp = { tcpClientEnabled: true, tcpClientHost: 'h', tcpClientPort: 502, tcpClientUnitId: 1 };
+    const client = { ...rtu, ...tcp, tcpClientPollMs: 100, tcpClientTimeoutMs: 500 };
+    const modbus = { enabled: true, unitId: 1, tcpPort: 502, rtuBaud: 19200, client };
     const wifi = { enabled: true, ssid: 's', security: 'wpa2', password: 'p', ipv4: { dhcp: false, ip: '10.0.0.2' } };
     const commands = buildProvisioningCommands({
       network: { hostname: 'line', wifi },
-      communication: { mqtt, modbus: { enabled: true, client } },
+      communication: { mqtt, modbus },
     } as never);
     expect(commands.length).toBeGreaterThan(40);
     for (const line of commands) expect(shellAnswer(line, 'rpi_pico', { state: 'idle', cycles: 0 })).toContain('OK: ');

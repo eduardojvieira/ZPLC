@@ -1,14 +1,82 @@
 {
   "note": "Literal answers of firmware/app on native_sim (Pico channel map), not of a physical board. Written by firmware/tests/app_serial_answers/test_app_serial_answers.py --write.",
-  "commit": "2402bd9b651caf09ef0df061b0244e74fc2c71c2",
+  "commit": "5c6b5149456736dcc7da924a7090a935a29eb559",
   "answers": {
+    "status --json when blank": {
+      "command": "zplc status --json",
+      "answer": "zplc status --json\r\n{\"state\":\"idle\",\"uptime_ms\":200,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":0,\"overruns\":0,\"active_tasks\":0},\"tasks\":[],\"retain\":{\"reason\":\"not_restored\",\"sequence\":0,\"saves\":0,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
+    },
+    "status when blank": {
+      "command": "zplc status",
+      "answer": "zplc status\r\nScheduler Status:\r\n  State:      idle\r\n  Uptime:     420 ms\r\n  Tasks:      0 active\r\n  Tot Cycles: 0\r\n  Tot Ovr:    0\r\n  Deadline:   ok, run 0 of 3, last overrun 0 us\r\n  Fault:      none\r\n  Reset:      power_on\r\n  Retain:     not_restored (sequence 0, 0 saves, 0 errors)\r\n\u001b[1;32mzplc:~$ "
+    },
+    "start when blank": {
+      "command": "zplc start",
+      "answer": "zplc start\r\n\u001b[1;31mERROR: Scheduler start failed (-2)\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "stop when blank": {
+      "command": "zplc stop",
+      "answer": "zplc stop\r\n[SCHED] Scheduler stopped\r\nOK: Scheduler stopped\r\n\u001b[1;32mzplc:~$ "
+    },
+    "reset when blank": {
+      "command": "zplc reset",
+      "answer": "zplc reset\r\n[SCHED] Scheduler stopped\r\nOK: Scheduler reset\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg info --json when blank": {
+      "command": "zplc dbg info --json",
+      "answer": "zplc dbg info --json\r\n{\"state\":\"idle\",\"uptime_ms\":1280,\"cycles\":0,\"active_tasks\":0,\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0,\"task_id\":-1}\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg pause when blank": {
+      "command": "zplc dbg pause",
+      "answer": "zplc dbg pause\r\n\u001b[1;33mWARN: Not running (state=idle)\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "dbg resume when blank": {
+      "command": "zplc dbg resume",
+      "answer": "zplc dbg resume\r\n\u001b[1;33mWARN: Not paused (state=idle)\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "dbg step when blank": {
+      "command": "zplc dbg step",
+      "answer": "zplc dbg step\r\n\u001b[1;33mWARN: No paused or ready tasks to step\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "dbg bp add 0x2 when blank": {
+      "command": "zplc dbg bp add 0x2",
+      "answer": "zplc dbg bp add 0x2\r\n\u001b[1;31mERROR: no VM active\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "dbg bp list --json when blank": {
+      "command": "zplc dbg bp list --json",
+      "answer": "zplc dbg bp list --json\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg bp remove 0x2 when blank": {
+      "command": "zplc dbg bp remove 0x2",
+      "answer": "zplc dbg bp remove 0x2\r\n\u001b[1;31mERROR: no VM active\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "dbg bp clear when blank": {
+      "command": "zplc dbg bp clear",
+      "answer": "zplc dbg bp clear\r\n\u001b[1;31mERROR: no VM active\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "dbg force set 0x2000 0102 when blank": {
+      "command": "zplc dbg force set 0x2000 0102",
+      "answer": "zplc dbg force set 0x2000 0102\r\nOK: Forced 2 byte(s) at 0x2000\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg force list --json when blank": {
+      "command": "zplc dbg force list --json",
+      "answer": "zplc dbg force list --json\r\n{\"count\":0,\"items\":[]}\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg force clear 0x2000 when blank": {
+      "command": "zplc dbg force clear 0x2000",
+      "answer": "zplc dbg force clear 0x2000\r\n\u001b[1;31mERROR: Force entry not found at 0x2000\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "dbg force clear_all when blank": {
+      "command": "zplc dbg force clear_all",
+      "answer": "zplc dbg force clear_all\r\nOK: Cleared all force entries\r\n\u001b[1;32mzplc:~$ "
+    },
     "status blank": {
       "command": "zplc status --json",
-      "answer": "zplc status --json\r\n{\"state\":\"idle\",\"uptime_ms\":20,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":0,\"overruns\":0,\"active_tasks\":0},\"tasks\":[],\"retain\":{\"reason\":\"not_restored\",\"sequence\":0,\"saves\":0,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc status --json\r\n{\"state\":\"idle\",\"uptime_ms\":3680,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":0,\"overruns\":0,\"active_tasks\":0},\"tasks\":[],\"retain\":{\"reason\":\"not_restored\",\"sequence\":0,\"saves\":0,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
     },
     "sys info": {
       "command": "zplc sys info --json",
-      "answer": "zplc sys info --json\r\n{\"board\":\"native_sim\",\"board_profile\":\"native_sim/native/64\",\"zplc_version\":\"2.0.1\",\"zephyr_version\":\"4.4.2\",\"uptime_ms\":60,\"cpu_freq_mhz\":1,\"device_protocol_version\":1,\"bytecode_abi_major\":1,\"bytecode_abi_minor\":0,\"draft_counter\":6,\"capabilities\":{\"fpu\":true,\"mpu\":true,\"scheduler\":true,\"max_tasks\":4},\"memory\":{\"work_size\":8192,\"retain_size\":4096,\"ipi_size\":4096,\"opi_size\":4096,\"code_size\":24576,\"max_artifact_size\":24576}}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc sys info --json\r\n{\"board\":\"native_sim\",\"board_profile\":\"native_sim/native/64\",\"zplc_version\":\"2.0.1\",\"zephyr_version\":\"4.4.2\",\"uptime_ms\":3720,\"cpu_freq_mhz\":1,\"device_protocol_version\":1,\"bytecode_abi_major\":1,\"bytecode_abi_minor\":0,\"draft_counter\":6,\"capabilities\":{\"fpu\":true,\"mpu\":true,\"scheduler\":true,\"max_tasks\":4},\"memory\":{\"work_size\":8192,\"retain_size\":4096,\"ipi_size\":4096,\"opi_size\":4096,\"code_size\":24576,\"max_artifact_size\":24576}}\r\n\u001b[1;32mzplc:~$ "
     },
     "sys io": {
       "command": "zplc sys io --json",
@@ -16,7 +84,7 @@
     },
     "status text": {
       "command": "zplc status",
-      "answer": "zplc status\r\nScheduler Status:\r\n  State:      idle\r\n  Uptime:     140 ms\r\n  Tasks:      0 active\r\n  Tot Cycles: 0\r\n  Tot Ovr:    0\r\n  Deadline:   ok, run 0 of 3, last overrun 0 us\r\n  Fault:      none\r\n  Reset:      power_on\r\n  Retain:     not_restored (sequence 0, 0 saves, 0 errors)\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc status\r\nScheduler Status:\r\n  State:      idle\r\n  Uptime:     3800 ms\r\n  Tasks:      0 active\r\n  Tot Cycles: 0\r\n  Tot Ovr:    0\r\n  Deadline:   ok, run 0 of 3, last overrun 0 us\r\n  Fault:      none\r\n  Reset:      power_on\r\n  Retain:     not_restored (sequence 0, 0 saves, 0 errors)\r\n\u001b[1;32mzplc:~$ "
     },
     "version": {
       "command": "zplc version",
@@ -46,273 +114,817 @@
       "command": "zplc wifi connect",
       "answer": "zplc wifi connect\r\n\u001b[1;31mERROR: WiFi not enabled in this build\r\n\u001b[m\u001b[1;32mzplc:~$ "
     },
+    "config set hostname (no number)": {
+      "command": "zplc config set hostname x",
+      "answer": "zplc config set hostname x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set hostname (too large)": {
+      "command": "zplc config set hostname 4294967296",
+      "answer": "zplc config set hostname 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
     "config set hostname": {
       "command": "zplc config set hostname 1",
       "answer": "zplc config set hostname 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set dhcp (no number)": {
+      "command": "zplc config set dhcp x",
+      "answer": "zplc config set dhcp x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set dhcp (too large)": {
+      "command": "zplc config set dhcp 4294967296",
+      "answer": "zplc config set dhcp 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
     "config set dhcp": {
       "command": "zplc config set dhcp 1",
       "answer": "zplc config set dhcp 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set ip (no number)": {
+      "command": "zplc config set ip x",
+      "answer": "zplc config set ip x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set ip (too large)": {
+      "command": "zplc config set ip 4294967296",
+      "answer": "zplc config set ip 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
     "config set ip": {
       "command": "zplc config set ip 1",
       "answer": "zplc config set ip 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set wifi_ssid (no number)": {
+      "command": "zplc config set wifi_ssid x",
+      "answer": "zplc config set wifi_ssid x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set wifi_ssid (too large)": {
+      "command": "zplc config set wifi_ssid 4294967296",
+      "answer": "zplc config set wifi_ssid 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
     "config set wifi_ssid": {
       "command": "zplc config set wifi_ssid 1",
       "answer": "zplc config set wifi_ssid 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set wifi_security (no number)": {
+      "command": "zplc config set wifi_security x",
+      "answer": "zplc config set wifi_security x\r\n\u001b[1;31mERROR: wifi_security must be a whole decimal number, got 'x'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "config set wifi_security (too large)": {
+      "command": "zplc config set wifi_security 4294967296",
+      "answer": "zplc config set wifi_security 4294967296\r\n\u001b[1;31mERROR: wifi_security must be a whole number from 0 to 255, got '4294967296'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
     "config set wifi_security": {
       "command": "zplc config set wifi_security 1",
       "answer": "zplc config set wifi_security 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set wifi_pass (no number)": {
+      "command": "zplc config set wifi_pass x",
+      "answer": "zplc config set wifi_pass x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set wifi_pass (too large)": {
+      "command": "zplc config set wifi_pass 4294967296",
+      "answer": "zplc config set wifi_pass 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
     "config set wifi_pass": {
       "command": "zplc config set wifi_pass 1",
       "answer": "zplc config set wifi_pass 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set modbus_id (no number)": {
+      "command": "zplc config set modbus_id x",
+      "answer": "zplc config set modbus_id x\r\n\u001b[1;31mERROR: modbus_id must be a whole decimal number, got 'x'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "config set modbus_id (too large)": {
+      "command": "zplc config set modbus_id 4294967296",
+      "answer": "zplc config set modbus_id 4294967296\r\n\u001b[1;31mERROR: modbus_id must be a whole number from 0 to 65535, got '4294967296'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
     "config set modbus_id": {
       "command": "zplc config set modbus_id 1",
       "answer": "zplc config set modbus_id 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set modbus_tcp_port (no number)": {
+      "command": "zplc config set modbus_tcp_port x",
+      "answer": "zplc config set modbus_tcp_port x\r\n\u001b[1;31mERROR: modbus_tcp_port must be a whole decimal number, got 'x'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "config set modbus_tcp_port (too large)": {
+      "command": "zplc config set modbus_tcp_port 4294967296",
+      "answer": "zplc config set modbus_tcp_port 4294967296\r\n\u001b[1;31mERROR: modbus_tcp_port must be a whole number from 0 to 65535, got '4294967296'\r\n\u001b[m\u001b[1;32mzplc:~$ "
     },
     "config set modbus_tcp_port": {
       "command": "zplc config set modbus_tcp_port 1",
       "answer": "zplc config set modbus_tcp_port 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set modbus_rtu_baud (no number)": {
+      "command": "zplc config set modbus_rtu_baud x",
+      "answer": "zplc config set modbus_rtu_baud x\r\n\u001b[1;31mERROR: modbus_rtu_baud must be a whole decimal number, got 'x'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "config set modbus_rtu_baud (too large)": {
+      "command": "zplc config set modbus_rtu_baud 4294967296",
+      "answer": "zplc config set modbus_rtu_baud 4294967296\r\n\u001b[1;31mERROR: modbus_rtu_baud must be a whole number from 0 to 4294967295, got '4294967296'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
     "config set modbus_rtu_baud": {
       "command": "zplc config set modbus_rtu_baud 1",
       "answer": "zplc config set modbus_rtu_baud 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set modbus_rtu_parity (no number)": {
+      "command": "zplc config set modbus_rtu_parity x",
+      "answer": "zplc config set modbus_rtu_parity x\r\n\u001b[1;31mERROR: modbus_rtu_parity must be a whole decimal number, got 'x'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "config set modbus_rtu_parity (too large)": {
+      "command": "zplc config set modbus_rtu_parity 4294967296",
+      "answer": "zplc config set modbus_rtu_parity 4294967296\r\n\u001b[1;31mERROR: modbus_rtu_parity must be a whole number from 0 to 2, got '4294967296'\r\n\u001b[m\u001b[1;32mzplc:~$ "
     },
     "config set modbus_rtu_parity": {
       "command": "zplc config set modbus_rtu_parity 1",
       "answer": "zplc config set modbus_rtu_parity 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set modbus_tcp_enabled (no number)": {
+      "command": "zplc config set modbus_tcp_enabled x",
+      "answer": "zplc config set modbus_tcp_enabled x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set modbus_tcp_enabled (too large)": {
+      "command": "zplc config set modbus_tcp_enabled 4294967296",
+      "answer": "zplc config set modbus_tcp_enabled 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
     "config set modbus_tcp_enabled": {
       "command": "zplc config set modbus_tcp_enabled 1",
       "answer": "zplc config set modbus_tcp_enabled 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set modbus_rtu_enabled (no number)": {
+      "command": "zplc config set modbus_rtu_enabled x",
+      "answer": "zplc config set modbus_rtu_enabled x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set modbus_rtu_enabled (too large)": {
+      "command": "zplc config set modbus_rtu_enabled 4294967296",
+      "answer": "zplc config set modbus_rtu_enabled 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
     "config set modbus_rtu_enabled": {
       "command": "zplc config set modbus_rtu_enabled 1",
       "answer": "zplc config set modbus_rtu_enabled 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set modbus_rtu_client_enabled (no number)": {
+      "command": "zplc config set modbus_rtu_client_enabled x",
+      "answer": "zplc config set modbus_rtu_client_enabled x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set modbus_rtu_client_enabled (too large)": {
+      "command": "zplc config set modbus_rtu_client_enabled 4294967296",
+      "answer": "zplc config set modbus_rtu_client_enabled 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
     "config set modbus_rtu_client_enabled": {
       "command": "zplc config set modbus_rtu_client_enabled 1",
       "answer": "zplc config set modbus_rtu_client_enabled 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set modbus_tcp_client_enabled (no number)": {
+      "command": "zplc config set modbus_tcp_client_enabled x",
+      "answer": "zplc config set modbus_tcp_client_enabled x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set modbus_tcp_client_enabled (too large)": {
+      "command": "zplc config set modbus_tcp_client_enabled 4294967296",
+      "answer": "zplc config set modbus_tcp_client_enabled 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
     "config set modbus_tcp_client_enabled": {
       "command": "zplc config set modbus_tcp_client_enabled 1",
       "answer": "zplc config set modbus_tcp_client_enabled 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set modbus_rtu_client_slave_id (no number)": {
+      "command": "zplc config set modbus_rtu_client_slave_id x",
+      "answer": "zplc config set modbus_rtu_client_slave_id x\r\n\u001b[1;31mERROR: modbus_rtu_client_slave_id must be a whole decimal number, got 'x'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "config set modbus_rtu_client_slave_id (too large)": {
+      "command": "zplc config set modbus_rtu_client_slave_id 4294967296",
+      "answer": "zplc config set modbus_rtu_client_slave_id 4294967296\r\n\u001b[1;31mERROR: modbus_rtu_client_slave_id must be a whole number from 0 to 255, got '4294967296'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
     "config set modbus_rtu_client_slave_id": {
       "command": "zplc config set modbus_rtu_client_slave_id 1",
       "answer": "zplc config set modbus_rtu_client_slave_id 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set modbus_rtu_client_poll_ms (no number)": {
+      "command": "zplc config set modbus_rtu_client_poll_ms x",
+      "answer": "zplc config set modbus_rtu_client_poll_ms x\r\n\u001b[1;31mERROR: modbus_rtu_client_poll_ms must be a whole decimal number, got 'x'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "config set modbus_rtu_client_poll_ms (too large)": {
+      "command": "zplc config set modbus_rtu_client_poll_ms 4294967296",
+      "answer": "zplc config set modbus_rtu_client_poll_ms 4294967296\r\n\u001b[1;31mERROR: modbus_rtu_client_poll_ms must be a whole number from 0 to 4294967295, got '4294967296'\r\n\u001b[m\u001b[1;32mzplc:~$ "
     },
     "config set modbus_rtu_client_poll_ms": {
       "command": "zplc config set modbus_rtu_client_poll_ms 1",
       "answer": "zplc config set modbus_rtu_client_poll_ms 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set modbus_tcp_client_host (no number)": {
+      "command": "zplc config set modbus_tcp_client_host x",
+      "answer": "zplc config set modbus_tcp_client_host x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set modbus_tcp_client_host (too large)": {
+      "command": "zplc config set modbus_tcp_client_host 4294967296",
+      "answer": "zplc config set modbus_tcp_client_host 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
     "config set modbus_tcp_client_host": {
       "command": "zplc config set modbus_tcp_client_host 1",
       "answer": "zplc config set modbus_tcp_client_host 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set modbus_tcp_client_port (no number)": {
+      "command": "zplc config set modbus_tcp_client_port x",
+      "answer": "zplc config set modbus_tcp_client_port x\r\n\u001b[1;31mERROR: modbus_tcp_client_port must be a whole decimal number, got 'x'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "config set modbus_tcp_client_port (too large)": {
+      "command": "zplc config set modbus_tcp_client_port 4294967296",
+      "answer": "zplc config set modbus_tcp_client_port 4294967296\r\n\u001b[1;31mERROR: modbus_tcp_client_port must be a whole number from 0 to 65535, got '4294967296'\r\n\u001b[m\u001b[1;32mzplc:~$ "
     },
     "config set modbus_tcp_client_port": {
       "command": "zplc config set modbus_tcp_client_port 1",
       "answer": "zplc config set modbus_tcp_client_port 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set modbus_tcp_client_unit_id (no number)": {
+      "command": "zplc config set modbus_tcp_client_unit_id x",
+      "answer": "zplc config set modbus_tcp_client_unit_id x\r\n\u001b[1;31mERROR: modbus_tcp_client_unit_id must be a whole decimal number, got 'x'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "config set modbus_tcp_client_unit_id (too large)": {
+      "command": "zplc config set modbus_tcp_client_unit_id 4294967296",
+      "answer": "zplc config set modbus_tcp_client_unit_id 4294967296\r\n\u001b[1;31mERROR: modbus_tcp_client_unit_id must be a whole number from 0 to 255, got '4294967296'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
     "config set modbus_tcp_client_unit_id": {
       "command": "zplc config set modbus_tcp_client_unit_id 1",
       "answer": "zplc config set modbus_tcp_client_unit_id 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set modbus_tcp_client_poll_ms (no number)": {
+      "command": "zplc config set modbus_tcp_client_poll_ms x",
+      "answer": "zplc config set modbus_tcp_client_poll_ms x\r\n\u001b[1;31mERROR: modbus_tcp_client_poll_ms must be a whole decimal number, got 'x'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "config set modbus_tcp_client_poll_ms (too large)": {
+      "command": "zplc config set modbus_tcp_client_poll_ms 4294967296",
+      "answer": "zplc config set modbus_tcp_client_poll_ms 4294967296\r\n\u001b[1;31mERROR: modbus_tcp_client_poll_ms must be a whole number from 0 to 4294967295, got '4294967296'\r\n\u001b[m\u001b[1;32mzplc:~$ "
     },
     "config set modbus_tcp_client_poll_ms": {
       "command": "zplc config set modbus_tcp_client_poll_ms 1",
       "answer": "zplc config set modbus_tcp_client_poll_ms 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set modbus_tcp_client_timeout_ms (no number)": {
+      "command": "zplc config set modbus_tcp_client_timeout_ms x",
+      "answer": "zplc config set modbus_tcp_client_timeout_ms x\r\n\u001b[1;31mERROR: modbus_tcp_client_timeout_ms must be a whole decimal number, got 'x'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "config set modbus_tcp_client_timeout_ms (too large)": {
+      "command": "zplc config set modbus_tcp_client_timeout_ms 4294967296",
+      "answer": "zplc config set modbus_tcp_client_timeout_ms 4294967296\r\n\u001b[1;31mERROR: modbus_tcp_client_timeout_ms must be a whole number from 0 to 4294967295, got '4294967296'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
     "config set modbus_tcp_client_timeout_ms": {
       "command": "zplc config set modbus_tcp_client_timeout_ms 1",
       "answer": "zplc config set modbus_tcp_client_timeout_ms 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_enabled (no number)": {
+      "command": "zplc config set mqtt_enabled x",
+      "answer": "zplc config set mqtt_enabled x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_enabled (too large)": {
+      "command": "zplc config set mqtt_enabled 4294967296",
+      "answer": "zplc config set mqtt_enabled 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
     "config set mqtt_enabled": {
       "command": "zplc config set mqtt_enabled 1",
       "answer": "zplc config set mqtt_enabled 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set mqtt_broker (no number)": {
+      "command": "zplc config set mqtt_broker x",
+      "answer": "zplc config set mqtt_broker x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_broker (too large)": {
+      "command": "zplc config set mqtt_broker 4294967296",
+      "answer": "zplc config set mqtt_broker 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
     "config set mqtt_broker": {
       "command": "zplc config set mqtt_broker 1",
       "answer": "zplc config set mqtt_broker 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_client_id (no number)": {
+      "command": "zplc config set mqtt_client_id x",
+      "answer": "zplc config set mqtt_client_id x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_client_id (too large)": {
+      "command": "zplc config set mqtt_client_id 4294967296",
+      "answer": "zplc config set mqtt_client_id 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
     "config set mqtt_client_id": {
       "command": "zplc config set mqtt_client_id 1",
       "answer": "zplc config set mqtt_client_id 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set mqtt_topic_namespace (no number)": {
+      "command": "zplc config set mqtt_topic_namespace x",
+      "answer": "zplc config set mqtt_topic_namespace x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_topic_namespace (too large)": {
+      "command": "zplc config set mqtt_topic_namespace 4294967296",
+      "answer": "zplc config set mqtt_topic_namespace 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
     "config set mqtt_topic_namespace": {
       "command": "zplc config set mqtt_topic_namespace 1",
       "answer": "zplc config set mqtt_topic_namespace 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_profile (no number)": {
+      "command": "zplc config set mqtt_profile x",
+      "answer": "zplc config set mqtt_profile x\r\n\u001b[1;31mERROR: mqtt_profile must be a whole decimal number, got 'x'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_profile (too large)": {
+      "command": "zplc config set mqtt_profile 4294967296",
+      "answer": "zplc config set mqtt_profile 4294967296\r\n\u001b[1;31mERROR: mqtt_profile must be a whole number from 0 to 4, got '4294967296'\r\n\u001b[m\u001b[1;32mzplc:~$ "
     },
     "config set mqtt_profile": {
       "command": "zplc config set mqtt_profile 1",
       "answer": "zplc config set mqtt_profile 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set mqtt_protocol (no number)": {
+      "command": "zplc config set mqtt_protocol x",
+      "answer": "zplc config set mqtt_protocol x\r\n\u001b[1;31mERROR: mqtt_protocol must be a whole decimal number, got 'x'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_protocol (too large)": {
+      "command": "zplc config set mqtt_protocol 4294967296",
+      "answer": "zplc config set mqtt_protocol 4294967296\r\n\u001b[1;31mERROR: mqtt_protocol must be a whole number from 0 to 1, got '4294967296'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
     "config set mqtt_protocol": {
       "command": "zplc config set mqtt_protocol 1",
       "answer": "zplc config set mqtt_protocol 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_transport (no number)": {
+      "command": "zplc config set mqtt_transport x",
+      "answer": "zplc config set mqtt_transport x\r\n\u001b[1;31mERROR: mqtt_transport must be a whole decimal number, got 'x'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_transport (too large)": {
+      "command": "zplc config set mqtt_transport 4294967296",
+      "answer": "zplc config set mqtt_transport 4294967296\r\n\u001b[1;31mERROR: mqtt_transport must be a whole number from 0 to 3, got '4294967296'\r\n\u001b[m\u001b[1;32mzplc:~$ "
     },
     "config set mqtt_transport": {
       "command": "zplc config set mqtt_transport 1",
       "answer": "zplc config set mqtt_transport 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set mqtt_port (no number)": {
+      "command": "zplc config set mqtt_port x",
+      "answer": "zplc config set mqtt_port x\r\n\u001b[1;31mERROR: mqtt_port must be a whole decimal number, got 'x'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_port (too large)": {
+      "command": "zplc config set mqtt_port 4294967296",
+      "answer": "zplc config set mqtt_port 4294967296\r\n\u001b[1;31mERROR: mqtt_port must be a whole number from 0 to 65535, got '4294967296'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
     "config set mqtt_port": {
       "command": "zplc config set mqtt_port 1",
       "answer": "zplc config set mqtt_port 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_keepalive (no number)": {
+      "command": "zplc config set mqtt_keepalive x",
+      "answer": "zplc config set mqtt_keepalive x\r\n\u001b[1;31mERROR: mqtt_keepalive must be a whole decimal number, got 'x'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_keepalive (too large)": {
+      "command": "zplc config set mqtt_keepalive 4294967296",
+      "answer": "zplc config set mqtt_keepalive 4294967296\r\n\u001b[1;31mERROR: mqtt_keepalive must be a whole number from 0 to 65535, got '4294967296'\r\n\u001b[m\u001b[1;32mzplc:~$ "
     },
     "config set mqtt_keepalive": {
       "command": "zplc config set mqtt_keepalive 1",
       "answer": "zplc config set mqtt_keepalive 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set mqtt_publish_interval (no number)": {
+      "command": "zplc config set mqtt_publish_interval x",
+      "answer": "zplc config set mqtt_publish_interval x\r\n\u001b[1;31mERROR: mqtt_publish_interval must be a whole decimal number, got 'x'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_publish_interval (too large)": {
+      "command": "zplc config set mqtt_publish_interval 4294967296",
+      "answer": "zplc config set mqtt_publish_interval 4294967296\r\n\u001b[1;31mERROR: mqtt_publish_interval must be a whole number from 0 to 4294967295, got '4294967296'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
     "config set mqtt_publish_interval": {
       "command": "zplc config set mqtt_publish_interval 1",
       "answer": "zplc config set mqtt_publish_interval 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_publish_qos (no number)": {
+      "command": "zplc config set mqtt_publish_qos x",
+      "answer": "zplc config set mqtt_publish_qos x\r\n\u001b[1;31mERROR: mqtt_publish_qos must be a whole decimal number, got 'x'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_publish_qos (too large)": {
+      "command": "zplc config set mqtt_publish_qos 4294967296",
+      "answer": "zplc config set mqtt_publish_qos 4294967296\r\n\u001b[1;31mERROR: mqtt_publish_qos must be a whole number from 0 to 2, got '4294967296'\r\n\u001b[m\u001b[1;32mzplc:~$ "
     },
     "config set mqtt_publish_qos": {
       "command": "zplc config set mqtt_publish_qos 1",
       "answer": "zplc config set mqtt_publish_qos 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set mqtt_subscribe_qos (no number)": {
+      "command": "zplc config set mqtt_subscribe_qos x",
+      "answer": "zplc config set mqtt_subscribe_qos x\r\n\u001b[1;31mERROR: mqtt_subscribe_qos must be a whole decimal number, got 'x'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_subscribe_qos (too large)": {
+      "command": "zplc config set mqtt_subscribe_qos 4294967296",
+      "answer": "zplc config set mqtt_subscribe_qos 4294967296\r\n\u001b[1;31mERROR: mqtt_subscribe_qos must be a whole number from 0 to 2, got '4294967296'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
     "config set mqtt_subscribe_qos": {
       "command": "zplc config set mqtt_subscribe_qos 1",
       "answer": "zplc config set mqtt_subscribe_qos 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_publish_retain (no number)": {
+      "command": "zplc config set mqtt_publish_retain x",
+      "answer": "zplc config set mqtt_publish_retain x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_publish_retain (too large)": {
+      "command": "zplc config set mqtt_publish_retain 4294967296",
+      "answer": "zplc config set mqtt_publish_retain 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
     "config set mqtt_publish_retain": {
       "command": "zplc config set mqtt_publish_retain 1",
       "answer": "zplc config set mqtt_publish_retain 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set mqtt_clean_session (no number)": {
+      "command": "zplc config set mqtt_clean_session x",
+      "answer": "zplc config set mqtt_clean_session x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_clean_session (too large)": {
+      "command": "zplc config set mqtt_clean_session 4294967296",
+      "answer": "zplc config set mqtt_clean_session 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
     "config set mqtt_clean_session": {
       "command": "zplc config set mqtt_clean_session 1",
       "answer": "zplc config set mqtt_clean_session 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_session_expiry (no number)": {
+      "command": "zplc config set mqtt_session_expiry x",
+      "answer": "zplc config set mqtt_session_expiry x\r\n\u001b[1;31mERROR: mqtt_session_expiry must be a whole decimal number, got 'x'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_session_expiry (too large)": {
+      "command": "zplc config set mqtt_session_expiry 4294967296",
+      "answer": "zplc config set mqtt_session_expiry 4294967296\r\n\u001b[1;31mERROR: mqtt_session_expiry must be a whole number from 0 to 4294967295, got '4294967296'\r\n\u001b[m\u001b[1;32mzplc:~$ "
     },
     "config set mqtt_session_expiry": {
       "command": "zplc config set mqtt_session_expiry 1",
       "answer": "zplc config set mqtt_session_expiry 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set mqtt_security (no number)": {
+      "command": "zplc config set mqtt_security x",
+      "answer": "zplc config set mqtt_security x\r\n\u001b[1;31mERROR: mqtt_security must be a whole decimal number, got 'x'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_security (too large)": {
+      "command": "zplc config set mqtt_security 4294967296",
+      "answer": "zplc config set mqtt_security 4294967296\r\n\u001b[1;31mERROR: mqtt_security must be a whole number from 0 to 3, got '4294967296'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
     "config set mqtt_security": {
       "command": "zplc config set mqtt_security 2",
       "answer": "zplc config set mqtt_security 2\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_websocket_path (no number)": {
+      "command": "zplc config set mqtt_websocket_path x",
+      "answer": "zplc config set mqtt_websocket_path x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_websocket_path (too large)": {
+      "command": "zplc config set mqtt_websocket_path 4294967296",
+      "answer": "zplc config set mqtt_websocket_path 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
     "config set mqtt_websocket_path": {
       "command": "zplc config set mqtt_websocket_path 1",
       "answer": "zplc config set mqtt_websocket_path 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set mqtt_alpn (no number)": {
+      "command": "zplc config set mqtt_alpn x",
+      "answer": "zplc config set mqtt_alpn x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_alpn (too large)": {
+      "command": "zplc config set mqtt_alpn 4294967296",
+      "answer": "zplc config set mqtt_alpn 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
     "config set mqtt_alpn": {
       "command": "zplc config set mqtt_alpn 1",
       "answer": "zplc config set mqtt_alpn 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_lwt_enabled (no number)": {
+      "command": "zplc config set mqtt_lwt_enabled x",
+      "answer": "zplc config set mqtt_lwt_enabled x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_lwt_enabled (too large)": {
+      "command": "zplc config set mqtt_lwt_enabled 4294967296",
+      "answer": "zplc config set mqtt_lwt_enabled 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
     "config set mqtt_lwt_enabled": {
       "command": "zplc config set mqtt_lwt_enabled 1",
       "answer": "zplc config set mqtt_lwt_enabled 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set mqtt_lwt_topic (no number)": {
+      "command": "zplc config set mqtt_lwt_topic x",
+      "answer": "zplc config set mqtt_lwt_topic x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_lwt_topic (too large)": {
+      "command": "zplc config set mqtt_lwt_topic 4294967296",
+      "answer": "zplc config set mqtt_lwt_topic 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
     "config set mqtt_lwt_topic": {
       "command": "zplc config set mqtt_lwt_topic 1",
       "answer": "zplc config set mqtt_lwt_topic 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_lwt_payload (no number)": {
+      "command": "zplc config set mqtt_lwt_payload x",
+      "answer": "zplc config set mqtt_lwt_payload x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_lwt_payload (too large)": {
+      "command": "zplc config set mqtt_lwt_payload 4294967296",
+      "answer": "zplc config set mqtt_lwt_payload 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
     "config set mqtt_lwt_payload": {
       "command": "zplc config set mqtt_lwt_payload 1",
       "answer": "zplc config set mqtt_lwt_payload 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set mqtt_lwt_qos (no number)": {
+      "command": "zplc config set mqtt_lwt_qos x",
+      "answer": "zplc config set mqtt_lwt_qos x\r\n\u001b[1;31mERROR: mqtt_lwt_qos must be a whole decimal number, got 'x'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_lwt_qos (too large)": {
+      "command": "zplc config set mqtt_lwt_qos 4294967296",
+      "answer": "zplc config set mqtt_lwt_qos 4294967296\r\n\u001b[1;31mERROR: mqtt_lwt_qos must be a whole number from 0 to 2, got '4294967296'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
     "config set mqtt_lwt_qos": {
       "command": "zplc config set mqtt_lwt_qos 1",
       "answer": "zplc config set mqtt_lwt_qos 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_lwt_retain (no number)": {
+      "command": "zplc config set mqtt_lwt_retain x",
+      "answer": "zplc config set mqtt_lwt_retain x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_lwt_retain (too large)": {
+      "command": "zplc config set mqtt_lwt_retain 4294967296",
+      "answer": "zplc config set mqtt_lwt_retain 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
     "config set mqtt_lwt_retain": {
       "command": "zplc config set mqtt_lwt_retain 1",
       "answer": "zplc config set mqtt_lwt_retain 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set mqtt_username (no number)": {
+      "command": "zplc config set mqtt_username x",
+      "answer": "zplc config set mqtt_username x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_username (too large)": {
+      "command": "zplc config set mqtt_username 4294967296",
+      "answer": "zplc config set mqtt_username 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
     "config set mqtt_username": {
       "command": "zplc config set mqtt_username 1",
       "answer": "zplc config set mqtt_username 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_password (no number)": {
+      "command": "zplc config set mqtt_password x",
+      "answer": "zplc config set mqtt_password x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_password (too large)": {
+      "command": "zplc config set mqtt_password 4294967296",
+      "answer": "zplc config set mqtt_password 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
     "config set mqtt_password": {
       "command": "zplc config set mqtt_password 1",
       "answer": "zplc config set mqtt_password 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set mqtt_ca_cert_path (no number)": {
+      "command": "zplc config set mqtt_ca_cert_path x",
+      "answer": "zplc config set mqtt_ca_cert_path x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_ca_cert_path (too large)": {
+      "command": "zplc config set mqtt_ca_cert_path 4294967296",
+      "answer": "zplc config set mqtt_ca_cert_path 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
     "config set mqtt_ca_cert_path": {
       "command": "zplc config set mqtt_ca_cert_path 1",
       "answer": "zplc config set mqtt_ca_cert_path 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_client_cert_path (no number)": {
+      "command": "zplc config set mqtt_client_cert_path x",
+      "answer": "zplc config set mqtt_client_cert_path x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_client_cert_path (too large)": {
+      "command": "zplc config set mqtt_client_cert_path 4294967296",
+      "answer": "zplc config set mqtt_client_cert_path 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
     "config set mqtt_client_cert_path": {
       "command": "zplc config set mqtt_client_cert_path 1",
       "answer": "zplc config set mqtt_client_cert_path 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set mqtt_client_key_path (no number)": {
+      "command": "zplc config set mqtt_client_key_path x",
+      "answer": "zplc config set mqtt_client_key_path x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set mqtt_client_key_path (too large)": {
+      "command": "zplc config set mqtt_client_key_path 4294967296",
+      "answer": "zplc config set mqtt_client_key_path 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
     "config set mqtt_client_key_path": {
       "command": "zplc config set mqtt_client_key_path 1",
       "answer": "zplc config set mqtt_client_key_path 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set azure_sas_key (no number)": {
+      "command": "zplc config set azure_sas_key x",
+      "answer": "zplc config set azure_sas_key x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set azure_sas_key (too large)": {
+      "command": "zplc config set azure_sas_key 4294967296",
+      "answer": "zplc config set azure_sas_key 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
     "config set azure_sas_key": {
       "command": "zplc config set azure_sas_key 1",
       "answer": "zplc config set azure_sas_key 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set azure_sas_expiry_s (no number)": {
+      "command": "zplc config set azure_sas_expiry_s x",
+      "answer": "zplc config set azure_sas_expiry_s x\r\n\u001b[1;31mERROR: azure_sas_expiry_s must be a whole decimal number, got 'x'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "config set azure_sas_expiry_s (too large)": {
+      "command": "zplc config set azure_sas_expiry_s 4294967296",
+      "answer": "zplc config set azure_sas_expiry_s 4294967296\r\n\u001b[1;31mERROR: azure_sas_expiry_s must be a whole number from 0 to 4294967295, got '4294967296'\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
     "config set azure_sas_expiry_s": {
       "command": "zplc config set azure_sas_expiry_s 1",
       "answer": "zplc config set azure_sas_expiry_s 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set azure_twin_enabled (no number)": {
+      "command": "zplc config set azure_twin_enabled x",
+      "answer": "zplc config set azure_twin_enabled x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set azure_twin_enabled (too large)": {
+      "command": "zplc config set azure_twin_enabled 4294967296",
+      "answer": "zplc config set azure_twin_enabled 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
     "config set azure_twin_enabled": {
       "command": "zplc config set azure_twin_enabled 1",
       "answer": "zplc config set azure_twin_enabled 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set azure_direct_methods_enabled (no number)": {
+      "command": "zplc config set azure_direct_methods_enabled x",
+      "answer": "zplc config set azure_direct_methods_enabled x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set azure_direct_methods_enabled (too large)": {
+      "command": "zplc config set azure_direct_methods_enabled 4294967296",
+      "answer": "zplc config set azure_direct_methods_enabled 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
     "config set azure_direct_methods_enabled": {
       "command": "zplc config set azure_direct_methods_enabled 1",
       "answer": "zplc config set azure_direct_methods_enabled 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set azure_c2d_enabled (no number)": {
+      "command": "zplc config set azure_c2d_enabled x",
+      "answer": "zplc config set azure_c2d_enabled x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set azure_c2d_enabled (too large)": {
+      "command": "zplc config set azure_c2d_enabled 4294967296",
+      "answer": "zplc config set azure_c2d_enabled 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
     "config set azure_c2d_enabled": {
       "command": "zplc config set azure_c2d_enabled 1",
       "answer": "zplc config set azure_c2d_enabled 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set azure_dps_enabled (no number)": {
+      "command": "zplc config set azure_dps_enabled x",
+      "answer": "zplc config set azure_dps_enabled x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set azure_dps_enabled (too large)": {
+      "command": "zplc config set azure_dps_enabled 4294967296",
+      "answer": "zplc config set azure_dps_enabled 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
     "config set azure_dps_enabled": {
       "command": "zplc config set azure_dps_enabled 1",
       "answer": "zplc config set azure_dps_enabled 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set azure_dps_id_scope (no number)": {
+      "command": "zplc config set azure_dps_id_scope x",
+      "answer": "zplc config set azure_dps_id_scope x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set azure_dps_id_scope (too large)": {
+      "command": "zplc config set azure_dps_id_scope 4294967296",
+      "answer": "zplc config set azure_dps_id_scope 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
     "config set azure_dps_id_scope": {
       "command": "zplc config set azure_dps_id_scope 1",
       "answer": "zplc config set azure_dps_id_scope 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set azure_dps_registration_id (no number)": {
+      "command": "zplc config set azure_dps_registration_id x",
+      "answer": "zplc config set azure_dps_registration_id x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set azure_dps_registration_id (too large)": {
+      "command": "zplc config set azure_dps_registration_id 4294967296",
+      "answer": "zplc config set azure_dps_registration_id 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
     "config set azure_dps_registration_id": {
       "command": "zplc config set azure_dps_registration_id 1",
       "answer": "zplc config set azure_dps_registration_id 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set azure_dps_endpoint (no number)": {
+      "command": "zplc config set azure_dps_endpoint x",
+      "answer": "zplc config set azure_dps_endpoint x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set azure_dps_endpoint (too large)": {
+      "command": "zplc config set azure_dps_endpoint 4294967296",
+      "answer": "zplc config set azure_dps_endpoint 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
     "config set azure_dps_endpoint": {
       "command": "zplc config set azure_dps_endpoint 1",
       "answer": "zplc config set azure_dps_endpoint 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set azure_event_grid_topic (no number)": {
+      "command": "zplc config set azure_event_grid_topic x",
+      "answer": "zplc config set azure_event_grid_topic x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set azure_event_grid_topic (too large)": {
+      "command": "zplc config set azure_event_grid_topic 4294967296",
+      "answer": "zplc config set azure_event_grid_topic 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
     "config set azure_event_grid_topic": {
       "command": "zplc config set azure_event_grid_topic 1",
       "answer": "zplc config set azure_event_grid_topic 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set azure_event_grid_source (no number)": {
+      "command": "zplc config set azure_event_grid_source x",
+      "answer": "zplc config set azure_event_grid_source x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set azure_event_grid_source (too large)": {
+      "command": "zplc config set azure_event_grid_source 4294967296",
+      "answer": "zplc config set azure_event_grid_source 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
     "config set azure_event_grid_source": {
       "command": "zplc config set azure_event_grid_source 1",
       "answer": "zplc config set azure_event_grid_source 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set azure_event_grid_event_type (no number)": {
+      "command": "zplc config set azure_event_grid_event_type x",
+      "answer": "zplc config set azure_event_grid_event_type x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set azure_event_grid_event_type (too large)": {
+      "command": "zplc config set azure_event_grid_event_type 4294967296",
+      "answer": "zplc config set azure_event_grid_event_type 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
     "config set azure_event_grid_event_type": {
       "command": "zplc config set azure_event_grid_event_type 1",
       "answer": "zplc config set azure_event_grid_event_type 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set aws_shadow_enabled (no number)": {
+      "command": "zplc config set aws_shadow_enabled x",
+      "answer": "zplc config set aws_shadow_enabled x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set aws_shadow_enabled (too large)": {
+      "command": "zplc config set aws_shadow_enabled 4294967296",
+      "answer": "zplc config set aws_shadow_enabled 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
     "config set aws_shadow_enabled": {
       "command": "zplc config set aws_shadow_enabled 1",
       "answer": "zplc config set aws_shadow_enabled 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set aws_jobs_enabled (no number)": {
+      "command": "zplc config set aws_jobs_enabled x",
+      "answer": "zplc config set aws_jobs_enabled x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set aws_jobs_enabled (too large)": {
+      "command": "zplc config set aws_jobs_enabled 4294967296",
+      "answer": "zplc config set aws_jobs_enabled 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
     "config set aws_jobs_enabled": {
       "command": "zplc config set aws_jobs_enabled 1",
       "answer": "zplc config set aws_jobs_enabled 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set aws_fleet_enabled (no number)": {
+      "command": "zplc config set aws_fleet_enabled x",
+      "answer": "zplc config set aws_fleet_enabled x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set aws_fleet_enabled (too large)": {
+      "command": "zplc config set aws_fleet_enabled 4294967296",
+      "answer": "zplc config set aws_fleet_enabled 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
     "config set aws_fleet_enabled": {
       "command": "zplc config set aws_fleet_enabled 1",
       "answer": "zplc config set aws_fleet_enabled 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set aws_fleet_template_name (no number)": {
+      "command": "zplc config set aws_fleet_template_name x",
+      "answer": "zplc config set aws_fleet_template_name x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set aws_fleet_template_name (too large)": {
+      "command": "zplc config set aws_fleet_template_name 4294967296",
+      "answer": "zplc config set aws_fleet_template_name 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
     "config set aws_fleet_template_name": {
       "command": "zplc config set aws_fleet_template_name 1",
       "answer": "zplc config set aws_fleet_template_name 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set aws_claim_cert_path (no number)": {
+      "command": "zplc config set aws_claim_cert_path x",
+      "answer": "zplc config set aws_claim_cert_path x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set aws_claim_cert_path (too large)": {
+      "command": "zplc config set aws_claim_cert_path 4294967296",
+      "answer": "zplc config set aws_claim_cert_path 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
     "config set aws_claim_cert_path": {
       "command": "zplc config set aws_claim_cert_path 1",
       "answer": "zplc config set aws_claim_cert_path 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
     },
+    "config set aws_claim_key_path (no number)": {
+      "command": "zplc config set aws_claim_key_path x",
+      "answer": "zplc config set aws_claim_key_path x\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set aws_claim_key_path (too large)": {
+      "command": "zplc config set aws_claim_key_path 4294967296",
+      "answer": "zplc config set aws_claim_key_path 4294967296\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
     "config set aws_claim_key_path": {
       "command": "zplc config set aws_claim_key_path 1",
       "answer": "zplc config set aws_claim_key_path 1\r\nOK: Config updated\r\n\u001b[1;32mzplc:~$ "
+    },
+    "config set nonsense (no number)": {
+      "command": "zplc config set nonsense x",
+      "answer": "zplc config set nonsense x\r\n\u001b[1;31mERROR: Unknown config key: nonsense\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "config set nonsense (too large)": {
+      "command": "zplc config set nonsense 4294967296",
+      "answer": "zplc config set nonsense 4294967296\r\n\u001b[1;31mERROR: Unknown config key: nonsense\r\n\u001b[m\u001b[1;32mzplc:~$ "
     },
     "config set nonsense": {
       "command": "zplc config set nonsense 1",
@@ -368,7 +980,7 @@
     },
     "status loaded": {
       "command": "zplc status --json",
-      "answer": "zplc status --json\r\n{\"state\":\"idle\",\"uptime_ms\":3220,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":0,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":0,\"period_min_us\":0,\"period_max_us\":0,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0},\"retain\":{\"reason\":\"none\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc status --json\r\n{\"state\":\"idle\",\"uptime_ms\":12200,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":0,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":0,\"period_min_us\":0,\"period_max_us\":0,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0},\"retain\":{\"reason\":\"none\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
     },
     "start": {
       "command": "zplc start",
@@ -376,7 +988,7 @@
     },
     "status running": {
       "command": "zplc status --json",
-      "answer": "zplc status --json\r\n{\"state\":\"running\",\"uptime_ms\":3500,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":24,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":24,\"period_min_us\":10000,\"period_max_us\":10000,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0},\"retain\":{\"reason\":\"none\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc status --json\r\n{\"state\":\"running\",\"uptime_ms\":12480,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":24,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":24,\"period_min_us\":10000,\"period_max_us\":10000,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0},\"retain\":{\"reason\":\"none\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
     },
     "peek": {
       "command": "zplc dbg peek 0x1000 20",
@@ -432,7 +1044,7 @@
     },
     "info": {
       "command": "zplc dbg info --json",
-      "answer": "zplc dbg info --json\r\n{\"state\":\"running\",\"uptime_ms\":4060,\"cycles\":80,\"active_tasks\":1,\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0,\"task_id\":0}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc dbg info --json\r\n{\"state\":\"running\",\"uptime_ms\":13020,\"cycles\":78,\"active_tasks\":1,\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0,\"task_id\":0}\r\n\u001b[1;32mzplc:~$ "
     },
     "pause": {
       "command": "zplc dbg pause",
@@ -440,7 +1052,7 @@
     },
     "status paused": {
       "command": "zplc status --json",
-      "answer": "zplc status --json\r\n{\"state\":\"paused\",\"uptime_ms\":4120,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":84,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":84,\"period_min_us\":10000,\"period_max_us\":10000,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0},\"retain\":{\"reason\":\"none\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc status --json\r\n{\"state\":\"paused\",\"uptime_ms\":13100,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":82,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":82,\"period_min_us\":10000,\"period_max_us\":10000,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0},\"retain\":{\"reason\":\"none\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
     },
     "step": {
       "command": "zplc dbg step",
@@ -456,7 +1068,7 @@
     },
     "status at a breakpoint": {
       "command": "zplc status --json",
-      "answer": "zplc status --json\r\n{\"state\":\"paused\",\"uptime_ms\":4380,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":90,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":90,\"period_min_us\":10000,\"period_max_us\":10000,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":2,\"sp\":1,\"halted\":false,\"error\":10},\"retain\":{\"reason\":\"none\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc status --json\r\n{\"state\":\"paused\",\"uptime_ms\":13340,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":86,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":86,\"period_min_us\":10000,\"period_max_us\":10000,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":2,\"sp\":1,\"halted\":false,\"error\":10},\"retain\":{\"reason\":\"none\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
     },
     "bp list": {
       "command": "zplc dbg bp list --json",
@@ -484,7 +1096,7 @@
     },
     "trace dump": {
       "command": "zplc dbg trace dump 0 2 --json",
-      "answer": "zplc dbg trace dump 0 2 --json\r\n{\"t\":\"trace_dump\",\"from\":16,\"samples\":[[170000,115,\"00\",\"01\"],[180000,116,\"00\",\"01\"]],\"next\":18}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc dbg trace dump 0 2 --json\r\n{\"t\":\"trace_dump\",\"from\":16,\"samples\":[[170000,109,\"00\",\"01\"],[180000,110,\"00\",\"01\"]],\"next\":18}\r\n\u001b[1;32mzplc:~$ "
     },
     "trace clear": {
       "command": "zplc dbg trace clear --json",
@@ -496,7 +1108,7 @@
     },
     "status stopped": {
       "command": "zplc status --json",
-      "answer": "zplc status --json\r\n{\"state\":\"idle\",\"uptime_ms\":4960,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":130,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":130,\"period_min_us\":10000,\"period_max_us\":10000,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0},\"retain\":{\"reason\":\"none\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc status --json\r\n{\"state\":\"idle\",\"uptime_ms\":13900,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":124,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":124,\"period_min_us\":10000,\"period_max_us\":10000,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0},\"retain\":{\"reason\":\"none\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
     },
     "pause refused": {
       "command": "zplc dbg pause",
@@ -506,9 +1118,349 @@
       "command": "zplc reset",
       "answer": "zplc reset\r\n[SCHED] Scheduler stopped\r\n[SCHED] Last task unregistered; outputs safe\r\n[HAL] NVS read 'program_v1_active': 16 bytes\r\n[HAL] NVS read 'program_v1_slot_a_meta': 32 bytes\r\n[HAL] NVS read 'program_v1_slot_a_payload': 78 bytes\r\n[SCHED] Loading 1 tasks (code size: 6 bytes)\r\n[SCHED] Task 0 loaded: entry=0, interval=10000 us, priority=1\r\n[HAL] NVS read 'retain_a0': 1024 bytes\r\n[HAL] NVS read 'retain_a0': 1024 bytes\r\n[HAL] NVS read 'retain_a1': 1024 bytes\r\n[HAL] NVS read 'retain_a2': 1024 bytes\r\n[HAL] NVS read 'retain_a3': 1024 bytes\r\n[HAL] NVS read 'retain_a4': 32 bytes\r\n[RETAIN] restore: restored, sequence 1\r\n[SCHED] Scheduler stopped\r\nOK: Scheduler reset\r\n\u001b[1;32mzplc:~$ "
     },
+    "status --json when idle": {
+      "command": "zplc status --json",
+      "answer": "zplc status --json\r\n{\"state\":\"idle\",\"uptime_ms\":14300,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":0,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":0,\"period_min_us\":0,\"period_max_us\":0,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0},\"retain\":{\"reason\":\"restored\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
+    },
+    "status when idle": {
+      "command": "zplc status",
+      "answer": "zplc status\r\nScheduler Status:\r\n  State:      idle\r\n  Uptime:     14620 ms\r\n  Tasks:      1 active\r\n  Tot Cycles: 0\r\n  Tot Ovr:    0\r\n  Deadline:   ok, run 0 of 3, last overrun 0 us\r\n  Fault:      none\r\n  Reset:      power_on\r\n  Retain:     restored (sequence 1, 1 saves, 0 errors)\r\n\u001b[1;32mzplc:~$ "
+    },
+    "start when idle": {
+      "command": "zplc start",
+      "answer": "zplc start\r\n[SCHED] Task 0 started (interval=10 ms)\r\n[SCHED] Scheduler started with 1 tasks\r\nOK: Scheduler started\r\n\u001b[1;32mzplc:~$ "
+    },
+    "stop when idle": {
+      "command": "zplc stop",
+      "answer": "zplc stop\r\n[SCHED] Scheduler stopped\r\nOK: Scheduler stopped\r\n\u001b[1;32mzplc:~$ "
+    },
+    "reset when idle": {
+      "command": "zplc reset",
+      "answer": "zplc reset\r\n[SCHED] Scheduler stopped\r\n[SCHED] Last task unregistered; outputs safe\r\n[HAL] NVS read 'program_v1_active': 16 bytes\r\n[HAL] NVS read 'program_v1_slot_a_meta': 32 bytes\r\n[HAL] NVS read 'program_v1_slot_a_payload': 78 bytes\r\n[SCHED] Loading 1 tasks (code size: 6 bytes)\r\n[SCHED] Task 0 loaded: entry=0, interval=10000 us, priority=1\r\n[HAL] NVS read 'retain_a0': 1024 bytes\r\n[HAL] NVS read 'retain_a0': 1024 bytes\r\n[HAL] NVS read 'retain_a1': 1024 bytes\r\n[HAL] NVS read 'retain_a2': 1024 bytes\r\n[HAL] NVS read 'retain_a3': 1024 bytes\r\n[HAL] NVS read 'retain_a4': 32 bytes\r\n[RETAIN] restore: restored, sequence 1\r\n[SCHED] Scheduler stopped\r\nOK: Scheduler reset\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg info --json when idle": {
+      "command": "zplc dbg info --json",
+      "answer": "zplc dbg info --json\r\n{\"state\":\"idle\",\"uptime_ms\":15980,\"cycles\":0,\"active_tasks\":1,\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0,\"task_id\":0}\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg pause when idle": {
+      "command": "zplc dbg pause",
+      "answer": "zplc dbg pause\r\n\u001b[1;33mWARN: Not running (state=idle)\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "dbg resume when idle": {
+      "command": "zplc dbg resume",
+      "answer": "zplc dbg resume\r\n\u001b[1;33mWARN: Not paused (state=idle)\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "dbg step when idle": {
+      "command": "zplc dbg step",
+      "answer": "zplc dbg step\r\nOK: Scheduler step complete\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg bp add 0x2 when idle": {
+      "command": "zplc dbg bp add 0x2",
+      "answer": "zplc dbg bp add 0x2\r\nOK: Breakpoint added at 0x0002\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg bp list --json when idle": {
+      "command": "zplc dbg bp list --json",
+      "answer": "zplc dbg bp list --json\r\n{\"t\":\"ack\",\"cmd\":\"bp\",\"val\":\"list\",\"bps\":[],\"ok\":true}\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg bp remove 0x2 when idle": {
+      "command": "zplc dbg bp remove 0x2",
+      "answer": "zplc dbg bp remove 0x2\r\n\u001b[1;31mERROR: not found\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "dbg bp clear when idle": {
+      "command": "zplc dbg bp clear",
+      "answer": "zplc dbg bp clear\r\nOK: Breakpoints cleared\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg force set 0x2000 0102 when idle": {
+      "command": "zplc dbg force set 0x2000 0102",
+      "answer": "zplc dbg force set 0x2000 0102\r\nOK: Forced 2 byte(s) at 0x2000\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg force list --json when idle": {
+      "command": "zplc dbg force list --json",
+      "answer": "zplc dbg force list --json\r\n{\"count\":0,\"items\":[]}\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg force clear 0x2000 when idle": {
+      "command": "zplc dbg force clear 0x2000",
+      "answer": "zplc dbg force clear 0x2000\r\n\u001b[1;31mERROR: Force entry not found at 0x2000\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "dbg force clear_all when idle": {
+      "command": "zplc dbg force clear_all",
+      "answer": "zplc dbg force clear_all\r\nOK: Cleared all force entries\r\n\u001b[1;32mzplc:~$ "
+    },
+    "status --json when running": {
+      "command": "zplc status --json",
+      "answer": "zplc status --json\r\n{\"state\":\"running\",\"uptime_ms\":20020,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":18,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":18,\"period_min_us\":10000,\"period_max_us\":10000,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0},\"retain\":{\"reason\":\"restored\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
+    },
+    "status when running": {
+      "command": "zplc status",
+      "answer": "zplc status\r\nScheduler Status:\r\n  State:      running\r\n  Uptime:     20400 ms\r\n  Tasks:      1 active\r\n  Tot Cycles: 18\r\n  Tot Ovr:    0\r\n  Deadline:   ok, run 0 of 3, last overrun 0 us\r\n  Fault:      none\r\n  Reset:      power_on\r\n  Retain:     restored (sequence 1, 1 saves, 0 errors)\r\n\u001b[1;32mzplc:~$ "
+    },
+    "start when running": {
+      "command": "zplc start",
+      "answer": "zplc start\r\n\u001b[1;31mERROR: Scheduler start failed (-1)\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "stop when running": {
+      "command": "zplc stop",
+      "answer": "zplc stop\r\n[SCHED] Scheduler stopped\r\nOK: Scheduler stopped\r\n\u001b[1;32mzplc:~$ "
+    },
+    "reset when running": {
+      "command": "zplc reset",
+      "answer": "zplc reset\r\n[SCHED] Scheduler stopped\r\n[SCHED] Last task unregistered; outputs safe\r\n[HAL] NVS read 'program_v1_active': 16 bytes\r\n[HAL] NVS read 'program_v1_slot_a_meta': 32 bytes\r\n[HAL] NVS read 'program_v1_slot_a_payload': 78 bytes\r\n[SCHED] Loading 1 tasks (code size: 6 bytes)\r\n[SCHED] Task 0 loaded: entry=0, interval=10000 us, priority=1\r\n[HAL] NVS read 'retain_a0': 1024 bytes\r\n[HAL] NVS read 'retain_a0': 1024 bytes\r\n[HAL] NVS read 'retain_a1': 1024 bytes\r\n[HAL] NVS read 'retain_a2': 1024 bytes\r\n[HAL] NVS read 'retain_a3': 1024 bytes\r\n[HAL] NVS read 'retain_a4': 32 bytes\r\n[RETAIN] restore: restored, sequence 1\r\n[SCHED] Scheduler stopped\r\nOK: Scheduler reset\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg info --json when running": {
+      "command": "zplc dbg info --json",
+      "answer": "zplc dbg info --json\r\n{\"state\":\"running\",\"uptime_ms\":21900,\"cycles\":18,\"active_tasks\":1,\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0,\"task_id\":0}\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg pause when running": {
+      "command": "zplc dbg pause",
+      "answer": "zplc dbg pause\r\nOK: Scheduler paused\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg resume when running": {
+      "command": "zplc dbg resume",
+      "answer": "zplc dbg resume\r\n\u001b[1;33mWARN: Not paused (state=running)\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "dbg step when running": {
+      "command": "zplc dbg step",
+      "answer": "zplc dbg step\r\n\u001b[1;31mERROR: Cannot step (state=running)\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "dbg bp add 0x2 when running": {
+      "command": "zplc dbg bp add 0x2",
+      "answer": "zplc dbg bp add 0x2\r\nOK: Breakpoint added at 0x0002\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg bp list --json when running": {
+      "command": "zplc dbg bp list --json",
+      "answer": "zplc dbg bp list --json\r\n{\"t\":\"ack\",\"cmd\":\"bp\",\"val\":\"list\",\"bps\":[],\"ok\":true}\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg bp remove 0x2 when running": {
+      "command": "zplc dbg bp remove 0x2",
+      "answer": "zplc dbg bp remove 0x2\r\n\u001b[1;31mERROR: not found\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "dbg bp clear when running": {
+      "command": "zplc dbg bp clear",
+      "answer": "zplc dbg bp clear\r\nOK: Breakpoints cleared\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg force set 0x2000 0102 when running": {
+      "command": "zplc dbg force set 0x2000 0102",
+      "answer": "zplc dbg force set 0x2000 0102\r\nOK: Forced 2 byte(s) at 0x2000\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg force list --json when running": {
+      "command": "zplc dbg force list --json",
+      "answer": "zplc dbg force list --json\r\n{\"count\":0,\"items\":[]}\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg force clear 0x2000 when running": {
+      "command": "zplc dbg force clear 0x2000",
+      "answer": "zplc dbg force clear 0x2000\r\n\u001b[1;31mERROR: Force entry not found at 0x2000\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "dbg force clear_all when running": {
+      "command": "zplc dbg force clear_all",
+      "answer": "zplc dbg force clear_all\r\nOK: Cleared all force entries\r\n\u001b[1;32mzplc:~$ "
+    },
+    "status --json when paused": {
+      "command": "zplc status --json",
+      "answer": "zplc status --json\r\n{\"state\":\"paused\",\"uptime_ms\":26480,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":4,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":4,\"period_min_us\":10000,\"period_max_us\":10000,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0},\"retain\":{\"reason\":\"restored\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
+    },
+    "status when paused": {
+      "command": "zplc status",
+      "answer": "zplc status\r\nScheduler Status:\r\n  State:      paused\r\n  Uptime:     26900 ms\r\n  Tasks:      1 active\r\n  Tot Cycles: 4\r\n  Tot Ovr:    0\r\n  Deadline:   ok, run 0 of 3, last overrun 0 us\r\n  Fault:      none\r\n  Reset:      power_on\r\n  Retain:     restored (sequence 1, 1 saves, 0 errors)\r\n\u001b[1;32mzplc:~$ "
+    },
+    "start when paused": {
+      "command": "zplc start",
+      "answer": "zplc start\r\n\u001b[1;31mERROR: Scheduler start failed (-1)\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "stop when paused": {
+      "command": "zplc stop",
+      "answer": "zplc stop\r\n[SCHED] Scheduler stopped\r\nOK: Scheduler stopped\r\n\u001b[1;32mzplc:~$ "
+    },
+    "reset when paused": {
+      "command": "zplc reset",
+      "answer": "zplc reset\r\n[SCHED] Scheduler stopped\r\n[SCHED] Last task unregistered; outputs safe\r\n[HAL] NVS read 'program_v1_active': 16 bytes\r\n[HAL] NVS read 'program_v1_slot_a_meta': 32 bytes\r\n[HAL] NVS read 'program_v1_slot_a_payload': 78 bytes\r\n[SCHED] Loading 1 tasks (code size: 6 bytes)\r\n[SCHED] Task 0 loaded: entry=0, interval=10000 us, priority=1\r\n[HAL] NVS read 'retain_a0': 1024 bytes\r\n[HAL] NVS read 'retain_a0': 1024 bytes\r\n[HAL] NVS read 'retain_a1': 1024 bytes\r\n[HAL] NVS read 'retain_a2': 1024 bytes\r\n[HAL] NVS read 'retain_a3': 1024 bytes\r\n[HAL] NVS read 'retain_a4': 32 bytes\r\n[RETAIN] restore: restored, sequence 1\r\n[SCHED] Scheduler stopped\r\nOK: Scheduler reset\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg info --json when paused": {
+      "command": "zplc dbg info --json",
+      "answer": "zplc dbg info --json\r\n{\"state\":\"paused\",\"uptime_ms\":28600,\"cycles\":4,\"active_tasks\":1,\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0,\"task_id\":0}\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg pause when paused": {
+      "command": "zplc dbg pause",
+      "answer": "zplc dbg pause\r\n\u001b[1;33mWARN: Not running (state=paused)\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "dbg resume when paused": {
+      "command": "zplc dbg resume",
+      "answer": "zplc dbg resume\r\nOK: Scheduler resumed\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg step when paused": {
+      "command": "zplc dbg step",
+      "answer": "zplc dbg step\r\nOK: Scheduler step complete\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg bp add 0x2 when paused": {
+      "command": "zplc dbg bp add 0x2",
+      "answer": "zplc dbg bp add 0x2\r\nOK: Breakpoint added at 0x0002\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg bp list --json when paused": {
+      "command": "zplc dbg bp list --json",
+      "answer": "zplc dbg bp list --json\r\n{\"t\":\"ack\",\"cmd\":\"bp\",\"val\":\"list\",\"bps\":[],\"ok\":true}\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg bp remove 0x2 when paused": {
+      "command": "zplc dbg bp remove 0x2",
+      "answer": "zplc dbg bp remove 0x2\r\n\u001b[1;31mERROR: not found\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "dbg bp clear when paused": {
+      "command": "zplc dbg bp clear",
+      "answer": "zplc dbg bp clear\r\nOK: Breakpoints cleared\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg force set 0x2000 0102 when paused": {
+      "command": "zplc dbg force set 0x2000 0102",
+      "answer": "zplc dbg force set 0x2000 0102\r\nOK: Forced 2 byte(s) at 0x2000\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg force list --json when paused": {
+      "command": "zplc dbg force list --json",
+      "answer": "zplc dbg force list --json\r\n{\"count\":0,\"items\":[]}\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg force clear 0x2000 when paused": {
+      "command": "zplc dbg force clear 0x2000",
+      "answer": "zplc dbg force clear 0x2000\r\n\u001b[1;31mERROR: Force entry not found at 0x2000\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "dbg force clear_all when paused": {
+      "command": "zplc dbg force clear_all",
+      "answer": "zplc dbg force clear_all\r\nOK: Cleared all force entries\r\n\u001b[1;32mzplc:~$ "
+    },
+    "status --json when breakpoint": {
+      "command": "zplc status --json",
+      "answer": "zplc status --json\r\n{\"state\":\"paused\",\"uptime_ms\":33620,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":1,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":1,\"period_min_us\":0,\"period_max_us\":0,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":2,\"sp\":1,\"halted\":false,\"error\":10},\"retain\":{\"reason\":\"restored\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
+    },
+    "status when breakpoint": {
+      "command": "zplc status",
+      "answer": "zplc status\r\nScheduler Status:\r\n  State:      paused\r\n  Uptime:     34040 ms\r\n  Tasks:      1 active\r\n  Tot Cycles: 1\r\n  Tot Ovr:    0\r\n  Deadline:   ok, run 0 of 3, last overrun 0 us\r\n  Fault:      none\r\n  Reset:      power_on\r\n  Retain:     restored (sequence 1, 1 saves, 0 errors)\r\n\u001b[1;32mzplc:~$ "
+    },
+    "start when breakpoint": {
+      "command": "zplc start",
+      "answer": "zplc start\r\n\u001b[1;31mERROR: Scheduler start failed (-1)\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "stop when breakpoint": {
+      "command": "zplc stop",
+      "answer": "zplc stop\r\n[SCHED] Scheduler stopped\r\nOK: Scheduler stopped\r\n\u001b[1;32mzplc:~$ "
+    },
+    "reset when breakpoint": {
+      "command": "zplc reset",
+      "answer": "zplc reset\r\n[SCHED] Scheduler stopped\r\n[SCHED] Last task unregistered; outputs safe\r\n[HAL] NVS read 'program_v1_active': 16 bytes\r\n[HAL] NVS read 'program_v1_slot_a_meta': 32 bytes\r\n[HAL] NVS read 'program_v1_slot_a_payload': 78 bytes\r\n[SCHED] Loading 1 tasks (code size: 6 bytes)\r\n[SCHED] Task 0 loaded: entry=0, interval=10000 us, priority=1\r\n[HAL] NVS read 'retain_a0': 1024 bytes\r\n[HAL] NVS read 'retain_a0': 1024 bytes\r\n[HAL] NVS read 'retain_a1': 1024 bytes\r\n[HAL] NVS read 'retain_a2': 1024 bytes\r\n[HAL] NVS read 'retain_a3': 1024 bytes\r\n[HAL] NVS read 'retain_a4': 32 bytes\r\n[RETAIN] restore: restored, sequence 1\r\n[SCHED] Scheduler stopped\r\nOK: Scheduler reset\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg info --json when breakpoint": {
+      "command": "zplc dbg info --json",
+      "answer": "zplc dbg info --json\r\n{\"state\":\"paused\",\"uptime_ms\":35720,\"cycles\":1,\"active_tasks\":1,\"pc\":2,\"sp\":1,\"halted\":false,\"error\":10,\"task_id\":0}\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg pause when breakpoint": {
+      "command": "zplc dbg pause",
+      "answer": "zplc dbg pause\r\n\u001b[1;33mWARN: Not running (state=paused)\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "dbg resume when breakpoint": {
+      "command": "zplc dbg resume",
+      "answer": "zplc dbg resume\r\nOK: Scheduler resumed\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg step when breakpoint": {
+      "command": "zplc dbg step",
+      "answer": "zplc dbg step\r\nOK: Scheduler step complete\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg bp add 0x2 when breakpoint": {
+      "command": "zplc dbg bp add 0x2",
+      "answer": "zplc dbg bp add 0x2\r\n\u001b[1;31mERROR: already exists\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "dbg bp list --json when breakpoint": {
+      "command": "zplc dbg bp list --json",
+      "answer": "zplc dbg bp list --json\r\n{\"t\":\"ack\",\"cmd\":\"bp\",\"val\":\"list\",\"bps\":[2],\"ok\":true}\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg bp remove 0x2 when breakpoint": {
+      "command": "zplc dbg bp remove 0x2",
+      "answer": "zplc dbg bp remove 0x2\r\nOK: Breakpoint removed at 0x0002\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg bp clear when breakpoint": {
+      "command": "zplc dbg bp clear",
+      "answer": "zplc dbg bp clear\r\nOK: Breakpoints cleared\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg force set 0x2000 0102 when breakpoint": {
+      "command": "zplc dbg force set 0x2000 0102",
+      "answer": "zplc dbg force set 0x2000 0102\r\nOK: Forced 2 byte(s) at 0x2000\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg force list --json when breakpoint": {
+      "command": "zplc dbg force list --json",
+      "answer": "zplc dbg force list --json\r\n{\"count\":0,\"items\":[]}\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg force clear 0x2000 when breakpoint": {
+      "command": "zplc dbg force clear 0x2000",
+      "answer": "zplc dbg force clear 0x2000\r\n\u001b[1;31mERROR: Force entry not found at 0x2000\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "dbg force clear_all when breakpoint": {
+      "command": "zplc dbg force clear_all",
+      "answer": "zplc dbg force clear_all\r\nOK: Cleared all force entries\r\n\u001b[1;32mzplc:~$ "
+    },
+    "status --json when error": {
+      "command": "zplc status --json",
+      "answer": "zplc status --json\r\n{\"state\":\"error\",\"uptime_ms\":41000,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"vm_fault\",\"task_id\":0},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":1,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":1,\"period_min_us\":0,\"period_max_us\":0,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":4,\"sp\":0,\"halted\":true,\"error\":3},\"retain\":{\"reason\":\"restored\",\"sequence\":2,\"saves\":2,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
+    },
+    "status when error": {
+      "command": "zplc status",
+      "answer": "zplc status\r\nScheduler Status:\r\n  State:      error\r\n  Uptime:     41380 ms\r\n  Tasks:      1 active\r\n  Tot Cycles: 1\r\n  Tot Ovr:    0\r\n  Deadline:   ok, run 0 of 3, last overrun 0 us\r\n  Fault:      vm_fault\r\n  Reset:      power_on\r\n  Retain:     restored (sequence 2, 2 saves, 0 errors)\r\n\u001b[1;32mzplc:~$ "
+    },
+    "start when error": {
+      "command": "zplc start",
+      "answer": "zplc start\r\n\u001b[1;31mERROR: Scheduler start failed (-1)\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "stop when error": {
+      "command": "zplc stop",
+      "answer": "zplc stop\r\n[SCHED] Scheduler stopped\r\nOK: Scheduler stopped\r\n\u001b[1;32mzplc:~$ "
+    },
+    "reset when error": {
+      "command": "zplc reset",
+      "answer": "zplc reset\r\n[SCHED] Scheduler stopped\r\n[SCHED] Last task unregistered; outputs safe\r\n[HAL] NVS read 'program_v1_active': 16 bytes\r\n[HAL] NVS read 'program_v1_slot_b_meta': 32 bytes\r\n[HAL] NVS read 'program_v1_slot_b_payload': 78 bytes\r\n[SCHED] Loading 1 tasks (code size: 6 bytes)\r\n[SCHED] Task 0 loaded: entry=0, interval=10000 us, priority=1\r\n[HAL] NVS read 'retain_a0': 1024 bytes\r\n[HAL] NVS read 'retain_b0': 1024 bytes\r\n[HAL] NVS read 'retain_b0': 1024 bytes\r\n[HAL] NVS read 'retain_b1': 1024 bytes\r\n[HAL] NVS read 'retain_b2': 1024 bytes\r\n[HAL] NVS read 'retain_b3': 1024 bytes\r\n[HAL] NVS read 'retain_b4': 32 bytes\r\n[RETAIN] restore: restored, sequence 2\r\n[SCHED] Scheduler stopped\r\nOK: Scheduler reset\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg info --json when error": {
+      "command": "zplc dbg info --json",
+      "answer": "zplc dbg info --json\r\n{\"state\":\"error\",\"uptime_ms\":42900,\"cycles\":1,\"active_tasks\":1,\"pc\":4,\"sp\":0,\"halted\":true,\"error\":3,\"task_id\":0}\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg pause when error": {
+      "command": "zplc dbg pause",
+      "answer": "zplc dbg pause\r\n\u001b[1;33mWARN: Not running (state=error)\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "dbg resume when error": {
+      "command": "zplc dbg resume",
+      "answer": "zplc dbg resume\r\n\u001b[1;33mWARN: Not paused (state=error)\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "dbg step when error": {
+      "command": "zplc dbg step",
+      "answer": "zplc dbg step\r\n\u001b[1;31mERROR: Cannot step (state=error)\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "dbg bp add 0x2 when error": {
+      "command": "zplc dbg bp add 0x2",
+      "answer": "zplc dbg bp add 0x2\r\nOK: Breakpoint added at 0x0002\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg bp list --json when error": {
+      "command": "zplc dbg bp list --json",
+      "answer": "zplc dbg bp list --json\r\n{\"t\":\"ack\",\"cmd\":\"bp\",\"val\":\"list\",\"bps\":[],\"ok\":true}\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg bp remove 0x2 when error": {
+      "command": "zplc dbg bp remove 0x2",
+      "answer": "zplc dbg bp remove 0x2\r\n\u001b[1;31mERROR: not found\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "dbg bp clear when error": {
+      "command": "zplc dbg bp clear",
+      "answer": "zplc dbg bp clear\r\nOK: Breakpoints cleared\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg force set 0x2000 0102 when error": {
+      "command": "zplc dbg force set 0x2000 0102",
+      "answer": "zplc dbg force set 0x2000 0102\r\nOK: Forced 2 byte(s) at 0x2000\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg force list --json when error": {
+      "command": "zplc dbg force list --json",
+      "answer": "zplc dbg force list --json\r\n{\"count\":0,\"items\":[]}\r\n\u001b[1;32mzplc:~$ "
+    },
+    "dbg force clear 0x2000 when error": {
+      "command": "zplc dbg force clear 0x2000",
+      "answer": "zplc dbg force clear 0x2000\r\n\u001b[1;31mERROR: Force entry not found at 0x2000\r\n\u001b[m\u001b[1;32mzplc:~$ "
+    },
+    "dbg force clear_all when error": {
+      "command": "zplc dbg force clear_all",
+      "answer": "zplc dbg force clear_all\r\nOK: Cleared all force entries\r\n\u001b[1;32mzplc:~$ "
+    },
     "status faulted": {
       "command": "zplc status --json",
-      "answer": "zplc status --json\r\n{\"state\":\"error\",\"uptime_ms\":5440,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"vm_fault\",\"task_id\":0},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":1,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":1,\"period_min_us\":0,\"period_max_us\":0,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":4,\"sp\":0,\"halted\":true,\"error\":3},\"retain\":{\"reason\":\"identity_mismatch\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc status --json\r\n{\"state\":\"error\",\"uptime_ms\":47400,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"vm_fault\",\"task_id\":0},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":1,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":1,\"period_min_us\":0,\"period_max_us\":0,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":4,\"sp\":0,\"halted\":true,\"error\":3},\"retain\":{\"reason\":\"restored\",\"sequence\":2,\"saves\":2,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
     },
     "start faulted": {
       "command": "zplc start",

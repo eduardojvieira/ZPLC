@@ -60,6 +60,27 @@ aws_shadow_enabled aws_jobs_enabled aws_fleet_enabled aws_fleet_template_name aw
 nonsense
 """.split()
 
+# What ZPLC types whose answer depends on what the program is doing; each is asked in every state.
+IN_EVERY_STATE = [
+    "zplc status --json",
+    "zplc status",
+    "zplc start",
+    "zplc stop",
+    "zplc reset",
+    "zplc dbg info --json",
+    "zplc dbg pause",
+    "zplc dbg resume",
+    "zplc dbg step",
+    "zplc dbg bp add 0x2",
+    "zplc dbg bp list --json",
+    "zplc dbg bp remove 0x2",
+    "zplc dbg bp clear",
+    "zplc dbg force set 0x2000 0102",
+    "zplc dbg force list --json",
+    "zplc dbg force clear 0x2000",
+    "zplc dbg force clear_all",
+]
+
 
 def artifact(info: dict, code: bytes) -> bytes:
     """A program of one cyclic 10 ms task."""
@@ -95,9 +116,18 @@ class Recorder:
             last = offset + 64 >= len(program)
             self.ask(name and f"{name} {'last ' if last else ''}data", f"zplc sched data {program[offset : offset + 64].hex()}")
 
+    def ask_in(self, state: str, enter: list[str]) -> None:
+        """Every command of IN_EVERY_STATE, each after `enter` has brought the program to `state` again."""
+        for command in IN_EVERY_STATE:
+            for line in enter:
+                self.ask("", line)
+            time.sleep(0.15)
+            self.ask(f"{command.removeprefix('zplc ')} when {state}", command)
+
     def run(self) -> None:
         self.sim.start()
         ask = self.ask
+        self.ask_in("blank", ["zplc dbg force clear_all"])
         ask("status blank", "zplc status --json")
         info = json.loads(re.search(r"\{.*\}", ask("sys info", "zplc sys info --json"), re.S).group(0))
         ask("sys io", "zplc sys io --json")
@@ -110,6 +140,8 @@ class Recorder:
         ask("start refused", "zplc start")
         ask("wifi connect", "zplc wifi connect")
         for setting in SETTINGS:
+            ask(f"config set {setting} (no number)", f"zplc config set {setting} x")
+            ask(f"config set {setting} (too large)", f"zplc config set {setting} 4294967296")
             ask(f"config set {setting}", f"zplc config set {setting} {2 if setting == 'mqtt_security' else 1}")
         ask("config set refused", "zplc config set mqtt_security 1")  # a broker whose certificate nobody checks
         ask("config save", "zplc config save")
@@ -159,8 +191,17 @@ class Recorder:
         ask("status stopped", "zplc status --json")
         ask("pause refused", "zplc dbg pause")
         ask("reset", "zplc reset")
+        idle = ["zplc stop", "zplc dbg bp clear", "zplc dbg force clear_all", "zplc reset"]
+        self.ask_in("idle", idle)
+        self.ask_in("running", [*idle, "zplc start"])
+        self.ask_in("paused", [*idle, "zplc start", "zplc dbg pause"])
+        self.ask_in("breakpoint", [*idle, "zplc dbg bp add 0x2", "zplc start"])
+        for line in idle:
+            ask("", line)
 
         self.upload(artifact(info, bytes([PUSH8, 1, PUSH8, 0, DIV, HALT])))
+        self.ask_in("error", [*idle, "zplc start"])
+        ask("", "zplc reset")
         ask("", "zplc start")
         time.sleep(0.2)
         ask("status faulted", "zplc status --json")

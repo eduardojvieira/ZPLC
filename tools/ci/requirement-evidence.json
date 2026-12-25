@@ -1917,6 +1917,7 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/link/deviceLink.native.test.ts","test":"a hello and an identity recognise the device (COM-019, COM-029)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/link/deviceLink.native.test.ts","test":"the device link over the serial rules, the native runtime on a pipe (COM-019, COM-020, COM-023, COM-024, COM-025, COM-028)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/link/linkParts.test.ts","test":"the frames of the shell lines (COM-019)"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/test/boardDouble.native.test.ts","test":"COM-019 the double of a board answers on the device link what the firmware answered, and tells the same events"},
     {"kind":"unit","ref":"tools/contract/protocol.test.ts","test":"parseFrame names why a buffer is not a frame (COM-019)"},
     {"kind":"unit","ref":"tools/contract/protocol.test.ts","test":"the frames the generator wrote, in TypeScript (COM-019)"},
     {"kind":"unit","ref":"tools/contract/protocol.test.ts","test":"the streams the generator wrote, whole and byte by byte (COM-019)"},

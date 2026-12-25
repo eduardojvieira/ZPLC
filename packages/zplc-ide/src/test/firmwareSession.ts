@@ -7,7 +7,7 @@
  * the image, neither run it nor count a skip as a pass (VF-023): without the image it fails. It is not evidence of a physical board.
  */
 import { afterEach, describe, expect, it } from 'bun:test';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { compileMultiTaskProject } from '../compiler';
@@ -15,6 +15,7 @@ import type { WatchVariable } from '../runtime/debugAdapter';
 import { FramedSerialAdapter } from '../runtime/framedSerialAdapter';
 import { SerialAdapter } from '../runtime/serialAdapter';
 import { plugIn, startFirmwareBoard, type FirmwareBoard } from './firmwareBoard';
+import { askLinkQuestions, linkPrograms, type LinkPrograms } from './linkQuestions';
 
 const image = process.env.ZPLC_FIRMWARE_SIM ?? '';
 const SOURCE = `PROGRAM Main
@@ -70,7 +71,23 @@ async function until(what: string, holds: () => Promise<boolean> | boolean): Pro
   }
 }
 
+const LINK_ANSWERS = join(import.meta.dir, 'fixtures/firmwareLinkAnswers.json');
+
 describe('a session with the real firmware on native_sim, not a physical board', () => {
+  it('COM-019 its answers on the device link are the recorded ones, which the double of a board gives too', async () => {
+    folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
+    board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
+    if (process.env.ZPLC_RECORD === '1') {
+      const note = 'What firmware/app on native_sim (Pico channel map) answers to linkQuestions.ts, not a physical board.';
+      const programs = linkPrograms();
+      const answers = await askLinkQuestions(board.port, programs);
+      writeFileSync(LINK_ANSWERS, `${JSON.stringify({ note, programs, answers }, null, 2)}\n`);
+      return;
+    }
+    const recorded = JSON.parse(readFileSync(LINK_ANSWERS, 'utf8')) as { programs: LinkPrograms; answers: Record<string, string> };
+    expect(await askLinkQuestions(board.port, recorded.programs)).toEqual(recorded.answers);
+  });
+
   for (const [link, Adapter] of Object.entries(LINKS)) {
     it(`${link}: connect, deploy, run, watch, force, breakpoint, step, fault, reset, reconnect, power cycle`, async () => {
       expect(image, 'ZPLC_FIRMWARE_SIM must name the image of `tools/firmware-test/run.sh app-native`').not.toBe('');
