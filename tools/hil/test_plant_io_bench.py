@@ -137,7 +137,7 @@ class FakeBoard(ShellDevice):
     def name_of(data):
         frame = re.search(rb"zplc link ([0-9a-f]+)", data)
         if not frame:
-            return data.decode().strip()
+            return data.decode().strip().lstrip("\x15")
         decoder = proto.Decoder(DEF, 512)
         decoder.push(bytes.fromhex(frame.group(1).decode()))
         return {v: k for k, v in MSG.items()}[decoder.frames[0]["message"]]

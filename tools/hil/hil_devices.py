@@ -60,9 +60,12 @@ class SerialTransport:
 
 
 class ShellDevice:
-    """The shared part of a fake: a line-oriented shell that echoes, answers and prints a prompt."""
+    """The shared part of a fake: a shell that echoes each character as it comes, before Enter, answers and prints a prompt.
+
+    As in the firmware, Ctrl+U clears the line, a line with an open quote is refused, and `shell echo off` ends the echo."""
 
     kind = "fake"
+    echo = True
 
     def __init__(self) -> None:
         self._rx = bytearray()
@@ -75,16 +78,25 @@ class ShellDevice:
         return len(self._rx)
 
     def write(self, data: bytes) -> int:
+        typed = bytearray()
         for byte in data:
             if byte == 10 and self._previous == 13:
                 pass  # the LF of a CR LF ends nothing: the shell took the CR as Enter
             elif byte in (10, 13):
                 text = self._line.decode("utf-8", "replace").strip()
                 self._line.clear()
+                self._echo(bytes(typed) + b"\r\n")
+                typed.clear()
                 self._answer(text)  # an empty line is answered with a prompt, as the shell does
+            elif byte == 0x15:
+                self._line.clear()
+                typed.clear()
             else:
                 self._line.append(byte)
+                typed.append(byte)
             self._previous = byte
+        if typed:
+            self._echo(bytes(typed))
         return len(data)
 
     def read(self, size: int = 1) -> bytes:
@@ -106,9 +118,20 @@ class ShellDevice:
         pass
 
     # shell -------------------------------------------------------------------------------------------
+    def _echo(self, typed: bytes) -> None:
+        if self.echo:
+            self._rx += typed
+
+    def _reply(self, line: str) -> str:
+        if line.count('"') % 2:
+            return 'not terminated: "\r\n'
+        if line in ("shell echo on", "shell echo off"):
+            self.echo = line.endswith("on")
+            return ""
+        return self.handle(line) if line else ""
+
     def _answer(self, line: str) -> None:
-        reply = self.handle(line) if line else ""
-        self._rx += f"{line}\r\n{reply}{PROMPT}".encode()
+        self._rx += f"{self._reply(line)}{PROMPT}".encode()
 
     def handle(self, line: str) -> str:  # pragma: no cover - overridden
         raise NotImplementedError

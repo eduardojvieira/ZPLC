@@ -18,6 +18,7 @@ from unittest import mock
 
 os.environ["ZPLC_HIL_FORBID_SERIAL"] = "1"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import checked_line  # noqa: E402
 import zplc_tester  # noqa: E402
 from hil_devices import ShellDevice  # noqa: E402
 from language_tester import LanguageTester  # noqa: E402
@@ -61,10 +62,12 @@ class ChattyBoard(ShellDevice):
             return json.dumps({"state": "running", "uptime_ms": 1234}) + "\r\n"
         return ""
 
+    def _echo(self, typed):
+        self.chunks += [piece for piece in (self.late.encode(), typed) if piece]
+        self.late = ""
+
     def _answer(self, line):
-        reply = self.handle(line) if line else ""
-        during = f"{NVS}\r\n{PROMPT} {line}\r\n"
-        pieces = [self.late, f"{line}\r\n", during, f"{reply}{PROMPT} "]
+        pieces = [f"{NVS}\r\n{PROMPT} {line}\r\n", f"{self._reply(line)}{PROMPT} "]
         self.chunks += [piece.encode() for piece in pieces if piece]
         self.late = f"\r\n{DROPPED}\r\n{PROMPT} "  # printed after this prompt: it arrives with the next command
 
@@ -212,7 +215,7 @@ class RunningBoard(ShellDevice):
         if not self.plugged:
             raise OSError("the port is gone")
         count = super().write(data)
-        if self.at and data.decode().startswith(self.at):
+        if self.at and data.decode().lstrip("\x15").startswith(self.at):
             self.at = None
             if self.what == "ctrl-c":
                 raise KeyboardInterrupt
@@ -332,6 +335,118 @@ class ModbusScript(unittest.TestCase):
                     with self.assertRaises(error):
                         script.main()
                 self.assertFalse(board.running)
+
+
+class Wire(ShellDevice):
+    """Keeps every line that ran. `damage` changes what arrives of the nth writes (all of them from 0) that hold a text."""
+
+    def __init__(self, good="", bad="", times=1):
+        super().__init__()
+        self.good, self.bad, self.times, self.ran = good.encode(), bad.encode(), times, []
+
+    def write(self, data):
+        if self.good and self.good in data and self.times:
+            self.times -= 1
+            return super().write(data.replace(self.good, self.bad))
+        return super().write(data)
+
+    def handle(self, line):
+        self.ran.append(line)
+        return f"OK: {line}\r\n"
+
+
+class CheckedLines(unittest.TestCase):
+    """A lost or changed digit of a force, a write or an address is another command, and the shell answers OK to it too."""
+
+    CASES = [
+        ("zplc dbg force set 0x1000 01", "0x1000", "0x100"), ("zplc dbg force set 0x1000 01", "0x1000", "0x1001"), ("zplc dbg force set 0x1000 01", " 01", " 81"),
+        ("zplc dbg poke 0x28 12", " 12", " 1"), ("zplc dbg force clear 0x1000", "0x1000", "0x100"), ("zplc config set modbus_id 12", " 12", " 1"),
+        ("zplc config set wifi_ssid plant", "plant", "plan"), ("zplc dbg peek 0x1000 4", "0x1000", "0x100"), ("zplc load 136", "136", "13"),
+    ]
+
+    def setUp(self):
+        patch = mock.patch.multiple(checked_line, ECHO_S=0.02, SYNC_S=0.02)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_a_line_that_arrives_damaged_once_runs_whole_and_once(self):
+        for command, good, bad in self.CASES:
+            with self.subTest(command=command, arrives=bad):
+                wire = Wire(good, bad)
+                self.assertIn(f"OK: {command}", ZPLCTester(transport=wire).send(command))
+                self.assertEqual(wire.ran, [command])
+
+    def test_a_line_that_always_arrives_damaged_never_runs(self):
+        for command, good, bad in self.CASES:
+            with self.subTest(command=command, arrives=bad):
+                wire = Wire(good, bad, times=-1)
+                tester = ZPLCTester(transport=wire)
+                if "peek" in command:
+                    self.assertEqual(tester.send(command), "", "a read that could not be asked has no answer")
+                else:
+                    with self.assertRaises(checked_line.LineError) as raised:
+                        tester.send(command)
+                    self.assertIn("nothing was run", str(raised.exception))
+                self.assertEqual(wire.ran, [])
+                wire.good = b""
+                tester.send("zplc stop")
+                self.assertEqual(wire.ran, ["zplc stop"], "and what is left on the line does not wait for the next Enter")
+
+    def test_a_damaged_character_that_is_an_enter_is_told_and_not_sent_again(self):
+        wire = Wire(" 0x1000 01", " 0x10\r00 01")
+        with self.assertRaises(checked_line.LineError) as raised:
+            ZPLCTester(transport=wire).send("zplc dbg force set 0x1000 01")
+        self.assertIn("a part of it ran", str(raised.exception))
+        self.assertEqual(wire.ran, ["zplc dbg force set 0x10"])
+
+    def test_a_board_whose_echo_is_off_gets_it_back(self):
+        wire = Wire()
+        tester = ZPLCTester(transport=wire)
+        wire.echo = False
+        tester.send("zplc dbg poke 0x28 12")
+        self.assertEqual((wire.ran, wire.echo), (["zplc dbg poke 0x28 12"], True))
+
+    def test_a_board_that_never_echoes_is_told(self):
+        wire = Wire("shell echo on", "shell echo no", times=-1)
+        wire.echo = False
+        with self.assertRaises(checked_line.LineError) as raised:
+            ZPLCTester(transport=wire).send("zplc dbg poke 0x28 12")
+        self.assertIn("echo", str(raised.exception))
+        self.assertNotIn("zplc dbg poke 0x28 12", wire.ran)
+
+    def test_ctrl_c_while_a_line_is_typed_leaves_nothing_on_the_line(self):
+        wire = Wire()
+        plain = wire._echo
+
+        def interrupted(typed):
+            wire._echo = plain
+            raise KeyboardInterrupt
+
+        wire._echo = interrupted
+        with self.assertRaises(KeyboardInterrupt):
+            ZPLCTester(transport=wire).send("zplc dbg poke 0x28 12")
+        wire.write(b"\r\n")
+        self.assertEqual(wire.ran, [])
+
+    def test_a_stop_goes_out_without_waiting_for_an_echo(self):
+        wire = Wire()
+        wire.echo = False
+        ZPLCTester(transport=wire).ser.write(b"zplc dbg poke 0x28 1")
+        with mock.patch.object(checked_line, "type_line", side_effect=AssertionError("not for a stop")):
+            checked_line.send_line(wire, "zplc stop")
+        self.assertEqual(wire.ran, ["zplc stop"])
+
+    def test_the_scripts_with_a_port_of_their_own_use_the_same_rule(self):
+        import test_comm_security as security  # noqa: PLC0415
+        import test_modbus_tcp as modbus  # noqa: PLC0415
+
+        with mock.patch.object(modbus.time, "sleep"):
+            for name, use in (("poke_u16", lambda w: modbus.poke_u16(w, 0x28, 0x0C)), ("modbus send_cmd", lambda w: modbus.send_cmd(w, "zplc dbg poke 0x28 12")),
+                              ("security send_cmd", lambda w: security.send_cmd(w, "zplc dbg poke 0x28 12"))):
+                with self.subTest(use=name):
+                    wire = Wire("0x28 12", "0x2 12")
+                    use(wire)
+                    self.assertEqual([line for line in wire.ran if "0x28" in line or "0x2 " in line], ["zplc dbg poke 0x28 12"])
 
 
 class EvidenceHint(unittest.TestCase):

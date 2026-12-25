@@ -202,7 +202,7 @@ class LeftStoppedTests(QuietCase):
 
         def write(self, data):
             count = super().write(data)
-            if self.ends and data.startswith(b"zplc dbg force set"):
+            if self.ends and b"zplc dbg force set" in data:
                 raise self.ends
             return count
 
