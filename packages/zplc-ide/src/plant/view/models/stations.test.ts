@@ -886,7 +886,7 @@ describe('PL-10 the layer palletizer is a machine', () => {
     expect(jaw(all[0]!) - jaw(all[4]!)).toBeGreaterThan(0.15);
   });
 
-  it('PL-23 the front switch of the pusher is lit when the program reads squared, and the rear one only at rest, at every step', async () => {
+  it('PL-23 the front switch of the pusher is lit when the program reads squared, and the rear one only at rest', async () => {
     const scene = palletizing as unknown as PlantSceneFile;
     const core = await createPlantCore(scene);
     try {

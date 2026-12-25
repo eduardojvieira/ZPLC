@@ -573,8 +573,8 @@ describe('display preferences reach the renderer', () => {
     expect([ground!.position.z <= -0.02, ground!.position.z >= -0.05]).toEqual([true, true]);
   });
 
-  // Nothing of a shipped plant is under its floor. When the floor was in the depth buffer, what lies a hair over it was lost in it from across the
-  // cell: the painted line and the shade of the machines in 6 of the 21 first views, and the pool of a tank from 9 m.
+  // Nothing of a shipped plant is under its floor. When the floor was in the depth buffer, what lies a hair over it was lost in it from
+  // across the cell: the painted line and the shade of the machines in 6 of the 21 first views, and the pool of a tank from 9 m.
   it('PL-02 the floor is drawn before everything else and hides nothing, so what lies on it is not lost in it', () => {
     const { r, scenes } = build();
     r.setSnapshot(snapshot);
