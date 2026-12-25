@@ -7,6 +7,7 @@ in the scan arrives as EVT_PLANT_EXIT, and `late` counts scans that found no new
 tools/contract/plant_vectors.json. A fake that claims to be a serial port here is a stand-in for the logic; no evidence
 file made on it means anything about a board.
 """
+import hashlib
 import io
 import json
 import os
@@ -24,12 +25,28 @@ os.environ["ZPLC_HIL_FORBID_SERIAL"] = "1"  # a tripwire: nothing in this test r
 import plant_io_bench as bench  # noqa: E402
 import validate_plant_io_evidence as validator  # noqa: E402
 from hil_devices import ShellDevice  # noqa: E402
+import inspect_zplc  # noqa: E402
+import zplc_contract as contract  # noqa: E402
 from zplc_tester import ZPLCTester  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 VECTORS = {v["name"]: v for v in json.loads((HERE.parents[0] / "contract" / "plant_vectors.json").read_text())["vectors"]}
 proto, DEF, MSG, ERR = bench.proto, bench.DEFINITION, bench.MSG, {v: k for k, v in bench.ERR.items()}
-PROGRAM = b"echo-program-bytes"
+
+
+def container(code: bytes, identity_first=True) -> bytes:
+    """A .zplc file with one CODE segment and its identity: first as the compiler of 2.1 writes it, last as the one of 2.0.x."""
+    build = ("BUILD", struct.pack("<I", zlib.crc32(code) or 1))
+    segments = [build, ("CODE", code)] if identity_first else [("CODE", code), build]
+    table = b"".join(struct.pack(contract.SEGMENT_ENTRY_STRUCT, contract.SEGMENT_TYPE[name], 0, len(body)) for name, body in segments)
+    rest = table + b"".join(body for _, body in segments)
+    fields = (len(code), 4, 0, 2, contract.ZPLC_DRAFT_COUNTER)
+    header = lambda crc: struct.pack(contract.HEADER_STRUCT, contract.ZPLC_MAGIC, 1, 0, 0, crc, *fields)  # noqa: E731
+    sealed = header(0)[: contract.CRC_OFFSET] + header(0)[contract.CRC_OFFSET + contract.CRC_SIZE :] + rest
+    return header(zlib.crc32(sealed)) + rest
+
+
+PROGRAM = container(b"echo-program-bytes")
 
 
 class FakeBoard(ShellDevice):
@@ -39,6 +56,7 @@ class FakeBoard(ShellDevice):
 
     def __init__(self, program=PROGRAM, enter_status=0, exit_after=None, stale_session=False, powered_by_usb=False):
         super().__init__()
+        self.size, self.asked = len(program), []
         self.crc, self.enter_status, self.exit_after, self.stale = zlib.crc32(program) & 0xFFFFFFFF, enter_status, exit_after, stale_session
         self.running, self.active, self.mirror, self.frames, self.applied, self.image = True, False, 0, 0, 0, b"\x00\x00"
         self.plugged, self.pull_in, self.event_sequence = True, None, 0
@@ -90,6 +108,7 @@ class FakeBoard(ShellDevice):
     def link(self, frame):
         name = {v: k for k, v in MSG.items()}[frame["message"]]
         payload = frame["payload"]
+        self.asked.append(name)
         if name == "HELLO":
             return [self.reply(frame, 0, struct.pack("<BBHIBBHB", 1, 1, 512, 1 << 12, 0, 0, 30, 0))]
         if name == "SESSION_OPEN":
@@ -97,7 +116,7 @@ class FakeBoard(ShellDevice):
         if name == "EVENTS_SET":
             return [self.reply(frame, 0)]
         if name == "PROGRAM_INFO":
-            return [self.reply(frame, 0, struct.pack("<BIII", 1, len(PROGRAM), self.crc, 1))]
+            return [self.reply(frame, 0, struct.pack("<BIII", 1, self.size, self.crc, 1))]
         if name == "RUN":
             self.running = True
             return [self.reply(frame, 0, b"\x01")]
@@ -130,13 +149,15 @@ class FakeBoard(ShellDevice):
 class Person:
     """A person at the keyboard: types the board id, confirms (or not), pulls and replugs the cable."""
 
-    def __init__(self, board, device, says=("yes", "yes", "yes", "yes")):
-        self.board, self.device, self.says, self.prompts = board, device, list(says), []
+    def __init__(self, board, device, says=("yes", "yes", "yes", "yes"), deployed="yes"):
+        self.board, self.device, self.says, self.prompts, self.deployed = board, device, list(says), [], deployed
 
     def __call__(self, prompt):
         self.prompts.append(prompt)
         if "board id" in prompt:
             return self.board
+        if "Did you deploy" in prompt:
+            return self.deployed
         if "Plug the cable" in prompt:
             self.device.plug()
             return ""
@@ -243,7 +264,7 @@ class RunTests(BenchCase):
         self.assertEqual([s["step"] for s in evidence["physical"]], ["mirror-off", "mirror-on", "link-loss"])
         self.assertEqual(evidence["physical"][2]["device_check"]["state"], "idle")
         self.assertEqual(evidence["physical"][2]["device_check"]["output_image_hex"], "0000")
-        self.assertEqual(len(person.prompts), 6)  # the board id, then the four confirmations and the replug
+        self.assertEqual(len(person.prompts), 7)  # the board id, the deploy, then the four confirmations and the replug
         self.assertTrue(evidence["firmware"]["version_output"] and evidence["repository"]["commit"])
         self.assertEqual(sorted(evidence), sorted({"schema", "level", "board", "transport", "date", "repository", "tools", "run", "device", "firmware",
                                                     "program", "measurements", "limits", "events", "physical"}))
@@ -320,10 +341,66 @@ class RunTests(BenchCase):
         self.assertEqual(self.evidence()["measurements"]["timeouts"], 1)
 
     def test_a_program_other_than_the_one_given_stops_the_run(self):
-        self.program.write_bytes(b"another program")
-        code, _, _ = self.run_bench()
-        self.assertEqual(code, 1)
-        self.assertIn("different program", self.evidence()["run"]["stopped_by"])
+        for name, other in (("size", container(b"another program")), ("CRC-32", container(b"Echo-program-bytes"))):
+            with self.subTest(differs=name):
+                self.out.unlink(missing_ok=True)
+                device = FakeBoard(program=other)
+                device.running = False
+                code, _, _ = self.run_bench(device)
+                self.assertEqual(code, 1)
+                self.assertIn("different program", self.evidence()["run"]["stopped_by"])
+                self.assert_nothing_ran(device)
+
+    def assert_nothing_ran(self, device):
+        self.assertFalse({"RUN", "PLANT_ENTER"} & set(device.asked), device.asked)
+
+    def test_a_file_that_does_not_start_with_its_identity_proves_nothing_and_opens_no_port(self):
+        old, other = container(b"echo-program-bytes", False), container(b"Echo-program-bytes", False)
+        self.assertEqual((len(old), zlib.crc32(old)), (len(other), zlib.crc32(other)), "the defect: two programs, one size and one CRC-32")
+        for data, words in ((old, "does not start with its identity"), (b"not a program", "is not a .zplc file"), (PROGRAM[:44], "is not a .zplc file")):
+            with self.subTest(words=words):
+                self.program.write_bytes(data)
+                with redirect_stderr(io.StringIO()) as errors:
+                    code, opened, person = self.run_bench()
+                self.assertEqual((code, opened, person.prompts, self.out.exists()), (2, [], [], False))
+                self.assertIn(words, errors.getvalue())
+                self.assertIn("compile", errors.getvalue())
+
+    def test_run_is_sent_only_after_the_person_says_that_this_file_was_deployed_in_this_session(self):
+        for running in (False, True):
+            for answer in ("no", "", "y"):
+                with self.subTest(running=running, answer=answer):
+                    self.out.unlink(missing_ok=True)
+                    device = FakeBoard()
+                    device.running = running
+                    code, _, _ = self.run_bench(device, Person("esp32s3_devkitc", device, deployed=answer))
+                    self.assertEqual(code, 1)
+                    self.assert_nothing_ran(device)
+                    self.assertIn("deploy it again", self.evidence()["run"]["stopped_by"])
+        self.out.unlink()
+        device = FakeBoard()
+        device.running = False
+        code, _, person = self.run_bench(device)
+        self.assertEqual((code, device.asked.count("RUN")), (0, 1))
+        self.assertIn(hashlib.sha256(PROGRAM).hexdigest(), next(p for p in person.prompts if "Did you deploy" in p))
+
+    def test_the_evidence_names_the_file_by_its_sha256_and_its_identity(self):
+        self.run_bench()
+        evidence = self.evidence()
+        self.assertEqual(evidence["program"], {"size": len(PROGRAM), "crc32": f"{zlib.crc32(PROGRAM):08x}", "sha256": hashlib.sha256(PROGRAM).hexdigest(),
+                                               "build_id": f"{zlib.crc32(b'echo-program-bytes'):08x}"})
+        for key in ("sha256", "build_id"):
+            broken = json.loads(json.dumps(evidence))
+            del broken["program"][key]
+            self.assertTrue(any("SHA-256" in problem for problem in validator.problems_of(broken, "hil")), key)
+
+    def test_inspect_says_the_identity_and_what_the_crc_proves(self):
+        for first, words in ((True, "first in the file"), (False, "NOT first in the file")):
+            data = container(b"echo-program-bytes", first)
+            with redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(inspect_zplc.inspect(data), 0)
+            for text in (hashlib.sha256(data).hexdigest(), f"{zlib.crc32(b'echo-program-bytes'):08x}, {words}", f"{zlib.crc32(data):08x}"):
+                self.assertIn(text, out.getvalue())
 
     def test_late_is_information_not_an_error(self):
         code, _, _ = self.run_bench()
