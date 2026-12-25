@@ -53,7 +53,7 @@ export const PARTS: readonly PartDefinition[] = [
 ];
 
 const FAMILY: Record<PartDefinition['family'], L10n> = {
-  items: { en: 'Items', es: 'Elementos' },
+  items: { en: 'Items', es: 'Piezas' },
   sources: { en: 'Sources', es: 'Fuentes' },
   conveyors: { en: 'Conveyors', es: 'Transportadores' },
   flow: { en: 'Flow', es: 'Flujo' },
@@ -89,16 +89,17 @@ const INTRO: L10n = {
     'Every part of the plant catalogue, by family. Choose a part to read its settings, signals and fault actions on the page of its ' +
     'family.',
   es:
-    'Cada pieza del catálogo de la planta, por familia. Elija una pieza para leer sus ajustes, señales y acciones de falla en la página ' +
+    'Cada componente del catálogo de la planta, por familia. Elija un componente para leer sus ajustes, señales y acciones de falla en ' +
+    'la página ' +
     'de su familia.',
 };
 const NAMING: L10n = {
   en: 'A signal name on a plant is the name given to the part, a dot and the signal listed here.',
-  es: 'El nombre de una señal en una planta es el nombre dado a la pieza, un punto y la señal que figura aquí.',
+  es: 'El nombre de una señal en una planta es el nombre dado al componente, un punto y la señal que figura aquí.',
 };
 const INDEX_HEAD = {
   en: ['Part', 'Identifier', 'In short'],
-  es: ['Pieza', 'Identificador', 'En pocas palabras'],
+  es: ['Componente', 'Identificador', 'En pocas palabras'],
 } as const;
 
 /** The words of the application for the direction of a signal (`plantEditor.dirCommand`), and of the kinds of a setting. */
@@ -116,14 +117,14 @@ const KIND: Record<ConfigField['kind'], L10n> = {
  * leaves this list when its definition says it in the first sentence, which the editor of scenes shows too.
  */
 const IN_SHORT: Record<string, L10n> = {
-  belt: { en: 'Carries items along a straight line.', es: 'Lleva los elementos en línea recta.' },
+  belt: { en: 'Carries items along a straight line.', es: 'Lleva las piezas en línea recta.' },
   roller: {
     en: 'Carries items along a straight line, as a belt does; the rollers are only drawn.',
-    es: 'Lleva los elementos en línea recta, como una cinta; los rodillos solo se dibujan.',
+    es: 'Lleva las piezas en línea recta, como una cinta; los rodillos solo se dibujan.',
   },
   'light-array': {
     en: 'Measures the height of the items that cross its row of beams.',
-    es: 'Mide la altura de los elementos que cruzan su fila de haces.',
+    es: 'Mide la altura de las piezas que cruzan su fila de haces.',
   },
   'diverter-arm': {
     en: 'A hinged plate that turns the boxes of a belt to the right.',
@@ -131,31 +132,31 @@ const IN_SHORT: Record<string, L10n> = {
   },
   'chain-transfer': {
     en: 'Carries items along a belt line and, raised, moves them to either side.',
-    es: 'Lleva los elementos por una línea de cintas y, subida, los mueve hacia cualquiera de los lados.',
+    es: 'Lleva las piezas por una línea de cintas y, subida, las mueve hacia cualquiera de los lados.',
   },
   turntable: {
     en: 'Turns an item to the left, the centre or the right and sends it on.',
-    es: 'Gira un elemento a la izquierda, al centro o a la derecha y lo envía.',
+    es: 'Gira una pieza a la izquierda, al centro o a la derecha y la envía.',
   },
   'stop-blade': {
     en: 'Rises across a belt to hold the items that arrive.',
-    es: 'Sube a través de una cinta para retener los elementos que llegan.',
+    es: 'Sube a través de una cinta para retener las piezas que llegan.',
   },
   'limit-switch': {
     en: 'Tells that an item is at its lever, without stopping it.',
-    es: 'Indica que hay un elemento en su palanca, sin detenerlo.',
+    es: 'Indica que hay una pieza en su palanca, sin detenerla.',
   },
   emitter: {
     en: 'Emits one item on each rising edge of its signal, and also by itself when you set an interval.',
-    es: 'Emite un elemento en cada flanco ascendente de su señal, y también por sí solo cuando usted fija un intervalo.',
+    es: 'Emite una pieza en cada flanco ascendente de su señal, y también por sí solo cuando usted fija un intervalo.',
   },
   remover: {
     en: 'Removes every item whose centre enters its volume and counts it as delivered.',
-    es: 'Retira cada elemento cuyo centro entra en su volumen y lo cuenta como entregado.',
+    es: 'Retira cada pieza cuyo centro entra en su volumen y la cuenta como entregada.',
   },
   pusher: {
     en: 'A plate that pushes items sideways.',
-    es: 'Una placa que empuja los elementos hacia un lado.',
+    es: 'Una placa que empuja las piezas hacia un lado.',
   },
   aligner: {
     en: 'Two guides at the sides of a belt that close to square a box to the belt.',
@@ -163,35 +164,35 @@ const IN_SHORT: Record<string, L10n> = {
   },
   chute: {
     en: 'A fixed, tilted plate that items slide down.',
-    es: 'Una placa fija e inclinada por la que bajan los elementos.',
+    es: 'Una placa fija e inclinada por la que bajan las piezas.',
   },
   'sensor-diffuse': {
     en: 'Detects any item that enters its beam.',
-    es: 'Detecta cualquier elemento que entre en su haz.',
+    es: 'Detecta cualquier pieza que entre en su haz.',
   },
   'sensor-retro': {
     en: 'A beam to a reflector; it detects an item that cuts the beam.',
-    es: 'Un haz hasta un reflector; detecta un elemento que corte el haz.',
+    es: 'Un haz hasta un reflector; detecta una pieza que corte el haz.',
   },
   'sensor-inductive': {
     en: 'Detects only metal items; plastic items, boxes and pallets pass unseen.',
-    es: 'Detecta solo elementos metálicos; los de plástico, las cajas y las tarimas pasan sin ser vistos.',
+    es: 'Detecta solo piezas metálicas; las de plástico, las cajas y las tarimas pasan sin ser vistas.',
   },
   'sensor-capacitive': {
     en: 'Detects any item or pallet, metal or not.',
-    es: 'Detecta cualquier elemento o tarima, sea de metal o no.',
+    es: 'Detecta cualquier pieza o tarima, sea de metal o no.',
   },
   'sensor-colour': {
     en: 'Detects any item in its beam, and tells whether it has the colour you chose, red or blue.',
-    es: 'Detecta cualquier elemento en su haz, e indica si tiene el color que usted eligió, rojo o azul.',
+    es: 'Detecta cualquier pieza en su haz, e indica si tiene el color que usted eligió, rojo o azul.',
   },
   scale: {
     en: 'Adds the masses of the items and pallets whose centre is inside its weighing volume.',
-    es: 'Suma las masas de los elementos y las tarimas cuyo centro está dentro de su volumen de pesaje.',
+    es: 'Suma las masas de las piezas y las tarimas cuyo centro está dentro de su volumen de pesaje.',
   },
   'vision-sensor': {
     en: 'Reads the code of the item in view, not an image.',
-    es: 'Lee el código del elemento a la vista, no una imagen.',
+    es: 'Lee el código de la pieza a la vista, no una imagen.',
   },
 };
 
@@ -302,11 +303,11 @@ function indexBody(parts: readonly PartDefinition[], lang: Lang): string {
 export const pagesFor = (parts: readonly PartDefinition[]): ReferencePage[] => [
   {
     path: 'plant/parts.md',
-    title: { en: 'Plant parts reference', es: 'Referencia de piezas de la planta' },
-    label: { en: 'Every part', es: 'Todas las piezas' },
+    title: { en: 'Plant parts reference', es: 'Referencia de componentes de la planta' },
+    label: { en: 'Every part', es: 'Todos los componentes' },
     description: {
       en: 'Every part of the plant catalogue, by family, with a link to its settings, signals and fault actions.',
-      es: 'Cada pieza del catálogo de la planta, por familia, con un enlace a sus ajustes, señales y acciones de falla.',
+      es: 'Cada componente del catálogo de la planta, por familia, con un enlace a sus ajustes, señales y acciones de falla.',
     },
     body: (lang) => indexBody(parts, lang),
   },
@@ -314,11 +315,11 @@ export const pagesFor = (parts: readonly PartDefinition[]): ReferencePage[] => [
     const names = (lang: Lang) => new Intl.ListFormat(lang).format(own.map((part) => part.names[lang].toLowerCase()));
     return {
       path: `plant/parts/${family}.md`,
-      title: { en: `Plant parts: ${FAMILY[family].en.toLowerCase()}`, es: `Piezas de la planta: ${FAMILY[family].es.toLowerCase()}` },
+      title: { en: `Plant parts: ${FAMILY[family].en.toLowerCase()}`, es: `Componentes de la planta: ${FAMILY[family].es.toLowerCase()}` },
       label: FAMILY[family],
       description: {
         en: `The settings, signals and fault actions of each part of this family: ${names('en')}.`,
-        es: `Los ajustes, las señales y las acciones de falla de cada pieza de esta familia: ${names('es')}.`,
+        es: `Los ajustes, las señales y las acciones de falla de cada componente de esta familia: ${names('es')}.`,
       },
       body: (lang) => [NAMING[lang], ...own.map((part) => partSection(part, lang))].join('\n\n'),
     };

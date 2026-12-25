@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import type { PlantSignalDef } from '../contracts';
 import type { IoMap } from '../../runtime/ioMap';
 import {
@@ -62,15 +63,15 @@ export function createMapEditor(signals: readonly PlantSignalDef[], sceneName: s
   return {
     map,
     bind(signal, point, range, type) {
-      if (!def(signal)) return at(signal, `${signal} is not a signal of this scene`);
-      if (!POINT.test(point)) return at(signal, `${signal}: the point must be "Program.Name", not "${point}"`);
+      if (!def(signal)) return at(signal, t('plantMap.problem.notOfScene', { signal }));
+      if (!POINT.test(point)) return at(signal, t('plantMap.problem.point', { signal, point }));
       bindings.set(signal, { point, ...(range ? { range } : {}), ...(type ? { type } : {}) });
       return null;
     },
     unbind: (signal) => void bindings.delete(signal),
     check(ioMap) {
       const problems: ProblemAt[] = [];
-      for (const name of bindings.keys()) if (!def(name)) problems.push(at(name, `${name} is not a signal of this scene`));
+      for (const name of bindings.keys()) if (!def(name)) problems.push(at(name, t('plantMap.problem.notOfScene', { signal: name })));
       const resolved = ioMap ? resolvePlantMap(map(), ioMap).problems : [];
       for (const s of signals) {
         const b = bindings.get(s.name);
@@ -82,9 +83,9 @@ export function createMapEditor(signals: readonly PlantSignalDef[], sceneName: s
         const own = resolved.find((m) => m.startsWith(`${s.name}: `));
         if (own) problems.push(at(s.name, own));
         const entry = map().signals[s.name];
-        if (s.type !== 'BOOL' && !b.range) problems.push(at(s.name, `${s.name}: an ${s.type} signal needs its scaling range`));
+        if (s.type !== 'BOOL' && !b.range) problems.push(at(s.name, t('plantMap.problem.needsRange', { signal: s.name, type: s.type })));
         // ponytail: a part signal with no range is not reported (M1 test fixtures have none); the shipped parts all declare one.
-        else if (entry && s.range) for (const m of validateScaling(s, { name: s.name, ...entry })) problems.push(at(s.name, m));
+        else if (entry && s.range) for (const m of validateScaling(s, { name: s.name, ...entry }, t)) problems.push(at(s.name, m));
       }
       return problems;
     },

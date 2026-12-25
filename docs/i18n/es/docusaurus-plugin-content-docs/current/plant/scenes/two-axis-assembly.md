@@ -1,7 +1,7 @@
 ---
 title: 'Ensamble de dos ejes'
 sidebar_label: 'Ensamble de dos ejes'
-description: 'La escena two-axis-assembly: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena two-axis-assembly: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -18,9 +18,9 @@ Ponga una tapa sobre cada base con un manipulador de dos ejes. Las tapas y las b
 
 Secuenciar un manipulador que se mueve hasta finales de carrera y sincronizar dos flujos de entrada.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Cinta transportadora | 3 |
 | Emisor de piezas | 2 |
@@ -88,7 +88,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/two-axis-assembly <<< */}
 

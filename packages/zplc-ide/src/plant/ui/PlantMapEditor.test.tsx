@@ -17,6 +17,7 @@ const { flowParts } = await import('../core/parts/flow');
 const { panelParts } = await import('../core/parts/panel');
 const { PlantMapEditor } = await import('./PlantMapEditor');
 const { SignalTable } = await import('../editor/SignalTable');
+const { validateScaling } = await import('../scaling');
 const { plantEditorLearnerEn, plantEditorLearnerEs } = await import('../../i18n/catalog/plantEditorLearner');
 const { usePlantMapProblems } = await import('./plantMapProblems');
 const { createSceneEditor } = await import('../editor/model');
@@ -112,6 +113,7 @@ describe('the plant map editor (PLS-006, SCN-012, SCN-013, LNK-002)', () => {
     const map = { schemaVersion: 2, target: { scene: scene.name }, signals: { [first.name]: entry } } as never;
     const about = () => usePlantMapProblems.getState().problems.filter((p) => p.signal === first.name);
     const { debug, compilerRunId } = useIDEStore.getState();
+    useIDEStore.setState({ sameSourceRuns: undefined }); // what an earlier test of the process built
     const built = (debugMapRunId: number | null) =>
       useIDEStore.setState({ debug: { ...debug, debugMap: debugMapRunId === null ? null : ({ pou: {} } as never), debugMapRunId } });
     const messages = () => {
@@ -128,12 +130,28 @@ describe('the plant map editor (PLS-006, SCN-012, SCN-013, LNK-002)', () => {
       built(compilerRunId - 1);
       expect(messages()).toEqual({ text: undefined, count: 0 });
       built(compilerRunId);
+      // a build with no change starts another run of the same sources: what is known stays known
+      useIDEStore.getState().clearCompilerMessages();
       const { text, count } = messages();
       expect(count).toBe(1);
       expect(text).toContain(`${first.name}: el programa no tiene la ${first.direction === 'command' ? 'salida' : 'entrada'} Main.Missing`);
     } finally {
       useIDEStore.setState({ debug });
     }
+  });
+
+  it('SCN-012 a wrong point and a wrong scaling are told in the language of the interface, and in English to the tools', async () => {
+    const view = dom.render(<PlantMapEditor scene={scene} ioMap={EMPTY} />, { locale: 'es' });
+    await view.user.type(dom.screen.getByLabelText(dom.tFor('es')('plantEditor.point', { signal: first.name })), 'x{Enter}');
+    expect(view.container.textContent).toContain('el punto debe ser "Programa.Nombre", no "x"');
+    const part = { name: 'S.v', direction: 'sensor', type: 'INT', range: { min: 0, max: 2 }, unit: 'm' } as const;
+    const range = { raw_min: 0, raw_max: 100, eng_min: 0, eng_max: 3, unit: 'cm' };
+    const signal = { name: 'S.v', direction: 'sensor', type: 'INT', point: 'Main.V', range } as const;
+    expect(validateScaling(part, signal, dom.tFor('es'))).toEqual([
+      'plant map.signals.S.v.range.eng_max: 3 no coincide con el rango 2 de la señal del componente',
+      'plant map.signals.S.v.range.unit: cm no coincide con la unidad m de la señal del componente',
+    ]);
+    expect(validateScaling(part, signal)[0]).toEndWith('3 differs from the range 2 of the part signal');
   });
 
   it('SCN-013 Create the declarations adds the variables of the scene to the open program without overwriting its text', async () => {
@@ -211,6 +229,32 @@ describe('the plant map editor (PLS-006, SCN-012, SCN-013, LNK-002)', () => {
     await view.user.click(dom.screen.getByRole('button', { name: dom.t('plantMap.save') }));
     await dom.waitFor(() => expect(written['plant-map.json']).toContain('Main.X'));
     expect(Object.keys(written)).toEqual(['plant-map.json']);
+  });
+
+  it('shows the new name when a rename changes the map while the editor is open, and does not save the old one', async () => {
+    const entry = (point: string) => ({ direction: first.direction, type: first.type, point });
+    const text = (point: string) =>
+      JSON.stringify({ schemaVersion: 2, target: { scene: scene.name }, signals: { [first.name]: entry(point) } });
+    const root = {
+      getFileHandle: async () => ({ getFile: async () => ({ text: async () => text('Main.Old') }) }),
+    } as unknown as FileSystemDirectoryHandle;
+    useIDEStore.setState({
+      directoryHandle: root,
+      loadedFiles: new Map([['scene.json', file('scene.json', 'SCENARIO', sceneText)]]),
+      activeFileId: 'scene.json',
+    } as never);
+    const view = dom.render(<PlantMapEditor ioMap={EMPTY} map={JSON.parse(text('Main.Old'))} />);
+    const row = () => view.container.querySelector(`tr[data-signal="${first.name}"]`)!.textContent;
+    expect(row()).toContain('Main.Old');
+    const { ideBridge } = await import('../../langsvc/ideBridge');
+    const { usePlantMapSave } = await import('../../store/saveAll');
+    try {
+      await dom.act(async () => void (await ideBridge.writeFile('plant-map.json', text('Main.New'), text('Main.Old'))));
+      expect(row()).toContain('Main.New');
+      expect(row()).not.toContain('Main.Old');
+    } finally {
+      usePlantMapSave.setState({ offers: {} });
+    }
   });
 
   it('a map that cannot be saved is said, with the reason (RB-11)', async () => {

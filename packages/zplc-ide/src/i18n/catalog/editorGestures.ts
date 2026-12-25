@@ -77,7 +77,7 @@ export const editorGesturesEn = {
 } as const;
 
 export const editorGesturesEs: Record<keyof typeof editorGesturesEn, string> = {
-  'editor.readFault': 'La variable no se pudo leer desde el entorno de ejecución',
+  'editor.readFault': 'La variable no se pudo leer desde el runtime',
   'editor.fit.button': 'Ajustar a la vista',
   'editor.fit.diagram': 'Diagrama ajustado a la vista',
   'editor.fit.ladder': 'Cada peldaño se muestra desde su borde izquierdo',
@@ -133,8 +133,8 @@ export const editorGesturesEs: Record<keyof typeof editorGesturesEn, string> = {
   'editor.menu.instanceMonitor': 'Abrir el monitor de la instancia',
   'editor.menu.copy': 'Copiar',
   'editor.menu.paste': 'Pegar',
-  'editor.menu.delete': 'Borrar',
-  'editor.menu.deleteWire': 'Borrar cable',
+  'editor.menu.delete': 'Eliminar',
+  'editor.menu.deleteWire': 'Eliminar cable',
   'editor.menu.insert': 'Insertar elemento…',
   'editor.menu.commands': 'Listar comandos',
   'editor.menu.readOnly': 'El diagrama es de solo lectura',
@@ -147,7 +147,7 @@ export const editorGesturesEs: Record<keyof typeof editorGesturesEn, string> = {
   'editor.menu.moveRungDown': 'Bajar el peldaño',
   'editor.menu.copyRung': 'Copiar peldaño',
   'editor.menu.pasteRung': 'Pegar peldaño',
-  'editor.menu.deleteRung': 'Borrar peldaño',
+  'editor.menu.deleteRung': 'Eliminar peldaño',
   'editor.menu.noRung': 'Seleccione antes un peldaño',
   'editor.menu.firstRung': 'Es el primer peldaño',
   'editor.menu.lastRung': 'Es el último peldaño',

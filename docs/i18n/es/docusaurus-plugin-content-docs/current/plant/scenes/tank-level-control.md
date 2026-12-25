@@ -1,7 +1,7 @@
 ---
 title: 'Control de nivel de un tanque'
 sidebar_label: 'Control de nivel de un tanque'
-description: 'La escena tank-level-control: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena tank-level-control: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -18,9 +18,9 @@ Mantenga el nivel de un tanque en un valor de consigna con un lazo PID. La consi
 
 Cerrar un lazo de control sobre señales numéricas, escalar cuentas crudas y mantener una consigna frente a una perturbación.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Tanque | 1 |
 | Potenciómetro | 2 |
@@ -70,7 +70,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/tank-level-control <<< */}
 

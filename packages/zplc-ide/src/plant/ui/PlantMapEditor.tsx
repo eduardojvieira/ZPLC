@@ -29,7 +29,7 @@ import type { ProblemAt } from '../editor/validate';
 import { offerPlantMap } from '../mapOffer';
 import { readMapText } from '../mapText';
 import { applyDeclarations, plantMapProblems, plantMapProblemText, usePlantMapProblems, type PlantMapProblem } from './plantMapProblems';
-import { usePlantChoice } from './usePlantChoice';
+import { plantMapSaved, usePlantChoice } from './usePlantChoice';
 import { useProjectSceneTexts } from './usePlantSession';
 import { sceneTitle } from '../text/describe';
 
@@ -63,6 +63,7 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
   const projectMap = useMemo(() => readMapText(project.map), [project.map]);
   const map = props.map ?? (props.scene ? undefined : shown ? shown.map : (projectMap.map ?? undefined));
   const key = props.scene ? undefined : (shown?.key ?? 'project');
+  const rewritten = usePlantMapSave((state) => state.rewritten);
 
   const local = useMemo(() => {
     if (!scene) return undefined;
@@ -73,7 +74,8 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
     if (draft) mapEditor.load(JSON.parse(draft) as PlantMap);
     else if (map) mapEditor.load(map);
     return { signals, mapEditor };
-  }, [scene, map, key]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `rewritten`: a rename changed the working copy
+  }, [scene, map, key, rewritten]);
   // While the scene is being edited the session's map editor is the one every view shows (PLS-005).
   const editing = !props.scene && session.editor && session.mapEditor && shown && session.sceneRef === shown.key ? session : undefined;
   const signals = editing?.editor ? editing.editor.signals() : local?.signals;
@@ -91,7 +93,7 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
   const problems = useMemo<PlantMapProblem[]>(
     () => (mapEditor ? plantMapProblems(mapEditor, ioMap) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [mapEditor, ioMap, tick, session.version],
+    [mapEditor, ioMap, tick, session.version, locale],
   );
   const problemKey = JSON.stringify(problems);
   useEffect(() => {
@@ -124,8 +126,7 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
     if (!handle || !saveTarget) return;
     const text = JSON.stringify(mapEditor.map());
     offerPlantMap(handle, saveTarget, text, shown ? shown.mapOnDisk : (project.map ?? null), () => {
-      // The next bindings are made from what was saved now, also while the plant runs and its map is not read again.
-      usePlantChoice.setState((state) => (state.shown?.key === saveTarget ? { shown: { ...state.shown, mapOnDisk: text } } : {}));
+      plantMapSaved(saveTarget, text);
       saidSaved();
     });
   };

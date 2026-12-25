@@ -2,16 +2,16 @@
 
 Esta estación lleva una caja desde el comienzo de una cinta hasta su extremo usando solo dos sensores ópticos. A diferencia de la primera estación, no hay pulsador ni emisor: la caja ya está sobre la cinta delante de `EyeA`, y la cinta debe llevarla a través del tramo vacío hasta que `EyeB` la vea y la detenga.
 
-![La escena de retención entre dos sensores vista de frente. Una cinta transportadora sobre patas va de izquierda a derecha. Una caja de cartón está en el extremo izquierdo de la cinta delante de un sensor óptico difuso llamado EyeA sobre un poste detrás de la cinta. Más a la derecha, un segundo sensor óptico difuso llamado EyeB está detrás de la cinta mirando a través de ella. Cada elemento cableado tiene una etiqueta con su nombre, su tipo y su señal; la caja no tiene señal.](images/machine.es.png)
+![La escena de retención entre dos sensores vista de frente. Una cinta transportadora sobre patas va de izquierda a derecha. Una caja de cartón está en el extremo izquierdo de la cinta delante de un sensor óptico difuso llamado EyeA sobre un poste detrás de la cinta. Más a la derecha, un segundo sensor óptico difuso llamado EyeB está detrás de la cinta mirando a través de ella. Cada componente cableado tiene una etiqueta con su nombre, su tipo y su señal; la caja no tiene señal.](images/machine.es.png)
 
-La estación tiene cuatro elementos. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+La estación tiene cuatro componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento | Tipo                 | Qué es en una planta real                                                                                                             |
-| -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `Belt1`  | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
-| `Crate`  | Caja                 | Una caja de cartón o una cubeta: la mercancía que mueve la línea.                                                                     |
-| `EyeA`   | Sensor óptico difuso | Un sensor fotoeléctrico que emite luz y la ve rebotar en un objeto que tiene delante.                                                 |
-| `EyeB`   | Sensor óptico difuso | Un sensor fotoeléctrico que emite luz y la ve rebotar en un objeto que tiene delante.                                                 |
+| Componente | Tipo                 | Qué es en una planta real                                                                                                             |
+| ---------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `Belt1`    | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
+| `Crate`    | Caja                 | Una caja de cartón o una cubeta: la mercancía que mueve la línea.                                                                     |
+| `EyeA`     | Sensor óptico difuso | Un sensor fotoeléctrico que emite luz y la ve rebotar en un objeto que tiene delante.                                                 |
+| `EyeB`     | Sensor óptico difuso | Un sensor fotoeléctrico que emite luz y la ve rebotar en un objeto que tiene delante.                                                 |
 
 | Variable del PLC | Señal         | Dirección y tipo       | Significado                            |
 | ---------------- | ------------- | ---------------------- | -------------------------------------- |

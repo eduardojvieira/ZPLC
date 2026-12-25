@@ -12,7 +12,7 @@ displayed_sidebar: docsSidebar
 
 Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
-Edite un diagrama de bloques de función que escala cuentas analógicas en bruto de 0 a 4095 a un nivel en porcentaje con los bloques MUL, DIV y LIMIT, y enciende HighLevel al 75 por ciento.
+Edite un diagrama de bloques de función que escala cuentas analógicas crudas de 0 a 4095 a un nivel en porcentaje con los bloques MUL, DIV y LIMIT, y enciende HighLevel al 75 por ciento.
 
 ## Datos
 
@@ -20,15 +20,15 @@ Edite un diagrama de bloques de función que escala cuentas analógicas en bruto
 - Nivel: Intermedio
 - Tiempo estimado: 20 minutos
 - Lenguajes: FBD
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [analog-scaling-integer](./analog-scaling-integer.md), [counter-batch-fbd](./counter-batch-fbd.md)
 
 ## Objetivos
 
-- Escale cuentas analógicas en bruto a unidades de ingeniería con bloques aritméticos y números enteros, sin perder la parte del valor que queda por debajo del divisor.
-- Mantenga un valor escalado dentro de su rango con un bloque LIMIT, y compare con un umbral el valor en unidades de ingeniería, no en cuentas en bruto.
+- Escale cuentas analógicas crudas a unidades de ingeniería con bloques aritméticos y números enteros, sin perder la parte del valor que queda por debajo del divisor.
+- Mantenga un valor escalado dentro de su rango con un bloque LIMIT, y compare con un umbral el valor en unidades de ingeniería, no en cuentas crudas.
 
 ## Etapas
 

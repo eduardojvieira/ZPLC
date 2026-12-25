@@ -20,7 +20,7 @@ Haga que dos elevadores trabajen a la vez, cada uno en su propio ciclo, y se enc
 - Nivel: Avanzado
 - Tiempo estimado: 50 minutos
 - Lenguajes: SFC
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Elevadores de tres niveles](../../plant/scenes/three-level-lifts.md)
 - Requisitos previos: [plant-buffer-release](./plant-buffer-release.md)

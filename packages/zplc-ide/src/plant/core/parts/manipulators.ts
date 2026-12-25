@@ -247,10 +247,11 @@ const define = (axes: 2 | 3, id: 'pick-place' | 'gantry'): RuntimePartDefinition
         'and drops per part (picked:Name, placed:Name, drops:Name) and the axis positions (axis:Name:x, axis:Name:y' +
         `${z ? ', axis:Name:z' : ''}) in metres, rounded to 0.001.`,
       es:
-        `Un manipulador de ${z ? 'tres' : 'dos'} ejes con pinza de vacío o de mordazas (ajuste gripper). X corre a lo largo de la pieza, ` +
+        `Un manipulador de ${z ? 'tres' : 'dos'} ejes con pinza de vacío o de mordazas (ajuste gripper). X corre a lo largo del ` +
+        `componente, ` +
         `Y es vertical${z ? ' y Z corre a través de ella' : ''}. Su posición es el punto del piso bajo la ventosa en la posición 0 de ` +
         `los ` +
-        'ejes; la cara inferior de la ventosa queda a la altura de la pieza más la posición Y. Variante digital: órdenes que mueven ' +
+        'ejes; la cara inferior de la ventosa queda a la altura del componente más la posición Y. Variante digital: órdenes que mueven ' +
         'mientras se mantienen (xPlus, xMinus, yPlus, yMinus) y sensores de límite (xAtMin, xAtMax, yAtMin, yAtMax); con ambos sentidos ' +
         'a la vez no se mueve. Variante numérica: consignas (xSet, ySet) y posiciones (xPos, yPos) en metros, limitadas a la carrera. ' +
         'Ambas variantes tienen grip (vacío activo o mordazas cerradas) y gripped. Un agarre sobre una pieza en movimiento falla, y una ' +

@@ -13,7 +13,7 @@ displayed_sidebar: docsSidebar
 Una máquina que hace cosas en orden es una máquina de estados. Las secuencias se escriben como estados en texto estructurado, y con ellas llega el diagrama funcional secuencial (SFC), como pasos.
 
 - Nivel: Intermedio
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 - Requiere el módulo: [3](./module-3.md)
 
 ## Lecciones

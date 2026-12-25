@@ -20,7 +20,7 @@ Guarde el número de botellas de una caja en una variable declarada en su propio
 - Nivel: Intermedio
 - Tiempo estimado: 30 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [function-block-pump-pair](./function-block-pump-pair.md)

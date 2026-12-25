@@ -2,11 +2,11 @@
 
 Esta es una controladora de peso, una estación que pesa cada pieza de una línea y la envía según su peso. Cajas de dos masas distintas bajan por la línea una a la vez. Cada una se retiene en una báscula, se pesa y después se empuja hacia un lado, a un contenedor de cajas pesadas, o se deja pasar hacia otro de cajas livianas. Las líneas de embalaje usan estaciones así para rechazar bolsas con poco contenido o para separar un producto por clases de peso antes de embalarlo.
 
-![La escena de clasificación por peso vista desde arriba en perspectiva. Una cinta larga, la de entrada, va de izquierda a derecha, con el emisor de piezas y el pulsador de inicio en su extremo izquierdo. Cerca del centro de la cinta, en el mismo lugar, están una báscula con una pequeña pantalla y una placa naranja del empujador detrás de la cinta. Una cinta lateral corta sale del centro de la línea hacia el frente y termina en el contenedor de pesadas. La línea sigue hacia la derecha y termina en el contenedor de livianas, junto a la torre de luces. Cada elemento tiene una etiqueta con su nombre y su tipo, y los elementos que usa el programa muestran también su variable y su señal.](images/machine.es.png)
+![La escena de clasificación por peso vista desde arriba en perspectiva. Una cinta larga, la de entrada, va de izquierda a derecha, con el emisor de piezas y el pulsador de inicio en su extremo izquierdo. Cerca del centro de la cinta, en el mismo lugar, están una báscula con una pequeña pantalla y una placa naranja del empujador detrás de la cinta. Una cinta lateral corta sale del centro de la línea hacia el frente y termina en el contenedor de pesadas. La línea sigue hacia la derecha y termina en el contenedor de livianas, junto a la torre de luces. Cada componente tiene una etiqueta con su nombre y su tipo, y los componentes que usa el programa muestran también su variable y su señal.](images/machine.es.png)
 
-La estación tiene once elementos. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella. Un guion indica que el elemento no está conectado al programa.
+La estación tiene once componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella. Un guion indica que el componente no está conectado al programa.
 
-| Elemento      | Tipo                 | Qué es en una planta real                                                                                                             |
+| Componente    | Tipo                 | Qué es en una planta real                                                                                                             |
 | ------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `Infeed`      | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
 | `Outfeed`     | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
@@ -39,7 +39,7 @@ La estación tiene once elementos. Las tablas dicen qué es cada uno en una plan
 
 Tres medidas de una ejecución de la solución de la lección en esta escena ayudan a imaginarla, cada una con un margen de un ciclo de escaneo. El tope necesita unos 0,4 s para subir o bajar. El empujador necesita unos 1,2 s para llegar al final de su carrera y unos 1,2 s para volver. La fuente suelta doce cajas, una cada 6 s aproximadamente, y en esa ejecución la primera caja quedó en reposo sobre la báscula 9,5 s después de la pulsación del pulsador de inicio.
 
-Una salida del PLC acciona un elemento de la máquina; una entrada del PLC es lo que informa un elemento. El programa nunca ve una caja, solo lo que la báscula, el empujador y el pulsador informan de ella.
+Una salida del PLC acciona un componente de la máquina; una entrada del PLC es lo que informa un componente. El programa nunca ve una caja, solo lo que la báscula, el empujador y el pulsador informan de ella.
 
 ## Un número solo vale cuando la báscula lo indica
 

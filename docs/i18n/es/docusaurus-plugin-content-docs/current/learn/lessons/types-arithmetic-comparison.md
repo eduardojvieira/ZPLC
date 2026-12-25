@@ -20,7 +20,7 @@ Mantenga un total acumulado en una variable INT, súmele un valor en cada pulsac
 - Nivel: Intermedio
 - Tiempo estimado: 20 minutos
 - Lenguajes: ST
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [edge-counter-pulses](./edge-counter-pulses.md)

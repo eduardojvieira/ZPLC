@@ -292,7 +292,8 @@ const lightArray: RuntimePartDefinition = {
       'beam ' +
       'is broken. Fact: count (rising edges of detect). Faults: readingStuck holds the reading, readingOffset adds one pitch.',
     es:
-      'Una fila de haces a través de la línea, uno cada pitchM, el primero a medio paso por encima de la pieza. Señales: height (REAL, ' +
+      'Una fila de haces a través de la línea, uno cada pitchM, el primero a medio paso por encima del componente. Señales: height ' +
+      '(REAL, ' +
       'm, 0 a beams * pitchM) es el borde superior de la pieza más alta que corta un haz, en pasos de pitchM (0,20, 0,30 y 0,40 para las ' +
       'tres cajas con el 0,05 m por defecto; una tapa sobre una base lee la parte superior de la tapa), 0 cuando ningún haz está ' +
       'cortado; ' +
@@ -320,7 +321,8 @@ const scale: RuntimePartDefinition = {
       'It does not read contact force. Faults: readingStuck holds the weight, readingOffset adds 2 kg.',
     es:
       'Una báscula estática: suma las masas de las piezas y tarimas cuyo centro está dentro de su volumen de pesaje (lengthM a lo largo ' +
-      'de la pieza, widthM a lo ancho, heightM hacia arriba). Señales: weight (REAL, kg, 0 a rangeKg) es esa suma, redondeada a 0,01 kg, ' +
+      'del componente, widthM a lo ancho, heightM hacia arriba). Señales: weight (REAL, kg, 0 a rangeKg) es esa suma, redondeada a 0,01 ' +
+      'kg, ' +
       'solo mientras es estable y, si no, 0 (una carga mayor lee rangeKg); stable (BOOL) es TRUE cuando al menos una pieza lleva ' +
       'settleMs en reposo (como máximo 0,05 m/s). No lee la fuerza de contacto. Fallas: readingStuck mantiene el peso, readingOffset ' +
       'suma 2 kg.',
@@ -345,7 +347,8 @@ const vision: RuntimePartDefinition = {
       'reads another code.',
     es:
       'Lee la identidad de la pieza a la vista como un código, no como una imagen. El campo es un cuadrado de fieldM por fieldM centrado ' +
-      'en la pieza, desde su posición hacia arriba heightM. Señales: code (INT, 0 a 9) es el código de la pieza cuyo centro está más ' +
+      'en el componente, desde su posición hacia arriba heightM. Señales: code (INT, 0 a 9) es el código de la pieza cuyo centro está ' +
+      'más ' +
       'cerca ' +
       'del centro del campo, 0 cuando el campo está vacío o la pieza no tiene código; detect (BOOL) es TRUE mientras haya una pieza ' +
       'en el campo. Fallas: blind lee 0, misread lee otro código.',

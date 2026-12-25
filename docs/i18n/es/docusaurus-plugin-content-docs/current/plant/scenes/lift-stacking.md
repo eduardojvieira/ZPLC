@@ -1,7 +1,7 @@
 ---
 title: 'Elevador con apilado'
 sidebar_label: 'Elevador con apilado'
-description: 'La escena lift-stacking: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena lift-stacking: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -12,15 +12,15 @@ displayed_sidebar: docsSidebar
 
 {/* capture-pending: plant/scenes/lift-stacking.png (SR-18) */}
 
-Reúna hasta cinco piezas en una caja con un elevador. Una caja espera en el centro del elevador, el elevador sube hasta el alimentador, las piezas se alimentan una a una y se cuentan dentro de la caja, y la caja llena se baja y sale.
+Reúna hasta cinco piezas en un cajón con un elevador. Un cajón espera en el centro del elevador, el elevador sube hasta el alimentador, las piezas se alimentan una a una y se cuentan dentro del cajón, y el cajón lleno se baja y sale.
 
 ## Qué enseña
 
 Una secuencia de movimientos del elevador con una cuenta, en la que el programa espera cada interruptor de posición antes del movimiento siguiente.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Cinta transportadora | 3 |
 | Emisor de piezas | 2 |
@@ -78,7 +78,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/lift-stacking <<< */}
 

@@ -661,7 +661,8 @@ export function parseTimeLiteral(raw: string): number {
         component.lastIndex = consumed;
         const match = component.exec(text);
         if (!match || match.index !== consumed) {
-            throw new Error(`Invalid time literal: ${raw}`);
+            const number = /^\d+$/.test(text) ? text : undefined;
+            throw new Error(`Invalid time literal: ${raw}` + (number ? ` (it has no unit: write ${number}ms or ${number}s)` : ''));
         }
         const unitName = match[3].toLowerCase();
         const unitIndex = TIME_UNITS.findIndex(([name]) => name === unitName);
@@ -686,6 +687,9 @@ export function parseTimeLiteral(raw: string): number {
         consumed += match[0].length;
     }
 
+    if (text === '') {
+        throw new Error('Invalid time literal: write a number and a unit after #, as in T#500ms');
+    }
     if (consumed === 0) {
         throw new Error(`Invalid time literal: ${raw}`);
     }

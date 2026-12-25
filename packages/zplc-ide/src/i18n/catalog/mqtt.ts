@@ -146,7 +146,7 @@ export const mqttEs: Record<keyof typeof mqttEn, string> = {
   'mqtt.clientKeyPath': 'Ruta de la clave del cliente',
   'mqtt.lastWill': 'Último testamento (LWT)',
   'mqtt.lwtTopic': 'Tema del LWT',
-  'mqtt.lwtPayload': 'Carga útil del LWT',
+  'mqtt.lwtPayload': 'Contenido del LWT',
   'mqtt.lwtQos': 'QoS del LWT',
   'mqtt.lwtQos0': 'QoS del LWT 0',
   'mqtt.lwtQos1': 'QoS del LWT 1',

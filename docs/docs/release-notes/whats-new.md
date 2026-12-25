@@ -56,6 +56,8 @@ tab without leaving the lesson. The [course outline](../learn/course-outline.md)
 - **The Plant activity.** The activity rail has a **Plant** entry that lists the parts and signals of the open plant. The
   problems of a scene are in the **Problems** tab under Plant, and selecting one selects its part.
 - **The Inspector.** The right sidebar holds the Inspector, with the form of the selected part of a scene.
+- **The gear.** The gear of the command bar opens **Preferences**. The settings of the project open from **Project settings**,
+  in the Project activity or at the top of Preferences.
 - **The Edit menu.** **Edit the plant** and **Finish editing the plant** are in the Edit menu and the command palette.
   The Undo and Redo buttons of the plant document are gone: **Undo** and **Redo** of the Edit menu act on the scene.
 

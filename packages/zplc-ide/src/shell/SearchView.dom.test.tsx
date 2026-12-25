@@ -8,6 +8,7 @@ await stubProjectLoader();
 const { useIDEStore } = await import('../store/useIDEStore');
 const { pendingElementSelection, clearElementSelection } = await import('../editors/elementSelectionRequests');
 const { SearchView } = await import('./SearchView');
+const { lookUp, showSearch } = await import('../commands/bind/find');
 
 const PATH = 'src/SealIn.ld.json';
 const content = readFileSync(new URL('../../projects/seal_in_ladder/src/SealIn.ld.json', import.meta.url), 'utf8');
@@ -86,5 +87,24 @@ describe('the References mode of the Search view (FND-004) in a DOM', () => {
     expect(dom.screen.getByLabelText(dom.t('search.query'))).toBeTruthy();
     expect(dom.screen.queryByText(dom.t('refs.notDeclared', { name: 'Start' }))).toBeNull();
     useReferences.getState().clear();
+  });
+});
+
+describe('the keyboard goes where Search shows its answer (UX-025, SU-22) in a DOM', () => {
+  it('Search in the project puts the cursor in the field, also when the references were on screen', async () => {
+    prepare();
+    dom.render(<SearchView />);
+    const target = { kind: 'symbol', scope: '', name: 'StopPB' } as const;
+    await dom.act(() => lookUp('references', target));
+    await dom.waitFor(() => expect(Boolean(document.activeElement?.closest('[data-references-panel]'))).toBe(true));
+    dom.act(() => showSearch());
+    await dom.waitFor(() => expect(document.activeElement?.id).toBe('project-search'));
+  });
+
+  it('Find all references puts the keyboard on the first row', async () => {
+    prepare();
+    dom.render(<SearchView />);
+    await dom.act(() => lookUp('references', { kind: 'symbol', scope: PATH, name: 'StopPB' }));
+    await dom.waitFor(() => expect(document.querySelector('[data-references-panel] button')?.matches(':focus')).toBe(true));
   });
 });

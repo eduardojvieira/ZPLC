@@ -38,7 +38,7 @@ const T = {
   time: { en: 'Estimated time', es: 'Tiempo estimado' },
   minutes: { en: 'minutes', es: 'minutos' },
   languages: { en: 'Languages', es: 'Lenguajes' },
-  tracks: { en: 'Tracks', es: 'Rutas' },
+  tracks: { en: 'Tracks', es: 'Modalidades' },
   plant: { en: 'Plant', es: 'Planta' },
   reading: { en: 'Reading page', es: 'Página de lectura' },
   yes: { en: 'yes', es: 'sí' },

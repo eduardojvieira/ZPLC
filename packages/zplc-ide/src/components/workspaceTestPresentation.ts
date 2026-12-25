@@ -13,6 +13,11 @@ export interface WorkspaceTestDiagnostic {
   code: string;
   message: string;
   path?: string;
+  /** Where in the file, for an error of a program. */
+  line?: number;
+  column?: number;
+  /** What the test engine found wrong in a test or a scene file, in its own words. */
+  detail?: string;
 }
 
 export interface WorkspaceTestBuildLink {
@@ -348,15 +353,19 @@ function safePath(value: unknown): string | undefined {
   return segments.some((segment) => segment === '..') ? undefined : value;
 }
 
-/** The compiler's own message (CMP-010 stopgap): plain text of 512 characters at most, else the fixed text. */
-function compilerMessage(value: unknown): string {
+/** Plain text of 512 characters at most. */
+function plainText(value: unknown): string | undefined {
   return typeof value === 'string' &&
     value.length >= 1 &&
     value.length <= 512 &&
     ![...value].some((char) => char < ' ' || char === '\u007f')
     ? value
-    : t('testDiag.COMPILER_MESSAGE_UNAVAILABLE');
+    : undefined;
 }
+/** The compiler's own message (CMP-010 stopgap), else the fixed text. */
+const compilerMessage = (value: unknown): string => plainText(value) ?? t('testDiag.COMPILER_MESSAGE_UNAVAILABLE');
+/** The codes of a file the person wrote, whose `detail` says what is wrong in it. */
+const FILE_CODES = /^(?:TEST_SCENARIO_INVALID|SCENE_\w+)$/;
 
 function diagnostics(value: unknown): WorkspaceTestDiagnostic[] | null {
   const items = array(value);
@@ -368,9 +377,14 @@ function diagnostics(value: unknown): WorkspaceTestDiagnostic[] | null {
     const message = isErrorCode(diagnostic.code)
       ? compilerMessage(diagnostic.message)
       : (faultMessage(diagnostic.code, diagnostic.fault) ?? diagnosticMessage(diagnostic.code));
+    const detail = FILE_CODES.test(diagnostic.code) ? plainText(diagnostic.detail) : undefined;
+    const [line, column] = [safeCompilerLocation(diagnostic.line), safeCompilerLocation(diagnostic.column)];
     result.push({
       ...(message ? { code: diagnostic.code, message } : invalidDiagnostic()),
       ...(safePath(diagnostic.path) ? { path: safePath(diagnostic.path) } : {}),
+      ...(line ? { line } : {}),
+      ...(column ? { column } : {}),
+      ...(detail ? { detail } : {}),
     });
   }
   return result;
@@ -396,8 +410,6 @@ export function presentWorkspaceCompileResult(value: unknown): WorkspaceCompileP
         const raw = rawDiagnostics ? record(rawDiagnostics[index]) : null;
         return {
           ...diagnostic,
-          ...(safeCompilerLocation(raw?.line) ? { line: safeCompilerLocation(raw?.line) } : {}),
-          ...(safeCompilerLocation(raw?.column) ? { column: safeCompilerLocation(raw?.column) } : {}),
           ...(isSourceElementId(raw?.element) ? { element: raw.element } : {}),
         };
       }),
@@ -1260,7 +1272,11 @@ export function presentWorkspaceTestResult(value: unknown): WorkspaceTestPresent
   }
   return {
     kind: 'invalid',
-    message: t('testDiag.couldNotRun', { reason: evidence.diagnostics[0]!.message }),
+    message: evidence.diagnostics.some(({ code }) => isErrorCode(code))
+      ? t('testDiag.doesNotBuild')
+      : evidence.diagnostics.some(({ code }) => FILE_CODES.test(code))
+        ? t('testDiag.fileError')
+        : t('testDiag.couldNotRun', { reason: evidence.diagnostics[0]!.message }),
     ...evidence,
     hasEvidence: evidence.artifacts.some((artifact) => artifact.kind === 'trace'),
   };

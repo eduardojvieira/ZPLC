@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Use un número de paso: esperar, empujar, retraer, soltar. La decisión pertenece a un solo momento: el primer paso está activo y la báscula dice Stable. Ahí, un bloque de comparación de Weight con su límite elige empujar, y la comparación contraria elige soltar. Ningún sensor dice que una caja ligera dejó la báscula: ¿qué puede terminar ese paso? Un contador le dice cuándo van doce cajas."
+      "text": "Use un número de paso: esperar, empujar, retraer, soltar. La decisión pertenece a un solo momento: el primer paso está activo y la báscula dice Stable. Ahí, una caja de comparación de Weight con su límite elige empujar, y la comparación contraria elige soltar. Ningún sensor dice que una caja ligera dejó la báscula: ¿qué puede terminar ese paso? Un contador le dice cuándo van doce cajas."
     }
   ],
   "faultCases": ["El proyecto inicial no tiene peldaños, así que ninguna cinta se mueve y no se pesa ninguna caja."]

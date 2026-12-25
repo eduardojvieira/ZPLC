@@ -2,11 +2,11 @@
 
 Esta es una línea de mercancía que sube. Una caja entra en el nivel más bajo, el elevador A la sube al nivel 2, una cinta de transferencia la lleva al elevador B, el elevador B la sube al nivel 3 y una cinta de salida la entrega en un depósito. Los almacenes y las fábricas de varios pisos mueven la mercancía así, un elevador para cada subida.
 
-![La escena de los tres niveles con elevadores vista de frente, que asciende de izquierda a derecha: una cinta de entrada en el nivel más bajo, el elevador A, una cinta de transferencia en el segundo nivel, el elevador B y una cinta de salida en el tercer nivel que termina en un depósito. Se señalan el pulsador de inicio, el paro de emergencia, una torre de luces, el emisor de cajas y tres sensores. Cada elemento tiene una etiqueta con su nombre, su tipo y su señal conectada.](images/machine.es.png)
+![La escena de los tres niveles con elevadores vista de frente, que asciende de izquierda a derecha: una cinta de entrada en el nivel más bajo, el elevador A, una cinta de transferencia en el segundo nivel, el elevador B y una cinta de salida en el tercer nivel que termina en un depósito. Se señalan el pulsador de inicio, el paro de emergencia, una torre de luces, el emisor de cajas y tres sensores. Cada componente tiene una etiqueta con su nombre, su tipo y su señal conectada.](images/machine.es.png)
 
-La línea tiene trece elementos. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+La línea tiene trece componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento      | Tipo                 | Qué es en una planta real                                                                                                             |
+| Componente    | Tipo                 | Qué es en una planta real                                                                                                             |
 | ------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `Infeed`      | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
 | `Source1`     | Emisor de piezas     | Representa lo que alimenta la línea: la máquina anterior, un operario o un cargador que suelta una pieza.                             |
@@ -47,7 +47,7 @@ La línea tiene trece elementos. Las tablas dicen qué es cada uno en una planta
 | `Green`          | `StackLight1.green`   | Salida del PLC · BOOL  | TRUE enciende la lámpara verde.                                                                                              |
 | `Red`            | `StackLight1.red`     | Salida del PLC · BOOL  | TRUE enciende la lámpara roja.                                                                                               |
 
-Una salida del PLC acciona un elemento de la máquina; una entrada del PLC es lo que informa un elemento. Su programa solo ve estas variables: nunca ve una caja, solo lo que los sensores dicen de ella.
+Una salida del PLC acciona un componente de la máquina; una entrada del PLC es lo que informa un componente. Su programa solo ve estas variables: nunca ve una caja, solo lo que los sensores dicen de ella.
 
 El elevador A reposa en el nivel 1 o en el nivel 2 de la planta. El elevador B reposa en el nivel 2 o en el nivel 3, pero sus propias señales se llaman `atLevel1` y `atLevel2`: para cada elevador, el nivel 1 es su parte baja y el nivel 2 su parte alta. Cada elevador tiene una plataforma que `Up` y `Down` mueven, y una cinta sobre la plataforma que `Run` acciona.
 
@@ -73,7 +73,7 @@ signals:
 caption: 'Segundos 24 a 30 de la ejecución: el elevador A sube mientras el elevador B baja, y la cinta de transferencia arranca cuando el elevador A llega arriba'
 ```
 
-El único elemento que usan ambos elevadores es la cinta de transferencia: el elevador A pone una caja en ella y el elevador B toma la caja de ella. Si solo un elevador pudiera trabajar a la vez, los dos ciclos de unos 5,8 s sumarían más de los 10 s que hay entre cajas, y las cajas harían cola abajo del elevador A. La máquina necesita que ambos elevadores puedan trabajar a la vez, cada uno en su propio ciclo, y que se encuentren solo en la cinta de transferencia.
+El único componente que usan ambos elevadores es la cinta de transferencia: el elevador A pone una caja en ella y el elevador B toma la caja de ella. Si solo un elevador pudiera trabajar a la vez, los dos ciclos de unos 5,8 s sumarían más de los 10 s que hay entre cajas, y las cajas harían cola abajo del elevador A. La máquina necesita que ambos elevadores puedan trabajar a la vez, cada uno en su propio ciclo, y que se encuentren solo en la cinta de transferencia.
 
 ## Ejemplo resuelto
 

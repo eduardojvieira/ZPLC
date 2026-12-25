@@ -31,7 +31,7 @@ La línea de estado bajo la barra de comandos siempre dice a qué está conectad
 | Hardware real · placa · enlace   | Chip, ámbar               | ZPLC está conectado a un dispositivo real. La placa es la que el dispositivo informó, y el enlace es el enlace con tramas o el enlace de shell de texto, que es el anterior. |
 | Falla del hardware · placa       | Triángulo de aviso, rojo  | El dispositivo conectado informa una falla.                                                                                                                                  |
 
-En una simulación el indicador nunca dice **Sin conexión**, porque la sesión es implícita; solo una placa se conecta y se desconecta, con **Conectar** y **Desconectar** en la barra de comandos. La línea de estado es una sola línea: el indicador, el estado del programa, el intervalo de ciclo y, si los hay, los forzados y los sobrepasos. **Detalles** abre el runtime, los ciclos, las tareas, el firmware y el protocolo.
+En una simulación el indicador nunca dice **Sin conexión**, porque la sesión es implícita; solo una placa se conecta y se desconecta, con **Conectar** y **Desconectar** en la barra de comandos. La línea de estado es una sola línea: el indicador, el estado del programa, el intervalo de ciclo y, si los hay, los forzados y los ciclos excedidos. **Detalles** abre el runtime, los ciclos, las tareas, el firmware y el protocolo.
 
 Un aviso ámbar permanece bajo el indicador mientras haya forzados activos. Una alerta roja lo reemplaza cuando no se puede confirmar un forzado: reconecte y verifique antes de operar.
 
@@ -61,7 +61,7 @@ El botón de acción se nombra por su efecto: **Detener PLC y cargar** cuando el
 Toda acción destructiva o física se confirma en un diálogo de alerta. Su botón de acción nombra la acción, Cancelar tiene el foco inicial, Escape cancela, y ni un clic fuera del diálogo ni una tecla accidental lo descartan. El diálogo aparece para:
 
 - borrar un archivo o una carpeta, descartar cambios sin guardar, y cerrar un proyecto o una ventana con cambios sin guardar;
-- solo en un dispositivo real: Detener, Reiniciar, forzar una variable, cambiar un valor forzado, liberar un forzado y liberar todos los forzados;
+- solo en un dispositivo real: Detener, Restablecer, forzar una variable, cambiar un valor forzado, liberar un forzado y liberar todos los forzados;
 - en un dispositivo real con su programa en ejecución o en pausa, o con un forzado activo: **Desconectar**, en la barra de comandos o en la Terminal, y un cambio de destino. El diálogo dice que el programa sigue en ejecución con sus salidas encendidas, que se pausa con salidas seguras si llega a un punto de interrupción que quedó en la placa, y que los forzados se liberan. Cerrar la ventana no pregunta por la placa.
 
 Una simulación no pregunta, porque no hay nada físico en juego.

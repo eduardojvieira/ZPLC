@@ -75,8 +75,8 @@ export function readScenes(
 }
 
 const T = {
-  parts: { en: 'Parts', es: 'Piezas' },
-  part: { en: 'Part', es: 'Pieza' },
+  parts: { en: 'Parts', es: 'Componentes' },
+  part: { en: 'Part', es: 'Componente' },
   count: { en: 'Count', es: 'Cantidad' },
   teaches: { en: 'What it teaches', es: 'Qué enseña' },
   signals: { en: 'Signals', es: 'Señales' },
@@ -103,7 +103,7 @@ const NOT_CLAIMED: L10n = {
 const SEE_ALSO: { path: string; label: L10n }[] = [
   { path: 'clock', label: { en: 'The plant clock', es: 'El reloj de la planta' } },
   { path: 'scene-format', label: { en: 'Scene file format', es: 'Formato del archivo de escena' } },
-  { path: 'parts', label: { en: 'Plant parts reference', es: 'Referencia de piezas de la planta' } },
+  { path: 'parts', label: { en: 'Plant parts reference', es: 'Referencia de componentes de la planta' } },
 ];
 const INTRO: L10n = {
   en:
@@ -246,7 +246,7 @@ export function pagesFor(scenes: Scene[], captured: ReadonlySet<string> = captur
       label: { en: scene.text.en.name, es: scene.text.es.name },
       description: {
         en: `The scene ${scene.id}: its goal, parts, signals and what its scenario checks, generated from its files.`,
-        es: `La escena ${scene.id}: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.`,
+        es: `La escena ${scene.id}: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.`,
       },
       body: (lang) => sceneBody(scene, lang, captured),
     })),

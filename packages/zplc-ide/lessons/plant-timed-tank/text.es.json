@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "La escena es un tanque con una válvula de llenado, una válvula de vaciado y un interruptor de nivel bajo, un pulsador de arranque, un paro de emergencia y una luz de columna. En src/TimedTank.st, ejecute un ciclo por cada pulsación de Start mientras el paro de emergencia esté liberado y el tanque esté en reposo: ámbar encendido, Fill abierta durante un tiempo fijado por un temporizador (el tanque no tiene un sensor para este nivel, así que el temporizador es la medida), una espera de dos segundos, luego Drain abierta hasta LevelLow o veinte segundos, y después verde encendido. El paro de emergencia cierra ambas válvulas y enciende el rojo.",
+      "body": "La escena es un tanque con una válvula de llenado, una válvula de vaciado y un interruptor de nivel bajo, un pulsador de arranque, un paro de emergencia y una torre de luces. En src/TimedTank.st, ejecute un ciclo por cada pulsación de Start mientras el paro de emergencia esté liberado y el tanque esté en reposo: ámbar encendido, Fill abierta durante un tiempo fijado por un temporizador (el tanque no tiene un sensor para este nivel, así que el temporizador es la medida), una espera de dos segundos, luego Drain abierta hasta LevelLow o veinte segundos, y después verde encendido. El paro de emergencia cierra ambas válvulas y enciende el rojo.",
       "checkpoint": "El ciclo es una cadena de pasos, y cada paso temporizado termina después de su propio tiempo."
     },
     {
@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Editar",
-      "body": "Escriba el programa, guárdelo y pulse {{ui:learn.check}}. El código inicial no tiene lógica: ninguna válvula se abre nunca, así que el ciclo no se ejecuta. Declara las entradas y las salidas. Cada pulsación de Start, con el paro de emergencia liberado y el tanque en reposo, ejecuta un ciclo: Fill se abre durante 3,5 segundos, el tanque espera dos segundos, luego Drain se abre hasta LevelLow o durante veinte segundos como máximo; el ámbar está encendido mientras corre el ciclo y el verde cuando ha terminado.",
+      "body": "Escriba el programa, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial no tiene lógica: ninguna válvula se abre nunca, así que el ciclo no se ejecuta. Declara las entradas y las salidas. Cada pulsación de Start, con el paro de emergencia liberado y el tanque en reposo, ejecuta un ciclo: Fill se abre durante 3,5 segundos, el tanque espera dos segundos, luego Drain se abre hasta LevelLow o durante veinte segundos como máximo; el ámbar está encendido mientras corre el ciclo y el verde cuando ha terminado.",
       "checkpoint": "El ciclo recorre llenado, espera y vaciado en ese orden, cada uno con su propio tiempo, y el paro de emergencia lo termina en cualquier momento."
     },
     {
@@ -55,5 +55,5 @@
       "text": "Guarde el paso en una variable: 0 en reposo, 1 llenar, 2 mantener, 3 vaciar. El paro de emergencia la lleva a 0 antes de mirar nada más. Cada paso con tiempo tiene su propio TON, cuyo IN está en TRUE solo en ese paso y cuyo Q lleva al siguiente; el vaciado también puede terminar con LevelLow. Las válvulas y Amber solo miran el paso. ¿Qué debe recordar Green que el paso no dice?"
     }
   ],
-  "faultCases": ["El código inicial no tiene lógica: ninguna válvula se abre nunca, así que el ciclo no se ejecuta."]
+  "faultCases": ["El proyecto inicial no tiene lógica: ninguna válvula se abre nunca, así que el ciclo no se ejecuta."]
 }

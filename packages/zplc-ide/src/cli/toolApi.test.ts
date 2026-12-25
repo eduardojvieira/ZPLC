@@ -1475,7 +1475,7 @@ END_PROGRAM`,
             diagnostics: [
               {
                 code: 'UNEXPECTED_CHARACTER',
-                message: "Compilation of 'missing.st' failed: Unexpected character: '@'",
+                message: "Unexpected character: '@'",
                 phase: 'lexer',
                 line: 5,
                 column: 2,

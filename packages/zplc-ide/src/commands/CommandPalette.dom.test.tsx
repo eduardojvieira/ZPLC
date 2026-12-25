@@ -123,6 +123,28 @@ describe('the command palette in a DOM (FND-001)', () => {
     resetCommandsForTest();
   });
 
+  // breakpoints have no command: the search that found nothing now says where they are set (SU-23)
+  for (const [locale, words, where] of [
+    ['en', ['breakpoint'], /click the margin/],
+    ['es', ['punto de parada', 'punto de interrupcion', 'breakpoint'], /haga clic en el margen/],
+  ] as const) {
+    it(`says where breakpoints are set when they are searched (${locale})`, async () => {
+      prepare();
+      const { user } = dom.render(<CommandPalette />, { locale });
+      dom.act(() => openPalette());
+      const box = dom.screen.getByRole('combobox');
+      for (const word of words) {
+        await user.clear(box);
+        await user.type(box, word);
+        expect(dom.screen.getByRole('status').textContent).toMatch(where);
+      }
+      await user.clear(box);
+      await user.type(box, 'zzzzz');
+      expect(dom.screen.getByRole('status').textContent).toContain('zzzzz');
+      dom.act(() => closeSurfaces());
+    });
+  }
+
   it('FND-001 choosing a file opens it', async () => {
     const opened = prepare();
     const { user } = await show();

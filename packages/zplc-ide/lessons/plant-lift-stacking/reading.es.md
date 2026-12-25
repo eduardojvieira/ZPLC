@@ -2,11 +2,11 @@
 
 Esta estación reúne piezas en un cajón. Un cajón vacío llega por una cinta, un elevador lo sube a la altura de un alimentador, las piezas se echan dentro de él una por una, y el cajón lleno se baja y sale por una segunda cinta. Las plantas reales llenan cajones y bandejas así antes de que la máquina siguiente se los lleve.
 
-![La escena del apilado con elevador vista de frente. Una cinta transportadora va desde la izquierda hasta el centro, donde un elevador se alza dentro de un bastidor; sobre el elevador una cinta alimentadora corre hacia el fondo de la escena; una segunda cinta sale del elevador hacia la derecha y termina en un depósito abierto para el cajón. Se señalan el pulsador de inicio, tres sensores, una torre de luces y los dos emisores de piezas. Cada elemento tiene una etiqueta con su nombre, su tipo y su señal conectada.](images/machine.es.png)
+![La escena del apilado con elevador vista de frente. Una cinta transportadora va desde la izquierda hasta el centro, donde un elevador se alza dentro de un bastidor; sobre el elevador una cinta alimentadora corre hacia el fondo de la escena; una segunda cinta sale del elevador hacia la derecha y termina en un depósito abierto para el cajón. Se señalan el pulsador de inicio, tres sensores, una torre de luces y los dos emisores de piezas. Cada componente tiene una etiqueta con su nombre, su tipo y su señal conectada.](images/machine.es.png)
 
-La estación tiene doce elementos. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+La estación tiene doce componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento      | Tipo                 | Qué es en una planta real                                                                                                             |
+| Componente    | Tipo                 | Qué es en una planta real                                                                                                             |
 | ------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `FloorIn`     | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
 | `CrateSource` | Emisor de piezas     | Representa lo que alimenta la línea: la máquina anterior, un operario o un cargador que suelta una pieza.                             |
@@ -40,14 +40,14 @@ La estación tiene doce elementos. Las tablas dicen qué es cada uno en una plan
 | `Start`          | `StartButton.pressed` | Entrada del PLC · BOOL | TRUE mientras el pulsador se mantiene presionado.      |
 | `Green`          | `StackLight1.green`   | Salida del PLC · BOOL  | TRUE enciende la lámpara verde.                        |
 
-Una salida del PLC acciona un elemento de la máquina; una entrada del PLC es lo que informa un elemento. Su programa solo ve estas variables: nunca ve el cajón ni una pieza, solo lo que los sensores dicen de ellos.
+Una salida del PLC acciona un componente de la máquina; una entrada del PLC es lo que informa un componente. Su programa solo ve estas variables: nunca ve el cajón ni una pieza, solo lo que los sensores dicen de ellos.
 
 Cuatro datos de esta escena salen de una ejecución de un programa terminado, en segundos desde el inicio:
 
 - La escena tiene un cajón y cinco piezas: el emisor de cajones tiene un cajón para dar, y el emisor de piezas, cinco.
 - El escenario pulsa Start a los {{t:200}} ms y lo suelta a los {{t:400}} ms. El cajón tarda unos 3,9 s en recorrer la cinta de entrada desde que se suelta hasta CrateEye.
 - La plataforma del elevador tarda unos 1,5 s en ir del nivel 1 al nivel 2. Una pieza tarda unos 3,2 s en el alimentador desde que se suelta hasta CountEye, y permanece en el haz de CountEye unos 0,4 s.
-- La escena cuenta las piezas que reposan dentro del cajón y muestra el número en su texto de hechos, como "El cajón 1 contiene 3 elementos." El escenario llama `loaded:crate:0` a ese mismo número.
+- La escena cuenta las piezas que reposan dentro del cajón y muestra el número en su texto de hechos, como "El cajón 1 contiene 3 piezas." El escenario llama `loaded:crate:0` a ese mismo número.
 
 La plataforma tiene una cinta propia. `Up` y `Down` mueven la plataforma; `RunLift` hace avanzar la cinta de la plataforma, que mueve lo que está encima. En una ejecución de prueba que mantuvo en marcha la cinta de la plataforma mientras la plataforma se movía, {{ui:learn.check}} falló y el cajón nunca contuvo una pieza.
 

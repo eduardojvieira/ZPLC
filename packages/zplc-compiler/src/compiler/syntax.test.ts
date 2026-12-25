@@ -163,7 +163,7 @@ describe('lexer: operators, comments and positions (CMP-032)', () => {
 
     it('reports a CRLF source on the line the editor shows', () => {
         const source = ['PROGRAM P', 'VAR', '  x : INT;', 'END_VAR', '  x := ;', 'END_PROGRAM'].join('\r\n');
-        expect(errorsOf(source)).toEqual(['5:8 Expected expression, got SEMICOLON']);
+        expect(errorsOf(source)).toEqual(["5:8 Expected expression, got ';'"]);
     });
 });
 
@@ -240,9 +240,9 @@ describe('parser: error recovery reports every independent error (CMP-007)', () 
     it('reports three unrelated statement errors, in order, with their columns', () => {
         const source = program('  x : INT;', '  x := ;\n  x := 1 +;\n  x := * 2;');
         expect(errorsOf(source)).toEqual([
-            '5:8 Expected expression, got SEMICOLON',
-            '6:11 Expected expression, got SEMICOLON',
-            '7:8 Expected expression, got STAR',
+            "5:8 Expected expression, got ';'",
+            "6:11 Expected expression, got ';'",
+            "7:8 Expected expression, got '*'",
         ]);
     });
 
@@ -286,7 +286,59 @@ describe('parser: error recovery reports every independent error (CMP-007)', () 
         const source = program('  x : INT;', '  IF x = 1 THEN\n    x := 2;');
         const errors = errorsOf(source);
         expect(errors.length).toBe(1);
-        expect(errors[0]).toMatch(/^7:1 Expected END_IF, got END_PROGRAM/);
+        expect(errors[0]).toMatch(/^7:1 Expected END_IF for the IF of line \d+, got 'END_PROGRAM'/);
+    });
+
+    it('ELSE IF without its own END_IF names the line of the IF, and ELSIF (WE-09)', () => {
+        const errors = errorsOf(program('  x : INT;', '  IF x = 1 THEN\n    x := 2;\n  ELSE IF x = 2 THEN\n    x := 3;\n  END_IF;'));
+        expect(errors.length).toBe(1);
+        expect(errors[0]).toContain("Expected END_IF for the IF of line 5, got 'END_PROGRAM'. ELSE IF opens a second IF");
+        const inner = errorsOf(program('  x : INT;', '  IF x = 1 THEN\n    x := 2;\n  ELSE IF x = 2 THEN\n    x := 3;'));
+        expect(inner[0]).toContain('for the IF of line 7');
+        expect(inner[0]).toContain('write ELSIF to continue the first one');
+    });
+
+    it('says the end of the file in words', () => {
+        expect(errorsOf('PROGRAM P\nVAR x : INT; END_VAR\n  x := 1;')[0]).toMatch(/Expected END_PROGRAM.*got the end of the file$/);
+    });
+
+    it('a missing END_VAR is the first thing said, once, and what follows is read as statements', () => {
+        const open = (rest: string) => errorsOf(`PROGRAM P\nVAR\n  a : BOOL;\n${rest}\nEND_PROGRAM\n`);
+        expect(open('\na := TRUE;\na := ;')).toEqual([
+            "5:1 Expected END_VAR for the VAR of line 2, got 'a'",
+            "6:6 Expected expression, got ';'",
+        ]);
+        expect(open('IF a THEN\n  a := FALSE;\nEND_IF;')).toEqual(["4:1 Expected END_VAR for the VAR of line 2, got 'IF'"]);
+        expect(open('T1(IN := a);')).toEqual(["4:1 Expected END_VAR for the VAR of line 2, got 'T1'"]);
+        expect(open('T1.IN := a;')).toEqual(["4:1 Expected END_VAR for the VAR of line 2, got 'T1'"]);
+        expect(open('VAR_INPUT\n  b : BOOL;\nEND_VAR\na := b;')).toEqual(["4:1 Expected END_VAR for the VAR of line 2, got 'VAR_INPUT'"]);
+        expect(open('')).toEqual(["5:1 Expected END_VAR for the VAR of line 2, got 'END_PROGRAM'"]);
+        expect(errorsOf('VAR_GLOBAL\n  g : INT;\nPROGRAM P\nEND_PROGRAM\n')).toEqual([
+            "3:1 Expected END_VAR for the VAR_GLOBAL of line 1, got 'PROGRAM'",
+        ]);
+    });
+
+    it('a declaration with an error in a block that is closed is not a missing END_VAR', () => {
+        expect(errorsOf(program('  a := 5;\n  b : INT;', '  b := 1;'))).toEqual(["3:5 Expected : after variable name, got ':='"]);
+        expect(errorsOf(program('  IF : BOOL;', ''))).toEqual(["3:3 Expected variable name, got 'IF'"]);
+    });
+
+    it('an END word written as two says so, and closes what it was meant to close', () => {
+        for (const [declarations, body, line, column, word] of [
+            ['a : BOOL;', 'IF a THEN\n  a := FALSE;\nEND IF;\na := TRUE;', 7, 1, 'IF'],
+            ['a : INT;', 'FOR a := 1 TO 3 DO ; end for;', 5, 22, 'FOR'],
+            ['a : BOOL;', 'REPEAT\n  a := TRUE;\nUNTIL a END REPEAT;', 7, 9, 'REPEAT'],
+        ] as const) {
+            const [only, ...more] = errorsOf(program(declarations, body));
+            expect(only).toBe(`${line}:${column} Write END_${word} as one word, not 'END ${word}'`);
+            expect(more).toEqual([]);
+        }
+        expect(errorsOf('PROGRAM P\nVAR\n  a : BOOL;\nEND VAR\na := TRUE;\nEND PROGRAM\n')).toEqual([
+            "4:1 Write END_VAR as one word, not 'END VAR'",
+            "6:1 Write END_PROGRAM as one word, not 'END PROGRAM'",
+        ]);
+        // a variable may be named END
+        expect(errorsOf(program('  END : BOOL;', '  END := TRUE;\n  IF END THEN END := FALSE; END_IF;'))).toEqual([]);
     });
 
     it('does not run a statement list into the next program', () => {
@@ -299,9 +351,9 @@ describe('parser: error recovery reports every independent error (CMP-007)', () 
     it('reports the errors of declarations and statements together', () => {
         const source = 'PROGRAM P\nVAR\n  a : ;\n  b : INT;\n  c INT;\nEND_VAR\n  b := ;\nEND_PROGRAM';
         expect(errorsOf(source)).toEqual([
-            '3:7 Expected type name, got SEMICOLON',
-            "5:5 Expected : after variable name, got INT 'INT'",
-            '7:8 Expected expression, got SEMICOLON',
+            "3:7 Expected type name, got ';'",
+            "5:5 Expected : after variable name, got 'INT'",
+            "7:8 Expected expression, got ';'",
         ]);
     });
 
@@ -325,9 +377,9 @@ describe('parser: error recovery reports every independent error (CMP-007)', () 
     it('puts lexical and syntax errors in one list, ordered by position', () => {
         const source = program('  x : INT;', '  x := ;\n  x := 1 @ 2;\n  x := ;');
         expect(errorsOf(source)).toEqual([
-            '5:8 Expected expression, got SEMICOLON',
+            "5:8 Expected expression, got ';'",
             "6:10 Unexpected character: '@'",
-            '7:8 Expected expression, got SEMICOLON',
+            "7:8 Expected expression, got ';'",
         ]);
     });
 
@@ -378,7 +430,7 @@ describe('parser: error recovery reports every independent error (CMP-007)', () 
         expect(errorsOf(outside)).toEqual(['1:1 NAMESPACE ... END_NAMESPACE is not supported']);
         expect(parseWithDiagnostics(outside).unit.programs.map((entry) => entry.name)).toEqual(['P']);
         // a name followed by another name is the only shape taken for one: a mistake in an assignment is not
-        expect(errorsOf(program('  Action : INT;', '  Action := ;\n  Action := 1;'))).toEqual(['5:13 Expected expression, got SEMICOLON']);
+        expect(errorsOf(program('  Action : INT;', '  Action := ;\n  Action := 1;'))).toEqual(["5:13 Expected expression, got ';'"]);
     });
 
     it('parse throws the first error carrying every one', () => {
@@ -704,7 +756,7 @@ describe('compile: every independent error, each positioned (CMP-006, CMP-007)',
             'src/P0.st parser 6:11',
             'src/P0.st parser 7:8',
         ]);
-        expect(errors[0]).toContain("Compilation of 'P0' failed: Expected expression, got SEMICOLON");
+        expect(errors[0]).toContain("Expected expression, got ';'");
     });
 
     it('reports the errors of every source of the project, in task order', () => {
@@ -758,7 +810,7 @@ describe('compile: every independent error, each positioned (CMP-006, CMP-007)',
     it('reports an unknown member of a structure in an expression at that expression', () => {
         const source =
             'TYPE S : STRUCT a : INT; END_STRUCT END_TYPE\nPROGRAM P\nVAR s : S; x : INT; END_VAR\n  x := 1;\n  x := x + s.b;\nEND_PROGRAM';
-        expect(compile(source)).toEqual(["src/P0.st codegen 5:12 Unknown member 'b' on struct 'S'"]);
+        expect(compile(source)).toEqual(["src/P0.st codegen 5:12 Unknown member 'b' on struct 'S'. Its members: a"]);
     });
 
     it('produces the same errors once for a block body that is inlined twice', () => {
@@ -783,9 +835,7 @@ describe('compile: every independent error, each positioned (CMP-006, CMP-007)',
 
     it('reports what Build reports for a lexical error: the message, the line and the column', () => {
         expect(compile('PROGRAM P\nVAR x : INT; END_VAR\n  x := 1 @ 2;\nEND_PROGRAM')).toEqual(
-            ["src/P0.st lexer 3:10 Compilation of 'P0' failed: Unexpected character: '@'"].map((line) =>
-                line.replace("Compilation of 'P0' failed: ", "Compilation of 'P0' failed: "),
-            ),
+            ["src/P0.st lexer 3:10 Unexpected character: '@'"].map((line) => line.replace('', '')),
         );
     });
 });

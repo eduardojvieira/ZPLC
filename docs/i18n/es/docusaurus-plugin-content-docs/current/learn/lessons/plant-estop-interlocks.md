@@ -20,7 +20,7 @@ Haga que una línea en marcha se detenga al pulsar el paro de emergencia, muést
 - Nivel: Avanzado
 - Tiempo estimado: 40 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Elevadores de tres niveles](../../plant/scenes/three-level-lifts.md)
 - Requisitos previos: [plant-lift-stacking](./plant-lift-stacking.md), [interlock-guard-permissive](./interlock-guard-permissive.md)

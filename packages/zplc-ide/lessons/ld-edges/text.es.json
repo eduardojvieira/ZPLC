@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/BoxEdges.ld.json dos peldaños copian BoxSensor a BoxArrived y a BoxLeft. Haga que BoxArrived pulse durante un ciclo cuando llega una caja, y que BoxLeft pulse durante un ciclo cuando sale, sin importar cuánto tiempo siga activo el sensor.",
+      "body": "En src/BoxEdges.ld.json dos peldaños copian BoxSensor a BoxArrived y a BoxLeft. Haga que BoxArrived dé un pulso de un ciclo cuando llega una caja, y que BoxLeft dé un pulso de un ciclo cuando sale, sin importar cuánto tiempo siga activo el sensor.",
       "checkpoint": "Usted puede decir qué contacto conduce solo en el ciclo en que su variable se activa, y cuál solo en el ciclo en que se desactiva."
     },
     {
@@ -42,7 +42,7 @@
       "key": "reflect",
       "title": "Reflexione",
       "body": "Intercambie los dos contactos, de modo que BoxArrived use el flanco descendente, y ejecute de nuevo. ¿Qué aserciones fallan y qué contaría un contador colocado después de cada salida?",
-      "checkpoint": "La llegada pulsa entonces cuando la caja sale, así que el pulso llega tarde por la longitud de la caja. Un contacto de flanco responde cuándo cambió, no si está activo ahora, y para contar se necesita lo primero."
+      "checkpoint": "El pulso de llegada aparece entonces cuando la caja sale, así que llega tarde por la longitud de la caja. Un contacto de flanco responde cuándo cambió, no si está activo ahora, y para contar se necesita lo primero."
     }
   ],
   "hints": [

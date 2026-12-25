@@ -1,7 +1,7 @@
 ---
 title: 'Ensamble de dos ejes, numérico'
 sidebar_label: 'Ensamble de dos ejes, numérico'
-description: 'La escena two-axis-assembly-numeric: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena two-axis-assembly-numeric: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -18,9 +18,9 @@ La misma tarea con la variante numérica: el programa fija las posiciones X e Y 
 
 Ordenar posiciones con señales numéricas y leer la posición de vuelta.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Cinta transportadora | 3 |
 | Emisor de piezas | 2 |
@@ -82,7 +82,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/two-axis-assembly-numeric <<< */}
 
