@@ -535,16 +535,29 @@ describe('workspace tests, candidate review and the AI provider (IDE-001, IDE-01
     });
   });
 
+  it('stores a key only with the address it was typed for (AI-17)', async () => {
+    const h = await harness();
+    const key = 'invented-key';
+    await h.invoke('ai-provider:store-key', TRUSTED, key, 'https://api.example.test');
+    expect(h.touched).toEqual([`ai.storeKey:${JSON.stringify([key, 'https://api.example.test'])}`]);
+    for (const args of [[key], [key, null], [key, ''], [key, 'https://api.example.test/'], [key, 'http://evil.invalid'], [key, 'COM3']])
+      expect(await settle(h.invoke('ai-provider:store-key', TRUSTED, ...args)), JSON.stringify(args.slice(1))).toEqual({
+        ok: false,
+        message: IPC_DENIED,
+      });
+    expect(h.touched).toHaveLength(1);
+  });
+
   it('send an AI request through the workspace gateway and cancel both the provider and the workspace run', async () => {
     const h = await harness();
-    await h.invoke('ai-provider:request', TRUSTED, { workspaceId: WORKSPACE_ID, mode: 'ask', prompt: 'why' });
+    const ask = { workspaceId: WORKSPACE_ID, mode: 'ask', prompt: 'why', preparedFor: 'https://api.example.test' };
+    await h.invoke('ai-provider:request', TRUSTED, ask);
     expect(h.touched).toEqual([`gateway.run:${JSON.stringify({ workspaceId: WORKSPACE_ID })}@window-folder`]);
     expect(await h.invoke('ai-provider:cancel', TRUSTED)).toEqual({ requested: true });
-    expect(
-      await settle(
-        h.invoke('ai-provider:request', TRUSTED, { workspaceId: WORKSPACE_ID, mode: 'ask', prompt: 'x', provider: 'https://evil.invalid' }),
-      ),
-    ).toEqual({ ok: false, message: IPC_DENIED });
+    expect(await settle(h.invoke('ai-provider:request', TRUSTED, { ...ask, provider: 'https://evil.invalid' }))).toEqual({
+      ok: false,
+      message: IPC_DENIED,
+    });
   });
 });
 
@@ -641,7 +654,8 @@ describe('a build, a test run and a review act only on the project of the editor
     await settle(
       h.invoke('candidate-change-set:review', TRUSTED, { workspaceId: WORKSPACE_ID, edit: { path: 'src/Main.st', content: 'x' } }),
     );
-    await h.invoke('ai-provider:request', TRUSTED, { workspaceId: WORKSPACE_ID, mode: 'ask', prompt: 'why' });
+    const ask = { workspaceId: WORKSPACE_ID, mode: 'ask', prompt: 'why', preparedFor: 'https://api.example.test' };
+    await h.invoke('ai-provider:request', TRUSTED, ask);
     const runs = h.touched.filter((entry) => entry.startsWith('gateway.run:'));
     expect(runs).toHaveLength(4);
     for (const run of runs) expect(run.endsWith('@window-folder')).toBe(true);

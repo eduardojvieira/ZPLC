@@ -22,6 +22,12 @@ export function canonicalAiEndpoint(value: unknown): string | null {
   }
 }
 
+/** The scheme, the host and the port of an endpoint, which are whose key it is; null when it is not one the assistant may use. */
+export function aiEndpointOrigin(value: unknown): string | null {
+  const endpoint = canonicalAiEndpoint(value);
+  return endpoint === null ? null : new URL(endpoint).origin;
+}
+
 /** True for an endpoint on this machine, which needs no key. */
 export function isLoopbackAiEndpoint(endpoint: string): boolean {
   try {

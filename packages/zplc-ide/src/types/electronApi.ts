@@ -105,13 +105,14 @@ declare global {
         getStatus: () => Promise<unknown>;
         getConfig: () => Promise<unknown>;
         saveConfig: (config: { enabled: boolean; endpoint: string; model: string }) => Promise<unknown>;
-        storeKey: (key: string) => Promise<unknown>;
+        storeKey: (key: string, typedFor: string) => Promise<unknown>;
         clearKey: () => Promise<unknown>;
         testConnection: () => Promise<unknown>;
         request: (request: {
           workspaceId: string;
           mode: 'ask' | 'plan' | 'edit' | 'debug';
           prompt: string;
+          preparedFor: string;
           activeFile?: { fileId: string; path: string };
           diagnostics?: Array<{ code: string; message?: string; path?: string; line?: number; column?: number; element?: string }>;
           trace?: Array<{ atMs: number; signal: string; value: boolean | number }>;

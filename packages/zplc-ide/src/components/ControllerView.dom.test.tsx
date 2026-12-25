@@ -176,6 +176,31 @@ describe('Controller view (UX-011, UX-018) in a DOM', () => {
       await disconnect();
     });
 
+    it('is for the binding it was typed for: a new map of the same board forgets it, the same map read again does not', async () => {
+      const { user } = dom.render(<ControllerView />);
+      const [entry] = map(40);
+      const news = (entries: unknown[]) => dom.act(async () => emit.notifyCommunicationMap(entries));
+      await connect(40);
+      await type(user, '77');
+      await news(map(40)); // Refresh map, with nothing new, or a change of another binding
+      await news([...map(40), { ...entry, index: 1, var_addr: 20 }]);
+      expect(field().value).toBe('77');
+      for (const [what, changed, shown] of [
+        ['another variable', { var_addr: 32 }, '40'],
+        ['another address', { effective_value: 55 }, '55'],
+      ] as const) {
+        await news([{ ...entry, ...changed }]);
+        expect([what, field().value]).toEqual([what, shown]);
+        await news(map(40));
+        expect([what, field().value]).toEqual([what, '40']);
+        await type(user, '77');
+      }
+      await news([]);
+      await news(map(40));
+      expect(field().value).toBe('40');
+      await disconnect();
+    });
+
     it('gives way to the address that the board has once it was applied or cleared', async () => {
       const sent: unknown[] = [];
       const manager = connectionManager as unknown as Record<string, unknown>;

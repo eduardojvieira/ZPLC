@@ -197,7 +197,7 @@ describe('Preferences (SHL-011, SHL-012) in a DOM', () => {
 
   it('SHL-011 the assistant provider form is a section of Preferences', async () => {
     const saveConfig = mock<(config: unknown) => Promise<{ ok: boolean }>>(async () => ({ ok: true }));
-    const storeKey = mock<(key: string) => Promise<{ ok: boolean }>>(async () => ({ ok: true }));
+    const storeKey = mock<(key: string, address: string) => Promise<{ ok: boolean }>>(async () => ({ ok: true }));
     (window as unknown as { electronAPI?: unknown }).electronAPI = {
       aiProvider: {
         getStatus: async () => ({ configured: false, enabled: false, keyStored: false, vaultAvailable: true }),
@@ -222,7 +222,7 @@ describe('Preferences (SHL-011, SHL-012) in a DOM', () => {
     expect(field.type).toBe('password');
     await user.type(field, secret);
     await user.click(dom.within(section).getByRole('button', { name: dom.t('console.storeKey') }));
-    await dom.waitFor(() => expect(storeKey).toHaveBeenCalledWith(secret));
+    await dom.waitFor(() => expect(storeKey).toHaveBeenCalledWith(secret, 'https://example.test/v1'));
     await dom.waitFor(() => expect(field.value).toBe(''));
     expect(document.body.innerHTML.includes(secret)).toBe(false);
     expect(JSON.stringify(logged).includes(secret)).toBe(false);
