@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'bun:test';
+import type { Vec3 } from '../contracts';
 import type { Bounds } from './camera';
-import { contactShade, floorFinish, walkwayLine, type Footprint, type Pixels } from './floor';
+import { contactShade, floorFinish, groundBoxes, walkwayLine, type Footprint, type Pixels } from './floor';
+import { piece } from './models/shared';
 
 const scene: Bounds = { min: [-1.2, 0, -0.8], max: [1.2, 1, 0.5] };
 const at = ({ data, width }: Pixels, x: number, y: number, channel = 0) => data[(y * width + x) * 4 + channel]!;
@@ -88,6 +90,28 @@ describe('PL-02 the darkening where a machine meets the floor', () => {
     expect(high!).toBeGreaterThan(20);
     expect(far!).toBe(0);
     expect(alphaAt([square(0, 0, 0.4, 0.8)], 0.55, 0)).toBeGreaterThan(alphaAt([square(0, 0, 0.4, 0)], 0.55, 0));
+  });
+
+  it('is under a cable only where the cable is low, not under the box round all of it', () => {
+    const path: Vec3[] = [
+      [-0.5, 2, 0],
+      [0.5, 2, 0],
+      [0.5, 0.01, 0],
+      [0.6, 0.01, 0.1],
+    ];
+    const low = groundBoxes(piece('supply', { kind: 'tube', points: path, radius: 0.006 }, [0, 0, 0], 'cable')).filter(
+      ({ at: [, y], half }) => y - half[1] < 1.2,
+    );
+    expect(low.length).toBe(2);
+    for (const {
+      at: [x],
+      half,
+    } of low)
+      expect(x - half[0]).toBeGreaterThan(0.48);
+    // Any other piece is its own box.
+    expect(groundBoxes(piece('foot', { kind: 'box', size: [0.2, 0.02, 0.1], bevel: 0 }, [0, 0, 0], 'steel'))).toEqual([
+      { at: [0, 0, 0], half: [0.1, 0.01, 0.05] },
+    ]);
   });
 
   it('shows a leg thinner than a cell of the map, and a turned plate where it lies', () => {

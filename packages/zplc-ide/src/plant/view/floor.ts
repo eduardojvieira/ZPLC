@@ -6,6 +6,7 @@
 import type { Vec3 } from '../contracts';
 import type { Bounds } from './camera';
 import { stream } from './hall';
+import { pieceExtent, type Piece } from './models/shared';
 
 /** One tile of the floor covers this many metres and holds this many pixels a side; a slab is half a tile. */
 export const FLOOR_TILE_M = 8;
@@ -79,6 +80,17 @@ export function walkwayLine(scene: Bounds, gap = 1.3): Array<{ size: Vec3; at: V
 export interface Footprint {
   corners: ReadonlyArray<readonly [x: number, z: number]>;
   bottom: number;
+}
+
+/** The boxes that stand for a piece over the floor, in its own frame: one, or for a cable, which is thin and wanders, one a stretch. */
+export function groundBoxes(p: Piece): Array<{ at: Vec3; half: Vec3 }> {
+  if (p.shape.kind !== 'tube') return [{ at: [0, 0, 0], half: pieceExtent({ ...p, yaw: 0, q: undefined }) }];
+  const { points, radius } = p.shape;
+  return points.slice(1).map((b, i) => {
+    const a = points[i]!;
+    const [at, half] = [a.map((v, k) => (v + b[k]!) / 2), a.map((v, k) => Math.abs(v - b[k]!) / 2 + radius)];
+    return { at: at as unknown as Vec3, half: half as unknown as Vec3 };
+  });
 }
 
 /** What is up to `under` metres over the floor darkens it by `strength`, spread over `blur` metres: sharp at a foot, faint under a bed. */

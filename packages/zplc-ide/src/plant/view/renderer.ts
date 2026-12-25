@@ -32,18 +32,8 @@ import { engravedTriangles } from './engraving';
 import { hallLook, partColour, roleLook, type Role, type Skin } from './look';
 import { LIGHT, openingView, sunDirection } from './opening';
 import { createBatches, placeOf, samePlace, STILL, type Place } from './batches';
-import type { Footprint } from './floor';
-import {
-  beamSpot,
-  contextOf,
-  partModel,
-  planScene,
-  pieceExtent,
-  type ModelContext,
-  type Piece,
-  type PieceShape,
-  type Section,
-} from './models';
+import { groundBoxes, type Footprint } from './floor';
+import { beamSpot, contextOf, partModel, planScene, type ModelContext, type Piece, type PieceShape, type Section } from './models';
 import { rehearse } from './rehearsal';
 import { chooseInitialQuality, lookFor, qualitySettings, type GpuProbe, type Look, type QualityLevel } from './quality';
 import { createSurroundings } from './surroundings';
@@ -1028,20 +1018,22 @@ export function createRenderer(
       for (const mesh of entry.pieces.values()) {
         const p = lastPiece.get(mesh);
         if (!p?.visible || !mesh.castShadow) continue;
-        const e = pieceExtent({ ...p, yaw: 0, q: undefined });
-        const at = (x: number, y: number, z: number) => v.set(x * e[0], y * e[1], z * e[2]).applyMatrix4(mesh.matrixWorld);
-        const bottom = Math.min(...[-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [-1, 1].map((z) => at(x, y, z).y))));
-        if (bottom > 1.2) continue;
-        const corners = [
-          [-1, -1],
-          [1, -1],
-          [1, 1],
-          [-1, 1],
-        ].map(([x, z]) => {
-          at(x!, 0, z!);
-          return [v.x, v.z] as const;
-        });
-        out.push({ corners, bottom });
+        for (const { at: c, half: e } of groundBoxes(p)) {
+          const at = (x: number, y: number, z: number) =>
+            v.set(c[0] + x * e[0], c[1] + y * e[1], c[2] + z * e[2]).applyMatrix4(mesh.matrixWorld);
+          const bottom = Math.min(...[-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [-1, 1].map((z) => at(x, y, z).y))));
+          if (bottom > 1.2) continue;
+          const corners = [
+            [-1, -1],
+            [1, -1],
+            [1, 1],
+            [-1, 1],
+          ].map(([x, z]) => {
+            at(x!, 0, z!);
+            return [v.x, v.z] as const;
+          });
+          out.push({ corners, bottom });
+        }
       }
     }
     return out;
