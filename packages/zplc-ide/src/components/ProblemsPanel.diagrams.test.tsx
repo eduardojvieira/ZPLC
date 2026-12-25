@@ -31,14 +31,23 @@ const blocks = (...list: Json[]): Json => ({
   blocks: list.map((each) => ({ position: place, ...each })),
   connections: [],
 });
-const chart = (change: { step?: Json; second?: Json; transition?: Json; action?: Json }): Json => ({
+/** Blocks that take the value of a variable on one of their pins. */
+const wiredTo = (block: Json, pin: string, ...more: Json[]): Json => ({
+  ...blocks({ id: 'e_in', type: 'variable', variableName: 'Count' }, block, ...more),
+  connections: [block, ...more].map(({ id }, index) => ({
+    id: `w${index}`,
+    from: { block: 'e_in', port: 'OUT' },
+    to: { block: id, port: pin },
+  })),
+});
+const chart = (change: { step?: Json; second?: Json; transition?: Json; more?: Json[]; action?: Json }): Json => ({
   name: 'C',
   variables: DECLARED,
   steps: [
     { id: 'e_s1', name: 'Wait', isInitial: true, position: place, actions: [], ...change.step },
     { id: 'e_s2', name: 'Work', isInitial: false, position: place, actions: [], ...change.second },
   ],
-  transitions: [{ id: 'e_t1', fromStep: 'e_s1', toStep: 'e_s2', condition: 'Go', ...change.transition }],
+  transitions: [{ id: 'e_t1', fromStep: 'e_s1', toStep: 'e_s2', condition: 'Go', ...change.transition }, ...(change.more ?? [])],
   actions: [{ id: 'e_a1', name: 'Turn', type: 'ST', body: 'Lamp := TRUE;', ...change.action }],
 });
 
@@ -93,6 +102,27 @@ const DIAGRAMS: Array<[Language, Json, string]> = [
   ['FBD', blocks({ id: 'e_x', type: 'MIXER' }), "El bloque 'MIXER' (MIXER) no existe"],
   ['FBD', blocks({ id: 'e_v', type: 'variable' }), "El bloque 'variable' (variable) no tiene variable"],
   ['FBD', blocks({ id: 'e_tim', type: 'TON', instanceName: 'Hold' }), "El bloque 'Hold' (TON) no tiene cable en IN"],
+  [
+    'FBD',
+    wiredTo({ id: 'e_lim', type: 'LIMIT', inputs: ['MN', 'IN', 'MX', 'EXTRA'].map((name) => ({ name, type: 'INT' })) }, 'EXTRA'),
+    "Bloque FBD 'LIMIT' (LIMIT): no lee la entrada 'EXTRA', así que el cable que llega a ella no hace nada. " +
+      'Quite el cable o llévelo a MN, IN, MX',
+  ],
+  [
+    'FBD',
+    wiredTo({ id: 'e_const', type: 'constant', value: 1, inputs: [{ name: 'EXTRA', type: 'INT' }] }, 'EXTRA'),
+    'no hace nada. Quite el cable ',
+  ],
+  [
+    'FBD',
+    wiredTo({ id: 'e_o1', type: 'output', variableName: 'Count' }, 'IN', { id: 'e_o2', type: 'output', variableName: 'Count' }),
+    "El bloque FBD 'Count' (output) escribe 'Count', que también escribe otro bloque: solo cuenta el último que se ejecuta",
+  ],
+  [
+    'SFC',
+    chart({ more: [{ id: 'e_t2', fromStep: 'e_s1', toStep: 'e_s2', condition: 'In' }] }),
+    "La transición 'Wait → Work' sale del mismo paso que la transición 'Wait → Work' y ninguna prioridad dice cuál se prueba primero",
+  ],
   ['SFC', chart({ transition: { condition: '' } }), "La transición 'Wait → Work' no tiene condición"],
   ['SFC', chart({ transition: { condition: '@' } }), "La condición de la transición 'Wait → Work' no es válida"],
   ['SFC', chart({ step: { actions: [{ qualifier: 'N', actionName: 'Fill' }] } }), "La acción 'Fill' del paso 'Wait' no existe"],

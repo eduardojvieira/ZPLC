@@ -139,6 +139,15 @@ export const compilerMessageEn = {
   'compiler.contactAfter': "Contact '{id}' is after the coil: it does not act on it. Put the conditions before the coil",
   'compiler.secondInitial': "Step '{id}' is a second initial step: the chart starts with both active",
   'compiler.stepUnreached': "Step '{id}' is never active: no transition leads to it",
+  'compiler.writtenByTwo':
+    "FBD block '{id}' ({type}) writes '{name}', which another block writes too: only the last one that runs counts. Write it in one " +
+    'place',
+  'compiler.noPriority':
+    "Transition '{id}' leaves the same step as transition '{other}', and no priority says which is tried first: the order in the file " +
+    'decides. Give each its own priority',
+  'compiler.wireNotReadPins':
+    "FBD block '{id}' ({type}): it does not read the input '{pin}', so the wire to it does nothing. Remove the wire, or take it to {pins}",
+  'compiler.wireNotRead': "FBD block '{id}' ({type}): it does not read the input '{pin}', so the wire to it does nothing. Remove the wire",
   'compiler.effectNoStart': 'the timer never starts',
   'compiler.effectNoTime': 'the time is zero, so the timer does not wait',
   'compiler.effectNoCount': 'the counter never counts',
@@ -310,6 +319,17 @@ export const compilerMessageEs: Record<keyof typeof compilerMessageEn, string> =
   'compiler.contactAfter': "El contacto '{id}' está después de la bobina: no actúa sobre ella. Ponga las condiciones antes de la bobina",
   'compiler.secondInitial': "El paso '{id}' es un segundo paso inicial: el diagrama comienza con los dos activos",
   'compiler.stepUnreached': "El paso '{id}' nunca está activo: ninguna transición llega a él",
+  'compiler.writtenByTwo':
+    "El bloque FBD '{id}' ({type}) escribe '{name}', que también escribe otro bloque: solo cuenta el último que se ejecuta. Escríbala " +
+    'en un solo lugar',
+  'compiler.noPriority':
+    "La transición '{id}' sale del mismo paso que la transición '{other}' y ninguna prioridad dice cuál se prueba primero: decide el " +
+    'orden del archivo. Dé a cada una su propia prioridad',
+  'compiler.wireNotReadPins':
+    "Bloque FBD '{id}' ({type}): no lee la entrada '{pin}', así que el cable que llega a ella no hace nada. Quite el cable o llévelo a " +
+    '{pins}',
+  'compiler.wireNotRead':
+    "Bloque FBD '{id}' ({type}): no lee la entrada '{pin}', así que el cable que llega a ella no hace nada. Quite el cable",
   'compiler.effectNoStart': 'el temporizador nunca arranca',
   'compiler.effectNoTime': 'el tiempo es cero, así que el temporizador no espera',
   'compiler.effectNoCount': 'el contador nunca cuenta',

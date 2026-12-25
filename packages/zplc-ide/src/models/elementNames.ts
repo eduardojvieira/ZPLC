@@ -88,6 +88,7 @@ function read(content: string): ElementNames | undefined {
     transición: 'transition',
     acción: 'action',
     bloque: 'block',
+    'bloque fbd': 'block',
     'bloque de función': 'element',
     'caja de función': 'element',
   };
@@ -102,9 +103,12 @@ function read(content: string): ElementNames | undefined {
           const cell = cells.get(id);
           return cell ? `${what} del ${spanishPlace(cell.rung, cell.row, cell.col)}` : whole;
         })
-        .replace(/(peldaño|paso|transición|acción|bloque de función|caja de función|bloque) '([^']*)'/gi, (_, what: string, id: string) => {
-          return `${what} '${of(SPANISH[what.toLowerCase()]!, id)}'`;
-        })
+        .replace(
+          /(peldaño|paso|transición|acción|bloque de función|caja de función|bloque FBD|bloque) '([^']*)'/gi,
+          (_, what: string, id: string) => {
+            return `${what} '${of(SPANISH[what.toLowerCase()]!, id)}'`;
+          },
+        )
         .replace(/\((rung:[^()\s]+)\)/g, (whole, element: SourceElementId) => {
           const parsed = parseElement(element);
           const cell = parsed?.kind === 'element' ? cells.get(parsed.id) : parsed;

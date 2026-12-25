@@ -405,6 +405,40 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
     () => warned('SFC', { steps: ['a', 'b'].map((id) => ({ id, isInitial: id === 'a' })) }),
     ["El paso 'b' nunca está activo"],
   ],
+  'compiler.writtenByTwo': [
+    () =>
+      warned('FBD', {
+        blocks: ['a', 'b'].map((id) => ({ id, type: 'output', variableName: 'Lamp' })),
+        connections: ['a', 'b'].map((block) => ({ to: { block, port: 'IN' } })),
+      }),
+    ["El bloque FBD 'b' (output) escribe 'Lamp', que también escribe otro bloque"],
+  ],
+  'compiler.noPriority': [
+    () => warned('SFC', { transitions: ['a', 'b'].map((id) => ({ id, fromStep: 's' })) }),
+    ["La transición 'b' sale del mismo paso que la transición 'a'", 'Dé a cada una su propia prioridad'],
+  ],
+  'compiler.wireNotReadPins': [
+    () =>
+      fbd(
+        [
+          { id: 'v', type: 'variable', variableName: 'N' },
+          { id: 'l', type: 'LIMIT', inputs: ['MN', 'IN', 'MX', 'X'].map((name) => ({ name, type: 'INT' })) },
+        ],
+        ['v', 'l', 'X'],
+      ),
+    ["no lee la entrada 'X'", 'Quite el cable o llévelo a MN, IN, MX'],
+  ],
+  'compiler.wireNotRead': [
+    () =>
+      fbd(
+        [
+          { id: 'v', type: 'variable', variableName: 'N' },
+          { id: 'c', type: 'constant', value: 1, inputs: [{ name: 'X', type: 'INT' }] },
+        ],
+        ['v', 'c', 'X'],
+      ),
+    ["Bloque FBD 'c' (constant): no lee la entrada 'X', así que el cable que llega a ella no hace nada. Quite el cable"],
+  ],
   'compiler.effectNoStart': [() => unwired('TON'), ["El bloque 'n1' (TON) no tiene cable en IN: el temporizador nunca arranca"]],
   'compiler.effectNoTime': [
     () => warned('LD', ldFile(DECLARED, block('Hold', 'TON', { IN: 'CONNECTED' }))),
