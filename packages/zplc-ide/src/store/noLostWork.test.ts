@@ -506,19 +506,54 @@ describe('the watch of the folder tells of a file whose unsaved version waits', 
     });
   }
 
-  it('a scene that was only touched is not told as changed, with a map that waits or with nothing that waits', async () => {
-    const before = usePlantDocument.getState().sceneRevision;
+  it('a scene file that was deleted and comes back with the same text is told both times', async () => {
+    await told();
+    for (const path of ['scene.json', 'plant-map.json']) {
+      const text = disk.get(path)!;
+      for (const change of [() => disk.delete(path), () => disk.set(path, text)]) {
+        useExternalConflicts.setState({ notices: [] });
+        const before = usePlantDocument.getState().sceneRevision;
+        change();
+        await told([path]);
+        expect([notices(), usePlantDocument.getState().sceneRevision]).toEqual([[path], before + 1]);
+      }
+    }
+  });
+
+  it('the earlier text that another program puts back before the save of ZPLC is reported is told', async () => {
     await told();
     offerPlantMap(root(), 'project', mine, mapText);
-    await told();
-    expect([questions(), notices(), usePlantDocument.getState().sceneRevision]).toEqual([[], [], before]);
-    disk.set('scene.json', JSON.stringify({ ...JSON.parse(sceneText), name: 'Theirs' }));
-    await told();
-    expect([notices(), usePlantDocument.getState().sceneRevision]).toEqual([['scene.json'], before + 1]);
+    await saveAllDocuments();
     useExternalConflicts.setState({ notices: [] });
-    await told(); // the change was told already
-    expect([notices(), usePlantDocument.getState().sceneRevision]).toEqual([[], before + 1]);
+    const before = usePlantDocument.getState().sceneRevision;
+    disk.set('plant-map.json', mapText);
+    await told(['plant-map.json']);
+    expect([notices(), usePlantDocument.getState().sceneRevision]).toEqual([['plant-map.json'], before + 1]);
   });
+
+  for (const choice of ['mine', 'disk'] as const)
+    it(`an answer (${choice}) given while the next change is read hides no change and leaves no question about nothing`, async () => {
+      const later = theirs.replace('Main.Theirs', 'Main.Later');
+      for (let step = 0; step < 40; step += 1) {
+        usePlantMapSave.setState({ offers: {} });
+        useExternalConflicts.setState({ conflicts: [], notices: [] });
+        disk.set('plant-map.json', mapText);
+        offerPlantMap(root(), 'project', mine, mapText);
+        disk.set('plant-map.json', theirs);
+        await told(['plant-map.json']);
+        disk.set('plant-map.json', later);
+        const following = told(['plant-map.json']);
+        for (let i = 0; i < step; i += 1) await Promise.resolve();
+        const answered = useExternalConflicts.getState().conflicts[0]!.disk;
+        resolveConflict('plant-map.json', choice);
+        await following;
+        const waits = usePlantMapSave.getState().offers.project !== undefined;
+        // the person knows the second version when the question showed it; else it is asked about, or told when nothing waits
+        if (answered === later) expect([step, questions()]).toEqual([step, []]);
+        else expect([step, waits ? questions() : notices()]).toEqual([step, ['plant-map.json']]);
+        if (!waits) expect([step, questions()]).toEqual([step, []]);
+      }
+    });
 
   for (const [what, change] of WAITING)
     it(`${what}: the open question follows the file, and goes when the file is back to the first text`, async () => {
