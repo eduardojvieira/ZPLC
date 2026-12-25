@@ -102,7 +102,7 @@ function stagedCylinder(at: Vec3, { aim, radius: r, length, stroke, extended, ga
 }
 
 /** A valve block, `at` its middle, with its two coils; hoses go into its top. */
-const valveBlock = (at: Vec3): Piece[] => [
+export const valveBlock = (at: Vec3): Piece[] => [
   piece('valve', box([0.036, 0.032, 0.07], 0.002), at, 'collar'),
   ...[-1, 1].map((k) =>
     piece(`valve-coil-${k > 0 ? 'b' : 'a'}`, box([0.022, 0.022, 0.022], 0.002), [at[0], at[1], at[2] + k * 0.046], 'motor'),

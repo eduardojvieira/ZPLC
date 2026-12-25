@@ -19,6 +19,8 @@ const ROOM = 0.03;
 /** The room round a name plate: one beside another is read as two. */
 const ROUND = 0.02;
 
+/** The straight conveyors: each has its motor and its name plates where the plan finds room for them. */
+const DRIVEN = /^(belt|roller|chain-transfer)$/;
 /** What the plan gives to one part by itself. */
 type Way = Pick<ModelContext, 'way' | 'stops'>;
 /** The pieces of a part, with everything it needs of the scene but a drive; `eye` as in ModelContext, or both ways without it. */
@@ -28,7 +30,7 @@ export type Model = (view: PartView, eye?: Vec3, way?: Way) => Piece[] | null;
 function standing(parts: readonly PartView[], model: Model): Map<string, Way> {
   const out = new Map<string, Way>();
   for (const view of parts) {
-    if (!/^(belt|roller|chain-transfer)$/.test(view.part)) continue;
+    if (!DRIVEN.test(view.part)) continue;
     const back = conjugate(view.pose.q);
     const stops = parts
       .filter(({ part }) => part === 'stop-blade')
@@ -63,7 +65,7 @@ function standing(parts: readonly PartView[], model: Model): Map<string, Way> {
 
 function work(parts: readonly PartView[], strokes: readonly PartView[], model: Model): Pick<ScenePlan, 'belts' | 'turnTo'> {
   const out = new Map<string, BeltLayout>();
-  const belts = parts.filter((view) => view.part === 'belt');
+  const belts = parts.filter((view) => DRIVEN.test(view.part));
   /** The belts with a side on which no place is free while a sensor may have its plate on either side of it. */
   const crowded: PartView[] = [];
   if (belts.length === 0) return { belts: out, turnTo: () => undefined };
@@ -94,7 +96,7 @@ function work(parts: readonly PartView[], strokes: readonly PartView[], model: M
   for (const belt of belts) {
     const own = stands.get(belt.id)!;
     const others = [...stands].flatMap(([id, solids]) => (id === belt.id ? [] : solids));
-    const legs = own.filter((solid) => /^(leg|foot|brace)/.test(solid.slot));
+    const legs = own.filter((solid) => /^(leg|foot|brace|lift|cylinder|valve|hose|supply)/.test(solid.slot));
     const free = [freeFrom(belt, -1, others), freeFrom(belt, 1, others)] as const;
     if (free.includes(undefined)) crowded.push(belt);
     const plates = [free[0] ?? platesOf(belt)[0]!, free[1] ?? platesOf(belt)[0]!] as const;
@@ -103,11 +105,12 @@ function work(parts: readonly PartView[], strokes: readonly PartView[], model: M
       solidsOf(belt, drivePieces(belt, drive)).every(
         (solid) =>
           others.every((other) => depthOf(solid, other) <= TOUCH) &&
-          (solid.slot.startsWith('motor') ? legs : solid.slot === 'chain-cover' ? named : []).every((s) => depthOf(solid, s) <= TOUCH),
+          (/^(motor|drive)/.test(solid.slot) ? legs : solid.slot === 'chain-cover' ? named : []).every((s) => depthOf(solid, s) <= TOUCH),
       ),
     );
     const [lo, hi] = [guideRoom(belt, -1), guideRoom(belt, 1)];
-    const guides = [isClear(belt, everywhere, ...lo), isClear(belt, everywhere, ...hi)] as const;
+    const guided = belt.part === 'belt';
+    const guides = [guided && isClear(belt, everywhere, ...lo), guided && isClear(belt, everywhere, ...hi)] as const;
     out.set(belt.id, { drive: drive ?? null, plates, guides });
     stands.set(belt.id, [
       ...own.filter((solid) => !solid.slot.startsWith('tag')),

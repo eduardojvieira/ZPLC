@@ -1,13 +1,15 @@
 /**
  * Conveyors (plan-vis C1): the belt, the roller conveyor, the curved conveyor, the chain transfer, the turntable and the lift. Every
- * frame is slotted aluminium profile on levelling feet (the shared helpers). A running belt is known by its band, the joint that goes
- * round with it and the fan of its motor (PL-24), with still arrow heads on the band in high contrast and with reduced motion; the
- * others still show it with arrow heads that travel with the surface (VIS-016).
+ * frame is slotted aluminium profile on levelling feet (the shared helpers). What runs is known by the machine itself (PL-24, VIS-016): a
+ * band by the joint that goes round with it, rollers by the key that turns in each, strands by their links, and all by the fan of the
+ * motor. Still arrow heads lie on it in high contrast and with reduced motion.
  */
 import type { PartView, Vec3 } from '../../contracts';
 import type { Role } from '../look';
+import { chainLift, curveDrive, tableDrive } from './conveyorDrives';
 import {
   aboutZ,
+  AIM,
   box,
   cable,
   extrusion,
@@ -17,6 +19,7 @@ import {
   levellingLeg,
   MIN_STAND,
   piece,
+  placed,
   rod,
   slotted,
   tagPlate,
@@ -35,8 +38,8 @@ const num = (v: unknown, fallback: number): number => (typeof v === 'number' && 
 const speedOf = (view: PartView): number => num(view.state.speedMps, 0);
 const isRunning = (view: PartView): boolean => Math.abs(speedOf(view)) > 1e-6;
 
-/** The direction mark of the new conveyors: larger than the belt's, so the change is seen from the first view of a scene (VIS-016). */
-const MARK = { radius: 0.1, pitch: 0.3 } as const;
+/** `v` brought into 0 to `n`, for what goes round. */
+const wrapped = (v: number, n: number): number => ((v % n) + n) % n;
 
 /**
  * A flat arrow head about `r` from its middle to its tip, which points along +z at yaw 0. It is longer than it is wide, and notched
@@ -54,33 +57,23 @@ const arrow = (r: number): PieceShape =>
     'y',
   );
 
-interface MarkOptions {
-  axis?: 'x' | 'z';
-  margin?: number;
-  radius?: number;
-  pitch?: number;
-}
-
 /**
- * Direction marks on a straight conveying surface `length` long along `axis`, at height `y`: arrow heads shown only while it runs
- * (shape, not colour, says "running"), that point its way and travel with it; under reduced motion `travel` stays put and they are a
- * still direction mark (VIS-016). `margin` keeps them off the drums at the ends.
+ * The still arrow heads of high contrast and reduced motion (PL-24) on a straight conveying surface `length` long along `axis`, at height
+ * `y`: of one size on every conveyor, shown only while it runs (shape, not colour, says "running"), and pointing its way (VIS-016).
+ * `margin` keeps them off the drums at the ends. A stopped part carries none, so its bounds stay its declared size (VIS-002).
  */
-function directionMarks(length: number, y: number, speed: number, travel: number, options: MarkOptions = {}): Piece[] {
-  const { axis = 'x', margin = 0, radius = MARK.radius, pitch = MARK.pitch } = options;
-  const running = Math.abs(speed) > 1e-6;
+function directionMarks(length: number, y: number, speed: number, axis: 'x' | 'z' = 'x', margin = 0): Piece[] {
+  if (Math.abs(speed) <= 1e-6) return [];
+  const { markRadius: radius, markPitch: pitch } = BELT;
   const marks = Math.max(1, Math.floor(length / pitch));
   const step = length / marks;
   const yaw = axis === 'x' ? (speed >= 0 ? Math.PI / 2 : -Math.PI / 2) : speed >= 0 ? 0 : Math.PI;
-  const out: Piece[] = [];
-  for (let i = 0; i < marks; i++) {
-    const u = ((((i + 0.5) * step + travel) % length) + length) % length;
-    const shown = running && u > margin + radius && u < length - margin - radius;
-    if (!shown) continue; // a stopped part carries no mark, so its bounds stay its declared size (VIS-002)
-    const along = -length / 2 + u;
-    out.push(piece(`mark-${i}`, arrow(radius), axis === 'x' ? [along, y, 0] : [0, y, along], 'mark', true, yaw));
-  }
-  return out;
+  return Array.from({ length: marks }, (_, i) => (i + 0.5) * step)
+    .filter((u) => u > margin + radius && u < length - margin - radius)
+    .map((u, i) => {
+      const along = -length / 2 + u;
+      return piece(`mark-${i}`, arrow(radius), axis === 'x' ? [along, y, 0] : [0, y, along], 'mark', true, yaw);
+    });
 }
 
 /** Where the pairs of legs of a straight frame stand along it: at most 1.5 m apart. */
@@ -116,6 +109,18 @@ function rollers(length: number, span: number, top: number, radius: number, pitc
   return Array.from({ length: n }, (_, k) =>
     piece(`roller-${k}`, rod(radius, span, 'z'), [-length / 2 + ((k + 0.5) * length) / n, top - radius, 0], 'steel'),
   );
+}
+
+/**
+ * What shows that rollers turn (PL-24): a flat key through each, as long as the roller, whose two edges stand a little out of it. It
+ * turns with the load, so a bed that runs is seen to run by its rollers.
+ */
+function rollerKeys(length: number, span: number, top: number, radius: number, pitch: number, travel: number): Piece[] {
+  const q = aboutZ(Math.PI / 2 - travel / radius); // flat before it ever runs: nothing of it is over the surface
+  return rollers(length, span, top, radius, pitch).map(({ at }, k) => ({
+    ...piece(`key-${k}`, box([0.012, 2 * radius + 0.003, span - 0.02], 0), at, 'collar'),
+    q,
+  }));
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -214,30 +219,71 @@ const turnedRound = (pieces: Piece[]): Piece[] =>
     return { ...p, at: [-p.at[0], p.at[1], -p.at[2]], q: [z, w, -x, -y] };
   });
 
+/** What a drive has to know of the straight conveyor that it hangs from, in the conveyor's frame. */
+interface Bed {
+  /** The foot of the rails, and the middle of them. */
+  under: number;
+  railY: number;
+  /** What the chain drives at an end: how far in from it, how high, and the radius of the cover there. */
+  inset: number;
+  axleY: number;
+  cover: number;
+}
+function bedOf(view: PartView): Bed {
+  const top = view.pose.size[1] / 2;
+  const { rail, drum } = BELT;
+  if (view.part === 'belt') {
+    const under = top + rail.lip - rail.height;
+    return { under, railY: under + rail.height / 2, inset: drum, axleY: top - drum, cover: drum - 0.001 };
+  }
+  const chain = view.part === 'chain-transfer';
+  const [length] = view.pose.size;
+  const [radius, pitch, height] = chain
+    ? [CHAIN.radius, CHAIN.pitch, CHAIN.rail.height]
+    : [ROLLER.radius, ROLLER.pitch, ROLLER.rail.height];
+  const under = top - (chain ? CHAIN.radius : ROLLER.proud) - height;
+  return {
+    under,
+    railY: under + height / 2,
+    inset: length / Math.max(1, Math.round(length / pitch)) / 2,
+    axleY: top - radius,
+    cover: 0.034,
+  };
+}
+
+/** The drive of a conveyor of rollers, its fan as far round as the load has gone. */
+const drivenBy = (view: PartView, drive: Drive | null | undefined, travel: number): Piece[] =>
+  drive
+    ? drivePieces(view, drive).map((p) => (p.slot === 'motor-fan' ? { ...p, q: turned(p.q!, aboutZ(-fanTurn(drive, travel))) } : p))
+    : [];
+
 /** How far the fan of a drive has turned when its belt has travelled this far: slow enough to be followed. */
 const fanTurn = (drive: Drive, travel: number): number => travel * 9 * drive.side;
 
 /**
  * What moves the belt (PL-10): a gear motor slung under the frame, its terminal box with the cable that comes up from the floor along a
- * leg, its fan under a guard, and the cover of its chain: outside the rail up to the shaft of the end drum or, for a belt that is
- * driven from its middle, inside the rails up to the return run.
+ * leg, its fan under a guard, and the cover of its chain: outside the rail up to the shaft at the end, or inside the rails.
  */
 export function drivePieces(view: PartView, drive: Drive): Piece[] {
   const [length, thickness, width] = view.pose.size;
   const [top, floor] = [thickness / 2, -view.pose.p[1]];
   const { rail, drum, motor } = BELT;
+  const { under, inset, axleY, cover: r } = bedOf(view);
+  // From the middle the chain goes up between the rails, to the return run or to the rollers; the sides of a chain transfer are taken by
+  // what it hands over to, so its drive is always between them.
+  const inside = drive.end === 0 || view.part === 'chain-transfer';
+  const driven = view.part === 'belt' ? top - 2 * drum : axleY - (top - axleY);
   // Drawn with the gearbox on the side of +z, and turned round for the other.
   const { side } = drive;
   const end = drive.end * side;
   const face = width / 2 + rail.width; // the outer face of a rail
   const x = drive.x * side;
   const y = top - motor.drop;
-  const under = top + rail.lip - rail.height;
   const gearZ = width / 2 - motor.radius - 0.02;
   const made = gearMotor('motor', [x, y, gearZ], {
     radius: motor.radius,
     body: Math.max(0.12, Math.min(0.3, width - 0.28)),
-    shaft: (end === 0 ? width / 2 - 0.004 : face) - gearZ - motor.radius,
+    shaft: (inside ? width / 2 - 0.004 : face) - gearZ - motor.radius,
     boxSide: end === 1 ? -1 : 1,
   });
   const pieces: Piece[] = [
@@ -248,15 +294,14 @@ export function drivePieces(view: PartView, drive: Drive): Piece[] {
   ];
   // The chain cover: one plate with round ends, about the shaft of the gearbox at one and what the chain drives at the other.
   const cover = 0.02;
-  const r = drum - 0.001;
-  const [dx, dy] = end === 0 ? [0, top - 2 * drum - r - y] : [end * (length / 2 - drum) - x, top - drum - y];
+  const [dx, dy] = inside ? [0, driven - r - y] : [end * (length / 2 - inset) - x, axleY - y];
   const reach = Math.hypot(dx, dy);
   const half = Array.from({ length: 13 }, (_, i) => -Math.PI / 2 + (i / 12) * Math.PI);
   const outline: Section = [
     ...half.map((t) => [reach / 2 + r * Math.cos(t), r * Math.sin(t)] as const),
     ...half.map((t) => [-reach / 2 - r * Math.cos(t), -r * Math.sin(t)] as const),
   ];
-  const coverZ = end === 0 ? width / 2 - 0.004 - cover / 2 : face + 0.001 + cover / 2;
+  const coverZ = inside ? width / 2 - 0.004 - cover / 2 : face + 0.001 + cover / 2;
   pieces.push(
     { ...piece('chain-cover', extrusion(outline, cover, 'z'), [x + dx / 2, y + dy / 2, coverZ], 'painted'), q: aboutZ(Math.atan2(dy, dx)) },
     piece('chain-cover-bolt', rod(0.007, 0.004, 'z'), [x + dx / 2, y + dy / 2, coverZ + cover / 2 + 0.002], 'steel'),
@@ -284,7 +329,7 @@ export function drivePieces(view: PartView, drive: Drive): Piece[] {
 export function drivesOf(view: PartView): Drive[] {
   const [length, thickness] = view.pose.size;
   if (view.pose.p[1] + thickness / 2 < BELT.motorFrom) return [];
-  const axle = length / 2 - BELT.drum;
+  const axle = length / 2 - bedOf(view).inset;
   const legs = legsOf(length);
   const out: Drive[] = [];
   const add = (end: Drive['end'], x: number): void => {
@@ -335,12 +380,16 @@ function beltHardware(length: number, width: number, top: number, floor: number,
         piece(`tension-screw-${id}`, rod(0.0045, 0.085, 'x'), [e * (axle - 0.07), axleY - 0.004, side * (face + 0.013)], 'steel'),
       );
     }
-  const railBottom = top + rail.lip - rail.height;
+  return [...pieces, ...gussets(length, width, top + rail.lip - rail.height, floor)];
+}
+
+/** The corner plates between the legs of a straight frame and its rails. */
+function gussets(length: number, width: number, railBottom: number, floor: number): Piece[] {
+  const { rail } = BELT;
+  const pieces: Piece[] = [];
   if (railBottom - floor > 0.2) {
-    const pairs = Math.max(2, Math.ceil(length / 1.5) + 1);
-    const span = Math.max(0, length - 0.3);
     const [half, g] = [BELT.leg / 2, 0.075];
-    for (let k = 0; k < pairs; k++)
+    for (const [k, x] of legsOf(length).entries())
       for (const side of [-1, 1] as const)
         for (const dir of [-1, 1] as const) {
           const corner: Section =
@@ -359,7 +408,7 @@ function beltHardware(length: number, width: number, top: number, floor: number,
             piece(
               `gusset-${k}${side}${dir}`,
               extrusion(corner, 0.006, 'z'),
-              [-span / 2 + (span * k) / (pairs - 1) + dir * (half + g / 2), railBottom - g / 2, side * (width / 2 + rail.width / 2)],
+              [x + dir * (half + g / 2), railBottom - g / 2, side * (width / 2 + rail.width / 2)],
               'steel',
             ),
           );
@@ -405,10 +454,16 @@ export function platesNearEnd(view: PartView): number[] {
 
 /** The name plate of a belt on the rail of one side, `x` along it. */
 export function beltPlate(view: PartView, side: 1 | -1, x: number): Piece[] {
-  const [length, thickness, width] = view.pose.size;
-  const { rail } = BELT;
-  const at: Vec3 = [x, thickness / 2 + rail.lip - rail.height / 2, side * (width / 2 + rail.width)];
-  return tagPlate(side === 1 ? 'front' : 'back', view.name, at, side === 1 ? FACING.front : FACING.back, length * 0.4);
+  const [length, , width] = view.pose.size;
+  const { railY, under } = bedOf(view);
+  const face = side * (width / 2 + BELT.rail.width);
+  const [id, facing] = side === 1 ? (['front', FACING.front] as const) : (['back', FACING.back] as const);
+  if (view.part !== 'chain-transfer') return tagPlate(id, view.name, [x, railY, face], facing, length * 0.4);
+  // What a chain transfer hands over to stands against its rails: its name hangs under them.
+  return [
+    piece(`tag-stay-${id}`, box([0.03, 0.03, 0.012], 0), [x, under - 0.012, face + side * 0.002], 'steel'),
+    ...tagPlate(id, view.name, [x, under - 0.044, face + side * 0.008], facing, length * 0.4),
+  ];
 }
 
 /** The room that a guide on one side of a belt needs, as a box in the belt's frame: what rides on it passes there too. */
@@ -445,8 +500,7 @@ function beltModel(view: PartView, context: ModelContext): Piece[] {
     Object.assign(kept, { key, pieces: pieces.filter((p) => p !== fan), fan });
     return [...kept.pieces!, ...moving()];
   };
-  if (context.stillMarks)
-    pieces.push(...directionMarks(length, top + 0.002, speedOf(view), 0, { margin: drum, radius: BELT.markRadius, pitch: BELT.markPitch }));
+  if (context.stillMarks) pieces.push(...directionMarks(length, top + 0.002, speedOf(view), 'x', drum));
   // What needs to know the rest of the scene: a belt alone is its band and its frame.
   if (!context.parts) return finish();
   pieces.push(...beltHardware(length, width, top, floor, drive));
@@ -467,9 +521,25 @@ export const ROLLER = {
   pitch: 0.1,
   rail: { width: 0.03, height: 0.1 },
   proud: 0.01,
-  /** Direction marks bigger than a belt's: they lie across the gaps between rollers and still read from the first view (VIS-016). */
-  mark: { radius: 0.16, pitch: 0.38 },
 } as const;
+
+/** What a bed of rollers has in a scene: the end of the axle of each roller through both rails, the gussets, the drive and the names. */
+function rollerHardware(view: PartView, context: ModelContext): Piece[] {
+  const [length, , width] = view.pose.size;
+  const { axleY, inset, under } = bedOf(view);
+  const face = width / 2 + BELT.rail.width;
+  const n = Math.round(length / (2 * inset));
+  return [
+    ...Array.from({ length: n }, (_, k) => k).flatMap((k) =>
+      [-1, 1].map((side, i) =>
+        piece(`axle-${k}-${'ab'[i]}`, rod(0.008, 0.006, 'z'), [(2 * k + 1) * inset - length / 2, axleY, side * (face + 0.003)], 'steel'),
+      ),
+    ),
+    ...gussets(length, width, under, -view.pose.p[1]),
+    ...drivenBy(view, context.layout?.drive, context.travel),
+    ...([-1, 1] as const).flatMap((side) => beltPlate(view, side, context.layout?.plates[side === 1 ? 1 : 0] ?? platesOf(view)[0]!)),
+  ];
+}
 
 function rollerModel(view: PartView, context: ModelContext): Piece[] {
   const [length, thickness, width] = view.pose.size;
@@ -482,7 +552,9 @@ function rollerModel(view: PartView, context: ModelContext): Piece[] {
     piece('rail-a', slotted(rail.width, rail.height, length, 'x'), [0, railTop - rail.height / 2, -railZ], 'frame'),
     piece('rail-b', slotted(rail.width, rail.height, length, 'x'), [0, railTop - rail.height / 2, railZ], 'frame'),
     ...frameLegs(length, railZ, railTop - rail.height, -view.pose.p[1], context.stops),
-    ...directionMarks(length, top + 0.002, speedOf(view), context.travel, ROLLER.mark),
+    ...rollerKeys(length, width, top, ROLLER.radius, ROLLER.pitch, context.travel),
+    ...(context.stillMarks ? directionMarks(length, top + 0.002, speedOf(view)) : []),
+    ...(context.parts ? rollerHardware(view, context) : []),
   ];
 }
 
@@ -498,7 +570,7 @@ export const CURVE = { railSegments: 8, steps: 24 } as const;
  * A flat annular sector between radii `inner` and `outer` and the angles `from` to `to` (from +x towards -z), `height` thick, its
  * top at `top`. The outline is centred on its own box, so the piece's bounds are the sector's.
  */
-function sector(slot: string, inner: number, outer: number, from: number, to: number, height: number, top: number): Piece {
+function sector(slot: string, role: Role, inner: number, outer: number, from: number, to: number, height: number, top: number): Piece {
   const n = CURVE.steps;
   const at = (r: number, i: number): [number, number] => {
     const t = from + ((to - from) * i) / n;
@@ -515,7 +587,7 @@ function sector(slot: string, inner: number, outer: number, from: number, to: nu
       'y',
     ),
     [cx, top - height / 2, cz],
-    'band',
+    role,
   );
 }
 
@@ -532,17 +604,18 @@ function curvedModel(view: PartView, context: ModelContext): Piece[] {
   const { band, rail, drum } = BELT;
   const end = drum / centre; // the flat run of the band stops a drum's radius short of each end, where it wraps the drum
   const axleY = top - drum;
+  const role: Role = isRunning(view) ? 'bandRun' : 'band';
   const at = (r: number, theta: number, y: number): Vec3 => [r * Math.cos(theta), y, -r * Math.sin(theta)];
   const pieces: Piece[] = [
-    sector('band', inner, outer, end, sweep - end, band, top),
-    sector('return', inner, outer, end, sweep - end, band, axleY - drum + band),
+    sector('band', role, inner, outer, end, sweep - end, band, top),
+    sector('return', role, inner, outer, end, sweep - end, band, axleY - drum + band),
   ];
   // The end drums, each along the radius at its end: 'a' on -z (the 'in' end of a right-hand curve), 'b' on +x.
   for (const [e, at0, axis] of [
     ['a', [drum, axleY, -centre], 'z'],
     ['b', [centre, axleY, -drum], 'x'],
   ] as const) {
-    pieces.push(piece(`wrap-${e}`, rod(drum, width, axis), [...at0], 'band'));
+    pieces.push(piece(`wrap-${e}`, rod(drum, width, axis), [...at0], role));
     pieces.push(piece(`drum-${e}`, rod(drum - band, width + 2 * rail.width, axis), [...at0], 'steel'));
   }
   // Side frames: straight lengths of profile tangent to each edge, a little longer than the chord so their outer faces meet.
@@ -577,17 +650,32 @@ function curvedModel(view: PartView, context: ModelContext): Piece[] {
       pieces.push(piece(`brace-${k}`, brace, at(centre, theta, floor + legLength * 0.3), 'frame', true, theta));
     }
   }
-  // Direction marks round the centreline, tangent to it, from the 'in' end on -z to the 'out' end on +x.
-  // ponytail: the view does not publish the hand; a left-hand curve runs from +x to -z, so its marks point backwards until the core
+  if (context.parts)
+    pieces.push(
+      ...curveDrive(
+        view,
+        { inner, outer, top, drum, rail: rail.width, railY, railBottom, tagAt: end + (CURVE.railSegments / 2 + 0.5) * step, floor },
+        context.travel * 9,
+      ),
+    );
+  // The joints of the band go round from the 'in' end on -z to the 'out' end on +x, as many as keep one on top.
+  // ponytail: the view does not publish the hand; a left-hand curve runs from +x to -z, so what moves on it goes backwards until the core
   // publishes `hand` in the curved view's state.
-  const speed = speedOf(view);
-  const marks = Math.max(1, Math.floor(arc / MARK.pitch));
-  for (let i = 0; i < marks; i++) {
-    const s = ((((i + 0.5) * (arc / marks) + context.travel) % arc) + arc) % arc;
+  const { joint, markRadius, markPitch } = BELT;
+  const flat = arc - 2 * drum - joint.length;
+  const joints = Math.max(1, Math.ceil(flat / joint.apart));
+  for (let i = 0; i < joints; i++) {
+    const s = drum + joint.length / 2 + wrapped((i + joint.from) * (flat / joints) + context.travel, flat);
     const theta = sweep - s / centre;
-    const shown = Math.abs(speed) > 1e-6 && s > drum + MARK.radius && s < arc - drum - MARK.radius;
+    const strip = box([width - 0.004, 0.0012, joint.length], 0);
+    pieces.push(piece(`joint-${i}`, strip, at(centre, theta, top + 0.0006), 'joint', true, theta));
+  }
+  const speed = speedOf(view);
+  const marks = context.stillMarks && isRunning(view) ? Math.max(1, Math.floor(arc / markPitch)) : 0;
+  for (let i = 0; i < marks; i++) {
+    const theta = sweep - ((i + 0.5) * (arc / marks)) / centre;
     const yaw = speed >= 0 ? theta : theta + Math.PI;
-    pieces.push(piece(`mark-${i}`, arrow(MARK.radius), at(centre, theta, top + 0.002), 'mark', shown, yaw));
+    pieces.push(piece(`mark-${i}`, arrow(markRadius), at(centre, theta, top + 0.002), 'mark', true, yaw));
   }
   return pieces;
 }
@@ -608,6 +696,8 @@ export const CHAIN = {
   /** How far the tops of the strands lie under the tops of the rollers while lowered. */
   sink: 0.008,
   strand: { width: 0.03, height: 0.09 },
+  /** The links that stand up from a strand: how long each is and how far apart they may be. */
+  link: { length: 0.02, pitch: 0.09 },
   rail: { width: 0.03, height: 0.1 },
 } as const;
 
@@ -632,10 +722,38 @@ function chainModel(view: PartView, context: ModelContext): Piece[] {
     piece('rail-b', slotted(rail.width, rail.height, length, 'x'), [0, railTop - rail.height / 2, railZ], 'frame'),
     ...frameLegs(length, railZ, railTop - rail.height, -view.pose.p[1], context.stops),
   );
+  const xs = pieces.filter((p) => p.slot.startsWith('strand-')).map((p) => p.at[0]);
+  if (context.parts) {
+    for (const [k, x] of xs.entries())
+      for (const side of [-1, 1] as const) {
+        const at: Vec3 = [x, strandTop - 0.034, side * (width / 2 - 0.034)];
+        pieces.push(piece(`sprocket-${k}-${side > 0 ? 'b' : 'a'}`, rod(0.026, strand.width + 0.014, 'x'), at, 'steel'));
+      }
+    // What is bolted to the bed does not rise with the view: it is made for the bed, and put back by as much.
+    const rise = f * CHAIN.lift;
+    const [px, py, pz] = view.pose.p;
+    const still: PartView = { ...view, pose: { ...view.pose, p: [px, py - rise, pz] } };
+    const { under } = bedOf(still);
+    const lift = chainLift({
+      ...{ x: legsOf(length).length % 2 === 0 ? 0 : 0.14, strands: top - CHAIN.sink - strand.height, rise: CHAIN.lift + CHAIN.sink, up: f },
+      ...{ ends: [xs[0]!, xs.at(-1)!], railZ, railBottom: under, floor: -still.pose.p[1] },
+    });
+    pieces.push(...placed([...rollerHardware(still, context), ...lift], [0, -rise, 0], AIM['+z']));
+  }
   // Lowered, the rollers carry along x; raised, the strands carry across, along z.
   const across = view.state.axis === 'z';
-  const marks = directionMarks(across ? width : length, top + 0.002, speedOf(view), context.travel, { axis: across ? 'z' : 'x' });
-  return [...pieces, ...marks];
+  pieces.push(...rollerKeys(length, width, bed, CHAIN.radius, CHAIN.pitch, across ? 0 : context.travel));
+  // The links that stand up from each strand, as many as fit, go with it.
+  const { link } = CHAIN;
+  const room = width - link.length;
+  const links = Math.max(1, Math.round(room / link.pitch));
+  for (const [k, x] of xs.entries())
+    for (let i = 0; i < links; i++) {
+      const z = wrapped(((i + 0.5) * room) / links + (across ? context.travel : 0), room) - room / 2;
+      pieces.push(piece(`link-${k}-${i}`, box([strand.width + 0.004, 0.004, link.length], 0), [x, strandTop - 0.0015, z], 'steel'));
+    }
+  if (context.stillMarks) pieces.push(...directionMarks(across ? width : length, top + 0.002, speedOf(view), across ? 'z' : 'x'));
+  return pieces;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -686,12 +804,19 @@ function turntableModel(view: PartView, context: ModelContext): Piece[] {
   const a = (num(view.state.angleDeg, 0) * Math.PI) / 180;
   const [c, s] = [Math.cos(a), Math.sin(a)];
   for (const p of fixed) pieces.push({ ...p, at: [p.at[0] * c + p.at[2] * s, p.at[1], -p.at[0] * s + p.at[2] * c], yaw: p.yaw + a });
+  if (context.parts)
+    pieces.push(...placed(tableDrive(view, { b, y: frameY, rail: base, floor }, a), [0, 0, 0], [0, Math.sin(a / 2), 0, Math.cos(a / 2)]));
   // A large directional arrow spanning most of the deck along +x (tail on -x, arrowhead toward +x).
   pieces.push(
     piece('arrow-shaft', box([0.44 * size, 0.004, 0.09 * size], 0.001), [-0.12 * size, top + 0.002, 0], 'mark'),
     piece('arrow', arrow(0.21 * size), [0.16 * size, top + 0.003, 0], 'mark', true, Math.PI / 2),
   );
-  return [...pieces, ...directionMarks(size, top + 0.002, speedOf(view), context.travel)];
+  // The still marks lie on both sides of the arrow, which it has whether it runs or not.
+  if (context.stillMarks)
+    for (const side of [-1, 1])
+      for (const mark of directionMarks(size, top + 0.002, speedOf(view)))
+        pieces.push({ ...mark, slot: `${mark.slot}-${side > 0 ? 'b' : 'a'}`, at: [mark.at[0], mark.at[1], side * 0.32 * size] });
+  return [...pieces, ...rollerKeys(size, size - 2 * rail.width, top, TABLE.radius, TABLE.pitch, context.travel)];
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -744,7 +869,9 @@ function liftModel(view: PartView, context: ModelContext): Piece[] {
   const frame = { floor, postTop, sillTop: floor + 0.17, railY, railFace: width / 2 + rail.width, postX: px, postZ: pz, post };
   const hoist = context.parts ? liftHoist(view, frame) : [];
   pieces.push(...(hoist.length > 0 ? hoist : [piece('motor', box([0.18, 0.12, 0.1], 0.01), [0, postTop + post + 0.06, -pz], 'painted')]));
-  return [...pieces, ...directionMarks(length, top + 0.002, speedOf(view), context.travel, { margin: BELT.drum })];
+  pieces.push(...beltJoints(length, width, top, context.travel));
+  if (context.stillMarks) pieces.push(...directionMarks(length, top + 0.002, speedOf(view), 'x', BELT.drum));
+  return pieces;
 }
 
 export const CONVEYORS: ModelFamily = {
