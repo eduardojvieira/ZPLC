@@ -68,12 +68,11 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
       throw new Error('Not connected');
     }
 
-    const response = await this.sendCommand('zplc start');
+    const response = await this.sendCommand('zplc start').finally(() => this.events.onForcesMayHaveChanged?.());
     if (response.startsWith('ERROR:')) {
       throw new Error(response);
     }
 
-    this.events.onForcesMayHaveChanged?.();
     this.setState('running');
   }
 
@@ -82,11 +81,10 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
       throw new Error('Not connected');
     }
 
-    const response = await this.sendCommand('zplc stop');
+    const response = await this.sendCommand('zplc stop').finally(() => this.events.onForcesMayHaveChanged?.());
     if (response.startsWith('ERROR:')) {
       throw new Error(response);
     }
-    this.events.onForcesMayHaveChanged?.();
 
     this.setState('idle');
   }
@@ -143,11 +141,10 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
       throw new Error('Not connected');
     }
 
-    const response = await this.sendCommand('zplc reset');
+    const response = await this.sendCommand('zplc reset').finally(() => this.events.onForcesMayHaveChanged?.());
     if (response.startsWith('ERROR:')) {
       throw new Error(response);
     }
-    this.events.onForcesMayHaveChanged?.();
 
     this.setState('idle');
   }
