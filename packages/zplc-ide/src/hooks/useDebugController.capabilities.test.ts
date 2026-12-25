@@ -184,7 +184,7 @@ describe('direct watch-write hardware boundary', () => {
     expect(encode).toBeGreaterThan(serialGuard);
     expect(write).toBeGreaterThan(encode);
     expect(action).toContain('const currentAdapter = adapterRef.current;');
-    expect(action).toContain('Direct value edits are simulation-only. Use Force for hardware.');
+    expect(action).toContain('Direct value edits are simulation-only. Use Force for a board.');
   });
 });
 

@@ -39,7 +39,7 @@ export function useDebugControllerForces({
       const currentAdapter = adapterRef.current;
       if (!currentAdapter) return;
       if (currentAdapter.type === 'serial') {
-        throw new Error('Direct value edits are simulation-only. Use Force for hardware.');
+        throw new Error('Direct value edits are simulation-only. Use Force for a board.');
       }
       if (forcesUnconfirmed) {
         throw new Error('Force state unconfirmed. Reconnect and verify before operating.');
