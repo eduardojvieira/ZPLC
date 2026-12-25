@@ -643,23 +643,23 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     };
     const offered = () => notices().find((n) => n.status === 'warning');
 
-    it('starts it when it is the current build, with no deploy, and the rail says that it is deployed', async () => {
-      const { user, calls } = await builtOnBoard({ loaded: true, size: artifact.length, crc32: crc32(artifact) });
-      expect(dom.screen.getByText(dom.t('studio.status.state.deployedStopped'))).toBeTruthy();
-      await user.click(runButton());
-      await dom.waitFor(() => expect(calls).toContain('start'));
-      expect(calls).not.toContain('loadProgram');
-      expect(offered()).toBeUndefined();
+    // the size and the CRC-32 of a file are those of another program too (heldProgram.test.ts)
+    const sameSizeAndCrc = { loaded: true, size: artifact.length, crc32: crc32(artifact) };
+
+    it('does not resume a paused program that only has the size and the CRC-32 of the current build', async () => {
+      const { user, calls } = await builtOnBoard(sameSizeAndCrc, 'paused');
+      await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.resume.label')) }));
+      await dom.waitFor(() => expect(offered()?.title).toBe(dom.t('studio.flow.offer.deploy.untold')));
+      expect(calls).not.toContain('resume');
     });
 
-    it('resumes it when the board stands paused with the current build', async () => {
-      const { user, calls } = await builtOnBoard({ loaded: true, size: artifact.length, crc32: crc32(artifact) }, 'paused');
-      await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.resume.label')) }));
-      await dom.waitFor(() => expect(calls).toContain('resume'));
-      expect(offered()).toBeUndefined();
+    it('does not say that a build is deployed because the board has a program of its size and CRC-32', async () => {
+      await builtOnBoard(sameSizeAndCrc);
+      expect(dom.screen.getByText(dom.t('studio.status.state.deployNeeded'))).toBeTruthy();
     });
 
     it.each([
+      ['a program of the size and the CRC-32 of the current build', sameSizeAndCrc, 'studio.flow.offer.deploy.untold'],
       ['another program', { loaded: true, size: artifact.length, crc32: 1 }, 'studio.flow.offer.deploy.other'],
       ['no program', { loaded: false, size: 0, crc32: 0 }, 'studio.flow.offer.deploy.none'],
       ['a program that the firmware does not name', null, 'studio.flow.offer.deploy.untold'],

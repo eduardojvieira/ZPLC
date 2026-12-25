@@ -17,7 +17,9 @@ import type { DeviceLink } from '../runtime/link/deviceLink';
 import { crc32 } from '../runtime/link/frame';
 import { SerialAdapter } from '../runtime/serialAdapter';
 import { plugIn, startFirmwareBoard, type FirmwareBoard } from './firmwareBoard';
+import { heldProgramOf } from '../components/heldProgram';
 import { askLinkQuestions, linkPrograms, type LinkPrograms } from './linkQuestions';
+import { twinPrograms } from './twinPrograms';
 
 const image = process.env.ZPLC_FIRMWARE_SIM ?? '';
 const SOURCE = `PROGRAM Main
@@ -88,6 +90,20 @@ describe('a session with the real firmware on native_sim, not a physical board',
     }
     const recorded = JSON.parse(readFileSync(LINK_ANSWERS, 'utf8')) as { programs: LinkPrograms; answers: Record<string, string> };
     expect(await askLinkQuestions(board.port, recorded.programs)).toEqual(recorded.answers);
+  });
+
+  it('FLW-003 a board with another program of the same size is not taken for one with the current build', async () => {
+    folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
+    board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
+    plugIn(board.port);
+    const adapter = new FramedSerialAdapter();
+    adapter.disableAutoPolling = true;
+    await adapter.connect();
+    for (const { name, onBoard, current } of twinPrograms()) {
+      await adapter.loadProgram(onBoard);
+      expect(await heldProgramOf(adapter, current, true), name).not.toBe('current');
+    }
+    await adapter.disconnect();
   });
 
   for (const [link, Adapter] of Object.entries(LINKS)) {

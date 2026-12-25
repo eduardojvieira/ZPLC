@@ -58,7 +58,7 @@ El diálogo dice qué pasa con las [variables retenidas](../guides/retained-vari
 
 El botón de acción se nombra por su efecto: **Detener programa y cargar** cuando la placa está en ejecución o en pausa, y **Cargar** cuando está detenida. El foco empieza en Cancelar, así que Intro o Espacio no confirman por accidente, y Escape cancela. Ejecutar es una acción aparte después de la carga.
 
-Después de una conexión nueva no hace falta cargar otra vez si la placa ya tiene la compilación actual: ZPLC compara su tamaño y su suma de comprobación, y Ejecutar la inicia. Si la placa tiene otro programa, no tiene ninguno o no indica cuál tiene, Ejecutar no inicia nada. Un aviso dice cuál de estos casos es y ofrece **Cargar**. Un firmware que solo habla el protocolo de texto nunca lo indica, y después de una carga rechazada la placa no lo indica hasta que se reinicia.
+Después de una conexión nueva, cargue otra vez la compilación actual antes de pulsar Ejecutar, aunque crea que la placa ya la tiene. ZPLC todavía no puede probar que es el mismo programa, porque dos programas distintos pueden tener el mismo tamaño y la misma suma de comprobación. Hasta entonces, Ejecutar no inicia nada. Un aviso dice que la placa tiene otro programa, que no tiene ninguno o que no indica cuál tiene, y ofrece **Cargar**.
 
 ## Diálogos de alerta
 
