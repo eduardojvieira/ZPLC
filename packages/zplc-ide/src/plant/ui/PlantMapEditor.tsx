@@ -8,8 +8,8 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { runCommand } from '../../commands/bus';
 import { useT } from '../../i18n';
 import { listIoMap, type IoMap } from '../../runtime/ioMap';
-import { sourcesRunId } from '../../store/sourceRuns';
 import { offerPlantMapSave, usePlantMapSave } from '../../store/saveAll';
+import { debugMapOfSources } from '../../store/builtProgram';
 import { useIDEStore } from '../../store/useIDEStore';
 import { announce } from '../../utils/announce';
 import { Button, EmptyState } from '../../ui';
@@ -55,8 +55,7 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
   const shown = usePlantChoice((state) => state.shown);
   const project = useProjectSceneTexts();
   const handle = useIDEStore((state) => state.directoryHandle);
-  // The program that is loaded says which points exist only while the text is still the one it was built from.
-  const debugMap = useIDEStore((state) => ((state.debug.debugMapRunId ?? -1) >= sourcesRunId(state) ? state.debug.debugMap : null));
+  const debugMap = useIDEStore(debugMapOfSources);
   const session = usePlantEdit();
   const focusAsk = usePlantMapProblems((state) => state.row);
   const table = useRef<HTMLDivElement>(null);

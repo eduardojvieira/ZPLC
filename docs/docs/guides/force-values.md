@@ -39,13 +39,14 @@ The **Live I/O** panel at the top of the Watch tab lists every input the running
 | Stop                                                | Cleared, and the output image is zeroed                                 |
 | A fault of the runtime                              | Cleared, as with Stop                                                   |
 | Load of a new program                               | Cleared: a load is a cold start                                         |
+| Disconnect from a board, or a change of target      | Released: ZPLC says so and asks first                                   |
 | A scenario test                                     | Kept, and the test does not see them: it runs in a simulator of its own |
 
 A force carries the types of up to 32 bits. [Pause, resume, step and stop](../runtime/scheduler.md#pause-resume-step-and-stop) has the full table and its tests, including what a forced output does at the first commit after a resume.
 
 ## On a controller
 
-On a connected board, a person forces from the Watch table, and ZPLC asks first: **Force variable** confirms a force, and releasing or changing one asks too. A person at the device console has the same operations in the shell:
+On a connected board, a person forces from the Watch table, and ZPLC asks first: **Force variable** confirms a force, and releasing or changing one asks too. **Disconnect** and a change of target release every force, so an output can change at once, while the program on the board goes on running with its outputs on. ZPLC says both before you confirm. To stop the program, press **Stop** before you disconnect. A person at the device console has the same operations in the shell:
 
 ```bash
 zplc dbg force list

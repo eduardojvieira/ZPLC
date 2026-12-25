@@ -30,6 +30,8 @@ import {
   toolchainInspect,
   withToolExecution,
 } from './toolApi';
+import { diagnosticSchema } from '../mcp/resultSchemas';
+import { parseLocatedFault } from '../../shared/programFault';
 import { itNative, nativeRuntimeBinary } from './nativeRuntimeGuard';
 import { fbdPaletteBlocks } from '../editors/fbd/palette';
 import { formatById, type FormatId } from '../formats';
@@ -2003,6 +2005,66 @@ describe('testsRun', () => {
     },
     30_000,
   );
+
+  itNative(
+    'R4-09 a program that faults during a test is reported with its fault: the cause, the unit and the line',
+    async () => {
+      const root = await workspace(
+        'PROGRAM Motor\nVAR_INPUT Start AT %I0.0 : BOOL; END_VAR\nVAR_OUTPUT Forward AT %Q0.0 : BOOL; END_VAR\n' +
+          'VAR Scans : INT; Zero : INT; END_VAR\nForward := Start;\nScans := Scans / Zero;\nEND_PROGRAM',
+      );
+      const oldBinary = process.env.ZPLC_NATIVE_SIM_BIN;
+      try {
+        await writeFile(join(root, 'tests', 'motor.scenario.json'), scenario('Motor'));
+        process.env.ZPLC_NATIVE_SIM_BIN = nativeRuntimeBinary;
+        const result = await testsRun(root);
+        expect(result.ok).toBe(false);
+        expect(result.evidence.diagnostics).toEqual([
+          {
+            code: 'RUNTIME_FAILED',
+            message: 'Test execution failed',
+            path: 'tests/motor.scenario.json',
+            fault: { cause: 'divisionByZero', code: 3, unit: 'Motor', line: 6 },
+          },
+        ]);
+        // what an MCP client receives of it passes the schema of the results
+        expect(diagnosticSchema.safeParse(result.evidence.diagnostics[0]).success).toBe(true);
+      } finally {
+        if (oldBinary === undefined) delete process.env.ZPLC_NATIVE_SIM_BIN;
+        else process.env.ZPLC_NATIVE_SIM_BIN = oldBinary;
+        await rm(root, { recursive: true, force: true });
+      }
+    },
+    30_000,
+  );
+
+  for (const name of ['my-divider', 'División', 'my divider'])
+    itNative(
+      `R4-09 a fault inside a block of the file ${name}.st arrives with its place`,
+      async () => {
+        const root = await workspace(
+          'PROGRAM Motor\nVAR_INPUT Start AT %I0.0 : BOOL; END_VAR\nVAR_OUTPUT Forward AT %Q0.0 : BOOL; END_VAR\n' +
+            'VAR D : Divider; END_VAR\nForward := Start;\nD();\nEND_PROGRAM',
+        );
+        const oldBinary = process.env.ZPLC_NATIVE_SIM_BIN;
+        try {
+          await writeFile(
+            join(root, 'src', `${name}.st`),
+            'FUNCTION_BLOCK Divider\nVAR Zero : INT; Y : INT; END_VAR\nY := 1 / Zero;\nEND_FUNCTION_BLOCK\n',
+          );
+          await writeFile(join(root, 'tests', 'motor.scenario.json'), scenario('Motor'));
+          process.env.ZPLC_NATIVE_SIM_BIN = nativeRuntimeBinary;
+          const { fault } = (await testsRun(root)).evidence.diagnostics[0]! as { fault?: unknown };
+          expect(fault).toMatchObject({ cause: 'divisionByZero', line: 3 });
+          expect(parseLocatedFault(fault)).toEqual(fault as never);
+        } finally {
+          if (oldBinary === undefined) delete process.env.ZPLC_NATIVE_SIM_BIN;
+          else process.env.ZPLC_NATIVE_SIM_BIN = oldBinary;
+          await rm(root, { recursive: true, force: true });
+        }
+      },
+      30_000,
+    );
 
   itNative(
     'drives and observes a global that another file declares, by program or by name alone (CMP-042)',

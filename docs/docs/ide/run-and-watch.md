@@ -38,6 +38,21 @@ Pause, resume and step keep the program where it is. **Stop** ends the scan in p
 
 A fault clears the image and the forces as Stop does. On a board, Pause, Step, Stop and Reset also drive the physical outputs to their safe state: off, unless the project declares another safe value. [Pause, resume, step and stop](../runtime/scheduler.md#pause-resume-step-and-stop) shows the physical outputs for each of those operations and names the Zephyr tests behind them, run on `native_sim` and QEMU with no board measured. No test covers Reset on a board: that row was read in the code of the firmware. For the native simulation the checks are in `firmware/lib/zplc_core/tests/test_native_runtime_session.c`, where Stop also zeroes the input image.
 
+## When a program stops with a fault
+
+A division by zero, an index out of its array and a loop that does not end are faults: the runtime ends the scan, turns the outputs off, clears the forces and runs no more scans. ZPLC says it in four places:
+
+- The status line says **Fault**, with the cause and the place, such as **Fault: division by zero (Motor, line 12)**. A diagram gives the name of its program, with no line.
+- A notice and **Output** give the cause, the place and what to do.
+- The editor marks the line, as it does for a pause.
+- The **Watch** tab keeps the values the program had when it stopped, and says that they are its last ones.
+
+**In the simulation**, correct the program and press **Run**. It is not necessary to press **Reset**: **Run** does it, so the program starts again from its declared values, and the retained variables too.
+
+**On a board**, press **Reset** and then **Run**. The board refuses **Run** before that.
+
+Evidence level: host. `packages/zplc-ide/src/runtime/programFault.test.ts` runs the three faults on the native runtime and on the browser runtime, and journey 7b does it in the application, with and without a plant. No board was used.
+
 ## The Watch table
 
 Add a variable to the Watch table by typing its name; the field offers the variables and members of the loaded program as you type. To edit a value, focus it and press Enter or `F2`, or double-click it. **Enter** writes the value, **Shift+Enter** prepares it, and **Write prepared values** writes everything prepared at once (**Discard prepared** drops it). A prepared value is never written by itself. The **Display format** list shows values by type, in decimal, hexadecimal, binary, as real or as a time, and a value typed as `16#FF`, `2#101` or `T#1s500ms` is read in that notation. A column header sorts the rows, and a third press restores the order the variables were added in. **Release all forces** is offered while forces are held.

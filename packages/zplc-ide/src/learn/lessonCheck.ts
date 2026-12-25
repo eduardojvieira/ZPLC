@@ -25,6 +25,7 @@ import { readWorkspace, type ToolDiagnostic, type WorkspaceProject } from '../cl
 import { assertTaskProgramCardinality, compileMultiTaskProject } from '../compiler';
 import { LESSON_INDEX } from '../generated/lessonIndex';
 import { createPlantCore } from '../plant/core/plantCore';
+import { faultOfRun } from '../runtime/programFault';
 import { compileScenario, runScenario } from '../test-engine';
 import { buildSources } from '../utils/programSourceResolution';
 import { loadSceneContext, sceneBindingProblem } from './sceneRun';
@@ -161,8 +162,12 @@ async function runSceneLesson(
     signal.addEventListener('abort', closeOnAbort, { once: true });
     try {
       result = await runScenario(compiled, compiledProject.zplcFile, session.runtime);
-    } catch {
-      return fail(signal.aborted ? stopped() : problem('RUNTIME_FAILED', file, 'The scene run did not finish'));
+    } catch (error) {
+      return fail(
+        signal.aborted
+          ? stopped()
+          : { ...problem('RUNTIME_FAILED', file, 'The scene run did not finish'), ...faultOfRun(error, compiledProject.debugMap) },
+      );
     } finally {
       signal.removeEventListener('abort', closeOnAbort);
       await session.close().catch(() => undefined);

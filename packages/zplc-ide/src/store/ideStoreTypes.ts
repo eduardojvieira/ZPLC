@@ -176,6 +176,8 @@ export interface IDEState {
   compilerRunId: number;
   /** The runs `from` to `to` found the same sources: a build, or cleared messages, starts a run and changes no source. */
   sameSourceRuns?: { from: number; to: number };
+  /** The debug map of the last successful build and the run that made it; read it with `debugMapOfSources`. */
+  builtProgram: { debugMap: DebugMap; compilerRunId: number } | null;
   compilerNavigationTarget: CompilerNavigationTarget | null;
   /** Current editor-only ST syntax result. It is not compiler/build evidence. */
   stBufferDiagnostics: STBufferDiagnostics | null;

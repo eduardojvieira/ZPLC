@@ -299,6 +299,23 @@ describe('a check that was stopped before its grade', () => {
     });
 });
 
+describe('a program that faults during the check', () => {
+  it.each(['en', 'es'] as const)('R4-09 says in %s which fault, and where', async (locale) => {
+    const guide = await open(locale);
+    const answer = {
+      ok: false,
+      reason: 'not-graded',
+      codes: ['RUNTIME_FAILED'],
+      fault: { cause: 'endless', code: 8, unit: 'Main', line: 7 },
+    };
+    Object.assign(host.electronAPI!.workspaceTests as object, { lessonCheck: async () => answer });
+    await guide.press();
+    const { t } = { t: dom.tFor(locale) };
+    const fault = `${t('fault.cause.endless')} (${t('studio.status.place', { unit: 'Main', line: 7 })})`;
+    await dom.waitFor(() => expect(status()).toBe(t('fault.check', { fault })));
+  });
+});
+
 describe('a refusal of the main process', () => {
   for (const locale of ['en', 'es'] as const)
     it.each([...WORKSPACE_REFUSALS])(`says in ${locale} why there is no result: %s`, async (code) => {

@@ -1191,7 +1191,7 @@ static void test_get_ticks(void) {
   len = 0;
   len = emit_op(code, len, OP_GET_TICKS); /* First tick */
   len = emit_op(code, len, OP_GET_TICKS); /* Second tick */
-  len = emit_op(code, len, OP_GE);        /* tick2 >= tick1 ? */
+  len = emit_op(code, len, OP_LE);        /* tick1 <= tick2 ? */
   len = emit_op(code, len, OP_HALT);
 
   zplc_core_init();
@@ -1199,7 +1199,7 @@ static void test_get_ticks(void) {
   zplc_core_run(0);
 
   state = zplc_core_get_state();
-  TEST_ASSERT_EQ(state->stack[0], 1, "GET_TICKS: time is monotonic (tick2 >= tick1)");
+  TEST_ASSERT_EQ(state->stack[0], 1, "GET_TICKS: time is monotonic (tick1 <= tick2)");
 }
 
 /* ============================================================================

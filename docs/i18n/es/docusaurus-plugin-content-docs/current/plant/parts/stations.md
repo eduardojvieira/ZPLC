@@ -1,7 +1,7 @@
 ---
-title: 'Componentes de la planta: estaciones'
-sidebar_label: 'Estaciones'
-description: 'Los ajustes, las señales y las acciones de falla de cada componente de esta familia: paletizador de capas, transelevador y centro de mecanizado.'
+title: "Componentes de la planta: estaciones"
+sidebar_label: "Estaciones"
+description: "Los ajustes, las señales y las acciones de falla de cada componente de esta familia: paletizador de capas, transelevador y centro de mecanizado."
 tags: [reference, generated]
 toc_max_heading_level: 2
 ---

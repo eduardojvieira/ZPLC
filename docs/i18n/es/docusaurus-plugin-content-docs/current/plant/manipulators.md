@@ -87,11 +87,26 @@ Una pieza en reposo sobre el piso nunca cuenta como colocado, así que una caja 
 | `placed:<Nombre>`           | Piezas que dejó y que quedaron en reposo.                                                                |
 | `drops:<Nombre>`            | Piezas que dejó caer.                                                                                    |
 | `axis:<Nombre>:x`, `y`, `z` | Posición de cada eje en metros, redondeada a 0,001.                                                      |
+| `itemsDropped`              | Piezas que cayeron al suelo, desde cualquier parte de la planta.                                      |
 | `itemsAssembled`            | Tapas que han reposado sobre una base durante 40 pasos de la planta (0,2 s), centradas a menos de 0,1 m. |
 | `stacked:pallet:<n>`        | Piezas que reposan sobre la tarima número `<n>`, directamente o a través de otras piezas.                |
 | `layers:pallet:<n>`         | Altura de la pila más alta sobre esa tarima, en piezas.                                                  |
 
 La numeración de las tarimas sigue el orden en que la escena las crea, desde 0. `stacked`, `layers` e `itemsAssembled` describen el estado de la planta, no lo que hizo el programa: leen igual para una tarima que llegó en una cinta que para una que cargó una pinza, ignoran las piezas en movimiento, y una pieza debe reposar sobre su soporte a menos de 5 mm para contar. Cada tarima cuenta una pieza solo cuando al menos el 30 % de la huella de la pieza queda sobre su soporte. Un escenario puede comprobar cualquiera de ellos con `fact:`.
+
+### Piezas en el suelo
+
+`itemsDropped` cuenta una pieza cuando cae al suelo y ningún componente la sostiene, tanto si la soltó una pinza como si salió por el extremo de una cinta. Cada pieza cuenta una sola vez, por mucho que rebote, y se queda donde cayó.
+
+Estos no cuentan:
+
+- una pieza que reposa sobre una tarima, en un cajón, sobre un componente o sobre otra pieza: no toca el suelo;
+- una pieza que una pinza sostiene contra el suelo, hasta que la pinza la suelta;
+- una pieza que está en el suelo desde el comienzo;
+- una pieza que un retirador se lleva antes de que caiga al suelo;
+- una tarima apoyada en el suelo, que es su lugar.
+
+Una pieza o una tarima que cae fuera del suelo de la planta, a 50 m de su centro, también cuenta, y la planta lo retira. Una superficie a menos de 1 cm del suelo cuenta como suelo.
 
 ## El paletizador de capas
 
