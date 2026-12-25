@@ -11,13 +11,13 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "Open scene.json in the Scene editor and place four parts with exactly these names: Belt1 (a belt), Emitter1 (an emitter that puts the box on the belt at its near end), EyeFar (a diffuse sensor that must see the box when it reaches the far end of the belt) and StartButton (a push button). In plant-map.json bind StartButton.pressed to BeltToSensor.Start, EyeFar.detect to BeltToSensor.EyeFar, Belt1.run to BeltToSensor.Run and Emitter1.emit to BeltToSensor.Emit. Then, in src/BeltToSensor.st, write the program: a press of Start puts one box on the belt and runs it, and the belt stops as soon as EyeFar sees the box.",
+      "body": "Open scene.json in the Scene editor and place four parts with exactly these names: Belt1 (a belt), Emitter1 (an emitter that puts the box at the start of the belt), EyeFar (a diffuse sensor that must see the box when it reaches the far end of the belt) and StartButton (a push button). In plant-map.json bind StartButton.pressed to BeltToSensor.Start, EyeFar.detect to BeltToSensor.EyeFar, Belt1.run to BeltToSensor.Run and Emitter1.emit to BeltToSensor.Emit. Then, in src/BeltToSensor.st, write the program: a press of Start puts one box on the belt and runs it, and the belt stops as soon as EyeFar sees the box.",
       "checkpoint": "The scene has four parts with those names, the plant map has four signals, and a press of Start puts one box on the belt and runs it until EyeFar sees the box."
     },
     {
       "key": "predict",
       "title": "Predict",
-      "body": "Before running, follow the box: the emitter puts it on the near end, the belt carries it to the far end, and the sensor tells the program to stop the belt. A scene that lacks a part the scenario reads cannot do any of that, and {{ui:learn.check}} says which part it cannot find.",
+      "body": "Before running, follow the box: the emitter puts it at the start of the belt, the belt carries it to the far end, and the sensor tells the program to stop the belt. A scene that lacks a part the scenario reads cannot do any of that, and {{ui:learn.check}} says which part it cannot find.",
       "checkpoint": "Belt off before the press; on after it, with one box on it; off again as soon as EyeFar sees the box, and it stays off."
     },
     {

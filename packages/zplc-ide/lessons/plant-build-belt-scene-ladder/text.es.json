@@ -11,13 +11,13 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "Abra scene.json en el Editor de escenas y coloque cuatro elementos con exactamente estos nombres: Belt1 (una cinta), Emitter1 (un emisor que pone la caja en la cinta en su extremo cercano), EyeFar (un sensor difuso que debe ver la caja cuando llega al extremo lejano de la cinta) y StartButton (un pulsador). En plant-map.json enlace StartButton.pressed con BeltToSensor.Start, EyeFar.detect con BeltToSensor.EyeFar, Belt1.run con BeltToSensor.Run y Emitter1.emit con BeltToSensor.Emit. Luego, en src/BeltToSensor.ld.json, complete el programa: una pulsación de Start pone una caja en la cinta y la hace avanzar, y la cinta se detiene en cuanto EyeFar ve la caja.",
+      "body": "Abra scene.json en el Editor de escenas y coloque cuatro elementos con exactamente estos nombres: Belt1 (una cinta), Emitter1 (un emisor que pone la caja en el comienzo de la cinta), EyeFar (un sensor difuso que debe ver la caja cuando llega al extremo lejano de la cinta) y StartButton (un pulsador). En plant-map.json enlace StartButton.pressed con BeltToSensor.Start, EyeFar.detect con BeltToSensor.EyeFar, Belt1.run con BeltToSensor.Run y Emitter1.emit con BeltToSensor.Emit. Luego, en src/BeltToSensor.ld.json, complete el programa: una pulsación de Start pone una caja en la cinta y la hace avanzar, y la cinta se detiene en cuanto EyeFar ve la caja.",
       "checkpoint": "La escena tiene cuatro elementos con esos nombres, el mapa de la planta tiene cuatro señales, y una pulsación de Start pone una caja en la cinta y la hace avanzar hasta que EyeFar la ve."
     },
     {
       "key": "predict",
       "title": "Predecir",
-      "body": "Antes de ejecutar, siga la caja: el emisor la pone en el extremo cercano, la cinta la lleva al extremo lejano y el sensor avisa al programa para detener la cinta. Una escena a la que le falta un elemento que lee el escenario no puede hacer nada de eso, y {{ui:learn.check}} dice qué elemento no encuentra.",
+      "body": "Antes de ejecutar, siga la caja: el emisor la pone en el comienzo de la cinta, la cinta la lleva al extremo lejano y el sensor avisa al programa para detener la cinta. Una escena a la que le falta un elemento que lee el escenario no puede hacer nada de eso, y {{ui:learn.check}} dice qué elemento no encuentra.",
       "checkpoint": "Cinta apagada antes de la pulsación; encendida después, con una caja encima; apagada otra vez en cuanto EyeFar ve la caja, y así se queda."
     },
     {

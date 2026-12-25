@@ -23849,7 +23849,7 @@
     },
     {
       "id": "plant-build-belt-scene",
-      "version": 8,
+      "version": 9,
       "order": 191,
       "module": 19,
       "level": "advanced",
@@ -23938,13 +23938,13 @@
             {
               "key": "objective",
               "title": "Objective",
-              "body": "Open scene.json in the Scene editor and place four parts with exactly these names: Belt1 (a belt), Emitter1 (an emitter that puts the box on the belt at its near end), EyeFar (a diffuse sensor that must see the box when it reaches the far end of the belt) and StartButton (a push button). In plant-map.json bind StartButton.pressed to BeltToSensor.Start, EyeFar.detect to BeltToSensor.EyeFar, Belt1.run to BeltToSensor.Run and Emitter1.emit to BeltToSensor.Emit. Then, in src/BeltToSensor.st, write the program: a press of Start puts one box on the belt and runs it, and the belt stops as soon as EyeFar sees the box.",
+              "body": "Open scene.json in the Scene editor and place four parts with exactly these names: Belt1 (a belt), Emitter1 (an emitter that puts the box at the start of the belt), EyeFar (a diffuse sensor that must see the box when it reaches the far end of the belt) and StartButton (a push button). In plant-map.json bind StartButton.pressed to BeltToSensor.Start, EyeFar.detect to BeltToSensor.EyeFar, Belt1.run to BeltToSensor.Run and Emitter1.emit to BeltToSensor.Emit. Then, in src/BeltToSensor.st, write the program: a press of Start puts one box on the belt and runs it, and the belt stops as soon as EyeFar sees the box.",
               "checkpoint": "The scene has four parts with those names, the plant map has four signals, and a press of Start puts one box on the belt and runs it until EyeFar sees the box."
             },
             {
               "key": "predict",
               "title": "Predict",
-              "body": "Before running, follow the box: the emitter puts it on the near end, the belt carries it to the far end, and the sensor tells the program to stop the belt. A scene that lacks a part the scenario reads cannot do any of that, and Check says which part it cannot find.",
+              "body": "Before running, follow the box: the emitter puts it at the start of the belt, the belt carries it to the far end, and the sensor tells the program to stop the belt. A scene that lacks a part the scenario reads cannot do any of that, and Check says which part it cannot find.",
               "checkpoint": "Belt off before the press; on after it, with one box on it; off again as soon as EyeFar sees the box, and it stays off."
             },
             {
@@ -23998,13 +23998,13 @@
             {
               "key": "objective",
               "title": "Objetivo",
-              "body": "Abra scene.json en el Editor de escenas y coloque cuatro elementos con exactamente estos nombres: Belt1 (una cinta), Emitter1 (un emisor que pone la caja en la cinta en su extremo cercano), EyeFar (un sensor difuso que debe ver la caja cuando llega al extremo lejano de la cinta) y StartButton (un pulsador). En plant-map.json enlace StartButton.pressed con BeltToSensor.Start, EyeFar.detect con BeltToSensor.EyeFar, Belt1.run con BeltToSensor.Run y Emitter1.emit con BeltToSensor.Emit. Luego, en src/BeltToSensor.st, escriba el programa: una pulsación de Start pone una caja en la cinta y la hace avanzar, y la cinta se detiene en cuanto EyeFar ve la caja.",
+              "body": "Abra scene.json en el Editor de escenas y coloque cuatro elementos con exactamente estos nombres: Belt1 (una cinta), Emitter1 (un emisor que pone la caja en el comienzo de la cinta), EyeFar (un sensor difuso que debe ver la caja cuando llega al extremo lejano de la cinta) y StartButton (un pulsador). En plant-map.json enlace StartButton.pressed con BeltToSensor.Start, EyeFar.detect con BeltToSensor.EyeFar, Belt1.run con BeltToSensor.Run y Emitter1.emit con BeltToSensor.Emit. Luego, en src/BeltToSensor.st, escriba el programa: una pulsación de Start pone una caja en la cinta y la hace avanzar, y la cinta se detiene en cuanto EyeFar ve la caja.",
               "checkpoint": "La escena tiene cuatro elementos con esos nombres, el mapa de la planta tiene cuatro señales, y una pulsación de Start pone una caja en la cinta y la hace avanzar hasta que EyeFar la ve."
             },
             {
               "key": "predict",
               "title": "Predecir",
-              "body": "Antes de ejecutar, siga la caja: el emisor la pone en el extremo cercano, la cinta la lleva al extremo lejano y el sensor avisa al programa para detener la cinta. Una escena a la que le falta un elemento que lee el escenario no puede hacer nada de eso, y Comprobar dice qué elemento no encuentra.",
+              "body": "Antes de ejecutar, siga la caja: el emisor la pone en el comienzo de la cinta, la cinta la lleva al extremo lejano y el sensor avisa al programa para detener la cinta. Una escena a la que le falta un elemento que lee el escenario no puede hacer nada de eso, y Comprobar dice qué elemento no encuentra.",
               "checkpoint": "Cinta apagada antes de la pulsación; encendida después, con una caja encima; apagada otra vez en cuanto EyeFar ve la caja, y así se queda."
             },
             {
@@ -27387,7 +27387,7 @@
     },
     {
       "id": "plant-build-belt-scene-ladder",
-      "version": 8,
+      "version": 9,
       "order": 1191,
       "module": 19,
       "level": "advanced",
@@ -27476,13 +27476,13 @@
             {
               "key": "objective",
               "title": "Objective",
-              "body": "Open scene.json in the Scene editor and place four parts with exactly these names: Belt1 (a belt), Emitter1 (an emitter that puts the box on the belt at its near end), EyeFar (a diffuse sensor that must see the box when it reaches the far end of the belt) and StartButton (a push button). In plant-map.json bind StartButton.pressed to BeltToSensor.Start, EyeFar.detect to BeltToSensor.EyeFar, Belt1.run to BeltToSensor.Run and Emitter1.emit to BeltToSensor.Emit. Then, in src/BeltToSensor.ld.json, complete the program: a press of Start puts one box on the belt and runs it, and the belt stops as soon as EyeFar sees the box.",
+              "body": "Open scene.json in the Scene editor and place four parts with exactly these names: Belt1 (a belt), Emitter1 (an emitter that puts the box at the start of the belt), EyeFar (a diffuse sensor that must see the box when it reaches the far end of the belt) and StartButton (a push button). In plant-map.json bind StartButton.pressed to BeltToSensor.Start, EyeFar.detect to BeltToSensor.EyeFar, Belt1.run to BeltToSensor.Run and Emitter1.emit to BeltToSensor.Emit. Then, in src/BeltToSensor.ld.json, complete the program: a press of Start puts one box on the belt and runs it, and the belt stops as soon as EyeFar sees the box.",
               "checkpoint": "The scene has four parts with those names, the plant map has four signals, and a press of Start puts one box on the belt and runs it until EyeFar sees the box."
             },
             {
               "key": "predict",
               "title": "Predict",
-              "body": "Before running, follow the box: the emitter puts it on the near end, the belt carries it to the far end, and the sensor tells the program to stop the belt. A scene that lacks a part the scenario reads cannot do any of that, and Check says which part it cannot find.",
+              "body": "Before running, follow the box: the emitter puts it at the start of the belt, the belt carries it to the far end, and the sensor tells the program to stop the belt. A scene that lacks a part the scenario reads cannot do any of that, and Check says which part it cannot find.",
               "checkpoint": "Belt off before the press; on after it, with one box on it; off again as soon as EyeFar sees the box, and it stays off."
             },
             {
@@ -27536,13 +27536,13 @@
             {
               "key": "objective",
               "title": "Objetivo",
-              "body": "Abra scene.json en el Editor de escenas y coloque cuatro elementos con exactamente estos nombres: Belt1 (una cinta), Emitter1 (un emisor que pone la caja en la cinta en su extremo cercano), EyeFar (un sensor difuso que debe ver la caja cuando llega al extremo lejano de la cinta) y StartButton (un pulsador). En plant-map.json enlace StartButton.pressed con BeltToSensor.Start, EyeFar.detect con BeltToSensor.EyeFar, Belt1.run con BeltToSensor.Run y Emitter1.emit con BeltToSensor.Emit. Luego, en src/BeltToSensor.ld.json, complete el programa: una pulsación de Start pone una caja en la cinta y la hace avanzar, y la cinta se detiene en cuanto EyeFar ve la caja.",
+              "body": "Abra scene.json en el Editor de escenas y coloque cuatro elementos con exactamente estos nombres: Belt1 (una cinta), Emitter1 (un emisor que pone la caja en el comienzo de la cinta), EyeFar (un sensor difuso que debe ver la caja cuando llega al extremo lejano de la cinta) y StartButton (un pulsador). En plant-map.json enlace StartButton.pressed con BeltToSensor.Start, EyeFar.detect con BeltToSensor.EyeFar, Belt1.run con BeltToSensor.Run y Emitter1.emit con BeltToSensor.Emit. Luego, en src/BeltToSensor.ld.json, complete el programa: una pulsación de Start pone una caja en la cinta y la hace avanzar, y la cinta se detiene en cuanto EyeFar ve la caja.",
               "checkpoint": "La escena tiene cuatro elementos con esos nombres, el mapa de la planta tiene cuatro señales, y una pulsación de Start pone una caja en la cinta y la hace avanzar hasta que EyeFar la ve."
             },
             {
               "key": "predict",
               "title": "Predecir",
-              "body": "Antes de ejecutar, siga la caja: el emisor la pone en el extremo cercano, la cinta la lleva al extremo lejano y el sensor avisa al programa para detener la cinta. Una escena a la que le falta un elemento que lee el escenario no puede hacer nada de eso, y Comprobar dice qué elemento no encuentra.",
+              "body": "Antes de ejecutar, siga la caja: el emisor la pone en el comienzo de la cinta, la cinta la lleva al extremo lejano y el sensor avisa al programa para detener la cinta. Una escena a la que le falta un elemento que lee el escenario no puede hacer nada de eso, y Comprobar dice qué elemento no encuentra.",
               "checkpoint": "Cinta apagada antes de la pulsación; encendida después, con una caja encima; apagada otra vez en cuanto EyeFar ve la caja, y así se queda."
             },
             {
