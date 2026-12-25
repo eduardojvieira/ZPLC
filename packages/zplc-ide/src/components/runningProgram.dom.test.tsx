@@ -98,7 +98,7 @@ afterEach(async () => {
   await rm(persistRoot, { recursive: true, force: true });
 });
 
-const press = (key: 'toolbar.run.label' | 'toolbar.stop.label' | 'toolbar.reset.label') =>
+const press = (key: 'toolbar.run.label' | 'toolbar.step.label' | 'toolbar.stop.label' | 'toolbar.reset.label') =>
   dom.screen.getByRole('button', { name: new RegExp(`^${dom.t(key)}\\b`) });
 const rail = () => dom.screen.getByRole('region', { name: dom.t('status.label') }).textContent;
 const notices = () => useNotifications.getState().items.map(({ status, title, detail }) => ({ status, title, detail }));
@@ -289,6 +289,26 @@ itNative(
     await dom.waitFor(() => expect(controller.vmState).toBe('error'), { timeout: 5_000 });
     expect(await controller.adapter!.listForcedValues()).toEqual([]);
     await dom.waitFor(() => expect(useIDEStore.getState().debug.forcedValues.size).toBe(0));
+  },
+  30_000,
+);
+
+itNative(
+  'R4-08 a Step whose scan faults leaves the notice of the fault alone, and no refusal: the step did run',
+  async () => {
+    write(DIVIDES.replace('X = 7', 'X >= 1'));
+    const { user } = dom.render(<Workbench />);
+    // the first press prepares the session and holds before the first scan; the next one runs it
+    await user.click(press('toolbar.step.label'));
+    await dom.waitFor(() => expect(notices().some(({ title }) => title === dom.t('studio.flow.done.hold'))).toBe(true), { timeout: 5_000 });
+    await user.click(press('toolbar.step.label'));
+    await dom.waitFor(() => expect(controller.vmState).toBe('error'), { timeout: 5_000 });
+    await dom.act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+    const errors = notices().filter(({ status }) => status === 'error');
+    expect(errors.map(({ title }) => title)).toEqual([dom.t('fault.notice.title')]);
+    expect(errors[0]!.detail).toContain('division by zero (Main, line 5)');
+    const failed = dom.t('toolbarMsg.stepFailed', { value: '' }).trim();
+    expect(useIDEStore.getState().consoleEntries.filter(({ message }) => message.startsWith(failed))).toEqual([]);
   },
   30_000,
 );

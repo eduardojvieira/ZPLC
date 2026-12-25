@@ -45,7 +45,7 @@ import { shownProjectBridge } from '../ipc/shownProjectBridge';
 import { recordRefusal, refusalWords, useWaitingOperations } from '../ipc/workspaceTurn';
 import { useNotifications } from '../store/notifications';
 import { subscribeVmInfo, vmInfoNow } from '../store/vmInfo';
-import { faultText, locateFault } from '../runtime/programFault';
+import { faultText, locateFault, ProgramFaultError } from '../runtime/programFault';
 import { refusalText } from '../runtime/refusalText';
 import { activeTransport, useRegisteredPlantTransport } from '../store/useTransport';
 import { Notifications } from './Notifications';
@@ -791,6 +791,8 @@ export function Toolbar({ debugController }: ToolbarProps) {
 
   /** A command that the simulation or the board refused, in Output and where a person looks when Output is closed (WE-07). */
   const reportRefusal = (command: 'run' | 'pause' | 'resume' | 'stop' | 'step' | 'reset' | 'modeChange', error: unknown) => {
+    // The command did run: what failed is the program, and the notice of its fault says that (R4-08).
+    if (error instanceof ProgramFaultError) return;
     const detail = refusalText(error, t);
     addConsoleEntry({ type: 'error', message: t(`toolbarMsg.${command}Failed`, { value: detail }), source: 'runtime' });
     useNotifications.getState().report({ kind: 'run', status: 'error', title: t(`refusal.title.${command}`), detail, details: 'output' });
