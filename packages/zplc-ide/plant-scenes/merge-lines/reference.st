@@ -20,6 +20,8 @@ VAR
     GrantA : BOOL;
     GrantB : BOOL;
     Seen   : BOOL;
+    Passed : BOOL;
+    PassT  : TON;
     GoneA  : F_TRIG;
     GoneB  : F_TRIG;
     ZoneGone : F_TRIG;
@@ -32,15 +34,17 @@ IF Start THEN
     Active := TRUE;
 END_IF;
 
-(* each feeder is loaded with three boxes, the next one once the previous has left the blade *)
+(* each feeder is loaded with three boxes, the next one once the previous has
+   left the blade *)
 GoneA(CLK := WaitA);
 GoneB(CLK := WaitB);
-EmitA := (Start OR GoneA.Q) AND Active AND NOT LoadedA.Q;
-EmitB := (Start OR GoneB.Q) AND Active AND NOT LoadedB.Q;
 LoadedA(CU := GoneA.Q, R := FALSE, PV := 3);
 LoadedB(CU := GoneB.Q, R := FALSE, PV := 3);
+EmitA := (Start OR GoneA.Q) AND Active AND NOT LoadedA.Q;
+EmitB := (Start OR GoneB.Q) AND Active AND NOT LoadedB.Q;
 
-(* arbitration: one grant at a time, line A first; a grant ends when its box has left the merge zone *)
+(* arbitration: one grant at a time, line A first; a grant ends when its box has
+   left the merge zone *)
 ZoneGone(CLK := Zone);
 IF Active AND NOT GrantA AND NOT GrantB AND NOT Zone THEN
     IF WaitA THEN
@@ -52,18 +56,25 @@ END_IF;
 IF (GrantA OR GrantB) AND Zone THEN
     Seen := TRUE;
 END_IF;
+(* the box of the grant is past its blade one second after it leaves the sensor:
+   close the blade behind it, or the next box follows it into the merge *)
+PassT(IN := (GrantA AND NOT WaitA) OR (GrantB AND NOT WaitB), PT := T#1s);
+IF PassT.Q THEN
+    Passed := TRUE;
+END_IF;
 IF Seen AND ZoneGone.Q THEN
     GrantA := FALSE;
     GrantB := FALSE;
     Seen := FALSE;
+    Passed := FALSE;
 END_IF;
 Merged(CU := ZoneGone.Q, R := FALSE, PV := 6);
 
 RunA := Active;
 RunB := Active;
 RunOut := Active;
-HoldA := Active AND NOT GrantA;
-HoldB := Active AND NOT GrantB;
+HoldA := Active AND (NOT GrantA OR Passed);
+HoldB := Active AND (NOT GrantB OR Passed);
 Done := Merged.Q;
 
 END_PROGRAM

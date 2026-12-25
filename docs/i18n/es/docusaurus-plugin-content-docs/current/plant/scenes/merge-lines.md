@@ -12,7 +12,7 @@ displayed_sidebar: docsSidebar
 
 {/* capture-pending: plant/scenes/merge-lines.png (SR-18) */}
 
-Dos líneas de alimentación cargan tres cajas cada una y se encuentran en una zona de fusión. El programa concede la zona a una línea a la vez, primero la línea A. Una concesión termina cuando su caja salió de la zona.
+Dos líneas de alimentación cargan tres cajas cada una y se encuentran en una zona de fusión. El programa concede la zona a una línea a la vez, primero la línea A. El tope vuelve a cerrar el paso detrás de la caja, para que ninguna otra la siga, y la concesión termina cuando la caja salió de la zona.
 
 ## Qué enseña
 
@@ -50,7 +50,7 @@ Compartir un recurso entre dos solicitantes, de modo que dos cajas nunca coincid
 ## El escenario
 
 - Ciclo: 10 ms
-- Duración del escenario: 25 s
+- Duración del escenario: 40 s
 - Pulso más corto (`shortestPulseMs`): 800 ms
 
 ### Qué comprueba el escenario
@@ -59,8 +59,8 @@ Compartir un recurso entre dos solicitantes, de modo que dos cajas nunca coincid
 | --- | --- |
 | a los 100 ms | `MergeLines.HoldA = false`, `MergeLines.HoldB = false`, `MergeLines.Done = false` |
 | a los 1000 ms | `MergeLines.HoldA = true`, `MergeLines.HoldB = true`, `fact:itemsRemoved = false` |
-| desde 0 ms, dentro de 25000 ms | `fact:delivered:Remover1 = true`, `fact:emitted:EmitterA = true`, `fact:emitted:EmitterB = true` |
-| a los 25000 ms | `MergeLines.Done = true`, `MergeLines.HoldA = true`, `MergeLines.HoldB = true` |
+| desde 0 ms, dentro de 40000 ms | `fact:delivered:Remover1 = true`, `fact:emitted:EmitterA = true`, `fact:emitted:EmitterB = true` |
+| a los 40000 ms | `MergeLines.Done = true`, `MergeLines.HoldA = true`, `MergeLines.HoldB = true` |
 | siempre | `fact:itemsDropped = false`, `fact:itemsCollided = false` |
 
 ## Lecciones que usan esta escena

@@ -12,7 +12,7 @@ displayed_sidebar: docsSidebar
 
 {/* capture-pending: plant/scenes/merge-lines.png (SR-18) */}
 
-Two feeder lines each load three boxes and meet at one merge zone. The program grants the zone to one line at a time, line A first. A grant ends when its box has left the zone.
+Two feeder lines each load three boxes and meet at one merge zone. The program grants the zone to one line at a time, line A first. The blade closes again behind the box, so no second box follows it, and the grant ends when the box has left the zone.
 
 ## What it teaches
 
@@ -50,7 +50,7 @@ Sharing one resource between two requesters, so that two boxes never meet in the
 ## The scenario
 
 - Scan: 10 ms
-- Length of the scenario: 25 s
+- Length of the scenario: 40 s
 - Shortest pulse (`shortestPulseMs`): 800 ms
 
 ### What the scenario checks
@@ -59,8 +59,8 @@ Sharing one resource between two requesters, so that two boxes never meet in the
 | --- | --- |
 | at 100 ms | `MergeLines.HoldA = false`, `MergeLines.HoldB = false`, `MergeLines.Done = false` |
 | at 1000 ms | `MergeLines.HoldA = true`, `MergeLines.HoldB = true`, `fact:itemsRemoved = false` |
-| from 0 ms, within 25000 ms | `fact:delivered:Remover1 = true`, `fact:emitted:EmitterA = true`, `fact:emitted:EmitterB = true` |
-| at 25000 ms | `MergeLines.Done = true`, `MergeLines.HoldA = true`, `MergeLines.HoldB = true` |
+| from 0 ms, within 40000 ms | `fact:delivered:Remover1 = true`, `fact:emitted:EmitterA = true`, `fact:emitted:EmitterB = true` |
+| at 40000 ms | `MergeLines.Done = true`, `MergeLines.HoldA = true`, `MergeLines.HoldB = true` |
 | always | `fact:itemsDropped = false`, `fact:itemsCollided = false` |
 
 ## Lessons that use this scene
