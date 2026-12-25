@@ -471,6 +471,17 @@ describe('WorkbenchShell sidebar widths the person chose (UX-017, UX-023)', () =
       const chosen = widths();
       await to(1130);
       expect(widthOf('primary') + widthOf('secondary')).toBeLessThan(chosen[0]! + chosen[1]!);
+      // one that hides makes room for the other, in a window that does not change
+      for (const [hidden, left] of [
+        ['Primary', [0, chosen[1]!]],
+        ['Secondary', [chosen[0]!, 0]],
+      ] as const) {
+        await dom.act(async () => useShellLayout.getState()[`toggle${hidden}`]());
+        await dom.settle();
+        expect(widths()).toEqual([...left]);
+        await dom.act(async () => useShellLayout.getState()[`toggle${hidden}`]());
+        await dom.settle();
+      }
       await to(1366);
       expect(widths()).toEqual(chosen);
     });
@@ -543,11 +554,18 @@ describe('WorkbenchShell sidebar widths the person chose (UX-017, UX-023)', () =
   it('UX-023 the sidebars do not scale with the window while it changes, not even for one frame', async () => {
     await inWindow(1366, async (_, mocks) => {
       expect(widths()).toEqual([280, 280]);
-      await dom.act(async () => {
-        mocks.setGroupWidth(1600);
-        mocks.flushResizeObservers();
-      });
-      expect(widths()).toEqual([280, 280]);
+      // the frame in which the shell gives the widths back does not come: what is on screen until then is the library's
+      const nextFrame = globalThis.requestAnimationFrame;
+      globalThis.requestAnimationFrame = () => 0;
+      try {
+        await dom.act(async () => {
+          mocks.setGroupWidth(1600);
+          mocks.flushResizeObservers();
+        });
+        expect(widths()).toEqual([280, 280]);
+      } finally {
+        globalThis.requestAnimationFrame = nextFrame;
+      }
     });
   });
 });
