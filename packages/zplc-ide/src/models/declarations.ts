@@ -49,7 +49,7 @@ export function declarationNamed(model: VisualModel, name: string): (Declaration
 }
 
 /** A field that holds nothing is not written: the file says only what the person said. */
-function tidy(variable: Declaration): Declaration {
+export function tidy(variable: Declaration): Declaration {
   const next = { ...variable };
   for (const field of ['address', 'initialValue', 'comment'] as const)
     if (next[field] === undefined || next[field] === '') delete next[field];
@@ -200,5 +200,5 @@ export function declare(
   const declared = place ? replaceDeclaration(document.model, place, section, variable) : addDeclaration(document.model, section, variable);
   const renamed =
     before && before.name !== variable.name ? renameUses(withModel(document, declared), before.name, variable.name) : declared;
-  return showDeclaration(withModel(document, renamed), variable);
+  return showDeclaration(withModel(document, renamed), tidy(variable));
 }

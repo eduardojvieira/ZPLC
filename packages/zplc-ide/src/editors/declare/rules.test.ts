@@ -109,6 +109,15 @@ describe('LNG-031 the rules of a declaration are those of the build', () => {
       expect(refusal(language, 'local', { name, type: 'BOOL' })).toBeUndefined();
   });
 
+  it('an address that is taken away leaves the block of the diagram that shows it too', () => {
+    const fbd = empty('FBD');
+    const block = { id: 'b', type: 'input', variableName: 'Lamp', dataType: 'BOOL', address: '%IX0.0', position: { x: 0, y: 0 } };
+    const drawn = { ...fbd, model: { ...fbd.model, blocks: [block] } } as VisualDocument;
+    const document = withVariable(drawn, { name: 'Lamp', type: 'BOOL', address: '%IX0.0' }, 'inputs');
+    const after = declare(document, { section: 'inputs', index: 0 }, 'inputs', { name: 'Lamp', type: 'BOOL', address: '' });
+    expect(JSON.stringify(after)).not.toContain('address');
+  });
+
   it('lets a person correct one field of a declaration that has two wrong', () => {
     const document = withVariable(empty('LD'), { name: 'Start', type: 'BOOL', address: '%Z', comment: '(*' });
     const place = { section: 'local', index: 0 } as const;

@@ -9,6 +9,7 @@
 import { CompilerError, DataType, compileMultiTaskProject, getAllFBNames, transpileToST, type ProgramSource } from '../../compiler';
 import {
   declarationsOf,
+  tidy,
   type Declaration,
   type DeclarationPlace,
   type DeclarationSection,
@@ -110,7 +111,12 @@ function refusedFields(
     const found = problems(section, { ...typed, [field]: variable[field] });
     if (found.length > 0) refused.push({ field, reason: found[0] });
   }
-  return refused.length > 0 ? refused : [{ field: 'name', reason: problems(section, variable)[0] }];
+  if (refused.length > 0) return refused;
+  // each field is good alone: at fault is the one without which the build takes the rest
+  const field = (['address', 'initialValue', 'comment'] as const).find(
+    (each) => variable[each] !== undefined && problems(section, { ...variable, [each]: undefined }).length === 0,
+  );
+  return [{ field: field ?? 'name', reason: problems(section, variable)[0] }];
 }
 
 /**
@@ -146,10 +152,12 @@ export function declarationRefusal(
   document: VisualDocument,
   place: DeclarationPlace | undefined,
   section: DeclarationSection,
-  variable: Declaration,
+  proposed: Declaration,
   project: readonly ProjectSourceFile[],
 ): DeclarationRefusal | undefined {
   const { language } = document;
+  // what the document would hold: a cell that was emptied takes its field away
+  const variable = tidy(proposed);
   const all = declarationsOf(document.model);
   const before = place && all.find((each) => each.section === place.section && each.index === place.index)?.variable;
   const refused = refusedFields(language, section, variable, project);

@@ -144,6 +144,33 @@ describe('what is undone and what is deleted in the table of variables (LNG-010,
     await app.eval(`import('/src/store/useIDEStore.ts').then(({ useIDEStore }) => useIDEStore.setState({ isConsoleCollapsed: false }))`);
     await app.click('[data-declare-view="variables"]');
   };
+  for (const language of ['LD', 'FBD', 'SFC'] as const)
+    test(`${language}: an input at %I loses its address in its cell, and then moves to the outputs`, async () => {
+      await show(language, { variables: { inputs: [variable('Lamp', '%IX0.0')], outputs: [], local: [] } });
+      const tables = async () => (await openDocument<{ variables: object }>(app)).variables;
+      const move = async () => {
+        await app.eval(`document.querySelector('[data-declare-field="inputs:0:section"]').focus()`);
+        await app.press('O');
+      };
+      await move();
+      await app.until(
+        'what to do first',
+        `/address first/.test(document.querySelector('[data-variable-table] [role="alert"]')?.textContent)`,
+      );
+      expect(await tables()).toMatchObject({ inputs: [{ name: 'Lamp', address: '%IX0.0' }], outputs: [] });
+
+      await app.click('[data-declare-field="inputs:0:address"]', { count: 3 });
+      await app.press('Delete');
+      await enter();
+      await app.until('the refusal to go', `document.querySelector('[data-variable-table] [role="alert"]') === null`);
+      expect(await tables()).toMatchObject({ inputs: [{ name: 'Lamp', type: 'BOOL' }], outputs: [] });
+      expect(await cell('inputs:0:address')).toBe('');
+
+      await move();
+      await app.until('the output', `document.querySelector('[data-declare-field="outputs:0:name"]') !== null`);
+      expect(await tables()).toEqual({ inputs: [], outputs: [{ name: 'Lamp', type: 'BOOL' }], local: [] });
+    });
+
   const three = [variable('Out_1', '%QX0.1'), variable('Out_2', '%QX0.2'), variable('Out_3', '%QX0.3')];
 
   for (const language of ['LD', 'FBD', 'SFC'] as const)

@@ -97,6 +97,9 @@ export function VariableTable({ document, readOnly, onChange }: VariableTablePro
           : `${t(`declare.refused.${refused.field}`, { value })} ${t('declare.refused.said', {
               reason: refused.reason === undefined ? t('declare.noPlace') : compilerMessageText(refused.reason, locale),
             })}`;
+      // the person changed another field, the section or the type, and this one no longer fits: what to do is said too
+      if ((refused.field === 'address' || refused.field === 'initialValue') && variable[refused.field] === row.variable[refused.field])
+        text = `${text.replace(/\.?$/, '.')} ${t(`declare.refused.first.${refused.field}`)}`;
     } else if (renamed && countUses(document, variable.name) > 0) text = t('declare.refused.renameUsed', { name: variable.name });
     if (text !== undefined) {
       setRefusal({ at: keyOf(row), text });

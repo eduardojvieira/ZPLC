@@ -81,6 +81,60 @@ describe('LNG-031 the table of variables', () => {
     expect(dom.screen.queryByRole('textbox', { name: 'Initial value of Start' })).toBeNull();
   });
 
+  const ADDRESS = { inputs: '%IX0.0', outputs: '%QX0.0', local: '%MX0.0' } as const;
+  for (const language of ['LD', 'FBD', 'SFC'] as const)
+    for (const section of ['inputs', 'outputs', 'local'] as const)
+      it(`${language}, ${section}: the address, the initial value and the comment are taken away by leaving their cell empty`, async () => {
+        const plain = { name: 'Lamp', type: 'BOOL' };
+        const { user } = show(language, {
+          variables: {
+            inputs: [],
+            outputs: [],
+            local: [],
+            [section]: [{ ...plain, address: ADDRESS[section], initialValue: true, comment: 'on' }],
+          },
+        });
+        await user.click(dom.screen.getByRole('button', { name: /Variables \(1\)/ }));
+        for (const [column, left] of [
+          ['Address', { initialValue: true, comment: 'on' }],
+          ['Initial value', { comment: 'on' }],
+          ['Comment', {}],
+        ] as const) {
+          await user.clear(field(`${column} of Lamp`));
+          await user.keyboard('{Enter}');
+          expect(dom.screen.queryByRole('alert')?.textContent).toBeUndefined();
+          expect(current.variables[section]).toEqual([{ ...plain, ...left }]);
+        }
+      });
+
+  for (const language of ['LD', 'FBD', 'SFC'] as const)
+    it(`${language}: an input at %I says what to do before it is an output, and is one after that`, async () => {
+      const { user } = show(language, {
+        variables: { inputs: [{ name: 'Lamp', type: 'BOOL', address: '%IX0.0' }], outputs: [], local: [] },
+      });
+      await user.click(dom.screen.getByRole('button', { name: /Variables \(1\)/ }));
+      await user.selectOptions(field('Section of Lamp'), 'outputs');
+      expect(dom.screen.getByRole('alert').textContent).toMatch(/^%IX0\.0 is not an address.*%Q.* Remove or change its address first\.$/);
+      expect(commits).toBe(0);
+      await user.clear(field('Address of Lamp'));
+      await user.keyboard('{Enter}');
+      await user.selectOptions(field('Section of Lamp'), 'outputs');
+      expect(dom.screen.queryByRole('alert')).toBeNull();
+      expect(current.variables).toMatchObject({ inputs: [], outputs: [{ name: 'Lamp', type: 'BOOL' }] });
+    });
+
+  it('a type that the initial value does not fit says to take the initial value away first; a wrong address typed does not', async () => {
+    const { user } = show('LD', { variables: { local: [{ name: 'Lamp', type: 'BOOL', initialValue: true }], outputs: [] } });
+    await user.click(dom.screen.getByRole('button', { name: /Variables \(1\)/ }));
+    await user.selectOptions(field('Type of Lamp'), 'TIME');
+    expect(dom.screen.getByRole('alert').textContent).toMatch(
+      /^TRUE is not an initial value.* Remove or change its initial value first\.$/,
+    );
+    await user.type(field('Address of Lamp'), '%Z{Enter}');
+    expect(dom.screen.getByRole('alert').textContent).toMatch(/^%Z is not an address/);
+    expect(dom.screen.getByRole('alert').textContent).not.toContain('first.');
+  });
+
   it('renames in the diagram, and refuses a name that the diagram uses for another thing', async () => {
     const { user } = show('SFC', {
       variables: { local: [{ name: 'Start', type: 'BOOL' }], outputs: [] },
