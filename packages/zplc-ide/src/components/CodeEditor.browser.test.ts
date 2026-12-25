@@ -286,6 +286,11 @@ describe('a rename that is refused says why, on the screen (SU-18, LNG-016)', ()
     await app.until('the rename field', `document.activeElement?.classList.contains('rename-input')`);
     await app.type('1x');
     await app.press('Enter');
-    expect(await app.until<string>('the reason', messageText)).toContain("'1x' is not a valid name");
+    // a refused new name is reported in the notices of the window, not over the text as the refusal of F2 is
+    const notices =
+      `[...document.querySelectorAll('body *')].filter((box) => box.children.length === 0 && ` +
+      `box.textContent.includes("'1x' is not a valid name") && box.checkVisibility() && ` +
+      `box.getBoundingClientRect().height > 5 && !box.closest('.monaco-aria-container')).length`;
+    expect(await app.until<number>('the reason', notices)).toBeGreaterThan(0);
   });
 });
