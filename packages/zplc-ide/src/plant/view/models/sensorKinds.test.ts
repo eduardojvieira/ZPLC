@@ -135,4 +135,16 @@ describe('PL-22 the true principle', () => {
     // The reflector shines with the light it sends back, and goes dull when an item stands before it.
     expect([slot(clear.pieces, 'reflector-face').role, slot(cut.pieces, 'reflector-face').role]).toEqual(['emit', 'mark']);
   });
+
+  // It is glass: whatever the output of the sensor says, it shines while the light reaches it.
+  it('a reflector shines by the light that reaches it and not by the signal, also with the sensor stuck on or off', async () => {
+    for (const fault of ['stuckOn', 'stuckOff'])
+      for (const [spot, role] of [
+        [null, 'emit'],
+        [0.5, 'mark'],
+      ] as const) {
+        const { pieces } = await drawn(apart, 'Retro1', { spot }, fault);
+        expect([fault, spot, slot(pieces, 'reflector-face').role]).toEqual([fault, spot, role]);
+      }
+  });
 });

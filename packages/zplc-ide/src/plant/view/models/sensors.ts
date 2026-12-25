@@ -312,7 +312,7 @@ function nearField(on: boolean, range: number, r: number): Piece[] {
 /**
  * The body of each beam sensor kind, behind the beam's origin (the face of its lens), with its output lamp and the bezel that glows
  * while it detects; `under` is the bottom of the body and `x` the middle the bracket holds. Its cable goes in at `rear`, and its name plate
- * stands on `seat` when it is on a post.
+ * stands on `seat` when it is on a post. A reflector `shines` by the light that reaches it, whatever the output says.
  */
 interface Body {
   pieces: Piece[];
@@ -321,7 +321,7 @@ interface Body {
   rear: readonly [x: number, y: number];
   seat: readonly [x: number, y: number];
 }
-function sensorBody(kind: unknown, on: boolean, length: number, floor: number): Body {
+function sensorBody(kind: unknown, on: boolean, length: number, floor: number, shines: boolean): Body {
   switch (kind) {
     case 'inductive': {
       // A threaded steel barrel with two lock nuts and a green sensing face; the lamp is a ring at its rear end.
@@ -408,7 +408,7 @@ function sensorBody(kind: unknown, on: boolean, length: number, floor: number): 
       if (far) {
         pieces.push(
           piece('reflector', box([0.006, 0.08, 0.08], 0.001), [length + 0.003, 0, 0], 'collar'),
-          piece('reflector-face', box([0.001, 0.07, 0.07], 0), [length - 0.0005, 0, 0], on ? 'mark' : 'emit'), // it shines, or not
+          piece('reflector-face', box([0.001, 0.07, 0.07], 0), [length - 0.0005, 0, 0], shines ? 'emit' : 'mark'),
         );
         const post = -0.03 - floor;
         if (post > MIN_STAND)
@@ -433,7 +433,7 @@ function sensorModel(view: PartView, context: ModelContext): Piece[] {
   const detecting = cues.beam?.detecting === true;
   const length = typeof view.state.beamLength === 'number' && view.state.beamLength > 0 ? view.state.beamLength : 1;
   const floor = -view.pose.p[1];
-  const body = sensorBody(view.state.kind, detecting, length, floor);
+  const body = sensorBody(view.state.kind, detecting, length, floor, context.spot === undefined ? !detecting : context.spot === null);
   const pieces: Piece[] = [...body.pieces, ...stand(context.mount, body.x, body.x - 0.035, body.under, floor)];
   const { kind } = view.state;
   const side = sideOf(view, context);
