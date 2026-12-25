@@ -143,5 +143,5 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 123 | `plant-fault-actions` | 18 | ST | 45 | yes | 10 | 44 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 124 | `plant-build-belt-scene` | 19 | ST | 25 | yes | 11 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 125 | `plant-build-belt-scene-ladder` | 19 | LD | 25 | yes |  | 1 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 126 | `plant-change-scene` | 19 | ST | 20 | yes | 0 | 26 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 127 | `plant-change-scene-ladder` | 19 | LD | 20 | yes |  | 17 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 126 | `plant-change-scene` | 19 | ST | 20 | yes | 0 | 30 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 127 | `plant-change-scene-ladder` | 19 | LD | 20 | yes |  | 20 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
