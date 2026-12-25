@@ -169,7 +169,8 @@ export const journeysLdBlockPanel: Journey[] = [
       await placeContact(app, 2, 'C', 'TON_1.Q');
       await cursorAt(app, 2, 1);
       await placeBlock(app, 2, 'CTU', 'CTU_1');
-      await setPins(app, 'CTU_1', { 'Input PV (INT)': '3' });
+      // it counts while the two rows are added to Watch: on a loaded machine that takes longer than a few pulses
+      await setPins(app, 'CTU_1', { 'Input PV (INT)': '24' });
       await saveBuildRun(app, 'CTU');
       await watch(app, 'CTU_1.Q');
       await watch(app, 'CTU_1.CV');
@@ -178,9 +179,9 @@ export const journeysLdBlockPanel: Journey[] = [
         async () => (Number(await watchValue(app, 'CTU_1.CV')) >= 1 && (await watchValue(app, 'CTU_1.Q')) === 'FALSE') || undefined,
         15_000,
       );
-      await app.until('CTU_1.Q to turn TRUE at PV', async () => (await watchValue(app, 'CTU_1.Q')) === 'TRUE' || undefined, 15_000);
+      await app.until('CTU_1.Q to turn TRUE at PV', async () => (await watchValue(app, 'CTU_1.Q')) === 'TRUE' || undefined, 45_000);
       const cv = await watchValue(app, 'CTU_1.CV');
-      assert(Number(cv) >= 3, `CTU_1.Q is TRUE with CV ${cv}.`);
+      assert(Number(cv) >= 24,`CTU_1.Q is TRUE with CV ${cv}.`);
     },
   },
   {

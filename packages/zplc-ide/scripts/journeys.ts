@@ -1201,16 +1201,25 @@ async function runSealIn(app: App, created: string): Promise<void> {
   const motor = async (text: string) =>
     (await app.eval<string>(`document.querySelector('[data-output$=".Motor"] [data-output-value]')?.textContent ?? ''`)).includes(text) ||
     undefined;
-  const push = (name: string) => app.click(css(`[data-input$=".${name}"] button[role="switch"]`), `the ${name} switch`);
+  // the switch sets the opposite of the value it shows: pressed again before it shows the new one, it would set the same
+  const push = async (name: string, to: boolean) => {
+    const input = css(`[data-input$=".${name}"] button[role="switch"]`);
+    await app.click(input, `the ${name} switch`);
+    await app.until(
+      `${name} to be ${to}`,
+      async () => (await app.eval<string>(`${input}?.getAttribute('aria-checked') ?? ''`)) === String(to) || undefined,
+      45_000,
+    );
+  };
   await app.until('Motor to be FALSE', () => motor('FALSE'), 45_000);
-  await push('Start');
+  await push('Start', true);
   await app.until('Motor to turn TRUE with Start', () => motor('TRUE'), 45_000);
-  await push('Start');
+  await push('Start', false);
   await pause(1_000);
   assert(await motor('TRUE'), 'Motor does not stay on after Start is released: the branch does not hold it.');
-  await push('Stop');
+  await push('Stop', true);
   await app.until('Motor to turn FALSE with Stop', () => motor('FALSE'), 45_000);
-  await push('Stop');
+  await push('Stop', false);
   await pause(1_000);
   assert(await motor('FALSE'), 'Motor starts again by itself after Stop is released.');
 }
