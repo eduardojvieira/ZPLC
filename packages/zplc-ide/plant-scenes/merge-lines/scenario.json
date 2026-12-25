@@ -22,6 +22,8 @@
       "condition": { "fact:delivered:Remover1": true, "fact:emitted:EmitterA": true, "fact:emitted:EmitterB": true }
     },
     { "kind": "AT", "atMs": 40000, "condition": { "MergeLines.Done": true, "MergeLines.HoldA": true, "MergeLines.HoldB": true } },
-    { "kind": "ALWAYS", "condition": { "fact:itemsDropped": false, "fact:itemsCollided": false } }
+    { "kind": "ALWAYS", "condition": { "fact:itemsDropped": false, "fact:itemsCollided": false } },
+    { "kind": "NEVER", "condition": { "fact:count:EyeB": 2, "fact:count:EyeZone": 1, "MergeLines.HoldB": false } },
+    { "kind": "NEVER", "condition": { "fact:count:EyeA": 1, "fact:count:EyeZone": 2, "MergeLines.HoldA": false } }
   ]
 }
