@@ -232,6 +232,8 @@ and version when the release is cut (see `RELEASING.md`).
 - A 64-bit count (`LINT`, `ULINT` or `LWORD`) now shifts and rotates a value of 32 bits or less correctly.
 - Instruction List accepts `a: INT;` with no space before the colon, a text as an initial value, and negative numbers.
 - The Arduino Opta shows the Ethernet settings, not the Wi-Fi ones: its firmware has no Wi-Fi.
+- Two different programs of the same size no longer give files with the same CRC-32. A board or a simulator with 2.0.0 or
+  2.0.1 now notices a changed program that was built with 2.1, and does not restore the retained values of the earlier one.
 
 ### Breaking changes
 
@@ -301,6 +303,9 @@ are accepted as before.
    the whole trace, call `trace_get` with `mode: "full"`.
 3. Check a program that stores `LEN`, `FIND`, `STRCMP`, `UPTIME` or `CYCLE_TIME` in a `REAL` or an `LREAL`: the value changes
    and the build gives no error.
+4. Write down the retained values you need before you deploy. The first deploy of a program built with 2.1 discards them once,
+   even with no change in the program, and so does the new firmware. To lose them only once, flash the firmware and deploy
+   the new build before you start the program.
 
 ### Known limits
 
