@@ -45,7 +45,9 @@ function installLayoutMocks() {
   const before = (element: Element) =>
     [...(element.parentElement?.children ?? [])]
       .slice(0, order(element))
-      .reduce((left, sibling) => left + (sibling.getAttribute('data-panel') === null ? 0 : sibling.getBoundingClientRect().width), 0);
+      .reduce((left, sibling) => left + sibling.getBoundingClientRect().width, 0);
+  /** What the two separators of the sidebars, 4 px each (index.css), leave for the panels. */
+  const room = () => Math.max(0, groupWidth - 8);
   // Give the group and panels real pixel dimensions so react-resizable-panels computes pixel sizes on mount.
   HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect() {
     if (this.getAttribute('data-group') !== null) {
@@ -60,14 +62,15 @@ function installLayoutMocks() {
           ? 0
           : raw !== ''
             ? raw === '1'
-              ? Math.round(groupWidth / 3)
-              : Math.round((Number.parseFloat(raw) / 100) * groupWidth)
+              ? Math.round(room() / 3)
+              : Math.round((Number.parseFloat(raw) / 100) * room())
             : basis.endsWith('px')
               ? Math.round(Number.parseFloat(basis))
               : 0;
       return new DOMRect(before(this), order(this), width, 768);
     }
-    if (this.getAttribute('data-separator') !== null) return new DOMRect(before(this), order(this), 0, 768);
+    if (this.getAttribute('data-separator') !== null)
+      return new DOMRect(before(this), order(this), this.getAttribute('aria-orientation') === 'vertical' ? 4 : 0, 768);
     return originalRect.call(this);
   };
   Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
