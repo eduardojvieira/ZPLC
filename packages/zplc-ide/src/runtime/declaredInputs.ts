@@ -11,6 +11,7 @@
  * Pure TypeScript with no Electron, store or component import.
  */
 import type { DebugMap } from '../compiler';
+import { withBit } from './sharedByte';
 
 /** The synthetic tag that the Tool API puts on a `VAR_INPUT` variable of a program. It cannot be written in a source file. */
 export const INPUT_TAG = 'zplc:input';
@@ -124,8 +125,7 @@ export function inputWrite(input: DeclaredInput, value: boolean | number, curren
     if (typeof value !== 'boolean') throw new Error(`${input.name} takes TRUE or FALSE`);
     if (input.bitOffset === undefined) return { address: input.address, bytes: Uint8Array.of(value ? 1 : 0) };
     if (currentByte === undefined) throw new Error(`${input.name} shares its byte: read it before writing`);
-    const mask = 1 << input.bitOffset;
-    return { address: input.address, bytes: Uint8Array.of(value ? (currentByte | mask) & 0xff : currentByte & ~mask & 0xff) };
+    return { address: input.address, bytes: Uint8Array.of(withBit(currentByte, input.bitOffset, value)) };
   }
   if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`${input.name} takes a number`);
   const bytes = new Uint8Array(WIDTH[type]);

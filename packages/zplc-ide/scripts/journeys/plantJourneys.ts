@@ -4,6 +4,7 @@
  * each display mode in 3D) is measured by `scripts/plant/bench.ts` on software GL and on a real window, never here.
  * These journeys give no timing evidence.
  */
+import { pause } from '../journeyTiming';
 import { join } from 'node:path';
 import { assert } from '../run-desktop-smoke';
 import { button, css, type App } from '../journeyApp';
@@ -118,6 +119,34 @@ export const journeysPlant: Journey[] = [
       await app.until('an item emitted by the key press', async () => (await plantFacts(app)).includes('Emitted: 1') || undefined, 30_000);
       // the item travels to the sensor and the belt stops there (the reference program of the scene)
       await app.until('the sensor to see the item', async () => /EyeFar: 1 pulse\./.test(await plantFacts(app)) || undefined, 30_000);
+    },
+  },
+  {
+    name: 'SU-15 The plant keeps running when the window becomes narrow and wide again',
+    example: 'none',
+    proves: [],
+    partly: [],
+    run: async (app, { root }) => {
+      const width = (value: number) =>
+        app.cdp.command('Emulation.setDeviceMetricsOverride', { width: value, height: 900, deviceScaleFactor: 1, mobile: false });
+      const rail = () => app.eval<string>(`document.querySelector('[aria-label="Operational status"]')?.innerText ?? ''`);
+      try {
+        await openScene(app, root, SHIPPED.smallest);
+        await width(1440);
+        await runInSimulation(app);
+        await holdPushButton(app, 'StartButton', 'keyboard');
+        await app.until('an item emitted', async () => (await plantFacts(app)).includes('Emitted: 1') || undefined, 30_000);
+        for (const value of [1000, 1440]) {
+          await width(value);
+          await app.until(`the window at ${value} px`, async () => (await app.eval<number>('innerWidth')) === value || undefined);
+          await pause(1_500); // what the narrow window stopped, it stopped at once
+          assert(/Running/.test(await rail()), `At ${value} px the rail says: ${await rail()}`);
+          const facts = await plantFacts(app);
+          assert(facts.includes('Emitted: 1'), `At ${value} px the plant started again: ${facts}`);
+        }
+      } finally {
+        await app.cdp.command('Emulation.clearDeviceMetricsOverride', {});
+      }
     },
   },
   {

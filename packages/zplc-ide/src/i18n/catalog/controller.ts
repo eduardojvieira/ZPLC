@@ -1,12 +1,12 @@
 /** The text of one surface, in English and in Spanish (UX-029, UX-030). Keys `controller.*`. */
 export const controllerEn = {
   // ControllerView.tsx
-  'controller.noDeviceConnected': 'No device connected',
+  'controller.noDeviceConnected': 'No board connected',
   'controller.useToolbarConnect': 'Use the toolbar, then choose “Connect”.',
-  'controller.fetchingDeviceInfo': 'Fetching device info…',
-  'controller.zplcDevice': 'ZPLC device',
+  'controller.fetchingDeviceInfo': 'Reading the board…',
+  'controller.zplcDevice': 'ZPLC board',
   'controller.terminal': 'terminal',
-  'controller.deviceInfo': 'Device info',
+  'controller.deviceInfo': 'Board info',
   'controller.zplcVersion': 'ZPLC version',
   'controller.zephyr': 'Zephyr',
   'controller.cpuFrequency': 'CPU frequency',
@@ -58,18 +58,18 @@ export const controllerEn = {
   'controller.opiSize': 'OPI size',
   'controller.iOPreview': 'I/O preview',
   'controller.opiFirst8Bytes': 'OPI (first 8 bytes):',
-  'controller.outputsNotRead': 'The outputs could not be read from the device.',
+  'controller.outputsNotRead': 'The outputs could not be read from the board.',
   'controller.updated': 'Updated {value}',
 } as const;
 
 export const controllerEs: Record<keyof typeof controllerEn, string> = {
   // ControllerView.tsx
-  'controller.noDeviceConnected': 'No hay ningún dispositivo conectado',
+  'controller.noDeviceConnected': 'No hay ninguna placa conectada',
   'controller.useToolbarConnect': 'Use la barra de herramientas y elija “Conectar”.',
-  'controller.fetchingDeviceInfo': 'Obteniendo la información del dispositivo…',
-  'controller.zplcDevice': 'Dispositivo ZPLC',
+  'controller.fetchingDeviceInfo': 'Leyendo los datos de la placa…',
+  'controller.zplcDevice': 'Placa ZPLC',
   'controller.terminal': 'terminal',
-  'controller.deviceInfo': 'Información del dispositivo',
+  'controller.deviceInfo': 'Información de la placa',
   'controller.zplcVersion': 'Versión de ZPLC',
   'controller.zephyr': 'Zephyr',
   'controller.cpuFrequency': 'Frecuencia de la CPU',
@@ -121,6 +121,6 @@ export const controllerEs: Record<keyof typeof controllerEn, string> = {
   'controller.opiSize': 'Tamaño de OPI',
   'controller.iOPreview': 'Vista previa de E/S',
   'controller.opiFirst8Bytes': 'OPI (primeros 8 bytes):',
-  'controller.outputsNotRead': 'No se pudieron leer las salidas del dispositivo.',
+  'controller.outputsNotRead': 'No se pudieron leer las salidas de la placa.',
   'controller.updated': 'Actualizado {value}',
 };

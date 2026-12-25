@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 
 import type { SerialConnection } from '../uploader/webserial';
 import { WATCH_FORCE_STATE } from './debugAdapter';
+import { FramedSerialAdapter } from './framedSerialAdapter';
 import { SerialAdapter } from './serialAdapter';
 
 function deferred<T>() {
@@ -13,6 +14,49 @@ function deferred<T>() {
   });
   return { promise, resolve, reject };
 }
+
+describe('R4-11 a board: the forces are read again after what can empty them, also when the answer is an error or none', () => {
+  const commands = ['start', 'stop', 'reset'] as const;
+  const counted = (adapter: SerialAdapter) => {
+    let count = 0;
+    Object.assign(adapter, { _connected: true });
+    adapter.setEventHandlers({ onForcesMayHaveChanged: () => (count += 1) });
+    return () => count;
+  };
+  const answers = {
+    accepted: async () => 'OK: accepted',
+    refused: async () => 'ERROR: busy',
+    'timed out': async () => {
+      throw new Error('Command timeout');
+    },
+  };
+  for (const [name, sendCommand] of Object.entries(answers))
+    it(`text shell, ${name}`, async () => {
+      for (const command of commands) {
+        const adapter = new SerialAdapter();
+        const count = counted(adapter);
+        Object.assign(adapter, { sendCommand });
+        await adapter[command]().catch(() => undefined);
+        expect([command, count()]).toEqual([command, 1]);
+      }
+    });
+
+  it('framed link, accepted, refused and timed out; Pause, Resume and Step empty nothing', async () => {
+    for (const changing of [
+      async () => ({ state: 0 }),
+      async () => {
+        throw new Error('STATE');
+      },
+    ])
+      for (const command of [...commands, 'pause', 'resume', 'step'] as const) {
+        const adapter = new FramedSerialAdapter();
+        const count = counted(adapter);
+        Object.assign(adapter, { link: {}, changing });
+        await adapter[command]().catch(() => undefined);
+        expect([command, count()]).toEqual([command, (commands as readonly string[]).includes(command) ? 1 : 0]);
+      }
+  });
+});
 
 describe('SerialAdapter program control', () => {
   it('caches only a complete bounded system-info handshake', async () => {
@@ -114,7 +158,7 @@ describe('SerialAdapter program control', () => {
     internals.port = serialConnection.port;
     internals.connectionAttempt = 1;
 
-    await expect(internals.failInitialStatusHandshake(serialConnection, 1)).rejects.toThrow('did not answer');
+    await expect(internals.failInitialStatusHandshake(serialConnection, 1)).rejects.toThrow('Nothing answered');
     expect(closeCalls).toBe(1);
     expect(adapter.connected).toBe(false);
     expect(adapter.state).toBe('disconnected');

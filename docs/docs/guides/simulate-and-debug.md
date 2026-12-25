@@ -19,10 +19,10 @@ The simulator shows what the logic does. It does not model a board's pins, drive
 
 ZPLC picks the simulator for you.
 
-| Simulator      | When                                                                                       | What it is                                                                                                                                                                                          |
-| -------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Native runtime | The default, whenever it can start                                                         | A separate program that the desktop app supervises. The scan cycle, the retained memory and the communication blocks follow the firmware's rules                                                    |
-| WASM fallback  | Only when the native runtime cannot start (its binary is missing, or its handshake failed) | The same session code built to WebAssembly. It is degraded: the target selector says **Simulation, degraded**, and the status line says **Simulation · software runtime** and lists what is missing |
+| Simulator      | When                                                                                       | What it is                                                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Native runtime | The default, whenever it can start                                                         | A separate program that the desktop app supervises. The scan cycle, the retained memory and the communication blocks follow the firmware's rules                                            |
+| WASM fallback  | Only when the native runtime cannot start (its binary is missing, or its handshake failed) | The same session code built to WebAssembly. It is degraded: the target selector says **Simulation, degraded**, and the status line says **Simulation · degraded** and lists what is missing |
 
 The fallback keeps pause, resume, step and breakpoints, but it has no network blocks, no serial and no pins, and its timing follows the app window. Details and evidence: [Software runtime](../runtime/browser-runtime.md). A copy of ZPLC built from source needs the native runtime built once with `bun run build:runtime`.
 
@@ -30,7 +30,7 @@ The fallback keeps pause, resume, step and breakpoints, but it has no network bl
 
 1. Build the project (**Build**, then **Compile**).
 2. Check that the target selector of the command bar says **Simulation**, then press **Run** (F5). A simulation needs no **Connect**. The status line says **Running**, and its **Details** button shows the count of cycles.
-3. Open the **Watch** tab. In the table below **Live I/O**, press **+**, type a variable name and press **Add**. Its value follows the program. Double-click a value to write it.
+3. Open the **Watch** tab. In the table below **Live I/O**, press **+** (**Add to watch**), type a variable name and press **Add**. Its value follows the program. Double-click a value to write it.
 
 ![The Watch tab of ZPLC showing a variable of the running program](/img/screens/guide-watch.png)
 
@@ -62,7 +62,7 @@ END_PROGRAM
 
 A breakpoint can also sit on an Instruction List line, a Ladder rung, an FBD block, and an SFC step or transition. The debug map relates the machine instructions to the element you edited.
 
-In the simulation, breakpoints need a program with one task. In a project with more than one task the simulator refuses them: the dots stay hollow and **Output** says that the runtime accepts breakpoints only in a program with one task.
+In the simulation, breakpoints need a program with one task. In a project with more than one task the simulator refuses them: the dots stay hollow, and a notice and **Output** say why before you wait for a stop that will not come.
 
 ## 3. What each control keeps
 

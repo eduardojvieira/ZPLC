@@ -941,6 +941,55 @@ describe('opening and saving scenes (SCN-001, SCN-006, SCN-016)', () => {
       await dom.act(async () => running.stop());
       await dom.waitFor(() => expect(chosen()).toBe(`file:${saved(project)[0]}`));
     });
+
+    const feedAndSave = async (rebuilt: boolean) => {
+      const { compileMultiTaskProject } = await import('../../compiler');
+      const { connectionManager } = await import('../../runtime/connectionManager');
+      const { publishCommandState, resetCommandsForTest } = await import('../../commands/bus');
+      const { stopIoMode } = await import('../../store/ioModeStatus');
+      const { createFakeBoard } = await import('../board/fakeBoard');
+      const { isFeeding } = await import('./boardFeed');
+      const shipped = (path: string) => readFileSync(join(SCENES, '../projects/plant_build_belt_scene', path), 'utf8');
+      const { debugMap } = compileMultiTaskProject(JSON.parse(shipped('zplc.json')), [
+        { name: 'BeltToSensor.st', content: shipped('src/BeltToSensor.st'), language: 'ST' },
+      ]);
+      const board = createFakeBoard();
+      const port = connectionManager.plantBoardPort;
+      connectionManager.plantBoardPort = () => board.port;
+      try {
+        const { project, r, save, place, edit, unmount } = await open();
+        const before = chosen();
+        await edit();
+        place(2);
+        await click('[data-plant-edit-done]');
+        await ready();
+        dom.patchStore(useIDEStore, { debug: { ...useIDEStore.getState().debug, debugMap: debugMap as never } });
+        await dom.act(async () => publishCommandState({ mode: 'hardware', connected: true }));
+        await dom.waitFor(() => expect(document.querySelector('button[data-command="plant.feedBoard"]:not(:disabled)')).toBeTruthy());
+        await click('button[data-command="plant.feedBoard"]');
+        await click('[role="alertdialog"] button:last-of-type');
+        await dom.waitFor(() => expect(board.state.frames).toBeGreaterThan(2));
+        await save();
+        expect(saved(project)).toHaveLength(1);
+        const frames = board.state.frames;
+        await dom.waitFor(() => expect(board.state.frames).toBeGreaterThan(frames + 2));
+        if (rebuilt) {
+          unmount(); // the layout does it: a narrow window, a tab moved
+          dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
+          await ready();
+        }
+        expect({ feeding: isFeeding(), exits: board.state.exits, scene: chosen() }).toEqual({ feeding: true, exits: 0, scene: before });
+        await dom.act(() => stopIoMode());
+        await dom.waitFor(() => expect(chosen()).toBe(`file:${saved(project)[0]}`));
+      } finally {
+        connectionManager.plantBoardPort = port;
+        resetCommandsForTest();
+      }
+    };
+    it('LNK-008 a save while the plant feeds a board neither ends the mode nor changes the scene; the panel goes on after it', () =>
+      feedAndSave(false));
+    it('LNK-008 a panel that is built again while the plant feeds a board goes on with the scene saved before that', () =>
+      feedAndSave(true));
   });
 
   it('SCN-006 a name the project already holds, or a path, is refused and nothing is written', async () => {
@@ -1568,5 +1617,40 @@ describe('a plant map saved by the map editor and the plant shown (FLW-005, SCN-
     dom.act(() => void usePlantEdit.getState().editor!.place('belt-y', 'belt', [8, 0, 8]));
     await dom.act(async () => expect((await saveEditedScenes()).failed).toEqual([]));
     expect(await (await root.getFileHandle('plant-map.json')).getFile().then((file) => file.text())).toContain('RunSaved');
+  });
+});
+
+describe('Plant I/O mode in the plant panel (LNK-008)', () => {
+  it('LNK-008 the question names the unbound inputs and the network of the project that is open', async () => {
+    const { compileMultiTaskProject } = await import('../../compiler');
+    const { connectionManager } = await import('../../runtime/connectionManager');
+    const { publishCommandState, resetCommandsForTest } = await import('../../commands/bus');
+    const { createFakeBoard } = await import('../board/fakeBoard');
+    const shipped = (path: string) => readFileSync(join(SCENES, '../projects/plant_build_belt_scene_starter', path), 'utf8');
+    const config = { ...JSON.parse(shipped('zplc.json')), communication: { modbus: { enabled: true } } };
+    const { debugMap } = compileMultiTaskProject(config, [
+      { name: 'BeltToSensor.st', content: shipped('src/BeltToSensor.st'), language: 'ST' },
+    ]);
+    const file = (name: string) => [name, { id: name, name, path: name, content: shipped(name) }] as const;
+    dom.patchStore(useIDEStore, {
+      loadedFiles: new Map([file('scene.json'), file('plant-map.json')]) as never,
+      projectConfig: config,
+      debug: { ...useIDEStore.getState().debug, debugMap: debugMap as never },
+    });
+    const port = connectionManager.plantBoardPort;
+    connectionManager.plantBoardPort = () => createFakeBoard().port;
+    try {
+      publishCommandState({ mode: 'hardware', connected: true });
+      const r = rig('ok', 'stopped');
+      const { user } = dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
+      await user.click(await dom.screen.findByRole('button', { name: dom.t('command.plant.feedBoard') }));
+      const said = dom.screen.getByRole('alertdialog').textContent;
+      expect(said).toContain('EyeFar (%IX0.1)');
+      expect(said).toContain(dom.t('plantIo.confirm.network'));
+      await user.click(dom.screen.getByRole('button', { name: dom.t('plant.ioMode.cancel') }));
+    } finally {
+      connectionManager.plantBoardPort = port;
+      resetCommandsForTest();
+    }
   });
 });

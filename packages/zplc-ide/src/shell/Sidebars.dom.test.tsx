@@ -13,13 +13,9 @@ const { useAssistantCommands } = await import('../commands/bind/assistant');
 const { PrimarySidebar, SecondarySidebar } = await import('./Sidebars');
 const { useAssistantProvider, useSecondaryView, usePublishSelectedElement, useSelection } = await import('./useSelection');
 
-const setWidth = (width: number) => {
-  window.innerWidth = width;
-  window.dispatchEvent(new window.Event('resize'));
-};
-
+window.innerWidth = 1400;
 afterEach(() => {
-  setWidth(1400);
+  useShellLayout.getState().leaveCompact();
   useAssistantProvider.setState({ available: false, refresh: async () => {} });
   useSecondaryView.setState({ choice: null });
   useLearnUi.setState({ workspace: null });
@@ -72,7 +68,7 @@ describe('the secondary sidebar (SHL-008)', () => {
   });
 
   it('SHL-008 in the compact shell the current view is offered in the primary sidebar', async () => {
-    setWidth(900);
+    useShellLayout.getState().enterCompact(); // what the shell does in a small window
     available(true);
     useSecondaryView.getState().show('assistant');
     const { user } = dom.render(<PrimarySidebar />);

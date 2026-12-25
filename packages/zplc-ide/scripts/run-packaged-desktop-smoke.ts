@@ -101,6 +101,7 @@ export const PACKAGED_PRELOAD_SURFACE = [
   'toolchain',
   'updateCheck',
   'windowPreferences',
+  'windowView',
   'workspaceTests',
 ] as const;
 

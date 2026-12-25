@@ -37,6 +37,7 @@ import {
   type NativeRuntimeSnapshot,
 } from './nativeProtocol';
 import { ProgramFaultError, vmInfoOf } from './programFault';
+import { forgetWrites } from './sharedByte';
 import { isNativeCapabilityProfile, normalizeNativeRuntimeSnapshot } from './runtimeSnapshot';
 
 interface NativeMemoryReadResult {
@@ -325,7 +326,9 @@ export class NativeAdapter implements IDebugAdapter {
     const request = createNativeRequest(this.nextRequestId(), method, params);
     // Every caller passes here, so this is the one place that sees each request that empties the force table (R4-11).
     const result = await this.api.request<TResult>(request).finally(() => {
-      if (MAY_EMPTY_FORCES.has(method)) this.events.onForcesMayHaveChanged?.();
+      if (!MAY_EMPTY_FORCES.has(method)) return;
+      forgetWrites(this);
+      this.events.onForcesMayHaveChanged?.();
     });
     if (!this._connected || generation !== this.sessionGeneration) {
       throw new Error('Native simulator session is no longer active');
@@ -437,6 +440,7 @@ export class NativeAdapter implements IDebugAdapter {
   async connect(): Promise<void> {
     const generation = this.sessionGeneration + 1;
     this.sessionGeneration = generation;
+    forgetWrites(this);
     const hello = await this.api.startSession();
     if (generation !== this.sessionGeneration) {
       try {

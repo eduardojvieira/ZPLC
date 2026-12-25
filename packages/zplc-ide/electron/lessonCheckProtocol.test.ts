@@ -81,6 +81,31 @@ describe('the lesson check request and answer (LRN-022, LRN-026)', () => {
     expect(parseLessonCheckAnswer({ ok: false, reason: 'not-graded', codes: [], fault: { cause: 'x' } })).toBeUndefined();
   });
 
+  it('releases what does not fit the lesson as a kind and names, and nothing else', () => {
+    const answer = (misfit: unknown) => lessonCheckAnswer({ ok: false, reason: 'not-graded', misfit });
+    const plain = { ok: false as const, reason: 'not-graded' as const, codes: [] as string[] };
+    for (const misfit of [
+      { kind: 'variable', names: ['Run', 'Stop_2'], of: 'Main' },
+      { kind: 'signal', names: ['Belt1.run'] },
+    ]) {
+      expect(answer({ ...misfit, text: '/home/x' })).toEqual({ ...plain, misfit } as never);
+      expect(parseLessonCheckAnswer(answer(misfit))).toEqual(answer(misfit)!);
+    }
+    for (const bad of [
+      { kind: 'x', names: ['Run'] },
+      { kind: 'part', names: [] },
+      { kind: 'part', names: ['/home/x'] },
+      { kind: 'part', names: 'Run' },
+      { kind: 'part', names: Array.from({ length: 9 }, () => 'Run') },
+      { kind: 'part', names: ['Run'], of: 'Main' },
+      { kind: 'variable', names: ['Run'] },
+      { kind: 'type', names: ['Run'], of: '/x' },
+    ]) {
+      expect(answer(bad)).toEqual(plain);
+      expect(parseLessonCheckAnswer({ ...plain, misfit: bad })).toBeUndefined();
+    }
+  });
+
   it('is validated again by the renderer, which trusts nothing that crossed the bridge', () => {
     expect(parseLessonCheckAnswer({ ok: true, record, execution: { jobId: 'j' } })).toEqual({
       ok: true,

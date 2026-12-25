@@ -44,13 +44,16 @@ import { shownProjectBridge } from '../ipc/shownProjectBridge';
 import { recordRefusal, refusalWords, useWaitingOperations } from '../ipc/workspaceTurn';
 import { useNotifications } from '../store/notifications';
 import { subscribeVmInfo, vmInfoNow } from '../store/vmInfo';
-import { faultText, locateFault } from '../runtime/programFault';
+import { faultText, locateFault, ProgramFaultError } from '../runtime/programFault';
+import { LinkLostError } from '../hooks/boardCommand';
+import { refusalText } from '../runtime/refusalText';
 import { activeTransport, useRegisteredPlantTransport } from '../store/useTransport';
 import { ExternalNotices } from './ExternalChangePrompt';
 import { Notifications } from './Notifications';
 import { useDropdownMenu } from './useDropdownMenu';
 import { canLinkProjectWorkspace, linkProjectWorkspace, linkRefusal } from '../utils/workspaceTestLink';
 import { performHardwareDeploy } from './deployFlow';
+import { connectionManager } from '../runtime/connectionManager';
 import { boardLeft, confirmDisconnect } from './leaveBoard';
 import { confirmReset, confirmStop, needsPhysicalConfirmation, proceedAfterConfirmation } from './physicalActions';
 import { RunControls } from './ToolbarRunControls';
@@ -66,6 +69,7 @@ import { usePlantChoice } from '../plant/ui/usePlantChoice';
 import { useAppSettings } from '../store/useAppSettings';
 import { confirmAction } from '../store/actionConfirm';
 import { reveal } from '../shell/reveal';
+import { useIoModeRuns } from '../store/ioModeStatus';
 import { usePlantDocument } from '../store/usePlantDocument';
 
 // =============================================================================
@@ -128,6 +132,8 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const { t, tn } = useT();
   // A reading page owns the run controls (GDE-006, LRN-041): the bar shows none of its own and no status rail.
   const reading = useLearnLayout((state) => state.reading);
+  // While a board is fed the rail stays: its mark and its stop are never off the screen (LNK-008).
+  const feeding = useIoModeRuns();
   const {
     addConsoleEntry,
     addCompilerMessage,
@@ -297,10 +303,15 @@ export function Toolbar({ debugController }: ToolbarProps) {
     faultCauseTold.current = causeKnown;
     const info = (causeKnown ? vmInfoNow() : null) ?? { pc: 0, error: 0, fault: 'unknown' };
     const fault = faultText(locateFault(info, useIDEStore.getState().debug.debugMap), t);
+    const reset = t('toolbar.reset.label');
+    // While the Terminal has the link nobody asks the board, and a board can also not answer: neither says that there is no cause.
+    const why = t(connectionManager.passthroughMode ? 'fault.cause.terminal' : 'fault.cause.noAnswer');
     const detail =
-      controllerRef.current.adapter?.type === 'serial'
-        ? t('fault.notice.board', { fault, reset: t('toolbar.reset.label') })
-        : t('fault.notice.simulation', { fault });
+      controllerRef.current.adapter?.type !== 'serial'
+        ? t('fault.notice.simulation', { fault })
+        : causeKnown
+          ? t('fault.notice.board', { fault, reset })
+          : t('fault.notice.boardNoCause', { why, reset });
     faultNotice.current = detail;
     notices.report({ kind: 'run', status: 'error', title: t('fault.notice.title'), detail, details: 'output' });
     addConsoleEntry({ type: 'error', message: `${t('fault.notice.title')}. ${detail}`, source: 'runtime' });
@@ -782,6 +793,16 @@ export function Toolbar({ debugController }: ToolbarProps) {
   /** The session is with a board. A simulation ends with its session, so nothing of it is left behind. */
   const onBoard = adapter?.type === 'serial';
 
+  /** A command that the simulation or the board refused, in Output and where a person looks when Output is closed (WE-07). */
+  const reportRefusal = (command: 'run' | 'pause' | 'resume' | 'stop' | 'step' | 'reset' | 'modeChange', error: unknown) => {
+    // The command did run: what failed is the program, and the notice of its fault says that (R4-08).
+    if (error instanceof ProgramFaultError) return;
+    if (error instanceof LinkLostError) return; // the notice that the board did not confirm it is there already
+    const detail = refusalText(error, t);
+    addConsoleEntry({ type: 'error', message: t(`toolbarMsg.${command}Failed`, { value: detail }), source: 'runtime' });
+    useNotifications.getState().report({ kind: 'run', status: 'error', title: t(`refusal.title.${command}`), detail, details: 'output' });
+  };
+
   const handleConnect = async () => {
     if (controlsBusy) return;
     if (isConnected && onBoard && !(await confirmDisconnect(vmState))) return;
@@ -866,11 +887,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       }
       setExecutionMode(nextMode);
     } catch (e) {
-      addConsoleEntry({
-        type: 'error',
-        message: t('toolbarMsg.modeChangeFailed', { value: e instanceof Error ? e.message : String(e) }),
-        source: 'runtime',
-      });
+      reportRefusal('modeChange', e);
     } finally {
       setIsModeTransitioning(false);
     }
@@ -879,14 +896,10 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const handleUpload = async () => {
     if (executionMode !== EXECUTION_MODE.HARDWARE || controlsBusy || uploadInFlightRef.current) return;
     if (!isConnected) {
-      addConsoleEntry({ type: 'error', message: t('toolbarMsg.connectFirst'), source: 'runtime' });
-      return;
+      return offerStep('connect');
     }
     const result = currentCompileResult();
-    if (!result) {
-      addConsoleEntry({ type: 'error', message: t('toolbarMsg.noCurrentCompiledBytecode'), source: 'runtime' });
-      return;
-    }
+    if (!result) return offerStep('build');
     uploadInFlightRef.current = true;
     setIsUploading(true);
     try {
@@ -1029,7 +1042,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       try {
         await controller.loadProgram(selectRuntimeArtifact({ bytecode: result.bytecode, zplcFile: result.zplcFile }), result.debugMap);
       } catch (e) {
-        const message = e instanceof Error ? e.message : String(e);
+        const message = refusalText(e, t);
         addConsoleEntry({ type: 'error', message: t('toolbarMsg.failedToLoad', { value: message }), source: 'runtime' });
         throw e;
       }
@@ -1092,11 +1105,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       addConsoleEntry({ type: 'info', message: t('toolbarMsg.executionStarted'), step: true, source: 'runtime' });
     } catch (e) {
       pendingExecutionFocusRef.current = null;
-      addConsoleEntry({
-        type: 'error',
-        message: t('toolbarMsg.runFailed', { value: e instanceof Error ? e.message : String(e) }),
-        source: 'runtime',
-      });
+      reportRefusal('run', e);
     }
   };
 
@@ -1143,11 +1152,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       });
     } catch (e) {
       pendingExecutionFocusRef.current = null;
-      addConsoleEntry({
-        type: 'error',
-        message: t('toolbarMsg.pauseFailed', { value: e instanceof Error ? e.message : String(e) }),
-        source: 'runtime',
-      });
+      reportRefusal('pause', e);
     }
   };
 
@@ -1158,8 +1163,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const handleResume = async (keyboardInitiated = false) => {
     if (controlsBusy) return;
     if (!canResumeOrStep()) {
-      addConsoleEntry({ type: 'error', message: t('toolbarMsg.deployTheCurrentBuild2'), source: 'runtime' });
-      return;
+      return offerStep('deploy');
     }
     pendingExecutionFocusRef.current = keyboardInitiated ? 'running' : null;
     focusOriginRef.current = document.activeElement;
@@ -1168,11 +1172,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       addConsoleEntry({ type: 'info', message: t('toolbarMsg.resumed'), step: true, source: 'runtime' });
     } catch (e) {
       pendingExecutionFocusRef.current = null;
-      addConsoleEntry({
-        type: 'error',
-        message: t('toolbarMsg.resumeFailed', { value: e instanceof Error ? e.message : String(e) }),
-        source: 'runtime',
-      });
+      reportRefusal('resume', e);
     }
   };
 
@@ -1207,11 +1207,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       addConsoleEntry({ type: 'info', message: t('toolbarMsg.stopped'), step: true, source: 'runtime' });
     } catch (e) {
       pendingExecutionFocusRef.current = null;
-      addConsoleEntry({
-        type: 'error',
-        message: t('toolbarMsg.stopFailed', { value: e instanceof Error ? e.message : String(e) }),
-        source: 'runtime',
-      });
+      reportRefusal('stop', e);
     }
   };
   useEffect(() => {
@@ -1222,11 +1218,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     try {
       await transport.step();
     } catch (e) {
-      addConsoleEntry({
-        type: 'error',
-        message: t('toolbarMsg.stepFailed', { value: e instanceof Error ? e.message : String(e) }),
-        source: 'runtime',
-      });
+      reportRefusal('step', e);
     }
   };
 
@@ -1238,8 +1230,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     if (controlsBusy || runInFlightRef.current) return;
     if (isPaused) {
       if (!canResumeOrStep()) {
-        addConsoleEntry({ type: 'error', message: t('toolbarMsg.deployTheCurrentBuild3'), source: 'runtime' });
-        return;
+        return offerStep('deploy');
       }
       return stepOnce();
     }
@@ -1262,11 +1253,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
         source: 'runtime',
       });
     } catch (e) {
-      addConsoleEntry({
-        type: 'error',
-        message: t('toolbarMsg.resetFailed', { value: e instanceof Error ? e.message : String(e) }),
-        source: 'runtime',
-      });
+      reportRefusal('reset', e);
     }
   };
 
@@ -1522,7 +1509,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
           generatedCode={generatedCode}
         />
       </div>
-      {reading ? (
+      {reading && !feeding ? (
         <div className="bg-[var(--color-surface-900)] px-3 py-1.5 empty:hidden">{notices}</div>
       ) : (
         <OperationalStatusBar

@@ -37,6 +37,8 @@ Las referencias se abren en el modo **Referencias** de la vista Buscar, que tien
 
 Al elegir un uso se abre, con el elemento seleccionado en un diagrama. Un nombre que el proyecto no declara se informa como tal, y un nombre sin usos dice "No se encontraron usos de" y el nombre. Una lista muy larga muestra los primeros usos y lo indica.
 
+La lista no incluye el mapa de la planta de un proyecto (`plant-map.json`), que enlaza las señales de una escena con variables del programa. Leerlo queda para 2.2. Mientras tanto, busque la variable en el propio mapa de la planta, y corrija el mapa a mano después de renombrar una variable que él enlaza.
+
 ## Direcciones de E/S
 
 Un punto de E/S se puede escribir de más de una manera. Buscar todas las referencias lee cada manera como el mismo punto, así que las referencias de una forma listan las demás:

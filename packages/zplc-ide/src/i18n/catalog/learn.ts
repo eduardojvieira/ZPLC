@@ -70,7 +70,38 @@ export const learnEn = {
   'learn.grade.notRecorded.title': 'No recorded scenario',
   'learn.grade.notRecorded.body': 'Run {scenario} from Tests to record evidence.',
   'learn.noResult': 'The check gave no result',
-  'learn.refusal': 'The program could not be graded ({reason}); fix the build or check that the simulator is available.',
+  'learn.misfit.variable':
+    'The lesson looks for each variable by its name, and the program {of} does not have: {names}. If you renamed one, put the cursor on it, press F2 and write that name again. If not, declare it with that name.',
+  'learn.misfit.program':
+    'The lesson looks for the program by its name, and the project has no program {names}. Write that name after PROGRAM, and in the plant map if it has another one.',
+  'learn.misfit.point':
+    'The plant map binds a signal to a variable that the program does not have: {names}. Correct the binding in the plant map, or declare the variable.',
+  'learn.misfit.part':
+    'The lesson or the plant map needs a part that is not in the scene: {names}. Place the part, or give it that name, in the scene.',
+  'learn.misfit.signal':
+    'The part is in the scene, but it does not have the signal {names} in that direction. Correct the binding in the plant map, or place the part that the lesson asks for with that name.',
+  'learn.misfit.type': 'The lesson or the plant map expects another type for {names}. Declare the variable as {of}.',
+  'learn.misfit.output':
+    'The plant and the check read the outputs of the program at their addresses, and these have none in the outputs: {names}. Add the address to the declaration, for example AT %Q0.0.',
+  'learn.misfit.input':
+    'The plant and the check write the inputs of the program at their addresses, and these have none in the inputs: {names}. Add the address to the declaration, for example AT %I0.0.',
+  'learn.refusal.scene':
+    'The scene, the plant map and the program do not fit the lesson. Compare them with the steps of the lesson, or restore the starter.',
+  'learn.refusal.sceneFile':
+    'The scene of the project has an error, so the plant cannot be built from it. Correct the file scene.json, or restore the starter.',
+  'learn.refusal.map':
+    'The plant map of the project has an error, so the program cannot be joined to the plant. Correct the file plant-map.json, or restore the starter.',
+  'learn.refusal.program':
+    'The program does not fit what the lesson looks for. Compare its variables with the steps of the lesson, or restore the starter.',
+  'learn.refusal.settings': 'The settings of the project have an error. Correct the file zplc.json, or restore the starter.',
+  'learn.refusal.tasks':
+    'The tasks of the project are not the ones that the lesson expects: they have to be cyclic, with the interval of the starter. Correct them in the settings of the project, or restore the starter.',
+  'learn.refusal.files':
+    'The check could not read the files of the project: one is missing, is a link, is too large, has the same name as another one, or changed at that moment. Try again; if it happens again, correct the file, or restore the starter.',
+  'learn.refusal.simulator': 'The simulator did not start. Try again; if it happens again, restart the app.',
+  'learn.refusal.lesson': 'ZPLC could not read its own copy of this lesson; your project is not the cause. Install ZPLC again.',
+  'learn.refusal':
+    'The check ended without a grade, and ZPLC does not know why. Try again; if it happens again, build the program and compare the project with the steps of the lesson.',
   'learn.copyExercise': 'Copy {title} exercise',
   'learn.openTests': 'Open Tests',
   'learn.completed': 'Completed',
@@ -148,7 +179,38 @@ export const learnEs: Record<keyof typeof learnEn, string> = {
   'learn.grade.notRecorded.title': 'Sin escenario registrado',
   'learn.grade.notRecorded.body': 'Ejecute {scenario} desde “Pruebas” para registrar evidencia.',
   'learn.noResult': 'La comprobación no dio ningún resultado',
-  'learn.refusal': 'No se pudo calificar el programa ({reason}); corrija la compilación o compruebe que el simulador esté disponible.',
+  'learn.misfit.variable':
+    'La lección busca cada variable por su nombre, y el programa {of} no tiene: {names}. Si le cambió el nombre a una, ponga el cursor sobre ella, presione F2 y escriba ese nombre de nuevo. Si no, declárela con ese nombre.',
+  'learn.misfit.program':
+    'La lección busca el programa por su nombre, y el proyecto no tiene un programa {names}. Escriba ese nombre después de PROGRAM, y en el mapa de la planta si tiene otro.',
+  'learn.misfit.point':
+    'El mapa de la planta enlaza una señal a una variable que el programa no tiene: {names}. Corrija el enlace en el mapa de la planta, o declare la variable.',
+  'learn.misfit.part':
+    'La lección o el mapa de la planta necesitan un componente que no está en la escena: {names}. Coloque el componente, o dele ese nombre, en la escena.',
+  'learn.misfit.signal':
+    'El componente está en la escena, pero no tiene la señal {names} en ese sentido. Corrija el enlace en el mapa de la planta, o coloque con ese nombre el componente que pide la lección.',
+  'learn.misfit.type': 'La lección o el mapa de la planta esperan otro tipo para {names}. Declare la variable como {of}.',
+  'learn.misfit.output':
+    'La planta y la comprobación leen las salidas del programa en sus direcciones, y estas no tienen una de salida: {names}. Agregue la dirección a la declaración, por ejemplo AT %Q0.0.',
+  'learn.misfit.input':
+    'La planta y la comprobación escriben las entradas del programa en sus direcciones, y estas no tienen una de entrada: {names}. Agregue la dirección a la declaración, por ejemplo AT %I0.0.',
+  'learn.refusal.scene':
+    'La escena, el mapa de la planta y el programa no corresponden a la lección. Compárelos con los pasos de la lección, o restaure el proyecto inicial.',
+  'learn.refusal.sceneFile':
+    'La escena del proyecto tiene un error, y no se puede armar la planta con ella. Corrija el archivo scene.json, o restaure el proyecto inicial.',
+  'learn.refusal.map':
+    'El mapa de la planta del proyecto tiene un error, y no se puede enlazar el programa con la planta. Corrija el archivo plant-map.json, o restaure el proyecto inicial.',
+  'learn.refusal.program':
+    'El programa no corresponde a lo que busca la lección. Compare sus variables con los pasos de la lección, o restaure el proyecto inicial.',
+  'learn.refusal.settings': 'La configuración del proyecto tiene un error. Corrija el archivo zplc.json, o restaure el proyecto inicial.',
+  'learn.refusal.tasks':
+    'Las tareas del proyecto no son las que espera la lección: tienen que ser cíclicas, con el intervalo del proyecto inicial. Corríjalas en la configuración del proyecto, o restaure el proyecto inicial.',
+  'learn.refusal.files':
+    'La comprobación no pudo leer los archivos del proyecto: uno falta, es un enlace, es demasiado grande, tiene el mismo nombre que otro, o cambió en ese momento. Inténtelo de nuevo; si vuelve a ocurrir, corrija el archivo, o restaure el proyecto inicial.',
+  'learn.refusal.simulator': 'El simulador no arrancó. Inténtelo de nuevo; si vuelve a ocurrir, reinicie la aplicación.',
+  'learn.refusal.lesson': 'ZPLC no pudo leer su propia copia de esta lección; su proyecto no es la causa. Instale ZPLC de nuevo.',
+  'learn.refusal':
+    'La comprobación terminó sin calificar, y ZPLC no sabe por qué. Inténtelo de nuevo; si vuelve a ocurrir, compile el programa y compare el proyecto con los pasos de la lección.',
   'learn.copyExercise': 'Copiar el ejercicio {title}',
   'learn.openTests': 'Abrir las pruebas',
   'learn.completed': 'Completada',

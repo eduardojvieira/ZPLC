@@ -43,7 +43,7 @@ import { buildMenuTemplate, describeApplicationMenu, type MenuCategory, type Men
 import { createShellPreferencesStore, windowSurface, type ShellPreferences } from './shellPreferences.js';
 import { migrateUserData } from './userDataMigration.js';
 import { createCloseGuard } from './closeGuard.js';
-import { completeGuardedAction, createReloadRequest, guardReloadChord, guardWindowClose } from './windowGuards.js';
+import { completeGuardedAction, createReloadRequest, guardReloadChord, guardWindowClose, tellMinimised } from './windowGuards.js';
 import { createProjectFiles } from './projectFiles.js';
 import { offerReloadAfterCrash } from './rendererCrash.js';
 import { createIpcHandlers, type RendererOwner, type ToolApiModule } from './ipcHandlers.js';
@@ -51,7 +51,14 @@ import { resolveMcpCommand } from '../shared/mcpCommand.js';
 import { spawnAllowed, spawnVector } from '../shared/spawnAllowList.js';
 import { createToolWorkerHost, type ToolWorkerProcess } from './toolWorkerHost.js';
 import { registerIpcHandlers } from './ipcRegistry.js';
-import { CLOSE_GUARD_CHANNEL, MENU_CHANNEL, PORT_CHOICE_CHANNEL, NATIVE_SIMULATION_CHANNEL, PROJECT_FILES_EVENT } from './ipcContract.js';
+import {
+  CLOSE_GUARD_CHANNEL,
+  MENU_CHANNEL,
+  PORT_CHOICE_CHANNEL,
+  NATIVE_SIMULATION_CHANNEL,
+  PROJECT_FILES_EVENT,
+  WINDOW_VIEW_CHANNEL,
+} from './ipcContract.js';
 import { createProjectWatcher } from './projectWatcher.js';
 import {
   DEFAULT_DEVELOPMENT_RENDERER_PORT,
@@ -421,6 +428,9 @@ function createWindow(): void {
 
   // Closing with modified files asks first: save, discard or cancel (cancel keeps the window).
   guardWindowClose(mainWindow, closeGuard, askRendererBeforeLosingWork);
+  tellMinimised(mainWindow, () => {
+    if (!webContents.isDestroyed()) webContents.send(WINDOW_VIEW_CHANNEL.MINIMISED);
+  });
 
   // Handle window close
   mainWindow.on('closed', () => {

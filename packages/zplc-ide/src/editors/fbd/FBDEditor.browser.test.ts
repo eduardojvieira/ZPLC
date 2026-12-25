@@ -161,6 +161,8 @@ describe('Function block diagram editor in a browser (VF-007, LNG-012)', () => {
     await app.type('NAND');
     await app.press('Enter');
     await app.until('the new block', `document.querySelectorAll('.react-flow__node').length === 10`);
+    // a key sent before the palette gives the focus back is lost, and it is sent once
+    await app.until('the focus back in the diagram', `Boolean(document.activeElement?.closest('.react-flow'))`);
     await app.press('Ctrl+Alt+0');
     await app.until('the diagram fitted', `document.body.textContent.includes(${JSON.stringify(t('editor.fit.diagram'))})`);
     await Bun.sleep(1_200); // the fit-view animation

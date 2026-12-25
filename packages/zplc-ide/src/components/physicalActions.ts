@@ -4,8 +4,9 @@
  * names the action and whose Cancel takes the initial focus. A simulation has nothing physical to protect, so it is
  * never asked (`needsPhysicalConfirmation`).
  */
-import { t } from '../i18n';
+import { t, tn } from '../i18n';
 import { confirmAction } from '../store/actionConfirm';
+import { stillHeldText } from '../runtime/forceText';
 
 export function needsPhysicalConfirmation(mode: 'simulate' | 'hardware'): boolean {
   return mode === 'hardware';
@@ -41,14 +42,17 @@ export const confirmReset = (): Promise<boolean> =>
     destructive: true,
   });
 
-export const confirmForce = (name: string, value: number | boolean | string | null): Promise<boolean> =>
-  confirmAction({
+/** `alsoHeld`: the other variables of the byte, which the force holds too. */
+export const confirmForce = (name: string, value: number | boolean | string | null, alsoHeld: readonly string[] = []): Promise<boolean> => {
+  const what = t('confirm.force.description', { name, value: forceValueText(value) });
+  return confirmAction({
     title: t('confirm.force.title', { name }),
-    description: t('confirm.force.description', { name, value: forceValueText(value) }),
+    description: alsoHeld.length === 0 ? what : `${what} ${tn('forceByte.alsoHeld', alsoHeld.length, { names: alsoHeld.join(', ') })}`,
     actionLabel: t('confirm.force.action'),
     cancelLabel: cancelLabel(),
     destructive: true,
   });
+};
 
 export const confirmForceChange = (name: string, value: number | boolean | string | null): Promise<boolean> =>
   confirmAction({
@@ -59,14 +63,25 @@ export const confirmForceChange = (name: string, value: number | boolean | strin
     destructive: true,
   });
 
-export const confirmRelease = (name: string): Promise<boolean> =>
-  confirmAction({
+/** `heldBy`: the forces that keep the byte after this release; `freed`: the variables that were held only by this one. */
+export const confirmRelease = (
+  name: string,
+  { heldBy = [], freed = [] }: { heldBy?: readonly string[]; freed?: readonly string[] } = {},
+): Promise<boolean> => {
+  const alone = t('confirm.release.description', { name });
+  return confirmAction({
     title: t('confirm.release.title', { name }),
-    description: t('confirm.release.description', { name }),
+    description:
+      heldBy.length > 0
+        ? stillHeldText(name, heldBy)
+        : freed.length > 0
+          ? `${alone} ${tn('forceByte.alsoFreed', freed.length, { names: freed.join(', ') })}`
+          : alone,
     actionLabel: t('confirm.release.action'),
     cancelLabel: cancelLabel(),
     destructive: true,
   });
+};
 
 export const confirmReleaseAll = (): Promise<boolean> =>
   confirmAction({

@@ -9,12 +9,13 @@ import { useIDEStore } from '../store/useIDEStore';
 
 /** What happens on the board: its program is not stopped, and the forces are released. Null when nothing there moves or is held. */
 export function boardLeft(state: VMState): string | null {
-  const { breakpoints, forcedValues, forcesUnconfirmed } = useIDEStore.getState().debug;
+  const { breakpoints, forcedValues, forcesUnconfirmed, mode } = useIDEStore.getState().debug;
   const parts = [
     ...(state === 'running' ? [t('studio.flow.leaveBoard.running')] : state === 'paused' ? [t('studio.flow.leaveBoard.paused')] : []),
     // The board keeps its breakpoints, and a later hit pauses the program with its outputs in the safe state.
     ...(state === 'running' && [...breakpoints.values()].some((lines) => lines.size > 0) ? [t('studio.flow.leaveBoard.breakpoints')] : []),
-    ...(forcedValues.size > 0 || forcesUnconfirmed ? [t('studio.flow.leaveBoard.forces')] : []),
+    // The list is of the session of the command bar: with a link that the Terminal opened, it can be the one of a simulation.
+    ...(mode === 'hardware' && (forcedValues.size > 0 || forcesUnconfirmed) ? [t('studio.flow.leaveBoard.forces')] : []),
   ];
   return parts.length === 0 ? null : parts.join(' ');
 }

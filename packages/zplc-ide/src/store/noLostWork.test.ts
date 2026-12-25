@@ -11,6 +11,7 @@ const { followExternalChange, resolveConflict, useExternalConflicts } = await im
 const { offerPlantMapSave, saveActiveConfiguration, saveAllDocuments, usePlantMapSave } = await import('./saveAll');
 const { useIDEStore } = await import('./useIDEStore');
 const { useConfigEditors } = await import('./useConfigEditors');
+const { usePlantDocument } = await import('./usePlantDocument');
 const { offerPlantMap } = await import('../plant/mapOffer');
 const { saveProjectPlantMap, saveScene } = await import('../plant/persistence/sceneFiles');
 const { readProjectConfig } = await import('../utils/fileSystem');
@@ -460,6 +461,173 @@ describe('a version on disk that the watch did not report (RB-14)', () => {
       useIDEStore.getState().updateProjectConfig({ name: `Line ${saves}` });
       expect(await saveAllDocuments()).toEqual({ saved: 2, failed: [] });
     }
+  });
+});
+
+describe('the watch of the folder tells of a file whose unsaved version waits', () => {
+  const root = () => useIDEStore.getState().directoryHandle!;
+  const theirs = mapText.replace(/"point": "[^"]*"/, '"point": "Main.Theirs"');
+  const mine = mapText.replace(/"point": "[^"]*"/, '"point": "Main.Mine"');
+  const told = (paths = ['scene.json', 'plant-map.json']) => followExternalChange({ paths, overflow: false });
+  const notices = () => useExternalConflicts.getState().notices.map((notice) => notice.path);
+  /** What waits: the map a rename or the map editor changed, a scene in edit, one closed with Done. */
+  const WAITING: Array<[string, () => void]> = [
+    ['a map that waits to be saved', () => offerPlantMap(root(), 'project', mine, mapText)],
+    ['a scene that is being edited', () => edit('project')],
+    ['a scene that Done closed', () => edit('project', true)],
+  ];
+
+  for (const [what, change] of WAITING) {
+    it(`${what}: the same text written again, or new permissions only, is no change and asks nothing`, async () => {
+      change();
+      const waiting = JSON.stringify(unsavedDocuments());
+      await told(); // the permissions: the text was not touched
+      disk.set('plant-map.json', `${JSON.stringify(JSON.parse(mapText))}\n`); // the same map, laid out by another program
+      disk.set('scene.json', sceneText);
+      await told();
+      expect(questions()).toEqual([]);
+      expect(JSON.stringify(unsavedDocuments())).toBe(waiting);
+      expect((await saveAllDocuments()).failed).toEqual([]);
+    });
+
+    it(`${what}: a real change from outside is asked about, and both versions stay until the answer`, async () => {
+      change();
+      const waiting = JSON.stringify(unsavedDocuments());
+      disk.set('plant-map.json', theirs);
+      await told(['plant-map.json']);
+      expect(questions()).toEqual(['plant-map.json']);
+      await autosaveDocuments();
+      await saveAllDocuments();
+      expect(disk.get('plant-map.json')).toBe(theirs);
+      expect(JSON.stringify(unsavedDocuments())).toBe(waiting);
+      resolveConflict('plant-map.json', 'mine');
+      await told(['plant-map.json']); // the person knows this version now
+      expect(questions()).toEqual([]);
+    });
+  }
+
+  it('a scene file that was deleted and comes back with the same text is told both times', async () => {
+    await told();
+    for (const path of ['scene.json', 'plant-map.json']) {
+      const text = disk.get(path)!;
+      for (const change of [() => disk.delete(path), () => disk.set(path, text)]) {
+        useExternalConflicts.setState({ notices: [] });
+        const before = usePlantDocument.getState().sceneRevision;
+        change();
+        await told([path]);
+        expect([notices(), usePlantDocument.getState().sceneRevision]).toEqual([[path], before + 1]);
+      }
+    }
+  });
+
+  it('the earlier text that another program puts back before the save of ZPLC is reported is told', async () => {
+    await told();
+    offerPlantMap(root(), 'project', mine, mapText);
+    await saveAllDocuments();
+    useExternalConflicts.setState({ notices: [] });
+    const before = usePlantDocument.getState().sceneRevision;
+    disk.set('plant-map.json', mapText);
+    await told(['plant-map.json']);
+    expect([notices(), usePlantDocument.getState().sceneRevision]).toEqual([['plant-map.json'], before + 1]);
+  });
+
+  for (const choice of ['mine', 'disk'] as const)
+    it(`an answer (${choice}) given while the next change is read hides no change and leaves no question about nothing`, async () => {
+      const later = theirs.replace('Main.Theirs', 'Main.Later');
+      for (let step = 0; step < 40; step += 1) {
+        usePlantMapSave.setState({ offers: {} });
+        useExternalConflicts.setState({ conflicts: [], notices: [] });
+        disk.set('plant-map.json', mapText);
+        offerPlantMap(root(), 'project', mine, mapText);
+        disk.set('plant-map.json', theirs);
+        await told(['plant-map.json']);
+        disk.set('plant-map.json', later);
+        const following = told(['plant-map.json']);
+        for (let i = 0; i < step; i += 1) await Promise.resolve();
+        const answered = useExternalConflicts.getState().conflicts[0]!.disk;
+        resolveConflict('plant-map.json', choice);
+        await following;
+        const waits = usePlantMapSave.getState().offers.project !== undefined;
+        // the person knows the second version when the question showed it; else it is asked about, or told when nothing waits
+        if (answered === later) expect([step, questions()]).toEqual([step, []]);
+        else expect([step, waits ? questions() : notices()]).toEqual([step, ['plant-map.json']]);
+        if (!waits) expect([step, questions()]).toEqual([step, []]);
+      }
+    });
+
+  for (const [what, change] of WAITING)
+    it(`${what}: the open question follows the file, and goes when the file is back to the first text`, async () => {
+      const later = theirs.replace('Main.Theirs', 'Main.Later');
+      change();
+      disk.set('plant-map.json', theirs);
+      await told(['plant-map.json']);
+      disk.set('plant-map.json', later);
+      await told(['plant-map.json']);
+      expect(useExternalConflicts.getState().conflicts.map((conflict) => conflict.disk)).toEqual([later]);
+      expect((await saveAllDocuments()).saved).toBe(0);
+      expect(disk.get('plant-map.json')).toBe(later);
+      disk.set('plant-map.json', mapText);
+      await told(['plant-map.json']);
+      expect(questions()).toEqual([]);
+      expect((await saveAllDocuments()).failed).toEqual([]);
+    });
+
+  it('unsaved project settings: a touch asks nothing, a change does, and the question follows the file and ends', async () => {
+    const first = disk.get('zplc.json')!;
+    const named = (name: string) => JSON.stringify({ ...CONFIG, name });
+    const shown = () => useExternalConflicts.getState().conflicts.map((conflict) => JSON.parse(conflict.disk!).name);
+    const touch = () => told(['zplc.json']);
+    useIDEStore.getState().updateProjectConfig({ name: 'Mine' });
+    await touch();
+    disk.set('zplc.json', `${JSON.stringify(CONFIG, null, 4)}\n`); // laid out by another program
+    await touch();
+    expect(questions()).toEqual([]);
+    disk.set('zplc.json', named('Theirs'));
+    await touch();
+    await touch(); // touched while the question is open: it stays
+    expect(shown()).toEqual(['Theirs']);
+    disk.set('zplc.json', named('Later'));
+    await touch();
+    expect(shown()).toEqual(['Later']);
+    disk.set('zplc.json', first);
+    await touch();
+    expect(questions()).toEqual([]);
+
+    disk.set('zplc.json', named('Theirs'));
+    expect((await saveAllDocuments()).failed).toEqual(['zplc.json']); // the save asks, before the watch tells
+    await touch();
+    expect(shown()).toEqual(['Theirs']);
+    disk.set('zplc.json', named('Mine'));
+    await touch(); // another program wrote what the person has
+    expect(questions()).toEqual([]);
+
+    useIDEStore.getState().updateProjectConfig({ name: 'Mine again' });
+    disk.set('zplc.json', named('Theirs'));
+    await touch();
+    resolveConflict('zplc.json', 'mine');
+    await touch(); // the person knows this version now
+    expect(questions()).toEqual([]);
+    expect(useIDEStore.getState().projectConfig?.name).toBe('Mine again');
+    expect((await saveAllDocuments()).saved).toBe(1);
+    expect(JSON.parse(disk.get('zplc.json')!).name).toBe('Mine again');
+  });
+
+  it('the save of ZPLC is no change from outside', async () => {
+    offerPlantMap(root(), 'project', mine, mapText);
+    await saveAllDocuments();
+    await told();
+    offerPlantMap(root(), 'project', mapText, mine);
+    await told(['plant-map.json']); // a late report of the same save, when a new version waits already
+    expect(questions()).toEqual([]);
+  });
+
+  it('a scene that changed is followed, though the map beside it waits and did not change', async () => {
+    offerPlantMap(root(), 'project', mine, mapText);
+    disk.set('scene.json', JSON.stringify({ ...JSON.parse(sceneText), name: 'Theirs' }));
+    await told();
+    expect(questions()).toEqual([]);
+    expect(notices()).toEqual(['scene.json']);
+    expect(usePlantMapSave.getState().offers.project?.text).toBe(mine);
   });
 });
 

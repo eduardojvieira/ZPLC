@@ -27,6 +27,8 @@ import { t } from '../i18n';
 const SESSION_NAME = 'Studio';
 /** `error` of a VM that a breakpoint holds: ZPLC_VM_PAUSED of zplc_isa.h. */
 const VM_AT_BREAKPOINT = 10;
+/** Longer than the 20 ms between two looks of the firmware at its own state (LINK_SERVICE_MS, shell_cmds.c). */
+const SETTLE_MS = 60;
 
 function vmStateOf(state: number): VMState {
   if (state === ENUMS.RUN_STATE.RUNNING) return 'running';
@@ -376,11 +378,23 @@ export class FramedSerialAdapter extends SerialAdapter {
 
   private async control(name: 'RUN' | 'STOP' | 'PAUSE' | 'RESUME' | 'STEP' | 'RESET'): Promise<void> {
     const eventsBefore = this.statusEvents;
-    const answer = await this.changing((link) => link.request(name, {}));
-    if (name === 'RUN' || name === 'STOP' || name === 'RESET') this.events.onForcesMayHaveChanged?.();
+    const goesOn = name === 'RUN' || name === 'RESUME';
+    if (goesOn) this.toldBreakpoint = null;
+    // an answer that is an error, or that does not come, does not say that the board did nothing
+    const answer = await this.changing((link) => link.request(name, {})).finally(() => {
+      if (name === 'RUN' || name === 'STOP' || name === 'RESET') this.events.onForcesMayHaveChanged?.();
+    });
     // A program that faults or stops in its first scan says so before this reply is read: that event is newer than the `running` in it.
-    if ((name === 'RUN' || name === 'RESUME') && this.statusEvents !== eventsBefore) return;
+    if (goesOn && this.statusEvents !== eventsBefore) return;
     this.setState(vmStateOf(answer.state));
+    if (!goesOn || answer.state !== ENUMS.RUN_STATE.RUNNING) return;
+    // Paused, running and paused again between two looks of the firmware is no change to it, and no event comes: ask once, after a look.
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    if (this.statusEvents !== eventsBefore) return;
+    const now = await this.ask((link) => link.request('STATUS', {})).catch(() => null);
+    if (now === null || this.statusEvents !== eventsBefore) return;
+    this.setState(vmStateOf(now.state));
+    if (now.state === ENUMS.RUN_STATE.PAUSED) await this.tellWhereItStopped();
   }
 
   override async start(): Promise<void> {

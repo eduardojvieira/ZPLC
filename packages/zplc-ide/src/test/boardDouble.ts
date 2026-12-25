@@ -1,0 +1,168 @@
+/**
+ * A board for the tests and the journeys that have none: the native runtime in its `--device-link` mode behind the text shell of the
+ * firmware (firmwareShell.ts). The engine, the program store and the frames are the real ones. What the runtime cannot know of a board
+ * (who it is, how large its frames are) is what the firmware said. boardDouble.native.test.ts compares it with the recorded answers of the
+ * firmware to the questions of linkQuestions.ts, and the CI compares those with the running application (firmwareSession.ts).
+ */
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { encodeFrame, FrameDecoder, KIND, parseFrame, type Frame } from '../runtime/link/frame';
+import { decodeEvent, decodeFields, decodeResponse, encodeRequest, encodeResponse } from '../runtime/link/messages';
+import { eventNameOf, messageNameOf, type ResponseOf } from '../runtime/link/messages';
+import { CAPABILITY, ENUMS, MESSAGES, type MessageName } from '../runtime/link/protocol.generated';
+import { bytesToLowerHex, hexToBytes } from '../runtime/link/shellTransport';
+import { firmwareAnswer, frameLine, shellAnswer, shellJson, type ShellState } from './firmwareShell';
+
+const HELLO_LINE = /ZF:([0-9a-f]+)/.exec(firmwareAnswer('link hello'))![1]!;
+
+function recordedHello(): ResponseOf<'HELLO'> {
+  const parsed = parseFrame(hexToBytes(HELLO_LINE));
+  const hello = 'frame' in parsed ? decodeResponse('HELLO', parsed.frame.payload) : null;
+  if (!hello?.ok) throw new Error('the recorded hello of the firmware cannot be read');
+  return hello.values;
+}
+const HELLO = recordedHello();
+
+export class BoardDouble {
+  /** The lines ZPLC typed; one that starts with `!` says that a line has no recorded answer. */
+  readonly transcript: string[] = [];
+  private readonly child: ChildProcessWithoutNullStreams;
+  private readonly board: string;
+  private readonly toPage: (text: string) => void;
+  private readonly frames = new FrameDecoder();
+  private now: ShellState = { state: 'blank', cycles: 0 };
+  private pauseAsked = false;
+  private breakpoints = 0;
+  private lastBreakpoint = 0;
+
+  /** `runtime` is zplc_runtime, `persist` the folder that stands for the flash, and `toPage` takes what the board writes. */
+  constructor(runtime: string, board: string, persist: string, toPage: (text: string) => void) {
+    this.board = board;
+    this.toPage = toPage;
+    this.child = spawn(runtime, ['--device-link'], {
+      env: { ...process.env, ZPLC_PERSIST_ROOT: persist },
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    this.child.stderr.on('data', () => undefined);
+    this.child.stdout.on('data', (chunk: Buffer) => {
+      for (const frame of this.frames.push(new Uint8Array(chunk))) this.toPage(frameLine(bytesToLowerHex(this.answered(frame))));
+    });
+  }
+
+  /** What ZPLC writes on the port. */
+  type(text: string): void {
+    for (const raw of text.split(/\r?\n/)) {
+      const line = raw.trim();
+      if (line === '') continue;
+      this.transcript.push(line);
+      if (line.startsWith('zplc link ')) {
+        this.toPage(`${line}\r\n`); // the shell echoes what it is typed
+        this.child.stdin.write(this.asked(hexToBytes(line.slice('zplc link '.length))));
+        continue;
+      }
+      // the firmware's own words; a line that nobody recorded gets no answer, and the transcript says why
+      try {
+        this.toPage(shellAnswer(line, this.board, this.now));
+      } catch (error) {
+        this.transcript.push(`! ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+  }
+
+  async stop(): Promise<void> {
+    const ended = new Promise((done) => this.child.once('close', done));
+    this.child.stdin.end();
+    setTimeout(() => this.child.kill('SIGTERM'), 500).unref();
+    await ended;
+  }
+
+  /** A request on its way to the runtime: the frames of a board are no larger than the firmware said. */
+  private asked(bytes: Uint8Array): Uint8Array {
+    const parsed = parseFrame(bytes);
+    if (!('frame' in parsed)) return bytes;
+    const { frame } = parsed;
+    const name = messageNameOf(frame.message);
+    if (name === 'PAUSE') this.pauseAsked = true;
+    if (name === 'BP_ADD') this.lastBreakpoint = decodeFields(MESSAGES.BP_ADD.request, frame.payload).pc as number;
+    if (name !== 'HELLO') return bytes;
+    const asked = decodeFields(MESSAGES.HELLO.request, frame.payload);
+    const largest = Math.min(asked.client_max_payload as number, HELLO.max_payload);
+    const payload = encodeRequest('HELLO', { client_version: asked.client_version as number, client_max_payload: largest });
+    return encodeFrame(KIND.REQUEST, frame.message, frame.sequence, payload);
+  }
+
+  /** A frame of the runtime on its way to ZPLC, and what it says of the program, which the text shell must tell too. */
+  private answered(frame: Frame): Uint8Array {
+    if (frame.kind === KIND.EVENT && eventNameOf(frame.message) === 'EVT_STATUS') {
+      const { state, cycles } = decodeEvent('EVT_STATUS', frame.payload);
+      this.now.cycles = cycles;
+      this.stands(state, null);
+    }
+    const name = frame.kind === KIND.RESPONSE ? messageNameOf(frame.message) : null;
+    const answer = name === null ? null : decodeResponse(name, frame.payload);
+    if (name !== null && answer?.ok) {
+      const values = answer.values as { state?: number; cycles?: number; count?: number; program_loaded?: number };
+      if (name === 'PROGRAM_COMMIT') this.now.state = 'idle';
+      if (name === 'STATUS' && values.program_loaded === 1 && this.now.state === 'blank') this.now.state = 'idle';
+      if (typeof values.cycles === 'number') this.now.cycles = values.cycles;
+      if (typeof values.state === 'number') this.stands(values.state, name);
+      if (name === 'BP_ADD' || name === 'BP_REMOVE') this.breakpoints = values.count ?? 0;
+      if (name === 'BP_CLEAR') this.breakpoints = 0;
+      if (name === 'HELLO') return this.reply(frame, 'HELLO', this.hello(answer.values as ResponseOf<'HELLO'>));
+      if (name === 'IDENTITY') return this.reply(frame, 'IDENTITY', this.identity());
+    }
+    return encodeSame(frame);
+  }
+
+  private reply<N extends MessageName>(frame: Frame, name: N, values: ResponseOf<N>): Uint8Array {
+    return encodeFrame(KIND.RESPONSE, frame.message, frame.sequence, encodeResponse(name, values));
+  }
+
+  /** As the firmware said it, except the plant I/O mode, which this runtime does not serve and so does not announce. */
+  private hello(own: ResponseOf<'HELLO'>): ResponseOf<'HELLO'> {
+    const { transport, idle_timeout_s, signature_required } = HELLO;
+    return { ...own, transport, idle_timeout_s, signature_required, capabilities: HELLO.capabilities & ~CAPABILITY.PLANT };
+  }
+
+  private identity(): ResponseOf<'IDENTITY'> {
+    const info = shellJson('zplc sys info --json', this.board, this.now) as Record<string, string | number> & {
+      memory: Record<string, number>;
+    };
+    const io = shellJson('zplc sys io --json', this.board, this.now) as Record<string, string | number>;
+    return {
+      abi_major: Number(info.bytecode_abi_major),
+      abi_minor: Number(info.bytecode_abi_minor),
+      draft_counter: Number(info.draft_counter),
+      io_hash: Number.parseInt(String(io.hash), 16),
+      io_input_bytes: Number(io.input_bytes),
+      io_output_bytes: Number(io.output_bytes),
+      io_channels: Number(io.channels),
+      code_size_max: info.memory.max_artifact_size!,
+      work_size: info.memory.work_size!,
+      retain_size: info.memory.retain_size!,
+      ipi_size: info.memory.ipi_size!,
+      opi_size: info.memory.opi_size!,
+      product_version: String(info.zplc_version),
+      board: String(info.board),
+      board_profile: String(info.board_profile),
+      io_board_id: String(io.board_id),
+    };
+  }
+
+  /** The state of the program for the text shell. The frames say "paused" for a pause and for a breakpoint: who asked tells them apart. */
+  private stands(state: number, answerTo: MessageName | null): void {
+    const { now } = this;
+    if (state === ENUMS.RUN_STATE.RUNNING) now.state = 'running';
+    else if (state === ENUMS.RUN_STATE.FAULT) now.state = 'error';
+    else if (state === ENUMS.RUN_STATE.STOPPED) now.state = now.state === 'blank' ? 'blank' : 'idle';
+    else if (answerTo === 'STEP') now.state = now.state === 'breakpoint' || this.breakpoints === 0 ? 'paused' : 'breakpoint';
+    else if (now.state !== 'paused' && now.state !== 'breakpoint') now.state = this.pauseAsked ? 'paused' : 'breakpoint';
+    if (state !== ENUMS.RUN_STATE.PAUSED && answerTo !== null) this.pauseAsked = false;
+    if (now.state === 'breakpoint') now.pc = this.lastBreakpoint;
+    else delete now.pc;
+  }
+}
+
+/** The bytes of a frame that is passed on as it came. */
+function encodeSame(frame: Frame): Uint8Array {
+  return encodeFrame(frame.kind, frame.message, frame.sequence, frame.payload);
+}

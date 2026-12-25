@@ -17,7 +17,7 @@ El firmware de cada placa compila en integración continua y cabe en su presupue
 
 ## 1. Obtenga la imagen y compruébela
 
-Una versión lleva una imagen por placa del manifiesto, con el nombre `zplc-runtime-<versión>-<placa>.<ext>`. `SHA256SUMS` guarda las sumas de verificación. El manifiesto `zplc-runtime-<versión>.manifest.json` indica, para cada imagen, el runner de flash, la dirección donde se escribe y el nivel de evidencia de la placa. Todas las versiones desde la 2.0.0 las tienen. Los instaladores de ZPLC incluyen las imágenes de las dos placas del curso, la Raspberry Pi Pico y la ESP32-S3: con un proyecto de la placa abierto, **Destino** (bajo **Dispositivo** en la vista Proyecto) muestra el archivo, su SHA-256 y estos pasos. Para usar una imagen propia, [compile antes el firmware](./build-firmware.md): es `zephyr.uf2` o `zephyr.bin` en la carpeta que indica esa página.
+Una versión lleva una imagen por placa del manifiesto, con el nombre `zplc-runtime-<versión>-<placa>.<ext>`. `SHA256SUMS` guarda las sumas de verificación. El manifiesto `zplc-runtime-<versión>.manifest.json` indica, para cada imagen, el runner de flash, la dirección donde se escribe y el nivel de evidencia de la placa. Todas las versiones desde la 2.0.0 las tienen. Los instaladores de ZPLC incluyen las imágenes de las dos placas del curso, la Raspberry Pi Pico y la ESP32-S3: con un proyecto de la placa abierto, **Destino** (bajo **Placa** en la vista Proyecto) muestra el archivo, su SHA-256 y estos pasos. Para usar una imagen propia, [compile antes el firmware](./build-firmware.md): es `zephyr.uf2` o `zephyr.bin` en la carpeta que indica esa página.
 
 Compruebe el archivo antes de escribirlo:
 

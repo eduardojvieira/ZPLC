@@ -13,6 +13,7 @@
 import type { IDebugAdapter } from '../runtime/debugAdapter';
 import type { NewConsoleEntry } from '../store/consoleEntries';
 import { t } from '../i18n';
+import { refusalText } from '../runtime/refusalText';
 import { useAppSettings } from '../store/useAppSettings';
 import { useIDEStore } from '../store/useIDEStore';
 
@@ -96,17 +97,16 @@ export function createBreakpointSyncer(): BreakpointSyncer {
 
 /** What the owner reads and what the editor shows on a dot when the runtime did not take the breakpoints. */
 export function describeBreakpointSyncFailure(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
+  const message = refusalText(error, t);
   // native_runtime_session.c refuses every breakpoint.* request while more than one task is configured.
-  if (message.includes('requires an unambiguous task')) {
-    return t('debugger.breakpointsOneTask');
-  }
-  return t('debugger.breakpointsRefused', { message });
+  return message === t('refusal.simulation.BREAKPOINTS_ONE_TASK') ? message : t('debugger.breakpointsRefused', { message });
 }
 
 export interface BreakpointSyncReportSinks {
   addConsoleEntry: (entry: NewConsoleEntry) => void;
   setBreakpointsInactiveReason: (reason: string | null) => void;
+  /** Tells the person, wherever they look: the program runs on past every dot. Null when the dots are active again. */
+  notify?: (reason: string | null) => void;
 }
 
 /**
@@ -122,11 +122,13 @@ export function reportBreakpointSync(outcome: BreakpointSyncOutcome | null, sink
   followLanguage = undefined;
   if (!outcome.error || outcome.pcs.length === 0) {
     sinks.setBreakpointsInactiveReason(null);
+    sinks.notify?.(null);
     return;
   }
   const error = outcome.error;
   let reason = describeBreakpointSyncFailure(error);
   sinks.setBreakpointsInactiveReason(reason);
+  sinks.notify?.(reason);
   // UXV F-091: the kept reason is said again in the new language, while the store still holds the one this round set.
   followLanguage = useAppSettings.subscribe((state, previous) => {
     if (state.settings.language === previous.settings.language) return;

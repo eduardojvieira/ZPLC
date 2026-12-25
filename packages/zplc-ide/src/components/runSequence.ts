@@ -4,6 +4,7 @@
  * the first step that fails or is cancelled and runs nothing after it; a plan that is an offer or nothing opens no notice.
  */
 import { t } from '../i18n';
+import { refusalText } from '../runtime/refusalText';
 import { plantRunText } from '../plant/editor/mapProblemText';
 import type { RunPlan, RunStep } from '../runtime/runPlan';
 import type { NotificationResult } from '../store/notifications';
@@ -68,7 +69,7 @@ export async function runSequence(
         await actions[step]();
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = refusalText(error, t);
       notice.finish(id, {
         kind: 'run',
         status: 'error',

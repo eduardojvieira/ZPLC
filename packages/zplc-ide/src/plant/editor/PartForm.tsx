@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { useT } from '../../i18n';
 import { plantConfigEn } from '../../i18n/catalog/plantConfig';
+import { useKept } from '../../store/useKept';
 import { Checkbox, NumberField, Select, TextField } from '../../ui';
 import type { ConfigField, PartDefinition, ScenePart } from '../contracts';
 import type { ProblemAt } from './validate';
@@ -20,8 +21,13 @@ export interface PartFormProps {
   onConfigure(patch: { name?: string; config?: Record<string, number | string | boolean> }): void;
 }
 
-/** A number or text edited in place: it is applied on Enter or when the field loses focus, so typing never half-applies. */
+/**
+ * A number or text edited in place: it is applied on Enter or when the field loses focus, so typing never half-applies. A form that goes
+ * while the person types, because its sidebar changes, shows the text again when it comes back.
+ */
 function Draft(props: {
+  /** The part the field is of, among the forms on screen. */
+  of: string;
   label: string;
   value: number | string;
   numeric: boolean;
@@ -31,14 +37,16 @@ function Draft(props: {
   error?: string;
   onCommit(value: string): void;
 }) {
-  const { label, value, numeric, disabled, min, max, error, onCommit } = props;
-  const [text, setText] = useState(String(value));
+  const { of, label, value, numeric, disabled, min, max, error, onCommit } = props;
+  const [typing, setTyping] = useKept<{ from: number | string; text: string } | null>(`plant.part.${of}.${label}`, null);
+  const [text, setText] = useState(typing?.from === value ? typing.text : String(value));
   const [seen, setSeen] = useState(value);
   if (seen !== value) {
     setSeen(value);
     setText(String(value));
   }
   const commit = () => {
+    setTyping(null);
     if (text.trim() !== '' && text !== String(value)) onCommit(text);
   };
   const common = {
@@ -46,7 +54,10 @@ function Draft(props: {
     value: text,
     disabled,
     error,
-    onChange: (e: { target: { value: string } }) => setText(e.target.value),
+    onChange: (e: { target: { value: string } }) => {
+      setText(e.target.value);
+      setTyping({ from: value, text: e.target.value });
+    },
     onBlur: commit,
     onKeyDown: (e: { key: string }) => e.key === 'Enter' && commit(),
   };
@@ -54,6 +65,7 @@ function Draft(props: {
 }
 
 function ConfigControl(props: {
+  of: string;
   name: string;
   field: ConfigField;
   value: number | string | boolean;
@@ -61,7 +73,7 @@ function ConfigControl(props: {
   error?: string;
   onChange(value: number | string | boolean): void;
 }) {
-  const { name, field, value, disabled, error, onChange } = props;
+  const { of, name, field, value, disabled, error, onChange } = props;
   const { t } = useT();
   // a part of a project can have a setting of its own: that one is shown by its name
   const words = (key: string, code: string) => (Object.hasOwn(plantConfigEn, key) ? t(key as keyof typeof plantConfigEn) : code);
@@ -83,6 +95,7 @@ function ConfigControl(props: {
   }
   return (
     <Draft
+      of={of}
       label={label}
       value={Number(value)}
       numeric
@@ -98,11 +111,13 @@ function ConfigControl(props: {
 export function PartForm({ part, def, problems, disabled, idPrefix = '', onMove, onRotate, onConfigure }: PartFormProps) {
   const { t } = useT();
   if (!part) return <p>{t('plantEditor.noSelection')}</p>;
+  const of = idPrefix + part.id;
   const at = (suffix: string) => problems.find((p) => p.partId === part.id && p.path.endsWith(suffix))?.message;
   return (
     <section aria-labelledby={`${idPrefix}plant-editor-form`} className="flex flex-col gap-2">
       <h3 id={`${idPrefix}plant-editor-form`}>{t('plantEditor.formHeading')}</h3>
       <Draft
+        of={of}
         label={t('plantEditor.name')}
         value={part.name}
         numeric={false}
@@ -111,6 +126,7 @@ export function PartForm({ part, def, problems, disabled, idPrefix = '', onMove,
         onCommit={(v) => onConfigure({ name: v })}
       />
       <Draft
+        of={of}
         label={t('plantEditor.posX')}
         value={part.position[0]}
         numeric
@@ -118,6 +134,7 @@ export function PartForm({ part, def, problems, disabled, idPrefix = '', onMove,
         onCommit={(v) => onMove(Number(v), part.position[2])}
       />
       <Draft
+        of={of}
         label={t('plantEditor.posZ')}
         value={part.position[2]}
         numeric
@@ -125,6 +142,7 @@ export function PartForm({ part, def, problems, disabled, idPrefix = '', onMove,
         onCommit={(v) => onMove(part.position[0], Number(v))}
       />
       <Draft
+        of={of}
         label={t('plantEditor.rotation')}
         value={part.rotationYDeg}
         numeric
@@ -134,6 +152,7 @@ export function PartForm({ part, def, problems, disabled, idPrefix = '', onMove,
       {Object.entries(def?.config ?? {}).map(([key, field]) => (
         <ConfigControl
           key={key}
+          of={of}
           name={key}
           field={field}
           value={part.config[key] ?? field.default}

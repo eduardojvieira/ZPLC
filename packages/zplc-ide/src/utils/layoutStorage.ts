@@ -2,10 +2,16 @@ import { useDefaultLayout, type LayoutStorage } from 'react-resizable-panels';
 
 export const WORKSPACE_LAYOUT_ID = 'zplc-ide-workspace';
 /**
- * The widths of the sidebars and the editor (UX-017). The version is in the id: a layout of another shape is a new id, and the old one is
- * left unused.
+ * The sidebars and the editor as shares of the window, as the library stored them before the widths were kept in pixels: read once
+ * (`readSidebarWidths`), never written.
  */
 export const SHELL_LAYOUT_ID = 'zplc-ide-shell.v1';
+/** The widths the person gave the sidebars, in pixels (UX-017): `{ primary, secondary }`, each only when chosen. */
+export const SIDEBAR_WIDTHS_KEY = 'zplc-ide-shell.widths';
+export type SidebarWidths = Partial<Record<'primary' | 'secondary', number>>;
+/** The limits of the two sidebars. */
+export const SIDEBAR_MIN_WIDTH = 200;
+export const SIDEBAR_MAX_WIDTH = 520;
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -56,9 +62,29 @@ export function useWorkspaceLayout() {
   return useDefaultLayout({ id: WORKSPACE_LAYOUT_ID, storage: workspaceStorage, onlySaveAfterUserInteractions: true });
 }
 
-/** Keeps the widths of the sidebars between sessions; only a user's own resize (pointer or keyboard) is saved. */
-export function useShellLayoutSizes() {
-  return useDefaultLayout({ id: SHELL_LAYOUT_ID, storage: workspaceStorage, onlySaveAfterUserInteractions: true });
+/**
+ * The widths the person gave the sidebars in this or an earlier session. A layout of an earlier version is a share of the window: it is
+ * read as the width that share is now, which is what that version would show, and saved, so it is not a share any more.
+ */
+export function readSidebarWidths(groupWidth: number, storage: LayoutStorage = workspaceStorage): SidebarWidths {
+  const parse = (key: string): Record<string, number> | null => {
+    const raw = storage.getItem(key);
+    return raw === null ? null : (JSON.parse(raw) as Record<string, number>);
+  };
+  const saved = parse(SIDEBAR_WIDTHS_KEY);
+  const shares = saved === null ? parse(`react-resizable-panels:${SHELL_LAYOUT_ID}`) : null;
+  const widths: SidebarWidths = {};
+  for (const id of ['primary', 'secondary'] as const) {
+    const width = saved ? saved[id] : shares && ((shares[id] ?? 0) / 100) * groupWidth;
+    // a share of zero is a sidebar that was hidden, not a width
+    if (width) widths[id] = Math.round(Math.min(SIDEBAR_MAX_WIDTH, Math.max(SIDEBAR_MIN_WIDTH, width)));
+  }
+  if (shares) writeSidebarWidths(widths, storage);
+  return widths;
+}
+
+export function writeSidebarWidths(widths: SidebarWidths, storage: LayoutStorage = workspaceStorage): void {
+  storage.setItem(SIDEBAR_WIDTHS_KEY, JSON.stringify(widths));
 }
 
 /**
@@ -71,7 +97,8 @@ export function resetLayoutSizes(resolve: () => StorageLike | undefined = () => 
     const store = resolve() as Storage | undefined;
     if (store) {
       const keys = Array.from({ length: store.length }, (_, index) => store.key(index) ?? '');
-      for (const key of keys) if (key.includes(WORKSPACE_LAYOUT_ID) || key.includes(SHELL_LAYOUT_ID)) store.removeItem(key);
+      for (const key of keys)
+        if (key.includes(WORKSPACE_LAYOUT_ID) || key.includes(SHELL_LAYOUT_ID) || key === SIDEBAR_WIDTHS_KEY) store.removeItem(key);
     }
   } catch {
     // Not remembered either way.

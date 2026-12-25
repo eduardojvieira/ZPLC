@@ -105,7 +105,7 @@ computer. It runs your program on a timer, and it does not model the electrical 
 ## 6. Watch the output change
 
 1. Open the **Watch** tab. It begins with **Live I/O**, the inputs and outputs of the running program, and the Watch table
-   is below it. Press **+** in the table, type `LED_Output` and press **Add**.
+   is below it. Press **+** (**Add to watch**) in the table, type `LED_Output` and press **Add**.
 2. Look at the **Value** column. It changes between `TRUE` and `FALSE` about every half second.
 
 ![The Watch tab with LED_Output TRUE while the program runs](/img/tutorials/blink-4-output-true.png)
