@@ -1,5 +1,5 @@
 import { describe, expect } from 'bun:test';
-import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { itNative } from '../cli/nativeRuntimeGuard';
@@ -10,10 +10,11 @@ import { LESSONS_DIRECTORY } from './lessonPackageFiles';
 const LESSON = 'plant-belt-to-sensor';
 const PROJECTS = join(LESSONS_DIRECTORY, '..', 'projects');
 
-async function grade(project: string, lesson = LESSON, options: LessonCheckOptions = {}) {
+async function grade(project: string, lesson = LESSON, options: LessonCheckOptions = {}, change?: (root: string) => void) {
   const root = mkdtempSync(join(tmpdir(), 'zplc-g2-scene-'));
   try {
     cpSync(join(PROJECTS, project), root, { recursive: true });
+    change?.(root);
     return await lessonCheck(root, lesson, options);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -35,6 +36,28 @@ describe('a scene lesson is graded by the lesson check (GDE-004)', () => {
       );
     },
     120_000,
+  );
+
+  itNative(
+    'R4-09 a program that faults in the scene is reported with its fault',
+    async () => {
+      const program = join(
+        'src',
+        readdirSync(join(PROJECTS, 'plant_belt_to_sensor', 'src')).find((name) => name.endsWith('.st'))!,
+      );
+      const faulted = await grade('plant_belt_to_sensor', LESSON, {}, (root) => {
+        const text = readFileSync(join(root, program), 'utf8');
+        const at = text.lastIndexOf('END_PROGRAM');
+        const declared = text.lastIndexOf('END_VAR', at) + 'END_VAR'.length;
+        const zero = `${text.slice(0, declared)}\nVAR Zero : INT; END_VAR${text.slice(declared, at)}Zero := 1 / Zero;\n${text.slice(at)}`;
+        writeFileSync(join(root, program), zero);
+      });
+      expect(faulted.ok).toBe(false);
+      expect(!faulted.ok && faulted.evidence?.diagnostics).toMatchObject([
+        { code: 'RUNTIME_FAILED', fault: { cause: 'divisionByZero', code: 3, line: expect.any(Number) as never } },
+      ]);
+    },
+    60_000,
   );
 
   itNative(

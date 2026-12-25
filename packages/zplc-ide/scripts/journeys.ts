@@ -49,6 +49,7 @@ import { journeysCourse } from './journeys/plantCourse';
 import { journeysSiteCaptures } from './journeys/siteCaptures';
 import { followFirstLesson, followFirstPlantLesson } from './journeys/courseText';
 import { journeysOperator } from './journeys/plantOperator';
+import { openPlantDocument, SHIPPED, shippedSceneProject, writeSceneProject } from './journeys/plantSupport';
 import { pause } from './journeyTiming';
 import { chooseByKeys, chooseOption, pressMod, selectOption, shortcutName, shortcutText, toggleTabFocus } from './journeyKeys';
 
@@ -1622,6 +1623,60 @@ export const JOURNEYS: Journey[] = [
         (await decoratedLines(app, 'className', 'current-line-highlight')).includes(line),
         `Execution paused but the editor does not mark line ${line}.`,
       );
+    },
+  },
+  {
+    // R4-08: the fault is said with its cause and its line, alone and with a plant, and Run after the correction needs no Reset.
+    name: '7b A program that faults says so, alone and with its plant, and runs again once it is corrected',
+    example: 'none',
+    proves: [],
+    partly: ['LNG-005'],
+    run: async (app, { root }) => {
+      const scene = shippedSceneProject(SHIPPED.smallest);
+      const end = scene.program.lastIndexOf('END_PROGRAM');
+      const declared = scene.program.lastIndexOf('END_VAR', end) + 'END_VAR'.length;
+      const faulty = 'Spare := 1000 / (100 - Beats);';
+      scene.program =
+        `${scene.program.slice(0, declared)}\nVAR\n    Beats : INT;\n    Spare : INT;\nEND_VAR\n` +
+        `${scene.program.slice(declared, end)}Beats := Beats + 1;\n${faulty}\nEND_PROGRAM\n`;
+      const folder = writeSceneProject(join(root, 'faulting-plant'), scene);
+      const rail = () => app.eval<string>(`document.querySelector('[aria-label="Operational status"]')?.innerText ?? ''`);
+      const notice = css('[data-notification="run"][data-status="error"]');
+      const faults = async (when: string) => {
+        await app.click(button('Run (F5)', 'prefix'), `Run, ${when}`);
+        await app.until(
+          `the rail to say the fault, ${when}`,
+          async () => (await rail()).includes('Fault: division by zero') || undefined,
+          60_000,
+        );
+        await app.until(`the notice of the fault, ${when}`, async () => (await app.visible(notice)) || undefined);
+        assert(!(await rail()).includes('Running'), `The rail still says Running after the fault, ${when}: ${await rail()}`);
+      };
+      await openFolder(app, folder);
+      await openFile(app, 'src/main.st');
+      const line = await lineWith(app, faulty);
+      await faults('the program alone');
+      assert((await rail()).includes(`line ${line})`), `The rail does not name line ${line}: ${await rail()}`);
+      await app.until(
+        `the editor to mark line ${line}`,
+        async () => (await decoratedLines(app, 'className', 'current-line-highlight')).includes(line) || undefined,
+      );
+      await savePicture(app, 'ZPLC_JOURNEY_FAULT_SHOT');
+
+      await openPlantDocument(app, scene);
+      await faults('with the plant open');
+      await savePicture(app, 'ZPLC_JOURNEY_FAULT_PLANT_SHOT');
+
+      await openFile(app, 'src/main.st');
+      await clickEditorLine(app, line);
+      await app.press('Home');
+      await app.type('// ');
+      await app.click(button('Run (F5)', 'prefix'), 'Run after the correction');
+      await app.until('the corrected program to run', async () => (await rail()).includes('Running') || undefined, 60_000);
+      const before = await cycles(app);
+      await app.until('the cycles to pass the scan that faulted', async () => (await cycles(app)) > before + 120 || undefined, 60_000);
+      assert(!(await app.visible(notice)), 'The notice of the fault stays after the program runs again.');
+      assert(!(await outputText(app)).includes('INVALID_STATE'), 'Output holds a refusal of the runtime.');
     },
   },
   {

@@ -21,6 +21,7 @@ const { usePlantDocument } = await import('../store/usePlantDocument');
 const { useConfigEditors } = await import('../store/useConfigEditors');
 const { plantTransport } = await import('../runtime/transport');
 const { registerPlantTransport } = await import('../store/useTransport');
+const { publishVmInfo } = await import('../store/vmInfo');
 type RunProps = Parameters<typeof RunControls>[0];
 
 const debugController = {} as never;
@@ -624,6 +625,139 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     } finally {
       useAppSettings.getState().update({ saveBeforeRun: before });
     }
+  });
+});
+
+describe('Leaving a board (R4-10, R4-11) in a DOM', () => {
+  const running = 'studio.flow.leaveBoard.running';
+  const forces = 'studio.flow.leaveBoard.forces';
+  const forced = () =>
+    dom.patchStore(useIDEStore, {
+      debug: { ...useIDEStore.getState().debug, forcedValues: new Map([['Start', { path: 'Start', address: 0 } as never]]) },
+    });
+  /** The command bar with the board as its target and a session with it, as after Connect. */
+  const onBoard = async (vmState: string) => {
+    const { controller, calls } = simulatorController();
+    withBoard();
+    const view = (made = controller) => (
+      <>
+        <Toolbar debugController={made} />
+        <ActionConfirmHost />
+      </>
+    );
+    const { user, rerender } = dom.render(view());
+    await chooseBoard(user);
+    Object.assign(controller, { adapter: { connected: true, type: 'serial' }, vmState });
+    rerender(view({ ...(controller as object) } as never));
+    return { user, calls };
+  };
+  const toSimulation = async (user: ReturnType<typeof dom.render>['user']) => {
+    await user.click(dom.screen.getByRole('button', { name: /rpi_pico/ }));
+    await user.click(dom.screen.getByRole('menuitem', { name: new RegExp(dom.t('studio.flow.target.simulation')) }));
+  };
+  const disconnectButton = () => dom.screen.getByRole('button', { name: dom.t('toolbar.disconnect') });
+
+  it('R4-10 a change of target says that the program on the board goes on, and never that it stops', async () => {
+    const { user, calls } = await onBoard('running');
+    await toSimulation(user);
+    const dialog = await dom.screen.findByRole('alertdialog');
+    expect(dialog.textContent).toContain(dom.t('studio.flow.target.change.title'));
+    expect(dialog.textContent).toContain(dom.t(running));
+    expect(dialog.textContent).not.toContain(dom.t('studio.flow.target.change.description'));
+    expect(dialog.textContent).not.toContain(dom.t(forces));
+    expect(calls).toEqual([]);
+    await user.click(dom.screen.getByRole('button', { name: dom.t('studio.flow.target.change.action') }));
+    // the same as before: the session closes and nothing is sent to stop the program
+    await dom.waitFor(() => expect(calls).toEqual(['disconnect']));
+  });
+
+  it('R4-11 Disconnect says that the forces are released, before it does it; Cancel leaves the board as it is', async () => {
+    forced();
+    const { user, calls } = await onBoard('running');
+    await user.click(disconnectButton());
+    const dialog = await dom.screen.findByRole('alertdialog');
+    expect(dialog.textContent).toContain(dom.t(running));
+    expect(dialog.textContent).toContain(dom.t(forces));
+    await user.click(dom.screen.getByRole('button', { name: dom.t('common.cancel') }));
+    expect(calls).toEqual([]);
+    await user.click(disconnectButton());
+    const confirm = [...(await dom.screen.findByRole('alertdialog')).querySelectorAll('button')].find(
+      (entry) => entry.textContent === dom.t('studio.flow.leaveBoard.disconnect.action'),
+    )!;
+    await user.click(confirm);
+    await dom.waitFor(() => expect(calls).toEqual(['disconnect']));
+  });
+
+  it('R4-11 a stopped board with a force asks before the target changes, and a stopped one with none does not ask', async () => {
+    forced();
+    const held = await onBoard('idle');
+    await toSimulation(held.user);
+    expect((await dom.screen.findByRole('alertdialog')).textContent).toContain(dom.t(forces));
+    await held.user.click(dom.screen.getByRole('button', { name: dom.t('common.cancel') }));
+    dom.patchStore(useIDEStore, { debug: { ...useIDEStore.getState().debug, forcedValues: new Map() } });
+    await held.user.click(disconnectButton());
+    await dom.waitFor(() => expect(held.calls).toEqual(['disconnect']));
+  });
+});
+
+describe('A program that stopped with a fault (R4-08) in a DOM', () => {
+  afterEach(() => publishVmInfo(null));
+  const fault = { pc: 0, sp: 0, halted: false, cycles: 9, error: 3, fault: 'vm_fault' };
+  const railText = () => dom.screen.getByRole('region', { name: dom.t('status.label') }).textContent;
+
+  it('on a board the notice names Reset, which is the way out there, and no button of it acts on the board', () => {
+    withBoard();
+    publishVmInfo(fault);
+    const { controller, calls } = simulatorController({ state: 'error', session: true });
+    (controller as unknown as { adapter: { type: string } }).adapter.type = 'serial';
+    dom.render(<Toolbar debugController={controller} />);
+    const [notice] = notices();
+    expect(notice).toMatchObject({ status: 'error', title: dom.t('fault.notice.title') });
+    expect(notice!.detail).toBe(dom.t('fault.notice.board', { fault: 'division by zero', reset: 'Reset runtime' }));
+    expect(notice!.detail).toContain('Reset');
+    expect(notice!.recover).toBeUndefined();
+    expect(calls).toEqual([]);
+  });
+
+  it('on a board the state comes before the cause: the notice waits, and never says that there is none before it is known', async () => {
+    withBoard();
+    publishVmInfo({ pc: 0, sp: 0, halted: false, cycles: 8, error: 0 }); // the last status, of the program that still ran
+    const { controller } = simulatorController({ state: 'error', session: true });
+    (controller as unknown as { adapter: { type: string } }).adapter.type = 'serial';
+    dom.render(<Toolbar debugController={controller} />);
+    await dom.act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(notices()).toEqual([]);
+    dom.act(() => publishVmInfo(fault));
+    expect(notices().map(({ detail }) => detail)).toEqual([
+      dom.t('fault.notice.board', { fault: 'division by zero', reset: 'Reset runtime' }),
+    ]);
+  });
+
+  it('a board that does not answer gets its notice after a limit, and the cause completes it when it comes', async () => {
+    withBoard();
+    publishVmInfo(null);
+    const { controller } = simulatorController({ state: 'error', session: true });
+    (controller as unknown as { adapter: { type: string } }).adapter.type = 'serial';
+    dom.render(<Toolbar debugController={controller} />);
+    await dom.waitFor(() => expect(notices()).toHaveLength(1), { timeout: 5_000 });
+    expect(notices()[0]!.detail).toContain(dom.t('fault.cause.unknown'));
+    dom.act(() => publishVmInfo(fault));
+    expect(notices()).toHaveLength(1);
+    expect(notices()[0]!.detail).toContain('division by zero');
+  }, 10_000);
+
+  it('with a plant the rail says the cause too, and Step can start the program again', () => {
+    dom.patchStore(useIDEStore, { isProjectOpen: true });
+    publishVmInfo(fault);
+    const session = { state: 'faulted', slowdown: 1, onChange: () => () => undefined };
+    const unregister = registerPlantTransport(plantTransport(session as never));
+    try {
+      dom.render(<Toolbar debugController={simulatorController({ state: 'error', session: true }).controller} />);
+      expect(railText()).toContain('Fault: division by zero');
+    } finally {
+      unregister();
+    }
+    expect(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.step.label')) })).toBeTruthy();
   });
 });
 
