@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { LDElement as LDElementModel } from '../../models/ld';
-import LDElement from './LDElement';
+import LDElement, { CELL_HEIGHT } from './LDElement';
 
 const draw = (element: Partial<LDElementModel>) =>
   renderToStaticMarkup(
@@ -30,14 +30,36 @@ describe('LD variable labels', () => {
     }
   });
 
-  it('UXV-004 a variable name too long for the cell keeps its start and its end and is readable whole in its accessible name', () => {
+  /** The lines a label is drawn in: the text and the height of its baseline. */
+  const linesOf = (markup: string) =>
+    [...markup.matchAll(/<tspan x="40" y="([\d.]+)">([^<]*)<\/tspan>/g)].map(([, y, text]) => ({ y: Number(y), text }));
+
+  it('SU-38 a variable name too long for a line is drawn whole on two, between its symbol and the next row', () => {
     for (const type of ['contact_no', 'coil'] as const) {
-      const markup = draw({ type, variable: 'FillRequest' });
-      const label = texts(markup).find((text) => text.text.startsWith('FillR'));
-      expect(label?.text).toBe('FillR…uest');
-      expect(label?.label).toBe('FillRequest');
-      expect(markup).toContain('<title>FillRequest</title>');
+      const markup = draw({ type, variable: 'MotorStarter' });
+      const lines = linesOf(markup);
+      expect(lines.map(({ text }) => text)).toEqual(['Motor', 'Starter']);
+      // a capital is 8 px high and a tail goes 2.4 px down: under the coil, which ends at 41, and clear of each other
+      expect(lines[0]!.y - 8).toBeGreaterThanOrEqual(41);
+      expect(lines[1]!.y - 8).toBeGreaterThanOrEqual(lines[0]!.y + 2);
+      // the row below draws nothing in its first 14 px but the badge of a value
+      expect(lines[1]!.y + 2.4).toBeLessThanOrEqual(CELL_HEIGHT + 2.5);
+      expect(markup).toContain('<title>MotorStarter</title>');
+      expect(markup).toContain('aria-label="MotorStarter"');
     }
+  });
+
+  it('SU-38 the instance of a block is whole in its box, also with no underscore to break it at', () => {
+    const markup = draw({ type: 'function_block', fbType: 'TON', instance: 'HoldTimerMain' });
+    expect(texts(markup).map(({ text }) => text)).toEqual(['TON', 'HoldTimer', 'Main']);
+  });
+
+  it('UXV-004 a name that two lines do not hold keeps its start and its end and is whole in its accessible name', () => {
+    const name = 'Emergency_Stop_Of_The_Line_12';
+    const markup = draw({ type: 'coil', variable: name });
+    expect(linesOf(markup).map(({ text }) => text)).toEqual(['Emergency_S', '…he_Line_12']);
+    expect(markup).toContain(`aria-label="${name}"`);
+    expect(markup).toContain(`<title>${name}</title>`);
   });
 
   it('a short variable name is drawn whole with no extra label, and a contact with no variable still shows ???', () => {

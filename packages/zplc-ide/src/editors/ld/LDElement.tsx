@@ -21,7 +21,7 @@ import type { ProjectBlock } from '../../models/projectBlocks';
 import { ldElementKind } from '../../models/ldSupport';
 import { wireOf } from './powerFlow';
 import { splitFBIdentifier } from './fbLabel';
-import { BOX_TEXT_ROOM, fitLabel, fitValue, LABEL_FONT_SIZE, MAX_LABEL, ROW_PAIR } from './ldLabels';
+import { BOX_TEXT_ROOM, fitLabel, fitValue, LABEL_FONT_SIZE, MAX_LABEL, ROW_PAIR, wrapLabel } from './ldLabels';
 import type { DebugValueResult } from '../../hooks/useDebugValue';
 import { SIGNAL_PAINT, sampleTone, signalMark, type SignalTone } from '../../theme/signalTone';
 
@@ -50,6 +50,9 @@ const FB_ROW = 13;
 const FB_TEXT_LEFT = FB_BOX_X + (FB_BOX_WIDTH - BOX_TEXT_ROOM) / 2;
 const FB_TEXT_RIGHT = FB_TEXT_LEFT + BOX_TEXT_ROOM;
 const STROKE_WIDTH = 2;
+/** The two lines of a long name: the first is right under the coil, and the tails of the second reach 2 px into the row below. */
+const LABEL_TOP = 49;
+const LABEL_ROW = 10.5;
 
 // Colors
 const COLORS = {
@@ -121,12 +124,12 @@ function formatValue(info: DebugValueResult | undefined): string {
 }
 
 /**
- * The variable under a contact or a coil, at the text floor. A name too long for the cell is cut with an ellipsis and stays readable
- * whole: in its accessible name and in the tooltip of its title (UXV-004).
+ * The variable under a contact or a coil, at the text floor: on one line, or on two between the symbol and the next row (SU-38). A name
+ * in parts, or cut when two lines do not hold it, is whole in its accessible name and in the tooltip of its title (UXV-004).
  */
 function VariableLabel({ name }: { name?: string }) {
-  const shown = name ? fitLabel(name) : '???';
-  const cut = Boolean(name) && shown !== name;
+  const lines = wrapLabel(name || '???');
+  const split = lines.length > 1;
   return (
     <text
       x={CELL_WIDTH / 2}
@@ -135,10 +138,16 @@ function VariableLabel({ name }: { name?: string }) {
       fontSize={LABEL_FONT_SIZE}
       textAnchor="middle"
       fontFamily="monospace"
-      {...(cut ? { 'aria-label': name } : {})}
+      {...(split ? { 'aria-label': name } : {})}
     >
-      {cut && <title>{name}</title>}
-      {shown}
+      {split && <title>{name}</title>}
+      {split
+        ? lines.map((line, index) => (
+            <tspan key={index} x={CELL_WIDTH / 2} y={LABEL_TOP + index * LABEL_ROW}>
+              {line}
+            </tspan>
+          ))
+        : lines[0]}
     </text>
   );
 }
