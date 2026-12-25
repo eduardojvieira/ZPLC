@@ -29,8 +29,11 @@ export interface ProjectBridge {
   open(path: string, line: number, column: number): Promise<boolean>;
   /** What names a variable outside Structured Text: diagrams, instruction lists, scenarios, the plant map and `zplc.json`. */
   otherFiles(): Promise<OtherFile[]>;
-  /** Tells the person why `name` was not renamed; null when a rename was made. The standalone editor shows no reason of its own. */
-  renameEnded(refusal: { name: string; reason: string } | null): void;
+  /**
+   * Tells the person what a rename, or its undo, did not do and why; null when it was made. The standalone editor shows no reason of its
+   * own.
+   */
+  renameEnded(problem: { title: string; reason: string } | null): void;
 }
 
 type Monaco = typeof MonacoEditor;
@@ -334,12 +337,13 @@ export function registerSTProviders(monaco: Monaco, bridge: ProjectBridge): void
 
   /**
    * Undo in the text where a rename was made takes back the other files too, and redo makes it again there: a file that changed since
-   * is left as it is. The undo of the editor knows only its own text.
+   * is left as it is, and the person is told which. The undo of the editor knows only its own text.
    */
   const followUndo = (
     model: MonacoEditor.editor.ITextModel,
     renamed: string,
     others: ReadonlyMap<string, { before: string; after: string }>,
+    names: { from: string; to: string },
   ): void => {
     if (others.size === 0) return;
     const original = model.getValue();
@@ -347,10 +351,21 @@ export function registerSTProviders(monaco: Monaco, bridge: ProjectBridge): void
       const text = model.getValue();
       const undone = event.isUndoing && text === original;
       if (!undone && !(event.isRedoing && text === renamed)) return;
-      for (const [file, { before, after }] of others)
-        void bridge.readFile(file).then((now) => {
-          if (now === (undone ? after : before)) return bridge.writeFile(file, undone ? before : after);
-        });
+      const follow = async (): Promise<void> => {
+        const left: string[] = [];
+        for (const [file, { before, after }] of others) {
+          const [has, gets] = undone ? [after, before] : [before, after];
+          const now = await bridge.readFile(file).catch(() => undefined);
+          if (now !== gets && !(now === has && (await bridge.writeFile(file, gets)))) left.push(file);
+        }
+        const [from, to] = undone ? [names.to, names.from] : [names.from, names.to];
+        bridge.renameEnded(
+          left.length === 0
+            ? null
+            : { title: t('rename.notFollowed', { name: from }), reason: t('rename.changedSince', { files: left.join(', '), from, to }) },
+        );
+      };
+      void follow();
     });
   };
 
@@ -383,7 +398,7 @@ export function registerSTProviders(monaco: Monaco, bridge: ProjectBridge): void
       if (token.isCancellationRequested) return nothing('Cancelled.');
       const word = model.getWordAtPosition(position)?.word ?? newName;
       const reject = (reason: string) => {
-        bridge.renameEnded({ name: word, reason });
+        bridge.renameEnded({ title: t('rename.refused', { name: word }), reason });
         return nothing(reason);
       };
       const here = pathOf(model);
@@ -428,6 +443,7 @@ export function registerSTProviders(monaco: Monaco, bridge: ProjectBridge): void
           result.edits.filter((edit) => edit.file === here),
         ),
         planned,
+        { from: result.symbol.name, to: newName },
       );
       return {
         edits: result.edits

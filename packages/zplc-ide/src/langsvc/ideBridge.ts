@@ -6,7 +6,6 @@
  */
 
 import { listScenes, saveProjectPlantMap, saveScenePlantMap } from '../plant/persistence/sceneFiles';
-import { t } from '../i18n';
 import { useNotifications } from '../store/notifications';
 import { offerPlantMapSave, takePlantMapOffer, usePlantMapSave } from '../store/saveAll';
 import { useAppSettings } from '../store/useAppSettings';
@@ -97,12 +96,12 @@ export const ideBridge: ProjectBridge = {
     return true;
   },
 
-  renameEnded(refusal) {
+  renameEnded(problem) {
     const notices = useNotifications.getState();
-    if (!refusal) return notices.dismissKind('rename');
-    const title = t('rename.refused', { name: refusal.name });
-    notices.report({ kind: 'rename', status: 'warning', title, detail: refusal.reason, details: 'output' });
-    useIDEStore.getState().addConsoleEntry({ type: 'warning', message: `${title}. ${refusal.reason}`, source: 'system' });
+    if (!problem) return notices.dismissKind('rename');
+    const { title, reason } = problem;
+    notices.report({ kind: 'rename', status: 'warning', title, detail: reason, details: 'output' });
+    useIDEStore.getState().addConsoleEntry({ type: 'warning', message: `${title}. ${reason}`, source: 'system' });
   },
 
   open: (path, line, column) => useIDEStore.getState().navigateToCompilerDiagnostic(path, line, column),

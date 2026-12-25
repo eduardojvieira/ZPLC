@@ -28,6 +28,9 @@ export const renameEn = {
     'name there. Then rename {name} again.',
   'rename.more': 'Other files also prevent it: {files}.',
   'rename.unreadable': '{file} could not be read. No file was changed.',
+  'rename.notFollowed': '{name} is still in other files',
+  'rename.changedSince':
+    'These files changed after the rename, so they were left as they are: {files}. Change {from} to {to} in them by hand.',
   'rename.incomplete': '{file} could not be changed. Undo the change in the files that are marked as modified.',
 } as const;
 export const renameEs: Record<keyof typeof renameEn, string> = {
@@ -61,5 +64,8 @@ export const renameEs: Record<keyof typeof renameEn, string> = {
     'nombre. Después vuelva a cambiar el nombre de {name}.',
   'rename.more': 'Otros archivos también lo impiden: {files}.',
   'rename.unreadable': 'No se pudo leer {file}. No se cambió ningún archivo.',
+  'rename.notFollowed': '{name} sigue en otros archivos',
+  'rename.changedSince':
+    'Estos archivos cambiaron después del cambio de nombre y quedaron como están: {files}. Cambie en ellos {from} por {to} a mano.',
   'rename.incomplete': 'No se pudo cambiar {file}. Deshaga el cambio en los archivos marcados como modificados.',
 };

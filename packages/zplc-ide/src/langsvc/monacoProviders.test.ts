@@ -120,7 +120,7 @@ const cancelled = { isCancellationRequested: true };
 function setup(extra: Partial<ProjectBridge> = {}) {
   const written = new Map<string, string>();
   const opened: Array<[string, number, number]> = [];
-  const ended: Array<{ name: string; reason: string } | null> = [];
+  const ended: Array<{ title: string; reason: string } | null> = [];
   const bridge: ProjectBridge = {
     indentSize: () => 2,
     readFile: async (path) => FILES.find((file) => file.path === path)?.content,
@@ -133,7 +133,7 @@ function setup(extra: Partial<ProjectBridge> = {}) {
       return true;
     },
     otherFiles: async () => [],
-    renameEnded: (refusal) => void ended.push(refusal),
+    renameEnded: (problem) => void ended.push(problem),
     ...extra,
   };
   const fake = fakeMonaco();
@@ -304,7 +304,7 @@ describe('the language service providers (LNG-015, LNG-016)', () => {
   it(
     'undo in the text of a rename takes back the other files, and redo renames them again; a file changed since stays ' + '(SU-35)',
     async () => {
-      const { providers, written } = setup({ readFile: async (path) => written.get(path) ?? files[path] });
+      const { providers, written, ended } = setup({ readFile: async (path) => written.get(path) ?? files[path] });
       const files: Record<string, string> = { 'src/main.st': MAIN, 'src/lib/blocks.st': LIB };
       let text = LIB;
       let changed: (event: { isUndoing: boolean; isRedoing: boolean }) => void = () => undefined;
@@ -324,9 +324,16 @@ describe('the language service providers (LNG-015, LNG-016)', () => {
       expect(written.get('src/main.st')).toBe(MAIN);
       await change(LIB.replaceAll('Running', 'IsRunning'), false);
       expect(written.get('src/main.st')).toBe(renamed);
+      expect(ended).toEqual([null, null, null]);
       written.set('src/main.st', `${renamed}(* mine *)`);
       await change(LIB, true);
       expect(written.get('src/main.st')).toContain('(* mine *)');
+      // the two files name the member in two ways now: the person is told which file, and what to change in it
+      expect(ended.at(-1)).toEqual({
+        title: 'IsRunning is still in other files',
+        reason:
+          'These files changed after the rename, so they were left as they are: src/main.st. Change IsRunning to Running in them by hand.',
+      });
     },
   );
 
