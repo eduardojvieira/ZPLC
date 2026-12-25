@@ -52,6 +52,7 @@ import { Notifications } from './Notifications';
 import { useDropdownMenu } from './useDropdownMenu';
 import { canLinkProjectWorkspace, linkProjectWorkspace, linkRefusal } from '../utils/workspaceTestLink';
 import { performHardwareDeploy } from './deployFlow';
+import { connectionManager } from '../runtime/connectionManager';
 import { boardLeft, confirmDisconnect } from './leaveBoard';
 import { confirmReset, confirmStop, proceedAfterConfirmation } from './physicalActions';
 import { RunControls } from './ToolbarRunControls';
@@ -297,10 +298,15 @@ export function Toolbar({ debugController }: ToolbarProps) {
     faultCauseTold.current = causeKnown;
     const info = (causeKnown ? vmInfoNow() : null) ?? { pc: 0, error: 0, fault: 'unknown' };
     const fault = faultText(locateFault(info, useIDEStore.getState().debug.debugMap), t);
+    const reset = t('toolbar.reset.label');
+    // While the Terminal has the link nobody asks the board, and a board can also not answer: neither says that there is no cause.
+    const why = t(connectionManager.passthroughMode ? 'fault.cause.terminal' : 'fault.cause.noAnswer');
     const detail =
-      controllerRef.current.adapter?.type === 'serial'
-        ? t('fault.notice.board', { fault, reset: t('toolbar.reset.label') })
-        : t('fault.notice.simulation', { fault });
+      controllerRef.current.adapter?.type !== 'serial'
+        ? t('fault.notice.simulation', { fault })
+        : causeKnown
+          ? t('fault.notice.board', { fault, reset })
+          : t('fault.notice.boardNoCause', { why, reset });
     faultNotice.current = detail;
     notices.report({ kind: 'run', status: 'error', title: t('fault.notice.title'), detail, details: 'output' });
     addConsoleEntry({ type: 'error', message: `${t('fault.notice.title')}. ${detail}`, source: 'runtime' });
