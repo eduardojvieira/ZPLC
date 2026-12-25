@@ -28,7 +28,7 @@ import { auditMarkup } from '../src/ui/audit';
 import { compilerCompile } from '../src/cli/toolApi';
 import { NATIVE_PROGRAM_MAX_BYTES } from '../electron/security';
 import { en } from '../src/i18n/en';
-import { translate } from '../src/i18n/translate';
+import { translate, translatePlural } from '../src/i18n/translate';
 import { assert, MONACO_MODULE, packageRoot } from './run-desktop-smoke';
 import { BLOCKED_LOADS, button, css, launchPackagedApp, menuItem, notPossible, tab, type App, type Target } from './journeyApp';
 import { domAuditExpression, type DomAuditResult } from './domAudit';
@@ -1732,6 +1732,82 @@ export const JOURNEYS: Journey[] = [
       );
       if ((await watchValue(app, 'Start')) === 'TRUE')
         app.note('After the release the input keeps the forced value in simulation (Start still reads TRUE)');
+    },
+  },
+  {
+    // A click that follows a force must find the row it aimed at, and the count of forces must show beside the longest state.
+    name: '8d The first force moves no row, and its count shows whole beside a long fault, in Spanish at 1024 by 768',
+    example: 'motor_start_stop',
+    proves: [],
+    partly: ['IDE-019', 'IDE-029'],
+    run: async (app, { project }) => {
+      const block = 'Separador de la línea de empaque número dos del depósito norte.st';
+      writeFileSync(
+        join(project, 'src', block),
+        'FUNCTION_BLOCK Separator\nVAR_INPUT Trip : BOOL; END_VAR\nVAR Zero : INT; Y : INT; END_VAR\n' +
+          'IF Trip THEN\n  Y := 1 / Zero;\nEND_IF;\nEND_FUNCTION_BLOCK\n',
+      );
+      const motor = join(project, 'src', 'Motor.st');
+      writeFileSync(
+        motor,
+        disk(motor)
+          .replace('VAR_OUTPUT', 'VAR\n    Pack : Separator;\nEND_VAR\nVAR_OUTPUT')
+          .replace('END_PROGRAM', 'Pack(Trip := Overload);\nEND_PROGRAM'),
+      );
+      await app.cdp.command('Emulation.setDeviceMetricsOverride', { width: 1024, height: 768, deviceScaleFactor: 1, mobile: false });
+      await app.eval(
+        `(() => { const key = 'zplc-ide-settings'; const stored = JSON.parse(localStorage.getItem(key) || '{}'); const target = ` +
+          `stored.settings ?? stored; target.language = 'es'; localStorage.setItem(key, JSON.stringify(stored)); })()`,
+      );
+      await app.reload();
+      journeyLocale = 'es';
+      try {
+        const open = button(ui('welcome.open.title'), 'contains');
+        await app.until('the Welcome screen in Spanish', async () => (await app.visible(open)) || undefined);
+        app.answer(project);
+        await app.click(open, 'the Open project button');
+        await app.until('the project workbench to appear', async () => (await app.visible(toolbar)) || undefined);
+        await connectAndRun(app);
+        await watch(app, 'Start');
+        await watch(app, 'Overload');
+        const tops = () =>
+          app.eval<number[]>(
+            `['Start', 'Overload'].map((name) => ${watchRow('NAME').replace('"NAME"', 'name')}.getBoundingClientRect().top)`,
+          );
+        const count = () =>
+          app.eval<{ whole: boolean; text: string }>(
+            `(() => { const chip = document.querySelector('[data-active-forces]'); if (!chip) return { whole: false, text: '' }; ` +
+              `const at = chip.getBoundingClientRect(); ` +
+              `const seen = (x) => chip.contains(document.elementFromPoint(x, at.top + at.height / 2)); ` +
+              `const fits = at.left >= 0 && at.right <= innerWidth && chip.scrollWidth <= chip.clientWidth + 1; ` +
+              `return { whole: fits && seen(at.left + 4) && seen(at.right - 2), text: chip.textContent }; })()`,
+          );
+        const forceBox = (name: string) => css(`input[aria-label="${translate('es', 'workbench.watch.forcePath', { path: name })}"]`);
+        const one = translatePlural('es', 'statusText.force.active', 1);
+        const before = await tops();
+        await app.click(forceBox('Start'), 'the Force checkbox of Start');
+        await app.until('the count of forces', async () => (await count()).text === one || undefined);
+        assert(JSON.stringify(await tops()) === JSON.stringify(before), `The rows moved with the force: ${before} to ${await tops()}`);
+        assert((await count()).whole, 'The count of forces is cut while the program runs.');
+        await app.click(forceBox('Start'), 'the Force checkbox of Start, to release it');
+        await app.until('no force', async () => (await count()).text === '' || undefined);
+        assert(JSON.stringify(await tops()) === JSON.stringify(before), `The rows moved with the release: ${before} to ${await tops()}`);
+
+        // the fault, in the file with the long name, empties the forces; one given after it stands beside the longest state
+        await app.click(forceBox('Overload'), 'the Force checkbox of Overload');
+        await app.click(`${watchRow('Overload')}?.children[1]`, 'the value of Overload', 2);
+        await app.type('1');
+        await app.press('Enter');
+        const rail = () => app.eval<string>(`document.querySelector('[data-status-line]')?.textContent ?? ''`);
+        await app.until('the rail to name the file that faulted', async () => (await rail()).includes(block) || undefined, 60_000);
+        await app.until('no force after the fault', async () => (await count()).text === '' || undefined);
+        await app.click(forceBox('Start'), 'the Force checkbox of Start, on the faulted program');
+        await app.until('the count of forces beside the fault', async () => (await count()).text === one || undefined);
+        assert((await count()).whole, `The count of forces is cut beside: ${await rail()}`);
+        await savePicture(app, 'ZPLC_JOURNEY_FORCE_SHOT');
+      } finally {
+        journeyLocale = 'en';
+      }
     },
   },
   {

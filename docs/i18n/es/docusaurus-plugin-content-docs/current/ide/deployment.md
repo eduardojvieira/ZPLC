@@ -31,9 +31,9 @@ La línea de estado bajo la barra de comandos siempre dice a qué está conectad
 | Placa conectada · placa · enlace | Chip, ámbar               | ZPLC está conectado a una placa real. El nombre es el que la placa informó, y el enlace es el enlace con tramas o el enlace de shell de texto, que es el anterior. |
 | Falla de la placa · placa        | Triángulo de aviso, rojo  | La placa conectada informa una falla.                                                                                                                              |
 
-En una simulación el indicador nunca dice **Sin conexión**, porque la sesión es implícita; solo una placa se conecta y se desconecta, con **Conectar** y **Desconectar** en la barra de comandos. La línea de estado es una sola línea: el indicador, el estado del programa, el intervalo de ciclo y, si los hay, los forzados y los sobrepasos. **Detalles** abre el runtime, los ciclos, las tareas, el firmware y el protocolo.
+En una simulación el indicador nunca dice **Sin conexión**, porque la sesión es implícita; solo una placa se conecta y se desconecta, con **Conectar** y **Desconectar** en la barra de comandos. La línea de estado es una sola línea: el indicador, el estado del programa, el intervalo de ciclo y, si los hay, los sobrepasos. **Detalles** abre el runtime, los ciclos, las tareas, el firmware y el protocolo.
 
-Un aviso ámbar permanece bajo el indicador mientras haya forzados activos. Una alerta roja lo reemplaza cuando no se puede confirmar un forzado: reconecte y verifique antes de operar.
+La cantidad de forzados activos, con una marca ámbar, está al principio de la línea de estado, donde un estado largo no puede desplazarla. Una alerta roja bajo la línea la reemplaza cuando no se puede confirmar un forzado: reconecte y verifique antes de operar.
 
 ## El diálogo de carga
 

@@ -9,7 +9,7 @@ import { presentConnection, type ConnectionIndicatorView } from './connectionPre
 import { runCommand } from '../commands/bus';
 import type { CommandId } from '../commands/registry';
 import { Badge, Button } from '../ui';
-import { Workflow } from 'lucide-react';
+import { AlertTriangle, Workflow } from 'lucide-react';
 import { useIoModeStatus, type IoModeStatus } from '../store/ioModeStatus';
 import { StatusDetails, type StatusDetailRow } from './StatusDetails';
 import { programStateOf, programStateText, type ProgramState, type ProgramStateInput } from './programState';
@@ -188,7 +188,7 @@ function actionOf(
 
 /**
  * What the status bar shows, from values already worked out: the container above reads the store, this one only draws. One line:
- * the connection indicator, the program state (with its one action), the scan interval, the count of active forces, and the
+ * the connection indicator, the program state (with its one action), the scan interval, and the
  * overruns only when there are some (FLW-011). The rest is behind the details control.
  */
 export function OperationalStatusView({
@@ -214,62 +214,70 @@ export function OperationalStatusView({
       aria-label={t('status.label')}
       className="min-h-[34px] border-b border-[var(--color-surface-700)] bg-[var(--color-surface-900)] px-3 py-1.5"
     >
-      <div className="overflow-x-auto [scrollbar-width:thin]">
-        <div className="flex flex-nowrap items-center gap-x-3 whitespace-nowrap" data-status-line>
-          <span data-status-item>{ioMode ? <IoModeIndicator ioMode={ioMode} /> : <ConnectionIndicator indicator={indicator} />}</span>
-          <span className="h-3.5 w-px bg-[var(--color-surface-700)]" aria-hidden="true" />
-          <span className="flex items-center gap-2" data-status-item>
-            <span
-              role="status"
-              aria-live="polite"
-              aria-atomic="true"
-              className="flex items-center gap-1.5 text-xs font-medium text-[var(--color-surface-100)]"
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ring-1 ring-[var(--color-surface-100)] ${TONE_DOT[presentation.status.tone]}`}
-                aria-hidden="true"
-              />
-              <span>{presentation.status.text}</span>
-            </span>
-            {action && (
-              <Button variant="secondary" size="sm" onClick={action.run} data-command={action.command}>
-                {action.label}
-              </Button>
-            )}
-          </span>
-          {presentation.taskIntervalMs !== undefined && (
-            <Detail label={t('studio.status.interval')} value={`${presentation.taskIntervalMs.toLocaleString()} ms`} numeric />
-          )}
-          {debug !== undefined && <Detail label={t('status.debug')} value={debug} />}
-          {presentation.forceCount !== undefined && (
-            <Detail label={t('studio.status.forces')} value={presentation.forceCount.toLocaleString()} numeric />
-          )}
-          {presentation.overruns !== undefined && presentation.overruns > 0 && (
-            <Detail label={t('studio.status.overruns')} value={presentation.overruns.toLocaleString()} numeric />
-          )}
-          <span className="ml-auto">
-            <StatusDetails rows={rows} />
-          </span>
-        </div>
-        {presentation.limits && (
-          <div role="note" className="mt-1 border-l-2 border-[var(--color-accent-orange)] px-2 text-xs text-[var(--color-surface-100)]">
-            {presentation.limits}
-          </div>
-        )}
-        {presentation.force && (
-          <div
+      <div className="flex items-center gap-x-3">
+        {/* Before the line and outside what scrolls: a long state cannot push it out, and no line comes or goes with a force, which would
+            move everything below, the rows of the Watch table too. */}
+        {presentation.force?.kind === 'active' && (
+          <span
+            data-active-forces
             className={
-              `mt-1 border-l-2 px-2 text-xs ` +
-              `text-[var(--color-surface-100)] ${
-                presentation.force.kind === 'unconfirmed' ? 'border-[var(--signal-fault-border)]' : 'border-[var(--signal-forced-border)]'
-              }`
+              'flex shrink-0 items-center gap-1.5 whitespace-nowrap border-l-2 border-[var(--signal-forced-border)] pl-2 text-xs ' +
+              'font-semibold text-[var(--color-surface-100)]'
             }
-            {...(presentation.force.kind === 'unconfirmed' ? { role: 'alert' } : {})}
           >
+            <AlertTriangle size={14} className="text-[var(--color-accent-yellow)]" aria-hidden="true" />
             {presentation.force.text}
-          </div>
+          </span>
         )}
+        <div className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:thin]">
+          <div className="flex flex-nowrap items-center gap-x-3 whitespace-nowrap" data-status-line>
+            <span data-status-item>{ioMode ? <IoModeIndicator ioMode={ioMode} /> : <ConnectionIndicator indicator={indicator} />}</span>
+            <span className="h-3.5 w-px bg-[var(--color-surface-700)]" aria-hidden="true" />
+            <span className="flex items-center gap-2" data-status-item>
+              <span
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+                className="flex items-center gap-1.5 text-xs font-medium text-[var(--color-surface-100)]"
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ring-1 ring-[var(--color-surface-100)] ${TONE_DOT[presentation.status.tone]}`}
+                  aria-hidden="true"
+                />
+                <span>{presentation.status.text}</span>
+              </span>
+              {action && (
+                <Button variant="secondary" size="sm" onClick={action.run} data-command={action.command}>
+                  {action.label}
+                </Button>
+              )}
+            </span>
+            {presentation.taskIntervalMs !== undefined && (
+              <Detail label={t('studio.status.interval')} value={`${presentation.taskIntervalMs.toLocaleString()} ms`} numeric />
+            )}
+            {debug !== undefined && <Detail label={t('status.debug')} value={debug} />}
+            {presentation.forceCount !== undefined && presentation.force?.kind !== 'active' && (
+              <Detail label={t('studio.status.forces')} value={presentation.forceCount.toLocaleString()} numeric />
+            )}
+            {presentation.overruns !== undefined && presentation.overruns > 0 && (
+              <Detail label={t('studio.status.overruns')} value={presentation.overruns.toLocaleString()} numeric />
+            )}
+            <span className="ml-auto">
+              <StatusDetails rows={rows} />
+            </span>
+          </div>
+        </div>
       </div>
+      {presentation.limits && (
+        <div role="note" className="mt-1 border-l-2 border-[var(--color-accent-orange)] px-2 text-xs text-[var(--color-surface-100)]">
+          {presentation.limits}
+        </div>
+      )}
+      {presentation.force?.kind === 'unconfirmed' && (
+        <div role="alert" className="mt-1 border-l-2 border-[var(--signal-fault-border)] px-2 text-xs text-[var(--color-surface-100)]">
+          {presentation.force.text}
+        </div>
+      )}
     </section>
   );
 }

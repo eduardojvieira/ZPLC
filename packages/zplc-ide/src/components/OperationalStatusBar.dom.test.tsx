@@ -85,6 +85,31 @@ describe('Operational status bar and force banner (IDE-029, UX-018) in a DOM', (
     expect(dom.screen.getByText('2 active forces')).toBeTruthy();
   });
 
+  // so nothing below the rail moves with a force, and no long state cuts the count
+  it('keeps the active forces beside the line that scrolls and adds no line for them', () => {
+    dom.render(
+      <OperationalStatusView
+        indicator={{ state: 'simulation', label: 'Simulation', tone: 'info', icon: 'monitor' } as never}
+        presentation={
+          {
+            mode: 'Simulation',
+            runtime: 'Native',
+            status: { text: 'Fault', tone: 'danger' },
+            forceCount: 2,
+            force: { kind: 'active', text: '2 active forces' },
+          } as never
+        }
+      />,
+    );
+    const chip = document.querySelector('[data-active-forces]') as HTMLElement;
+    const scroller = document.querySelector('[data-status-line]')!.parentElement!;
+    expect(chip.textContent).toBe('2 active forces');
+    expect(chip.querySelector('svg')).not.toBeNull();
+    expect(chip.parentElement).toBe(scroller.parentElement);
+    expect(chip.className).toContain('shrink-0');
+    expect(document.querySelectorAll('section > *')).toHaveLength(1);
+  });
+
   it('shows the debug state and the limits note when given', () => {
     dom.render(
       <OperationalStatusView
@@ -131,7 +156,9 @@ describe('FLW-011 the status rail in one line', () => {
     expect(items[0]).toContain('Simulation');
     expect(items[1]).toContain('Running');
     expect(items[2]).toContain('10 ms');
-    expect(items[3]).toContain('2');
+    // the forces are not one of them: they stand before the line, where nothing pushes them out
+    expect(items).toHaveLength(3);
+    expect(dom.screen.getByText('2 active forces').hasAttribute('data-active-forces')).toBe(true);
   });
 
   it('FLW-011 overruns appear only when they are not zero', () => {
