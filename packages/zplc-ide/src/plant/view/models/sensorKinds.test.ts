@@ -111,6 +111,11 @@ describe('PL-22 the true principle', () => {
       slot((await drawn(apart, 'Colour1', { spot: 0.2, spotColour }, 'stuckOn')).pieces, 'spot');
     expect([(await spot('red')).role, (await spot('blue')).role, (await spot()).role]).toEqual(['spotRed', 'spotBlue', 'spotWhite']);
     expect(reach(await spot('red'), 0)).toBeCloseTo(0.2, 2);
+    // The light that it sends is white, whatever it reads.
+    for (const fault of [undefined, 'stuckOn'] as const) {
+      const { pieces } = await drawn(apart, 'Colour1', { spot: null }, fault);
+      expect(new Set(pieces.filter((p) => /^(beam|dash)/.test(p.slot)).map((p) => p.role))).toEqual(new Set(['spotWhite']));
+    }
     expect(shown((await drawn(apart, 'Colour1', { spot: null })).pieces, 'spot')).toEqual([]);
   });
 

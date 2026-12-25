@@ -447,19 +447,19 @@ function sensorModel(view: PartView, context: ModelContext): Piece[] {
   // item it meets, in a spot: that light, thrown back, is what the sensor sees (PL-22).
   const spot = context.spot ?? null;
   const reach = Math.max(0.002, spot ?? length);
-  pieces.push(piece('beam', rod(SENSOR.beamRadius, reach, 'x'), [reach / 2, 0, 0], 'beam', detecting));
+  // A colour sensor sends white light, and what comes back has the colour of the item.
+  const [sent, seen] = kind === 'colour' ? (['spotWhite', SPOT_OF[context.spotColour ?? 'none']] as const) : (['beam', 'spot'] as const);
+  pieces.push(piece('beam', rod(SENSOR.beamRadius, reach, 'x'), [reach / 2, 0, 0], sent, detecting));
   const dashes = Math.max(1, Math.floor(length / SENSOR.dash));
   const dash = rod(SENSOR.dashRadius, SENSOR.dash / 6, 'x');
   for (let k = 0; k < dashes; k++) {
     const x = (k + 0.5) * SENSOR.dash;
-    pieces.push(piece(`dash-${k}`, dash, [x, 0, 0], 'beam', !detecting && x < reach));
+    pieces.push(piece(`dash-${k}`, dash, [x, 0, 0], sent, !detecting && x < reach));
     // The way back from the reflector, into the eye under the light.
     if (kind === 'retro-reflective')
       pieces.push(piece(`dash-back-${k}`, dash, [x + SENSOR.dash / 3, -0.0115, 0], 'beam', !detecting && x < reach));
   }
-  // A colour sensor sends white light, and what comes back has the colour of the item.
-  const light = kind === 'colour' ? SPOT_OF[context.spotColour ?? 'none'] : 'spot';
-  pieces.push(piece('spot', rod(SENSOR.spot, 0.0012, 'x'), [reach - 0.0008, 0, 0], light, spot !== null));
+  pieces.push(piece('spot', rod(SENSOR.spot, 0.0012, 'x'), [reach - 0.0008, 0, 0], seen, spot !== null));
   return pieces;
 }
 const SPOT_OF = { red: 'spotRed', blue: 'spotBlue', none: 'spotWhite' } as const;
