@@ -8,6 +8,7 @@ import tankLevelControl from '../../../../plant-scenes/tank-level-control/scene.
 import timedTank from '../../../../plant-scenes/timed-tank/scene.json';
 import { cameraPosition } from '../camera';
 import { paletteFor } from '../displayModes';
+import { SHADE_SHEET_M } from '../floor';
 import { snapshotBounds } from '../geometry';
 import { roleLook } from '../look';
 import { openingView } from '../opening';
@@ -150,11 +151,16 @@ describe('process models (VIS-014)', () => {
 type Signals = PartView['signals'];
 type Variant = 'digital' | 'numeric';
 const VARIANTS: readonly Variant[] = ['digital', 'numeric'];
-const plantTank = (fraction = 0.5, signals: Signals = {}, spilling = false): PartView => ({
-  ...tank(fraction, spilling),
-  name: 'Tank1',
-  signals,
-});
+/** What the watch over the level (tankWatch.ts) adds to an on/off tank whose valves do what the program tells them. */
+const watched = (signals: Signals): PartView['state'] => {
+  const [fill, drain] = [signals['Tank1.fill'], signals['Tank1.drain']];
+  if (typeof fill !== 'boolean' || typeof drain !== 'boolean') return {};
+  return { inletOpen: Number(fill), inletRuns: fill, outletOpen: Number(drain), outletRuns: drain, leaking: false };
+};
+const plantTank = (fraction = 0.5, signals: Signals = {}, spilling = false): PartView => {
+  const view = tank(fraction, spilling);
+  return { ...view, name: 'Tank1', signals, state: { ...view.state, ...watched(signals) } };
+};
 const inPlant = (view: PartView, variant: Variant, parts: readonly PartView[] = [view], config: ScenePart['config'] = {}): Piece[] =>
   partModel(view, { ...contextOf(view, parts), scenePart: scenePart({ variant, ...config }) })!;
 /** What the tank publishes, and what the program tells it, with its valves open by `fill` and `drain` (0 to 1). */
@@ -574,6 +580,52 @@ describe('PL-22 PL-23 the tank tells its state', () => {
       expect(running(0, 1, 0)).toEqual([false, false]); // an open drain gives nothing from an empty tank
     }
   });
+
+  it('PL-23 the command is on the lamp and nowhere else: a stuck valve has its lamp lit, its bar across the pipe and no water', () => {
+    const view = plantTank(0.5, flowing('digital', 1, 1));
+    const stuck = { ...view.state, inletOpen: 0, inletRuns: false, outletOpen: 0, outletRuns: false };
+    const pieces = inPlant({ ...view, state: stuck }, 'digital');
+    for (const valve of ['inlet', 'outlet']) {
+      expect(slot(pieces, `${valve}-lamp`).role).toBe('lamp');
+      expect(barAngle(pieces, valve)).toBeCloseTo(90, 4);
+      expect(slot(pieces, `${valve}-stream`).visible).toBe(false);
+    }
+  });
+
+  it('VIS-003 a tank that spills is seen to spill, and one that leaks to leak, from the opening view of its scene', async () => {
+    for (const [id, variant] of [
+      ['tank-level-control', 'numeric'],
+      ['timed-tank', 'digital'],
+    ] as const) {
+      const { parts, items } = (await sceneCore(id)).snapshot();
+      const snapshot = { parts, items };
+      const eye = openingView(snapshot, snapshotBounds(snapshot)!, 16 / 9, SCENES[id]!.cameras[0]);
+      const camera = { position: cameraPosition(eye), target: eye.target };
+      const cell = { w: 320, h: 180 };
+      const picture = (state: PartView['state']) => {
+        const base = plantTank(1, flowing(variant, 1, 0, 1));
+        const views = parts.map((v) => (v.part === 'tank' ? { ...v, signals: base.signals, state: { ...base.state, ...state } } : v));
+        const config = SCENES[id]!.parts.find((p) => p.part === 'tank')!;
+        return rasterize(
+          worldBoxes(views, (v) => ({ ...contextOf(v, views), ...(v.part === 'tank' ? { scenePart: config } : {}) })),
+          camera,
+          undefined,
+          cell,
+        );
+      };
+      const still = picture({ spilling: false, leaking: false });
+      const changed = (state: PartView['state']) => picture(state).reduce((n, p, i) => n + Number(p !== still[i]), 0) / still.length;
+      expect([id, changed({ spilling: true }) > 0.01]).toEqual([id, true]);
+      expect([id, changed({ leaking: true }) > 0.001]).toEqual([id, true]);
+    }
+    // Water on the floor lies over the sheet that shades it: under it, the pool was drawn and not seen.
+    const wet = inPlant({ ...plantTank(1, {}, true), state: { ...plantTank(1, {}, true).state, leaking: true } }, 'digital');
+    const floor = -plantTank().pose.p[1];
+    for (const pool of ['overflow-pool', 'leak-pool']) {
+      expect(slot(wet, pool).visible).toBe(true);
+      expect(bottom(slot(wet, pool)) - floor).toBeGreaterThan(SHADE_SHEET_M);
+    }
+  }, 60_000);
 
   it('PL-22 a level switch is a float: it hangs until the liquid lifts it, and the lamp on its head is its signal', () => {
     const at = (fraction: number) => inPlant(plantTank(fraction, flowing('digital', 0, 0, fraction)), 'digital');

@@ -404,53 +404,87 @@ describe('the part under the pointer and the focused part (VIS-003)', () => {
       boxOf: () => [0.1, 0.4, 0.4, 0.6],
     };
     const engine = { loadRenderer: async () => fake } as unknown as PlantEngine;
-    const feed: SnapshotFeed = { latest: () => undefined, subscribe: (listener) => ((send = listener), () => undefined), count: () => 0 };
+    let latest: PlantSnapshot | undefined;
+    let show = async (): Promise<void> => undefined;
+    const feed: SnapshotFeed = { latest: () => latest, subscribe: (listener) => ((send = listener), () => undefined), count: () => 0 };
     const written: Record<string, boolean> = {};
     const signals = {
       map: { signals: { 'Belt1.run': { direction: 'command', type: 'BOOL', point: 'Main.BeltRun' } } },
       ioMap: { inputs: [], outputs: [{ path: 'Main.BeltRun', type: 'BOOL', address: MEMORY_MAP.opi.baseAddress, size: 1, bitOffset: 3 }] },
       commands: () => written,
     } as unknown as SignalSource;
-    const mount = async (focusedPart?: string) => {
-      dom.render(
-        <PlantCanvas
-          engine={engine}
-          scene={shipped}
-          feed={feed}
-          visible
-          quality={undefined}
-          display={{ mode: 'light', reducedMotion: false }}
-          label="canvas"
-          {...(focusedPart ? { focusedPart } : {})}
-          signals={signals}
-          onRenderer={() => undefined}
-          onFailure={() => undefined}
-        />,
-      );
+    const canvasOf = (focusedPart?: string, visible = true) => (
+      <PlantCanvas
+        engine={engine}
+        scene={shipped}
+        feed={feed}
+        visible={visible}
+        quality={undefined}
+        display={{ mode: 'light', reducedMotion: false }}
+        label="canvas"
+        {...(focusedPart ? { focusedPart } : {})}
+        signals={signals}
+        onRenderer={() => undefined}
+        onFailure={() => undefined}
+      />
+    );
+    const mount = async (focusedPart?: string, visible = true) => {
+      const { rerender } = dom.render(canvasOf(focusedPart, visible));
+      show = async () => {
+        rerender(canvasOf(focusedPart, true));
+        await dom.settle();
+      };
       await dom.settle();
       const canvas = document.querySelector<HTMLCanvasElement>('[data-plant-canvas]')!;
       canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100 }) as DOMRect;
       return canvas;
     };
     const label = () => document.querySelector<HTMLElement>('[data-plant-part-label]');
-    return { highlights, picks, drawn, mount, label, written, send: (snapshot: PlantSnapshot) => send(snapshot) };
+    return {
+      ...{ highlights, picks, drawn, mount, label, written },
+      send: (snapshot: PlantSnapshot) => send(snapshot),
+      /** What the plant had published before the view opened. */
+      publish: (snapshot: PlantSnapshot) => void (latest = snapshot),
+      /** Back on the screen. */
+      show: () => show(),
+    };
   }
+  const beltPose = {
+    id: 'b1',
+    part: 'belt',
+    kind: 'box' as const,
+    size: [1, 0.1, 0.5] as const,
+    p: [0, 0.5, 0] as const,
+    q: [0, 0, 0, 1] as const,
+  };
+  const snapshot: PlantSnapshot = {
+    ...{ timeMs: 0, scans: 0, items: [], facts: {} },
+    parts: [{ id: 'b1', part: 'belt', name: 'Belt1', pose: beltPose, state: { speedMps: 0 }, signals: {} }],
+  };
+
+  it('PL-23 the first picture of a view that opens has what the program told each part before', async () => {
+    const r = hoverRig();
+    r.publish(snapshot);
+    r.written['Belt1.run'] = true;
+    await r.mount();
+    expect(r.drawn.length).toBeGreaterThan(0);
+    for (const { parts } of r.drawn) expect(parts[0]!.signals).toEqual({ 'Belt1.run': true });
+  });
+
+  it('PL-23 so has the picture of a view that comes back on the screen', async () => {
+    const hidden = hoverRig();
+    hidden.publish(snapshot);
+    await hidden.mount(undefined, false);
+    expect(hidden.drawn).toEqual([]);
+    hidden.written['Belt1.run'] = true;
+    await hidden.show();
+    expect(hidden.drawn.length).toBeGreaterThan(0);
+    for (const { parts } of hidden.drawn) expect(parts[0]!.signals).toEqual({ 'Belt1.run': true });
+  });
 
   it('PL-23 the view is given what the program told each part last, which the plant itself does not publish', async () => {
     const r = hoverRig();
     await r.mount();
-    const pose = {
-      id: 'b1',
-      part: 'belt',
-      kind: 'box' as const,
-      size: [1, 0.1, 0.5] as const,
-      p: [0, 0.5, 0] as const,
-      q: [0, 0, 0, 1] as const,
-    };
-    const snapshot: PlantSnapshot = {
-      ...{ timeMs: 0, scans: 0, items: [], facts: {} },
-      parts: [{ id: 'b1', part: 'belt', name: 'Belt1', pose, state: { speedMps: 0 }, signals: {} }],
-    };
     r.send(snapshot);
     expect(r.drawn.at(-1)!.parts[0]!.signals).toEqual({ 'Belt1.run': false });
     r.written['Belt1.run'] = true;

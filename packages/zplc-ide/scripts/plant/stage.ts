@@ -14,6 +14,7 @@ import type { BodyPose, PlantCore, PlantSceneFile, PlantSnapshot } from '../../s
 import { createPlantCore } from '../../src/plant/core/plantCore';
 import { lastCommands } from '../../src/plant/ui/deviceCard';
 import { withCommands } from '../../src/plant/view/commands';
+import { watchTanks } from '../../src/plant/view/tankWatch';
 import { applyDisplayPrefs, type DisplayMode, type DisplayTarget } from '../../src/plant/view/displayModes';
 import type { QualityLevel } from '../../src/plant/view/quality';
 import { ADDONS, createRenderer, type PlantRenderer } from '../../src/plant/view/renderer';
@@ -105,9 +106,10 @@ export async function openStage(sceneOrId: string | PlantSceneFile, options: Sta
   applyDisplayPrefs(renderer as PlantRenderer & DisplayTarget, { mode: options.mode, reducedMotion: options.reducedMotion ?? false });
   renderer.resize(options.width, options.height);
   const commands = lastCommands(core);
+  const watch = watchTanks(scene);
   const publish = () => {
     const snapshot = core.snapshot();
-    renderer.setSnapshot(withCommands(snapshot, core.signals, commands())); // as the plant panel draws it
+    renderer.setSnapshot(watch(withCommands(snapshot, core.signals, commands()))); // as the plant panel draws it
     return snapshot;
   };
   publish();

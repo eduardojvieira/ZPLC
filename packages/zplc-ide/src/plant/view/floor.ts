@@ -93,6 +93,17 @@ export function groundBoxes(p: Piece): Array<{ at: Vec3; half: Vec3 }> {
   });
 }
 
+/** What a piece covers of the floor, box by box; `place` takes a point of its own frame to the world. Nothing higher than this counts. */
+export function printsOf(p: Piece, place: (at: Vec3) => Vec3): Footprint[] {
+  return groundBoxes(p).flatMap(({ at: c, half: e }) => {
+    const at = (x: number, y: number, z: number) => place([c[0] + x * e[0], c[1] + y * e[1], c[2] + z * e[2]]);
+    const bottom = Math.min(...[-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [-1, 1].map((z) => at(x, y, z)[1]))));
+    if (bottom > 1.2) return [];
+    const corners = [at(-1, 0, -1), at(1, 0, -1), at(1, 0, 1), at(-1, 0, 1)].map(([x, , z]) => [x, z] as const);
+    return [{ corners, bottom }];
+  });
+}
+
 /** What is up to `under` metres over the floor darkens it by `strength`, spread over `blur` metres: sharp at a foot, faint under a bed. */
 const BANDS = [
   { under: 0.03, strength: 0.62, blur: 0.035 },
@@ -100,6 +111,8 @@ const BANDS = [
   { under: 1.1, strength: 0.3, blur: 0.34 },
 ] as const;
 const CONTACT_MARGIN = 1;
+/** How high over the floor the sheet with that darkening lies: what lies on the floor and must be seen is over it. */
+export const SHADE_SHEET_M = 0.002;
 
 /**
  * The darkening of the floor under and round the machines, as the alpha of a black sheet that lies on it: light from the whole hall

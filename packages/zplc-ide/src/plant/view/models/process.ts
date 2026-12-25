@@ -12,6 +12,7 @@
  */
 import type { PartView, Vec3 } from '../../contracts';
 import { catalogue } from '../../core/catalogue';
+import { SHADE_SHEET_M } from '../floor';
 import {
   aboutZ,
   airHose,
@@ -342,9 +343,8 @@ interface ValveState {
 }
 
 /**
- * The state of the two valves. The core publishes no position, so a proportional valve stands where its flow says it does: one that
- * sticks is seen to stick. Where there is no flow to tell by (an on/off valve, an outlet with nothing over it) it is what the program
- * tells it, if the signals of the view have that.
+ * The state of the two valves. The core publishes no position, so a proportional valve stands where its flow says it does, and an on/off
+ * one where the level says (tankWatch.ts): one that sticks is seen to stick. What the program tells it is on its lamp and nowhere else.
  */
 function valvesOf(view: PartView, context: ModelContext, v: Vessel): Record<Line, ValveState> {
   const signal = (key: string) => view.signals[`${view.name}.${key}`];
@@ -352,15 +352,20 @@ function valvesOf(view: PartView, context: ModelContext, v: Vessel): Record<Line
     const value = signal(key);
     return typeof value === 'boolean' ? Number(value) : typeof value === 'number' ? clamp01(value / 100) : null;
   };
-  const by = (flow: string, most: number, command: string): ValveState => {
+  const by = (flow: string, most: number, command: string, seen: unknown): ValveState => {
     const value = signal(flow);
     const tells = v.numeric && typeof value === 'number' && most > 0;
-    return { open: tells ? clamp01(value / most) : told(command), told: told(command) };
+    return { open: tells ? clamp01(value / most) : typeof seen === 'number' ? seen : null, told: told(command) };
   };
   const level = typeof view.state.level === 'number' ? view.state.level : 0;
   return {
-    inlet: by('flowIn', setting<number>(context, 'inletMaxLps', 20), 'fill'),
-    outlet: by('flowOut', level > NO_HEAD_M ? setting<number>(context, 'outletCoef', 12) * Math.sqrt(level) : 0, 'drain'),
+    inlet: by('flowIn', setting<number>(context, 'inletMaxLps', 20), 'fill', view.state.inletOpen),
+    outlet: by(
+      'flowOut',
+      level > NO_HEAD_M ? setting<number>(context, 'outletCoef', 12) * Math.sqrt(level) : 0,
+      'drain',
+      view.state.outletOpen,
+    ),
   };
 }
 
@@ -418,19 +423,19 @@ function valve(id: Line, v: Vessel, state: ValveState): Piece[] {
 }
 
 /** The liquid that runs: from the inlet down into the tank, and from the outlet into the drain. Each keeps its shape. */
-function streams(view: PartView, v: Vessel, valves: Record<Line, ValveState>, hasDrain: boolean): Piece[] {
+function streams(view: PartView, v: Vessel, hasDrain: boolean): Piece[] {
   const { r, rim, bottom, body, end, floor, fraction } = v;
-  const runs = (flow: string, { open }: ValveState): boolean => {
+  const runs = (flow: string, seen: unknown): boolean => {
     const value = view.signals[`${view.name}.${flow}`];
-    return v.numeric && typeof value === 'number' ? value > 0.05 : (open ?? 0) > 0;
+    return v.numeric && typeof value === 'number' ? value > 0.05 : seen === true;
   };
   // Down to the bottom at any level: in the liquid it is not seen. On the left, where the scale of the gauge does not hide it.
   const spout: Vec3 = [-0.47 * r, (rim + bottom) / 2, 0.42 * r];
-  const pieces = [piece('inlet-stream', rod(0.008, body, 'y'), spout, 'liquid', runs('flowIn', valves.inlet))];
+  const pieces = [piece('inlet-stream', rod(0.008, body, 'y'), spout, 'liquid', runs('flowIn', view.state.inletRuns))];
   if (hasDrain) {
     const { height } = DRAIN;
     const gap = mouthOf(v);
-    const draining = fraction > 0 && runs('flowOut', valves.outlet);
+    const draining = fraction > 0 && runs('flowOut', view.state.outletRuns);
     pieces.push(
       piece('outlet-stream', rod(0.013, gap - height, 'y'), [end, floor + (gap + height) / 2, 0], 'liquid', draining),
       piece('outlet-pool', rod(0.06, 0.004, 'y'), [end, floor + height + 0.003, 0], 'liquid', draining), // over the grate
@@ -757,7 +762,22 @@ function spill({ r, bottom, rim, body, floor }: Vessel, spilling: boolean): Piec
       const at: Vec3 = [(r + 0.004) * Math.cos(a), (rim + bottom) / 2, (r + 0.004) * Math.sin(a)];
       return piece(`overflow-run-${k}`, rod(0.006, body, 'y'), at, 'liquid', spilling);
     }),
-    piece('overflow-pool', rod(r + 0.055, 0.002, 'y'), [0, floor + 0.001, 0], 'liquid', spilling),
+    // To the front and wide enough to be seen past the feet, and over the sheet that shades the floor: under it, it was not seen.
+    puddle('overflow-pool', r + 0.15, [0, floor, 0.1], spilling),
+  ];
+}
+
+/** Water that lies on the floor, over what is painted on it. */
+const puddle = (slotName: string, radius: number, [x, floor, z]: Vec3, visible: boolean): Piece =>
+  piece(slotName, rod(radius, 0.003, 'y'), [x, floor + SHADE_SHEET_M + 0.0025, z], 'liquid', visible);
+
+/** What a tank with a leak loses: a thread of water from the joint of its bottom, and a small pool under it. */
+function leak({ r, bottom, floor }: Vessel, leaking: boolean): Piece[] {
+  const [x, z] = [0.35 * r, 0.8 * r]; // in front, between the feet
+  const drop = bottom - floor;
+  return [
+    piece('leak-run', rod(0.0045, drop, 'y'), [x, floor + drop / 2, z], 'liquid', leaking),
+    puddle('leak-pool', 0.09, [x, floor, z + 0.03], leaking),
   ];
 }
 
@@ -771,7 +791,8 @@ function plantFittings(view: PartView, context: ModelContext, v: Vessel): Piece[
     ...outletLine(v, room.drain),
     ...valve('inlet', v, valves.inlet),
     ...valve('outlet', v, valves.outlet),
-    ...streams(view, v, valves, room.drain),
+    ...streams(view, v, room.drain),
+    ...leak(v, view.state.leaking === true),
     ...gauge(view, v),
     ...(v.numeric ? [...transmitter(view, v), ...meter('inlet', view, v), ...meter('outlet', view, v)] : levelSwitches(view, context, v)),
     // ponytail: with no room for the header there is no post to take the upper cables to, and they are left out.

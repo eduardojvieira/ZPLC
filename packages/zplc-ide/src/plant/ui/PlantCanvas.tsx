@@ -14,6 +14,7 @@ import type { SceneEditor } from '../editor/model';
 import { prefersReducedMotion } from '../../theme/motion';
 import { cameraKeyAction } from '../view/camera';
 import { withCommands } from '../view/commands';
+import { watchTanks } from '../view/tankWatch';
 import { applyDisplayPrefs, type DisplayPrefs, type DisplayTarget } from '../view/displayModes';
 import { qualitySettings, sceneIdentity, type QualityLevel } from '../view/quality';
 import type { PlantRenderer, Viewpoint } from '../view/renderer';
@@ -108,12 +109,13 @@ export function PlantCanvas(props: PlantCanvasProps) {
     callbacks.current = props;
     visible.current = props.visible;
   });
-  // What is drawn also shows what the program told each part (PL-23), which the plant does not publish.
-  const signalDefs = useMemo(() => scene.parts.flatMap((part) => shippedCatalogue.get(part.part)?.signals(part) ?? []), [scene]);
-  const asTold = useCallback(
-    (snapshot: PlantSnapshot) => withCommands(snapshot, signalDefs, callbacks.current.signals?.commands() ?? {}),
-    [signalDefs],
-  );
+  // What is drawn also shows what the program told each part, and what the level says of the valves of a tank (PL-23): the plant
+  // publishes neither.
+  const asTold = useMemo(() => {
+    const signalDefs = scene.parts.flatMap((part) => shippedCatalogue.get(part.part)?.signals(part) ?? []);
+    const watch = watchTanks(scene);
+    return (snapshot: PlantSnapshot) => watch(withCommands(snapshot, signalDefs, callbacks.current.signals?.commands() ?? {}));
+  }, [scene]);
 
   useEffect(() => {
     const element = canvas.current;
@@ -178,7 +180,8 @@ export function PlantCanvas(props: PlantCanvasProps) {
         automatic.attach(result);
         cleanups.push(
           feed.subscribe((snapshot) => {
-            if (visible.current) result.setSnapshot(asTold(snapshot));
+            const told = asTold(snapshot); // also out of sight: it follows the level from one snapshot to the next
+            if (visible.current) result.setSnapshot(told);
           }),
         );
         let lostTimer: ReturnType<typeof setTimeout> | undefined;

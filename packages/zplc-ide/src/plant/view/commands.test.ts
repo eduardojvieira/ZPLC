@@ -28,7 +28,7 @@ describe('PL-23 what the program told a part is drawn on it', () => {
     }
   });
 
-  it('shows on each valve of an on/off tank whether it is open: the core publishes only what the valves do to the level', async () => {
+  it('lights the lamp of a valve of an on/off tank and moves nothing: where the valve stands is not for the program to say', async () => {
     const scene = load('timed-tank');
     const core = await createPlantCore(scene);
     try {
@@ -40,10 +40,9 @@ describe('PL-23 what the program told a part is drawn on it', () => {
       };
       const [shut, open] = [pieces({}), pieces({ 'Tank1.fill': true })];
       for (const valve of ['inlet', 'outlet'])
-        expect([valve, shut.has(`${valve}-bar`), shut.get(`${valve}-lamp`)?.role]).toEqual([valve, true, 'lampOff']);
-      expect(open.get('inlet-lamp')?.role).toBe('lamp');
-      expect(open.get('inlet-bar')?.q).not.toEqual(shut.get('inlet-bar')?.q);
-      expect(open.get('outlet-bar')?.q).toEqual(shut.get('outlet-bar')?.q);
+        expect([valve, shut.has(`${valve}-bar`), shut.get(`${valve}-lamp`)?.role]).toEqual([valve, false, 'lampOff']);
+      expect([open.get('inlet-lamp')?.role, open.get('outlet-lamp')?.role]).toEqual(['lamp', 'lampOff']);
+      expect([open.has('inlet-bar'), open.get('inlet-stream')?.visible]).toEqual([false, false]);
     } finally {
       core.dispose();
     }

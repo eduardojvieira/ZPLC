@@ -5,7 +5,7 @@
  */
 import type * as THREE_NS from 'three';
 import type { Bounds } from './camera';
-import { contactShade, FLOOR_TILE_M, floorFinish, walkwayLine, type Footprint, type Pixels } from './floor';
+import { contactShade, FLOOR_TILE_M, floorFinish, SHADE_SHEET_M, walkwayLine, type Footprint, type Pixels } from './floor';
 import { faceShade, HALL, hallCeiling, hallSide, hallSize, reflectedRoom, SIDES, type HallBox, type Side } from './hall';
 import { hallLook } from './look';
 import type { Palette } from './displayModes';
@@ -90,7 +90,7 @@ export function createSurroundings(
   shadeMaterial.name = 'contact';
   const shadeSheet = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), shadeMaterial);
   shadeSheet.rotation.x = -Math.PI / 2;
-  shadeSheet.position.y = 0.002;
+  shadeSheet.position.y = SHADE_SHEET_M;
   shadeSheet.renderOrder = -1;
   shadeSheet.visible = false;
   world.add(shadeSheet);
@@ -223,7 +223,7 @@ export function createSurroundings(
       shadeMaterial.map = texture(pixels, false);
       shadeMaterial.map.flipY = false;
       shadeMaterial.needsUpdate = true;
-      shadeSheet.position.set(pixels.centre[0], 0.002, pixels.centre[1]);
+      shadeSheet.position.set(pixels.centre[0], SHADE_SHEET_M, pixels.centre[1]);
       // The sheet lies on its back: the first row of the pixels is the far side (-z), and its texture starts at the near one.
       shadeSheet.scale.set(pixels.size[0], -pixels.size[1], 1);
       shadeSheet.visible = hall.visible && Boolean(look?.textures);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { Vec3 } from '../contracts';
 import type { Bounds } from './camera';
-import { contactShade, floorFinish, groundBoxes, walkwayLine, type Footprint, type Pixels } from './floor';
+import { contactShade, floorFinish, groundBoxes, printsOf, walkwayLine, type Footprint, type Pixels } from './floor';
 import { piece } from './models/shared';
 
 const scene: Bounds = { min: [-1.2, 0, -0.8], max: [1.2, 1, 0.5] };
@@ -108,6 +108,26 @@ describe('PL-02 the darkening where a machine meets the floor', () => {
       half,
     } of low)
       expect(x - half[0]).toBeGreaterThan(0.48);
+    // Every stretch that is low darkens the floor, and none of what hangs high does.
+    const run: Vec3[] = [
+      [-0.5, 2, 0.3],
+      [-0.5, 0.01, 0.3],
+      [0, 0.01, 0.3],
+      [0, 0.01, 0],
+      [0.5, 0.01, 0],
+    ];
+    const cable = piece('supply', { kind: 'tube', points: run, radius: 0.006 }, [0, 0, 0], 'cable');
+    const prints = printsOf(cable, (at) => at);
+    expect(prints.length).toBe(4);
+    for (const [x, z] of [
+      [-0.5, 0.3],
+      [-0.25, 0.3],
+      [0, 0.15],
+      [0.25, 0],
+      [0.5, 0],
+    ] as const)
+      expect([x, z, alphaAt(prints, x, z) > 10]).toEqual([x, z, true]);
+    expect(alphaAt(prints, -0.25, 0)).toBe(0);
     // Any other piece is its own box.
     expect(groundBoxes(piece('foot', { kind: 'box', size: [0.2, 0.02, 0.1], bevel: 0 }, [0, 0, 0], 'steel'))).toEqual([
       { at: [0, 0, 0], half: [0.1, 0.01, 0.05] },
