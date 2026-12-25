@@ -609,6 +609,13 @@ int zplc_force_set_bytes(uint16_t addr, const uint8_t *bytes, uint16_t size) {
     return -2;
   }
 
+  /* Whether the range is free is known before any entry changes: an entry that grows is a range like a new one. */
+  for (uint8_t i = 0; i < ZPLC_FORCE_MAX_ENTRIES; i++) {
+    if (force_entries[i].addr != addr && force_entry_overlaps(&force_entries[i], addr, size)) {
+      return -3;
+    }
+  }
+
   for (uint8_t i = 0; i < ZPLC_FORCE_MAX_ENTRIES; i++) {
     zplc_force_entry_t *entry = &force_entries[i];
     if (entry->active && entry->addr == addr) {
@@ -623,10 +630,6 @@ int zplc_force_set_bytes(uint16_t addr, const uint8_t *bytes, uint16_t size) {
     }
     if (!entry->active && free_index < 0) {
       free_index = (int)i;
-      continue;
-    }
-    if (force_entry_overlaps(entry, addr, size)) {
-      return -3;
     }
   }
 
@@ -1407,17 +1410,31 @@ static int form_stores_pair(const uint8_t *form) {
  * address from the stack, and has pushed nothing yet. */
 static int load_starts_bit_write(const zplc_vm_t *vm, uint32_t addr, uint32_t size, int indirect) {
   const uint32_t from = (uint32_t)vm->pc + (indirect ? 1U : 3U);
-  uint8_t form[FORM_BYTES];
-  uint32_t left;
+  uint8_t tail[FORM_BYTES];
+  const uint8_t *form;
   uint32_t at = 0U;
   uint8_t store;
 
   if (from >= vm->code_size) {
     return 0;
   }
-  left = vm->code_size - from;
-  memset(form, 0, sizeof(form));
-  memcpy(form, vm->code + from, left < FORM_BYTES ? left : FORM_BYTES);
+  switch (vm->code[from]) { /* most loads are no bit write, and one byte says so */
+  case OP_PUSH8:
+  case OP_PUSH16:
+  case OP_PUSH32:
+  case OP_EXT8:
+  case OP_EXT16:
+  case OP_SWAP:
+    break;
+  default:
+    return 0;
+  }
+  form = vm->code + from;
+  if (vm->code_size - from < FORM_BYTES) { /* never past the end of the code */
+    memset(tail, 0, sizeof(tail));
+    memcpy(tail, form, vm->code_size - from);
+    form = tail;
+  }
 
   if (size == 8U) {
     return form_is_pair(form) && form[PAIR_BYTES] == OP_STORE64 && (uint32_t)READ_U16(form, PAIR_BYTES + 1U) == addr;
