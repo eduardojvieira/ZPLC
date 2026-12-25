@@ -48,7 +48,7 @@ describe('native trace', () => {
     });
     expect(project(snapshot({ focusedVm: null }))).toMatchObject({ pc: null, error: null });
     expect(projected).not.toBeNull();
-    source.opi[0] = 0;
+    source.opi![0] = 0;
     source.ipi![0] = 1;
     expect(projected?.opi[0]).toBe(1);
     expect(projected?.ipi[0]).toBe(0);

@@ -33,6 +33,13 @@ export const moduleTextEn = {
   'types.lang.LD': 'Relay ladder logic representation',
   'types.lang.IL': 'Low-level assembly-like language',
   'types.lang.ST': 'High-level Pascal-like language',
+  'link.status.silent':
+    'The device did not answer in {seconds} s. Make sure that this is the port of the board, that the board has the ZPLC firmware, and that no other program uses the port.',
+  'link.status.notZplc':
+    'The device answered, but not as the ZPLC firmware. Make sure that this is the port of the board, and that the board has the ZPLC firmware.',
+  'link.status.invalid':
+    'The device answered as ZPLC, but its status has a field that is missing or wrong: "{field}". The firmware and ZPLC may be of different versions: update the older one.',
+  'link.status.lost': 'The device was disconnected before it answered. Check the cable and connect again.',
   'link.applyingConfig': 'Applying runtime configuration to device',
   'link.holds': 'The device holds {bytes} bytes, CRC-32 {crc}',
   'link.signature': 'Sending the signature of the program',
@@ -352,6 +359,10 @@ export const moduleTextEn = {
   'library.rootNotAllowed': 'The project root cannot be a library: choose a folder inside it.',
   'deploy.preflightFailed': 'Hardware deploy preflight failed. No program was sent.',
   'deploy.refused': 'Hardware deploy refused: {detail}. Rebuild the program or reflash the board. No program was sent.',
+  'deploy.startedMeanwhile': 'The PLC started while the dialog said that it was stopped. Nothing was sent. Deploy again to stop it.',
+  'deploy.stopFailed': 'The PLC did not confirm that it stopped, so no program was sent. Check whether it is running.',
+  'deploy.kept': 'The device did not take the program ({detail}). The PLC is stopped and holds the same program as before this deploy.',
+  'deploy.notTaken': 'The device did not take the program ({detail}). It has no program to run.',
   'deploy.unconfirmed': 'Deploy was not confirmed. Device program state is unknown; reconnect and inspect before proceeding.',
   'deploy.log.earlierBuild': 'Device received an earlier build. Deploy the current build before "Run".',
   'deploy.log.deployed': 'Program deployed and stopped.',
@@ -398,6 +409,13 @@ export const moduleTextEs: Record<keyof typeof moduleTextEn, string> = {
   'types.lang.LD': 'Representación de lógica de contactos de relés',
   'types.lang.IL': 'Lenguaje de bajo nivel similar a ensamblador',
   'types.lang.ST': 'Lenguaje de alto nivel similar a Pascal',
+  'link.status.silent':
+    'El dispositivo no respondió en {seconds} s. Compruebe que este sea el puerto de la placa, que la placa tenga el firmware de ZPLC y que ningún otro programa use el puerto.',
+  'link.status.notZplc':
+    'El dispositivo respondió, pero no como el firmware de ZPLC. Compruebe que este sea el puerto de la placa y que la placa tenga el firmware de ZPLC.',
+  'link.status.invalid':
+    'El dispositivo respondió como ZPLC, pero en su estado falta un campo o no es válido: "{field}". El firmware y ZPLC pueden ser de versiones distintas: actualice el más antiguo.',
+  'link.status.lost': 'El dispositivo se desconectó antes de responder. Revise el cable y conéctese de nuevo.',
   'link.applyingConfig': 'Aplicando la configuración del runtime al dispositivo',
   'link.holds': 'El dispositivo tiene {bytes} bytes, CRC-32 {crc}',
   'link.signature': 'Enviando la firma del programa',
@@ -723,6 +741,11 @@ export const moduleTextEs: Record<keyof typeof moduleTextEn, string> = {
   'library.rootNotAllowed': 'La raíz del proyecto no puede ser una biblioteca: elija una carpeta dentro de ella.',
   'deploy.preflightFailed': 'Falló la verificación previa de la carga al hardware. No se envió ningún programa.',
   'deploy.refused': 'Se rechazó la carga al hardware: {detail}. Recompile el programa o reprograme la placa. No se envió ningún programa.',
+  'deploy.startedMeanwhile':
+    'El PLC arrancó mientras el cuadro de diálogo decía que estaba detenido. No se envió nada. Cargue de nuevo para detenerlo.',
+  'deploy.stopFailed': 'El PLC no confirmó que se detuvo, así que no se envió ningún programa. Compruebe si está en marcha.',
+  'deploy.kept': 'El dispositivo no aceptó el programa ({detail}). El PLC está detenido y tiene el mismo programa que antes de esta carga.',
+  'deploy.notTaken': 'El dispositivo no aceptó el programa ({detail}). No tiene ningún programa para ejecutar.',
   'deploy.unconfirmed':
     'No se confirmó la carga. Se desconoce el estado del programa del dispositivo; vuelva a conectar e inspeccione antes de continuar.',
   'deploy.log.earlierBuild': 'El dispositivo recibió una compilación anterior. Cargue la compilación actual antes de ejecutar.',

@@ -101,6 +101,8 @@ const CANDIDATE_MANIFEST_MAX_LENGTH = 128 * 1024;
  * when this number drifts from it.
  */
 export const NATIVE_PROGRAM_MAX_BYTES = 0xb000;
+/** The largest value one force holds, a whole STRING[255]: ZPLC_FORCE_MAX_BYTES in zplc_core.h, `forceBytesMax` of the device link. */
+export const NATIVE_FORCE_MAX_BYTES = 260;
 /**
  * What a request line may hold besides the hex of a program: ZPLC_NATIVE_REQUEST_ENVELOPE_MAX in
  * firmware/apps/posix_host/src/native_runtime_session.h (checked by security.test.ts as well).
@@ -260,7 +262,7 @@ function isAllowedNativeSimulationParams(method: string, params: Record<string, 
     case 'force.set':
       return (
         hasExactKeys(params, ['address', 'bytes_hex']) &&
-        isHexBytes(params.bytes_hex, 16) &&
+        isHexBytes(params.bytes_hex, NATIVE_FORCE_MAX_BYTES) &&
         isAddressRange(params.address, params.bytes_hex.length / 2)
       );
     case 'force.clear':

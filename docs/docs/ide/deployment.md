@@ -76,4 +76,11 @@ ZPLC offers the firmware build on Linux and macOS, and not on Windows. No firmwa
 
 ## When a connection or a deploy fails
 
+A failed connection says what was wrong with the answer of the device:
+
+- **The device did not answer.** The port is not the one of the board, the board has no ZPLC firmware, or another program uses the port.
+- **The device answered, but not as the ZPLC firmware.** Another device or another firmware is on that port.
+- **Its status has a field that is missing or wrong.** The message names the field. The firmware and ZPLC may be of different versions: update the older one.
+- **The device was disconnected before it answered.** Check the cable.
+
 Do not retry blindly. Inspect the selected board profile and the runtime ABI again, then follow [Recovery boundaries](../operations/recovery.md). A program deploy is not firmware recovery and does not replace the runner procedure of the board.

@@ -175,6 +175,13 @@ describe('every adapter applies the same check before it touches the device (COM
     }
   }
 
+  it('an output past the last one is refused, although the work memory begins there', async () => {
+    const adapter = serialAdapter();
+    await expect(adapter.getOPI(0xfff)).resolves.toBeNumber();
+    await expect(adapter.getOPI(0x1000)).rejects.toBeInstanceOf(MemoryAccessError);
+    await expect(adapter.getOPI(-1)).rejects.toBeInstanceOf(MemoryAccessError);
+  });
+
   it('the serial adapter uses the sizes the device reported', async () => {
     const adapter = serialAdapter();
     (adapter as unknown as { systemInfoCache: unknown }).systemInfoCache = {
