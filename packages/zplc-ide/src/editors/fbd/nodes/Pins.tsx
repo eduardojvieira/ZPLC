@@ -37,7 +37,7 @@ export function Pins({
         {named && (
           <span
             className={
-              `absolute ${input ? 'left-2 text-left' : 'right-2 text-right'} max-w-[40px] -translate-y-1/2 truncate font-mono ` +
+              `zplc-cut absolute ${input ? 'left-2 text-left' : 'right-2 text-right'} max-w-[40px] -translate-y-1/2 truncate font-mono ` +
               'text-[length:var(--font-size-caption)] leading-none text-[var(--text-secondary)]'
             }
             style={place}

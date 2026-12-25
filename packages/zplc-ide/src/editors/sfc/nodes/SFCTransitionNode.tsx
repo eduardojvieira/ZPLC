@@ -97,25 +97,42 @@ const SFCTransitionNode = memo(({ data, selected }: NodeProps) => {
         </Tooltip>
 
         {/* Condition text with debug value */}
-        <div data-sfc-guard className="absolute left-full top-1/2 ml-3 min-w-[60px] max-w-[180px] -translate-y-1/2 cursor-pointer">
-          <div
-            className={`flex items-center gap-1 px-1 py-0.5 font-mono text-xs transition-colors
-              ${debugActive ? SIGNAL_TEXT_CLASS[tone] : 'text-[var(--text-primary)] hover:text-[var(--color-accent-blue)]'}`}
-          >
-            {priority !== undefined && (
-              <Tooltip content={t('declare.priority.shown', { priority })}>
-                <span
-                  data-sfc-priority
-                  aria-label={t('declare.priority.shown', { priority })}
-                  role="note"
-                  className="shrink-0 rounded border border-[var(--border-color)] px-1 text-[var(--text-secondary)]"
-                >
-                  {priority}
-                </span>
-              </Tooltip>
-            )}
-            <span className="max-h-[30px] overflow-hidden break-words">{condition || t('editors.sfc.true')}</span>
+        <div className="absolute left-full top-1/2 ml-3 -translate-y-1/2">
+          <div data-sfc-guard className="w-max min-w-[60px] max-w-[180px] cursor-pointer">
+            <div
+              className={`flex items-center gap-1 px-1 py-0.5 font-mono text-xs transition-colors
+                ${debugActive ? SIGNAL_TEXT_CLASS[tone] : 'text-[var(--text-primary)] hover:text-[var(--color-accent-blue)]'}`}
+            >
+              {priority !== undefined && (
+                <Tooltip content={t('declare.priority.shown', { priority })}>
+                  <span
+                    data-sfc-priority
+                    aria-label={t('declare.priority.shown', { priority })}
+                    role="note"
+                    className="shrink-0 rounded border border-[var(--border-color)] px-1 text-[var(--text-secondary)]"
+                  >
+                    {priority}
+                  </span>
+                </Tooltip>
+              )}
+              {/* four lines hold some 90 characters; a longer one ends with "…" and is whole on hover and on focus */}
+              <span className="zplc-cut zplc-cut-note line-clamp-4 min-w-0 [overflow-wrap:anywhere]">
+                {condition || t('editors.sfc.true')}
+              </span>
+            </div>
           </div>
+          {/* Comment (if present and not debugging): below the condition, however many lines it takes */}
+          {comment && !debugActive && (
+            <div
+              data-sfc-transition-comment
+              className={
+                'zplc-cut zplc-cut-note absolute left-7 top-full w-[150px] px-1 text-left text-[length:var(--font-size-caption)] italic ' +
+                'text-[var(--text-tertiary)] line-clamp-2'
+              }
+            >
+              {comment}
+            </div>
+          )}
         </div>
       </div>
 
@@ -137,19 +154,6 @@ const SFCTransitionNode = memo(({ data, selected }: NodeProps) => {
           'transition-colors'
         }
       />
-
-      {/* Comment (if present and not debugging) */}
-      {comment && !debugActive && (
-        <div
-          data-sfc-transition-comment
-          className={
-            'absolute left-[132px] top-[54px] w-[150px] px-1 text-left text-[length:var(--font-size-caption)] italic ' +
-            'text-[var(--text-tertiary)] line-clamp-2'
-          }
-        >
-          {comment}
-        </div>
-      )}
     </div>
   );
 });

@@ -173,7 +173,7 @@ const FunctionBlockNode = memo(({ id, data, selected }: NodeProps) => {
                       style={{ top: '50%' }}
                     />
                     <Tooltip content={port.name}>
-                      <span className="max-w-[72px] truncate leading-tight text-xs text-[var(--text-secondary)] font-mono pl-3">
+                      <span className="zplc-cut max-w-[72px] truncate leading-tight text-xs text-[var(--text-secondary)] font-mono pl-3">
                         {port.name}
                       </span>
                     </Tooltip>
@@ -215,7 +215,12 @@ const FunctionBlockNode = memo(({ id, data, selected }: NodeProps) => {
                       </SignalValue>
                     )}
                     <Tooltip content={port.name}>
-                      <span className="max-w-[72px] truncate leading-tight text-xs text-[var(--text-secondary)] font-mono pr-3">
+                      <span
+                        className={
+                          'zplc-cut max-w-[72px] truncate text-right leading-tight text-xs font-mono pr-3 ' +
+                          'text-[var(--text-secondary)]'
+                        }
+                      >
                         {port.name}
                       </span>
                     </Tooltip>
@@ -241,7 +246,7 @@ const FunctionBlockNode = memo(({ id, data, selected }: NodeProps) => {
               }
             >
               <Tooltip content={instanceName}>
-                <span className="max-w-[110px] truncate text-xs text-[var(--text-tertiary)] font-mono">{instanceName}</span>
+                <span className="zplc-cut max-w-[110px] truncate text-xs text-[var(--text-tertiary)] font-mono">{instanceName}</span>
               </Tooltip>
               {debugActive && <SignalValue tone={hasActiveOutput ? 'true' : 'false'} className="text-xs" />}
             </div>

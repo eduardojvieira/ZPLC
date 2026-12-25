@@ -99,7 +99,7 @@ const NodeComment = memo(({ nodeId, comment, onChange, readOnly = false }: NodeC
         onDoubleClick={handleDoubleClick}
       >
         <div
-          className={`text-[length:var(--font-size-caption)] italic text-center truncate max-w-[120px] ${
+          className={`text-[length:var(--font-size-caption)] italic text-center zplc-cut zplc-cut-note line-clamp-1 max-w-[120px] ${
             comment ? 'text-[var(--text-tertiary)]' : 'text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]'
           }`}
         >
