@@ -215,7 +215,7 @@ export interface IDEState {
   getExampleProjects: () => ProjectInfo[];
   closeProject: (options?: CloseProjectOptions) => boolean;
   updateProjectConfig: (updates: Partial<ZPLCProjectConfig>) => void;
-  saveProjectConfig: () => Promise<void>;
+  saveProjectConfig: (options?: { quiet?: boolean }) => Promise<void>;
   linkWorkspaceScenarios: (workspaceId: string, expectedProjectSession: number) => boolean;
   recordCanonicalWorkspaceBuildEvidence: (evidence: CanonicalWorkspaceBuildEvidence) => boolean;
 

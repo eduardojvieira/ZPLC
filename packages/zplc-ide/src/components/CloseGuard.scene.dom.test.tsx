@@ -1,4 +1,5 @@
 /** FLW-005: an edited and unsaved plant scene is unsaved work for the project close, the window close and the lesson Check. */
+import { absentFile } from '../test/absentFile';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it } from 'bun:test';
@@ -48,6 +49,7 @@ const { createSceneEditor } = await import('../plant/editor/model');
 const { catalogue } = await import('../plant/core/catalogue');
 
 const writable = (label: string, name: string) => ({
+  getFile: absentFile,
   createWritable: async () => ({ write: async () => void written.push(`${label}:${name}`), close: async () => undefined }),
 });
 const handle = (label: string) =>

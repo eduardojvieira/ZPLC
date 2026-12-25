@@ -11,18 +11,20 @@
  */
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { DebugController } from '../../hooks/debugControllerTypes';
-import { useT } from '../../i18n';
+import { t as tNow, useT } from '../../i18n';
 import { SCENE_INDEX } from '../../generated/sceneIndex';
-import { saveProjectScene, saveScene } from '../persistence/sceneFiles';
+import { createScene, saveProjectScene, sceneFilePaths, sceneText, usePlantMapWrites, type KnownScene } from '../persistence/sceneFiles';
 import { offerSceneFit } from '../../commands/bind/plant';
 import { offerPlantEditing } from '../../commands/bind/plantEdit';
+import { notifySaveFailure, reportSaveFailure } from '../../store/saveFailure';
 import { useAppSettings } from '../../store/useAppSettings';
 import { useIDEStore } from '../../store/useIDEStore';
 import { announce } from '../../utils/announce';
 import { Button, Select, ToggleGroup } from '../../ui';
 import { SaveSceneButton, SceneChooser } from './SceneChooser';
 import { catalogue } from '../core/catalogue';
-import { markSceneSaved, usePlantEdit } from '../editSession';
+import { markSceneSaved, saveEditedScenes, usePlantEdit } from '../editSession';
+import { readMapText } from '../mapText';
 import { usePlantChoice } from './usePlantChoice';
 import { LABEL_FONT_PX, schematicFor } from '../schematic/schematic';
 import { describePlant, sceneTitle } from '../text/describe';
@@ -141,11 +143,11 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
   const theme = useIDEStore((state) => state.theme);
   const quality = useAppSettings((state) => state.settings.plantQuality);
   const handle = useIDEStore((state) => state.directoryHandle);
-  const saved = useProjectScenes();
+  const savedNames = useProjectScenes();
   // Until a person chooses, the panel shows the project's own scene, else its first saved one, else the first shipped scene.
   const [choice, setRef] = useState<SceneRef | undefined>();
   const panelId = useId();
-  const first = saved.names[0];
+  const first = savedNames[0];
   const ref: SceneRef =
     choice ??
     (hasProjectScene ? { kind: 'project' } : first ? { kind: 'file', name: first } : { kind: 'shipped', id: SCENE_INDEX[0]?.id ?? '' });
@@ -156,7 +158,8 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
   // The part whose control in the operate panel has the keyboard focus: the 3D view marks it and names its signals (VIS-003).
   const [focusedPart, setFocusedPart] = useState<string | undefined>();
   // Once editing ends, the edited scene the plant core is rebuilt from.
-  const [edited, setEdited] = useState<{ key: string; texts: SceneOverride } | undefined>();
+  const [edited, setEdited] = useState<{ key: string; texts: SceneOverride; writes: number } | undefined>();
+  const mapWrites = usePlantMapWrites((state) => state.revision);
   const refKey = refValue(ref);
   // The scene being edited (SCN-008) is the session's, when it was opened on this scene; `version` re-renders its views.
   const session = usePlantEdit();
@@ -166,7 +169,8 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
       : undefined;
   // A scene edited, closed with Done and not saved is shown as it was edited, also when the document is closed and opened again.
   const pending = usePlantEdit((state) => state.unsaved[refKey]);
-  if (pending && edited?.key !== refKey) setEdited({ key: refKey, texts: { scene: JSON.stringify(pending.file), map: pending.map } });
+  if (pending && edited?.key !== refKey)
+    setEdited({ key: refKey, texts: { scene: sceneText(pending.file), map: pending.map }, writes: mapWrites });
   const binding = usePlantSession(controller, ref, deps, edited?.key === refKey ? edited.texts : undefined);
   const { load, snapshot, state } = binding;
   const ready = load.phase === 'ready' ? load : undefined;
@@ -223,16 +227,44 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
     [panelId, refKey],
   );
   const shownScene = ready?.scene;
-  const shownMap = ready?.map;
+  const mapFile = ready?.mapFile ?? '';
+  const reading = useMemo(() => readMapText(ready?.mapText), [ready?.mapText]);
+  const shownMap = reading.map ?? undefined;
+  // What the disk held of this scene when it was read (RB-14): edits that were closed and not saved remember it themselves. A scene that
+  // ships with ZPLC has no file of its own yet, and one without a map of its own shows the project's.
+  const own = ref.kind === 'project' || ref.kind === 'file';
+  const ownMap = own && mapFile === sceneFilePaths(ref.kind === 'file' ? ref.name : null).map ? ready?.mapText || null : null;
+  const known: KnownScene = pending?.known ?? { scene: own ? ready?.sceneText : null, map: ownMap };
   useEffect(() => {
     if (!shownScene) return;
-    usePlantChoice.getState().show({ panel: panelId, key: refKey, scene: shownScene, map: shownMap });
+    const mapOnDisk = known.map;
+    const unreadable = reading.problem === null ? undefined : { file: mapFile, problem: reading.problem };
+    usePlantChoice.getState().show({ panel: panelId, key: refKey, scene: shownScene, map: shownMap, mapOnDisk, unreadable });
     return () => {
       if (usePlantChoice.getState().shown?.panel === panelId) usePlantChoice.getState().show(undefined);
     };
-  }, [panelId, refKey, shownScene, shownMap]);
+  }, [panelId, refKey, shownScene, shownMap, reading, mapFile, known.map]);
 
   const stopped = state === 'stopped';
+  // Once it is saved, an edited scene of the project is shown from its files again when its map was written since: the texts of the edit
+  // are older then, and an edit that began from them would lose the bindings.
+  if (own && edited?.key === refKey && edited.writes !== mapWrites && !pending && !editing && stopped) setEdited(undefined);
+  // The edits of a shipped scene (or of the empty floor) became a scene of the project: the panel that shows them goes on with that one,
+  // so the next edit writes to it, and the shipped scene is as it was again. A running plant is not changed under the run: after Stop.
+  const [moved, setMoved] = useState<typeof session.movedTo>(null);
+  const [goesOn, setGoesOn] = useState<typeof session.movedTo>(null); // the last one it went on with, which is announced once
+  useEffect(() => usePlantEdit.subscribe((next, previous) => void (next.movedTo !== previous.movedTo && setMoved(next.movedTo))), []);
+  if (moved && (moved.ref !== refKey || (stopped && !editing))) {
+    setMoved(null);
+    if (edited?.key === moved.ref) setEdited(undefined);
+    if (moved.ref === refKey) {
+      setRef({ kind: 'file', name: moved.name });
+      setGoesOn(moved);
+    }
+  }
+  useEffect(() => {
+    if (goesOn) announce(tNow('plant.panel.goesOn', { name: goesOn.name }));
+  }, [goesOn]);
   const { setRunning } = session;
   useEffect(() => setRunning(!stopped, refKey), [setRunning, stopped, refKey]);
   // The session belongs to the panel of its scene: it closes with that panel or its scene, never with another one.
@@ -251,13 +283,14 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
     if (!ready || session.editor) return;
     if (!stopped) return announce(t('plantEditor.running')); // SCN-008: the command says why it did nothing
     setRunning(!stopped, refKey);
-    session.begin({ scene: ready.scene, map: ready.map ?? null }, refKey);
+    setRef(ref); // the first save makes a scene of the project: the document stays on the one being edited
+    session.begin({ scene: ready.scene, map: reading.map, unreadableMap: reading.problem === null ? null : ready.mapText, known }, refKey);
   };
   const finishEditing = () => {
     if (usePlantEdit.getState().sceneRef !== refKey) return;
     if (!stopped) return announce(t('plantEditor.running')); // SCN-008: ending the edit rebuilds the plant, which cannot run
     const texts = session.end();
-    if (texts) setEdited({ key: refKey, texts });
+    if (texts) setEdited({ key: refKey, texts, writes: mapWrites });
   };
   // The commands `plant.edit` and `plant.endEdit` (the Edit menu and the palette) do what the button and Done do, on the plant on screen.
   const latest = useRef({ start: startEditing, finish: finishEditing });
@@ -278,15 +311,25 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
           : undefined;
   const saveProject = async () => {
     if (!handle || !ready) return;
-    await saveProjectScene(handle, ready.scene, ready.map ? JSON.stringify(ready.map) : undefined);
+    if (pending) {
+      // The unsaved version is saved as Save does it: its bindings can be newer than the ones the plant was built with.
+      const { failed } = await saveEditedScenes(refKey);
+      if (failed[0] !== undefined) return notifySaveFailure('scene.json', failed[0], () => void saveProject());
+      announce(t('plant.panel.saved', { name: 'scene.json' }));
+      return;
+    }
+    try {
+      await saveProjectScene(handle, ready.scene, ready.map ? JSON.stringify(ready.map) : undefined, known);
+    } catch (error) {
+      return reportSaveFailure('scene.json', error, () => void saveProject());
+    }
     markSceneSaved(refKey);
     announce(t('plant.panel.saved', { name: 'scene.json' }));
   };
   const saveToProject = async (name: string) => {
     if (!handle || !ready) return;
-    await saveScene(handle, name, ready.scene, ready.map ? JSON.stringify(ready.map) : undefined);
+    await createScene(handle, name, ready.scene, ready.map ? JSON.stringify(ready.map) : undefined);
     markSceneSaved(refKey);
-    saved.refresh();
     setRef({ kind: 'file', name });
     announce(t('plant.panel.saved', { name }));
   };
@@ -367,6 +410,11 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
           )}
         </div>
       )}
+      {reading.problem !== null && (
+        <p role="alert" data-plant-map-unreadable className="p-2 text-sm">
+          {t('plantMap.unreadable', { file: mapFile, problem: reading.problem })}
+        </p>
+      )}
       {binding.slowdownMessage && (
         <p data-plant-slowdown className="p-2 text-sm">
           {binding.slowdownMessage}
@@ -441,7 +489,7 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
         <SceneChooser
           value={refKey}
           rootScene={hasProjectScene}
-          saved={saved.names}
+          saved={savedNames}
           onChoose={(next) => {
             endOwn();
             setRef(next);
@@ -453,7 +501,7 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
           </Button>
         )}
         {handle && ready && ref.kind !== 'file' && ref.kind !== 'project' && !editing && (
-          <SaveSceneButton initialName={saveName(ready.scene.name)} existing={saved.names} onSave={saveToProject} />
+          <SaveSceneButton initialName={saveName(ready.scene.name)} existing={savedNames} onSave={saveToProject} />
         )}
       </div>
     </div>

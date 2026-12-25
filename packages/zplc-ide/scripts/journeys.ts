@@ -92,6 +92,8 @@ export interface Journey {
   environment?: Record<string, string>;
   /** Started with WebGL 2 in software: a journey that watches the 3D view. */
   gl?: 'software';
+  /** Started with the network log of Chromium, in `network.json` of its folder: a journey about what the application asks for. */
+  netLog?: true;
   run(app: App, context: JourneyContext): Promise<void>;
 }
 

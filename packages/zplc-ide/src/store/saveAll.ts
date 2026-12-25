@@ -4,7 +4,9 @@
  * when it is still modified (the plan's Unconfirmed item, confirmed in `fileActions.ts`).
  */
 import { create } from 'zustand';
+import type { KnownText } from './diskCheck';
 import { currentFileId } from './projectTreeActions';
+import { logSaveFailure } from './saveFailure';
 import { useConfigEditors } from './useConfigEditors';
 import { registerUnsavedSource, useIDEStore } from './useIDEStore';
 
@@ -19,8 +21,9 @@ export function registerSaveAllParticipant(participant: SaveAllParticipant): () 
   return () => participants.delete(participant);
 }
 
-export async function saveAllDocuments(): Promise<SaveAllResult> {
-  const own = await saveStoreDocuments();
+/** `settings: false` leaves the project configuration as it is, unsaved (autosave, `unsavedDocuments.ts`). */
+export async function saveAllDocuments({ settings = true } = {}): Promise<SaveAllResult> {
+  const own = await saveStoreDocuments(settings);
   let saved = own.saved;
   const failed = [...own.failed];
   for (const participant of participants) {
@@ -35,10 +38,10 @@ export async function saveAllDocuments(): Promise<SaveAllResult> {
   return { saved, failed };
 }
 
-async function saveStoreDocuments(): Promise<SaveAllResult> {
+async function saveStoreDocuments(settings: boolean): Promise<SaveAllResult> {
   const before = useIDEStore.getState();
   const modifiedIds = [...before.loadedFiles].filter(([, file]) => file.isModified).map(([id]) => id);
-  const configModified = before.projectConfigDirty;
+  const configModified = settings && before.projectConfigDirty;
   if (modifiedIds.length === 0 && !configModified) return { saved: 0, failed: [] };
 
   await before.saveAllFiles({ quiet: true });
@@ -49,7 +52,7 @@ async function saveStoreDocuments(): Promise<SaveAllResult> {
     if (file?.isModified) failed.push(file.path);
   }
   if (configModified) {
-    await after.saveProjectConfig();
+    await after.saveProjectConfig({ quiet: true });
     if (useIDEStore.getState().projectConfigDirty) failed.push('zplc.json');
   }
   return { saved: modifiedIds.length + (configModified ? 1 : 0) - failed.length, failed };
@@ -61,6 +64,8 @@ export interface PlantMapSave {
   key: string;
   text: string;
   name: string;
+  /** What the disk held when the first of these bindings was made (`diskCheck.ts`). */
+  known?: KnownText;
   save: () => Promise<void>;
 }
 /**
@@ -94,7 +99,8 @@ registerSaveAllParticipant(async () => {
     try {
       await offer.save();
       result.saved += 1;
-    } catch {
+    } catch (error) {
+      logSaveFailure(offer.name, error);
       result.failed = [...result.failed, offer.name];
     }
   }
@@ -122,7 +128,8 @@ export async function saveActiveConfiguration(mapKey = 'project'): Promise<{ nam
     try {
       await offer.save();
       return { name: offer.name, saved: true };
-    } catch {
+    } catch (error) {
+      logSaveFailure(offer.name, error);
       return { name: offer.name, saved: false };
     }
   }

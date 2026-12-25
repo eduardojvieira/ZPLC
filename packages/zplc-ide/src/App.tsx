@@ -35,6 +35,8 @@ import { WorkbenchShell } from './shell/WorkbenchShell';
 import { startSessionPersistence } from './store/sessionPersistence';
 import { startRecoveryPersistence } from './store/recoveryPersistence';
 import { startAutosave } from './store/autosave';
+import { startEncodingNotice } from './store/encodingNotice';
+import { autosaveDocuments, tellKeptOnce, tellRecoveryNotKept, unsavedDocuments, watchUnsavedDocuments } from './store/unsavedDocuments';
 import { trackProjectSources } from './store/projectSources';
 import { startExternalChangeWatch } from './store/externalChangeWatch';
 import { initializeSettings, useAppSettings } from './store/useAppSettings';
@@ -110,11 +112,12 @@ function App() {
   // A change made outside ZPLC reloads an unmodified file and asks about a modified one (IDE-004).
   useEffect(() => startExternalChangeWatch(), []);
 
-  // Autosave (IDE-007): off unless the user chose an interval; it saves modified files after the typing stops.
+  // Autosave (IDE-007): off unless the user chose an interval; it saves what is modified after the typing stops.
   useEffect(() => {
     const autosave = startAutosave(useIDEStore, {
       seconds: () => useAppSettings.getState().settings.autosaveSeconds,
-      save: () => useIDEStore.getState().saveAllFiles({ quiet: true }),
+      save: autosaveDocuments,
+      documents: { modified: () => useIDEStore.getState().hasUnsavedChanges(), watch: watchUnsavedDocuments },
     });
     const unsubscribe = useAppSettings.subscribe((state, previous) => {
       if (state.settings.autosaveSeconds !== previous.settings.autosaveSeconds) autosave.settingsChanged();
@@ -137,7 +140,18 @@ function App() {
   );
 
   // Modified files are kept in the main process a moment after the last keystroke, so that a crash loses nothing (IDE-006).
-  useEffect(() => startRecoveryPersistence(useIDEStore), []);
+  useEffect(
+    () =>
+      startRecoveryPersistence(useIDEStore, {
+        documents: { list: unsavedDocuments, watch: watchUnsavedDocuments },
+        onNotKept: tellRecoveryNotKept,
+        onTwice: tellKeptOnce,
+      }),
+    [],
+  );
+
+  // A file that is not UTF-8 is said when it is opened: a save changes its encoding (RB-15).
+  useEffect(startEncodingNotice, []);
 
   // The workbench code is fetched when a project opens; a failure to fetch it is shown with a way to try again.
   useEffect(() => {

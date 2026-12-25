@@ -5,6 +5,7 @@
  * read, is not used: the defaults apply, field by field for a field that is wrong.
  */
 import { create } from 'zustand';
+import { shellDensity } from '../shell/shellDensity';
 import { resetLayoutSizes } from '../utils/layoutStorage';
 import { useEditorGroups } from './useEditorGroups';
 import { useIDEStore } from './useIDEStore';
@@ -100,6 +101,27 @@ interface MaximiseState {
   lessonHidPrimary: boolean;
 }
 
+/** The sidebars of a wide window, kept while the window is small: they come back when it widens, and they are what is saved. */
+interface WideLayout {
+  primaryVisible: boolean;
+  secondaryVisible: boolean;
+  lessonHidPrimary: boolean;
+}
+
+/** The small window (UX-023) has no room for the secondary sidebar: its view takes the place of the primary one. Nothing here is saved. */
+interface CompactState {
+  /** Null while the window is wide. */
+  wide: WideLayout | null;
+  /** The view of the secondary sidebar is shown in the primary one. */
+  secondaryInPrimary: boolean;
+  /** A lesson was open and its Guide was given a place (F-029). */
+  lessonShown: boolean;
+  /** In the small window the person took another view than the Guide of this lesson: a next visit to it does not bring the Guide back. */
+  guideAway: boolean;
+}
+
+type LayoutState = ShellState & MaximiseState & CompactState;
+
 interface ShellActions {
   /** Hides both sidebars and remembers what was shown; the results panel is the caller's to collapse. */
   maximise: (consoleCollapsed: boolean) => void;
@@ -112,6 +134,16 @@ interface ShellActions {
   setSecondaryVisible: (visible: boolean) => void;
   togglePrimary: () => void;
   toggleSecondary: () => void;
+  /** The person's choice in the small window: the view of the secondary sidebar in the primary one, or the view of the activity. */
+  setSecondaryInPrimary: (inPrimary: boolean) => void;
+  /** Shows the view of the secondary sidebar where it has room, and says in which sidebar that is. */
+  showSecondary: () => 'primary' | 'secondary';
+  /** The window became small: the secondary sidebar hides, and the Guide of an open lesson that was on screen moves to the primary one. */
+  enterCompact: () => void;
+  /** The window widened: the sidebars are those of the wide window again, with the Guide beside the editor unless the person closed it. */
+  leaveCompact: () => void;
+  /** A lesson opened: its Guide shows, in the sidebar that has room for it. */
+  showLesson: () => void;
   /** Hides the primary sidebar for a lesson (XR-10); any other change to it makes it the person's again. */
   hidePrimaryForLesson: () => void;
   /** Leaving the lesson: shows the primary sidebar if the lesson hid it and the person has not changed it since. */
@@ -124,20 +156,44 @@ interface ShellActions {
 // maximised editor does not bring that hide back.
 const primaryTo =
   (primaryVisible: boolean) =>
-  (state: ShellState & MaximiseState): Partial<ShellState & MaximiseState> =>
+  (state: LayoutState): Partial<LayoutState> =>
     state.primaryVisible === primaryVisible
       ? {}
       : {
           primaryVisible,
           lessonHidPrimary: false,
           ...(state.lessonHidPrimary && state.restoreTo && { restoreTo: { ...state.restoreTo, primaryVisible: true } }),
+          wide: state.wide && wideAfter(primaryVisible, state.wide, state.secondaryInPrimary),
         };
 
-export const useShellLayout = create<ShellState & MaximiseState & ShellActions>((set, get) => ({
+/** Asking for the secondary sidebar asks for its view, so the next visit to the small window shows it there. */
+const secondaryTo = (secondaryVisible: boolean): Partial<LayoutState> => ({
+  secondaryVisible,
+  ...(secondaryVisible && { guideAway: false }),
+});
+
+/** What a wide window will show after the person shows or hides the primary sidebar of the small one, which may hold the other's view. */
+const wideAfter = (primaryVisible: boolean, wide: WideLayout, secondaryInPrimary: boolean): WideLayout => {
+  if (!secondaryInPrimary) return { ...wide, primaryVisible, lessonHidPrimary: false };
+  return primaryVisible ? wide : { ...wide, secondaryVisible: false };
+};
+
+/** The sidebars as they are, or as they will be when the document is no longer maximised. */
+const sidebarsOf = (state: LayoutState): Pick<ShellState, 'primaryVisible' | 'secondaryVisible'> => state.restoreTo ?? state;
+const placeSidebars = (state: LayoutState, to: Partial<Pick<ShellState, 'primaryVisible' | 'secondaryVisible'>>): Partial<LayoutState> =>
+  state.restoreTo ? { restoreTo: { ...state.restoreTo, ...to } } : to;
+
+const isSmallWindow = (): boolean => typeof window !== 'undefined' && shellDensity(window.innerWidth) === 'compact';
+
+export const useShellLayout = create<LayoutState & ShellActions>((set, get) => ({
   ...read(),
   maximised: false,
   restoreTo: null,
   lessonHidPrimary: false,
+  wide: null,
+  secondaryInPrimary: false,
+  lessonShown: false,
+  guideAway: false,
   maximise: (consoleCollapsed) =>
     set((state) =>
       state.maximised
@@ -160,32 +216,114 @@ export const useShellLayout = create<ShellState & MaximiseState & ShellActions>(
     });
     return restoreTo;
   },
-  showActivity: (activityView) => set((state) => ({ activityView, ...primaryTo(true)(state) })),
+  showActivity: (activityView) =>
+    set((state) => ({
+      activityView,
+      secondaryInPrimary: false,
+      ...primaryTo(true)(state),
+      // the Learn activity has nothing to show beside the Guide of a wide window, so the lesson keeps the sidebar hidden there
+      wide:
+        state.wide && !(activityView === 'learn' && state.wide.lessonHidPrimary)
+          ? { ...state.wide, primaryVisible: true, lessonHidPrimary: false }
+          : state.wide,
+    })),
   setNavigatorMode: (navigatorMode) => set({ navigatorMode }),
   setPrimaryVisible: (primaryVisible) => set(primaryTo(primaryVisible)),
-  setSecondaryVisible: (secondaryVisible) => set({ secondaryVisible }),
+  setSecondaryVisible: (secondaryVisible) => set(secondaryTo(secondaryVisible)),
   togglePrimary: () => set((state) => primaryTo(!state.primaryVisible)(state)),
-  toggleSecondary: () => set((state) => ({ secondaryVisible: !state.secondaryVisible })),
-  hidePrimaryForLesson: () => set((state) => (state.primaryVisible ? { primaryVisible: false, lessonHidPrimary: true } : state)),
+  toggleSecondary: () => set((state) => secondaryTo(!state.secondaryVisible)),
+  setSecondaryInPrimary: (secondaryInPrimary) => set({ secondaryInPrimary }),
+  showSecondary: () => {
+    const { secondaryVisible } = get();
+    if (secondaryVisible || !isSmallWindow()) {
+      set(secondaryTo(true));
+      return 'secondary';
+    }
+    set({ secondaryInPrimary: true, primaryVisible: true, guideAway: false });
+    return 'primary';
+  },
+  enterCompact: () =>
+    set((state) => {
+      if (state.wide) return state;
+      const { primaryVisible, secondaryVisible } = sidebarsOf(state);
+      const guide = state.lessonShown && secondaryVisible;
+      return {
+        wide: { primaryVisible, secondaryVisible, lessonHidPrimary: state.lessonHidPrimary },
+        lessonHidPrimary: false,
+        ...(guide && { secondaryInPrimary: !state.guideAway }),
+        ...placeSidebars(state, { secondaryVisible: false, ...(guide && { primaryVisible: true }) }),
+      };
+    }),
+  leaveCompact: () =>
+    set((state) => {
+      if (!state.wide) return state;
+      const now = sidebarsOf(state);
+      const guideInPrimary = state.lessonShown && state.secondaryInPrimary && now.primaryVisible;
+      return {
+        wide: null,
+        lessonHidPrimary: state.wide.lessonHidPrimary,
+        guideAway: state.lessonShown && !state.secondaryInPrimary && now.primaryVisible,
+        secondaryInPrimary: state.secondaryInPrimary && !state.lessonShown,
+        ...placeSidebars(state, {
+          primaryVisible: state.wide.primaryVisible,
+          secondaryVisible: state.wide.secondaryVisible || now.secondaryVisible || guideInPrimary,
+        }),
+      };
+    }),
+  showLesson: () =>
+    set((state) => {
+      const lesson = { lessonShown: true, guideAway: false };
+      if (!state.wide) return { ...lesson, ...(!state.maximised && { secondaryVisible: true }) };
+      return {
+        ...lesson,
+        secondaryInPrimary: true,
+        wide: { ...state.wide, secondaryVisible: true },
+        ...placeSidebars(state, { primaryVisible: true, secondaryVisible: false }),
+      };
+    }),
+  hidePrimaryForLesson: () =>
+    set((state) => {
+      if (state.wide) return state.wide.primaryVisible ? { wide: { ...state.wide, primaryVisible: false, lessonHidPrimary: true } } : state;
+      return state.primaryVisible ? { primaryVisible: false, lessonHidPrimary: true } : state;
+    }),
   showPrimaryAfterLesson: () =>
-    set((state) =>
-      state.lessonHidPrimary
-        ? {
-            primaryVisible: true,
-            lessonHidPrimary: false,
-            // left while maximised: what Restore returns to was taken with the lesson's hide
-            restoreTo: state.restoreTo && { ...state.restoreTo, primaryVisible: true },
-          }
-        : state,
-    ),
-  reset: () => set({ ...DEFAULT_SHELL_STATE, maximised: false, restoreTo: null, lessonHidPrimary: false }),
+    set((state) => {
+      const left = { lessonShown: false, guideAway: false, ...(state.lessonShown && { secondaryInPrimary: false }) };
+      if (state.wide && state.lessonShown) {
+        const primaryVisible = state.wide.primaryVisible || state.wide.lessonHidPrimary;
+        return { ...left, wide: { ...state.wide, primaryVisible, lessonHidPrimary: false }, ...placeSidebars(state, { primaryVisible }) };
+      }
+      if (!state.lessonHidPrimary) return state.lessonShown ? left : state;
+      return {
+        ...left,
+        primaryVisible: true,
+        lessonHidPrimary: false,
+        // left while maximised: what Restore returns to was taken with the lesson's hide
+        restoreTo: state.restoreTo && { ...state.restoreTo, primaryVisible: true },
+      };
+    }),
+  reset: () =>
+    set((state) => ({
+      ...DEFAULT_SHELL_STATE,
+      maximised: false,
+      restoreTo: null,
+      lessonHidPrimary: false,
+      secondaryInPrimary: false,
+      guideAway: false,
+      wide: state.wide && {
+        primaryVisible: DEFAULT_SHELL_STATE.primaryVisible,
+        secondaryVisible: DEFAULT_SHELL_STATE.secondaryVisible,
+        lessonHidPrimary: false,
+      },
+    })),
 }));
 
 // Saved as it changes; a window that cannot store (a private window, a full quota) keeps the choice for the session.
 useShellLayout.subscribe((state) => {
   try {
-    // A maximised document and a lesson's hide are states of the moment: what is saved is what the sidebars return to.
-    const saved = { ...state, ...state.restoreTo, ...(state.lessonHidPrimary && { primaryVisible: true }) };
+    // A maximised document, a small window and a lesson's hide are states of the moment: what is saved is what the sidebars return to.
+    const hidByLesson = (state.wide ?? state).lessonHidPrimary;
+    const saved = { ...state, ...state.restoreTo, ...state.wide, ...(hidByLesson && { primaryVisible: true }) };
     storage()?.setItem(SHELL_STATE_KEY, serializeShellState(saved));
   } catch {
     /* not remembered */
