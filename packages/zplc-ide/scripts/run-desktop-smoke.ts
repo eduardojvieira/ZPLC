@@ -109,9 +109,11 @@ async function stop(process: OwnedProcess | undefined): Promise<void> {
     await process.exited;
   }
 }
-function drain(process: OwnedProcess, output: string[], label: string): void {
+function drain(process: OwnedProcess, output: string[], label: string, seen: (text: string) => void = () => undefined): void {
   const append = (chunk: Uint8Array) => {
-    output.push(`${label}: ${new TextDecoder().decode(chunk)}`);
+    const text = new TextDecoder().decode(chunk);
+    seen(text);
+    output.push(`${label}: ${text}`);
     while (output.join('').length > 12_000) output.shift();
   };
   for (const stream of [process.stdout, process.stderr]) {
