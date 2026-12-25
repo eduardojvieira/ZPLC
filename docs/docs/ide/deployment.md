@@ -56,11 +56,13 @@ A deploy that can go ahead also states what the outputs do. The firmware keeps e
 
 The dialog says what happens to the [retained variables](../guides/retained-variables.md). They keep their values only if the board already had this same program; a changed program starts from its declared values. A board with the firmware of 2.0.0 or 2.0.1 can also keep them in a changed program, so check them after the deploy.
 
+A deploy carries the program and not the communication settings of the project (Modbus, MQTT, Wi-Fi, cloud): type them in the console of the board, as [Connectivity](../runtime/connectivity.md) explains.
+
 The action button is named by its effect: **Stop program and deploy** when the board is running or paused, and **Deploy** when it is stopped. Focus starts on Cancel, so Enter or Space does not confirm by accident, and Escape cancels. Run is a separate action after the deploy.
 
 After a new connection you do not need to deploy again if the board already holds the current build: ZPLC compares the size and the checksum of the two files, and Run starts the program. If the board holds another program, holds none, or does not say which one it holds, Run starts nothing. A notice says which of these it is and offers **Deploy**.
 
-A program that ZPLC 2.0.0 or 2.0.1 built counts as another program, even if the project did not change since: deploy it once more. A firmware that speaks only the text protocol never says which program it holds, and after a refused deploy the board does not say it until it is reset.
+A program that ZPLC 2.0.0 or 2.0.1 built counts as another program, even if the project did not change since: deploy it once more. A board with a firmware older than 2.1.0 never says which program it holds, so there you deploy after each new connection before Run starts anything.
 
 ## Alert dialogs
 
