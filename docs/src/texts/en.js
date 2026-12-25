@@ -38,7 +38,7 @@ export default {
     moments: {
       start: 'When Start is pressed, rung 1 sets Running and rung 4 puts a box on the belt.',
       moving: 'Start is released. Running stays true, so rung 3 keeps the belt moving.',
-      stopped: 'The box reaches EyeFar. Rung 2 clears Running, and the belt stops.',
+      stopped: 'The box reaches EyeFar. Rung 2 clears Running, and the belt brakes.',
     },
     invite: 'Now write one of your own:',
     inviteLink: 'download ZPLC',

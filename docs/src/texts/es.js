@@ -36,7 +36,7 @@ export default {
     moments: {
       start: 'Al pulsar Start, el peldaño 1 activa Running y el 4 pone una caja en la cinta.',
       moving: 'Se suelta Start. Running sigue activo y el peldaño 3 mantiene la cinta en marcha.',
-      stopped: 'La caja llega a EyeFar. El peldaño 2 borra Running y la cinta se detiene.',
+      stopped: 'La caja llega a EyeFar. El peldaño 2 borra Running y la cinta frena.',
     },
     invite: 'Ahora escriba uno suyo:',
     inviteLink: 'descargue ZPLC',
