@@ -117,6 +117,16 @@ export function receivedFor(connection: SerialConnection, command: string): stri
   return last ? received.slice(last.index + last[0].length) : '';
 }
 
+/**
+ * A command of `connection` got no answer in time. From here on an answer is known by the echo of its command, so the echo is asked for:
+ * somebody can have turned it off in the Terminal. The board runs this line after the command that it did not answer yet.
+ */
+export function giveUpOn(connection: SerialConnection | null): void {
+  if (!connection?.isConnected) return;
+  connection.gaveUp = true;
+  connection.writer.write(new TextEncoder().encode('shell echo on\r\n')).catch(() => undefined); // the port can be lost by now
+}
+
 export interface UploadBytecodeOptions {
   hasSchedulerSupport?: boolean;
   trace?: UploadTraceCallback;
@@ -404,7 +414,7 @@ async function waitForResponse(connection: SerialConnection, command: string, ti
   console.error('[WebSerial] Timeout waiting for response.');
   console.error('[WebSerial] Buffer contents (cleaned):', sanitizeUploadTraceText(cleanBuffer));
   console.error('[WebSerial] Buffer length:', cleanBuffer.length);
-  connection.gaveUp = true;
+  giveUpOn(connection);
   throw new Error('Command timeout');
 }
 

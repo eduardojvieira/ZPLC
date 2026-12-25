@@ -338,13 +338,49 @@ describe('a session with the real firmware on native_sim, not a physical board',
       const { adapter, on, release } = await start();
       damagePart(on, 1, (line) => {
         on.hold = true;
-        return line;
+        return without(1)(line); // the late answer is an ERROR, and the next deploy must not take it as its own
       });
       await expect(adapter.loadProgram(next)).rejects.toThrow('timeout');
       on.typed = (line) => line;
       setTimeout(release, 300); // while the next deploy waits for its first answer
       await adapter.loadProgram(next);
       expect(await runs(adapter)).toBe('next');
+      await adapter.disconnect();
+    });
+
+    it('a program that came by the text link is named on the framed link by its own CRC-32', async () => {
+      const { adapter } = await start();
+      await adapter.loadProgram(next);
+      await adapter.disconnect();
+      plugIn(board!.port);
+      const framed = new FramedSerialAdapter();
+      framed.disableAutoPolling = true;
+      await framed.connect();
+      expect(await framed.heldProgram()).toEqual({ loaded: true, size: next.length, crc32: crc32(next) });
+      await framed.disconnect();
+    });
+
+    it('the answer of a memory read that ZPLC gave up on is not that of the next read', async () => {
+      const { adapter, on, release } = await start();
+      await adapter.pokeN(40, new Uint8Array([1]));
+      on.hold = true;
+      await expect(adapter.peek(0x1008, 1)).rejects.toThrow('timeout');
+      setTimeout(release, 300);
+      expect([...(await adapter.peek(40, 1))]).toEqual([1]);
+      expect([...(await adapter.peek(0x1008, 1))]).toEqual([0]);
+      await adapter.disconnect();
+    });
+
+    it('a shell with its echo off answers again after one answer that was missed', async () => {
+      const { adapter, on, release } = await start();
+      await adapter.sendRaw('shell echo off\r\n');
+      await Bun.sleep(300);
+      expect((await adapter.getStatus()).state).toBe('idle');
+      on.hold = true;
+      await expect(adapter.getStatus(200)).rejects.toThrow('timeout');
+      release();
+      expect((await adapter.getStatus(3000)).state).toBe('idle');
+      expect(await runs(adapter)).toBe('before');
       await adapter.disconnect();
     });
 

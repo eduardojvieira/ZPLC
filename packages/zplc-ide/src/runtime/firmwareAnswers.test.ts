@@ -219,6 +219,10 @@ describe('COM-029 an answer that comes after ZPLC gave up on it', () => {
     expect(receivedFor({ ...waiting, gaveUp: false }, 'zplc reset')).toBe(late); // nothing is owed: what came is the answer
     waiting._rxBuffer = late + own;
     expect(receivedFor(waiting, 'zplc reset')).toBe(own.slice('zplc reset'.length));
+    // asked twice: the answer is the one after the last echo, and there is none until it comes
+    expect(receivedFor({ ...waiting, _rxBuffer: 'zplc reset\r\nOK: first\r\nzplc reset\r\nOK: second\r\n' }, 'zplc reset')).toBe(
+      '\r\nOK: second\r\n',
+    );
     expect(receivedFor({ ...waiting, _rxBuffer: 'zplc dbg peek 0x2000 16\r\nMemory' }, 'zplc dbg peek 0x2000 1')).toBe('');
     const wrapped = firmwareAnswer('link hello').replace('0100', '01\r\n00');
     const command = firmwareAnswer('link hello').split('\r\n')[0]!;

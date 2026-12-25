@@ -24,7 +24,7 @@ import { bytesToHex, bytesToValue, getTypeSize } from './debugAdapter';
 import { LinkError } from './link/deviceLink';
 import { assertMemoryAccess, CONTRACT_REGION_SIZES, MemoryAccessError, outputAddress, type RegionSizes } from './memoryAccess';
 
-import { receivedFor, uploadBytecode } from '../uploader/webserial';
+import { giveUpOn, receivedFor, uploadBytecode } from '../uploader/webserial';
 import { parsePeekBytes, groupVariablesForBatchPeek, extractVariableBytes, parseMpeekResponse, buildMpeekArgument } from './peekParser';
 import type { MpeekRequest } from './peekParser';
 import { debugLog } from '../utils/debugLog';
@@ -249,7 +249,7 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
       await new Promise((r) => setTimeout(r, 25));
     }
 
-    if (this.connection) this.connection.gaveUp = true;
+    giveUpOn(this.connection);
     throw new Error('Command timeout');
   }
 

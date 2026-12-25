@@ -14,6 +14,7 @@ import {
   disconnect as serialDisconnect,
   addDataListener,
   removeDataListener,
+  giveUpOn,
   receivedFor,
 } from '../uploader/webserial';
 import type { ZPLCProjectConfig } from '../types';
@@ -406,7 +407,7 @@ export abstract class SerialDeviceLink {
       await new Promise((r) => setTimeout(r, 50));
     }
 
-    if (this.connection) this.connection.gaveUp = true;
+    giveUpOn(this.connection);
     throw new Error('Command timeout');
   }
 
@@ -461,7 +462,7 @@ export abstract class SerialDeviceLink {
       await new Promise((r) => setTimeout(r, 50));
     }
 
-    if (this.connection) this.connection.gaveUp = true;
+    giveUpOn(this.connection);
     throw new Error('Command timeout');
   }
 
