@@ -1203,12 +1203,12 @@ async function runSealIn(app: App, created: string): Promise<void> {
   await push('Start');
   await app.until('Motor to turn TRUE with Start', () => motor('TRUE'), 45_000);
   await push('Start');
-  await Bun.sleep(1_000);
+  await pause(1_000);
   assert(await motor('TRUE'), 'Motor does not stay on after Start is released: the branch does not hold it.');
   await push('Stop');
   await app.until('Motor to turn FALSE with Stop', () => motor('FALSE'), 45_000);
   await push('Stop');
-  await Bun.sleep(1_000);
+  await pause(1_000);
   assert(await motor('FALSE'), 'Motor starts again by itself after Stop is released.');
 }
 
