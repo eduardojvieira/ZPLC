@@ -12,11 +12,13 @@ export const u2AssistantEn = {
   'assistant.configNotSavedThrown': 'Configuration could not be saved.',
   'assistant.keyUntied':
     'Type and store the key of the provider once more: the stored one did not say which provider it was for, so ZPLC removed it.',
+  'assistant.keyUntied.local':
+    'ZPLC removed the stored key, because it did not say which provider it was for. If the server on this computer asks for a key, type and store it once more. If it asks for none, go on without one; clearing the key ends this reminder.',
   'assistant.keyStored': 'Key stored.',
   'assistant.keyNotStored.form': 'Key was not stored: a key is one line with no spaces. Copy it again from the provider.',
   'assistant.keyNotStored.unconfigured': 'Key was not stored: save the configuration first.',
   'assistant.keyNotStored.providerChanged':
-    'Key was not stored: the provider was changed in another window. The form shows the new address now. Type the key of that provider.',
+    'Key was not stored: the provider was changed meanwhile. The form shows the new address now. Type the key of that provider.',
   'assistant.keyNotStored.vault':
     'Key was not stored: this computer has no safe store for it, or the store is locked. Unlock or enable the system key store.',
   'assistant.keyStoreUntrusted': 'Key storage result could not be trusted.',
@@ -66,11 +68,13 @@ export const u2AssistantEs: Record<keyof typeof u2AssistantEn, string> = {
   'assistant.configNotSavedThrown': 'No se pudo guardar la configuración.',
   'assistant.keyUntied':
     'Escriba y almacene una vez más la clave del proveedor: la que estaba guardada no decía de qué proveedor era, y ZPLC la eliminó.',
+  'assistant.keyUntied.local':
+    'ZPLC eliminó la clave guardada, porque no decía de qué proveedor era. Si el servidor de este equipo pide una clave, escríbala y almacénela una vez más. Si no pide ninguna, siga sin ella; borrar la clave quita este aviso.',
   'assistant.keyStored': 'Clave guardada.',
   'assistant.keyNotStored.form': 'No se guardó la clave: una clave es una sola línea sin espacios. Cópiela de nuevo del proveedor.',
   'assistant.keyNotStored.unconfigured': 'No se guardó la clave: guarde primero la configuración.',
   'assistant.keyNotStored.providerChanged':
-    'No se guardó la clave: el proveedor se cambió en otra ventana. El formulario muestra ahora la dirección nueva. Escriba la clave de ese proveedor.',
+    'No se guardó la clave: el proveedor se cambió mientras tanto. El formulario muestra ahora la dirección nueva. Escriba la clave de ese proveedor.',
   'assistant.keyNotStored.vault':
     'No se guardó la clave: este equipo no tiene un almacén seguro para ella, o está bloqueado. Desbloquee o active el almacén de claves.',
   'assistant.keyStoreUntrusted': 'No se pudo confiar en el resultado de guardar la clave.',

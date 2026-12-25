@@ -418,7 +418,7 @@ describe('what was said to one provider is not sent to another (AI-18)', () => {
     provider = LOCAL;
     const view = await render();
     await view.ask('secret recipe');
-    provider = HOSTED; // saved in another window
+    provider = HOSTED;
     await view.user.clear(view.prompt());
     await view.user.type(view.prompt(), 'and now?');
     await view.user.click(view.send());
@@ -431,6 +431,25 @@ describe('what was said to one provider is not sent to another (AI-18)', () => {
     expect([sent[1]!.preparedFor, sent[1]!.prompt, sent[1]!.history]).toEqual([HOSTED.endpoint, 'and now?', undefined]);
   });
 
+  for (const known of [true, false])
+    it(`AI-18 Cancel pressed while the address is read sends nothing (${known ? 'known before' : 'not known before'})`, async () => {
+      const view = await render();
+      const api = (window as unknown as { electronAPI: { aiProvider: Record<string, unknown> } }).electronAPI.aiProvider;
+      const read = api.getConfig as () => Promise<unknown>;
+      await view.user.type(view.prompt(), 'secret recipe');
+      if (!known) dom.act(() => useAssistantProvider.setState({ address: null }));
+      let go: () => void = () => undefined;
+      const held = new Promise<void>((resolve) => (go = resolve));
+      api.getConfig = async () => (await held, read());
+      await view.user.click(view.send());
+      await view.user.click(await view.findByRole('button', { name: dom.t('console.cancelRequest') }));
+      await dom.act(async () => go());
+      expect(await view.findByText(dom.t('assistant.error.cancelled'))).toBeTruthy();
+      expect(sent).toEqual([]);
+      await view.user.click(view.send());
+      await dom.waitFor(() => expect(sent).toHaveLength(1));
+    });
+
   // The request waits for the end of a run, a build or a review of the same project: the provider is the one of the moment of the press.
   const WAYS = [
     ['a typed request', null],
@@ -442,7 +461,7 @@ describe('what was said to one provider is not sent to another (AI-18)', () => {
   for (const locale of ['en', 'es'] as const)
     for (const [way, intent] of WAYS)
       for (const heard of [true, false])
-        it(`AI-18 ${way} that waits while ${heard ? 'this' : 'another'} window changes the provider is not sent (${locale})`, async () => {
+        it(`AI-18 ${way} that waits while the provider changes is not sent (${locale}, ${heard ? 'heard' : 'not heard'})`, async () => {
           provider = LOCAL;
           const view = await render(locale);
           const tests = {};

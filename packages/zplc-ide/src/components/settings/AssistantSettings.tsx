@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Checkbox, TextField } from '../../ui';
 import { useT } from '../../i18n';
-import { aiEndpointOrigin, canonicalAiEndpoint } from '../../ai/providerEndpoint';
+import { aiEndpointOrigin, canonicalAiEndpoint, isLoopbackAiEndpoint } from '../../ai/providerEndpoint';
 import { useAssistantProvider } from '../../shell/useSelection';
 import {
   connectionErrorText,
@@ -150,7 +150,7 @@ export function AssistantSettings() {
         </div>
         {keyUntied && (
           <p role="status" className="mt-2 text-xs text-[var(--color-accent-yellow)]">
-            {t('assistant.keyUntied')}
+            {t(origin !== null && isLoopbackAiEndpoint(origin) ? 'assistant.keyUntied.local' : 'assistant.keyUntied')}
           </p>
         )}
         {otherProvider && (

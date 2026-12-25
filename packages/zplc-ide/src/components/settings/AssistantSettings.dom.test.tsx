@@ -134,6 +134,28 @@ describe('the key of a provider and another address (AI-17)', () => {
     });
 
   for (const locale of ['en', 'es'] as const)
+    it(`AI-17 a key removed for a model on this computer: the reminder says that it may need none (${locale})`, async () => {
+      const t = dom.tFor(locale);
+      let keyUntied = true;
+      bridge({ saveConfig: () => ok, storeKey: () => ok, clearKey: () => ((keyUntied = false), ok) });
+      const api = (window as unknown as { electronAPI: { aiProvider: Record<string, unknown> } }).electronAPI.aiProvider;
+      api.getConfig = async () => ({ enabled: true, endpoint: 'http://localhost:11434', model: 'm1' });
+      api.getStatus = async () => ({
+        configured: true,
+        enabled: true,
+        keyStored: false,
+        vaultAvailable: true,
+        ...(keyUntied ? { keyUntied } : {}),
+      });
+      const view = dom.render(<AssistantSettings />, { locale });
+      await view.findByText(t('assistant.keyUntied.local'));
+      expect(view.queryByText(t('assistant.keyUntied')) === null).toBe(true);
+      await view.user.click(view.getByRole('button', { name: t('console.clearKey') }));
+      await view.findByText(t('assistant.keyCleared'));
+      expect(view.queryByText(t('assistant.keyUntied.local')) === null).toBe(true);
+    });
+
+  for (const locale of ['en', 'es'] as const)
     it(`AI-17 a key removed because its provider is not known is asked for again, with the reason (${locale})`, async () => {
       const t = dom.tFor(locale);
       let keyUntied = true;
@@ -155,7 +177,7 @@ describe('the key of a provider and another address (AI-17)', () => {
     });
 
   for (const locale of ['en', 'es'] as const)
-    it(`AI-17 a provider changed in another window: the key is not stored, and the form shows the new one (${locale})`, async () => {
+    it(`AI-17 a provider changed meanwhile: the key is not stored, and the form shows the new one (${locale})`, async () => {
       const t = dom.tFor(locale);
       const asked: string[][] = [];
       let endpoint = 'https://example.test/v1';
@@ -173,7 +195,7 @@ describe('the key of a provider and another address (AI-17)', () => {
       const field = (label: 'console.endpoint' | 'console.apiKey') => view.getByLabelText(t(label)) as HTMLInputElement;
       const storeKey = () => view.getByRole('button', { name: t('console.storeKey') }) as HTMLButtonElement;
       await dom.waitFor(() => expect(field('console.endpoint').value).toBe('https://example.test/v1'));
-      endpoint = 'https://other.test'; // saved in another window
+      endpoint = 'https://other.test'; // the form did not hear of it
       await view.user.type(field('console.apiKey'), 'invented');
       await view.user.click(storeKey());
       await view.findByText(t('assistant.keyNotStored.providerChanged'));

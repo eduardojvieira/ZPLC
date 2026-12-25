@@ -96,7 +96,7 @@ export interface SafeStorageLike {
  * The file holds one address and the key of that address, written and read together (AI-17). `keyCiphertext` is the origin of the
  * provider and its key, encrypted as one text (`sealKey`): the key goes nowhere unless that origin is the one of `endpoint`, whoever
  * wrote the file. 2.0.1 encrypted the key alone, and could leave it beside the address of another provider, so such a key is not used:
- * it is removed. An empty `keyCiphertext` says that this happened, and stays until a key is stored, cleared or not needed.
+ * it is removed. An empty `keyCiphertext` says so, and stays until a key is stored or cleared, or another provider is saved.
  */
 type Stored = { schemaVersion: 1; enabled: boolean; endpoint: string; model: string; keyCiphertext?: string };
 type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
@@ -550,13 +550,12 @@ export function createAiProvider(options: AiProviderOptions) {
     }
   }
   const keyOf = (value: Stored | null): string | null => openKey(value).key;
-  /** Takes a key that is not tied to its address out of the file; a model on this computer needs none, so nothing is left to ask. */
+  /** Takes a key that is not tied to its address out of the file, and leaves there that it did. */
   const removeUntiedKey = (): Promise<Stored | null> =>
     inTurn(async () => {
       const current = await stored();
       if (!current?.keyCiphertext || !openKey(current).untied) return current;
       const next: Stored = { ...current, keyCiphertext: '' };
-      if (isLoopbackAiEndpoint(next.endpoint)) delete next.keyCiphertext;
       return (await save(next)) ? next : current;
     });
   /** True when `src` is a real folder of the project, not a link out of it. */
@@ -760,14 +759,13 @@ export function createAiProvider(options: AiProviderOptions) {
       const value = await removeUntiedKey();
       const { key, untied } = openKey(value);
       const vault = vaultState(options.vault);
-      const local = value !== null && isLoopbackAiEndpoint(value.endpoint);
       return {
-        configured: local || key !== null,
+        configured: value !== null && (isLoopbackAiEndpoint(value.endpoint) || key !== null),
         enabled: value?.enabled ?? false,
         keyStored: Boolean(value?.keyCiphertext) && !untied,
         vaultAvailable: vault.usable,
         ...(vault.reason ? { vaultReason: vault.reason } : {}),
-        ...(untied && !local ? { keyUntied: true as const } : {}),
+        ...(untied ? { keyUntied: true as const } : {}),
       };
     },
     async getConfig(): Promise<AiProviderConfig | null> {

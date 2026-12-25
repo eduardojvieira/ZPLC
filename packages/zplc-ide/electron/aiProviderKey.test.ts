@@ -131,13 +131,16 @@ describe('the key belongs to the origin of its address (AI-17)', () => {
     }
   });
 
-  it('AI-17 a model on this computer needs no key: the one of 2.0.1 is removed and nothing is asked', async () => {
+  it('AI-17 a model on this computer goes on without the key of 2.0.1, and the status says that it was removed', async () => {
     const { provider, went, ask, file, onDisk } = await setup();
     await writeFile(file, of201(LOCAL));
     expect(await ask(LOCAL)).toMatchObject({ ok: true });
+    expect(await provider.getStatus()).toEqual({ ...PLAIN, configured: true, keyUntied: true });
+    expect(await onDisk()).not.toContain(vault.encryptString(KEY).toString('base64'));
+    expect(await ask(LOCAL)).toMatchObject({ ok: true });
+    expect(went.map(({ auth }) => auth)).toEqual([undefined, undefined]);
+    expect(await provider.clearKey()).toEqual({ ok: true });
     expect(await provider.getStatus()).toEqual({ ...PLAIN, configured: true });
-    expect(JSON.parse(await onDisk())).toEqual({ schemaVersion: 1, enabled: true, endpoint: LOCAL, model: 'm' });
-    expect(went).toEqual([{ to: LOCAL, auth: undefined }]);
   });
 
   it('AI-17 with the key store of the system closed, the file stays as it is: nobody can say whose the key is', async () => {
@@ -154,11 +157,7 @@ describe('the key belongs to the origin of its address (AI-17)', () => {
     expect(await onDisk()).toBe(of201(A));
   });
 
-  for (const [to, asks] of [
-    [B, true],
-    [`${A}:8443`, true],
-    [LOCAL, false],
-  ] as const)
+  for (const to of [B, `${A}:8443`, LOCAL])
     it(`AI-17 a file whose address was changed by hand to ${to} does not take the key there`, async () => {
       const { provider, went, save, ask, file, onDisk } = await setup();
       await save(A);
@@ -167,7 +166,7 @@ describe('the key belongs to the origin of its address (AI-17)', () => {
       await provider.testConnection();
       await ask(to);
       expect(went.filter(({ auth }) => auth !== undefined)).toEqual([]);
-      expect(await provider.getStatus()).toEqual({ ...PLAIN, configured: !asks, ...(asks ? { keyUntied: true } : {}) });
+      expect(await provider.getStatus()).toEqual({ ...PLAIN, configured: to === LOCAL, keyUntied: true });
       await save(to);
       await ask(to);
       expect(went.filter(({ auth }) => auth !== undefined)).toEqual([]);
@@ -199,7 +198,7 @@ describe('the key belongs to the origin of its address (AI-17)', () => {
     for (const { to, auth } of went) expect(auth).toBe(`Bearer ${keyOf(to)}`);
   });
 
-  it('AI-17 a key typed for one address is not stored for the one that another window saved, and the stored key stays', async () => {
+  it('AI-17 a key typed for one address is not stored for the one that was saved meanwhile, and the stored key stays', async () => {
     const { provider, went, save, ask, onDisk } = await setup();
     await save(B);
     await provider.storeKey('invented-key-of-b', B);

@@ -10,7 +10,7 @@ import { cancelProjectTurn, projectTurn, shownProjectBridge } from '../ipc/shown
 import { useT } from '../i18n';
 import { useAssistantProvider } from '../shell/useSelection';
 import { useIDEStore } from '../store/useIDEStore';
-import { useKept } from '../store/useKept';
+import { useKept, useKeptValues } from '../store/useKept';
 import { useReviewDocument } from '../store/useReviewDocument';
 import { useAssistantEntry, type AttachedContext } from '../store/useAssistantEntry';
 import { presentAgentResponse } from './agent/agentResponse';
@@ -199,12 +199,14 @@ export function AssistantView() {
         ...(sentFile ? { activeFile: { fileId: sentFile.id, path: sentFile.path } } : {}),
         ...(mode === 'debug' ? { diagnostics, trace } : {}),
       };
-      // The request is for the provider that this window knew when the person pressed Send. It can change in another window, or while the
-      // request waits for a run or a build: then nothing goes, and the person decides whether the text is for the new one (AI-18).
+      // The request is for the provider that this window knew when the person pressed Send. It can change while the request waits for a
+      // run or a build: then nothing goes, and the person decides whether the text is for the new one (AI-18).
       const { address: known, readAddress } = useAssistantProvider.getState();
       const to = known ?? (await readAddress());
       const response = await projectTurn('assistant', async () => {
         const now = await readAddress();
+        // a Cancel until here, from either sidebar, found no request in the main process to stop
+        if (useKeptValues.getState().values['assistant.state'] === 'cancelling') return { ok: false, code: 'AI_CANCELLED' };
         if (to === null || now === null) throw new Error('The address of the provider cannot be read');
         if (now !== to) return { ok: false, code: 'AI_CONTEXT_REJECTED', detail: 'provider-changed' };
         const history = historyFor(turns, to);
