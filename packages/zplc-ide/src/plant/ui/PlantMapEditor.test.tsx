@@ -249,7 +249,7 @@ describe('the plant map editor (PLS-006, SCN-012, SCN-013, LNK-002)', () => {
     const { ideBridge } = await import('../../langsvc/ideBridge');
     const { usePlantMapSave } = await import('../../store/saveAll');
     try {
-      await dom.act(async () => void (await ideBridge.writeFile('plant-map.json', text('Main.New'))));
+      await dom.act(async () => void (await ideBridge.writeFile('plant-map.json', text('Main.New'), text('Main.Old'))));
       expect(row()).toContain('Main.New');
       expect(row()).not.toContain('Main.Old');
     } finally {

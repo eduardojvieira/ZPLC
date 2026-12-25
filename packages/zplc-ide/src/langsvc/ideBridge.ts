@@ -5,9 +5,11 @@
  * waits as the unsaved bindings of the plant map editor do, which Save all, Run and the close guard know.
  */
 
-import { listScenes, saveProjectPlantMap, saveScenePlantMap } from '../plant/persistence/sceneFiles';
+import { offerPlantMap } from '../plant/mapOffer';
+import { listScenes } from '../plant/persistence/sceneFiles';
+import { plantMapSaved } from '../plant/ui/usePlantChoice';
 import { useNotifications } from '../store/notifications';
-import { offerPlantMapSave, takePlantMapOffer, usePlantMapSave } from '../store/saveAll';
+import { takePlantMapOffer, usePlantMapSave } from '../store/saveAll';
 import { useAppSettings } from '../store/useAppSettings';
 import { useIDEStore } from '../store/useIDEStore';
 import type { FileTreeNode } from '../types';
@@ -39,22 +41,12 @@ async function onDisk(path: string): Promise<string | undefined> {
   }
 }
 
-async function writeMap(path: string, key: string, content: string): Promise<boolean> {
+async function writeMap(path: string, key: string, content: string, read: string): Promise<boolean> {
   const root = useIDEStore.getState().directoryHandle;
   if (!root) return false;
   if (content === (await onDisk(path))) takePlantMapOffer(key);
-  else {
-    const withdraw = offerPlantMapSave({
-      key,
-      text: content,
-      name: path.split('/').pop()!,
-      save: async () => {
-        if (key === 'project') await saveProjectPlantMap(root, content);
-        else await saveScenePlantMap(root, key.slice('file:'.length), content);
-        withdraw();
-      },
-    });
-  }
+  // what was read is what the disk held, unless the map was waiting already: then that offer knows it (RB-14)
+  else offerPlantMap(root, key, content, read, () => plantMapSaved(key, content));
   usePlantMapSave.setState(({ rewritten }) => ({ rewritten: rewritten + 1 }));
   return true;
 }
@@ -74,7 +66,7 @@ export const ideBridge: ProjectBridge = {
     return (await loadFileFromTree(node))?.content;
   },
 
-  async writeFile(path, content) {
+  async writeFile(path, content, read) {
     if (path === WATCH_DOCUMENT) {
       useIDEStore.setState(({ debug }) => ({ debug: { ...debug, watchVariables: JSON.parse(content) as string[] } }));
       return true;
@@ -82,7 +74,7 @@ export const ideBridge: ProjectBridge = {
     let state = useIDEStore.getState();
     let file = [...state.loadedFiles.values()].find((candidate) => candidate.path === path);
     const key = mapKeyOf(path);
-    if (!file && key !== undefined) return writeMap(path, key, content);
+    if (!file && key !== undefined) return writeMap(path, key, content, read);
     if (!file) {
       const node = state.fileTree ? findFileInTree(state.fileTree, path) : null;
       if (!node || node.type !== 'file') return false;

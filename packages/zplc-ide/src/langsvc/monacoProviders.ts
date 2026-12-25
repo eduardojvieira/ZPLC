@@ -23,8 +23,11 @@ export interface ProjectBridge {
   indentSize(): number;
   /** The content of a project file, open or not; undefined when it cannot be read. */
   readFile(path: string): Promise<string | undefined>;
-  /** Replace the content of a project file; it becomes a modified file of the editor, not yet saved. */
-  writeFile(path: string, content: string): Promise<boolean>;
+  /**
+   * Replace the content of a project file; it becomes a modified file of the editor, not yet saved. `read` is the text the change was made
+   * from: a plant map asks before it is saved over another one.
+   */
+  writeFile(path: string, content: string, read: string): Promise<boolean>;
   /** Show a place of a file in the editor. */
   open(path: string, line: number, column: number): Promise<boolean>;
   /** What names a variable outside Structured Text: diagrams, instruction lists, scenarios, the plant map and `zplc.json`. */
@@ -356,7 +359,7 @@ export function registerSTProviders(monaco: Monaco, bridge: ProjectBridge): void
         for (const [file, { before, after }] of others) {
           const [has, gets] = undone ? [after, before] : [before, after];
           const now = await bridge.readFile(file).catch(() => undefined);
-          if (now !== gets && !(now === has && (await bridge.writeFile(file, gets)))) left.push(file);
+          if (now !== gets && !(now === has && (await bridge.writeFile(file, gets, has)))) left.push(file);
         }
         const [from, to] = undone ? [names.to, names.from] : [names.from, names.to];
         bridge.renameEnded(
@@ -432,8 +435,8 @@ export function registerSTProviders(monaco: Monaco, bridge: ProjectBridge): void
         const after = changed.get(path);
         if (after !== undefined) planned.set(path, { before: content, after });
       }
-      for (const [file, { after }] of planned) {
-        if (!(await bridge.writeFile(file, after))) return reject(t('rename.incomplete', { file }));
+      for (const [file, { before, after }] of planned) {
+        if (!(await bridge.writeFile(file, after, before))) return reject(t('rename.incomplete', { file }));
       }
       bridge.renameEnded(null);
       followUndo(

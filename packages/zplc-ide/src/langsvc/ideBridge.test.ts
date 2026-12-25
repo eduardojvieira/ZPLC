@@ -78,7 +78,7 @@ describe('the bridge of the language service', () => {
       ['plant-map.json', 'JSON', 'a map'],
       ['scenes/line.plant-map.json', 'JSON', 'the map of a saved scene'],
     ]);
-    await ideBridge.writeFile('src/lamp.ld.json', 'edited');
+    await ideBridge.writeFile('src/lamp.ld.json', 'edited', 'on disk');
     expect((await ideBridge.otherFiles())[1]!.content).toBe('edited');
   });
 
@@ -86,16 +86,16 @@ describe('the bridge of the language service', () => {
   it('a plant map that changes waits to be saved with everything else, and its old text takes the change back', async () => {
     open();
     const { usePlantMapSave } = await import('../store/saveAll');
-    expect(await ideBridge.writeFile('plant-map.json', 'renamed')).toBe(true);
-    expect(await ideBridge.writeFile('scenes/line.plant-map.json', 'renamed too')).toBe(true);
+    expect(await ideBridge.writeFile('plant-map.json', 'renamed', 'a map')).toBe(true);
+    expect(await ideBridge.writeFile('scenes/line.plant-map.json', 'renamed too', 'the map of a saved scene')).toBe(true);
     const { offers } = usePlantMapSave.getState();
     expect(Object.values(offers).map(({ key, text }) => [key, text])).toEqual([
       ['project', 'renamed'],
       ['file:line', 'renamed too'],
     ]);
     expect(await ideBridge.readFile('plant-map.json')).toBe('renamed');
-    await ideBridge.writeFile('plant-map.json', 'a map');
-    await ideBridge.writeFile('scenes/line.plant-map.json', 'the map of a saved scene');
+    await ideBridge.writeFile('plant-map.json', 'a map', 'renamed');
+    await ideBridge.writeFile('scenes/line.plant-map.json', 'the map of a saved scene', 'renamed too');
     expect(usePlantMapSave.getState().offers).toEqual({});
   });
 
@@ -128,7 +128,7 @@ describe('the bridge of the language service', () => {
 
   it('the rows of the Watch table follow a rename', async () => {
     open();
-    await ideBridge.writeFile(WATCH_DOCUMENT, '["Main.Run"]');
+    await ideBridge.writeFile(WATCH_DOCUMENT, '["Main.Run"]', '["Main.Go"]');
     expect(useIDEStore.getState().debug.watchVariables).toEqual(['Main.Run']);
   });
 
@@ -136,7 +136,7 @@ describe('the bridge of the language service', () => {
     open();
     const active: unknown[] = [];
     const stop = useIDEStore.subscribe((state) => active.push(state.activeFileId));
-    expect(await ideBridge.writeFile('src/lamp.ld.json', 'edited')).toBe(true);
+    expect(await ideBridge.writeFile('src/lamp.ld.json', 'edited', 'on disk')).toBe(true);
     stop();
     expect([...new Set(active)]).toEqual(['file:src/main.st']);
     const { loadedFiles, openTabs } = useIDEStore.getState();

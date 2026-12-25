@@ -29,7 +29,7 @@ import type { ProblemAt } from '../editor/validate';
 import { offerPlantMap } from '../mapOffer';
 import { readMapText } from '../mapText';
 import { applyDeclarations, plantMapProblems, plantMapProblemText, usePlantMapProblems, type PlantMapProblem } from './plantMapProblems';
-import { usePlantChoice } from './usePlantChoice';
+import { plantMapSaved, usePlantChoice } from './usePlantChoice';
 import { useProjectSceneTexts } from './usePlantSession';
 import { sceneTitle } from '../text/describe';
 
@@ -126,8 +126,7 @@ export function PlantMapEditor(props: PlantMapEditorProps) {
     if (!handle || !saveTarget) return;
     const text = JSON.stringify(mapEditor.map());
     offerPlantMap(handle, saveTarget, text, shown ? shown.mapOnDisk : (project.map ?? null), () => {
-      // The next bindings are made from what was saved now, also while the plant runs and its map is not read again.
-      usePlantChoice.setState((state) => (state.shown?.key === saveTarget ? { shown: { ...state.shown, mapOnDisk: text } } : {}));
+      plantMapSaved(saveTarget, text);
       saidSaved();
     });
   };
