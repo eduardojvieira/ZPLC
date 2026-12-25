@@ -346,16 +346,59 @@ describe('a panel that takes room from the chart (SU-27)', () => {
     expect((await seen(app, run)).whole).toBe(true);
   });
 
+  /** Moves the chart up until the step has only this many pixels of its box in view; fewer than none is out of it. */
+  const leaveInView = async (app: BrowserApp, id: string, pixels: number) => {
+    const at = await app.eval<{ x: number; y: number; up: number }>(
+      `(() => {
+        const r = document.querySelector('.react-flow').getBoundingClientRect();
+        const box = document.querySelector('.react-flow__node[data-id="${id}"]').getBoundingClientRect();
+        const y = r.bottom - 40;
+        let x = r.right - 20;
+        while (!document.elementFromPoint(x, y).matches('.react-flow__pane')) x -= 10;
+        return { x, y, up: box.bottom - r.top - ${pixels} };
+      })()`,
+    );
+    await app.drag(at, { x: at.x, y: at.y - at.up });
+    await Bun.sleep(200);
+  };
+
+  for (const width of [1366, 1024])
+    test(`${width}x768: a step pressed with only its edge in view is whole when its panel opens`, async () => {
+      const idle = stepId('IDLE');
+      const app = await open(width, stepId('RUN'));
+      const { zoom } = await seen(app, idle);
+      await leaveInView(app, idle, 8);
+      const edge = await app.eval<{ x: number; y: number }>(
+        `(() => {
+          const box = document.querySelector('.react-flow__node[data-id="${idle}"]').getBoundingClientRect();
+          return { x: box.left + 12, y: box.bottom - 4 };
+        })()`,
+      );
+      await app.clickAt(edge.x, edge.y);
+      await app.until('the step is chosen', `document.querySelector('.react-flow__node.selected')?.dataset.id === ${JSON.stringify(idle)}`);
+      expect((await seen(app, idle)).whole).toBe(false);
+      await app.click('[data-declare-view="element"]');
+      await Bun.sleep(600);
+      expect(await seen(app, idle)).toEqual({ zoom, whole: true });
+    });
+
+  test('a panel that closes moves nothing: it takes no room', async () => {
+    const idle = stepId('IDLE');
+    const app = await open(1366, idle);
+    await app.click('[data-declare-view="element"]');
+    await Bun.sleep(600);
+    await leaveInView(app, idle, 8);
+    const place = () => app.eval<string>(`document.querySelector('.react-flow__viewport').style.transform`);
+    const before = await place();
+    await app.click('[data-declare-view="element"]');
+    await Bun.sleep(600);
+    expect(await place()).toBe(before);
+  });
+
   test('a step that the person had moved out of view is not brought back by a panel', async () => {
     const idle = stepId('IDLE');
     const app = await open(1366, idle);
-    const from = await app.eval<{ x: number; y: number }>(
-      `(() => {
-        const r = document.querySelector('.react-flow').getBoundingClientRect();
-        return { x: r.right - 260, y: r.bottom - 40 };
-      })()`,
-    );
-    await app.drag(from, { x: from.x, y: from.y - 420 });
+    await leaveInView(app, idle, -20);
     expect((await seen(app, idle)).whole).toBe(false);
     await app.click('[data-declare-view="variables"]');
     await Bun.sleep(600);

@@ -37,7 +37,7 @@ export function DiagramTools({ readOnly, nodeColor, actions = false }: DiagramTo
   useEffect(() => {
     const before = size.current;
     size.current = { width, height };
-    if (!opened.current || (before.width === width && before.height === height)) return;
+    if (!opened.current || (width >= before.width && height >= before.height)) return;
     const [chosen, ...others] = getNodes().filter((node) => node.selected);
     if (chosen && others.length === 0) bringIntoView(chosen.id, before);
   }, [bringIntoView, getNodes, height, width]);

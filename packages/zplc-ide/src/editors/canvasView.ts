@@ -14,8 +14,8 @@ export function useFitOptions(actions = false): ReturnType<typeof fitOptions> {
 
 /**
  * Moves the view, at the zoom it has, when the element is not whole in it: an element that was just added is seen (SU-27). With `before`,
- * the size that the canvas had until now, it is for an element that a panel hides: one that was not whole in that size is left where the
- * person has it, and the view moves at once, with the panel.
+ * the size that the canvas had until now, it is for the chosen element when a panel takes room: one that had no part in view is left
+ * where the person has it, and the view moves at once, with the panel.
  */
 export function useBringIntoView(): (id: string, before?: { width: number; height: number }) => void {
   const { getNodesBounds, getViewport, setCenter } = useReactFlow();
@@ -29,9 +29,10 @@ export function useBringIntoView(): (id: string, before?: { width: number; heigh
       const { x, y, zoom } = getViewport();
       const left = bounds.x * zoom + x;
       const top = bounds.y * zoom + y;
-      const wholeIn = (size: { width: number; height: number }) =>
-        left >= 0 && top >= 0 && left + bounds.width * zoom <= size.width && top + bounds.height * zoom <= size.height;
-      if (wholeIn({ width, height }) || (before && !wholeIn(before))) return;
+      const right = left + bounds.width * zoom;
+      const bottom = top + bounds.height * zoom;
+      if (left >= 0 && top >= 0 && right <= width && bottom <= height) return;
+      if (before && (right <= 0 || bottom <= 0 || left >= before.width || top >= before.height)) return;
       void setCenter(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, { zoom, duration: before ? 0 : animationMs(200) });
     },
     [getNodesBounds, getViewport, setCenter, store],
