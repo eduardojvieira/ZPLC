@@ -19,7 +19,8 @@ export const renameEn = {
   'rename.fixedPlant':
     'The test {file} runs on the plant {plant}, which looks for {name} by that name. {name} cannot be renamed while the project has that test.',
   'rename.sceneEdit':
-    'The scene that uses {file} has changes that are not saved. Finish editing the scene and save it, then rename {name} again.',
+    'The scene that uses {file} is being edited or has changes that are not saved. In the plant, choose “Done editing” and save the project, ' +
+    'then rename {name} again.',
   'rename.takenIn': '{file} already has something named {to}. Choose another name.',
   'rename.unread': '{file} mentions {name} and has an error that does not let ZPLC read it. Correct the error, then rename {name} again.',
   'rename.mention':
@@ -51,7 +52,8 @@ export const renameEs: Record<keyof typeof renameEn, string> = {
     'La prueba {file} se ejecuta sobre la planta {plant}, que busca {name} por ese nombre. No se puede cambiar el nombre de {name} mientras el ' +
     'proyecto tenga esa prueba.',
   'rename.sceneEdit':
-    'La escena que usa {file} tiene cambios sin guardar. Termine de editar la escena, guárdela y vuelva a cambiar el nombre de {name}.',
+    'La escena que usa {file} se está editando o tiene cambios sin guardar. En la planta, elija “Terminar de editar”, guarde el proyecto y ' +
+    'vuelva a cambiar el nombre de {name}.',
   'rename.takenIn': '{file} ya tiene algo con el nombre {to}. Elija otro nombre.',
   'rename.unread': '{file} menciona {name} y tiene un error que no deja leerlo. Corrija el error y vuelva a cambiar el nombre de {name}.',
   'rename.mention':

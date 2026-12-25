@@ -148,7 +148,7 @@ describe('the rename of a global', () => {
     const text = renameRefusalText([...refusals, { path: 'src/Too.ld.json', cause: 'unread' }], 'Packed', 'Cartons');
     for (const words of [
       'change the symbol of that tag to Cartons',
-      'Finish editing the scene',
+      'choose “Done editing”',
       'src/Has.ld.json already has',
       'src/Cut.ld.json mentions',
       'Other files also prevent it: src/Too.ld.json.',
