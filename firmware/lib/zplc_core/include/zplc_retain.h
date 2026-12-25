@@ -22,12 +22,22 @@
  *        4     2  format version (ZPLC_RETAIN_FORMAT_VERSION)
  *        6     2  reserved, zero
  *        8     4  sequence number, monotonic, never 0
- *       12     4  program identity: CRC32 word of the artifact header (byte 12)
+ *       12     4  program identity: identity word (see below)
  *       16     4  program identity: code size word of the artifact header (byte 16)
  *       20     4  layout hash (see below)
  *       24     4  payload length in bytes (the size of the RETAIN region)
  *       28     n  payload: the RETAIN region bytes
  *     28+n     4  CRC-32 (IEEE 802.3, as in the artifact header) of bytes 0 .. 28+n-1
+ *
+ * ## Identity word
+ *
+ * For an artifact with a build identity (the BUILD segment, CMP-056): the CRC-32
+ * over 8 bytes, the CRC32 word of the artifact header and then the build
+ * identity, little-endian. For an artifact without one: the CRC32 word of the
+ * header. The header word alone does not name a program that ends with its build
+ * identity: it is the same for every such program of one size. A record written
+ * by a runtime before this rule (2.0.0, 2.0.1) carries the header word, so for a
+ * program with a build identity it is refused once, as identity_mismatch.
  *
  * ## Layout hash
  *
@@ -38,7 +48,7 @@
  *    8  u16  ZPLC_VERSION_MAJOR
  *   10  u16  ZPLC_VERSION_MINOR
  *   12  u32  ZPLC_DRAFT_COUNTER
- *   16  u32  program identity, CRC32 word
+ *   16  u32  program identity, identity word
  *   20  u32  program identity, code size word
  *
  * The region size and the address of the region decide where a retained value
@@ -131,7 +141,7 @@ typedef enum {
 
 /** @brief Identity of the program that owns the retained values. */
 typedef struct {
-  uint32_t crc32;     /**< artifact header word at byte 12 */
+  uint32_t crc32;     /**< identity word: header CRC and build identity (see the file comment) */
   uint32_t code_size; /**< artifact header word at byte 16 */
 } zplc_retain_identity_t;
 
@@ -161,10 +171,11 @@ typedef struct {
 int zplc_retain_init(const zplc_retain_config_t *config);
 
 /**
- * @brief Read the program identity from a .zplc artifact header.
+ * @brief Read the program identity from a .zplc artifact.
  *
- * Reads the magic, the CRC word and the code size word; the loader verified the
- * rest. @return 0 on success, -1 when the buffer is too short or has no magic.
+ * Reads the magic, the CRC word, the code size word and the build identity, all
+ * inside `size`; the loader verified the rest.
+ * @return 0 on success, -1 when the buffer is too short or has no magic.
  */
 int zplc_retain_identity_from_artifact(const uint8_t *artifact, size_t size, zplc_retain_identity_t *out);
 

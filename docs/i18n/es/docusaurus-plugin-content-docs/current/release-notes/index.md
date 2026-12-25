@@ -441,7 +441,9 @@ tiene la lista y las reglas.
 - **El archivo de placas se movió.** `supported-boards.v1.5.0.json` se reemplaza por `firmware/app/boards/boards.json`.
 - **Un texto ya no se convierte en un número, un `BOOL` ni un tiempo**, y un índice constante de arreglo fuera de los
   límites es un error de compilación. Los programas que dependían de alguno de los dos ahora no compilan, indicando la línea.
-- **Recompilar descarta los valores retentivos**, porque un programa que difiere en un byte tiene otra identidad.
+- **Recompilar descarta los valores retentivos**, porque un programa que difiere en un byte tiene otra identidad. El runtime
+  de 2.0.0 y 2.0.1 no advierte un programa cambiado cuyo código tiene el mismo tamaño
+  ([Variables retentivas](../guides/retained-variables.md#3-qué-descarta-los-valores)).
 - **No hay una versión alojada para navegador.** ZPLC es la aplicación de escritorio. El recurso de WebAssembly del
   simulador se mantiene.
 - **Una falla se retiene tras 3 plazos incumplidos consecutivos en lugar de 1** en todos los runtimes

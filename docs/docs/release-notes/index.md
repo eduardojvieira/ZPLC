@@ -406,7 +406,9 @@ boxes may write one variable. The [Ladder reference](../reference/language-ld.md
 - **The board file moved.** `supported-boards.v1.5.0.json` is replaced by `firmware/app/boards/boards.json`.
 - **A text no longer converts to a number, a `BOOL` or a time**, and a constant array index outside the bounds is a build
   error. Programs that relied on either now fail to build, with the line.
-- **A rebuild discards retained values**, because a program that differs by one byte has another identity.
+- **A rebuild discards retained values**, because a program that differs by one byte has another identity. The runtime of
+  2.0.0 and 2.0.1 misses a changed program whose code has the same size
+  ([Retained variables](../guides/retained-variables.md#3-what-discards-the-values)).
 - **There is no hosted browser build.** ZPLC is the desktop application. The WebAssembly fallback of the simulator stays.
 - **The consecutive deadline misses that latch a fault are 3 instead of 1** on every runtime
   (`CONFIG_ZPLC_DEADLINE_MISS_LIMIT`; set it to 1 for the earlier behavior).
