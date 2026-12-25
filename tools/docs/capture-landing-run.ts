@@ -68,18 +68,26 @@ type Format = 'webp' | 'png';
 export const FRAMES = 'frames';
 const frameFile = (frame: number) => join(FRAMES, `${String(frame).padStart(3, '0')}.png`);
 
-async function picture(app: App, clip: Box, format: Format): Promise<Buffer> {
-  const quality = format === 'webp' ? { quality: 86 } : { optimizeForSpeed: true };
-  const shot = (await app.cdp.command('Page.captureScreenshot', { format, ...quality, clip: { ...clip, scale: 1 } })) as { data: string };
+/** The quality of a picture of the program, whose thin lines and letters show a lower one. */
+const QUALITY = 86;
+/**
+ * That of the still of the plant, the largest thing a phone paints first (SR-08): it weighs less than half as much as at 86, and the
+ * video that covers it is compressed further.
+ */
+const STILL_QUALITY = 75;
+
+async function picture(app: App, clip: Box, format: Format, quality: number): Promise<Buffer> {
+  const how = format === 'webp' ? { quality } : { optimizeForSpeed: true };
+  const shot = (await app.cdp.command('Page.captureScreenshot', { format, ...how, clip: { ...clip, scale: 1 } })) as { data: string };
   return Buffer.from(shot.data, 'base64');
 }
 
 /** The picture once two in a row are the same: the camera has stopped, the last frame is drawn. */
-async function still(app: App, clip: Box, format: Format = 'webp'): Promise<Buffer> {
-  let last = await picture(app, clip, format);
+async function still(app: App, clip: Box, format: Format = 'webp', quality = QUALITY): Promise<Buffer> {
+  let last = await picture(app, clip, format, quality);
   for (let attempt = 0; attempt < 60; attempt++) {
     await page(app, 'await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); return true;');
-    const next = await picture(app, clip, format);
+    const next = await picture(app, clip, format, quality);
     if (next.equals(last)) return next;
     last = next;
   }
@@ -265,7 +273,7 @@ async function oneRun(harness: Harness, root: string, out: string, theme: Theme,
       frames.push(atMs);
       const plant = await plantBox(app);
       writeFileSync(join(out, frameFile(frame)), await still(app, plant, 'png'));
-      if (frame === 0) writeFileSync(join(out, plantStill(theme)), await still(app, plant));
+      if (frame === 0) writeFileSync(join(out, plantStill(theme)), await still(app, plant, 'webp', STILL_QUALITY));
 
       const state = stateOf(values);
       if (state === undefined || taken.has(state)) continue;
