@@ -87,7 +87,7 @@ Una pieza en reposo sobre el piso nunca cuenta como colocado, así que una caja 
 | `placed:<Nombre>`           | Piezas que dejó y que quedaron en reposo.                                                                |
 | `drops:<Nombre>`            | Piezas que dejó caer.                                                                                    |
 | `axis:<Nombre>:x`, `y`, `z` | Posición de cada eje en metros, redondeada a 0,001.                                                      |
-| `itemsDropped`              | Piezas que cayeron al suelo, desde cualquier parte de la planta.                                      |
+| `itemsDropped`              | Piezas que cayeron al suelo, desde cualquier parte de la planta.                                         |
 | `itemsAssembled`            | Tapas que han reposado sobre una base durante 40 pasos de la planta (0,2 s), centradas a menos de 0,1 m. |
 | `stacked:pallet:<n>`        | Piezas que reposan sobre la tarima número `<n>`, directamente o a través de otras piezas.                |
 | `layers:pallet:<n>`         | Altura de la pila más alta sobre esa tarima, en piezas.                                                  |
