@@ -210,7 +210,16 @@ afterEach(async () => {
 });
 
 const text = () => document.querySelector('[data-plant-text]')?.textContent ?? '';
-const ready = () => dom.waitFor(() => expect(document.querySelector('[data-plant-text]')).toBeTruthy());
+/**
+ * The panel shows its plant and its effects have run. React puts the text on the screen first and, on a loaded machine, runs the effects in
+ * a later task: what a test did in between met a panel that had registered no transport and did not listen to its session yet. The scene
+ * that the panel tells the Plant activity is set in those same effects, also by a panel that has no session.
+ */
+const ready = () =>
+  dom.waitFor(() => {
+    expect(document.querySelector('[data-plant-text]')).toBeTruthy();
+    expect(usePlantChoice.getState().shown).toBeDefined();
+  });
 
 describe('the plant panel (VIS-001, VIS-006, VIS-010, PLS-003, PLS-004, PLS-010)', () => {
   it('VIS-001 the panel shows the 3D canvas as the content of the plant document', async () => {
