@@ -90,7 +90,7 @@ except ImportError:
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "contract"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from hil_ports import PortError, resolve_port  # noqa: E402
-from zplc_tester import MAY_BE_RUNNING, ZPLCTester, data_answer, leave_stopped, load_answer  # noqa: E402
+from zplc_tester import MAY_BE_RUNNING, ZPLCTester, data_answer, end_like_ctrl_c, leave_stopped, load_answer  # noqa: E402
 from zplc_contract import (  # noqa: E402
     DATA_TYPE_ID,
     MEMORY_REGION,
@@ -752,6 +752,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    end_like_ctrl_c()
     try:
         raise SystemExit(main())
     except KeyboardInterrupt:

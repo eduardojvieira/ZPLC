@@ -83,7 +83,7 @@ goes on, and sends RUN if the program is stopped, only when three things hold. O
 3. The board reports the **size and the CRC-32** of that file. The bench reads them again right before RUN, with the generation, and stops if
    one changed.
 
-From RUN on, every end that is not the normal one stops the program: an error, a port that goes away, or Ctrl+C. The bench opens the
+From RUN on, every end that is not the normal one stops the program: an error, a port that goes away, Ctrl+C, a closed terminal, or `kill`. The bench opens the
 port again for up to 30 s if it has to, asks the board if it stopped, and says so in one line. If the board does not confirm it, the line is
 **THE PROGRAM MAY BE RUNNING**: look at the outputs and take the power away, both sources. A program that was running before, and that
 is not the one of `--program`, is **not** stopped, because this run did not start it: the bench says that it still runs, and how to stop it. The evidence file is

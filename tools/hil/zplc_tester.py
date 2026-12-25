@@ -13,6 +13,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -96,12 +97,29 @@ MAY_BE_RUNNING = ("THE PROGRAM MAY BE RUNNING: the board did not confirm the sto
                   "both power sources if it has two.")
 
 
+ENDS = [getattr(signal, name) for name in ("SIGHUP", "SIGTERM") if hasattr(signal, name)]
+
+
+def end_like_ctrl_c() -> None:
+    """A closed terminal and a `kill` end the tool as Ctrl+C does, so that it stops the program first."""
+
+    def ended(number, _frame):
+        if number != signal.SIGTERM:  # the terminal is gone: a print to it would be one more error on the way to the stop
+            sys.stdout = sys.stderr = open(os.devnull, "w")  # noqa: SIM115
+        raise KeyboardInterrupt
+
+    for number in ENDS:
+        signal.signal(number, ended)
+
+
 def leave_stopped(tester, again=None, seconds=30.0, clock=None, sleep=None) -> bool:
     """Send STOP until the board says that no program runs, for about `seconds`. True when it said so.
 
     `again` opens the port once more and gives a new tester: after a pulled cable the old one never works again. The first try can
-    end a line that was cut half way, so one refusal is not the end. A second Ctrl+C gives up, and that is a stop that nobody confirmed.
+    end a line that was cut half way, so one refusal is not the end. A second Ctrl+C gives up, and that is a stop that nobody confirmed;
+    a terminal that closes meanwhile does not.
     """
+    before = {number: signal.signal(number, signal.SIG_IGN) for number in ENDS}
     clock, sleep = clock or time.monotonic, sleep or time.sleep
     end, opened = clock() + seconds, None
     try:
@@ -126,6 +144,8 @@ def leave_stopped(tester, again=None, seconds=30.0, clock=None, sleep=None) -> b
         if opened is not None:
             with suppress(Exception):
                 opened.close()
+        for number, handler in before.items():
+            signal.signal(number, handler)
 
 
 PIECE = 16  # bytes a `data` command carries: its line fits the buffer of the shell
@@ -143,6 +163,7 @@ def data_answer(count: int, received: int, size: int) -> str:
 
 def cli(main, *args) -> None:
     """The `if __name__ == "__main__"` of a device script: its status, or 2 with a plain message when there is no device to use."""
+    end_like_ctrl_c()
     try:
         code = main(*args)
     except (PortError, DeviceError, CompileError, UploadError) as error:

@@ -49,7 +49,7 @@ import hil_steps
 from hil_devices import DeviceError, SerialTransport, open_fake
 from hil_ports import PortError
 from language_tester import LanguageTester, fixtures_of
-from zplc_tester import MAY_BE_RUNNING, CompileError, UploadError, leave_stopped
+from zplc_tester import MAY_BE_RUNNING, CompileError, UploadError, end_like_ctrl_c, leave_stopped
 
 # the board manifest's library (description hash, image extent): one description of a board, not a copy of it here
 sys.path.append(str(Path(__file__).resolve().parents[2] / "firmware" / "zephyr" / "scripts"))
@@ -533,6 +533,7 @@ def main(argv=None, io=None, stdout=None, opener=open_fake, bench=None) -> int:
 
 
 if __name__ == "__main__":
+    end_like_ctrl_c()
     try:
         sys.exit(main())
     except KeyboardInterrupt:  # between two steps, or at the question of the operator's name; the chain left the board stopped

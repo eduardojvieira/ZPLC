@@ -89,12 +89,32 @@ The native-simulator rehearsal must pass first (it did: L192, and again on 2026-
 compiler up to 2.0.1 gives **the same CRC-32 to every program of one size**, and a firmware up to 2.0.1 does not say for sure which program it
 runs. The scripts refuse both.
 
+**For a new session, start with an empty `$BENCH`.** The blocks below copy projects into it, and a copy over an old one goes inside it, so
+that ZPLC would open the old project. This keeps the old folder, with its records, under another name:
+
+```bash
+[ -z "$(ls -A "$BENCH")" ] || { mv "$BENCH" "$BENCH-$(date +%F-%H%M)" && mkdir -p "$BENCH"; }
+```
+
+**The workspace of the firmware is shared, and nobody else may build in it from here until your two firmwares are built.** `~/zplc-zephyr-ws/zplc` is a link to
+the checkout that is built, and on 2026-12-25 it pointed to another worktree. The `ln -sfn` below changes it to this checkout, and it stays so. Ask first if somebody, a
+person or an agent, is building.
+
 Then, in any window:
 
 ```bash
 echo "$REPO"; git -C "$REPO" log --oneline -1; git -C "$REPO" status --short   # the commit under test, and no file after it
 ln -sfn "$REPO" "$ZPLC_FW_WS/zplc"   # what run.sh does; the workspace is shared state (rule G9): one build at a time
 bun run setup                        # the dependencies, the compiler and the simulator
+```
+
+**[person]** **The record.** The window `record` is for it: one copy of the table for each board, open all the time. The `-n` keeps a copy that you
+began before:
+
+```bash
+cp -n tools/hil/BENCH-2.1-record.md "$BENCH/record-pico.md"
+cp -n tools/hil/BENCH-2.1-record.md "$BENCH/record-esp32s3.md"
+"${EDITOR:-nano}" "$BENCH/record-esp32s3.md" "$BENCH/record-pico.md"
 ```
 
 **[person]** The echo program the bench checks against (the one of `tools/hil/README.md`, step 2):
@@ -129,18 +149,7 @@ The line `Identity:` must end with **first in the file**. If it does not, the fi
 - **SHA-256**: which file it is.
 - **Identity**: which program it is. It changes with the code and the tasks, and two builds of one program have the same one.
 - **CRC-32**, the only one of the three that the board reports. With the identity first, another program has another one. With the
-  identity after the program, it proves only the size. The bench reads it again right before it starts the program, and it asks if you deployed this
-  file in this session because of older firmware (2.0.0, 2.0.1 and the first builds of 2.1): that one gives the CRC-32 of its transfer buffer, which during a transfer that was cut is not
-  the program that it runs.
-
-**[person]** **The record.** The window `record` is for it: one copy of the table for each board, open all the time. The `-n` keeps a copy that you
-began before:
-
-```bash
-cp -n tools/hil/BENCH-2.1-record.md "$BENCH/record-pico.md"
-cp -n tools/hil/BENCH-2.1-record.md "$BENCH/record-esp32s3.md"
-"${EDITOR:-nano}" "$BENCH/record-esp32s3.md" "$BENCH/record-pico.md"
-```
+  identity after the program, it proves only the size. The bench reads it again right before it starts the program.
 
 **[person]** Build **both** firmwares now, before the first run, from the commit under test:
 
@@ -278,7 +287,8 @@ connected and its outputs are safe to drive. The agent types no board id and no 
 
 **If the bench ends before the first question about the LEDs, the program may be running: look at the LEDs and take both power sources away.**
 The bench stops the program itself when a run ends early, also with `Ctrl+C`, and says in one line how it left the board: **The program is stopped**,
-or **THE PROGRAM MAY BE RUNNING**. Do not trust the line alone: look at the LEDs. If the board was running **another** program, the bench starts
+or **THE PROGRAM MAY BE RUNNING**. Do not trust the line alone: look at the LEDs. **Do not close the window or the tmux session while a script runs: use `Ctrl+C`.** A script stops the board also
+when its window closes, but nobody sees if it could. If the board was running **another** program, the bench starts
 nothing and does not stop it, and the line says that it still runs.
 
 The run ends with `PASSED: <file>` or `FAILED: <file>` and the reasons. A failed file is evidence too: never edit it,
@@ -455,9 +465,10 @@ off, the board lost its power: correct that first, because steps 8 and 10 would 
   confirm, tick **Mirror the outputs on the board**, and hold the start button of the plant for about half a second. A short click can
   fall between two frames.
 - Every end of the mode stops the program, and mirroring is off at every start: tick it each time.
-- After a new **Connect**, ZPLC compares the program of the board with your build. If they are the same, the status bar says **Deployed · stopped** or
-  **Running**, and you do **not** deploy again. If it says **deploy needed**, the board holds another program: press **Deploy**. If it says **build
-  needed**, press **Build** first: ZPLC forgets the build when it closes, or when you open another project.
+- After a new **Connect**, ZPLC compares the program of the board with your build. If it says **Deployed · stopped**, the board holds your build, and you do
+  **not** deploy again. **Running** only says that a program runs: it can be another one. To know which, press **Stop** and read the status bar;
+  **Running · deploy needed** says already that it is another one. If it says **deploy needed**, press **Deploy**. If it says **build needed**, press
+  **Build** first: ZPLC forgets the build when it closes, or when you open another project.
 - Opening **Learn** and a lesson, in step 7, keeps ZPLC busy for a moment: 0.2 to 0.3 s on this computer with other work running. The
   board waits 0.5 s. With a very heavy load the mode ended there each time: close other heavy programs before that step.
 - **In project 1, press Reset plant before every Start** but the first one.
@@ -487,7 +498,7 @@ you have to end a step before its time: after that, make a **Start** (in project
 | 11 must | Plug the cable. Open ZPLC and project 2, choose the board, **Build**, **Connect**: the board holds this build, so do not deploy. **Start**. With DO0 on, **close the window** and answer **Keep the window open**. Close it again and answer **Stop feeding the board**                                                                                                                                                                              | The question is **Stop feeding the board?** The first answer changes nothing: DO0 stays on. With the second, the LEDs go off and the window closes                                                                                                                                                                                                                                          | Power off if DO0 is still on after the close      | Yes, both answers. LEDs off as the window closed                                                                            |
 
 **Is the program really stopped?** With ZPLC open and connected, the status bar says it: **Deployed · stopped**, or
-**deploy needed** or **build needed** when your build is not the program of the board, and never **Running** or **Running an older build**. After steps 10 and 11 ZPLC is closed. The LEDs off are the first sign; then open ZPLC,
+**deploy needed** or **build needed** when your build is not the program of the board, and nothing that begins with **Running**. After steps 10 and 11 ZPLC is closed. The LEDs off are the first sign; then open ZPLC,
 with the command above, open project 2, choose the board, **Connect**, and read the status bar **before** you press anything else. It says **build needed** if the
 program is stopped, because you did not build yet, and **Running an older build** if it runs.
 Do not open another terminal on the port while ZPLC is connected: the port has one owner.
@@ -508,8 +519,8 @@ Then double-click the value, type `TRUE`, press Enter and accept. **To release i
 | B1 must | Open project 3: **Build**, **Connect**, **Deploy**, **Run**. With DO0 on, press **Disconnect**. Cancel. Press it again and accept. Then **Connect**                                                                                                                                                                               | The question says that the program goes on running with its outputs on. After Cancel it is still connected. After accepting, DO0 **stays on**. After Connect the status bar says **Running**                                                                                                                                                                        | **Stop**; or power off                                               | Yes                                                                                                                                                        |
 | B2 must | It is connected and running. Force `Out1` at TRUE. Release it. Force it at TRUE again, press **Disconnect** and accept                                                                                                                                                                                                            | With the force DO1 comes on and DO0 **does not change**. **When you release it DO1 goes off at once and DO0 stays on**, although the program never writes `Out1`: write down how long it took. The question of Disconnect also says that every forced value is released and that an output can change at once. After accepting, DO1 goes off again and DO0 stays on | **Connect** and **Stop**; or power off                               | Yes, all. DO1 went off in less than 0.2 s, both times                                                                                                      |
 | B3 can  | Connect. Force `Out1`. Put a breakpoint at the line `Result := 10 / Zero;`. Open the **Terminal** tab and press its **Disconnect**. **At the end take the breakpoint away**: **Connect**, click its red dot, and **Disconnect**                                                                                                   | The same question, with three things: the program goes on; it pauses with safe outputs if it reaches a breakpoint that is still on the board; the forces are released                                                                                                                                                                                               | The same                                                             | Yes, the three                                                                                                                                             |
-| B4 must | **Connect**: the status bar says **Running**, because the board runs your build, and you do not deploy. Force `Out1` at TRUE and press **Stop**. Run, force again and press **Reset**. Run, force again and **Deploy** over the running program. **Run** at the end                                                               | After each one: no active force in ZPLC, and DO0 and DO1 off. Run again: DO0 on, DO1 off. The Deploy ends with **Program deployed and stopped**                                                                                                                                                                                                                     | **Stop**                                                             | Yes, all                                                                                                                                                   |
-| B5 must | Press **Stop**. Change `Wait` to 1000. **Build**, **Deploy**, **Run**, and wait 10 s. Then press **Run**; then **Reset** and **Run**; and then **Stop**. If DO0 goes off, no fault comes, and the button **Resume** or **Paused at** a line appears, the breakpoint of B3 is still there: click its red dot, and press **Resume** | DO0 goes off. Within about 3 s a notice gives the cause, **division by zero**, with the program and the line. **Run** alone does not start it: "The program did not start", and it says to press **Reset** first. This is the board refusing in words. After Reset and Run, DO0 is on again                                                                         | It stops by itself; then **Stop**                                    | Yes, all                                                                                                                                                   |
+| B4 must | **Connect**: the status bar says **Running**. It is the program that you left running in B2, so do not deploy. Force `Out1` at TRUE and press **Stop**. Run, force again and press **Reset**. Run, force again and **Deploy** over the running program. **Run** at the end                                                        | After each one: no active force in ZPLC, and DO0 and DO1 off. Run again: DO0 on, DO1 off. The Deploy ends with **Program deployed and stopped**                                                                                                                                                                                                                     | **Stop**                                                             | Yes, all                                                                                                                                                   |
+| B5 must | Press **Stop**. Change `Wait` to 1000. **Build**, **Deploy**, **Run**, and wait 10 s. Then press **Run**; then **Reset** and **Run**; and then **Stop**. If DO0 goes off, no fault comes, and the button **Resume** or **Paused at** a line appears, the breakpoint of B3 is still there: click its red dot, and press **Resume** | DO0 goes off. Within about 3 s a notice gives the cause, **division by zero**, with the program and the line. **Run** alone does not start it: "The program did not start", and it says to press **Reset runtime** first: that is the button **Reset**. This is the board refusing in words. After Reset and Run, DO0 is on again                                   | It stops by itself; then **Stop**                                    | Yes, all                                                                                                                                                   |
 | B6 can  | Change `Wait` to 0. **Build**, **Deploy**, **Run**                                                                                                                                                                                                                                                                                | The same notice, although the fault comes in the first scan. DO0 is off                                                                                                                                                                                                                                                                                             | It stops by itself                                                   | Yes                                                                                                                                                        |
 | B7 must | `Wait` at 2000000 again. **Build**, **Deploy**, **Run**. Press **Stop**; when the question is open, take the cable in one hand, accept, and pull it at once                                                                                                                                                                       | ZPLC must say that Stop was **not confirmed**, or that the board did not answer. **DO0 may stay on: the program may be running.** Plug the cable, **Connect**, read the status bar, and press **Stop**                                                                                                                                                              | Power off at once if you need it off; or plug, **Connect**, **Stop** | Yes: DO0 stayed on, and within about 1 s ZPLC said **Stop was not confirmed**. After **Connect** the status bar said **Running**, and **Stop** put DO0 off |
 | B8 can  | Press **Disconnect**. In **Project settings**, **Target**, choose the **other** board of this bench and save. Build. Choose the target in the command bar, **Connect** the board that you have, and press **Deploy**. At the end choose your board again in **Target** and save                                                   | **Deploy blocked**: nothing was sent, because the project is for another board. The table marks the board and its profile as **Does not match**. The only button is **Close**. The LEDs do not change                                                                                                                                                               | Nothing was started                                                  | Yes, with a project for the ESP32-S3 and the Pico                                                                                                          |

@@ -23,7 +23,7 @@ cable is back, so a board that restarted because the pull cut its power is not t
 
 The evidence file says its `level`: `hil` only for a real serial port. `--level native-sim` is the rehearsal against the
 native simulator (a /dev/pts port, no person, no physical sequence); it says nothing about hardware. However it ends, also
-with Ctrl+C, it stops the program that it started, says whether the board confirmed it, and writes the evidence file. Exit
+with Ctrl+C or a closed terminal, it stops the program that it started, says whether the board confirmed it, and writes the evidence file. Exit
 status: 0 the run holds every check of validate_plant_io_evidence.py, 1 it does not, 2 it did not start.
 """
 from __future__ import annotations
@@ -49,7 +49,7 @@ import generate_protocol as proto  # noqa: E402
 import hil_record  # noqa: E402
 from inspect_zplc import identity_of, proof_problem  # noqa: E402
 from validate_plant_io_evidence import problems_of  # noqa: E402
-from zplc_tester import MAY_BE_RUNNING, leave_stopped  # noqa: E402
+from zplc_tester import MAY_BE_RUNNING, end_like_ctrl_c, leave_stopped  # noqa: E402
 
 DEFINITION = proto.load()
 MSG = {m["name"]: m["id"] for m in DEFINITION["messages"]}
@@ -439,6 +439,7 @@ def main(argv=None, *, is_tty=None, ask=input, open_tester=None, clock=time.mono
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args(argv)
     fail = lambda message: (print(f"error: {message}", file=sys.stderr), 2)[1]  # noqa: E731
+    end_like_ctrl_c()
     if args.frames < 1 or args.frame_ms < 1:
         return fail("--frames and --frame-ms must be positive")
     if args.out.exists():
@@ -477,14 +478,14 @@ def main(argv=None, *, is_tty=None, ask=input, open_tester=None, clock=time.mono
     except Exception as error:  # every end writes its evidence
         evidence["run"]["stopped_by"] = f"the port failed: {error}" if isinstance(error, OSError) else f"{type(error).__name__}: {error}"
     evidence["run"]["left"] = bench.leave()
-    say(evidence["run"]["left"])
     s = bench.stats
     evidence["measurements"] = {"rtt_ms": percentiles(s["rtt"]), "gap_ms": percentiles(s["gap"]), "frames_sent": s["sent"], "frames_ok": s["ok"],
                                 "late": bench.late, "rejected": bench.rejected, "timeouts": s["timeouts"], "refused": s["refused"],
                                 "applied_seq": {"regressions": s["regressions"], "max_lag": s["max_lag"]}, "echo_mismatches": s["echo_mismatches"]}
     evidence["limits"] = {"max_gap_ms": args.max_gap_ms}
     evidence.setdefault("physical", [])
-    args.out.write_text(json.dumps(evidence, indent=2) + "\n")
+    args.out.write_text(json.dumps(evidence, indent=2) + "\n")  # before the last words: the terminal can be gone
+    say(evidence["run"]["left"])
     problems = problems_of(evidence)
     for problem in problems if evidence["run"].get("stopped_by") != "interrupted by the person" else []:
         say(f"FAIL  {problem}")

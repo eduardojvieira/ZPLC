@@ -3,7 +3,7 @@
 
 A PERSON runs this at the bench (AGENTS.md rule 8): it deploys, runs and stops programs on the board. It refuses to start
 unless stdin is a terminal, the person types the board id, and the board says that it is that one. It never flashes. However it
-ends, also with Ctrl+C, it stops the program and says whether it could.
+ends, also with Ctrl+C or a closed terminal, it stops the program and says whether it could.
 
     python3 tools/hil/store_times.py --board rpi_pico --programs a.zplc b.zplc --deploys 40 --out times-1.txt
 
@@ -28,7 +28,7 @@ sys.path.insert(0, str(HERE))
 
 from inspect_zplc import proof_problem  # noqa: E402
 from plant_io_bench import ERR, MAX_PAYLOAD, BenchError, Link  # noqa: E402
-from zplc_tester import MAY_BE_RUNNING, leave_stopped  # noqa: E402
+from zplc_tester import MAY_BE_RUNNING, end_like_ctrl_c, leave_stopped  # noqa: E402
 
 BOARDS = HERE.parents[1] / "firmware" / "app" / "boards" / "boards.json"
 LIMIT_MS = 30_000  # what ZPLC waits; the firmware ends the session after the same time
@@ -141,6 +141,7 @@ def main(argv=None, *, is_tty=None, ask=input, open_tester=None, clock=time.mono
     args = parser.parse_args(argv)
     say = say or (lambda text, end="\n": print(text, end=end, flush=True))
     fail = lambda message: (print(f"error: {message}", file=sys.stderr), 2)[1]  # noqa: E731
+    end_like_ctrl_c()
     if args.deploys < 1:
         return fail("--deploys must be positive")
     if missing := [str(path) for path in args.programs if not path.is_file()]:
