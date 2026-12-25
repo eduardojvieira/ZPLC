@@ -314,6 +314,10 @@ describe('roller conveyor model (VIS-014, VIS-016)', () => {
     expect(marks(running(view)).length).toBeGreaterThanOrEqual(3);
     expect(marks(running(view)).every((m) => m.yaw === Math.PI / 2 && m.at[1] > view.pose.size[1] / 2)).toBe(true);
     for (const m of marks(running(view))) expect(markReach(m)).toBeLessThanOrEqual(1.4 * BELT.markRadius);
+    // White on bright steel is not seen: each lies on a dark one, a little larger.
+    const rims = shown(partModel(running(view), { travel: 0, stillMarks: true })!, 'rim-mark-');
+    expect(rims.map((p) => [p.at[0], p.yaw, p.role])).toEqual(marks(running(view)).map((p) => [p.at[0], p.yaw, 'collar']));
+    for (const [k, rim] of rims.entries()) expect(markReach(rim)).toBeGreaterThan(1.3 * markReach(marks(running(view))[k]!));
     expect(marks(running(view), 0.1)).toEqual(marks(running(view)));
     expect(marks(running(view, -0.5)).every((m) => m.yaw === -Math.PI / 2)).toBe(true);
   });

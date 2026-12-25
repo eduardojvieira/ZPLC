@@ -76,6 +76,13 @@ function directionMarks(length: number, y: number, speed: number, axis: 'x' | 'z
     });
 }
 
+/** Arrow heads that lie on bright rollers, where white alone is not seen: each on a dark one, half as large again. */
+const rimmed = (marks: Piece[]): Piece[] =>
+  marks.flatMap((mark) => [
+    piece(`rim-${mark.slot}`, arrow(1.5 * BELT.markRadius), [mark.at[0], mark.at[1] - 0.002, mark.at[2]], 'collar', true, mark.yaw),
+    mark,
+  ]);
+
 /** Where the pairs of legs of a straight frame stand along it: at most 1.5 m apart. */
 function legsOf(length: number): number[] {
   const pairs = Math.max(2, Math.ceil(length / 1.5) + 1);
@@ -553,7 +560,7 @@ function rollerModel(view: PartView, context: ModelContext): Piece[] {
     piece('rail-b', slotted(rail.width, rail.height, length, 'x'), [0, railTop - rail.height / 2, railZ], 'frame'),
     ...frameLegs(length, railZ, railTop - rail.height, -view.pose.p[1], context.stops),
     ...rollerKeys(length, width, top, ROLLER.radius, ROLLER.pitch, context.travel),
-    ...(context.stillMarks ? directionMarks(length, top + 0.002, speedOf(view)) : []),
+    ...(context.stillMarks ? rimmed(directionMarks(length, top + 0.0035, speedOf(view))) : []),
     ...(context.parts ? rollerHardware(view, context) : []),
   ];
 }
