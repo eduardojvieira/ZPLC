@@ -26,6 +26,8 @@ import type { PLCLanguage } from './index';
 
 export interface TranslatedSource {
   language: PLCLanguage;
+  /** The Structured Text it was translated to. */
+  generated: string;
   map: readonly SourceMapRange[];
   /** Where the state of each element is read online (LNG-006). */
   monitor?: readonly MonitorEntry[];

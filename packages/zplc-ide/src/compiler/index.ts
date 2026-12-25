@@ -68,11 +68,13 @@ export { transpileSFCToST } from './transpilers/sfc.ts';
 export { transpileILToST } from './transpilers/il.ts';
 
 import { transpileLDToST } from './transpilers/ld.ts';
+import { diagramWarnings } from '../transpiler/diagramWarnings.ts';
 import { transpileFBDToST } from './transpilers/fbd.ts';
 import { transpileSFCToST } from './transpilers/sfc.ts';
 import { transpileILToST } from './transpilers/il.ts';
 import { parseFBDModel } from '../models/fbd.ts';
 import { collectProjectBlocks, type ProjectBlock } from '../models/projectBlocks.ts';
+import { collectProjectGlobals, type ProjectGlobal } from '../models/projectGlobals.ts';
 import { parseSFCModel } from '../models/sfc.ts';
 import { parseIL, ILParseError } from './il/parser.ts';
 import { ILLexerError } from './il/lexer.ts';
@@ -82,12 +84,13 @@ import { getCompilerMemoryProfile } from '../config/boardProfiles.ts';
 import { checkLocatedVariables, locatedVariablesOf } from '../boards/ioAdmission.ts';
 import { checkedSafeOutputs, type DeclaredSafeOutput, type DeclaredSafeOutputs } from '../boards/safeOutputs.ts';
 import { normalizeAddress } from '../boards/boardIoMapping.ts';
-import { annotateDebugMapElements } from './debugElements.ts';
+import { annotateDebugMapElements, type TranslatedSource } from './debugElements.ts';
 import {
   ElementError,
   describeElement,
   elementAtLine,
   ilLineElement,
+  inTheTextOf,
   parseElement,
   type ElementDiagnostic,
   type MonitorEntry,
@@ -262,18 +265,19 @@ export function transpileToST(
   language: PLCLanguage,
   symbols?: ILProjectSymbols,
   blocks?: readonly ProjectBlock[],
+  globals?: readonly ProjectGlobal[],
 ): TranspileResult {
   switch (language) {
     case 'LD': {
       try {
-        return transpileLDToST(JSON.parse(content), blocks);
+        return transpileLDToST(JSON.parse(content), blocks, globals);
       } catch (error) {
         return failure(error);
       }
     }
     case 'FBD': {
       try {
-        return transpileFBDToST(parseFBDModel(content, blocks), blocks);
+        return transpileFBDToST(parseFBDModel(content, blocks), blocks, globals);
       } catch (error) {
         return failure(error);
       }
@@ -596,7 +600,7 @@ function collectProjectSymbols(sources: ProgramSource[]): ILProjectSymbols {
  */
 function relocateToSource(
   each: CompilerError,
-  translated: ReadonlyMap<string, { language: PLCLanguage; map: readonly SourceMapRange[] }>,
+  translated: ReadonlyMap<string, TranslatedSource>,
   visualSourceRefs: ReadonlySet<string>,
 ): CompilerError {
   if (!each.sourceRef || !visualSourceRefs.has(each.sourceRef) || each.line <= 0) return each;
@@ -611,7 +615,7 @@ function relocateToSource(
   const named = element === undefined || origin?.language === 'IL' ? '' : `${describeElement(element)}: `;
   const error = new CompilerError(
     each.code,
-    `${named}${each.detail} (position in the generated Structured Text)`,
+    `${named}${origin ? inTheTextOf(element, origin.generated, each) : each.detail} (position in the generated Structured Text)`,
     each.line,
     each.column,
     each.phase,
@@ -687,14 +691,19 @@ export function compileMultiTaskProject(config: ZPLCProjectConfig, programSource
   // The function blocks and functions the project declares: a diagram places them like the standard ones (LNG-008)
   let blocks: ProjectBlock[] | undefined;
   const projectBlocks = (): ProjectBlock[] => (blocks ??= collectProjectBlocks(programSources));
+  // The global variables a diagram may read and write by name (LNG-032)
+  let globals: ProjectGlobal[] | undefined;
+  const projectGlobals = (): ProjectGlobal[] => (globals ??= collectProjectGlobals(programSources));
 
   const communicationTags = config.communication?.bindings || config.communication?.tags || [];
   const coreSources: CoreProgramSource[] = [];
   const compiledPrograms = new Set<string>();
   const visualSourceRefs = new Set<string>();
   // what each visual or IL source was translated from: the language, and the element of every generated line
-  const translated = new Map<string, { language: PLCLanguage; map: readonly SourceMapRange[]; monitor?: readonly MonitorEntry[] }>();
+  const translated = new Map<string, TranslatedSource>();
   const programFiles = new Set<ProgramSource>();
+  // what a diagram says that is allowed and does nothing (WE-13)
+  const suspect: CompilerWarning[] = [];
 
   for (const task of config.tasks) {
     for (const progName of task.programs) {
@@ -722,13 +731,17 @@ export function compileMultiTaskProject(config: ZPLCProjectConfig, programSource
               source.language,
               source.language === 'IL' ? projectSymbols() : undefined,
               source.language === 'FBD' || source.language === 'LD' ? projectBlocks() : undefined,
+              source.language === 'FBD' || source.language === 'LD' ? projectGlobals() : undefined,
             );
       if (!transpiled.success) throw transpileFailure(transpiled, source.sourceRef);
       if (source.language !== 'ST') {
         visualSourceRefs.add(source.sourceRef ?? progName);
+        for (const each of diagramWarnings(source.content, source.language))
+          suspect.push({ ...each, code: 'DIAGRAM_INCOMPLETE', line: 0, column: 0, sourceRef: source.sourceRef ?? progName });
         if (transpiled.sourceMap)
           translated.set(source.sourceRef ?? progName, {
             language: source.language,
+            generated: transpiled.source,
             map: transpiled.sourceMap,
             ...(transpiled.monitor ? { monitor: transpiled.monitor } : {}),
           });
@@ -792,7 +805,7 @@ export function compileMultiTaskProject(config: ZPLCProjectConfig, programSource
     const found = result.warnings.filter((warning) => !warning.sourceRef || !visualSourceRefs.has(warning.sourceRef));
     return {
       ...result,
-      warnings: selectWarnings([...optionWarnings(options), ...found], options.reportWarnings),
+      warnings: selectWarnings([...optionWarnings(options), ...suspect, ...found], options.reportWarnings),
       declaredSafe: safeDeclared.declared,
     };
   } catch (error) {

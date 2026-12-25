@@ -187,9 +187,10 @@ function GroupSection({ group, open, onToggle, onInsert }: GroupSectionProps) {
 interface LDToolboxProps {
   /** An item was pressed: it is inserted at the cursor of the editor. */
   onInsert?: (item: LDPaletteEntry) => void;
+  className?: string;
 }
 
-export default function LDToolbox({ onInsert }: LDToolboxProps) {
+export default function LDToolbox({ onInsert, className = '' }: LDToolboxProps) {
   // the function blocks of the project are placeable like the standard ones (LNG-008)
   const projectItems: LDPaletteEntry[] = [...getToolboxItems(useProjectBlocks()), ...functionItems()];
   const [query, setQuery] = useState('');
@@ -233,7 +234,8 @@ export default function LDToolbox({ onInsert }: LDToolboxProps) {
   return (
     <div
       className={
-        'w-[12rem] h-full bg-[var(--color-surface-800)] border-r border-[var(--color-surface-600)] ' + 'p-2 overflow-y-auto flex-shrink-0'
+        'w-[12rem] h-full bg-[var(--color-surface-800)] border-r border-[var(--color-surface-600)] ' +
+        `p-2 overflow-y-auto flex-shrink-0 ${className}`
       }
       data-ld-toolbox
     >

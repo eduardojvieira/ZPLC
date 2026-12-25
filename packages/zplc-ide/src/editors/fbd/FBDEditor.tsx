@@ -13,8 +13,6 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import {
   ReactFlow,
   Background,
-  Controls,
-  MiniMap,
   applyEdgeChanges,
   applyNodeChanges,
   useReactFlow,
@@ -57,8 +55,10 @@ import InstanceMonitor from './InstanceMonitor';
 import { useMonitor } from '../../monitoring/useMonitor';
 import type { Reading, SignalFlags } from '../../monitoring/elementStates';
 import { pinFlagsOf, pinValuesOf } from './pinState';
-import { useProjectBlocks } from '../useProjectBlocks';
-import { fbdCanvasCommands, fbdInputMenuItems } from './keyboard';
+import { openProjectFiles, useProjectBlocks, useProjectGlobals } from '../useProjectBlocks';
+import { addDeclaration } from '../../models/declarations';
+import { togglePane } from '../declare/paneState';
+import { blockTitle, fbdCanvasCommands, fbdInputMenuItems } from './keyboard';
 import { useCanvasKeyboard } from '../useCanvasKeyboard';
 import { useElementSelection } from '../elementSelection';
 import { useElementBreakpoints } from '../elementBreakpoints';
@@ -67,9 +67,12 @@ import { blockElement, parseElement, type SourceElementId } from '../../models/s
 import { t } from '../../i18n';
 import { usePublishSelectedElement } from '../../shell/useSelection';
 import { announce } from '../../utils/announce';
-import { Button, ContextMenu } from '../../ui';
+import { ContextMenu } from '../../ui';
+import EditorRefusal from '../EditorRefusal';
 import { useCanvasContextMenu } from '../useCanvasContextMenu';
-import { FIT_VIEW_OPTIONS, ZOOM_MAX, ZOOM_MIN } from '../viewBounds';
+import { ZOOM_MAX, ZOOM_MIN } from '../viewBounds';
+import { namedWires, useCanvasWords, useFitOptions, useKeepMeasured } from '../canvasView';
+import { DiagramTools } from '../DiagramTools';
 
 // =============================================================================
 // Props
@@ -161,7 +164,11 @@ function FBDEditorInner({
   onOpenMonitor,
 }: FBDEditorInnerProps) {
   const { screenToFlowPosition, fitView } = useReactFlow();
+  const words = useCanvasWords();
+  const keepMeasured = useKeepMeasured();
+  const fit = useFitOptions();
   const projectBlocks = useProjectBlocks();
+  const projectGlobals = useProjectGlobals();
 
   const updateNodeDataRef = useRef<((nodeId: string, data: Record<string, unknown>) => void) | undefined>(undefined);
   const [nodes, replaceNodes] = useReducer(
@@ -198,7 +205,7 @@ function FBDEditorInner({
   const commitModel = useGestureCommit<FBDModel>(onChange);
 
   const commitGraph = useCallback(
-    (nextNodes: Node[], nextEdges: Edge[], coalesce?: string) => {
+    (nextNodes: Node[], nextEdges: Edge[], coalesce?: string, declare?: { name: string; type: string }) => {
       const before = fbdSelection(nodesRef.current, edgesRef.current);
       const after = fbdSelection(nextNodes, nextEdges);
       nodesRef.current = nextNodes;
@@ -209,7 +216,7 @@ function FBDEditorInner({
       if (!readOnly && onChange) {
         commitModel(
           {
-            ...model,
+            ...(declare ? addDeclaration(model, 'local', declare) : model),
             blocks: nodesToBlocks(nextNodes),
             connections: edgesToConnections(nextEdges),
           },
@@ -237,6 +244,7 @@ function FBDEditorInner({
 
   // The canvas is rebuilt from the document after every edit, undo and change made outside; the selection is not part of
   // the document, so it is put back from where the editor remembers it (LNG-010).
+  const reselected = useRef(false);
   useEffect(() => {
     const shown = applyFBDSelection(
       initialNodes.map((node) => ({
@@ -250,11 +258,14 @@ function FBDEditorInner({
       initialEdges,
       getVisualSelection(fileKeyRef.current),
     );
-    nodesRef.current = shown.nodes;
+    const shownNodes = keepMeasured(shown.nodes, nodesRef.current);
+    if (String(fbdSelection(nodesRef.current, edgesRef.current)) !== String(fbdSelection(shownNodes, shown.edges)))
+      reselected.current = true;
+    nodesRef.current = shownNodes;
     edgesRef.current = shown.edges;
-    replaceNodes(shown.nodes);
+    replaceNodes(shownNodes);
     replaceEdges(shown.edges);
-  }, [initialNodes, initialEdges, readOnly]);
+  }, [initialNodes, initialEdges, keepMeasured, readOnly]);
 
   // Breakpoints on blocks: execution stops at the first statement the block generates (LNG-004)
   const breakpoints = useElementBreakpoints();
@@ -276,19 +287,23 @@ function FBDEditorInner({
   );
   const shownEdges = useMemo(
     () =>
-      !debugActive
-        ? edges
-        : edges.map((edge) => ({
-            ...edge,
-            type: 'debug',
-            style: undefined,
-            data: {
-              liveValue: pins.get(edge.source)?.[edge.sourceHandle ?? 'OUT'],
-              debugActive: true,
-              ...pinFlags.get(edge.source)?.[edge.sourceHandle ?? 'OUT'],
-            },
-          })),
-    [edges, debugActive, pins, pinFlags],
+      namedWires(
+        !debugActive
+          ? edges
+          : edges.map((edge) => ({
+              ...edge,
+              type: 'debug',
+              style: undefined,
+              data: {
+                liveValue: pins.get(edge.source)?.[edge.sourceHandle ?? 'OUT'],
+                debugActive: true,
+                ...pinFlags.get(edge.source)?.[edge.sourceHandle ?? 'OUT'],
+              },
+            })),
+        nodes,
+        blockTitle,
+      ),
+    [edges, nodes, debugActive, pins, pinFlags],
   );
 
   // Activating a problem of this diagram selects the block or the wire it is about, and brings it into view (LNG-003)
@@ -415,8 +430,12 @@ function FBDEditorInner({
   const editorCommand = useCallback(
     (command: string) => {
       if (command === 'fitView') {
-        void fitView({ ...FIT_VIEW_OPTIONS, duration: animationMs(200) });
+        void fitView({ ...fit, duration: animationMs(200) });
         announce(t('editor.fit.diagram'));
+        return;
+      }
+      if (command === 'showVariables') {
+        togglePane(fileKeyRef.current, 'variables');
         return;
       }
       if (command === 'toggleBreakpoint') {
@@ -450,18 +469,21 @@ function FBDEditorInner({
       const nextEdges = [...edgesRef.current.map((edge) => ({ ...edge, selected: false })), ...connectionsToEdges(addedConnections)];
       commitGraph(nextNodes, nextEdges);
     },
-    [breakpoints, commitGraph, fitView, model, onOpenMonitor, readOnly],
+    [breakpoints, commitGraph, fit, fitView, model, onOpenMonitor, readOnly],
   );
 
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const commands = useMemo(() => fbdCanvasCommands(model, projectBlocks), [model, projectBlocks]);
+  const commands = useMemo(
+    () => fbdCanvasCommands(model, projectBlocks, projectGlobals, openProjectFiles),
+    [model, projectBlocks, projectGlobals],
+  );
   const keyboard = useCanvasKeyboard({
     commands,
     nodesRef,
     edgesRef,
     readOnly,
     wrapperRef,
-    commit: commitGraph,
+    commit: (nextNodes, nextEdges, declare) => commitGraph(nextNodes, nextEdges, undefined, declare),
     show: showGraph,
     decorate,
     editorCommand,
@@ -487,6 +509,15 @@ function FBDEditorInner({
     event.preventDefault();
     event.dataTransfer.dropEffect = 'move';
   }, []);
+
+  const { rebuilt } = keyboard;
+  const followed = useRef(initialNodes);
+  useEffect(() => {
+    if (followed.current === initialNodes) return;
+    followed.current = initialNodes;
+    rebuilt(reselected.current);
+    reselected.current = false;
+  }, [initialNodes, rebuilt]);
 
   // The context menu of the canvas, of a block and of a wire: the commands of the key table, and the instance monitor (UX-033)
   const instanceMonitorOf = useCallback(
@@ -568,41 +599,18 @@ function FBDEditorInner({
             snapGrid={[10, 10]}
             minZoom={ZOOM_MIN}
             maxZoom={ZOOM_MAX}
-            fitViewOptions={FIT_VIEW_OPTIONS}
             // Use CSS variable for background
             style={{ backgroundColor: 'var(--color-surface-900)' }}
+            ariaLabelConfig={words}
             proOptions={{ hideAttribution: true }}
           >
             <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="var(--color-surface-500)" />
             {refusal && (
               <Panel position="top-center">
-                <div
-                  role="alert"
-                  data-wire-refused
-                  className={
-                    'max-w-xl rounded border border-[var(--color-accent-red)] bg-[var(--color-surface-800)] px-3 py-2 text-xs ' +
-                    'text-[var(--color-surface-100)]'
-                  }
-                >
-                  <span className="font-semibold">{t('editors.fbd.wireRefused')} </span>
-                  {refusal}
-                  <Button variant="bare" type="button" className="ml-2 underline" onClick={() => setRefusal(null)}>
-                    {t('editors.fbd.dismiss')}
-                  </Button>
-                </div>
+                <EditorRefusal lead={t('editors.fbd.wireRefused')} reason={refusal} onDismiss={() => setRefusal(null)} />
               </Panel>
             )}
-            <Controls
-              className="!bg-[var(--color-surface-800)] !border-[var(--color-surface-600)] !rounded-lg"
-              showZoom
-              showFitView
-              showInteractive={!readOnly}
-            />
-            <MiniMap
-              className="!bg-[var(--color-surface-800)] !border-[var(--color-surface-600)] !rounded-lg"
-              nodeColor="var(--visual-wire)"
-              maskColor="color-mix(in srgb, var(--visual-canvas) 70%, transparent)"
-            />
+            <DiagramTools readOnly={readOnly} nodeColor="var(--visual-wire)" />
           </ReactFlow>
           {keyboard.overlay}
           {keyboard.status}

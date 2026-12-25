@@ -7,8 +7,8 @@
  */
 
 import { offerVisualHistory } from '../commands/bind/plantEdit';
-import { discardEditedScenes, saveEditedScenes, unsavedSceneNames } from '../plant/editSession';
-import { lazy, Suspense, useMemo, useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { discardEditedScenes, plantInView, saveEditedScenes, unsavedSceneNames, usePlantEdit } from '../plant/editSession';
+import { lazy, Suspense, useMemo, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Group, Panel, useGroupCallbackRef } from 'react-resizable-panels';
 import { useT } from '../i18n';
@@ -49,6 +49,7 @@ import { PREFERENCES_VIEW_ID, usePreferencesDocument } from '../store/usePrefere
 import type { DebugController } from '../hooks/useDebugController';
 import { useShellLayout } from '../store/useShellLayout';
 import { useShellDensity } from '../shell/shellDensity';
+import { isModalOpen } from '../ui/modalStack';
 
 const EDITOR_PANEL_ID = 'editor-panel';
 const SECOND_PANEL_ID = 'editor-panel-second';
@@ -62,6 +63,8 @@ interface VisualHistoryState {
 
 function isEditableShortcutTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
+  // a field of the declarations that holds what the document holds: the last change is a step of the diagram (LNG-031)
+  if (target.matches('[data-applied]')) return false;
   return target.matches('input, textarea, select') || target.isContentEditable || target.closest('[contenteditable="true"]') !== null;
 }
 
@@ -291,20 +294,30 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
   useEffect(() => offerVisualHistory(applyVisualHistory), [applyVisualHistory]);
 
   const handleVisualHistoryShortcut = useCallback(
-    (event: KeyboardEvent<HTMLDivElement>) => {
+    (event: Pick<KeyboardEvent, 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey' | 'key' | 'target' | 'preventDefault'>) => {
       if ((!event.ctrlKey && !event.metaKey) || (event.ctrlKey && event.metaKey) || event.altKey || isEditableShortcutTarget(event.target))
         return;
       const key = event.key.toLowerCase();
-      const handled =
-        key === 'z'
-          ? applyVisualHistory(event.shiftKey ? 'redo' : 'undo')
-          : key === 'y' && !event.shiftKey
-            ? applyVisualHistory('redo')
-            : false;
-      if (handled) event.preventDefault();
+      const direction = key === 'z' ? (event.shiftKey ? 'redo' : 'undo') : key === 'y' && !event.shiftKey ? 'redo' : undefined;
+      if (direction === undefined) return;
+      // with nothing to undo too: the browser would undo the typing of a field that the document already took
+      event.preventDefault();
+      if (!isModalOpen()) applyVisualHistory(direction);
     },
     [applyVisualHistory],
   );
+
+  // The diagram in view is what Ctrl+Z undoes wherever the focus is, but in a field or an editor with a history of its own.
+  const diagramInView = tabFiles.some((file) => file.id === selectedViewId && file.id === activeFileId && isVisualWorkflow(file.language));
+  useEffect(() => {
+    if (!diagramInView) return undefined;
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.defaultPrevented || (plantInView() && usePlantEdit.getState().editor)) return;
+      handleVisualHistoryShortcut(event);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [diagramInView, handleVisualHistoryShortcut]);
 
   const focusTab = useCallback((viewId: ViewId | null) => {
     requestAnimationFrame(() => {

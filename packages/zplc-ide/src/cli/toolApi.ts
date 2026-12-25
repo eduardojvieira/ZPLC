@@ -30,6 +30,7 @@ import { faultOfRun } from '../runtime/programFault';
 import { buildSources, resolveProgramSource } from '../utils/programSourceResolution';
 import { elementAtLine } from '../models/sourceElements';
 import { collectProjectBlocks } from '../models/projectBlocks';
+import { collectProjectGlobals } from '../models/projectGlobals';
 import { loadFBDFile, loadLDFile, loadSFCFile, type VisualFileViolation } from '../models/visualFileLoad';
 import { catalogue } from '../plant/core/catalogue';
 import { validateScene, type SceneProblem } from '../plant/core/scene';
@@ -318,6 +319,7 @@ export function compilerWarningDiagnostics(warnings: CompilerWarning[]): ToolDia
     line: warning.line,
     column: warning.column,
     ...(warning.sourceRef ? { path: warning.sourceRef } : {}),
+    ...(warning.element ? { element: warning.element } : {}),
   }));
 }
 /** The first error of a failed compile as one diagnostic. */
@@ -619,6 +621,8 @@ function safetyPairKey(left: SafetyOutput, right: SafetyOutput): string {
 function safetyLoopDiagnostics(workspace: WorkspaceProject): ToolDiagnostic[] {
   const diagnostics: ToolDiagnostic[] = [];
   const seenSourcePaths = new Set<string>();
+  const blocks = collectProjectBlocks(workspace.sources);
+  const globals = collectProjectGlobals(workspace.sources);
   for (const source of compilationSources(workspace)) {
     const path = source.sourceRef;
     if (!path || seenSourcePaths.has(path) || source.language === 'IL') continue;
@@ -626,7 +630,7 @@ function safetyLoopDiagnostics(workspace: WorkspaceProject): ToolDiagnostic[] {
     const transpiled =
       source.language === 'ST'
         ? { success: true, source: source.content, errors: [] as string[], line: undefined }
-        : transpileToST(source.content, source.language);
+        : transpileToST(source.content, source.language, undefined, blocks, globals);
     // The same message as Build gives for the same source (CMP-010): it names the element that cannot be translated
     if (!transpiled.success) throw transpileFailure(transpiled, path);
     let unit: ReturnType<typeof parse>;

@@ -17,11 +17,11 @@ export interface PickerItem {
 
 export interface PickerState {
   query: string;
-  /** Index into the items that the query leaves visible. */
+  /** Index into the items that the query leaves visible; -1 is none: with nothing typed, Enter chooses only what was pointed at. */
   active: number;
 }
 
-export const INITIAL_PICKER: PickerState = { query: '', active: 0 };
+export const INITIAL_PICKER: PickerState = { query: '', active: -1 };
 
 /** The text of an item the free text is turned into; the id carries the typed text after this prefix. */
 export const FREE_TEXT_PREFIX = 'text:';
@@ -62,6 +62,11 @@ export function filterItems(items: readonly PickerItem[], query: string): Picker
 export interface PickerOptions {
   /** The text typed may be taken as it is, when it is no item: a name that is not declared, an expression. */
   allowFreeText?: boolean;
+  /**
+   * The declarations offered for the text when no item has that name (LNG-032). They come before the other matches, but after a name
+   * that begins with the text: Enter on a name that is half typed takes that name, and declares nothing.
+   */
+  declare?: (text: string) => PickerItem[];
   /** How the free text is offered, `Use "{text}"` when absent. */
   freeTextLabel?: (text: string) => string;
 }
@@ -70,11 +75,27 @@ export interface PickerOptions {
 export function visibleItems(items: readonly PickerItem[], query: string, options: PickerOptions = {}): PickerItem[] {
   const shown = filterItems(items, query);
   const text = query.trim();
-  if (!options.allowFreeText || text === '' || shown.some((item) => item.label.toLowerCase() === text.toLowerCase())) return shown;
+  if (text === '' || shown.some((item) => item.label.toLowerCase() === text.toLowerCase())) return shown;
+  const begins = (item: PickerItem) => item.label.toLowerCase().startsWith(text.toLowerCase());
+  const declared = options.declare?.(text) ?? [];
+  const listed = declared.length === 0 ? shown : [...shown.filter(begins), ...declared, ...shown.filter((item) => !begins(item))];
+  if (!options.allowFreeText) return listed;
   return [
-    ...shown,
+    ...listed,
     { id: `${FREE_TEXT_PREFIX}${text}`, label: options.freeTextLabel?.(text) ?? t('picker.use', { text }), group: t('picker.groupTyped') },
   ];
+}
+
+/**
+ * The items of a list that opens with the text its place holds, before the person changes it: that text first, whatever else begins
+ * with it, then the offer to declare it, and then the whole list. The first item changes nothing.
+ */
+export function openingItems(items: readonly PickerItem[], held: string, options: PickerOptions = {}): PickerItem[] {
+  const text = held.trim();
+  const own = items.find((item) => item.label.toLowerCase() === text.toLowerCase());
+  if (own) return [own, ...items.filter((item) => item !== own)];
+  const typed = visibleItems([], text, { freeTextLabel: options.freeTextLabel, allowFreeText: true });
+  return [...typed, ...(options.declare?.(text) ?? []), ...items];
 }
 
 export type PickerKey = 'ArrowDown' | 'ArrowUp' | 'Home' | 'End' | 'PageDown' | 'PageUp' | 'Enter' | 'Escape' | 'Tab';
@@ -118,9 +139,9 @@ export function pickerKey(
   }
 }
 
-/** The state after the query is edited: the first match is active. */
+/** The state after the query is edited: the first match is active, and none when there is no text. */
 export function pickerQuery(state: PickerState, query: string): PickerState {
-  return { ...state, query, active: 0 };
+  return { ...state, query, active: query.trim() === '' ? -1 : 0 };
 }
 
 /** The text of a free-text item, or undefined for one of the list. */

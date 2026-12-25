@@ -318,6 +318,7 @@ function validateSFCForTranspilation(model: SFCModel): Problems {
   const actions = Array.isArray(model.actions) ? model.actions : [];
 
   validateIdentifier(model.name, 'SFC name', errors);
+  if (!steps.some((step) => step.isInitial)) errors.push('The chart has no initial step: add one from the toolbox');
 
   validateUniqueIds(steps, 'step', stepElement, errors);
   validateUniqueIds(transitions, 'transition', transitionElement, errors);
@@ -338,7 +339,7 @@ function validateSFCForTranspilation(model: SFCModel): Problems {
     validateIdentifier(step.name, 'Step name', errors);
     validateComment(step.comment, `Step ${describeId(step.id)} comment`, errors);
     if (stepNames.has(step.name.toUpperCase())) {
-      errors.push(`Duplicate step name '${step.name}' makes .T references ambiguous`);
+      errors.push(`Two steps are called '${step.name}': give each step a name of its own`);
     }
     stepNames.add(step.name.toUpperCase());
     for (const alias of [step.id, step.name]) {
@@ -372,6 +373,8 @@ function validateSFCForTranspilation(model: SFCModel): Problems {
         } else {
           try {
             parseTimeLiteral(actionRef.time);
+            // the parser also takes the text that the lexer leaves of a literal; in the program a time has its prefix
+            if (!/^\s*(?:T|TIME)#/i.test(actionRef.time)) throw new Error(`${actionRef.time} is written T#${actionRef.time.trim()}`);
           } catch (error) {
             errors.push(
               `Step ${describeId(step.id)} ${qualifier} action qualifier has an invalid time: ${
