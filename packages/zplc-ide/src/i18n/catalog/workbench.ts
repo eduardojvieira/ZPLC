@@ -7,8 +7,8 @@ export const workbenchEn = {
   'workbench.watch.added': '{path} added to the watch table.',
   'workbench.watch.clearAll': 'Clear all',
   'workbench.watch.forceUnconfirmed': 'Force state unconfirmed. Reconnect and verify before operating.',
-  'workbench.watch.activeForces.one': '{count} active force held by the board.',
-  'workbench.watch.activeForces.other': '{count} active forces held by the board.',
+  'workbench.watch.activeForces.one': '{count} active force',
+  'workbench.watch.activeForces.other': '{count} active forces',
   'workbench.watch.mayRetain': 'The board may still hold forced outputs or inputs.',
   'workbench.watch.remainActive.board':
     'A force holds until you release it. “Stop”, “Reset”, a deploy, a fault, “Disconnect” and a change of target release every force.',
@@ -171,8 +171,8 @@ export const workbenchEs: Record<keyof typeof workbenchEn, string> = {
   'workbench.watch.added': '{path} agregada a la tabla de observación.',
   'workbench.watch.clearAll': 'Quitar todas',
   'workbench.watch.forceUnconfirmed': 'Estado de los forzados sin confirmar. Vuelva a conectar y verifique antes de operar.',
-  'workbench.watch.activeForces.one': '{count} forzado activo mantenido por la placa.',
-  'workbench.watch.activeForces.other': '{count} forzados activos mantenidos por la placa.',
+  'workbench.watch.activeForces.one': '{count} forzado activo',
+  'workbench.watch.activeForces.other': '{count} forzados activos',
   'workbench.watch.mayRetain': 'La placa puede seguir manteniendo salidas o entradas forzadas.',
   'workbench.watch.remainActive.board':
     'Un forzado se mantiene hasta que usted lo libera. “Detener”, “Reiniciar”, una carga, una falla, “Desconectar” y un cambio de destino liberan todos los forzados.',
