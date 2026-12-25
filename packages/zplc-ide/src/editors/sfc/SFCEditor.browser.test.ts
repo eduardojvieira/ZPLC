@@ -231,6 +231,7 @@ describe('Sequential function chart editor in a browser (VF-007, LNG-012)', () =
     await app.press('i');
     await app.until('the palette focused', `document.activeElement?.getAttribute('role') === 'combobox'`);
     await app.axNode('option', /step/i);
+    await app.press('ArrowDown');
     await app.press('Enter');
     await app.until('a node added', `document.querySelectorAll('.react-flow__node').length === 5`);
   });

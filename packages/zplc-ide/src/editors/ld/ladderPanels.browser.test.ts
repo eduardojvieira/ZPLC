@@ -103,6 +103,24 @@ describe('the ladder with its panels open together', () => {
     expect((await ladder()).variables.local).toEqual([]);
   });
 
+  // the list opened empty, and Enter bound the contact to the first name declared
+  test('F2 and Enter leave a contact as it was, and so does Enter in the box that was emptied', async () => {
+    const model = JSON.parse(STOP) as Ladder;
+    model.variables.local = [{ name: 'Alpha', type: 'BOOL' }];
+    await open(JSON.stringify(model));
+    await pick('e0_1_1');
+    const before = await app.fileContent();
+    for (const keys of [['Enter'], ['Backspace', 'Enter', 'Escape']]) {
+      await app.eval(`document.querySelector('.zplc-visual-editor[role="region"]').focus()`);
+      await app.press('F2');
+      await app.until('the list', `document.activeElement?.getAttribute('role') === 'combobox'`);
+      expect((await app.axNode('combobox', t('ld.contactReads'))).value).toBe('StopButton');
+      for (const key of keys) await app.press(key);
+      await app.until('the list closed', `!document.querySelector('[data-keyboard-picker]')`);
+      expect(await app.fileContent()).toBe(before);
+    }
+  });
+
   test('a contact inserted with C and an undeclared name is declared and bound', async () => {
     await open(STOP);
     await pick('e0_1_1');

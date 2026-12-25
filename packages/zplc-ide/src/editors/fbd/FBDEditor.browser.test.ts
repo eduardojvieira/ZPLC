@@ -94,6 +94,7 @@ describe('Function block diagram editor in a browser (VF-007, LNG-012)', () => {
     const box = await app.axNode('combobox', t('fbd.bind.title'));
     expect(box.focused).toBe(true);
     await app.axNode('option', /^LED_Output/);
+    await app.type('LED');
     await app.press('Enter');
     await app.until(
       'the block in the file',
@@ -103,6 +104,34 @@ describe('Function block diagram editor in a browser (VF-007, LNG-012)', () => {
     const diagram = await openDocument<Diagram>(app);
     expect(diagram.blocks.filter((block) => block.type === 'variable' && block.variableName === 'LED_Output')).toHaveLength(2);
     expect(await app.eval<number>('document.querySelectorAll(".react-flow__node").length')).toBe(10);
+  });
+
+  // the list opened empty, and Enter bound the block to the first name declared
+  test('F2 and Enter leave a block as it was, and so does Enter in the box that was emptied', async () => {
+    const app = await browserApp();
+    const model = JSON.parse(BLINKY) as { variables: { local: unknown[] } };
+    model.variables.local.unshift({ name: 'Alpha', type: 'BOOL' });
+    await app.open({ name: 'main.fbd.json', language: 'FBD', content: JSON.stringify(model) });
+    const before = await app.fileContent();
+    for (const [id, held] of [
+      ['var_led_read', 'LED_Output'],
+      ['ton_off', 'OffTimer'],
+      ['const_500ms', 'T#500ms'],
+    ] as const) {
+      await select(app, id);
+      await app.press('F2');
+      expect((await app.axNode('combobox', /./)).value).toBe(held);
+      await app.press('Enter');
+      await app.until('the list closed', `!document.querySelector('[data-keyboard-picker]')`);
+      await app.press('F2');
+      await app.axNode('combobox', /./);
+      await app.press('Backspace');
+      await app.press('Enter');
+      expect((await app.axNode('combobox', /./)).value ?? '').toBe('');
+      await app.press('Escape');
+      await app.until('the list closed', `!document.querySelector('[data-keyboard-picker]')`);
+      expect(await app.fileContent()).toBe(before);
+    }
   });
 
   test('i opens the block palette, typing filters it, and Enter inserts the chosen block next to the selection', async () => {
@@ -129,6 +158,7 @@ describe('Function block diagram editor in a browser (VF-007, LNG-012)', () => {
     await app.press('c');
     await app.axNode('combobox', /^Draw a wire of OffTimer/);
     await app.axNode('option', /^OffTimer\.Q → LED_Output\.IN/);
+    await app.press('ArrowDown');
     await app.press('Enter');
     await app.until(
       'the wire in the file',

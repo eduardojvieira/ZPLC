@@ -25,6 +25,7 @@ import { EXTEND_COMMANDS, extendSelection, isExtendCommand } from '../extendSele
 import { ARRANGE_COMMANDS, arrangeSelection, isArrangeCommand } from '../arrange';
 import type { CanvasCommands } from '../useCanvasKeyboard';
 import { declareItems } from '../declare/offer';
+import { initialValueText } from '../declare/rules';
 import { availableSymbols, isProjectSymbol, sameType, symbolItems, typesForSlot } from '../symbols';
 import { t, tn } from '../../i18n';
 import { parseConstant } from './constantText';
@@ -56,6 +57,8 @@ export interface FBDOutcome extends FBDState {
   title?: string;
   /** Whether the prompt takes text that is not in the list. */
   allowFreeText?: boolean;
+  /** What the block that is asked about holds now. */
+  initial?: string;
   /** The types that a name nobody declared may be declared with (LNG-032). */
   declareTypes?: readonly string[];
   /** A variable the command declares, in the same gesture. */
@@ -290,6 +293,7 @@ function askBinding(
       say: t('fbd.constant.say', { at }),
       prompt: { kind: 'bind', blockId: node.id },
       choices: [],
+      initial: initialValueText(data(node).value, String(data(node).dataType ?? '')),
       allowFreeText: true,
       title: t('fbd.constant.title'),
     };
@@ -302,6 +306,7 @@ function askBinding(
       say: t('fbd.instance.say', { type: blockType(node) }),
       prompt: { kind: 'bind', blockId: node.id },
       choices: symbolItems(own),
+      initial: data(node).instanceName as string,
       allowFreeText: true,
       title: t('fbd.instance.title', { type: blockType(node) }),
     };
@@ -313,6 +318,7 @@ function askBinding(
     prompt: { kind: 'bind', blockId: node.id },
     // an output block writes its variable
     choices: symbolItems(blockType(node) === 'output' ? symbols.filter((symbol) => symbol.section !== 'constant') : symbols),
+    initial: data(node).variableName as string | undefined,
     allowFreeText: true,
     declareTypes: typesForSlot(wiredType(model, state, node, globals, projectBlocks)),
     title: t('fbd.bind.title'),
@@ -554,6 +560,7 @@ export function runFBDCommand(
           changed: false,
           say: t('keyboard.commentOf', { name: blockTitle(here) }),
           prompt: { kind: 'comment', blockId: here.id },
+          initial: data(here).comment as string | undefined,
         };
       const text = argument.text.trim();
       return {

@@ -44,9 +44,25 @@ describe('a search list that opens with a text', () => {
       expect(said).toEqual([taken]);
     });
 
-  it('a list that opens empty is as it was: Enter takes the first of it', async () => {
-    const { user, said } = show(undefined);
-    await user.keyboard('{Enter}');
-    expect(said).toEqual(['Motor']);
+  it('the held variable is first, wherever it is in the list', () => {
+    expect(show('Run_far').options()).toEqual(['Run_far', 'Motor', 'Motor_2']);
   });
+
+  // nobody pointed at a name: a list with an empty box chose its first one
+  for (const [what, initial, keys] of [
+    ['a list that opens empty', undefined, ''],
+    ['a box that was emptied', 'Run_far', '{Backspace}'],
+    ['a box with only a space', undefined, ' '],
+    ['a word that was typed and taken away', undefined, 'Mo{Backspace}{Backspace}'],
+  ] as const)
+    it(`Enter in ${what} chooses nothing, and an arrow points at the first name`, async () => {
+      const { user, said, options } = show(initial);
+      await user.keyboard(`${keys}{Enter}`);
+      expect(said).toEqual([]);
+      expect(options()).toEqual(['Motor', 'Motor_2', 'Run_far']);
+      expect(dom.screen.queryByRole('option', { selected: true })).toBeNull();
+      expect(dom.screen.getByRole('combobox').getAttribute('aria-activedescendant')).toBeNull();
+      await user.keyboard('{ArrowDown}{Enter}');
+      expect(said).toEqual(['Motor']);
+    });
 });

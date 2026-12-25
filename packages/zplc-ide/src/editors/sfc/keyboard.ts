@@ -359,6 +359,7 @@ export function runSFCCommand(
           changed: false,
           say: t('keyboard.commentOf', { name: nodeTitle(here) }),
           prompt: { kind: 'comment', nodeId: here.id },
+          initial: data(here).comment as string | undefined,
         };
       const text = argument.text.trim();
       return {
@@ -403,6 +404,7 @@ function askName(model: SFCModel, state: SFCState, node: Node, globals: readonly
       say: t('sfc.nameOfStep.say', { name: nodeTitle(node) }),
       prompt: { kind: 'bind', nodeId: node.id },
       choices: [],
+      initial: nodeTitle(node),
       allowFreeText: true,
       title: t('sfc.nameOfStep.title', { name: nodeTitle(node) }),
     };

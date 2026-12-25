@@ -11,7 +11,7 @@ tags: [reference, generated]
 
 Every editing action of the three graphical editors can be done from the keyboard: moving a cursor, inserting an element, binding a variable from the declared symbols, connecting, and deleting. The palettes can be reached with Tab and are searchable, and each editor lists its own commands with F1.
 
-`Ctrl` is `Cmd` on macOS. A question that a key asks (the element to insert, the variable to bind, the wire to draw) is a search list: type to search, Up and Down choose, Enter takes the choice, Escape leaves. Where the list allows it, typing a name that is not in the list offers it as typed. A command that changes the document is one step of the undo history, and the selection comes back with undo and redo.
+`Ctrl` is `Cmd` on macOS. A question that a key asks (the element to insert, the variable to bind, the wire to draw) is a search list: type to search, Up and Down choose, Enter takes the choice, Escape leaves. When the element already holds a name, the list opens with it, and Enter keeps it. In an empty box, Enter takes nothing until you choose. Where the list allows it, typing a name that is not in the list offers it as typed. A command that changes the document is one step of the undo history, and the selection comes back with undo and redo.
 
 ## Ladder Diagram editor
 

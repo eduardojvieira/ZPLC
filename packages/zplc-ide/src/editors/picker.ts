@@ -17,11 +17,11 @@ export interface PickerItem {
 
 export interface PickerState {
   query: string;
-  /** Index into the items that the query leaves visible. */
+  /** Index into the items that the query leaves visible; -1 is none: with nothing typed, Enter chooses only what was pointed at. */
   active: number;
 }
 
-export const INITIAL_PICKER: PickerState = { query: '', active: 0 };
+export const INITIAL_PICKER: PickerState = { query: '', active: -1 };
 
 /** The text of an item the free text is turned into; the id carries the typed text after this prefix. */
 export const FREE_TEXT_PREFIX = 'text:';
@@ -139,9 +139,9 @@ export function pickerKey(
   }
 }
 
-/** The state after the query is edited: the first match is active. */
+/** The state after the query is edited: the first match is active, and none when there is no text. */
 export function pickerQuery(state: PickerState, query: string): PickerState {
-  return { ...state, query, active: 0 };
+  return { ...state, query, active: query.trim() === '' ? -1 : 0 };
 }
 
 /** The text of a free-text item, or undefined for one of the list. */

@@ -31,6 +31,8 @@ export interface SearchListProps extends PickerOptions {
   /** What the place holds now: it is in the box, selected, so that it is corrected or typed over. */
   initial?: string;
   onChoose: (item: PickerItem) => void;
+  /** What the place held was chosen again; the same as leaving when absent. */
+  onKeep?: () => void;
   onCancel: () => void;
 }
 
@@ -47,8 +49,9 @@ export default function SearchList({
   initial = '',
   onChoose,
   onCancel,
+  onKeep = onCancel,
 }: SearchListProps) {
-  const [state, setState] = useState<PickerState>({ ...INITIAL_PICKER, query: initial });
+  const [state, setState] = useState<PickerState>(() => pickerQuery(INITIAL_PICKER, initial));
   const input = useRef<HTMLInputElement>(null);
   const opener = useRef<Element | null>(null);
   const listId = useId();
@@ -58,8 +61,8 @@ export default function SearchList({
     () => (untouched ? openingItems : visibleItems)(items, state.query, { allowFreeText, freeTextLabel, declare }),
     [untouched, items, state.query, allowFreeText, freeTextLabel, declare],
   );
-  const active = Math.min(state.active, Math.max(0, shown.length - 1));
-  const choose = (item: PickerItem) => (untouched && item === shown[0] ? onCancel() : onChoose(item));
+  const active = Math.min(state.active, shown.length - 1);
+  const choose = (item: PickerItem) => (untouched && item === shown[0] ? onKeep() : onChoose(item));
 
   // set while the focus is being given back, so that the blur that causes is not taken for the user leaving
   const leaving = useRef(false);
@@ -110,7 +113,7 @@ export default function SearchList({
           role="combobox"
           aria-expanded="true"
           aria-controls={listId}
-          aria-activedescendant={shown.length > 0 ? `${listId}-${active}` : undefined}
+          aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
           aria-autocomplete="list"
           aria-label={title}
           value={state.query}
@@ -143,7 +146,11 @@ export default function SearchList({
                 event.preventDefault();
                 choose(item);
               }}
-              onMouseMove={() => setState((current) => (current.active === index ? current : { ...current, active: index }))}
+              onMouseMove={(event) => {
+                // a list that is drawn under a still pointer gets a move of no distance: nobody pointed at anything
+                if (event.movementX === 0 && event.movementY === 0) return;
+                setState((current) => (current.active === index ? current : { ...current, active: index }));
+              }}
               className={
                 `flex cursor-pointer items-baseline justify-between gap-3 px-3 py-1 ` +
                 `text-sm ${index === active ? 'bg-[color-mix(in_srgb,var(--text-primary)_16%,transparent)]' : ''}`

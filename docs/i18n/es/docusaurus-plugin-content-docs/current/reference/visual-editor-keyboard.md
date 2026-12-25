@@ -11,7 +11,7 @@ tags: [reference, generated]
 
 Todas las acciones de edición de los tres editores gráficos se pueden hacer con el teclado: mover un cursor, insertar un elemento, enlazar una variable entre los símbolos declarados, conectar y borrar. Las paletas se alcanzan con Tab y admiten búsqueda, y cada editor lista sus propios comandos con F1.
 
-`Ctrl` es `Cmd` en macOS. Una pregunta que hace una tecla (el elemento que se inserta, la variable que se enlaza, el cable que se dibuja) es una lista con búsqueda: se escribe para buscar, Arriba y Abajo eligen, Enter toma la elección y Escape sale. Donde la lista lo permite, escribir un nombre que no está en la lista lo ofrece tal como se escribió. Un comando que cambia el documento es un paso del historial de deshacer, y la selección vuelve con deshacer y rehacer.
+`Ctrl` es `Cmd` en macOS. Una pregunta que hace una tecla (el elemento que se inserta, la variable que se enlaza, el cable que se dibuja) es una lista con búsqueda: se escribe para buscar, Arriba y Abajo eligen, Enter toma la elección y Escape sale. Cuando el elemento ya tiene un nombre, la lista se abre con él y Enter lo conserva. Con la caja vacía, Enter no toma nada hasta que usted elige. Donde la lista lo permite, escribir un nombre que no está en la lista lo ofrece tal como se escribió. Un comando que cambia el documento es un paso del historial de deshacer, y la selección vuelve con deshacer y rehacer.
 
 ## Editor de diagrama de escalera
 

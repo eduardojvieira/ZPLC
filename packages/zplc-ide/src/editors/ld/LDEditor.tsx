@@ -866,6 +866,7 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
               setAsk(null);
               runCommand(command);
             }}
+            onNextSlot={(slot) => ask.kind === 'bind' && setAsk({ ...ask, slot })}
             onClose={() => setAsk(null)}
           />
         ) : null}

@@ -131,6 +131,7 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
           title: 'Comment',
           items: has ? [{ id: '__clear', label: 'Clear the comment' }] : [],
           allowFreeText: true,
+          initial: outcome.initial,
           placeholder: 'Type the comment',
         });
       } else if (prompt) {
