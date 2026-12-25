@@ -10,6 +10,7 @@ import { createPlantCore } from '../core/plantCore';
 import { stepTank, type TankParams } from '../core/parts/process';
 import { lastCommands } from '../ui/deviceCard';
 import { withCommands } from './commands';
+import { stream } from './hall';
 import { contextOf, partModel } from './models';
 import { watchTanks } from './tankWatch';
 
@@ -158,4 +159,69 @@ describe('PL-23 the valves of an on/off tank', () => {
     expect(state().inletOpen).toBe(1);
     expect(state().outletOpen).toBe(0);
   });
+});
+
+describe('PL-23 the leak of a tank that measures its flows', () => {
+  const numeric = JSON.parse(
+    readFileSync(join(import.meta.dir, '../../../plant-scenes/tank-level-control/scene.json'), 'utf8'),
+  ) as PlantSceneFile;
+  /** Looks at the tank after each of `gaps`, with new commands before some of them, and with a leak from `leakAt`: what is claimed. */
+  const looks = async (gaps: readonly number[], command: (k: number) => readonly [number, number] | null, leakAt: number) => {
+    const core = await createPlantCore(numeric);
+    cores.push(core);
+    const { name } = numeric.parts.find(({ part }) => part === 'tank')!;
+    const commands = lastCommands(core);
+    const watch = watchTanks(numeric);
+    const claims: Array<{ ms: number; leaks: boolean; claimed: boolean }> = [];
+    let ms = 0;
+    let leaks = false;
+    const look = () => {
+      const view = watch(withCommands(core.snapshot(), core.signals, commands())).parts.find(({ part }) => part === 'tank')!;
+      claims.push({ ms, leaks, claimed: view.state.leaking === true });
+    };
+    look();
+    for (const [k, gap] of gaps.entries()) {
+      const next = command(k);
+      if (next) core.apply({ [`${name}.fill`]: next[0], [`${name}.drain`]: next[1] });
+      if (!leaks && ms >= leakAt) {
+        core.act(name, 'leak');
+        leaks = true;
+      }
+      // Now and then the program changes its mind between two looks.
+      const half = next && k % 3 === 0 ? 5 * Math.floor(gap / 10) : 0;
+      if (half > 0) {
+        core.advance(half);
+        core.apply({ [`${name}.fill`]: 100 - next![0] });
+      }
+      core.advance(gap - half);
+      ms += gap;
+      look();
+    }
+    return claims;
+  };
+
+  it('is never claimed where there is none, with any commands and looks at any gaps', async () => {
+    const random = stream(23);
+    const any = <T>(of: readonly T[]): T => of[Math.floor(random() * of.length)]!;
+    for (let n = 0; n < 12; n++) {
+      const gaps = Array.from({ length: 600 }, () => any([5, 10, 20, 20, 50, 100, 100, 350, 1200]));
+      const command = () => (random() < 0.3 ? ([any([0, 0, 37, 60, 100]), any([0, 0, 25, 80, 100])] as const) : null);
+      const claims = await looks(gaps, command, Infinity);
+      expect(claims.filter(({ claimed }) => claimed).length).toBe(0);
+    }
+  }, 60_000);
+
+  it('is seen in the first looks after it starts, at the usual gaps, also with both valves shut', async () => {
+    for (const gap of [20, 50, 100])
+      for (const after of [
+        [0, 0],
+        [40, 30],
+      ] as const) {
+        const command = (k: number) => (k === 0 ? ([100, 0] as const) : k * gap === 3000 ? after : null);
+        const claims = await looks(Array(Math.round(9000 / gap)).fill(gap), command, 6000);
+        expect(claims.filter(({ leaks, claimed }) => claimed && !leaks).length).toBe(0);
+        const since = claims.filter(({ leaks }) => leaks).slice(2);
+        expect([gap, after, since.length > 0 && since.every(({ claimed }) => claimed)]).toEqual([gap, after, true]);
+      }
+  }, 60_000);
 });

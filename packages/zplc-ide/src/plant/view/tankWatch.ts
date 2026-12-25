@@ -5,6 +5,9 @@
  * agrees with the level that is published is kept. Where that leaves more than one answer (an outlet that moves with the tank empty, a
  * view opened in the middle of a run) nothing is claimed.
  *
+ * A tank that measures its flows says with them how far its valves are open: of that one only the leak is worked out, and it is not
+ * guessed.
+ *
  * It adds to the state of a tank `inletOpen` and `outletOpen` (0 to 1, only when known), `inletRuns` and `outletRuns` (water certainly
  * runs there) and `leaking` (a leak is certain). For drawing only.
  */
@@ -133,6 +136,56 @@ function rangesOf(from: number, to: number, steps: number, leaks: boolean, p: Ta
   ];
 }
 
+/** A tank that measures its flows, as it was seen last: its valves where the flows say they are, or null where they say nothing. */
+interface Measured {
+  timeMs: number;
+  level: number;
+  told: readonly [number, number];
+  open: readonly [inlet: number, outlet: number | null];
+  leaking: boolean;
+}
+/** Under this level what runs out says nothing about the outlet. */
+const NO_HEAD_M = 0.01;
+
+/** The one target that takes a valve from `from` to `to` in so many steps, if it kept to one: what it was told, or where it was. */
+function targetOf(from: number, to: number, told: readonly number[], steps: number, slack: number, { valveTauS }: TankParams) {
+  const left = valveTauS <= STEP_MS / 1000 ? 0 : (1 - STEP_MS / 1000 / valveTauS) ** steps;
+  return [...told, from].find((target) => Math.abs(target + (from - target) * left - to) <= slack);
+}
+
+/**
+ * Whether the tank leaks, by its flows: with the valves known at both ends of the interval, and what took them from one to the other, the
+ * level can only be where the tank would have it without a leak, or with one. Null where that is not certain: the program changed its mind
+ * on the way, the tank is empty or runs over, or its valves are so quick that one may have moved and come back unseen.
+ */
+function leaksBy(from: Measured, to: Measured, p: TankParams): boolean | null {
+  const steps = Math.round((to.timeMs - from.timeMs) / STEP_MS);
+  const seconds = (steps * STEP_MS) / 1000;
+  const [head, litres] = [Math.min(from.level, to.level), 1000 * p.areaM2];
+  const [uIn, uOut] = from.open;
+  if (uOut === null || to.open[1] === null || head < NO_HEAD_M) return null;
+  if (steps < 1 || steps > LONGEST_STEPS || (steps > 1 && seconds > 4 * p.valveTauS)) return null;
+  // The outlet is known but for what a leak takes from the level in the last step.
+  const slack = 1e-9 + (p.leakLps * STEP_MS) / 1000 / (litres * head);
+  const targetIn = targetOf(uIn, to.open[0], [to.told[0], from.told[0]], steps, 1e-9, p);
+  const targetOut = targetOf(uOut, to.open[1], [to.told[1], from.told[1]], steps, slack, p);
+  if (targetIn === undefined || targetOut === undefined) return null;
+  const fits = (leak: boolean): boolean => {
+    let s = { h: from.level, uIn, uOut, spilledL: 0 };
+    const input = { targetIn, targetOut, inletStuck: false, outletStuck: false, leak };
+    for (let k = 0; k < steps; k++) s = stepTank(s, input, p, STEP_MS / 1000).state;
+    return Math.abs(s.h - to.level) <= (0.1 * p.leakLps * seconds) / litres;
+  };
+  const [dry, wet] = [fits(false), fits(true)];
+  return dry === wet ? null : wet;
+}
+
+/** Where the valves are by the flows, which are those of the last step. */
+function openBy(flowIn: number, flowOut: number, level: number, p: TankParams): Measured['open'] {
+  const before = Math.min(p.heightM, level - ((flowIn - flowOut) * STEP_MS) / 1000 / (1000 * p.areaM2));
+  return [flowIn / p.inletMaxLps, before > NO_HEAD_M ? flowOut / (p.outletCoef * Math.sqrt(before)) : null];
+}
+
 /** What is certain of one valve, from all the places it may be in: the first is the likeliest. */
 function valveState(line: 'inlet' | 'outlet', open: readonly number[]): Record<string, number | boolean> {
   const [least, most] = [Math.min(...open), Math.max(...open)];
@@ -144,6 +197,19 @@ export function watchTanks(scene: PlantSceneFile): (snapshot: PlantSnapshot) => 
   const tanks = new Map(scene.parts.filter(({ part }) => part === 'tank').map((part) => [part.id, paramsOf(part)]));
   if (tanks.size === 0) return (snapshot) => snapshot;
   const watched = new Map<string, Seen>();
+  const measured = new Map<string, Measured>();
+  /** The same, of a tank that measures its flows. */
+  const measure = (view: PartView, now: Omit<Measured, 'open' | 'leaking'>, flows: readonly [number, number], p: TankParams): PartView => {
+    let last = measured.get(view.id);
+    if (last?.timeMs !== now.timeMs) {
+      // A run starts with both valves shut and nothing broken.
+      const open = now.timeMs === 0 ? ([0, 0] as const) : openBy(...flows, now.level, p);
+      const seen: Measured = { ...now, open, leaking: false };
+      if (last && last.timeMs < now.timeMs) seen.leaking = leaksBy(last, seen, p) ?? last.leaking; // a leak does not mend itself
+      measured.set(view.id, (last = seen));
+    }
+    return last.leaking ? { ...view, state: { ...view.state, leaking: true } } : view;
+  };
   const watch = (view: PartView, timeMs: number): PartView => {
     const p = tanks.get(view.id);
     const { level } = view.state;
@@ -153,6 +219,8 @@ export function watchTanks(scene: PlantSceneFile): (snapshot: PlantSnapshot) => 
       return typeof value === 'number' ? Math.min(1, Math.max(0, value / 100)) : value === true ? 1 : 0;
     };
     const told = [command('fill'), command('drain')] as const;
+    const [flowIn, flowOut] = ['flowIn', 'flowOut'].map((key) => view.signals[`${view.name}.${key}`]);
+    if (typeof flowIn === 'number' && typeof flowOut === 'number') return measure(view, { timeMs, level, told }, [flowIn, flowOut], p);
     let seen = watched.get(view.id);
     if (timeMs === 0) {
       // A run starts with both valves shut and nothing broken.
