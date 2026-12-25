@@ -191,7 +191,8 @@ export function parseSFCModel(jsonString: string): SFCModel {
 }
 
 /**
- * Validate an object as a valid SFC model.
+ * Validate an object as a valid SFC model. A chart with no initial step is one that the editor still shows, for the person to add it: the
+ * build refuses it (`sfcToST.ts`).
  */
 export function validateSFCModel(obj: unknown): SFCModel {
   if (!obj || typeof obj !== 'object') {
@@ -233,12 +234,6 @@ export function validateSFCModel(obj: unknown): SFCModel {
     if (typeof t.id !== 'string' || typeof t.fromStep !== 'string' || typeof t.toStep !== 'string') {
       throw new Error('Each transition must have id, fromStep, and toStep');
     }
-  }
-
-  // Check for at least one initial step
-  const initialSteps = (model.steps as SFCStep[]).filter((s) => s.isInitial);
-  if (initialSteps.length === 0) {
-    throw new Error('The chart has no initial step: add one from the toolbox');
   }
 
   return model as unknown as SFCModel;

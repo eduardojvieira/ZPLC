@@ -318,6 +318,7 @@ function validateSFCForTranspilation(model: SFCModel): Problems {
   const actions = Array.isArray(model.actions) ? model.actions : [];
 
   validateIdentifier(model.name, 'SFC name', errors);
+  if (!steps.some((step) => step.isInitial)) errors.push('The chart has no initial step: add one from the toolbox');
 
   validateUniqueIds(steps, 'step', stepElement, errors);
   validateUniqueIds(transitions, 'transition', transitionElement, errors);
