@@ -1442,7 +1442,10 @@
     {"kind":"c-test","ref":"firmware/tests/modbus_tcp/src/main.c","test":"RT-010, COM-010: a write the scan's queue has no room for is a busy server (exception 6), not an invalid address;"},
     {"kind":"c-test","ref":"firmware/tests/modbus_tcp/src/main.c","test":"RT-010: the exchange the server reads and writes through is a fake that records how it was used."},
     {"kind":"c-test","ref":"firmware/tests/scheduler_admission/src/main.c","test":"RT-010, RT-012: an outside write waits for the input latch and never for the scan, and a read sees the last commit."},
-    {"kind":"c-test","ref":"firmware/tests/scheduler_admission/src/main.c","test":"RT-010, RT-030: with no scan a write applies at once, and a lock that cannot be taken is reported."}
+    {"kind":"c-test","ref":"firmware/tests/scheduler_admission/src/main.c","test":"RT-010, RT-016: a write that waited when its program stopped never reaches the program that is loaded next."},
+    {"kind":"c-test","ref":"firmware/tests/scheduler_admission/src/main.c","test":"RT-010, RT-030: with no scan a write applies at once, and a lock that cannot be taken is reported."},
+    {"kind":"c-test","ref":"firmware/tests/scheduler_admission/src/main.c","test":"RT-010: a write to a paused or stopped program is the newest value of its bytes; the one that waited does not come"},
+    {"kind":"c-test","ref":"firmware/tests/scheduler_run_control/src/main.c","test":"RT-010, RT-016: a write that waited when its program stopped never reaches the program that is loaded next, neither its"}
   ],
   "RT-011": [
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_exchange.c","test":"The exchange between the scan and the threads outside it (RT-010, RT-011, RT-012)."},
@@ -1486,7 +1489,9 @@
   ],
   "RT-016": [
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_core_start.c","test":"Cold and warm start are defined in the core, and a program load is a cold start (RT-016)."},
-    {"kind":"c-test","ref":"firmware/tests/scheduler_admission/src/main.c","test":"RT-016: loading a program is a cold start on the Zephyr scheduler as it is on the host runtime."}
+    {"kind":"c-test","ref":"firmware/tests/scheduler_admission/src/main.c","test":"RT-010, RT-016: a write that waited when its program stopped never reaches the program that is loaded next."},
+    {"kind":"c-test","ref":"firmware/tests/scheduler_admission/src/main.c","test":"RT-016: loading a program is a cold start on the Zephyr scheduler as it is on the host runtime."},
+    {"kind":"c-test","ref":"firmware/tests/scheduler_run_control/src/main.c","test":"RT-010, RT-016: a write that waited when its program stopped never reaches the program that is loaded next, neither its"}
   ],
   "RT-017": [
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"16 Debug details: stop, trace, resume mid-scan","partial":true},
