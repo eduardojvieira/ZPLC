@@ -18,6 +18,7 @@ import {
   gearMotor,
   levellingLeg,
   MIN_STAND,
+  openPlate,
   piece,
   placed,
   rod,
@@ -476,7 +477,7 @@ export function beltPlate(view: PartView, side: 1 | -1, x: number): Piece[] {
   // What a chain transfer hands over to stands against its rails: its name hangs under them.
   return [
     piece(`tag-stay-${id}`, box([0.03, 0.03, 0.012], 0), [x, under - 0.012, face + side * 0.002], 'steel'),
-    ...tagPlate(id, view.name, [x, under - 0.044, face + side * 0.008], facing, length * 0.4),
+    ...openPlate(id, view.name, [x, under - 0.044, face + side * 0.008], facing, length * 0.4),
   ];
 }
 

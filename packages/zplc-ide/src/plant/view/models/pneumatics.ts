@@ -15,6 +15,7 @@ import {
   floorBox,
   levellingLeg,
   MIN_STAND,
+  openPlate,
   piece,
   placed,
   pneumaticCylinder,
@@ -189,7 +190,7 @@ export function stopWorks(view: PartView, way = 0): Piece[] {
     // On a spacer, so that it is before the legs of the belt where one is near.
     pieces.push(
       piece(`tag-stay-${side}`, box([0.02, 0.02, 0.012], 0), [x, tagY, k * (width / 2 + beam + 0.006)], 'steel'),
-      ...tagPlate(side, view.name, [x, tagY, k * (width / 2 + beam + 0.012)], FACING[side], 0.13),
+      ...openPlate(side, view.name, [x, tagY, k * (width / 2 + beam + 0.012)], FACING[side], 0.13),
     );
   return pieces.map(steady);
 }
@@ -251,8 +252,8 @@ export function pusherWorks(view: PartView, stroke: number, way = 0): Piece[] {
       end,
     ]),
     ...floorBox('supply', end, floor),
-    ...tagPlate('back', view.name, [0, seat - rail - 0.045, rear - 0.02], FACING.back, 0.15),
-    ...tagPlate('front', view.name, [0, seat - rail - 0.045, middle + length * 0.3 + 0.02], FACING.front, 0.15),
+    ...openPlate('back', view.name, [0, seat - rail - 0.045, rear - 0.02], FACING.back, 0.15),
+    ...openPlate('front', view.name, [0, seat - rail - 0.045, middle + length * 0.3 + 0.02], FACING.front, 0.15),
   );
   return pieces.map(steady);
 }

@@ -221,6 +221,19 @@ export function tagPlate(id: string, name: string, at: Vec3, facing: number = FA
   ];
 }
 
+/** A plate that stands in the open, with a steel back `tag-<id>-backing`: from behind, a pale one looks like a name that is missing. */
+export function openPlate(id: string, name: string, at: Vec3, facing: number = FACING.front, widest?: number): Piece[] {
+  const [plate, ...rest] = tagPlate(id, name, at, facing, widest) as [Piece, ...Piece[]];
+  const { width, height } = tagSize(name, widest);
+  const out = [Math.sin(facing) * 0.0005, Math.cos(facing) * 0.0005] as const;
+  const middle: Vec3 = [at[0] - out[0], at[1], at[2] - out[1]];
+  return [
+    plate,
+    { ...plate, ...{ slot: `tag-${id}-backing`, role: 'steel', at: middle, shape: box([width + 0.016, height, 0.001], 0) } },
+    ...rest,
+  ];
+}
+
 /**
  * The cross-section of a slotted aluminium profile `width` by `height` (a across, b up): T-slots on every face, one per module of
  * its narrow side (a 30 by 130 mm frame has four on each long face and one on each short face), and chamfered corners. The

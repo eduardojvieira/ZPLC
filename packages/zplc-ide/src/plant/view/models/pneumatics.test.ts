@@ -72,6 +72,19 @@ describe('PL-10 what stops, pushes and diverts', () => {
     expect(wrong).toEqual([]);
   }, 60_000);
 
+  it('PL-20 a name plate of a stop or a pusher, whose back is in the open, has a steel back and not a blank pale one', async () => {
+    for (const { name, moments } of (await all()).filter(({ moments: [first] }) => first!.view.part !== 'diverter-arm'))
+      for (const [side, way] of [
+        ['back', 1],
+        ['front', -1],
+      ] as const) {
+        const [plate, back] = [`tag-${side}`, `tag-${side}-backing`].map((s) => slot(moments[0]!.pieces, s)) as [Piece, Piece];
+        const [near, far] = [plate, back].map((p) => p.at[2] + way * pieceExtent(p)[2]) as [number, number];
+        expect([name, side, back.role, (far - near) * way > 0.0005]).toEqual([name, side, 'steel', true]);
+        for (const axis of [0, 1] as const) expect(pieceExtent(back)[axis]).toBeCloseTo(pieceExtent(plate)[axis], 6);
+      }
+  });
+
   it('PL-11 the frame of a stop stands on the floor, and no two faces of an arm lie in one plane', async () => {
     let stops = 0;
     for (const { name, moments } of await all())
