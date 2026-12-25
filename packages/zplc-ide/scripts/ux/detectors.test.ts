@@ -234,7 +234,7 @@ describe('the measured defects of a capture (UXV-004)', () => {
   });
 
   test('UXV-004 a whole short label of the other language is reported, ALL-CAPS or with a declared identifier in it', () => {
-    const labels = ['RUNNING', 'Set TRUE', 'SIMULATION', 'API key', 'Stop PLC', 'Reset plant', 'Open project'];
+    const labels = ['RUNNING', 'Set TRUE', 'SIMULATION', 'API key', 'Stop program', 'Reset plant', 'Open project'];
     const chrome = page(
       labels.map((text, at) => element({ name: `div > button#l${at}`, text })),
       { locale: 'es' },
