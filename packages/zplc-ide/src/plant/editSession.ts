@@ -588,6 +588,9 @@ async function saveTarget(root: FileSystemDirectoryHandle, target: SaveTarget): 
 }
 
 let turn: Promise<unknown> = Promise.resolve();
+/** When no save of a scene is under way. */
+export const sceneSavesEnded = (): Promise<unknown> => turn;
+
 /**
  * Saves the scenes with unsaved edits, or only the one of `only`: the project's own scene at the project root, a saved scene under its
  * name, any other under a name of its own, each with its plant map once anything is bound. Nothing else is written. One save at a time:

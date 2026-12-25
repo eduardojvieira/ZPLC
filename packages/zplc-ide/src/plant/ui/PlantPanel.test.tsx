@@ -878,6 +878,29 @@ describe('opening and saving scenes (SCN-001, SCN-006, SCN-016)', () => {
       stop();
     });
 
+    it('the notice comes after the result of the save that moved the panel, which would take its place', async () => {
+      const { registerSaveAllParticipant, saveAllDocuments } = await import('../../store/saveAll');
+      const { place, edit } = await open();
+      useNotifications.getState().clear();
+      const slow = registerSaveAllParticipant(async () => {
+        await Bun.sleep(150); // the scene is shown before every document is written
+        return { saved: 0, failed: [] };
+      });
+      await edit();
+      place(2);
+      await click('[data-plant-edit-done]');
+      const saving = saveAllDocuments().then(({ saved }) => {
+        expect(saved).toBe(1);
+        useNotifications.getState().report({ kind: 'save', status: 'success', title: 'Saved', details: 'output' }); // the command bar
+      });
+      await dom.waitFor(() => expect(chosen()).toStartWith('file:'));
+      await dom.act(async () => saving);
+      await dom.act(async () => Bun.sleep(20));
+      slow();
+      expect(useNotifications.getState().items.map((item) => item.detail)).toEqual([dom.t('plant.panel.goesOnDetail')]);
+      expect(announcementsSnapshot().polite.message).toContain(dom.t('plant.panel.goesOnDetail'));
+    });
+
     it('the shipped scene stays in the chooser as it was, and editing it takes a free name', async () => {
       const { project, save, place, edit, parts, usePlantEdit } = await open();
       const shipped = chosen();

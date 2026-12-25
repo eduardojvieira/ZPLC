@@ -17,6 +17,7 @@ import { createScene, saveProjectScene, sceneFilePaths, sceneText, usePlantMapWr
 import { offerSceneFit } from '../../commands/bind/plant';
 import { offerPlantEditing } from '../../commands/bind/plantEdit';
 import { useNotifications } from '../../store/notifications';
+import { savesEnded } from '../../store/saveAll';
 import { notifySaveFailure, reportSaveFailure } from '../../store/saveFailure';
 import { useAppSettings } from '../../store/useAppSettings';
 import { useIDEStore } from '../../store/useIDEStore';
@@ -24,7 +25,7 @@ import { announce } from '../../utils/announce';
 import { Button, Select, ToggleGroup } from '../../ui';
 import { SaveSceneButton, SceneChooser } from './SceneChooser';
 import { catalogue } from '../core/catalogue';
-import { markSceneSaved, saveEditedScenes, usePlantEdit } from '../editSession';
+import { markSceneSaved, saveEditedScenes, sceneSavesEnded, usePlantEdit } from '../editSession';
 import { readMapText } from '../mapText';
 import { usePlantChoice } from './usePlantChoice';
 import { LABEL_FONT_PX, schematicFor } from '../schematic/schematic';
@@ -269,9 +270,13 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
   useEffect(() => {
     if (!goesOn || !shownOrFailed || told.current === goesOn) return;
     told.current = goesOn;
-    const [title, detail] = [tNow('plant.panel.goesOn', { name: goesOn.name }), tNow('plant.panel.goesOnDetail')];
-    useIDEStore.getState().addConsoleEntry({ type: 'info', message: `${title}. ${detail}`, source: 'system' });
-    useNotifications.getState().report({ kind: 'save', status: 'success', title, detail, details: 'output' });
+    const tell = () => {
+      const [title, detail] = [tNow('plant.panel.goesOn', { name: goesOn.name }), tNow('plant.panel.goesOnDetail')];
+      useIDEStore.getState().addConsoleEntry({ type: 'info', message: `${title}. ${detail}`, step: true, source: 'system' });
+      useNotifications.getState().report({ kind: 'save', status: 'success', title, detail, details: 'output' });
+    };
+    // After the save that moved it, whose own result ("Saved…") is told first: a later success takes the place of this one.
+    void Promise.all([sceneSavesEnded(), savesEnded()]).then(() => setTimeout(tell, 0));
   }, [goesOn, shownOrFailed]);
   const { setRunning } = session;
   useEffect(() => setRunning(!stopped, refKey), [setRunning, stopped, refKey]);

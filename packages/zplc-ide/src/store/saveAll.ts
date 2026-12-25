@@ -22,7 +22,17 @@ export function registerSaveAllParticipant(participant: SaveAllParticipant): () 
 }
 
 /** `settings: false` leaves the project configuration as it is, unsaved (autosave, `unsavedDocuments.ts`). */
-export async function saveAllDocuments({ settings = true } = {}): Promise<SaveAllResult> {
+export function saveAllDocuments(options: { settings?: boolean } = {}): Promise<SaveAllResult> {
+  const result = saveEveryDocument(options);
+  running = Promise.allSettled([running, result]);
+  return result;
+}
+
+let running: Promise<unknown> = Promise.resolve();
+/** When no "Save all" is under way. */
+export const savesEnded = (): Promise<unknown> => running;
+
+async function saveEveryDocument({ settings = true }: { settings?: boolean }): Promise<SaveAllResult> {
   const own = await saveStoreDocuments(settings);
   let saved = own.saved;
   const failed = [...own.failed];
