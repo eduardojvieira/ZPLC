@@ -33,7 +33,7 @@ El panel **E/S en vivo**, al comienzo de la pestaña Observación, enumera cada 
 
 `%I0.0` a `%I0.7` son ocho bits de un mismo byte, y el runtime mantiene bytes completos. Un forzado de `%I0.1` cambia solo ese bit, pero también mantiene los otros siete en el valor que tienen en ese momento: hasta que usted lo libere, no los cambian ni el programa ni una entrada real. Lo mismo vale para los bits de un byte de salida.
 
-- ZPLC lo dice antes de forzar, con los nombres de las variables declaradas que también mantiene.
+- ZPLC nombra las variables declaradas que también mantiene. En una placa las nombra la pregunta previa al forzado. Mientras dura el forzado, también en el simulador, están junto a la cuenta de forzados de la tabla de observación: **También se retienen**.
 - Mientras dura el forzado, esas variables llevan la marca **Retenido** en la tabla de observación y en **E/S en vivo**, y allí no se pueden fijar. Se pueden forzar.
 - Cuando usted libera uno de dos forzados del mismo byte, su variable conserva su valor y lleva la marca **Retenido** hasta que libere el otro.
 - Después de conectar una placa que ya mantiene un byte así, ZPLC no puede saber qué bit se forzó. Cuenta un forzado para el byte (`%IB0`) y marca sus variables como **Retenido**. **Liberar todos los forzados** lo libera.

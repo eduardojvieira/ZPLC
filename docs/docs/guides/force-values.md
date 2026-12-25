@@ -33,7 +33,7 @@ The **Live I/O** panel at the top of the Watch tab lists every input the running
 
 `%I0.0` to `%I0.7` are eight bits of one byte, and the runtime holds whole bytes. A force on `%I0.1` changes only that bit, but it also holds the other seven at the value they have at that moment: until you release it, neither the program nor a real input changes them. The same goes for the bits of an output byte.
 
-- ZPLC says so before the force, with the names of the declared variables that it also holds.
+- ZPLC names the declared variables that it also holds. On a board, the question before the force names them. While the force lasts, in the simulator too, they stand beside the count of forces of the Watch table: **Also held**.
 - While the force lasts, those variables are marked **Held** in the Watch table and in **Live I/O**, and you cannot set them there. You can force them.
 - When you release one of two forces in the same byte, its variable keeps its value and is marked **Held** until you release the other one.
 - After you connect to a board that already holds such a byte, ZPLC cannot know which bit was forced. It counts one force for the byte (`%IB0`) and marks its variables **Held**. **Release all forces** releases it.

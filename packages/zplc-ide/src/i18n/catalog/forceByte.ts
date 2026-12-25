@@ -1,6 +1,6 @@
 /** A force holds the whole byte of a BOOL (`%I0.1`), so it holds the other variables of that byte too: what is said before, during and after. */
 export const forceByteEn = {
-  'forceByte.simulation': 'The simulation holds {name} at {value} until you release the force, whatever the program does.',
+  'forceByte.alsoHeldNames': 'Also held: {names}',
   'forceByte.alsoHeld.one':
     'A force holds a whole byte, so {names} keeps its present value too: until you release the force, neither the program nor its input changes it.',
   'forceByte.alsoHeld.other':
@@ -23,7 +23,7 @@ export const forceByteEn = {
 } as const;
 
 export const forceByteEs: Record<keyof typeof forceByteEn, string> = {
-  'forceByte.simulation': 'La simulación mantiene {name} en {value} hasta que se libere el forzado, sin importar lo que haga el programa.',
+  'forceByte.alsoHeldNames': 'También se retienen: {names}',
   'forceByte.alsoHeld.one':
     'Un forzado mantiene un byte completo, así que {names} también conserva su valor actual: hasta que se libere el forzado, no lo cambian ni el programa ni su entrada.',
   'forceByte.alsoHeld.other':

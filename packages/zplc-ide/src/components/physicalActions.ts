@@ -42,17 +42,9 @@ export const confirmReset = (): Promise<boolean> =>
     destructive: true,
   });
 
-/**
- * Before a new force. A board always asks; a simulation asks only when the force holds other variables too (`alsoHeld`, those that share
- * the byte), because the person named one of them and nothing else would say it.
- */
-export const confirmForce = async (
-  name: string,
-  value: number | boolean | string | null,
-  { mode = 'hardware', alsoHeld = [] }: { mode?: 'simulate' | 'hardware'; alsoHeld?: readonly string[] } = {},
-): Promise<boolean> => {
-  if (!needsPhysicalConfirmation(mode) && alsoHeld.length === 0) return true;
-  const what = t(mode === 'hardware' ? 'confirm.force.description' : 'forceByte.simulation', { name, value: forceValueText(value) });
+/** `alsoHeld`: the other variables of the byte, which the force holds too. */
+export const confirmForce = (name: string, value: number | boolean | string | null, alsoHeld: readonly string[] = []): Promise<boolean> => {
+  const what = t('confirm.force.description', { name, value: forceValueText(value) });
   return confirmAction({
     title: t('confirm.force.title', { name }),
     description: alsoHeld.length === 0 ? what : `${what} ${tn('forceByte.alsoHeld', alsoHeld.length, { names: alsoHeld.join(', ') })}`,

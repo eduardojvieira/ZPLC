@@ -36,7 +36,7 @@ import { PanelEmptyState } from './panelStates';
 import { HeldMark } from './HeldMark';
 import { placeForceText } from '../runtime/forceText';
 import { refusalText } from '../runtime/refusalText';
-import { WriteNotSentError, alsoHeldBy, forcesOn, samePoint } from '../runtime/sharedByte';
+import { WriteNotSentError, alsoHeldBy, forcesOn, heldVariables, samePoint } from '../runtime/sharedByte';
 import type { DebugController } from '../hooks/useDebugController';
 
 /** What the force checkbox of a row says when the pointer or the focus is on it. */
@@ -329,7 +329,7 @@ export function DebugWatchPanel({
     const heldBy = forcesOn(point, others).holders.map((entry) => entry.path);
     try {
       const goAhead = nextForced
-        ? await confirmForce(path, draftValue, { mode: device, alsoHeld: sharing })
+        ? await proceedAfterConfirmation(device, () => confirmForce(path, draftValue, sharing))
         : await proceedAfterConfirmation(device, () => confirmRelease(path, { heldBy, freed: sharing }));
       if (!goAhead) return;
       await toggleForceValue(path, address, draftValue, type, nextForced, maxLength, bitOffset);
@@ -356,6 +356,7 @@ export function DebugWatchPanel({
     ? t('workbench.watch.mayRetain')
     : t(`workbench.watch.remainActive.${hasActiveSerialSession ? 'board' : 'simulation'}`);
 
+  const heldToo = useMemo(() => heldVariables(debugMap, forcedValues.values()), [debugMap, forcedValues]);
   const placeForce = placeForceText([...forcedValues.keys()]);
 
   // Status indicator color
@@ -444,6 +445,12 @@ export function DebugWatchPanel({
               <AlertTriangle size={16} className="shrink-0 text-[var(--color-accent-yellow)]" aria-hidden="true" />
               <p className={`min-w-0 flex-1 font-semibold ${forcesUnconfirmed ? '' : 'truncate'}`}>
                 {forcesUnconfirmed ? t('workbench.watch.forceUnconfirmed') : tn('workbench.watch.activeForces', forcedValues.size)}
+                {/* in the strip, which has its place already: no row moves and nothing is covered, however often a force changes */}
+                {heldToo.length > 0 && (
+                  <span data-held-too className="ml-3 font-normal text-[var(--color-accent-yellow)]">
+                    {t('forceByte.alsoHeldNames', { names: heldToo.join(', ') })}
+                  </span>
+                )}
                 <span className="ui-visually-hidden"> {forceExplanation}</span>
               </p>
               {releaseError && (
@@ -703,6 +710,11 @@ export function DebugWatchPanel({
         {hasForceEvidence && (
           <p aria-hidden="true" className="px-3 py-2 text-[11px] text-[var(--color-surface-300)]">
             {forceExplanation}
+          </p>
+        )}
+        {heldToo.length > 0 && !placeForce && (
+          <p data-held-why className="px-3 pb-2 text-[11px] text-[var(--color-surface-300)]">
+            {tn('forceByte.alsoHeld', heldToo.length, { names: heldToo.join(', ') })}
           </p>
         )}
         {placeForce && (

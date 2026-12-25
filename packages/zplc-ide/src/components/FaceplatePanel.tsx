@@ -12,7 +12,7 @@ import { useDeclaredInputs } from '../hooks/useDeclaredInputs';
 import { useT } from '../i18n';
 import { refusalText } from '../runtime/refusalText';
 import type { DeclaredInput } from '../runtime/declaredInputs';
-import { alsoHeldBy, forcesOn, type MemoryPoint } from '../runtime/sharedByte';
+import { forcesOn, type MemoryPoint } from '../runtime/sharedByte';
 import type { WatchVariable } from '../runtime/debugAdapter';
 import { faceplateUnavailable, latestWins, settleInputs } from '../runtime/faceplateState';
 import { listIoMap } from '../runtime/ioMap';
@@ -20,7 +20,6 @@ import { useIDEStore } from '../store/useIDEStore';
 import { useRegisteredPlantTransport } from '../store/useTransport';
 import { announce } from '../utils/announce';
 import { faceplateVmState } from './faceplateVmState';
-import { confirmForce } from './physicalActions';
 import { Faceplate, type FaceplateInputRow, type FaceplateOutputRow, type InputPhase } from './Faceplate';
 
 /** The types a force carries: the Watch table's own (up to 32 bits). */
@@ -190,10 +189,7 @@ export function FaceplatePanel({
         void run(async () => {
           const present = values.get(input.path);
           if (!force) await forceAt(input, null);
-          else if (present !== undefined) {
-            const alsoHeld = alsoHeldBy(input, debugMap, forcedValues.values());
-            if (await confirmForce(input.path, present, { mode: 'simulate', alsoHeld })) await forceAt(input, present);
-          }
+          else if (present !== undefined) await forceAt(input, present);
         });
       }}
     />

@@ -494,24 +494,6 @@ async function pauseStepResume(app: App): Promise<void> {
   await app.until('the scans to be counted again', async () => (await cycles(app)) > held + 5 || undefined, 60_000);
 }
 
-/**
- * Clicks the Force box of a Watch row that is not forced, and goes ahead when ZPLC asks because the force holds other variables of the
- * byte. Returns what the question said, or null when there was none.
- */
-export async function forceRow(app: App, variable: string): Promise<string | null> {
-  const box = css(`input[aria-label="${translate(journeyLocale, 'workbench.watch.forcePath', { path: variable })}"]`);
-  const asked = () => app.eval<string | null>(`document.querySelector('[role="alertdialog"]')?.innerText ?? null`);
-  await app.click(box, `the Force checkbox of ${variable}`);
-  await app.until(
-    `${variable} to be forced, or the question before it`,
-    async () => (await asked()) !== null || (await app.eval<boolean>(`${box}?.checked === true`)) || undefined,
-  );
-  const said = await asked();
-  if (said !== null) await app.click(button(ui('confirm.force.action')), 'the button that forces it');
-  await app.until(`${variable} to be forced`, async () => (await app.eval<boolean>(`${box}?.checked === true`)) || undefined);
-  return said;
-}
-
 /** A Force checkbox of the Watch table forces the variable and releases it. */
 async function forceAndRelease(app: App, variable: string): Promise<void> {
   await watch(app, variable);
@@ -1717,7 +1699,11 @@ export const JOURNEYS: Journey[] = [
       await watch(app, 'Start');
       await watch(app, 'Forward');
       await app.until('Forward to read FALSE', async () => (await watchValue(app, 'Forward')) === 'FALSE' || undefined);
-      await forceRow(app, 'Start');
+      await app.click(css('input[aria-label="Force Start"]'), 'the Force checkbox of Start');
+      await app.until(
+        'Start to be forced',
+        async () => (await app.eval(`${watchRow('Start')}?.querySelector('[data-forced="true"]') !== null`)) === true || undefined,
+      );
       const startValue = `${watchRow('Start')}?.children[1]`;
       if (!(await app.clickable(startValue))) {
         app.note('With a force active the Watch table has no visible row at the default panel size');
@@ -1789,15 +1775,32 @@ export const JOURNEYS: Journey[] = [
         await app.press('Enter');
       };
 
-      const said = await forceRow(app, 'Stop');
-      for (const name of ['Start', 'EStop', 'Overload'])
-        assert(said?.includes(name), `The question before the force does not name ${name}: ${JSON.stringify(said)}`);
+      // in simulation nothing is asked: the strip of the forces names what is held too, and no notice comes for a force or its changes
+      const strip = (names: string) =>
+        app.until(
+          `the strip to name what is held too: ${names}`,
+          async () =>
+            (await app.eval<string>(`document.querySelector('[data-held-too]')?.textContent ?? ''`)) ===
+              translate('en', 'forceByte.alsoHeldNames', { names }) || undefined,
+        );
+      const silent = async () =>
+        assert(
+          !(await app.visible(css('[role="alertdialog"], [data-notification="force"]'))),
+          'A force in simulation asked or gave a notice.',
+        );
+      await app.click(css('input[aria-label="Force Stop"]'), 'the Force checkbox of Stop');
       await reads('Start FALSE held, Stop FALSE forced');
+      await strip('Start, EStop, Overload');
+      await savePicture(app, 'ZPLC_JOURNEY_ALSO_SHOT');
       await write('Stop', '1');
       await reads('Start FALSE held, Stop TRUE forced');
+      await silent();
 
-      // a second force in the byte: nothing new is held, so nothing is asked, and the first stays
-      assert((await forceRow(app, 'Start')) === null, 'The second force of the byte asked again.');
+      // a second force in the byte: the first stays
+      await app.click(css('input[aria-label="Force Start"]'), 'the Force checkbox of Start');
+      await reads('Start FALSE forced, Stop TRUE forced');
+      await strip('EStop, Overload');
+      await silent();
       await write('Start', '1');
       await reads('Start TRUE forced, Stop TRUE forced');
       assert((await watchValue(app, 'Forward')) === 'FALSE', 'The motor runs with Stop forced to TRUE.');
@@ -1867,7 +1870,7 @@ export const JOURNEYS: Journey[] = [
         const forceBox = (name: string) => css(`input[aria-label="${translate('es', 'workbench.watch.forcePath', { path: name })}"]`);
         const one = translatePlural('es', 'statusText.force.active', 1);
         const before = await tops();
-        await forceRow(app, 'Start');
+        await app.click(forceBox('Start'), 'the Force checkbox of Start');
         await app.until('the count of forces', async () => (await count()).text === one || undefined);
         assert(JSON.stringify(await tops()) === JSON.stringify(before), `The rows moved with the force: ${before} to ${await tops()}`);
         assert((await count()).whole, 'The count of forces is cut while the program runs.');
@@ -1876,7 +1879,7 @@ export const JOURNEYS: Journey[] = [
         assert(JSON.stringify(await tops()) === JSON.stringify(before), `The rows moved with the release: ${before} to ${await tops()}`);
 
         // the fault, in the file with the long name, empties the forces; one given after it stands beside the longest state
-        await forceRow(app, 'Overload');
+        await app.click(forceBox('Overload'), 'the Force checkbox of Overload');
         await app.until('Overload to be forced', async () => (await count()).text === one || undefined);
         await app.click(`${watchRow('Overload')}?.children[1]`, 'the value of Overload', 2);
         await app.until(
@@ -1893,7 +1896,7 @@ export const JOURNEYS: Journey[] = [
             throw new Error(`${error.message}: the rail says ${await rail()}, and Overload reads ${await watchValue(app, 'Overload')}`);
           });
         await app.until('no force after the fault', async () => (await count()).text === '' || undefined);
-        await forceRow(app, 'Start');
+        await app.click(forceBox('Start'), 'the Force checkbox of Start, on the faulted program');
         await app.until('the count of forces beside the fault', async () => (await count()).text === one || undefined);
         assert((await count()).whole, `The count of forces is cut beside: ${await rail()}`);
         await savePicture(app, 'ZPLC_JOURNEY_FORCE_SHOT');
@@ -2008,7 +2011,11 @@ export const JOURNEYS: Journey[] = [
       await watch(app, 'Start');
       await watch(app, 'Forward');
       await app.until('Forward to read FALSE', async () => (await watchValue(app, 'Forward')) === 'FALSE' || undefined);
-      await forceRow(app, 'Start');
+      await app.click(css('input[aria-label="Force Start"]'), 'the Force checkbox of Start');
+      await app.until(
+        'Start to be forced',
+        async () => (await app.eval(`${watchRow('Start')}?.querySelector('[data-forced="true"]') !== null`)) === true || undefined,
+      );
       const startValue = `${watchRow('Start')}?.children[1]`;
       if (!(await app.clickable(startValue))) {
         await app.click(css('#workspace-separator'), 'the separator above the lower panel');
@@ -2982,12 +2989,19 @@ export const JOURNEYS: Journey[] = [
       );
       await app.press('Enter');
       const first = await appeared;
-      await forceRow(app, 'Start').catch((error: Error) => {
-        throw new Error(
-          `${error.message}: the click on the Force checkbox of Start did nothing while the execution was stopped (when the row ` +
-            `appeared its value read ${JSON.stringify(first.value)} and the checkbox was ${first.disabled ? 'disabled' : 'enabled'}).`,
-        );
-      });
+      await app.click(forceBox, 'the Force checkbox of Start');
+      await app
+        .until(
+          'Start to be forced',
+          async () => (await app.eval(`${watchRow('Start')}?.querySelector('[data-forced="true"]') !== null`)) === true || undefined,
+          5_000,
+        )
+        .catch((error: Error) => {
+          throw new Error(
+            `${error.message}: the click on the Force checkbox of Start did nothing while the execution was stopped (when the row ` +
+              `appeared its value read ${JSON.stringify(first.value)} and the checkbox was ${first.disabled ? 'disabled' : 'enabled'}).`,
+          );
+        });
       assert((await app.text()).includes('1 active force'), 'The force banner does not show one active force.');
 
       // The forced value is the one the program sees once it resumes: edit it to 1, as a user holding the input does.
@@ -7530,15 +7544,6 @@ export const JOURNEYS: Journey[] = [
         5,
       );
       await app.press('Space');
-      // Stop shares the byte of Start: ZPLC asks first, with the focus on Cancel; the focus comes back to the box
-      await app.until('the question of the force', async () => (await app.visible(css('[role="alertdialog"]'))) || undefined);
-      await reach('the button that forces it', `el.textContent?.trim() === ${JSON.stringify(ui('confirm.force.action'))}`, 'Tab', 3);
-      await app.press('Enter');
-      await app.until(
-        'the focus back on the Force checkbox of Start',
-        async () =>
-          (await app.eval<boolean>(`/^Force.*Start$/.test(document.activeElement?.getAttribute('aria-label') ?? '')`)) || undefined,
-      );
       await app
         .until('Start to be forced and announced', async () => /Forced/.test(await live('polite')) || undefined)
         .catch(async (error: Error) => {
@@ -8630,7 +8635,7 @@ export const JOURNEYS: Journey[] = [
       await app.click(css('#workspace-separator'), 'the separator above the lower panel');
       for (let step = 0; step < 6; step++) await app.press('ArrowUp');
       await docShot(app, 'guide-watch');
-      await forceRow(app, 'Start');
+      await app.click(css('input[aria-label="Force Start"]'), 'the Force checkbox of Start');
       // the banner takes room above the rows when the force takes effect: a click before it can land beside its row
       await app.until('the banner of one active force', async () => (await app.text()).includes('1 active force') || undefined);
       const startValue = `${watchRow('Start')}?.children[1]`;

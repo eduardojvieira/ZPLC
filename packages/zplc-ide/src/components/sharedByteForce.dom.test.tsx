@@ -273,22 +273,33 @@ for (const [runtime, make, itHere] of RUNTIMES) {
     );
 
     itHere(
-      'says before the force which other variables of the byte it holds, and nothing when there is none',
+      'names the other variables of the byte that it holds: a board in its question, and both beside the count while the force lasts',
       async () => {
         const { toggle } = await open(make);
         const isBoard = adapter.type === 'serial';
+        const alsoHeld = () => document.querySelector('[data-held-too]')?.textContent ?? null;
+        const names = (list: string) => dom.t('forceByte.alsoHeldNames', { names: list });
         const said = await toggle('B3', false);
-        expect(said).toContain('B0, B7');
-        expect(await bytes()).toEqual([]);
+        if (isBoard) {
+          expect(said).toContain('B0, B7');
+          expect(await bytes()).toEqual([]);
+          await toggle('B3');
+        } else expect(said).toBeNull();
+        expect(forced()).toEqual(['B3']);
+        expect(alsoHeld()).toBe(names('B0, B7'));
+        // a change of the same force says nothing more
+        await dom.act(() => api.toggleForceValue('B3', 0, true, 'BOOL', true, undefined, 3));
+        expect(forceNotices()).toEqual([]);
+        // the byte is held already: a second force of it holds nothing new
+        const second = await toggle('B0');
+        if (isBoard) expect(second).not.toContain('B7');
+        else expect(second).toBeNull();
+        expect(alsoHeld()).toBe(names('B7'));
+        await dom.act(() => api.clearAllForcedValues());
         const alone = await toggle('Alone');
         if (isBoard) expect(alone).not.toContain('B0');
         else expect(alone).toBeNull();
-        expect(forced()).toEqual(['Alone']);
-        // the byte is held already: the second force of it holds nothing new
-        await toggle('B0');
-        const second = await toggle('B3');
-        if (isBoard) expect(second).not.toContain('B7');
-        else expect(second).toBeNull();
+        expect(alsoHeld()).toBeNull();
       },
       30_000,
     );
@@ -303,8 +314,6 @@ describe('A force on one BOOL of a byte that cannot be told or done (IDE-019)', 
       throw new Error('Command timeout');
     };
     await user.click(box('B3'));
-    await dom.waitFor(() => expect(currentConfirmation()).not.toBeNull());
-    await dom.act(async () => answerConfirmation(true));
     await dom.waitFor(() => expect(dom.screen.queryByRole('alert')).not.toBeNull());
     adapter.peek = peek;
     expect(await bytes()).toEqual([]);

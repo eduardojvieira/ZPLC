@@ -139,6 +139,13 @@ export function alsoHeldBy(point: MemoryPoint, debugMap: DebugMap | null, forces
     .map((other) => other.path);
 }
 
+/** Every variable that the forces hold without having been forced, by name, once each. */
+export function heldVariables(debugMap: DebugMap | null, forces: Iterable<WatchForceEntry>): string[] {
+  const all = [...forces];
+  const held = all.flatMap((entry) => declaredOn(entry, debugMap)).filter((point) => forcesOn(point, all).own === null);
+  return [...new Set(held.map((point) => point.path))];
+}
+
 /** Refuses a write to a variable that the force on another holds: it would do nothing now, and come back when that force is released. */
 export function refuseHeld(point: MemoryPoint, forces: Iterable<WatchForceEntry>): void {
   const names = forcesOn(point, forces).holders.map((entry) => entry.path);

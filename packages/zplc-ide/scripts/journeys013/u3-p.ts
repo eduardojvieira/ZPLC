@@ -181,8 +181,6 @@ export const journeysU3P: Journey[] = [
       await app.clickAt(x, y, 2);
       assert(!(await editor(app, 'Start')), 'A row the plant feeds opened its value editor.');
       await app.click(css('input[aria-label="Force Start"]'), 'the force checkbox of Start');
-      // Stop shares its byte with Start, so ZPLC asks first
-      await app.click(button('Force variable'), 'the button that forces it');
       await app.until(
         'the force of Start to be shown',
         async () => ((await app.eval<boolean>(`Boolean(document.querySelector('tr [data-forced="true"]'))`)) ? true : undefined),
