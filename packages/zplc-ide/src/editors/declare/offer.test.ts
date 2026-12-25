@@ -12,6 +12,7 @@ import { visibleItems } from '../picker';
 import { fbdCanvasCommands, runFBDCommand } from '../fbd/keyboard';
 import { nodesToBlocks } from '../fbd/graphModel';
 import { bindingChoices, runLDCommand } from '../ld/keyboard';
+import { copyLDRungFragment, pasteLDRungFragment } from '../ld/graphModel';
 import { runSFCCommand, sfcCanvasCommands } from '../sfc/keyboard';
 import { declarationOf, declareItems } from './offer';
 
@@ -124,6 +125,25 @@ describe('LNG-032 the global variables of the project', () => {
     expect(build('LD', rung('Always', 'Lamp')).codeSize).toBeGreaterThan(0);
     expect(() => build('LD', rung('Lamp', 'Always'))).toThrow('VAR_GLOBAL CONSTANT');
     expect(() => build('LD', rung('Lamp', 'Nobody'))).toThrow('declared variable');
+  });
+
+  it('Ladder offers them in the pins of a box, and a constant not for its result', () => {
+    const add = { id: 'f', type: 'function' as const, functionName: 'ADD', operands: ['', ''] };
+    const pin = (slot: number) => bindingChoices(empty<LDModel>('LD'), add, [], slot, globals).items.map((item) => item.id);
+    expect(pin(0)).toContain('Total');
+    expect(pin(0)).toContain('Always');
+    expect(pin(2)).toContain('Total');
+    expect(pin(2)).not.toContain('Always');
+  });
+
+  it('a rung that uses them is pasted, and is not in a project without them', () => {
+    const model = rung('Always', 'Lamp');
+    const fragment = copyLDRungFragment(model, model.rungs[0]!.id)!;
+    // a coil writes a variable once: the copy goes to a program that does not write it yet
+    const target = runLDCommand(empty<LDModel>('LD'), null, 'addRung').model;
+    const pasted = pasteLDRungFragment(target, fragment, target.rungs[0]!.id, [], globals);
+    expect(pasted?.rungs[1]?.grid?.flat().flatMap((cell) => cell.element?.variable ?? [])).toEqual(['Always', 'Lamp']);
+    expect(pasteLDRungFragment(target, fragment, target.rungs[0]!.id, [], [])).toBeUndefined();
   });
 
   it('FBD keeps the type of the global in what it computes', () => {

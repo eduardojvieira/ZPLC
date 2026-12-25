@@ -562,6 +562,13 @@ export default function LDEditor({ model, onChange, readOnly = false }: LDEditor
 
   const propertiesOpen =
     selectedElement !== null && !readOnly && propertiesFor.elementId === selectedElement.id && propertiesFor.rungId === selectedRungId;
+  // an undo from one of its fields can take the element away, and the properties with it: the focus goes to the diagram, not to the page
+  const propertiesWereOpen = useRef(false);
+  useEffect(() => {
+    if (propertiesWereOpen.current && !propertiesOpen && document.activeElement === document.body)
+      rootRef.current?.focus({ preventScroll: true });
+    propertiesWereOpen.current = propertiesOpen;
+  }, [propertiesOpen]);
 
   return (
     <div

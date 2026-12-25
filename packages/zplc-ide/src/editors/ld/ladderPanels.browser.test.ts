@@ -138,6 +138,38 @@ describe('the ladder with its panels open together', () => {
     expect([await variableOf('e0_1_1'), await address()]).toEqual(['Guard', '%QX1.0']);
   });
 
+  test('an undo that takes the element away closes its properties, and the diagram has the focus', async () => {
+    await open(STOP);
+    await pick('e0_1_1');
+    await app.eval(`document.querySelector('.zplc-visual-editor[role="region"]').focus()`);
+    await app.press('ArrowRight');
+    await app.press('c');
+    await app.axNode('combobox', t('ld.contactReads'));
+    await app.press('Escape');
+    const before = new Set(
+      (JSON.parse(STOP) as Ladder).rungs.flatMap((rung) => rung.grid.flat().flatMap((cell) => cell.element?.id ?? [])),
+    );
+    const added = (await elements()).find(({ id }) => !before.has(id))!.id;
+    await pick(added);
+    await app.click(PROPERTY);
+    await app.press('Ctrl+z');
+    await app.until('the properties closed', `document.querySelector('[data-ld-properties]') === null`);
+    expect((await elements()).some(({ id }) => id === added)).toBe(false);
+    await app.until('the focus on the diagram', `document.activeElement?.matches('.zplc-visual-editor[role="region"]')`);
+  });
+
+  test('the properties suggest the globals of the project after the names of the program', async () => {
+    await open(STOP);
+    await app.eval(
+      `import('/src/store/projectSources.ts').then(({ useProjectSources }) => useProjectSources.setState({ sources: [{ name: ` +
+        `'plant.st', path: 'src/plant.st', language: 'ST', content: 'VAR_GLOBAL\\n  Plant_On : BOOL;\\nEND_VAR' }] }))`,
+    );
+    await pick('e0_1_1');
+    const names = await app.eval<string[]>(`[...document.querySelectorAll('#ld-declared-symbols option')].map(({ value }) => value)`);
+    expect(names).toContain('StopButton');
+    expect(names.at(-1)).toBe('Plant_On');
+  });
+
   test('the typing of one element is not undone into another one', async () => {
     await open(STOP);
     await pick('e0_1_1');
