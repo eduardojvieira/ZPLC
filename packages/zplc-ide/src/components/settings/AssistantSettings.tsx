@@ -8,7 +8,13 @@ import { Button, Checkbox, TextField } from '../../ui';
 import { useT } from '../../i18n';
 import { aiEndpointOrigin, canonicalAiEndpoint } from '../../ai/providerEndpoint';
 import { useAssistantProvider } from '../../shell/useSelection';
-import { connectionErrorText, presentAiConnection, presentAiProviderConfig, presentAiProviderMutation } from '../aiProviderPresentation';
+import {
+  connectionErrorText,
+  presentAiConnection,
+  presentAiProviderConfig,
+  presentAiProviderMutation,
+  presentAiProviderStatus,
+} from '../aiProviderPresentation';
 
 export const ASSISTANT_SECTION_ID = 'assistant';
 
@@ -21,6 +27,8 @@ export function AssistantSettings() {
   /** The origin of the saved address: whose key a stored key is, and whose a key typed here would become (AI-17). */
   const [origin, setOrigin] = useState<string | null>(null);
   const otherProvider = origin !== null && aiEndpointOrigin(config.endpoint) !== origin;
+  /** The stored key was removed because it did not say whose it was (a file of 2.0.1): the person has to store it once more. */
+  const [keyUntied, setKeyUntied] = useState(false);
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -33,6 +41,8 @@ export function AssistantSettings() {
       if (next) {
         setConfig(next);
         setOrigin(aiEndpointOrigin(next.endpoint));
+        const status = presentAiProviderStatus(await aiProvider.getStatus());
+        setKeyUntied(status.kind !== 'invalid' && status.keyUntied === true);
       }
     } catch {
       /* the form keeps what it shows; the next save says what happened */
@@ -53,6 +63,14 @@ export function AssistantSettings() {
     setMessage(null);
     try {
       const result = presentAiProviderMutation(await act());
+      if (result.kind === 'error' && result.providerChanged) {
+        // the key in the field is of the provider that was shown: it goes, so that it is not stored for the one that is shown now
+        setKey('');
+        await read();
+        void refreshAvailability();
+        setMessage(t('assistant.keyNotStored.providerChanged'));
+        return;
+      }
       if (result.kind !== 'ok') {
         setMessage(result.kind === 'error' ? say.failed(result.code) : say.untrusted);
         return;
@@ -130,6 +148,11 @@ export function AssistantSettings() {
             label={t('console.apiKey')}
           />
         </div>
+        {keyUntied && (
+          <p role="status" className="mt-2 text-xs text-[var(--color-accent-yellow)]">
+            {t('assistant.keyUntied')}
+          </p>
+        )}
         {otherProvider && (
           <p id="assistant-key-of-another" role="status" className="mt-2 text-xs text-[var(--color-accent-yellow)]">
             {t('assistant.keyOfAnother', { origin })}
@@ -164,8 +187,13 @@ export function AssistantSettings() {
             aria-describedby={otherProvider ? 'assistant-key-of-another' : undefined}
             onClick={() => {
               if (!aiProvider || !key || otherProvider) return;
+              const address = canonicalAiEndpoint(config.endpoint);
+              if (address === null) {
+                setMessage(t('assistant.keyNotStored.unconfigured'));
+                return;
+              }
               void mutate(
-                () => aiProvider.storeKey(key),
+                () => aiProvider.storeKey(key, address),
                 {
                   ok: t('assistant.keyStored'),
                   failed: (code) =>

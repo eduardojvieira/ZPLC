@@ -716,8 +716,7 @@ export function isAllowedAiProviderRequest(value: unknown): value is {
   )
     return false;
   // it names no destination: the provider refuses the request when the address it has stored is another one (AI-18)
-  const preparedFor = ownValue(request, 'preparedFor');
-  if (typeof preparedFor !== 'string' || canonicalAiEndpoint(preparedFor) !== preparedFor) return false;
+  if (!isAiProviderAddress(ownValue(request, 'preparedFor'))) return false;
   const activeFile = ownValue(request, 'activeFile');
   const diagnostics = ownValue(request, 'diagnostics');
   const trace = ownValue(request, 'trace');
@@ -760,6 +759,9 @@ export function isAllowedAiProviderConfig(value: unknown): value is { enabled: b
     typeof ownValue(config, 'model') === 'string',
   );
 }
+
+/** An address as the main process gives it to a window (`canonicalAiEndpoint`), sent back to be compared with the stored one. */
+export const isAiProviderAddress = (value: unknown): value is string => typeof value === 'string' && canonicalAiEndpoint(value) === value;
 
 export function isAllowedAiProviderKey(value: unknown): value is string {
   return (

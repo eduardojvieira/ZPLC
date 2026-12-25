@@ -58,6 +58,8 @@ export interface AiProviderStatus {
   vaultAvailable: boolean;
   keyStored: boolean;
   vaultReason?: 'unavailable' | 'insecure-backend';
+  /** The stored key did not say that it is of this provider, so it was removed and has to be stored again. */
+  keyUntied?: true;
 }
 export interface AiRequest {
   workspaceId: string;
@@ -91,8 +93,10 @@ export interface SafeStorageLike {
 }
 
 /**
- * The file holds one address and the key of that address, written and read together (AI-17): a key never goes to another origin. A file
- * of 2.0.1 has the same fields, so its key is the key of the address in it.
+ * The file holds one address and the key of that address, written and read together (AI-17). `keyCiphertext` is the origin of the
+ * provider and its key, encrypted as one text (`sealKey`): the key goes nowhere unless that origin is the one of `endpoint`, whoever
+ * wrote the file. 2.0.1 encrypted the key alone, and could leave it beside the address of another provider, so such a key is not used:
+ * it is removed. An empty `keyCiphertext` says that this happened, and stays until a key is stored, cleared or not needed.
  */
 type Stored = { schemaVersion: 1; enabled: boolean; endpoint: string; model: string; keyCiphertext?: string };
 type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
@@ -419,6 +423,9 @@ function validKey(value: unknown): value is string {
     })
   );
 }
+/** The origin and the key as one text: neither has a line break, so a key alone (2.0.1) cannot be taken for the two. */
+const sealKey = (endpoint: string, key: string): string => `${aiEndpointOrigin(endpoint)}\n${key}`;
+
 function parseStored(value: unknown): Stored | null {
   if (
     !exact(value, ['schemaVersion', 'enabled', 'endpoint', 'model']) &&
@@ -480,6 +487,13 @@ export function createAiProvider(options: AiProviderOptions) {
   const fetcher = options.fetch ?? fetch;
   let active: AbortController | undefined;
   let activeCancelled = false;
+  /** The changes of the file take turns: each one reads it and writes it with no other in between. */
+  let lastChange: Promise<unknown> = Promise.resolve();
+  const inTurn = <T>(change: () => Promise<T>): Promise<T> => {
+    const mine = lastChange.then(change);
+    lastChange = mine.catch(() => undefined);
+    return mine;
+  };
   async function stored(): Promise<Stored | null> {
     try {
       const info = await lstat(file);
@@ -519,16 +533,32 @@ export function createAiProvider(options: AiProviderOptions) {
   }
   const publicConfig = (value: Stored | null): AiProviderConfig | null =>
     value ? { enabled: value.enabled, endpoint: value.endpoint, model: value.model } : null;
-  /** The key of a file that was read: with the address from the same reading, so that a save in between cannot part them. */
-  function keyOf(value: Stored | null): string | null {
-    if (!value?.keyCiphertext || !vaultState(options.vault).usable) return null;
+  /**
+   * The key of a file that was read: with the address from the same reading, so that a save in between cannot part them. `untied` says
+   * that there was a key and it does not say that it is of this address.
+   */
+  function openKey(value: Stored | null): { key: string | null; untied: boolean } {
+    if (value?.keyCiphertext === '') return { key: null, untied: true };
+    if (!value?.keyCiphertext || !vaultState(options.vault).usable) return { key: null, untied: false };
     try {
-      const decrypted = options.vault.decryptString(Buffer.from(value.keyCiphertext, 'base64'));
-      return validKey(decrypted) ? decrypted : null;
+      const sealed = options.vault.decryptString(Buffer.from(value.keyCiphertext, 'base64'));
+      const key = sealed.slice(sealed.indexOf('\n') + 1);
+      if (sealed !== sealKey(value.endpoint, key)) return { key: null, untied: true };
+      return { key: validKey(key) ? key : null, untied: false };
     } catch {
-      return null;
+      return { key: null, untied: false };
     }
   }
+  const keyOf = (value: Stored | null): string | null => openKey(value).key;
+  /** Takes a key that is not tied to its address out of the file; a model on this computer needs none, so nothing is left to ask. */
+  const removeUntiedKey = (): Promise<Stored | null> =>
+    inTurn(async () => {
+      const current = await stored();
+      if (!current?.keyCiphertext || !openKey(current).untied) return current;
+      const next: Stored = { ...current, keyCiphertext: '' };
+      if (isLoopbackAiEndpoint(next.endpoint)) delete next.keyCiphertext;
+      return (await save(next)) ? next : current;
+    });
   /** True when `src` is a real folder of the project, not a link out of it. */
   async function sourceFolderIsReal(root: string, folder = 'src'): Promise<boolean> {
     try {
@@ -727,14 +757,17 @@ export function createAiProvider(options: AiProviderOptions) {
   }
   return {
     async getStatus(): Promise<AiProviderStatus> {
-      const value = await stored();
+      const value = await removeUntiedKey();
+      const { key, untied } = openKey(value);
       const vault = vaultState(options.vault);
+      const local = value !== null && isLoopbackAiEndpoint(value.endpoint);
       return {
-        configured: value !== null && (isLoopbackAiEndpoint(value.endpoint) || keyOf(value) !== null),
+        configured: local || key !== null,
         enabled: value?.enabled ?? false,
-        keyStored: value?.keyCiphertext !== undefined,
+        keyStored: Boolean(value?.keyCiphertext) && !untied,
         vaultAvailable: vault.usable,
         ...(vault.reason ? { vaultReason: vault.reason } : {}),
+        ...(untied && !local ? { keyUntied: true as const } : {}),
       };
     },
     async getConfig(): Promise<AiProviderConfig | null> {
@@ -744,31 +777,42 @@ export function createAiProvider(options: AiProviderOptions) {
     async saveConfig(input: unknown): Promise<{ ok: boolean; code?: AiErrorCode; keyRemoved?: true }> {
       const config = normalizedConfig(input);
       if (!config) return code('AI_CONTEXT_REJECTED');
-      const current = await stored();
-      const keyCiphertext = current?.keyCiphertext;
-      const keeps = current !== null && aiEndpointOrigin(current.endpoint) === aiEndpointOrigin(config.endpoint);
-      if (!(await save({ schemaVersion: 1, ...config, ...(keyCiphertext !== undefined && keeps ? { keyCiphertext } : {}) })))
-        return code('AI_VAULT_UNAVAILABLE');
-      return { ok: true, ...(keyCiphertext !== undefined && !keeps ? { keyRemoved: true as const } : {}) };
+      return inTurn(async () => {
+        const current = await stored();
+        const keyCiphertext = current?.keyCiphertext;
+        const keeps = current !== null && aiEndpointOrigin(current.endpoint) === aiEndpointOrigin(config.endpoint);
+        if (!(await save({ schemaVersion: 1, ...config, ...(keyCiphertext !== undefined && keeps ? { keyCiphertext } : {}) })))
+          return code('AI_VAULT_UNAVAILABLE');
+        return { ok: true, ...(keyCiphertext && !keeps ? { keyRemoved: true as const } : {}) };
+      });
     },
-    async storeKey(input: unknown): Promise<{ ok: boolean; code?: AiErrorCode }> {
+    /**
+     * `typedFor` is the address that the window showed when the person typed the key: with another provider stored by then, the key is
+     * not its key and is not stored. A window always says it (the channel refuses a key without it).
+     */
+    async storeKey(input: unknown, typedFor?: string): Promise<{ ok: boolean; code?: AiErrorCode; detail?: AiErrorDetail }> {
       if (!validKey(input)) return code('AI_CONTEXT_REJECTED');
-      const current = await stored();
-      if (!current) return code('AI_UNCONFIGURED');
-      if (!vaultState(options.vault).usable) return code('AI_VAULT_UNAVAILABLE');
-      try {
-        return (await save({ ...current, keyCiphertext: options.vault.encryptString(input).toString('base64') }))
-          ? { ok: true }
-          : code('AI_VAULT_UNAVAILABLE');
-      } catch {
-        return code('AI_VAULT_UNAVAILABLE');
-      }
+      return inTurn(async () => {
+        const current = await stored();
+        if (!current) return code('AI_UNCONFIGURED');
+        if (typedFor !== undefined && aiEndpointOrigin(typedFor) !== aiEndpointOrigin(current.endpoint))
+          return because('AI_CONTEXT_REJECTED', 'provider-changed');
+        if (!vaultState(options.vault).usable) return code('AI_VAULT_UNAVAILABLE');
+        try {
+          const keyCiphertext = options.vault.encryptString(sealKey(current.endpoint, input)).toString('base64');
+          return (await save({ ...current, keyCiphertext })) ? { ok: true } : code('AI_VAULT_UNAVAILABLE');
+        } catch {
+          return code('AI_VAULT_UNAVAILABLE');
+        }
+      });
     },
     async clearKey(): Promise<{ ok: boolean; code?: AiErrorCode }> {
-      const current = await stored();
-      return current && (await save({ schemaVersion: 1, enabled: current.enabled, endpoint: current.endpoint, model: current.model }))
-        ? { ok: true }
-        : code('AI_UNCONFIGURED');
+      return inTurn(async () => {
+        const current = await stored();
+        return current && (await save({ schemaVersion: 1, enabled: current.enabled, endpoint: current.endpoint, model: current.model }))
+          ? { ok: true }
+          : code('AI_UNCONFIGURED');
+      });
     },
     /** One minimal request to the configured provider, with no project data: what is wrong, or how long it took. */
     async testConnection(): Promise<AiConnectionResult> {

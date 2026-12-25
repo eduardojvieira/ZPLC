@@ -49,6 +49,7 @@ import type { NativeSimulationRequest } from '../shared/nativeSimulationIpc.js';
 import { NativeSimulationRuntimeError } from '../shared/nativeSimulationSupervisor.js';
 import { WORKSPACE_FAILED, workspaceFailure } from '../shared/workspaceRefusal.js';
 import {
+  isAiProviderAddress,
   isAllowedAiProviderConfig,
   isAllowedAiProviderKey,
   isAllowedAiProviderRequest,
@@ -558,7 +559,10 @@ export function createIpcHandlers(deps: IpcDeps): IpcHandlerTable<RendererOwner>
       oneArgument(isAllowedAiProviderConfig),
       (_owner, [config]: [{ enabled: boolean; endpoint: string; model: string }]) => provider().saveConfig(config),
     ),
-    [AI_PROVIDER_CHANNEL.STORE_KEY]: handler(oneArgument(isAllowedAiProviderKey), (_owner, [key]: [string]) => provider().storeKey(key)),
+    [AI_PROVIDER_CHANNEL.STORE_KEY]: handler(
+      (args) => args.length === 2 && isAllowedAiProviderKey(args[0]) && isAiProviderAddress(args[1]),
+      (_owner, [key, typedFor]: [string, string]) => provider().storeKey(key, typedFor),
+    ),
     [AI_PROVIDER_CHANNEL.CLEAR_KEY]: handler(noArguments, () => provider().clearKey()),
     [AI_PROVIDER_CHANNEL.TEST_CONNECTION]: handler(noArguments, () => provider().testConnection()),
     [AI_PROVIDER_CHANNEL.REQUEST]: handler(oneArgument(isAllowedAiProviderRequest), (owner, [request]: [AiRequest]) => {

@@ -105,7 +105,7 @@ declare global {
         getStatus: () => Promise<unknown>;
         getConfig: () => Promise<unknown>;
         saveConfig: (config: { enabled: boolean; endpoint: string; model: string }) => Promise<unknown>;
-        storeKey: (key: string) => Promise<unknown>;
+        storeKey: (key: string, typedFor: string) => Promise<unknown>;
         clearKey: () => Promise<unknown>;
         testConnection: () => Promise<unknown>;
         request: (request: {

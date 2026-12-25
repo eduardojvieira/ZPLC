@@ -11,7 +11,7 @@ const { useAssistantProvider } = await import('../../shell/useSelection');
 type Answer = Promise<unknown>;
 interface Bridge {
   saveConfig: () => Answer;
-  storeKey: (key: string) => Answer;
+  storeKey: (key: string, address: string) => Answer;
   clearKey: () => Answer;
   testConnection?: () => Answer;
 }
@@ -132,6 +132,72 @@ describe('the key of a provider and another address (AI-17)', () => {
       await view.user.click(storeKey());
       await dom.waitFor(() => expect(stored).toEqual(['invented']));
     });
+
+  for (const locale of ['en', 'es'] as const)
+    it(`AI-17 a key removed because its provider is not known is asked for again, with the reason (${locale})`, async () => {
+      const t = dom.tFor(locale);
+      let keyUntied = true;
+      bridge({ saveConfig: () => ok, storeKey: () => ((keyUntied = false), ok), clearKey: () => ok });
+      const api = (window as unknown as { electronAPI: { aiProvider: Record<string, unknown> } }).electronAPI.aiProvider;
+      api.getStatus = async () => ({
+        configured: !keyUntied,
+        enabled: true,
+        keyStored: !keyUntied,
+        vaultAvailable: true,
+        ...(keyUntied ? { keyUntied } : {}),
+      });
+      const view = dom.render(<AssistantSettings />, { locale });
+      await view.findByText(t('assistant.keyUntied'));
+      await view.user.type(view.getByLabelText(t('console.apiKey')), 'invented');
+      await view.user.click(view.getByRole('button', { name: t('console.storeKey') }));
+      await view.findByText(t('assistant.keyStored'));
+      expect(view.queryByText(t('assistant.keyUntied')) === null).toBe(true);
+    });
+
+  for (const locale of ['en', 'es'] as const)
+    it(`AI-17 a provider changed in another window: the key is not stored, and the form shows the new one (${locale})`, async () => {
+      const t = dom.tFor(locale);
+      const asked: string[][] = [];
+      let endpoint = 'https://example.test/v1';
+      bridge({
+        saveConfig: () => ok,
+        storeKey: (key, address) => {
+          asked.push([key, address]);
+          return address === endpoint ? ok : Promise.resolve({ ok: false, code: 'AI_CONTEXT_REJECTED', detail: 'provider-changed' });
+        },
+        clearKey: () => ok,
+      });
+      const api = (window as unknown as { electronAPI: { aiProvider: Record<string, unknown> } }).electronAPI.aiProvider;
+      api.getConfig = async () => ({ enabled: true, endpoint, model: 'm1' });
+      const view = dom.render(<AssistantSettings />, { locale });
+      const field = (label: 'console.endpoint' | 'console.apiKey') => view.getByLabelText(t(label)) as HTMLInputElement;
+      const storeKey = () => view.getByRole('button', { name: t('console.storeKey') }) as HTMLButtonElement;
+      await dom.waitFor(() => expect(field('console.endpoint').value).toBe('https://example.test/v1'));
+      endpoint = 'https://other.test'; // saved in another window
+      await view.user.type(field('console.apiKey'), 'invented');
+      await view.user.click(storeKey());
+      await view.findByText(t('assistant.keyNotStored.providerChanged'));
+      expect(asked).toEqual([['invented', 'https://example.test/v1']]);
+      expect(field('console.endpoint').value).toBe('https://other.test');
+      // the key was typed for the other one: one more click must not store it for this one
+      expect([field('console.apiKey').value, storeKey().disabled]).toEqual(['', true]);
+      await view.user.type(field('console.apiKey'), 'new');
+      await view.user.click(storeKey());
+      await view.findByText(t('assistant.keyStored'));
+      expect(asked[1]).toEqual(['new', 'https://other.test']);
+    });
+
+  it('AI-17 with no address yet, asks to save the configuration first and hands no key over', async () => {
+    const asked: string[] = [];
+    bridge({ saveConfig: () => ok, storeKey: (key) => (asked.push(key), ok), clearKey: () => ok });
+    const api = (window as unknown as { electronAPI: { aiProvider: Record<string, unknown> } }).electronAPI.aiProvider;
+    api.getConfig = async () => null;
+    const view = dom.render(<AssistantSettings />);
+    await view.user.type(view.getByLabelText(dom.t('console.apiKey')), 'invented');
+    await view.user.click(view.getByRole('button', { name: dom.t('console.storeKey') }));
+    await view.findByText(dom.t('assistant.keyNotStored.unconfigured'));
+    expect(asked).toEqual([]);
+  });
 });
 
 // AIX-006, AI-17: the connection test says plainly what is wrong and what to do; the form shows examples of what to type.

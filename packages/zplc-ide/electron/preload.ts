@@ -249,7 +249,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     getConfig: () => ipcRenderer.invoke(AI_PROVIDER_CHANNEL.GET_CONFIG) as Promise<unknown>,
     saveConfig: (config: { enabled: boolean; endpoint: string; model: string }) =>
       ipcRenderer.invoke(AI_PROVIDER_CHANNEL.SAVE_CONFIG, config) as Promise<unknown>,
-    storeKey: (key: string) => ipcRenderer.invoke(AI_PROVIDER_CHANNEL.STORE_KEY, key) as Promise<unknown>,
+    storeKey: (key: string, typedFor: string) => ipcRenderer.invoke(AI_PROVIDER_CHANNEL.STORE_KEY, key, typedFor) as Promise<unknown>,
     clearKey: () => ipcRenderer.invoke(AI_PROVIDER_CHANNEL.CLEAR_KEY) as Promise<unknown>,
     testConnection: () => ipcRenderer.invoke(AI_PROVIDER_CHANNEL.TEST_CONNECTION) as Promise<unknown>,
     request: (request: {
@@ -365,7 +365,7 @@ declare global {
         getStatus: () => Promise<unknown>;
         getConfig: () => Promise<unknown>;
         saveConfig: (config: { enabled: boolean; endpoint: string; model: string }) => Promise<unknown>;
-        storeKey: (key: string) => Promise<unknown>;
+        storeKey: (key: string, typedFor: string) => Promise<unknown>;
         clearKey: () => Promise<unknown>;
         testConnection: () => Promise<unknown>;
         request: (request: {

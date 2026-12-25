@@ -535,6 +535,19 @@ describe('workspace tests, candidate review and the AI provider (IDE-001, IDE-01
     });
   });
 
+  it('stores a key only with the address it was typed for (AI-17)', async () => {
+    const h = await harness();
+    const key = 'invented-key';
+    await h.invoke('ai-provider:store-key', TRUSTED, key, 'https://api.example.test');
+    expect(h.touched).toEqual([`ai.storeKey:${JSON.stringify([key, 'https://api.example.test'])}`]);
+    for (const args of [[key], [key, null], [key, ''], [key, 'https://api.example.test/'], [key, 'http://evil.invalid'], [key, 'COM3']])
+      expect(await settle(h.invoke('ai-provider:store-key', TRUSTED, ...args)), JSON.stringify(args.slice(1))).toEqual({
+        ok: false,
+        message: IPC_DENIED,
+      });
+    expect(h.touched).toHaveLength(1);
+  });
+
   it('send an AI request through the workspace gateway and cancel both the provider and the workspace run', async () => {
     const h = await harness();
     const ask = { workspaceId: WORKSPACE_ID, mode: 'ask', prompt: 'why', preparedFor: 'https://api.example.test' };

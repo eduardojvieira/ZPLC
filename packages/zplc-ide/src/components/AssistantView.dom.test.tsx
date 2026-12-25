@@ -14,6 +14,7 @@ const { diagnosticIntent, failureIntent, lessonIntent, openAssistantWith, select
   await import('../store/useAssistantEntry');
 const { useAssistantProvider } = await import('../shell/useSelection');
 const { useKeptValues } = await import('../store/useKept');
+const { takeTurn } = await import('../ipc/workspaceTurn');
 
 type Sent = Record<string, unknown>;
 const sent: Sent[] = [];
@@ -413,15 +414,62 @@ describe('what was said to one provider is not sent to another (AI-18)', () => {
     expect(sent).toEqual([]);
   });
 
-  it('AI-18 the provider is read for each request: a change that this window did not hear of counts too', async () => {
+  it('AI-18 a change that this window did not hear of: nothing goes to the new provider until Send is pressed again', async () => {
     provider = LOCAL;
     const view = await render();
     await view.ask('secret recipe');
     provider = HOSTED; // saved in another window
-    await view.ask('and now?');
-    expect(sent[1]!.history).toBeUndefined();
+    await view.user.clear(view.prompt());
+    await view.user.type(view.prompt(), 'and now?');
+    await view.user.click(view.send());
+    expect(await view.findByText(dom.t('assistant.error.providerChanged'))).toBeTruthy();
+    expect(sent).toHaveLength(1);
     expect(view.queryByText(dom.t('assistant.providerChanged')) === null).toBe(false);
+    expect(view.prompt().value).toBe('and now?');
+    await view.user.click(view.send());
+    await dom.waitFor(() => expect(sent).toHaveLength(2));
+    expect([sent[1]!.preparedFor, sent[1]!.prompt, sent[1]!.history]).toEqual([HOSTED.endpoint, 'and now?', undefined]);
   });
+
+  // The request waits for the end of a run, a build or a review of the same project: the provider is the one of the moment of the press.
+  const WAYS = [
+    ['a typed request', null],
+    ['a problem', diagnosticIntent({ message: 'Undeclared E_OLD', file: 'src/Main.st', line: 14, code: 'E_OLD' })],
+    ['a failed test', failureIntent({ id: 'E_OLD' })],
+    ['a lesson', lessonIntent('ld-no-nc-contacts', 'E_OLD')],
+    ['a selection', selectionIntent('src/Main.st', { startLine: 1, endLine: 1, text: 'E_OLD' })],
+  ] as const;
+  for (const locale of ['en', 'es'] as const)
+    for (const [way, intent] of WAYS)
+      for (const heard of [true, false])
+        it(`AI-18 ${way} that waits while ${heard ? 'this' : 'another'} window changes the provider is not sent (${locale})`, async () => {
+          provider = LOCAL;
+          const view = await render(locale);
+          const tests = {};
+          (window as unknown as { electronAPI: { workspaceTests: unknown } }).electronAPI.workspaceTests = tests;
+          let end: () => void = () => undefined;
+          const running = takeTurn(tests, 'run', () => new Promise<void>((resolve) => (end = resolve)));
+          if (intent) dom.act(() => openAssistantWith(intent));
+          await view.user.clear(view.prompt());
+          await view.user.type(view.prompt(), 'secret recipe');
+          await view.user.click(view.send());
+          await dom.settle();
+          expect(sent).toEqual([]);
+          if (heard) await saveProvider(HOSTED);
+          else provider = HOSTED;
+          await dom.act(async () => {
+            end();
+            await running;
+          });
+          expect(await view.findByText(dom.tFor(locale)('assistant.error.providerChanged'))).toBeTruthy();
+          expect(sent).toEqual([]);
+          // the person reads it, and sends the text to the new one; what was attached for the old one stays out
+          await view.user.click(view.send());
+          await dom.waitFor(() => expect(sent).toHaveLength(1));
+          expect([sent[0]!.preparedFor, sent[0]!.prompt]).toEqual([HOSTED.endpoint, 'secret recipe']);
+          expect(JSON.stringify(sent[0])).not.toContain('E_OLD');
+          expect(sent[0]!.lessonContext).toBeUndefined();
+        });
 });
 
 describe('the Assistant made anew in the other sidebar (AI-18, UX-023)', () => {

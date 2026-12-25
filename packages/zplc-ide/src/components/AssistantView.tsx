@@ -199,21 +199,22 @@ export function AssistantView() {
         ...(sentFile ? { activeFile: { fileId: sentFile.id, path: sentFile.path } } : {}),
         ...(mode === 'debug' ? { diagnostics, trace } : {}),
       };
-      // The provider is read when the turn of the request comes: it can change while the request waits, or in another window.
-      const { to, response } = await projectTurn('assistant', async () => {
-        const to = await useAssistantProvider.getState().readAddress();
-        if (to === null) throw new Error('The address of the provider cannot be read');
+      // The request is for the provider that this window knew when the person pressed Send. It can change in another window, or while the
+      // request waits for a run or a build: then nothing goes, and the person decides whether the text is for the new one (AI-18).
+      const { address: known, readAddress } = useAssistantProvider.getState();
+      const to = known ?? (await readAddress());
+      const response = await projectTurn('assistant', async () => {
+        const now = await readAddress();
+        if (to === null || now === null) throw new Error('The address of the provider cannot be read');
+        if (now !== to) return { ok: false, code: 'AI_CONTEXT_REJECTED', detail: 'provider-changed' };
         const history = historyFor(turns, to);
-        return {
-          to,
-          response: await aiProvider.request({
-            ...request,
-            preparedFor: to, // the main process refuses it when another address is stored by then
-            // what the place that opened the Assistant attached (AIX-003): the fields of this same request, never a second context
-            ...(mayGoTo(to, chip) ? chip.fields : {}),
-            ...(history.length > 0 ? { history } : {}),
-          }),
-        };
+        return aiProvider.request({
+          ...request,
+          preparedFor: to, // the main process refuses it when another address is stored by then
+          // what the place that opened the Assistant attached (AIX-003): the fields of this same request, never a second context
+          ...(mayGoTo(to, chip) ? chip.fields : {}),
+          ...(history.length > 0 ? { history } : {}),
+        });
       });
       const latest = useIDEStore.getState();
       const latestFile = latest.activeFileId ? latest.loadedFiles.get(latest.activeFileId) : undefined;
@@ -249,7 +250,7 @@ export function AssistantView() {
           }
         : undefined;
       const presentation = presentAgentResponse(response, sent);
-      if (presentation.kind === 'answer') setTurns((previous) => addTurn(previous, prompt.trim(), presentation.answer, to));
+      if (presentation.kind === 'answer' && to !== null) setTurns((previous) => addTurn(previous, prompt.trim(), presentation.answer, to));
       setAgentState({ kind: 'response', presentation, ...(expectedEdit ? { expectedEdit } : {}) });
     } catch {
       setAgentState('error');

@@ -10,9 +10,13 @@ export const u2AssistantEn = {
     'Configuration was not saved: the name of the model takes letters, digits and . _ : / - and starts with a letter or a digit.',
   'assistant.configUntrusted': 'Configuration result could not be trusted.',
   'assistant.configNotSavedThrown': 'Configuration could not be saved.',
+  'assistant.keyUntied':
+    'Type and store the key of the provider once more: the stored one did not say which provider it was for, so ZPLC removed it.',
   'assistant.keyStored': 'Key stored.',
   'assistant.keyNotStored.form': 'Key was not stored: a key is one line with no spaces. Copy it again from the provider.',
   'assistant.keyNotStored.unconfigured': 'Key was not stored: save the configuration first.',
+  'assistant.keyNotStored.providerChanged':
+    'Key was not stored: the provider was changed in another window. The form shows the new address now. Type the key of that provider.',
   'assistant.keyNotStored.vault':
     'Key was not stored: this computer has no safe store for it, or the store is locked. Unlock or enable the system key store.',
   'assistant.keyStoreUntrusted': 'Key storage result could not be trusted.',
@@ -60,9 +64,13 @@ export const u2AssistantEs: Record<keyof typeof u2AssistantEn, string> = {
     'No se guardó la configuración: el nombre del modelo admite letras, dígitos y . _ : / - y empieza con una letra o un dígito.',
   'assistant.configUntrusted': 'No se pudo confiar en el resultado de la configuración.',
   'assistant.configNotSavedThrown': 'No se pudo guardar la configuración.',
+  'assistant.keyUntied':
+    'Escriba y almacene una vez más la clave del proveedor: la que estaba guardada no decía de qué proveedor era, y ZPLC la eliminó.',
   'assistant.keyStored': 'Clave guardada.',
   'assistant.keyNotStored.form': 'No se guardó la clave: una clave es una sola línea sin espacios. Cópiela de nuevo del proveedor.',
   'assistant.keyNotStored.unconfigured': 'No se guardó la clave: guarde primero la configuración.',
+  'assistant.keyNotStored.providerChanged':
+    'No se guardó la clave: el proveedor se cambió en otra ventana. El formulario muestra ahora la dirección nueva. Escriba la clave de ese proveedor.',
   'assistant.keyNotStored.vault':
     'No se guardó la clave: este equipo no tiene un almacén seguro para ella, o está bloqueado. Desbloquee o active el almacén de claves.',
   'assistant.keyStoreUntrusted': 'No se pudo confiar en el resultado de guardar la clave.',

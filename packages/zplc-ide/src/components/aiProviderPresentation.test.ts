@@ -89,6 +89,18 @@ describe('AI provider presenters (IDE-030)', () => {
     });
   });
 
+  it('AI-17 says that a key was removed because its provider is not known, and takes no other word for it', () => {
+    const plain = { configured: false, enabled: true, keyStored: false, vaultAvailable: true };
+    expect(presentAiProviderStatus({ ...plain, keyUntied: true })).toEqual({ kind: 'ready', ...plain, keyUntied: true });
+    expect(presentAiProviderStatus({ ...plain, keyUntied: 'yes' })).toEqual({ kind: 'invalid' });
+    expect(presentAiProviderMutation({ ok: false, code: 'AI_CONTEXT_REJECTED', detail: 'provider-changed' })).toEqual({
+      kind: 'error',
+      code: 'AI_CONTEXT_REJECTED',
+      providerChanged: true,
+    });
+    expect(presentAiProviderMutation({ ok: false, code: 'AI_CONTEXT_REJECTED', detail: 'other' })).toEqual({ kind: 'invalid' });
+  });
+
   it('presents provider mutations only from their exact public result', () => {
     expect(presentAiProviderMutation({ ok: true })).toEqual({ kind: 'ok' });
     expect(presentAiProviderMutation({ ok: false, code: 'AI_VAULT_UNAVAILABLE' })).toEqual({ kind: 'error', code: 'AI_VAULT_UNAVAILABLE' });
