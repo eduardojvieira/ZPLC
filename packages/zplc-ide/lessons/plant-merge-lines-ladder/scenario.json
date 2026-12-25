@@ -39,6 +39,7 @@
       }
     },
     { "kind": "NEVER", "condition": { "fact:count:EyeB": 2, "fact:count:EyeZone": 1, "MergeLines.HoldB": false } },
-    { "kind": "NEVER", "condition": { "MergeLines.Done": true, "fact:count:EyeZone": 5 } }
+    { "kind": "NEVER", "condition": { "MergeLines.Done": true, "fact:count:EyeZone": 5 } },
+    { "kind": "NEVER", "condition": { "fact:count:EyeA": 1, "fact:count:EyeZone": 2, "MergeLines.HoldA": false } }
   ]
 }

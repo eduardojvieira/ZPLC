@@ -18539,7 +18539,7 @@
     },
     {
       "id": "plant-merge-lines",
-      "version": 11,
+      "version": 12,
       "order": 142,
       "module": 14,
       "level": "advanced",
@@ -18647,11 +18647,11 @@
       "scenario": {
         "id": "merge-lines",
         "path": "tests/merge-lines.scenario.json",
-        "sha256": "1088dd513320eef3f4d5aa47fee57b1579e64b66a382eb5b28e767c0cdf884ac",
+        "sha256": "f326b2226ca08504b4f0f19343c14d8ff3b6cc66c2111013d6f97861d9985a16",
         "tickMs": 10,
         "durationMs": 50000,
-        "assertions": 7,
-        "canonical": "{\"durationMs\":50000,\"events\":[],\"expectations\":[{\"atMs\":100,\"condition\":{\"MergeLines.Done\":false,\"MergeLines.HoldA\":false,\"MergeLines.HoldB\":false},\"kind\":\"AT\"},{\"atMs\":1000,\"condition\":{\"MergeLines.HoldA\":true,\"MergeLines.HoldB\":true,\"fact:itemsRemoved\":false},\"kind\":\"AT\"},{\"atMs\":50000,\"condition\":{\"MergeLines.Done\":true,\"MergeLines.HoldA\":true,\"MergeLines.HoldB\":true,\"fact:delivered:Remover1\":6,\"fact:emitted:EmitterA\":3,\"fact:emitted:EmitterB\":3},\"kind\":\"AT\"},{\"condition\":{\"fact:itemsCollided\":false,\"fact:itemsDropped\":false},\"kind\":\"ALWAYS\"},{\"condition\":{\"MergeLines.HoldA\":false,\"MergeLines.HoldB\":false,\"MergeLines.RunA\":true,\"MergeLines.RunB\":true,\"MergeLines.RunOut\":true},\"kind\":\"NEVER\"},{\"condition\":{\"MergeLines.HoldB\":false,\"fact:count:EyeB\":2,\"fact:count:EyeZone\":1},\"kind\":\"NEVER\"},{\"condition\":{\"MergeLines.Done\":true,\"fact:count:EyeZone\":5},\"kind\":\"NEVER\"}],\"id\":\"merge-lines\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"StartButton.pressed\",\"value\":true}},{\"atMs\":400,\"operate\":{\"signal\":\"StartButton.pressed\",\"value\":false}}]},\"schemaVersion\":1,\"tickMs\":10}"
+        "assertions": 8,
+        "canonical": "{\"durationMs\":50000,\"events\":[],\"expectations\":[{\"atMs\":100,\"condition\":{\"MergeLines.Done\":false,\"MergeLines.HoldA\":false,\"MergeLines.HoldB\":false},\"kind\":\"AT\"},{\"atMs\":1000,\"condition\":{\"MergeLines.HoldA\":true,\"MergeLines.HoldB\":true,\"fact:itemsRemoved\":false},\"kind\":\"AT\"},{\"atMs\":50000,\"condition\":{\"MergeLines.Done\":true,\"MergeLines.HoldA\":true,\"MergeLines.HoldB\":true,\"fact:delivered:Remover1\":6,\"fact:emitted:EmitterA\":3,\"fact:emitted:EmitterB\":3},\"kind\":\"AT\"},{\"condition\":{\"fact:itemsCollided\":false,\"fact:itemsDropped\":false},\"kind\":\"ALWAYS\"},{\"condition\":{\"MergeLines.HoldA\":false,\"MergeLines.HoldB\":false,\"MergeLines.RunA\":true,\"MergeLines.RunB\":true,\"MergeLines.RunOut\":true},\"kind\":\"NEVER\"},{\"condition\":{\"MergeLines.HoldB\":false,\"fact:count:EyeB\":2,\"fact:count:EyeZone\":1},\"kind\":\"NEVER\"},{\"condition\":{\"MergeLines.Done\":true,\"fact:count:EyeZone\":5},\"kind\":\"NEVER\"},{\"condition\":{\"MergeLines.HoldA\":false,\"fact:count:EyeA\":1,\"fact:count:EyeZone\":2},\"kind\":\"NEVER\"}],\"id\":\"merge-lines\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"StartButton.pressed\",\"value\":true}},{\"atMs\":400,\"operate\":{\"signal\":\"StartButton.pressed\",\"value\":false}}]},\"schemaVersion\":1,\"tickMs\":10}"
       },
       "regressionScenarios": [],
       "hardware": null,
@@ -18687,7 +18687,7 @@
               "key": "run",
               "title": "Run",
               "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press Run (F5) and open the 3D view.",
-              "checkpoint": "The scenario contains 7 assertions. They check both blades at rest before the press, both holding their lines once the station has started and at the end, three boxes loaded on each feeder and all six taken away at the end of the outfeed, the lamp off until the sixth box has gone through and on at the end, no box dropped or hit, the two blades never open together, and the second box of line B held until the waiting box of line A has gone through."
+              "checkpoint": "The scenario contains 8 assertions. They check both blades at rest before the press, both holding their lines once the station has started and at the end, three boxes loaded on each feeder and all six taken away at the end of the outfeed, the lamp off until the sixth box has gone through and on at the end, no box dropped or hit, the two blades never open together, blade A closed again when its first box reaches the zone sensor, and the second box of line B held until the waiting box of line A has gone through."
             },
             {
               "key": "observe",
@@ -18747,7 +18747,7 @@
               "key": "run",
               "title": "Ejecutar",
               "body": "Pulse Comprobar. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse Ejecutar (F5) y abra la Vista 3D.",
-              "checkpoint": "El escenario contiene 7 aserciones. Revisan los dos topes retráctiles en reposo antes de la pulsación, los dos reteniendo sus líneas con la estación en marcha y al final, tres cajas cargadas en cada alimentador y las seis retiradas al final de la cinta de salida, la lámpara apagada hasta que pase la sexta caja y encendida al final, ninguna caja caída ni golpeada, los dos topes retráctiles nunca abiertos a la vez y la segunda caja de la línea B retenida hasta que pase la caja que espera en la línea A."
+              "checkpoint": "El escenario contiene 8 aserciones. Revisan los dos topes retráctiles en reposo antes de la pulsación, los dos reteniendo sus líneas con la estación en marcha y al final, tres cajas cargadas en cada alimentador y las seis retiradas al final de la cinta de salida, la lámpara apagada hasta que pase la sexta caja y encendida al final, ninguna caja caída ni golpeada, los dos topes retráctiles nunca abiertos a la vez, el tope retráctil A cerrado de nuevo cuando su primera caja llega al sensor de la zona y la segunda caja de la línea B retenida hasta que pase la caja que espera en la línea A."
             },
             {
               "key": "observe",
@@ -25448,7 +25448,7 @@
     },
     {
       "id": "plant-merge-lines-ladder",
-      "version": 10,
+      "version": 11,
       "order": 1142,
       "module": 14,
       "level": "advanced",
@@ -25556,11 +25556,11 @@
       "scenario": {
         "id": "merge-lines",
         "path": "tests/merge-lines.scenario.json",
-        "sha256": "1088dd513320eef3f4d5aa47fee57b1579e64b66a382eb5b28e767c0cdf884ac",
+        "sha256": "f326b2226ca08504b4f0f19343c14d8ff3b6cc66c2111013d6f97861d9985a16",
         "tickMs": 10,
         "durationMs": 50000,
-        "assertions": 7,
-        "canonical": "{\"durationMs\":50000,\"events\":[],\"expectations\":[{\"atMs\":100,\"condition\":{\"MergeLines.Done\":false,\"MergeLines.HoldA\":false,\"MergeLines.HoldB\":false},\"kind\":\"AT\"},{\"atMs\":1000,\"condition\":{\"MergeLines.HoldA\":true,\"MergeLines.HoldB\":true,\"fact:itemsRemoved\":false},\"kind\":\"AT\"},{\"atMs\":50000,\"condition\":{\"MergeLines.Done\":true,\"MergeLines.HoldA\":true,\"MergeLines.HoldB\":true,\"fact:delivered:Remover1\":6,\"fact:emitted:EmitterA\":3,\"fact:emitted:EmitterB\":3},\"kind\":\"AT\"},{\"condition\":{\"fact:itemsCollided\":false,\"fact:itemsDropped\":false},\"kind\":\"ALWAYS\"},{\"condition\":{\"MergeLines.HoldA\":false,\"MergeLines.HoldB\":false,\"MergeLines.RunA\":true,\"MergeLines.RunB\":true,\"MergeLines.RunOut\":true},\"kind\":\"NEVER\"},{\"condition\":{\"MergeLines.HoldB\":false,\"fact:count:EyeB\":2,\"fact:count:EyeZone\":1},\"kind\":\"NEVER\"},{\"condition\":{\"MergeLines.Done\":true,\"fact:count:EyeZone\":5},\"kind\":\"NEVER\"}],\"id\":\"merge-lines\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"StartButton.pressed\",\"value\":true}},{\"atMs\":400,\"operate\":{\"signal\":\"StartButton.pressed\",\"value\":false}}]},\"schemaVersion\":1,\"tickMs\":10}"
+        "assertions": 8,
+        "canonical": "{\"durationMs\":50000,\"events\":[],\"expectations\":[{\"atMs\":100,\"condition\":{\"MergeLines.Done\":false,\"MergeLines.HoldA\":false,\"MergeLines.HoldB\":false},\"kind\":\"AT\"},{\"atMs\":1000,\"condition\":{\"MergeLines.HoldA\":true,\"MergeLines.HoldB\":true,\"fact:itemsRemoved\":false},\"kind\":\"AT\"},{\"atMs\":50000,\"condition\":{\"MergeLines.Done\":true,\"MergeLines.HoldA\":true,\"MergeLines.HoldB\":true,\"fact:delivered:Remover1\":6,\"fact:emitted:EmitterA\":3,\"fact:emitted:EmitterB\":3},\"kind\":\"AT\"},{\"condition\":{\"fact:itemsCollided\":false,\"fact:itemsDropped\":false},\"kind\":\"ALWAYS\"},{\"condition\":{\"MergeLines.HoldA\":false,\"MergeLines.HoldB\":false,\"MergeLines.RunA\":true,\"MergeLines.RunB\":true,\"MergeLines.RunOut\":true},\"kind\":\"NEVER\"},{\"condition\":{\"MergeLines.HoldB\":false,\"fact:count:EyeB\":2,\"fact:count:EyeZone\":1},\"kind\":\"NEVER\"},{\"condition\":{\"MergeLines.Done\":true,\"fact:count:EyeZone\":5},\"kind\":\"NEVER\"},{\"condition\":{\"MergeLines.HoldA\":false,\"fact:count:EyeA\":1,\"fact:count:EyeZone\":2},\"kind\":\"NEVER\"}],\"id\":\"merge-lines\",\"scene\":{\"file\":\"scene.json\",\"map\":\"plant-map.json\",\"script\":[{\"atMs\":200,\"operate\":{\"signal\":\"StartButton.pressed\",\"value\":true}},{\"atMs\":400,\"operate\":{\"signal\":\"StartButton.pressed\",\"value\":false}}]},\"schemaVersion\":1,\"tickMs\":10}"
       },
       "regressionScenarios": [],
       "hardware": null,
@@ -25578,7 +25578,7 @@
               "key": "objective",
               "title": "Objective",
               "body": "In src/MergeLines.ld.json, let two feeders share one outfeed. One line at a time gets the turn, called the grant: line A first when both wait. A line may get it only while the other line does not have it and the merge zone is empty, and it loses it when its box has left the zone. GrantA and GrantB are declared for this.",
-              "checkpoint": "HoldA and HoldB are true unless that line has the grant, so the two blades are never open together."
+              "checkpoint": "HoldA and HoldB are true unless that line has the grant and its box has not passed yet, so the two blades are never open together."
             },
             {
               "key": "predict",
@@ -25596,7 +25596,7 @@
               "key": "run",
               "title": "Run",
               "body": "Press Check. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press Run (F5) and open the 3D view.",
-              "checkpoint": "The scenario contains 7 assertions. They check both blades at rest before the press, both holding their lines once the station has started and at the end, three boxes loaded on each feeder and all six taken away at the end of the outfeed, the lamp off until the sixth box has gone through and on at the end, no box dropped or hit, the two blades never open together, and the second box of line B held until the waiting box of line A has gone through."
+              "checkpoint": "The scenario contains 8 assertions. They check both blades at rest before the press, both holding their lines once the station has started and at the end, three boxes loaded on each feeder and all six taken away at the end of the outfeed, the lamp off until the sixth box has gone through and on at the end, no box dropped or hit, the two blades never open together, blade A closed again when its first box reaches the zone sensor, and the second box of line B held until the waiting box of line A has gone through."
             },
             {
               "key": "observe",
@@ -25638,7 +25638,7 @@
               "key": "objective",
               "title": "Objetivo",
               "body": "En src/MergeLines.ld.json, haga que dos alimentadores compartan una cinta de salida. Una sola línea a la vez recibe el turno, llamado concesión: la línea A primero cuando ambas esperan. Una línea puede recibirla solo mientras la otra no la tiene y la zona de fusión está vacía, y la pierde cuando su caja ha salido de la zona. GrantA y GrantB están declaradas para esto.",
-              "checkpoint": "HoldA y HoldB son verdaderas salvo que esa línea tenga la concesión, así que los dos topes retráctiles nunca están abiertos a la vez."
+              "checkpoint": "HoldA y HoldB son verdaderas salvo que esa línea tenga la concesión y su caja no haya pasado todavía, así que los dos topes retráctiles nunca están abiertos a la vez."
             },
             {
               "key": "predict",
@@ -25656,7 +25656,7 @@
               "key": "run",
               "title": "Ejecutar",
               "body": "Pulse Comprobar. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse Ejecutar (F5) y abra la Vista 3D.",
-              "checkpoint": "El escenario contiene 7 aserciones. Revisan los dos topes retráctiles en reposo antes de la pulsación, los dos reteniendo sus líneas con la estación en marcha y al final, tres cajas cargadas en cada alimentador y las seis retiradas al final de la cinta de salida, la lámpara apagada hasta que pase la sexta caja y encendida al final, ninguna caja caída ni golpeada, los dos topes retráctiles nunca abiertos a la vez y la segunda caja de la línea B retenida hasta que pase la caja que espera en la línea A."
+              "checkpoint": "El escenario contiene 8 aserciones. Revisan los dos topes retráctiles en reposo antes de la pulsación, los dos reteniendo sus líneas con la estación en marcha y al final, tres cajas cargadas en cada alimentador y las seis retiradas al final de la cinta de salida, la lámpara apagada hasta que pase la sexta caja y encendida al final, ninguna caja caída ni golpeada, los dos topes retráctiles nunca abiertos a la vez, el tope retráctil A cerrado de nuevo cuando su primera caja llega al sensor de la zona y la segunda caja de la línea B retenida hasta que pase la caja que espera en la línea A."
             },
             {
               "key": "observe",

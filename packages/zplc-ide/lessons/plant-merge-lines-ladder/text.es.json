@@ -12,7 +12,7 @@
       "key": "objective",
       "title": "Objetivo",
       "body": "En src/MergeLines.ld.json, haga que dos alimentadores compartan una cinta de salida. Una sola línea a la vez recibe el turno, llamado concesión: la línea A primero cuando ambas esperan. Una línea puede recibirla solo mientras la otra no la tiene y la zona de fusión está vacía, y la pierde cuando su caja ha salido de la zona. GrantA y GrantB están declaradas para esto.",
-      "checkpoint": "HoldA y HoldB son verdaderas salvo que esa línea tenga la concesión, así que los dos topes retráctiles nunca están abiertos a la vez."
+      "checkpoint": "HoldA y HoldB son verdaderas salvo que esa línea tenga la concesión y su caja no haya pasado todavía, así que los dos topes retráctiles nunca están abiertos a la vez."
     },
     {
       "key": "predict",
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan los dos topes retráctiles en reposo antes de la pulsación, los dos reteniendo sus líneas con la estación en marcha y al final, tres cajas cargadas en cada alimentador y las seis retiradas al final de la cinta de salida, la lámpara apagada hasta que pase la sexta caja y encendida al final, ninguna caja caída ni golpeada, los dos topes retráctiles nunca abiertos a la vez y la segunda caja de la línea B retenida hasta que pase la caja que espera en la línea A."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan los dos topes retráctiles en reposo antes de la pulsación, los dos reteniendo sus líneas con la estación en marcha y al final, tres cajas cargadas en cada alimentador y las seis retiradas al final de la cinta de salida, la lámpara apagada hasta que pase la sexta caja y encendida al final, ninguna caja caída ni golpeada, los dos topes retráctiles nunca abiertos a la vez, el tope retráctil A cerrado de nuevo cuando su primera caja llega al sensor de la zona y la segunda caja de la línea B retenida hasta que pase la caja que espera en la línea A."
     },
     {
       "key": "observe",
