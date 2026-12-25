@@ -96,6 +96,10 @@ describe('operator panel models (VIS-014)', () => {
     core.operate('It.pos2', true);
     core.advance(5);
     expect(deg(lever().yaw)).toBeCloseTo(-45, 9);
+    // Half of it is white, on every face: it tells its way from behind too.
+    const [white, whole] = [pieceExtent(slot(partModel(viewOf(core, 'it'))!, 'pointer')), pieceExtent(lever())];
+    expect(slot(partModel(viewOf(core, 'it'))!, 'pointer').role).toBe('mark');
+    for (const axis of [0, 1, 2] as const) expect(white[axis]).toBeGreaterThan([1, 1, 0.3][axis]! * whole[axis]!);
     // The lever stands up from its knob, so it reads from the low first view of a scene, not only from above.
     expect(pieceExtent(lever())[1] * 2).toBeGreaterThanOrEqual(0.035);
   });
