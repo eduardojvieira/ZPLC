@@ -3084,6 +3084,12 @@ static void test_a_force_does_not_grow_over_another(void) {
 #define RANDOM_PROGRAMS 400U
 #define RANDOM_SCANS 24U
 #define RANDOM_OUTPUTS 16U
+#define RANDOM_WRITES 20U
+/* The buffers of this test share 64 KB of RAM with the VM on qemu_cortex_m3, so the code buffer is the largest program and no
+ * more. The longest bit write is the IF through an address: LOAD8, JZ and JMP (3 bytes each) and two masked double words of 14
+ * (PUSH16, PUSH16, LOADI32, PUSH32, OR or AND, STOREI32). The test checks that it is this long, and HALT ends the program. */
+#define RANDOM_WRITE_SIZE (3U * 3U + 2U * (3U + 3U + 1U + 5U + 1U + 1U))
+#define RANDOM_CODE_SIZE (RANDOM_WRITES * RANDOM_WRITE_SIZE + 1U)
 
 static uint32_t random_state;
 
@@ -3141,30 +3147,32 @@ static size_t emit_random_bit_write(uint8_t *code, size_t at) {
 }
 
 static void test_random_forces_leave_no_trace(void) {
-  static uint8_t code[2048];
-  static uint8_t inputs[RANDOM_SCANS][8];
+  static uint8_t code[RANDOM_CODE_SIZE];
+  static uint8_t inputs[RANDOM_SCANS]; /* one bit for each of the 8 inputs */
   static uint8_t alone[RANDOM_SCANS][RANDOM_OUTPUTS];
   const uint8_t *opi;
   unsigned program;
   unsigned compared = 0U;
   unsigned wrong = 0U;
   unsigned faults = 0U;
+  size_t longest = 0U;
 
   printf("\n=== Test: random forces leave no trace in the bits of the program (COM-020) ===\n");
   random_state = 20261225U;
   for (program = 0U; program < RANDOM_PROGRAMS; program++) {
     size_t size = 0U;
-    unsigned writes = 1U + random_below(20U);
+    unsigned writes = 1U + random_below(RANDOM_WRITES);
     unsigned run, scan, index;
 
     while (writes-- != 0U) {
+      const size_t start = size;
+
       size = emit_random_bit_write(code, size);
+      longest = size - start > longest ? size - start : longest;
     }
     code[size++] = OP_HALT;
     for (scan = 0U; scan < RANDOM_SCANS; scan++) {
-      for (index = 0U; index < 8U; index++) {
-        inputs[scan][index] = (uint8_t)random_below(2U);
-      }
+      inputs[scan] = (uint8_t)random_below(256U);
     }
     for (run = 0U; run < 2U; run++) { /* 0: no force; 1: forces */
       zplc_core_init();
@@ -3172,6 +3180,7 @@ static void test_random_forces_leave_no_trace(void) {
       faults += zplc_test_load_raw(code, size) != 0;
       for (scan = 0U; scan < RANDOM_SCANS; scan++) {
         unsigned moves = run == 0U ? 0U : random_below(4U);
+        uint8_t levels[8];
 
         while (moves-- != 0U) { /* set, change (the same address again), release one, release all */
           const uint16_t addr = (uint16_t)(0x1000U + random_below(RANDOM_OUTPUTS));
@@ -3189,7 +3198,10 @@ static void test_random_forces_leave_no_trace(void) {
             zplc_force_clear_all();
           }
         }
-        (void)zplc_force_write_bytes(0x2000U, inputs[scan], 8U);
+        for (index = 0U; index < sizeof(levels); index++) {
+          levels[index] = (uint8_t)((inputs[scan] >> index) & 1U);
+        }
+        (void)zplc_force_write_bytes(0x2000U, levels, sizeof(levels));
         (void)zplc_vm_run_cycle(zplc_core_get_default_vm());
         faults += zplc_core_get_default_vm()->error != ZPLC_VM_HALTED;
         if (run == 0U) {
@@ -3202,6 +3214,7 @@ static void test_random_forces_leave_no_trace(void) {
       }
     }
   }
+  TEST_ASSERT_EQ(longest, RANDOM_WRITE_SIZE, "the longest bit write is the one the code buffer is sized for");
   TEST_ASSERT_EQ(faults, 0, "every random program runs");
   TEST_ASSERT(compared > RANDOM_PROGRAMS, "the outputs are compared after a release");
   TEST_ASSERT_EQ(wrong, 0, "after a release the outputs are those of the run with no force");
