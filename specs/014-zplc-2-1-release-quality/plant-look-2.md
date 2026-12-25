@@ -132,6 +132,14 @@ At a stop: no further unit starts. The owner gets one page of pictures, today be
 three lines: what changed, frames per second per level, what is still not right. The reviewer looks first. A stop is passed by the
 owner's word only. L2 and L3 merge family by family once STOP 1 is passed.
 
+Found by the verification of L1, for L2:
+
+- **The card is cut (PL-21).** At 1366×768 and 1024×768 the 3D view of a lesson is 256 px high. The card of a device with three or more
+  signals is taller, and the edge of the panel cuts it: 377 px for the stop blade, 353 for the stack light, 840 for the pick and place and
+  1091 for the stacker crane. It cannot be scrolled. It must show all of itself or scroll, also with the keyboard.
+- **The pushed button in high contrast** passes with no margin: 1.02 % against the 1 % that the check asks for.
+- **The arrows of a running roller conveyor in high contrast** need the size of the marks of PL-24.
+
 Rules that hold it honest:
 
 - **Look at every picture you make**, at full size, before you say it is done, and write what is wrong with it. A picture nobody opened is
