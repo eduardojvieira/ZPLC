@@ -48,6 +48,7 @@ If a start and a stop button are wired to the same input byte, a force on the st
 | --------------------------------------------------- | ----------------------------------------------------------------------- |
 | The program assigns the variable                    | The forced value wins                                                   |
 | A Modbus, MQTT or cloud message writes the variable | The forced value stays                                                  |
+| A retained variable is stored while it is forced    | The value of the program is stored, not the forced one                  |
 | Pause, step and resume                              | Kept                                                                    |
 | Stop                                                | Cleared, and the output image is zeroed                                 |
 | A fault of the runtime                              | Cleared, as with Stop                                                   |
@@ -89,7 +90,11 @@ A program that computes with the forced value keeps its own result: with `Motor 
 :::warning A board with the firmware of 2.0.0 or 2.0.1 can leave an output on
 That firmware can keep a forced output on after the release, when the program never writes that output but writes another one of the same byte: `%Q0.1` stays on because the program writes `%Q0.0`. The list of forces is empty and the program does not turn it off.
 
-Until you flash a later firmware ([Flash the firmware](./flash-firmware.md)), look at the output after you release a force on it. If it stays on, stop the program: **Stop** turns every output off, or gives it the safe value that the project declares. Then start the program again. The simulation of ZPLC 2.0.0 and 2.0.1 does the same.
+Until you flash a later firmware ([Flash the firmware](./flash-firmware.md)), look at the output after you release a force on it. If it stays on, stop the program: **Stop** turns every output off, or gives it the safe value that the project declares. Then start the program again.
+
+That firmware also stores the forced value of a retained variable. If the power fails while you force one, the variable has the forced value when the board starts again: check it before you start the program.
+
+The simulation of ZPLC 2.0.0 and 2.0.1 does the same in both cases.
 :::
 
 ## What is verified, and what is not

@@ -973,6 +973,22 @@ The other bits stay as they are. On a held byte they stay as they would be with 
 
 **Source return value:** 0 on success, negative on error
 
+#### `zplc_force_swap_retained`
+
+```c
+void zplc_force_swap_retained(void);
+```
+
+**Source summary:** Exchange the forced bytes of the RETAIN region with what the program has there.
+
+Between two calls the region holds the values with no force, which is what a retained record stores: a force ends with its session and is no value of the program. The second call puts the forces back, and what was written to a forced byte in between is what the program has there from then on. Call both under the lock that keeps the scan and the forces out.
+
+**Parameters**
+
+| Name | Type | Source description |
+| --- | --- | --- |
+| — | — | None. |
+
 #### `zplc_pi_lock`
 
 ```c
@@ -1819,7 +1835,7 @@ None.
 
 The exchange between the scan and everything outside it: a write queue and a published snapshot (RT-010, RT-011, RT-012).
 
-Fieldbus servers, MQTT and the debug link run on their own threads. They must never see a value the scan is in the middle of writing, never change one in the middle of a scan, and never make the scan wait for them. The exchange gives them two things, and nothing else touches the live regions from outside the scan: - a READ comes from the snapshot: a copy of IPI, OPI, WORK and RETAIN that the scan publishes once per scan, at the output commit, and after every control-plane change of the memory (stop, load, force). A multi-byte value in the snapshot is whole: it was copied between scans, and the copy and every read are made under one short lock; - a WRITE is queued, whole, and applied by the scan at the input latch of its next scan, through the force-aware interface of the core (zplc_force_write_bytes): a forced variable keeps its forced value. While no scan is running (STOP, pause, fault) there is no latch to wait for, and the write is applied at once, under the lock of the image, and published. The lock of the exchange is held for a bounded copy and for nothing else: not across hardware I/O, not across a log line, not across the execution of a task. Lock order, everywhere: image lock (the scheduler's), then exchange lock. The exchange never takes the image lock while it holds its own.
+Fieldbus servers, MQTT and the debug link run on their own threads. They must never see a value the scan is in the middle of writing, never change one in the middle of a scan, and never make the scan wait for them. The exchange gives them two things, and nothing else touches the live regions from outside the scan: - a READ comes from the snapshot: a copy of IPI, OPI, WORK and RETAIN that the scan publishes once per scan, at the output commit, and after every control-plane change of the memory (stop, load, force). A multi-byte value in the snapshot is whole: it was copied between scans, and the copy and every read are made under one short lock; - a WRITE is queued, whole, and applied by the scan at the input latch of its next scan, through the force-aware interface of the core (zplc_force_write_bytes): a forced variable keeps its forced value. While no scan is running (STOP, pause, fault) there is no latch to wait for, and the write is applied at once, under the lock of the image, and published. It is then the newest value of its bytes: a write to them that still waits since before the scans ended does not come back over it. A write is made for the program that is loaded: the load of another one empties the queue and refuses the writers that were on their way. The lock of the exchange is held for a bounded copy and for nothing else: not across hardware I/O, not across a log line, not across the execution of a task. Lock order, everywhere: image lock (the scheduler's), then exchange lock. The exchange never takes the image lock while it holds its own.
 
 Source: `firmware/lib/zplc_core/include/zplc_exchange.h`
 
@@ -1991,6 +2007,24 @@ Called by the scan with the image lock held, before the inputs of the cycle are 
 | — | — | None. |
 
 **Source return value:** number of writes applied
+
+#### `zplc_exchange_discard`
+
+```c
+int zplc_exchange_discard(void);
+```
+
+**Source summary:** Empty the write queue because the program is replaced, and refuse the writes that began before.
+
+Called where the memory of a program becomes that of the next one, with the image lock held and no scan running.
+
+**Parameters**
+
+| Name | Type | Source description |
+| --- | --- | --- |
+| — | — | None. |
+
+**Source return value:** 0, or ZPLC_EXCHANGE_ERR_LOCK: the queue was not emptied and the new program must not run
 
 #### `zplc_exchange_publish`
 

@@ -55,7 +55,7 @@ A program load is a cold start on every runtime. IPI, OPI, WORK and RETAIN are s
 While scans run, the scan is the only writer of the process image. A thread outside it, such as the Modbus server and clients, MQTT or the shell debug commands, goes through the exchange (`zplc_exchange.h`):
 
 - **Reads** come from the snapshot of IPI, OPI, WORK and RETAIN that the scan publishes at its commit. A value is whole and from one scan, and a read never waits for a scan.
-- **Writes** are queued whole and applied by the scan at the input latch of its next scan, through the force-aware interface of the core: a forced variable keeps its forced value whatever a client writes. While no scan runs (stopped, paused or faulted) there is no latch to wait for, and the write is applied at once.
+- **Writes** are queued whole and applied by the scan at the input latch of its next scan, through the force-aware interface of the core: a forced variable keeps its forced value whatever a client writes. While no scan runs (stopped, paused or faulted) there is no latch to wait for, and the write is applied at once. What happens to one that waits when the scans end is in [Scan cycle and tasks](./scheduler.md#a-write-that-waits-when-the-scans-end).
 - **A write that does not fit** the queue (`CONFIG_ZPLC_EXCHANGE_QUEUE_BYTES`, 1024 bytes by default) is refused whole and the caller sees an error. A Modbus TCP client gets exception 6 (server device busy) and may retry.
 - **A Modbus tag of two registers** is written one half at a time, so two clients that write the two halves never overwrite each other with a stale value of the other half.
 

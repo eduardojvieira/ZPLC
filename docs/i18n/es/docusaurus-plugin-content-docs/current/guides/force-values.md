@@ -44,16 +44,17 @@ Si un botón de arranque y uno de parada están cableados al mismo byte de entra
 
 ## Qué hace un forzado
 
-| Evento                                                | Forzados                                                          |
-| ----------------------------------------------------- | ----------------------------------------------------------------- |
-| El programa asigna la variable                        | Gana el valor forzado                                             |
-| Un mensaje Modbus, MQTT o de nube escribe la variable | El valor forzado permanece                                        |
-| Pausa, paso y reanudación                             | Se conservan                                                      |
-| Detención                                             | Se borran, y la imagen de salida se pone en cero                  |
-| Una falla del runtime                                 | Se borran, como con la detención                                  |
-| Carga de un programa nuevo                            | Se borran: una carga es un arranque en frío                       |
-| Desconectar una placa, o cambiar el destino           | Se liberan: ZPLC lo dice y pregunta antes                         |
-| Una prueba de escenario                               | Se conservan, y la prueba no los ve: corre en un simulador propio |
+| Evento                                                   | Forzados                                                          |
+| -------------------------------------------------------- | ----------------------------------------------------------------- |
+| El programa asigna la variable                           | Gana el valor forzado                                             |
+| Un mensaje Modbus, MQTT o de nube escribe la variable    | El valor forzado permanece                                        |
+| Una variable retentiva se almacena mientras está forzada | Se almacena el valor del programa, no el forzado                  |
+| Pausa, paso y reanudación                                | Se conservan                                                      |
+| Detención                                                | Se borran, y la imagen de salida se pone en cero                  |
+| Una falla del runtime                                    | Se borran, como con la detención                                  |
+| Carga de un programa nuevo                               | Se borran: una carga es un arranque en frío                       |
+| Desconectar una placa, o cambiar el destino              | Se liberan: ZPLC lo dice y pregunta antes                         |
+| Una prueba de escenario                                  | Se conservan, y la prueba no los ve: corre en un simulador propio |
 
 Un forzado admite los tipos de hasta 32 bits. [Pausa, reanudación, paso y parada](../runtime/scheduler.md#pausa-reanudación-paso-y-parada) tiene la tabla completa y sus pruebas, incluido lo que hace una salida forzada en la primera confirmación después de una reanudación.
 
@@ -89,7 +90,11 @@ Un programa que calcula con el valor forzado conserva su propio resultado: con `
 :::warning Una placa con el firmware de 2.0.0 o 2.0.1 puede dejar una salida encendida
 Ese firmware puede mantener encendida una salida forzada después de la liberación, cuando el programa nunca escribe esa salida pero escribe otra del mismo byte: `%Q0.1` sigue encendida porque el programa escribe `%Q0.0`. La lista de forzados está vacía y el programa no la apaga.
 
-Hasta que grabe un firmware posterior ([Grabar el firmware](./flash-firmware.md)), mire la salida después de liberar un forzado sobre ella. Si sigue encendida, detenga el programa: **Detener** apaga todas las salidas, o les da el valor seguro que declara el proyecto. Después arranque el programa de nuevo. La simulación de ZPLC 2.0.0 y 2.0.1 hace lo mismo.
+Hasta que grabe un firmware posterior ([Grabar el firmware](./flash-firmware.md)), mire la salida después de liberar un forzado sobre ella. Si sigue encendida, detenga el programa: **Detener** apaga todas las salidas, o les da el valor seguro que declara el proyecto. Después arranque el programa de nuevo.
+
+Ese firmware también almacena el valor forzado de una variable retentiva. Si se corta la energía mientras usted fuerza una, la variable tiene el valor forzado cuando la placa arranca de nuevo: compruébela antes de arrancar el programa.
+
+La simulación de ZPLC 2.0.0 y 2.0.1 hace lo mismo en los dos casos.
 :::
 
 ## Qué está verificado y qué no

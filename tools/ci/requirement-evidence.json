@@ -1437,6 +1437,7 @@
   ],
   "RT-009": [
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/wasmRuntime.test.ts","test":"the process image of the WebAssembly runtime (RT-009)"},
+    {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_native_runtime_session.c","test":"LRN-017, RT-009: a write to a paused program is the newest value of its bytes. The writes that waited since before the"},
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_native_runtime_session.c","test":"LRN-017, RT-009: the writes to the input image that a running program receives are staged and reach the image at"},
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_native_runtime_session.c","test":"RT-009: the tasks of a batch read one input image, and a simulation pulse lasts one batch."},
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_sched_core.c","test":"callbacks that write what they did to a log. The log is the evidence of the order of the phases (RT-009,"},
@@ -1448,7 +1449,10 @@
     {"kind":"c-test","ref":"firmware/tests/modbus_tcp/src/main.c","test":"RT-010, COM-010: a write the scan's queue has no room for is a busy server (exception 6), not an invalid address;"},
     {"kind":"c-test","ref":"firmware/tests/modbus_tcp/src/main.c","test":"RT-010: the exchange the server reads and writes through is a fake that records how it was used."},
     {"kind":"c-test","ref":"firmware/tests/scheduler_admission/src/main.c","test":"RT-010, RT-012: an outside write waits for the input latch and never for the scan, and a read sees the last commit."},
-    {"kind":"c-test","ref":"firmware/tests/scheduler_admission/src/main.c","test":"RT-010, RT-030: with no scan a write applies at once, and a lock that cannot be taken is reported."}
+    {"kind":"c-test","ref":"firmware/tests/scheduler_admission/src/main.c","test":"RT-010, RT-016: a write that waited when its program stopped never reaches the program that is loaded next."},
+    {"kind":"c-test","ref":"firmware/tests/scheduler_admission/src/main.c","test":"RT-010, RT-030: with no scan a write applies at once, and a lock that cannot be taken is reported."},
+    {"kind":"c-test","ref":"firmware/tests/scheduler_admission/src/main.c","test":"RT-010: a write to a paused or stopped program is the newest value of its bytes; the one that waited does not come"},
+    {"kind":"c-test","ref":"firmware/tests/scheduler_run_control/src/main.c","test":"RT-010, RT-016: a write that waited when its program stopped never reaches the program that is loaded next, neither its"}
   ],
   "RT-011": [
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_exchange.c","test":"The exchange between the scan and the threads outside it (RT-010, RT-011, RT-012)."},
@@ -1492,7 +1496,9 @@
   ],
   "RT-016": [
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_core_start.c","test":"Cold and warm start are defined in the core, and a program load is a cold start (RT-016)."},
-    {"kind":"c-test","ref":"firmware/tests/scheduler_admission/src/main.c","test":"RT-016: loading a program is a cold start on the Zephyr scheduler as it is on the host runtime."}
+    {"kind":"c-test","ref":"firmware/tests/scheduler_admission/src/main.c","test":"RT-010, RT-016: a write that waited when its program stopped never reaches the program that is loaded next."},
+    {"kind":"c-test","ref":"firmware/tests/scheduler_admission/src/main.c","test":"RT-016: loading a program is a cold start on the Zephyr scheduler as it is on the host runtime."},
+    {"kind":"c-test","ref":"firmware/tests/scheduler_run_control/src/main.c","test":"RT-010, RT-016: a write that waited when its program stopped never reaches the program that is loaded next, neither its"}
   ],
   "RT-017": [
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"16 Debug details: stop, trace, resume mid-scan","partial":true},
@@ -1562,6 +1568,7 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/wasmRetain.test.ts","test":"RETAIN on the WebAssembly runtime follows the rules of the firmware (RT-025, RT-027)"},
     {"kind":"unit","ref":"tools/ci/hw-software-review.test.ts","test":"the software review of the hardware requirements (HIL-001, HIL-002, HIL-010, RT-025, COM-016, IO-006, DOC-004)"},
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_native_runtime_session.c","test":"RETAIN persistence of the host runtime (RT-025, RT-026, RT-027)"},
+    {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_native_runtime_session.c","test":"RT-025, COM-020: a force is a person's, and ends with its session. A save made while it holds stores what the force will give"},
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_native_runtime_session.c","test":"RT-025, RT-027: a counter in RETAIN continues in a new session, and another program starts from an initialised region."},
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_native_runtime_session.c","test":"RT-025, RT-027: reset is a cold restart, and a faulted session stores nothing."},
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_retain.c","test":"RT-025: a backend failure is reported in the status and a record that could not be read is not overwritten."},
@@ -1575,6 +1582,7 @@
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_retain.c","test":"RT-025: damage to a record is detected by its checksum and the other record is restored."},
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_retain.c","test":"RT-025: two records alternate, and the sequence counts up across 1000 saves."},
     {"kind":"c-test","ref":"firmware/tests/retain_persist/src/main.c","test":"RETAIN persistence of the Zephyr scheduler (RT-025, RT-026)."},
+    {"kind":"c-test","ref":"firmware/tests/retain_persist/src/main.c","test":"RT-025, COM-020: a periodic save made while a force holds stores the program's value. The scheduler goes down with no STOP, so"},
     {"kind":"c-test","ref":"firmware/tests/retain_persist/src/main.c","test":"RT-025: STOP stores the region and the next load restores it."},
     {"kind":"c-test","ref":"firmware/tests/retain_persist/src/main.c","test":"RT-025: a damaged record is detected by its checksum."},
     {"kind":"c-test","ref":"firmware/tests/retain_persist/src/main.c","test":"RT-025: a record of another program is not restored, and the status says why."},
@@ -1946,6 +1954,7 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/link/deviceLink.native.test.ts","test":"one session at a time, replaced by its own link, and taken over from the serial link (COM-020)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/link/deviceLink.native.test.ts","test":"the device link over the serial rules, the native runtime on a pipe (COM-019, COM-020, COM-023, COM-024, COM-025, COM-028)"},
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/fuzz_proto_link.c","test":"libFuzzer target for the device engine of the device link protocol (COM-020, COM-021, VF-014)."},
+    {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_native_runtime_session.c","test":"RT-025, COM-020: a force is a person's, and ends with its session. A save made while it holds stores what the force will give"},
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_plant.c","test":"COM-020: the bits of a forced byte that no slot of the plant writes must not take the forced value as their own."},
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_plant_attack.c","test":"ADVISORY: the mode outlived its session (COM-020) for at most the staleness bound; in that window another session"},
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_plant_sched.c","test":"COM-020: the input latch writes the bit of each pin into a byte that a force holds. The other bits of that byte, which have"},
@@ -1957,6 +1966,7 @@
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_proto_session.c","test":"program transfer (COM-020, COM-021, COM-023, COM-024, COM-025, COM-028)."},
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_vm_core.c","test":"COM-020: a program that writes one bit of a held byte gives the other bits nothing."},
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_vm_core.c","test":"COM-020: a released force gives each byte the value the program (or an external write) last gave it, so the outputs"},
+    {"kind":"c-test","ref":"firmware/tests/retain_persist/src/main.c","test":"RT-025, COM-020: a periodic save made while a force holds stores the program's value. The scheduler goes down with no STOP, so"},
     {"kind":"manual","ref":"firmware/tests/app_device_link/test_app_device_link.py","partial":true,"note":"the sessions are proven on the application shell; the text shell commands that change state (sched start/stop, sched data, config set) do not take part in the session rule, which is COM-022, so a shell line still bypasses a session on the same port"},
     {"kind":"py-test","ref":"firmware/tests/app_device_link/test_app_device_link.py","test":"COM-020, HIL-003: a force typed at the shell belongs to a session too -----------------------"}
   ],
@@ -3132,6 +3142,7 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/ioMap.test.ts","test":"the I/O map of a program (LRN-017, IDE-024)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/ioMap.test.ts","test":"the range of an input that has a slider (LRN-017)"},
     {"kind":"journey","ref":"packages/zplc-ide/scripts/journeys.ts","test":"50 The live I/O faceplate operates the inputs of any program and shows its outputs, with the pointer and with the keyboard"},
+    {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_native_runtime_session.c","test":"LRN-017, RT-009: a write to a paused program is the newest value of its bytes. The writes that waited since before the"},
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_native_runtime_session.c","test":"LRN-017, RT-009: the writes to the input image that a running program receives are staged and reach the image at"}
   ],
   "LRN-018": [
