@@ -166,6 +166,12 @@ const primaryTo =
           wide: state.wide && wideAfter(primaryVisible, state.wide, state.secondaryInPrimary),
         };
 
+/** Asking for the secondary sidebar asks for its view, so the next visit to the small window shows it there. */
+const secondaryTo = (secondaryVisible: boolean): Partial<LayoutState> => ({
+  secondaryVisible,
+  ...(secondaryVisible && { guideAway: false }),
+});
+
 /** What a wide window will show after the person shows or hides the primary sidebar of the small one, which may hold the other's view. */
 const wideAfter = (primaryVisible: boolean, wide: WideLayout, secondaryInPrimary: boolean): WideLayout => {
   if (!secondaryInPrimary) return { ...wide, primaryVisible, lessonHidPrimary: false };
@@ -223,17 +229,17 @@ export const useShellLayout = create<LayoutState & ShellActions>((set, get) => (
     })),
   setNavigatorMode: (navigatorMode) => set({ navigatorMode }),
   setPrimaryVisible: (primaryVisible) => set(primaryTo(primaryVisible)),
-  setSecondaryVisible: (secondaryVisible) => set({ secondaryVisible }),
+  setSecondaryVisible: (secondaryVisible) => set(secondaryTo(secondaryVisible)),
   togglePrimary: () => set((state) => primaryTo(!state.primaryVisible)(state)),
-  toggleSecondary: () => set((state) => ({ secondaryVisible: !state.secondaryVisible })),
+  toggleSecondary: () => set((state) => secondaryTo(!state.secondaryVisible)),
   setSecondaryInPrimary: (secondaryInPrimary) => set({ secondaryInPrimary }),
   showSecondary: () => {
     const { secondaryVisible } = get();
     if (secondaryVisible || !isSmallWindow()) {
-      set({ secondaryVisible: true });
+      set(secondaryTo(true));
       return 'secondary';
     }
-    set({ secondaryInPrimary: true, primaryVisible: true });
+    set({ secondaryInPrimary: true, primaryVisible: true, guideAway: false });
     return 'primary';
   },
   enterCompact: () =>
