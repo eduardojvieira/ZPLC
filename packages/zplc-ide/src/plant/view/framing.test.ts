@@ -227,6 +227,7 @@ function fakeThree() {
       lineTo() {}
     },
     MeshStandardMaterial: Material,
+    MeshBasicMaterial: Material,
     DynamicDrawUsage: 0,
     WebGLRenderer: class {
       shadowMap = { enabled: false };
