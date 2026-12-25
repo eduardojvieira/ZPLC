@@ -20,7 +20,7 @@ Haga que una cinta clasificadora se detenga cuando una pieza se atasca, y que si
 - Nivel: Avanzado
 - Tiempo estimado: 25 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [`conveyor-v1`](../plants.md)
 - Requisitos previos: [conveyor-two-parts-diagnosis](./conveyor-two-parts-diagnosis.md)

@@ -32,7 +32,7 @@ Las variables del programa están en un panel encima del diagrama. El botón **V
 - Un nombre nuevo se cambia también en el diagrama. Los miembros de otros bloques, el texto entre comillas y los comentarios con la misma palabra quedan como están. El mapa de planta, las pruebas y la tabla de observación nombran la variable por su cuenta: cámbiela también allí.
 - Al eliminar una variable que el diagrama usa, primero se dice en cuántos lugares. Esos lugares conservan el nombre, y la compilación los rechaza hasta que usted la declare de nuevo o los cambie.
 
-También puede declarar mientras dibuja. Cuando un bloque de variable pide su variable, escriba un nombre nuevo y elija **Declarar _Start_ como BOOL**: el nombre se declara como Local, con el tipo del lugar que lo pide, y se asocia en el mismo paso de deshacer. Un nombre declarado que empieza con lo que usted escribió queda primero en la lista.
+También puede declarar mientras dibuja. Cuando un bloque de variable pide su variable, escriba un nombre nuevo y elija **Declarar _Start_ como BOOL**: el nombre se declara como Local, con el tipo del lugar que lo pide, y se enlaza en el mismo paso de deshacer. Un nombre declarado que empieza con lo que usted escribió queda primero en la lista.
 
 Las variables globales que declaran los archivos de texto estructurado del proyecto están en la misma lista. El bloque conserva el tipo de la global, y con él se juzgan los cables y los cálculos.
 

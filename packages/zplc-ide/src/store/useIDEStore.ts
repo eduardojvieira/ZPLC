@@ -5,6 +5,7 @@
  * Supports File System Access API for opening real folders.
  */
 
+import { feedGuarded, mayLeavePlant } from './feedGuard';
 import { create, type StoreApi } from 'zustand';
 import type { ZPLCProjectV2, FileTreeNode, ProjectFileWithHandle } from '../types';
 import { isFileSystemAccessSupported } from '../types';
@@ -21,6 +22,7 @@ import {
 } from '../utils/fileSystem';
 import { getAvailableProjects, loadProject, loadProjectAssets } from '../utils/projectLoader';
 import { appendConsoleEntries, SHOW_OUTPUT } from './consoleEntries';
+import { sourcesRunId } from './sourceRuns';
 import { createDebugActions } from './debugActions';
 import { folderErrorReason } from '../utils/errorMessages';
 import {
@@ -153,7 +155,7 @@ async function openExistingProject(
       return true;
     }
     if (get().hasUnsavedChanges()) {
-      get().reportProjectOpenProblem('warning', 'Save or discard changes before opening another folder.');
+      get().reportProjectOpenProblem('warning', t('store.open.unsaved'));
       return true;
     }
     return false;
@@ -166,7 +168,7 @@ async function openExistingProject(
 
   if (!isFileSystemAccessSupported()) {
     if (!isCurrent()) return false;
-    get().reportProjectOpenProblem('error', 'File System Access API not supported. Use a browser with folder access.');
+    get().reportProjectOpenProblem('error', t('store.open.noFolders'));
     return false;
   }
 
@@ -182,7 +184,8 @@ async function openExistingProject(
     const readResult = await readProjectConfig(dirHandle);
     if (!isCurrent()) return false;
     if (readResult.kind === 'invalid') {
-      get().reportProjectOpenProblem('error', 'Invalid zplc.json. The existing configuration was not changed.');
+      const [first] = readResult.diagnostics;
+      get().reportProjectOpenProblem('error', t('store.open.invalid', { place: first?.path ?? '$', reason: first?.message ?? '-' }));
       return false;
     }
 
@@ -190,10 +193,7 @@ async function openExistingProject(
     if (readResult.kind === 'valid') {
       config = readResult.config;
     } else {
-      get().reportProjectOpenProblem(
-        'warning',
-        'No zplc.json found. This folder was not changed. Use New Project to create a project in an empty folder.',
-      );
+      get().reportProjectOpenProblem('warning', t('store.open.noProject'));
       return false;
     }
 
@@ -208,6 +208,8 @@ async function openExistingProject(
     });
     if (!isCurrent()) return false;
     if (blockUnsafeOpen()) return false;
+    // the last question, when nothing else can keep the project open (LNK-008)
+    if (feedGuarded() && (!(await mayLeavePlant('project')) || !isCurrent() || blockUnsafeOpen())) return false;
 
     resetViewStates(restored?.viewStates);
     set({
@@ -367,7 +369,7 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
       });
   },
 
-  openProjectFromFolder: () => openExistingProject(set, get, openDirectoryPicker, 'Failed to open folder.'),
+  openProjectFromFolder: () => openExistingProject(set, get, openDirectoryPicker, t('store.open.folderFailed')),
 
   openRecentProject: (recentId) =>
     openExistingProject(
@@ -378,7 +380,7 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
         if (!bridge) throw new Error('Recent projects are only available in the desktop app.');
         return openRecentFolder(bridge, recentId);
       },
-      'Failed to open the recent project.',
+      t('store.open.recentFailed'),
     ),
 
   refreshRecentProjects: async () => {
@@ -398,14 +400,14 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
   createNewProjectInFolder: async (options) => {
     set({ projectOpenError: null });
     if (!isFileSystemAccessSupported()) {
-      get().reportProjectOpenProblem('error', 'File System Access API not supported. Use a browser with folder access.');
+      get().reportProjectOpenProblem('error', t('store.open.noFolders'));
       return false;
     }
 
     // As the other two paths that replace the open project: unsaved work is saved or discarded first (FLW-005).
     const refuseUnsaved = (): boolean => {
       if (!get().hasUnsavedChanges()) return false;
-      get().reportProjectOpenProblem('warning', 'Save or discard changes before opening another folder.');
+      get().reportProjectOpenProblem('warning', t('store.open.unsaved'));
       return true;
     };
     if (refuseUnsaved()) return false;
@@ -416,6 +418,8 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
       if (!dirHandle || refuseUnsaved()) {
         return false;
       }
+      // the last question, before anything is written (LNK-008)
+      if (feedGuarded() && (!(await mayLeavePlant('project')) || refuseUnsaved())) return false;
 
       get().addConsoleEntry({ type: 'info', message: t('store.creatingProject', { name: dirHandle.name }), step: true, source: 'system' });
 
@@ -455,7 +459,7 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
 
       return true;
     } catch (err) {
-      get().reportProjectOpenProblem('error', `Failed to create project: ${folderErrorReason(err)}`);
+      get().reportProjectOpenProblem('error', t('store.open.createFailed', { reason: folderErrorReason(err) }));
       return false;
     }
   },
@@ -470,7 +474,7 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
         return true;
       }
       if (get().hasUnsavedChanges()) {
-        get().reportProjectOpenProblem('warning', 'Save or discard changes before opening another folder.');
+        get().reportProjectOpenProblem('warning', t('store.open.unsaved'));
         return true;
       }
       return false;
@@ -480,19 +484,23 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
     const intent = ++openProjectIntent;
     const isCurrent = () => openProjectIntent === intent && get().projectSession === expectedProjectSession;
     if (!isFileSystemAccessSupported()) {
-      get().reportProjectOpenProblem('error', 'File System Access API not supported. Use a browser with folder access.');
+      get().reportProjectOpenProblem('error', t('store.open.noFolders'));
       return false;
     }
     const loaded = loadProject(projectId);
     const assets = loadProjectAssets(projectId);
     if (!loaded || !assets) {
-      get().reportProjectOpenProblem('error', `Failed to load example project: ${projectId}`);
+      get().reportProjectOpenProblem('error', t('store.open.exampleMissing', { project: projectId }));
       return false;
     }
+    /** The last question, before anything is written (LNK-008): after the folder dialog, or before a lesson's own folder is made. */
+    const plantStays = async () => feedGuarded() && (!(await mayLeavePlant('project')) || !isCurrent() || blockUnsafeOpen());
+    if (folder && (await plantStays())) return false;
     try {
       void flushSession();
       const chosen = folder ? await folder() : await openDirectoryPicker().then((handle) => handle && { handle, seed: true });
-      if (!isCurrent() || !chosen) return false;
+      if (!isCurrent() || !chosen || blockUnsafeOpen()) return false;
+      if (await plantStays()) return false;
       const dirHandle = chosen.handle;
       get().addConsoleEntry({
         type: 'info',
@@ -541,7 +549,7 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
       return true;
     } catch (error) {
       if (!isCurrent()) return false;
-      get().reportProjectOpenProblem('error', `Failed to copy example: ${folderErrorReason(error)}`);
+      get().reportProjectOpenProblem('error', t('store.open.exampleFailed', { reason: folderErrorReason(error) }));
       return false;
     }
   },
@@ -798,6 +806,7 @@ export const useIDEStore = create<IDEState>((set, get, api) => ({
       compilerResultsFromEarlierBuild: false,
       compilerNavigationTarget: null,
       compilerRunId: state.compilerRunId + 1,
+      sameSourceRuns: { from: sourcesRunId(state), to: state.compilerRunId + 1 },
     })),
 
   setSTBufferDiagnostics: (result, expectedContent) => {

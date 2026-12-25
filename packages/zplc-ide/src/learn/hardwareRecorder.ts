@@ -72,6 +72,8 @@ export async function recordHardwareTrace(
     } catch {
       return { ok: false, reason: 'read-failed', trace };
     }
+    // a trace with holes would be judged as if the signal had not moved
+    if (read.some((variable) => variable.value === undefined)) return { ok: false, reason: 'read-failed', trace };
     const elapsed = options.now() - start;
     trace.push({ atMs: Math.round(elapsed), values: valuesOf(read) });
     options.onSample?.(trace);

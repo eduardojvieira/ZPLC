@@ -21,6 +21,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <zplc_bytes.h>
 #include <zplc_hal.h>
 #include <zplc_isa.h>
 #include <zplc_retain.h>
@@ -210,6 +211,162 @@ static void test_identity_from_artifact(void) {
   TEST_ASSERT(zplc_retain_identity_from_artifact(NULL, 0U, &identity) != 0 &&
                   zplc_retain_identity_from_artifact(artifact, sizeof(artifact), NULL) != 0,
               "NULL arguments are refused");
+}
+
+#define ARTIFACT_CODE 8U
+#define ARTIFACT_MAX (ZPLC_FILE_HEADER_SIZE + 4U * ZPLC_SEGMENT_ENTRY_SIZE + ARTIFACT_CODE + ZPLC_TASK_DEF_SIZE + 4U + 4U)
+
+/* An artifact as the compiler writes it: CODE, TASK, SAFE when safe_value is not 0, and the build identity at the end, which is
+ * the CRC-32 of CODE and TASK; the header word is the CRC-32 of the rest of the file (codegen.ts). Only one operand of CODE varies. */
+static size_t make_artifact(uint8_t *out, uint8_t operand, uint8_t safe_value, int with_build) {
+  const uint16_t types[4] = {ZPLC_SEG_CODE, ZPLC_SEG_TASK, ZPLC_SEG_SAFE, ZPLC_SEG_BUILD};
+  const uint32_t sizes[4] = {ARTIFACT_CODE, ZPLC_TASK_DEF_SIZE, safe_value != 0U ? 4U : 0U, with_build != 0 ? 4U : 0U};
+  uint8_t rest[ARTIFACT_MAX];
+  size_t entry = ZPLC_FILE_HEADER_SIZE;
+  size_t code;
+  size_t length;
+  unsigned index;
+
+  memset(out, 0, ARTIFACT_MAX);
+  memcpy(out, "ZPLC", 4U);
+  zplc_put_u32_le(out + 16, ARTIFACT_CODE);
+  zplc_put_u32_le(out + 28, ZPLC_DRAFT_COUNTER);
+  for (index = 0U; index < 4U; index++) {
+    if (sizes[index] != 0U) {
+      zplc_put_u16_le(out + entry, types[index]);
+      zplc_put_u32_le(out + entry + 4U, sizes[index]);
+      entry += ZPLC_SEGMENT_ENTRY_SIZE;
+    }
+  }
+  zplc_put_u16_le(out + 26, (uint16_t)((entry - ZPLC_FILE_HEADER_SIZE) / ZPLC_SEGMENT_ENTRY_SIZE));
+  code = entry;
+  out[code + 3U] = operand;
+  length = code + ARTIFACT_CODE + ZPLC_TASK_DEF_SIZE;
+  zplc_put_u32_le(out + code + ARTIFACT_CODE + 4U, 10000U);
+  if (safe_value != 0U) {
+    out[length + 3U] = safe_value;
+    length += 4U;
+  }
+  if (with_build != 0) {
+    zplc_put_u32_le(out + length, crc32_of(out + code, ARTIFACT_CODE + ZPLC_TASK_DEF_SIZE));
+    length += 4U;
+  }
+  memcpy(rest, out, 12U);
+  memcpy(rest + 12U, out + 16, length - 16U);
+  zplc_put_u32_le(out + 12, crc32_of(rest, length - 4U));
+  return length;
+}
+
+static zplc_retain_identity_t identity_of(uint8_t operand, uint8_t safe_value, int with_build) {
+  uint8_t artifact[ARTIFACT_MAX];
+  zplc_retain_identity_t identity = {0U, 0U};
+  const size_t length = make_artifact(artifact, operand, safe_value, with_build);
+
+  TEST_ASSERT(zplc_retain_identity_from_artifact(artifact, length, &identity) == 0, "the artifact has an identity");
+  return identity;
+}
+
+static int same_identity(zplc_retain_identity_t a, zplc_retain_identity_t b) { return a.crc32 == b.crc32 && a.code_size == b.code_size; }
+
+/* RT-025: a changed program of the same size does not get the retained values of the old one.
+ * The header CRC cannot tell the two: a CRC-32 over data followed by the CRC-32 of that data does not depend on the data. */
+static void test_a_changed_program_of_the_same_size_starts_clean(void) {
+  uint8_t first[ARTIFACT_MAX];
+  uint8_t second[ARTIFACT_MAX];
+  const size_t length = make_artifact(first, 1U, 0U, 1);
+  const zplc_retain_identity_t old_program = identity_of(1U, 0U, 1);
+  const zplc_retain_identity_t new_program = identity_of(2U, 0U, 1);
+
+  printf("\n=== Test: a changed program of the same size starts clean (RT-025) ===\n");
+  TEST_ASSERT(make_artifact(second, 2U, 0U, 1) == length && memcmp(first, second, length) != 0 &&
+                  zplc_get_u32_le(first + 12) == zplc_get_u32_le(second + 12),
+              "two programs of one size differ and carry the same header CRC word");
+  if (fresh_root() != 0 || start_module(REGION_SMALL, 0U) != 0) {
+    TEST_ASSERT(0, "setup");
+    return;
+  }
+  (void)zplc_retain_restore(&old_program, 0U);
+  fill(g_region, REGION_SMALL, 5U);
+  memcpy(g_expect, g_region, REGION_SMALL);
+  TEST_ASSERT(zplc_retain_save(&old_program, 1U, ZPLC_RETAIN_SAVE_FORCED) == ZPLC_RETAIN_SAVE_WRITTEN, "the old program stores its values");
+
+  (void)start_module(REGION_SMALL, 0U);
+  TEST_ASSERT(zplc_retain_restore(&old_program, 0U) == ZPLC_RETAIN_RESTORED && memcmp(g_region, g_expect, REGION_SMALL) == 0,
+              "the same program restores them");
+  (void)start_module(REGION_SMALL, 0U);
+  TEST_ASSERT(zplc_retain_restore(&new_program, 0U) == ZPLC_RETAIN_IDENTITY_MISMATCH, "the changed program gets identity_mismatch");
+  memset(g_expect, 0, REGION_SMALL);
+  TEST_ASSERT(memcmp(g_region, g_expect, REGION_SMALL) == 0, "and an initialised region");
+  remove_root();
+}
+
+/* A record of the firmware before this rule names the header CRC word alone, which does not say which program wrote it. */
+static void test_a_record_of_the_earlier_identity(void) {
+  uint8_t artifact[ARTIFACT_MAX];
+  zplc_retain_identity_t earlier;
+  zplc_retain_identity_t now;
+  int with_build;
+
+  printf("\n=== Test: a record that an earlier firmware wrote ===\n");
+  for (with_build = 0; with_build < 2; with_build++) {
+    (void)make_artifact(artifact, 1U, 0U, with_build);
+    earlier.crc32 = zplc_get_u32_le(artifact + 12);
+    earlier.code_size = ARTIFACT_CODE;
+    now = identity_of(1U, 0U, with_build);
+    if (fresh_root() != 0 || start_module(REGION_SMALL, 0U) != 0) {
+      TEST_ASSERT(0, "setup");
+      return;
+    }
+    (void)zplc_retain_restore(&earlier, 0U);
+    fill(g_region, REGION_SMALL, 5U);
+    (void)zplc_retain_save(&earlier, 1U, ZPLC_RETAIN_SAVE_FORCED);
+    (void)start_module(REGION_SMALL, 0U);
+    if (with_build != 0) {
+      TEST_ASSERT(zplc_retain_restore(&now, 0U) == ZPLC_RETAIN_IDENTITY_MISMATCH && g_region[0] == 0U && g_region[1] == 0U,
+                  "is refused once, with its reason, when the artifact has a build identity");
+      TEST_ASSERT(zplc_retain_save(&now, 1U, ZPLC_RETAIN_SAVE_FORCED) == ZPLC_RETAIN_SAVE_WRITTEN, "the next save replaces it");
+      (void)start_module(REGION_SMALL, 0U);
+      TEST_ASSERT(zplc_retain_restore(&now, 0U) == ZPLC_RETAIN_RESTORED, "and restores from then on");
+    } else {
+      TEST_ASSERT(zplc_retain_restore(&now, 0U) == ZPLC_RETAIN_RESTORED && g_region[0] == 5U,
+                  "is restored when the artifact has none: its header CRC does tell programs apart");
+    }
+    remove_root();
+  }
+}
+
+static void test_what_the_identity_covers(void) {
+  uint8_t artifact[ARTIFACT_MAX];
+  uint8_t beyond[3U * ARTIFACT_MAX];
+  zplc_retain_identity_t identity = {0U, 0U};
+  size_t length;
+
+  printf("\n=== Test: what the program identity covers ===\n");
+  TEST_ASSERT(!same_identity(identity_of(1U, 0U, 0), identity_of(2U, 0U, 0)), "a changed program without a build identity");
+  TEST_ASSERT(!same_identity(identity_of(1U, 1U, 1), identity_of(2U, 1U, 1)), "a changed program with safe values");
+  /* The build identity leaves the tags and the safe values out. Two retained variables that only a protocol writes can swap
+   * their addresses with no change of CODE, and then only the tags say so. */
+  TEST_ASSERT(!same_identity(identity_of(1U, 1U, 1), identity_of(1U, 2U, 1)), "the same code with another segment after TASK");
+
+  /* A segment table that does not describe the buffer is read inside the buffer and gives the header rule. */
+  /* One segment more than the buffer has room for: the segments would start past its end. The bytes there are this test's own
+   * and not zero, so a read of them changes the identity in any build, not only under a sanitizer. */
+  length = make_artifact(artifact, 1U, 0U, 1);
+  memset(beyond, 0xA5, sizeof(beyond));
+  memcpy(beyond, artifact, length);
+  zplc_put_u16_le(beyond + 26, (uint16_t)((length - ZPLC_FILE_HEADER_SIZE) / ZPLC_SEGMENT_ENTRY_SIZE + 1U));
+  TEST_ASSERT(zplc_retain_identity_from_artifact(beyond, length, &identity) == 0 && identity.crc32 == zplc_get_u32_le(artifact + 12),
+              "a segment count one beyond the buffer reads nothing past its end");
+  zplc_put_u16_le(artifact + 26, 0xFFFFU);
+  TEST_ASSERT(zplc_retain_identity_from_artifact(artifact, length, &identity) == 0 && identity.crc32 == zplc_get_u32_le(artifact + 12),
+              "a segment count beyond the buffer");
+  (void)make_artifact(artifact, 1U, 0U, 1);
+  zplc_put_u32_le(artifact + ZPLC_FILE_HEADER_SIZE + 4U, 0xFFFFFFF0U);
+  TEST_ASSERT(zplc_retain_identity_from_artifact(artifact, length, &identity) == 0 && identity.crc32 == zplc_get_u32_le(artifact + 12),
+              "a segment size beyond the buffer");
+  (void)make_artifact(artifact, 1U, 0U, 1);
+  TEST_ASSERT(zplc_retain_identity_from_artifact(artifact, length - 1U, &identity) == 0 && identity.crc32 == zplc_get_u32_le(artifact + 12),
+              "a build identity cut short");
 }
 
 static void test_init_validation(void) {
@@ -873,6 +1030,9 @@ static void test_cold_reset(void) {
 
 int main(void) {
   test_identity_from_artifact();
+  test_a_changed_program_of_the_same_size_starts_clean();
+  test_a_record_of_the_earlier_identity();
+  test_what_the_identity_covers();
   test_init_validation();
   test_first_start_has_no_record();
   test_round_trip();

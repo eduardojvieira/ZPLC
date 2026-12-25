@@ -8,7 +8,6 @@ import { useLearnUi } from '../learn/learnUi';
 import { useIDEStore } from '../store/useIDEStore';
 import { ToggleGroup } from '../ui';
 import { lessonSurface } from './shellRouting';
-import { useShellDensity } from './shellDensity';
 import { useAssistantProvider, useSecondaryView, type SecondaryView } from './useSelection';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { useShellLayout, type ActivityView } from '../store/useShellLayout';
@@ -104,8 +103,9 @@ export function PrimarySidebar() {
   const { t } = useT();
   const view = useShellLayout((state) => state.activityView);
   // The view of the secondary sidebar is offered here while that sidebar has no room; opened from the View menu, it holds the view itself.
-  const secondaryVisible = useShellLayout((state) => state.secondaryVisible);
-  const compact = useShellDensity() === 'compact' && !secondaryVisible;
+  // The small window is read from the store and not from the window: the store takes the view to the other sidebar in one update, and
+  // this one would drop it before if it heard of the new width first.
+  const compact = useShellLayout((state) => state.wide !== null && !state.secondaryVisible);
   const offered = useShellLayout((state) => state.secondaryInPrimary) && compact;
   const setInPrimary = useShellLayout((state) => state.setSecondaryInPrimary);
   const { shown, available } = useShownSecondaryView();
@@ -134,9 +134,17 @@ export function PrimarySidebar() {
         </>
       }
     >
-      <ErrorBoundary region="Sidebar" resetKey={offered ? shown : view}>
-        {offered ? <SecondaryBody view={shown} /> : <ActivityBody view={view} />}
-      </ErrorBoundary>
+      {offered && (
+        <ErrorBoundary region="Sidebar" resetKey={shown}>
+          <SecondaryBody view={shown} />
+        </ErrorBoundary>
+      )}
+      {/* The activity stays under the view that takes its place: a question it has open, with what is typed in it, stays open. */}
+      <div hidden={offered} className="h-full">
+        <ErrorBoundary region="Sidebar" resetKey={view}>
+          <ActivityBody view={view} />
+        </ErrorBoundary>
+      </div>
     </SidebarFrame>
   );
 }

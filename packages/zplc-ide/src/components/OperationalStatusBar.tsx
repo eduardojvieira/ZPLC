@@ -9,8 +9,8 @@ import { presentConnection, type ConnectionIndicatorView } from './connectionPre
 import { runCommand } from '../commands/bus';
 import type { CommandId } from '../commands/registry';
 import { Badge, Button } from '../ui';
-import { Workflow } from 'lucide-react';
-import { useIoModeStatus, type IoModeStatus } from '../store/ioModeStatus';
+import { AlertTriangle, Workflow } from 'lucide-react';
+import { pulseValues, stopIoMode, useIoModeStatus, type IoModeStatus } from '../store/ioModeStatus';
 import { StatusDetails, type StatusDetailRow } from './StatusDetails';
 import { programStateOf, programStateText, type ProgramState, type ProgramStateInput } from './programState';
 import { useRegisteredPlantTransport } from '../store/useTransport';
@@ -60,7 +60,7 @@ function Detail({ label, value, numeric = false }: { label: string; value: strin
 
 /** Persistent, read-only operational truth for the current project session. */
 export function OperationalStatusBar({ mode, adapterType, connected, status, connecting, faulted, notices }: OperationalStatusBarProps) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const isProjectOpen = useIDEStore((state) => state.isProjectOpen);
   const projectConfig = useIDEStore((state) => state.projectConfig);
   const controllerInfo = useIDEStore((state) => state.controllerInfo);
@@ -124,7 +124,7 @@ export function OperationalStatusBar({ mode, adapterType, connected, status, con
     { label: t('studio.status.detail.runtime'), value: presentation.runtime },
     {
       label: t('studio.status.detail.cycles'),
-      value: presentation.cycles?.toLocaleString() ?? none,
+      value: presentation.cycles?.toLocaleString(locale) ?? none,
       numeric: presentation.cycles !== undefined,
     },
     {
@@ -139,9 +139,12 @@ export function OperationalStatusBar({ mode, adapterType, connected, status, con
           {
             label: t('status.ioMode.latency'),
             value: ioMode.latencyMs
-              ? t('status.ioMode.latencyValue', { last: String(ioMode.latencyMs.last), worst: String(ioMode.latencyMs.worst) })
+              ? t('status.ioMode.latencyValue', { last: tenths(ioMode.latencyMs.last), worst: tenths(ioMode.latencyMs.worst) })
               : t('status.ioMode.latencyNone'),
           },
+          ...(ioMode.pulseWarning
+            ? [{ label: t('status.ioMode.pulse'), value: t('status.ioMode.pulseValue', pulseValues(ioMode.pulseWarning)) }]
+            : []),
         ]
       : []),
   ];
@@ -157,6 +160,9 @@ export function OperationalStatusBar({ mode, adapterType, connected, status, con
     />
   );
 }
+
+/** A measured time without the tail of a binary fraction. */
+const tenths = (ms: number) => String(Number(ms.toFixed(1)));
 
 /** The third state of the rail shows while the mode starts or runs; a failed start leaves the rail at Board (PLS-008). */
 const ioModeShown = (status: IoModeStatus) => status.state === 'starting' || status.state === 'running';
@@ -191,7 +197,7 @@ function actionOf(
 
 /**
  * What the status bar shows, from values already worked out: the container above reads the store, this one only draws. One line:
- * the connection indicator, the program state (with its one action), the scan interval, the count of active forces, and the
+ * the connection indicator, the program state (with its one action), the scan interval, and the
  * overruns only when there are some (FLW-011). The rest is behind the details control.
  */
 export function OperationalStatusView({
@@ -213,7 +219,7 @@ export function OperationalStatusView({
   ioMode?: IoModeStatus;
   notices?: ReactNode;
 }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   return (
     <section
       aria-label={t('status.label')}
@@ -223,7 +229,22 @@ export function OperationalStatusView({
         <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-1">
           <div className="max-w-full overflow-x-auto [scrollbar-width:thin]">
             <div className="flex min-h-[var(--control-height-sm)] flex-nowrap items-center gap-x-3 whitespace-nowrap" data-status-line>
-              <span data-status-item>{ioMode ? <IoModeIndicator ioMode={ioMode} /> : <ConnectionIndicator indicator={indicator} />}</span>
+              <span data-status-item className="flex items-center gap-2">
+                {ioMode ? (
+                  <>
+                    <IoModeIndicator ioMode={ioMode} />
+                    {/* On screen whatever covers the plant: the way back to it, and the way out (LNK-008) */}
+                    <Button variant="secondary" size="sm" data-io-mode-show onClick={() => runCommand('view.plant')}>
+                      {t('command.view.plant')}
+                    </Button>
+                    <Button variant="secondary" size="sm" data-io-mode-stop onClick={() => void stopIoMode()}>
+                      {t('plant.ioMode.stop')}
+                    </Button>
+                  </>
+                ) : (
+                  <ConnectionIndicator indicator={indicator} />
+                )}
+              </span>
               <span className="h-3.5 w-px bg-[var(--color-surface-700)]" aria-hidden="true" />
               <span className="flex items-center gap-2" data-status-item>
                 <span
@@ -245,19 +266,39 @@ export function OperationalStatusView({
                 )}
               </span>
               {presentation.taskIntervalMs !== undefined && (
-                <Detail label={t('studio.status.interval')} value={`${presentation.taskIntervalMs.toLocaleString()} ms`} numeric />
+                <Detail label={t('studio.status.interval')} value={`${presentation.taskIntervalMs.toLocaleString(locale)} ms`} numeric />
               )}
               {debug !== undefined && <Detail label={t('status.debug')} value={debug} />}
-              {presentation.forceCount !== undefined && (
-                <Detail label={t('studio.status.forces')} value={presentation.forceCount.toLocaleString()} numeric />
+              {presentation.forceCount !== undefined && presentation.force?.kind !== 'active' && (
+                <Detail label={t('studio.status.forces')} value={presentation.forceCount.toLocaleString(locale)} numeric />
               )}
               {presentation.overruns !== undefined && presentation.overruns > 0 && (
-                <Detail label={t('studio.status.overruns')} value={presentation.overruns.toLocaleString()} numeric />
+                <Detail label={t('studio.status.overruns')} value={presentation.overruns.toLocaleString(locale)} numeric />
               )}
             </div>
           </div>
           {notices}
         </div>
+        {/* The place of the forces is there while a session runs, with or without one and always as wide: a force moves nothing below,
+            the rows of the Watch table too, and neither a long state nor a notice takes its place. */}
+        {(presentation.forceSlot || presentation.force?.kind === 'active') && (
+          <span className="flex min-h-[var(--control-height-sm)] min-w-40 shrink-0 items-center whitespace-nowrap text-xs">
+            {presentation.force?.kind === 'active' ? (
+              <span
+                data-active-forces
+                className={
+                  'flex items-center gap-1.5 border-l-2 border-[var(--signal-forced-border)] pl-2 font-semibold ' +
+                  'text-[var(--color-surface-100)]'
+                }
+              >
+                <AlertTriangle size={14} className="text-[var(--color-accent-yellow)]" aria-hidden="true" />
+                {presentation.force.text}
+              </span>
+            ) : (
+              <span className="text-[var(--text-muted)]">{t('workbench.inspector.noForces')}</span>
+            )}
+          </span>
+        )}
         <StatusDetails rows={rows} />
       </div>
       {presentation.limits && (
@@ -265,16 +306,8 @@ export function OperationalStatusView({
           {presentation.limits}
         </div>
       )}
-      {presentation.force && (
-        <div
-          className={
-            `mt-1 border-l-2 px-2 text-xs ` +
-            `text-[var(--color-surface-100)] ${
-              presentation.force.kind === 'unconfirmed' ? 'border-[var(--signal-fault-border)]' : 'border-[var(--signal-forced-border)]'
-            }`
-          }
-          {...(presentation.force.kind === 'unconfirmed' ? { role: 'alert' } : {})}
-        >
+      {presentation.force?.kind === 'unconfirmed' && (
+        <div role="alert" className="mt-1 border-l-2 border-[var(--signal-fault-border)] px-2 text-xs text-[var(--color-surface-100)]">
           {presentation.force.text}
         </div>
       )}

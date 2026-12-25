@@ -16,7 +16,7 @@ El cableado de la lección [Arranque y parada seguros](../../../learn/lessons/mo
 
 - Los pines de E/S de las dos placas del estudiante funcionan solo con lógica de 3.3 V.
 - Nunca conecte 5 V (incluidos los pines 5V, VBUS y VSYS), una batería de más de 3.3 V ni nada que provenga de la red eléctrica a un pin GPIO, ADC o 3V3.
-- Alimente las piezas solo desde el pin 3V3 de la placa y una las tierras (GND).
+- Alimente los componentes solo desde el pin 3V3 de la placa y una las tierras (GND).
 - Mantenga cada salida por debajo de 10 mA: un LED con una resistencia de 330 Ω consume unos 4 mA. En la Pico, mantenga el total de todos los pines por debajo de 50 mA.
 - Cablee con el cable USB desconectado y revise el cableado dos veces antes de conectarlo.
 
@@ -28,7 +28,7 @@ El cableado de la lección [Arranque y parada seguros](../../../learn/lessons/mo
 
 1. Arranque: pulsador entre GP15 (pin 20 del conector, DI0) y GND (GND · pin 38); la placa lo lee con su resistencia de pull-up interna.
 2. Parada: pulsador entre GP14 (pin 19 del conector, DI1) y GND (GND · pin 38); la placa lo lee con su resistencia de pull-up interna.
-3. Parada de emergencia (pulsador de práctica, no es un dispositivo de seguridad): pulsador entre GP13 (pin 17 del conector, DI2) y GND (GND · pin 38); la placa lo lee con su resistencia de pull-up interna.
+3. Paro de emergencia (pulsador de práctica, no es un dispositivo de seguridad): pulsador entre GP13 (pin 17 del conector, DI2) y GND (GND · pin 38); la placa lo lee con su resistencia de pull-up interna.
 4. Sobrecarga (presione para simular un disparo): pulsador entre GP12 (pin 16 del conector, DI3) y GND (GND · pin 38); la placa lo lee con su resistencia de pull-up interna.
 5. Avance: LED verde con una resistencia de 330 Ω en serie, desde GP0 (pin 1 del conector, DO0) hasta GND (GND · pin 38).
 6. Retroceso: LED amarillo con una resistencia de 330 Ω en serie, desde GP1 (pin 2 del conector, DO1) hasta GND (GND · pin 38).

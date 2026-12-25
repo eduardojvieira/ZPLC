@@ -13,7 +13,7 @@ export const projectEn = {
   'project.new.create': 'Create project',
   // ProjectSettings.tsx
   'project.noProjectConfigurationLoaded': 'No project configuration loaded',
-  'project.configureHardwareTargetI': 'Configure hardware target, I/O mapping, and runtime behavior',
+  'project.configureHardwareTargetI': 'Configure the target board, I/O mapping, and runtime behavior',
   'project.saveChangesToZplc': 'Save changes to zplc.json',
   'project.saveConfig': 'Save config',
   'project.projectMetadata': 'Project metadata',
@@ -30,8 +30,7 @@ export const projectEn = {
   'project.tagsMqtt': 'tags, MQTT',
   'project.modbus': ', Modbus',
   'project.network': 'Network:',
-  'project.tasks': 'Tasks:',
-  'project.configured': 'configured',
+  'project.tasks': 'Configured tasks:',
 } as const;
 
 export const projectEs: Record<keyof typeof projectEn, string> = {
@@ -48,7 +47,7 @@ export const projectEs: Record<keyof typeof projectEn, string> = {
   'project.new.create': 'Crear proyecto',
   // ProjectSettings.tsx
   'project.noProjectConfigurationLoaded': 'No hay ninguna configuración de proyecto cargada',
-  'project.configureHardwareTargetI': 'Configure la placa de destino, la asignación de E/S y el comportamiento del runtime',
+  'project.configureHardwareTargetI': 'Configure la placa de destino, el mapeo de E/S y el comportamiento del runtime',
   'project.saveChangesToZplc': 'Guardar los cambios en zplc.json',
   'project.saveConfig': 'Guardar configuración',
   'project.projectMetadata': 'Metadatos del proyecto',
@@ -65,6 +64,5 @@ export const projectEs: Record<keyof typeof projectEn, string> = {
   'project.tagsMqtt': 'etiquetas, MQTT',
   'project.modbus': ', Modbus',
   'project.network': 'Red:',
-  'project.tasks': 'Tareas:',
-  'project.configured': 'configuradas',
+  'project.tasks': 'Tareas configuradas:',
 };

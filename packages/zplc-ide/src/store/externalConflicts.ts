@@ -11,8 +11,11 @@ export interface ExternalConflict {
   path: string;
   name: string;
   /** The text on disk, or null when the file was deleted. */ disk: string | null;
-  /** For `zplc.json` with unsaved Project Settings: the person's settings as text, and the settings on disk to load. */
-  settings?: { mine: string; config: ZPLCProjectV2 };
+  /**
+   * For `zplc.json` with unsaved Project Settings: the person's settings as text, the settings on disk to load, and the text the person's
+   * were made from, when it is known.
+   */
+  settings?: { mine: string; config: ZPLCProjectV2; known?: string };
   /** For `scene.json` or `plant-map.json` with unsaved edits of the project's scene: the person's version as text. */
   scene?: { mine: string };
 }

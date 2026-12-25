@@ -17,7 +17,7 @@ The firmware of every board builds in continuous integration and fits its budget
 
 ## 1. Get the image and check it
 
-A release carries one image per board of the manifest, named `zplc-runtime-<version>-<board>.<ext>`. `SHA256SUMS` holds the checksums. The manifest `zplc-runtime-<version>.manifest.json` names, for each image, the flash runner, the address it is written to and the evidence level of the board. Every release since 2.0.0 has them. The ZPLC installers carry the images of the two learner boards, the Raspberry Pi Pico and the ESP32-S3: with a project for the board open, **Target** (under **Device** in the Project view) shows the file, its SHA-256 and these steps. To use an image of your own, [build the firmware](./build-firmware.md) first: it is `zephyr.uf2` or `zephyr.bin` in the folder that page names.
+A release carries one image per board of the manifest, named `zplc-runtime-<version>-<board>.<ext>`. `SHA256SUMS` holds the checksums. The manifest `zplc-runtime-<version>.manifest.json` names, for each image, the flash runner, the address it is written to and the evidence level of the board. Every release since 2.0.0 has them. The ZPLC installers carry the images of the two learner boards, the Raspberry Pi Pico and the ESP32-S3: with a project for the board open, **Target** (under **Board** in the Project view) shows the file, its SHA-256 and these steps. To use an image of your own, [build the firmware](./build-firmware.md) first: it is `zephyr.uf2` or `zephyr.bin` in the folder that page names.
 
 Check the file before you write it:
 

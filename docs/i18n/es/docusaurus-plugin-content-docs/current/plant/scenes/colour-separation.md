@@ -1,7 +1,7 @@
 ---
 title: 'Separación por color'
 sidebar_label: 'Separación por color'
-description: 'La escena colour-separation: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena colour-separation: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -18,9 +18,9 @@ Clasifique piezas rojas y azules con un sensor de color. Cada pieza espera en un
 
 Decidir con la lectura de un sensor mientras la pieza está retenida y actuar una sola vez.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Cinta transportadora | 3 |
 | Emisor de piezas | 1 |
@@ -79,7 +79,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/colour-separation <<< */}
 

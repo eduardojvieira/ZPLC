@@ -400,6 +400,16 @@ export function sceneEditText(path: string): string | undefined {
   return edits?.map || usePlantMapSave.getState().offers[refOfPath(path)!]?.text;
 }
 
+/** What the disk held of a file of a scene when its unsaved version (`sceneEditText`) was made. */
+export function sceneKnownText(path: string): KnownText {
+  const at = sceneOfPath(path);
+  const ref = refOfPath(path);
+  if (!at || ref === undefined) return undefined;
+  const known = sceneEditsOf(path) ? knownBy(ref) : undefined;
+  if (known) return at.map ? known.map : known.scene;
+  return at.map ? usePlantMapSave.getState().offers[ref]?.known : undefined;
+}
+
 const parsedOrNull = (text: string | null): unknown => {
   try {
     return JSON.parse(text ?? 'null');
@@ -588,6 +598,9 @@ async function saveTarget(root: FileSystemDirectoryHandle, target: SaveTarget): 
 }
 
 let turn: Promise<unknown> = Promise.resolve();
+/** When no save of a scene is under way. */
+export const sceneSavesEnded = (): Promise<unknown> => turn;
+
 /**
  * Saves the scenes with unsaved edits, or only the one of `only`: the project's own scene at the project root, a saved scene under its
  * name, any other under a name of its own, each with its plant map once anything is bound. Nothing else is written. One save at a time:

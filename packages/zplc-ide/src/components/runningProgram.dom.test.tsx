@@ -98,7 +98,7 @@ afterEach(async () => {
   await rm(persistRoot, { recursive: true, force: true });
 });
 
-const press = (key: 'toolbar.run.label' | 'toolbar.stop.label' | 'toolbar.reset.label') =>
+const press = (key: 'toolbar.run.label' | 'toolbar.step.label' | 'toolbar.stop.label' | 'toolbar.reset.label') =>
   dom.screen.getByRole('button', { name: new RegExp(`^${dom.t(key)}\\b`) });
 const rail = () => dom.screen.getByRole('region', { name: dom.t('status.label') }).textContent;
 const notices = () => useNotifications.getState().items.map(({ status, title, detail }) => ({ status, title, detail }));
@@ -147,7 +147,7 @@ itNative(
 
     await force();
     expect(forces()).toBe(1);
-    expect(dom.screen.getByText(dom.t('workbench.watch.remainActive.simulation'))).toBeTruthy();
+    expect(document.body.textContent).toContain(dom.t('workbench.watch.remainActive.simulation'));
     expect(releaseAll()!.disabled).toBe(false);
     await user.click(releaseAll()!);
     await dom.waitFor(() => expect(forces()).toBe(0));
@@ -215,6 +215,7 @@ it('R4-08 a board that reports a fault is asked for its cause at once, and the n
   let events: DebugAdapterEvents = {};
   let state = 'running';
   let asked = 0;
+  let pc = 0;
   const board = {
     type: 'serial',
     connected: true,
@@ -222,6 +223,7 @@ it('R4-08 a board that reports a fault is asked for its cause at once, and the n
     setEventHandlers: (next: DebugAdapterEvents) => void (events = next),
     listForcedValues: async () => [],
     clearAllForcedValues: async () => undefined,
+    clearBreakpoints: async () => undefined,
     readWatchVariables: async () => [],
     getRuntimeSnapshot: async () => ({}),
     getMqttStatus: async () => null,
@@ -234,33 +236,181 @@ it('R4-08 a board that reports a fault is asked for its cause at once, and the n
         uptime_ms: 1,
         stats: { cycles: 9 },
         opi: [],
-        vm: { pc: 0, sp: 0, halted: false, error: faulted ? 3 : 0 },
+        vm: { pc, sp: 0, halted: false, error: faulted ? 3 : 0 },
         ...(faulted ? { fault: { reason: 'vm_fault' } } : {}),
       };
     },
   };
-  const manager = connectionManager as unknown as { adapter: unknown; connectionPublished: boolean };
+  const manager = connectionManager as unknown as { adapter: unknown; connectionPublished: boolean; clearConnectionState(): void };
   const connect = spyOn(connectionManager, 'connect').mockImplementation(async () => {
     Object.assign(manager, { adapter: board, connectionPublished: true });
   });
   const disconnect = spyOn(connectionManager, 'disconnect').mockImplementation(async () => {
     Object.assign(manager, { adapter: null, connectionPublished: false });
+    manager.clearConnectionState(); // the status of this board must not reach the next test file
   });
   try {
     write(DIVIDES);
     dom.render(<Workbench />);
     await dom.act(() => controller.connectHardware());
+    const map = build().artifact.debugMap;
+    pc = map.pou.Main!.sourceMap.find(({ line }) => line === 5)!.pc;
+    dom.act(() => useIDEStore.getState().setDebugMap(map));
     state = 'error';
     dom.act(() => events.onStateChange!('error'));
     await dom.waitFor(() => expect(notices()).toHaveLength(1), { timeout: 2_000 });
     expect(notices()[0]!.detail).toContain('division by zero');
     expect(asked).toBeGreaterThan(0);
+    // the place is known, so the editor marks it, and a program that left the fault has no mark
+    expect(useIDEStore.getState().debug).toMatchObject({ currentPOU: 'Main', currentLine: 5 });
+    state = 'idle';
+    await dom.act(async () => {
+      connectionManager.refreshStatus();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    });
+    expect(useIDEStore.getState().debug.currentLine).toBeNull();
     await dom.act(() => controller.disconnect());
   } finally {
     connect.mockRestore();
     disconnect.mockRestore();
   }
 });
+
+it('WE-07 a command that a board did not confirm, its cable pulled, says so until a new connection', async () => {
+  const manager = connectionManager as unknown as { adapter: unknown; connectionPublished: boolean; publishDisconnected(): void };
+  const never = () => new Promise<void>(() => undefined);
+  const makeBoard = () => ({
+    type: 'serial',
+    connected: true,
+    state: 'running',
+    setEventHandlers: () => undefined,
+    listForcedValues: async () => [],
+    clearBreakpoints: async () => undefined,
+    readWatchVariables: async () => [],
+    getRuntimeSnapshot: async () => ({}),
+    getMqttStatus: async () => null,
+    getStatus: never,
+    // the port is lost with the command on the wire: no answer ever comes, not even an error
+    stop: never,
+    pause: never,
+    reset: never,
+    clearForcedValue: never,
+    clearAllForcedValues: never,
+  });
+  const connect = spyOn(connectionManager, 'connect').mockImplementation(async () => {
+    Object.assign(manager, { adapter: makeBoard(), connectionPublished: true });
+  });
+  const pull = () => {
+    (manager.adapter as { connected: boolean }).connected = false;
+    manager.adapter = null;
+    manager.publishDisconnected();
+  };
+  const boardNotices = () => useNotifications.getState().items.filter(({ kind }) => kind === 'board');
+  const detail = dom.t('refusal.lost.detail');
+  const release = dom.t('refusal.lost.detail.release');
+  try {
+    dom.render(<Workbench />);
+    for (const [command, title, text] of [
+      [() => controller.stop(), dom.t('refusal.title.stop'), detail],
+      [() => controller.reset(), dom.t('refusal.title.reset'), detail],
+      [() => controller.clearAllForcedValues(), dom.t('refusal.lost.title.release'), release],
+      [() => controller.toggleForceValue('In', 0, null, 'BOOL', false), dom.t('refusal.lost.title.release'), release],
+    ] as const) {
+      await dom.act(() => controller.connectHardware());
+      expect(boardNotices()).toEqual([]);
+      const asked = command().then(
+        () => 'done',
+        (error: Error) => error.name,
+      );
+      await dom.act(async () => pull());
+      expect(await asked).toBe('LinkLostError');
+      expect(boardNotices()).toMatchObject([{ status: 'error', title, detail: text }]);
+      // no other result takes its place, and it does not go by itself
+      dom.act(() => {
+        for (const kind of ['run', 'connection', 'build', 'save', 'tests', 'deploy', 'plant'] as const)
+          for (const status of ['error', 'success'] as const)
+            useNotifications.getState().report({ kind, status, title: kind, details: 'output' });
+        for (let index = 0; index < 12; index += 1)
+          useNotifications.getState().begin({ kind: 'run', title: `${index}`, details: 'output' });
+        useNotifications.getState().expire();
+      });
+      expect(boardNotices()).toHaveLength(1);
+      dom.act(() => useNotifications.setState({ items: boardNotices() }));
+    }
+    // the cable went while the question was on the screen: the command that the person then accepts was not sent
+    await dom.act(async () => {
+      await expect(controller.stop()).rejects.toThrow('before it confirmed: stop');
+    });
+    expect(boardNotices()).toMatchObject([{ title: dom.t('refusal.title.stop'), detail }]);
+    await dom.act(() => controller.connectHardware());
+    expect(boardNotices()).toEqual([]);
+    await dom.act(async () => pull());
+    expect(boardNotices()).toEqual([]); // nothing was asked of the board
+  } finally {
+    connect.mockRestore();
+  }
+});
+
+itNative(
+  'R4-11 a fault that no command caused takes the forces out of the list, because the state changed',
+  async () => {
+    write(
+      'PROGRAM Main\nVAR_INPUT Start AT %I0.0 : BOOL; END_VAR\nVAR X : INT; Z : INT; END_VAR\n' +
+        'IF Start THEN\n  X := X / Z;\nEND_IF;\nEND_PROGRAM',
+    );
+    const { user } = dom.render(<Workbench />);
+    await user.click(press('toolbar.run.label'));
+    await dom.waitFor(() => expect(controller.vmState).toBe('running'), { timeout: 5_000 });
+    await dom.act(() => controller.toggleForceValue('Start', 0, true, 'BOOL', true)); // the next scan divides by zero
+    await dom.waitFor(() => expect(controller.vmState).toBe('error'), { timeout: 5_000 });
+    expect(await controller.adapter!.listForcedValues()).toEqual([]);
+    await dom.waitFor(() => expect(useIDEStore.getState().debug.forcedValues.size).toBe(0));
+  },
+  30_000,
+);
+
+itNative(
+  'R4-08 a Step whose scan faults leaves the notice of the fault alone, and no refusal: the step did run',
+  async () => {
+    write(DIVIDES.replace('X = 7', 'X >= 1'));
+    const { user } = dom.render(<Workbench />);
+    // the first press prepares the session and holds before the first scan; the next one runs it
+    await user.click(press('toolbar.step.label'));
+    await dom.waitFor(() => expect(notices().some(({ title }) => title === dom.t('studio.flow.done.hold'))).toBe(true), { timeout: 5_000 });
+    await user.click(press('toolbar.step.label'));
+    await dom.waitFor(() => expect(controller.vmState).toBe('error'), { timeout: 5_000 });
+    await dom.act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+    const errors = notices().filter(({ status }) => status === 'error');
+    expect(errors.map(({ title }) => title)).toEqual([dom.t('fault.notice.title')]);
+    expect(errors[0]!.detail).toContain('division by zero (Main, line 5)');
+    const failed = dom.t('toolbarMsg.stepFailed', { value: '' }).trim();
+    expect(useIDEStore.getState().consoleEntries.filter(({ message }) => message.startsWith(failed))).toEqual([]);
+  },
+  30_000,
+);
+
+itNative(
+  'SU-30 a runtime that refuses the breakpoints leaves a notice, which goes when it takes them',
+  async () => {
+    write('PROGRAM Main\nVAR X : INT; END_VAR\nX := X + 1;\nEND_PROGRAM');
+    const { user } = dom.render(<Workbench />);
+    await user.click(press('toolbar.run.label'));
+    await dom.waitFor(() => expect(controller.vmState).toBe('running'), { timeout: 5_000 });
+    const refused = () => notices().find(({ title }) => title === dom.t('refusal.title.breakpoints'));
+    const adapter = controller.adapter!;
+    const add = spyOn(adapter, 'setBreakpoint').mockRejectedValue(new Error('breakpoint.add requires an unambiguous task'));
+    try {
+      dom.act(() => useIDEStore.getState().toggleBreakpoint('main', 3));
+      await dom.waitFor(() => expect(refused()?.status).toBe('warning'));
+      expect(refused()!.detail?.toLowerCase()).toContain(dom.t('refusal.simulation.BREAKPOINTS_ONE_TASK').toLowerCase());
+    } finally {
+      add.mockRestore();
+    }
+    dom.act(() => useIDEStore.getState().toggleBreakpoint('main', 3));
+    await dom.waitFor(() => expect(refused()).toBeUndefined());
+  },
+  30_000,
+);
 
 itNative(
   'R4-22 a Build says what the current sources declare, and the running program keeps its own map',

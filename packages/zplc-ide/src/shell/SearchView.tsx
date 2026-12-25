@@ -9,6 +9,7 @@ import { elementPlace } from '../components/elementPlace';
 import { ReferencesPanel } from '../refs/ReferencesPanel';
 import { useReferences } from '../refs/useReferences';
 import { useIDEStore } from '../store/useIDEStore';
+import { useKept } from '../store/useKept';
 import { loadFileFromTree } from '../utils/fileSystem';
 import { Button, Checkbox, TextField, ToggleGroup } from '../ui';
 import {
@@ -41,8 +42,8 @@ export function SearchView() {
   const hasReferences = useReferences(
     (state) => state.result !== null || state.choice !== null || state.notice !== null || state.status !== 'idle',
   );
-  const [query, setQuery] = useState('');
-  const [caseSensitive, setCaseSensitive] = useState(false);
+  const [query, setQuery] = useKept('search.query', '');
+  const [caseSensitive, setCaseSensitive] = useKept('search.caseSensitive', false);
   const [settled, setSettled] = useState<{ key: string; results: SearchResults; files: readonly SearchableFile[] }>({
     key: '',
     results: EMPTY_RESULTS,

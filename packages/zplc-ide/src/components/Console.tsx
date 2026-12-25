@@ -37,6 +37,8 @@ import { outputLevelOf } from '../utils/appSettings';
 import { entriesForLevel } from '../store/consoleEntries';
 import { OutputTab } from './console/OutputTab';
 import { TestsTab } from './console/TestsTab';
+import { usePlantMapProblems } from '../plant/ui/plantMapProblems';
+import { useBuiltMapProblems } from '../plant/ui/useBuiltMapProblems';
 import { useWorkspaceTestRunner } from './console/useWorkspaceTestRunner';
 
 /** The columns of the trace table for the signals of the program: more of them would be drawn 200 times, 20 times a second. */
@@ -121,10 +123,14 @@ export function Console({ debugController }: ConsoleProps) {
     stBufferDiagnostics.file === activeFile?.path
       ? stBufferDiagnostics.diagnostics
       : [];
+  useBuiltMapProblems();
+  const wrongPoints = usePlantMapProblems((state) => state.built.length);
   const errorCount =
     compilerMessages.filter((message) => message.type === 'error').length +
     liveSTDiagnostics.filter((message) => message.type === 'error').length;
+  // the build is right: what is wrong is a binding of the plant map, a warning beside it as its row shows
   const warningCount =
+    wrongPoints +
     compilerMessages.filter((message) => message.type === 'warning').length +
     liveSTDiagnostics.filter((message) => message.type === 'warning').length;
   const problemSummary = `${tn('workbench.inspector.errors', errorCount)} · ${tn('workbench.inspector.warnings', warningCount)}`;
@@ -142,7 +148,7 @@ export function Console({ debugController }: ConsoleProps) {
   // a message written while another view is visible raises an indicator on its tab (IDE-020)
   const outputLevel = useAppSettings((state) => outputLevelOf(state.settings));
   const unseen = useUnseen(
-    { output: entriesForLevel(consoleEntries, outputLevel).length, problems: compilerMessages.length },
+    { output: entriesForLevel(consoleEntries, outputLevel).length, problems: compilerMessages.length + wrongPoints },
     activeConsoleTab,
   );
   const unseenTab = (count = 0) =>

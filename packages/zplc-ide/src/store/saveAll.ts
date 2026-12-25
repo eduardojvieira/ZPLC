@@ -22,7 +22,17 @@ export function registerSaveAllParticipant(participant: SaveAllParticipant): () 
 }
 
 /** `settings: false` leaves the project configuration as it is, unsaved (autosave, `unsavedDocuments.ts`). */
-export async function saveAllDocuments({ settings = true } = {}): Promise<SaveAllResult> {
+export function saveAllDocuments(options: { settings?: boolean } = {}): Promise<SaveAllResult> {
+  const result = saveEveryDocument(options);
+  running = Promise.allSettled([running, result]);
+  return result;
+}
+
+let running: Promise<unknown> = Promise.resolve();
+/** When no "Save all" is under way. */
+export const savesEnded = (): Promise<unknown> => running;
+
+async function saveEveryDocument({ settings = true }: { settings?: boolean }): Promise<SaveAllResult> {
   const own = await saveStoreDocuments(settings);
   let saved = own.saved;
   const failed = [...own.failed];
@@ -70,9 +80,13 @@ export interface PlantMapSave {
 }
 /**
  * The offers by scene key, in a store, so a view that shows the modified mark (the window close guard) re-renders when they come and
- * go, and the editor finds its scene's working copy again after its tab or its scene was left.
+ * go, and the editor finds its scene's working copy again after its tab or its scene was left. `rewritten` counts the maps changed from
+ * outside the editor (a rename), which then shows the new text.
  */
-export const usePlantMapSave = create<{ offers: Readonly<Record<string, PlantMapSave>> }>(() => ({ offers: {} }));
+export const usePlantMapSave = create<{ offers: Readonly<Record<string, PlantMapSave>>; rewritten: number }>(() => ({
+  offers: {},
+  rewritten: 0,
+}));
 
 const withoutOffer = (key: string) =>
   usePlantMapSave.setState(({ offers }) => ({ offers: Object.fromEntries(Object.entries(offers).filter(([k]) => k !== key)) }));

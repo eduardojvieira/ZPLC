@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { EventEmitter } from 'node:events';
 import { createCloseGuard, type GuardedAction } from './closeGuard.js';
 import type { InputLike } from './appMenu.js';
-import { completeGuardedAction, createReloadRequest, guardReloadChord, guardWindowClose } from './windowGuards.js';
+import { completeGuardedAction, createReloadRequest, guardReloadChord, guardWindowClose, tellMinimised } from './windowGuards.js';
 
 // IDE-005 by behaviour: the window, the reload chord and the answer of the user, with the event objects of Electron
 // replaced by emitters. The real key press and the real window close are in journeys 10 and 53.
@@ -123,5 +123,22 @@ describe('the answer of the user (IDE-005)', () => {
     const log: string[] = [];
     completeGuardedAction('close', { reload: () => log.push('reload'), destroy: () => log.push('destroy') });
     expect(log).toEqual(['destroy']);
+  });
+});
+
+describe('a window that leaves the screen (LNK-008)', () => {
+  it('LNK-008 tells the page when it is minimised or hidden, and not when it loses the focus', () => {
+    const window = new EventEmitter();
+    let told = 0;
+    tellMinimised(window as never, () => (told += 1));
+    for (const [event, times] of [
+      ['blur', 0],
+      ['minimize', 1],
+      ['restore', 1],
+      ['hide', 2],
+    ] as const) {
+      window.emit(event);
+      expect([event, told]).toEqual([event, times]);
+    }
   });
 });

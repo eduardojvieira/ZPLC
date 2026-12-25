@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it } from 'bun:test';
 import { setupDom, stubProjectLoader } from '../../test/dom';
 
 const dom = await setupDom();
 await stubProjectLoader();
 const { registerParts, catalogue } = await import('../core/catalogue');
 const { PartList } = await import('./PartList');
+const { useKeptValues } = await import('../../store/useKept');
+afterEach(() => useKeptValues.setState({ session: null, values: {} }));
 const { plantEditorLearnerEn, plantEditorLearnerEs } = await import('../../i18n/catalog/plantEditorLearner');
 const modules = await Promise.all(
   [
@@ -91,7 +93,8 @@ describe('catalogue for learners', () => {
     unmount();
     const es = all.find((d) => d.names.es !== d.names.en)!;
     const spanish = mount('es');
-    await user.type(spanish.screen.getByLabelText('Filtrar piezas'), es.names.es.toLowerCase());
+    await user.clear(spanish.screen.getByLabelText('Filtrar componentes')); // it keeps what was typed before (UX-023)
+    await user.type(spanish.screen.getByLabelText('Filtrar componentes'), es.names.es.toLowerCase());
     expect(values(spanish.select)).toContain(es.id);
     expect(
       values(spanish.select).every((id) =>
@@ -168,9 +171,9 @@ describe('catalogue for learners', () => {
       expect([name, (screen.getByRole('button', { name }) as HTMLButtonElement).disabled]).toEqual([name, true]);
   });
 
-  it('VIS-011 in Spanish the list is headed "Piezas" and shows no raw key', () => {
+  it('VIS-011 in Spanish the list is headed "Componentes" and shows no raw key', () => {
     const { container } = dom.render(<PartList {...base} {...oneBelt} catalogue={all} locale="es" />, { locale: 'es' });
-    expect(container.querySelector('h3')!.textContent).toBe('Piezas');
+    expect(container.querySelector('h3')!.textContent).toBe('Componentes');
     expect(container.textContent).not.toContain('plantEditor.');
   });
 

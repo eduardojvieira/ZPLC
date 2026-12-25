@@ -1,7 +1,7 @@
 /**
  * The body of the dialog that confirms a deploy to a real device (UX-019). It compares the project with the device row by row,
  * highlights what does not match by words and icon and not by hue alone, says what the outputs do during the transfer
- * (RT-023), names its action by the effect ("Stop PLC and deploy") and starts with focus on Cancel (the kit's
+ * (RT-023), names its action by the effect ("Stop program and deploy") and starts with focus on Cancel (the kit's
  * `AlertDialog`, see deployConfirm.tsx). It is the only way to a deploy: the toolbar, the menu, the palette and the
  * keyboard all end there.
  */
@@ -111,10 +111,15 @@ export function DeployDialogBody({ comparison, refusal = null }: { comparison: D
           ))}
         </ul>
       )}
-      <p data-deploy-safe-state>
-        {comparison.safeState} <span className="text-[var(--text-secondary)]">{comparison.scope}</span>
-      </p>
-      <p className="text-[var(--text-secondary)]">{comparison.transfer}</p>
+      {/* what happens during the deploy: not said of one that will not take place */}
+      {!comparison.blocked && refusal === null && (
+        <>
+          <p data-deploy-safe-state>
+            {comparison.safeState} <span className="text-[var(--text-secondary)]">{comparison.scope}</span>
+          </p>
+          <p className="text-[var(--text-secondary)]">{comparison.transfer}</p>
+        </>
+      )}
     </div>
   );
 }

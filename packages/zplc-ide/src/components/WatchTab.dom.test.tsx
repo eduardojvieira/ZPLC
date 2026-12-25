@@ -89,7 +89,7 @@ describe('The Watch tab marks the inputs the running plant feeds, by the program
   it('LNK-006 a force set from the faceplate, stored under Motor.Start, unlocks the row Start', async () => {
     prepare(['Start'], {
       forcedValues: new Map([
-        ['Motor.Start', { path: 'Motor.Start', address: 0, type: 'BOOL', bytesHex: '01', state: WATCH_FORCE_STATE.FORCED }],
+        ['Motor.Start', { path: 'Motor.Start', address: 0, bitOffset: 0, type: 'BOOL', bytesHex: '01', state: WATCH_FORCE_STATE.FORCED }],
       ]),
     });
     const unbind = bind('Motor.Start');

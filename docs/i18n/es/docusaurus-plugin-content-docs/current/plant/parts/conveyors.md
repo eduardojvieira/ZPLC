@@ -1,16 +1,16 @@
 ---
-title: "Piezas de la planta: transportadores"
+title: "Componentes de la planta: transportadores"
 sidebar_label: "Transportadores"
-description: "Los ajustes, las señales y las acciones de falla de cada pieza de esta familia: cinta transportadora, transportador de rodillos, transportador curvo, transferencia de cadenas, mesa giratoria y elevador."
+description: "Los ajustes, las señales y las acciones de falla de cada componente de esta familia: cinta transportadora, transportador de rodillos, transportador curvo, transferencia de cadenas, mesa giratoria y elevador."
 tags: [reference, generated]
 toc_max_heading_level: 2
 ---
 
-# Piezas de la planta: transportadores
+# Componentes de la planta: transportadores
 
 {/* >>> GENERATED (tools/docs/plant-parts-reference.ts): plant/parts/conveyors. Do not edit. >>> */}
 
-El nombre de una señal en una planta es el nombre dado a la pieza, un punto y la señal que figura aquí.
+El nombre de una señal en una planta es el nombre dado al componente, un punto y la señal que figura aquí.
 
 ## Cinta transportadora
 

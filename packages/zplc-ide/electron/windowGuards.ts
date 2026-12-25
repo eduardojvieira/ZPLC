@@ -26,6 +26,17 @@ export function guardWindowClose(window: GuardedWindow, guard: Pick<CloseGuard, 
   });
 }
 
+/** The part of a BrowserWindow that says it left the screen. */
+export interface HideableWindow {
+  on(event: 'minimize' | 'hide', listener: () => void): unknown;
+}
+
+/** Tells the page that its window was minimised or hidden (LNK-008): losing the focus or being covered is neither. */
+export function tellMinimised(window: HideableWindow, tell: () => void): void {
+  window.on('minimize', tell);
+  window.on('hide', tell);
+}
+
 /** The reload chords never reach the page or the menu; a development host reloads only through the unsaved-work guard (IDE-005). */
 export function guardReloadChord(contents: GuardedContents, options: { isPackaged: boolean; requestReload: () => void }): void {
   contents.on('before-input-event', (event, input) => {

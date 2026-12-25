@@ -337,10 +337,10 @@ journeysCourse.push(
       await startLesson(app, id);
       // the reading covers the workbench until Practice (U3-G4)
       await practiceFromReading(app, Boolean(entry.reading));
-      // the starter scene is an empty floor: Check says a part is missing, with the code of the diagnostic
+      // the starter scene is an empty floor: Check names the missing parts, in words and with no code
       const missing = await pressCheckOnce(app);
       assert(
-        missing.grade !== 'passed' && missing.status.includes('SCENE_FACT_UNKNOWN'),
+        missing.grade !== 'passed' && missing.status.includes('EyeFar, StartButton') && !missing.status.includes('SCENE_FACT'),
         `Check of the starter says: ${JSON.stringify(missing)}`,
       );
       // the scene is built in the editor, with the names of the lesson, and saved to the project

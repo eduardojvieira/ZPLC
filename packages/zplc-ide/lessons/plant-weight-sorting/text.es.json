@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Use un número de paso: 0 esperar una caja estable, 1 empujar, 2 retraer, 3 soltar. Tome Heavy := Weight > 3.5 solo al salir del paso 0. El tope queda abajo en el paso 3 durante 2.5 s (un TON); Hold := Active AND Step <> 3. Cuente las cajas con un CTU de 12 y gobierne Green con su Q."
+      "text": "Use un número de paso: 0 esperar una caja estable, 1 empujar, 2 retraer, 3 soltar. Tome Heavy := Weight > 3.5 solo al salir del paso 0. El tope queda abajo en el paso 3 durante 2,5 s (un TON); Hold := Active AND Step <> 3. Cuente las cajas con un CTU de 12 y gobierne Green con su Q."
     }
   ],
   "faultCases": [

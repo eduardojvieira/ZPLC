@@ -15,7 +15,7 @@ import { useT } from '../../i18n';
 type BuildState = 'idle' | 'building' | 'cancelling' | 'not-started' | FirmwareBuildPresentation['kind'];
 
 export function ToolchainCard({ ideId }: { ideId: string | undefined }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const [presentation, setPresentation] = useState<ToolchainPresentation>();
   const [checking, setChecking] = useState(false);
   const [buildState, setBuildState] = useState<BuildState>('idle');
@@ -245,7 +245,7 @@ export function ToolchainCard({ ideId }: { ideId: string | undefined }) {
                     {t('console.sha2562', { sha256: buildEvidence.sha256 })}
                   </span>
                   <span className="block tabular-nums">
-                    {t('toolchain.bytesTemporaryElfWas', { value: new Intl.NumberFormat().format(buildEvidence.byteLength) })}
+                    {t('toolchain.bytesTemporaryElfWas', { value: new Intl.NumberFormat(locale).format(buildEvidence.byteLength) })}
                   </span>
                 </span>
               ) : null}

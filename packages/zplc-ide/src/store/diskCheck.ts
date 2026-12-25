@@ -25,11 +25,15 @@ export function sameContent(left: string, right: string): boolean {
  */
 export type KnownText = string | null | undefined;
 
+/** Whether the text on disk is neither the one the person's version was made from nor that version itself. */
+export const isUnseen = (disk: string, known: KnownText, mine: string): boolean =>
+  ![known, mine].some((text) => typeof text === 'string' && sameContent(text, disk));
+
 /** The text on disk at `path` when it is neither `known` nor `next`: what a save would lose. */
 export async function unseenOnDisk(root: FileSystemDirectoryHandle, path: string, known: KnownText, next: string): Promise<string | null> {
   const disk = await readTextAt(root, path);
   if (disk === null || disk.trim() === '') return null; // nothing there: nothing to lose
-  return [known, next].some((text) => typeof text === 'string' && sameContent(text, disk)) ? null : disk;
+  return isUnseen(disk, known, next) ? disk : null;
 }
 
 /** Asks about the version on disk and throws, with the reason to show, when a save of `next` would replace one nobody here has seen. */

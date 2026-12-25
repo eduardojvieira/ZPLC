@@ -43,17 +43,28 @@ ZPLC guarda el almacén en la carpeta `native-simulation` de su carpeta de datos
 
 ## 3. Qué descarta los valores
 
-| Evento                                                                                  | Valores retentivos                                                              |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| **Detener** (Mayús+F5) y **Ejecutar** de nuevo, con el mismo programa                   | Se restauran                                                                    |
-| ZPLC o la placa arranca de nuevo, con el mismo programa                                 | Se restauran, como estaban la última vez que se almacenó la región              |
-| Una recompilación del programa, aunque solo mueva código                                | Se descartan: el programa tiene otra identidad                                  |
-| **Reiniciar** (F8) en la simulación                                                     | Se descartan: es un arranque en frío, y vuelven a sus valores iniciales         |
-| **Reiniciar** (F8) en una placa, o `zplc reset` en [su consola](../operations/shell.md) | Se conservan: el runtime las almacena cuando detiene el programa y las restaura |
-| Se carga otro programa                                                                  | Se descartan: el registro almacenado pertenece al otro programa                 |
-| Una falla                                                                               | La detención de un runtime con falla no almacena nada                           |
+| Evento                                                                                    | Valores retentivos                                                              |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| **Detener** (Mayús+F5) y **Ejecutar** de nuevo, con el mismo programa                     | Se restauran                                                                    |
+| ZPLC o la placa arranca de nuevo, con el mismo programa                                   | Se restauran, como estaban la última vez que se almacenó la región              |
+| Una recompilación del programa, aunque solo mueva código                                  | Se descartan: el programa tiene otra identidad                                  |
+| **Restablecer** (F8) en la simulación                                                     | Se descartan: es un arranque en frío, y vuelven a sus valores iniciales         |
+| **Restablecer** (F8) en una placa, o `zplc reset` en [su consola](../operations/shell.md) | Se conservan: el runtime las almacena cuando detiene el programa y las restaura |
+| Se carga otro programa                                                                    | Se descartan: el registro almacenado pertenece al otro programa                 |
+| Una falla                                                                                 | La detención de un runtime con falla no almacena nada                           |
 
 El estado del runtime dice cuál de estos casos ocurrió, con un `reason` como `restored`, `none`, `identity_mismatch` o `layout_mismatch`. Léalo en el campo `retain` del estado de la sesión, o con `zplc sched status` en una placa.
+
+:::warning Una placa con el firmware de 2.0.0 o 2.0.1 puede conservar los valores de otro programa
+Ese firmware no advierte un programa cambiado cuyo código tiene el mismo tamaño que el anterior, por ejemplo cuando solo cambió una constante. Restaura los valores viejos en el programa nuevo, y el `reason` es `restored`.
+
+- Para corregirlo, grabe el firmware de una versión posterior ([Grabar el firmware](./flash-firmware.md)) y cargue el programa de nuevo. El primer arranque con el firmware nuevo descarta los valores retentivos una vez, con el `reason` `identity_mismatch`, porque el registro viejo no dice qué programa lo escribió. Anote los valores que necesite antes de grabar.
+- Hasta entonces, mire el `reason` después de cargar un programa cambiado y antes de arrancarlo. Si es `restored`, agregue una sentencia al programa, para que su código tenga otro tamaño, y cárguelo de nuevo. Mire otra vez el `reason`: es `identity_mismatch`, salvo que el tamaño nuevo sea el del otro registro de la placa, y entonces sigue siendo `restored`. En ese caso, cambie el tamaño una vez más.
+- **Restablecer** no ayuda: en una placa conserva los valores, y ningún comando de la placa los borra. La placa guarda dos registros, de modo que volver a una compilación de un tamaño anterior puede traer de vuelta los valores de ese tamaño.
+- En una placa que vuelve de un firmware posterior a 2.0.0 o 2.0.1, el resultado depende de cuántas veces almacenó la región el firmware posterior. Si la almacenó una vez o ninguna, todavía queda un registro de antes de la actualización: la placa restaura esos valores viejos, con el `reason` `restored`. Si la almacenó dos veces o más, los dos registros son nuevos y los valores empiezan en cero, con el `reason` `identity_mismatch`. Mire el `reason` antes de arrancar el programa.
+
+La simulación de ZPLC 2.0.0 y 2.0.1 hace lo mismo, y allí **Restablecer** (F8) descarta los valores.
+:::
 
 ## 4. En una placa
 
@@ -74,8 +85,8 @@ La Nucleo-H743ZI guarda sus registros en ZMS, que solo `native_sim` ha ejecutado
 | ---------------------------------------------------------------------------- | ------------------------------------------- | ------------------- |
 | El formato del registro, las ranuras alternas, la restauración y los motivos | Pruebas con fallas inyectadas en cada paso  | Host y `native_sim` |
 | Los valores sobreviven a una detención y un arranque del runtime nativo      | Prueba de la sesión nativa                  | Host                |
-| **Reiniciar** descarta los valores en la simulación                          | Una ejecución del runtime nativo, a mano    | Host                |
-| **Reiniciar** conserva los valores en una placa                              | Leído en el código del firmware, sin probar | Ninguno             |
+| **Restablecer** descarta los valores en la simulación                        | Una ejecución del runtime nativo, a mano    | Host                |
+| **Restablecer** conserva los valores en una placa                            | Leído en el código del firmware, sin probar | Ninguno             |
 | Un corte de energía en una placa                                             | Sin probar                                  | Ninguno             |
 | Cuánto retrasa una escritura en flash a un ciclo                             | Sin medir                                   | Ninguno             |
 

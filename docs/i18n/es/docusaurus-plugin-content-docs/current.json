@@ -92,7 +92,7 @@
     "description": "The label for category 'Build a scene' in sidebar 'docsSidebar'"
   },
   "sidebar.docsSidebar.category.Parts reference": {
-    "message": "Referencia de piezas",
+    "message": "Referencia de componentes",
     "description": "The label for category 'Parts reference' in sidebar 'docsSidebar'"
   }
 }

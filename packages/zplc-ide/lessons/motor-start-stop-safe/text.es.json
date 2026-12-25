@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el motor después de cada parada, parada de emergencia y sobrecarga: debe detenerse, no debe volver a funcionar por sí solo y debe funcionar tras una nueva pulsación de Start."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan el motor después de cada parada, paro de emergencia y sobrecarga: debe detenerse, no debe volver a funcionar por sí solo y debe funcionar tras una nueva pulsación de Start."
     },
     {
       "key": "observe",

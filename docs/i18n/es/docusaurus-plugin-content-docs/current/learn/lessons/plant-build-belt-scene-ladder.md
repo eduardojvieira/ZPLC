@@ -20,14 +20,14 @@ Abra el Editor de escenas sobre un suelo vacío, coloque una cinta, un emisor, u
 - Nivel: Avanzado
 - Tiempo estimado: 25 minutos
 - Lenguajes: LD
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Cinta hasta un sensor](../../plant/scenes/belt-to-sensor.md)
 - Requisitos previos: [plant-belt-to-sensor](./plant-belt-to-sensor.md), [plant-fault-actions](./plant-fault-actions.md)
 
 ## Objetivos
 
-- Coloque los elementos de una escena por su nombre y enlace cada señal del mapa de la planta con una variable del programa.
+- Coloque los componentes de una escena por su nombre y enlace cada señal del mapa de la planta con una variable del programa.
 - Ejecute un programa sobre la escena que usted construyó y vea que Comprobar califica esa escena, no una copia.
 
 ## Etapas
@@ -45,7 +45,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-La versión en escalera de la lección trata de colocar elementos y enlazar señales en el Editor de escenas; una placa del estudiante no tiene escena que editar, y el editor solo existe en Simulación. Complétela en Simulación, donde el editor de escenas y la escena forman parte de la lección.
+La versión en escalera de la lección trata de colocar componentes y enlazar señales en el Editor de escenas; una placa del estudiante no tiene escena que editar, y el editor solo existe en Simulación. Complétela en Simulación, donde el editor de escenas y la escena forman parte de la lección.
 
 {/* <<< END GENERATED: learn/lessons/plant-build-belt-scene-ladder <<< */}
 

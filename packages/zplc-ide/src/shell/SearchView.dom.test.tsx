@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { setupDom, stubProjectLoader } from '../test/dom';
 import type { FileTreeNode, ProjectFileWithHandle } from '../types';
@@ -8,6 +8,14 @@ await stubProjectLoader();
 const { useIDEStore } = await import('../store/useIDEStore');
 const { pendingElementSelection, clearElementSelection } = await import('../editors/elementSelectionRequests');
 const { SearchView } = await import('./SearchView');
+const { lookUp, showSearch } = await import('../commands/bind/find');
+const { useKeptValues } = await import('../store/useKept');
+const { useReferences } = await import('../refs/useReferences');
+// the stores are shared by every file of the process: the next test finds the search, with nothing typed
+afterEach(() => {
+  useKeptValues.setState({ session: null, values: {} });
+  useReferences.getState().clear();
+});
 
 const PATH = 'src/SealIn.ld.json';
 const content = readFileSync(new URL('../../projects/seal_in_ladder/src/SealIn.ld.json', import.meta.url), 'utf8');
@@ -69,8 +77,6 @@ describe('the Search view over diagrams (FND-003) in a DOM', () => {
 describe('the References mode of the Search view (FND-004) in a DOM', () => {
   it('FND-004 the References mode appears only when there is a result', async () => {
     prepare();
-    const { useReferences } = await import('../refs/useReferences');
-    useReferences.getState().clear();
     const { user } = dom.render(<SearchView />);
     expect(dom.screen.queryByRole('button', { name: dom.t('search.modeReferences') })).toBeNull();
     dom.act(() =>
@@ -85,6 +91,24 @@ describe('the References mode of the Search view (FND-004) in a DOM', () => {
     await user.click(dom.screen.getByRole('button', { name: dom.t('search.modeSearch') }));
     expect(dom.screen.getByLabelText(dom.t('search.query'))).toBeTruthy();
     expect(dom.screen.queryByText(dom.t('refs.notDeclared', { name: 'Start' }))).toBeNull();
-    useReferences.getState().clear();
+  });
+});
+
+describe('the keyboard goes where Search shows its answer (UX-025, SU-22) in a DOM', () => {
+  it('Search in the project puts the cursor in the field, also when the references were on screen', async () => {
+    prepare();
+    dom.render(<SearchView />);
+    const target = { kind: 'symbol', scope: '', name: 'StopPB' } as const;
+    await dom.act(() => lookUp('references', target));
+    await dom.waitFor(() => expect(Boolean(document.activeElement?.closest('[data-references-panel]'))).toBe(true));
+    dom.act(() => showSearch());
+    await dom.waitFor(() => expect(document.activeElement?.id).toBe('project-search'));
+  });
+
+  it('Find all references puts the keyboard on the first row', async () => {
+    prepare();
+    dom.render(<SearchView />);
+    await dom.act(() => lookUp('references', { kind: 'symbol', scope: PATH, name: 'StopPB' }));
+    await dom.waitFor(() => expect(document.querySelector('[data-references-panel] button')?.matches(':focus')).toBe(true));
   });
 });

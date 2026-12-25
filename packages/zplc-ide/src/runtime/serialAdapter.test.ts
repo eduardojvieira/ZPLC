@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 
 import type { SerialConnection } from '../uploader/webserial';
 import { WATCH_FORCE_STATE } from './debugAdapter';
+import { FramedSerialAdapter } from './framedSerialAdapter';
 import { SerialAdapter } from './serialAdapter';
 
 function deferred<T>() {
@@ -13,6 +14,49 @@ function deferred<T>() {
   });
   return { promise, resolve, reject };
 }
+
+describe('R4-11 a board: the forces are read again after what can empty them, also when the answer is an error or none', () => {
+  const commands = ['start', 'stop', 'reset'] as const;
+  const counted = (adapter: SerialAdapter) => {
+    let count = 0;
+    Object.assign(adapter, { _connected: true });
+    adapter.setEventHandlers({ onForcesMayHaveChanged: () => (count += 1) });
+    return () => count;
+  };
+  const answers = {
+    accepted: async () => 'OK: accepted',
+    refused: async () => 'ERROR: busy',
+    'timed out': async () => {
+      throw new Error('Command timeout');
+    },
+  };
+  for (const [name, sendCommand] of Object.entries(answers))
+    it(`text shell, ${name}`, async () => {
+      for (const command of commands) {
+        const adapter = new SerialAdapter();
+        const count = counted(adapter);
+        Object.assign(adapter, { sendCommand });
+        await adapter[command]().catch(() => undefined);
+        expect([command, count()]).toEqual([command, 1]);
+      }
+    });
+
+  it('framed link, accepted, refused and timed out; Pause, Resume and Step empty nothing', async () => {
+    for (const changing of [
+      async () => ({ state: 0 }),
+      async () => {
+        throw new Error('STATE');
+      },
+    ])
+      for (const command of [...commands, 'pause', 'resume', 'step'] as const) {
+        const adapter = new FramedSerialAdapter();
+        const count = counted(adapter);
+        Object.assign(adapter, { link: {}, changing });
+        await adapter[command]().catch(() => undefined);
+        expect([command, count()]).toEqual([command, (commands as readonly string[]).includes(command) ? 1 : 0]);
+      }
+  });
+});
 
 describe('SerialAdapter program control', () => {
   it('caches only a complete bounded system-info handshake', async () => {
@@ -114,7 +158,7 @@ describe('SerialAdapter program control', () => {
     internals.port = serialConnection.port;
     internals.connectionAttempt = 1;
 
-    await expect(internals.failInitialStatusHandshake(serialConnection, 1)).rejects.toThrow('Initial ZPLC status handshake failed');
+    await expect(internals.failInitialStatusHandshake(serialConnection, 1)).rejects.toThrow('Nothing answered');
     expect(closeCalls).toBe(1);
     expect(adapter.connected).toBe(false);
     expect(adapter.state).toBe('disconnected');
@@ -132,6 +176,29 @@ describe('SerialAdapter program control', () => {
 
     await expect(adapter.getStatus()).rejects.toThrow('Invalid ZPLC status response');
     await expect(adapter.getStatus()).rejects.not.toThrow('must-not-leak');
+  });
+
+  it('accepts the status the firmware sends, which has no output image, and reads an output from the memory instead', async () => {
+    // the literal answer of firmware/app (e3bc03299) on native_sim to `zplc status --json`, idle; not a record of a physical board
+    const answer =
+      '{"state":"idle","uptime_ms":20,"deadline":{"warning":false,"misses":0,"consecutive_misses":0,"miss_limit":3,"last_overrun_us":0},' +
+      '"fault":{"reason":"none","task_id":null},"reset_cause":"power_on","wifi":{"state":"unsupported","ip":null},"warnings":[],' +
+      '"io_unsupported":{"inputs":0,"outputs":0},"stats":{"cycles":0,"overruns":0,"active_tasks":0},"tasks":[]}';
+    const adapter = new SerialAdapter();
+    const internals = adapter as unknown as { _connected: boolean; sendJsonCommand: (command: string) => Promise<unknown> };
+    internals._connected = true;
+    internals.sendJsonCommand = async (command) => (command === 'zplc status' ? JSON.parse(answer) : { count: 0, items: [] });
+    expect((await adapter.getStatus()).state).toBe('idle');
+    const snapshot = await adapter.getRuntimeSnapshot();
+    expect(snapshot.state).toBe('idle');
+    expect(snapshot.opi).toBeUndefined(); // the device did not say: not an image of zeros
+    const reads: number[] = [];
+    adapter.peek = async (address) => {
+      reads.push(address);
+      return new Uint8Array([5]);
+    };
+    expect(await adapter.getOPI(1)).toBe(5);
+    expect(reads).toEqual([0x1001]);
   });
 
   it('keeps the standing warnings of the status and rejects nothing for them (COM-014)', async () => {

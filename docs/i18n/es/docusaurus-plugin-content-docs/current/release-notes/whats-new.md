@@ -21,16 +21,16 @@ documento junto al programa, en una vista 3D que dibuja lo que calculó el model
 el modelo, nunca con la imagen.
 
 ZPLC 2.1 incluye 21 escenas, desde una cinta con un sensor hasta una línea de producción equilibrada y un almacén con un
-transelevador. Una escena es un archivo que usted puede editar: agrega piezas del catálogo, conecta sus señales con sus
+transelevador. Una escena es un archivo que usted puede editar: agrega componentes del catálogo, conecta sus señales con sus
 variables en el mapa de la planta, y **Deshacer** y **Rehacer** del menú Edición actúan sobre la escena mientras la edita.
 Una escena editada y no guardada cuenta como trabajo sin guardar, igual que un programa.
 
-![La escena de separación por color, con cada pieza rotulada con su nombre, su tipo y las señales conectadas al programa](/img/whats-new/plant-colour-separation-es.png)
+![La escena de separación por color, con cada componente rotulado con su nombre, su tipo y las señales conectadas al programa](/img/whats-new/plant-colour-separation-es.png)
 
 {/* capture-pending: whats-new/plant-3d-es.png (PUB-003) */}
 
 Más información en [La planta](../plant/index.md), [Las escenas incluidas](../plant/scenes.md) y la
-[Referencia de piezas de la planta](../plant/parts.md).
+[Referencia de componentes de la planta](../plant/parts.md).
 
 ## El curso
 
@@ -44,7 +44,7 @@ estructurado o escalera), y cuatro rutas:
 - _Texto estructurado con plantas simuladas_ y _Diagrama de escalera con plantas simuladas_, donde cada
   programa maneja una escena de la planta y la lección se comprueba contra ella.
 
-Una lección con planta tiene una página de la máquina: una imagen de su escena con cada pieza nombrada y cada señal
+Una lección con planta tiene una página de la máquina: una imagen de su escena con cada componente nombrado y cada señal
 conectada, como la de arriba. **Comprobar** ejecuta su programa guardado contra el escenario de la lección y publica la
 ejecución en la pestaña **Resultados de las pruebas** sin salir de la lección. El [esquema del curso](../learn/course-outline.md)
 lista todas las lecciones.
@@ -58,11 +58,13 @@ lista todas las lecciones.
   lecciones por título o id.
 - **El marco de lectura.** Una lección con página de lectura la abre primero, sobre el banco de trabajo. **Practicar**, o
   el comando **Disposición de la lección**, cierra la página y dispone la lección junto al editor.
-- **La actividad Planta.** La barra de actividades tiene una entrada **Planta** que lista las piezas y las señales de la
+- **La actividad Planta.** La barra de actividades tiene una entrada **Planta** que lista los componentes y las señales de la
   planta abierta. Los problemas de una escena están en la pestaña **Problemas** bajo Planta, y al elegir uno se selecciona
-  su pieza.
-- **El Inspector.** La barra lateral derecha contiene el Inspector, con el formulario de la pieza seleccionada de una
+  su componente.
+- **El Inspector.** La barra lateral derecha contiene el Inspector, con el formulario del componente seleccionado de una
   escena.
+- **El engranaje.** El engranaje de la barra de comandos abre **Preferencias**. Los ajustes del proyecto se abren con
+  **Configuración del proyecto**, en la actividad Proyecto o al principio de Preferencias.
 - **El menú Edición.** **Editar la planta** y **Terminar de editar la planta** están en el menú Edición y en la paleta de
   comandos. Los botones Deshacer y Rehacer del documento de la planta ya no están: **Deshacer** y **Rehacer** del menú
   Edición actúan sobre la escena.

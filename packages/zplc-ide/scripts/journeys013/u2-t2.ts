@@ -33,7 +33,7 @@ export const journeysU2T2: Journey[] = [
       const paths = await rowPaths(app);
       for (const path of paths) assert((await rowStatus(app, path)).includes('Not run'), `${path} should start as not run`);
       assert(
-        !(await app.text()).includes('Choose zplc.json') &&
+        !(await app.text()).includes('Choose the workspace zplc.json') &&
           !(await app.eval<boolean>(`Boolean(document.querySelector('[data-tests-view] input'))`)),
         'The Tests activity must not offer a manifest to choose',
       );

@@ -13,7 +13,7 @@ displayed_sidebar: docsSidebar
 Las comunicaciones llegan al final porque necesitan todo lo anterior. En simulación, Modbus y MQTT funcionan con servicios que ZPLC inicia en este equipo, así que no se necesita red ni placa.
 
 - Nivel: Avanzado
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 - Requiere el módulo: [7](./module-7.md)
 
 ## Lecciones

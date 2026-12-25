@@ -12,6 +12,7 @@ import { AlertDialog, Button, IconButton, MenuButton, Select, TextField } from '
 import { Modal } from '../components/Modal';
 import { DeleteFolderDialog, EntryNameDialog, MoveDialog } from '../components/ExplorerDialogs';
 import { saveAllDocuments } from '../store/saveAll';
+import { whenPlantMayGo } from '../store/feedGuard';
 import { CloseProjectModal } from '../components/SidebarDialogs';
 import { useIDEStore, unsavedSourceNames } from '../store/useIDEStore';
 import { collectFolders, parentPath } from '../project/treeOperations';
@@ -218,9 +219,11 @@ function CloseProjectDialog({ onDone }: { onDone: () => void }) {
   const projectConfigDirty = useIDEStore((state) => state.projectConfigDirty);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const afterClose = (closed: boolean): void => {
+  const close = (options?: { discardUnsaved: true }): void => {
     onDone();
-    if (!closed) requestAnimationFrame(() => document.getElementById('console-tab-watch')?.focus());
+    whenPlantMayGo('project', () => {
+      if (!useIDEStore.getState().closeProject(options)) requestAnimationFrame(() => document.getElementById('console-tab-watch')?.focus());
+    });
   };
   const saveAndClose = async (): Promise<void> => {
     setSaving(true);
@@ -234,7 +237,7 @@ function CloseProjectDialog({ onDone }: { onDone: () => void }) {
     } finally {
       setSaving(false);
     }
-    if (unsavedOutcome('save', useIDEStore.getState().hasUnsavedChanges()) === 'proceed') afterClose(useIDEStore.getState().closeProject());
+    if (unsavedOutcome('save', useIDEStore.getState().hasUnsavedChanges()) === 'proceed') close();
   };
   return (
     <CloseProjectModal
@@ -243,7 +246,7 @@ function CloseProjectDialog({ onDone }: { onDone: () => void }) {
       problem={problem}
       busy={saving}
       onSave={() => void saveAndClose()}
-      onConfirm={() => afterClose(useIDEStore.getState().closeProject({ discardUnsaved: true }))}
+      onConfirm={() => close({ discardUnsaved: true })}
       onCancel={onDone}
     />
   );

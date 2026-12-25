@@ -84,7 +84,7 @@ export const journeysU2R4: Journey[] = [
       const header = css('[data-references-header]');
       await app.until('the header of the references', async () => (await app.visible(header)) || undefined);
       const text = await app.eval<string>(`document.querySelector('[data-references-header]').textContent`);
-      assert(text.startsWith('References to Start:'), `Unexpected header: ${text}`);
+      assert(text.startsWith('References to Start. Uses: '), `Unexpected header: ${text}`);
 
       await app.click(row('Open src/SealIn.ld.json, LD, Rung'), 'the reference in a rung');
       await app.until(
@@ -150,7 +150,7 @@ export const journeysU2R4: Journey[] = [
       await pressF12(app, true);
       await app.until('the references of the project', async () => (await app.visible(css('[data-references-header]'))) || undefined);
       const text = await app.eval<string>(`document.querySelector('[data-references-header]').textContent`);
-      assert(text.startsWith('References to Start:'), `Unexpected header: ${text}`);
+      assert(text.startsWith('References to Start. Uses: '), `Unexpected header: ${text}`);
       assert(await app.visible(row('Open src/SealIn.ld.json, LD, Rung')), 'The rung of the ladder is not listed');
       await app.eval(`document.querySelector('.monaco-editor .native-edit-context, .monaco-editor textarea')?.focus()`);
       await pressF12(app, false);

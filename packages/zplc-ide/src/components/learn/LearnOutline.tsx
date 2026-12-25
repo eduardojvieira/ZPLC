@@ -15,6 +15,7 @@ import { useLearnUi } from '../../learn/learnUi';
 import type { LessonIndex } from '../../learn/lessonPackage';
 import { useLearnProgress } from '../../learn/progressState';
 import { useAppSettings } from '../../store/useAppSettings';
+import { useKept } from '../../store/useKept';
 import { useT, type MessageKey } from '../../i18n';
 import { announce } from '../../utils/announce';
 import { TextField, Tooltip } from '../../ui';
@@ -36,7 +37,7 @@ export function LearnOutline({ index = LESSON_INDEX }: { index?: LessonIndex }) 
   const view = buildCourseView(index, progress, { locale, unlockAll });
   const currentLessonId = selected ?? progress?.last?.lessonId ?? null;
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => initialExpanded(view, currentLessonId));
-  const [filter, setFilter] = useState('');
+  const [filter, setFilter] = useKept('learn.outlineFilter', '');
   const [focusId, setFocusId] = useState<string | null>(null);
   const root = useRef<HTMLUListElement>(null);
   const filterInput = useRef<HTMLInputElement>(null);

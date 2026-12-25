@@ -17,6 +17,10 @@ import { connectionManager, type LinkInfo } from '../runtime/connectionManager';
 import type { CommunicationMapEntry, MqttRuntimeStatus, SystemInfo, StatusInfo } from '../runtime/serialAdapter';
 import { Button, NumberField, SignalValue } from '../ui';
 import { useT } from '../i18n';
+import { MEMORY_MAP } from '../runtime/debugAdapter';
+
+/** The outputs that the preview shows. */
+const PREVIEW_BYTES = 8;
 
 export function ControllerView() {
   const { t, locale } = useT();
@@ -28,7 +32,12 @@ export function ControllerView() {
   const [mqttStatus, setMqttStatus] = useState<MqttRuntimeStatus | null>(connectionManager.mqttStatus);
   const [lastUpdateTime, setLastUpdateTime] = useState<Date | null>(null);
   const [linkInfo, setLinkInfo] = useState<LinkInfo>(connectionManager.linkInfo);
-  const [modbusDrafts, setModbusDrafts] = useState<Record<number, string>>({});
+  /**
+   * The addresses being typed, by the index of their binding: for the board that is connected, whose bindings those are. They go with its
+   * connection and with this view, and are not kept as other typed text is (`useKept`): another board has other variables there.
+   */
+  const [modbusDrafts, setModbusDrafts] = useState<Record<number, string | undefined>>({});
+  const [readOutputs, setReadOutputs] = useState<number[] | 'refused' | null>(null);
 
   // UI state
   const [expandedSections, setExpandedSections] = useState({
@@ -47,6 +56,8 @@ export function ControllerView() {
       if (!connected) {
         setSystemInfo(null);
         setStatus(null);
+        setReadOutputs(null);
+        setModbusDrafts({});
         setLastUpdateTime(null);
       }
     });
@@ -80,6 +91,24 @@ export function ControllerView() {
     };
   }, []);
 
+  // The status of a board does not carry the outputs: with the section open they are read from the memory at each status.
+  const showsOutputs = expandedSections.io;
+  useEffect(() => {
+    const adapter = connectionManager.serialAdapter;
+    if (!showsOutputs || !status || status.opi || !adapter) return;
+    let current = true;
+    adapter.peek(MEMORY_MAP.opi.baseAddress, PREVIEW_BYTES).then(
+      (bytes) => current && setReadOutputs([...bytes]),
+      () => current && setReadOutputs('refused'),
+    );
+    return () => void (current = false);
+  }, [showsOutputs, status]);
+  const outputs = status?.opi?.slice(0, PREVIEW_BYTES) ?? readOutputs;
+  const tellsPriority = status?.tasks?.some((task) => task.prio !== undefined) ?? false;
+
+  /** The board took a change: its field shows the address that the board has, not the one that was typed. */
+  const showBoardAddress = (index: number): void => setModbusDrafts((typed) => ({ ...typed, [index]: undefined }));
+
   const applyModbusOverride = async (entry: CommunicationMapEntry) => {
     const draft = modbusDrafts[entry.index] ?? String(entry.effective_value);
     const nextAddress = parseInt(draft, 10);
@@ -88,10 +117,12 @@ export function ControllerView() {
     }
 
     await connectionManager.setModbusAddress(entry.index, nextAddress);
+    showBoardAddress(entry.index);
   };
 
   const clearModbusOverride = async (entry: CommunicationMapEntry) => {
     await connectionManager.clearModbusAddress(entry.index);
+    showBoardAddress(entry.index);
   };
 
   /**
@@ -255,7 +286,7 @@ export function ControllerView() {
               {status.state || t('controller.unknown2')}
             </SignalValue>
             <span className="ml-auto text-xs text-[var(--color-surface-400)]">
-              {t('controller.cycles', { value: (status.stats?.cycles ?? 0).toLocaleString() })}
+              {t('controller.cycles', { value: (status.stats?.cycles ?? 0).toLocaleString(locale) })}
             </span>
           </div>
 
@@ -281,7 +312,7 @@ export function ControllerView() {
                     <thead>
                       <tr className="text-[var(--color-surface-400)]">
                         <th className="text-left px-2 py-1">{t('controller.id')}</th>
-                        <th className="text-left px-2 py-1">{t('controller.pri')}</th>
+                        {tellsPriority && <th className="text-left px-2 py-1">{t('controller.pri')}</th>}
                         <th className="text-right px-2 py-1">{t('controller.interval')}</th>
                         <th className="text-right px-2 py-1">{t('console.cycles')}</th>
                       </tr>
@@ -290,11 +321,11 @@ export function ControllerView() {
                       {status.tasks.map((task, idx) => (
                         <tr key={idx} className="hover:bg-[var(--color-surface-700)]">
                           <td className="px-2 py-1 text-[var(--color-surface-200)]">{task.id}</td>
-                          <td className="px-2 py-1 text-[var(--color-surface-300)]">{task.prio}</td>
+                          {tellsPriority && <td className="px-2 py-1 text-[var(--color-surface-300)]">{task.prio}</td>}
                           <td className="px-2 py-1 text-right text-[var(--color-surface-300)]">
                             {t('controller.ms', { value: (task.interval_us / 1000).toFixed(0) })}
                           </td>
-                          <td className="px-2 py-1 text-right text-[var(--color-surface-200)]">{task.cycles.toLocaleString()}</td>
+                          <td className="px-2 py-1 text-right text-[var(--color-surface-200)]">{task.cycles.toLocaleString(locale)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -525,11 +556,14 @@ export function ControllerView() {
               <span className="text-[var(--color-surface-200)]">{t('controller.iOPreview')}</span>
             </Button>
 
-            {expandedSections.io && status.opi && (
+            {expandedSections.io && outputs === 'refused' && (
+              <p className="px-4 pb-3 text-xs text-[var(--color-surface-400)]">{t('controller.outputsNotRead')}</p>
+            )}
+            {expandedSections.io && Array.isArray(outputs) && (
               <div className="px-4 pb-3 text-xs">
                 <div className="mb-2 text-[var(--color-surface-400)]">{t('controller.opiFirst8Bytes')}</div>
                 <div className="flex gap-1 flex-wrap">
-                  {status.opi.slice(0, 8).map((byte, idx) => (
+                  {outputs.map((byte, idx) => (
                     <SignalValue
                       key={idx}
                       tone={byte > 0 ? 'true' : 'false'}

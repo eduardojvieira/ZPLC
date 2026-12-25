@@ -10,6 +10,7 @@ type Emitter = {
   notifyConnectionChange(connected: boolean): void;
   notifySystemInfo(info: unknown): void;
   notifyStatus(status: unknown): void;
+  notifyCommunicationMap(map: unknown): void;
 };
 const emit = connectionManager as unknown as Emitter;
 
@@ -83,6 +84,122 @@ describe('Controller view (UX-011, UX-018) in a DOM', () => {
     expect(dom.screen.getByRole('columnheader', { name: dom.t('controller.interval') })).toBeTruthy();
     await dom.act(async () => {
       emit.notifyConnectionChange(false);
+    });
+  });
+
+  it('shows the priority column only when the device tells the priorities', async () => {
+    dom.render(<ControllerView />);
+    const told = async (tasks: unknown[]) => {
+      await dom.act(async () => {
+        emit.notifyConnectionChange(true);
+        emit.notifySystemInfo(INFO);
+        emit.notifyStatus({ ...STATUS, tasks });
+      });
+      return dom.screen.queryByRole('columnheader', { name: dom.t('controller.pri') }) !== null;
+    };
+    expect(await told(STATUS.tasks)).toBe(true);
+    expect(await told([{ id: 1, interval_us: 10000, cycles: 99 }])).toBe(false);
+    await dom.act(async () => {
+      emit.notifyConnectionChange(false);
+    });
+  });
+
+  it('reads the first outputs from the memory when the status does not carry them, and says when they cannot be read', async () => {
+    const asked: number[][] = [];
+    let refuse = false;
+    const board = {
+      peek: async (address: number, length: number) => {
+        asked.push([address, length]);
+        if (refuse) throw new Error('no answer');
+        return new Uint8Array([0xa5, 0, 0, 0, 0, 0, 0, 0]);
+      },
+    };
+    const had = Object.getOwnPropertyDescriptor(connectionManager, 'serialAdapter');
+    Object.defineProperty(connectionManager, 'serialAdapter', { configurable: true, get: () => board });
+    try {
+      const { user } = dom.render(<ControllerView />);
+      await dom.act(async () => {
+        emit.notifyConnectionChange(true);
+        emit.notifySystemInfo(INFO);
+        emit.notifyStatus(STATUS);
+      });
+      expect(asked).toEqual([]); // a closed section asks for nothing
+      await user.click(dom.screen.getByRole('button', { name: dom.t('controller.iOPreview') }));
+      expect(await dom.screen.findByText('A5')).toBeTruthy();
+      expect(asked[0]).toEqual([0x1000, 8]);
+      refuse = true;
+      await dom.act(async () => {
+        emit.notifyStatus({ ...STATUS });
+      });
+      expect(await dom.screen.findByText(dom.t('controller.outputsNotRead'))).toBeTruthy();
+      await dom.act(async () => {
+        emit.notifyConnectionChange(false);
+      });
+    } finally {
+      if (had) Object.defineProperty(connectionManager, 'serialAdapter', had);
+      else delete (connectionManager as unknown as { serialAdapter?: unknown }).serialAdapter;
+    }
+  });
+
+  describe('the address typed for a Modbus binding', () => {
+    const map = (address: number) => [
+      { index: 0, kind: 'modbus', type: 'INT', width: 1, var_addr: 16, effective_value: address, override: false },
+    ];
+    const connect = (address: number) =>
+      dom.act(async () => {
+        emit.notifyConnectionChange(true);
+        emit.notifySystemInfo(INFO);
+        emit.notifyStatus(STATUS);
+        emit.notifyCommunicationMap(map(address));
+      });
+    const disconnect = () => dom.act(async () => emit.notifyConnectionChange(false));
+    const field = () => dom.screen.getByLabelText(dom.t('controller.overrideValueOfBinding', { index: 0 })) as HTMLInputElement;
+    const type = async (user: ReturnType<typeof dom.render>['user'], text: string) => {
+      await user.clear(field());
+      await user.type(field(), text);
+      expect(field().value).toBe(text);
+    };
+
+    it('is for the board in front of the person: another board shows its own, with the view closed in between or not', async () => {
+      const first = dom.render(<ControllerView />);
+      await connect(40);
+      await type(first.user, '77');
+      await disconnect();
+      await connect(50);
+      expect(field().value).toBe('50');
+      await type(first.user, '78');
+      await disconnect();
+      first.unmount();
+      dom.render(<ControllerView />);
+      await connect(60);
+      expect(field().value).toBe('60');
+      await disconnect();
+    });
+
+    it('gives way to the address that the board has once it was applied or cleared', async () => {
+      const sent: unknown[] = [];
+      const manager = connectionManager as unknown as Record<string, unknown>;
+      // a board that takes the address it is given to the next free one
+      manager.setModbusAddress = async (index: number, address: number) => {
+        sent.push([index, address]);
+        emit.notifyCommunicationMap(map(address + 1).map((entry) => ({ ...entry, override: true })));
+      };
+      manager.clearModbusAddress = async () => emit.notifyCommunicationMap(map(40).map((entry) => ({ ...entry, override: true })));
+      try {
+        const { user } = dom.render(<ControllerView />);
+        await connect(40);
+        await type(user, '77');
+        await user.click(dom.screen.getByRole('button', { name: dom.t('controller.apply') }));
+        expect(sent).toEqual([[0, 77]]);
+        expect(field().value).toBe('78');
+        await type(user, '90');
+        await user.click(dom.screen.getByRole('button', { name: dom.t('controller.clearOverride') }));
+        expect(field().value).toBe('40');
+        await disconnect();
+      } finally {
+        delete manager.setModbusAddress;
+        delete manager.clearModbusAddress;
+      }
     });
   });
 

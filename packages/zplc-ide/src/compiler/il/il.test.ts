@@ -50,7 +50,7 @@ describe('IL initial values', () => {
   });
 
   it('a minus with no number after it is still an error', () => {
-    expect(() => parseIL('PROGRAM T\nVAR\n    n : INT := -;\nEND_VAR\n    LD 1\nEND_PROGRAM')).toThrow('Unexpected character: -');
+    expect(() => parseIL('PROGRAM T\nVAR\n    n : INT := -;\nEND_VAR\n    LD 1\nEND_PROGRAM')).toThrow("Unexpected character: '-'");
   });
 });
 

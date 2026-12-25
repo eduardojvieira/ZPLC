@@ -64,21 +64,25 @@ export const journeysU3G4: Journey[] = [
         await app.cdp.command('Emulation.setDeviceMetricsOverride', { width, height: 768, deviceScaleFactor: 1, mobile: false });
         await app.until(`the window to be ${width} wide`, async () => (await app.eval<number>('innerWidth')) === width || undefined);
       };
-      /** The sidebars on screen, and where the Guide is: its title and its Check button inside the window, in the sidebar named. */
-      const sidebars = () =>
+      /**
+       * The sidebars on screen, and where the Guide is: its title and its Check button inside the window, in the sidebar named. Once it
+       * `moved`, the title may be above the fold: the Guide keeps how far the person scrolled it.
+       */
+      const sidebars = (moved: boolean) =>
         app.eval<string>(
-          `(() => { const inside = (el) => { const r = el?.getBoundingClientRect(); return Boolean(r) && r.width > 0 && r.left >= 0 && ` +
-            `r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; }; ` +
+          `(() => { const across = (el) => { const r = el?.getBoundingClientRect(); return Boolean(r) && r.width > 0 && r.left >= 0 && ` +
+            `r.right <= innerWidth; }; const inside = (el) => across(el) && el.getBoundingClientRect().top >= 0 && ` +
+            `el.getBoundingClientRect().bottom <= innerHeight; ` +
             `return [...document.querySelectorAll('[data-sidebar-kind]')].filter((el) => el.getBoundingClientRect().width > 100)` +
             // the width to the nearest 5 px: a sidebar keeps its own when the window changes, however often
             `.map((el) => el.dataset.sidebarKind + ' of ' + Math.round(el.getBoundingClientRect().width / 5) * 5 + ` +
-            `(inside(el.querySelector('#learn-title')) && ` +
+            `(${moved ? 'across' : 'inside'}(el.querySelector('#learn-title')) && ` +
             `inside(el.querySelector('[data-learn-check]')) ? ' with the Guide' : '')).join(', '); })()`,
         );
-      const expectSidebars = async (when: string, expected: string) => {
+      const expectSidebars = async (when: string, expected: string, moved = true) => {
         let seen = '';
         await app
-          .until(`the sidebars ${when}`, async () => (seen = await sidebars()) === expected || undefined, 10_000)
+          .until(`the sidebars ${when}`, async () => (seen = await sidebars(moved)) === expected || undefined, 10_000)
           .catch(() => assert(false, `The sidebars ${when} are "${seen}", not "${expected}".`));
       };
 
@@ -94,12 +98,29 @@ export const journeysU3G4: Journey[] = [
       await app.click(css(`[data-learn-path-start="${LESSON}"]`), 'Start of the lesson');
       await app.until('the reading page', async () => (await app.visible(css(`[data-learn-reading="${LESSON}"]`))) || undefined, 45_000);
       await app.press('Escape');
-      await expectSidebars('after the reading page at 1024', 'primary of 280 with the Guide');
+      await expectSidebars('after the reading page at 1024', 'primary of 280 with the Guide', false);
+      // the person is on the third stage, with its checkpoint open, and the keyboard is on Check: all of it goes with the Guide
+      await app.click(css(`[aria-label=${JSON.stringify(translate(locale, 'u3Guide.jump', { n: 3 }))}]`), 'the third stage of the lesson');
+      await app.click(css('[data-guide-stage] summary'), 'the expected checkpoint of the stage');
+      await app.eval(`document.querySelector('[data-learn-check]').focus()`);
+      const place = () =>
+        app.eval<string>(
+          `JSON.stringify([document.querySelector('[data-guide-stage] h3')?.textContent, ` +
+            `document.querySelector('[data-guide-stage] details')?.open, document.activeElement?.hasAttribute('data-learn-check')])`,
+        );
+      const start = await place();
+      assert(start.endsWith('true,true]'), `The place before the changes is ${start}.`);
+      const expectFocusOnCheck = async (when: string) => {
+        const now = await place();
+        assert(now === start, `The place (stage, checkpoint open, focus on Check) ${when} is ${now}, not ${start}.`);
+      };
       for (const time of ['first', 'second']) {
         await resize(1366);
         await expectSidebars(`after widening to 1366 for the ${time} time`, 'secondary of 280 with the Guide');
+        await expectFocusOnCheck(`after widening to 1366 for the ${time} time`);
         await resize(1024);
         await expectSidebars(`after shrinking to 1024 for the ${time} time`, 'primary of 280 with the Guide');
+        await expectFocusOnCheck(`after shrinking to 1024 for the ${time} time`);
       }
       await app.click(css('[data-activity="project"]'), 'the Project activity');
       await expectSidebars('with the Project activity at 1024', 'primary of 280');

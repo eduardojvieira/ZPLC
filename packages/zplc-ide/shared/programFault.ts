@@ -14,8 +14,11 @@ export interface LocatedFault {
   line?: number;
 }
 
-/** The name of a program or of a file, which a person names freely; never a path, and never more than one line. */
-const UNIT = /^[^\\/\p{C}]{1,128}$/u;
+/** One line of plain text (the place of a fault, the status rail): any sign of a name or a sentence, no control character, no markup. */
+export const PLAIN_LINE = /^[^\p{C}<>]+$/u;
+
+/** The name of a program or of a file, which a person names freely; never a path. */
+export const isFaultUnit = (unit: string): boolean => unit.length <= 128 && PLAIN_LINE.test(unit) && !/[\\/]/.test(unit);
 
 /** A fault that another process sent: the same shape again, or undefined. */
 export function parseLocatedFault(value: unknown): LocatedFault | undefined {
@@ -23,7 +26,7 @@ export function parseLocatedFault(value: unknown): LocatedFault | undefined {
   const { cause, code, unit, line } = value as Record<string, unknown>;
   const known = FAULT_CAUSES.find((candidate) => candidate === cause);
   if (!known || typeof code !== 'number' || !Number.isInteger(code) || code < 0 || code > 0xff) return undefined;
-  if (unit !== undefined && (typeof unit !== 'string' || !UNIT.test(unit))) return undefined;
+  if (unit !== undefined && (typeof unit !== 'string' || !isFaultUnit(unit))) return undefined;
   if (line !== undefined && (typeof line !== 'number' || !Number.isInteger(line) || line < 1 || line > 1_000_000)) return undefined;
   return { cause: known, code, ...(unit === undefined ? {} : { unit }), ...(line === undefined ? {} : { line }) };
 }

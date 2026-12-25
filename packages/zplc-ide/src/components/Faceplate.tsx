@@ -15,6 +15,7 @@ import { createHold } from '../runtime/faceplateState';
 import { outputAddressLabel, type DeclaredOutput } from '../runtime/ioMap';
 import { signalTone, type SignalTone } from '../theme/signalTone';
 import { Button, Checkbox, NumberField, RangeField, SignalValue, Tooltip } from '../ui';
+import { HeldMark } from './HeldMark';
 
 export type InputPhase = 'idle' | 'pending' | 'applied';
 
@@ -25,6 +26,8 @@ export interface FaceplateInputRow {
   /** `pending` from the moment a change is written until the runtime holds it, `applied` for a moment after that. */
   phase: InputPhase;
   forced: boolean;
+  /** Not forced, but the forces on these variables hold its byte: it cannot be set until they are released. */
+  heldBy?: readonly string[];
   /** Types that a force carries (up to 32 bits); the others can be set but not forced. */
   forceable: boolean;
   /** The running plant sets this input (PLS-007): it is set by hand only once forced. */
@@ -35,6 +38,7 @@ export interface FaceplateOutputRow {
   output: DeclaredOutput;
   value: boolean | number | null;
   forced: boolean;
+  heldBy?: readonly string[];
 }
 
 const literal = (value: boolean): string => (value ? 'TRUE' : 'FALSE');
@@ -189,7 +193,7 @@ function InputRow({
   const { input } = row;
   // The plant owns a plant-fed input until it is forced; a BOOL that has not been read has no state to invert.
   const owned = row.plantFed === true && !row.forced;
-  const locked = disabled || owned;
+  const locked = disabled || owned || row.heldBy !== undefined;
   const unread = row.value === null;
   return (
     <tr data-input={input.path} className={ROW}>
@@ -204,6 +208,7 @@ function InputRow({
       </td>
       <td className={`${CELL} tabular-nums`} data-label={t('faceplate.colValue')} data-input-value>
         <Value type={input.type} value={row.value} forced={row.forced} t={t} />
+        <HeldMark names={row.heldBy} />
       </td>
       <td className={CELL} data-label={t('faceplate.colSet')}>
         {input.type === 'BOOL' ? (
@@ -387,6 +392,7 @@ export function Faceplate({
                       </td>
                       <td className={`${CELL} tabular-nums`} data-label={t('faceplate.colValue')} data-output-value>
                         <Value type={row.output.type} value={row.value} forced={row.forced} t={t} />
+                        <HeldMark names={row.heldBy} />
                       </td>
                     </tr>
                   ))}

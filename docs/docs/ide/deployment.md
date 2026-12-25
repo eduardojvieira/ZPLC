@@ -7,7 +7,7 @@ Use this page to put a program on a device safely, and to read what the ZPLC app
 1. Compile, test and simulate the program you mean to deploy.
 2. Pick the exact board profile and connect the runtime that matches it.
 3. Open the deploy dialog and read the comparison: board, firmware, ABI, program hash, size and task count.
-4. Confirm the deploy yourself. The PLC stays stopped afterwards, so check its state before you press Run.
+4. Confirm the deploy yourself. The board stays stopped afterwards, so check its state before you press Run.
 
 ## The four operations
 
@@ -22,47 +22,49 @@ Use this page to put a program on a device safely, and to read what the ZPLC app
 
 The status line under the command bar always says what ZPLC is attached to, with words, an icon and a colour. The colour is never the only signal.
 
-| Indicator                     | Icon and colour       | Meaning                                                                                                                                             |
-| ----------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Not connected                 | Unplugged, grey       | Nothing is running.                                                                                                                                 |
-| Simulation                    | Monitor, blue         | The program runs in the native simulator on this computer.                                                                                          |
-| Simulation · software runtime | Globe, blue           | The program runs in the software runtime (WebAssembly), which is degraded. The bar lists what it lacks.                                             |
-| Connecting to hardware        | Spinner, amber        | ZPLC is opening the link to a device.                                                                                                               |
-| Real hardware · board · link  | Chip, amber           | ZPLC is attached to a real device. The board is the one the device reported, and the link is the framed link or the text shell link, the older one. |
-| Hardware fault · board        | Warning triangle, red | The attached device reports a fault.                                                                                                                |
+| Indicator                      | Icon and colour       | Meaning                                                                                                                                           |
+| ------------------------------ | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Not connected                  | Unplugged, grey       | Nothing is running.                                                                                                                               |
+| Simulation                     | Monitor, blue         | The program runs in the native simulator on this computer.                                                                                        |
+| Simulation · degraded          | Globe, blue           | The program runs in the software runtime (WebAssembly), which is degraded. The bar lists what it lacks.                                           |
+| Connecting to the board        | Spinner, amber        | ZPLC is opening the link to a board.                                                                                                              |
+| Board connected · board · link | Chip, amber           | ZPLC is connected to a real board. The name is the one the board reported, and the link is the framed link or the text shell link, the older one. |
+| Board fault · board            | Warning triangle, red | The connected board reports a fault.                                                                                                              |
 
-In a simulation the indicator never says **Not connected**, because the session is implicit; only a board is connected and disconnected, with **Connect** and **Disconnect** in the command bar. The status line holds one line: the indicator, the program state, the scan interval, and the forces and overruns when there are any. **Details** opens the runtime, the cycles, the tasks, the firmware and the protocol.
+In a simulation the indicator never says **Not connected**, because the session is implicit; only a board is connected and disconnected, with **Connect** and **Disconnect** in the command bar. The status line holds one line: the indicator, the program state, the scan interval, and the overruns when there are any. **Details** opens the runtime, the cycles, the tasks, the firmware and the protocol.
 
-An amber banner stays under the indicator while forces are active. A red alert replaces it when a force cannot be confirmed: reconnect and verify before you operate.
+The count of active forces, with an amber mark, has a place of its own at the end of the status line, beside **Details**, where neither a long state nor a notice pushes it out. A red alert under the line replaces it when a force cannot be confirmed: reconnect and verify before you operate.
 
 ## The deploy dialog
 
-Every deploy goes through one dialog, whether you start it from the toolbar, the menu, the command palette or the keyboard. Nothing sends a program to a device without it.
+Every deploy goes through one dialog, whether you start it from the toolbar, the menu, the command palette or the keyboard. Nothing sends a program to a board without it.
 
-The dialog compares the project with the device, row by row:
+The dialog compares the project with the board, row by row:
 
-| Row                     | What is compared                                                                                                                             |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Board and board profile | The board the project builds for and the board the device reports.                                                                           |
-| Firmware version        | The firmware the device reports. The project does not pin one.                                                                               |
-| ABI version             | The bytecode version and the contract draft of the program and of the device.                                                                |
-| Program                 | The name and the SHA-256 of the program. The device does not report which program it holds, so that cell reads "Not reported by the device". |
-| Size                    | The program size and the largest program the device accepts, when it says so.                                                                |
-| Tasks                   | The number of tasks of the program and the number the device supports.                                                                       |
+| Row                     | What is compared                                                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Board and board profile | The board the project builds for and the board the board reports.                                                                          |
+| Firmware version        | The firmware the board reports. The project does not pin one.                                                                              |
+| ABI version             | The bytecode version and the contract draft of the program and of the board.                                                               |
+| Program                 | The name and the SHA-256 of the program. The board does not report which program it holds, so that cell reads "Not reported by the board". |
+| Size                    | The program size and the largest program the board accepts, when it says so.                                                               |
+| Tasks                   | The number of tasks of the program and the number the board supports.                                                                      |
 
-Each row has a verdict in words and an icon: Matches, Does not match, Not reported or Not compared. A row that does not match is highlighted, and a sentence under the table says what is wrong and what to do. A device that does not match cannot be confirmed. The dialog is then called "Deploy blocked", nothing is sent, and its only button is Close.
+Each row has a verdict in words and an icon: Matches, Does not match, Not reported or Not compared. A row that does not match is highlighted, and a sentence under the table says what is wrong and what to do. A board that does not match cannot be confirmed. The dialog is then called "Deploy blocked", nothing is sent, and its only button is Close. Its first sentence says why ZPLC did not send the program, and what to do: the project has no board, it is for another board, the program is too large, or the firmware is of another version. The board did not refuse anything: ZPLC compares before it sends.
 
-The dialog also states what the outputs do. The firmware keeps every output at its safe value while the old program stops, the new one is written and the PLC stays stopped. The safe value is off, unless the project declares another value for that output, which the dialog then lists. Host and simulator tests check this. ZPLC does not measure the pins of a board, and only a hardware-in-the-loop record does.
+A deploy that can go ahead also states what the outputs do. The firmware keeps every output at its safe value while the old program stops, the new one is written and the board stays stopped. The safe value is off, unless the project declares another value for that output, which the dialog then lists. Host and simulator tests check this. ZPLC does not measure the pins of a board, and only a hardware-in-the-loop record does.
 
-The action button is named by its effect: **Stop PLC and deploy** when the PLC is running or paused, and **Deploy** when it is stopped. Focus starts on Cancel, so Enter or Space does not confirm by accident, and Escape cancels. Run is a separate action after the deploy.
+The dialog says what happens to the [retained variables](../guides/retained-variables.md). They keep their values only if the board already had this same program; a changed program starts from its declared values. A board with the firmware of 2.0.0 or 2.0.1 can also keep them in a changed program, so check them after the deploy.
+
+The action button is named by its effect: **Stop program and deploy** when the board is running or paused, and **Deploy** when it is stopped. Focus starts on Cancel, so Enter or Space does not confirm by accident, and Escape cancels. Run is a separate action after the deploy.
 
 ## Alert dialogs
 
 Every destructive or physical action is confirmed in an alert dialog. Its action button names the action, Cancel has the initial focus, Escape cancels, and neither a click outside the dialog nor a stray key dismisses it. The dialog appears for:
 
 - deleting a file or a folder, discarding unsaved changes, and closing a project or a window with unsaved changes;
-- on a real device only: Stop, Reset, forcing a variable, changing a forced value, releasing a force and releasing all forces;
-- on a real device whose program is running or paused, or with a force active: **Disconnect**, in the command bar or in the Terminal, and a change of target. The dialog says that the program goes on running with its outputs on, that it pauses with safe outputs if it reaches a breakpoint left on the board, and that the forces are released. Closing the window does not ask about the board.
+- on a real board only: Stop, Reset, forcing a variable, changing a forced value, releasing a force and releasing all forces;
+- on a real board whose program is running or paused, or with a force active: **Disconnect**, in the command bar or in the Terminal, and a change of target. The dialog says that the program goes on running with its outputs on, that it pauses with safe outputs if it reaches a breakpoint left on the board, and that the forces are released. Closing the window does not ask about the board.
 
 A simulation is not asked, because nothing physical is at stake.
 
@@ -75,5 +77,12 @@ The native POSIX adapter is a host simulation. A serial connection and a cross-b
 ZPLC offers the firmware build on Linux and macOS, and not on Windows. No firmware build from ZPLC on macOS or Windows is recorded yet.
 
 ## When a connection or a deploy fails
+
+A failed connection says what was wrong with the answer:
+
+- **Nothing answered on this port.** The port is not the one of the board, the board has no ZPLC firmware, or another program uses the port.
+- **Something answered on this port, but not as the ZPLC firmware.** Another device or another firmware is on that port.
+- **Its status has a field that is missing or wrong.** The message names the field. The firmware and ZPLC may be of different versions: update the older one.
+- **The board was disconnected before it answered.** Check the cable.
 
 Do not retry blindly. Inspect the selected board profile and the runtime ABI again, then follow [Recovery boundaries](../operations/recovery.md). A program deploy is not firmware recovery and does not replace the runner procedure of the board.

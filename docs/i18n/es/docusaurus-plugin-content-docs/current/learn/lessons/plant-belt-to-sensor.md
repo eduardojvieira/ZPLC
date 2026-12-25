@@ -20,7 +20,7 @@ Arranque una cinta con un pulsador y deténgala cuando una caja llegue al sensor
 - Nivel: Avanzado
 - Tiempo estimado: 20 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Cinta hasta un sensor](../../plant/scenes/belt-to-sensor.md)
 - Requisitos previos: [motor-start-stop-safe](./motor-start-stop-safe.md)

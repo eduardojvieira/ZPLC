@@ -20,7 +20,7 @@ Describa un transportador clasificador como un diagrama de pasos de detenido, en
 - Nivel: Intermedio
 - Tiempo estimado: 30 minutos
 - Lenguajes: SFC
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [`conveyor-v1`](../plants.md)
 - Requisitos previos: [sfc-fill-mix-sequence](./sfc-fill-mix-sequence.md)

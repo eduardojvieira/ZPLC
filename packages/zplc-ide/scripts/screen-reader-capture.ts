@@ -304,8 +304,8 @@ async function stepWatch({ app, recorder: rec, language }: Session): Promise<voi
     await app.eval<boolean>(`document.activeElement?.id === 'console-tab-watch'`),
     JSON.stringify((await rec.focus())?.spoken),
   );
-  await rec.reach('the Add variable button', `el === ${watchButton(w.addVariable)}`, 'Tab', 20);
-  await rec.key('Enter', 'Add variable');
+  await rec.reach('the Add to watch button', `el === ${watchButton(w.addVariable)}`, 'Tab', 20);
+  await rec.key('Enter', 'Add to watch');
   await rec.reach('the variable field', `el.matches('input')`, 'Tab', 6).catch(() => undefined);
   await rec.type('LED_Output');
   await rec.key('Enter', 'add LED_Output');

@@ -29,6 +29,7 @@ import { resolveExecutionLocation, type ResolvedExecutionLocation } from './debu
 import { debugLog } from '../utils/debugLog';
 import { createBreakpointSyncer, reportBreakpointSync, type BreakpointSyncOutcome } from './useDebugControllerBreakpoints';
 import { deriveHardwareDebugState } from '../runtime/debugStatus';
+import { locateFault } from '../runtime/programFault';
 import { type DebugCapabilities } from '../runtime/debugCapabilities';
 import { getDebugCapabilitiesForAdapter, getDebugFeatureActionability } from './debugCapabilityActions';
 import { isCurrentSerialAdapter, usesConnectionManager } from './forceReconciliation';
@@ -60,6 +61,7 @@ export function describeBreakpointHit(
 
 export type { DebugControllerActions, DebugControllerState, DebugController } from './debugControllerTypes';
 import type { DebugController } from './debugControllerTypes';
+import { confirmedByBoard, linkLost, type SafeCommand } from './boardCommand';
 import { useDeviceLogQueue } from './useDeviceLogQueue';
 import { useDebugControllerPolling } from './useDebugControllerPolling';
 import { useDebugControllerForces } from './useDebugControllerForces';
@@ -68,6 +70,15 @@ import { t } from '../i18n';
 // =============================================================================
 // Hook Implementation
 // =============================================================================
+
+/** One notice while the runtime does not hold the breakpoints; it goes when it does. */
+function notifyBreakpoints(reason: string | null): void {
+  const { items, dismiss, report } = useNotifications.getState();
+  const title = t('refusal.title.breakpoints');
+  if (reason !== null)
+    report({ kind: 'run', status: 'warning', title, detail: `${reason[0]!.toUpperCase()}${reason.slice(1)}.`, details: 'output' });
+  else for (const item of items) if (item.status === 'warning' && item.title === title) dismiss(item.id);
+}
 
 export function useDebugController(): DebugController {
   // Local state
@@ -311,18 +322,22 @@ export function useDebugController(): DebugController {
           halted: derivedState.halted,
           error: status.vm.error,
         });
-        publishVmInfo({
+        const faultBefore = vmInfoNow()?.fault;
+        const info: VMInfo = {
           pc: status.vm.pc,
           sp: status.vm.sp,
           halted: derivedState.halted,
           cycles: status.stats.cycles,
           error: status.vm.error,
           ...(derivedState.vmState === 'error' ? { fault: status.fault?.reason ?? 'unknown' } : {}),
-        });
+        };
+        publishVmInfo(info);
+        if (faultBefore !== undefined && info.fault === undefined) setCurrentExecution(null, null, null);
 
-        if (derivedState.vmState === 'paused') {
+        // the editor marks the line of a pause, and the one that faulted when the fault has a place
+        if (derivedState.vmState === 'paused' || (info.fault !== undefined && locateFault(info, debugMap).unit !== undefined)) {
           const resolved = resolveExecutionLocation(debugMap, status.vm.pc);
-          debugLog('[Execution] Paused status resolved', { pc: status.vm.pc, resolved });
+          debugLog('[Execution] Place of the pause or the fault resolved', { pc: status.vm.pc, resolved });
           setCurrentExecution(resolved.pouName, resolved.line, resolved.pc);
         }
       }
@@ -347,7 +362,7 @@ export function useDebugController(): DebugController {
           () => useIDEStore.getState().getAllBreakpointPCs(),
           () => adapterRef.current === target && target.connected,
         );
-        reportBreakpointSync(outcome, { addConsoleEntry, setBreakpointsInactiveReason });
+        reportBreakpointSync(outcome, { addConsoleEntry, setBreakpointsInactiveReason, notify: notifyBreakpoints });
         return outcome;
       } catch (err) {
         console.error('Failed to sync breakpoints:', err);
@@ -420,7 +435,7 @@ export function useDebugController(): DebugController {
     try {
       if (currentAdapter) {
         try {
-          await currentAdapter.clearAllForcedValues();
+          await confirmedByBoard('release', currentAdapter, () => currentAdapter.clearAllForcedValues());
           if (isHardware && isCurrentSerialAdapter(adapterRef.current, currentAdapter) && currentAdapter.connected) {
             clearForcedValues();
           } else if (!useIDEStore.getState().debug.forcesUnconfirmed) {
@@ -522,6 +537,7 @@ export function useDebugController(): DebugController {
       bindAdapterEventHandlers(serialAdapter, true);
       setVmState(serialAdapter.state);
       setLastError(null);
+      useNotifications.getState().dismissKind('board');
       setDebugMode('hardware');
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown error';
@@ -541,7 +557,7 @@ export function useDebugController(): DebugController {
   // =========================================================================
 
   const loadProgram = useCallback(
-    async (bytecode: Uint8Array, newDebugMap?: DebugMap, projectBoard?: string) => {
+    async (bytecode: Uint8Array, newDebugMap?: DebugMap, projectBoard?: string, options?: { stopAccepted?: boolean }) => {
       const currentAdapter = adapterRef.current;
       if (!currentAdapter) {
         throw new Error('No adapter connected');
@@ -569,7 +585,7 @@ export function useDebugController(): DebugController {
       try {
         // Upload bytecode
         if (isHardware) {
-          await connectionManager.deployProgram(bytecode, projectBoard, { trace: logUploadTrace });
+          await connectionManager.deployProgram(bytecode, projectBoard, { ...options, trace: logUploadTrace });
         } else {
           await currentAdapter.loadProgram(bytecode);
         }
@@ -652,14 +668,22 @@ export function useDebugController(): DebugController {
     await adapterRef.current.start();
   }, []);
 
+  /** The adapter, or nothing when there is none; a board that went away while the person was asked did not get the command. */
+  const adapterFor = useCallback((command: SafeCommand) => {
+    if (!adapterRef.current && externalDisconnectReportedRef.current) throw linkLost(command);
+    return adapterRef.current;
+  }, []);
+
   const stop = useCallback(async () => {
-    if (!adapterRef.current) return;
-    await adapterRef.current.stop();
+    const currentAdapter = adapterFor('stop');
+    if (!currentAdapter) return;
+    await confirmedByBoard('stop', currentAdapter, () => currentAdapter.stop());
     setCurrentExecution(null, null, null);
-  }, [setCurrentExecution]);
+  }, [adapterFor, setCurrentExecution]);
 
   const pause = useCallback(async () => {
-    if (!adapterRef.current) return;
+    const currentAdapter = adapterFor('pause');
+    if (!currentAdapter) return;
     const capability = getDebugFeatureActionability(debugCapabilities, 'pause', 'Pause');
     if (!capability.allowed) {
       addConsoleEntry({ type: 'warning', message: capability.message ?? t('debugger.pauseUnavailable'), source: 'debugger' });
@@ -668,8 +692,8 @@ export function useDebugController(): DebugController {
     if (capability.message) {
       addConsoleEntry({ type: 'warning', message: capability.message, source: 'debugger' });
     }
-    await adapterRef.current.pause();
-  }, [addConsoleEntry, debugCapabilities]);
+    await confirmedByBoard('pause', currentAdapter, () => currentAdapter.pause());
+  }, [adapterFor, addConsoleEntry, debugCapabilities]);
 
   const resume = useCallback(async () => {
     if (!adapterRef.current) return;
@@ -698,12 +722,12 @@ export function useDebugController(): DebugController {
   }, [addConsoleEntry, debugCapabilities]);
 
   const reset = useCallback(async () => {
-    const currentAdapter = adapterRef.current;
+    const currentAdapter = adapterFor('reset');
     if (!currentAdapter) return;
     const reenableTrace = traceCaptureEnabledRef.current;
     invalidateNativeTrace();
     try {
-      await currentAdapter.reset();
+      await confirmedByBoard('reset', currentAdapter, () => currentAdapter.reset());
       clearLiveValues();
       setCurrentExecution(null, null, null);
       if (adapterRef.current === currentAdapter) {
@@ -723,6 +747,7 @@ export function useDebugController(): DebugController {
       throw err;
     }
   }, [
+    adapterFor,
     bindAdapterEventHandlers,
     breakpointSyncer,
     clearLiveValues,

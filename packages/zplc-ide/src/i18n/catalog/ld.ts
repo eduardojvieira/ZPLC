@@ -81,5 +81,5 @@ export const ldEs: Record<keyof typeof ldEn, string> = {
   'ld.r': '(R)',
   'ld.reset': 'Reset',
   'ld.arrowsMoveTheCursor':
-    'Las flechas mueven el cursor • I abre la paleta • F2 asigna una variable • F1 lista todas las teclas • Ctrl/Cmd+C/V copia el peldaño seleccionado • Supr elimina',
+    'Las flechas mueven el cursor • I abre la paleta • F2 enlaza una variable • F1 lista todas las teclas • Ctrl/Cmd+C/V copia el peldaño seleccionado • Supr elimina',
 };

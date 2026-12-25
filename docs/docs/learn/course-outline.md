@@ -429,7 +429,7 @@ Manipulators add steps that must happen in order. Pick, place and assembly use t
 | `plant-belt-transfer` Pick from one belt, place on another                  | Available | ST        | Simulation | [`belt-to-belt-transfer`](../plant/scenes/belt-to-belt-transfer.md)         | 40      | `plant-counted-queue`                                     |
 | `plant-belt-transfer-ladder` Pick from one belt, place on another in Ladder | Available | LD        | Simulation | [`belt-to-belt-transfer`](../plant/scenes/belt-to-belt-transfer.md)         | 40      | `plant-counted-queue`                                     |
 | `plant-assembler` Assemble lids and bases                                   | Available | SFC       | Simulation | [`two-axis-assembly`](../plant/scenes/two-axis-assembly.md)                 | 50      | `sfc-fill-mix-sequence`, `plant-belt-transfer`            |
-| `plant-assembler-numeric` The same with numeric positions                   | Available | ST        | Simulation | [`two-axis-assembly-numeric`](../plant/scenes/two-axis-assembly-numeric.md) | 40      | `plant-assembler`                                         |
+| `plant-assembler-numeric` The same with numeric positions                   | Available | ST        | Simulation | [`two-axis-assembly-numeric`](../plant/scenes/two-axis-assembly-numeric.md) | 40      | `plant-belt-transfer`                                     |
 | `plant-layer-palletizer` Palletize in layers                                | Available | ST        | Simulation | [`layer-palletizer`](../plant/scenes/layer-palletizer.md)                   | 50      | `structures-arrays-call-panel`, `plant-assembler-numeric` |
 | `plant-xyz-palletizing` Palletize with a gantry                             | Available | ST        | Simulation | [`three-axis-palletizing`](../plant/scenes/three-axis-palletizing.md)       | 50      | `plant-layer-palletizer`                                  |
 
@@ -498,13 +498,13 @@ Advanced. Requires module: 17. Tracks: Simulation.
 
 A machine must stop safely and show what went wrong. Interlocks, modes and fault diagnosis are taught on stations the learner already knows.
 
-| Lesson                                                                  | Status    | Languages | Tracks     | Plant                                                             | Minutes | Requires                                                |
-| ----------------------------------------------------------------------- | --------- | --------- | ---------- | ----------------------------------------------------------------- | ------- | ------------------------------------------------------- |
-| `plant-estop-interlocks` Emergency stop and interlocks                  | Available | ST        | Simulation | [`three-level-lifts`](../plant/scenes/three-level-lifts.md)       | 40      | `plant-three-level-lifts`, `interlock-guard-permissive` |
-| `plant-estop-interlocks-ladder` Emergency stop and interlocks in Ladder | Available | LD        | Simulation | [`three-level-lifts`](../plant/scenes/three-level-lifts.md)       | 40      | `plant-three-level-lifts`, `interlock-guard-permissive` |
-| `plant-manual-auto` Manual and automatic modes                          | Available | ST        | Simulation | [`two-axis-assembly`](../plant/scenes/two-axis-assembly.md)       | 45      | `plant-assembler`, `plant-estop-interlocks`             |
-| `plant-manual-auto-ladder` Manual and automatic modes                   | Available | LD        | Simulation | [`two-axis-assembly`](../plant/scenes/two-axis-assembly.md)       | 45      | `plant-assembler`, `plant-estop-interlocks`             |
-| `plant-fault-actions` Find the fault                                    | Available | ST        | Simulation | [`height-sorting-chain`](../plant/scenes/height-sorting-chain.md) | 45      | `plant-height-chain`                                    |
+| Lesson                                                                  | Status    | Languages | Tracks     | Plant                                                             | Minutes | Requires                                            |
+| ----------------------------------------------------------------------- | --------- | --------- | ---------- | ----------------------------------------------------------------- | ------- | --------------------------------------------------- |
+| `plant-estop-interlocks` Emergency stop and interlocks                  | Available | ST        | Simulation | [`three-level-lifts`](../plant/scenes/three-level-lifts.md)       | 40      | `plant-lift-stacking`, `interlock-guard-permissive` |
+| `plant-estop-interlocks-ladder` Emergency stop and interlocks in Ladder | Available | LD        | Simulation | [`three-level-lifts`](../plant/scenes/three-level-lifts.md)       | 40      | `plant-lift-stacking`, `interlock-guard-permissive` |
+| `plant-manual-auto` Manual and automatic modes                          | Available | ST        | Simulation | [`two-axis-assembly`](../plant/scenes/two-axis-assembly.md)       | 45      | `plant-assembler-numeric`, `plant-estop-interlocks` |
+| `plant-manual-auto-ladder` Manual and automatic modes                   | Available | LD        | Simulation | [`two-axis-assembly`](../plant/scenes/two-axis-assembly.md)       | 45      | `plant-assembler-numeric`, `plant-estop-interlocks` |
+| `plant-fault-actions` Find the fault                                    | Available | ST        | Simulation | [`height-sorting-chain`](../plant/scenes/height-sorting-chain.md) | 45      | `plant-height-chain`                                |
 
 Objectives of the available lessons:
 

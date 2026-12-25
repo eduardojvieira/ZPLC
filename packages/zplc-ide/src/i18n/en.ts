@@ -21,12 +21,12 @@ import { studioTransportEn } from './catalog/studioTransport';
 import { studioFlowEn } from './catalog/studioFlow';
 import { studioNoticesEn } from './catalog/studioNotices';
 import { programFaultEn } from './catalog/programFault';
+import { refusalEn } from './catalog/refusal';
 import { studioStatusEn } from './catalog/studioStatus';
 import { compilerMessageEn } from './catalog/compilerMessage';
 import { editorGesturesEn } from './catalog/editorGestures';
 import { editorRefusalsEn } from './catalog/editorRefusals';
 import { canvasEn } from './catalog/canvas';
-import { renameEn } from './catalog/rename';
 import { ldEn } from './catalog/ld';
 import { declareEn } from './catalog/declare';
 import { importArchiveEn } from './catalog/importArchive';
@@ -48,6 +48,7 @@ import { boardsEn } from './catalog/boards';
 import { statusTextEn } from './catalog/statusText';
 import { u2CommandsEn } from './catalog/u2Commands';
 import { u2TestsEn } from './catalog/u2Tests';
+import { renameEn } from './catalog/rename';
 import { u2FindEn } from './catalog/u2Find';
 import { u2SearchEn } from './catalog/u2Search';
 import { u2ReviewEn } from './catalog/u2Review';
@@ -61,8 +62,10 @@ import { u2PanelEn } from './catalog/u2Panel';
 import { u3GuideEn } from './catalog/u3Guide';
 import { u3LearnEn } from './catalog/u3Learn';
 import { u3ReadingEn } from './catalog/u3Reading';
+import { plantConfigEn } from './catalog/plantConfig';
 import { u3PlantEn } from './catalog/u3Plant';
 import { u3FaceplateEn } from './catalog/u3Faceplate';
+import { forceByteEn } from './catalog/forceByte';
 import { u3IoModeEn } from './catalog/u3IoMode';
 
 /**
@@ -204,13 +207,13 @@ export const baseEn = {
   'toolbar.simulation.label': 'Simulation mode',
   'toolbar.simulation.title': 'Simulation mode (runs on this computer)',
   'toolbar.simulation.text': 'Simulate',
-  'toolbar.hardware.label': 'Hardware mode',
-  'toolbar.hardware.title': 'Hardware mode (serial)',
-  'toolbar.hardware.text': 'Hardware',
+  'toolbar.hardware.label': 'Board mode',
+  'toolbar.hardware.title': 'Board mode (serial)',
+  'toolbar.hardware.text': 'Board',
   'toolbar.connect': 'Connect',
   'toolbar.disconnect': 'Disconnect',
-  'toolbar.deploy.label': 'Deploy current .zplc program to connected device; execution remains stopped',
-  'toolbar.deploy.title': 'Deploy current .zplc to device; execution remains stopped',
+  'toolbar.deploy.label': 'Deploy current program to the connected board; it stays stopped',
+  'toolbar.deploy.title': 'Deploy current program to the board; it stays stopped',
   'toolbar.deploy.text': 'Deploy',
   'toolbar.live.disable': 'Disable inline live preview',
   'toolbar.live.enable': 'Enable inline live preview',
@@ -245,7 +248,7 @@ export const baseEn = {
   'common.save': 'Save',
   'common.discard': 'Discard',
   // Project navigator
-  'explorer.actions': 'Explorer actions',
+  'explorer.actions': 'Project actions',
   'explorer.newFile': 'New file',
   'explorer.newFolder': 'New folder',
   'explorer.refresh': 'Refresh',
@@ -278,18 +281,18 @@ export const baseEn = {
   'fileMenu.delete': 'Delete',
   'deleteFile.title': 'Delete file',
   'deleteFile.action': 'Delete file',
-  'confirm.stop.title': 'Stop the PLC?',
+  'confirm.stop.title': 'Stop the program on the board?',
   'confirm.stop.description': 'The program stops and every output goes to its safe value. Run starts it again.',
-  'confirm.stop.action': 'Stop PLC',
-  'confirm.reset.title': 'Reset the PLC?',
+  'confirm.stop.action': 'Stop program',
+  'confirm.reset.title': 'Reset the program on the board?',
   'confirm.reset.description':
     'The program stops and waits for “Run”. Its first scan after that sets the declared values. The board keeps the retained variables: it stores them and restores them. After a fault, it restores the last ones stored before the fault.',
-  'confirm.reset.action': 'Reset PLC',
+  'confirm.reset.action': 'Reset program',
   'confirm.force.title': 'Force {name}?',
-  'confirm.force.description': 'The device holds {name} at {value} until you release the force, whatever the program does.',
+  'confirm.force.description': 'The board holds {name} at {value} until you release the force, whatever the program does.',
   'confirm.force.action': 'Force variable',
   'confirm.forceChange.title': 'Change the forced value of {name}?',
-  'confirm.forceChange.description': 'The device holds {name} at {value} until you release the force.',
+  'confirm.forceChange.description': 'The board holds {name} at {value} until you release the force.',
   'confirm.forceChange.action': 'Change forced value',
   'confirm.release.title': 'Release the force on {name}?',
   'confirm.release.description': '{name} follows the program again, and its output can change at once.',
@@ -324,26 +327,26 @@ export const baseEn = {
   // Operational status bar
   'connection.disconnected': 'Not connected',
   'connection.simulation.native': 'Simulation',
-  'connection.simulation.wasm': 'Simulation · software runtime',
-  'connection.hardware.connecting': 'Connecting to hardware',
-  'connection.hardware.connected': 'Real hardware',
-  'connection.hardware.faulted': 'Hardware fault',
+  'connection.simulation.wasm': 'Simulation · degraded',
+  'connection.hardware.connecting': 'Connecting to the board',
+  'connection.hardware.connected': 'Board connected',
+  'connection.hardware.faulted': 'Board fault',
   'connection.link.framed': 'framed link',
   'connection.link.shell': 'text shell link',
-  'deploy.title': 'Deploy to the device?',
+  'deploy.title': 'Deploy to the board?',
   'deploy.description.running':
-    'The PLC is running. Deploy stops it, writes the program and leaves the PLC stopped. Run is a separate action.',
-  'deploy.description.stopped': 'Deploy writes the program and leaves the PLC stopped. Run is a separate action.',
-  'deploy.action.stopAndDeploy': 'Stop PLC and deploy',
+    'The board is running a program. Deploy stops it, writes the new one and leaves the board stopped. Run is a separate action. Retained variables keep their values only if the board already had this same program. The firmware 2.0.0 and 2.0.1 can also keep them in a changed program: check them after the deploy.',
+  'deploy.description.stopped':
+    'Deploy writes the program and leaves the board stopped. Run is a separate action. Retained variables keep their values only if the board already had this same program. The firmware 2.0.0 and 2.0.1 can also keep them in a changed program: check them after the deploy.',
+  'deploy.action.stopAndDeploy': 'Stop program and deploy',
   'deploy.action.deploy': 'Deploy',
   'deploy.close': 'Close',
   'deploy.blocked.title': 'Deploy blocked',
-  'deploy.blocked.description': 'The project and the device do not match. Nothing was sent to the device.',
-  'deploy.refused.generic': 'The device refused this program before any byte was sent.',
-  'deploy.table.caption': 'The project compared with the device',
+  'deploy.blocked.description': 'ZPLC did not send the program. Nothing was written on the board.',
+  'deploy.table.caption': 'The project compared with the board',
   'deploy.col.item': 'Item',
   'deploy.col.project': 'Project',
-  'deploy.col.device': 'Device',
+  'deploy.col.device': 'Connected board',
   'deploy.col.check': 'Check',
   'deploy.row.board': 'Board',
   'deploy.row.profile': 'Board profile',
@@ -352,7 +355,8 @@ export const baseEn = {
   'deploy.row.identity': 'Program',
   'deploy.row.size': 'Size',
   'deploy.row.tasks': 'Tasks',
-  'deploy.value.notReported': 'Not reported by the device',
+  'deploy.value.notReported': 'Not reported by the board',
+  'deploy.value.noBoard': 'No board that ZPLC knows',
   'deploy.value.anyFirmware': 'Any with a matching ABI',
   'deploy.value.abi': '{major}.{minor}, contract draft {draft}',
   'deploy.value.abiNoDraft': '{major}.{minor}, no contract draft',
@@ -367,21 +371,21 @@ export const baseEn = {
   'deploy.status.unreported': 'Not reported',
   'deploy.status.info': 'Not compared',
   'deploy.mismatch.profile':
-    'The project builds for {project} and the device reports {device}. Choose the right target in the project settings or connect the right device.',
+    'The project builds for {project} and the board reports {device}. Choose the right target in the project settings or connect the right board.',
   'deploy.mismatch.abi':
-    'The program uses ABI {project} and the device runs ABI {device}. Rebuild the program or install matching firmware.',
-  'deploy.mismatch.size': 'The program is {size} bytes and the device accepts at most {max}.',
-  'deploy.mismatch.tasks': 'The program has {count} tasks and the device supports {max}.',
-  'deploy.mismatch.noDevice': 'The device did not report valid system information.',
-  'deploy.safe.none': 'Every output stays off while the old program stops, the new one is written and the PLC stays stopped.',
+    'The program uses ABI {project} and the board runs ABI {device}. Rebuild the program or install matching firmware.',
+  'deploy.mismatch.size': 'The program is {size} bytes and the board accepts at most {max}.',
+  'deploy.mismatch.tasks': 'The program has {count} tasks and the board supports {max}.',
+  'deploy.mismatch.noDevice': 'The board did not report valid system information.',
+  'deploy.safe.none': 'Every output stays off while the old program stops, the new one is written and the board stays stopped.',
   'deploy.safe.declared':
-    'Every output stays at its safe value while the old program stops, the new one is written and the PLC stays stopped. Declared by the project: {values}. Every other output is off.',
-  'deploy.safe.scope': `This is checked by host and simulator tests. The ${PRODUCT_NAME} application does not measure the pins of this board.`,
+    'Every output stays at its safe value while the old program stops, the new one is written and the board stays stopped. Declared by the project: {values}. Every other output is off.',
+  'deploy.safe.scope': `This is checked by tests on the computer and in simulation. The ${PRODUCT_NAME} application does not measure the pins of this board.`,
   'deploy.safe.on': 'on',
   'deploy.safe.off': 'off',
   'deploy.transfer.framed':
-    'The chunks go in order. The device reports the size and CRC-32 of what it holds, and they must match what was announced.',
-  'deploy.transfer.shell': 'This firmware uses the older text shell. The device answers each line and the program is not read back.',
+    'The chunks go in order. The board reports the size and CRC-32 of what it holds, and they must match what was announced.',
+  'deploy.transfer.shell': 'This firmware uses the older text shell. The board answers each line and the program is not read back.',
   'status.label': 'Operational status',
   'status.mode': 'Mode',
   'status.debug': 'Debug',
@@ -446,6 +450,25 @@ export const baseEn = {
   'menu.closeWindow': 'Close window',
   'menu.minimize': 'Minimize',
   'menu.zoomWindow': 'Zoom',
+  'menu.front': 'Bring all to front',
+  'menu.about': 'About {app}',
+  'menu.services': 'Services',
+  'menu.hide': 'Hide {app}',
+  'menu.hideOthers': 'Hide others',
+  'menu.unhide': 'Show all',
+  'menu.quitApp': 'Quit {app}',
+  // The dialogs of the operating system (electron/main.ts, electron/projectArchiveDialogs.ts)
+  'native.chooseFolder': 'Choose project folder',
+  'native.archive.filter': 'ZPLC project archive',
+  'native.archive.export': 'Export project archive',
+  'native.archive.import': 'Import project archive',
+  'native.archive.folder': 'Choose an empty folder to import the project into',
+  'native.firmware.title': 'Build runtime firmware locally',
+  'native.firmware.cancel': 'Cancel',
+  'native.firmware.build': 'Build locally',
+  'native.firmware.question': 'Build runtime firmware for {board}?',
+  'native.firmware.detail':
+    'This runs west/CMake/Kconfig/Python from the selected checkout on this computer. Only continue if you trust it. It creates and removes a temporary build directory. It does not flash, deploy, connect to hardware, or qualify hardware.',
   'menu.fullScreen': 'Toggle full screen',
   'menu.zoomIn': 'Zoom in',
   'menu.zoomOut': 'Zoom out',
@@ -495,10 +518,10 @@ export const baseEn = {
   'command.build.downloadProgram': 'Download the .zplc program',
   'command.build.viewAssembly': 'View assembly',
   'command.online.simulation': 'Use simulation mode',
-  'command.online.hardware': 'Use hardware mode',
+  'command.online.hardware': 'Use board mode',
   'command.online.connect': 'Connect',
   'command.online.disconnect': 'Disconnect',
-  'command.online.deploy': 'Deploy to the device',
+  'command.online.deploy': 'Deploy to the board',
   'command.debug.run': 'Run',
   'command.debug.pause': 'Pause',
   'command.debug.stop': 'Stop',
@@ -546,7 +569,7 @@ export const baseEn = {
   'panel.watch.format.time': 'Time',
   'panel.watch.sort': 'Sort by {column}',
   'panel.watch.members': 'Watch one of its members, such as {path}',
-  'panel.watch.prepared.count': '{count} prepared values not written yet',
+  'panel.watch.prepared.count': 'Prepared values not written yet: {count}',
   'panel.watch.prepared.write': 'Write prepared values',
   'panel.watch.prepared.discard': 'Discard prepared',
   'panel.watch.prepared.value': 'prepared {value}',
@@ -557,11 +580,12 @@ export const baseEn = {
   'panel.watch.forceHint.forced': 'Forced until cleared',
   'panel.watch.forceHint.waiting': 'Waiting for the first value of this variable',
   'panel.watch.forceHint.force': 'Force current value',
-  'panel.watch.forceChangeUnconfirmed': 'Force change could not be confirmed. Verify device state before operating.',
+  'panel.watch.textTooLong': 'Not written: this STRING holds {max} bytes, and a letter with an accent takes two.',
+  'panel.watch.forceChangeUnconfirmed': 'Force change could not be confirmed. Verify the state of the board before operating.',
   'panel.watch.releaseUnconfirmed': 'Force release could not be confirmed. Reconnect and verify before operating.',
   'panel.inspector.empty.title': 'No file selected',
-  'panel.inspector.empty.description': 'Choose a file in the project explorer to see its details.',
-  'panel.inspector.empty.action': 'Show the project explorer',
+  'panel.inspector.empty.description': 'Choose a file in “Project” to see its details.',
+  'panel.inspector.empty.action': 'Show “Project”',
   'panel.tests.empty.title': 'No project folder open',
   'panel.tests.empty.description': 'Workspace tests run against a project folder on disk.',
   'panel.explorer.empty.title': 'The project has no files',
@@ -602,7 +626,7 @@ export const baseEn = {
   'navigator.group.tasks': 'Tasks',
   'navigator.group.io': 'I/O mapping',
   'navigator.group.communication': 'Communication',
-  'navigator.group.device': 'Device',
+  'navigator.group.device': 'Board',
   'navigator.empty': 'Nothing here yet',
   'navigator.kind.STRUCT': 'Structure',
   'navigator.kind.ENUM': 'Enumeration',
@@ -655,7 +679,7 @@ export const baseEn = {
   'search.placeholder': 'Search the project files',
   'search.matchCase': 'Match case',
   'search.searching': 'Searching…',
-  'search.summary': 'Matches: {count} in {files} files',
+  'search.summary': 'Matches: {count}. Files: {files}.',
   'search.truncated': 'Only the first {count} matches are shown',
   'search.open': 'Open {file} at line {line}',
   'commandBar.palette': 'Command palette',
@@ -686,6 +710,7 @@ export const en = {
   ...studioFlowEn,
   ...studioNoticesEn,
   ...programFaultEn,
+  ...refusalEn,
   ...studioStatusEn,
   ...compilerMessageEn,
   ...plantEditorEn,
@@ -694,7 +719,6 @@ export const en = {
   ...editorGesturesEn,
   ...editorRefusalsEn,
   ...canvasEn,
-  ...renameEn,
   ...ldEn,
   ...declareEn,
   ...importArchiveEn,
@@ -716,6 +740,7 @@ export const en = {
   ...statusTextEn,
   ...u2CommandsEn,
   ...u2TestsEn,
+  ...renameEn,
   ...u2FindEn,
   ...u2SearchEn,
   ...u2ReviewEn,
@@ -730,7 +755,9 @@ export const en = {
   ...u3LearnEn,
   ...u3ReadingEn,
   ...u3PlantEn,
+  ...plantConfigEn,
   ...u3FaceplateEn,
+  ...forceByteEn,
   ...u3IoModeEn,
 } as const;
 

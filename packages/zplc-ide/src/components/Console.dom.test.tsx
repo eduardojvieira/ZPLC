@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { isFocused, setupDom, stubMonaco, stubProjectLoader } from '../test/dom';
+import { memoryFolder } from '../test/memoryFolder';
 
 const dom = await setupDom();
 await stubProjectLoader();
@@ -37,6 +38,34 @@ describe('Output, Problems and Tests tabs (IDE-020, IDE-031) in a DOM', () => {
     expect(selected).toHaveLength(1);
     expect(dom.screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(selected[0]!.id);
     expect(selected[0]!.tabIndex).toBe(0);
+  });
+
+  it('a wrong point of the plant map is a warning of the plant map, and no error of the build', () => {
+    const problem = {
+      signal: 'Belt1.run',
+      kind: 'unknown',
+      message: '',
+      detail: { point: 'Main.Nope', found: '', type: 'output' },
+    } as const;
+    open('problems', { compilerMessagesChecked: true, directoryHandle: null });
+    dom.patchStore(usePlantMapProblems, { problems: [], built: [problem], tellBuilt: () => undefined });
+    dom.render(<Console />);
+    expect(dom.screen.getByRole('tabpanel').textContent).toContain('0 errors · 1 warning');
+    expect(dom.screen.getByRole('button', { name: /Main\.Nope/ }).textContent).toContain(dom.t('configEditor.plantMap.title'));
+  });
+
+  it('checks the plant map of the project after a build, with nothing of the plant open', async () => {
+    const { disk, directory } = memoryFolder();
+    const signals = { 'Belt1.run': { direction: 'command', type: 'BOOL', point: 'Main.Nope' } };
+    disk.set('scene.json', '{}');
+    disk.set('plant-map.json', JSON.stringify({ schemaVersion: 2, target: { scene: 'S' }, signals }));
+    dom.patchStore(usePlantMapProblems, { problems: [], built: [] });
+    open('problems', { directoryHandle: directory(''), compilerRunId: 7, sameSourceRuns: undefined, builtProgram: null });
+    dom.render(<Console />);
+    await dom.settle();
+    expect(dom.screen.queryByRole('button', { name: /Main\.Nope/ })).toBeNull();
+    await dom.act(async () => useIDEStore.setState({ builtProgram: { debugMap: { pou: {} } as never, compilerRunId: 7 } }));
+    await dom.waitFor(() => expect(dom.screen.getByRole('button', { name: /Main\.Nope/ })).toBeTruthy());
   });
 
   it('a build error stays where it is when the live check and the plant report: a click aimed at it does not fall beside it', async () => {

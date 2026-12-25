@@ -311,6 +311,11 @@ describe(
       const { link } = await start(['--device-link']);
       await link.hello();
       await link.openSession({});
+      await expect(link.request('BP_ADD', { pc: 4 })).rejects.toThrow('STATE'); // no program, no task to hold one
+      const bytes = program();
+      await link.request('PROGRAM_BEGIN', { size: bytes.length, crc32: crc32(bytes) });
+      for (let at = 0; at < bytes.length; at += 64) await link.request('PROGRAM_CHUNK', { offset: at, data: bytes.subarray(at, at + 64) });
+      await link.request('PROGRAM_COMMIT', {});
       expect(await link.request('BP_ADD', { pc: 4 })).toMatchObject({ count: 1 });
       expect(await link.request('BP_LIST', {})).toMatchObject({ count: 1 });
       expect(await link.request('BP_CLEAR', {})).toEqual({});

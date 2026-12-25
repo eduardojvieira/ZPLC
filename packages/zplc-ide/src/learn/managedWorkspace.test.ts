@@ -51,10 +51,10 @@ describe('the lesson workspace on the desktop app (learn.workspaceClosed)', () =
 
   it('says so in English and in Spanish, with no folder to choose', () => {
     expect(learnHomeEn['learn.workspaceClosed']).toEndWith(
-      'makes it from the starter the first time and reopens it with your changes after that. You do not choose a folder.',
+      'makes its project the first time and opens it with your changes after that. You do not choose a folder.',
     );
     expect(learnHomeEs['learn.workspaceClosed']).toEndWith(
-      'lo crea a partir del proyecto inicial la primera vez y después lo vuelve a abrir con sus cambios. No necesita elegir una carpeta.',
+      'crea su proyecto la primera vez y después lo abre con sus cambios. No necesita elegir una carpeta.',
     );
   });
 });

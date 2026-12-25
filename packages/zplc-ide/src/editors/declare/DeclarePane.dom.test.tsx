@@ -306,7 +306,7 @@ describe('LNG-033 the selected element of a chart', () => {
     await user.clear(field('Tiempo: A'));
     await user.type(field('Tiempo: A'), '2{Enter}');
     expect(dom.screen.getByRole('alert').textContent).toMatch(
-      / La compilación dice: El tiempo de una acción L del paso 'SEEN' no es válido: T#2$/,
+      / La compilación dice: El tiempo de una acción L del paso 'SEEN' no es válido: T#2 no tiene unidad: escriba 2ms o 2s$/,
     );
   });
 

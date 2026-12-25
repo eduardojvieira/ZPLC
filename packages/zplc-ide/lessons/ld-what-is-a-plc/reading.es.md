@@ -83,7 +83,7 @@ Notará dos cosas. El timbre sigue al pulsador: suena solo mientras usted lo man
 - Olvidar la bobina. Un peldaño sin bobina no acciona nada.
 
 > [!WARNING]
-> El laboratorio simulado se puede romper sin riesgo; una máquina real no. Una parada de emergencia se cablea en el propio circuito de la máquina y nunca espera a un programa de PLC.
+> El laboratorio simulado se puede romper sin riesgo; una máquina real no. Un paro de emergencia se cablea en el propio circuito de la máquina y nunca espera a un programa de PLC.
 
 ## Compruébelo usted
 

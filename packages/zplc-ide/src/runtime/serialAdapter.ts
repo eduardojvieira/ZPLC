@@ -20,8 +20,9 @@ import type {
   LoadProgramOptions,
   ReadWatchOptions,
 } from './debugAdapter';
-import { bytesToHex, bytesToValue, getTypeSize, MEMORY_MAP } from './debugAdapter';
-import { assertMemoryAccess, CONTRACT_REGION_SIZES, type RegionSizes } from './memoryAccess';
+import { bytesToHex, bytesToValue, getTypeSize } from './debugAdapter';
+import { LinkError } from './link/deviceLink';
+import { assertMemoryAccess, CONTRACT_REGION_SIZES, MemoryAccessError, outputAddress, type RegionSizes } from './memoryAccess';
 
 import { uploadBytecode } from '../uploader/webserial';
 import { parsePeekBytes, groupVariablesForBatchPeek, extractVariableBytes, parseMpeekResponse, buildMpeekArgument } from './peekParser';
@@ -32,8 +33,14 @@ import { parseForcedValues, requireForceCommandConfirmation } from './serialResp
 import { normalizeSerialRuntimeSnapshot } from './runtimeSnapshot';
 
 import { SerialDeviceLink } from './serialDeviceLink';
-import type { ExtendedVMInfo } from './serialAdapterTypes';
 export * from './serialAdapterTypes';
+
+/** The most bytes `zplc dbg peek` gives at once (shell_cmds.c). */
+const PEEK_MAX_BYTES = 256;
+
+/** The device, or ZPLC's own check of the memory, said no; not an answer that never came. */
+const isRefusal = (error: unknown): boolean =>
+  error instanceof MemoryAccessError || error instanceof LinkError || (error instanceof Error && error.message.startsWith('ERROR:'));
 
 /**
  * WebSerial Debug Adapter
@@ -59,6 +66,11 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
     this.setState('idle');
   }
 
+  /** Whether the device says that it holds a program; the text shell does not say it. */
+  async holdsProgram(): Promise<boolean> {
+    return false;
+  }
+
   // =========================================================================
   // Execution Control
   // =========================================================================
@@ -68,12 +80,11 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
       throw new Error('Not connected');
     }
 
-    const response = await this.sendCommand('zplc start');
+    const response = await this.sendCommand('zplc start').finally(() => this.events.onForcesMayHaveChanged?.());
     if (response.startsWith('ERROR:')) {
       throw new Error(response);
     }
 
-    this.events.onForcesMayHaveChanged?.();
     this.setState('running');
   }
 
@@ -82,11 +93,10 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
       throw new Error('Not connected');
     }
 
-    const response = await this.sendCommand('zplc stop');
+    const response = await this.sendCommand('zplc stop').finally(() => this.events.onForcesMayHaveChanged?.());
     if (response.startsWith('ERROR:')) {
       throw new Error(response);
     }
-    this.events.onForcesMayHaveChanged?.();
 
     this.setState('idle');
   }
@@ -143,11 +153,10 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
       throw new Error('Not connected');
     }
 
-    const response = await this.sendCommand('zplc reset');
+    const response = await this.sendCommand('zplc reset').finally(() => this.events.onForcesMayHaveChanged?.());
     if (response.startsWith('ERROR:')) {
       throw new Error(response);
     }
-    this.events.onForcesMayHaveChanged?.();
 
     this.setState('idle');
   }
@@ -221,6 +230,7 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
       const terminator = lines.find((line) => line.startsWith('OK:') || line.startsWith('ERROR:') || line.startsWith('WARN:'));
       if (terminator) {
         this.connection._rxBuffer = '';
+        if (terminator.startsWith('ERROR:')) throw new Error(terminator); // a refused read is not a memory of zeros
         return lines.filter((line) => line !== command && line !== terminator);
       }
 
@@ -249,8 +259,13 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
     }
     assertMemoryAccess(address, length, 'read', this.regionSizes());
 
-    const lines = await this.readMemoryDump(`zplc dbg peek 0x${address.toString(16)} ${length}`);
-    return parsePeekBytes(lines, length);
+    const out = new Uint8Array(length);
+    for (let offset = 0; offset < length; offset += PEEK_MAX_BYTES) {
+      const size = Math.min(PEEK_MAX_BYTES, length - offset);
+      const lines = await this.readMemoryDump(`zplc dbg peek 0x${(address + offset).toString(16)} ${size}`);
+      out.set(parsePeekBytes(lines, size), offset);
+    }
+    return out;
   }
 
   /**
@@ -357,17 +372,7 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
   }
 
   async getOPI(offset: number): Promise<number> {
-    assertMemoryAccess(MEMORY_MAP.opi.baseAddress + offset, 1, 'read', this.regionSizes());
-    // Use JSON status to get OPI values
-    try {
-      const status = await this.getStatus();
-      if (status.opi && offset < status.opi.length) {
-        return status.opi[offset];
-      }
-    } catch {
-      // Fall back to 0
-    }
-    return 0;
+    return (await this.peek(outputAddress(offset, this.regionSizes()), 1))[0] ?? 0;
   }
 
   async setIPI(offset: number, value: number): Promise<void> {
@@ -383,20 +388,14 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
       throw new Error('Not connected');
     }
 
-    try {
-      const status = await this.getStatus();
-      const derivedState = deriveHardwareDebugState(status);
-      return {
-        pc: status.vm?.pc ?? 0,
-        sp: status.vm?.sp ?? 0,
-        halted: derivedState.halted,
-        cycles: status.stats.cycles ?? 0,
-        error: status.vm?.error ?? 0,
-      };
-    } catch {
-      // Fallback to text parsing
-      return this.getInfoLegacy();
-    }
+    const status = await this.getStatus();
+    return {
+      pc: status.vm?.pc ?? 0,
+      sp: status.vm?.sp ?? 0,
+      halted: deriveHardwareDebugState(status).halted,
+      cycles: status.stats.cycles,
+      error: status.vm?.error ?? 0,
+    };
   }
 
   async getRuntimeSnapshot(): Promise<RuntimeSnapshot> {
@@ -409,60 +408,6 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
     const snapshot = normalizeSerialRuntimeSnapshot(status, forceEntries);
     this.events.onRuntimeSnapshot?.(snapshot);
     return snapshot;
-  }
-
-  /**
-   * Legacy text-based info parsing (fallback)
-   */
-  private async getInfoLegacy(): Promise<VMInfo> {
-    const response = await this.sendDebugCommand('info');
-
-    const lines = response.split(/\r?\n/);
-    let cycles = 0;
-    let pc = 0;
-    let sp = 0;
-    let halted = false;
-    let error = 0;
-
-    for (const line of lines) {
-      const match = line.match(/^(\w+):\s*(.+)$/);
-      if (match) {
-        const [, key, value] = match;
-        switch (key.toLowerCase()) {
-          case 'cycles':
-            cycles = parseInt(value, 10) || 0;
-            break;
-          case 'pc':
-            pc = parseInt(value, 16) || 0;
-            break;
-          case 'sp':
-            sp = parseInt(value, 10) || 0;
-            break;
-          case 'halted':
-            halted = value.toLowerCase() === 'yes';
-            break;
-          case 'error':
-            error = parseInt(value, 10) || 0;
-            break;
-        }
-      }
-    }
-
-    return {
-      pc,
-      sp,
-      halted,
-      cycles,
-      error,
-    };
-  }
-
-  /**
-   * Get extended info using JSON format
-   */
-  async getExtendedInfo(): Promise<ExtendedVMInfo> {
-    const result = (await this.sendJsonCommand('zplc dbg info')) as ExtendedVMInfo;
-    return result;
   }
 
   async readWatchVariables(variables: WatchVariable[], options?: ReadWatchOptions): Promise<WatchVariable[]> {
@@ -502,25 +447,28 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
 
       if (requests.length <= MPEEK_MAX_ENTRIES && totalBytes <= MPEEK_MAX_BYTES) {
         debugLog(`[mpeek] Sending batch for ${requests.length} addresses, ${totalBytes} bytes`);
-        const addrMap = await this.mpeek(requests);
-
-        return variables.map((v) => {
-          const bytes = addrMap.get(v.address);
-          if (bytes === undefined) {
-            console.warn(`[mpeek map] Missing bytes for ${v.name} at addr ${v.address}`);
-            return v;
-          }
-          const value = bytesToValue(bytes, v.type, v.bitOffset);
-          debugLog(`[mpeek map] var ${v.name} at ${v.address} -> bytes:`, bytes, `value:`, value);
-          return { ...v, value };
+        const addrMap = await this.mpeek(requests).catch((error: unknown) => {
+          if (isRefusal(error)) return null; // one of them cannot be read: the slow path finds which
+          throw error;
         });
-      }
 
-      console.warn(
-        `[mpeek] Capacity exceeded (entries=${requests.length}/${
-          MPEEK_MAX_ENTRIES
-        }, bytes=${totalBytes}/${MPEEK_MAX_BYTES}). Falling back to standard peek.`,
-      );
+        if (addrMap)
+          return variables.map((v) => {
+            const bytes = addrMap.get(v.address);
+            if (bytes === undefined) {
+              console.warn(`[mpeek map] Missing bytes for ${v.name} at addr ${v.address}`);
+              return v;
+            }
+            const value = bytesToValue(bytes, v.type, v.bitOffset);
+            debugLog(`[mpeek map] var ${v.name} at ${v.address} -> bytes:`, bytes, `value:`, value);
+            return { ...v, value };
+          });
+      } else
+        console.warn(
+          `[mpeek] Capacity exceeded (entries=${requests.length}/${
+            MPEEK_MAX_ENTRIES
+          }, bytes=${totalBytes}/${MPEEK_MAX_BYTES}). Falling back to standard peek.`,
+        );
       // Falls through to the slow path if mpeek limits are exceeded.
     }
 
@@ -530,15 +478,29 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
     const groups = groupVariablesForBatchPeek(variables);
     const updated = new Map<string, WatchVariable>();
 
-    for (const group of groups) {
-      const buffer = await this.peek(group.baseAddress, group.span);
+    let failure: unknown;
+    let anyRead = false;
+    while (groups.length > 0) {
+      const group = groups.shift()!;
+      let buffer: Uint8Array | null = null;
+      try {
+        buffer = await this.peek(group.baseAddress, group.span);
+        anyRead = true;
+      } catch (error) {
+        failure = error;
+        if (group.variables.length > 1 && isRefusal(error)) {
+          // one of them cannot be read: each is asked for by itself, and the others keep their value
+          groups.unshift(...group.variables.flatMap((variable) => groupVariablesForBatchPeek([variable])));
+          continue;
+        }
+      }
 
       for (const v of group.variables) {
-        const bytes = extractVariableBytes(buffer, group.baseAddress, v);
-        const value = bytesToValue(bytes, v.type, v.bitOffset);
+        const value = buffer ? bytesToValue(extractVariableBytes(buffer, group.baseAddress, v), v.type, v.bitOffset) : undefined;
         updated.set(v.name, { ...v, value });
       }
     }
+    if (!anyRead) throw failure;
 
     return variables.map((v) => updated.get(v.name) ?? v);
   }

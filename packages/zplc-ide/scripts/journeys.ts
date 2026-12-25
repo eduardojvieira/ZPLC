@@ -28,7 +28,7 @@ import { auditMarkup } from '../src/ui/audit';
 import { compilerCompile } from '../src/cli/toolApi';
 import { NATIVE_PROGRAM_MAX_BYTES } from '../electron/security';
 import { en } from '../src/i18n/en';
-import { translate } from '../src/i18n/translate';
+import { translate, translatePlural } from '../src/i18n/translate';
 import { assert, MONACO_MODULE, packageRoot } from './run-desktop-smoke';
 import {
   BLOCKED_LOADS,
@@ -122,7 +122,7 @@ let journeyLocale: 'en' | 'es' = 'en';
 const ui = (key: keyof typeof en): string => translate(journeyLocale, key);
 
 /** Open a folder through the Welcome screen's "Open project" button and the native dialog. */
-async function openFolder(app: App, folder: string): Promise<void> {
+export async function openFolder(app: App, folder: string): Promise<void> {
   app.answer(folder);
   await app.click(button('Open project', 'contains'), 'the Open project button');
   await app.until('the project workbench to appear', async () => (await app.visible(toolbar)) || undefined);
@@ -1302,12 +1302,12 @@ async function languageChain(app: App, { root, project, runtime }: JourneyContex
         throw new Error(`${error.message}: the window says ${JSON.stringify((await app.text()).replace(/\s+/g, ' ').slice(-500))}`);
       });
     const facts = await app.eval<string>(`document.querySelector('[role="alertdialog"]').innerText`);
-    assert(facts.includes('Deploy to the device?'), `The deploy dialog does not ask to deploy: ${facts.replace(/\s+/g, ' ')}`);
+    assert(facts.includes('Deploy to the board?'), `The deploy dialog does not ask to deploy: ${facts.replace(/\s+/g, ' ')}`);
     const actions = await app.eval<string[]>(
       `[...document.querySelectorAll('[role="alertdialog"] button')].map((item) => item.textContent.trim())`,
     );
     assert(
-      actions.length === 2 && actions[0] === 'Cancel' && /^(Deploy|Stop PLC and deploy)$/.test(actions[1]!),
+      actions.length === 2 && actions[0] === 'Cancel' && /^(Deploy|Stop program and deploy)$/.test(actions[1]!),
       `The deploy dialog offers ${JSON.stringify(actions)}, not Cancel and the action.`,
     );
     await app.click(
@@ -1658,7 +1658,7 @@ export const JOURNEYS: Journey[] = [
       await app
         .until(
           'the Tests tab to report the linked workspace',
-          async () => (await app.text()).includes('Linked saved workspace ready') || undefined,
+          async () => (await app.text()).includes(translate('en', 'console.linkedSavedWorkspaceReady')) || undefined,
         )
         .catch(async (error: Error) => {
           throw new Error(
@@ -1719,7 +1719,7 @@ export const JOURNEYS: Journey[] = [
       await app
         .until(`execution to stop at line ${line}`, async () => (await app.visible(button('Resume (F5)', 'prefix'))) || undefined)
         .catch(async (error: Error) => {
-          const loaded = (await outputText(app)).match(/Loaded \d+ bytes, \d+ breakpoints set/)?.[0];
+          const loaded = (await outputText(app)).match(/Loaded \d+ bytes\. Breakpoints set: \d+/)?.[0];
           throw new Error(
             `${error.message}: the program keeps running past the breakpoint. Output says ` +
               `"${loaded}"; breakpoint dots now on lines ${JSON.stringify(
@@ -1846,6 +1846,171 @@ export const JOURNEYS: Journey[] = [
       );
       if ((await watchValue(app, 'Start')) === 'TRUE')
         app.note('After the release the input keeps the forced value in simulation (Start still reads TRUE)');
+    },
+  },
+  {
+    // Stop is the bit 1 of the byte that Start begins: forcing it used to force Start instead.
+    name: '8e Force Stop, the second bit of its byte: only Stop changes, and the others of the byte are shown as held',
+    example: 'motor_start_stop',
+    proves: [],
+    partly: ['IDE-019', 'IDE-029'],
+    run: async (app, { project }) => {
+      await openFolder(app, project);
+      await openFile(app, 'src/Motor.st');
+      await connectAndRun(app);
+      for (const name of ['Start', 'Stop', 'Forward']) await watch(app, name);
+      await app.click(css('#workspace-separator'), 'the separator above the lower panel');
+      for (let step = 0; step < 6; step++) await app.press('ArrowUp');
+      const state = () =>
+        app.eval<string>(
+          `['Start', 'Stop'].map((name) => { const row = ${watchRow('NAME').replace('"NAME"', 'name')}; ` +
+            `const value = row.querySelector('[data-forced]'); return name + ' ' + value.textContent + ` +
+            `(value.dataset.forced === 'true' ? ' forced' : '') + (row.querySelector('[data-held]') ? ' held' : ''); }).join(', ')`,
+        );
+      const reads = (wanted: string) =>
+        app
+          .until(`the table to read ${wanted}`, async () => (await state()) === wanted || undefined)
+          .catch(async (error: Error) => {
+            throw new Error(`${error.message}: it reads ${await state()}`);
+          });
+      const write = async (name: string, value: string) => {
+        await app.click(`${watchRow(name)}?.children[1]`, `the value of ${name}`, 2);
+        await app.until(
+          `the value editor of ${name} to take focus`,
+          async () => (await app.eval(`document.activeElement === ${watchRow(name)}?.querySelector('input[type="text"]')`)) || undefined,
+        );
+        await app.type(value);
+        await app.press('Enter');
+      };
+
+      // in simulation nothing is asked: the strip of the forces names what is held too, and no notice comes for a force or its changes
+      const strip = (names: string) =>
+        app.until(
+          `the strip to name what is held too: ${names}`,
+          async () =>
+            (await app.eval<string>(`document.querySelector('[data-held-too]')?.textContent ?? ''`)) ===
+              translate('en', 'forceByte.alsoHeldNames', { names }) || undefined,
+        );
+      const silent = async () =>
+        assert(
+          !(await app.visible(css('[role="alertdialog"], [data-notification="force"]'))),
+          'A force in simulation asked or gave a notice.',
+        );
+      await app.click(css('input[aria-label="Force Stop"]'), 'the Force checkbox of Stop');
+      await reads('Start FALSE held, Stop FALSE forced');
+      await strip('Start, EStop, Overload');
+      await savePicture(app, 'ZPLC_JOURNEY_ALSO_SHOT');
+      await write('Stop', '1');
+      await reads('Start FALSE held, Stop TRUE forced');
+      await silent();
+
+      // a second force in the byte: the first stays
+      await app.click(css('input[aria-label="Force Start"]'), 'the Force checkbox of Start');
+      await reads('Start FALSE forced, Stop TRUE forced');
+      await strip('EStop, Overload');
+      await silent();
+      await write('Start', '1');
+      await reads('Start TRUE forced, Stop TRUE forced');
+      assert((await watchValue(app, 'Forward')) === 'FALSE', 'The motor runs with Stop forced to TRUE.');
+
+      await app.click(css('input[aria-label="Force Stop"]'), 'the Force checkbox of Stop, to release it');
+      await reads('Start TRUE forced, Stop TRUE held');
+      const notice = await app.eval<string>(`document.querySelector('[data-notification="force"]')?.innerText ?? ''`);
+      assert(
+        notice.includes(translate('en', 'forceByte.stillHeld', { name: 'Stop', names: 'Start' })),
+        `The release does not say why Stop keeps its value: ${JSON.stringify(notice)}`,
+      );
+      await savePicture(app, 'ZPLC_JOURNEY_HELD_SHOT');
+      await app.click(css('input[aria-label="Force Start"]'), 'the Force checkbox of Start, to release it');
+      await reads('Start FALSE, Stop FALSE');
+    },
+  },
+  {
+    // A click that follows a force must find the row it aimed at, and the count of forces must show beside the longest state.
+    name: '8d The first force moves no row, and its count shows whole beside a long fault, in Spanish at 1024 by 768',
+    example: 'motor_start_stop',
+    proves: [],
+    partly: ['IDE-019', 'IDE-029'],
+    run: async (app, { project }) => {
+      const block = 'Separador de la línea de empaque número dos del depósito norte.st';
+      writeFileSync(
+        join(project, 'src', block),
+        'FUNCTION_BLOCK Separator\nVAR_INPUT Trip : BOOL; END_VAR\nVAR Zero : INT; Y : INT; END_VAR\n' +
+          'IF Trip THEN\n  Y := 1 / Zero;\nEND_IF;\nEND_FUNCTION_BLOCK\n',
+      );
+      const motor = join(project, 'src', 'Motor.st');
+      writeFileSync(
+        motor,
+        disk(motor)
+          .replace('VAR_OUTPUT', 'VAR\n    Pack : Separator;\nEND_VAR\nVAR_OUTPUT')
+          .replace('END_PROGRAM', 'Pack(Trip := Overload);\nEND_PROGRAM'),
+      );
+      await app.cdp.command('Emulation.setDeviceMetricsOverride', { width: 1024, height: 768, deviceScaleFactor: 1, mobile: false });
+      await app.eval(
+        `(() => { const key = 'zplc-ide-settings'; const stored = JSON.parse(localStorage.getItem(key) || '{}'); const target = ` +
+          `stored.settings ?? stored; target.language = 'es'; localStorage.setItem(key, JSON.stringify(stored)); })()`,
+      );
+      await app.reload();
+      journeyLocale = 'es';
+      try {
+        const open = button(ui('welcome.open.title'), 'contains');
+        await app.until('the Welcome screen in Spanish', async () => (await app.visible(open)) || undefined);
+        app.answer(project);
+        await app.click(open, 'the Open project button');
+        await app.until('the project workbench to appear', async () => (await app.visible(toolbar)) || undefined);
+        await connectAndRun(app);
+        await watch(app, 'Start');
+        await watch(app, 'Overload');
+        await app.click(css('#workspace-separator'), 'the separator above the lower panel');
+        for (let step = 0; step < 6; step++) await app.press('ArrowUp');
+        const tops = () =>
+          app.eval<number[]>(
+            `['Start', 'Overload'].map((name) => ${watchRow('NAME').replace('"NAME"', 'name')}.getBoundingClientRect().top)`,
+          );
+        const count = () =>
+          app.eval<{ whole: boolean; text: string }>(
+            `(() => { const chip = document.querySelector('[data-active-forces]'); if (!chip) return { whole: false, text: '' }; ` +
+              `const at = chip.getBoundingClientRect(); ` +
+              `const seen = (x) => chip.contains(document.elementFromPoint(x, at.top + at.height / 2)); ` +
+              `const fits = at.left >= 0 && at.right <= innerWidth && chip.scrollWidth <= chip.clientWidth + 1; ` +
+              `return { whole: fits && seen(at.left + 4) && seen(at.right - 2), text: chip.textContent }; })()`,
+          );
+        const forceBox = (name: string) => css(`input[aria-label="${translate('es', 'workbench.watch.forcePath', { path: name })}"]`);
+        const one = translatePlural('es', 'statusText.force.active', 1);
+        const before = await tops();
+        await app.click(forceBox('Start'), 'the Force checkbox of Start');
+        await app.until('the count of forces', async () => (await count()).text === one || undefined);
+        assert(JSON.stringify(await tops()) === JSON.stringify(before), `The rows moved with the force: ${before} to ${await tops()}`);
+        assert((await count()).whole, 'The count of forces is cut while the program runs.');
+        await app.click(forceBox('Start'), 'the Force checkbox of Start, to release it');
+        await app.until('no force', async () => (await count()).text === '' || undefined);
+        assert(JSON.stringify(await tops()) === JSON.stringify(before), `The rows moved with the release: ${before} to ${await tops()}`);
+
+        // the fault, in the file with the long name, empties the forces; one given after it stands beside the longest state
+        await app.click(forceBox('Overload'), 'the Force checkbox of Overload');
+        await app.until('Overload to be forced', async () => (await count()).text === one || undefined);
+        await app.click(`${watchRow('Overload')}?.children[1]`, 'the value of Overload', 2);
+        await app.until(
+          'the value editor of Overload to take focus',
+          async () =>
+            (await app.eval(`document.activeElement === ${watchRow('Overload')}?.querySelector('input[type="text"]')`)) || undefined,
+        );
+        await app.type('1');
+        await app.press('Enter');
+        const rail = () => app.eval<string>(`document.querySelector('[data-status-line]')?.textContent ?? ''`);
+        await app
+          .until('the rail to name the file that faulted', async () => (await rail()).includes(block) || undefined, 30_000)
+          .catch(async (error: Error) => {
+            throw new Error(`${error.message}: the rail says ${await rail()}, and Overload reads ${await watchValue(app, 'Overload')}`);
+          });
+        await app.until('no force after the fault', async () => (await count()).text === '' || undefined);
+        await app.click(forceBox('Start'), 'the Force checkbox of Start, on the faulted program');
+        await app.until('the count of forces beside the fault', async () => (await count()).text === one || undefined);
+        assert((await count()).whole, `The count of forces is cut beside: ${await rail()}`);
+        await savePicture(app, 'ZPLC_JOURNEY_FORCE_SHOT');
+      } finally {
+        journeyLocale = 'en';
+      }
     },
   },
   {
@@ -6960,16 +7125,16 @@ export const JOURNEYS: Journey[] = [
           `dialog.querySelector('table')?.innerText ?? '', modal: dialog.getAttribute('aria-modal') === 'true' }; })()`,
       );
       assert(
-        shown.title === 'Deploy to the device?' && shown.modal,
+        shown.title === 'Deploy to the board?' && shown.modal,
         `The deploy dialog has no title or is not modal: ${JSON.stringify(shown)}`,
       );
       assert(
-        JSON.stringify(shown.buttons) === JSON.stringify(['Cancel', 'Stop PLC and deploy']),
+        JSON.stringify(shown.buttons) === JSON.stringify(['Cancel', 'Stop program and deploy']),
         `The deploy dialog must offer Cancel and the named action: ${JSON.stringify(shown.buttons)}`,
       );
       for (const row of ['Board', 'Board profile', 'Firmware version', 'ABI version', 'Program', 'Size', 'Tasks'])
         assert(shown.table.includes(row), `The deploy dialog does not compare ${row}: ${shown.table}`);
-      assert(shown.table.includes('Not reported by the device'), 'The deploy dialog must say what the device does not report.');
+      assert(shown.table.includes('Not reported by the board'), 'The deploy dialog must say what the board does not report.');
       assert((await focusText()) === 'Cancel', `Focus must start on Cancel, it is on ${JSON.stringify(await focusText())}`);
 
       // Tab stays inside the dialog and Escape cancels, without touching the running program.
@@ -7103,7 +7268,7 @@ export const JOURNEYS: Journey[] = [
       await fromPalette(app, 'view.changes', 'Show changes');
       const accepted = await reviewed();
       assert(
-        accepted.includes('Accepted: the change passed in an isolated host run.'),
+        accepted.includes('Accepted: the change passed in a separate simulation.'),
         `The review does not accept a harmless statement: ${JSON.stringify(accepted)}`,
       );
       assert(accepted.includes('No file has been written.') && disk(file) === original, 'Reviewing the change wrote the file.');
@@ -7249,13 +7414,23 @@ export const JOURNEYS: Journey[] = [
         'the double click to restore the default size',
         async () => Math.abs((await value('primary-separator')) - moved) > 0.5 || undefined,
       );
+      // the width is stored just after it is on screen, so the first reading can come before it
+      const expectStored = async (after: string) => {
+        let [stored, shown]: [number | null, number] = [null, 0];
+        const kept = async () => {
+          [stored, shown] = await app.eval<[number | null, number]>(
+            `(() => { const saved = JSON.parse(localStorage.getItem('zplc-ide-shell.widths') ?? 'null'); ` +
+              `return [saved?.primary ?? null, document.getElementById('primary').getBoundingClientRect().width]; })()`,
+          );
+          return (stored !== null && Math.abs(stored - shown) < 2) || undefined;
+        };
+        await app
+          .until('the separator position to be stored', kept, 1_000)
+          .catch(() => assert(false, `The separator position is not kept after ${after}: stored ${stored}, shown ${shown}.`));
+      };
+      await expectStored('the double click');
       await press('primary-separator', 'ArrowRight');
-      const saved = await value('primary-separator');
-      const stored = await app.eval<number | null>(
-        `(() => { try { return JSON.parse(localStorage.getItem('react-resizable-panels:zplc-ide-shell.v1') ?? 'null')?.primary ?? null; ` +
-          `} catch { return null; } })()`,
-      );
-      assert(stored !== null && Math.abs(stored - saved) < 1, `The separator position is not kept: stored ${stored}, shown ${saved}.`);
+      await expectStored('an arrow');
 
       // the main path at 1366: edit, save, build, simulate, watch
       await openFile(app, 'src/main.st');
@@ -7688,7 +7863,7 @@ export const JOURNEYS: Journey[] = [
       await app.press('Space');
       await app.until('the force to be released and announced', async () => /released/i.test(await live('polite')) || undefined);
       // Watch: a variable is added to the table with the keyboard, and its value follows the program
-      await reach('the Add variable button', `el === ${watchButton(ui('workbench.watch.addVariable'))}`, 'Tab', 20);
+      await reach('the Add to watch button', `el === ${watchButton(ui('workbench.watch.addVariable'))}`, 'Tab', 20);
       await app.press('Enter');
       await reach('the variable field of Watch', `el.matches('input[placeholder^="Variable path"]')`, 'Tab', 5);
       await app.type('Forward');
@@ -7696,9 +7871,9 @@ export const JOURNEYS: Journey[] = [
       await app.until('Forward to read TRUE in the Watch table', async () => (await watchValue(app, 'Forward')) === 'TRUE' || undefined);
       // the field leaves the page with the form: the focus goes back to the button that opened it, and the row is announced (UX-028)
       await app
-        .until('the focus to return to Add variable', async () => (await focused()).startsWith('Add variable') || undefined, 3_000)
+        .until('the focus to return to Add to watch', async () => (await focused()).startsWith('Add to watch') || undefined, 3_000)
         .catch(async () => {
-          throw new Error(`Adding a variable must return the focus to Add variable, it is on ${await focused()}`);
+          throw new Error(`Adding a variable must return the focus to Add to watch, it is on ${await focused()}`);
         });
       assert(
         /Forward added to the watch table/.test(await live('polite')),
@@ -7966,6 +8141,7 @@ export const JOURNEYS: Journey[] = [
           }
         }
         // the settings are two documents since U2-H2: the project's fields, and the person's preferences
+        await app.click(css('[data-activity="project"]'), 'the Project activity, which has the button of the settings');
         await app.click(button('Project settings'), 'the Project settings button');
         await app.until('Project settings', async () => (await app.visible(css('[data-open-config-editor]'))) || undefined);
         await audit('Project settings');
@@ -8075,7 +8251,7 @@ export const JOURNEYS: Journey[] = [
           );
         assert(!new RegExp(RAW_KEY).test(body), `The ${tab} panel shows a raw catalog key: ${body.match(new RegExp(RAW_KEY))?.[0]}`);
       };
-      await walk('tests', ['Ejecutar pruebas'], ['Choose zplc.json', 'Run tests', 'Select the saved']);
+      await walk('tests', ['Ejecutar pruebas'], ['Choose the workspace zplc.json', 'Run tests', 'Select the saved']);
       // Interlocks, Changes and Agent left the results panel (SHL-004): their places read in Spanish too. With no AI provider the
       // command of the Agent opens Preferences at the section where one is configured.
       await walk('interlocks', ['Cobertura de enclavamientos declarados'], ['Declared interlock coverage', 'Check declared interlocks'], {
@@ -8103,7 +8279,7 @@ export const JOURNEYS: Journey[] = [
       const chrome = await app.eval<string>('document.body.innerText');
       assert(!new RegExp(RAW_KEY).test(chrome), `The window shows a raw catalog key: ${chrome.match(new RegExp(RAW_KEY))?.[0]}`);
       // The second batch of migrated surfaces (WP-65): the Watch and Terminal tabs, the Inspector and the project settings sections.
-      await walk('watch', [], ['Add variable', 'Start debugging to see live values', 'Watch']);
+      await walk('watch', [], ['Add to watch', 'Start debugging to see live values', 'Watch']);
       // WP-75: the opening lines of the Terminal come from the catalog too (they were written in a plain .ts module). In simulation
       // the Terminal is a tab once the person asks for it (SHL-003).
       await app.eval(`import('/src/commands/bus.ts').then(({ runCommand }) => runCommand('view.terminal'))`);
@@ -8113,13 +8289,9 @@ export const JOURNEYS: Journey[] = [
         ['Not connected', 'Connect to send commands', 'ZPLC serial terminal', 'Use the shared connection'],
       );
       await app.click(css('[data-toggle-inspector]'), 'the Inspector button of the command bar');
-      await app.until(
-        'the Inspector in Spanish',
-        async () => (await app.visible(css('[aria-label="Inspector del entorno de trabajo"]'))) || undefined,
-      );
-      const inspector = await app.eval<string>(
-        `document.querySelector('[aria-label="Inspector del entorno de trabajo"]')?.innerText ?? ''`,
-      );
+      const inspectorRegion = `[aria-label="${translate('es', 'workbench.inspector.region')}"]`;
+      await app.until('the Inspector in Spanish', async () => (await app.visible(css(inspectorRegion))) || undefined);
+      const inspector = await app.eval<string>(`document.querySelector('${inspectorRegion}')?.innerText ?? ''`);
       // the Inspector shows the selection since 6332fbfd: the open document, and the element selected in a diagram
       for (const phrase of [
         'Documento',
@@ -8139,6 +8311,8 @@ export const JOURNEYS: Journey[] = [
           !inspector.toLowerCase().includes(phrase.toLowerCase()),
           `The Inspector still says "${phrase}" in English: ${inspector.slice(0, 400)}`,
         );
+      // the gear of the command bar opens Preferences: the settings of the project open from the Project activity
+      await app.click(css('[data-activity="project"]'), 'the Project activity');
       await app.click(button('Configuración del proyecto'), 'the Configuración del proyecto button');
       await app.until(
         'the project settings in Spanish',

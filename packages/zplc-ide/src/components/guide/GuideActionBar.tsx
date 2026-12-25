@@ -33,6 +33,20 @@ export function GuideActionBar({ check, onOpenTests, resetRef, reset, onReadAgai
           'flex flex-wrap gap-2 [&>button]:h-auto [&>button]:max-w-full [&>button]:py-1 [&>button]:whitespace-normal [&>button]:text-left'
         }
       >
+        {/* a row of its own above the others: the button that was pressed stays under the pointer when this one appears */}
+        {next && (
+          <Button
+            variant={passed ? 'primary' : 'secondary'}
+            size="sm"
+            data-guide-next-lesson
+            className="w-full"
+            disabled={next.disabled}
+            onClick={next.onNext}
+          >
+            <SkipForward size={14} aria-hidden="true" />
+            {t('u3Guide.nextLesson')}: {next.title}
+          </Button>
+        )}
         {check.available ? (
           <Button
             variant="primary"
@@ -77,18 +91,6 @@ export function GuideActionBar({ check, onOpenTests, resetRef, reset, onReadAgai
           <Button variant="secondary" size="sm" data-learn-show-solution onClick={onSolution}>
             <Eye size={14} aria-hidden="true" />
             {t('u3Guide.solution')}
-          </Button>
-        )}
-        {next && (
-          <Button
-            variant={passed ? 'primary' : 'secondary'}
-            size="sm"
-            data-guide-next-lesson
-            disabled={next.disabled}
-            onClick={next.onNext}
-          >
-            <SkipForward size={14} aria-hidden="true" />
-            {t('u3Guide.nextLesson')}: {next.title}
           </Button>
         )}
       </div>

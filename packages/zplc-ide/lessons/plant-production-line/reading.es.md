@@ -2,11 +2,11 @@
 
 Esta es una pequeña línea de producción: las piezas en bruto llegan por una cinta y dos centros de mecanizado las convierten en productos. Las dos máquinas no son igual de rápidas. La máquina A corta una tapa en un ciclo de 3 s y la máquina B una base en un ciclo de 6 s, así que una línea que enviara todas las piezas en bruto a la misma máquina dejaría parada a la otra. Un brazo desviador sobre la cinta decide qué máquina recibe cada pieza.
 
-![La escena de la línea de producción equilibrada vista desde arriba y de frente. Una larga cinta de entrada va de izquierda a derecha, con el emisor en su extremo izquierdo y un brazo desviador y sensores a lo largo, y llega hasta el primer centro de mecanizado. Una cinta de derivación más corta, debajo, lleva al segundo centro de mecanizado. Cada máquina tiene una cinta de salida que termina en su propio contenedor. El pulsador de inicio está cerca del emisor y una torre de luces cerca de la primera máquina. Cada elemento tiene una etiqueta con su nombre, su tipo y las señales conectadas.](images/machine.es.png)
+![La escena de la línea de producción equilibrada vista desde arriba y de frente. Una larga cinta de entrada va de izquierda a derecha, con el emisor en su extremo izquierdo y un brazo desviador y sensores a lo largo, y llega hasta el primer centro de mecanizado. Una cinta de derivación más corta, debajo, lleva al segundo centro de mecanizado. Cada máquina tiene una cinta de salida que termina en su propio contenedor. El pulsador de inicio está cerca del emisor y una torre de luces cerca de la primera máquina. Cada componente tiene una etiqueta con su nombre, su tipo y las señales conectadas.](images/machine.es.png)
 
-La línea tiene quince elementos. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+La línea tiene quince componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento      | Tipo                 | Qué es en una planta real                                                                                                             |
+| Componente    | Tipo                 | Qué es en una planta real                                                                                                             |
 | ------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `Infeed`      | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
 | `BranchB`     | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
@@ -48,7 +48,7 @@ La línea tiene quince elementos. Las tablas dicen qué es cada uno en una plant
 | `Start`          | `StartButton.pressed` | Entrada del PLC · BOOL | TRUE mientras el pulsador se mantiene presionado.                                                |
 | `Green`          | `Beacon.green`        | Salida del PLC · BOOL  | TRUE enciende la lámpara verde.                                                                  |
 
-Una salida del PLC acciona un elemento de la máquina; una entrada del PLC es lo que informa un elemento. Su programa solo ve estas variables: nunca ve una pieza en bruto, solo lo que los sensores y las máquinas dicen de ella.
+Una salida del PLC acciona un componente de la máquina; una entrada del PLC es lo que informa un componente. Su programa solo ve estas variables: nunca ve una pieza en bruto, solo lo que los sensores y las máquinas dicen de ella.
 
 Source1 suelta una pieza en bruto cada 6 s, ocho en total. Con el brazo en reposo, la pieza sigue por la cinta de entrada y llega a la máquina A; con el brazo atravesado sobre la cinta, la pieza se desvía a la cinta de derivación y llega a la máquina B. La línea además debe estar en marcha: cada cinta se mueve solo mientras su salida está en TRUE.
 

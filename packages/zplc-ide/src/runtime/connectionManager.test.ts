@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 
 import { ConnectionManager } from './connectionManager';
 import { DeviceAdmissionError } from './deviceHandshake';
+import { LinkError, LinkTimeoutError } from './link/deviceLink';
 import { ZPLC_CONSTANTS } from '@zplc/compiler';
 
 function deferred<T>() {
@@ -30,6 +31,7 @@ function createAdapter(overrides: Partial<Record<string, unknown>> = {}) {
     getMqttStatus: async () => null,
     getStatus: async () => ({ state: 'idle', uptime_ms: 0, stats: { cycles: 0 }, opi: [] }),
     getRuntimeSnapshot: async () => ({}),
+    holdsProgram: async () => false,
     ...overrides,
   };
   return adapter;
@@ -184,12 +186,98 @@ describe('ConnectionManager lifecycle', () => {
     const manager = readyManager(adapter);
     const bytes = validArtifact();
     const deploy = manager.deployProgram(bytes, 'stm32f746g_disco');
-    await Promise.resolve();
+    for (let turns = 0; turns < 50 && loaded === null; turns += 1) await Promise.resolve();
     expect(loaded).toBe(bytes);
     (manager as unknown as { generation: number }).generation = 1;
     gate.resolve();
     await expect(deploy).rejects.toThrow('ZPLC_DEVICE_RESULT_UNKNOWN');
   });
+  /** A board that runs a program, as the framed link refuses to replace it: the load works only once it is stopped. */
+  function runningBoard(overrides: Partial<Record<string, unknown>> = {}) {
+    const did: string[] = [];
+    let state = 'running';
+    const adapter = createAdapter({
+      connected: true,
+      getStatus: async () => ({ state, uptime_ms: 0, stats: { cycles: 1 } }),
+      holdsProgram: async () => true,
+      stop: async () => {
+        did.push('stop');
+        state = 'idle';
+      },
+      loadProgram: async () => {
+        if (state !== 'idle') throw new Error('PROGRAM_BEGIN was refused: STATE');
+        did.push('load');
+      },
+      ...overrides,
+    });
+    return { did, manager: readyManager(adapter) };
+  }
+  const codeOf = (deploy: Promise<void>) =>
+    deploy.then(
+      () => 'deployed',
+      (error: DeviceAdmissionError) => error.code,
+    );
+
+  it('stops a running program before it sends another, and only when the person accepted the stop (COM-028, RT-023)', async () => {
+    for (const state of ['running', 'paused']) {
+      const accepted = runningBoard({
+        getStatus: async () => ({ state, uptime_ms: 0, stats: { cycles: 1 } }),
+        loadProgram: async () => undefined,
+      });
+      await accepted.manager.deployProgram(validArtifact(), 'stm32f746g_disco', { stopAccepted: true });
+      expect(accepted.did).toEqual(['stop']);
+    }
+    const inOrder = runningBoard();
+    await inOrder.manager.deployProgram(validArtifact(), 'stm32f746g_disco', { stopAccepted: true });
+    expect(inOrder.did).toEqual(['stop', 'load']);
+
+    // it started while the dialog said that it was stopped
+    const notAsked = runningBoard();
+    expect(await codeOf(notAsked.manager.deployProgram(validArtifact(), 'stm32f746g_disco'))).toBe('ZPLC_DEVICE_RUNNING');
+    expect(notAsked.did).toEqual([]);
+  });
+
+  it('sends nothing when the stop fails', async () => {
+    const stuck = runningBoard({
+      stop: async () => {
+        throw new Error('STOP was refused: BUSY');
+      },
+    });
+    expect(await codeOf(stuck.manager.deployProgram(validArtifact(), 'stm32f746g_disco', { stopAccepted: true }))).toBe(
+      'ZPLC_DEVICE_STOP_FAILED',
+    );
+    expect(stuck.did).toEqual([]);
+  });
+
+  it('says which program a stopped board holds after an upload that failed, and says so only when it knows', async () => {
+    const refused = new LinkError('PROGRAM_COMMIT was refused: PROGRAM_INVALID', 1, 'PROGRAM_INVALID');
+    const outcome = async (failure: Error, holdsProgram: boolean, after = 'idle') => {
+      let state = 'running';
+      const { manager } = runningBoard({
+        holdsProgram: async () => holdsProgram,
+        getStatus: async () => ({ state, uptime_ms: 0, stats: { cycles: 1 } }),
+        loadProgram: async () => {
+          state = after;
+          throw failure;
+        },
+      });
+      const deploy = manager.deployProgram(validArtifact(), 'stm32f746g_disco', { stopAccepted: true });
+      const error = (await deploy.catch((reason: unknown) => reason)) as DeviceAdmissionError;
+      return [error.code, error.detail] as unknown[];
+    };
+    expect(await outcome(refused, true)).toEqual(['ZPLC_DEVICE_PROGRAM_KEPT', refused.message]);
+    // a board that held nothing has no program from before
+    expect(await outcome(refused, false)).toEqual(['ZPLC_DEVICE_PROGRAM_REFUSED', refused.message]);
+    // FAILED before the commit changed nothing; at the commit the store can have the new program, or none (lk_program_commit)
+    const failed = (request: string) => new LinkError(`${request} was refused: FAILED`, 9, 'FAILED', null, request);
+    expect((await outcome(failed('PROGRAM_CHUNK'), true))[0]).toBe('ZPLC_DEVICE_PROGRAM_KEPT');
+    // The answer to the commit was lost: the board can have taken it, lost its power, and be back as after any other boot.
+    const lost = [new LinkTimeoutError('No answer to message 1 within 2000 ms'), new Error('The link is closed')];
+    for (const unknown of [failed('PROGRAM_COMMIT'), ...lost])
+      expect(await outcome(unknown, true)).toEqual(['ZPLC_DEVICE_RESULT_UNKNOWN', undefined]);
+    expect(await outcome(refused, true, 'running')).toEqual(['ZPLC_DEVICE_RESULT_UNKNOWN', undefined]);
+  });
+
   it('shares concurrent connects and publishes connected once', async () => {
     const gate = deferred<void>();
     const adapter = createAdapter({
@@ -312,6 +400,49 @@ describe('ConnectionManager lifecycle', () => {
     await expect(refresh).resolves.toEqual([]);
     expect(manager.communicationMap).toEqual([]);
     expect(updates).toEqual([[], []]);
+  });
+
+  it('R4-08 a status asked for while a pass is in flight is read again after it, once', async () => {
+    const first = deferred<{ state: string; uptime_ms: number; stats: { cycles: number }; opi: number[] }>();
+    const read = { uptime_ms: 0, stats: { cycles: 0 }, opi: [] };
+    let passes = 0;
+    const adapter = createAdapter({
+      connected: true,
+      getStatus: async () => {
+        passes += 1;
+        return passes === 1 ? first.promise : { state: 'error', ...read };
+      },
+    });
+    const manager = readyManager(adapter);
+    const states: string[] = [];
+    manager.onStatusUpdate((value) => value && states.push(value.state));
+    manager.refreshStatus();
+    manager.refreshStatus(); // the board faulted after the first pass had read
+    manager.refreshStatus();
+    first.resolve({ state: 'running', ...read });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(states).toEqual(['running', 'error']);
+    expect(passes).toBe(2);
+  });
+
+  it('R4-08 the status is not read while the Terminal has the link, and is read at once when it is left', async () => {
+    let passes = 0;
+    const adapter = createAdapter({
+      connected: true,
+      getStatus: async () => {
+        passes += 1;
+        return { state: 'error', uptime_ms: 0, stats: { cycles: 0 }, opi: [] };
+      },
+    });
+    const manager = readyManager(adapter);
+    manager.enablePassthrough();
+    manager.refreshStatus();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(passes).toBe(0);
+    manager.disablePassthrough();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(passes).toBe(1);
+    await manager.disconnect();
   });
 
   it('does not publish an in-flight poll after passthrough is enabled', async () => {

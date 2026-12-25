@@ -20,7 +20,7 @@ Los asistentes de IA y el servidor MCP nunca fuerzan un valor, nunca cambian RUN
 ## En el simulador
 
 1. Compruebe que el selector de destino de la barra de comandos dice **Simulación** y pulse **Ejecutar** (F5). Ejecutar compila el proyecto cuando la compilación está desactualizada, y una simulación no necesita **Conectar**.
-2. Abra la pestaña **Observación**. En la tabla que está debajo de **E/S en vivo**, pulse **+**, escriba el nombre de la variable y pulse **Agregar**.
+2. Abra la pestaña **Observación**. En la tabla que está debajo de **E/S en vivo**, pulse **+** (**Agregar a observación**), escriba el nombre de la variable y pulse **Agregar**.
 3. Marque **Forzar** en la fila de la variable. La línea de estado dice **1 forzado activo**, y el valor en la tabla lleva la marca **(forzado)**.
 4. Haga doble clic en la celda **Valor**, escriba el valor y pulse Enter. El programa lee el valor forzado a partir del siguiente ciclo.
 5. Desmarque **Forzar** para devolver la variable al programa.
@@ -28,6 +28,19 @@ Los asistentes de IA y el servidor MCP nunca fuerzan un valor, nunca cambian RUN
 ![La tabla Watch con una variable forzada y el estado 1 active force (interfaz en inglés)](/img/screens/guide-force.png)
 
 El panel **E/S en vivo**, al comienzo de la pestaña Observación, enumera cada entrada que declara el programa en ejecución. Una `BOOL` tiene un interruptor (**Poner TRUE** y **Poner FALSE**) y un pulsador **Mantener**; un número tiene un control deslizante, o un cuadro con **Aplicar**. **Forzar** allí mantiene la entrada en su valor actual, y **Aplicar** cambia entonces el valor forzado. En el simulador, una entrada que usted forzó conserva su último valor forzado cuando libera el forzado, hasta que usted la fija de nuevo.
+
+### Entradas que comparten un byte
+
+`%I0.0` a `%I0.7` son ocho bits de un mismo byte, y el runtime mantiene bytes completos. Un forzado de `%I0.1` cambia solo ese bit, pero también mantiene los otros siete en el valor que tienen en ese momento: hasta que usted lo libere, no los cambian ni el programa ni una entrada real. Lo mismo vale para los bits de un byte de salida.
+
+- ZPLC nombra las variables declaradas que también mantiene. En una placa las nombra la pregunta previa al forzado. Mientras dura el forzado, también en el simulador, están junto a la cuenta de forzados de la tabla de observación: **También se retienen**.
+- Mientras dura el forzado, esas variables llevan la marca **Retenido** en la tabla de observación y en **E/S en vivo**, y allí no se pueden fijar. Se pueden forzar.
+- Cuando usted libera uno de dos forzados del mismo byte, su variable conserva su valor y lleva la marca **Retenido** hasta que libere el otro.
+- Después de conectar una placa que ya mantiene un byte así, ZPLC no puede saber qué bit se forzó. Cuenta un forzado para el byte (`%IB0`) y marca sus variables como **Retenido**. **Liberar todos los forzados** lo libera.
+
+:::warning No fuerce un byte que contiene una parada real
+Si un botón de arranque y uno de parada están cableados al mismo byte de entrada, un forzado de la entrada de arranque también mantiene la de parada. Una pulsación del botón de parada real no llega al programa hasta que usted libere el forzado.
+:::
 
 ## Qué hace un forzado
 

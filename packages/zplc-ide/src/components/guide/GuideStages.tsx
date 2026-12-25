@@ -1,3 +1,4 @@
+import { Lock } from 'lucide-react';
 import { useState } from 'react';
 import { useT } from '../../i18n';
 import { Button } from '../../ui';
@@ -18,19 +19,22 @@ export function GuideStages({
   stages,
   reflectOpen,
   fault,
+  start = 0,
   onStage,
 }: {
   stages: readonly Stage[];
   reflectOpen: boolean;
   fault?: string;
-  /** Told the key of the stage the learner opens, for a question to the Assistant (AIX-002). */
-  onStage?: (key: string | undefined) => void;
+  /** The stage to open at. */
+  start?: number;
+  /** Told the stage the learner opens. */
+  onStage?: (index: number) => void;
 }) {
   const { t } = useT();
-  const [at, setAtIndex] = useState(0);
+  const [at, setAtIndex] = useState(start);
   const setAt = (index: number) => {
     setAtIndex(index);
-    onStage?.(stages[index]?.key);
+    onStage?.(index);
   };
   const reflectAt = stages.findIndex((candidate) => candidate.key === 'reflect');
   const editAt = stages.findIndex((candidate) => candidate.key === 'edit');
@@ -54,13 +58,14 @@ export function GuideStages({
             aria-describedby={index === lockedAt ? 'guide-stage-locked' : undefined}
             onClick={() => index !== lockedAt && setAt(index)}
           >
-            {index === lockedAt ? `${index + 1} · ${t('u3Guide.locked')}` : String(index + 1)}
+            {index + 1}
+            {index === lockedAt && <Lock size={12} aria-hidden="true" />}
           </Button>
         ))}
       </div>
       {lockedAt >= 0 && (
         <p id="guide-stage-locked" data-guide-stage-locked className="mt-1 text-xs text-[var(--color-surface-400)]">
-          {t('u3Guide.reflectLocked')}
+          {t('u3Guide.reflectLocked', { stage: stages[lockedAt]!.title })}
         </p>
       )}
       <div data-guide-stage className="mt-3">

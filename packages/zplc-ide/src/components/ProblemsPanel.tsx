@@ -5,6 +5,7 @@
  */
 
 import { XCircle, AlertCircle, Info } from 'lucide-react';
+import { runCommand } from '../commands/bus';
 import { useT } from '../i18n';
 import { Button } from '../ui';
 import { findFileInTree } from '../utils/fileSystem';
@@ -71,6 +72,8 @@ export function ProblemsPanel({
               const { message, place } = inDiagram
                 ? diagramProblem(msg, locale)
                 : { message: compilerMessageText(msg.message, locale, msg.code), place: undefined };
+              // what is wrong with the tasks is in no source: it opens their editor
+              const inTasks = msg.code === 'INVALID_TASK_CONFIGURATION' || /^tasks\[/.test(msg.file ?? '');
               const navigable = Boolean(node?.type === 'file' && node.path === msg.file && ((msg.line && msg.line >= 1) || inDiagram));
               const content = (
                 <>
@@ -105,13 +108,14 @@ export function ProblemsPanel({
                   className="shrink-0 self-center underline underline-offset-2"
                 />
               );
-              return navigable ? (
+              return navigable || inTasks ? (
                 <div key={idx} className="flex items-start gap-1">
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => {
-                      void onActivate(msg);
+                      if (inTasks) runCommand('project.tasks');
+                      else void onActivate(msg);
                     }}
                     className="h-auto min-w-0 flex-1 items-start justify-start whitespace-normal py-1 text-left"
                   >
@@ -144,7 +148,9 @@ export function ProblemsPanel({
               <span className="text-[var(--color-surface-100)]">
                 {entry.kind === 'map' ? plantMapProblemText(entry.problem, t) : entry.message}
               </span>
-              <span className="ml-2 text-[var(--color-surface-400)] text-xs">{t('panel.problems.plant')}</span>
+              <span className="ml-2 text-[var(--color-surface-400)] text-xs">
+                {t(entry.kind === 'map' ? 'configEditor.plantMap.title' : 'panel.problems.plant')}
+              </span>
             </Button>
           ))}
         </section>

@@ -159,7 +159,7 @@ export const journeysU2Q1: Journey[] = [
       const header = css('[data-references-header]');
       await app.until('the header of the references', async () => (await app.visible(header)) || undefined);
       const heading = await app.eval<string>(`document.querySelector('[data-references-header]').textContent`);
-      assert(heading.startsWith('References to Permit:'), `Unexpected header: ${heading}`);
+      assert(heading.startsWith('References to Permit. Uses: '), `Unexpected header: ${heading}`);
       const reference = (prefix: string) => css(`[data-references-panel] button[aria-label^="${prefix}"]`);
       for (const prefix of [
         'Open src/SealIn.ld.json, LD, Rung',

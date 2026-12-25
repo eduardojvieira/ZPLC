@@ -37,7 +37,7 @@ export const editorRefusalsEs: Record<keyof typeof editorRefusalsEn, string> = {
     "'{text}' no es un valor: escriba TRUE, FALSE, un número, un tiempo como T#500ms, o una cadena entre comillas simples.",
   'refuse.notAName': "'{text}' no es un nombre: use letras, dígitos y guiones bajos, sin empezar por un dígito.",
   'refuse.notAVariable': "'{text}' no es una variable: use un nombre declarado, o un miembro como Pump.Run.",
-  'refuse.nothingToBind': '{name} no tiene nada que asociar: no contiene una variable, una instancia ni un valor.',
+  'refuse.nothingToBind': '{name} no tiene nada que enlazar: no contiene una variable, una instancia ni un valor.',
   'refuse.instanceTaken': '{name} ya es el nombre de instancia de otro bloque.',
   'refuse.stepTaken': '{name} ya es el nombre de otro paso.',
   'refuse.noCondition': 'Hace falta una condición: una variable BOOL o una expresión.',
@@ -63,6 +63,6 @@ export const editorRefusalsEs: Record<keyof typeof editorRefusalsEn, string> = {
   'done.condition': 'La condición es ahora {text}.',
   'done.constant': 'La constante vale ahora {text}.',
   'done.instanceNamed': 'La instancia se llama ahora {name}.',
-  'done.bound': '{block} quedó asociado a {name}, de tipo {type}.',
-  'done.boundUndeclared': '{block} quedó asociado a {name}, que no está declarada en este archivo.',
+  'done.bound': '{block} quedó enlazado a {name}, de tipo {type}.',
+  'done.boundUndeclared': '{block} quedó enlazado a {name}, que no está declarada en este archivo.',
 };

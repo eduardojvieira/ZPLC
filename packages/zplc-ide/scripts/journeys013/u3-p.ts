@@ -98,7 +98,7 @@ export const journeysU3P: Journey[] = [
       await app.until('the Inspector', async () => (await app.eval<boolean>(`Boolean(${INSPECTOR})`)) || undefined);
       // select the first part: its form is in the Inspector
       await app.eval(`(${ACTIVITY}).querySelector('li[data-part] button').click()`);
-      const speed = `[...(${INSPECTOR}).querySelectorAll('label')].find((l) => l.textContent.startsWith('speedMps'))`;
+      const speed = `[...(${INSPECTOR}).querySelectorAll('label')].find((l) => l.textContent.startsWith('Speed ('))`;
       await app.until('the part form in the Inspector', async () => {
         const found = await app.eval<boolean>(`Boolean((${INSPECTOR}).querySelector('#inspector-plant-editor-form'))`);
         return found || undefined;
@@ -152,7 +152,7 @@ export const journeysU3P: Journey[] = [
         await app.eval<boolean>(`[...(${faceRow}).querySelectorAll('button')].every((b) => b.disabled)`),
         'The faceplate lets a person press the input the plant feeds.',
       );
-      await app.click(watchButton('Add variable'), 'Add variable');
+      await app.click(watchButton('Add to watch'), 'Add to watch');
       await app.click(css('input[placeholder^="Variable path"]'), 'the variable path');
       await app.type('Start');
       await app.press('Enter');

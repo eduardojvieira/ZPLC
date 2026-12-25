@@ -16,19 +16,23 @@ import { dirname, join } from 'node:path';
 
 import productManifest from '../../../../package.json';
 import type { GradeRecord } from '../../shared/learnProgressModel';
+import type { LessonMisfit } from '../../shared/lessonMisfit';
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
 import { createNativeScenarioSession } from '../cli/nativeScenarioRuntime';
 import { testPreview } from '../cli/testPreview';
 import { scenarioRun, type TestRunResult, type TestsRunOptions, type ToolEvidence } from '../cli/toolApi';
 import { artifactEvidence, evidence } from '../cli/toolEvidence';
-import { readWorkspace, type ToolDiagnostic, type WorkspaceProject } from '../cli/workspace';
+import { readWorkspace, readWorkspaceProjectFile, type ToolDiagnostic, type WorkspaceProject } from '../cli/workspace';
 import { assertTaskProgramCardinality, compileMultiTaskProject } from '../compiler';
 import { LESSON_INDEX } from '../generated/lessonIndex';
 import { createPlantCore } from '../plant/core/plantCore';
+import { parseScene } from '../plant/core/scene';
+import { readMapText } from '../plant/mapText';
 import { faultOfRun } from '../runtime/programFault';
 import { compileScenario, runScenario } from '../test-engine';
-import { resolveProgramSource } from '../utils/programSourceResolution';
-import { loadSceneContext, sceneBindingProblem } from './sceneRun';
+import { buildSources } from '../utils/programSourceResolution';
+import { findMisfit, type NamedScenario } from './lessonMisfit';
+import { loadSceneContext, SCENE_FILE_MAX_BYTES, sceneBindingProblem } from './sceneRun';
 import { gradeRecordOf, type ObservedAssertion, type TraceSample } from './gradeRecord';
 import { parseScenarioFile, type LessonIndexEntry } from './lessonPackage';
 
@@ -70,8 +74,7 @@ const greatestCommonDivisor = (a: number, b: number): number => (b === 0 ? a : g
 const problem = (code: string, path: string, message: string): ToolDiagnostic => ({ code, message, path });
 
 /**
- * Compiles the project of `workspace` the way the Tool API does for a lesson (one cyclic task per program, the other sources of
- * `src` as libraries). ponytail: a copy of the helpers private to toolApi.ts (above its size ratchet); one shared home when U2 splits it.
+ * Compiles the project of `workspace` for a lesson: the sources that Build compiles, with one cyclic task per program.
  */
 function compileLessonProject(workspace: WorkspaceProject): {
   zplcFile: Uint8Array;
@@ -79,39 +82,16 @@ function compileLessonProject(workspace: WorkspaceProject): {
   tickMs: number;
 } {
   assertTaskProgramCardinality(workspace.project);
-  const programSources = workspace.sources.filter((source) => source.library === undefined);
+  const sources = buildSources(workspace.project.tasks, workspace.sources);
+  const found = new Set(sources.map((source) => source.name));
   let tickMs = 0;
-  const programs = new Map<string, NonNullable<ReturnType<typeof resolveProgramSource>>>();
   for (const task of workspace.project.tasks) {
     if (task.trigger !== 'cyclic' || !Number.isInteger(task.interval_ms) || task.interval_ms! < 1)
       throw new Error('the lesson project must have cyclic tasks with an interval');
     tickMs = greatestCommonDivisor(tickMs, task.interval_ms!);
-    for (const program of task.programs) {
-      const source = resolveProgramSource(program, programSources);
-      if (!source) throw new Error(`task program "${program}" could not be resolved from src`);
-      programs.set(program, source);
-    }
+    for (const program of task.programs)
+      if (!found.has(program)) throw new Error(`task program "${program}" could not be resolved from src`);
   }
-  const bytesByPath = new Map(workspace.sources.map((source) => [source.path, source.bytes]));
-  const run = new Set([...programs.values()].map((source) => source.sourceRef));
-  const sources = [
-    ...[...programs].map(([name, source]) => ({
-      ...source,
-      name,
-      sourceRef: source.sourceRef!,
-      bytes: bytesByPath.get(source.sourceRef!)!,
-    })),
-    ...workspace.sources
-      .filter((source) => source.language === 'ST' && !run.has(source.path))
-      .map((source) => ({
-        name: source.path,
-        content: source.content,
-        language: source.language,
-        sourceRef: source.path,
-        bytes: source.bytes,
-        ...(source.library === undefined ? {} : { library: source.library }),
-      })),
-  ];
   const compiled = compileMultiTaskProject(workspace.project, sources);
   return { zplcFile: compiled.zplcFile, debugMap: compiled.debugMap, tickMs };
 }
@@ -288,7 +268,8 @@ export interface LessonCheckOptions extends TestsRunOptions {
 }
 export type LessonCheckResult =
   | { ok: true; record: GradeRecord; evidence: ToolEvidence; testResult: TestRunResult }
-  | { ok: false; reason: 'unknown-lesson' | 'index-tampered' | 'not-graded'; evidence?: ToolEvidence };
+  /** `misfit`: what the lesson looks for by its name and does not find as it expects. */
+  | { ok: false; reason: 'unknown-lesson' | 'index-tampered' | 'not-graded'; evidence?: ToolEvidence; misfit?: LessonMisfit };
 
 /** The 2.0 route: the program is copied next to the package scenario and run by the Tool API on a fresh native session. */
 async function runPlantLesson(root: string, lesson: LessonIndexEntry, bytes: Uint8Array, options: TestsRunOptions): Promise<LessonRun> {
@@ -335,6 +316,30 @@ function runLesson(root: string, lesson: LessonIndexEntry, bytes: Uint8Array, op
     : runPlantLesson(root, lesson, bytes, options);
 }
 
+/** The codes of a scenario that the engine refused to bind to the project: only then a name can be the cause. */
+const NOT_BOUND = new Set(['SCENE_BINDING_INVALID', 'SCENE_FACT_UNKNOWN', 'TEST_SCENARIO_INVALID']);
+
+/** What the lesson looks for by its name in the project of `root` and does not find; nothing when the cause is another. */
+export async function misfitOf(root: string, canonical: string): Promise<{ misfit?: LessonMisfit }> {
+  const scenario = JSON.parse(canonical) as NamedScenario & { scene?: { file: string; map: string } };
+  const loaded = await readWorkspace(root);
+  if (!loaded.ok) return {};
+  const text = async (path: string | undefined): Promise<string | undefined> => {
+    const read = path === undefined ? undefined : await readWorkspaceProjectFile(root, path, SCENE_FILE_MAX_BYTES);
+    return read?.ok ? Buffer.from(read.bytes).toString('utf8') : undefined;
+  };
+  const scene = parseScene((await text(scenario.scene?.file)) ?? '');
+  const map = readMapText(await text(scenario.scene?.map)).map ?? undefined;
+  let debugMap: ReturnType<typeof compileLessonProject>['debugMap'] | undefined;
+  try {
+    debugMap = compileLessonProject(loaded.workspace).debugMap;
+  } catch {
+    // it does not build: the build says why
+  }
+  const misfit = findMisfit(scenario, { debugMap, map, ...('scene' in scene ? { scene: scene.scene } : {}) });
+  return misfit ? { misfit } : {};
+}
+
 export async function lessonCheck(root: string, lessonId: string, options: LessonCheckOptions = {}): Promise<LessonCheckResult> {
   const lesson = (options.lessons ?? LESSON_INDEX.lessons).find((entry) => entry.id === lessonId);
   if (!lesson) return { ok: false, reason: 'unknown-lesson' };
@@ -343,7 +348,11 @@ export async function lessonCheck(root: string, lessonId: string, options: Lesso
   const parsed = parseScenarioFile(JSON.parse(lesson.scenario.canonical) as unknown);
   if (!parsed.scenario) return { ok: false, reason: 'index-tampered' };
   const lessonRun = await runLesson(root, lesson, bytes, options);
-  if (!lessonRun.finished) return { ok: false, reason: 'not-graded', evidence: lessonRun.evidence };
+  if (!lessonRun.finished) {
+    const refused = lessonRun.evidence.diagnostics.some(({ code }) => NOT_BOUND.has(code));
+    const misfit = refused ? await misfitOf(root, lesson.scenario.canonical) : {};
+    return { ok: false, reason: 'not-graded', evidence: lessonRun.evidence, ...misfit };
+  }
   const { trace, assertions } = lessonRun;
   if (assertions.length !== lesson.scenario.assertions) return { ok: false, reason: 'not-graded', evidence: lessonRun.evidence };
   const runtimeVersion = options.runtimeVersion ?? (await nativeRuntimeVersion(process.env));

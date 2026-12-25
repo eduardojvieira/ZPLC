@@ -129,7 +129,7 @@ const DIAGRAMS: Array<[Language, Json, string]> = [
   [
     'SFC',
     chart({ step: { actions: [{ qualifier: 'L', actionName: 'e_a1', time: 'T#2' }] } }),
-    "El tiempo de una acción L del paso 'Wait' no es válido: T#2",
+    "El tiempo de una acción L del paso 'Wait' no es válido: T#2 no tiene unidad: escriba 2ms o 2s",
   ],
   [
     'SFC',

@@ -68,7 +68,7 @@ Lo mismo vale para un peldaño que lee un bit. Ve lo que escribieron en este cic
 ## Errores comunes
 
 > [!WARNING]
-> Una alarma retenida en pantalla no hace segura a una máquina. Una parada de emergencia se cablea en hardware y nunca depende del programa del PLC, y ZPLC no hace ninguna afirmación de seguridad. El biestable es una comodidad para el operador.
+> Una alarma retenida en pantalla no hace segura a una máquina. Un paro de emergencia se cablea en hardware y nunca depende del programa del PLC, y ZPLC no hace ninguna afirmación de seguridad. El biestable es una comodidad para el operador.
 
 - Usar una bobina simple para una falla. La bobina sigue a la entrada, y la falla desaparece con ella.
 - Dejar que el reset borre la falla mientras la causa sigue presente.
