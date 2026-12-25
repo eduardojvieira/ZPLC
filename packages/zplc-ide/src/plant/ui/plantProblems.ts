@@ -23,7 +23,8 @@ function useSceneProblems(): readonly ProblemAt[] {
 /** What the Problems tab lists under "Plant": the scene's problems, then the plant map's. */
 export function usePlantProblems(): PlantProblemEntry[] {
   const scene = useSceneProblems();
-  const map = usePlantMapProblems((s) => s.problems);
+  // the open map editor says more of the same map
+  const map = usePlantMapProblems((s) => (s.problems.length > 0 ? s.problems : s.built));
   return [
     ...scene.map((problem): PlantProblemEntry => ({ kind: 'scene', message: problem.message, problem })),
     ...map.map((problem): PlantProblemEntry => ({ kind: 'map', message: problem.message, problem })),

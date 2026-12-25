@@ -19,17 +19,22 @@ export function plantMapProblems(mapEditor: MapEditor, ioMap: IoMap | null): Pla
 
 interface PlantMapProblemsState {
   problems: readonly PlantMapProblem[];
+  /** What the last build of the sources says of the bound points, whether the map editor is open or not (`useBuiltMapProblems.ts`). */
+  built: readonly PlantMapProblem[];
   /** The row to focus: `n` changes on every ask, so asking for the same signal again focuses it again. */
   row: { signal: string; n: number } | null;
   publish(problems: readonly PlantMapProblem[]): void;
+  tellBuilt(problems: readonly PlantMapProblem[]): void;
   focusRow(signal: string): void;
 }
 
 /** What the Problems tab reads (P5): the problems of the plant map being shown, empty while no plant map is. */
 export const usePlantMapProblems = create<PlantMapProblemsState>()((set) => ({
   problems: [],
+  built: [],
   row: null,
   publish: (problems) => set({ problems }),
+  tellBuilt: (built) => set((state) => (state.built.length + built.length === 0 ? state : { built })),
   focusRow: (signal) => set((state) => ({ row: { signal, n: (state.row?.n ?? 0) + 1 } })),
 }));
 
