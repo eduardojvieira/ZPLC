@@ -39,19 +39,23 @@ export type DebugValuesMap = Map<string, DebugValueResult & { forced?: boolean }
 const CELL_WIDTH = 80;
 const CELL_HEIGHT = 60;
 const WIRE_Y = CELL_HEIGHT / 2;
-/** A function block's box: nearly the whole cell, four rows of 11 px text 13 px apart (UXV F-032). */
+/**
+ * A row draws nothing in the first 3 px of its cell: the second line of a long name of the row above ends there (SU-38).
+ * A function block's box is the rest of the cell, four rows of 11 px text 13 px apart (UXV F-032).
+ */
+export const BOX_TOP = 4;
 const FB_BOX_WIDTH = 76;
-const FB_BOX_HEIGHT = 56;
+const FB_BOX_HEIGHT = 54;
 const FB_BOX_X = (CELL_WIDTH - FB_BOX_WIDTH) / 2;
-const FB_BOX_Y = (CELL_HEIGHT - FB_BOX_HEIGHT) / 2;
+const FB_BOX_Y = BOX_TOP;
 const FB_ROWS = 4;
 const FB_ROW = 13;
 /** Text starts 3 px inside the inner edge of the stroke. */
 const FB_TEXT_LEFT = FB_BOX_X + (FB_BOX_WIDTH - BOX_TEXT_ROOM) / 2;
 const FB_TEXT_RIGHT = FB_TEXT_LEFT + BOX_TEXT_ROOM;
 const STROKE_WIDTH = 2;
-/** The two lines of a long name: the first is right under the coil, and the tails of the second reach 2 px into the row below. */
-const LABEL_TOP = 49;
+/** The two lines of a long name: the first is clear of the coil, and the tails of the second end in the 3 px the row below leaves. */
+const LABEL_TOP = 49.75;
 const LABEL_ROW = 10.5;
 
 // Colors
@@ -261,7 +265,7 @@ function ContactSymbol({ type, variable, selected, energized, energizedOut, valu
       )}
 
       {/* Live value indicator (top right corner) */}
-      {valueDisplay && <ValueBadge x={boxX + boxWidth + 2} y={0} tone={valueTone ?? 'unknown'} text={valueDisplay} />}
+      {valueDisplay && <ValueBadge x={boxX + boxWidth + 2} y={BOX_TOP} tone={valueTone ?? 'unknown'} text={valueDisplay} />}
 
       {/* Variable name below */}
       <VariableLabel name={variable} />
@@ -346,7 +350,7 @@ function CoilSymbol({ type, variable, selected, energized, energizedOut, valueDi
       )}
 
       {/* Live value indicator (top right of coil) */}
-      {valueDisplay && <ValueBadge x={centerX + radius + 2} y={0} tone={valueTone ?? 'unknown'} text={valueDisplay} />}
+      {valueDisplay && <ValueBadge x={centerX + radius + 2} y={BOX_TOP} tone={valueTone ?? 'unknown'} text={valueDisplay} />}
 
       {/* Variable name below */}
       <VariableLabel name={variable} />

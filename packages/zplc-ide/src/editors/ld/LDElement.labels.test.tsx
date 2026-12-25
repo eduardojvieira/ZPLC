@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { LDElement as LDElementModel } from '../../models/ld';
-import LDElement, { CELL_HEIGHT } from './LDElement';
+import LDElement, { CELL_HEIGHT, type DebugValuesMap } from './LDElement';
+import LDFunctionBox from './LDFunctionBox';
 
-const draw = (element: Partial<LDElementModel>) =>
+const draw = (element: Partial<LDElementModel>, debugValues?: DebugValuesMap) =>
   renderToStaticMarkup(
     <svg>
-      <LDElement element={{ id: 'e1', row: 0, col: 0, ...element } as LDElementModel} x={0} y={0} />
+      <LDElement element={{ id: 'e1', row: 0, col: 0, ...element } as LDElementModel} x={0} y={0} debugValues={debugValues} />
     </svg>,
   );
 /** The `<text>` elements of a markup, with their attributes and their own text. */
@@ -34,16 +35,30 @@ describe('LD variable labels', () => {
   const linesOf = (markup: string) =>
     [...markup.matchAll(/<tspan x="40" y="([\d.]+)">([^<]*)<\/tspan>/g)].map(([, y, text]) => ({ y: Number(y), text }));
 
+  /** Where what a row draws under the name of the row above it begins: its live values, forced or not, and the box of a block. */
+  const topsBelow = () => {
+    const values = new Map([true, false].map((forced) => [`V${forced}`, { exists: true, type: 'BOOL', value: true, forced }]));
+    const row = (['contact_no', 'coil'] as const).flatMap((type) =>
+      [...values.keys()].map((variable) => draw({ type, variable }, values as unknown as DebugValuesMap)),
+    );
+    row.push(draw({ type: 'function_block', fbType: 'TON', instance: 'T1' }));
+    row.push(renderToStaticMarkup(<LDFunctionBox element={{ functionName: 'ADD', operands: ['A', 'B'] } as LDElementModel} x={0} y={0} />));
+    return row.map((markup) => {
+      const drawn = [...markup.matchAll(/<rect ([^>]*)>/g)].map(([, rect]) => rect!).find((rect) => rect.includes('stroke='))!;
+      const of = (name: string) => Number(new RegExp(`(?:^| )${name}="([\\d.]+)"`).exec(drawn)![1]);
+      return of('y') - of('stroke-width') / 2;
+    });
+  };
+
   it('SU-38 a variable name too long for a line is drawn whole on two, between its symbol and the next row', () => {
     for (const type of ['contact_no', 'coil'] as const) {
       const markup = draw({ type, variable: 'MotorStarter' });
       const lines = linesOf(markup);
       expect(lines.map(({ text }) => text)).toEqual(['Motor', 'Starter']);
       // a capital is 8 px high and a tail goes 2.4 px down: under the coil, which ends at 41, and clear of each other
-      expect(lines[0]!.y - 8).toBeGreaterThanOrEqual(41);
+      expect(lines[0]!.y - 8).toBeGreaterThanOrEqual(41.5);
       expect(lines[1]!.y - 8).toBeGreaterThanOrEqual(lines[0]!.y + 2);
-      // the row below draws nothing in its first 14 px but the badge of a value
-      expect(lines[1]!.y + 2.4).toBeLessThanOrEqual(CELL_HEIGHT + 2.5);
+      for (const top of topsBelow()) expect(lines[1]!.y + 2.4).toBeLessThanOrEqual(CELL_HEIGHT + top);
       expect(markup).toContain('<title>MotorStarter</title>');
       expect(markup).toContain('aria-label="MotorStarter"');
     }
