@@ -90,6 +90,7 @@ class FakeBoard(ShellDevice):
         self.deaf = False  # answers nothing
         self.clock = Clock()
         self.fails, self.seen = {}, {}  # what happens at the nth message of a name: "gone", "silent", "late" or "ctrl-c"
+        self.between = None  # what another connection does between the two reads of the program
         self.away = 0  # how many times the port cannot be opened after it went away
         self.generation, self.last_frame, self.last_request, self.cut = 1, 0.0, 0.0, "port"
         self.capabilities = bench.CAP_PLANT | bench.CAP_PROGRAM_IDENTITY
@@ -158,6 +159,9 @@ class FakeBoard(ShellDevice):
             self.running = self.active = False
             return "OK: Scheduler stopped\r\n"
         if line in ("zplc sched status --json", "zplc status --json"):
+            if self.between:
+                happens, self.between = self.between, None
+                happens(self)
             return '{"state":"%s"}\r\n' % ("running" if self.running else "idle")
         if line.startswith("zplc dbg peek"):
             return self.dump(self.image, 0x1000)
@@ -217,8 +221,8 @@ class FakeBoard(ShellDevice):
 class Person:
     """A person at the keyboard: types the board id, confirms (or not), pulls and replugs the cable."""
 
-    def __init__(self, board, device, says=("yes", "yes", "yes", "yes"), deployed="yes", takes=0.0, meanwhile=None):
-        self.board, self.device, self.says, self.prompts, self.deployed = board, device, list(says), [], deployed
+    def __init__(self, board, device, says=("yes", "yes", "yes", "yes"), takes=0.0, meanwhile=None):
+        self.board, self.device, self.says, self.prompts = board, device, list(says), []
         self.takes, self.meanwhile = takes, meanwhile or {}  # seconds at every question; what happens while a question is open
 
     def __call__(self, prompt):
@@ -232,8 +236,6 @@ class Person:
         for words, happens in self.meanwhile.items():
             if words in prompt:
                 happens(self.device)
-        if "Did you deploy" in prompt:
-            return self.deployed
         if "Plug the cable" in prompt:
             self.device.deaf = False
             if self.device.away:
@@ -350,7 +352,7 @@ class RunTests(BenchCase):
         self.assertEqual([s["step"] for s in evidence["physical"]], ["mirror-off", "mirror-on", "link-loss"])
         self.assertEqual(evidence["physical"][2]["device_check"]["state"], "idle")
         self.assertEqual(evidence["physical"][2]["device_check"]["output_image_hex"], "0000")
-        self.assertEqual(len(person.prompts), 7)  # the board id, the deploy, then the four confirmations and the replug
+        self.assertEqual(len(person.prompts), 6)  # the board id, then the four confirmations and the replug
         self.assertTrue(evidence["firmware"]["version_output"] and evidence["repository"]["commit"])
         self.assertEqual(sorted(evidence), sorted({"schema", "level", "board", "transport", "date", "repository", "tools", "run", "device", "firmware",
                                                     "program", "measurements", "limits", "events", "physical"}))
@@ -459,24 +461,6 @@ class RunTests(BenchCase):
                 self.assertIn(words, errors.getvalue())
                 self.assertIn("compile", errors.getvalue())
 
-    def test_run_is_sent_only_after_the_person_says_that_this_file_was_deployed_in_this_session(self):
-        for running in (False, True):
-            for answer in ("no", "", "y"):
-                with self.subTest(running=running, answer=answer):
-                    self.out.unlink(missing_ok=True)
-                    device = FakeBoard()
-                    device.running = running
-                    code, _, _ = self.run_bench(device, Person("esp32s3_devkitc", device, deployed=answer))
-                    self.assertEqual(code, 1)
-                    self.assert_nothing_ran(device)
-                    self.assertIn("deploy it again", self.evidence()["run"]["stopped_by"])
-        self.out.unlink()
-        device = FakeBoard()
-        device.running = False
-        code, _, person = self.run_bench(device)
-        self.assertEqual((code, device.asked.count("RUN")), (0, 1))
-        self.assertIn(hashlib.sha256(PROGRAM).hexdigest(), next(p for p in person.prompts if "Did you deploy" in p))
-
     def test_the_evidence_names_the_file_by_its_sha256_and_its_identity(self):
         self.run_bench()
         evidence = self.evidence()
@@ -504,7 +488,7 @@ class RunTests(BenchCase):
                     device.running, device.cut = False, cut
                     code, _, person = self.run_bench(device, Person("esp32s3_devkitc", device, takes=takes))
                     self.assertEqual((code, self.evidence()["run"].get("stopped_by")), (0, None))
-                    self.assertEqual((len(person.prompts), device.mirror_at_pull), (7, 1))
+                    self.assertEqual((len(person.prompts), device.mirror_at_pull), (6, 1))
                     self.assertEqual(self.evidence()["measurements"]["frames_ok"], 30, "the frames of the questions are not measured")
 
     def test_a_cable_that_comes_out_before_the_yes_counts_too(self):
@@ -546,7 +530,7 @@ class RunTests(BenchCase):
         def interrupt(_board):
             raise KeyboardInterrupt
 
-        for words in ("Did you deploy", "stay off", "follow", "pull the cable", "Plug the cable", "go off when"):
+        for words in ("stay off", "follow", "pull the cable", "Plug the cable", "go off when"):
             for running in (False, True):
                 with self.subTest(question=words, running=running):
                     self.out.unlink(missing_ok=True)
@@ -555,11 +539,10 @@ class RunTests(BenchCase):
                     code, _, _ = self.run_bench(device, Person("esp32s3_devkitc", device, meanwhile={words: interrupt}))
                     self.assertEqual((code, threading.active_count()), (1, 1))
                     self.assertIn("interrupted", self.evidence()["run"]["stopped_by"])
-                    untouched = words == "Did you deploy" and running
-                    self.assertEqual(device.running, untouched)
+                    self.assertFalse(device.running)
                     about = [line for line in self.said if line.startswith(("The program is stopped. ", "The program that was", "Nothing was started"))]
                     self.assertEqual(len(about), 1, self.said)
-                    self.assertIn("still runs" if untouched else "stopped", about[0])
+                    self.assertIn("stopped", about[0])
 
     def test_ctrl_c_at_the_board_id_starts_nothing(self):
         def interrupt(_board):
@@ -625,17 +608,17 @@ class RunTests(BenchCase):
         self.assertEqual(self.run_bench(device)[0], 1)
         self.assertIn("no port matches", self.evidence()["run"]["stopped_by"])
 
-    def test_a_program_that_ran_before_and_was_not_confirmed_is_left_running_and_said(self):
+    def test_another_program_that_ran_before_is_left_running_and_said(self):
         for running, words in ((True, "still runs"), (False, "stopped")):
             with self.subTest(running=running):
                 self.out.unlink(missing_ok=True)
-                device = FakeBoard()
+                device = FakeBoard(program=container(b"another program"))
                 device.running = running
-                self.run_bench(device, Person("esp32s3_devkitc", device, deployed="no"))
+                self.run_bench(device)
                 self.assertEqual(device.running, running)
                 self.assertTrue(any(words in line for line in self.said), self.said)
 
-    def test_the_program_is_read_again_after_the_yes_and_right_before_run(self):
+    def test_the_program_is_read_again_right_before_run(self):
         def other(board):
             board.crc ^= 1
 
@@ -647,11 +630,11 @@ class RunTests(BenchCase):
                 with self.subTest(deployed=name, running=running):
                     self.out.unlink(missing_ok=True)
                     device = FakeBoard()
-                    device.running = running
-                    code, _, _ = self.run_bench(device, Person("esp32s3_devkitc", device, meanwhile={"Did you deploy": happens}))
+                    device.running, device.between = running, happens
+                    code, _, _ = self.run_bench(device)
                     self.assertEqual(code, 1)
                     self.assert_nothing_ran(device)
-                    self.assertIn("changed while the question was open", self.evidence()["run"]["stopped_by"])
+                    self.assertIn("changed while this run started", self.evidence()["run"]["stopped_by"])
         self.out.unlink()
         device = FakeBoard()
         device.running = False

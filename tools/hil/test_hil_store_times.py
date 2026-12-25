@@ -32,6 +32,7 @@ class Board(ShellDevice):
         self.slow, self.corrupt, self.board, self.act = {k: list(v) for k, v in (slow or {}).items()}, corrupt, board, act
         self.now, self.asked, self.running, self.stored = 0.0, [], False, b""
         self.session, self.received = False, None
+        self.back = None  # what opening the port once more does
 
     def clock(self):
         return self.now
@@ -44,6 +45,12 @@ class Board(ShellDevice):
     def handle(self, line):
         if line == "zplc sys build --json":
             return json.dumps({**dict.fromkeys(IDENTITY_KEYS, 0), "board": self.board}) + "\r\n"
+        if line == "zplc stop":
+            self.asked.append("STOP")
+            self.running = False
+            return "OK: Scheduler stopped\r\n"
+        if line == "zplc status --json":
+            return '{"state":"%s"}\r\n' % ("running" if self.running else "idle")
         if not line.startswith("zplc link "):
             return "ERROR: unknown\r\n"
         decoder = proto.Decoder(DEFINITION, 512)
@@ -94,9 +101,17 @@ class StoreTimesTest(unittest.TestCase):
             out = Path(folder) / "times.txt"
             if keep is not None:
                 out.write_text(keep)
+            self.opened = 0
+
+            def open_tester():
+                self.opened += 1
+                if self.opened > 1 and board.back:
+                    board.back()
+                return ZPLCTester(transport=board)
+
             code = store_times.main(
                 ["--board", "rpi_pico", "--deploys", str(deploys), "--out", str(out), "--programs", *map(str, paths)],
-                is_tty=is_tty, ask=lambda _: typed, open_tester=lambda: ZPLCTester(transport=board), clock=board.clock,
+                is_tty=is_tty, ask=lambda _: typed, open_tester=open_tester, clock=board.clock,
                 sleep=board.sleep, say=lambda text, end="\n": said.append(text + end),
             )
             self.file = out.read_text() if out.exists() else None
@@ -189,7 +204,25 @@ class StoreTimesTest(unittest.TestCase):
         code, said = self.run_on(Board(act=gone))
         self.assertEqual(code, 1)
         self.assertIn("THE PROGRAM MAY BE RUNNING", said)
-        self.assertIn("take both power sources away", said)
+        self.assertIn("take its power away", said)
+        self.assertGreater(self.opened, 2, "the port was opened again and again")
+
+    def test_a_port_that_comes_back_is_opened_again_for_the_stop(self):
+        def gone(board):
+            plain = board.handle
+
+            def dead(_line):
+                raise OSError("the port is gone")
+
+            def back():
+                board.handle = plain
+
+            board.act, board.handle, board.back = None, dead, back
+
+        board = Board(act=gone)
+        code, said = self.run_on(board)
+        self.assertEqual((code, board.running, board.asked[-1]), (1, False, "STOP"))
+        self.assertIn("The program is stopped", said)
 
     def test_only_a_person_who_types_the_board_id_starts_it(self):
         for options in ({"typed": "yes"}, {"is_tty": False}):
