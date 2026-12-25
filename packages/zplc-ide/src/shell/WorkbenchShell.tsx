@@ -121,36 +121,36 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
   useCollapsible(primaryPanel, primaryVisible);
   useCollapsible(secondaryPanel, secondaryVisible);
 
-  // The lesson moves to the secondary sidebar when the rail leaves Learn (LRN-004); that sidebar opens then, so the lesson never hides.
-  const lessonBeside = lessonSurface(activityView, lessonWorkspace !== null && lessonWorkspace.session === projectSession) === 'secondary';
+  // A window as narrow as the minimum has no room for the secondary sidebar (UX-023): the Guide of an open lesson moves to the primary
+  // one, and the sidebars of the wide window come back when it widens. The secondary one can be shown again from the View menu. This
+  // runs before the effect below, which places the Guide of a lesson in the window as it is.
   useEffect(() => {
-    if (lessonBeside && density !== 'compact' && !useShellLayout.getState().maximised) useShellLayout.getState().setSecondaryVisible(true);
-  }, [lessonBeside, density]);
+    if (density === 'compact') useShellLayout.getState().enterCompact();
+    else useShellLayout.getState().leaveCompact();
+  }, [density]);
 
-  // A lesson on the Learn activity leaves the primary sidebar nothing to show (the lesson is the Guide beside the editor, `LearnBody`
-  // an empty region), so the lesson layout hides it and the editor and the plant get its width (UXV F-029). The rail still opens it;
-  // the compact shell keeps it, as it holds the Guide there. It is hidden once per lesson, so a sidebar the person opened stays open
-  // through Restore the starter; leaving the lesson brings back only what was hidden here and the person has not changed since. While a
-  // lesson starts (`starting`) its project opens before its workspace is set: that gap is not the lesson being left.
-  const lessonOpen = lessonWorkspace !== null && lessonWorkspace.session === projectSession;
+  // The Guide shows each time a lesson opens, Restore the starter included; after that it is the person's to close.
+  // A lesson on the Learn activity leaves the primary sidebar of a wide window nothing to show (the lesson is the Guide beside the
+  // editor, `LearnBody` an empty region), so the lesson layout hides it and the editor and the plant get its width (UXV F-029). The rail
+  // still opens it. It is hidden once per lesson, so a sidebar the person opened stays open through Restore the starter; leaving the
+  // lesson brings back only what was hidden here and the person has not changed since. While a lesson starts (`starting`) its project
+  // opens before its workspace is set: that gap is not the lesson being left.
+  const lessonOpen = lessonSurface(activityView, lessonWorkspace !== null && lessonWorkspace.session === projectSession) === 'secondary';
   const lessonStarting = useLearnUi((s) => s.starting);
-  const handledLesson = useRef<string | null>(null);
+  const handledLesson = useRef<typeof lessonWorkspace>(null);
   useEffect(() => {
     const layout = useShellLayout.getState();
-    if (lessonOpen && lessonWorkspace.lessonId !== handledLesson.current) {
-      handledLesson.current = lessonWorkspace.lessonId;
-      if (layout.activityView === 'learn' && density !== 'compact' && !layout.maximised) layout.hidePrimaryForLesson();
+    if (lessonOpen && lessonWorkspace !== handledLesson.current) {
+      const another = lessonWorkspace?.lessonId !== handledLesson.current?.lessonId;
+      handledLesson.current = lessonWorkspace;
+      layout.showLesson();
+      if (another && layout.activityView === 'learn' && (layout.wide || !layout.maximised)) layout.hidePrimaryForLesson();
     } else if (!lessonOpen && !lessonStarting) {
       handledLesson.current = null;
       layout.showPrimaryAfterLesson();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- on the lesson opening and closing only, so the rail can open it again
+    // on the lesson opening and closing only, so the rail can open the sidebar again
   }, [lessonOpen, lessonWorkspace, lessonStarting]);
-
-  // A window as narrow as the minimum has no room for the secondary sidebar (UX-023); it can be shown again from the View menu.
-  useEffect(() => {
-    if (density === 'compact') useShellLayout.getState().setSecondaryVisible(false);
-  }, [density]);
 
   const follow =
     (visible: boolean, set: (visible: boolean) => void) =>

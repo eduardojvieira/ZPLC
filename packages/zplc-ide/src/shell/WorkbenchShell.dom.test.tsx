@@ -15,11 +15,21 @@ const { useIDEStore } = await import('../store/useIDEStore');
 const { resetLayoutSizes } = await import('../utils/layoutStorage');
 const { LESSON_INDEX } = await import('../generated/lessonIndex');
 
+const FRESH_LAYOUT = {
+  ...DEFAULT_SHELL_STATE,
+  maximised: false,
+  restoreTo: null,
+  lessonHidPrimary: false,
+  wide: null,
+  secondaryInPrimary: false,
+  lessonShown: false,
+  guideAway: false,
+};
 const StubEditor = () => <div data-testid="stub-editor" />;
 const StubConsole = () => <div data-testid="stub-console" />;
 
 afterEach(() => {
-  useShellLayout.setState({ ...DEFAULT_SHELL_STATE, maximised: false, restoreTo: null, lessonHidPrimary: false });
+  useShellLayout.setState(FRESH_LAYOUT);
 });
 
 /** Gives the group and panels real pixel sizes (the group `groupWidth` wide, changeable) and a ResizeObserver the test flushes by hand. */
@@ -403,7 +413,7 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
     useShellLayout.getState().showActivity('learn');
   };
   const mount = async () => {
-    useShellLayout.setState({ ...DEFAULT_SHELL_STATE, maximised: false, restoreTo: null, lessonHidPrimary: false });
+    useShellLayout.setState(FRESH_LAYOUT);
     dom.render(<WorkbenchShell EditorArea={StubEditor} Console={StubConsole} debugController={{} as never} />);
     await dom.settle();
   };
@@ -549,15 +559,20 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
     expect(savedPrimary()).toBe(false);
   });
 
-  /** The sidebar of every Guide on screen, read by its Check button. */
+  /** The sidebar of every Guide on screen, read by its title. */
   const guides = () =>
-    [...document.querySelectorAll('[data-learn-check]')].map((check) =>
-      check.closest('[data-sidebar-kind]')?.getAttribute('data-sidebar-kind'),
+    [...document.querySelectorAll('[id="learn-title"]')].map((title) =>
+      title.closest('[data-sidebar-kind]')?.getAttribute('data-sidebar-kind'),
     );
   /** The switch of the compact primary sidebar between the view of the activity and the lesson. */
   const choose = async (key: 'shell.activity.learn' | 'shell.secondary.lesson') => {
     const group = dom.screen.getByRole('group', { name: dom.t('shell.primary.secondaryView') });
-    await dom.act(async () => dom.within(group).getByRole('button', { name: dom.t(key) }).click());
+    await dom.act(async () =>
+      dom
+        .within(group)
+        .getByRole('button', { name: dom.t(key) })
+        .click(),
+    );
     await dom.settle();
   };
   const REAL = LESSON_INDEX.lessons[0]!.id;
@@ -589,7 +604,7 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
     expect(guides()).toEqual(['primary']);
     await resize(1366);
     expect(guides()).toEqual(['secondary']);
-    expect(primary()).toBeNull();
+    expect(primary() === null).toBe(true);
   });
 
   it('F-029 a lesson opened in the small window has its Guide in place after widening, with no empty panel beside it', async () => {
@@ -598,7 +613,7 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
     await openLesson();
     await resize(1366);
     expect(guides()).toEqual(['secondary']);
-    expect(primary()).toBeNull();
+    expect(primary() === null).toBe(true);
   });
 
   it('F-029 a Guide closed in the small window stays closed through widening and shrinking, until another lesson opens', async () => {
@@ -635,7 +650,7 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
     expect(primary()!.querySelector('[data-learn-outline]')).not.toBeNull();
     await resize(1366);
     expect(guides()).toEqual(['secondary']);
-    expect(primary()).toBeNull();
+    expect(primary() === null).toBe(true);
     await resize(1024);
     expect(guides()).toEqual([]);
     expect(primary()!.querySelector('[data-learn-outline]')).not.toBeNull();

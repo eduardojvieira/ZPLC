@@ -15,6 +15,7 @@ import { ProjectExplorer } from '../components/ProjectExplorer';
 import { WorkbenchInspector } from '../components/WorkbenchInspector';
 import { PlantActivityView } from '../plant/ui/PlantActivityView';
 import { GuideView } from '../components/guide/GuideView';
+import { useShellDensity } from './shellDensity';
 import { lessonSurface } from './shellRouting';
 import { SearchView } from './SearchView';
 import { TestsView } from './TestsView';
@@ -30,13 +31,14 @@ export interface SidebarView {
 
 /**
  * On the Learn rail the lesson is the Guide of the secondary sidebar (GDE-001); the primary view is then an empty labelled region.
- * With no lesson open it is the course outline (GDE-002).
+ * With no lesson open it is the course outline (GDE-002), and so it is in the small window, where the person chooses between the two.
  */
 function LearnBody() {
   const { t } = useT();
   const workspace = useLearnUi((state) => state.workspace);
   const session = useIDEStore((state) => state.projectSession);
-  if (lessonSurface('learn', workspace !== null && workspace.session === session) === 'secondary') {
+  const compact = useShellDensity() === 'compact';
+  if (!compact && lessonSurface('learn', workspace !== null && workspace.session === session) === 'secondary') {
     return createElement('div', { role: 'region', 'aria-label': t('shell.activity.learn') });
   }
   return createElement(LearnOutline);
