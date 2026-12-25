@@ -294,3 +294,89 @@ describe('the follow-up turns (AI-18)', () => {
     expect(sent[5]!.history).toBeUndefined();
   });
 });
+
+describe('the Assistant made anew in the other sidebar (AI-18, UX-023)', () => {
+  /** A request that the test answers, or that the person cancels. */
+  const heldRequest = () => {
+    let answer: (value: unknown) => void = () => undefined;
+    const cancelled: string[] = [];
+    const api = (window as unknown as { electronAPI: { aiProvider: Record<string, unknown> } }).electronAPI.aiProvider;
+    api.request = (request: Sent) => {
+      sent.push(request);
+      return new Promise((resolve) => (answer = resolve));
+    };
+    api.cancel = async () => {
+      cancelled.push('cancel');
+      answer({ ok: false, code: 'CANCELLED' });
+      return { requested: true };
+    };
+    return { answer: (text: string) => dom.act(async () => answer({ ok: true, answer: text })), cancelled };
+  };
+  const again = async () => {
+    const view = dom.render(<AssistantView />);
+    await dom.settle();
+    return view;
+  };
+
+  it('AI-18 the request, the mode, the answer and the conversation are there, and the next request follows it up', async () => {
+    const first = await render();
+    await first.user.click(first.getByRole('radio', { name: 'Plan' }));
+    await first.ask('question 1');
+    await first.user.clear(first.prompt());
+    await first.user.type(first.prompt(), 'and then');
+    first.unmount();
+    const second = await again();
+    expect(second.getByRole('radio', { name: 'Plan' }).getAttribute('aria-checked')).toBe('true');
+    expect((second.getByLabelText(dom.t('console.request')) as HTMLTextAreaElement).value).toBe('and then');
+    expect(second.queryByText('answer 1') === null).toBe(false);
+    await dom.waitFor(() =>
+      expect((second.getByRole('button', { name: dom.t('console.sendRequest') }) as HTMLButtonElement).disabled).toBe(false),
+    );
+    await second.user.click(second.getByRole('button', { name: dom.t('console.sendRequest') }));
+    await dom.waitFor(() => expect(sent).toHaveLength(2));
+    expect((sent[1]!.history as Array<{ text: string }>).map((turn) => turn.text)).toEqual(['question 1', 'answer 1']);
+  });
+
+  it('AI-18 an answer that arrives while the Assistant changes sidebar is shown and joins the conversation', async () => {
+    const first = await render();
+    const held = heldRequest();
+    await first.user.type(first.prompt(), 'question 1');
+    await first.user.click(first.send());
+    await dom.waitFor(() => expect(sent).toHaveLength(1));
+    first.unmount();
+    // while neither sidebar shows it, or after the other one does
+    await held.answer('late answer');
+    const second = await again();
+    expect(second.queryByText('late answer') === null).toBe(false);
+    expect(second.queryByRole('button', { name: dom.t('assistant.newConversation') }) === null).toBe(false);
+  });
+
+  it('AI-18 a request on its way can be cancelled from the other sidebar', async () => {
+    const first = await render();
+    const held = heldRequest();
+    await first.user.type(first.prompt(), 'question 1');
+    await first.user.click(first.send());
+    await dom.waitFor(() => expect(sent).toHaveLength(1));
+    first.unmount();
+    const second = await again();
+    expect((second.getByLabelText(dom.t('console.request')) as HTMLTextAreaElement).disabled).toBe(true);
+    await second.user.click(second.getByRole('button', { name: dom.t('console.cancelRequest') }));
+    await dom.settle();
+    expect(held.cancelled).toEqual(['cancel']);
+    expect(second.queryByRole('button', { name: dom.t('console.cancelRequest') }) === null).toBe(true);
+  });
+
+  it('AI-18 another project starts empty, and an answer to the one before does not land in it', async () => {
+    const first = await render();
+    const held = heldRequest();
+    await first.user.type(first.prompt(), 'question 1');
+    await first.user.click(first.send());
+    await dom.waitFor(() => expect(sent).toHaveLength(1));
+    dom.act(() => useIDEStore.setState({ projectSession: 8 }));
+    await held.answer('late answer');
+    await dom.settle();
+    expect(first.prompt().value).toBe('');
+    expect(first.queryByText('late answer') === null).toBe(true);
+    expect(first.queryByRole('button', { name: dom.t('assistant.newConversation') }) === null).toBe(true);
+  });
+});
