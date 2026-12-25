@@ -5,6 +5,10 @@ import { isFocused, setupDom, stubProjectLoader } from '../test/dom';
 const dom = await setupDom();
 await stubProjectLoader();
 const { useIDEStore } = await import('../store/useIDEStore');
+const { compilerMessageText } = await import('../langsvc/compilerMessageText');
+const { entriesForLevel } = await import('../store/consoleEntries');
+const { translate } = await import('../i18n/translate');
+const { globalListMessage } = await import('../project/unlistedSources');
 const { Toolbar } = await import('./Toolbar');
 const { RunControls } = await import('./ToolbarRunControls');
 const { createRef } = await import('react');
@@ -26,6 +30,7 @@ const { plantTransport } = await import('../runtime/transport');
 const { registerPlantTransport } = await import('../store/useTransport');
 const { publishVmInfo } = await import('../store/vmInfo');
 const { LinkError } = await import('../runtime/link/deviceLink');
+const { crc32 } = await import('../runtime/link/frame');
 type RunProps = Parameters<typeof RunControls>[0];
 
 const debugController = {} as never;
@@ -247,6 +252,12 @@ const BUILD_OK = {
   summary: { name: 'Blinky', taskCount: 1, codeSize: 4 },
   artifact: { zplcFile: new Uint8Array([1]), bytecode: new Uint8Array([2]), assembly: '; asm', debugMap: { pou: {}, memoryLayout: {} } },
   zplcEvidence: { sha256: 'a'.repeat(64), byteLength: 1 },
+};
+
+const UNREAD = {
+  code: 'SOURCE_NOT_COMPILED',
+  message: globalListMessage('src/globals.gvl', 'src/globals_2.st'),
+  path: 'src/globals.gvl',
 };
 
 /** A desktop host whose compile answers `response`, and a project that is open, linked and has one file. */
@@ -511,7 +522,6 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     const { user } = dom.render(<Toolbar debugController={controller} />);
     await user.click(runButton());
     await dom.waitFor(() => expect(calls).toContain('start'));
-    const { entriesForLevel } = await import('../store/consoleEntries');
     await dom.waitFor(() => {
       const shown = entriesForLevel(useIDEStore.getState().consoleEntries, 'normal').map((entry) => entry.message);
       expect(shown).toContain(dom.t('toolbarMsg.buildingSavedWorkspaceLocally'));
@@ -536,6 +546,43 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     expect(notice.recover?.label).toBe(dom.t('toolbarMsg.buildFailed.action'));
     notice.recover?.run();
     expect(go).toHaveBeenCalledWith('src/main.st', 3, 2);
+  });
+
+  it.each([
+    ['en', 'passes', { ...BUILD_OK, warnings: [UNREAD] }],
+    ['es', 'passes', { ...BUILD_OK, warnings: [UNREAD] }],
+    [
+      'es',
+      'fails',
+      {
+        ok: false,
+        evidence: {
+          outcome: 'failed',
+          diagnostics: [{ code: 'UNKNOWN_IDENTIFIER', message: 'm', path: 'src/main.st', line: 3, column: 2 }],
+        },
+        warnings: [UNREAD],
+      },
+    ],
+  ] as const)('says in %s, when the build %s, that it does not read a .gvl file and where its text goes', async (locale, ends, answer) => {
+    openProject(answer);
+    dom.patchStore(useIDEStore, { consoleEntries: [] });
+    const { user } = dom.render(<Toolbar debugController={debugController} />, { locale });
+    await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.tFor(locale)('toolbar.build.label')) }));
+    await user.click(dom.screen.getAllByRole('menuitem')[0]!);
+    await dom.waitFor(() => expect(notices().some((n) => n.status === (ends === 'passes' ? 'success' : 'error'))).toBe(true));
+    const { compilerMessages, consoleEntries } = useIDEStore.getState();
+    expect(compilerMessages.map(({ type, file, line }) => [type, file, line])).toEqual([
+      ...(ends === 'passes' ? [] : [['error', 'src/main.st', 3]]),
+      ['warning', 'src/globals.gvl', 1],
+    ] as never);
+    // Output says it in the language of the interface; Problems translates the text of the compiler, which is the one kept
+    const said = translate(locale, 'compiler.globalListNotRead', { file: 'src/globals.gvl', target: 'src/globals_2.st' });
+    expect(
+      entriesForLevel(consoleEntries, 'normal')
+        .filter(({ type }) => type === 'warning')
+        .map(({ message }) => message),
+    ).toEqual([said]);
+    expect(compilerMessageText(compilerMessages.at(-1)!.message, locale)).toBe(said);
   });
 
   it('a build error that has a translation is shown in the language of the interface, and kept as the compiler wrote it', async () => {
@@ -617,6 +664,58 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     expect(calls).not.toContain('start');
     expect(calls).not.toContain('loadProgram');
     expect(notices().find((n) => n.status === 'warning')?.recover?.label).toBe(dom.t('studio.flow.offer.deploy.action'));
+  });
+
+  describe('FLW-003 Run after a new connection asks the board which program it holds', () => {
+    const artifact = BUILD_OK.artifact.zplcFile;
+    const builtOnBoard = async (held: { loaded: boolean; size: number; crc32: number } | null, state = 'idle') => {
+      openProject(BUILD_OK, { board: 'rpi_pico' });
+      const { controller, calls } = simulatorController({ state: 'idle', session: true });
+      const board = controller as unknown as { adapter: unknown; vmState: string; connectHardware: () => Promise<void> };
+      board.connectHardware = async () => {
+        calls.push('connectHardware');
+        board.adapter = { connected: true, type: 'serial', heldProgram: async () => held };
+        board.vmState = state;
+      };
+      const { user } = dom.render(<Toolbar debugController={controller} />);
+      await chooseBoard(user);
+      await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.build.label')) }));
+      await user.click(dom.screen.getByRole('menuitem', { name: new RegExp(dom.t('toolbar.compile.label')) }));
+      await dom.waitFor(() => expect(notices().some((n) => n.title === dom.t('toolbarMsg.buildSucceeded'))).toBe(true));
+      await user.click(dom.screen.getByRole('button', { name: dom.t('toolbar.connect') }));
+      await dom.waitFor(() => expect(calls).toContain('connectHardware'));
+      await dom.settle();
+      return { user, calls };
+    };
+    const offered = () => notices().find((n) => n.status === 'warning');
+
+    // the size and the CRC-32 of a file are those of another program too (heldProgram.test.ts)
+    const sameSizeAndCrc = { loaded: true, size: artifact.length, crc32: crc32(artifact) };
+
+    it('does not resume a paused program that only has the size and the CRC-32 of the current build', async () => {
+      const { user, calls } = await builtOnBoard(sameSizeAndCrc, 'paused');
+      await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.resume.label')) }));
+      await dom.waitFor(() => expect(offered()?.title).toBe(dom.t('studio.flow.offer.deploy.untold')));
+      expect(calls).not.toContain('resume');
+    });
+
+    it('does not say that a build is deployed because the board has a program of its size and CRC-32', async () => {
+      await builtOnBoard(sameSizeAndCrc);
+      expect(dom.screen.getByText(dom.t('studio.status.state.deployNeeded'))).toBeTruthy();
+    });
+
+    it.each([
+      ['a program of the size and the CRC-32 of the current build', sameSizeAndCrc, 'studio.flow.offer.deploy.untold'],
+      ['another program', { loaded: true, size: artifact.length, crc32: 1 }, 'studio.flow.offer.deploy.other'],
+      ['no program', { loaded: false, size: 0, crc32: 0 }, 'studio.flow.offer.deploy.none'],
+      ['a program that the firmware does not name', null, 'studio.flow.offer.deploy.untold'],
+    ] as const)('starts nothing when it holds %s: it says so and offers Deploy', async (_what, held, title) => {
+      const { user, calls } = await builtOnBoard(held);
+      await user.click(runButton());
+      await dom.waitFor(() => expect(offered()?.title).toBe(dom.t(title)));
+      expect(offered()?.recover?.label).toBe(dom.t('studio.flow.offer.deploy.action'));
+      expect(calls).not.toContain('start');
+    });
   });
 
   it('FLW-006 Build with the preference on Always saves first and does not refuse', async () => {

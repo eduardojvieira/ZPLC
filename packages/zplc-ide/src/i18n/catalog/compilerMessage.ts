@@ -163,6 +163,9 @@ export const compilerMessageEn = {
   'compiler.declaredCase': "Duplicate variable '{name}' differs only by case",
   'compiler.sfcDeclaredAgain': "Duplicate variable name '{name}'",
   'compiler.sfcNoInitial': 'The chart has no initial step: add one from the toolbox',
+  'compiler.globalListNotRead':
+    "'{file}' is not read by the build, so the programs cannot use the variables it declares. To use them, move its text to a " +
+    "new Structured Text file of src, such as '{target}'",
   // the warnings of a diagram that builds (WE-13); what a block without a value does goes after the place that names it
   'compiler.rungEmpty': "Rung '{rung}' is empty: it does nothing",
   'compiler.rungLost': "Rung '{rung}' writes nothing: it has no coil, so its result is lost",
@@ -181,6 +184,9 @@ export const compilerMessageEn = {
   'compiler.wireNotReadChain':
     "FBD block '{id}' ({type}): it does not read the input '{pin}', so the wire to it does nothing. Remove the wire, or chain another " +
     '{type} block: each one reads two',
+  'compiler.wireNotReadNot':
+    "FBD block '{id}' ({type}): it does not read the input '{pin}', so the wire to it does nothing. A NOT has one input: delete the " +
+    'block and put a new NOT in its place',
   'compiler.sfcTimePrefix': "Step '{id}' {qualifier} action qualifier has an invalid time: {time} is written {right}",
   'compiler.sfcAlias': "Step alias '{alias}' makes .T references ambiguous",
   'compiler.branchInvalidId': "Rung '{rung}' has an invalid branch '{branch}'",
@@ -455,6 +461,9 @@ export const compilerMessageEs: Record<keyof typeof compilerMessageEn, string> =
   'compiler.declaredCase': "La variable '{name}' ya está declarada: las mayúsculas no distinguen dos nombres",
   'compiler.sfcDeclaredAgain': "La variable '{name}' ya está declarada",
   'compiler.sfcNoInitial': 'El diagrama no tiene paso inicial: agregue uno desde la caja de herramientas',
+  'compiler.globalListNotRead':
+    "La compilación no lee '{file}', así que los programas no pueden usar las variables que declara. Para usarlas, pase su texto a un " +
+    "archivo nuevo de texto estructurado de src, por ejemplo '{target}'",
   'compiler.rungEmpty': "El peldaño '{rung}' está vacío: no hace nada",
   'compiler.rungLost': "El peldaño '{rung}' no escribe nada: no tiene bobina, así que su resultado se pierde",
   'compiler.contactBare': "El contacto '{id}' no tiene efecto: un cable sin elementos pasa en paralelo con él",
@@ -473,6 +482,9 @@ export const compilerMessageEs: Record<keyof typeof compilerMessageEn, string> =
   'compiler.wireNotReadChain':
     "Bloque FBD '{id}' ({type}): no lee la entrada '{pin}', así que el cable que llega a ella no hace nada. Quite el cable o encadene " +
     'otro bloque {type}: cada uno lee dos',
+  'compiler.wireNotReadNot':
+    "Bloque FBD '{id}' ({type}): no lee la entrada '{pin}', así que el cable que llega a ella no hace nada. Un NOT tiene una sola " +
+    'entrada: elimine el bloque y ponga un NOT nuevo en su lugar',
   'compiler.sfcTimePrefix': "El tiempo de una acción {qualifier} del paso '{id}' se escribe {right}, y dice {time}",
   'compiler.sfcAlias': "Dos pasos comparten el nombre '{alias}': cámbielo en uno de los dos",
   'compiler.branchInvalidId': "Una rama del peldaño '{rung}' no es válida ('{branch}' en el archivo): quítela y dibújela de nuevo",

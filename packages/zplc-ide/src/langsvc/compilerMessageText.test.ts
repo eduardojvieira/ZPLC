@@ -10,6 +10,7 @@ import { box, coil, contact, ldFile, rungsFile, variable } from '../transpiler/l
 import { compileSingleFileWithTask, transpileToST } from '../compiler/index';
 import type { FBDModel } from '../models/fbd';
 import { INTEGER_LITERAL, judgeConnection, pinTypeProblem } from '../models/pinTypes';
+import { globalListMessage } from '../project/unlistedSources';
 import { compileScenario } from '../test-engine';
 import { diagramWarnings } from '../transpiler/diagramWarnings';
 import { compilerMessageText, matchedTemplate, type TemplateKey } from './compilerMessageText';
@@ -608,6 +609,10 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
     () => ldRungs([{ cols: 1, grid: [[coil('k', 'Lamp')]], branches: [{}] }]),
     ["Una rama del peldaño 'r1' no es válida: quítela"],
   ],
+  'compiler.globalListNotRead': [
+    () => globalListMessage('src/globals.gvl', 'src/globals.st'),
+    ["La compilación no lee 'src/globals.gvl'", "por ejemplo 'src/globals.st'"],
+  ],
   // why a wire is refused while it is drawn
   'compiler.wireEndGone': [() => refusedWire('BOOL', 'BOOL', { to: 'gone' }), ['un extremo del cable no está en el diagrama']],
   'compiler.wireOutputs': [() => refusedWire('BOOL', 'BOOL', { pin: 'OUT' }), ['dos salidas no se unen']],
@@ -625,6 +630,18 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
   ],
   'compiler.pinConvert': [() => refusedWire('BOOL', 'INT'), ['BOOL no se convierte por sí solo en INT', 'con BOOL_TO_INT']],
   'compiler.pinConvertAny': [() => refusedWire('BOOL', 'ANY_NUM'), ['BOOL no se convierte por sí solo en ANY_NUM']],
+  'compiler.wireNotReadNot': [
+    () =>
+      fbd(
+        [
+          { id: 'v', type: 'variable', variableName: 'B' },
+          { id: 'n', type: 'NOT', inputs: ['IN', 'IN2'].map((name) => ({ name, type: 'BOOL' })) },
+        ],
+        ['v', 'n', 'IN'],
+        ['v', 'n', 'IN2'],
+      ),
+    ["no lee la entrada 'IN2'", 'Un NOT tiene una sola entrada: elimine el bloque y ponga un NOT nuevo en su lugar'],
+  ],
   'compiler.wireNotRead': [
     () =>
       fbd(

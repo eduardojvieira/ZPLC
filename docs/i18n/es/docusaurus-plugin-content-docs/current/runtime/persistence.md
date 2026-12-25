@@ -84,6 +84,22 @@ Todo lo que sigue es evidencia de host, de simulador y de compilación. No se mi
 
 En el firmware un guardado periódico corre en su propia cola de trabajo, fuera del ciclo, y mantiene el cerrojo de memoria solo durante la copia de la región, nunca durante la escritura al almacenamiento. En el host corre en el bucle principal entre dos ciclos. Un corte de energía entre dos guardados pierde los cambios desde el último registro; esa es la razón del intervalo, que el presupuesto de flash de abajo acota desde el otro lado.
 
+### Cuánto puede perder un corte de energía
+
+En una placa el firmware revisa una vez por intervalo, contado desde la carga del programa, y omite el guardado cuando el último registro tiene menos de un intervalo. Por eso la pérdida depende de lo que ocurrió antes del corte:
+
+- Un programa que corrió sin detenerse pierde los cambios de hasta un intervalo, aproximadamente.
+- Después de un `STOP` y un arranque del mismo programa, la pérdida puede llegar a unos **dos intervalos**. La parada guardó un registro entre dos revisiones, de modo que la siguiente lo encuentra demasiado reciente y deja el guardado para la que sigue.
+
+| Placa                                                                        | Intervalo | Lo máximo después de una parada y un arranque, aproximadamente |
+| ---------------------------------------------------------------------------- | --------- | -------------------------------------------------------------- |
+| ESP32-S3-DevKitC-1, Arduino GIGA R1, Arduino Opta WiFi, STM32F746G Discovery | 60 s      | 2 minutos                                                      |
+| Raspberry Pi Pico, Waveshare RP2040-Zero                                     | 300 s     | 10 minutos                                                     |
+| STM32 Nucleo-H743ZI                                                          | 600 s     | 20 minutos                                                     |
+| Una placa que no fija un intervalo propio                                    | 3600 s    | 2 horas                                                        |
+
+Una revisión que encuentra el runtime ocupado con un comando, como una carga o una parada, y un guardado que falla dejan el guardado para la revisión siguiente, lo que suma un intervalo más. El runtime de host revisa entre dos ciclos, de modo que pierde hasta un intervalo, aproximadamente. Esto se leyó en el código. En un recorrido del firmware en `native_sim`, con un intervalo de 60 s, el guardado llegó 2 minutos después de una parada y un arranque. No se midió ninguna placa.
+
 ### El registro
 
 Dos registros se alternan, de modo que un corte de energía durante un guardado nunca destruye el último bueno. Un guardado escribe la ranura más antigua con un número de secuencia uno por encima del más nuevo. Cada registro se corta en trozos de como máximo `CONFIG_ZPLC_RETAIN_CHUNK_SIZE` bytes (1024 por defecto), guardados bajo las claves `retain_a0`, `retain_a1`, ... y `retain_b0`, ..., porque una entrada del almacenamiento puede ser menor que la región.
@@ -101,7 +117,7 @@ Dos registros se alternan, de modo que un corte de energía durante un guardado 
 | 28             | n      | Contenido, los bytes de la región                                                   |
 | 28+n           | 4      | CRC-32 de todos los bytes anteriores                                                |
 
-La palabra de identidad es el CRC-32 de 8 bytes: la palabra CRC32 de la cabecera del artefacto y la [identidad de compilación](./isa.md#profundidad-de-las-tareas-e-identidad-de-compilación) del programa, en little-endian. La identidad de compilación cambia con el código y las tareas, y la palabra de la cabecera cambia con las etiquetas de comunicación y los valores seguros, de modo que un cambio en cualquiera de ellos descarta los valores retentivos. La palabra de la cabecera sola no alcanza: es la misma para todos los programas de un mismo tamaño que no tienen etiquetas ni valores seguros. Para un artefacto sin identidad de compilación, la palabra de identidad es la de la cabecera.
+La palabra de identidad es el CRC-32 de 8 bytes: la palabra CRC32 de la cabecera del artefacto y la [identidad de compilación](./isa.md#profundidad-de-las-tareas-e-identidad-de-compilación) del programa, en little-endian. La identidad de compilación cambia con el código y las tareas, y la palabra de la cabecera cambia con las etiquetas de comunicación y los valores seguros, de modo que un cambio en cualquiera de ellos descarta los valores retentivos. La palabra de la cabecera sola no alcanza: en un artefacto compilado por 2.0.0 o 2.0.1, es la misma para todos los programas de un mismo tamaño que no tienen etiquetas ni valores seguros. Para un artefacto sin identidad de compilación, la palabra de identidad es la de la cabecera.
 
 El runtime de 2.0.0 y 2.0.1 guardaba solo la palabra de la cabecera. Un runtime posterior rechaza ese registro una vez, con el motivo `identity_mismatch`, y arranca con la región inicializada. [Variables retentivas](../guides/retained-variables.md#3-qué-descarta-los-valores) dice qué hacer con una placa que todavía tiene ese firmware.
 
@@ -197,4 +213,4 @@ El sistema de archivos de configuración ahora se monta en toda placa que lo inc
 - **ZMS:** la Nucleo-H743ZI guarda sus registros en ZMS, que `hal_persist_keys` ejecuta en `native_sim`; ninguna placa lo ha ejecutado. Su perfil guarda la región `RETAIN` como máximo cada 600 s, porque su flash está especificada para 10.000 ciclos de borrado.
 - Una recompilación del programa, incluso una que solo mueve código, cambia su identidad y descarta los valores retenidos.
 - El modo de firmware de una sola tarea (planificador desactivado) no persiste `RETAIN`.
-- No confíe en `RETAIN` para estado crítico de recuperación hasta que existan los registros de hardware del perfil exacto: un corte de energía en el momento equivocado pierde los valores desde el último guardado.
+- No confíe en `RETAIN` para estado crítico de recuperación hasta que existan los registros de hardware del perfil exacto: un corte de energía en el momento equivocado pierde los valores desde el último guardado, [hasta unos dos intervalos de ellos](#cuánto-puede-perder-un-corte-de-energía).

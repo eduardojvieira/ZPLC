@@ -44,6 +44,12 @@ export type LinkInfoCallback = (info: LinkInfo) => void;
 export type CommunicationMapCallback = (entries: CommunicationMapEntry[]) => void;
 export type MqttStatusCallback = (status: MqttRuntimeStatus | null) => void;
 
+/** The events after which a status that was asked for before them is old. */
+const STATE_EVENTS: ReadonlySet<string> = new Set(['EVT_STATUS', 'EVT_BREAKPOINT', 'EVT_FAULT', 'EVT_DROPPED']);
+
+/** An answer with another line of the board inside never gets whole: a pass gives up sooner than a command, and the next one asks again. */
+const STATUS_PASS_TIMEOUT_MS = 3000;
+
 /**
  * Global connection manager singleton
  */
@@ -230,9 +236,11 @@ export class ConnectionManager {
         this.publishLinkInfo(adapter);
         this.linkUnsubscribe?.();
         this.linkUnsubscribe =
-          this.framedOf(adapter)?.linkEvents.subscribe(() => {
+          this.framedOf(adapter)?.linkEvents.subscribe((event) => {
             this.publishLinkInfo(adapter);
-            if (this.isCurrent(generation, adapter) && !this._passthroughMode) void this.poll(generation, adapter);
+            if (!this.isCurrent(generation, adapter) || this._passthroughMode) return;
+            if (this.pollInFlight && STATE_EVENTS.has(event.name)) this.pollAgain = this.stateMoved = true;
+            else void this.poll(generation, adapter);
           }) ?? null;
 
         try {
@@ -468,6 +476,8 @@ export class ConnectionManager {
   }
 
   private pollAgain = false;
+  /** The board pushed another state while a pass was in flight: the status of that pass can be of before. */
+  private stateMoved = false;
 
   private async poll(generation: number, adapter: SerialAdapter): Promise<void> {
     if (!this.isCurrent(generation, adapter) || !this.connected || this._passthroughMode || this.pollInFlight) {
@@ -475,9 +485,10 @@ export class ConnectionManager {
     }
 
     this.pollInFlight = true;
+    this.stateMoved = false;
     try {
-      const status = await adapter.getStatus();
-      if (!this.isCurrent(generation, adapter) || this._passthroughMode) return;
+      const status = await adapter.getStatus(STATUS_PASS_TIMEOUT_MS);
+      if (!this.isCurrent(generation, adapter) || this._passthroughMode || this.stateMoved) return;
       this._status = status;
       this.notifyStatus(status);
       const runtimeSnapshot = await adapter.getRuntimeSnapshot();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 
 import { isSourceElementId } from '../src/models/sourceElements';
-import { workspaceCompileFailure } from './workspaceCompileFailure';
+import { buildWarnings, workspaceCompileFailure } from './workspaceCompileFailure';
 
 const failure = (...diagnostics: unknown[]) => ({ ok: false, evidence: { outcome: 'failed', diagnostics } });
 const first = (value: unknown) => workspaceCompileFailure(value).evidence.diagnostics[0];
@@ -31,6 +31,21 @@ describe('the failure sent to the renderer after a build', () => {
     expect(
       workspaceCompileFailure(failure({ code: '' }, { code: 7 }, null, { code: 'X'.repeat(97) }, { code: 'OK' })).evidence.diagnostics,
     ).toEqual([{ code: 'OK' }]);
+  });
+
+  it('names the .gvl files that the build did not read apart from the errors, however many errors there are', () => {
+    const error = { code: 'UNKNOWN_IDENTIFIER', path: 'src/Main.st' };
+    const unread = (path: string) => ({ code: 'SOURCE_NOT_COMPILED', path, message: `not read /home/eve/x` });
+    const told = (path: string) => ({ code: 'SOURCE_NOT_COMPILED', path, message: 'not read <path>' });
+    const errors = Array.from({ length: 128 }, () => error);
+    const sent = workspaceCompileFailure(failure(...errors, unread('src/globals.gvl'), unread('lib/Old.GVL')));
+    expect(sent.warnings).toEqual([told('src/globals.gvl'), told('lib/Old.GVL')]);
+    expect(sent.evidence.diagnostics).toHaveLength(128);
+    expect(sent.evidence.diagnostics.every(({ code }) => code === 'UNKNOWN_IDENTIFIER')).toBe(true);
+    // of a build that passed only these files are told
+    const passed = { ok: true, evidence: { diagnostics: [unread('lib/Extra.st'), unread('src/globals.gvl')] } };
+    expect(buildWarnings(passed)).toEqual([told('src/globals.gvl')]);
+    expect(buildWarnings({ ok: true })).toEqual([]);
   });
 
   it('answers a result of any other shape with no diagnostics', () => {

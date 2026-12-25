@@ -45,6 +45,7 @@ import { ideBridge } from '../langsvc/ideBridge';
 import { liveDiagnostics } from '../langsvc/liveDiagnostics';
 import { currentProjectFiles, filesWithBuffer, indexWithBuffer } from '../langsvc/session';
 import { buildOptionsOf } from '../project/buildOptions';
+import { isGlobalListFile } from '../project/unlistedSources';
 import { getCompilerMemoryProfile } from '../config/boardProfiles';
 import { applyProjectMarkers } from '../langsvc/markers';
 import { isModalOpen } from '../ui/modalStack';
@@ -395,7 +396,8 @@ export function CodeEditor({ fileId, content, language, onChange, readOnly = fal
   }, [compilerMessages, editorReady, filePath, locale]);
 
   useEffect(() => {
-    if (language !== 'ST' || !filePath) return;
+    // no build reads a .gvl: it is not checked, and it declares nothing for the other files
+    if (language !== 'ST' || !filePath || isGlobalListFile(filePath)) return;
     const state = useIDEStore.getState();
     const identity = { projectSession, compilerRunId, fileId, file: filePath };
     if (state.activeFileId !== fileId || state.projectSession !== projectSession || state.compilerRunId !== compilerRunId) return;
@@ -406,7 +408,8 @@ export function CodeEditor({ fileId, content, language, onChange, readOnly = fal
       const { loadedFiles, projectConfig } = useIDEStore.getState();
       let files = currentProjectFiles();
       for (const open of loadedFiles.values())
-        if (open.language === 'ST') files = filesWithBuffer(open.path, open.id === fileId ? content : open.content, files);
+        if (open.language === 'ST' && !isGlobalListFile(open.path))
+          files = filesWithBuffer(open.path, open.id === fileId ? content : open.content, files);
       if (!files.some((file) => file.path === filePath)) files = filesWithBuffer(filePath, content, files);
       const diagnostics = liveDiagnostics(files, filePath, {
         strictTypes: buildOptionsOf(projectConfig).strictTypes,

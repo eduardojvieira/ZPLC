@@ -194,14 +194,16 @@ export function transpileFBDToST(model: FBDModel, blocks?: readonly ProjectBlock
       const taken = validatedModel.connections.filter((wire) => wire.to.block === to.block).map((wire) => wire.to.port);
       const free = read.filter((pin) => !taken.includes(pin));
       const instead =
-        free.length > 0
-          ? `, or take it to ${free.join(', ')}`
-          : block.type === 'MAX' || block.type === 'MIN'
-            ? `, or chain another ${block.type} block: each one reads two`
-            : '';
+        block.type === 'NOT'
+          ? // a gate needs each input that its file gives it, so without the wire this one is refused too
+            'A NOT has one input: delete the block and put a new NOT in its place'
+          : free.length > 0
+            ? `Remove the wire, or take it to ${free.join(', ')}`
+            : block.type === 'MAX' || block.type === 'MIN'
+              ? `Remove the wire, or chain another ${block.type} block: each one reads two`
+              : 'Remove the wire';
       errors.push(
-        `FBD block '${block.id}' (${block.type}): it does not read the input '${to.port}', so the wire to it does nothing. ` +
-          `Remove the wire${instead}`,
+        `FBD block '${block.id}' (${block.type}): it does not read the input '${to.port}', so the wire to it does nothing. ${instead}`,
         connectionElement(id),
       );
     }

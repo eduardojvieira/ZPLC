@@ -3,7 +3,7 @@ import { expect, it } from 'bun:test';
 import type { ComponentType } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { parseFBDModel, type FBDBlock, type FBDModel, type FBDPort } from '../../models/fbd';
+import { getDefaultPorts, parseFBDModel, type FBDBlock, type FBDModel, type FBDPort } from '../../models/fbd';
 import { stubProjectLoader } from '../../test/dom';
 import { transpileFBDToST } from '../../transpiler/fbdToST';
 import { blockNodeData, nodesToBlocks } from './graphModel';
@@ -77,6 +77,19 @@ it.each([
     expect(built.diagnostics).toEqual([{ element, message: expect.stringContaining(`it does not read the input '${name}'`) }]);
   },
 );
+
+it.each(['IN', 'IN2'])('a NOT with two inputs, wired at %s or at both: the message gives the step that makes it build', (only) => {
+  const document = wired('NOT', [pin('IN'), pin('IN2')]);
+  const without = { ...document, connections: document.connections.filter(({ to }) => to.block !== 'it' || to.port === only) };
+  // without the wire the build still fails: the input is on the block, and a gate needs each of its inputs
+  expect(transpileFBDToST(without).success).toBe(false);
+  for (const model of only === 'IN2' ? [document, without] : [document])
+    expect(transpileFBDToST(model).errors).toEqual([
+      "FBD block 'it' (NOT): it does not read the input 'IN2', so the wire to it does nothing. " +
+        'A NOT has one input: delete the block and put a new NOT in its place',
+    ]);
+  expect(transpileFBDToST(wired('NOT', getDefaultPorts('NOT').inputs)).source).toContain('NOT B1');
+});
 
 it('gives the pins of the file back when the diagram is saved', () => {
   const { blocks } = wired('AND', [pin('IN1'), pin('OTHER'), pin('IN3')]);

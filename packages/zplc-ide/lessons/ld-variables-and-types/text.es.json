@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflexione",
-      "body": "Asigne al bit de memoria Requested una dirección de salida como %QX0.2 y ejecute de nuevo. ¿Qué cambia en la tabla {{ui:faceplate.title}} y por qué el escenario sigue pasando?",
+      "body": "Abra la tabla con Variables, arriba del diagrama. Cambie la Sección del bit de memoria Requested a Salida, escriba %QX0.2 como su Dirección y ejecute de nuevo. ¿Qué cambia en la tabla {{ui:faceplate.title}} y por qué el escenario sigue pasando?",
       "checkpoint": "La variable pasa a formar parte de la imagen de salida y aparece en el mapa de E/S, pero la lógica no cambió, así que el escenario sigue pasando. Un bit de memoria es una decisión sobre dónde vive el valor, no sobre lo que hace el programa."
     }
   ],
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "El valor de WarnTime está en la tabla de variables: compárelo con los 50 milisegundos de esta lección. Después pregúntese qué le dice al programa que el período terminó. Un temporizador lo dice con su salida Q, y un contacto puede leer esa salida como cualquier otra variable."
+      "text": "Variables, arriba del diagrama, abre la tabla. Compare el Valor inicial de WarnTime con los 50 milisegundos de esta lección. Después pregúntese qué le dice al programa que el período terminó. Un temporizador lo dice con su salida Q, y un contacto puede leer esa salida como cualquier otra variable."
     }
   ],
   "faultCases": ["El proyecto inicial nunca pone Motor en ON, así que Motor está en OFF a los {{t:100}} ms en lugar de en ON."]

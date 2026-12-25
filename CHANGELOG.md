@@ -232,13 +232,15 @@ and version when the release is cut (see `RELEASING.md`).
 - A 64-bit count (`LINT`, `ULINT` or `LWORD`) now shifts and rotates a value of 32 bits or less correctly.
 - Instruction List accepts `a: INT;` with no space before the colon, a text as an initial value, and negative numbers.
 - The Arduino Opta shows the Ethernet settings, not the Wi-Fi ones: its firmware has no Wi-Fi.
+- Two different programs of the same size no longer give files with the same CRC-32. A board or a simulator with 2.0.0 or
+  2.0.1 now notices a changed program that was built with 2.1, and does not restore the retained values of the earlier one.
 
 ### Breaking changes
 
 Almost every form below built in 2.0 into a program that did something else; the entry of a form that was right says so.
-The build now stops, with
-the line and column of the form and a message that names it. No example project, lesson or documentation example of 2.0.1
-uses any of them, and the bytecode of every one is unchanged. The last two entries are about the MCP server.
+The build now stops, with the line and column of the form, or the element of a diagram, and a message that names it. No
+example project, lesson or documentation example of 2.0.1 uses any of them, and the bytecode of every one is unchanged. The
+last two entries are about the MCP server.
 
 - `CONCAT` with an argument that is not a `STRING` (`CONCAT(n, t)`, `CONCAT(1, t)`, `CONCAT(t, TRUE)`): the number was read
   as the address of a string. The message names the argument. Write the text you mean; there is no function that turns a
@@ -276,6 +278,31 @@ uses any of them, and the bytecode of every one is unchanged. The last two entri
 - In Instruction List, a quoted text as the initial value of a variable that is not a `STRING` (`n : INT := '5';`,
   `b : BOOL := 'TRUE';`, `t : TIME := 'T#1s';`) is refused: 2.0 dropped the quotes and it built. Write the value without
   quotes.
+- Some Ladder and Function Block Diagram programs that built in 2.0.1 stop building. The message names the element or the
+  wire.
+  - In Ladder, one case: a parallel branch inside another one, and an element on the row that the inner branch added, to the
+    left of the column where the inner branch starts. The 2.0.1 editor drew a wire through that cell; 2.1 draws none, and
+    the message is `Rung 1, row 3, column 1: no wire reaches this element. Move it onto a wire, or delete it`. A coil or a
+    function block there took power as 2.0.1 drew it: from the point where the outer branch starts, through any contact
+    before it on its row. To keep it, delete it there and put it in a rung of its own, above this one, with the contacts
+    that lead to the outer branch and those before it on its row in front of it. For a function block, give the new one the
+    same instance name and type its preset again: the build does not stop without them. The output of a function block there
+    was drawn on the wire, but 2.0.1 ignored it for the output of the rung, as it did with a contact. A contact there was
+    drawn on the wire, but 2.0.1 ignored it for the output of the rung. Delete it, and the output is the one that 2.0.1
+    built. If the rung needs that contact, delete it there, insert a parallel branch around the contact above it and put it
+    on the new row; the output then changes.
+  - In FBD, a wire to an input that the block does not read, such as `IN3` of a `MAX` or a second input of a `NOT`. The
+    editor of 2.0.1 does not give a block such an input, so this is a file written by hand or by another program. The wire
+    did nothing: `MAX` of 1, 2 and 9, with the 9 on `IN3`, gave 2. The message names the block and the input, and goes on:
+    `it does not read the input 'IN3', so the wire to it does nothing. Remove the wire, or chain another MAX block`. Without
+    the wire the program is the one that 2.0.1 built; to compare three values, chain two `MAX` blocks. A `NOT` with a second
+    input does not build without the wire either: put a new `NOT` in its place.
+  - In FBD, two rare forms: a `SEL` of two `STRING` values whose output goes nowhere (with the output wired to a variable
+    2.0.1 refused it too), and a constant that starts as a time and goes on with other text: `T#5s; Q := TRUE` added a
+    statement to the program; `T#5s + T#1s` was right, write `T#6s`. Write the choice between two strings as an `IF` in
+    Structured Text.
+  - Not new: 2.0.1 refused a Ladder element in a lower row with no branch, a gap in a wire, an open branch, a path of a
+    branch with no element and a wire that belongs to no branch. Only the message changed.
 - `trace_get` without `mode` now answers in mode `changes`; the 2.0 answer is `mode: "full"`. Before, a call with only
   `scenarioId` answered the whole recorded trace; now it answers the first sample, every change of a program signal, the
   failed expectations and the last sample. To get the whole trace as 2.0 answered it, byte for byte, pass
@@ -296,11 +323,16 @@ are accepted as before.
 
 1. Build the project. Each string form listed under Breaking changes stops the build at its own line; the message says what to
    write instead. A `VAR_EXTERNAL` in a function block or a method must name a `VAR_GLOBAL` of the same type, and must not
-   share its name with a variable of the block or the method.
+   share its name with a variable of the block or the method. In a Ladder or Function Block Diagram program, go to the
+   element or the wire that the message names, and move it or delete it. A Ladder coil or function block that the build
+   refuses did run in 2.0.1: before you delete it, read under Breaking changes where to put it.
 2. If an MCP client calls `trace_get` with only `scenarioId`, or reads `zplc://runtime/trace/{scenarioId}`, and needs
    the whole trace, call `trace_get` with `mode: "full"`.
 3. Check a program that stores `LEN`, `FIND`, `STRCMP`, `UPTIME` or `CYCLE_TIME` in a `REAL` or an `LREAL`: the value changes
    and the build gives no error.
+4. Write down the retained values you need before you flash the firmware or deploy. The first deploy of a program built with
+   2.1 discards them once, even with no change in the program, and so does the new firmware. To lose them only once, flash
+   the firmware and deploy the new build before you start the program.
 
 ### Known limits
 
