@@ -9,9 +9,11 @@ await stubMonaco();
 const { connectionManager } = await import('../runtime/connectionManager');
 const { SerialAdapter } = await import('../runtime/serialAdapter');
 const { useNotifications } = await import('../store/notifications');
+const { useIDEStore } = await import('../store/useIDEStore');
 const { SLOW_ANSWER_MS } = await import('./askWithNotice');
 const { useDebugController } = await import('./useDebugController');
 
+const debugBefore = useIDEStore.getState().debug;
 const adapter = new SerialAdapter();
 Object.defineProperty(adapter, 'connected', { get: () => true }); // no port behind it
 const changes = spyOn(connectionManager, 'onConnectionChange').mockImplementation(() => () => undefined); // it stays connected
@@ -22,6 +24,8 @@ afterEach(() => {
   useNotifications.setState(useNotifications.getInitialState(), true);
 });
 afterAll(() => {
+  // this board never lists its forces, so they stay unconfirmed, and with that no later test could close its project
+  useIDEStore.setState({ debug: debugBefore });
   changes.mockRestore();
   connect.mockRestore();
   delete (connectionManager as { serialAdapter?: unknown }).serialAdapter;
