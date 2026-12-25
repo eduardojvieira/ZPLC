@@ -234,6 +234,15 @@ and version when the release is cut (see `RELEASING.md`).
 - The Arduino Opta shows the Ethernet settings, not the Wi-Fi ones: its firmware has no Wi-Fi.
 - Two different programs of the same size no longer give files with the same CRC-32. A board or a simulator with 2.0.0 or
   2.0.1 now notices a changed program that was built with 2.1, and does not restore the retained values of the earlier one.
+- Ladder, FBD and SFC have a table of the variables of the program, and a variable can also be declared while you draw.
+- The actions of an SFC step and the priority of a transition are edited in a panel.
+- FBD draws every pin and wire of a block. An SFC condition is shown whole, or cut with "…" and whole when you point at it.
+- New projects keep their global variables in `src/globals.st`, which **Build** reads. Before, they were in
+  `src/globals.gvl`, which no build reads. If a project has a `.gvl` file, Build warns that it does not read it and says how
+  to move its variables. The project builds as before, and ZPLC does not change the file.
+- **Problems** shows the warnings of a build, in English and Spanish, and a click opens their place. Before, only the
+  command line showed them. The live check of Structured Text obeys the `warnings` option of the project.
+- The state of a board no longer stays on **Running** for some seconds after it pauses at a breakpoint.
 
 ### Breaking changes
 

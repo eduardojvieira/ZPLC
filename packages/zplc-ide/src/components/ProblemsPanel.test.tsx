@@ -63,7 +63,7 @@ describe('a problem of a diagram (WE-12)', () => {
     });
     useIDEStore.setState({ loadedFiles: before });
     const text = html.replace(/<[^>]*>/g, '').replaceAll('&#x27;', "'");
-    expect(text).toContain("Unknown identifier 'Strat'src/main.sfc.json · Transition IDLE → FEED");
+    expect(text).toContain("Unknown identifier 'Strat' src/main.sfc.json · Transition IDLE → FEED");
     expect(text).not.toMatch(/generated|74|t_start/);
   });
   it('says it in the language of the interface, with the names of the diagram where the text takes them', () => {

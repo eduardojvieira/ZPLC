@@ -85,7 +85,7 @@ export function ProblemsPanel({
                     <span className="sr-only">
                       {msg.type === 'info' ? t('console.info') : msg.type === 'warning' ? t('console.warning') : t('console.error')}:{' '}
                     </span>
-                    <span className="whitespace-pre-line text-[var(--color-surface-100)]">{message}</span>
+                    <span className="whitespace-pre-line text-[var(--color-surface-100)]">{message}</span>{' '}
                     {msg.file && (
                       <span className="ml-2 text-[var(--color-surface-400)] text-xs">
                         {msg.file}
@@ -93,7 +93,7 @@ export function ProblemsPanel({
                         {!inDiagram && msg.line !== undefined && `:${msg.line}`}
                         {!inDiagram && msg.column !== undefined && `:${msg.column}`}
                       </span>
-                    )}
+                    )}{' '}
                     {msg.code && (
                       <span data-diagnostic-code className="ml-2 font-mono text-[var(--color-surface-400)] text-xs">
                         {msg.code}
@@ -176,14 +176,14 @@ export function ProblemsPanel({
                   <span className="sr-only">{msg.type === 'warning' ? t('console.warning') : t('console.error')}: </span>
                   <span className="whitespace-pre-line text-[var(--color-surface-100)]">
                     {compilerMessageText(msg.message, locale, msg.errorCode)}
-                  </span>
+                  </span>{' '}
                   {msg.file && (
                     <span className="ml-2 text-[var(--color-surface-400)] text-xs">
                       {msg.file}
                       {msg.line !== undefined && `:${msg.line}`}
                       {msg.column !== undefined && `:${msg.column}`}
                     </span>
-                  )}
+                  )}{' '}
                   {msg.errorCode && (
                     <span data-diagnostic-code className="ml-2 font-mono text-[var(--color-surface-400)] text-xs">
                       {msg.errorCode}
