@@ -164,9 +164,10 @@ export function copySFCFragment(nodes: Node[], edges: Edge[]): SFCClipboardFragm
     ),
   };
   try {
+    // a chart needs an initial step and a fragment does not: it is judged with its first step as the initial one
     validateSFCModel({
       name: 'clipboard',
-      steps: fragment.steps.length ? fragment.steps : [{ id: 'initial', name: 'Initial', isInitial: true, position: { x: 0, y: 0 } }],
+      steps: fragment.steps.map((step, index) => ({ ...step, isInitial: index === 0 })),
       transitions: fragment.transitions,
     });
     return fragment;
