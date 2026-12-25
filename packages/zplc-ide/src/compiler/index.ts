@@ -93,6 +93,7 @@ import {
   inTheTextOf,
   parseElement,
   type ElementDiagnostic,
+  type GeneratedNames,
   type MonitorEntry,
   type SourceMapRange,
 } from '../models/sourceElements.ts';
@@ -126,6 +127,8 @@ export interface TranspileResult {
   sourceMap?: SourceMapRange[];
   /** Where the state of each element is read online, in terms of the variables of the generated program (LNG-006). */
   monitor?: MonitorEntry[];
+  /** The names that the generated Structured Text has and the source does not, for a message that names one. */
+  names?: GeneratedNames;
 }
 
 function failure(error: unknown, line?: number): TranspileResult {
@@ -615,7 +618,8 @@ function relocateToSource(
   const named = element === undefined || origin?.language === 'IL' ? '' : `${describeElement(element)}: `;
   const error = new CompilerError(
     each.code,
-    `${named}${origin ? inTheTextOf(element, origin.generated, each) : each.detail} (position in the generated Structured Text)`,
+    `${named}${origin ? inTheTextOf(element, origin.generated, each, origin.names) : each.detail} ` +
+      '(position in the generated Structured Text)',
     each.line,
     each.column,
     each.phase,
@@ -744,6 +748,7 @@ export function compileMultiTaskProject(config: ZPLCProjectConfig, programSource
             generated: transpiled.source,
             map: transpiled.sourceMap,
             ...(transpiled.monitor ? { monitor: transpiled.monitor } : {}),
+            ...(transpiled.names ? { names: transpiled.names } : {}),
           });
       }
 

@@ -787,6 +787,57 @@ describe('the messages of the compiler in the language of the interface', () => 
     expect(said('Motor AND\n(Motor Motor)')).toBe("Expected ) after expression, got 'Motor'");
   });
 
+  describe('a step in a message has the name that the person reads on the chart, not a word of the translation', () => {
+    const chart = (condition: string, body = 'Motor := TRUE;', extra: Array<ReturnType<typeof variable>> = []) => ({
+      name: 'Main',
+      variables: { local: [variable('Motor', 'BOOL'), ...extra], inputs: [], outputs: [] },
+      steps: [
+        { id: 'step_init', name: 'Init', isInitial: true, position: { x: 0, y: 0 }, actions: ['N', 'S', 'P'].map(does) },
+        { id: 'step_go', name: 'Run', isInitial: false, position: { x: 0, y: 200 }, actions: [] },
+      ],
+      actions: [{ id: 'act_1', name: 'act', type: 'ST', body }],
+      transitions: [{ id: 'tr_1', fromStep: 'step_init', toStep: 'step_go', condition, position: { x: 0, y: 100 } }],
+    });
+    const does = (qualifier: string) => ({ qualifier, actionName: 'act' });
+    const said = (...what: Parameters<typeof chart>): string[] => {
+      try {
+        compileSingleFileWithTask(JSON.stringify(chart(...what)), 'SFC', { sourceRef: 'main.sfc.json' });
+      } catch (error) {
+        const { detail } = error as { detail: string };
+        return (['en', 'es'] as const).map((locale) =>
+          compilerMessageText(detail, locale).replace(/^(SFC|Condición|Instrucciones)[^:]*: | \([^()]*\)$/g, ''),
+        );
+      }
+      return [];
+    };
+
+    it('in a condition and in an action, for the flag and for the time of a step', () => {
+      expect(said('Motor Init.X')[1]).toStartWith("No se esperaba 'Init.X' después de la condición");
+      expect(said('Motor step_init.x')[0]).toStartWith("Unexpected 'Init.X' after the condition");
+      expect(said('Motor Run.T')[1]).toStartWith("No se esperaba 'Run.T' después de la condición");
+      expect(said('Run.T.Y')[0]).toStartWith("Cannot access member 'Y' of 'Run.T'");
+      expect(said('Init.X(Motor)')).toEqual(["There is no function 'Init.X'", "No existe la función 'Init.X'"]);
+      expect(said('Motor', 'Motor := Run.X Init.X;')).toEqual(["Expected ; after assignment, got 'Init.X'", "Falta ; antes de 'Init.X'"]);
+    });
+
+    it('a variable that the person called like one of those words, for a step that the chart has not, stays as it is', () => {
+      const own = [variable('T_step_run', 'BOOL')];
+      expect(said('Motor T_step_run', undefined, own)[0]).toStartWith("Unexpected 'T_step_run' after the condition");
+      expect(said('Motor', 'Motor := TRUE T_step_run;', own)[1]).toBe("Falta ; antes de 'T_step_run'");
+    });
+
+    it('of the names it offers for a wrong one, none is a word that only the translation uses', () => {
+      expect(said('X_step_ini')).toEqual([
+        "Unknown identifier 'X_step_ini'. Nearest valid names: Init.X, Init.T, Run.X",
+        "El nombre 'X_step_ini' no está declarado. Nombres parecidos: Init.X, Init.T, Run.X",
+      ]);
+      for (const wrong of ['F_tr_1', 'C_tr_1', '_S_act_2'])
+        expect(said(wrong)[0]).not.toMatch(/_F_tr_1|_C_tr_1|_S_act_1|_XP_step_init|Nearest valid names: *$/);
+      // a near name of the person is still offered
+      expect(said('Moto')[0]).toBe("Unknown identifier 'Moto'. Nearest valid names: Motor");
+    });
+  });
+
   it('a message with no text of its own is shown first, as it is, and the Spanish sentence of its code below', () => {
     const silent = Object.entries(ERROR_EXAMPLES).filter(([code, { message }]) => {
       const shown = compilerMessageText(message, 'es', code);

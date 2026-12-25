@@ -31,6 +31,7 @@ import {
   stepElement,
   transitionElement,
   type ElementDiagnostic,
+  type GeneratedNames,
   type MonitorEntry,
   type SourceElementId,
   type SourceMapRange,
@@ -50,11 +51,30 @@ interface TranspileResult {
   sourceMap?: SourceMapRange[];
   /** Where the state of each step and transition is read online (LNG-006). */
   monitor?: MonitorEntry[];
+  /** The names made for the state of the chart, for a message that names one. */
+  names?: GeneratedNames;
 }
 
 // =============================================================================
 // Transpiler
 // =============================================================================
+
+/** Every name that the program of this chart has and its variables do not, with what the person writes for it. */
+function generatedNames({ steps, transitions, actions }: SFCModel): GeneratedNames {
+  const names: Array<[string, string | undefined]> = [
+    ...steps.flatMap(({ id, name }): Array<[string, string | undefined]> => [
+      [`X_${id}`, `${name}.X`],
+      [`T_${id}`, `${name}.T`],
+      [`_XP_${id}`, undefined],
+    ]),
+    ...transitions.flatMap(({ id }): Array<[string, undefined]> => [
+      [`_F_${id}`, undefined],
+      [`_C_${id}`, undefined],
+    ]),
+    ...(actions ?? []).map(({ id }): [string, undefined] => [`_S_${id}`, undefined]),
+  ];
+  return new Map(names.map(([name, written]) => [name.toUpperCase(), written]));
+}
 
 export function transpileSFCToST(input: SFCModel): TranspileResult {
   const errors: string[] = [];
@@ -298,6 +318,7 @@ export function transpileSFCToST(input: SFCModel): TranspileResult {
       errors: [],
       sourceMap: lines.sourceMap(),
       monitor,
+      names: generatedNames(model),
     };
   } catch (e) {
     const message = `Transpiler error: ${e instanceof Error ? e.message : String(e)}`;

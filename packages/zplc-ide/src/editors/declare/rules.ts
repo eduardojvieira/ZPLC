@@ -85,7 +85,7 @@ function problemsOf(content: string, language: VisualLanguage, project: readonly
     return error.errors
       .filter((each) => each.sourceRef === PROBE)
       .map((each) =>
-        inTheTextOf(elementAtLine(translated.sourceMap, each.line), translated.source, each).replace(
+        inTheTextOf(elementAtLine(translated.sourceMap, each.line), translated.source, each, translated.names).replace(
           /^Compilation of '[^']*' failed: /,
           '',
         ),

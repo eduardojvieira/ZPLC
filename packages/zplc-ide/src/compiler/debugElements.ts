@@ -18,6 +18,7 @@ import {
   elementAtLine,
   elementWithin,
   parseElement,
+  type GeneratedNames,
   type MonitorEntry,
   type SourceElementId,
   type SourceMapRange,
@@ -31,6 +32,8 @@ export interface TranslatedSource {
   map: readonly SourceMapRange[];
   /** Where the state of each element is read online (LNG-006). */
   monitor?: readonly MonitorEntry[];
+  /** The names that it has and the source does not. */
+  names?: GeneratedNames;
 }
 
 /**
