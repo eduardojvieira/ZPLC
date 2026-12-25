@@ -87,9 +87,20 @@ static int narrow_uint16(uint32_t value, uint16_t *out) {
   return 0;
 }
 
-static int retain_lock(void) { return zplc_pi_lock(); }
+/* While the module has the region, the region holds what the program has: no force is stored, and none hides a restored value. */
+static int retain_lock(void) {
+  const int result = zplc_pi_lock();
 
-static void retain_unlock(void) { zplc_pi_unlock(); }
+  if (result == 0) {
+    zplc_force_swap_retained();
+  }
+  return result;
+}
+
+static void retain_unlock(void) {
+  zplc_force_swap_retained();
+  zplc_pi_unlock();
+}
 
 static uint32_t retain_interval_ms(void) {
   const char *text = getenv(ZPLC_NATIVE_RETAIN_INTERVAL_ENV);
