@@ -332,7 +332,7 @@ function sensorBody(kind: unknown, on: boolean, length: number, floor: number): 
         rear: [-0.068, 0],
         seat: [-0.03, 0.008],
         pieces: [
-          ...nearField(on, length, 0.03),
+          ...nearField(on, length, 0.045),
           piece('barrel', rod(0.009, 0.06, 'x'), [x, 0, 0], 'steel'),
           piece('face', rod(0.0085, 0.003, 'x'), [-0.0015, 0, 0], 'head'),
           piece('nut-a', box([0.006, 0.024, 0.024], 0.001), [-0.048, 0, 0], 'collar'),
@@ -351,7 +351,7 @@ function sensorBody(kind: unknown, on: boolean, length: number, floor: number): 
         rear: [-0.085, 0],
         seat: [-0.034, 0.019],
         pieces: [
-          ...nearField(on, length, 0.045),
+          ...nearField(on, length, 0.055),
           piece('barrel', rod(0.02, 0.07, 'x'), [x, 0, 0], 'housing'),
           piece('face', rod(0.024, 0.006, 'x'), [-0.004, 0, 0], 'collar'),
           piece('knob', rod(0.007, 0.024, 'y'), [-0.055, 0.032, 0], 'steel'),
@@ -405,7 +405,7 @@ function sensorBody(kind: unknown, on: boolean, length: number, floor: number): 
       if (kind === 'retro-reflective') {
         pieces.push(
           piece('reflector', box([0.006, 0.06, 0.06], 0.001), [length + 0.003, 0, 0], 'collar'),
-          piece('reflector-face', box([0.001, 0.05, 0.05], 0), [length - 0.0005, 0, 0], 'mark'),
+          piece('reflector-face', box([0.001, 0.05, 0.05], 0), [length - 0.0005, 0, 0], on ? 'mark' : 'emit'), // it shines while the light comes back
         );
         const post = -0.03 - floor;
         if (post > MIN_STAND)
@@ -511,6 +511,8 @@ const isSecond = ({ id, pose: { p } }: PartView, { parts = [] }: ModelContext): 
 
 /** The widest a name may be beside a sensor: another one may stand 0.3 m from it. */
 const NAME_WIDEST = 0.23;
+/** How far over its housing the name of a sensor on a post stands. */
+const TAG_STEM = 0.05;
 /**
  * A sensor on the rail of a belt with the room it takes there for what stands beside it: from its housing to the rail, and as far as its
  * name plate reaches, to both sides, since which one it is on is known only from the first view. Any other part is as it is.
@@ -546,7 +548,12 @@ function sensorTag(view: PartView, context: ModelContext, body: Pick<Body, 'unde
   }
   const covered = stacked(view, context, 1);
   if (covered && under - floor < 0.27) return [];
-  return tagPlate('side', view.name, [seat[0], covered ? under - 0.145 : seat[1] + height / 2, 0], FACING.left, NAME_WIDEST);
+  if (covered) return tagPlate('side', view.name, [seat[0], under - 0.145, 0], FACING.left, NAME_WIDEST);
+  // On a stem over the housing, so that who looks down from behind the plate sees the lamp and the light before it.
+  return [
+    piece('tag-stem', box([0.004, TAG_STEM, 0.014], 0), [seat[0] + 0.002, seat[1] + TAG_STEM / 2, 0], 'steel'),
+    ...tagPlate('side', view.name, [seat[0], seat[1] + TAG_STEM + height / 2, 0], FACING.left, NAME_WIDEST),
+  ];
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

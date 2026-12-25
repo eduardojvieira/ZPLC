@@ -73,6 +73,16 @@ describe('PL-10, PL-20 every sensor is wired and has its name', () => {
     });
 });
 
+describe('VIS-016 the state of a sensor on a post is seen past its own name', () => {
+  for (const [name, part] of KINDS.slice(0, 5))
+    it(`${part}: its plate stands clear over the body, for who looks down at it from behind`, async () => {
+      const { pieces } = await drawn(apart, name);
+      const plate = Math.min(...pieces.filter((p) => /^tag-(plate|side)/.test(p.slot) && p.slot !== 'tag-stem').map(bottom));
+      const lamp = slot(pieces, 'lamp');
+      expect(plate - reach(lamp, 1)).toBeGreaterThan(0.035);
+    });
+});
+
 describe('PL-22 the true principle', () => {
   for (const [name, kind] of [
     ['Inductive1', 'inductive'],
@@ -112,5 +122,7 @@ describe('PL-22 the true principle', () => {
     expect(shown(cut.pieces, 'dash-')).toEqual([]);
     expect(reach(slot(cut.pieces, 'beam'), 0)).toBeCloseTo(0.5, 2);
     expect(slot(cut.pieces, 'spot').at[0]).toBeCloseTo(0.5, 2);
+    // The reflector shines with the light it sends back, and goes dull when an item stands before it.
+    expect([slot(clear.pieces, 'reflector-face').role, slot(cut.pieces, 'reflector-face').role]).toEqual(['emit', 'mark']);
   });
 });
