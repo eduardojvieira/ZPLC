@@ -208,9 +208,12 @@ export const journeysU2H5: Journey[] = [
       await expectWidths('back in the wide window', 440, 370);
 
       // a window too narrow for both: the secondary one gives way, always by the same, and no frame shows the primary one squeezed
+      // The width a frame draws is the last one a ResizeObserver reports in it. An animation frame runs before the observers of the same
+      // frame, so it takes that report at the start of the next one; measured there, it would see a layout that is never drawn.
       await app.eval(
-        `(() => { window.__widths = []; const look = () => { window.__widths.push(Math.round(document.getElementById('primary')` +
-          `.getBoundingClientRect().width)); window.__look = requestAnimationFrame(look); }; look(); })()`,
+        `(() => { window.__widths = []; let drawn = 440; const primary = document.getElementById('primary'); ` +
+          `new ResizeObserver(() => { drawn = Math.round(primary.offsetWidth); }).observe(primary); ` +
+          `const look = () => { window.__widths.push(drawn); window.__look = requestAnimationFrame(look); }; look(); })()`,
       );
       const squeezed = new Map<number, number>();
       for (const width of [1180, 1130, 1131, 1130, 1160, 1366, 1130, 1180, 1366]) {

@@ -6953,11 +6953,18 @@ export const JOURNEYS: Journey[] = [
         async () => Math.abs((await value('primary-separator')) - moved) > 0.5 || undefined,
       );
       await press('primary-separator', 'ArrowRight');
-      const [stored, shown] = await app.eval<[number | null, number]>(
-        `(() => { const saved = JSON.parse(localStorage.getItem('zplc-ide-shell.widths') ?? 'null'); ` +
-          `return [saved?.primary ?? null, document.getElementById('primary').getBoundingClientRect().width]; })()`,
-      );
-      assert(stored !== null && Math.abs(stored - shown) < 2, `The separator position is not kept: stored ${stored}, shown ${shown}.`);
+      // the width is stored just after it is on screen, so the first reading can come before it
+      let [stored, shown]: [number | null, number] = [null, 0];
+      const kept = async () => {
+        [stored, shown] = await app.eval<[number | null, number]>(
+          `(() => { const saved = JSON.parse(localStorage.getItem('zplc-ide-shell.widths') ?? 'null'); ` +
+            `return [saved?.primary ?? null, document.getElementById('primary').getBoundingClientRect().width]; })()`,
+        );
+        return (stored !== null && Math.abs(stored - shown) < 2) || undefined;
+      };
+      await app
+        .until('the separator position to be stored', kept, 10_000)
+        .catch(() => assert(false, `The separator position is not kept: stored ${stored}, shown ${shown}.`));
 
       // the main path at 1366: edit, save, build, simulate, watch
       await openFile(app, 'src/main.st');
