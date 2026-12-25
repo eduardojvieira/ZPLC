@@ -24,6 +24,9 @@ export const noticesEn = {
   'notices.stop.waiting': 'The board has not answered the stop yet',
   'notices.stop.waitingDetail':
     'It may be saving the retained values. ZPLC waits up to {seconds} s; until the board answers, do not assume that the program stopped.',
+  'notices.reset.waiting': 'The board has not answered the reset yet',
+  'notices.reset.waitingDetail':
+    'It may be saving the retained values. ZPLC waits up to {seconds} s; until the board answers, do not assume that the runtime was reset.',
 } as const;
 
 export const noticesEs: Record<keyof typeof noticesEn, string> = {
@@ -51,4 +54,7 @@ export const noticesEs: Record<keyof typeof noticesEn, string> = {
   'notices.stop.waiting': 'La placa todavía no respondió a la detención',
   'notices.stop.waitingDetail':
     'Puede estar guardando los valores retenidos. ZPLC espera hasta {seconds} s; hasta que la placa responda, no dé por detenido el programa.',
+  'notices.reset.waiting': 'La placa todavía no respondió al reinicio',
+  'notices.reset.waitingDetail':
+    'Puede estar guardando los valores retenidos. ZPLC espera hasta {seconds} s; hasta que la placa responda, no dé por reiniciado el runtime.',
 };

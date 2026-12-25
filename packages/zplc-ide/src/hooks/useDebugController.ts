@@ -59,7 +59,7 @@ export function describeBreakpointHit(
 
 export type { DebugControllerActions, DebugControllerState, DebugController } from './debugControllerTypes';
 import type { DebugController } from './debugControllerTypes';
-import { stopWithNotice } from './stopWithNotice';
+import { askWithNotice } from './askWithNotice';
 import { useDeviceLogQueue } from './useDeviceLogQueue';
 import { useDebugControllerPolling } from './useDebugControllerPolling';
 import { useDebugControllerForces } from './useDebugControllerForces';
@@ -644,7 +644,7 @@ export function useDebugController(): DebugController {
 
   const stop = useCallback(async () => {
     if (!adapterRef.current) return;
-    await stopWithNotice(adapterRef.current);
+    await askWithNotice(adapterRef.current, 'stop');
     setCurrentExecution(null, null, null);
   }, [setCurrentExecution]);
 
@@ -693,7 +693,7 @@ export function useDebugController(): DebugController {
     const reenableTrace = traceCaptureEnabledRef.current;
     invalidateNativeTrace();
     try {
-      await currentAdapter.reset();
+      await askWithNotice(currentAdapter, 'reset');
       clearLiveValues();
       setCurrentExecution(null, null, null);
       if (adapterRef.current === currentAdapter) {
