@@ -6,6 +6,10 @@
       "purpose": "Feed a board from a synthetic plant over the framed link, record the round-trip latency and ask a person to confirm three physical behaviours (LNK-011, LNK-014).",
       "reason": "A person runs it at the bench with a board connected; it flashes nothing, and whether the evidence holds is judged only by validate_plant_io_evidence.py."
     },
+    "store_times.py": {
+      "purpose": "Deploy, run and stop two programs in turn, and print how long the board takes to answer while its store fills up.",
+      "reason": "A person runs it at the bench with a board connected; it measures the 30 s that ZPLC waits, and exits 1 when an answer comes later."
+    },
     "check_alive.py": {
       "purpose": "Wake a board's shell with a CR, ask `help`, and print what comes back.",
       "reason": "Shows the shell's answer for a person to read; whether the board is alive is the person's call. It exits 1 only when nothing came back at all."

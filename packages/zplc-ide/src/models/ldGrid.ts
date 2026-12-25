@@ -327,6 +327,146 @@ export function addRow(rung: LDRung): LDRung {
 // =============================================================================
 
 /**
+ * The rows that are paths of a branch: the row it starts from, and the ones it added. Files list in a branch also the rows that the
+ * branches inside it added; those are wired only in the columns of the inner branch, and are no path of the outer one (R4-03).
+ */
+export function branchPaths(branches: readonly LDBranch[], branch: LDBranch): number[] {
+  const added = new Set<number>();
+  const collect = (outer: LDBranch, depth: number): void => {
+    for (const inner of branches)
+      if (inner !== outer && inner.parentBranchId?.toLowerCase() === outer.id.toLowerCase() && depth <= branches.length) {
+        inner.rows.slice(1).forEach((row) => added.add(row));
+        collect(inner, depth + 1);
+      }
+  };
+  collect(branch, 0);
+  return branch.rows.filter((row) => !added.has(row));
+}
+
+/** How many branches are around a branch; one of a file whose branches name each other as parents has an end too. */
+export function branchDepth(branches: readonly LDBranch[], branch: LDBranch): number {
+  let found = 0;
+  for (let id = branch.parentBranchId; id !== undefined && found <= branches.length; found++)
+    id = branches.find((other) => other.id === id)?.parentBranchId;
+  return found;
+}
+
+/**
+ * The rung with the paths of every branch under the row it starts from, the ones of an inner branch first: drawn in this order no
+ * vertical wire passes over a wire that it does not join. `rowOf` tells where a row went.
+ */
+export function inPathOrder(rung: LDRung): { rung: LDRung; rowOf: (row: number) => number } {
+  const branches = rung.branches ?? [];
+  const grid = rung.grid ?? [];
+  const width = (branch: LDBranch) => branch.endCol - branch.startCol;
+  const depth = (branch: LDBranch) => branchDepth(branches, branch);
+  const order: number[] = [];
+  const visit = (row: number): void => {
+    if (order.includes(row) || row >= grid.length) return;
+    order.push(row);
+    branches
+      .filter((branch) => branch.rows[0] === row)
+      .sort((a, b) => width(a) - width(b) || depth(b) - depth(a) || a.startCol - b.startCol)
+      .forEach((branch) => branchPaths(branches, branch).slice(1).forEach(visit));
+  };
+  visit(0);
+  grid.forEach((_, row) => visit(row));
+  const rowOf = (row: number): number => Math.max(0, order.indexOf(row));
+  if (order.every((row, index) => row === index)) return { rung, rowOf };
+  const reordered = {
+    ...rung,
+    grid: order.map((row) => grid[row]!),
+    branches: branches.map((branch) => ({ ...branch, rows: branch.rows.map(rowOf) })),
+  };
+  return { rung: normalizeGridRung(reordered), rowOf };
+}
+
+/**
+ * What a person would read wrong in the drawing of a rung (R4-03):
+ *  - `off`: no wire reaches the element of the cell, as files of before may hold it. The rung does not build;
+ *  - `start`: a branch starts at the cell, where no wire brings power. The rung does not build;
+ *  - `short`: a path beside it is a bare wire, so the contact of the cell has no effect;
+ *  - `crossed`: a vertical wire passes over a wire of another path, which is no joint. The rows are not in path order.
+ */
+export type RungFault = { kind: 'off' | 'start' | 'short'; row: number; col: number } | { kind: 'crossed' };
+
+export function rungFaults(rung: LDRung): RungFault[] {
+  const grid = rung.grid ?? [];
+  const branches = rung.branches ?? [];
+  const found: RungFault[] = [];
+  const paths = new Map(branches.map((branch) => [branch, branchPaths(branches, branch)]));
+  /** A branch has power when its first path has it where the branch starts, and it brings it to the paths it added. */
+  const fed: LDBranch[] = [];
+  const wired = (row: number, col: number): boolean =>
+    row === 0 || fed.some((branch) => col >= branch.startCol && col <= branch.endCol && paths.get(branch)!.indexOf(row) > 0);
+  // in the order in which the program starts them (`walkRung`)
+  const asRun = [...branches].sort((a, b) => a.startCol - b.startCol || branchDepth(branches, a) - branchDepth(branches, b));
+  for (const branch of asRun)
+    if (wired(branch.rows[0]!, branch.startCol)) fed.push(branch);
+    else found.push({ kind: 'start', row: branch.rows[0]!, col: branch.startCol });
+
+  grid.forEach((cells, row) => cells.forEach(({ element }, col) => element && !wired(row, col) && found.push({ kind: 'off', row, col })));
+
+  const isInside = (inner: LDBranch, outer: LDBranch): boolean => {
+    let parent: LDBranch | undefined = inner;
+    for (let depth = 0; parent && depth <= branches.length; depth++) {
+      const id: string | undefined = parent.parentBranchId;
+      if (id === outer.id) return true;
+      parent = branches.find((other) => other.id === id);
+    }
+    return false;
+  };
+  /** The rows of a path of a branch, with those of the branches inside it that start on the path. */
+  const rowsUnder = (path: number, branch: LDBranch): number[] => {
+    const rows = [path];
+    for (const row of rows)
+      for (const inner of branches)
+        if (inner.rows[0] === row && isInside(inner, branch))
+          rows.push(
+            ...paths
+              .get(inner)!
+              .slice(1)
+              .filter((each) => !rows.includes(each)),
+          );
+    return rows;
+  };
+  for (const branch of branches) {
+    const across = (rows: number[]) =>
+      rows.flatMap((row) =>
+        (grid[row] ?? [])
+          .slice(branch.startCol, branch.endCol + 1)
+          .flatMap(({ element }, index) => (element ? [{ element, row, col: branch.startCol + index }] : [])),
+      );
+    const held = paths.get(branch)!.map((row) => ({ bare: across([row]).length === 0, elements: across(rowsUnder(row, branch)) }));
+    if (!held.some(({ bare }) => bare)) continue;
+    // a contact before a coil or a block of its own path still acts on that one
+    for (const { elements } of held)
+      if (elements.every(({ element }) => isContact(element.type)))
+        for (const { row, col } of elements)
+          if (!found.some((fault) => fault.kind !== 'crossed' && fault.row === row && fault.col === col))
+            found.push({ kind: 'short', row, col });
+  }
+
+  const cols = grid[0]?.length ?? 0;
+  for (let x = 0; x <= cols; x++) {
+    const here = branches.filter((branch) => branch.startCol === x || branch.endCol + 1 === x).map((branch) => paths.get(branch)!);
+    const net = grid.map((_, row) => row);
+    const find = (row: number): number => (net[row] === row ? row : find(net[row]!));
+    for (const rows of here) for (const row of rows) if (row < net.length) net[find(row)] = find(rows[0]!);
+    const passes = here.some((rows) => {
+      for (let row = Math.min(...rows) + 1; row < Math.max(...rows); row++)
+        if (find(row) !== find(rows[0]!) && ((x > 0 && wired(row, x - 1)) || (x < cols && wired(row, x)))) return true;
+      return false;
+    });
+    if (passes) {
+      found.push({ kind: 'crossed' });
+      break;
+    }
+  }
+  return found;
+}
+
+/**
  * Create a new parallel branch in the rung.
  * This adds a new row and creates a branch structure connecting them.
  *
@@ -425,18 +565,10 @@ export function createNestedBranch(rung: LDRung, parentBranchId: string, startCo
     parentBranchId,
   };
 
-  // Update parent branch to include the new row
-  const updatedBranches = rung.branches.map((b) => {
-    if (b.id === parentBranchId) {
-      return { ...b, rows: [...b.rows, newRowIndex] };
-    }
-    return b;
-  });
-
   return {
     ...rung,
     grid: newGrid,
-    branches: [...updatedBranches, newBranch],
+    branches: [...rung.branches, newBranch],
     gridConfig: {
       ...rung.gridConfig,
       rows: rung.gridConfig.rows + 1,
@@ -445,32 +577,38 @@ export function createNestedBranch(rung: LDRung, parentBranchId: string, startCo
 }
 
 /**
- * Remove a branch and its associated row (if empty).
+ * Remove a branch with the parallel paths it added: a row that no branch joins to the rung is on no path, and does not build.
+ * The path the branch started from stays, with the branches inside it.
  */
 export function removeBranch(rung: LDRung, branchId: string): LDRung {
-  if (!rung.branches) {
-    return rung;
-  }
-
-  const branch = rung.branches.find((b) => b.id === branchId);
+  const branch = rung.branches?.find((b) => b.id === branchId);
   if (!branch) {
     return rung;
   }
 
-  // Remove nested branches first
-  const nestedBranches = rung.branches.filter((b) => b.parentBranchId === branchId);
-  let result = rung;
-  for (const nested of nestedBranches) {
-    result = removeBranch(result, nested.id);
-  }
+  const source = branch.rows[0];
+  const nested = rung.branches!.find((b) => b.parentBranchId === branchId && b.rows[0] !== source);
+  if (nested) return removeBranch(removeBranch(rung, nested.id), branchId);
 
-  // Remove the branch from the list
-  const updatedBranches = (result.branches || []).filter((b) => b.id !== branchId);
+  const kept = rung
+    .branches!.filter((b) => b.id !== branchId)
+    .map((b) => (b.parentBranchId === branchId ? { ...b, parentBranchId: branch.parentBranchId } : b));
+  // a row that another branch uses too stays; the parent lists the rows of the branches inside it, which does not count as a use
+  const users = (row: number) => kept.filter((b) => (b.id === branch.parentBranchId ? b.rows[0] === row : b.rows.includes(row)));
+  const paths = branch.rows.slice(1);
+  const own = paths.filter((row) => users(row).length === 0);
+  const moved = (row: number) => row - own.filter((gone) => gone < row).length;
+  const joined = (row: number, col: number) => users(row).some((b) => col >= b.startCol && col <= b.endCol);
 
-  return {
-    ...result,
-    branches: updatedBranches,
-  };
+  return normalizeGridRung({
+    ...rung,
+    grid: rung.grid
+      ?.map((cells, row) =>
+        paths.includes(row) ? cells.map((cell, col) => (joined(row, col) ? cell : { element: null, hasWire: false })) : cells,
+      )
+      .filter((_, row) => !own.includes(row)),
+    branches: kept.map((b) => ({ ...b, rows: b.rows.filter((row) => !own.includes(row)).map(moved) })),
+  });
 }
 
 /**
@@ -481,7 +619,8 @@ export function getBranchesAtCell(rung: LDRung, row: number, col: number): LDBra
     return [];
   }
 
-  return rung.branches.filter((branch) => branch.rows.includes(row) && col >= branch.startCol && col <= branch.endCol);
+  const branches = rung.branches;
+  return branches.filter((branch) => col >= branch.startCol && col <= branch.endCol && branchPaths(branches, branch).includes(row));
 }
 
 /**
@@ -722,7 +861,7 @@ export function normalizeGridRung(rung: LDRung): LDRung {
   // Update branch row wires
   if (rung.branches) {
     for (const branch of rung.branches) {
-      for (const rowIdx of branch.rows) {
+      for (const rowIdx of branchPaths(rung.branches, branch)) {
         if (rowIdx > 0 && rowIdx < newGrid.length) {
           // Set hasWire for cells within the branch region
           for (let col = branch.startCol; col <= branch.endCol && col < targetCols; col++) {

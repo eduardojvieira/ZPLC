@@ -21,6 +21,7 @@ import { useFileBreakpoints, useCurrentExecution, formatDebugValue } from '../ho
 import { useTheme } from '../hooks/useTheme';
 import { useT } from '../i18n';
 import { ilInlineTargets, inlineValues, stInlineTargets } from '../monitoring/inlineValues';
+import { signalFlagsOf } from '../monitoring/signalFlags';
 import { useMonitoredVariables } from '../monitoring/useMonitor';
 import type { FileLanguage } from '../types';
 import {
@@ -41,9 +42,10 @@ import { compilerMarkersForFile } from './compilerMarkers';
 import { editorModelPath, isMonacoCancellation } from './editorModels';
 import { registerSTProviders } from '../langsvc/monacoProviders';
 import { ideBridge } from '../langsvc/ideBridge';
-import { liveDiagnostics } from '../langsvc/liveDiagnostics';
+import { answersFor, liveDiagnostics } from '../langsvc/liveDiagnostics';
 import { currentProjectFiles, filesWithBuffer, indexWithBuffer } from '../langsvc/session';
 import { buildOptionsOf } from '../project/buildOptions';
+import { isGlobalListFile } from '../project/unlistedSources';
 import { getCompilerMemoryProfile } from '../config/boardProfiles';
 import { applyProjectMarkers } from '../langsvc/markers';
 import { isModalOpen } from '../ui/modalStack';
@@ -184,14 +186,21 @@ export function CodeEditor({ fileId, content, language, onChange, readOnly = fal
   }, [content, filePath, inlinePreviewEnabled, language]);
   const inlineVariables = useMemo(() => [...new Set(inlineTargets.map((target) => target.variable))], [inlineTargets]);
   const inlineReadings = useMonitoredVariables(filePath || undefined, inlineVariables, inlinePreviewEnabled);
+  const forcedValues = useIDEStore((state) => state.debug.forcedValues);
+  const isForced = useMemo(
+    () => signalFlagsOf(debugMap, filePath || undefined, forcedValues, new Set()),
+    [debugMap, filePath, forcedValues],
+  );
   const inlineWidgets = useMemo(
     () =>
       inlineValues(
         inlineTargets,
         (variable) => inlineReadings.get(variable),
         (value, type) => formatDebugValue(value, type as Parameters<typeof formatDebugValue>[1]),
+        // forced says so in words, as in the Watch table and in the diagrams (UX-009, SU-38)
+        (variable) => (isForced(variable)?.forced ? ` (${t('panel.watch.forcedSuffix')})` : ''),
       ),
-    [inlineReadings, inlineTargets],
+    [inlineReadings, inlineTargets, isForced, t],
   );
 
   // Handle editor mount
@@ -363,8 +372,11 @@ export function CodeEditor({ fileId, content, language, onChange, readOnly = fal
     const monaco = monacoRef.current;
     const model = editor?.getModel();
     if (!editor || !monaco || !model) return;
+    // the live check marks its warnings itself, over their whole extent, in every open file and not in the active one alone
+    const isLive = stBufferDiagnostics?.projectSession === projectSession && stBufferDiagnostics.compilerRunId === compilerRunId;
+    const live = isLive ? stBufferDiagnostics.diagnostics : null;
     const markers = compilerMarkersForFile(
-      compilerMessages,
+      compilerMessages.filter((message) => !answersFor(message, live, currentProjectFiles())),
       filePath,
       model.getLineCount(),
       (line) => model.getLineMaxColumn(line),
@@ -384,10 +396,11 @@ export function CodeEditor({ fileId, content, language, onChange, readOnly = fal
     }));
     monaco.editor.setModelMarkers(model, 'zplc.compiler', markers);
     return () => monaco.editor.setModelMarkers(model, 'zplc.compiler', []);
-  }, [compilerMessages, editorReady, filePath, locale]);
+  }, [compilerMessages, compilerRunId, editorReady, filePath, locale, projectSession, stBufferDiagnostics]);
 
   useEffect(() => {
-    if (language !== 'ST' || !filePath) return;
+    // no build reads a .gvl: it is not checked, and it declares nothing for the other files
+    if (language !== 'ST' || !filePath || isGlobalListFile(filePath)) return;
     const state = useIDEStore.getState();
     const identity = { projectSession, compilerRunId, fileId, file: filePath };
     if (state.activeFileId !== fileId || state.projectSession !== projectSession || state.compilerRunId !== compilerRunId) return;
@@ -398,10 +411,13 @@ export function CodeEditor({ fileId, content, language, onChange, readOnly = fal
       const { loadedFiles, projectConfig } = useIDEStore.getState();
       let files = currentProjectFiles();
       for (const open of loadedFiles.values())
-        if (open.language === 'ST') files = filesWithBuffer(open.path, open.id === fileId ? content : open.content, files);
+        if (open.language === 'ST' && !isGlobalListFile(open.path))
+          files = filesWithBuffer(open.path, open.id === fileId ? content : open.content, files);
       if (!files.some((file) => file.path === filePath)) files = filesWithBuffer(filePath, content, files);
+      const options = buildOptionsOf(projectConfig);
       const diagnostics = liveDiagnostics(files, filePath, {
-        strictTypes: buildOptionsOf(projectConfig).strictTypes,
+        strictTypes: options.strictTypes,
+        reportWarnings: options.reportWarnings,
         ...(getCompilerMemoryProfile(projectConfig?.target?.board)
           ? { memoryProfile: getCompilerMemoryProfile(projectConfig?.target?.board)! }
           : {}),

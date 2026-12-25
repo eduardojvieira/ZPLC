@@ -141,6 +141,28 @@
       }
     },
     {
+      "id": "press",
+      "type": "R_TRIG",
+      "instanceName": "StartPress",
+      "inputs": [
+        {
+          "name": "CLK",
+          "type": "BOOL"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Q",
+          "type": "BOOL"
+        }
+      ],
+      "position": {
+        "x": 260,
+        "y": 40
+      },
+      "comment": "One scan per press: a held Start is not a new one"
+    },
+    {
       "id": "hold",
       "type": "RS",
       "instanceName": "Hold",
@@ -244,6 +266,17 @@
       "from": {
         "block": "var_start",
         "port": "OUT"
+      },
+      "to": {
+        "block": "press",
+        "port": "CLK"
+      }
+    },
+    {
+      "id": "w_press_hold",
+      "from": {
+        "block": "press",
+        "port": "Q"
       },
       "to": {
         "block": "hold",

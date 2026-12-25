@@ -114,7 +114,9 @@ todavía un registro de hardware aprobado. Consulte [E/S de planta](../plant/io-
 
 1. Compile el proyecto. Una forma de cadena que 2.0 compilaba en un programa que hacía otra cosa (como `CONCAT` con un
    número, o `<` entre dos cadenas) ahora detiene la compilación en su propia línea, y el mensaje dice qué escribir en su
-   lugar.
+   lugar. También dejan de compilar algunos diagramas: un elemento de escalera al que no llega ningún cable en una rama dentro
+   de otra rama, y un cable de FBD a una entrada que el bloque no lee. Consulte
+   [Pasar desde 2.0](./index.md#pasar-desde-20) en las notas de la versión.
 2. Si un cliente MCP llama a `trace_get` solo con `scenarioId`, o lee `zplc://runtime/trace/{scenarioId}`, y necesita la
    traza completa, llame a `trace_get` con `mode: "full"`.
 3. Revise un programa que guarda `LEN`, `FIND`, `STRCMP`, `UPTIME` o `CYCLE_TIME` en un `REAL` o un `LREAL`: el valor

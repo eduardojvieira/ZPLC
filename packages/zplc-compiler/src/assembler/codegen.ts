@@ -60,13 +60,14 @@ function sealCrc(output: Uint8Array): void {
  * the tags, which come from the communication configuration and not from the program, are not part of it.
  *
  * Where it goes in the file matters, because the header word and the CRC-32 that a transfer announces run over it. Take two
- * programs with the same segment sizes and the same tags, and let D be the XOR of their identities. A CRC is linear: in the
+ * programs with the same segment sizes, tags and safe values, and let D be the XOR of their identities. A CRC is linear: in the
  * arithmetic of its polynomial, and up to a power of x, the header words differ by D * (x^n + 1), where n is the number of bits
  * from the start of the identity to the end of the program. The CRC-32 of the file runs over the header word too, which starts m
  * bits before the end, and differs by D * (x^n + 1) * (x^m + 1). The polynomial is primitive, so x^k + 1 is 0 only when k is a
- * multiple of 2^32 - 1: in a file under 512 MB both differ exactly when the identities do. An identity right after the program
- * makes n 0, and then the difference is 0 whatever D is: every program of one size has the same CRC, which is what 2.0.0 and
- * 2.0.1 write. So no field that is the CRC-32 of some bytes may come directly after those bytes, in any order of the segments.
+ * multiple of 2^32 - 1: in a file under 512 MB both differ exactly when the identities do, except when the CRC of one program is
+ * 0 (written as 1). An identity right after the program makes n 0, and then the difference is 0 whatever D is: every program of
+ * one size has the same CRC, which is what 2.0.0 and 2.0.1 write when there are no tags and no safe values. So no field that is
+ * the CRC-32 of some bytes may come directly after those bytes, in any order of the segments.
  */
 export function buildIdOf(code: Uint8Array, taskSegment: Uint8Array = new Uint8Array(0)): number {
     const joined = new Uint8Array(code.length + taskSegment.length);

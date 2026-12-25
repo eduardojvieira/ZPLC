@@ -1,5 +1,9 @@
+import { wrapLabel } from './ldLabels';
+
+/** The type or the instance of a block in two rows of its box at most: whole when they hold it (SU-38). */
 export function splitFBIdentifier(value: string, maxLineLength = 10): string[] {
-  if (value.length <= maxLineLength) return [value];
+  if (value.length <= 2 * maxLineLength)
+    return wrapLabel(value, maxLineLength).map((line, index) => (index ? line : line.replace(/_$/, '')));
   const parts = value.split('_').filter(Boolean);
   const lines: string[] = [];
   let current = '';

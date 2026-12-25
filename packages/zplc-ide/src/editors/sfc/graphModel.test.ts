@@ -74,6 +74,13 @@ describe('SFC copy/paste graph model', () => {
     expect(pasteSFCFragment(pasted.model, fragment)?.model.steps.at(-2)?.name).toBe('Start_copy_2');
   });
 
+  it('copies a step that is not the initial one, by itself', () => {
+    const alone = graph.map((node) => ({ ...node, selected: node.id === 'next' }));
+    const fragment = copySFCFragment(alone, edges)!;
+    expect(fragment.steps).toMatchObject([{ id: 'next', isInitial: false }]);
+    expect(pasteSFCFragment(model, fragment)!.model.steps.at(-1)).toMatchObject({ id: 'next_copy', name: 'Next_copy', isInitial: false });
+  });
+
   it('fails closed when a selected transition has an endpoint outside the selection or an action is unresolved', () => {
     expect(
       copySFCFragment(

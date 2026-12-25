@@ -1,4 +1,7 @@
 import { addEdge, type Edge, type Node } from '@xyflow/react';
+import { currentLocale } from '../../i18n';
+import { diagramWords } from '../../langsvc/compilerMessageText';
+import { elementNames } from '../../models/elementNames';
 import { isFunctionBlock, type FBDBlock, type FBDConnection, type FBDModel, validateFBDModel } from '../../models/fbd';
 import { judgeConnection } from '../../models/pinTypes';
 import type { ProjectBlock } from '../../models/projectBlocks';
@@ -87,8 +90,10 @@ export function connectBlocks(
     { block: params.target, port: params.targetHandle || 'IN' },
     projectBlocks,
   );
-  if (verdict.reason !== undefined || !verdict.from || !verdict.to)
-    return { edges, refusal: verdict.reason ?? 'a wire joins an output to an input' };
+  if (verdict.reason !== undefined || !verdict.from || !verdict.to) {
+    const reason = verdict.reason ?? 'a wire joins an output to an input';
+    return { edges, refusal: diagramWords(reason, elementNames(JSON.stringify(current)), currentLocale()) };
+  }
   return {
     edges: addEdge(
       {

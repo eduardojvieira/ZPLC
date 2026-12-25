@@ -11,6 +11,7 @@ HERE = Path(__file__).resolve().parent
 SCRIPT = HERE / "bench-session.sh"
 RCFILE = HERE / "bench.bashrc"
 SHEET = HERE / "BENCH-2.1.md"
+RECORD = HERE / "BENCH-2.1-record.md"
 WINDOWS = ["esp32s3", "pico", "zplc", "record"]
 FORBIDDEN = [
     "send-keys",
@@ -86,6 +87,13 @@ class BenchSheetTest(unittest.TestCase):
                 self.assertNotRegex(code, r"(?m)^\s*set -(g|x|gx|Ux)\b")
                 done = subprocess.run(["bash", "-n", "-c", code], capture_output=True, text=True)
                 self.assertEqual((done.returncode, done.stderr), (0, ""))
+
+    def test_the_record_has_one_row_for_each_step_of_the_sheet_with_the_same_mark(self):
+        step = re.compile(r"^\| ((?:\d+|[BRS]\d) (?:must|can)) +\|", re.M)
+        steps = step.findall(SHEET.read_text(encoding="utf-8"))
+        self.assertEqual(len(steps), 29)
+        self.assertEqual(step.findall(RECORD.read_text(encoding="utf-8")), steps)
+        self.assertIn(RECORD.name, SHEET.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

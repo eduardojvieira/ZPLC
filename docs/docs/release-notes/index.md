@@ -51,6 +51,9 @@ repository.
   in E notation (`1.2E7`).
 - In the SFC and FBD editors, a key typed right after inserting a step (S) or moving the cursor is no longer lost: S then
   F2 names the new step at once.
+- Some diagrams that built in 2.0.1 stop building: a Ladder element that no wire reaches in a branch inside another branch,
+  and an FBD wire to an input that the block does not read. The message names the element or the wire, and
+  [Moving from 2.0](#moving-from-20) says what to do.
 
 ### Structured Text
 
@@ -218,6 +221,24 @@ A 2.0 project opens in 2.1 as it is: what changes is in the build and in `trace_
    A project that shifts or rotates a `REAL`, an `LREAL` or a `BOOL`, or by a count that is not an integer, stops building
    too: use `*` or `/`, or convert the value first. In Instruction List, write the initial value of an `INT`, a `BOOL` or a
    `TIME` without quotes: `n : INT := '5';` built in 2.0 and is refused now.
+
+   Some Ladder and Function Block Diagram programs stop building too. None of the examples, lessons or new-file templates of
+   2.0.1 does.
+   - **Ladder: "no wire reaches this element".** One case built in 2.0.1: a parallel branch inside another one, with an
+     element on the row that the inner branch added, to the left of the column where the inner branch starts. The 2.0.1 editor
+     drew a wire through that cell; 2.1 draws none.
+     - A **coil** or a **function block** there took power as 2.0.1 drew it: from the point where the outer branch starts,
+       through any contact before it on its row. To keep it, delete it there and put it in a rung of its own, above this
+       one, with the contacts that lead to the outer branch and those before it on its row in front of it. For a function
+       block, give the new one the same instance name and type its preset again: the build does not stop without them. 2.0.1
+       ignored the output of a function block there for the output of the rung.
+     - A **contact** there was drawn on the wire, but 2.0.1 ignored it for the output of the rung. Delete it, and the output
+       is the one that 2.0.1 built. If the rung needs that contact, delete it there, insert a parallel branch around the
+       contact above it and put it on the new row. The output then changes: check the machine that it drives first.
+   - **FBD: "it does not read the input".** A wire goes to an input that the block does not have in the editor, such as `IN3`
+     of a `MAX`, in a file written by hand or by another program. The wire did nothing: `MAX` of 1, 2 and 9, with the 9 on
+     `IN3`, gave 2. Remove the wire to keep what 2.0.1 did, or chain two `MAX` blocks to compare three values. If it is a
+     `NOT` with a second input, put a new `NOT` in its place.
 
 2. If an MCP client calls `trace_get` with only `scenarioId`, or reads `zplc://runtime/trace/{scenarioId}`, it now gets
    the changes of the run. To get the whole trace as 2.0 answered it, call `trace_get` with `mode: "full"`. `mode: "full"`

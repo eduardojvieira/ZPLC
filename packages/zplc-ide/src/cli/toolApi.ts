@@ -26,10 +26,12 @@ import {
 } from '../compiler';
 import { buildOptionsOf } from '../project/buildOptions';
 import type { ProjectMigrationChange } from '../project/projectModel';
+import { freeSourceNames, globalListMessage } from '../project/unlistedSources';
 import { faultOfRun } from '../runtime/programFault';
 import { buildSources, resolveProgramSource } from '../utils/programSourceResolution';
 import { elementAtLine } from '../models/sourceElements';
 import { collectProjectBlocks } from '../models/projectBlocks';
+import { collectProjectGlobals } from '../models/projectGlobals';
 import { loadFBDFile, loadLDFile, loadSFCFile, type VisualFileViolation } from '../models/visualFileLoad';
 import { catalogue } from '../plant/core/catalogue';
 import { validateScene, type SceneProblem } from '../plant/core/scene';
@@ -54,6 +56,7 @@ export * from './toolEvidence';
 export * from './toolApiToolchain';
 import { evidence, failed, artifactEvidence, type ToolArtifact, type ToolEvidence, type ToolResult } from './toolEvidence';
 import {
+  findGlobalLists,
   readWorkspace,
   readWorkspaceProjectFile,
   readWorkspaceScenarios,
@@ -318,6 +321,7 @@ export function compilerWarningDiagnostics(warnings: CompilerWarning[]): ToolDia
     line: warning.line,
     column: warning.column,
     ...(warning.sourceRef ? { path: warning.sourceRef } : {}),
+    ...(warning.element ? { element: warning.element } : {}),
   }));
 }
 /** The first error of a failed compile as one diagnostic. */
@@ -480,13 +484,32 @@ function symbolSummary(debugMap: DebugMap, workspace: WorkspaceProject): SymbolS
 async function compile<Operation extends CompileOperation>(root: string, operation: Operation): Promise<CompileResult<Operation>> {
   const loaded = await readWorkspace(root);
   if (!loaded.ok) return failed(operation, loaded.diagnostics) as CompileResult<Operation>;
+  const options = buildOptionsOf(loaded.workspace.project);
+  const lists = await findGlobalLists(loaded.workspace);
+  const targets = freeSourceNames(
+    lists,
+    loaded.workspace.sources.map((source) => source.path),
+  );
+  const globalLists = selectWarnings(
+    lists.map((path): CompilerWarning => ({
+      code: 'SOURCE_NOT_COMPILED',
+      message: globalListMessage(path, targets.get(path)!),
+      line: 0,
+      column: 0,
+      sourceRef: path,
+    })),
+    options.reportWarnings,
+  );
+  // Said of a build that fails too: a variable that only such a file declares is often why.
+  const refused = (errors: ToolDiagnostic[]) =>
+    failed(operation, [...errors, ...compilerWarningDiagnostics(globalLists)]) as CompileResult<Operation>;
   try {
     assertTaskProgramCardinality(loaded.workspace.project);
   } catch (error) {
-    return failed(operation, safeCompilerDiagnostics(error)) as CompileResult<Operation>;
+    return refused(safeCompilerDiagnostics(error));
   }
-  const diagnostics = unresolvedPrograms(loaded.workspace);
-  if (diagnostics.length) return failed(operation, diagnostics) as CompileResult<Operation>;
+  const unresolved = unresolvedPrograms(loaded.workspace);
+  if (unresolved.length) return refused(unresolved);
   try {
     const sources = compilationSources(loaded.workspace);
     const result = compileMultiTaskProject(loaded.workspace.project, sources);
@@ -500,7 +523,6 @@ async function compile<Operation extends CompileOperation>(root: string, operati
     const artifact = artifactEvidence('zplc', bytes);
     // What the build accepted that the language reference does not define: it passed, and says so (CMP-031).
     // The files of the project folder that no build reads are reported with the rest (CMP-046).
-    const options = buildOptionsOf(loaded.workspace.project);
     const unlisted = loaded.workspace.unlistedSources.map((path): CompilerWarning => ({
       code: 'SOURCE_NOT_COMPILED',
       message: `'${path}' is not compiled: it is neither in src nor in a folder listed in libraries of zplc.json`,
@@ -509,9 +531,8 @@ async function compile<Operation extends CompileOperation>(root: string, operati
       sourceRef: path,
     }));
     const notCompiled = notCompiledCode(loaded.workspace, sources, result.unchecked);
-    const warnings = [...selectWarnings([...unlisted, ...notCompiled.warned], options.reportWarnings), ...result.warnings].map(
-      (warning) => compilerWarningDiagnostics([warning])[0]!,
-    );
+    const left = selectWarnings([...unlisted, ...notCompiled.warned], options.reportWarnings);
+    const warnings = compilerWarningDiagnostics([...globalLists, ...left, ...result.warnings]);
     const response: CompilerCompileResult = {
       ok: true,
       summary: {
@@ -544,7 +565,7 @@ async function compile<Operation extends CompileOperation>(root: string, operati
     }
     return response as CompileResult<Operation>;
   } catch (error) {
-    return failed(operation, withAcceptedValues(safeCompilerDiagnostics(error), loaded.workspace)) as CompileResult<Operation>;
+    return refused(withAcceptedValues(safeCompilerDiagnostics(error), loaded.workspace));
   }
 }
 
@@ -619,6 +640,8 @@ function safetyPairKey(left: SafetyOutput, right: SafetyOutput): string {
 function safetyLoopDiagnostics(workspace: WorkspaceProject): ToolDiagnostic[] {
   const diagnostics: ToolDiagnostic[] = [];
   const seenSourcePaths = new Set<string>();
+  const blocks = collectProjectBlocks(workspace.sources);
+  const globals = collectProjectGlobals(workspace.sources);
   for (const source of compilationSources(workspace)) {
     const path = source.sourceRef;
     if (!path || seenSourcePaths.has(path) || source.language === 'IL') continue;
@@ -626,7 +649,7 @@ function safetyLoopDiagnostics(workspace: WorkspaceProject): ToolDiagnostic[] {
     const transpiled =
       source.language === 'ST'
         ? { success: true, source: source.content, errors: [] as string[], line: undefined }
-        : transpileToST(source.content, source.language);
+        : transpileToST(source.content, source.language, undefined, blocks, globals);
     // The same message as Build gives for the same source (CMP-010): it names the element that cannot be translated
     if (!transpiled.success) throw transpileFailure(transpiled, path);
     let unit: ReturnType<typeof parse>;

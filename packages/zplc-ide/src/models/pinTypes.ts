@@ -200,7 +200,9 @@ function constantType(block: FBDBlock): string | undefined {
 function valueType(model: FBDModel, pin: Pin): string | undefined {
   const { type } = pin.block;
   if (type === 'constant') return constantType(pin.block);
-  if (type === 'variable' || type === 'input' || type === 'output') return declaredType(model, pin.block.variableName);
+  // a block bound to a global of the project holds the type of it: the document does not declare one (LNG-032)
+  if (type === 'variable' || type === 'input' || type === 'output')
+    return declaredType(model, pin.block.variableName) ?? pin.block.dataType;
   return pin.port.type;
 }
 

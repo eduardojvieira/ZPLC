@@ -80,9 +80,10 @@ describe('failure detail in the Tool API preview (TST-003, IDE-031)', () => {
     expect(samples).toHaveLength(24);
     expect(samples.map((sample) => sample.atMs)).toEqual(expect.arrayContaining([0, 500, 1010, 1520, 2030, 2100]));
     result.preview!.scenarios[0]!.samples = [];
-    // The rest of the serialised result, as the 2.0 build produced it for this project (8ae85a67).
+    // The rest of the serialised result, as the 2.0 build produced it for this project (8ae85a67) but for the SHA-256 of the
+    // artifact, which names the program at its start since 2.1: with the one of 2.0 in its place the hash is still da5f1165.
     expect(createHash('sha256').update(JSON.stringify(result)).digest('hex')).toBe(
-      'da5f1165cd63f7531fad42d8cf851f5eccc98e28997bdcfa46a156c1ff6f4d79',
+      '2bd78ddd85ef6b7cbfa13244c204169920158264527f1e145d44a32a9759b30c',
     );
   });
 });

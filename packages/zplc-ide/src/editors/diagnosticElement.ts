@@ -9,15 +9,17 @@
 import { transpileToST } from '../compiler';
 import { elementAtLine, isSourceElementId, type SourceElementId } from '../models/sourceElements';
 import type { ProjectBlock } from '../models/projectBlocks';
+import type { ProjectGlobal } from '../models/projectGlobals';
 import type { FileLanguage } from '../types';
 
 export function elementOfDiagnostic(
   file: { language: FileLanguage; content: string },
   diagnostic: { message: string; line?: number },
   projectBlocks?: readonly ProjectBlock[],
+  projectGlobals?: readonly ProjectGlobal[],
 ): SourceElementId | undefined {
   if (file.language !== 'LD' && file.language !== 'FBD' && file.language !== 'SFC') return undefined;
-  const translated = transpileToST(file.content, file.language, undefined, projectBlocks);
+  const translated = transpileToST(file.content, file.language, undefined, projectBlocks, projectGlobals);
   if (!translated.success) {
     // what the translation found: the message of the build is that message, possibly led by the element and followed by a position
     return translated.diagnostics?.find((found) => found.element !== undefined && diagnostic.message.includes(found.message))?.element;
@@ -34,7 +36,8 @@ export function elementToSelect(
   diagnostic: { message: string; line?: number; element?: string },
   file: { language: FileLanguage; content: string } | undefined,
   projectBlocks?: readonly ProjectBlock[],
+  projectGlobals?: readonly ProjectGlobal[],
 ): SourceElementId | undefined {
   if (isSourceElementId(diagnostic.element)) return diagnostic.element;
-  return file ? elementOfDiagnostic(file, diagnostic, projectBlocks) : undefined;
+  return file ? elementOfDiagnostic(file, diagnostic, projectBlocks, projectGlobals) : undefined;
 }

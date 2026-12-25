@@ -289,6 +289,225 @@ describe('the Ladder editor publishes its selection (SHL-009)', () => {
   });
 });
 
+/** Gives the editor the width it has in a layout: 1024 alone at 1366, 684 alone at 1024, 509 beside the plant at 1366. */
+async function editorWidth(app: BrowserApp, width: number, height = 400): Promise<void> {
+  await app.eval(
+    `(async () => { const region = document.querySelector('.zplc-visual-editor'); region.style.flex = 'none'; ` +
+      `region.style.width = '${width}px'; region.style.height = '${height}px'; ` +
+      `await new Promise((r) => setTimeout(r, 300)); return true; })()`,
+  );
+}
+
+describe('the Ladder editor in the room it has (R4-03 to R4-06)', () => {
+  test('one click on an element shows its properties, and the element stays on the screen beside them', async () => {
+    const app = await browserApp();
+    for (const width of [1024, 684, 509]) {
+      await openBlinky(app);
+      await editorWidth(app, width);
+      await app.click('[data-ld-element-id="off_done"]');
+      await app.axNode('combobox', t('a11y.ld.variable'));
+      await Bun.sleep(300);
+      const seen = await app.eval<{ element: boolean; diagram: number }>(
+        `(() => { const el = document.querySelector('[data-ld-element-id="off_done"]'); const r = el.getBoundingClientRect(); ` +
+          `const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); let box = el.parentElement; ` +
+          `while (!/auto|scroll/.test(getComputedStyle(box).overflowY) || !box.querySelector('[data-ld-rung-id="rung_1"]')) ` +
+          `box = box.parentElement; ` +
+          `return { element: el.contains(hit), diagram: Math.round(box.getBoundingClientRect().height) }; })()`,
+      );
+      expect({ width, element: seen.element, roomForARung: seen.diagram >= 120 }).toEqual({ width, element: true, roomForARung: true });
+    }
+  });
+
+  test('a preset typed in the properties is in the file at once, and the undo of the editor takes it back', async () => {
+    const app = await browserApp();
+    await openBlinky(app);
+    const before = await app.fileContent();
+    await app.click('[data-ld-element-id="ton_off"]');
+    const label = t('ld.fbInputPin', { pin: 'PT', type: 'TIME' });
+    await app.axNode('combobox', label);
+    await app.eval(
+      `(() => { const el = document.querySelector('input[aria-label=${JSON.stringify(label)}]'); el.focus(); ` +
+        `el.select(); return true; })()`,
+    );
+    await app.type('T#700ms');
+    expect(await app.fileContent()).toContain('"T#700ms"');
+    await app.press('Enter');
+    await app.until('the properties to close', `!document.querySelector('[data-ld-properties]')`);
+    await app.press('Ctrl+z');
+    await app.until('the preset of before', `!document.querySelector('.zplc-visual-editor').textContent.includes('700')`);
+    expect(JSON.parse(await app.fileContent())).toEqual(JSON.parse(before));
+  });
+
+  test('beside the plant the coil of every rung is in view, and Fit to view draws a rung whole at any width', async () => {
+    const app = await browserApp();
+    const outside = () =>
+      app.eval<string[]>(
+        `[...document.querySelectorAll('[data-ld-rung-id]')].filter((rung) => { const view = ` +
+          `rung.querySelector('.overflow-x-auto').getBoundingClientRect(); return [...rung.querySelectorAll('[data-ld-element-id]')]` +
+          `.some((el) => el.getBoundingClientRect().right > view.right + 0.5); }).map((rung) => rung.getAttribute('data-ld-rung-id'))`,
+      );
+    for (const lesson of ['plant_change_scene_ladder/src/MergeLines', 'plant_manual_auto_ladder/src/ManualAuto']) {
+      const content = readFileSync(join(import.meta.dir, '..', '..', '..', 'projects', `${lesson}.ld.json`), 'utf8');
+      await app.open({ name: 'main.ld.json', language: 'LD', content });
+      await editorWidth(app, 496); // 509, less the scroll bar and a margin
+      expect({ lesson, outside: await outside() }).toEqual({ lesson, outside: [] });
+      // the toolbox that is asked for takes room, and the coils stay in view
+      const toggleToolbox = () =>
+        app.eval(
+          `[...document.querySelectorAll('.zplc-visual-editor button[aria-expanded]')].find((b) => b.textContent === ` +
+            `${JSON.stringify(t('editors.ld.toolbox'))}).click()`,
+        );
+      await toggleToolbox();
+      await app.until('the toolbox', `document.querySelector('[data-ld-group]')?.getBoundingClientRect().width > 0`);
+      await Bun.sleep(300);
+      expect({ lesson, toolbox: await outside() }).toEqual({ lesson, toolbox: [] });
+      await toggleToolbox();
+    }
+    await editorWidth(app, 380);
+    expect(await outside()).not.toEqual([]);
+    await app.eval(
+      `[...document.querySelectorAll('.zplc-visual-editor button')].find((b) => b.textContent === ` +
+        `${JSON.stringify(t('editor.fit.button'))}).click()`,
+    );
+    await Bun.sleep(300);
+    expect(await outside()).toEqual([]);
+  });
+
+  test('Add parallel branch goes around the selected contact, and with nothing selected it says on the screen what to do', async () => {
+    const app = await browserApp();
+    await openBlinky(app);
+    const add = async (rung: string) =>
+      app.eval(
+        `document.querySelector('[data-ld-rung-id="${rung}"] button[aria-label=${JSON.stringify(t('ld.addParallelBranch'))}]').click()`,
+      );
+    await add('rung_3');
+    expect(await app.eval<string>(`document.querySelector('[data-editor-refused]')?.textContent ?? ''`)).toContain(
+      t('ld.refuse.branchWhere'),
+    );
+    await app.click('[data-ld-element-id="off_done"]');
+    await add('rung_3');
+    await app.until('the branch', `document.querySelector('[data-ld-rung-id="rung_3"] .branch-connector') !== null`);
+    const rung = (JSON.parse(await app.fileContent()) as { rungs: Array<{ branches: unknown[] }> }).rungs[2]!;
+    expect(rung.branches).toMatchObject([{ startCol: 0, endCol: 0, rows: [0, 1] }]);
+    await waitCursor(app, 'rung_3:1,0');
+    expect(await app.eval(`document.querySelector('[data-editor-refused]')`)).toBeNull();
+  });
+});
+
+describe('the keyboard keeps working and sees what it reaches (SU-19, SU-20)', () => {
+  test('undo that removes the focused element leaves the keyboard with the editor', async () => {
+    const app = await browserApp();
+    await openBlinky(app);
+    await clickCell(app, 'rung_1', 0, 3);
+    await waitCursor(app, 'rung_1:0,3');
+    await app.press('c');
+    await app.axNode('combobox', t('ld.contactReads'));
+    await app.type('OnTimer');
+    await app.press('Enter');
+    await app.until('the contact to hold the focus', `document.activeElement?.closest('[data-ld-element-id]') !== null`);
+    await app.press('Ctrl+z');
+    await app.press('Ctrl+z');
+    await app.until('the contact gone', `document.querySelectorAll('[data-ld-rung-id="rung_1"] [data-ld-element-id]').length === 2`);
+    await app.until('the focus in the editor', `document.querySelector('.zplc-visual-editor').contains(document.activeElement)`);
+    const cursor = `document.querySelector('.zplc-visual-editor').getAttribute('data-ld-cursor-at')`;
+    const at = await app.eval<string | null>(cursor);
+    await app.press('ArrowLeft');
+    await app.until('the key to move the cursor', `${cursor} !== ${JSON.stringify(at)}`);
+  });
+
+  test('a button of a rung that holds the focus is seen', async () => {
+    const app = await browserApp();
+    await openBlinky(app);
+    await app.eval(`document.querySelector('[data-ld-rung-id] button[aria-label="${t('ld.deleteRung')}"]').focus()`);
+    await app.until(
+      'the button to be opaque',
+      `document.activeElement.getAttribute('aria-label') === '${t('ld.deleteRung')}' && ` +
+        `getComputedStyle(document.activeElement.parentElement).opacity === '1'`,
+    );
+  });
+});
+
+describe('two rungs that use the same element ids (R4-03)', () => {
+  const STARTER = readFileSync(join(import.meta.dir, '../../../projects/ld_edges_starter/src/BoxEdges.ld.json'), 'utf8');
+  const open = (app: BrowserApp) => app.open({ name: 'main.ld.json', language: 'LD', content: STARTER });
+  const cell = (rung: string, at: string) =>
+    `document.querySelector('[data-ld-rung-id="${rung}"] [data-ld-cell="${at}"] [data-ld-element-id]')`;
+
+  test('a drag moves the element that was taken, and the first rung keeps its own', async () => {
+    const app = await browserApp();
+    await open(app);
+    await app.until('the ladder', `${cell('rung_2', '0,0')} !== null`);
+    await app.eval(
+      `(async () => { const data = new DataTransfer(); const send = (el, type) => el.dispatchEvent(new DragEvent(type, { bubbles: true, ` +
+        `cancelable: true, dataTransfer: data })); const wait = () => new Promise((r) => setTimeout(r, 50)); ` +
+        `send(${cell('rung_2', '0,0')}, 'dragstart'); await wait(); ` +
+        `const zone = () => document.querySelector('[data-ld-rung-id="rung_2"] [data-ld-drop-zone="0,3"]'); ` +
+        `send(zone(), 'dragover'); await wait(); send(zone(), 'drop'); await wait(); return true; })()`,
+    );
+    await app.until('the contact in its new cell', `${cell('rung_2', '0,3')} !== null`);
+    expect((await rungsOf(app)).map((rung) => rung.elements)).toEqual([
+      ['contact_no/BoxSensor', 'coil/BoxArrived'],
+      ['contact_no/BoxSensor', 'coil/BoxLeft'],
+    ]);
+  });
+
+  test('the properties and F2 are of the element of the second rung, and undo takes back one field at a time', async () => {
+    const app = await browserApp();
+    await open(app);
+    await app.until('the ladder', `${cell('rung_2', '0,0')} !== null`);
+    await app.click('[data-ld-rung-id="rung_2"] [data-ld-cell="0,0"] [data-ld-element-id]');
+    await app.axNode('combobox', t('a11y.ld.variable'));
+    const typeIn = (tag: string, name: string, text: string) =>
+      app
+        .eval(
+          `(() => { const el = document.querySelector('${tag}[aria-label=${JSON.stringify(name)}]'); ` +
+            `el.focus(); el.select(); return true; })()`,
+        )
+        .then(() => app.type(text));
+    await typeIn('input', t('a11y.ld.variable'), 'Other');
+    await typeIn('textarea', t('ld.comment'), 'seen');
+    const first = async () =>
+      JSON.parse(await app.fileContent()).rungs.map((r: { grid: unknown[][] }) => (r.grid[0]![0] as never)['element']);
+    expect(await first()).toMatchObject([{ variable: 'BoxSensor' }, { variable: 'Other', comment: 'seen' }]);
+    await app.eval(`document.querySelector('.zplc-visual-editor').focus()`);
+    await app.press('Ctrl+z');
+    await app.until('the comment gone', `document.querySelector('textarea[aria-label=${JSON.stringify(t('ld.comment'))}]')?.value === ''`);
+    expect(await first()).toMatchObject([{ variable: 'BoxSensor' }, { variable: 'Other' }]);
+    expect((await first())[1].comment).toBeUndefined();
+  });
+
+  test('the panel is of the rung it was opened for: the same id in the next rung does not take it', async () => {
+    const app = await browserApp();
+    await open(app);
+    await app.until('the ladder', `${cell('rung_1', '0,0')} !== null`);
+    await app.click('[data-ld-rung-id="rung_1"] [data-ld-cell="0,0"] [data-ld-element-id]');
+    const panel = `document.querySelector('input[aria-label=${JSON.stringify(t('a11y.ld.variable'))}]')`;
+    await app.until('the panel', `${panel} !== null`);
+    await app.eval(`document.querySelector('.zplc-visual-editor').focus()`);
+    await app.press('ArrowDown');
+    await waitCursor(app, 'rung_2:0,0');
+    // a command on the element of the cursor selects it, and a selection made with a key does not open the panel
+    await app.press('Ctrl+ArrowRight');
+    await app.until('the element moved', `${cell('rung_2', '0,1')} !== null`);
+    await app.until('the panel closed', `${panel} === null`);
+  });
+
+  test('F2 asks for the element of the cursor: a coil of the second rung, not the contact of the first one with its id', async () => {
+    const app = await browserApp();
+    const model = JSON.parse(STARTER) as { rungs: Array<{ grid: Array<Array<{ element: { id: string } | null }>> }> };
+    const [contact, coil] = model.rungs[1]!.grid[0]!.flatMap(({ element }) => (element ? [element] : []));
+    [contact!.id, coil!.id] = ['another', contact!.id];
+    await app.open({ name: 'main.ld.json', language: 'LD', content: JSON.stringify(model) });
+    await app.until('the ladder', `${cell('rung_2', '0,7')} !== null`);
+    await app.eval(`document.querySelector('.zplc-visual-editor').focus()`);
+    await app.press('ArrowDown');
+    await app.press('End');
+    await waitCursor(app, 'rung_2:0,7');
+    await app.press('F2');
+    await app.axNode('combobox', t('ld.coilWrites'));
+  });
+});
+
 describe('the Ladder editor header in a narrow editor (UXV-004)', () => {
   test('Fit to view and Add rung stay whole inside the editor when the editor is narrower than its header', async () => {
     const app = await browserApp();

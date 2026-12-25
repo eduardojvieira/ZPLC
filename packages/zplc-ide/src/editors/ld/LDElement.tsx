@@ -21,7 +21,7 @@ import type { ProjectBlock } from '../../models/projectBlocks';
 import { ldElementKind } from '../../models/ldSupport';
 import { wireOf } from './powerFlow';
 import { splitFBIdentifier } from './fbLabel';
-import { BOX_TEXT_ROOM, fitLabel, fitValue, LABEL_FONT_SIZE, MAX_LABEL, ROW_PAIR } from './ldLabels';
+import { BOX_TEXT_ROOM, fitLabel, fitValue, LABEL_FONT_SIZE, MAX_LABEL, ROW_PAIR, RUNG_POWER, wrapLabel } from './ldLabels';
 import type { DebugValueResult } from '../../hooks/useDebugValue';
 import { SIGNAL_PAINT, sampleTone, signalMark, type SignalTone } from '../../theme/signalTone';
 
@@ -39,17 +39,24 @@ export type DebugValuesMap = Map<string, DebugValueResult & { forced?: boolean }
 const CELL_WIDTH = 80;
 const CELL_HEIGHT = 60;
 const WIRE_Y = CELL_HEIGHT / 2;
-/** A function block's box: nearly the whole cell, four rows of 11 px text 13 px apart (UXV F-032). */
+/**
+ * A row draws nothing in the first 3 px of its cell: the second line of a long name of the row above ends there (SU-38).
+ * A function block's box is the rest of the cell, four rows of 11 px text 13 px apart (UXV F-032).
+ */
+export const BOX_TOP = 4;
 const FB_BOX_WIDTH = 76;
-const FB_BOX_HEIGHT = 56;
+const FB_BOX_HEIGHT = 54;
 const FB_BOX_X = (CELL_WIDTH - FB_BOX_WIDTH) / 2;
-const FB_BOX_Y = (CELL_HEIGHT - FB_BOX_HEIGHT) / 2;
+const FB_BOX_Y = BOX_TOP;
 const FB_ROWS = 4;
 const FB_ROW = 13;
 /** Text starts 3 px inside the inner edge of the stroke. */
 const FB_TEXT_LEFT = FB_BOX_X + (FB_BOX_WIDTH - BOX_TEXT_ROOM) / 2;
 const FB_TEXT_RIGHT = FB_TEXT_LEFT + BOX_TEXT_ROOM;
 const STROKE_WIDTH = 2;
+/** The two lines of a long name: the first is clear of the coil, and the tails of the second end in the 3 px the row below leaves. */
+const LABEL_TOP = 49.75;
+const LABEL_ROW = 10.5;
 
 // Colors
 const COLORS = {
@@ -83,6 +90,8 @@ interface LDElementProps {
   projectBlocks?: readonly ProjectBlock[];
   onClick?: () => void;
   onDragStart?: (element: LDElementType) => void;
+  /** The rung it is dragged from: its id is of that rung alone. */
+  rungId?: string;
   draggable?: boolean;
 }
 
@@ -119,12 +128,12 @@ function formatValue(info: DebugValueResult | undefined): string {
 }
 
 /**
- * The variable under a contact or a coil, at the text floor. A name too long for the cell is cut with an ellipsis and stays readable
- * whole: in its accessible name and in the tooltip of its title (UXV-004).
+ * The variable under a contact or a coil, at the text floor: on one line, or on two between the symbol and the next row (SU-38). A name
+ * in parts, or cut when two lines do not hold it, is whole in its accessible name and in the tooltip of its title (UXV-004).
  */
 function VariableLabel({ name }: { name?: string }) {
-  const shown = name ? fitLabel(name) : '???';
-  const cut = Boolean(name) && shown !== name;
+  const lines = wrapLabel(name || '???');
+  const split = lines.length > 1;
   return (
     <text
       x={CELL_WIDTH / 2}
@@ -133,10 +142,16 @@ function VariableLabel({ name }: { name?: string }) {
       fontSize={LABEL_FONT_SIZE}
       textAnchor="middle"
       fontFamily="monospace"
-      {...(cut ? { 'aria-label': name } : {})}
+      {...(split ? { 'aria-label': name } : {})}
     >
-      {cut && <title>{name}</title>}
-      {shown}
+      {split && <title>{name}</title>}
+      {split
+        ? lines.map((line, index) => (
+            <tspan key={index} x={CELL_WIDTH / 2} y={LABEL_TOP + index * LABEL_ROW}>
+              {line}
+            </tspan>
+          ))
+        : lines[0]}
     </text>
   );
 }
@@ -250,7 +265,7 @@ function ContactSymbol({ type, variable, selected, energized, energizedOut, valu
       )}
 
       {/* Live value indicator (top right corner) */}
-      {valueDisplay && <ValueBadge x={boxX + boxWidth + 2} y={0} tone={valueTone ?? 'unknown'} text={valueDisplay} />}
+      {valueDisplay && <ValueBadge x={boxX + boxWidth + 2} y={BOX_TOP} tone={valueTone ?? 'unknown'} text={valueDisplay} />}
 
       {/* Variable name below */}
       <VariableLabel name={variable} />
@@ -335,7 +350,7 @@ function CoilSymbol({ type, variable, selected, energized, energizedOut, valueDi
       )}
 
       {/* Live value indicator (top right of coil) */}
-      {valueDisplay && <ValueBadge x={centerX + radius + 2} y={0} tone={valueTone ?? 'unknown'} text={valueDisplay} />}
+      {valueDisplay && <ValueBadge x={centerX + radius + 2} y={BOX_TOP} tone={valueTone ?? 'unknown'} text={valueDisplay} />}
 
       {/* Variable name below */}
       <VariableLabel name={variable} />
@@ -350,6 +365,8 @@ function CoilSymbol({ type, variable, selected, energized, energizedOut, valueDi
 interface FBSymbolProps {
   fbType?: string;
   instance?: string;
+  /** The preset of a timer or a counter (PT, PV): drawn under the instance while no value is, if a row is left. */
+  preset?: string;
   selected?: boolean;
   energized?: boolean;
   energizedOut?: boolean;
@@ -358,7 +375,7 @@ interface FBSymbolProps {
   projectBlocks?: readonly ProjectBlock[];
 }
 
-function FBSymbol({ fbType, instance, selected, energized, energizedOut, debugValues, projectBlocks }: FBSymbolProps) {
+function FBSymbol({ fbType, instance, preset, selected, energized, energizedOut, debugValues, projectBlocks }: FBSymbolProps) {
   const strokeColor = selected ? COLORS.selected : COLORS.fb;
 
   // Get ports for this FB type from the shared FBD/LD block spec
@@ -378,14 +395,25 @@ function FBSymbol({ fbType, instance, selected, energized, energizedOut, debugVa
   const outputRows = FB_ROWS - typeLines.length - instanceLines.length;
   const outputs = showsOutputValues ? (ports.outputs.length > outputRows ? ports.outputs.slice(0, outputRows - 1) : ports.outputs) : [];
   const others = showsOutputValues ? ports.outputs.slice(outputs.length) : [];
-  const used = typeLines.length + instanceLines.length + outputs.length + (others.length > 0 ? 1 : 0);
+  const presetText = preset === RUNG_POWER ? t('ld.rungPower') : (preset ?? '');
+  const presetWhole = preset === RUNG_POWER ? wrapLabel(presetText) : [presetText];
+  const presetLines =
+    !presetText || showsOutputValues || outputRows < 1
+      ? []
+      : presetWhole.length > 1 && presetWhole.length <= outputRows
+        ? presetWhole
+        : [fitLabel(presetText)];
+  const used = typeLines.length + instanceLines.length + outputs.length + (others.length > 0 ? 1 : presetLines.length);
   const rowY = (row: number) => FB_BOX_Y + 11 + (row + Math.floor((FB_ROWS - used) / 2)) * FB_ROW;
   const headerRows = typeLines.length + instanceLines.length;
 
   // Get debug value for a port
   const getPortDebug = (portName: string): DebugValueResult | undefined => {
     if (!debugValues || !instance) return undefined;
-    return debugValues.get(`${instance}.${portName}`);
+    const info = debugValues.get(`${instance}.${portName}`);
+    // the monitor may give a time as the number it is stored in: the pin says that it is a time (SU-38)
+    const isTime = ports.outputs.some((port) => port.name === portName && port.type === 'TIME');
+    return info && isTime ? { ...info, type: 'TIME' } : info;
   };
   /** Ports and their values as a person reads them whole: `Q = ● T, ET = 1.5s`. */
   const portValues = (list: readonly { name: string }[]) =>
@@ -432,7 +460,22 @@ function FBSymbol({ fbType, instance, selected, energized, energizedOut, debugVa
       ))}
 
       {/* Instance name remains inside the fixed IEC block. */}
-      <title>{instance || fbType || t('editors.ld.fb')}</title>
+      <title>{[instance || fbType || t('editors.ld.fb'), presetText].filter(Boolean).join(', ')}</title>
+      {presetLines.map((line, index) => (
+        <text
+          key={`preset-${index}`}
+          x={CELL_WIDTH / 2}
+          y={rowY(headerRows + index)}
+          fill={COLORS.textDim}
+          fontSize={LABEL_FONT_SIZE}
+          textAnchor="middle"
+          fontFamily="monospace"
+          data-ld-preset=""
+          {...(presetLines.length === 1 && line !== presetText ? { 'aria-label': presetText } : {})}
+        >
+          {line}
+        </text>
+      ))}
       {instanceLines.map((line, index) => (
         <text
           key={`instance-${line}-${index}`}
@@ -547,6 +590,7 @@ export default function LDElement({
   projectBlocks,
   onClick,
   onDragStart,
+  rungId,
   draggable = false,
 }: LDElementProps) {
   const translateX = x * CELL_WIDTH;
@@ -573,7 +617,7 @@ export default function LDElement({
       fbType: element.fbType,
       category: element.type === 'function_block' ? 'function_block' : element.type.startsWith('contact') ? 'contact' : 'coil',
       isMove: true,
-      elementId: element.id,
+      fromRung: rungId,
       fromRow: element.row,
       fromCol: element.col,
     });
@@ -635,6 +679,7 @@ export default function LDElement({
         <FBSymbol
           fbType={element.fbType}
           instance={element.instance}
+          preset={element.parameters?.PT || element.parameters?.PV}
           selected={selected}
           energized={energized}
           energizedOut={energizedOut}

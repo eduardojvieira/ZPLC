@@ -283,10 +283,11 @@ describe('LNG-006 the power through a branch', () => {
     expect(rung.wire('branch:b:close:1')).toBe('idle');
   });
 
-  it('the stub of a rail on a row that does not reach it is never live', () => {
+  it('only the main row has a wire at the rails: the others do not reach them (R4-03)', () => {
     const rung = at({ D: true, A: true, B: true, Y: true, _rung1_result: true });
-    expect([rung.wire('rail-left'), rung.wire('rail-left:1')]).toEqual(['live', 'idle']);
-    expect([rung.wire('rail-right'), rung.wire('rail-right:1')]).toEqual(['live', 'idle']);
+    const heights = [...rung.container.querySelectorAll('[data-wire^="rail-"]')].map((line) => line.getAttribute('y1'));
+    expect(heights).toHaveLength(4);
+    expect(new Set(heights).size).toBe(1);
   });
 });
 

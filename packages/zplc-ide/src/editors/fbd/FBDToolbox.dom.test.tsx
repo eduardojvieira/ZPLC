@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import type { NodeProps } from '@xyflow/react';
 import { CONVERSION_TYPES, FUNCTION_DOCS } from '@zplc/compiler';
 import { setupDom, stubProjectLoader } from '../../test/dom';
 
@@ -6,6 +7,8 @@ import { setupDom, stubProjectLoader } from '../../test/dom';
 const dom = await setupDom();
 await stubProjectLoader();
 const { default: FBDToolbox } = await import('./FBDToolbox');
+const { default: VariableNode } = await import('./nodes/VariableNode');
+const flow = await import('@xyflow/react');
 
 const EXPECTED = CONVERSION_TYPES.flatMap((from) => CONVERSION_TYPES.filter((to) => to !== from).map((to) => `${from}_TO_${to}`));
 const names = (root: ParentNode): string[] =>
@@ -51,6 +54,26 @@ describe('the FBD palette of the compiler functions (LNG-030)', () => {
       expect(text).toContain('REAL');
       expect(text).toBe(dom.tFor(locale)('fbd.conversionDescription', { from: 'INT', to: 'REAL' }));
       unmount();
+    }
+  });
+
+  it('says in the language of the person what a variable placed from it is', () => {
+    const { ReactFlowProvider } = flow;
+    for (const [locale, words] of [
+      ['en', ['VARIABLE', 'INPUT', 'OUTPUT']],
+      ['es', ['VARIABLE', 'ENTRADA', 'SALIDA']],
+    ] as const) {
+      ['variable', 'input', 'output'].forEach((type, index) => {
+        const props = { id: 'v', selected: false, data: { type, variableName: 'Lamp' } } as unknown as NodeProps;
+        const { container, unmount } = dom.render(
+          <ReactFlowProvider>
+            <VariableNode {...props} />
+          </ReactFlowProvider>,
+          { locale },
+        );
+        expect(container.textContent).toContain(`${words[index]}Lamp`);
+        unmount();
+      });
     }
   });
 

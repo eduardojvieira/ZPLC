@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "La transición de FAULT a STOPPED ya está; copie su forma para RUNNING a FAULT. Agregue una transición con fromStep step_running, toStep step_fault, la condición JamDetected y prioridad 1."
+      "text": "RUNNING necesita una segunda salida, que se prueba antes de la que lee Stop. Seleccione RUNNING y pulse T: aparece debajo una transición ya conectada a ese paso. Pulse Enter y escriba su condición, JamDetected. Pulse C y elija el cable que va a FAULT. Después pulse A y póngale Prioridad 1."
     }
   ],
   "faultCases": [

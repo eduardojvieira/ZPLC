@@ -28,27 +28,39 @@ const EDITOR_TITLE: Record<VisualEditor, L10n> = {
 const EDITOR_CURSOR: Record<VisualEditor, L10n> = {
   ld: {
     en:
-      'The cursor is a cell of a rung, drawn as a blue frame. Clicking a cell puts it there. Insert, bind and delete act on the cell ' +
-      'under it.',
+      'The cursor is a cell of a rung, drawn as a blue frame. Clicking a cell puts it there, and the element of the cell is selected. ' +
+      'Insert, bind and delete act on that cell. After Escape, or after a rung is pasted, no element is selected: bind and delete do ' +
+      'nothing until an arrow, Enter or a click selects one. The commands of a whole rung are the exception: Shift+Delete, Alt+Up and ' +
+      'Alt+Down act on the rung of the frame even when no element is selected.',
     es:
-      'El cursor es una celda de un peldaño, dibujada como un marco azul. Hacer clic en una celda lo pone allí. Insertar, enlazar y ' +
-      'borrar actúan sobre la celda que tiene debajo.',
+      'El cursor es una celda de un peldaño, dibujada como un marco azul. Hacer clic en una celda lo pone allí, y el elemento de la ' +
+      'celda queda seleccionado. Insertar, enlazar y borrar actúan sobre esa celda. Después de Escape, o de pegar un peldaño, no hay ' +
+      'ningún elemento seleccionado: enlazar y borrar no hacen nada hasta que una flecha, Enter o un clic seleccione uno. ' +
+      'La excepción son los comandos de un peldaño entero: Mayús+Supr, Alt+Arriba y Alt+Abajo actúan sobre el peldaño del marco aunque ' +
+      'no haya ningún elemento seleccionado.',
   },
   fbd: {
     en:
       'The cursor is the selected block. The arrow keys without a modifier nudge the selected block on the canvas, as the canvas does; ' +
-      'Tab moves between the blocks in the order of the file.',
+      'Tab moves between the blocks in the order of the file, and Enter or Space selects the one it reached. A command acts on what is ' +
+      'selected, and changes nothing when nothing is. A new block still goes in then, beside the block that Tab reached.',
     es:
       'El cursor es el bloque seleccionado. Las flechas sin modificador desplazan el bloque seleccionado en el lienzo, como hace el ' +
-      'lienzo; Tab pasa de un bloque a otro en el orden del archivo.',
+      'lienzo; Tab pasa de un bloque a otro en el orden del archivo, y Enter o Espacio selecciona el bloque al que llegó. Un comando ' +
+      'actúa sobre lo que está seleccionado, y no cambia nada si no hay nada seleccionado. Aun así, un bloque nuevo se puede insertar: ' +
+      'va junto al bloque al que llegó Tab.',
   },
   sfc: {
     en:
       'The cursor is the selected step or transition. The arrow keys without a modifier nudge the selected element on the canvas, as ' +
-      'the canvas does; Tab moves between the elements in the order of the file.',
+      'the canvas does; Tab moves between the elements in the order of the file, and Enter or Space selects the one it reached. A ' +
+      'command acts on what is selected, and changes nothing when nothing is. A new element still goes in then, below the one that Tab ' +
+      'reached.',
     es:
       'El cursor es el paso o la transición seleccionados. Las flechas sin modificador desplazan el elemento seleccionado en el ' +
-      'lienzo, como hace el lienzo; Tab pasa de un elemento a otro en el orden del archivo.',
+      'lienzo, como hace el lienzo; Tab pasa de un elemento a otro en el orden del archivo, y Enter o Espacio selecciona el elemento ' +
+      'al que llegó. Un comando actúa sobre lo que está seleccionado, y no cambia nada si no hay nada seleccionado. Aun así, un elemento ' +
+      'nuevo se puede insertar: va debajo del elemento al que llegó Tab.',
   },
 };
 

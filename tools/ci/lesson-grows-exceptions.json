@@ -28,13 +28,13 @@
     },
     "plant-change-scene": {
       "path": "plant-st",
-      "statements": 26,
-      "reason": "No program is written: the learner adds 0 lines and edits the scene (a second emitter and its binding); the starter is the working program (owner, 2026-12-05)."
+      "statements": 30,
+      "reason": "No program is written: the learner adds 0 lines and edits the scene (a second emitter and its binding); the starter is the working program (owner, 2026-12-05), the corrected one of plant-merge-lines (owner, 2026-12-25)."
     },
     "plant-change-scene-ladder": {
       "path": "plant-ld",
-      "statements": 17,
-      "reason": "No program is written: the learner adds 0 rungs and 0 elements and edits the scene (a second emitter and its binding); the starter is the working program (owner, 2026-12-05)."
+      "statements": 20,
+      "reason": "No program is written: the learner adds 0 rungs and 0 elements and edits the scene (a second emitter and its binding); the starter is the working program (owner, 2026-12-05), the corrected one of plant-merge-lines-ladder (owner, 2026-12-25)."
     },
     "plant-fault-actions": {
       "path": "plant-st",

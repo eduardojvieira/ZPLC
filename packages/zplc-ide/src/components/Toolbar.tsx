@@ -19,7 +19,6 @@ import { useActiveFileInfo, useToolbarState } from '../store/regionSubscriptions
 import { currentLocale, useT } from '../i18n';
 import { compilerMessageText } from '../langsvc/compilerMessageText';
 import { bindCommands, publishCommandState, runCommand } from '../commands/bus';
-import type { CommandId } from '../commands/registry';
 import { withShortcut } from '../commands/shortcutLabels';
 import { useDebugController } from '../hooks/useDebugController';
 import type { DebugMap } from '../compiler';
@@ -38,6 +37,7 @@ import { useLearnLayout } from '../store/useLearnLayout';
 import { getStatusDisplay } from './programState';
 import { CommandBarCenter } from '../shell/CommandBarCenter';
 import { generateStructuredText } from './visualToStructuredText';
+import { openProjectFiles } from '../editors/useProjectBlocks';
 import { downloadBlob } from '../utils/downloadBlob';
 import { isWorkspaceTestRunCurrent, presentWorkspaceCompileResult, resolveWorkspaceCompileRoute } from './workspaceTestPresentation';
 import { shownProjectBridge } from '../ipc/shownProjectBridge';
@@ -59,8 +59,8 @@ import { boardLeft, confirmDisconnect } from './leaveBoard';
 import { confirmReset, confirmStop, needsPhysicalConfirmation, proceedAfterConfirmation } from './physicalActions';
 import { RunControls } from './ToolbarRunControls';
 import { BuildMenu } from './ToolbarBuildMenu';
+import { focusIfStillOnBar, TOOLBAR_COMMANDS, type ToolbarCommandId } from './toolbarCommands';
 import { Button, MenuButton } from '../ui';
-import { focusFromProgram } from '../ui/logic/programFocus';
 import { TargetSelector } from './TargetSelector';
 import { runSequence, type RunActions } from './runSequence';
 import { planRun, type RunOffer, type RunSituation } from '../runtime/runPlan';
@@ -77,32 +77,8 @@ import { usePlantDocument } from '../store/usePlantDocument';
 // Types
 // =============================================================================
 
-/** The commands whose behaviour lives in the toolbar (UX-015). */
 /** How long the notice of a fault waits for the cause; one request to a board waits 1.2 s for its answer. */
 const FAULT_CAUSE_WAIT_MS = 3_000;
-
-const TOOLBAR_COMMANDS = [
-  'file.save',
-  'file.saveAll',
-  'build.compile',
-  'build.generateSt',
-  'build.downloadProgram',
-  'build.viewAssembly',
-  'online.simulation',
-  'online.hardware',
-  'online.connect',
-  'online.disconnect',
-  'online.deploy',
-  'online.restartSimulator',
-  'debug.rebuildAndRestart',
-  'debug.run',
-  'debug.pause',
-  'debug.stop',
-  'debug.step',
-  'debug.reset',
-  'debug.liveValues',
-] as const satisfies readonly CommandId[];
-type ToolbarCommandId = (typeof TOOLBAR_COMMANDS)[number];
 
 /** What a build reports to Run's sequence: whether it built, and the located message of the first problem when it did not. */
 type BuildOutcome = { ok: true } | { ok: false; message?: string };
@@ -113,16 +89,6 @@ let savedFirstNoticeShown = false;
 interface ToolbarProps {
   /** Debug controller instance from App */
   debugController: ReturnType<typeof useDebugController>;
-}
-
-/**
- * Moves the focus to a control of the bar after a keyboard action, unless the user moved it elsewhere meanwhile (a palette or
- * dialog that opened): it moves when the focus is still where the action started, on nothing, or on the bar.
- */
-function focusIfStillOnBar(button: HTMLButtonElement | null, origin: Element | null) {
-  const active = document.activeElement;
-  const moved = active && active !== origin && active !== document.body && !button?.closest('[role="toolbar"]')?.contains(active);
-  if (button && !moved) focusFromProgram(button);
 }
 
 // =============================================================================
@@ -460,7 +426,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       source: 'transpiler',
     });
 
-    const source = generateStructuredText(file, addConsoleEntry);
+    const source = generateStructuredText(file, addConsoleEntry, openProjectFiles());
     if (source !== null) {
       addConsoleEntry({
         type: 'success',
@@ -596,6 +562,18 @@ export function Toolbar({ debugController }: ToolbarProps) {
           return { ok: false };
         }
         const canonical = presentWorkspaceCompileResult(response);
+        // each in Problems, and in Output that there are some: a build with warnings alone is a build that passed
+        const sayWarnings = () => {
+          const { warnings = [] } = canonical;
+          for (const { code, message, path, line, column, element } of warnings) {
+            // one about a whole file is at its beginning; zplc.json is no file of the editor
+            const place =
+              path === undefined ? {} : path === 'zplc.json' ? { file: path } : { file: path, line: line ?? 1, column: column ?? 1 };
+            addCompilerMessage({ type: 'warning', code, message, ...place, ...(element ? { element } : {}) });
+          }
+          if (warnings.length > 0)
+            addConsoleEntry({ type: 'warning', message: tn('toolbarMsg.buildWarnings', warnings.length), source: 'compiler' });
+        };
         if (!canonical.ok) {
           const first = canonical.diagnostics[0];
           // the notice is short: what is wrong; Problems has the rest
@@ -637,6 +615,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
               ...(diagnostic.element ? { element: diagnostic.element } : {}),
             });
           }
+          sayWarnings();
           markCompilerMessagesChecked();
           return located === undefined ? { ok: false } : { ok: false, message: located };
         }
@@ -669,6 +648,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
           }),
           source: 'compiler',
         });
+        sayWarnings();
         markCompilerMessagesChecked();
         finishNotice({
           kind: 'build',

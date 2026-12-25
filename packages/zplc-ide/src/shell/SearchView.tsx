@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import { requestElementSelection } from '../editors/elementSelectionRequests';
 import { useT } from '../i18n';
-import { describeElementInUi } from '../models/sourceElements';
+import { elementPlace } from '../components/elementPlace';
 import { ReferencesPanel } from '../refs/ReferencesPanel';
 import { useReferences } from '../refs/useReferences';
 import { useIDEStore } from '../store/useIDEStore';
@@ -19,6 +19,7 @@ import {
   readSearchableFiles,
   searchProject,
   type SearchMatch,
+  type SearchableFile,
   type SearchResults,
 } from './projectSearch';
 
@@ -43,7 +44,11 @@ export function SearchView() {
   );
   const [query, setQuery] = useKept('search.query', '');
   const [caseSensitive, setCaseSensitive] = useKept('search.caseSensitive', false);
-  const [settled, setSettled] = useState<{ key: string; results: SearchResults }>({ key: '', results: EMPTY_RESULTS });
+  const [settled, setSettled] = useState<{ key: string; results: SearchResults; files: readonly SearchableFile[] }>({
+    key: '',
+    results: EMPTY_RESULTS,
+    files: [],
+  });
   const key = `${caseSensitive ? 1 : 0}:${query}`;
   const blank = query.trim() === '';
 
@@ -53,7 +58,7 @@ export function SearchView() {
     const timer = setTimeout(() => {
       void readSearchableFiles({ tree: fileTree, loaded: loadedFiles, read: readFromDisk, languages: SEARCHABLE_LANGUAGES }).then(
         (files) => {
-          if (current) setSettled({ key, results: searchProject(files, query, { caseSensitive }) });
+          if (current) setSettled({ key, files, results: searchProject(files, query, { caseSensitive }) });
         },
       );
     }, SETTLE_MS);
@@ -65,8 +70,12 @@ export function SearchView() {
 
   // what is shown is the last search that finished for this very text; until then the search is running
   const results = blank || settled.key !== key ? EMPTY_RESULTS : settled.results;
-  const place = (match: SearchMatch): string | undefined =>
-    match.element ? describeElementInUi(match.element) : match.table !== undefined ? t('search.table', { name: match.table }) : undefined;
+  const place = (match: SearchMatch, path: string): string | undefined =>
+    match.element
+      ? elementPlace(path, match.element, settled.files.find((file) => file.path === path)?.content)
+      : match.table !== undefined
+        ? t('search.table', { name: match.table })
+        : undefined;
   const searching = !blank && settled.key !== key;
 
   return (
@@ -123,8 +132,8 @@ export function SearchView() {
                         variant="ghost"
                         size="sm"
                         aria-label={
-                          place(match)
-                            ? t('search.openPlace', { file: file.path, place: place(match)! })
+                          place(match, file.path)
+                            ? t('search.openPlace', { file: file.path, place: place(match, file.path)! })
                             : t('search.open', { file: file.path, line: match.line })
                         }
                         onClick={() => {
@@ -133,7 +142,7 @@ export function SearchView() {
                         }}
                         className="h-auto w-full flex-wrap justify-start gap-x-2 py-0.5 pl-5 pr-2 text-left font-mono"
                       >
-                        <span className="text-[var(--color-surface-400)] tabular-nums">{place(match) ?? match.line}</span>
+                        <span className="text-[var(--color-surface-400)] tabular-nums">{place(match, file.path) ?? match.line}</span>
                         {/* The whole line, wrapped: a cut line could hide its match (UXV F-089). It is source code, so it may
                             break anywhere; under a long place it takes a line of its own rather than a sliver beside it. */}
                         <code className="min-w-0 flex-1 basis-[16ch] [overflow-wrap:anywhere]">

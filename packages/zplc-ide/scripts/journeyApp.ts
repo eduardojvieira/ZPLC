@@ -71,6 +71,8 @@ const names = (label: string, mode: 'exact' | 'prefix' | 'contains') =>
 const query = (selector: string, label: string, mode: 'exact' | 'prefix' | 'contains') =>
   `[...document.querySelectorAll(${JSON.stringify(selector)})].find((el) => ${names(label, mode)})`;
 export const button = (label: string, mode: 'exact' | 'prefix' | 'contains' = 'exact'): Target => query('button', label, mode);
+/** A button of the Watch panel by its whole name: the variables of a program have an Add variable too, above it in the page. */
+export const watchButton = (label: string): Target => query('#console-panel-watch button', label, 'exact');
 export const tab = (label: string, mode: 'exact' | 'prefix' | 'contains' = 'prefix'): Target => query('[role="tab"]', label, mode);
 export const menuItem = (label: string): Target => query('[role="menuitem"]', label, 'prefix');
 export const css = (selector: string): Target => `document.querySelector(${JSON.stringify(selector)})`;

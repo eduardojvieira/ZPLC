@@ -47,6 +47,8 @@ export interface SyntaxIssue extends SourceSpan {
  *  - WATCHDOG_RESET_NO_EFFECT: a call to WATCHDOG_RESET, which compiles to nothing: the runtime feeds the
  *    hardware watchdog itself after each completed scan (RT-034)
  *  - FUNCTION_OUTPUT_NOT_READABLE: a VAR_OUTPUT or a VAR_IN_OUT of a FUNCTION, which no call can bind or read yet
+ *  - DIAGRAM_INCOMPLETE: an element of a diagram that does nothing, or that acts with no value on an input it needs: a timer
+ *    with no time, a rung that writes nothing, a step that no transition reaches
  */
 export const WARNING_CODES = [
     'NON_IEC_HEX_LITERAL',
@@ -59,6 +61,7 @@ export const WARNING_CODES = [
     'SOURCE_NOT_COMPILED',
     'WATCHDOG_RESET_NO_EFFECT',
     'FUNCTION_OUTPUT_NOT_READABLE',
+    'DIAGRAM_INCOMPLETE',
 ] as const;
 
 export type WarningCode = (typeof WARNING_CODES)[number];

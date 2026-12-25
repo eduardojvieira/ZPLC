@@ -28,9 +28,11 @@ import { DevFaultProbe } from './DevFaultProbe';
 import { resultsTabFor } from '../shell/shellRouting';
 import { elementToSelect } from '../editors/diagnosticElement';
 import { requestElementSelection } from '../editors/elementSelectionRequests';
-import { useProjectBlocks } from '../editors/useProjectBlocks';
+import { useProjectBlocks, useProjectGlobals } from '../editors/useProjectBlocks';
 import { Badge, Button, FileInput, IconButton } from '../ui';
 import { useT } from '../i18n';
+import { joinWarnings } from '../langsvc/liveDiagnostics';
+import { currentProjectFiles } from '../langsvc/session';
 import { CommandEmptyState } from './panelStates';
 import { useAppSettings } from '../store/useAppSettings';
 import { outputLevelOf } from '../utils/appSettings';
@@ -83,6 +85,7 @@ export function Console({ debugController }: ConsoleProps) {
   const [terminalOpened, setTerminalOpened] = useState(false);
   if (activeConsoleTab === 'terminal' && !terminalOpened) setTerminalOpened(true);
   const projectBlocks = useProjectBlocks();
+  const projectGlobals = useProjectGlobals();
   const runner = useWorkspaceTestRunner({
     isProjectOpen,
     projectSession,
@@ -114,14 +117,18 @@ export function Console({ debugController }: ConsoleProps) {
     activeFile?.isModified,
     workspaceScenarioLink?.workspaceId,
   ]);
-  const liveSTDiagnostics =
+  const live =
     stBufferDiagnostics &&
     stBufferDiagnostics.projectSession === projectSession &&
     stBufferDiagnostics.compilerRunId === compilerRunId &&
     stBufferDiagnostics.fileId === activeFileId &&
     stBufferDiagnostics.file === activeFile?.path
       ? stBufferDiagnostics.diagnostics
-      : [];
+      : null;
+  const { build: buildMessages, live: liveSTDiagnostics } = useMemo(
+    () => joinWarnings(compilerMessages, live, currentProjectFiles()),
+    [compilerMessages, live],
+  );
   useBuiltMapProblems();
   const wrongPoints = usePlantMapProblems((state) => state.built.length);
   const errorCount =
@@ -130,7 +137,7 @@ export function Console({ debugController }: ConsoleProps) {
   // the build is right: what is wrong is a binding of the plant map, a warning beside it as its row shows
   const warningCount =
     wrongPoints +
-    compilerMessages.filter((message) => message.type === 'warning').length +
+    buildMessages.filter((message) => message.type === 'warning').length +
     liveSTDiagnostics.filter((message) => message.type === 'warning').length;
   const problemSummary = `${tn('workbench.inspector.errors', errorCount)} · ${tn('workbench.inspector.warnings', warningCount)}`;
 
@@ -140,7 +147,7 @@ export function Console({ debugController }: ConsoleProps) {
     const opened = await navigateToCompilerDiagnostic(msg.file, msg.line && msg.line >= 1 ? msg.line : 1, msg.column ?? 1);
     if (!opened) return;
     const file = [...useIDEStore.getState().loadedFiles.values()].find((candidate) => candidate.path === msg.file);
-    const element = elementToSelect(msg, file, projectBlocks);
+    const element = elementToSelect(msg, file, projectBlocks, projectGlobals);
     if (element) requestElementSelection(msg.file, element);
   };
 
@@ -276,7 +283,7 @@ export function Console({ debugController }: ConsoleProps) {
             <ProblemsPanel
               summary={problemSummary}
               live={liveSTDiagnostics}
-              buildMessages={compilerMessages}
+              buildMessages={buildMessages}
               checked={compilerMessagesChecked}
               earlierBuild={compilerResultsFromEarlierBuild}
               fileTree={fileTree}

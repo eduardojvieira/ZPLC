@@ -101,6 +101,12 @@ describe('the widgets of a file (LNG-006)', () => {
     expect(widgets[2]).toMatchObject({ available: false });
   });
 
+  it('says beside the value that it is forced (SU-38)', () => {
+    const known = read({ Count: { reading: 7, type: 'INT', known: true } });
+    const widgets = inlineValues(targets.slice(0, 1), known, format, (variable) => (variable === 'Count' ? ' (forced)' : ''));
+    expect(widgets[0]!.text).toBe('7 (forced)');
+  });
+
   it('shows a variable that is in the map and has not been read yet as unavailable', () => {
     const widgets = inlineValues(targets.slice(0, 1), read({ Count: { reading: undefined, type: 'INT', known: true } }), format);
     expect(widgets[0]).toMatchObject({ text: '—', available: false });

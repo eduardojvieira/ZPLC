@@ -99,8 +99,8 @@
       "name": "FAULTED",
       "isInitial": false,
       "position": {
-        "x": 450,
-        "y": 350
+        "x": 740,
+        "y": 700
       },
       "actions": [
         {
@@ -131,8 +131,8 @@
       "condition": "Fault",
       "comment": "A fault wins over the timer",
       "position": {
-        "x": 325,
-        "y": 300
+        "x": 740,
+        "y": 350
       }
     },
     {
@@ -155,7 +155,7 @@
       "condition": "Fault",
       "comment": "A fault wins over the timer",
       "position": {
-        "x": 325,
+        "x": 480,
         "y": 550
       }
     },

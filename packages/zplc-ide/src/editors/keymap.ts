@@ -124,7 +124,13 @@ export const KEYMAP: readonly KeyAction[] = [
   ),
   ld('insertCoilSet', ['S'], 'insert', 'Insert a set coil at the cursor', 'Inserta una bobina de activación (set) en el cursor'),
   ld('insertCoilReset', ['R'], 'insert', 'Insert a reset coil at the cursor', 'Inserta una bobina de desactivación (reset) en el cursor'),
-  ld('insertBranch', ['B'], 'insert', 'Start a parallel branch at the cursor', 'Inicia una rama paralela en el cursor'),
+  ld(
+    'insertBranch',
+    ['B'],
+    'insert',
+    'Add a parallel branch around the element under the cursor, or start one on an empty cell',
+    'Agrega una rama paralela alrededor del elemento bajo el cursor, o la inicia en una celda vacía',
+  ),
   ld(
     'openPalette',
     ['Insert', 'I'],
@@ -145,6 +151,13 @@ export const KEYMAP: readonly KeyAction[] = [
     'bind',
     'Bind the element under the cursor to a variable chosen from the declared symbols',
     'Enlaza el elemento bajo el cursor a una variable elegida entre los símbolos declarados',
+  ),
+  ld(
+    'showVariables',
+    ['D'],
+    'bind',
+    'Show or hide the variables of the program, to declare, change or delete one',
+    'Muestra u oculta las variables del programa, para declarar, cambiar o eliminar una',
   ),
   ld('editComment', ['Shift+F2'], 'edit', 'Edit the comment of the rung of the cursor', 'Edita el comentario del peldaño del cursor'),
   ld(
@@ -176,13 +189,6 @@ export const KEYMAP: readonly KeyAction[] = [
     'Mueve el elemento bajo el cursor una fila abajo',
   ),
   ld('addRung', ['Ctrl+Enter'], 'structure', 'Add a rung after the rung of the cursor', 'Agrega un peldaño después del peldaño del cursor'),
-  ld(
-    'addRow',
-    ['Ctrl+Shift+Enter'],
-    'structure',
-    'Add an empty row to the rung of the cursor',
-    'Agrega una fila vacía al peldaño del cursor',
-  ),
   ld('moveRungUp', ['Alt+ArrowUp'], 'structure', 'Move the rung of the cursor up', 'Mueve el peldaño del cursor hacia arriba'),
   ld('moveRungDown', ['Alt+ArrowDown'], 'structure', 'Move the rung of the cursor down', 'Mueve el peldaño del cursor hacia abajo'),
   ld(
@@ -217,7 +223,13 @@ export const KEYMAP: readonly KeyAction[] = [
     'Set or clear the breakpoint of the selected rung',
     'Pone o quita el punto de interrupción del peldaño seleccionado',
   ),
-  ld('fitView', ['Ctrl+Alt+0'], 'other', 'Show every rung from its left edge', 'Muestra cada peldaño desde su borde izquierdo'),
+  ld(
+    'fitView',
+    ['Ctrl+Alt+0'],
+    'other',
+    'Show every rung whole, or at its own size again',
+    'Muestra cada peldaño entero, o de nuevo a su tamaño',
+  ),
   ld(
     'showCommands',
     ['F1'],
@@ -323,6 +335,13 @@ export const KEYMAP: readonly KeyAction[] = [
     'connect',
     'List the wires of the selected block, and remove the chosen one',
     'Lista los cables del bloque seleccionado y quita el elegido',
+  ),
+  fbd(
+    'showVariables',
+    ['D'],
+    'bind',
+    'Show or hide the variables of the program, to declare, change or delete one',
+    'Muestra u oculta las variables del programa, para declarar, cambiar o eliminar una',
   ),
   fbd('editComment', ['Shift+F2'], 'edit', 'Edit the comment of the selected block', 'Edita el comentario del bloque seleccionado'),
   fbd(
@@ -527,6 +546,13 @@ export const KEYMAP: readonly KeyAction[] = [
     'List the wires of the selected element, and remove the chosen one',
     'Lista los cables del elemento seleccionado y quita el elegido',
   ),
+  sfc(
+    'showVariables',
+    ['D'],
+    'bind',
+    'Show or hide the variables of the program, to declare, change or delete one',
+    'Muestra u oculta las variables del programa, para declarar, cambiar o eliminar una',
+  ),
   sfc('editComment', ['Shift+F2'], 'edit', 'Edit the comment of the selected element', 'Edita el comentario del elemento seleccionado'),
   sfc(
     'deleteSelection',
@@ -599,6 +625,13 @@ export const KEYMAP: readonly KeyAction[] = [
     'structure',
     'Space three or more selected elements evenly from top to bottom',
     'Reparte tres o más elementos seleccionados con el mismo espacio de arriba abajo',
+  ),
+  sfc(
+    'editElement',
+    ['A'],
+    'edit',
+    'Show or hide the actions of the selected step, or the priority of the selected transition',
+    'Muestra u oculta las acciones del paso seleccionado, o la prioridad de la transición seleccionada',
   ),
   sfc('fitView', ['Ctrl+Alt+0'], 'other', 'Fit the whole diagram in the view', 'Ajusta todo el diagrama a la vista'),
   sfc(

@@ -9,7 +9,7 @@ A description of a machine does not come as a sequence. It says what the machine
 
 So not every sentence of a description becomes a step. A sentence that begins with "when" or "if" is usually a transition, and the situations before and after it are the steps. A sentence about what an output does is the action of a step. Every step needs a way out, and each way out is a transition with a condition that can become TRUE.
 
-When a step has more than one way out, two of them can be TRUE on the same scan. The chart checks the transitions of a step in an order, and the first one that is TRUE wins. In the file of the chart, each transition may carry a number in its `priority` field, and the lowest number is checked first. Without a priority, the order of the transitions in the file decides. The chart editor adds steps, transitions and conditions. It draws the actions of a step but does not add or change them, it does not declare variables, and it does not draw the priority: you write those in the file with a text editor.
+When a step has more than one way out, two of them can be TRUE on the same scan. The chart checks the transitions of a step in an order, and the first one that is TRUE wins. Each transition may carry a number, its **Priority**, and the lowest number is checked first. Without a priority, the order of the transitions in the file decides. To write it, select the transition and press A. To add or change the actions of a step, select the step and press A: the list shows the name, the qualifier and the body of each action. The table of variables opens with D.
 
 ## How often an action runs
 

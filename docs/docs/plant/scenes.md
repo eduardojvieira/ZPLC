@@ -21,7 +21,7 @@ These scenes ship with ZPLC, in order of difficulty. Each has a scene file, a pl
 | [Two-axis assembly, numeric](./scenes/two-axis-assembly-numeric.md) | 40 s | Belt conveyor ×3, Item emitter ×2, Stop blade ×2, Diffuse optical sensor ×2, Two-axis pick and place, Item remover, Push button, Stack light |
 | [Stacker-crane warehouse](./scenes/stacker-crane-warehouse.md) | 90 s | Stacker crane, Belt conveyor ×2, Item emitter, Item remover, Diffuse optical sensor, Push button ×4, Stack light |
 | [Buffer and release](./scenes/buffer-release.md) | 36 s | Belt conveyor ×2, Item emitter, Stop blade, Diffuse optical sensor ×3, Item remover, Push button ×2, Indicator light ×2 |
-| [Merge two lines](./scenes/merge-lines.md) | 25 s | Belt conveyor ×3, Item emitter ×2, Stop blade ×2, Diffuse optical sensor ×3, Item remover, Push button, Indicator light |
+| [Merge two lines](./scenes/merge-lines.md) | 40 s | Belt conveyor ×3, Item emitter ×2, Stop blade ×2, Diffuse optical sensor ×3, Item remover, Push button, Indicator light |
 | [Lift with stacking](./scenes/lift-stacking.md) | 60 s | Belt conveyor ×3, Item emitter ×2, Lift, Item remover, Diffuse optical sensor ×3, Push button, Stack light |
 | [Three-level lifts](./scenes/three-level-lifts.md) | 95 s | Belt conveyor ×3, Item emitter, Lift ×2, Item remover, Diffuse optical sensor ×3, Push button, Emergency stop, Stack light |
 | [Tank level control](./scenes/tank-level-control.md) | 90 s | Tank, Potentiometer ×2, Numeric display, Stack light |

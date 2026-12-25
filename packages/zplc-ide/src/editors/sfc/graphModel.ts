@@ -164,11 +164,7 @@ export function copySFCFragment(nodes: Node[], edges: Edge[]): SFCClipboardFragm
     ),
   };
   try {
-    validateSFCModel({
-      name: 'clipboard',
-      steps: fragment.steps.length ? fragment.steps : [{ id: 'initial', name: 'Initial', isInitial: true, position: { x: 0, y: 0 } }],
-      transitions: fragment.transitions,
-    });
+    validateSFCModel({ name: 'clipboard', steps: fragment.steps, transitions: fragment.transitions });
     return fragment;
   } catch {
     return undefined;
