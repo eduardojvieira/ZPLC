@@ -268,8 +268,8 @@ static zplc_retain_identity_t identity_of(uint8_t operand, uint8_t safe_value, i
 
 static int same_identity(zplc_retain_identity_t a, zplc_retain_identity_t b) { return a.crc32 == b.crc32 && a.code_size == b.code_size; }
 
-/* RT-025: a changed program of the same size does not get the values of the old one. The header CRC cannot tell the two: a CRC-32
- * over data followed by the CRC-32 of that data does not depend on the data. */
+/* RT-025: a changed program of the same size does not get the retained values of the old one.
+ * The header CRC cannot tell the two: a CRC-32 over data followed by the CRC-32 of that data does not depend on the data. */
 static void test_a_changed_program_of_the_same_size_starts_clean(void) {
   uint8_t first[ARTIFACT_MAX];
   uint8_t second[ARTIFACT_MAX];
@@ -337,6 +337,7 @@ static void test_a_record_of_the_earlier_identity(void) {
 
 static void test_what_the_identity_covers(void) {
   uint8_t artifact[ARTIFACT_MAX];
+  uint8_t beyond[3U * ARTIFACT_MAX];
   zplc_retain_identity_t identity = {0U, 0U};
   size_t length;
 
@@ -348,7 +349,14 @@ static void test_what_the_identity_covers(void) {
   TEST_ASSERT(!same_identity(identity_of(1U, 1U, 1), identity_of(1U, 2U, 1)), "the same code with another segment after TASK");
 
   /* A segment table that does not describe the buffer is read inside the buffer and gives the header rule. */
+  /* One segment more than the buffer has room for: the segments would start past its end. The bytes there are this test's own
+   * and not zero, so a read of them changes the identity in any build, not only under a sanitizer. */
   length = make_artifact(artifact, 1U, 0U, 1);
+  memset(beyond, 0xA5, sizeof(beyond));
+  memcpy(beyond, artifact, length);
+  zplc_put_u16_le(beyond + 26, (uint16_t)((length - ZPLC_FILE_HEADER_SIZE) / ZPLC_SEGMENT_ENTRY_SIZE + 1U));
+  TEST_ASSERT(zplc_retain_identity_from_artifact(beyond, length, &identity) == 0 && identity.crc32 == zplc_get_u32_le(artifact + 12),
+              "a segment count one beyond the buffer reads nothing past its end");
   zplc_put_u16_le(artifact + 26, 0xFFFFU);
   TEST_ASSERT(zplc_retain_identity_from_artifact(artifact, length, &identity) == 0 && identity.crc32 == zplc_get_u32_le(artifact + 12),
               "a segment count beyond the buffer");

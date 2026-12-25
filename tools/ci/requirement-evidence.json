@@ -1557,6 +1557,7 @@
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_native_runtime_session.c","test":"RT-025, RT-027: a counter in RETAIN continues in a new session, and another program starts from an initialised region."},
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_native_runtime_session.c","test":"RT-025, RT-027: reset is a cold restart, and a faulted session stores nothing."},
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_retain.c","test":"RT-025: a backend failure is reported in the status and a record that could not be read is not overwritten."},
+    {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_retain.c","test":"RT-025: a changed program of the same size does not get the retained values of the old one."},
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_retain.c","test":"RT-025: a cold reset initialises the region and the stored record, so the old values do not come back."},
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_retain.c","test":"RT-025: a record carries a magic, a sequence, the program identity, the layout hash and a checksum."},
     {"kind":"c-test","ref":"firmware/lib/zplc_core/tests/test_retain.c","test":"RT-025: a record is restored only when the layout matches; otherwise the region is initialised and the status says why."},
