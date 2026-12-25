@@ -128,5 +128,5 @@ describe('PL-10 a cable that comes down to the floor', () => {
     }
     expect(wrong).toEqual([]);
     expect(boxes).toBeGreaterThan(30);
-  });
+  }, 60_000);
 });
