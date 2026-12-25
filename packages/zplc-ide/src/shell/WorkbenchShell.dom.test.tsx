@@ -9,10 +9,10 @@ const { DEFAULT_SHELL_STATE, SHELL_STATE_KEY, parseShellState, useShellLayout } 
 const { applyLessonLayout, useLearnLayout } = await import('../store/useLearnLayout');
 const { reveal } = await import('./reveal');
 const { WorkbenchShell } = await import('./WorkbenchShell');
-const { useCollapsible } = await import('./useCollapsible');
+const { useSidebarWidths } = await import('./useSidebarWidths');
 const { useLearnUi } = await import('../learn/learnUi');
 const { useIDEStore } = await import('../store/useIDEStore');
-const { resetLayoutSizes } = await import('../utils/layoutStorage');
+const { resetLayoutSizes, SIDEBAR_WIDTHS_KEY } = await import('../utils/layoutStorage');
 const { LESSON_INDEX } = await import('../generated/lessonIndex');
 
 const FRESH_LAYOUT = {
@@ -40,6 +40,14 @@ function installLayoutMocks() {
   const originalOffsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
   const originalRO = globalThis.ResizeObserver;
 
+  // The panels and the separators of a group stand one after another, so that the library finds the panels of a separator.
+  const order = (element: Element) => [...(element.parentElement?.children ?? [])].indexOf(element);
+  const before = (element: Element) =>
+    [...(element.parentElement?.children ?? [])]
+      .slice(0, order(element))
+      .reduce((left, sibling) => left + sibling.getBoundingClientRect().width, 0);
+  /** What the two separators of the sidebars, 4 px each (index.css), leave for the panels. */
+  const room = () => Math.max(0, groupWidth - 8);
   // Give the group and panels real pixel dimensions so react-resizable-panels computes pixel sizes on mount.
   HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect() {
     if (this.getAttribute('data-group') !== null) {
@@ -54,13 +62,15 @@ function installLayoutMocks() {
           ? 0
           : raw !== ''
             ? raw === '1'
-              ? Math.round(groupWidth / 3)
-              : Math.round((Number.parseFloat(raw) / 100) * groupWidth)
+              ? Math.round(room() / 3)
+              : Math.round((Number.parseFloat(raw) / 100) * room())
             : basis.endsWith('px')
               ? Math.round(Number.parseFloat(basis))
               : 0;
-      return { x: 0, y: 0, top: 0, left: 0, bottom: 768, right: width, width, height: 768, toJSON: () => ({}) } as DOMRect;
+      return new DOMRect(before(this), order(this), width, 768);
     }
+    if (this.getAttribute('data-separator') !== null)
+      return new DOMRect(before(this), order(this), this.getAttribute('aria-orientation') === 'vertical' ? 4 : 0, 768);
     return originalRect.call(this);
   };
   Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
@@ -75,6 +85,18 @@ function installLayoutMocks() {
       return Math.round(this.getBoundingClientRect().height);
     },
   });
+  // the library orders the panels and the separators of a group by these
+  const originalOffsets = (['offsetLeft', 'offsetTop'] as const).map(
+    (name) => [name, Object.getOwnPropertyDescriptor(HTMLElement.prototype, name)] as const,
+  );
+  for (const [name] of originalOffsets)
+    Object.defineProperty(HTMLElement.prototype, name, {
+      configurable: true,
+      get() {
+        const { x, y } = this.getBoundingClientRect();
+        return Math.round(name === 'offsetLeft' ? x : y);
+      },
+    });
   const observed: Array<{ callback: ResizeObserverCallback; targets: Element[]; observer: ResizeObserver }> = [];
   const flushResizeObservers = () => {
     for (const entry of observed) {
@@ -110,7 +132,7 @@ function installLayoutMocks() {
   };
   globalThis.ResizeObserver = MockResizeObserver;
   window.ResizeObserver = MockResizeObserver;
-  // In a browser, layout and ResizeObserver can deliver the initial panel size before useCollapsible's effect runs.
+  // In a browser, layout and ResizeObserver can deliver the initial panel size before the effect of useSidebarWidths runs.
   function BrowserLayoutFlush() {
     useEffect(() => {
       flushResizeObservers();
@@ -128,6 +150,7 @@ function installLayoutMocks() {
       HTMLElement.prototype.getBoundingClientRect = originalRect;
       if (originalOffsetWidth) Object.defineProperty(HTMLElement.prototype, 'offsetWidth', originalOffsetWidth);
       if (originalOffsetHeight) Object.defineProperty(HTMLElement.prototype, 'offsetHeight', originalOffsetHeight);
+      for (const [name, original] of originalOffsets) if (original) Object.defineProperty(HTMLElement.prototype, name, original);
       globalThis.ResizeObserver = originalRO;
       window.ResizeObserver = originalWindowRO;
     },
@@ -285,6 +308,7 @@ describe('WorkbenchShell secondary sidebar against a transient zero-size layout'
 function fakePanel(minSize: number) {
   let size = 0;
   let remembered: number | undefined;
+  let dragged: () => void = () => undefined;
   const calls: string[] = [];
   return {
     calls,
@@ -309,15 +333,25 @@ function fakePanel(minSize: number) {
       size = Number.parseFloat(to);
       calls.push(`resize ${to}`);
     },
+    onDragged: (listener: () => void) => {
+      dragged = listener;
+    },
+    /** The person drags the separator to a width. */
+    drag: (to: string) => {
+      size = Number.parseFloat(to);
+      dragged();
+    },
   };
 }
 
 function Collapsible({ panel, visible }: { panel: ReturnType<typeof fakePanel>; visible: boolean }) {
-  useCollapsible(panel as never, visible);
+  const { moved } = useSidebarWidths(panel as never, visible, null, false);
+  useEffect(() => panel.onDragged(() => moved('primary')), [panel, moved]);
   return null;
 }
 
 describe('WorkbenchShell sidebar widths', () => {
+  afterEach(() => resetLayoutSizes());
   it('opens a sidebar that started closed at 280 px, not at its 200 px minimum, and a reopen restores the remembered width', async () => {
     const panel = fakePanel(200);
     const view = dom.render(<Collapsible panel={panel} visible={false} />);
@@ -328,7 +362,8 @@ describe('WorkbenchShell sidebar widths', () => {
     await dom.settle();
     expect(panel.size).toBe(280);
 
-    panel.resize('340px'); // the user drags the separator
+    panel.drag('340px');
+    await dom.settle();
     view.rerender(<Collapsible panel={panel} visible={false} />);
     await dom.settle();
     expect(panel.size).toBe(0);
@@ -354,7 +389,8 @@ describe('WorkbenchShell sidebar widths', () => {
     const panel = fakePanel(200);
     const view = dom.render(<Collapsible panel={panel} visible />);
     await dom.settle();
-    panel.resize('360px'); // the user drags the separator
+    panel.drag('360px');
+    await dom.settle();
     view.rerender(<Collapsible panel={panel} visible={false} />);
     await dom.settle();
     panel.forget();
@@ -365,21 +401,12 @@ describe('WorkbenchShell sidebar widths', () => {
 
   it('UX-023 a sidebar hidden because the window changed its width comes back as wide as it was, not scaled with the window', async () => {
     const panel = fakePanel(200);
-    const taken: Array<(inPixels: number) => void> = [];
-    const report = (inPixels: number) => taken[0]!(inPixels);
-    const Shell = ({ visible }: { visible: boolean }) => {
-      const take = useCollapsible(panel as never, visible);
-      useEffect(() => void taken.push(take), [take]);
-      return null;
-    };
-    const view = dom.render(<Shell visible />);
+    const view = dom.render(<Collapsible panel={panel} visible />);
     await dom.settle();
-    report(280);
     panel.resize('373px'); // the group is wider already, and the library has not kept the width of the panel yet
-    view.rerender(<Shell visible={false} />);
+    view.rerender(<Collapsible panel={panel} visible={false} />);
     await dom.settle();
-    report(0);
-    view.rerender(<Shell visible />);
+    view.rerender(<Collapsible panel={panel} visible />);
     await dom.settle();
     expect(panel.size).toBe(280);
   });
@@ -388,13 +415,335 @@ describe('WorkbenchShell sidebar widths', () => {
     const panel = fakePanel(200);
     const view = dom.render(<Collapsible panel={panel} visible />);
     await dom.settle();
-    panel.resize('360px'); // the user drags the separator
+    panel.drag('360px');
+    await dom.settle();
     view.rerender(<Collapsible panel={panel} visible={false} />);
     await dom.settle();
     await dom.act(async () => resetLayoutSizes(() => undefined));
     view.rerender(<Collapsible panel={panel} visible />);
     await dom.settle();
     expect(panel.size).toBe(280);
+  });
+});
+
+describe('WorkbenchShell sidebar widths the person chose (UX-017, UX-023)', () => {
+  const widthOf = (id: 'primary' | 'secondary') => Math.round(document.getElementById(id)!.getBoundingClientRect().width);
+  const widths = () => [widthOf('primary'), widthOf('secondary')];
+  /** Runs `work` with the layout mocks in a window `at` pixels wide; the rail takes no room in them. */
+  type Mocks = ReturnType<typeof installLayoutMocks>;
+  const inWindow = async (at: number, work: (to: (width: number) => Promise<void>, mocks: Mocks) => Promise<void>) => {
+    const before = window.innerWidth;
+    const mocks = installLayoutMocks();
+    /** A window that changed its width: the layout first, then what the shell does about it, a frame later. */
+    const to = async (width: number) => {
+      await dom.act(async () => {
+        mocks.setGroupWidth(width);
+        window.innerWidth = width;
+        window.dispatchEvent(new window.Event('resize'));
+        mocks.flushResizeObservers();
+      });
+      for (let frame = 0; frame < 3; frame++) {
+        await dom.act(async () => new Promise((done) => requestAnimationFrame(() => done(undefined))));
+        await dom.act(async () => mocks.flushResizeObservers());
+      }
+      await dom.settle();
+    };
+    try {
+      useShellLayout.setState({ ...FRESH_LAYOUT, secondaryVisible: true });
+      mocks.setGroupWidth(at);
+      window.innerWidth = at;
+      const view = open(mocks);
+      await to(at);
+      await work(to, mocks);
+      view.unmount();
+    } finally {
+      mocks.restore();
+      window.innerWidth = before;
+      resetLayoutSizes();
+    }
+  };
+  const open = (mocks: Pick<ReturnType<typeof installLayoutMocks>, 'BrowserLayoutFlush'>) =>
+    dom.render(
+      <>
+        <mocks.BrowserLayoutFlush />
+        <WorkbenchShell EditorArea={StubEditor} Console={StubConsole} debugController={{} as never} />
+      </>,
+    );
+  /** The person moves a separator with the arrow keys, 5 % of the group at a time, or 10 % with Shift. */
+  const press = async (id: string, key: string, times = 1, shiftKey = false) => {
+    for (let time = 0; time < times; time++)
+      await dom.act(async () => dom.fireEvent.keyDown(document.getElementById(id)!, { key, shiftKey }));
+    await dom.settle();
+  };
+
+  it('UX-023 both sidebars, wide by choice, come back so after a visit to the small one, where the primary keeps its own', async () => {
+    await inWindow(1366, async (to) => {
+      await press('primary-separator', 'ArrowRight', 2);
+      await press('secondary-separator', 'ArrowLeft', 2);
+      const [primary, secondary] = widths();
+      expect([primary! > 400, secondary! > 400]).toEqual([true, true]);
+      await to(1024);
+      expect(widths()).toEqual([primary!, 0]);
+      await to(1366);
+      expect(widths()).toEqual([primary!, secondary!]);
+    });
+  });
+
+  it('UX-017 sidebars that a narrower window squeezes, with both still shown, get their widths back when it widens', async () => {
+    await inWindow(1366, async (to) => {
+      await press('primary-separator', 'ArrowRight', 2);
+      await press('secondary-separator', 'ArrowLeft', 2);
+      const chosen = widths();
+      await to(1130);
+      expect(widthOf('primary') + widthOf('secondary')).toBeLessThan(chosen[0]! + chosen[1]!);
+      // one that hides makes room for the other, in a window that does not change
+      for (const [hidden, left] of [
+        ['Primary', [0, chosen[1]!]],
+        ['Secondary', [chosen[0]!, 0]],
+      ] as const) {
+        await dom.act(async () => useShellLayout.getState()[`toggle${hidden}`]());
+        await dom.settle();
+        expect(widths()).toEqual([...left]);
+        await dom.act(async () => useShellLayout.getState()[`toggle${hidden}`]());
+        await dom.settle();
+      }
+      await to(1366);
+      expect(widths()).toEqual(chosen);
+    });
+  });
+
+  it('UX-017 a window width gives the same sidebars whatever the path to it, and the secondary one always gives way', async () => {
+    await inWindow(1366, async (to) => {
+      await press('primary-separator', 'ArrowRight', 2);
+      await press('secondary-separator', 'ArrowLeft', 2);
+      const [primary, secondary] = widths() as [number, number];
+      const seen = new Map<number, string>();
+      for (const width of [1130, 1131, 1130, 1200, 1110, 1131, 1200, 1366, 1110, 1130]) {
+        await to(width);
+        const now = widths();
+        expect([width, now[0]]).toEqual([width, primary]);
+        expect(now[1]!).toBeLessThanOrEqual(secondary);
+        expect([width, seen.get(width) ?? String(now)]).toEqual([width, String(now)]);
+        seen.set(width, String(now));
+      }
+    });
+  });
+
+  it('UX-017 the next change of the window settles a primary sidebar that gave way to the one the person moved', async () => {
+    save('{"primary":440,"secondary":370}');
+    await inWindow(1130, async (to) => {
+      expect(widths()).toEqual([440, 314]);
+      await press('secondary-separator', 'ArrowLeft');
+      expect(widthOf('primary')).toBeLessThan(440);
+      await to(1131);
+      expect(widths()).toEqual([440, 315]);
+      await to(1129);
+      expect(widths()).toEqual([440, 313]);
+    });
+  });
+
+  it('UX-017 a sidebar that gives way to the one the person moves keeps the width that was chosen for it', async () => {
+    await inWindow(1366, async (to) => {
+      await press('secondary-separator', 'ArrowLeft', 2);
+      const chosen = widthOf('secondary');
+      await to(1110);
+      await press('primary-separator', 'ArrowRight', 3);
+      expect(widthOf('secondary')).toBeLessThan(chosen);
+      await to(1600);
+      expect(widthOf('secondary')).toBe(chosen);
+    });
+  });
+
+  /** The sidebars in the frame in which the window changes its width: the frame after it does not come. */
+  const firstFrameAt = async (width: number, mocks: Mocks) => {
+    const nextFrame = globalThis.requestAnimationFrame;
+    globalThis.requestAnimationFrame = () => 0;
+    try {
+      await dom.act(async () => {
+        mocks.setGroupWidth(width);
+        mocks.flushResizeObservers();
+      });
+      return widths();
+    } finally {
+      globalThis.requestAnimationFrame = nextFrame;
+    }
+  };
+  const saved = () => JSON.parse(localStorage.getItem(SIDEBAR_WIDTHS_KEY) ?? 'null') as Record<string, number> | null;
+  const save = (widths: string) => localStorage.setItem(SIDEBAR_WIDTHS_KEY, widths);
+
+  it('UX-017 widths that do not fit together settle: every return to a window width shows the same, and they stay chosen', async () => {
+    save('{"primary":520,"secondary":520}');
+    await inWindow(1366, async (to) => {
+      const first = widths();
+      for (const width of [1367, 1130, 1024, 1900]) {
+        await to(width);
+        await to(1366);
+        expect([width, widths()]).toEqual([width, first]);
+      }
+      await to(1900);
+      expect(widths()).toEqual([520, 520]);
+      expect(saved()).toEqual({ primary: 520, secondary: 520 });
+    });
+  });
+
+  it.each([
+    ['primary-separator', 'ArrowLeft', 'secondary'],
+    ['secondary-separator', 'ArrowRight', 'primary'],
+  ] as const)('UX-017 a key on the %s in a window that squeezes changes one chosen width', async (separator, key, other) => {
+    save('{"primary":420,"secondary":410}');
+    await inWindow(1366, async (to) => {
+      await to(1130);
+      await press(separator, key);
+      expect(saved()![other]).toBe(other === 'primary' ? 420 : 410);
+      await to(1600);
+      expect(widthOf(other)).toBe(other === 'primary' ? 420 : 410);
+    });
+  });
+
+  it('UX-017 the first drag after a restart keeps the saved width of the other sidebar, shown or hidden', async () => {
+    for (const hidden of [false, true]) {
+      save('{"primary":300,"secondary":410}');
+      await inWindow(1366, async () => {
+        if (hidden) await dom.act(async () => useShellLayout.getState().toggleSecondary());
+        await press('primary-separator', 'ArrowRight');
+        expect([hidden, saved()]).toEqual([hidden, { primary: widthOf('primary'), secondary: 410 }]);
+        if (hidden) await dom.act(async () => useShellLayout.getState().toggleSecondary());
+        await dom.settle();
+        expect([hidden, widthOf('secondary')]).toEqual([hidden, 410]);
+      });
+    }
+  });
+
+  it('UX-017 absurd saved widths open the shell with usable sidebars', async () => {
+    for (const [entry, expected] of [
+      ['{"primary":-50,"secondary":1e300}', [200, 520]],
+      ['{"primary":0,"secondary":280.4}', [280, 280]],
+      ['{"primary":440,"secondary":null}', [280, 280]],
+      ['[]', [280, 280]],
+      ['{"primary":NaN}', [280, 280]],
+    ] as const) {
+      save(entry);
+      await inWindow(1366, async () => expect([entry, widths()]).toEqual([entry, [...expected]]));
+    }
+  });
+
+  it('UX-017 a sidebar closed with Home on its separator opens again at the width from before', async () => {
+    save('{"primary":420}');
+    await inWindow(1366, async (_, mocks) => {
+      await press('primary-separator', 'Home');
+      await dom.act(async () => mocks.flushResizeObservers());
+      await dom.settle();
+      expect([widthOf('primary'), useShellLayout.getState().primaryVisible]).toEqual([0, false]);
+      await dom.act(async () => useShellLayout.getState().togglePrimary());
+      await dom.settle();
+      expect(widthOf('primary')).toBe(420);
+    });
+  });
+
+  it('SHL-007 leaving a maximised document gives the chosen widths back, and Reset layout forgets them', async () => {
+    save('{"primary":420,"secondary":350}');
+    await inWindow(1366, async (to) => {
+      await dom.act(async () => useShellLayout.getState().maximise(false));
+      await to(1500);
+      expect(widths()).toEqual([0, 0]);
+      await dom.act(async () => void useShellLayout.getState().leaveMaximise());
+      await dom.settle();
+      expect(widths()).toEqual([420, 350]);
+      await dom.act(async () => {
+        useShellLayout.getState().reset();
+        resetLayoutSizes();
+      });
+      await dom.settle();
+      expect([widthOf('primary'), saved()]).toEqual([280, null]);
+      await to(1366);
+      expect(widthOf('primary')).toBe(280);
+    });
+  });
+
+  it('UX-017 the width chosen with Shift and an arrow is kept too', async () => {
+    await inWindow(1366, async (to) => {
+      await press('primary-separator', 'ArrowRight', 1, true);
+      const chosen = widthOf('primary');
+      expect(chosen).toBeGreaterThan(400);
+      await to(1024);
+      await to(1366);
+      expect(widthOf('primary')).toBe(chosen);
+    });
+  });
+
+  it('UX-017 a chosen width is the same number of pixels after a restart in a window of another width', async () => {
+    let chosen = 0;
+    const mocks = installLayoutMocks();
+    const before = window.innerWidth;
+    try {
+      useShellLayout.setState(FRESH_LAYOUT);
+      const start = async (width: number) => {
+        mocks.setGroupWidth(width);
+        window.innerWidth = width;
+        const view = open(mocks);
+        await dom.settle();
+        await dom.act(async () => mocks.flushResizeObservers());
+        await dom.settle();
+        return view;
+      };
+      const first = await start(1024);
+      await press('primary-separator', 'ArrowRight', 3);
+      chosen = widthOf('primary');
+      expect(chosen).toBeGreaterThan(400);
+      first.unmount();
+      const second = await start(1366);
+      expect(widthOf('primary')).toBe(chosen);
+      second.unmount();
+    } finally {
+      mocks.restore();
+      window.innerWidth = before;
+      resetLayoutSizes();
+    }
+  });
+
+  it('UX-017 a layout saved as a share of the window is read once, as the width it has in this window', async () => {
+    const mocks = installLayoutMocks();
+    const before = window.innerWidth;
+    try {
+      localStorage.setItem('react-resizable-panels:zplc-ide-shell.v1', JSON.stringify({ primary: 30, center: 70, secondary: 0 }));
+      useShellLayout.setState(FRESH_LAYOUT);
+      for (const width of [1200, 1366]) {
+        mocks.setGroupWidth(width);
+        window.innerWidth = width;
+        const view = open(mocks);
+        await dom.settle();
+        await dom.act(async () => mocks.flushResizeObservers());
+        await dom.settle();
+        expect([width, widthOf('primary')]).toEqual([width, 358]);
+        view.unmount();
+      }
+    } finally {
+      mocks.restore();
+      window.innerWidth = before;
+      resetLayoutSizes();
+    }
+  });
+
+  it('UX-023 the sidebars do not scale with the window while it changes, not even for one frame', async () => {
+    // the observer of the library runs before the one of the shell, or after it once a sidebar was closed and opened
+    for (const reopened of [false, true]) {
+      await inWindow(1366, async (_, mocks) => {
+        for (let time = 0; reopened && time < 2; time++) {
+          await dom.act(async () => useShellLayout.getState().toggleSecondary());
+          await dom.settle();
+        }
+        expect(await firstFrameAt(1600, mocks)).toEqual([280, 280]);
+      });
+    }
+  });
+
+  it('UX-023 the primary sidebar is not squeezed while a window shrinks below what both need, not even for one frame', async () => {
+    save('{"primary":440,"secondary":370}');
+    await inWindow(1366, async (_, mocks) => {
+      // the separators, the primary sidebar, the minimum of the editor and the pixel to spare
+      expect(await firstFrameAt(1130, mocks)).toEqual([440, 1130 - 8 - 440 - 367 - 1]);
+      expect(await firstFrameAt(1110, mocks)).toEqual([440, 1110 - 8 - 440 - 367 - 1]);
+    });
   });
 });
 
@@ -721,6 +1070,148 @@ describe('WorkbenchShell lesson layout without an empty primary sidebar (UXV F-0
     expect(primary()!.querySelector('[data-learn-outline]')).not.toBeNull();
     await choose('shell.secondary.lesson');
     expect(guides()).toEqual(['primary']);
+  });
+
+  const guideButton = (name: string) =>
+    [...document.querySelectorAll<HTMLButtonElement>('[data-sidebar-kind] section button')].find((b) => b.textContent?.trim() === name);
+  it('F-029 the focus inside the Guide goes with it to the other sidebar, on the same control', async () => {
+    setWidth(1366);
+    await mount();
+    await openLesson();
+    const name = dom.t('learn.openTests');
+    expect(guideButton(name) === undefined).toBe(false);
+    await dom.act(async () => guideButton(name)!.focus());
+    for (const [width, sidebar] of [
+      [1024, 'primary'],
+      [1366, 'secondary'],
+    ] as const) {
+      await resize(width);
+      const active = document.activeElement;
+      expect([width, active?.textContent?.trim(), active?.closest('[data-sidebar-kind]')?.getAttribute('data-sidebar-kind')]).toEqual([
+        width,
+        name,
+        sidebar,
+      ]);
+    }
+  });
+
+  it('F-029 the Guide keeps the stage the person is on when it changes sidebar, and another lesson starts at its first', async () => {
+    setWidth(1366);
+    await mount();
+    await openLesson();
+    const stage = () => document.querySelector('[data-guide-stage] p')?.textContent;
+    const total = document.querySelectorAll('[aria-label^="Go to stage"]').length;
+    await dom.act(async () => dom.screen.getByRole('button', { name: dom.t('u3Guide.jump', { n: 3 }) }).click());
+    for (const width of [1366, 1024, 1366]) {
+      await resize(width);
+      expect([width, stage()]).toEqual([width, dom.t('u3Guide.stage', { n: 3, total })]);
+    }
+    await openLesson(LESSON_INDEX.lessons[1]!.id);
+    await resize(1024);
+    expect(document.querySelector('[aria-label^="Go to stage"][aria-pressed="true"]')?.getAttribute('aria-label')).toBe(
+      dom.t('u3Guide.jump', { n: 1 }),
+    );
+  });
+
+  it('F-029 what the person opened in the Guide stays open when it changes sidebar, and what is closed stays closed', async () => {
+    setWidth(1366);
+    await mount();
+    await openLesson();
+    const details = () => [...document.querySelectorAll<HTMLDetailsElement>('[data-sidebar-kind] section details')];
+    const before = details().map((_, index) => index % 2 === 0);
+    expect(before.length).toBeGreaterThan(2);
+    await dom.act(async () => details().forEach((element, index) => (element.open = before[index]!)));
+    const scroller = () => document.getElementById('learn-title')!.closest('.overflow-y-auto')!;
+    scroller().scrollTop = 240;
+    for (const width of [1024, 1366]) {
+      await resize(width);
+      expect([width, scroller().scrollTop, details().map((element) => element.open)]).toEqual([width, 240, before]);
+    }
+  });
+
+  // A browser finishes the updates of one listener of a resize before it calls the next one; an event sent by a script does not.
+  it('F-029 the Guide changes sidebar in one update, whichever part of the shell hears of the new width first', async () => {
+    setWidth(1024);
+    const listeners = new Set<() => void>();
+    const { addEventListener, removeEventListener } = window;
+    window.addEventListener = ((type: string, listener: () => void, options?: AddEventListenerOptions) => {
+      if (type === 'resize') listeners.add(listener);
+      addEventListener.call(window, type, listener, options);
+    }) as typeof window.addEventListener;
+    window.removeEventListener = ((type: string, listener: () => void, options?: EventListenerOptions) => {
+      if (type === 'resize') listeners.delete(listener);
+      removeEventListener.call(window, type, listener, options);
+    }) as typeof window.removeEventListener;
+    await mount();
+    await openLesson();
+    const place = () => {
+      const active = document.activeElement?.closest('[data-sidebar-kind]')?.getAttribute('data-sidebar-kind');
+      return [active, document.querySelector<HTMLDetailsElement>('[data-sidebar-kind] section details')?.open];
+    };
+    await dom.act(async () => {
+      document.querySelector<HTMLDetailsElement>('[data-sidebar-kind] section details')!.open = true;
+      document.getElementById('learn-title')!.focus();
+    });
+    expect(place()).toEqual(['primary', true]);
+    const environment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    const before = environment.IS_REACT_ACT_ENVIRONMENT;
+    environment.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      for (const [width, sidebar] of [
+        [1366, 'secondary'],
+        [1024, 'primary'],
+      ] as const) {
+        window.innerWidth = width;
+        for (const listener of [...listeners]) {
+          listener();
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        expect([width, ...place()]).toEqual([width, sidebar, true]);
+      }
+    } finally {
+      Object.assign(window, { addEventListener, removeEventListener });
+      environment.IS_REACT_ACT_ENVIRONMENT = before;
+    }
+  });
+
+  it('F-029 the focus goes to the title of the Guide when its control is not there after the move', async () => {
+    setWidth(1366);
+    await mount();
+    await openLesson();
+    // a control of the Guide that the Guide of the other sidebar does not have
+    const extra = document.createElement('button');
+    extra.textContent = 'gone';
+    document.querySelector('[data-sidebar-kind="secondary"] section')!.append(extra);
+    await dom.act(async () => extra.focus());
+    await resize(1024);
+    expect(document.activeElement?.id).toBe('learn-title');
+  });
+
+  it('F-029 a move of the Guide leaves alone a focus that is not inside it', async () => {
+    setWidth(1366);
+    await mount();
+    await openLesson();
+    const rail = document.querySelector<HTMLElement>('[data-activity="project"]')!;
+    await dom.act(async () => rail.focus());
+    await resize(1024);
+    expect(document.activeElement?.getAttribute('data-activity')).toBe('project');
+  });
+
+  const REOPENED: Array<[string, () => void]> = [
+    ['Lesson layout', () => applyLessonLayout()],
+    ['opening the sidebar', () => useShellLayout.getState().togglePrimary()],
+  ];
+  it.each(REOPENED)('F-029 a Guide closed and asked for again in the small window with %s is there after widening', async (_, ask) => {
+    setWidth(1024);
+    await mount();
+    await openLesson();
+    await dom.act(async () => useShellLayout.getState().togglePrimary());
+    await dom.act(async () => ask());
+    await dom.settle();
+    expect(guides()).toEqual(['primary']);
+    await clickRail('project');
+    await resize(1366);
+    expect(guides()).toEqual(['secondary']);
   });
 
   it('F-029 the rail shows its activity in place of the Guide in the small window', async () => {

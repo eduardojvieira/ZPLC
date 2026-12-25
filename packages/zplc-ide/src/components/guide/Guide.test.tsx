@@ -42,6 +42,7 @@ function open(withCheck = true) {
   dom.patchStore(useLearnProgress, { document: null, loaded: true, failed: false } as never);
   dom.patchStore(useLearnUi, {
     selected: lesson.id,
+    stage: null,
     starting: false,
     workspace: { lessonId: lesson.id, session: useIDEStore.getState().projectSession },
   } as never);

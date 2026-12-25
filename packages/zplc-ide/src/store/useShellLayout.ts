@@ -163,7 +163,9 @@ const primaryTo =
           primaryVisible,
           lessonHidPrimary: false,
           ...(state.lessonHidPrimary && state.restoreTo && { restoreTo: { ...state.restoreTo, primaryVisible: true } }),
-          wide: state.wide && wideAfter(primaryVisible, state.wide, state.secondaryInPrimary),
+          wide: state.secondaryInPrimary
+            ? wideWithSecondary(state, primaryVisible)
+            : state.wide && { ...state.wide, primaryVisible, lessonHidPrimary: false },
         };
 
 /** Asking for the secondary sidebar asks for its view, so the next visit to the small window shows it there. */
@@ -172,11 +174,12 @@ const secondaryTo = (secondaryVisible: boolean): Partial<LayoutState> => ({
   ...(secondaryVisible && { guideAway: false }),
 });
 
-/** What a wide window will show after the person shows or hides the primary sidebar of the small one, which may hold the other's view. */
-const wideAfter = (primaryVisible: boolean, wide: WideLayout, secondaryInPrimary: boolean): WideLayout => {
-  if (!secondaryInPrimary) return { ...wide, primaryVisible, lessonHidPrimary: false };
-  return primaryVisible ? wide : { ...wide, secondaryVisible: false };
-};
+/**
+ * What a wide window will show after the person shows or hides the view of its secondary sidebar in the small one. Only the Guide of a
+ * lesson opens that sidebar there: another view shown in the small window leaves the wide one as it was.
+ */
+const wideWithSecondary = ({ wide, lessonShown }: LayoutState, shown: boolean): WideLayout | null =>
+  wide && { ...wide, secondaryVisible: shown && (wide.secondaryVisible || lessonShown) };
 
 /** The sidebars as they are, or as they will be when the document is no longer maximised. */
 const sidebarsOf = (state: LayoutState): Pick<ShellState, 'primaryVisible' | 'secondaryVisible'> => state.restoreTo ?? state;
@@ -232,14 +235,15 @@ export const useShellLayout = create<LayoutState & ShellActions>((set, get) => (
   setSecondaryVisible: (secondaryVisible) => set(secondaryTo(secondaryVisible)),
   togglePrimary: () => set((state) => primaryTo(!state.primaryVisible)(state)),
   toggleSecondary: () => set((state) => secondaryTo(!state.secondaryVisible)),
-  setSecondaryInPrimary: (secondaryInPrimary) => set({ secondaryInPrimary }),
+  setSecondaryInPrimary: (secondaryInPrimary) =>
+    set((state) => ({ secondaryInPrimary, ...(secondaryInPrimary && { wide: wideWithSecondary(state, true) }) })),
   showSecondary: () => {
     const { secondaryVisible } = get();
     if (secondaryVisible || !isSmallWindow()) {
       set(secondaryTo(true));
       return 'secondary';
     }
-    set({ secondaryInPrimary: true, primaryVisible: true, guideAway: false });
+    set((state) => ({ secondaryInPrimary: true, primaryVisible: true, guideAway: false, wide: wideWithSecondary(state, true) }));
     return 'primary';
   },
   enterCompact: () =>

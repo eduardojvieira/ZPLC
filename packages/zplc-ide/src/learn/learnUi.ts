@@ -40,6 +40,8 @@ export interface LearnUiState {
   startLesson(id: string): Promise<boolean>;
   /** The lesson whose workspace the window has open, and the project session it was opened in; a new session means it is no longer open. */
   workspace: { lessonId: string; session: number } | null;
+  /** The stage the learner opened in the Guide, with its lesson: the Guide that shows it goes when it changes sidebar or is closed. */
+  stage: { lessonId: string; index: number } | null;
   /** The check that runs, or the last one that ended (useLessonCheck.ts): it goes on when the Guide that started it is closed. */
   check: LessonCheckState | null;
   /** Puts the starter files of the open workspace back and reloads the project. False when it could not. */
@@ -82,6 +84,7 @@ const workspaceDeps = (): WorkspaceDeps => ({
 export const useLearnUi = create<LearnUiState>()((set, get) => ({
   homeOpen: false,
   selected: null,
+  stage: null,
   check: null,
   showHome: () => set({ homeOpen: true, reading: null }),
   hideHome: () => set({ homeOpen: false }),
@@ -100,6 +103,7 @@ export const useLearnUi = create<LearnUiState>()((set, get) => ({
       void useLearnProgress.getState().note({ lessonId: id, started: true, last: true });
       set({
         selected: id,
+        stage: null,
         homeOpen: false,
         reading: entry.reading ? id : null,
         workspace: { lessonId: id, session: useIDEStore.getState().projectSession },
