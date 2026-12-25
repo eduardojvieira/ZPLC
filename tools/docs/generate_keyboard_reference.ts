@@ -44,8 +44,8 @@ const EDITOR_CURSOR: Record<VisualEditor, L10n> = {
     es:
       'El cursor es el bloque seleccionado. Las flechas sin modificador desplazan el bloque seleccionado en el lienzo, como hace el ' +
       'lienzo; Tab pasa de un bloque a otro en el orden del archivo, y Enter o Espacio selecciona el bloque al que llegó. Un comando ' +
-      'actúa sobre lo que está seleccionado, y no cambia nada si no hay nada seleccionado. Aun así, un bloque nuevo se puede insertar: va ' +
-      'junto al bloque al que llegó Tab.',
+      'actúa sobre lo que está seleccionado, y no cambia nada si no hay nada seleccionado. Aun así, un bloque nuevo se puede insertar: ' +
+      'va junto al bloque al que llegó Tab.',
   },
   sfc: {
     en:
