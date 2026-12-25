@@ -94,7 +94,7 @@ function legsOf(length: number): number[] {
  * Legs under a straight frame whose two side rails lie at z = +-`railZ` and end at `railBottom`: pairs of slotted profile legs on
  * levelling feet, each pair with a cross brace. None for a frame close to the floor.
  */
-function frameLegs(length: number, railZ: number, railBottom: number, floor: number): Piece[] {
+function frameLegs(length: number, railZ: number, railBottom: number, floor: number, stops: readonly number[] = []): Piece[] {
   const legLength = railBottom - floor;
   if (legLength <= MIN_STAND) return [];
   const out: Piece[] = [];
@@ -104,7 +104,8 @@ function frameLegs(length: number, railZ: number, railBottom: number, floor: num
       ['b', railZ],
     ] as const)
       out.push(...levellingLeg(`${k}-${side}`, x, z, railBottom, floor, BELT.leg));
-    out.push(piece(`brace-${k}`, slotted(0.03, 0.03, 2 * railZ, 'z'), [x, floor + legLength * 0.3, 0], 'frame'));
+    if (stops.every((stop) => Math.abs(stop - x) > 0.1))
+      out.push(piece(`brace-${k}`, slotted(0.03, 0.03, 2 * railZ, 'z'), [x, floor + legLength * 0.3, 0], 'frame'));
   }
   return out;
 }
@@ -437,7 +438,7 @@ function beltModel(view: PartView, context: ModelContext): Piece[] {
   if (kept.key === key) return [...kept.pieces!, ...moving()];
   const pieces = [
     ...beltBed(length, width, top, isRunning(view)),
-    ...frameLegs(length, width / 2 + rail.width / 2, top + rail.lip - rail.height, floor),
+    ...frameLegs(length, width / 2 + rail.width / 2, top + rail.lip - rail.height, floor, context.stops),
   ];
   const finish = (): Piece[] => {
     const fan = pieces.find((p) => p.slot === 'motor-fan');
@@ -480,7 +481,7 @@ function rollerModel(view: PartView, context: ModelContext): Piece[] {
     ...rollers(length, width, top, ROLLER.radius, ROLLER.pitch),
     piece('rail-a', slotted(rail.width, rail.height, length, 'x'), [0, railTop - rail.height / 2, -railZ], 'frame'),
     piece('rail-b', slotted(rail.width, rail.height, length, 'x'), [0, railTop - rail.height / 2, railZ], 'frame'),
-    ...frameLegs(length, railZ, railTop - rail.height, -view.pose.p[1]),
+    ...frameLegs(length, railZ, railTop - rail.height, -view.pose.p[1], context.stops),
     ...directionMarks(length, top + 0.002, speedOf(view), context.travel, ROLLER.mark),
   ];
 }
@@ -629,7 +630,7 @@ function chainModel(view: PartView, context: ModelContext): Piece[] {
   pieces.push(
     piece('rail-a', slotted(rail.width, rail.height, length, 'x'), [0, railTop - rail.height / 2, -railZ], 'frame'),
     piece('rail-b', slotted(rail.width, rail.height, length, 'x'), [0, railTop - rail.height / 2, railZ], 'frame'),
-    ...frameLegs(length, railZ, railTop - rail.height, -view.pose.p[1]),
+    ...frameLegs(length, railZ, railTop - rail.height, -view.pose.p[1], context.stops),
   );
   // Lowered, the rollers carry along x; raised, the strands carry across, along z.
   const across = view.state.axis === 'z';

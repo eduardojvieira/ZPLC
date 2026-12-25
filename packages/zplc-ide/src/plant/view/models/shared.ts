@@ -68,6 +68,10 @@ export interface ModelContext {
   layout?: BeltLayout;
   /** Where an emitter has the rails of its belt, when a gate has room over them (`layout.ts`). */
   gate?: Gate;
+  /** Which of its ways to stand a stop or a pusher has, for what is round it (`layout.ts`); the first without it. */
+  way?: number;
+  /** Where along a conveyor, from its middle, a stop has its cylinder between the legs: no brace of theirs goes there (`layout.ts`). */
+  stops?: readonly number[];
   /** Where the model of this one part leaves the pieces that only `travel` does not change, for the next time it is asked. */
   kept?: { key?: string; pieces?: Piece[]; fan?: Piece };
   /** The direction of a running conveyor is told by still marks on it: reduced motion and high contrast (PL-24). */

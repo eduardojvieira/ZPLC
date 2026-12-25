@@ -37,17 +37,17 @@ const STILL: ModelContext = { travel: 0 };
  * is the scene at rest, not of this moment, and its plan is made once for the list: `planScene` makes it with the strokes of what moves.
  */
 export function contextOf(view: PartView, parts: readonly PartView[], travel = 0): ModelContext {
-  const { belts, gates } = planScene(parts);
+  const { belts, gates, ways } = planScene(parts);
   const [layout, gate] = [belts.get(view.id), gates.get(view.id)];
-  return { ...placeOf(view, parts), travel, ...(layout ? { layout } : {}), ...(gate ? { gate } : {}) };
+  return { ...placeOf(view, parts), travel, ...(layout ? { layout } : {}), ...(gate ? { gate } : {}), ...ways.get(view.id) };
 }
 export const planScene = (parts: readonly PartView[], strokes?: readonly PartView[]) =>
   planOf(
     parts,
-    (view, towards) => {
+    (view, towards, way) => {
       // The plate and the cable of a sensor may be on either side of it: what is laid out round it leaves both free.
-      const ways: ReadonlyArray<Vec3 | undefined> = view.part === 'sensor' && !towards ? EYES : [towards];
-      const pieces = ways.map((eye) => partModel(view, { ...placeOf(view, parts), eye }));
+      const eyes: ReadonlyArray<Vec3 | undefined> = view.part === 'sensor' && !towards ? EYES : [towards];
+      const pieces = eyes.map((eye) => partModel(view, { ...placeOf(view, parts), eye, ...way }));
       return pieces[0] ? pieces.flatMap((all) => all ?? []) : null;
     },
     strokes,

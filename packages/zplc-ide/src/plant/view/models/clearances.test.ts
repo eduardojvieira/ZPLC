@@ -16,13 +16,18 @@ import { OPERATOR } from './operator';
 
 const SCENES = join(import.meta.dir, '../../../../plant-scenes');
 /** What the second look added, and to which parts so far. */
-const ADDED = /^(motor|drive|chain|cable|plug|guide|gate|tag|gland|conduit|station|stand)/;
+const ADDED = /^(motor|drive|chain|cable|plug|guide|gate|tag|gland|conduit|station|stand|cylinder|valve|hose|supply|lever)/;
 /** A sensor turns its plate to who opens the scene (PL-20), from one end of its belts or the other: both ways count. */
 const EYES = [
   [1, 0, -1],
   [-1, 0, 1],
 ] as const;
-const MACHINES: ReadonlySet<string> = new Set(['belt', 'sensor', 'emitter', ...Object.keys(OPERATOR)]);
+const MACHINES: ReadonlySet<string> = new Set([
+  ...['belt', 'sensor', 'emitter', 'stop-blade', 'pusher', 'diverter-arm'],
+  ...Object.keys(OPERATOR),
+]);
+/** What holds a stop, a pusher or an arm is new too. */
+const HOLDS: Readonly<Record<string, RegExp>> = { 'stop-blade': /^bracket/, pusher: /^(leg|foot)/, 'diverter-arm': /^(leg|foot|column)/ };
 /** Pieces may touch, and a bracket may bite a little into what it is bolted to. */
 const TOUCH = 0.006;
 
@@ -45,7 +50,10 @@ describe('PL-11 nothing passes through anything else', () => {
         const { parts, items } = core.snapshot();
         const solids = parts.flatMap((view) => {
           const all = (view.part === 'sensor' ? EYES : EYES.slice(0, 1)).flatMap((eye, k) =>
-            solidsOf(view, partModel(view, { ...contextOf(view, rest.parts), eye }) ?? []).map((solid) => ({
+            solidsOf(
+              view,
+              partModel(view, { ...contextOf(view, rest.parts), eye, scenePart: scene.parts.find((p) => p.id === view.id) }) ?? [],
+            ).map((solid) => ({
               ...solid,
               from: view.part === 'sensor' ? k : undefined,
             })),
@@ -57,7 +65,10 @@ describe('PL-11 nothing passes through anything else', () => {
               .filter((solid) => solid.slot.startsWith('tag') || !LIGHT.test(solid.slot))
               // A name plate is thinner than what may touch: with some room round it, one that lies on another is found.
               .map((solid) => (/^tag-(side|front|back|up|down)$/.test(solid.slot) ? grown(solid, 0.005) : solid))
-              .map((solid) => ({ ...solid, added: MACHINES.has(view.part) && ADDED.test(solid.slot) }))
+              .map((solid) => ({
+                ...solid,
+                added: ADDED.test(solid.slot) ? MACHINES.has(view.part) : HOLDS[view.part]?.test(solid.slot) === true,
+              }))
           );
         });
         // An item may be turned on its way: only the middle of it, which no turn takes away, is counted.

@@ -9,7 +9,8 @@ import type { PartView, Vec3 } from '../../contracts';
 import { blocks, depthOf, grown, publishedSolid, solidsOf, type Solid } from './clearance';
 import { beltPlate, drivePieces, drivesOf, guideRoom, platesNearEnd, platesOf } from './conveyors';
 import { gateRails } from './flow';
-import { conjugate, isClear, rotate, type BeltLayout, type Gate, type Piece } from './shared';
+import { TRAVELS, WAYS } from './pneumatics';
+import { conjugate, isClear, rotate, type BeltLayout, type Gate, type ModelContext, type Piece } from './shared';
 
 /** Pieces may touch, and a plate may bite this much into what stands beside it. */
 const TOUCH = 0.004;
@@ -18,8 +19,47 @@ const ROOM = 0.03;
 /** The room round a name plate: one beside another is read as two. */
 const ROUND = 0.02;
 
+/** What the plan gives to one part by itself. */
+type Way = Pick<ModelContext, 'way' | 'stops'>;
 /** The pieces of a part, with everything it needs of the scene but a drive; `eye` as in ModelContext, or both ways without it. */
-export type Model = (view: PartView, eye?: Vec3) => Piece[] | null;
+export type Model = (view: PartView, eye?: Vec3, way?: Way) => Piece[] | null;
+
+/** Which conveyors have a stop between their legs, and the first way for each stop and pusher to stand clear of what is round it. */
+function standing(parts: readonly PartView[], model: Model): Map<string, Way> {
+  const out = new Map<string, Way>();
+  for (const view of parts) {
+    if (!/^(belt|roller|chain-transfer)$/.test(view.part)) continue;
+    const back = conjugate(view.pose.q);
+    const stops = parts
+      .filter(({ part }) => part === 'stop-blade')
+      .map(({ pose: { p } }) => rotate(back, [p[0] - view.pose.p[0], p[1] - view.pose.p[1], p[2] - view.pose.p[2]]))
+      .filter(([x, , z]) => Math.abs(x) < view.pose.size[0] / 2 && Math.abs(z) < view.pose.size[2] / 2)
+      .map(([x]) => x);
+    if (stops.length > 0) out.set(view.id, { stops });
+  }
+  const devices = parts.filter(({ part }) => WAYS[part]);
+  if (devices.length === 0) return out;
+  // A name plate is thinner than what may touch: it counts with some room round it.
+  const solids = (view: PartView, way?: Way) =>
+    solidsOf(view, model(view, undefined, way) ?? [])
+      .filter(({ slot }) => !TRAVELS.test(slot))
+      .map((solid) => (solid.slot.startsWith('tag') ? grown(solid, ROUND / 2) : solid));
+  // The name plate of a belt finds its place after them.
+  const round = parts
+    .filter((view) => !WAYS[view.part])
+    .flatMap((view) => solids(view, out.get(view.id)).filter(({ slot }) => view.part !== 'belt' || !slot.startsWith('tag')));
+  for (const view of devices) {
+    const tries = Array.from({ length: WAYS[view.part]! }, (_, way) => {
+      const mine = solids(view, { way });
+      const depth = mine.reduce((sum, a) => sum + round.reduce((s, b) => s + Math.max(0, depthOf(a, b) - TOUCH), 0), 0);
+      return { way, mine, depth };
+    });
+    const best = tries.reduce((a, b) => (b.depth < a.depth - 1e-9 ? b : a));
+    out.set(view.id, { way: best.way });
+    round.push(...best.mine);
+  }
+  return out;
+}
 
 function work(parts: readonly PartView[], strokes: readonly PartView[], model: Model): Pick<ScenePlan, 'belts' | 'turnTo'> {
   const out = new Map<string, BeltLayout>();
@@ -115,6 +155,8 @@ export interface ScenePlan {
   belts: ReadonlyMap<string, BeltLayout>;
   /** Of each emitter that has one: where the rails of the belt under it are. */
   gates: ReadonlyMap<string, Gate>;
+  /** Of each conveyor with a stop under it, and of each stop and pusher: how it makes room. */
+  ways: ReadonlyMap<string, Way>;
   /** Once it is known from where the scene is looked at (`eye` of ModelContext), finds a place for the plates that had none. */
   turnTo(eye: Vec3): void;
 }
@@ -131,7 +173,9 @@ export function planOf(parts: readonly PartView[], model: Model, strokes: readon
     const gate = view.part === 'emitter' ? gateRails(view, everywhere) : null;
     if (gate) gates.set(view.id, gate);
   }
-  const plan = { ...work(parts, strokes, model), gates };
+  const ways = standing(parts, model);
+  const placed: Model = (view, eye) => model(view, eye, ways.get(view.id));
+  const plan = { ...work(parts, strokes, placed), gates, ways };
   PLANS.set(parts, plan);
   return plan;
 }

@@ -6,6 +6,7 @@ import type { PartView, Vec3 } from '../../contracts';
 import { catalogue } from '../../core/catalogue';
 import type { Role } from '../look';
 import { BELT } from './conveyors';
+import { diverterWorks, pusherWorks, stopWorks } from './pneumatics';
 import {
   aboutZ,
   box,
@@ -145,7 +146,8 @@ function emitterModel(view: PartView, context: ModelContext): Piece[] {
 /** The plant core's blade: it sinks `sink` under the belt surface when retracted and travels in `travelMs`. */
 export const BLADE = { sink: 0.02, travelMs: 400, cylinder: { radius: 0.035, length: 0.22 }, rod: 0.012, section: 0.03 } as const;
 
-function stopBladeModel(view: PartView): Piece[] {
+function stopBladeModel(view: PartView, context: ModelContext): Piece[] {
+  if (context.parts) return stopWorks(view, context.way);
   const { sink, travelMs, cylinder, rod: rodRadius, section } = BLADE;
   const [thickness, height, width] = view.pose.size;
   const f = clamp01(num(view.state.travelMs, 0) / travelMs);
@@ -195,6 +197,7 @@ function strokeOf(context: ModelContext): number {
 
 function pusherModel(view: PartView, context: ModelContext): Piece[] {
   const stroke = strokeOf(context);
+  if (context.parts) return pusherWorks(view, stroke, context.way);
   const { cylinder, rod: rodRadius, gap, leg, rail } = PUSHER;
   const [width, height, thickness] = view.pose.size;
   const travel = clamp01(num(view.state.fraction, 0)) * stroke;
@@ -227,7 +230,8 @@ function pusherModel(view: PartView, context: ModelContext): Piece[] {
 
 export const ARM = { length: 0.8, edge: 0.012, hub: 0.05, motor: { radius: 0.06, length: 0.12 }, shaft: 0.02, foot: 0.08 } as const;
 
-function diverterArmModel(view: PartView): Piece[] {
+function diverterArmModel(view: PartView, context: ModelContext): Piece[] {
+  if (context.parts) return diverterWorks(view, context);
   const { edge, hub, motor, shaft, foot } = ARM;
   const [length, height, thickness] = view.pose.size;
   const pivot = -length / 2;

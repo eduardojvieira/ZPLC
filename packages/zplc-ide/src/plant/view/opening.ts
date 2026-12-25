@@ -288,10 +288,10 @@ export function openingView(snapshot: Seen, bounds: Bounds, aspect: number, auth
     .filter((c) => c.hidden <= fewest + SAME)
     .map(({ camera }) => ({ camera, cost: cost(camera), read: platesRead(camera, snapshot, seen).length }))
     .sort((a, b) => a.cost - b.cost);
-  // The nicest picture, but for one that lets half of the names be read, or fewer, that another nearly as nice does: a lesson calls the
-  // devices by their names (PL-20). Then it is the nicest of those that let the most be read. One name more is not worth a turn.
+  // The nicest picture, but for one that lets three names in five be read, or fewer, that another nearly as nice does: a lesson calls
+  // the devices by their names (PL-20). Then it is the nicest of those that let the most be read. One name more is not worth a turn.
   const nice = equal.filter((c) => c.cost <= equal[0]!.cost + NEARLY);
   const most = Math.max(...nice.map((c) => c.read));
-  const plain = nice[0]!.read * 2 > most || most - nice[0]!.read < 2;
+  const plain = nice[0]!.read * 5 > most * 3 || most - nice[0]!.read < 2;
   return (plain ? nice[0] : nice.find((c) => c.read === most))!.camera;
 }
