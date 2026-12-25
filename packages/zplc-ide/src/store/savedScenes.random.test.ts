@@ -78,9 +78,14 @@ class Person {
   /** What the plant document shows: read from the disk when the scene was chosen. */
   shown: { ref: string; scene: Scene; map: string | null; read: Map<string, string | null> } | null = null;
   /** The texts the plant document goes on showing of the scene whose editing ended last. */
-  edited: { ref: string; scene: Scene; map: string | null } | null = null;
+  edited: { ref: string; text: string; scene: Scene; map: string | null } | null = null;
   log: string[] = [];
   changes = 0;
+  /** The scenes in `scenes/` that the last version of the shipped scene made. */
+  made = new Set<string>();
+  /** The files another program wrote: a question about any other is a false one. */
+  foreign = new Set<string>();
+  moved = usePlantEdit.getState().movedTo;
 
   constructor(readonly next: () => number) {
     forget();
@@ -106,7 +111,7 @@ class Person {
     else if (edited) {
       const paths = pathsOf(ref);
       const read = new Map([
-        [paths.scene, JSON.stringify(edited.scene)],
+        [paths.scene, edited.text],
         [paths.map, edited.map],
       ]);
       this.shown = { ...edited, read };
@@ -134,7 +139,8 @@ class Person {
     const { ref, read } = this.shown!;
     const { sceneRef, unsaved } = usePlantEdit.getState();
     if (sceneRef === ref) return;
-    if (ref in unsaved && ref !== SHIPPED_ID) return;
+    if (ref in unsaved) return;
+    if (ref === SHIPPED_ID) this.made.clear();
     const bindings = ref in usePlantMapSave.getState().offers ? this.texts(ref).get(pathsOf(ref).map) : undefined;
     this.descends.delete(ref);
     for (const [path, text] of read) this.add(ref, path, text);
@@ -177,18 +183,35 @@ class Person {
     if (sceneRef === null) return;
     const texts = usePlantEdit.getState().end();
     if (texts && this.shown) {
-      this.edited = { ref: this.shown.ref, scene: JSON.parse(texts.scene), map: texts.map || null };
+      this.edited = { ref: this.shown.ref, text: texts.scene, scene: JSON.parse(texts.scene), map: texts.map || null };
       this.shown = { ...this.shown, ...this.edited };
     }
     this.log.push('Done');
+    this.follow();
+  }
+  /** The version of the shipped scene is a scene of the project from now on, and the plant document goes on with it. */
+  follow() {
+    const { movedTo } = usePlantEdit.getState();
+    if (!movedTo || movedTo === this.moved) return;
+    this.moved = movedTo;
+    const ref = `file:${movedTo.name}`;
+    this.descends.set(ref, this.texts(SHIPPED_ID));
+    this.descends.delete(SHIPPED_ID);
+    if (this.edited?.ref === SHIPPED_ID) this.edited = null;
+    if (this.shown?.ref === SHIPPED_ID) this.choose(ref);
   }
 
   async save(how: 'save' | 'autosave') {
     const before = new Map(disk);
-    // An edit of the shipped scene that Done closed is a version of its own: what the session wrote is not its work any more.
-    if (usePlantEdit.getState().sceneRef !== SHIPPED_ID) this.descends.delete(SHIPPED_ID);
+    const refs = [...this.descends.keys()].filter((ref) => ref !== SHIPPED_ID);
     await (how === 'save' ? saveAllDocuments() : autosaveDocuments());
     this.log.push(how);
+    for (const { path } of useExternalConflicts.getState().conflicts)
+      if (!this.foreign.has(path)) throw new Error(`${how} asks about ${path}, which only ZPLC wrote\n${this.log.join('\n')}`);
+    for (const path of disk.keys())
+      if (!before.has(path) && path.endsWith('.scene.json') && !refs.includes(refOf(path))) this.made.add(path);
+    if (this.made.size > 1) throw new Error(`one edit made ${[...this.made].join(' and ')}\n${this.log.join('\n')}`);
+    this.follow();
     for (const [path, text] of new Set([...before, ...disk])) {
       const now = disk.get(path);
       const old = before.get(path);
@@ -201,6 +224,10 @@ class Person {
         old === undefined ? (refOf(path) in this.descendsNow() ? refOf(path) : SHIPPED_ID) : own?.has(same(old)) ? refOf(path) : SHIPPED_ID;
       this.add(writer, path, now!);
       if (this.shown?.ref === writer && writer !== SHIPPED_ID) this.shown.read.set(path, now!);
+      const { sceneRef, unsaved } = usePlantEdit.getState();
+      if (!path.endsWith('plant-map.json') || this.edited?.ref !== writer || sceneRef === writer || writer in unsaved) continue;
+      this.edited = null; // a map written after Done is read again
+      if (this.shown?.ref === writer) this.choose(writer);
     }
   }
   descendsNow = () => Object.fromEntries(this.descends);
@@ -214,6 +241,10 @@ class Person {
     // Mine: the version may go over that text. Disk: the version of the project takes it; that of a shipped scene is another one.
     if (this.descends.has(refOf(conflict.path))) this.add(refOf(conflict.path), conflict.path, conflict.disk);
     if (choice === 'mine' && this.descends.has(SHIPPED_ID)) this.add(SHIPPED_ID, conflict.path, conflict.disk);
+    const { scene, map } = pathsOf(refOf(conflict.path));
+    if (choice === 'mine' || !this.made.has(scene)) return;
+    this.made.delete(scene); // the edit left those files, and takes another name
+    for (const path of [scene, map]) this.descends.get(SHIPPED_ID)?.delete(path);
   }
   /** "Add a plant" of the navigator, under a name that is free or that a scene of the project has. */
   async addPlant() {
@@ -235,6 +266,7 @@ class Person {
   outside() {
     const path = this.pick([...disk.keys()]);
     this.changes += 1;
+    this.foreign.add(path);
     const text = disk.get(path)!;
     disk.set(path, JSON.stringify({ ...JSON.parse(text), outside: this.changes }));
     this.log.push(`another program writes ${path}`);
@@ -249,6 +281,7 @@ class Person {
     this.shown = null;
     this.edited = null;
     this.descends = new Map();
+    this.made.clear();
     useIDEStore.setState({ directoryHandle: directory() });
     this.log.push(`crash with copies of ${copies.map((copy) => copy.path).join(', ') || 'nothing'}`);
     if (this.next() < 0.3) this.outside();
@@ -259,6 +292,7 @@ class Person {
       if (!copies.some((copy) => copy.path === sibling)) this.add(ref, sibling, disk.get(sibling) ?? null);
       expect(await restoreUnsaved(path, content, mark)).toBe(true);
       for (const text of texts) this.add(ref, path, text);
+      this.texts(ref); // a version of its own, also when it comes from no file
     }
   }
   async step() {

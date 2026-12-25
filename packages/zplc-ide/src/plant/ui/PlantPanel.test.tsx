@@ -811,6 +811,89 @@ describe('opening and saving scenes (SCN-001, SCN-006, SCN-016)', () => {
     expect(usePlantEdit.getState().editor).not.toBeNull();
   });
 
+  describe('a shipped scene that was edited and saved goes on as the scene of the project it became', () => {
+    const chosen = () => (dom.screen.getByLabelText(dom.t('plant.panel.scene')) as HTMLSelectElement).value;
+    const click = (selector: string) => dom.act(async () => dom.fireEvent.click(document.querySelector(selector)!));
+    const saved = (project: ReturnType<typeof fakeProject>) =>
+      [...project.files.keys()].filter((file) => file.endsWith('.scene.json')).map((file) => file.slice(0, -'.scene.json'.length));
+    const open = async () => {
+      const project = fakeProject();
+      dom.patchStore(useIDEStore, { directoryHandle: project.root, loadedFiles: new Map() as never });
+      const { usePlantEdit, saveEditedScenes } = await import('../editSession');
+      const r = rig();
+      const { unmount } = dom.render(<PlantPanel controller={r.controller} visible deps={r.deps} />);
+      await ready();
+      const save = () => dom.act(async () => expect((await saveEditedScenes()).failed).toEqual([])); // Save all, autosave, close with Save
+      const place = (x: number) => dom.act(() => void usePlantEdit.getState().editor!.place(`belt-${x}`, 'belt', [x, 0, 4]));
+      const edit = async () => {
+        await dom.waitFor(() => expect(document.querySelector<HTMLButtonElement>('[data-plant-edit-scene]')?.disabled).toBe(false));
+        await click('[data-plant-edit-scene]');
+      };
+      const parts = () => (r.scenes.at(-1) as { parts: { id: string }[] }).parts.map((part) => part.id);
+      return { project, r, save, place, edit, parts, usePlantEdit, unmount };
+    };
+
+    it('four cycles of Edit scene, change, save and Done make one file, whichever comes first', async () => {
+      for (const last of ['Done', 'save']) {
+        const { project, save, place, edit, unmount } = await open();
+        for (let cycle = 1; cycle <= 4; cycle += 1) {
+          await edit();
+          place(cycle * 2);
+          if (last === 'Done') await save();
+          await click('[data-plant-edit-done]');
+          if (last === 'save') await save();
+          const [name] = saved(project);
+          expect(saved(project)).toHaveLength(1);
+          await dom.waitFor(() => expect(chosen()).toBe(`file:${name}`));
+        }
+        const text = project.files.get(`${saved(project)[0]}.scene.json`)!;
+        for (let cycle = 1; cycle <= 4; cycle += 1) expect(text).toContain(`"belt-${cycle * 2}"`);
+        unmount();
+      }
+    });
+
+    it('the shipped scene stays in the chooser as it was, and editing it takes a free name', async () => {
+      const { project, save, place, edit, parts, usePlantEdit } = await open();
+      const shipped = chosen();
+      await edit();
+      place(2);
+      await save();
+      await click('[data-plant-edit-done]');
+      const [first] = saved(project);
+      await dom.waitFor(() => expect(chosen()).toBe(`file:${first}`));
+      await dom.waitFor(() => expect(parts()).toContain('belt-2'));
+      const text = project.files.get(`${first}.scene.json`);
+      await dom.act(async () => {
+        dom.fireEvent.change(dom.screen.getByLabelText(dom.t('plant.panel.scene')), { target: { value: shipped } });
+      });
+      await dom.waitFor(() => expect(parts()).not.toContain('belt-2'));
+      await edit();
+      expect(usePlantEdit.getState().sceneRef).toBe(shipped);
+      place(6);
+      await save();
+      expect(saved(project)).toEqual([first!, `${first} 2`]);
+      expect(project.files.get(`${first}.scene.json`)).toBe(text!);
+    });
+
+    it('a save while the plant runs neither stops it nor changes the scene; the panel goes on with the saved one after Stop', async () => {
+      const { project, r, save, place, edit } = await open();
+      const shipped = chosen();
+      await edit();
+      place(2);
+      await click('[data-plant-edit-done]');
+      await ready();
+      await dom.waitFor(() => expect(r.sessions.length).toBeGreaterThan(1));
+      const running = r.sessions.at(-1)!;
+      await dom.act(async () => running.start());
+      await save();
+      expect(saved(project)).toHaveLength(1);
+      expect(chosen()).toBe(shipped);
+      expect(running.stops).toBe(0);
+      await dom.act(async () => running.stop());
+      await dom.waitFor(() => expect(chosen()).toBe(`file:${saved(project)[0]}`));
+    });
+  });
+
   it('SCN-006 a name the project already holds, or a path, is refused and nothing is written', async () => {
     const project = fakeProject({ 'line.scene.json': sceneFiles('counted-queue').scene });
     dom.patchStore(useIDEStore, { directoryHandle: project.root });

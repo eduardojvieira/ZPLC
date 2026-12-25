@@ -11,9 +11,9 @@
  */
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { DebugController } from '../../hooks/debugControllerTypes';
-import { useT } from '../../i18n';
+import { t as tNow, useT } from '../../i18n';
 import { SCENE_INDEX } from '../../generated/sceneIndex';
-import { createScene, saveProjectScene, sceneFilePaths, usePlantMapWrites, type KnownScene } from '../persistence/sceneFiles';
+import { createScene, saveProjectScene, sceneFilePaths, sceneText, usePlantMapWrites, type KnownScene } from '../persistence/sceneFiles';
 import { offerSceneFit } from '../../commands/bind/plant';
 import { offerPlantEditing } from '../../commands/bind/plantEdit';
 import { notifySaveFailure, reportSaveFailure } from '../../store/saveFailure';
@@ -170,7 +170,7 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
   // A scene edited, closed with Done and not saved is shown as it was edited, also when the document is closed and opened again.
   const pending = usePlantEdit((state) => state.unsaved[refKey]);
   if (pending && edited?.key !== refKey)
-    setEdited({ key: refKey, texts: { scene: JSON.stringify(pending.file), map: pending.map }, writes: mapWrites });
+    setEdited({ key: refKey, texts: { scene: sceneText(pending.file), map: pending.map }, writes: mapWrites });
   const binding = usePlantSession(controller, ref, deps, edited?.key === refKey ? edited.texts : undefined);
   const { load, snapshot, state } = binding;
   const ready = load.phase === 'ready' ? load : undefined;
@@ -249,6 +249,22 @@ export function PlantPanel({ controller, visible, deps = NO_DEPS }: PlantPanelPr
   // Once it is saved, an edited scene of the project is shown from its files again when its map was written since: the texts of the edit
   // are older then, and an edit that began from them would lose the bindings.
   if (own && edited?.key === refKey && edited.writes !== mapWrites && !pending && !editing && stopped) setEdited(undefined);
+  // The edits of a shipped scene (or of the empty floor) became a scene of the project: the panel that shows them goes on with that one,
+  // so the next edit writes to it, and the shipped scene is as it was again. A running plant is not changed under the run: after Stop.
+  const [moved, setMoved] = useState<typeof session.movedTo>(null);
+  const [goesOn, setGoesOn] = useState<typeof session.movedTo>(null); // the last one it went on with, which is announced once
+  useEffect(() => usePlantEdit.subscribe((next, previous) => void (next.movedTo !== previous.movedTo && setMoved(next.movedTo))), []);
+  if (moved && (moved.ref !== refKey || (stopped && !editing))) {
+    setMoved(null);
+    if (edited?.key === moved.ref) setEdited(undefined);
+    if (moved.ref === refKey) {
+      setRef({ kind: 'file', name: moved.name });
+      setGoesOn(moved);
+    }
+  }
+  useEffect(() => {
+    if (goesOn) announce(tNow('plant.panel.goesOn', { name: goesOn.name }));
+  }, [goesOn]);
   const { setRunning } = session;
   useEffect(() => setRunning(!stopped, refKey), [setRunning, stopped, refKey]);
   // The session belongs to the panel of its scene: it closes with that panel or its scene, never with another one.

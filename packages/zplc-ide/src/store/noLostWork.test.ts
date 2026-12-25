@@ -654,6 +654,157 @@ describe('the work already saved under the name of a scene that ships with ZPLC'
     }
   });
 
+  /** An edit of the shipped scene that is saved, changes more and is closed with Done. */
+  const savedThenDone = async () => {
+    for (const path of [...disk.keys()]) if (path.startsWith('scenes/Belt')) disk.delete(path);
+    edit('belt-to-sensor');
+    await saveAllDocuments();
+    move(2);
+    return JSON.parse(usePlantEdit.getState().end()!.scene) as unknown;
+  };
+  const scenes = () => [...disk.keys()].filter((path) => path.startsWith('scenes/Belt') && path.endsWith('.scene.json'));
+
+  it('what an edit changed before Done goes to the file that edit created, and a new edit after that save to another one', async () => {
+    for (const save of [autosaveDocuments, saveAllDocuments]) {
+      const last = await savedThenDone();
+      await save();
+      expect(JSON.parse(disk.get(SCENE)!)).toEqual(last);
+      expect(scenes()).toEqual([SCENE]);
+      expect(questions()).toEqual([]);
+      expect(usePlantEdit.getState().unsaved).toEqual({});
+      const saved = disk.get(SCENE)!;
+      edit('belt-to-sensor', true);
+      await save();
+      expect(scenes()).toEqual([SCENE, SECOND]);
+      expect(disk.get(SCENE)).toBe(saved);
+    }
+  });
+
+  it('it does too when the edit is opened again before the save, and when Done comes while a save writes', async () => {
+    const last = (await savedThenDone()) as ReturnType<typeof shipped>;
+    expect(usePlantEdit.getState().movedTo).toEqual({ ref: 'belt-to-sensor', name: 'Belt to sensor' });
+    usePlantEdit.getState().begin({ scene: last, map: JSON.parse(mapText) }, 'file:Belt to sensor');
+    move(1);
+    await saveAllDocuments();
+    expect(scenes()).toEqual([SCENE]);
+    move(1);
+    const saving = saveAllDocuments();
+    move(1);
+    const closed = JSON.parse(usePlantEdit.getState().end()!.scene) as unknown;
+    await saving;
+    await autosaveDocuments();
+    expect(JSON.parse(disk.get(SCENE)!)).toEqual(closed);
+    expect(scenes()).toEqual([SCENE]);
+    expect(questions()).toEqual([]);
+  });
+
+  it('it does too when the first save of all runs after Done and fails half way', async () => {
+    const scenesDirectory = directory('scenes/');
+    let full = true;
+    const getFileHandle = async (name: string, options?: { create?: boolean }) => {
+      if (full && options?.create && name.includes('plant-map')) throw new Error('the disk is full');
+      return scenesDirectory.getFileHandle(name, options);
+    };
+    const root = { ...directory(''), getDirectoryHandle: async () => ({ ...scenesDirectory, getFileHandle }) };
+    useIDEStore.setState({ directoryHandle: root as unknown as FileSystemDirectoryHandle });
+    edit('belt-to-sensor', true);
+    expect((await saveAllDocuments()).saved).toBe(0);
+    full = false;
+    expect((await saveAllDocuments()).saved).toBe(1);
+    expect(scenes()).toEqual([SCENE]);
+  });
+
+  it('it does too when a crash comes before the save: its copy knows the file, and a changed file is asked about', async () => {
+    for (const changed of [false, true]) {
+      const last = await savedThenDone();
+      const copies = await Promise.all(
+        unsavedDocuments().map(async ({ path, content, disk: base }) => ({ path, content, mark: await sha256Text(base as string) })),
+      );
+      expect(copies.map((copy) => copy.path)).toEqual([SCENE]); // its map is saved
+      forget();
+      const theirs = JSON.stringify({ ...shipped(), name: 'Theirs' });
+      if (changed) disk.set(SCENE, theirs);
+      for (const { path, content, mark } of copies) expect(await restoreUnsaved(path, content, mark)).toBe(true);
+      expect((await saveAllDocuments()).saved).toBe(changed ? 0 : 1);
+      expect(questions()).toEqual(changed ? [SCENE] : []);
+      if (changed) expect(disk.get(SCENE)).toBe(theirs);
+      else expect(JSON.parse(disk.get(SCENE)!)).toEqual(last);
+      expect(scenes()).toEqual([SCENE]);
+      if (changed) resolveConflict(SCENE, 'disk');
+      forget();
+    }
+  });
+
+  it('nor is a file asked about after a crash when the edit began from what Done had shown of the saved scene', async () => {
+    for (const path of [...disk.keys()]) if (path.startsWith('scenes/Belt')) disk.delete(path);
+    edit('belt-to-sensor');
+    await saveAllDocuments();
+    const texts = usePlantEdit.getState().end()!;
+    const known = { scene: texts.scene, map: texts.map }; // the plant is built from these texts, and the next edit from the plant
+    usePlantEdit.getState().begin({ scene: JSON.parse(texts.scene), map: JSON.parse(texts.map), known }, 'file:Belt to sensor');
+    move(2);
+    const [copy] = unsavedDocuments();
+    const mark = await sha256Text(copy!.disk as string);
+    forget();
+    expect(await restoreUnsaved(copy!.path, copy!.content, mark)).toBe(true);
+    expect((await saveAllDocuments()).saved).toBe(1);
+    expect(questions()).toEqual([]);
+  });
+
+  it('after Done its file is asked about when another program changed it, as that of any scene of the project', async () => {
+    const theirs = JSON.stringify({ ...shipped(), name: 'Theirs' });
+    for (const choice of ['disk', 'mine'] as const) {
+      const last = await savedThenDone();
+      disk.set(SCENE, theirs);
+      expect((await saveAllDocuments()).saved).toBe(0);
+      expect(questions()).toEqual([SCENE]);
+      expect(disk.get(SCENE)).toBe(theirs);
+      resolveConflict(SCENE, choice);
+      expect((await saveAllDocuments()).saved).toBe(choice === 'mine' ? 1 : 0);
+      if (choice === 'mine') expect(JSON.parse(disk.get(SCENE)!)).toEqual(last);
+      else expect(disk.get(SCENE)).toBe(theirs);
+      expect(scenes()).toEqual([SCENE]);
+      forget();
+    }
+  });
+
+  it('a file that only ZPLC wrote is not asked about when the other one of the scene was refused', async () => {
+    const paths = { 'belt-to-sensor': SCENE, 'file:second': 'scenes/second.scene.json', project: 'scene.json' };
+    for (const [ref, path] of Object.entries(paths))
+      for (const done of [false, true]) {
+        for (const old of scenes()) disk.delete(old);
+        disk.set(path, ref === 'belt-to-sensor' ? '' : sceneText);
+        if (ref === 'belt-to-sensor') disk.delete(path);
+        disk.delete(path.replace('scene.json', 'plant-map.json'));
+        let refused = true;
+        const guarded = (prefix: string) => {
+          const folder = directory(prefix);
+          const getFileHandle = async (name: string, options?: { create?: boolean }) => {
+            if (refused && options?.create && name.includes('plant-map')) throw new Error('the file is read-only');
+            return folder.getFileHandle(name, options);
+          };
+          return { ...folder, getFileHandle };
+        };
+        const root = { ...guarded(''), getDirectoryHandle: async () => guarded('scenes/') };
+        useIDEStore.setState({ directoryHandle: root as unknown as FileSystemDirectoryHandle });
+        edit(ref);
+        expect((await saveAllDocuments()).saved).toBe(0);
+        expect(disk.has(path)).toBe(true);
+        move(2);
+        const now = usePlantEdit.getState().editor!.toFile();
+        if (done) usePlantEdit.getState().end();
+        await Bun.sleep(1);
+        // What a crash would leave has the map too, which is on no disk.
+        if (ref === 'belt-to-sensor') expect(unsavedDocuments().map((copy) => copy.path)).toEqual([SCENE, MAP]);
+        refused = false;
+        expect((await saveAllDocuments()).saved).toBe(1);
+        expect(questions()).toEqual([]);
+        expect(JSON.parse(disk.get(path)!)).toEqual(now);
+        if (ref === 'belt-to-sensor') expect(scenes()).toEqual([SCENE]);
+        forget();
+      }
+  });
+
   it('nor are the bindings made in the saved scene since, when the first edit changed only a binding', async () => {
     const root = useIDEStore.getState().directoryHandle!;
     const known = { scene: null, map: null };

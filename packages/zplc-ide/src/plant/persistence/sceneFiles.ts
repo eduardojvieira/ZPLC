@@ -100,6 +100,9 @@ export interface KnownScene {
   map: KnownText;
 }
 
+/** Told of each file of a scene as soon as it is on the disk: the other one can still be refused. */
+export type Wrote = (part: keyof KnownScene, text: string) => void;
+
 /** Writes a scene, and its plant map when one is given, once the disk was seen to hold nothing that would be lost. */
 async function writeScene(
   root: FileSystemDirectoryHandle,
@@ -107,6 +110,7 @@ async function writeScene(
   scene: PlantSceneFile,
   map: string | undefined,
   known: KnownScene | undefined,
+  wrote?: Wrote,
 ): Promise<void> {
   const text = sceneText(scene);
   if (new TextEncoder().encode(text).length > MAX_SCENE_BYTES) throw tooLarge(name ?? scene.name);
@@ -115,8 +119,11 @@ async function writeScene(
   await assertDiskSeen(root, paths.scene, known?.scene, text, { scene: { mine: text } });
   if (map) await assertDiskSeen(root, paths.map, known?.map, map, { scene: { mine: map } });
   await write(root, paths.scene, text);
+  wrote?.('scene', text);
   if (name !== null) useSceneWrites.setState(({ revision }) => ({ revision: revision + 1 }));
-  if (map) await write(root, paths.map, map);
+  if (!map) return;
+  await write(root, paths.map, map);
+  wrote?.('map', map);
 }
 
 /** Whether the folder has neither a scene nor a map of this name. The folder says it, never a list that was read before. */
@@ -143,8 +150,9 @@ export async function saveScene(
   scene: PlantSceneFile,
   map?: string,
   known?: KnownScene,
+  wrote?: Wrote,
 ): Promise<void> {
-  await writeScene(root, checkedName(name), scene, map, known);
+  await writeScene(root, checkedName(name), scene, map, known, wrote);
 }
 
 /**
@@ -156,8 +164,9 @@ export async function saveProjectScene(
   scene: PlantSceneFile,
   map?: string,
   known?: KnownScene,
+  wrote?: Wrote,
 ): Promise<void> {
-  await writeScene(root, null, scene, map, known);
+  await writeScene(root, null, scene, map, known, wrote);
 }
 
 /** Saves only the plant map of the project's own scene: `scene.json` is not touched. */
