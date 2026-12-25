@@ -1014,7 +1014,8 @@ describe('one plant edit session and the plant toolbar (PLS-004, PLS-005, PLS-00
       expect(dom.screen.queryByRole('button', { name: dom.t('plantEditor.redo') })).toBeNull();
       // and Done is plant.endEdit
       expect(runCommand('plant.endEdit')).toBe('ran');
-      await dom.waitFor(() => expect(document.querySelector('[data-plant-editor]')).toBeNull());
+      // A boolean: a look that finds the editor still there would spend 8 seconds or more on printing it.
+      await dom.waitFor(() => expect(document.querySelector('[data-plant-editor]') === null).toBe(true));
       expect(usePlantEdit.getState().editor).toBeNull();
       resetCommandsForTest();
     },
