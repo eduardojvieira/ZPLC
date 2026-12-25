@@ -348,6 +348,51 @@ describe('A force on one BOOL of a byte that cannot be told or done (IDE-019)', 
     expect(held()).toEqual(['B0', 'B3', 'B7']);
   });
 
+  itNative('a write that Reset undid does not come back with the write of another bit of the byte', async () => {
+    await open(native);
+    await dom.act(() => api.setValue(0, true, 'BOOL', undefined, 0));
+    for (const again of [
+      () => adapter.reset(),
+      () => adapter.stop(),
+      () => adapter.stop().then(() => adapter.loadProgram(built.zplcFile)),
+    ]) {
+      await dom.act(again);
+      if ((await adapter.peek(0, 1))[0] !== 0) await dom.act(() => adapter.reset()); // Stop alone keeps the inputs
+      await dom.act(() => adapter.start());
+      await dom.act(() => api.setValue(0, true, 'BOOL', undefined, 3));
+      expect((await settle())(['S0', 'S3', 'S7'])).toEqual(['S3']);
+    }
+  });
+
+  itNative('bits written one after the other while the scans go by all arrive, set and cleared', async () => {
+    await open(native);
+    for (let round = 0; round < 12; round += 1) {
+      const on = round % 2 === 0;
+      for (const bit of [0, 3, 7]) {
+        await api.setValue(0, on, 'BOOL', undefined, bit);
+        await new Promise((resolve) => setTimeout(resolve, round)); // from at once to a scan apart
+      }
+      await dom.waitFor(async () => expect((await adapter.peek(0, 1))[0]).toBe(on ? 0b1000_1001 : 0));
+    }
+  });
+
+  itNative(
+    'a second bit written before the scan that takes the first, however long that scan is, keeps both',
+    async () => {
+      const slow = compileSingleFileWithTask(SOURCE, 'ST', { sourceRef: 'src/main.st', programName: 'Main', intervalMs: 2500 });
+      await open(native);
+      await adapter.stop();
+      await adapter.loadProgram(slow.zplcFile);
+      await adapter.start();
+      await new Promise((resolve) => setTimeout(resolve, 200)); // the first scan has run: the next one is far
+      await api.setValue(0, true, 'BOOL', undefined, 0);
+      await new Promise((resolve) => setTimeout(resolve, 1300));
+      await api.setValue(0, true, 'BOOL', undefined, 3);
+      await dom.waitFor(async () => expect((await adapter.peek(0, 1))[0]).toBe(0b1001), { timeout: 6_000 });
+    },
+    15_000,
+  );
+
   itNative('writes a value once without touching the other bits, and refuses it while a force holds the byte', async () => {
     await open(native);
     await dom.act(() => api.setValue(0, true, 'BOOL', undefined, 0));
