@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "A selection divergence is two or more transitions with the same fromStep. Look at the transition that already leaves IDLE, and ask what the other path needs."
+      "text": "A selection divergence is two or more transitions that leave the same step. Look at the transition that already leaves IDLE, and ask what the other path needs."
     },
     {
       "level": 2,
-      "text": "A selection divergence is two or more transitions with the same fromStep. The LARGE transition is already there; copy its shape for SMALL. Add a transition with fromStep step_idle, toStep step_small, the condition Start and priority 2, a higher number than the LARGE transition."
+      "text": "IDLE needs a second way out, tested after the one to LARGE. Select IDLE and press T: a transition appears below it, already wired to it. Press Enter and write its condition, Start. Press C and choose the wire that goes to SMALL. Then press A and give it Priority 2."
     }
   ],
   "faultCases": [

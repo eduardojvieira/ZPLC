@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-merge-lines",
-  "version": 9,
+  "version": 11,
   "order": 142,
   "module": 14,
   "level": "advanced",
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "merge-lines",
     "path": "tests/merge-lines.scenario.json",
-    "sha256": "3278d2b9c22e232c81fcb45ad82e754ae5423d23785f06324c634ae405704b78"
+    "sha256": "1088dd513320eef3f4d5aa47fee57b1579e64b66a382eb5b28e767c0cdf884ac"
   },
   "regressionScenarios": []
 }

@@ -6,7 +6,7 @@ In a sequential function chart you draw that choice as several transitions that 
 
 ## When two conditions are TRUE together
 
-The conditions of the transitions can overlap, and then two of them are TRUE on the same scan. The chart needs a rule to choose, and the rule is the **priority** of each transition: a number stored with it in the chart file. The drawing does not show it. The transition with the **lowest number** is tested first. If its condition is TRUE it fires, and the others that leave the same step do not fire on that scan.
+The conditions of the transitions can overlap, and then two of them are TRUE on the same scan. The chart needs a rule to choose, and the rule is the **priority** of each transition: a number that you read and write when you select the transition and press A. The transition with the **lowest number** is tested first. If its condition is TRUE it fires, and the others that leave the same step do not fire on that scan.
 
 When the transitions carry no number, the order in which they are stored in the chart file decides, and so it does when two numbers are equal. A number states the rule beside its transition, instead of leaving it to the order of the file.
 

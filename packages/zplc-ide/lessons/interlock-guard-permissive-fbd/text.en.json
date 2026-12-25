@@ -30,13 +30,13 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the motor plant answering your outputs.",
-      "checkpoint": "The scenario contains {{assertions}} assertions. They check the motor when the guard opens and when it closes again: it must stop at once, and it must not run again until a new Start."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the motor when the guard opens and when it closes again: it must stop at once, and it must not run again until a new Start, also when Start is held down while the guard opens and closes, or is pressed while the guard is open and held until it closes. A Start pressed during a Stop must not run it either."
     },
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Compare {{t:30}}, {{t:50}} and {{t:80}} ms: the motor is at speed at {{t:30}} ms, drops when the guard opens at {{t:50}} ms, and does not restart at {{t:80}} ms when the guard closes, because Start was released.",
-      "checkpoint": "Command stays OFF from {{t:60}} to {{t:80}} ms and rises again only at {{t:90}} ms, with a new Start."
+      "body": "Compare {{t:30}}, {{t:50}} and {{t:80}} ms: the motor is at speed at {{t:30}} ms, drops when the guard opens at {{t:50}} ms, and does not restart at {{t:80}} ms when the guard closes, because Start was released. Then compare {{t:190}} and {{t:230}} ms: the guard closes with Start still held down since {{t:140}} ms, and the motor waits for the new press. At {{t:280}} ms the guard closes with a Start that was pressed while it was open, and the motor stays stopped. The same happens at {{t:330}} ms, when Stop is released with a Start that was pressed during it.",
+      "checkpoint": "Command stays OFF from {{t:60}} to {{t:80}} ms and rises again only at {{t:90}} ms, with a new Start. At {{t:190}} ms a held Start is not a new one."
     },
     {
       "key": "reflect",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Command may be ON only if the guard is closed, Stop is not pressed, and either Start was pressed or Command was already ON. The RS block remembers the start, and its reset wins over its set. Place a NOT block on GuardClosed, an OR block with Stop and the NOT output, and wire the OR output to Hold.R1 in place of the wire from Stop. Leave Start on Hold.S."
+      "text": "The RS block remembers the start, and its reset wins over its set. Place a NOT block on GuardClosed, an OR block with Stop and the NOT output, and wire the OR output to Hold.R1 in place of the wire from Stop. Between Start and Hold.S place an R_TRIG block, so that only a new press sets Hold."
     }
   ],
   "faultCases": [

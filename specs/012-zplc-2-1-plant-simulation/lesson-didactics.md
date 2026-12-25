@@ -115,7 +115,7 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 95 | `plant-tank-pid` | 13 | ST | 40 | yes | 8 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 96 | `plant-tank-pid-fbd` | 13 | FBD | 40 | yes |  | 20 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 97 | `plant-buffer-release` | 14 | SFC | 45 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 98 | `plant-merge-lines` | 14 | ST | 45 | yes | 55 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 98 | `plant-merge-lines` | 14 | ST | 45 | yes | 62 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 99 | `plant-merge-lines-ladder` | 14 | LD | 45 | yes |  | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 100 | `plant-belt-transfer` | 15 | ST | 40 | yes | 83 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 101 | `plant-belt-transfer-ladder` | 15 | LD | 40 | yes |  | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |

@@ -175,41 +175,22 @@
     {
       "id": "rung_3",
       "number": 3,
-      "comment": "One-hand warning, two paths: Left without Right, or Right without Left.",
-      "branches": [
-        {
-          "id": "branch_1",
-          "startCol": 0,
-          "endCol": 1,
-          "rows": [0, 1]
-        }
-      ],
+      "comment": "One-hand warning. Goal: ON while exactly one hand is on a button.",
+      "branches": [],
       "gridConfig": {
         "cols": 8,
-        "rows": 2,
+        "rows": 1,
         "cellWidth": 80,
         "cellHeight": 60
       },
       "grid": [
         [
           {
-            "element": {
-              "id": "no_LeftHand_00",
-              "type": "contact_no",
-              "variable": "LeftHand",
-              "row": 0,
-              "col": 0
-            },
+            "element": null,
             "hasWire": true
           },
           {
-            "element": {
-              "id": "nc_RightHand_01",
-              "type": "contact_nc",
-              "variable": "RightHand",
-              "row": 0,
-              "col": 1
-            },
+            "element": null,
             "hasWire": true
           },
           {
@@ -241,52 +222,6 @@
               "col": 7
             },
             "hasWire": true
-          }
-        ],
-        [
-          {
-            "element": {
-              "id": "nc_LeftHand_10",
-              "type": "contact_nc",
-              "variable": "LeftHand",
-              "row": 1,
-              "col": 0
-            },
-            "hasWire": true
-          },
-          {
-            "element": {
-              "id": "no_RightHand_11",
-              "type": "contact_no",
-              "variable": "RightHand",
-              "row": 1,
-              "col": 1
-            },
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": false
-          },
-          {
-            "element": null,
-            "hasWire": false
-          },
-          {
-            "element": null,
-            "hasWire": false
-          },
-          {
-            "element": null,
-            "hasWire": false
-          },
-          {
-            "element": null,
-            "hasWire": false
-          },
-          {
-            "element": null,
-            "hasWire": false
           }
         ]
       ]

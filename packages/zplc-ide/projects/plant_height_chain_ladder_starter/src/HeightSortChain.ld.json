@@ -83,7 +83,7 @@
         "name": "AtBlade",
         "type": "BOOL",
         "address": "%I0.3",
-        "comment": "EyeBlade.detect: a box waits against the blade"
+        "comment": "EyeChain.detect: a box waits against the blade"
       },
       {
         "name": "Raised",
@@ -121,13 +121,13 @@
         "name": "MoveRight",
         "type": "BOOL",
         "address": "%Q0.3",
-        "comment": "Chain1.right: slide the chain module right"
+        "comment": "Chain1.moveRight: slide the chain module right"
       },
       {
         "name": "MoveLeft",
         "type": "BOOL",
         "address": "%Q0.4",
-        "comment": "Chain1.left: slide the chain module left"
+        "comment": "Chain1.moveLeft: slide the chain module left"
       },
       {
         "name": "RunStraight",
@@ -139,19 +139,19 @@
         "name": "RunRight",
         "type": "BOOL",
         "address": "%Q0.6",
-        "comment": "RightBelt.run: run the belt to the medium bin"
+        "comment": "SideRight.run: run the belt to the medium bin"
       },
       {
         "name": "RunLeft",
         "type": "BOOL",
         "address": "%Q0.7",
-        "comment": "LeftBelt.run: run the belt to the tall bin"
+        "comment": "SideLeft.run: run the belt to the tall bin"
       },
       {
         "name": "Hold",
         "type": "BOOL",
         "address": "%Q1.0",
-        "comment": "Blade1.extend: the blade holds the box while true"
+        "comment": "Stop1.extend: the blade holds the box while true"
       },
       {
         "name": "Busy",

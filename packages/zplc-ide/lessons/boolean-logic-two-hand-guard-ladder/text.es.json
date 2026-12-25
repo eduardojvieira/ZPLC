@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/TwoHandLd.ld.json hay tres peldaños dibujados: PressEnable, GuardLamp y OneHandWarning. Hoy la prensa puede habilitarse cuando no debe. Haga que la prensa se habilite solo con las dos manos en los pulsadores y la protección cerrada.",
+      "body": "En src/TwoHandLd.ld.json hay tres peldaños dibujados: PressEnable, GuardLamp y OneHandWarning. Hoy la prensa puede habilitarse cuando no debe. Haga que la prensa se habilite solo con las dos manos en los pulsadores y la protección cerrada. El peldaño de OneHandWarning solo tiene su bobina: construya sus dos caminos en paralelo, para que esté en ON con exactamente una mano.",
       "checkpoint": "Puede nombrar las tres condiciones que deben ser TRUE a la vez para PressEnable, y decir si se combinan como AND o como OR."
     },
     {
@@ -23,7 +23,7 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. PressEnable está en ON a los {{t:30}} ms aunque GuardClosed está en FALSE. Cámbielo para que PressEnable esté en ON solo mientras LeftHand, RightHand y GuardClosed son TRUE: en ON a los {{t:20}} ms y en OFF a los {{t:30}} ms. Deje como están los peldaños de GuardLamp y OneHandWarning.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. PressEnable está en ON a los {{t:30}} ms aunque GuardClosed está en FALSE. Cámbielo para que PressEnable esté en ON solo mientras LeftHand, RightHand y GuardClosed son TRUE: en ON a los {{t:20}} ms y en OFF a los {{t:30}} ms. Después construya el peldaño de OneHandWarning, que solo tiene su bobina, así que el aviso está siempre en ON. Debe estar en ON solo mientras exactamente una mano está en un pulsador, como a los {{t:40}} ms. Deje como está el peldaño de GuardLamp.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Cada contacto en serie es una condición más que debe cumplirse. El peldaño de GuardLamp también lee la protección, con un contacto que conduce mientras está abierta. ¿Qué tipo de contacto necesita la prensa, y dónde debe estar para exigir a la vez las dos manos y la protección?"
+      "text": "Cada contacto en serie es una condición más que debe cumplirse. El peldaño de GuardLamp lee la protección con un contacto que conduce mientras está abierta: ¿qué tipo necesita la prensa? Para el aviso, diga con palabras los dos casos de una sola mano. Cada caso es un camino con dos contactos: una mano puesta y la otra no."
     }
   ],
   "faultCases": ["PressEnable está en ON a los {{t:30}} ms aunque GuardClosed está en FALSE."]

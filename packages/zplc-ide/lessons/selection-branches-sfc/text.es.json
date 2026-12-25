@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "Una divergencia de selección son dos o más transiciones con el mismo fromStep. Mire la transición que ya sale de IDLE y pregúntese qué necesita el otro camino."
+      "text": "Una divergencia de selección son dos o más transiciones que salen del mismo paso. Mire la transición que ya sale de IDLE y pregúntese qué necesita el otro camino."
     },
     {
       "level": 2,
-      "text": "Una divergencia de selección son dos o más transiciones con el mismo fromStep. La transición de LARGE ya está; copie su forma para SMALL. Agregue una transición con fromStep step_idle, toStep step_small, la condición Start y prioridad 2, un número mayor que el de la transición de LARGE."
+      "text": "IDLE necesita una segunda salida, que se prueba después de la de LARGE. Seleccione IDLE y pulse T: aparece debajo una transición ya conectada a ese paso. Pulse Enter y escriba su condición, Start. Pulse C y elija el cable que va a SMALL. Después pulse A y póngale Prioridad 2."
     }
   ],
   "faultCases": [
