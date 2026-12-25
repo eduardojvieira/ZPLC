@@ -57,11 +57,11 @@ Read a rung from the left rail to the right. Contacts in series are an AND, cont
 
 ## Function block pins and power
 
-A function block placed on a rung receives the rung's power through its default input (`IN` on `TON`, `TOF` and `TP`; `CLK` on `R_TRIG` and `F_TRIG`; `CU` on `CTU` and `CTUD`; `CD` on `CTD`; `S1` on `SR`; `S` on `RS`; `EN` on communication blocks) whenever that input is not set and no other input is `CONNECTED`.
+A function block placed on a rung receives the rung's power through its default input (`IN` on `TON`, `TOF` and `TP`; `CLK` on `R_TRIG` and `F_TRIG`; `CU` on `CTU` and `CTUD`; `CD` on `CTD`; `S1` on `SR`; `S` on `RS`; `EN` on communication blocks) whenever that input is not set and no other input takes the power of the rung.
 
 In the **Element properties** panel, every input and output pin of the selected function block is editable (including project function blocks). What you type is in the diagram at once, so saving, building and running use it, and **Undo** takes it back:
 
-- For any input pin, leave it empty (the default power input takes the rung's power), enter `CONNECTED` on a `BOOL` input to drive it from the rung, or enter a literal or declared variable. Clearing a field removes it. A timer whose `PT` is left empty runs with `T#0s`, so set the preset before you run it.
+- For any input pin, leave it empty (the default power input takes the rung's power), choose **Rung power** on a `BOOL` input to drive it from the rung (the file stores it as `CONNECTED`), or enter a literal or declared variable. Clearing a field removes it. A timer whose `PT` is left empty runs with `T#0s`, so set the preset before you run it.
 - For any output pin, enter a declared variable to store that output (`Q`, `ET`, `QU`, `QD`, `CV`, and so on).
 - A contact can read any `BOOL` output of a function block instance (such as `T1.Q`, `C1.QU`, `C1.QD`, or a `BOOL` output of a project block).
 

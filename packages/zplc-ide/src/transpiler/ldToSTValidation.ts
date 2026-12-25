@@ -320,7 +320,7 @@ function validatePortValue(
   errors: Problems,
 ): void {
   if (value === 'CONNECTED') {
-    if (expectedType.toUpperCase() !== 'BOOL') errors.push(`${subject} CONNECTED is only supported for BOOL ports`);
+    if (expectedType.toUpperCase() !== 'BOOL') errors.push(`${subject} cannot take the power of the rung: only a BOOL input can`);
     return;
   }
   if (typeof value !== 'string') {

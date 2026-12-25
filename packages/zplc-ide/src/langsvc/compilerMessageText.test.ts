@@ -280,6 +280,7 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
   'compiler.coilType': [() => ld(contact('c1', 'Go'), coil('k', 'N')), ["La bobina 'k'", "'N' es de otro tipo"]],
   'compiler.coilInput': [() => ld(contact('c1', 'Go'), coil('k', 'In')), ["no puede escribir 'In'"]],
   'compiler.blockInstance': [() => ld(block('T9', 'TON', {})), ["La instancia 'T9'", 'con el tipo TON']],
+  'compiler.blockPower': [() => ld(block('Hold', 'TON', { PT: 'CONNECTED' })), ["La entrada 'PT'", 'la energía del peldaño']],
   'compiler.blockTime': [() => ld(block('Hold', 'TON', { PT: '5x' })), ["La entrada 'PT'", 'T#500ms']],
   'compiler.blockInput': [() => ld(block('Count', 'CTU', { PV: 'x' })), ["La entrada 'PV'", 'de tipo INT']],
   'compiler.boxOutput': [() => ld(box('f', 'ADD', ['N', 'N'])), ["La caja de función 'f' (ADD) necesita una variable de salida"]],

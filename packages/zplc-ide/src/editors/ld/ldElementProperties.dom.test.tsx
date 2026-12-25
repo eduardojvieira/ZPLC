@@ -159,6 +159,81 @@ describe('LD ElementProperties panel for function blocks', () => {
     expect(saved?.outputs).toEqual({ QU: 'AtMax', QD: 'AtZero', CV: 'CountVal' });
   });
 
+  it('says that the rung feeds an input in words, and the file keeps its own', async () => {
+    const powered: LDElement = {
+      id: 'ton_off',
+      type: 'function_block',
+      fbType: 'TON',
+      instance: 'T1',
+      parameters: { IN: 'CONNECTED', PT: 'T#2s' },
+      row: 0,
+      col: 1,
+    };
+    for (const [locale, words] of [
+      ['en', 'Rung power'],
+      ['es', 'Energía del peldaño'],
+    ] as const) {
+      let saved: LDElement | undefined;
+      const { user, container, unmount } = dom.render(
+        <Edited element={powered} variables={variables} onChange={(updated) => (saved = updated)} onClose={() => undefined} />,
+        { locale },
+      );
+      const field = dom.screen.getByLabelText(dom.tFor(locale)('ld.fbInputPin', { pin: 'IN', type: 'BOOL' })) as HTMLInputElement;
+      expect(field.value).toBe(words);
+      const empty = async () => {
+        await user.click(field);
+        field.setSelectionRange(0, field.value.length);
+        await user.keyboard('{Backspace}');
+      };
+      // nowhere else either: the suggestions, the hint of an empty input
+      const values = (selector: string, attribute: string) =>
+        [...container.querySelectorAll(selector)].map((each) => each.getAttribute(attribute));
+      expect(JSON.stringify([values('option, input', 'value'), values('input', 'placeholder'), container.textContent])).not.toContain(
+        'CONNECTED',
+      );
+      expect(values('#ld-declared-symbols-bool option', 'value')).toContain(words);
+      // another input, chosen from the list or typed with the word of the file, is stored as the file writes it
+      await empty();
+      expect(saved?.parameters).toEqual({ PT: 'T#2s' });
+      for (const typed of [words, words.toLowerCase(), 'CONNECTED']) {
+        await empty();
+        await user.type(field, typed);
+        expect(saved?.parameters).toEqual({ IN: 'CONNECTED', PT: 'T#2s' });
+        await user.tab();
+        expect(field.value).toBe(words);
+      }
+      // a variable whose name begins with the word of the file is typed as any other
+      await empty();
+      await user.type(field, 'CONNECTED_2');
+      expect(saved?.parameters).toEqual({ IN: 'CONNECTED_2', PT: 'T#2s' });
+      expect(field.value).toBe('CONNECTED_2');
+      unmount();
+    }
+  });
+
+  it('names the block by its instance in what the build refuses, not by the id of the file', async () => {
+    const wrong = (parameters: Record<string, string>): LDElement => ({
+      id: 'ton_off',
+      type: 'function_block',
+      fbType: 'TON',
+      instance: 'T1',
+      parameters,
+      row: 0,
+      col: 1,
+    });
+    for (const [locale, said] of [
+      ['en', "Function block 'T1' input 'PT' cannot take the power of the rung: only a BOOL input can"],
+      ['es', "La entrada 'PT' del bloque de función 'T1' no puede tomar la energía del peldaño: solo puede una entrada BOOL"],
+    ] as const) {
+      const { unmount } = dom.render(
+        <Edited element={wrong({ PT: 'CONNECTED' })} variables={variables} onChange={() => undefined} onClose={() => undefined} />,
+        { locale },
+      );
+      expect(dom.screen.getByRole('alert').textContent).toBe(said);
+      unmount();
+    }
+  });
+
   it('removes parameters and outputs keys when all fields are cleared', async () => {
     const initial: LDElement = {
       id: 'fb1',
@@ -252,7 +327,7 @@ describe('LD ElementProperties panel for function blocks', () => {
     dom.render(<ElementProperties element={element} variables={variables} onChange={() => undefined} onClose={() => undefined} />, {
       locale: 'es',
     });
-    expect(dom.screen.getByRole('alert').textContent).toContain("La entrada 'PT' del bloque de función 'fb1' debe ser una duración");
+    expect(dom.screen.getByRole('alert').textContent).toContain("La entrada 'PT' del bloque de función 'T1' debe ser una duración");
   });
 
   it('preserves extra fields on the element that the panel does not show', async () => {
