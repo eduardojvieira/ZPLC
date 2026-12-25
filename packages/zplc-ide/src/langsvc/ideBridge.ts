@@ -6,6 +6,8 @@
  */
 
 import { listScenes, saveProjectPlantMap, saveScenePlantMap } from '../plant/persistence/sceneFiles';
+import { t } from '../i18n';
+import { useNotifications } from '../store/notifications';
 import { offerPlantMapSave, takePlantMapOffer, usePlantMapSave } from '../store/saveAll';
 import { useAppSettings } from '../store/useAppSettings';
 import { useIDEStore } from '../store/useIDEStore';
@@ -34,7 +36,7 @@ async function onDisk(path: string): Promise<string | undefined> {
     return folder ? await readFileContent(await folder.getFileHandle(parts[parts.length - 1]!)) : undefined;
   } catch (error) {
     if (error instanceof Error && error.name === 'NotFoundError') return undefined;
-    throw error;
+    throw new Error(path, { cause: error });
   }
 }
 
@@ -95,6 +97,14 @@ export const ideBridge: ProjectBridge = {
     return true;
   },
 
+  renameEnded(refusal) {
+    const notices = useNotifications.getState();
+    if (!refusal) return notices.dismissKind('rename');
+    const title = t('rename.refused', { name: refusal.name });
+    notices.report({ kind: 'rename', status: 'warning', title, detail: refusal.reason, details: 'output' });
+    useIDEStore.getState().addConsoleEntry({ type: 'warning', message: `${title}. ${refusal.reason}`, source: 'system' });
+  },
+
   open: (path, line, column) => useIDEStore.getState().navigateToCompilerDiagnostic(path, line, column),
 
   async otherFiles() {
@@ -105,7 +115,7 @@ export const ideBridge: ProjectBridge = {
       for (const child of node.children ?? []) await visit(child);
       const language = NOT_TEXT.has(node.language ?? '') ? node.language! : SCENARIO.test(node.path) ? 'JSON' : undefined;
       if (node.type !== 'file' || language === undefined) return;
-      const file = loadedFiles.get(node.id) ?? (await loadFileFromTree(node));
+      const file = loadedFiles.get(node.id) ?? (await loadFileFromTree(node).catch(() => null));
       if (!file) throw new Error(node.path);
       found.push({ path: node.path, language, content: file.content });
     };

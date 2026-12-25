@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'bun:test';
 import { buildProjectIndex } from './projectIndex';
 import { applyRenameEdits, renameSymbol } from './rename';
-import { renameElsewhere, type OtherFile } from './renameElsewhere';
+import { renameElsewhere, renameRefusalText, type OtherFile } from './renameElsewhere';
 
 const GLOBALS = 'VAR_GLOBAL\n  Packed : INT;\nEND_VAR\n';
 const PACK = `FUNCTION_BLOCK BottleCounter
@@ -70,7 +70,8 @@ function rename(path: string, at: string, to: string, others: OtherFile[]) {
       ),
     ]),
   );
-  return { out, ...renameElsewhere(index, result.symbol, to, others) };
+  const { changed, refused: refusals } = renameElsewhere(index, result.symbol, to, others);
+  return { out, changed, refusals, refused: refusals.map(({ path }) => path) };
 }
 
 describe('the rename of a global', () => {
@@ -135,7 +136,7 @@ describe('the rename of a global', () => {
   });
 
   it('names the files it cannot change: a tag of the configuration, a diagram that has the new name, one that does not open', () => {
-    const { refused, changed } = rename('src/Globals.st', 'Packed', 'Cartons', [
+    const { refused, refusals, changed } = rename('src/Globals.st', 'Packed', 'Cartons', [
       file('zplc.json', 'JSON', json({ communication: { tags: [{ name: 'Packed', symbol: 'PackLine.Packed' }] } })),
       file('plant-map.json', 'JSON', json({ reads: { a: 'PackLine.Packed' } }), true),
       file('src/Has.ld.json', 'LD', ladder('Packed', { local: [{ name: 'Cartons', type: 'INT' }] })),
@@ -143,6 +144,16 @@ describe('the rename of a global', () => {
       file('src/Free.ld.json', 'LD', ladder('Other')),
     ]);
     expect(refused).toEqual(['zplc.json', 'plant-map.json', 'src/Has.ld.json', 'src/Cut.ld.json']);
+    expect(refusals.map(({ cause }) => cause)).toEqual(['tag', 'sceneEdit', 'takenIn', 'unread']);
+    const text = renameRefusalText([...refusals, { path: 'src/Too.ld.json', cause: 'unread' }], 'Packed', 'Cartons');
+    for (const words of [
+      'change the symbol of that tag to Cartons',
+      'Finish editing the scene',
+      'src/Has.ld.json already has',
+      'src/Cut.ld.json mentions',
+      'Other files also prevent it: src/Too.ld.json.',
+    ])
+      expect(text).toContain(words);
     expect(changed.size).toBe(0);
   });
 
@@ -180,7 +191,9 @@ describe('the rename of a global', () => {
     const motor = [{ path: 'src/m.st', content: 'PROGRAM MotorPlant\nVAR_OUTPUT Command : BOOL; Other : BOOL; END_VAR\nEND_PROGRAM\n' }];
     const index = buildProjectIndex(motor);
     const named = (name: string) => index.symbols.find((symbol) => symbol.name === name)!;
-    expect(renameElsewhere(index, named('Command'), 'Go', [plant]).refused).toEqual(['tests/m.scenario.json']);
+    expect(renameElsewhere(index, named('Command'), 'Go', [plant]).refused).toEqual([
+      { path: 'tests/m.scenario.json', cause: 'fixedPlant', plant: 'motor-v1' },
+    ]);
     expect(renameElsewhere(index, named('Other'), 'Go', [plant]).refused).toEqual([]);
   });
 });

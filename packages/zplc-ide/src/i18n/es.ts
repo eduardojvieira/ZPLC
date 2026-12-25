@@ -44,6 +44,7 @@ import { boardsEs } from './catalog/boards';
 import { statusTextEs } from './catalog/statusText';
 import { u2CommandsEs } from './catalog/u2Commands';
 import { u2TestsEs } from './catalog/u2Tests';
+import { renameEs } from './catalog/rename';
 import { u2FindEs } from './catalog/u2Find';
 import { u2SearchEs } from './catalog/u2Search';
 import { u2ReviewEs } from './catalog/u2Review';
@@ -733,6 +734,7 @@ export const es: Record<MessageKey, string> = {
   ...statusTextEs,
   ...u2CommandsEs,
   ...u2TestsEs,
+  ...renameEs,
   ...u2FindEs,
   ...u2SearchEs,
   ...u2ReviewEs,

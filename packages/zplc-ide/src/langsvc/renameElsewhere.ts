@@ -15,6 +15,7 @@ import { ilOccurrences } from '../refs/ilText';
 import { ilScope, programName } from '../refs/referenceIndex';
 import { PLANT_SIGNALS } from '../test-engine/plantSignals';
 import { documentKind, holdsPath } from './pathPlaces';
+import { t } from '../i18n';
 import { buildProjectIndex, type IndexedSymbol, type ProjectIndex } from './projectIndex';
 
 /** `language` is IL, LD, FBD or SFC; anything else is a JSON document of the project. */
@@ -29,9 +30,21 @@ export interface OtherFile {
 export interface OtherChanges {
   /** The new text of each file that changes. */
   changed: Map<string, string>;
-  /** The files that name the variable and cannot be changed here. */
-  refused: string[];
+  /** The files that name the variable and cannot be changed here, each with the cause. */
+  refused: Refusal[];
 }
+
+/** Why a file cannot follow the rename; `renameRefusalText` says what the person can do about each. */
+export type RefusalCause = 'tag' | 'interlock' | 'fixedPlant' | 'sceneEdit' | 'takenIn' | 'unread' | 'mention';
+export interface Refusal {
+  path: string;
+  cause: RefusalCause;
+  /** The plant of 2.0 that binds the variable by its name. */
+  plant?: string;
+}
+type Stop = Omit<Refusal, 'path'>;
+/** The text of a file after the rename, or why there is none. */
+type Outcome = string | Stop;
 
 type Diagram = 'LD' | 'FBD' | 'SFC';
 type Place = { line: number; column: number };
@@ -97,8 +110,8 @@ function replaceAt(text: string, places: readonly Place[], from: string, to: str
   return lines.join('\n');
 }
 
-/** The instruction list with the global renamed, or undefined when some use of it is not understood. `own` holds what hides it. */
-function inIL(content: string, own: ReadonlySet<string>, from: string, to: string): string | undefined {
+/** The instruction list with the global renamed, or why it cannot be. `own` holds what hides it. */
+function inIL(content: string, own: ReadonlySet<string>, from: string, to: string): Outcome {
   if (own.has(from.toUpperCase())) return content;
   const places: Place[] = [];
   for (const { place, text } of ilOccurrences('', content)) {
@@ -108,11 +121,11 @@ function inIL(content: string, own: ReadonlySet<string>, from: string, to: strin
     else if (place.kind === 'element')
       places.push({ line: Number(place.element.split(':').pop()), column: Number(place.field.split(':').pop()) });
   }
-  if (places.length > 0 && own.has(to.toUpperCase())) return undefined;
+  if (places.length > 0 && own.has(to.toUpperCase())) return { cause: 'takenIn' };
   const next = replaceAt(content, places, from, to);
   // what the reader of the list passes over: comments, texts, members and the parameters of a call are no use of the global
   const code = next.replace(/\(\*[\s\S]*?(\*\)|$)|'[^'\n]*'|;.*|\.\s*\w+|\w+\s*:=/g, ' ');
-  return !same(from, to) && mentions(code, from) ? undefined : next;
+  return !same(from, to) && mentions(code, from) ? { cause: 'mention' } : next;
 }
 
 /** The names a file of Instruction List declares as its own: a VAR_EXTERNAL and a VAR_GLOBAL name the global. */
@@ -141,16 +154,16 @@ interface DiagramDocument {
 }
 
 /**
- * The diagrams with the global renamed; undefined for one that cannot be changed. Each becomes a program that declares what the diagram
+ * The diagrams with the global renamed, or why one cannot be. Each becomes a program that declares what the diagram
  * declares and has its code as statements, one after the other, and one index of the project resolves them all.
  */
-function inDiagrams(index: ProjectIndex, files: readonly OtherFile[], from: string, to: string): Map<string, string | undefined> {
-  const results = new Map<string, string | undefined>();
+function inDiagrams(index: ProjectIndex, files: readonly OtherFile[], from: string, to: string): Map<string, Outcome> {
+  const results = new Map<string, Outcome>();
   const read: Array<{ file: OtherFile; own: Set<string>; unit: string; source: string; lines: Map<number, number>; il: Set<number> }> = [];
   for (const file of files) {
     const { declared, ok } = diagramOccurrences({ path: file.path, language: file.language as Diagram, content: file.content });
     if (!ok) {
-      results.set(file.path, mentions(file.content, from) ? undefined : file.content);
+      results.set(file.path, mentions(file.content, from) ? { cause: 'unread' } : file.content);
       continue;
     }
     const document = JSON.parse(file.content) as DiagramDocument;
@@ -179,7 +192,7 @@ function inDiagrams(index: ProjectIndex, files: readonly OtherFile[], from: stri
       }
     }
     if (understood) read.push({ file, own, unit, source: `${source}END_PROGRAM\n`, lines, il });
-    else results.set(file.path, undefined);
+    else results.set(file.path, { cause: 'unread' });
   }
   if (read.length === 0) return results;
   const resolved = buildProjectIndex([
@@ -194,12 +207,13 @@ function inDiagrams(index: ProjectIndex, files: readonly OtherFile[], from: stri
     // `Name.T` is how long the step of that name has been active, whatever else has the name
     const steps = (JSON.parse(file.content) as DiagramDocument).steps ?? [];
     const isStep = steps.some(({ id, name }) => same(String(id), from) || same(String(name), from));
-    let refused = uses.length > 0 && own.has(to.toUpperCase());
+    let refused: Stop | undefined = uses.length > 0 && own.has(to.toUpperCase()) ? { cause: 'takenIn' } : undefined;
     const next = rewrite(file.content, ({ start, value }) => {
       if (il.has(start)) {
         const list = inIL(value, own, from, to);
-        refused ||= list === undefined;
-        return list;
+        if (typeof list === 'string') return list;
+        refused ??= list;
+        return undefined;
       }
       const first = lines.get(start);
       if (first === undefined) return undefined;
@@ -213,14 +227,14 @@ function inDiagrams(index: ProjectIndex, files: readonly OtherFile[], from: stri
         );
       return replaceAt(value, places, from, to);
     });
-    results.set(file.path, refused ? undefined : next);
+    results.set(file.path, refused ?? next);
   }
   return results;
 }
 
 export function renameElsewhere(index: ProjectIndex, symbol: IndexedSymbol, newName: string, files: readonly OtherFile[]): OtherChanges {
   const changed = new Map<string, string>();
-  const refused: string[] = [];
+  const refused: Refusal[] = [];
   const { name } = symbol;
   const owner = index.symbol(symbol.container);
   const isGlobal = symbol.kind === 'global' || symbol.kind === 'external';
@@ -252,27 +266,27 @@ export function renameElsewhere(index: ProjectIndex, symbol: IndexedSymbol, newN
     return isGlobal && same(first, name) ? newName : undefined;
   };
 
-  const inJson = ({ path, content }: OtherFile): string | undefined => {
+  const inJson = ({ path, content }: OtherFile): Outcome => {
     const kind = documentKind(path);
     let document: unknown;
     try {
       document = JSON.parse(content);
     } catch {
-      return mentions(content, name) ? undefined : content;
+      return mentions(content, name) ? { cause: 'unread' } : content;
     }
     if (kind === 'project') {
       // the build puts the tag on the first declaration of that name, whatever declares it; the configuration has its own editor and saving
-      const named = jsonStrings(content).some(
+      const named = jsonStrings(content).find(
         (string) =>
           holdsPath(kind, string) &&
           (string.path[0] === 'communication' ? same(string.value.split('.').pop()!, name) : inPath(string.value) !== undefined),
       );
-      return named ? undefined : content;
+      return named ? { cause: named.path[0] === 'communication' ? 'tag' : 'interlock' } : content;
     }
     // a scenario on a plant of 2.0 names no signal: the test reads and writes the ones of that plant, by names that are fixed
     const plant = kind === 'scenario' ? (document as { plant?: string } | null)?.plant : undefined;
     const fixed = plant !== undefined && Object.hasOwn(PLANT_SIGNALS, plant) ? PLANT_SIGNALS[plant as keyof typeof PLANT_SIGNALS] : {};
-    if (Object.values<string>(fixed).some((signal) => inPath(signal) !== undefined)) return undefined;
+    if (Object.values<string>(fixed).some((signal) => inPath(signal) !== undefined)) return { cause: 'fixedPlant', plant: plant! };
     return rewrite(content, (string) => (kind && holdsPath(kind, string) ? inPath(string.value) : undefined));
   };
 
@@ -284,19 +298,33 @@ export function renameElsewhere(index: ProjectIndex, symbol: IndexedSymbol, newN
         newName,
       )
     : undefined;
-  const renamed = (file: OtherFile): string | undefined => {
+  const renamed = (file: OtherFile): Outcome => {
     const { path, language, content } = file;
     if (!isDiagram(language) && language !== 'IL') return inJson(file);
-    if (isGlobal) return isDiagram(language) ? diagrams!.get(path) : inIL(content, ownOfIL(content), name, newName);
+    if (isGlobal) return isDiagram(language) ? diagrams!.get(path)! : inIL(content, ownOfIL(content), name, newName);
     if (ofProgram || inFunction) return content;
     // a member of a block, a type or a function: this cannot tell which of the words is it
     if (inBlock && !new RegExp(`\\.\\s*${name}\\b`, 'i').test(content)) return content;
-    return mentions(content, name) ? undefined : content;
+    return mentions(content, name) ? { cause: 'mention' } : content;
   };
   for (const file of files) {
     const next = renamed(file);
-    if (next === undefined || (file.locked && next !== file.content)) refused.push(file.path);
+    if (typeof next !== 'string') refused.push({ path: file.path, ...next });
+    else if (file.locked && next !== file.content) refused.push({ path: file.path, cause: 'sceneEdit' });
     else if (next !== file.content) changed.set(file.path, next);
   }
   return { changed, refused };
+}
+
+/** What stops the rename and what the person can do: a sentence for each cause, and the other files that have one of them. */
+export function renameRefusalText(refused: readonly Refusal[], name: string, to: string): string {
+  const causes = refused.filter(({ cause }, at) => refused.findIndex((other) => other.cause === cause) === at);
+  const others = refused.filter((refusal) => !causes.includes(refusal)).map(({ path }) => path);
+  return [
+    ...causes.map(({ path, cause, plant }) => {
+      const values = { file: path, name, to, plant: plant ?? '' };
+      return t(`rename.${cause}`, values);
+    }),
+    ...(others.length > 0 ? [t('rename.more', { files: others.slice(0, 5).join(', ') + (others.length > 5 ? '…' : '') })] : []),
+  ].join(' ');
 }

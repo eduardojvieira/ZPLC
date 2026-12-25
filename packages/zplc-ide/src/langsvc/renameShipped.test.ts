@@ -40,7 +40,7 @@ function renameIn(root: string, name: string, to: string): string[] {
   const result = renameSymbol(index, symbol.file, symbol.line, symbol.column, to);
   if (!result.ok) throw new Error(result.reason);
   const { changed, refused } = renameElsewhere(index, symbol, to, others);
-  if (refused.length > 0) return refused;
+  if (refused.length > 0) return refused.map(({ path }) => path);
   for (const { path, content } of sources) {
     const edits = result.edits.filter((edit) => edit.file === path);
     if (edits.length > 0) writeFileSync(join(root, path), applyRenameEdits(content, edits));

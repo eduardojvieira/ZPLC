@@ -120,6 +120,7 @@ const cancelled = { isCancellationRequested: true };
 function setup(extra: Partial<ProjectBridge> = {}) {
   const written = new Map<string, string>();
   const opened: Array<[string, number, number]> = [];
+  const ended: Array<{ name: string; reason: string } | null> = [];
   const bridge: ProjectBridge = {
     indentSize: () => 2,
     readFile: async (path) => FILES.find((file) => file.path === path)?.content,
@@ -132,11 +133,12 @@ function setup(extra: Partial<ProjectBridge> = {}) {
       return true;
     },
     otherFiles: async () => [],
+    renameEnded: (refusal) => void ended.push(refusal),
     ...extra,
   };
   const fake = fakeMonaco();
   registerSTProviders(fake.monaco, bridge);
-  return { ...fake, written, opened, bridge };
+  return { ...fake, written, opened, ended, bridge };
 }
 
 beforeEach(() => setCurrentProject(FILES, 7));
@@ -363,7 +365,7 @@ describe('the language service providers (LNG-015, LNG-016)', () => {
   });
 
   it('refuses a rename that a file of the project cannot follow, naming the file', async () => {
-    const { providers, written } = setup({
+    const { providers, written, ended } = setup({
       otherFiles: async () => [
         { path: 'zplc.json', language: 'JSON', content: '{ "communication": { "tags": [{ "symbol": "Main.Count" }] } }' },
       ],
@@ -373,6 +375,8 @@ describe('the language service providers (LNG-015, LNG-016)', () => {
       rejectReason?: string;
     };
     expect(edit.rejectReason).toContain('zplc.json');
+    // the standalone editor only logs the reason: the application is told, and shows it
+    expect(ended.map((one) => one?.reason)).toEqual([edit.rejectReason]);
     expect(written.size).toBe(0);
   });
 });

@@ -14,7 +14,7 @@ import { editorModelPath } from '../components/editorModels';
 import { completionsAt, hoverAt, outlineOf, signatureAt, type AssistKind, type OutlineEntry } from './assist';
 import { formatEdits } from './format';
 import { applyRenameEdits, prepareRename, renameSymbol } from './rename';
-import { renameElsewhere, type OtherFile } from './renameElsewhere';
+import { renameElsewhere, renameRefusalText, type OtherFile } from './renameElsewhere';
 import { currentProjectFiles, currentProjectSession, indexWithBuffer } from './session';
 
 /** What the language service may ask of the application beyond the text in front of it. */
@@ -29,6 +29,8 @@ export interface ProjectBridge {
   open(path: string, line: number, column: number): Promise<boolean>;
   /** What names a variable outside Structured Text: diagrams, instruction lists, scenarios, the plant map and `zplc.json`. */
   otherFiles(): Promise<OtherFile[]>;
+  /** Tells the person why `name` was not renamed; null when a rename was made. The standalone editor shows no reason of its own. */
+  renameEnded(refusal: { name: string; reason: string } | null): void;
 }
 
 type Monaco = typeof MonacoEditor;
@@ -374,11 +376,16 @@ export function registerSTProviders(monaco: Monaco, bridge: ProjectBridge): void
       };
     },
     async provideRenameEdits(model, position, newName, token) {
-      const reject = (reason: string): MonacoEditor.languages.WorkspaceEdit & MonacoEditor.languages.Rejection => ({
+      const nothing = (rejectReason: string): MonacoEditor.languages.WorkspaceEdit & MonacoEditor.languages.Rejection => ({
         edits: [],
-        rejectReason: reason,
+        rejectReason,
       });
-      if (token.isCancellationRequested) return reject('Cancelled.');
+      if (token.isCancellationRequested) return nothing('Cancelled.');
+      const word = model.getWordAtPosition(position)?.word ?? newName;
+      const reject = (reason: string) => {
+        bridge.renameEnded({ name: word, reason });
+        return nothing(reason);
+      };
       const here = pathOf(model);
       const index = indexWithBuffer(here, model.getValue());
       const result = renameSymbol(index, here, position.lineNumber, position.column, newName);
@@ -387,22 +394,17 @@ export function registerSTProviders(monaco: Monaco, bridge: ProjectBridge): void
       try {
         otherFiles = await bridge.otherFiles();
       } catch (error) {
-        return reject(`A file of the project could not be read, so nothing was renamed: ${error instanceof Error ? error.message : ''}`);
+        return reject(t('rename.unreadable', { file: error instanceof Error ? error.message : '' }));
       }
       const { changed, refused } = renameElsewhere(index, result.symbol, newName, otherFiles);
-      if (refused.length > 0) {
-        return reject(
-          `${refused.join(', ')} name${refused.length === 1 ? 's' : ''} ${result.symbol.name} in a way this rename cannot change, ` +
-            `so nothing was renamed: change it there first, then here.`,
-        );
-      }
+      if (refused.length > 0) return reject(renameRefusalText(refused, result.symbol.name, newName));
       // The files other than this one are changed through the editor's store, so that they are modified files with the
       // edit in them; this file's edits go back to Monaco, which applies them to the model.
       const others = result.files.filter((file) => file !== here);
       const planned = new Map<string, { before: string; after: string }>();
       for (const file of others) {
         const original = index.files.get(file)?.content ?? (await bridge.readFile(file));
-        if (original === undefined) return reject(`${file} could not be read, so nothing was renamed.`);
+        if (original === undefined) return reject(t('rename.unreadable', { file }));
         planned.set(file, {
           before: original,
           after: applyRenameEdits(
@@ -416,9 +418,9 @@ export function registerSTProviders(monaco: Monaco, bridge: ProjectBridge): void
         if (after !== undefined) planned.set(path, { before: content, after });
       }
       for (const [file, { after }] of planned) {
-        if (!(await bridge.writeFile(file, after)))
-          return reject(`${file} could not be changed, so the rename is incomplete: undo it in the files that changed.`);
+        if (!(await bridge.writeFile(file, after))) return reject(t('rename.incomplete', { file }));
       }
+      bridge.renameEnded(null);
       followUndo(
         model,
         applyRenameEdits(

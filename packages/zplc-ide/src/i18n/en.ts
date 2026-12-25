@@ -43,6 +43,7 @@ import { boardsEn } from './catalog/boards';
 import { statusTextEn } from './catalog/statusText';
 import { u2CommandsEn } from './catalog/u2Commands';
 import { u2TestsEn } from './catalog/u2Tests';
+import { renameEn } from './catalog/rename';
 import { u2FindEn } from './catalog/u2Find';
 import { u2SearchEn } from './catalog/u2Search';
 import { u2ReviewEn } from './catalog/u2Review';
@@ -727,6 +728,7 @@ export const en = {
   ...statusTextEn,
   ...u2CommandsEn,
   ...u2TestsEn,
+  ...renameEn,
   ...u2FindEn,
   ...u2SearchEn,
   ...u2ReviewEn,

@@ -20,7 +20,7 @@ import { create } from 'zustand';
 import type { ConsoleTab } from '../types';
 import { announce } from '../utils/announce';
 
-export type NotificationKind = 'build' | 'save' | 'deploy' | 'connection' | 'tests' | 'run' | 'plant';
+export type NotificationKind = 'build' | 'save' | 'deploy' | 'connection' | 'tests' | 'run' | 'plant' | 'rename';
 export type NotificationStatus = 'running' | 'success' | 'info' | 'warning' | 'error' | 'cancelled';
 
 /** The way back from a failure: what the button says, and what it does. */

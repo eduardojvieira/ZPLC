@@ -11,6 +11,7 @@
  */
 
 import { tokenize, TokenType } from '@zplc/compiler';
+import { t } from '../i18n';
 import type { IndexedSymbol, ProjectIndex } from './projectIndex';
 
 export interface RenameEdit {
@@ -40,14 +41,14 @@ export function isRenameableName(name: string): boolean {
 /** The symbol and range a rename at the position would act on, or why it cannot be renamed. */
 export function prepareRename(index: ProjectIndex, file: string, line: number, column: number): RenamePreparation {
   const reference = index.referenceAt(file, line, column);
-  if (!reference) return { ok: false, reason: 'There is no name at this position.' };
-  if (reference.builtin) return { ok: false, reason: `${reference.builtin.name} is part of the standard library and cannot be renamed.` };
+  if (!reference) return { ok: false, reason: t('rename.noName') };
+  if (reference.builtin) return { ok: false, reason: t('rename.builtin', { name: reference.builtin.name }) };
   const symbol = index.symbol(reference.symbol);
-  if (!symbol) return { ok: false, reason: 'This name is not declared in the project, so there is nothing to rename.' };
+  if (!symbol) return { ok: false, reason: t('rename.notDeclared') };
   if (symbol.kind === 'program') {
     return {
       ok: false,
-      reason: `${symbol.name} is a program: the tasks of zplc.json run it by name, so rename it there and in its file together.`,
+      reason: t('rename.program', { name: symbol.name }),
     };
   }
   return { ok: true, symbol, line: reference.line, column: reference.column, length: reference.length, placeholder: symbol.name };
@@ -72,20 +73,10 @@ export function renameSymbol(index: ProjectIndex, file: string, line: number, co
   if (!isRenameableName(newName))
     return {
       ok: false,
-      reason: `'${newName}' is not a valid name: use letters, digits and underscores, not starting with a digit, and not a keyword.`,
+      reason: t('rename.badName', { to: newName }),
     };
-  if (newName === symbol.name) return { ok: false, reason: 'The new name is the same as the old one.' };
-  if (index.broken.length > 0) {
-    const names = index.broken.slice(0, 3).join(', ');
-    return {
-      ok: false,
-      reason:
-        `Rename needs every file of the project to be read, ` +
-        `and ${names}${index.broken.length > 3 ? ' and others have' : index.broken.length > 1 ? ' have' : ' has'} a syntax error. Fix ${
-          index.broken.length > 1 ? 'them' : 'it'
-        } first.`,
-    };
-  }
+  if (newName === symbol.name) return { ok: false, reason: t('rename.same') };
+  if (index.broken.length > 0) return { ok: false, reason: t('rename.broken', { files: index.broken.slice(0, 5).join(', ') }) };
 
   const references = index.referencesTo(symbol.id);
   const key = newName.toUpperCase();
@@ -95,13 +86,7 @@ export function renameSymbol(index: ProjectIndex, file: string, line: number, co
     const scopes = new Set(references.map((reference) => reference.scope));
     for (const scope of scopes) {
       if (taken(index, scope, symbol).has(key)) {
-        const where = index.symbol(scope);
-        return {
-          ok: false,
-          reason:
-            `'${newName}' is already declared where ${symbol.name} is used${where ? ` (in ${where.name})` : ''}; renaming would ` +
-            `make one of them mean the other.`,
-        };
+        return { ok: false, reason: t('rename.taken', { to: newName, name: symbol.name }) };
       }
     }
     // a member: the block that declares it, the blocks that extend that block, and the structure it is a field of
@@ -124,7 +109,7 @@ export function renameSymbol(index: ProjectIndex, file: string, line: number, co
           if (member.id !== declaration.id && member.name.toUpperCase() === key) {
             return {
               ok: false,
-              reason: `'${newName}' is already a member of ${index.symbol(member.container)?.name ?? 'the same declaration'}.`,
+              reason: t('rename.member', { to: newName, owner: index.symbol(member.container)?.name ?? symbol.name }),
             };
           }
         }

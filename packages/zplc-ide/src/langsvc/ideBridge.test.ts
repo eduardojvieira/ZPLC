@@ -99,6 +99,17 @@ describe('the bridge of the language service', () => {
     expect(usePlantMapSave.getState().offers).toEqual({});
   });
 
+  it('a refused rename is a notice with its reason, and a rename that is made takes it away', async () => {
+    const { useNotifications } = await import('../store/notifications');
+    useNotifications.getState().clear();
+    ideBridge.renameEnded({ name: 'Packed', reason: 'because' });
+    expect(useNotifications.getState().items.map(({ status, title, detail }) => [status, title, detail])).toEqual([
+      ['warning', 'Packed was not renamed', 'because'],
+    ]);
+    ideBridge.renameEnded(null);
+    expect(useNotifications.getState().items).toEqual([]);
+  });
+
   it('the rows of the Watch table follow a rename', async () => {
     open();
     await ideBridge.writeFile(WATCH_DOCUMENT, '["Main.Run"]');
