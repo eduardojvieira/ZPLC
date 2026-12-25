@@ -549,6 +549,17 @@ int zplc_force_write_bytes(uint16_t addr, const uint8_t *bytes, uint16_t size);
  */
 int zplc_force_write_bit(uint16_t addr, uint8_t bit, uint8_t value);
 
+/**
+ * @brief Exchange the forced bytes of the RETAIN region with what the program has there.
+ *
+ * Between two calls the region holds the values with no force, which is what a
+ * retained record stores: a force ends with its session and is no value of the
+ * program. The second call puts the forces back, and what was written to a
+ * forced byte in between is what the program has there from then on. Call both
+ * under the lock that keeps the scan and the forces out.
+ */
+void zplc_force_swap_retained(void);
+
 /* ============================================================================
  * Thread-Safe Process Image Access (Phase 1.4.1+)
  * ============================================================================

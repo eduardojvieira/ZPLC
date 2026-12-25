@@ -722,6 +722,23 @@ int zplc_force_write_bytes(uint16_t addr, const uint8_t *bytes, uint16_t size) {
   return 0;
 }
 
+void zplc_force_swap_retained(void) {
+  uint32_t index;
+  uint32_t byte;
+
+  for (index = 0U; index < ZPLC_FORCE_MAX_ENTRIES; index++) {
+    zplc_force_entry_t *entry = &force_entries[index];
+    uint8_t *held = (entry->active != 0U && entry->addr >= ZPLC_MEM_RETAIN_BASE) ? mem_ptr_raw(entry->addr, entry->size) : NULL;
+
+    for (byte = 0U; held != NULL && byte < entry->size; byte++) {
+      const uint8_t value = held[byte];
+
+      held[byte] = entry->program[byte];
+      entry->program[byte] = value;
+    }
+  }
+}
+
 int zplc_force_write_bit(uint16_t addr, uint8_t bit, uint8_t value) {
   const uint8_t *ptr = mem_ptr_raw(addr, 1U);
   uint8_t byte;

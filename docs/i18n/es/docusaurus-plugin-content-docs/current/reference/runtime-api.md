@@ -973,6 +973,22 @@ The other bits stay as they are. On a held byte they stay as they would be with 
 
 **Retorno fuente:** 0 on success, negative on error
 
+#### `zplc_force_swap_retained`
+
+```c
+void zplc_force_swap_retained(void);
+```
+
+**Resumen fuente:** Exchange the forced bytes of the RETAIN region with what the program has there.
+
+Between two calls the region holds the values with no force, which is what a retained record stores: a force ends with its session and is no value of the program. The second call puts the forces back, and what was written to a forced byte in between is what the program has there from then on. Call both under the lock that keeps the scan and the forces out.
+
+**Parámetros**
+
+| Nombre | Tipo | Descripción fuente |
+| --- | --- | --- |
+| — | — | Ninguno. |
+
 #### `zplc_pi_lock`
 
 ```c

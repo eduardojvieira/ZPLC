@@ -3845,6 +3845,78 @@ static void test_retain_survives_a_new_session(void) {
     unsetenv("ZPLC_PERSIST_ROOT");
 }
 
+/* RT-025, COM-020: a force is a person's, and ends with its session. A save made while it holds stores what the force will give
+ * back, so a power cut does not turn the forced value into the program's own. A clean shutdown saves before it drops the forces. */
+static void test_retain_save_leaves_a_force_out(void) {
+  const uint8_t setpoint[2] = {5U, 6U};
+  const uint8_t forced[6] = {99U, 98U, 97U, 96U, 95U, 94U};
+  const uint16_t first = ZPLC_MEM_RETAIN_BASE + 8U;
+  const uint16_t last = ZPLC_MEM_RETAIN_BASE + ZPLC_MEM_RETAIN_SIZE - 1U;
+  zplc_native_runtime_session_t session;
+  char response[8192];
+  uint8_t code[64];
+  size_t length;
+  char temp_dir[] = "/tmp/zplc_retain_frc_XXXXXX";
+  char root_copy[512];
+  char *old_root = copy_env("ZPLC_PERSIST_ROOT", root_copy, sizeof(root_copy));
+  const uint8_t *retain;
+  int clean;
+
+  printf("\n=== Test: a RETAIN save leaves a force out (RT-025, COM-020) ===\n");
+  if (mkdtemp(temp_dir) == NULL) {
+    TEST_ASSERT(0, "mkdtemp succeeded for the RETAIN force test");
+    return;
+  }
+  setenv("ZPLC_PERSIST_ROOT", temp_dir, 1);
+  setenv("ZPLC_RETAIN_SAVE_INTERVAL_MS", "1000", 1);
+  length = emit_retain_counter(code, 0U);
+  retain = zplc_mem_get_region(ZPLC_MEM_RETAIN_BASE);
+
+  for (clean = 0; clean < 2; clean++) { /* 0: a power cut after a periodic save; 1: a clean shutdown */
+    zplc_native_runtime_session_init(&session);
+    zplc_hal_posix_set_tick_override(0U);
+    retain_load(&session, code, length, response, sizeof(response));
+    retain_send(&session, "execution.reset", response, sizeof(response));
+    (void)zplc_force_write_bytes(first, setpoint, sizeof(setpoint));
+    (void)zplc_force_write_bytes(last, setpoint, 1U);
+    TEST_ASSERT(zplc_force_set_bytes(first, forced, sizeof(forced)) == 0 && zplc_force_set_bytes(last, forced, 1U) == 0 &&
+                    zplc_force_set_bytes(ZPLC_MEM_RETAIN_BASE, forced, 4U) == 0,
+                "a setpoint, the last byte of RETAIN and the counter of the program are forced");
+    retain_send(&session, "execution.start", response, sizeof(response));
+    retain_ticks(&session, RETAIN_SCAN_MS, clean ? 300U : 1000U);
+    TEST_ASSERT(retain[0] == 99U && retain[8] == 99U && retain[9] == 98U && retain[ZPLC_MEM_RETAIN_SIZE - 1U] == 99U,
+                "the forces hold after the save");
+    TEST_ASSERT(zplc_force_get_count() == 3U, "and are still listed");
+    retain_send(&session, "status.get", response, sizeof(response));
+    if (clean) {
+      zplc_native_runtime_session_shutdown(&session);
+    } else {
+      TEST_ASSERT(strstr(response, "\"save_errors\":0,\"saved_at_ms\":1000}") != NULL, "the periodic save ran while the forces held");
+    }
+
+    zplc_native_runtime_session_init(&session); /* a new process: nothing of the memory is left */
+    zplc_hal_posix_set_tick_override(0U);
+    retain_load(&session, code, length, response, sizeof(response));
+    retain_send(&session, "status.get", response, sizeof(response));
+    TEST_ASSERT_CONTAINS(response, "\"reason\":\"restored\"", "the record is whole: its checksum passes and it is restored");
+    TEST_ASSERT(zplc_force_get_count() == 0U, "no force comes back");
+    TEST_ASSERT(retain[8] == 5U && retain[9] == 6U && retain[10] == 0U && retain[13] == 0U && retain[14] == 0U,
+                "the setpoint has its own value, and its neighbours too");
+    TEST_ASSERT(retain[ZPLC_MEM_RETAIN_SIZE - 1U] == 5U, "and so has the last byte of the region");
+    /* the program loads the forced 0x60616263 and adds 1, so that is what it wrote while the force held */
+    TEST_ASSERT(retain_counter() == 0x60616264U, "the counter has what the program last wrote");
+    zplc_native_runtime_session_shutdown(&session);
+  }
+
+  unsetenv("ZPLC_RETAIN_SAVE_INTERVAL_MS");
+  zplc_hal_posix_clear_tick_override();
+  remove_persist_root(temp_dir);
+  if (old_root != NULL)
+    setenv("ZPLC_PERSIST_ROOT", old_root, 1);
+  else
+    unsetenv("ZPLC_PERSIST_ROOT");
+}
+
 /* RT-026, RT-027: periodic saves follow the interval of the environment, skip an unchanged region, and 0 turns them off. */
 static void test_retain_periodic_save_follows_the_interval(void) {
   zplc_native_runtime_session_t session;
@@ -5232,6 +5304,7 @@ int main(void) {
   test_retain_survives_a_new_session();
   test_retain_periodic_save_follows_the_interval();
   test_retain_reset_and_fault();
+  test_retain_save_leaves_a_force_out();
   test_multirate_artifact_is_described();
   test_multirate_each_task_runs_at_its_own_interval();
   test_multirate_output_image_keeps_the_task_that_did_not_run();
