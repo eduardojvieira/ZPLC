@@ -13,6 +13,7 @@ const { AssistantView } = await import('./AssistantView');
 const { diagnosticIntent, failureIntent, lessonIntent, openAssistantWith, selectionIntent, useAssistantEntry } =
   await import('../store/useAssistantEntry');
 const { useAssistantProvider } = await import('../shell/useSelection');
+const { useKeptValues } = await import('../store/useKept');
 
 type Sent = Record<string, unknown>;
 const sent: Sent[] = [];
@@ -50,6 +51,7 @@ function project(extra: Record<string, unknown> = {}) {
 afterEach(() => {
   delete (window as unknown as { electronAPI?: unknown }).electronAPI;
   useAssistantEntry.getState().take();
+  useKeptValues.setState({ session: null, values: {} });
   useAssistantProvider.setState({ available: false });
   answers.length = 0;
   status = { configured: true, enabled: true, keyStored: true, vaultAvailable: true };
@@ -373,9 +375,11 @@ describe('the Assistant made anew in the other sidebar (AI-18, UX-023)', () => {
     await first.user.click(first.send());
     await dom.waitFor(() => expect(sent).toHaveLength(1));
     dom.act(() => useIDEStore.setState({ projectSession: 8 }));
+    expect(first.prompt().value).toBe('');
+    await first.user.type(first.prompt(), 'new project');
     await held.answer('late answer');
     await dom.settle();
-    expect(first.prompt().value).toBe('');
+    expect(first.prompt().value).toBe('new project');
     expect(first.queryByText('late answer') === null).toBe(true);
     expect(first.queryByRole('button', { name: dom.t('assistant.newConversation') }) === null).toBe(true);
   });

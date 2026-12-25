@@ -17,6 +17,10 @@ import { connectionManager, type LinkInfo } from '../runtime/connectionManager';
 import type { CommunicationMapEntry, MqttRuntimeStatus, SystemInfo, StatusInfo } from '../runtime/serialAdapter';
 import { Button, NumberField, SignalValue } from '../ui';
 import { useT } from '../i18n';
+import { useKept } from '../store/useKept';
+
+/** The addresses being typed, by the index of their binding. */
+const NO_DRAFTS: Record<number, string> = {};
 
 export function ControllerView() {
   const { t, locale } = useT();
@@ -28,7 +32,7 @@ export function ControllerView() {
   const [mqttStatus, setMqttStatus] = useState<MqttRuntimeStatus | null>(connectionManager.mqttStatus);
   const [lastUpdateTime, setLastUpdateTime] = useState<Date | null>(null);
   const [linkInfo, setLinkInfo] = useState<LinkInfo>(connectionManager.linkInfo);
-  const [modbusDrafts, setModbusDrafts] = useState<Record<number, string>>({});
+  const [modbusDrafts, setModbusDrafts] = useKept('controller.modbusDrafts', NO_DRAFTS);
 
   // UI state
   const [expandedSections, setExpandedSections] = useState({

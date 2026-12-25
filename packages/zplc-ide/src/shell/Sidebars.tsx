@@ -134,9 +134,17 @@ export function PrimarySidebar() {
         </>
       }
     >
-      <ErrorBoundary region="Sidebar" resetKey={offered ? shown : view}>
-        {offered ? <SecondaryBody view={shown} /> : <ActivityBody view={view} />}
-      </ErrorBoundary>
+      {offered && (
+        <ErrorBoundary region="Sidebar" resetKey={shown}>
+          <SecondaryBody view={shown} />
+        </ErrorBoundary>
+      )}
+      {/* The activity stays under the view that takes its place: a question it has open, with what is typed in it, stays open. */}
+      <div hidden={offered} className="h-full">
+        <ErrorBoundary region="Sidebar" resetKey={view}>
+          <ActivityBody view={view} />
+        </ErrorBoundary>
+      </div>
     </SidebarFrame>
   );
 }

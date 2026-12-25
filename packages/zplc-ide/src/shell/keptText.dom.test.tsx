@@ -73,7 +73,7 @@ describe('what the person typed in a view of a sidebar (UX-023)', () => {
     expect(field(dom.t('plantEditor.filterLabel')).value).toBe('belt');
   });
 
-  it('UX-023 a value being typed for a part survives the move of the Inspector, and what was applied or refused does not come back', async () => {
+  it('UX-023 a value being typed for a part survives the move of the Inspector, and a refused one does not come back', async () => {
     const belt = scene.parts.find((part) => part.part === 'belt')!;
     const label = 'speedMps (m/s)';
     usePlantEdit.getState().begin({ scene, map: null }, 'belt-to-sensor');
@@ -97,6 +97,7 @@ describe('what the person typed in a view of a sidebar (UX-023)', () => {
     const bridge = connectionManager as unknown as {
       notifyConnectionChange(on: boolean): void;
       notifySystemInfo(info: unknown): void;
+      notifyStatus(status: unknown): void;
       notifyCommunicationMap(map: unknown): void;
     };
     const entry = { index: 0, kind: 'modbus', type: 'INT', width: 1, var_addr: 16, effective_value: 40, override: false };
@@ -105,7 +106,12 @@ describe('what the person typed in a view of a sidebar (UX-023)', () => {
       const view = dom.render(<ControllerView />);
       await dom.act(async () => {
         bridge.notifyConnectionChange(true);
-        bridge.notifySystemInfo({ board: 'Test board', zplc_version: '1', zephyr_version: '4', cpu_freq_mhz: 1, uptime_ms: 1 });
+        bridge.notifySystemInfo({
+          board: 'Test board',
+          capabilities: { fpu: true, mt: false, mpu: false },
+          memory: { work_size: 1, retain_size: 1, code_size_max: 1, ipi_size: 1, opi_size: 1, work_base: 0, retain_base: 1 },
+        });
+        bridge.notifyStatus({ state: 'RUNNING', uptime_ms: 1, stats: { cycles: 1, overruns: 0, active_tasks: 0 }, tasks: [] });
         bridge.notifyCommunicationMap([entry]);
       });
       return view;
