@@ -69,7 +69,7 @@ import { ContextMenu } from '../../ui';
 import EditorRefusal from '../EditorRefusal';
 import { useCanvasContextMenu } from '../useCanvasContextMenu';
 import { ZOOM_MAX, ZOOM_MIN } from '../viewBounds';
-import { namedWires, useCanvasWords, useFitOptions } from '../canvasView';
+import { namedWires, useCanvasWords, useFitOptions, useKeepMeasured } from '../canvasView';
 import { DiagramTools } from '../DiagramTools';
 
 // =============================================================================
@@ -163,6 +163,7 @@ function FBDEditorInner({
 }: FBDEditorInnerProps) {
   const { screenToFlowPosition, fitView } = useReactFlow();
   const words = useCanvasWords();
+  const keepMeasured = useKeepMeasured();
   const fit = useFitOptions();
   const projectBlocks = useProjectBlocks();
 
@@ -253,11 +254,12 @@ function FBDEditorInner({
       initialEdges,
       getVisualSelection(fileKeyRef.current),
     );
-    nodesRef.current = shown.nodes;
+    const shownNodes = keepMeasured(shown.nodes, nodesRef.current);
+    nodesRef.current = shownNodes;
     edgesRef.current = shown.edges;
-    replaceNodes(shown.nodes);
+    replaceNodes(shownNodes);
     replaceEdges(shown.edges);
-  }, [initialNodes, initialEdges, readOnly]);
+  }, [initialNodes, initialEdges, keepMeasured, readOnly]);
 
   // Breakpoints on blocks: execution stops at the first statement the block generates (LNG-004)
   const breakpoints = useElementBreakpoints();

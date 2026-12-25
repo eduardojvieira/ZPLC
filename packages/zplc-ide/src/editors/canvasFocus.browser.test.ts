@@ -1,0 +1,125 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterAll, expect, setDefaultTimeout, test } from 'bun:test';
+import { browserApp, canvasStates, closeBrowserApp, nodeCentre, openDocument, type BrowserApp } from '../test/browser';
+
+// LNG-012: a change of the document keeps the nodes of the canvas drawn and focused, so a person who types fast loses no key. In the CI
+// (journey 64e) the S that followed the Enter of the picker went to the page, and no step was added.
+setDefaultTimeout(300_000);
+afterAll(closeBrowserApp);
+
+const file = (project: string, name: string) => readFileSync(join(import.meta.dir, '../../projects', project, 'src', name), 'utf8');
+const OPEN = {
+  FBD: { name: 'main.fbd.json', language: 'FBD', content: file('blinky_fbd', 'main.fbd.json') },
+  SFC: { name: 'main.sfc.json', language: 'SFC', content: file('blinky_sfc', 'main.sfc.json') },
+} as const;
+const PICKER = `document.activeElement?.closest('[data-keyboard-picker]')`;
+const focusOn = (app: BrowserApp, id: string) =>
+  app.until(`${id} to hold the focus`, `document.activeElement?.getAttribute('data-id') === '${id}'`);
+/**
+ * The frames of a loaded CI runner come late: what waits for one (a frame callback, the measure of a size) runs this many milliseconds
+ * after it, so that the gap between a change and the next frame, where a key can fall, is as long on every machine.
+ */
+const LATE_MS = 120;
+const LATE_FRAMES =
+  `const frame = window.requestAnimationFrame.bind(window); ` +
+  `window.requestAnimationFrame = (run) => window.__late ? setTimeout(() => frame(run), window.__late) : frame(run); ` +
+  `const Native = window.ResizeObserver; window.ResizeObserver = class extends Native { constructor(run) { ` +
+  `super((entries, self) => window.__late ? setTimeout(() => run(entries, self), window.__late) : run(entries, self)); } };`;
+let prepared = false;
+const start = async (language: 'FBD' | 'SFC', id: string): Promise<BrowserApp> => {
+  const app = await browserApp();
+  if (!prepared) await app.cdp.command('Page.addScriptToEvaluateOnNewDocument', { source: LATE_FRAMES });
+  prepared = true;
+  await app.open(OPEN[language]);
+  await app.click(`.react-flow__node[data-id="${id}"]`);
+  await focusOn(app, id);
+  await app.eval(`window.__late = ${LATE_MS}`);
+  return app;
+};
+const wiresOf = (app: BrowserApp) => app.eval<number>(`document.querySelectorAll('.react-flow__edge').length`);
+
+test('SFC: Enter in the picker and S at once, twenty times, adds each step', async () => {
+  const app = await start('SFC', 'step_led_off');
+  const nodes = (count: number) =>
+    app.until(`${count} elements`, `document.querySelectorAll('.react-flow__node').length === ${count}`, 10_000);
+  for (let round = 0; round < 20; round++) {
+    await app.until('a step to hold the focus', `document.activeElement?.matches('.react-flow__node-step.selected') === true`);
+    await app.press('t');
+    await nodes(5 + round * 2);
+    await app.press('F2');
+    await app.until('the picker', `${PICKER} != null`);
+    await app.type(`Go${round}`);
+    const wires = await wiresOf(app);
+    const states = await canvasStates(app, async () => {
+      await Promise.all([app.press('Enter'), Bun.sleep(round * 4).then(() => app.press('s'))]);
+      await nodes(6 + round * 2);
+    });
+    // the page never holds the focus, and the wires that were there never go
+    expect({ round, lost: states.filter((state) => state.page || state.wires < wires) }).toEqual({ round, lost: [] });
+  }
+});
+
+test('FBD: Enter in the picker and I at once, twenty times, opens the palette', async () => {
+  const app = await start('FBD', 'output_led');
+  for (let round = 0; round < 20; round++) {
+    await app.press('F2');
+    await app.until('the picker', `${PICKER} != null`);
+    await app.type(`Lamp${round}`);
+    const states = await canvasStates(app, async () => {
+      await Promise.all([app.press('Enter'), Bun.sleep(round * 4).then(() => app.press('i'))]);
+      await app.until('the palette', `${PICKER}?.textContent.includes('NAND') === true`, 10_000);
+    });
+    expect({ round, lost: states.filter((state) => state.page || state.wires < 11) }).toEqual({ round, lost: [] });
+    await app.press('Escape');
+    await focusOn(app, 'output_led');
+  }
+  const { blocks } = await openDocument<{ blocks: Array<{ id: string; variableName?: string }> }>(app);
+  expect(blocks.find(({ id }) => id === 'output_led')?.variableName).toBe('Lamp19');
+});
+
+for (const [language, id] of [
+  ['FBD', 'not_led'],
+  ['SFC', 'step_led_off'],
+] as const)
+  test(`${language}: an element that is put down, and Undo, keep every element and wire drawn`, async () => {
+    const app = await start(language, id);
+    type Placed = Array<{ id: string; position: object }>;
+    const placeOf = async () => {
+      const model = await openDocument<{ blocks?: Placed; steps?: Placed }>(app);
+      return (model.blocks ?? model.steps)!.find((each) => each.id === id)!.position;
+    };
+    const [before, wires] = [await placeOf(), await wiresOf(app)];
+    expect(wires).toBeGreaterThan(0);
+    const states = await canvasStates(app, async () => {
+      const from = await nodeCentre(app, id);
+      await app.drag(from, { x: from.x + 40, y: from.y + 30 });
+      expect(await placeOf()).not.toEqual(before);
+      await app.press('Ctrl+z');
+      await Bun.sleep(1_500);
+      expect(await placeOf()).toEqual(before);
+    });
+    expect(states.filter((state) => state.page || state.hidden.length > 0 || state.wires !== wires)).toEqual([]);
+  });
+
+test('FBD: a timer that gets a pin from outside keeps the focus, and its new pin takes a wire', async () => {
+  const app = await start('FBD', 'ton_on');
+  const model = JSON.parse(OPEN.FBD.content) as { blocks: Array<{ id: string; inputs?: object[] }>; connections: object[] };
+  model.blocks.find(({ id }) => id === 'ton_on')!.inputs!.push({ name: 'X1', type: 'BOOL' });
+  model.connections.push({ id: 'to_x1', from: { block: 'not_led', port: 'OUT' }, to: { block: 'ton_on', port: 'X1' } });
+  const states = await canvasStates(app, async () => {
+    await app.eval(
+      `import('/src/store/useIDEStore.ts').then(({ useIDEStore }) => { const s = useIDEStore.getState(); ` +
+        `s.updateFileContent(s.activeFileId, ${JSON.stringify(JSON.stringify(model))}); return true; })`,
+    );
+    await app.until('the new wire', `document.querySelectorAll('.react-flow__edge').length === 12`, 10_000).catch(async (error: Error) => {
+      const now = await app.eval(
+        `JSON.stringify({ wires: [...document.querySelectorAll('.react-flow__edge')].map((n) => n.getAttribute('data-id')), pins: ` +
+          `[...document.querySelectorAll('[data-id="ton_on"] .react-flow__handle')].map((n) => n.getAttribute('data-handleid')) })`,
+      );
+      throw new Error(`${error.message}: ${now}`);
+    });
+  });
+  expect(states.filter((state) => state.page || state.hidden.length > 0 || state.wires < 11)).toEqual([]);
+  await focusOn(app, 'ton_on');
+});

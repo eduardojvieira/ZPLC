@@ -1,7 +1,7 @@
 /** What the canvas of the function block and of the chart editor share: its fit, what comes into view, and its words. */
 
-import { useCallback, useMemo } from 'react';
-import { useReactFlow, useStore, useStoreApi, type AriaLabelConfig, type Edge, type Node } from '@xyflow/react';
+import { useCallback, useMemo, useRef } from 'react';
+import { useReactFlow, useStore, useStoreApi, useUpdateNodeInternals, type AriaLabelConfig, type Edge, type Node } from '@xyflow/react';
 import { t, useT } from '../i18n';
 import { animationMs } from '../theme/motion';
 import { fitOptions, minimapShown } from './viewBounds';
@@ -49,6 +49,28 @@ export function useCanvasWords(): Partial<AriaLabelConfig> {
       'edge.a11yDescription.default': t('canvas.wireHelp'),
     }),
     [t],
+  );
+}
+
+/**
+ * Gives the nodes that are made again from the document the size that the canvas measured of the ones it draws. React Flow hides a node
+ * with no size, and draws none of its wires, until it measures it: every edit would blank the canvas for a frame, and the node that is
+ * hidden loses the focus, so that the next key of a person who types fast goes to the page and is lost. React Flow measures by itself a
+ * node whose size changes; of one whose pins change, the place of each pin is read again here.
+ */
+export function useKeepMeasured(): (next: Node[], drawn: readonly Node[]) => Node[] {
+  const readPinsAgain = useUpdateNodeInternals();
+  const pinsOf = useRef(new Map<string, string>());
+  return useCallback(
+    (next, drawn) => {
+      const pins = new Map(next.map(({ id, data }) => [id, JSON.stringify([data.type, data.inputs, data.outputs])]));
+      const changed = [...pins].flatMap(([id, now]) => ((pinsOf.current.get(id) ?? now) === now ? [] : [id]));
+      pinsOf.current = pins;
+      if (changed.length > 0) readPinsAgain(changed);
+      const sizes = new Map(drawn.map(({ id, measured }) => [id, measured]));
+      return next.map((node) => ({ ...node, measured: sizes.get(node.id) }));
+    },
+    [readPinsAgain],
   );
 }
 

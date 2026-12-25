@@ -71,7 +71,7 @@ import { announce } from '../../utils/announce';
 import { ContextMenu } from '../../ui';
 import { useCanvasContextMenu } from '../useCanvasContextMenu';
 import { ZOOM_MAX, ZOOM_MIN } from '../viewBounds';
-import { namedWires, useCanvasWords, useFitOptions } from '../canvasView';
+import { namedWires, useCanvasWords, useFitOptions, useKeepMeasured } from '../canvasView';
 import { DiagramTools } from '../DiagramTools';
 import { useElementSelection } from '../elementSelection';
 import { useElementBreakpoints } from '../elementBreakpoints';
@@ -220,6 +220,7 @@ function SFCEditorInner({
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const { screenToFlowPosition, fitView } = useReactFlow();
   const words = useCanvasWords();
+  const keepMeasured = useKeepMeasured();
   const fit = useFitOptions(true);
 
   const updateNodeDataRef = useRef<((nodeId: string, data: Record<string, unknown>) => void) | undefined>(undefined);
@@ -299,11 +300,12 @@ function SFCEditorInner({
       initialEdges,
       getVisualSelection(fileKeyRef.current),
     );
-    nodesRef.current = shown.nodes;
+    const shownNodes = keepMeasured(shown.nodes, nodesRef.current);
+    nodesRef.current = shownNodes;
     edgesRef.current = shown.edges;
-    replaceNodes(shown.nodes);
+    replaceNodes(shownNodes);
     replaceEdges(shown.edges);
-  }, [initialNodes, initialEdges, readOnly]);
+  }, [initialNodes, initialEdges, keepMeasured, readOnly]);
 
   // Update nodes when debug info changes
   useEffect(() => {
