@@ -68,7 +68,10 @@ class NativeSim:
         while select.select([self.fd], [], [], 0)[0]:  # what an earlier command left (its prompt) is not this answer
             os.read(self.fd, 4096)
         os.write(self.fd, text.encode() + b"\r")
-        return self.read_until(until, timeout)
+        answer = self.read_until(until, timeout)
+        if until in answer and PROMPT not in answer.split(until, 1)[1] and until != PROMPT:
+            answer += self.read_until(PROMPT, 1.0)  # the prompt can come a moment later: it must not answer the next command
+        return answer
 
     def press(self, gpio: int, active: bool) -> None:
         """A switch to GND on an input with a pull-up: pressed reads low."""
@@ -78,7 +81,7 @@ class NativeSim:
         self.command(f"emu adc {channel} {raw}", "OK:")
 
     def outputs(self) -> int:
-        match = re.search(r"OUT 0x([0-9a-f]{8})", self.command("emu out"))
+        match = re.search(r"OUT 0x([0-9a-f]{8})", self.command("emu out", "OUT 0x"))
         if not match:
             raise RuntimeError("`emu out` did not answer")
         return int(match.group(1), 16)
