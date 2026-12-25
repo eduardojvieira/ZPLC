@@ -29,6 +29,7 @@ import { resolveExecutionLocation, type ResolvedExecutionLocation } from './debu
 import { debugLog } from '../utils/debugLog';
 import { createBreakpointSyncer, reportBreakpointSync, type BreakpointSyncOutcome } from './useDebugControllerBreakpoints';
 import { deriveHardwareDebugState } from '../runtime/debugStatus';
+import { locateFault } from '../runtime/programFault';
 import { type DebugCapabilities } from '../runtime/debugCapabilities';
 import { getDebugCapabilitiesForAdapter, getDebugFeatureActionability } from './debugCapabilityActions';
 import { isCurrentSerialAdapter, usesConnectionManager } from './forceReconciliation';
@@ -327,18 +328,22 @@ export function useDebugController(): DebugController {
           halted: derivedState.halted,
           error: status.vm.error,
         });
-        publishVmInfo({
+        const faultBefore = vmInfoNow()?.fault;
+        const info: VMInfo = {
           pc: status.vm.pc,
           sp: status.vm.sp,
           halted: derivedState.halted,
           cycles: status.stats.cycles,
           error: status.vm.error,
           ...(derivedState.vmState === 'error' ? { fault: status.fault?.reason ?? 'unknown' } : {}),
-        });
+        };
+        publishVmInfo(info);
+        if (faultBefore !== undefined && info.fault === undefined) setCurrentExecution(null, null, null);
 
-        if (derivedState.vmState === 'paused') {
+        // the editor marks the line of a pause, and the one that faulted when the fault has a place
+        if (derivedState.vmState === 'paused' || (info.fault !== undefined && locateFault(info, debugMap).unit !== undefined)) {
           const resolved = resolveExecutionLocation(debugMap, status.vm.pc);
-          debugLog('[Execution] Paused status resolved', { pc: status.vm.pc, resolved });
+          debugLog('[Execution] Place of the pause or the fault resolved', { pc: status.vm.pc, resolved });
           setCurrentExecution(resolved.pouName, resolved.line, resolved.pc);
         }
       }

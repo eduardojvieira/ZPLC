@@ -223,6 +223,7 @@ it('R4-08 a board that reports a fault is asked for its cause at once, and the n
     setEventHandlers: (next: DebugAdapterEvents) => void (events = next),
     listForcedValues: async () => [],
     clearAllForcedValues: async () => undefined,
+    clearBreakpoints: async () => undefined,
     readWatchVariables: async () => [],
     getRuntimeSnapshot: async () => ({}),
     getMqttStatus: async () => null,
