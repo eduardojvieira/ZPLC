@@ -44,6 +44,7 @@ class Times:
     def __init__(self, link: Link, say):
         self.link, self.say = link, say
         self.longest: dict[str, float] = {}
+        self.waited: dict[str, float] = {}  # waits that were cut before the answer: at least this long
 
     def open(self) -> None:
         self.link.call("SESSION_OPEN", bytes([0]) + bytes(32) + b"store-times".ljust(16, b"\0"))
@@ -55,7 +56,14 @@ class Times:
     def ask(self, name: str, payload: bytes = b"", column: str | None = None) -> bytes:
         """The answer without its status byte. With a column its time is told, whatever the answer is, also when none comes."""
         start = self.link.clock()
-        answer, _ = self.link.request(name, payload)
+        try:
+            answer, _ = self.link.request(name, payload)
+        except (KeyboardInterrupt, OSError):
+            ms = (self.link.clock() - start) * 1000
+            if column:
+                self.waited[column] = ms
+            self.say(f"\nno answer to {name} in the {ms / 1000:.0f} s until the wait was cut")
+            raise
         ms = (self.link.clock() - start) * 1000
         if column:
             self.note(column, ms)
@@ -102,16 +110,21 @@ class Times:
 
     def verdict(self) -> bool:
         """Says the longest times and what they mean. True when there is no finding."""
-        if not self.longest:
+        if not self.longest and not self.waited:
             self.say("No time was measured.")
             return False
-        self.say("longest: " + ", ".join(f"{name} {self.longest[name]:.0f} ms" for name in COLUMNS if name in self.longest))
-        over = {limit: [name for name in JUDGED if self.longest.get(name, 0) > limit] for limit in (CALCULATED_MS, LIMIT_MS)}
+        if self.longest:
+            self.say("longest: " + ", ".join(f"{name} {self.longest[name]:.0f} ms" for name in COLUMNS if name in self.longest))
+        at_least = {name: max(self.longest.get(name, 0), self.waited.get(name, 0)) for name in JUDGED}
+        over = {limit: [name for name in JUDGED if at_least[name] > limit] for limit in (CALCULATED_MS, LIMIT_MS)}
+        unknown = [name for name in self.waited if name not in over[LIMIT_MS]]
         if over[CALCULATED_MS]:
             self.say(f"FINDING: more than {CALCULATED_MS / 1000:.0f} s for: {', '.join(over[CALCULATED_MS])}. The longest calculated for the Pico is 14.8 s.")
-        self.say(f"ZPLC waits {LIMIT_MS / 1000:.0f} s for each answer: "
-                 + (f"NOT enough for: {', '.join(over[LIMIT_MS])}" if over[LIMIT_MS] else "enough for all that was measured"))
-        return not over[CALCULATED_MS]
+        judged = [f"NOT enough for: {', '.join(over[LIMIT_MS])}"] if over[LIMIT_MS] else []
+        if unknown:
+            judged.append(f"NOT KNOWN for: {', '.join(unknown)}, because the wait was cut")
+        self.say(f"ZPLC waits {LIMIT_MS / 1000:.0f} s for each answer: " + ("; ".join(judged) or "enough for all that was measured"))
+        return not over[CALCULATED_MS] and not unknown
 
 
 def main(argv=None, *, is_tty=None, ask=input, open_tester=None, clock=time.monotonic, sleep=time.sleep, say=None) -> int:

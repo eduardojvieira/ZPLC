@@ -157,6 +157,27 @@ class StoreTimesTest(unittest.TestCase):
         self.assertEqual((code, board.asked[-1], board.running), (1, "STOP", False))
         self.assertIn("Interrupted. The program is stopped. Look at the outputs: they must be off.", said)
 
+    def test_an_interrupted_wait_is_told_in_seconds_and_never_judged_enough(self):
+        for waited, verdict in ((12.0, "NOT KNOWN for: store"), (40.0, "NOT enough for: store")):
+            with self.subTest(waited=waited):
+                board = Board()
+                plain = board.answer
+
+                def answer(name, payload, board=board, plain=plain, waited=waited):
+                    if name == "PROGRAM_COMMIT":
+                        board.now += waited
+                        raise KeyboardInterrupt
+                    return plain(name, payload)
+
+                board.answer = answer
+                code, said = self.run_on(board)
+                self.assertEqual(code, 1)
+                self.assertIn(f"no answer to PROGRAM_COMMIT in the {waited:.0f} s", said)
+                self.assertIn(verdict, said)
+                self.assertNotIn("enough for all", said)
+                self.assertNotIn(", store", said.split("longest:")[1].splitlines()[0], "a wait is no measured time")
+                self.assertEqual(board.asked[-1], "STOP")
+
     def test_a_program_that_cannot_be_stopped_sends_the_person_to_the_power(self):
         def gone(board):
             def dead(_line):
