@@ -318,7 +318,7 @@ run_tidy() {
     built+=" ${id}"
   done
   if [ "${rc}" -eq 0 ]; then
-    record "PASS tidy clang-tidy clean on the core, the POSIX HAL and the host application; Zephyr builds:${built:- none, pass skipped}"
+    record "PASS tidy clang-tidy clean on the core, the POSIX HAL and the host application; ${built:+Zephyr builds:}${built:-Zephyr pass skipped, no west build tree}"
   elif [ "${rc}" -eq 2 ]; then
     record "FAIL tidy clang-tidy could not run (see ${OUT}/tidy.log)"
   else
