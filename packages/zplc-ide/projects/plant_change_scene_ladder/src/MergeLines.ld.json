@@ -1,108 +1,144 @@
 {
   "name": "MergeLines",
-  "description": "Merge two lines: arbitrate two feeders, one box at a time, line A first.",
+  "description": "Arbitrate two feeders that share one outfeed: line A first, one box at a time.",
   "version": "1.0.0",
   "variables": {
     "local": [
       {
         "name": "Active",
-        "type": "BOOL"
+        "type": "BOOL",
+        "comment": "Memory: the line has been started"
       },
       {
         "name": "GrantA",
-        "type": "BOOL"
+        "type": "BOOL",
+        "comment": "Line A has the grant"
       },
       {
         "name": "GrantB",
-        "type": "BOOL"
+        "type": "BOOL",
+        "comment": "Line B has the grant"
       },
       {
         "name": "Seen",
-        "type": "BOOL"
+        "type": "BOOL",
+        "comment": "The box of the grant has been seen in the zone"
       },
       {
-        "name": "FullA",
-        "type": "BOOL"
+        "name": "Passed",
+        "type": "BOOL",
+        "comment": "The box of the grant is past its blade"
       },
       {
-        "name": "FullB",
-        "type": "BOOL"
+        "name": "PassT",
+        "type": "TON",
+        "comment": "Times one second after the box of the grant leaves its sensor"
       },
       {
         "name": "LoadedA",
-        "type": "CTU"
+        "type": "CTU",
+        "comment": "Counts the boxes loaded on feeder A"
       },
       {
         "name": "LoadedB",
-        "type": "CTU"
+        "type": "CTU",
+        "comment": "Counts the boxes loaded on feeder B"
       },
       {
         "name": "Merged",
-        "type": "CTU"
+        "type": "CTU",
+        "comment": "Counts the boxes that have left the zone"
+      },
+      {
+        "name": "LoadedAQ",
+        "type": "BOOL",
+        "comment": "LoadedA.Q: three boxes loaded on A"
+      },
+      {
+        "name": "LoadedBQ",
+        "type": "BOOL",
+        "comment": "LoadedB.Q: three boxes loaded on B"
+      },
+      {
+        "name": "MergedQ",
+        "type": "BOOL",
+        "comment": "Merged.Q: all six boxes have left"
       }
     ],
     "inputs": [
       {
         "name": "Start",
         "type": "BOOL",
-        "address": "%I0.0"
+        "address": "%I0.0",
+        "comment": "StartButton.pressed: start the line"
       },
       {
         "name": "WaitA",
         "type": "BOOL",
-        "address": "%I0.1"
+        "address": "%I0.1",
+        "comment": "EyeA.detect: a box waits at the blade of feeder A"
       },
       {
         "name": "WaitB",
         "type": "BOOL",
-        "address": "%I0.2"
+        "address": "%I0.2",
+        "comment": "EyeB.detect: a box waits at the blade of feeder B"
       },
       {
         "name": "Zone",
         "type": "BOOL",
-        "address": "%I0.3"
+        "address": "%I0.3",
+        "comment": "EyeZone.detect: a box is on the outfeed past the merge"
       }
     ],
     "outputs": [
       {
         "name": "RunA",
         "type": "BOOL",
-        "address": "%Q0.0"
+        "address": "%Q0.0",
+        "comment": "FeedA.run: run feeder A"
       },
       {
         "name": "RunB",
         "type": "BOOL",
-        "address": "%Q0.1"
+        "address": "%Q0.1",
+        "comment": "FeedB.run: run feeder B"
       },
       {
         "name": "RunOut",
         "type": "BOOL",
-        "address": "%Q0.2"
+        "address": "%Q0.2",
+        "comment": "Outfeed.run: run the outfeed belt"
       },
       {
         "name": "EmitA",
         "type": "BOOL",
-        "address": "%Q0.3"
+        "address": "%Q0.3",
+        "comment": "EmitterA.emit: put one box on feeder A"
       },
       {
         "name": "EmitB",
         "type": "BOOL",
-        "address": "%Q0.4"
+        "address": "%Q0.4",
+        "comment": "EmitterB.emit: put one box on feeder B"
       },
       {
         "name": "HoldA",
         "type": "BOOL",
-        "address": "%Q0.5"
+        "address": "%Q0.5",
+        "comment": "BladeA.extend: the blade holds feeder A while true"
       },
       {
         "name": "HoldB",
         "type": "BOOL",
-        "address": "%Q0.6"
+        "address": "%Q0.6",
+        "comment": "BladeB.extend: the blade holds feeder B while true"
       },
       {
         "name": "Done",
         "type": "BOOL",
-        "address": "%Q0.7"
+        "address": "%Q0.7",
+        "comment": "DoneLight.lit: lit when all six boxes have left"
       }
     ]
   },
@@ -110,7 +146,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "Start puts the line to work and Active remembers it.",
+      "comment": "Start remembers that the line is active.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -122,7 +158,7 @@
         [
           {
             "element": {
-              "id": "contact_no_Start_00",
+              "id": "r1_0_0",
               "type": "contact_no",
               "variable": "Start",
               "row": 0,
@@ -156,7 +192,7 @@
           },
           {
             "element": {
-              "id": "coil_set_Active_07",
+              "id": "r1_0_1",
               "type": "coil_set",
               "variable": "Active",
               "row": 0,
@@ -170,126 +206,7 @@
     {
       "id": "rung_2",
       "number": 2,
-      "comment": "Emit A: Start loads the first box, and each box that leaves the blade the next.",
-      "branches": [
-        {
-          "id": "branch_2",
-          "startCol": 0,
-          "endCol": 1,
-          "rows": [0, 1]
-        }
-      ],
-      "gridConfig": {
-        "cols": 8,
-        "rows": 2,
-        "cellWidth": 80,
-        "cellHeight": 60
-      },
-      "grid": [
-        [
-          {
-            "element": {
-              "id": "contact_no_Start_00",
-              "type": "contact_no",
-              "variable": "Start",
-              "row": 0,
-              "col": 0
-            },
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": {
-              "id": "contact_no_Active_02",
-              "type": "contact_no",
-              "variable": "Active",
-              "row": 0,
-              "col": 2
-            },
-            "hasWire": true
-          },
-          {
-            "element": {
-              "id": "contact_nc_FullA_03",
-              "type": "contact_nc",
-              "variable": "FullA",
-              "row": 0,
-              "col": 3
-            },
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": {
-              "id": "coil_EmitA_07",
-              "type": "coil",
-              "variable": "EmitA",
-              "row": 0,
-              "col": 7
-            },
-            "hasWire": true
-          }
-        ],
-        [
-          {
-            "element": {
-              "id": "contact_n_WaitA_10",
-              "type": "contact_n",
-              "variable": "WaitA",
-              "row": 1,
-              "col": 0
-            },
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": false
-          },
-          {
-            "element": null,
-            "hasWire": false
-          },
-          {
-            "element": null,
-            "hasWire": false
-          },
-          {
-            "element": null,
-            "hasWire": false
-          },
-          {
-            "element": null,
-            "hasWire": false
-          },
-          {
-            "element": null,
-            "hasWire": false
-          }
-        ]
-      ]
-    },
-    {
-      "id": "rung_3",
-      "number": 3,
-      "comment": "Count the boxes loaded on line A: three fill the feeder.",
+      "comment": "Count the boxes that left the blade of A.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -301,7 +218,7 @@
         [
           {
             "element": {
-              "id": "contact_n_WaitA_00",
+              "id": "r2_0_0",
               "type": "contact_n",
               "variable": "WaitA",
               "row": 0,
@@ -310,28 +227,8 @@
             "hasWire": true
           },
           {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
             "element": {
-              "id": "fb_LoadedA",
+              "id": "r2_0_1",
               "type": "function_block",
               "fbType": "CTU",
               "instance": "LoadedA",
@@ -340,19 +237,105 @@
                 "R": "FALSE",
                 "PV": "3"
               },
+              "outputs": {
+                "Q": "LoadedAQ"
+              },
               "row": 0,
-              "col": 6
+              "col": 1
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          }
+        ]
+      ]
+    },
+    {
+      "id": "rung_3",
+      "number": 3,
+      "comment": "Count the boxes that left the blade of B.",
+      "branches": [],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "r3_0_0",
+              "type": "contact_n",
+              "variable": "WaitB",
+              "row": 0,
+              "col": 0
             },
             "hasWire": true
           },
           {
             "element": {
-              "id": "coil_FullA_07",
-              "type": "coil",
-              "variable": "FullA",
+              "id": "r3_0_1",
+              "type": "function_block",
+              "fbType": "CTU",
+              "instance": "LoadedB",
+              "parameters": {
+                "CU": "CONNECTED",
+                "R": "FALSE",
+                "PV": "3"
+              },
+              "outputs": {
+                "Q": "LoadedBQ"
+              },
               "row": 0,
-              "col": 7
+              "col": 1
             },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
             "hasWire": true
           }
         ]
@@ -361,12 +344,12 @@
     {
       "id": "rung_4",
       "number": 4,
-      "comment": "Emit B: Start loads the first box, and each box that leaves the blade the next.",
+      "comment": "Feeder A: first box on Start, the next when the last has left the blade.",
       "branches": [
         {
-          "id": "branch_4",
+          "id": "branch_1",
           "startCol": 0,
-          "endCol": 1,
+          "endCol": 0,
           "rows": [0, 1]
         }
       ],
@@ -380,7 +363,7 @@
         [
           {
             "element": {
-              "id": "contact_no_Start_00",
+              "id": "r4_0_0",
               "type": "contact_no",
               "variable": "Start",
               "row": 0,
@@ -389,27 +372,27 @@
             "hasWire": true
           },
           {
-            "element": null,
+            "element": {
+              "id": "r4_0_1",
+              "type": "contact_no",
+              "variable": "Active",
+              "row": 0,
+              "col": 1
+            },
             "hasWire": true
           },
           {
             "element": {
-              "id": "contact_no_Active_02",
-              "type": "contact_no",
-              "variable": "Active",
+              "id": "r4_0_2",
+              "type": "contact_nc",
+              "variable": "LoadedAQ",
               "row": 0,
               "col": 2
             },
             "hasWire": true
           },
           {
-            "element": {
-              "id": "contact_nc_FullB_03",
-              "type": "contact_nc",
-              "variable": "FullB",
-              "row": 0,
-              "col": 3
-            },
+            "element": null,
             "hasWire": true
           },
           {
@@ -426,9 +409,9 @@
           },
           {
             "element": {
-              "id": "coil_EmitB_07",
+              "id": "r4_0_3",
               "type": "coil",
-              "variable": "EmitB",
+              "variable": "EmitA",
               "row": 0,
               "col": 7
             },
@@ -438,9 +421,9 @@
         [
           {
             "element": {
-              "id": "contact_n_WaitB_10",
+              "id": "r4_1_0",
               "type": "contact_n",
-              "variable": "WaitB",
+              "variable": "WaitA",
               "row": 1,
               "col": 0
             },
@@ -448,7 +431,7 @@
           },
           {
             "element": null,
-            "hasWire": true
+            "hasWire": false
           },
           {
             "element": null,
@@ -480,258 +463,12 @@
     {
       "id": "rung_5",
       "number": 5,
-      "comment": "Count the boxes loaded on line B: three fill the feeder.",
-      "branches": [],
-      "gridConfig": {
-        "cols": 8,
-        "rows": 1,
-        "cellWidth": 80,
-        "cellHeight": 60
-      },
-      "grid": [
-        [
-          {
-            "element": {
-              "id": "contact_n_WaitB_00",
-              "type": "contact_n",
-              "variable": "WaitB",
-              "row": 0,
-              "col": 0
-            },
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": {
-              "id": "fb_LoadedB",
-              "type": "function_block",
-              "fbType": "CTU",
-              "instance": "LoadedB",
-              "parameters": {
-                "CU": "CONNECTED",
-                "R": "FALSE",
-                "PV": "3"
-              },
-              "row": 0,
-              "col": 6
-            },
-            "hasWire": true
-          },
-          {
-            "element": {
-              "id": "coil_FullB_07",
-              "type": "coil",
-              "variable": "FullB",
-              "row": 0,
-              "col": 7
-            },
-            "hasWire": true
-          }
-        ]
-      ]
-    },
-    {
-      "id": "rung_6",
-      "number": 6,
-      "comment": "Grant line A when nothing is granted, the merge zone is free and A waits.",
-      "branches": [],
-      "gridConfig": {
-        "cols": 8,
-        "rows": 1,
-        "cellWidth": 80,
-        "cellHeight": 60
-      },
-      "grid": [
-        [
-          {
-            "element": {
-              "id": "contact_no_Active_00",
-              "type": "contact_no",
-              "variable": "Active",
-              "row": 0,
-              "col": 0
-            },
-            "hasWire": true
-          },
-          {
-            "element": {
-              "id": "contact_nc_GrantA_01",
-              "type": "contact_nc",
-              "variable": "GrantA",
-              "row": 0,
-              "col": 1
-            },
-            "hasWire": true
-          },
-          {
-            "element": {
-              "id": "contact_nc_GrantB_02",
-              "type": "contact_nc",
-              "variable": "GrantB",
-              "row": 0,
-              "col": 2
-            },
-            "hasWire": true
-          },
-          {
-            "element": {
-              "id": "contact_nc_Zone_03",
-              "type": "contact_nc",
-              "variable": "Zone",
-              "row": 0,
-              "col": 3
-            },
-            "hasWire": true
-          },
-          {
-            "element": {
-              "id": "contact_no_WaitA_04",
-              "type": "contact_no",
-              "variable": "WaitA",
-              "row": 0,
-              "col": 4
-            },
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": {
-              "id": "coil_set_GrantA_07",
-              "type": "coil_set",
-              "variable": "GrantA",
-              "row": 0,
-              "col": 7
-            },
-            "hasWire": true
-          }
-        ]
-      ]
-    },
-    {
-      "id": "rung_7",
-      "number": 7,
-      "comment": "Grant line B only when A does not wait.",
-      "branches": [],
-      "gridConfig": {
-        "cols": 8,
-        "rows": 1,
-        "cellWidth": 80,
-        "cellHeight": 60
-      },
-      "grid": [
-        [
-          {
-            "element": {
-              "id": "contact_no_Active_00",
-              "type": "contact_no",
-              "variable": "Active",
-              "row": 0,
-              "col": 0
-            },
-            "hasWire": true
-          },
-          {
-            "element": {
-              "id": "contact_nc_GrantA_01",
-              "type": "contact_nc",
-              "variable": "GrantA",
-              "row": 0,
-              "col": 1
-            },
-            "hasWire": true
-          },
-          {
-            "element": {
-              "id": "contact_nc_GrantB_02",
-              "type": "contact_nc",
-              "variable": "GrantB",
-              "row": 0,
-              "col": 2
-            },
-            "hasWire": true
-          },
-          {
-            "element": {
-              "id": "contact_nc_Zone_03",
-              "type": "contact_nc",
-              "variable": "Zone",
-              "row": 0,
-              "col": 3
-            },
-            "hasWire": true
-          },
-          {
-            "element": {
-              "id": "contact_nc_WaitA_04",
-              "type": "contact_nc",
-              "variable": "WaitA",
-              "row": 0,
-              "col": 4
-            },
-            "hasWire": true
-          },
-          {
-            "element": {
-              "id": "contact_no_WaitB_05",
-              "type": "contact_no",
-              "variable": "WaitB",
-              "row": 0,
-              "col": 5
-            },
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": {
-              "id": "coil_set_GrantB_07",
-              "type": "coil_set",
-              "variable": "GrantB",
-              "row": 0,
-              "col": 7
-            },
-            "hasWire": true
-          }
-        ]
-      ]
-    },
-    {
-      "id": "rung_8",
-      "number": 8,
-      "comment": "The granted box has reached the merge zone: Seen remembers it.",
+      "comment": "Feeder B: the same.",
       "branches": [
         {
-          "id": "branch_8",
+          "id": "branch_1",
           "startCol": 0,
-          "endCol": 1,
+          "endCol": 0,
           "rows": [0, 1]
         }
       ],
@@ -745,23 +482,29 @@
         [
           {
             "element": {
-              "id": "contact_no_GrantA_00",
+              "id": "r5_0_0",
               "type": "contact_no",
-              "variable": "GrantA",
+              "variable": "Start",
               "row": 0,
               "col": 0
             },
             "hasWire": true
           },
           {
-            "element": null,
+            "element": {
+              "id": "r5_0_1",
+              "type": "contact_no",
+              "variable": "Active",
+              "row": 0,
+              "col": 1
+            },
             "hasWire": true
           },
           {
             "element": {
-              "id": "contact_no_Zone_02",
-              "type": "contact_no",
-              "variable": "Zone",
+              "id": "r5_0_2",
+              "type": "contact_nc",
+              "variable": "LoadedBQ",
               "row": 0,
               "col": 2
             },
@@ -785,7 +528,288 @@
           },
           {
             "element": {
-              "id": "coil_set_Seen_07",
+              "id": "r5_0_3",
+              "type": "coil",
+              "variable": "EmitB",
+              "row": 0,
+              "col": 7
+            },
+            "hasWire": true
+          }
+        ],
+        [
+          {
+            "element": {
+              "id": "r5_1_0",
+              "type": "contact_n",
+              "variable": "WaitB",
+              "row": 1,
+              "col": 0
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          }
+        ]
+      ]
+    },
+    {
+      "id": "rung_6",
+      "number": 6,
+      "comment": "Grant A: nothing granted and the zone empty. It is first, so A wins.",
+      "branches": [],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "r6_0_0",
+              "type": "contact_no",
+              "variable": "Active",
+              "row": 0,
+              "col": 0
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "r6_0_1",
+              "type": "contact_nc",
+              "variable": "GrantA",
+              "row": 0,
+              "col": 1
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "r6_0_2",
+              "type": "contact_nc",
+              "variable": "GrantB",
+              "row": 0,
+              "col": 2
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "r6_0_3",
+              "type": "contact_nc",
+              "variable": "Zone",
+              "row": 0,
+              "col": 3
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "r6_0_4",
+              "type": "contact_no",
+              "variable": "WaitA",
+              "row": 0,
+              "col": 4
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "r6_0_5",
+              "type": "coil_set",
+              "variable": "GrantA",
+              "row": 0,
+              "col": 7
+            },
+            "hasWire": true
+          }
+        ]
+      ]
+    },
+    {
+      "id": "rung_7",
+      "number": 7,
+      "comment": "Grant to line B, only when A did not take it.",
+      "branches": [],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "r7_0_0",
+              "type": "contact_no",
+              "variable": "Active",
+              "row": 0,
+              "col": 0
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "r7_0_1",
+              "type": "contact_nc",
+              "variable": "GrantA",
+              "row": 0,
+              "col": 1
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "r7_0_2",
+              "type": "contact_nc",
+              "variable": "GrantB",
+              "row": 0,
+              "col": 2
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "r7_0_3",
+              "type": "contact_nc",
+              "variable": "Zone",
+              "row": 0,
+              "col": 3
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "r7_0_4",
+              "type": "contact_no",
+              "variable": "WaitB",
+              "row": 0,
+              "col": 4
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "r7_0_5",
+              "type": "coil_set",
+              "variable": "GrantB",
+              "row": 0,
+              "col": 7
+            },
+            "hasWire": true
+          }
+        ]
+      ]
+    },
+    {
+      "id": "rung_8",
+      "number": 8,
+      "comment": "Remember that the box of the grant entered the zone.",
+      "branches": [
+        {
+          "id": "branch_1",
+          "startCol": 0,
+          "endCol": 0,
+          "rows": [0, 1]
+        }
+      ],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 2,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "r8_0_0",
+              "type": "contact_no",
+              "variable": "GrantA",
+              "row": 0,
+              "col": 0
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "r8_0_1",
+              "type": "contact_no",
+              "variable": "Zone",
+              "row": 0,
+              "col": 1
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "r8_0_2",
               "type": "coil_set",
               "variable": "Seen",
               "row": 0,
@@ -797,7 +821,7 @@
         [
           {
             "element": {
-              "id": "contact_no_GrantB_10",
+              "id": "r8_1_0",
               "type": "contact_no",
               "variable": "GrantB",
               "row": 1,
@@ -807,7 +831,7 @@
           },
           {
             "element": null,
-            "hasWire": true
+            "hasWire": false
           },
           {
             "element": null,
@@ -839,11 +863,18 @@
     {
       "id": "rung_9",
       "number": 9,
-      "comment": "The box has left the merge zone: end the grant (GrantA).",
-      "branches": [],
+      "comment": "One second after it leaves the sensor, the box is past its blade.",
+      "branches": [
+        {
+          "id": "branch_1",
+          "startCol": 0,
+          "endCol": 1,
+          "rows": [0, 1]
+        }
+      ],
       "gridConfig": {
         "cols": 8,
-        "rows": 1,
+        "rows": 2,
         "cellWidth": 80,
         "cellHeight": 60
       },
@@ -851,26 +882,37 @@
         [
           {
             "element": {
-              "id": "contact_n_Zone_00",
-              "type": "contact_n",
-              "variable": "Zone",
+              "id": "r9_0_0",
               "row": 0,
-              "col": 0
-            },
-            "hasWire": true
-          },
-          {
-            "element": {
-              "id": "contact_no_Seen_01",
+              "col": 0,
               "type": "contact_no",
-              "variable": "Seen",
-              "row": 0,
-              "col": 1
+              "variable": "GrantA"
             },
             "hasWire": true
           },
           {
-            "element": null,
+            "element": {
+              "id": "r9_0_1",
+              "row": 0,
+              "col": 1,
+              "type": "contact_nc",
+              "variable": "WaitA"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "r9_0_2",
+              "row": 0,
+              "col": 2,
+              "type": "function_block",
+              "fbType": "TON",
+              "instance": "PassT",
+              "parameters": {
+                "IN": "CONNECTED",
+                "PT": "T#1s"
+              }
+            },
             "hasWire": true
           },
           {
@@ -891,13 +933,59 @@
           },
           {
             "element": {
-              "id": "coil_reset_GrantA_07",
-              "type": "coil_reset",
-              "variable": "GrantA",
+              "id": "r9_0_3",
               "row": 0,
-              "col": 7
+              "col": 7,
+              "type": "coil_set",
+              "variable": "Passed"
             },
             "hasWire": true
+          }
+        ],
+        [
+          {
+            "element": {
+              "id": "r9_1_0",
+              "row": 1,
+              "col": 0,
+              "type": "contact_no",
+              "variable": "GrantB"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "r9_1_1",
+              "row": 1,
+              "col": 1,
+              "type": "contact_nc",
+              "variable": "WaitB"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
           }
         ]
       ]
@@ -905,7 +993,7 @@
     {
       "id": "rung_10",
       "number": 10,
-      "comment": "The box has left the merge zone: end the grant (GrantB).",
+      "comment": "When the box leaves the zone, the grant of A ends.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -917,9 +1005,9 @@
         [
           {
             "element": {
-              "id": "contact_n_Zone_00",
-              "type": "contact_n",
-              "variable": "Zone",
+              "id": "r10_0_0",
+              "type": "contact_no",
+              "variable": "Seen",
               "row": 0,
               "col": 0
             },
@@ -927,9 +1015,9 @@
           },
           {
             "element": {
-              "id": "contact_no_Seen_01",
-              "type": "contact_no",
-              "variable": "Seen",
+              "id": "r10_0_1",
+              "type": "contact_n",
+              "variable": "Zone",
               "row": 0,
               "col": 1
             },
@@ -957,9 +1045,9 @@
           },
           {
             "element": {
-              "id": "coil_reset_GrantB_07",
+              "id": "r10_0_2",
               "type": "coil_reset",
-              "variable": "GrantB",
+              "variable": "GrantA",
               "row": 0,
               "col": 7
             },
@@ -971,7 +1059,7 @@
     {
       "id": "rung_11",
       "number": 11,
-      "comment": "The box has left the merge zone: end the grant (Seen).",
+      "comment": "When the box leaves the zone, the grant of B ends.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -983,9 +1071,9 @@
         [
           {
             "element": {
-              "id": "contact_n_Zone_00",
-              "type": "contact_n",
-              "variable": "Zone",
+              "id": "r11_0_0",
+              "type": "contact_no",
+              "variable": "Seen",
               "row": 0,
               "col": 0
             },
@@ -993,9 +1081,9 @@
           },
           {
             "element": {
-              "id": "contact_no_Seen_01",
-              "type": "contact_no",
-              "variable": "Seen",
+              "id": "r11_0_1",
+              "type": "contact_n",
+              "variable": "Zone",
               "row": 0,
               "col": 1
             },
@@ -1023,9 +1111,9 @@
           },
           {
             "element": {
-              "id": "coil_reset_Seen_07",
+              "id": "r11_0_2",
               "type": "coil_reset",
-              "variable": "Seen",
+              "variable": "GrantB",
               "row": 0,
               "col": 7
             },
@@ -1037,7 +1125,7 @@
     {
       "id": "rung_12",
       "number": 12,
-      "comment": "Count the boxes that left the merge: six light Done.",
+      "comment": "The Passed memory is cleared with the grant.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -1049,11 +1137,21 @@
         [
           {
             "element": {
-              "id": "contact_n_Zone_00",
+              "id": "r12_0_0",
+              "row": 0,
+              "col": 0,
+              "type": "contact_no",
+              "variable": "Seen"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "r12_0_1",
+              "row": 0,
+              "col": 1,
               "type": "contact_n",
-              "variable": "Zone",
-              "row": 0,
-              "col": 0
+              "variable": "Zone"
             },
             "hasWire": true
           },
@@ -1079,27 +1177,11 @@
           },
           {
             "element": {
-              "id": "fb_Merged",
-              "type": "function_block",
-              "fbType": "CTU",
-              "instance": "Merged",
-              "parameters": {
-                "CU": "CONNECTED",
-                "R": "FALSE",
-                "PV": "6"
-              },
+              "id": "r12_0_2",
               "row": 0,
-              "col": 6
-            },
-            "hasWire": true
-          },
-          {
-            "element": {
-              "id": "coil_Done_07",
-              "type": "coil",
-              "variable": "Done",
-              "row": 0,
-              "col": 7
+              "col": 7,
+              "type": "coil_reset",
+              "variable": "Passed"
             },
             "hasWire": true
           }
@@ -1109,7 +1191,7 @@
     {
       "id": "rung_13",
       "number": 13,
-      "comment": "RunA follows Active.",
+      "comment": "And the Seen memory is cleared.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -1121,11 +1203,21 @@
         [
           {
             "element": {
-              "id": "contact_no_Active_00",
+              "id": "r13_0_0",
               "type": "contact_no",
-              "variable": "Active",
+              "variable": "Seen",
               "row": 0,
               "col": 0
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "r13_0_1",
+              "type": "contact_n",
+              "variable": "Zone",
+              "row": 0,
+              "col": 1
             },
             "hasWire": true
           },
@@ -1150,14 +1242,10 @@
             "hasWire": true
           },
           {
-            "element": null,
-            "hasWire": true
-          },
-          {
             "element": {
-              "id": "coil_RunA_07",
-              "type": "coil",
-              "variable": "RunA",
+              "id": "r13_0_2",
+              "type": "coil_reset",
+              "variable": "Seen",
               "row": 0,
               "col": 7
             },
@@ -1169,7 +1257,7 @@
     {
       "id": "rung_14",
       "number": 14,
-      "comment": "RunB follows Active.",
+      "comment": "Count the boxes that have left the zone.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -1181,46 +1269,55 @@
         [
           {
             "element": {
-              "id": "contact_no_Active_00",
-              "type": "contact_no",
-              "variable": "Active",
+              "id": "r14_0_0",
+              "type": "contact_n",
+              "variable": "Zone",
               "row": 0,
               "col": 0
             },
             "hasWire": true
           },
           {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
-            "element": null,
-            "hasWire": true
-          },
-          {
             "element": {
-              "id": "coil_RunB_07",
-              "type": "coil",
-              "variable": "RunB",
+              "id": "r14_0_1",
+              "type": "function_block",
+              "fbType": "CTU",
+              "instance": "Merged",
+              "parameters": {
+                "CU": "CONNECTED",
+                "R": "FALSE",
+                "PV": "6"
+              },
+              "outputs": {
+                "Q": "MergedQ"
+              },
               "row": 0,
-              "col": 7
+              "col": 1
             },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
             "hasWire": true
           }
         ]
@@ -1229,7 +1326,7 @@
     {
       "id": "rung_15",
       "number": 15,
-      "comment": "RunOut follows Active.",
+      "comment": "Feeder A runs while the line is active.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -1241,7 +1338,7 @@
         [
           {
             "element": {
-              "id": "contact_no_Active_00",
+              "id": "r15_0_0",
               "type": "contact_no",
               "variable": "Active",
               "row": 0,
@@ -1275,9 +1372,9 @@
           },
           {
             "element": {
-              "id": "coil_RunOut_07",
+              "id": "r15_0_1",
               "type": "coil",
-              "variable": "RunOut",
+              "variable": "RunA",
               "row": 0,
               "col": 7
             },
@@ -1289,7 +1386,7 @@
     {
       "id": "rung_16",
       "number": 16,
-      "comment": "Blade A holds line A unless it has the grant.",
+      "comment": "Feeder B runs while the line is active.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -1301,7 +1398,7 @@
         [
           {
             "element": {
-              "id": "contact_no_Active_00",
+              "id": "r16_0_0",
               "type": "contact_no",
               "variable": "Active",
               "row": 0,
@@ -1310,13 +1407,7 @@
             "hasWire": true
           },
           {
-            "element": {
-              "id": "contact_nc_GrantA_01",
-              "type": "contact_nc",
-              "variable": "GrantA",
-              "row": 0,
-              "col": 1
-            },
+            "element": null,
             "hasWire": true
           },
           {
@@ -1341,9 +1432,9 @@
           },
           {
             "element": {
-              "id": "coil_HoldA_07",
+              "id": "r16_0_1",
               "type": "coil",
-              "variable": "HoldA",
+              "variable": "RunB",
               "row": 0,
               "col": 7
             },
@@ -1355,7 +1446,7 @@
     {
       "id": "rung_17",
       "number": 17,
-      "comment": "Blade B holds line B unless it has the grant.",
+      "comment": "The outfeed runs while the line is active.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -1367,7 +1458,7 @@
         [
           {
             "element": {
-              "id": "contact_no_Active_00",
+              "id": "r17_0_0",
               "type": "contact_no",
               "variable": "Active",
               "row": 0,
@@ -1376,12 +1467,79 @@
             "hasWire": true
           },
           {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
             "element": {
-              "id": "contact_nc_GrantB_01",
-              "type": "contact_nc",
-              "variable": "GrantB",
+              "id": "r17_0_1",
+              "type": "coil",
+              "variable": "RunOut",
               "row": 0,
-              "col": 1
+              "col": 7
+            },
+            "hasWire": true
+          }
+        ]
+      ]
+    },
+    {
+      "id": "rung_18",
+      "number": 18,
+      "comment": "Blade A holds unless A has the grant, and closes behind the box.",
+      "branches": [
+        {
+          "id": "branch_1",
+          "startCol": 1,
+          "endCol": 1,
+          "rows": [0, 1]
+        }
+      ],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 2,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "r18_0_0",
+              "row": 0,
+              "col": 0,
+              "type": "contact_no",
+              "variable": "Active"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "r18_0_1",
+              "row": 0,
+              "col": 1,
+              "type": "contact_nc",
+              "variable": "GrantA"
             },
             "hasWire": true
           },
@@ -1407,9 +1565,222 @@
           },
           {
             "element": {
-              "id": "coil_HoldB_07",
+              "id": "r18_0_2",
+              "row": 0,
+              "col": 7,
               "type": "coil",
-              "variable": "HoldB",
+              "variable": "HoldA"
+            },
+            "hasWire": true
+          }
+        ],
+        [
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": {
+              "id": "r18_1_0",
+              "row": 1,
+              "col": 1,
+              "type": "contact_no",
+              "variable": "Passed"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          }
+        ]
+      ]
+    },
+    {
+      "id": "rung_19",
+      "number": 19,
+      "comment": "Blade B holds unless B has the grant, and closes behind the box.",
+      "branches": [
+        {
+          "id": "branch_1",
+          "startCol": 1,
+          "endCol": 1,
+          "rows": [0, 1]
+        }
+      ],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 2,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "r19_0_0",
+              "row": 0,
+              "col": 0,
+              "type": "contact_no",
+              "variable": "Active"
+            },
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "r19_0_1",
+              "row": 0,
+              "col": 1,
+              "type": "contact_nc",
+              "variable": "GrantB"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "r19_0_2",
+              "row": 0,
+              "col": 7,
+              "type": "coil",
+              "variable": "HoldB"
+            },
+            "hasWire": true
+          }
+        ],
+        [
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": {
+              "id": "r19_1_0",
+              "row": 1,
+              "col": 1,
+              "type": "contact_no",
+              "variable": "Passed"
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          },
+          {
+            "element": null,
+            "hasWire": false
+          }
+        ]
+      ]
+    },
+    {
+      "id": "rung_20",
+      "number": 20,
+      "comment": "Done lights when all six boxes have left.",
+      "branches": [],
+      "gridConfig": {
+        "cols": 8,
+        "rows": 1,
+        "cellWidth": 80,
+        "cellHeight": 60
+      },
+      "grid": [
+        [
+          {
+            "element": {
+              "id": "r20_0_0",
+              "type": "contact_no",
+              "variable": "MergedQ",
+              "row": 0,
+              "col": 0
+            },
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": null,
+            "hasWire": true
+          },
+          {
+            "element": {
+              "id": "r20_0_1",
+              "type": "coil",
+              "variable": "Done",
               "row": 0,
               "col": 7
             },

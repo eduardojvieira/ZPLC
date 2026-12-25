@@ -3,7 +3,9 @@
  * example project and every conformance source builds to the bytes it built to before (sha256 of the .zplc file,
  * recorded in `bytecode-identity.json` at 8d0f0517). A build that fails is recorded by its error code.
  *
- * Regenerate the record only when a change to code generation is intended: ZPLC_WRITE_BYTECODE_IDENTITY=1.
+ * Regenerate the record only when a change to code generation is intended, or for a project whose program changed on purpose:
+ * ZPLC_WRITE_BYTECODE_IDENTITY=1. In the second case (owner, 2026-12-25) the commit shows that the entries it changes are those of
+ * the projects that changed, and no other: `bun tools/ci/reference-records.ts <before> [<after>]`.
  */
 import { describe, expect, it } from 'bun:test';
 import { createHash } from 'node:crypto';

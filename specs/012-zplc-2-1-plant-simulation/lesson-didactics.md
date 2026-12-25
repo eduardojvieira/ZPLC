@@ -115,7 +115,7 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 95 | `plant-tank-pid` | 13 | ST | 40 | yes | 8 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 96 | `plant-tank-pid-fbd` | 13 | FBD | 40 | yes |  | 20 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 97 | `plant-buffer-release` | 14 | SFC | 45 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 98 | `plant-merge-lines` | 14 | ST | 45 | yes | 55 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 98 | `plant-merge-lines` | 14 | ST | 45 | yes | 62 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 99 | `plant-merge-lines-ladder` | 14 | LD | 45 | yes |  | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 100 | `plant-belt-transfer` | 15 | ST | 40 | yes | 83 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 101 | `plant-belt-transfer-ladder` | 15 | LD | 40 | yes |  | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
@@ -143,5 +143,5 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 123 | `plant-fault-actions` | 18 | ST | 45 | yes | 10 | 44 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 124 | `plant-build-belt-scene` | 19 | ST | 25 | yes | 11 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 125 | `plant-build-belt-scene-ladder` | 19 | LD | 25 | yes |  | 1 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 126 | `plant-change-scene` | 19 | ST | 20 | yes | 0 | 26 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 127 | `plant-change-scene-ladder` | 19 | LD | 20 | yes |  | 17 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 126 | `plant-change-scene` | 19 | ST | 20 | yes | 0 | 30 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 127 | `plant-change-scene-ladder` | 19 | LD | 20 | yes |  | 20 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |

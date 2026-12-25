@@ -12,7 +12,7 @@
       "key": "objective",
       "title": "Objetivo",
       "body": "En src/MergeLines.st, mantenga dos memorias de concesión, GrantA y GrantB: conceda primero a la línea A cuando ambas esperen, conceda a una línea solo cuando no haya concesión activa y la zona de fusión esté libre, y termine la concesión cuando su caja haya salido de la zona.",
-      "checkpoint": "HoldA y HoldB son verdaderas salvo que esa línea tenga la concesión, así que los dos topes retráctiles nunca están abiertos a la vez."
+      "checkpoint": "HoldA y HoldB son verdaderas salvo que esa línea tenga la concesión y su caja no haya pasado todavía, así que los dos topes retráctiles nunca están abiertos a la vez."
     },
     {
       "key": "predict",
@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Editar",
-      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial no gobierna ninguna salida, así que no se carga nada y ningún tope retráctil se mueve; cargue tres cajas en cada alimentador, abra un tope retráctil a la vez, con la línea A primero cuando ambas esperan, nunca ambos juntos, y abra el siguiente solo cuando la caja anterior haya salido de la zona de fusión.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial no gobierna ninguna salida, así que no se carga nada y ningún tope retráctil se mueve; cargue tres cajas en cada alimentador, abra un tope retráctil a la vez y ciérrelo detrás de su caja para que pase una sola, con la línea A primero cuando ambas esperan, nunca ambos juntos, y abra el siguiente solo cuando la caja anterior haya salido de la zona de fusión.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan los dos topes retráctiles en reposo antes de la pulsación, los dos reteniendo sus líneas con la estación en marcha y al final, una caja retirada al final de la cinta de salida, la lámpara encendida y ninguna caja caída ni golpeada."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan los dos topes retráctiles en reposo antes de la pulsación, los dos reteniendo sus líneas con la estación en marcha y al final, tres cajas cargadas en cada alimentador y las seis retiradas al final de la cinta de salida, la lámpara apagada hasta que pase la sexta caja y encendida al final, ninguna caja caída ni golpeada, los dos topes retráctiles nunca abiertos a la vez y la segunda caja de la línea B retenida hasta que pase la caja que espera en la línea A."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflexionar",
-      "body": "La aserción ALWAYS sobre colisiones es la comprobación del enclavamiento: falla la ejecución si dos cajas llegan a encontrarse en la fusión.",
+      "body": "La aserción ALWAYS sobre colisiones es la comprobación del enclavamiento: falla la ejecución si dos cajas llegan a encontrarse en la fusión. Las dos primeras aserciones NEVER comprueban lo que un choque puede no mostrar: los dos topes retráctiles abiertos a la vez, y una segunda caja de la línea B que pasa antes que la que espera en la línea A.",
       "checkpoint": "Solo se prueba lo que comprueban las aserciones; nada más."
     }
   ],
@@ -52,10 +52,10 @@
     },
     {
       "level": 2,
-      "text": "Recuerde que el sensor de zona vio la caja (una memoria Seen) y borre ambas concesiones cuando la zona pase de TRUE a FALSE (un F_TRIG); luego HoldA := Active AND NOT GrantA y HoldB := Active AND NOT GrantB."
+      "text": "Recuerde que el sensor de zona vio la caja (una memoria Seen) y borre ambas concesiones cuando la zona pase de TRUE a FALSE (un F_TRIG). Un tope retiene mientras la línea funciona, salvo que su línea tenga la concesión y su caja siga delante: una segunda memoria, activada por un TON un segundo después de que la caja deje su sensor, cierra el tope detrás de la caja."
     }
   ],
   "faultCases": [
-    "El proyecto inicial no gobierna ninguna salida, así que no se carga nada y ningún tope retráctil se mueve; cargue tres cajas en cada alimentador, abra un tope retráctil a la vez, con la línea A primero cuando ambas esperan, nunca ambos juntos, y abra el siguiente solo cuando la caja anterior haya salido de la zona de fusión."
+    "El proyecto inicial no gobierna ninguna salida, así que no se carga nada y ningún tope retráctil se mueve; cargue tres cajas en cada alimentador, abra un tope retráctil a la vez y ciérrelo detrás de su caja para que pase una sola, con la línea A primero cuando ambas esperan, nunca ambos juntos, y abra el siguiente solo cuando la caja anterior haya salido de la zona de fusión."
   ]
 }

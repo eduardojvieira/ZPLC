@@ -1,8 +1,15 @@
 /**
  * The guard of LNG-029 and LNG-030: the Structured Text generated for every FBD diagram and every Ladder file of the repository,
  * and for one synthetic diagram per function FBD placed before LNG-029 and one synthetic rung per Ladder box, stays identical byte
- * for byte. The golden was recorded on the code before the change; `ZPLC_RECORD_ST_GOLDEN=1` records it again, which only an
- * owner's decision may do.
+ * for byte. The golden was recorded on the code before the change.
+ *
+ * The rule (owner, 2026-12-25): the golden watches the translator, so an entry is recorded again only when its diagram changed on
+ * purpose, and every commit that records shows that the entries it changes are those of the diagrams that changed, and no other:
+ *
+ *   ZPLC_RECORD_ST_GOLDEN=1 bun test src/transpiler/stGolden.test.ts     records, in packages/zplc-ide
+ *   bun tools/ci/reference-records.ts <before> [<after>]                 shows it, and fails when an entry has no diagram that changed
+ *
+ * When the translator itself changes, the entries that change need a decision of the owner.
  */
 import { describe, expect, it } from 'bun:test';
 import { createHash } from 'node:crypto';
@@ -171,7 +178,10 @@ function current(): Record<string, Entry> {
 
 describe('LNG-029 the ST of every existing diagram, and of every rung for the Ladder half, is identical byte for byte', () => {
   const now = current();
-  if (process.env.ZPLC_RECORD_ST_GOLDEN === '1') writeFileSync(GOLDEN, `${JSON.stringify(now, null, 2)}\n`);
+  const recorded = JSON.parse(readFileSync(GOLDEN, 'utf8')) as Record<string, Entry>;
+  // a file of NOW_TRANSLATED keeps the entry that was recorded: its test reads that it was refused
+  const kept = Object.fromEntries(Object.entries(recorded).filter(([key]) => NOW_TRANSLATED.has(key)));
+  if (process.env.ZPLC_RECORD_ST_GOLDEN === '1') writeFileSync(GOLDEN, `${JSON.stringify({ ...now, ...kept }, null, 2)}\n`);
   const golden = JSON.parse(readFileSync(GOLDEN, 'utf8')) as Record<string, Entry>;
 
   // 173 = the 167 files recorded for LNG-029 plus six new reading figures of course column 1 (owner 2026-11-26), recorded by this

@@ -124,7 +124,7 @@ if (import.meta.main) {
   const seeds = await generate();
   const artifacts: Record<string, string> = {};
   for (const [name, bytes] of seeds) artifacts[name] = Buffer.from(bytes).toString('hex');
-  writeFileSync(pack, JSON.stringify({ schema: 1, generator: 'tools/fuzz/seed-corpus.ts', artifacts }, null, 1) + '\n');
+  writeFileSync(pack, JSON.stringify({ schema: 1, generator: 'tools/fuzz/seed-corpus.ts', artifacts }, null, 2) + '\n');
   if (directory) {
     mkdirSync(directory, { recursive: true });
     for (const [name, bytes] of seeds) writeFileSync(join(directory, name), bytes);

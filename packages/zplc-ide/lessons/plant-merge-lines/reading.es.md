@@ -111,6 +111,7 @@ Fíjese en lo que esta báscula le da resuelto y la estación de fusión no. Aqu
 - Borrar una concesión en cuanto `Zone` está en FALSE. `Zone` ya es FALSE cuando se da la concesión, así que la concesión termina en el mismo ciclo de escaneo, el tope retráctil nunca se abre y las cajas esperan detrás de él.
 - Olvidar que los topes retráctiles retienen mientras su salida está en TRUE. Un tope escrito en FALSE mientras la línea funciona y nada está concedido deja que las cajas rueden directamente hacia la fusión.
 - Mantener Emit en TRUE. El emisor suelta una caja por flanco ascendente, así que una salida mantenida pone una sola caja en el alimentador; cada caja siguiente necesita que la salida pase a FALSE y de nuevo a TRUE.
+- Dejar un tope retráctil abajo hasta que termina la concesión. La concesión dura hasta que la caja sale de `Zone`, y para entonces la caja siguiente de ese alimentador ya llegó al tope abierto y la sigue hasta la fusión. La parte trasera de una caja pasa el tope medio segundo después de dejar el sensor, y la caja siguiente tarda unos dos segundos en llegar, así que cierre el tope un segundo después de que el sensor se apague.
 
 > [!NOTE]
 > Un enclavamiento en código del PLC protege la secuencia contra colisiones lógicas en simulación, no a las personas en una planta real. Los resguardos físicos y los paros de emergencia pertenecen al hardware dedicado.
@@ -135,4 +136,4 @@ options:
 
 ## Qué hará en la práctica
 
-El proyecto inicial en `src/MergeLines.st` declara las cuatro entradas y las ocho salidas y no acciona nada. El escenario acciona el pulsador de inicio a los {{t:200}} ms y comprueba que las seis cajas — tres de cada alimentador — salgan por la cinta de salida sin colisiones y con `Done` encendida a los {{t:40000}} ms. Escriba la carga de los alimentadores, el arbitraje por prioridad y los enclavamientos de los topes, guarde el archivo y pulse {{ui:learn.check}}.
+El proyecto inicial en `src/MergeLines.st` declara las cuatro entradas y las ocho salidas y no acciona nada. El escenario acciona el pulsador de inicio a los {{t:200}} ms y comprueba que las seis cajas — tres de cada alimentador — salgan por la cinta de salida sin colisiones y con `Done` encendida a los {{t:50000}} ms. Escriba la carga de los alimentadores, el arbitraje por prioridad y los enclavamientos de los topes, guarde el archivo y pulse {{ui:learn.check}}.
