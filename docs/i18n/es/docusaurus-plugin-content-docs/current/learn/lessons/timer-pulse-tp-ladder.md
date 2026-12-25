@@ -20,7 +20,7 @@ Encienda una bomba de lubricación durante un tiempo fijo con una pulsación, po
 - Nivel: Fundamentos
 - Tiempo estimado: 20 minutos
 - Lenguajes: LD
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [timer-pulse-tp](./timer-pulse-tp.md), [timers-on-delay-off-delay-ladder](./timers-on-delay-off-delay-ladder.md)

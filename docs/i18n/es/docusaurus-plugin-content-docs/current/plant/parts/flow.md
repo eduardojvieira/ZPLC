@@ -1,16 +1,16 @@
 ---
-title: "Piezas de la planta: flujo"
+title: "Componentes de la planta: flujo"
 sidebar_label: "Flujo"
-description: "Los ajustes, las señales y las acciones de falla de cada pieza de esta familia: empujador, brazo desviador, tope retráctil, alineador y rampa de deslizamiento."
+description: "Los ajustes, las señales y las acciones de falla de cada componente de esta familia: empujador, brazo desviador, tope retráctil, alineador y rampa de deslizamiento."
 tags: [reference, generated]
 toc_max_heading_level: 2
 ---
 
-# Piezas de la planta: flujo
+# Componentes de la planta: flujo
 
 {/* >>> GENERATED (tools/docs/plant-parts-reference.ts): plant/parts/flow. Do not edit. >>> */}
 
-El nombre de una señal en una planta es el nombre dado a la pieza, un punto y la señal que figura aquí.
+El nombre de una señal en una planta es el nombre dado al componente, un punto y la señal que figura aquí.
 
 ## Empujador
 
@@ -44,7 +44,7 @@ Una placa que empuja piezas hacia un lado. Su posición es el centro de la placa
 
 `diverter-arm`
 
-Una placa articulada en la posición de la pieza que reposa a lo largo de su propio +x (home). Mientras divert es TRUE gira hacia su propio +z (derecha) angleDeg a degPerS, con una rampa corta, y vuelve en caso contrario; una caja que viaja a lo largo de +x se desvía hacia la derecha. Ajustes: lengthM, heightM, angleDeg (15 a 35: un brazo más inclinado detiene las cajas contra él), degPerS. La longitud predeterminada de 0,8 m a 35 grados solo alcanza 0,46 m de lado, así que una escena que necesite una cinta lateral define un brazo más largo. Señales: divert, diverted, home (a menos de 0,5 grados de un extremo). Falla: stuck detiene el brazo donde está.
+Una placa articulada en la posición del componente que reposa a lo largo de su propio +x (home). Mientras divert es TRUE gira hacia su propio +z (derecha) angleDeg a degPerS, con una rampa corta, y vuelve en caso contrario; una caja que viaja a lo largo de +x se desvía hacia la derecha. Ajustes: lengthM, heightM, angleDeg (15 a 35: un brazo más inclinado detiene las cajas contra él), degPerS. La longitud predeterminada de 0,8 m a 35 grados solo alcanza 0,46 m de lado, así que una escena que necesite una cinta lateral define un brazo más largo. Señales: divert, diverted, home (a menos de 0,5 grados de un extremo). Falla: stuck detiene el brazo donde está.
 
 ### Ajustes
 
@@ -71,7 +71,7 @@ Una placa articulada en la posición de la pieza que reposa a lo largo de su pro
 
 `stop-blade`
 
-Una placa a través de una cinta en la posición de la pieza (el centro de la superficie de la cinta). Tarda 0,4 s en recorrer; extended y retracted indican los límites. Señales: extend, extended, retracted. Falla: stuck.
+Una placa a través de una cinta en la posición del componente (el centro de la superficie de la cinta). Tarda 0,4 s en recorrer; extended y retracted indican los límites. Señales: extend, extended, retracted. Falla: stuck.
 
 ### Ajustes
 
@@ -96,7 +96,7 @@ Una placa a través de una cinta en la posición de la pieza (el centro de la su
 
 `aligner`
 
-Dos guías a los lados de una cinta, en la posición de la pieza (el centro de la superficie de la cinta), de lengthM de largo. Abiertas, quedan separadas widthM; align en TRUE las cierra a gapM en 0,4 s y al soltarlo se abren de nuevo. Una caja torcida entre las guías queda alineada con el eje de la cinta cuando gapM es cercano a su ancho. Un gapM mayor que widthM cierra a widthM. aligned y open indican los dos límites. Señales: align, aligned, open. Falla: stuck (las guías se quedan donde están).
+Dos guías a los lados de una cinta, en la posición del componente (el centro de la superficie de la cinta), de lengthM de largo. Abiertas, quedan separadas widthM; align en TRUE las cierra a gapM en 0,4 s y al soltarlo se abren de nuevo. Una caja torcida entre las guías queda alineada con el eje de la cinta cuando gapM es cercano a su ancho. Un gapM mayor que widthM cierra a widthM. aligned y open indican los dos límites. Señales: align, aligned, open. Falla: stuck (las guías se quedan donde están).
 
 ### Ajustes
 

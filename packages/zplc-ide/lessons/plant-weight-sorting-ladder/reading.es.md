@@ -2,11 +2,11 @@
 
 Esta es una controladora de peso, una estación que pesa cada pieza de una línea y la envía según su peso. Cajas de dos masas distintas bajan por la línea una a la vez. Cada una se retiene en una báscula, se pesa y después se empuja hacia un lado, a un contenedor de cajas pesadas, o se deja pasar hacia otro de cajas livianas. Las líneas de embalaje usan estaciones así para rechazar bolsas con poco contenido o para separar un producto por clases de peso antes de embalarlo.
 
-![La escena de clasificación por peso vista desde arriba en perspectiva. Una cinta larga, la de entrada, va de izquierda a derecha, con el emisor de piezas y el pulsador de inicio en su extremo izquierdo. Cerca del centro de la cinta, en el mismo lugar, están una báscula con una pequeña pantalla y una placa naranja del empujador detrás de la cinta. Una cinta lateral corta sale del centro de la línea hacia el frente y termina en el contenedor de pesadas. La línea sigue hacia la derecha y termina en el contenedor de livianas, junto a la torre de luces. Cada elemento tiene una etiqueta con su nombre y su tipo, y los elementos que usa el programa muestran también su variable y su señal.](images/machine.es.png)
+![La escena de clasificación por peso vista desde arriba en perspectiva. Una cinta larga, la de entrada, va de izquierda a derecha, con el emisor de piezas y el pulsador de inicio en su extremo izquierdo. Cerca del centro de la cinta, en el mismo lugar, están una báscula con una pequeña pantalla y una placa naranja del empujador detrás de la cinta. Una cinta lateral corta sale del centro de la línea hacia el frente y termina en el contenedor de pesadas. La línea sigue hacia la derecha y termina en el contenedor de livianas, junto a la torre de luces. Cada componente tiene una etiqueta con su nombre y su tipo, y los componentes que usa el programa muestran también su variable y su señal.](images/machine.es.png)
 
-La estación tiene once elementos. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella. Un guion indica que el elemento no está conectado al programa.
+La estación tiene once componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella. Un guion indica que el componente no está conectado al programa.
 
-| Elemento      | Tipo                 | Qué es en una planta real                                                                                                             |
+| Componente    | Tipo                 | Qué es en una planta real                                                                                                             |
 | ------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `Infeed`      | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
 | `Outfeed`     | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
@@ -39,7 +39,7 @@ La estación tiene once elementos. Las tablas dicen qué es cada uno en una plan
 
 Tres medidas de una ejecución de la solución de la lección en esta escena ayudan a imaginarla, cada una con un margen de un ciclo de escaneo. El tope necesita unos 0,4 s para subir o bajar. El empujador necesita unos 1,2 s para llegar al final de su carrera y unos 1,2 s para volver. La fuente suelta doce cajas, una cada 6 s aproximadamente, y en esa ejecución la primera caja quedó en reposo sobre la báscula 9,5 s después de la pulsación del pulsador de inicio.
 
-Una salida del PLC acciona un elemento de la máquina; una entrada del PLC es lo que informa un elemento. El programa nunca ve una caja, solo lo que la báscula, el empujador y el pulsador informan de ella.
+Una salida del PLC acciona un componente de la máquina; una entrada del PLC es lo que informa un componente. El programa nunca ve una caja, solo lo que la báscula, el empujador y el pulsador informan de ella.
 
 ## Un número solo vale cuando la báscula lo indica
 
@@ -49,9 +49,9 @@ Por eso el programa tiene dos reglas. Mirar `Weight` solo mientras `Stable` est�
 
 ## Un límite convierte un número en una condición
 
-En escalera, un **bloque de comparación** convierte un número en una condición. `GT` pregunta "¿es el primer valor mayor que el segundo?", y los demás son `GE`, `EQ`, `NE`, `LE` y `LT`. El bloque va en un peldaño en serie con los contactos, como un contacto: la corriente lo atraviesa solo si la que llega desde la izquierda está activa **y** la comparación es verdadera. El número con el que se compara es un **límite**, y el límite divide todos los pesos posibles en dos grupos.
+En escalera, un **caja de comparación** convierte un número en una condición. `GT` pregunta "¿es el primer valor mayor que el segundo?", y los demás son `GE`, `EQ`, `NE`, `LE` y `LT`. El bloque va en un peldaño en serie con los contactos, como un contacto: la corriente lo atraviesa solo si la que llega desde la izquierda está activa **y** la comparación es verdadera. El número con el que se compara es un **límite**, y el límite divide todos los pesos posibles en dos grupos.
 
-Para pesar solo una carga estable, ponga primero en el peldaño el contacto de la señal de la báscula y después el bloque de comparación. La corriente llega entonces a la bobina solo cuando se cumplen las dos cosas. Hay dos cosas que conviene revisar de un límite. Primero, dónde está: una caja real nunca pesa exactamente su masa nominal, así que un límite muy cerca de una de las masas mezcla los dos grupos. Segundo, el peso que queda justo en el límite: `GT` y `GE` lo envían a lados opuestos, así que la regla de la máquina ("al menos" o "más de") decide cuál colocar.
+Para pesar solo una carga estable, ponga primero en el peldaño el contacto de la señal de la báscula y después la caja de comparación. La corriente llega entonces a la bobina solo cuando se cumplen las dos cosas. Hay dos cosas que conviene revisar de un límite. Primero, dónde está: una caja real nunca pesa exactamente su masa nominal, así que un límite muy cerca de una de las masas mezcla los dos grupos. Segundo, el peso que queda justo en el límite: `GT` y `GE` lo envían a lados opuestos, así que la regla de la máquina ("al menos" o "más de") decide cuál colocar.
 
 ## Ejemplo resuelto
 
@@ -59,7 +59,7 @@ Al final de una empacadora de café, una báscula pesa cada bolsa. Una bolsa deb
 
 ```ld-figure
 src: reading/bag-check.ld.json
-caption: Cada peldaño de lámpara tiene el contacto Settled y un bloque de comparación en serie
+caption: Cada peldaño de lámpara tiene el contacto Settled y una caja de comparación en serie
 ```
 
 Cada pulsación de Scoop deja caer 100 g en la bolsa, y NewBag la vacía. En el laboratorio, pulse Scoop cuatro veces con Settled apagado, después active Settled, pulse Scoop una vez más y luego apague Settled.
@@ -80,7 +80,7 @@ Esta estación solo enciende lámparas para la bolsa que está sobre la báscula
 
 ## Errores comunes
 
-- Colocar el bloque de comparación sin el contacto de la señal estable de la báscula. Mientras una caja se mueve, la lectura es 0, así que todas las cajas parecerían livianas.
+- Colocar la caja de comparación sin el contacto de la señal estable de la báscula. Mientras una caja se mueve, la lectura es 0, así que todas las cajas parecerían livianas.
 - Usar `GT` donde la regla dice "al menos". El peso que queda justo en el límite va al lado equivocado.
 - Intercambiar los dos lados, de modo que las cajas pesadas van al contenedor de las livianas. Los peldaños son válidos y el programa funciona; solo lo delatan los contenedores.
 - Poner el límite fuera del rango de las cajas, por ejemplo por encima de la más pesada. Entonces todas las cajas caen del mismo lado.
@@ -92,10 +92,10 @@ Esta estación solo enciende lámparas para la bolsa que está sobre la báscula
 ## Compruébelo usted
 
 ```quiz
-question: ¿Por qué el control de bolsas tiene un contacto Settled en serie con el bloque de comparación?
+question: ¿Por qué el control de bolsas tiene un contacto Settled en serie con la caja de comparación?
 options:
   - { text: 'Porque Net cambia mientras la bolsa se llena, así que su valor todavía no es el peso de la bolsa', correct: true, feedback: 'Sí. La comparación solo tiene sentido cuando la báscula indica que la carga está en reposo.' }
-  - { text: 'Porque un bloque de comparación no funciona sin un contacto', feedback: 'Un bloque de comparación puede estar solo en un peldaño. El contacto está para elegir el momento de la comparación.' }
+  - { text: 'Porque una caja de comparación no funciona sin un contacto', feedback: 'Una caja de comparación puede estar solo en un peldaño. El contacto está para elegir el momento de la comparación.' }
   - { text: 'Porque Settled hace que la lámpara brille más', feedback: 'Una lámpara está encendida o apagada. Settled solo decide cuándo cuenta la comparación.' }
 ```
 

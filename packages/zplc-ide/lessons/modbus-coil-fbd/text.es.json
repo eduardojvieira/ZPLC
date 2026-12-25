@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección, con el servidor Modbus de la simulación en marcha.",
-      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la bobina escrita y la bobina leída: las dos deben estar en ON a tiempo, sin ningún error, y pasar a OFF cuando termina la petición."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la bobina escrita y la bobina leída: las dos deben estar en ON a tiempo, sin ningún error, y pasar a OFF cuando termina la solicitud."
     },
     {
       "key": "observe",
@@ -42,7 +42,7 @@
       "key": "reflect",
       "title": "Reflexione",
       "body": "¿Qué mostraría el escenario si Rd leyera la bobina 5 en lugar de la 4, o si Wr escribiera FALSE? Quite la conexión anterior a Rd.ADDR, conecte una constante nueva 5 y vea qué aserción falla.",
-      "checkpoint": "La bobina 5 nunca se escribió y se lee en OFF, así que Echo nunca pasa a ON; escribir FALSE produce lo mismo. Una conexión de Send a Rd.EN aprueba aquí, porque este servidor responde las peticiones en el orden en que se envían; con otro servidor la lectura podría llegar primero. Compartir una constante entre los dos bloques es lo que los mantiene en la misma bobina. El escenario muestra cómo se comportan los bloques frente al doble que ZPLC inicia. No muestra que un dispositivo Modbus real acepte los mismos códigos de función, direcciones o tiempos: eso debe comprobarse contra ese dispositivo."
+      "checkpoint": "La bobina 5 nunca se escribió y se lee en OFF, así que Echo nunca pasa a ON; escribir FALSE produce lo mismo. Una conexión de Send a Rd.EN aprueba aquí, porque este servidor responde las solicitudes en el orden en que se envían; con otro servidor la lectura podría llegar primero. Compartir una constante entre los dos bloques es lo que los mantiene en la misma bobina. El escenario muestra cómo se comportan los bloques frente al doble que ZPLC inicia. No muestra que un dispositivo Modbus real acepte los mismos códigos de función, direcciones o tiempos: eso debe comprobarse contra ese dispositivo."
     }
   ],
   "hints": [

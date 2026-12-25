@@ -6,8 +6,8 @@
     "teaches": "Sharing one resource between two requesters, so that two boxes never meet in the zone."
   },
   "es": {
-    "name": "Unión de dos líneas",
-    "goal": "Dos líneas de alimentación cargan tres cajas cada una y se encuentran en una zona de unión. El programa concede la zona a una línea a la vez, primero la línea A. Una concesión termina cuando su caja salió de la zona.",
+    "name": "Fusión de dos líneas",
+    "goal": "Dos líneas de alimentación cargan tres cajas cada una y se encuentran en una zona de fusión. El programa concede la zona a una línea a la vez, primero la línea A. Una concesión termina cuando su caja salió de la zona.",
     "teaches": "Compartir un recurso entre dos solicitantes, de modo que dos cajas nunca coincidan en la zona."
   }
 }

@@ -45,7 +45,7 @@ El firmware entra al modo solo dentro de una sesión abierta del enlace del disp
 
 ## Firmware sin la capacidad
 
-El modo es una capacidad que el firmware ofrece en el enlace de control: el bit `PLANT` del saludo. Una compilación con `CONFIG_ZPLC_PLANT_IO` desactivado no la ofrece y responde los cinco mensajes como no admitidos. Con ese firmware ZPLC lo dice, y una lección muestra su ruta de hardware como no disponible, con el motivo:
+El modo es una capacidad que el firmware ofrece en el enlace de control: el bit `PLANT` del saludo. Una compilación con `CONFIG_ZPLC_PLANT_IO` desactivado no la ofrece y responde los cinco mensajes como no admitidos. Con ese firmware ZPLC lo dice, y una lección muestra su modalidad de hardware como no disponible, con el motivo:
 
 - un firmware que solo habla el shell de texto: "Este firmware solo habla el shell de texto, por lo que no se puede alimentar desde la planta. Actualice el firmware a una versión con E/S de planta y vuelva a conectar, o ejecute la escena en simulación."
 - un firmware con frames pero sin el bit: "Este firmware no ofrece E/S de planta. Actualice el firmware a una versión que la ofrezca, o ejecute la escena en simulación."
@@ -104,7 +104,7 @@ La placa también informa sus conteos de tardíos y rechazados con cada respuest
 
 Un pulso de sensor más corto que el intervalo entre dos frames puede caer entre ellos, y un ciclo de margen cubre la captura. Un pulso se puede perder cuando el peor intervalo más un ciclo es más largo que el pulso más corto de la escena. ZPLC hace esta comparación en cada intercambio, pero 2.1 no muestra su resultado: no aparece ningún aviso.
 
-La misma regla decide qué escenas pueden ofrecer la ruta de hardware: el pulso más corto debe ser al menos el peor intervalo más un ciclo en las dos placas del estudiante por USB serie, y solo cuenta una ejecución registrada en una placa en el banco. Cada escena incluida declara su pulso. Las cuatro plantas de 2.0 no declaran ninguno, así que ZPLC usa el pulso de sensor más corto de los escenarios calificados de sus lecciones, sin cambiar ningún escenario, hash ni calificación: 20 ms para el motor, 10 ms para la cinta, 20 ms para el tanque y 60 ms para el cruce peatonal. La tabla `specs/012-zplc-2-1-plant-simulation/evidence/plant-io-qualification.json` es provisional: se hace con la placa falsa de las pruebas, no con una placa, y no ofrece ninguna escena ni ninguna planta.
+La misma regla decide qué escenas pueden ofrecer la modalidad de hardware: el pulso más corto debe ser al menos el peor intervalo más un ciclo en las dos placas del estudiante por USB serie, y solo cuenta una ejecución registrada en una placa en el banco. Cada escena incluida declara su pulso. Las cuatro plantas de 2.0 no declaran ninguno, así que ZPLC usa el pulso de sensor más corto de los escenarios calificados de sus lecciones, sin cambiar ningún escenario, hash ni calificación: 20 ms para el motor, 10 ms para la cinta, 20 ms para el tanque y 60 ms para el cruce peatonal. La tabla `specs/012-zplc-2-1-plant-simulation/evidence/plant-io-qualification.json` es provisional: se hace con la placa falsa de las pruebas, no con una placa, y no ofrece ninguna escena ni ninguna planta.
 
 ### Qué puede ver mientras corre
 
@@ -125,7 +125,7 @@ Nivel de evidencia: host, con la placa falsa de las pruebas. Nada de esto se ha 
 
 Para una escena, la placa solo necesita la conexión con ZPLC: un cable USB serie al computador. Las entradas que enlaza el mapa de la planta no necesitan nada en sus terminales, porque la planta las suministra. Las salidas se mantienen seguras, así que una lámpara o un relé conectado a una salida no sigue a la planta a menos que active la réplica de las salidas.
 
-Ninguna lección ofrece hoy la ruta de hardware por el modo de E/S de planta. Toda lección de escena es solo de simulación y dice por qué. Aun así, una escena puede alimentar una placa fuera de una lección: abra un proyecto que tenga un `scene.json` y un `plant-map.json`, por ejemplo la carpeta de una lección de escena, que es un proyecto común, elija la placa en **Configuración del proyecto**, **Destino**, compílelo para la placa y cárguelo con **Cargar**. ZPLC no dice cuándo un pulso de la escena puede perderse en el enlace (vea [la latencia y el aviso de pulso](#la-latencia-y-el-aviso-de-pulso)). Todavía no hay ninguna escena calificada para una placa. Cuando una lección la ofrezca, su página dirá qué conectar para esa lección, y una comprobación en la placa se rotulará como un resultado de hardware, como en la [ruta de hardware](../learn/hardware-track.md).
+Ninguna lección ofrece hoy la modalidad de hardware por el modo de E/S de planta. Toda lección de escena es solo de simulación y dice por qué. Aun así, una escena puede alimentar una placa fuera de una lección: abra un proyecto que tenga un `scene.json` y un `plant-map.json`, por ejemplo la carpeta de una lección de escena, que es un proyecto común, elija la placa en **Configuración del proyecto**, **Destino**, compílelo para la placa y cárguelo con **Cargar**. ZPLC no dice cuándo un pulso de la escena puede perderse en el enlace (vea [la latencia y el aviso de pulso](#la-latencia-y-el-aviso-de-pulso)). Todavía no hay ninguna escena calificada para una placa. Cuando una lección la ofrezca, su página dirá qué conectar para esa lección, y una comprobación en la placa se rotulará como un resultado de hardware, como en la [modalidad de hardware](../learn/hardware-track.md).
 
 ## Lo que no se afirma
 
@@ -136,5 +136,5 @@ Ninguna placa ha corrido este modo en una prueba registrada. La prueba en una pl
 - [El editor de escenas](./scene-editor.md)
 - [Las escenas incluidas](./scenes.md)
 - [El reloj de la planta](./clock.md)
-- [Ruta de hardware](../learn/hardware-track.md)
+- [Modalidad de hardware](../learn/hardware-track.md)
 - [Pruebas del firmware](../development/firmware-testing.md#plant-io-mode)

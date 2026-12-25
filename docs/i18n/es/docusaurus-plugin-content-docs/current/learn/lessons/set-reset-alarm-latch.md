@@ -20,7 +20,7 @@ Mantenga una falla en memoria con los bloques SR y RS y vea qué hace cada uno c
 - Nivel: Fundamentos
 - Tiempo estimado: 15 minutos
 - Lenguajes: ST
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [seal-in-ladder](./seal-in-ladder.md)

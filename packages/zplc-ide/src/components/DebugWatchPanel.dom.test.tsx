@@ -108,6 +108,27 @@ END_PROGRAM`;
     expect(dom.screen.getAllByRole('alert').length).toBeGreaterThan(0);
   });
 
+  it('a text that does not fit its STRING is not written, and the row says how much it holds', async () => {
+    const label = { addr: 0x2008, type: 'STRING', region: 'WORK', size: 10, capacity: 5, tags: {} };
+    prepare({
+      mode: 'simulate',
+      watchVariables: ['Label'],
+      liveValues: new Map([['Label', 'hi']]),
+      debugMap: { pou: { Motor: { type: 'PROGRAM', entryPoint: 0, vars: { Label: label }, sourceMap: [], breakpoints: [] } } },
+    });
+    const written: unknown[] = [];
+    const { user } = dom.render(<DebugWatchPanel setValue={async (...args) => void written.push(args)} />);
+    await user.dblClick(dom.screen.getByText("'hi'"));
+    const field = await dom.screen.findByDisplayValue('hi');
+    await user.clear(field);
+    await user.type(field, 'ááá{Enter}'); // 3 letters, 6 bytes
+    expect(await dom.screen.findByText(dom.t('panel.watch.textTooLong', { max: 5 }))).toBeTruthy();
+    expect(written).toEqual([]);
+    await user.clear(field);
+    await user.type(field, 'hello{Enter}');
+    expect(written).toEqual([[0x2008, 'hello', 'STRING', 5]]);
+  });
+
   it('scrolls the message of a failed force into view, since the row that failed can lie far below it', async () => {
     const start = { addr: 0, type: 'BOOL', region: 'IPI', size: 1, bitOffset: 0, tags: {} };
     prepare({

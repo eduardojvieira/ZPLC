@@ -28,8 +28,14 @@ describe('the palette ranks groups (FND-001)', () => {
     expect(ranked[0]!.entries.map((row) => row.title)).toEqual(['Build']);
   });
 
+  it('FND-001 a word that a lesson has is not looked for letter by letter in the commands (SU-23)', () => {
+    const rows = [entry('commands', 'New project'), entry('objects', 'NP_Motor'), entry('lessons', 'Timers')];
+    expect(rankGroups('np', rows).map((group) => group.group)).toEqual(['objects']);
+    expect(rankGroups('nwp', rows).map((group) => group.group)).toEqual(['commands']);
+  });
+
   it('FND-001 inside a group the best match comes first', () => {
-    const ranked = rankGroups('mo', [entry('files', 'xmxo.st'), entry('files', 'Motor.st')]);
+    const ranked = rankGroups('mo', [entry('files', 'xmo.st'), entry('files', 'Motor.st')]);
     expect(ranked[0]!.entries[0]!.title).toBe('Motor.st');
   });
 });

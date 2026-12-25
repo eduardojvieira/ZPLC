@@ -129,7 +129,7 @@ export const examplesEs: Record<keyof typeof examplesEn, string> = {
     'Solución de referencia de la lección de autorretención: pulsar start mantiene el motor encendido y pulsar stop lo apaga.',
   'examples.batch_count_fbd.title': 'Contador de lote con bloques',
   'examples.batch_count_fbd.summary':
-    'Solución de referencia de la lección del contador: un bloque CTU cuenta tres piezas y enciende una lámpara hasta que el operador la borra.',
+    'Solución de referencia de la lección del contador: un bloque CTU cuenta tres piezas y enciende una lámpara hasta que el operador pone la cuenta a cero.',
   'examples.door_alarm_il.title': 'Alarma de puerta en lista de instrucciones',
   'examples.door_alarm_il.summary':
     'Solución de referencia de la lección de lista de instrucciones: una alarma de puerta que se mantiene sola y se silencia con un botón.',
@@ -156,7 +156,7 @@ export const examplesEs: Record<keyof typeof examplesEn, string> = {
     'Solución de referencia de la lección de estructuras: un arreglo de estructuras y un bucle FOR sobre tres llamadas.',
   'examples.packing_station.title': 'Estación de empaque',
   'examples.packing_station.summary':
-    'Solución de referencia del proyecto final: una cinta con parada de emergencia, un contador de lotes de tres piezas y una falla por atasco.',
+    'Solución de referencia del proyecto final: una cinta con paro de emergencia, un contador de lotes de tres piezas y una falla por atasco.',
   'examples.modbus_register.title': 'Ida y vuelta de un registro Modbus',
   'examples.modbus_register.summary':
     'Solución de referencia de la lección de Modbus: un registro se escribe y se lee de vuelta en el servidor Modbus simulado.',
@@ -179,13 +179,13 @@ export const examplesEs: Record<keyof typeof examplesEn, string> = {
     'Marcha y paro de un motor en escalera: la marcha se retiene con el contacto auxiliar del contactor; el paro o la sobrecarga lo detienen.',
   'examples.motor_plant.title': 'Motor con realimentación de velocidad',
   'examples.motor_plant.summary':
-    'Marcha y paro ordenan un motor; el estado en marcha exige realimentación de velocidad, o un tiempo de espera de arranque enclava una falla.',
+    'Marcha y paro ordenan un motor; el estado en marcha exige realimentación de velocidad, o un tiempo de espera de arranque deja retenida una falla.',
   'examples.tank_level.title': 'Controlador de nivel de tanque',
   'examples.tank_level.summary':
-    'Una bomba que arranca con nivel bajo y se detiene con nivel alto; el paro de emergencia o la falla de la bomba enclavan una alarma hasta que se reinicie.',
+    'Una bomba que arranca con nivel bajo y se detiene con nivel alto; el paro de emergencia o la falla de la bomba activan una alarma que queda retenida hasta el reset.',
   'examples.conveyor_01.title': 'Cinta transportadora con desviador',
   'examples.conveyor_01.summary':
-    'Una cinta transportadora con marcha y paro, un desviador para piezas metálicas y una falla por atasco que requiere reinicio.',
+    'Una cinta transportadora con marcha y paro, un desviador para piezas metálicas y una falla por atasco que requiere un reset.',
   'examples.pedestrian_crossing.title': 'Cruce peatonal',
   'examples.pedestrian_crossing.summary':
     'Una secuencia de semáforo: una solicitud peatonal lleva a los vehículos de verde a amarillo y a rojo, y después muestra CAMINAR.',

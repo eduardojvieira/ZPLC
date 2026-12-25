@@ -13,7 +13,7 @@ displayed_sidebar: docsSidebar
 Cuando las piezas comparten un camino, el orden importa. Las máquinas de estados y la fusión de dos líneas organizan ese flujo, a partir de las primeras plantas.
 
 - Nivel: Avanzado
-- Rutas: Simulación
+- Modalidades: Simulación
 - Requiere el módulo: [12](./module-12.md)
 
 ## Lecciones

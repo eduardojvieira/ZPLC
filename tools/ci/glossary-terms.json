@@ -150,7 +150,7 @@
     {
       "concept": "part (of the machine)",
       "en": "part",
-      "es": "elemento",
+      "es": "componente",
       "forbidden": {
         "en": [],
         "es": []
@@ -197,6 +197,34 @@
         "es": ["cuchilla", "cuchillas"]
       },
       "glossary": false
+    },
+    {
+      "concept": "emergency stop",
+      "en": "emergency stop",
+      "es": "paro de emergencia",
+      "forbidden": {
+        "en": [],
+        "es": ["parada de emergencia", "paradas de emergencia"]
+      }
+    },
+    {
+      "concept": "request",
+      "en": "request",
+      "es": "solicitud",
+      "forbidden": {
+        "en": [],
+        "es": ["petición", "peticiones"]
+      },
+      "docs": false
+    },
+    {
+      "concept": "raw counts",
+      "en": "raw counts",
+      "es": "valor crudo",
+      "forbidden": {
+        "en": [],
+        "es": ["cuenta en bruto", "cuentas en bruto", "valor bruto", "valores brutos"]
+      }
     }
   ]
 }

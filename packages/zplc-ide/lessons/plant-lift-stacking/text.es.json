@@ -35,7 +35,7 @@
     {
       "key": "observe",
       "title": "Observar",
-      "body": "Observe cómo aterrizan las piezas en el cajón en la {{ui:plant.panel.view3d}} y lea la línea \"El cajón 1 contiene … elementos\" en el texto de hechos.",
+      "body": "Observe cómo aterrizan las piezas en el cajón en la {{ui:plant.panel.view3d}} y lea la línea \"El cajón 1 contiene … piezas\" en el texto de hechos.",
       "checkpoint": "El número de esa línea sube hasta cinco antes de que el cajón salga del elevador."
     },
     {

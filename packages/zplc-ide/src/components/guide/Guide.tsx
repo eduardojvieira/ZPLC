@@ -13,6 +13,7 @@ import { lessonRefusalText, useLessonCheck } from '../../learn/useLessonCheck';
 import { AskAssistantButton } from '../agent/AskAssistantButton';
 import { lessonIntent } from '../../store/useAssistantEntry';
 import { useT } from '../../i18n';
+import { formatTime } from '../../i18n/vocabulary';
 import { useGiveFocusBack } from '../../hooks/useGiveFocusBack';
 import { useAppSettings } from '../../store/useAppSettings';
 import { useIDEStore, unsavedSourceNames } from '../../store/useIDEStore';
@@ -115,7 +116,9 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
           t('u2Tests.verdict.counts', { passed: passedCheck ? 1 : 0, total: 1 }),
           t(passedCheck ? 'learn.grade.passed.title' : 'learn.grade.failed.title'),
         ].join('. ')
-      : '';
+      : shownGrade.kind === 'not-built'
+        ? t('learn.grade.notBuilt.title')
+        : '';
   useEffect(() => {
     if (!settled || seenCheck.current === settled) return;
     seenCheck.current = settled;
@@ -149,7 +152,7 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
   const noAnswer = lessonCheck.waiting(lesson.id) ? 'u2Tests.waiting' : lessonCheck.failed(lesson.id);
   const refusalText = declined
     ? t(`u3Guide.check.${declined}` as 'u3Guide.check.cancelled')
-    : refusal
+    : refusal && shownGrade.kind !== 'not-built'
       ? lessonRefusalText(refusal, t)
       : lessonCheck.otherRuns(lesson.id)
         ? t('u3Guide.check.otherRuns')
@@ -338,7 +341,12 @@ export function Guide({ workspaceTestPresentation }: { workspaceTestPresentation
           <p className="mt-1 leading-5">{t('learn.theStarterFailsThis')}</p>
           {(record || shownGrade.kind !== 'failed') && (
             <p className="mt-1 leading-5">
-              {record ? t('u3Guide.files.record', { result: record.result, time: record.time }) : t('u3Guide.files.noRecord')}
+              {record
+                ? t('u3Guide.files.record', {
+                    result: record.result === 'passed' ? t('u2Tests.status.passed') : t('u2Tests.status.failed'),
+                    time: formatTime(new Date(record.time), locale),
+                  })
+                : t('u3Guide.files.noRecord')}
             </p>
           )}
           {shownGrade.kind === 'failed' && (

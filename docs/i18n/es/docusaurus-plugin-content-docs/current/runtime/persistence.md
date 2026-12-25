@@ -73,14 +73,14 @@ Todo lo que sigue es evidencia de host, de simulador y de compilación. No se mi
 
 ### Qué se guarda y cuándo
 
-| Momento                                        | Qué ocurre                                                                                                                                                                                                                                                 |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Carga de programa y restauración al arrancar   | La región se restaura desde los registros guardados antes del primer ciclo, o se inicializa en cero cuando ningún registro coincide. El estado dice cuál.                                                                                                  |
-| `STOP` (ordenado)                              | La región se guarda con los valores del último ciclo completo. Una parada de un runtime con falla no guarda nada.                                                                                                                                          |
-| Mientras corre                                 | La región se guarda como máximo una vez por intervalo, en un límite de ciclo, y solo si cambió desde el último registro guardado.                                                                                                                          |
-| Apagado limpio del runtime de host             | Se guarda como un `STOP`.                                                                                                                                                                                                                                  |
-| Reiniciar en la simulación (`execution.reset`) | Un reinicio en frío: la región se inicializa y esa región inicializada se guarda, de modo que los valores anteriores no vuelven.                                                                                                                           |
-| Reiniciar en una placa (`zplc reset`)          | El programa se detiene, lo que guarda la región, y el programa guardado se carga de nuevo, lo que la restaura: los valores se conservan. Después de una falla no se guarda nada, y vuelve el último registro. Leído en el código del firmware, sin prueba. |
+| Momento                                          | Qué ocurre                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Carga de programa y restauración al arrancar     | La región se restaura desde los registros guardados antes del primer ciclo, o se inicializa en cero cuando ningún registro coincide. El estado dice cuál.                                                                                                                              |
+| `STOP` (ordenado)                                | La región se guarda con los valores del último ciclo completo. Una parada de un runtime con falla no guarda nada.                                                                                                                                                                      |
+| Mientras corre                                   | La región se guarda como máximo una vez por intervalo, en un límite de ciclo, y solo si cambió desde el último registro guardado.                                                                                                                                                      |
+| Apagado limpio del runtime de host               | Se guarda como un `STOP`.                                                                                                                                                                                                                                                              |
+| Restablecer en la simulación (`execution.reset`) | Un reinicio en frío: la región se inicializa y esa región inicializada se guarda, de modo que los valores anteriores no vuelven.                                                                                                                                                       |
+| Restablecer en una placa (`zplc reset`)          | El programa se detiene, lo que guarda la región, y el programa guardado se carga de nuevo, lo que la restaura: los valores se conservan. Después de una falla no se guarda nada, y vuelve el último registro. Probado con la aplicación del firmware en `native_sim`, no en una placa. |
 
 En el firmware un guardado periódico corre en su propia cola de trabajo, fuera del ciclo, y mantiene el cerrojo de memoria solo durante la copia de la región, nunca durante la escritura al almacenamiento. En el host corre en el bucle principal entre dos ciclos. Un corte de energía entre dos guardados pierde los cambios desde el último registro; esa es la razón del intervalo, que el presupuesto de flash de abajo acota desde el otro lado.
 
@@ -94,12 +94,16 @@ Dos registros se alternan, de modo que un corte de energía durante un guardado 
 | 4              | 2      | Versión de formato, 1                                                               |
 | 6              | 2      | Reservado, cero                                                                     |
 | 8              | 4      | Número de secuencia, nunca 0                                                        |
-| 12             | 4      | Identidad del programa: la palabra CRC32 de la cabecera del artefacto               |
+| 12             | 4      | Identidad del programa: la palabra de identidad, descrita abajo                     |
 | 16             | 4      | Identidad del programa: la palabra de tamaño de código de la cabecera del artefacto |
 | 20             | 4      | Hash de disposición                                                                 |
 | 24             | 4      | Longitud del contenido, el tamaño de la región `RETAIN`                             |
 | 28             | n      | Contenido, los bytes de la región                                                   |
 | 28+n           | 4      | CRC-32 de todos los bytes anteriores                                                |
+
+La palabra de identidad es el CRC-32 de 8 bytes: la palabra CRC32 de la cabecera del artefacto y la [identidad de compilación](./isa.md#profundidad-de-las-tareas-e-identidad-de-compilación) del programa, en little-endian. La identidad de compilación cambia con el código y las tareas, y la palabra de la cabecera cambia con las etiquetas de comunicación y los valores seguros, de modo que un cambio en cualquiera de ellos descarta los valores retentivos. La palabra de la cabecera sola no alcanza: es la misma para todos los programas de un mismo tamaño que no tienen etiquetas ni valores seguros. Para un artefacto sin identidad de compilación, la palabra de identidad es la de la cabecera.
+
+El runtime de 2.0.0 y 2.0.1 guardaba solo la palabra de la cabecera. Un runtime posterior rechaza ese registro una vez, con el motivo `identity_mismatch`, y arranca con la región inicializada. [Variables retentivas](../guides/retained-variables.md#3-qué-descarta-los-valores) dice qué hacer con una placa que todavía tiene ese firmware.
 
 El hash de disposición es un CRC-32 sobre el tamaño de la región, la dirección de la región, la versión de la ISA, el contador de borrador del contrato y la identidad del programa. Un programa que cambia en un byte tiene otra identidad, de modo que una recompilación descarta los valores retenidos: el runtime no tiene una disposición a nivel de variable para llevarlos a través de un cambio.
 
@@ -134,7 +138,7 @@ El runtime WebAssembly enlaza el mismo módulo. Guarda en `STOP`, en `execution.
 
 ### Activarlo en una placa de firmware
 
-`CONFIG_ZPLC_RETAIN_PERSIST` está activado en el perfil de cada placa distribuida. La opción en sí está desactivada por defecto, de modo que un archivo de placa propio debe fijar `CONFIG_ZPLC_RETAIN_PERSIST=y`. La ruta de escritura está cubierta por la suite `retain_persist` en `native_sim` y por la aserción de desgaste en tiempo de compilación de más abajo, y una escritura en flash puede detener la búsqueda de instrucciones en piezas que ejecutan desde la misma flash. Estar activado no es un registro de hardware: que un valor sobreviva a un ciclo de energía en una placa es lo que mide el paso de ciclo de energía del plan de hardware en el lazo, con la imagen HIL (`-DCONFIG_ZPLC_HIL_IMAGE=y`, que nunca se distribuye), y esa imagen cuesta unos 8,5 KB más de RAM en los perfiles RP2040.
+`CONFIG_ZPLC_RETAIN_PERSIST` está activado en el perfil de cada placa distribuida. La opción en sí está desactivada por defecto, de modo que un archivo de placa propio debe fijar `CONFIG_ZPLC_RETAIN_PERSIST=y`. La ruta de escritura está cubierta por la suite `retain_persist` en `native_sim` y por la aserción de desgaste en tiempo de compilación de más abajo, y una escritura en flash puede detener la búsqueda de instrucciones en componentes que ejecutan desde la misma flash. Estar activado no es un registro de hardware: que un valor sobreviva a un ciclo de energía en una placa es lo que mide el paso de ciclo de energía del plan de hardware en el lazo, con la imagen HIL (`-DCONFIG_ZPLC_HIL_IMAGE=y`, que nunca se distribuye), y esa imagen cuesta unos 8,5 KB más de RAM en los perfiles RP2040.
 
 ## Presupuesto de desgaste de flash por placa
 
@@ -146,7 +150,7 @@ Cada guardado de una región modificada cuesta borrados de flash, y el peor caso
 
 Guardados que aguanta la flash = ciclos de borrado x bytes de desgaste / bytes por guardado, y vida = guardados x intervalo. La compilación falla cuando el intervalo hace esa vida más corta que `CONFIG_ZPLC_RETAIN_LIFE_YEARS` (10 por defecto), de modo que una placa no puede salir con un intervalo que sus propios números no sostienen.
 
-Todos los números de abajo son estimaciones de ingeniería a partir de la clase de hoja de datos de la pieza y de la disposición de las particiones del archivo de la placa. Ninguna placa se midió.
+Todos los números de abajo son estimaciones de ingeniería a partir de la clase de hoja de datos del componente y de la disposición de las particiones del archivo de la placa. Ninguna placa se midió.
 
 | Placa                                              | Partición de almacenamiento                                                                 | RETAIN     | Ciclos nominales | Bytes de desgaste | Intervalo | Vida estimada en el peor caso |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------- | ---------------- | ----------------- | --------- | ----------------------------- |
@@ -186,9 +190,9 @@ El sistema de archivos de configuración ahora se monta en toda placa que lo inc
 
 ## Límites
 
-- **No medido:** los números de resistencia salen de la clase de hoja de datos de las piezas, y las disposiciones de partición de la GIGA, la Opta y la F746G se leen de la descripción de la placa, no de una placa.
+- **No medido:** los números de resistencia salen de la clase de hoja de datos de los componentes, y las disposiciones de partición de la GIGA, la Opta y la F746G se leen de la descripción de la placa, no de una placa.
 - **No demostrado:** que un guardado sobreviva a un corte de energía en alguna placa. El formato del registro y el orden de las escrituras se prueban con fallas inyectadas en cada paso en el host y en `native_sim`, y nada más.
-- **No medido:** cuánto tiempo detiene al procesador una escritura en flash. En piezas que ejecutan código desde la misma flash una escritura puede retener la captura de instrucciones durante un borrado. El guardado periódico corre en su propia cola de trabajo, pero que un ciclo se retrase depende del controlador de flash.
+- **No medido:** cuánto tiempo detiene al procesador una escritura en flash. En componentes que ejecutan código desde la misma flash una escritura puede retener la captura de instrucciones durante un borrado. El guardado periódico corre en su propia cola de trabajo, pero que un ciclo se retrase depende del controlador de flash.
 - **No demostrado en una placa:** que los dos almacenes de una placa conserven los datos del otro. Sus particiones están separadas en cada compilación, y en `native_sim` el sistema de archivos de configuración y los registros se escriben uno junto al otro y ambos se leen de vuelta (`hal_persist_keys`).
 - **ZMS:** la Nucleo-H743ZI guarda sus registros en ZMS, que `hal_persist_keys` ejecuta en `native_sim`; ninguna placa lo ha ejecutado. Su perfil guarda la región `RETAIN` como máximo cada 600 s, porque su flash está especificada para 10.000 ciclos de borrado.
 - Una recompilación del programa, incluso una que solo mueve código, cambia su identidad y descarta los valores retenidos.

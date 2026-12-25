@@ -55,6 +55,16 @@ ZPLC keeps the store in the `native-simulation` folder of its user-data folder: 
 
 The status of the runtime says which of these happened, with a `reason` such as `restored`, `none`, `identity_mismatch` or `layout_mismatch`. Read it in the field `retain` of the session status, or with `zplc sched status` on a board.
 
+:::warning A board with the firmware of 2.0.0 or 2.0.1 can keep the values of another program
+That firmware does not notice a changed program whose code has the same size as the one before, for example when only a constant changed. It restores the old values into the new program, and the `reason` is `restored`.
+
+- To correct it, flash the firmware of a later release ([Flash the firmware](./flash-firmware.md)) and deploy the program again. The first start with the new firmware discards the retained values once, with the `reason` `identity_mismatch`, because the old record does not say which program wrote it. Write down the values you need before you flash.
+- Until then, look at the `reason` after you deploy a changed program. If it is `restored`, add a statement to the program, so that its code has another size, and deploy it again: the `reason` is then `identity_mismatch`.
+- **Reset** does not help: on a board it keeps the values, and no command of the board clears them. The board keeps two records, so going back to a build of an earlier size can bring back the values of that size.
+
+The simulation of ZPLC 2.0.0 and 2.0.1 does the same, and there **Reset** (F8) discards the values.
+:::
+
 ## 4. On a board
 
 The profile of every shipped board sets `CONFIG_ZPLC_RETAIN_PERSIST=y`, so the retentive region comes back after a power cycle. A build without the option initialises the region at every start.

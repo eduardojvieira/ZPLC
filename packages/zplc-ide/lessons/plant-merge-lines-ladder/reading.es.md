@@ -2,11 +2,11 @@
 
 Cuando dos líneas de embalaje alimentan una única cinta de salida, la unión solo admite una caja a la vez. Cada alimentador tiene un tope retráctil para retener sus cajas y un sensor óptico que avisa cuando hay una caja esperando; un tercer sensor después de la unión vigila la zona de fusión compartida.
 
-![La escena de fusionar dos líneas vista de frente. Tres cintas transportadoras forman una unión en T: FeedA entra por la izquierda hacia la unión, FeedB entra desde el primer plano hacia el costado de la unión y Outfeed sigue hacia la derecha. Cuatro marcas cian en las esquinas señalan EmitterA en el extremo izquierdo de FeedA con StartButton detrás, y EmitterB en el extremo cercano de FeedB. Cerca de la unión están EyeA con BladeA sobre FeedA y EyeB con BladeB sobre FeedB. A lo largo de Outfeed se encuentran EyeZone, DoneLight detrás de la cinta y Remover1 en el extremo derecho. Cada elemento tiene una etiqueta con su nombre, su tipo y su señal conectada.](images/machine.es.png)
+![La escena de fusionar dos líneas vista de frente. Tres cintas transportadoras forman una unión en T: FeedA entra por la izquierda hacia la unión, FeedB entra desde el primer plano hacia el costado de la unión y Outfeed sigue hacia la derecha. Cuatro marcas cian en las esquinas señalan EmitterA en el extremo izquierdo de FeedA con StartButton detrás, y EmitterB en el extremo cercano de FeedB. Cerca de la unión están EyeA con BladeA sobre FeedA y EyeB con BladeB sobre FeedB. A lo largo de Outfeed se encuentran EyeZone, DoneLight detrás de la cinta y Remover1 en el extremo derecho. Cada componente tiene una etiqueta con su nombre, su tipo y su señal conectada.](images/machine.es.png)
 
-La estación tiene trece elementos. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+La estación tiene trece componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento      | Tipo                 | Qué es en una planta real                                                                                                             |
+| Componente    | Tipo                 | Qué es en una planta real                                                                                                             |
 | ------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `FeedA`       | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
 | `FeedB`       | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
@@ -44,8 +44,8 @@ La estación tiene trece elementos. Las tablas dicen qué es cada uno en una pla
 
 En diagrama de escalera, los peldaños se resuelven de arriba abajo en cada ciclo de escaneo, y una bobina escrita en un peldaño es vista de inmediato por los peldaños de abajo. Eso permite arbitrar con prioridad sin ningún bloque especial:
 
-- **Coloque primero el peldaño de la concesión de mayor prioridad.** Sus contactos en serie comprueban la petición, contactos normalmente cerrados sobre ambos bits de concesión y un contacto normalmente cerrado sobre el sensor de zona compartida, accionando una **bobina de activación** (`S`).
-- **Coloque el peldaño de la concesión de menor prioridad justo debajo.** Usa los mismos contactos normalmente cerrados sobre ambos bits de concesión. Cuando ambas peticiones llegan en el mismo ciclo de escaneo, el peldaño 1 activa el primer bit de concesión, así que su contacto normalmente cerrado en el peldaño 2 ya está abierto y la segunda concesión no puede activarse.
+- **Coloque primero el peldaño de la concesión de mayor prioridad.** Sus contactos en serie comprueban la solicitud, contactos normalmente cerrados sobre ambos bits de concesión y un contacto normalmente cerrado sobre el sensor de zona compartida, accionando una **bobina de activación** (`S`).
+- **Coloque el peldaño de la concesión de menor prioridad justo debajo.** Usa los mismos contactos normalmente cerrados sobre ambos bits de concesión. Cuando ambas solicitudes llegan en el mismo ciclo de escaneo, el peldaño 1 activa el primer bit de concesión, así que su contacto normalmente cerrado en el peldaño 2 ya está abierto y la segunda concesión no puede activarse.
 - **Borre ambos bits de concesión con bobinas de borrado (`R`)** solo cuando la pieza autorizada haya terminado de cruzar la zona compartida, y enclave de forma cruzada las bobinas de salida con contactos normalmente cerrados.
 
 ## Ejemplo resuelto

@@ -20,7 +20,7 @@ describe('Sidebar migration disclosure', () => {
       expect(source).toContain("tn('explorer.migration.review'");
       expect(source).toContain('<MigrationPreviewDialog onClose={() => setIsMigrationOpen(false)} />');
       expect(source).toContain("aria-label={t('explorer.actions')}");
-      expect(en['explorer.actions']).toBe('Explorer actions');
+      expect(en['explorer.actions']).toBe('Project actions');
       // The icon buttons are the kit's IconButton: `label` is the accessible name, and the kit's tests prove it (ui/kit.test.tsx).
       expect(source).toContain("label={t('explorer.newFile')}");
       expect(source).toContain("label={t('explorer.refresh')}");

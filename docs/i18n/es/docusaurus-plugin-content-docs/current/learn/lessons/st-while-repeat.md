@@ -20,7 +20,7 @@ Encuentre el primer hueco libre de una estantería con un bucle que siempre term
 - Nivel: Intermedio
 - Tiempo estimado: 25 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [st-if-then-else](./st-if-then-else.md), [st-arrays-for](./st-arrays-for.md)

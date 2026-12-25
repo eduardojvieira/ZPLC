@@ -2,11 +2,11 @@
 
 Esta estación clasifica cajas por altura. Cajas de tres alturas llegan una a una por una cinta de entrada. Una cortina de luz junto a la cinta mide cada caja al pasar, y un tope retráctil retiene la caja delante de una mesa giratoria. La mesa gira la caja hacia una de tres cintas de salida, de frente, a la derecha o a la izquierda, y cada cinta termina en un contenedor de su propia clase: baja, media o alta. Las líneas reales dividen un flujo de mercancía en varios de la misma manera, según una propiedad que un sensor puede medir.
 
-![La escena de clasificación por altura vista desde arriba en ángulo. Una cinta de entrada va desde la izquierda hasta una mesa giratoria cuadrada en el centro, con la cortina de luz sobre un poste junto a ella, cerca del extremo izquierdo de la cinta. Tres cintas salen de la mesa, una de frente hacia la derecha, otra hacia el observador y otra alejándose de él, y cada una termina en un contenedor. Marcas cian en las esquinas del extremo izquierdo de la cinta de entrada muestran dónde el emisor pone una caja. Cada elemento tiene una etiqueta con su nombre, su tipo y las variables conectadas a él.](images/machine.es.png)
+![La escena de clasificación por altura vista desde arriba en ángulo. Una cinta de entrada va desde la izquierda hasta una mesa giratoria cuadrada en el centro, con la cortina de luz sobre un poste junto a ella, cerca del extremo izquierdo de la cinta. Tres cintas salen de la mesa, una de frente hacia la derecha, otra hacia el observador y otra alejándose de él, y cada una termina en un contenedor. Marcas cian en las esquinas del extremo izquierdo de la cinta de entrada muestran dónde el emisor pone una caja. Cada componente tiene una etiqueta con su nombre, su tipo y las variables conectadas a él.](images/machine.es.png)
 
-Las tablas dicen qué es cada elemento en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+Las tablas dicen qué es cada componente en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento      | Tipo                 | Qué es en una planta real                                                                                                             |
+| Componente    | Tipo                 | Qué es en una planta real                                                                                                             |
 | ------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `Infeed`      | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
 | `Source1`     | Emisor de piezas     | Representa lo que alimenta la línea: la máquina anterior, un operario o un cargador que suelta una pieza.                             |
@@ -29,7 +29,7 @@ Las tablas dicen qué es cada elemento en una planta real y qué significa su se
 | `RunIn`          | `Infeed.run`          | Salida del PLC · BOOL                      | TRUE hace avanzar la cinta.                                                                        |
 | —                | `Source1`             | —                                          | No está cableado al PLC.                                                                           |
 | `ArrayBusy`      | `LightArray1.detect`  | Entrada del PLC · BOOL                     | TRUE mientras algún haz está cortado.                                                              |
-| `HeightCm`       | `LightArray1.height`  | Entrada del PLC · REAL, 0 a 60 = 0 a 0.6 m | La altura de la parte superior de la pieza en la cortina; 0 cuando ningún haz está cortado.        |
+| `HeightCm`       | `LightArray1.height`  | Entrada del PLC · REAL, 0 a 60 = 0 a 0,6 m | La altura de la parte superior de la pieza en la cortina; 0 cuando ningún haz está cortado.        |
 | `Hold`           | `Stop1.extend`        | Salida del PLC · BOOL                      | TRUE eleva el tope sobre la cinta; FALSE lo baja.                                                  |
 | `AtBlade`        | `EyeStop.detect`      | Entrada del PLC · BOOL                     | TRUE mientras hay un objeto en el haz.                                                             |
 | `AtCentre`       | `Table1.atCentre`     | Entrada del PLC · BOOL                     | TRUE cuando la plataforma apunta a la línea central.                                               |
@@ -49,7 +49,7 @@ Las tablas dicen qué es cada elemento en una planta real y qué significa su se
 | `Busy`           | `Beacon.amber`        | Salida del PLC · BOOL                      | TRUE enciende la lámpara ámbar.                                                                    |
 | `Done`           | `Beacon.green`        | Salida del PLC · BOOL                      | TRUE enciende la lámpara verde.                                                                    |
 
-Una salida del PLC acciona un elemento de la máquina; una entrada del PLC es lo que informa un elemento. El emisor y los tres contenedores no están cableados: su programa nunca ve una caja si no es a través de los sensores, y solo el escenario cuenta las cajas que llegan a cada contenedor. El escenario suelta siete cajas, una cada 8,5 segundos: una de 20 cm, cinco de 30 cm y una de 40 cm.
+Una salida del PLC acciona un componente de la máquina; una entrada del PLC es lo que informa un componente. El emisor y los tres contenedores no están cableados: su programa nunca ve una caja si no es a través de los sensores, y solo el escenario cuenta las cajas que llegan a cada contenedor. El escenario suelta siete cajas, una cada 8,5 segundos: una de 20 cm, cinco de 30 cm y una de 40 cm.
 
 ## Una lectura no es una altura
 

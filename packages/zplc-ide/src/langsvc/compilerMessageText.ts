@@ -13,6 +13,9 @@ type CatalogKey = keyof typeof compilerMessageEn;
 type PlaceKey = Extract<CatalogKey, `compiler.at.${string}`>;
 export type TemplateKey = Exclude<CatalogKey, PlaceKey | 'compiler.generatedPosition'>;
 
+/** The end of the file stands where a text of the program would be: it takes that place in the templates. */
+const END = "'el final del archivo'";
+const withEnd = (message: string): string => message.replace('got the end of the file', `got ${END}`);
 const POSITION = compilerMessageEn['compiler.generatedPosition'];
 
 /**
@@ -67,7 +70,7 @@ function find(message: string, locale: Locale) {
 }
 
 /** The template of the catalog that `message` is written with, if any. */
-export const matchedTemplate = (message: string): TemplateKey | undefined => find(message, 'en')?.key;
+export const matchedTemplate = (message: string): TemplateKey | undefined => find(withEnd(message), 'en')?.key;
 
 /**
  * `code` is the code of the error. A message with no template takes two lines: the message as it is, which says what is wrong, and the
@@ -75,12 +78,15 @@ export const matchedTemplate = (message: string): TemplateKey | undefined => fin
  */
 export function compilerMessageText(message: string, locale: Locale, code?: string): string {
   if (locale === 'en') return message;
-  const found = find(message, locale);
+  const text = withEnd(message);
+  const found = find(text, locale);
   if (found) {
     const { key, match, place } = found;
     // after it: what the compiler proposes, such as the nearest names, and the note about the generated text
-    const after = message.slice(match.index + match[0].length).replace(POSITION, () => translate(locale, 'compiler.generatedPosition'));
-    return `${place}${translate(locale, key, match.groups)}${after}`;
+    const after = text.slice(match.index + match[0].length).replace(POSITION, () => translate(locale, 'compiler.generatedPosition'));
+    return `${place}${translate(locale, key, match.groups)}${after}`
+      .replace(`de ${END}`, 'del final del archivo')
+      .replace(END, 'el final del archivo');
   }
   // the reference page writes the words of the language between backticks; here they are plain
   return isErrorCode(code) ? `${message}\n${ERROR_CODE_TABLE[code].summary[locale].replaceAll('`', '')}` : message;

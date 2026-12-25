@@ -20,7 +20,7 @@ Aprenda que un PLC lee sus entradas, resuelve los peldaños de arriba hacia abaj
 - Nivel: Fundamentos
 - Tiempo estimado: 15 minutos
 - Lenguajes: LD
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [ld-what-is-a-plc](./ld-what-is-a-plc.md)

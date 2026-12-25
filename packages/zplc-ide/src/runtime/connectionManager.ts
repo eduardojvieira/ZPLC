@@ -13,11 +13,13 @@
 import type { SerialAdapter } from './serialAdapter';
 import { FramedSerialAdapter } from './framedSerialAdapter';
 import type { PlantBoardPort } from '../plant/board/portTypes';
+import { LinkError } from './link/deviceLink';
 import type { FirmwareReport } from './link/firmwareProtocol';
 import type { RouterStatus } from './link/eventRouter';
 import type { CommunicationMapEntry, MqttRuntimeStatus, SystemInfo, StatusInfo } from './serialAdapter';
 import type { ZPLCProjectConfig } from '../types';
 import type { LoadProgramOptions, RuntimeSnapshot } from './debugAdapter';
+import { deriveHardwareDebugState } from './debugStatus';
 import type { UploadTraceCallback } from './uploadTrace';
 import { DeviceAdmissionError, DEVICE_ADMISSION_CODE, parseDeviceHandshake, validateHardwareDeployAdmission } from './deviceHandshake';
 
@@ -702,9 +704,36 @@ export class ConnectionManager {
       throw new DeviceAdmissionError(DEVICE_ADMISSION_CODE.PREFLIGHT_STALE);
     }
 
+    // A program is replaced while the runtime is stopped (RT-023), and only the person stops it: the dialog said so, or nothing is sent.
+    const isStopped = async () => !['running', 'paused'].includes(deriveHardwareDebugState(await adapter.getStatus()).vmState);
+    let stopped: boolean;
+    let hadProgram: boolean;
+    try {
+      stopped = await isStopped();
+      hadProgram = await adapter.holdsProgram();
+    } catch {
+      throw new DeviceAdmissionError(DEVICE_ADMISSION_CODE.PREFLIGHT_STALE);
+    }
+    if (!stopped) {
+      if (!options?.stopAccepted) throw new DeviceAdmissionError(DEVICE_ADMISSION_CODE.RUNNING);
+      try {
+        await adapter.stop();
+      } catch {
+        throw new DeviceAdmissionError(DEVICE_ADMISSION_CODE.STOP_FAILED);
+      }
+    }
+
     try {
       await adapter.loadProgram(bytecode, options);
-    } catch {
+    } catch (error) {
+      // Only a refusal says what the board holds. After a lost answer it can have taken the program, and nothing it says later tells it.
+      // FAILED is no refusal at the commit: the device can have stored the new program, or cleared both (lk_program_commit, shell_cmds.c).
+      const refused = error instanceof LinkError && !(error.request === 'PROGRAM_COMMIT' && error.errorName === 'FAILED');
+      if (refused && this.isCurrent(generation, adapter) && (await isStopped().catch(() => false)))
+        throw new DeviceAdmissionError(
+          hadProgram ? DEVICE_ADMISSION_CODE.PROGRAM_KEPT : DEVICE_ADMISSION_CODE.PROGRAM_REFUSED,
+          error.message,
+        );
       throw new DeviceAdmissionError(DEVICE_ADMISSION_CODE.RESULT_UNKNOWN);
     }
     if (!this.isCurrent(generation, adapter) || !this.connected) {

@@ -98,7 +98,7 @@ export const journeysU3P: Journey[] = [
       await app.until('the Inspector', async () => (await app.eval<boolean>(`Boolean(${INSPECTOR})`)) || undefined);
       // select the first part: its form is in the Inspector
       await app.eval(`(${ACTIVITY}).querySelector('li[data-part] button').click()`);
-      const speed = `[...(${INSPECTOR}).querySelectorAll('label')].find((l) => l.textContent.startsWith('speedMps'))`;
+      const speed = `[...(${INSPECTOR}).querySelectorAll('label')].find((l) => l.textContent.startsWith('Speed ('))`;
       await app.until('the part form in the Inspector', async () => {
         const found = await app.eval<boolean>(`Boolean((${INSPECTOR}).querySelector('#inspector-plant-editor-form'))`);
         return found || undefined;

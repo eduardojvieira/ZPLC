@@ -159,7 +159,7 @@ Este es el banco que `run_chain.py` pide, paso a paso, en las dos placas de apre
 La columna "Hardware" de abajo lo dice para cada paso. Cambia solo cuando una persona ejecuta la cadena y confirma su registro. La columna "Emulado" dice si el repositorio tiene un registro emulado; lo que encontraron las ejecuciones emuladas del 2026-10-20 está en [el banco emulado](./hil-emulation.md#lo-que-encontraron-las-ejecuciones-emuladas).
 :::
 
-### Piezas
+### Componentes
 
 El kit del curso (`packages/zplc-ide/lessons/kit.json`: la placa, un cable USB de datos, una protoboard, LED con resistencias de 330 Ω, pulsadores, un potenciómetro lineal de 10 kΩ, un condensador de 100 nF y cables de conexión), y para el banco:
 
@@ -172,7 +172,7 @@ El kit del curso (`packages/zplc-ide/lessons/kit.json`: la placa, un cable USB d
 
 - Los pines de E/S de ambas placas de aprendizaje funcionan solo con lógica de 3,3 V.
 - No conecte nunca 5 V (incluidos los pines 5V, VBUS y VSYS), una batería de más de 3,3 V ni nada de la red eléctrica a un pin GPIO, ADC o 3V3.
-- Alimente las piezas solo desde el pin 3V3 de la placa y conecte entre sí las tierras.
+- Alimente los componentes solo desde el pin 3V3 de la placa y conecte entre sí las tierras.
 - Mantenga cada salida por debajo de 10 mA: un LED con una resistencia de 330 Ω consume cerca de 4 mA. En la Pico, mantenga el total de todos los pines por debajo de 50 mA.
 - Cablee con el cable USB desconectado y revise el cableado dos veces antes de conectarlo.
 

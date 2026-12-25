@@ -47,7 +47,7 @@ describe('parseTimeLiteral', () => {
         ['T#1s1s', 'order'],
         ['T#1.5h30m', 'fraction'],
         ['T#', 'Invalid time literal'],
-        ['T#5', 'Invalid time literal'],
+        ['T#5', 'it has no unit: write 5ms or 5s'],
         ['T#5x', 'Invalid time literal'],
     ];
     for (const [text, word] of refused) {

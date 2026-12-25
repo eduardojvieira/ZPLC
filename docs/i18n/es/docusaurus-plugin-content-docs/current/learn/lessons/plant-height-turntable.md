@@ -20,7 +20,7 @@ Mida la altura de las cajas con una cortina de luz y gire una mesa para que cada
 - Nivel: Avanzado
 - Tiempo estimado: 60 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Clasificación por altura con mesa giratoria](../../plant/scenes/height-sorting-turntable.md)
 - Requisitos previos: [plant-height-chain](./plant-height-chain.md)

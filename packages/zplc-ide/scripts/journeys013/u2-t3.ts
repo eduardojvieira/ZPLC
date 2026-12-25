@@ -92,7 +92,7 @@ export const journeysU2T3: Journey[] = [
 
       // the time in the recorded trace: Details opens and that sample is marked
       await app.click(css('#console-tab-tests'), 'the Tests tab of the results panel');
-      await app.click(button('That time in the trace'), 'the trace link of the first failure');
+      await app.click(button('That time in the recorded values'), 'the trace link of the first failure');
       await app.until(
         'Details open with the sample marked',
         async () =>

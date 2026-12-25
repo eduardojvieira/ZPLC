@@ -30,15 +30,14 @@ export const plantBoardEs = {
     'Este firmware no ofrece E/S de planta. Actualice el firmware a una versión que la ofrezca, o ejecute la escena en simulación.',
   'plantIo.exit.CLOSED': 'El modo de E/S de planta terminó: usted lo cerró.',
   'plantIo.exit.TIMEOUT':
-    'El modo de E/S de planta terminó: la placa no recibió ningún frame a tiempo y mantiene sus salidas en el nivel seguro.',
+    'El modo de E/S de planta terminó: la placa no recibió ninguna trama a tiempo y mantiene sus salidas en el nivel seguro.',
   'plantIo.exit.SESSION_END': 'El modo de E/S de planta terminó: terminó la sesión en la placa.',
   'plantIo.exit.LINK_LOST': 'El modo de E/S de planta terminó: se perdió la conexión con la placa.',
-  'plantIo.exit.RUN_CONTROL': 'El modo de E/S de planta terminó: el programa se detuvo, se pausó o se reinició.',
+  'plantIo.exit.RUN_CONTROL': 'El modo de E/S de planta terminó: el programa se detuvo, se pausó o se restableció.',
   'plantIo.exit.FAULT': 'El modo de E/S de planta terminó: la placa informó una falla.',
-  'plantIo.exit.PROTOCOL': 'El modo de E/S de planta terminó: la placa rechazó un frame que no cumplía el protocolo.',
+  'plantIo.exit.PROTOCOL': 'El modo de E/S de planta terminó: la placa rechazó una trama que no cumplía el protocolo.',
   'plantIo.warn.pulse':
-    'El pulso más corto de esta escena es de {sceneMs} ms, pero el enlace puede dejar {worstGapMs} ms entre dos frames con un ciclo de ' +
-    '{scanMs} ms. En esta conexión se puede perder un pulso.',
+    'El pulso más corto de esta escena es de {sceneMs} ms, pero el enlace puede dejar {worstGapMs} ms entre dos tramas con un ciclo de {scanMs} ms. En esta conexión se puede perder un pulso.',
   'plantIo.confirm.body':
     'La placa leerá sus entradas de la planta simulada y no de sus terminales, hasta que cierre el modo o termine el enlace. ' +
     'Compruebe que nada conectado a sus salidas pueda causar daño.',

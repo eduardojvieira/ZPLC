@@ -2,11 +2,11 @@
 
 Esta es una línea de clasificación de cajas de tres alturas. Las cajas llegan por una cinta de entrada y pasan por dos haces de luz, uno encima del otro. Más adelante, una transferencia de cadenas detiene cada caja contra un tope y la envía: derecho, hacia la derecha o hacia la izquierda, a uno de tres contenedores. Las líneas de clasificación reales suelen medir una pieza mucho antes del lugar donde se la envía, así que lo que vio un sensor hay que llevarlo hasta donde se necesita.
 
-![La escena de clasificación por altura vista desde arriba en perspectiva, con su título encima de la imagen y una leyenda debajo. Una cinta llega desde la izquierda y se encuentra con una transferencia de cadenas en el centro. Desde la transferencia, una cinta sigue hacia la derecha y otras dos cruzan la imagen, cada una terminada en un contenedor. Cada elemento tiene una etiqueta con su nombre, su tipo y su variable y señal del PLC, unida al elemento por una línea.](images/machine.es.png)
+![La escena de clasificación por altura vista desde arriba en perspectiva, con su título encima de la imagen y una leyenda debajo. Una cinta llega desde la izquierda y se encuentra con una transferencia de cadenas en el centro. Desde la transferencia, una cinta sigue hacia la derecha y otras dos cruzan la imagen, cada una terminada en un contenedor. Cada componente tiene una etiqueta con su nombre, su tipo y su variable y señal del PLC, unida al componente por una línea.](images/machine.es.png)
 
-La línea tiene quince elementos. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+La línea tiene quince componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento      | Tipo                     | Qué es en una planta real                                                                                                             |
+| Componente    | Tipo                     | Qué es en una planta real                                                                                                             |
 | ------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `Infeed`      | Cinta transportadora     | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
 | `Source1`     | Emisor de piezas         | Representa lo que alimenta la línea: la máquina anterior, un operario o un cargador que suelta una pieza.                             |
@@ -48,7 +48,7 @@ La línea tiene quince elementos. Las tablas dicen qué es cada uno en una plant
 | `Busy`           | `Beacon.amber`        | Salida del PLC · BOOL  | TRUE enciende la lámpara ámbar.                                    |
 | `Done`           | `Beacon.green`        | Salida del PLC · BOOL  | TRUE enciende la lámpara verde.                                    |
 
-Tres elementos no tienen variable. `Source1` suelta las cajas por su cuenta y los tres contenedores retiran lo que les llega, así que su programa nunca los arranca ni los detiene. Tampoco ve nunca una caja, solo lo que dicen los sensores sobre ella.
+Tres componentes no tienen variable. `Source1` suelta las cajas por su cuenta y los tres contenedores retiran lo que les llega, así que su programa nunca los arranca ni los detiene. Tampoco ve nunca una caja, solo lo que dicen los sensores sobre ella.
 
 ## Cómo se comporta la máquina
 
@@ -72,7 +72,7 @@ El tope necesita unos 0,4 s para subir después de que `Hold` pasa a TRUE. Las c
 
 Un haz de luz está en TRUE solo mientras hay algo en él. La caja salió de los haces mucho antes de llegar al tope, así que en el tope los haces no dicen nada sobre ella. Pero el programa necesita la altura allí, para elegir la dirección.
 
-Por eso el programa necesita una **memoria** para cada haz: una variable BOOL propia, no conectada a ningún elemento, que recuerda "este haz fue cortado". Una condición la activa: el haz pasa a TRUE. La memoria sigue en TRUE después de que el haz vuelve a FALSE, hasta que el programa la borra.
+Por eso el programa necesita una **memoria** para cada haz: una variable BOOL propia, no conectada a ningún componente, que recuerda "este haz fue cortado". Una condición la activa: el haz pasa a TRUE. La memoria sigue en TRUE después de que el haz vuelve a FALSE, hasta que el programa la borra.
 
 Dos memorias guardan tres respuestas: ningún haz fue cortado, solo el bajo, o los dos. Una memoria que se activa y no se borra nunca conserva la respuesta de una caja anterior, y todas las cajas que siguen se juzgan por esa respuesta. Cuándo borrarla es una decisión de la máquina, no del lenguaje.
 

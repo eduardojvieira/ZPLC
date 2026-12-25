@@ -20,7 +20,7 @@ Edite dos peldaños en diagrama de escalera para que un motor con inversión de 
 - Nivel: Intermedio
 - Tiempo estimado: 20 minutos
 - Lenguajes: LD
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [interlock-guard-permissive](./interlock-guard-permissive.md), [seal-in-ladder](./seal-in-ladder.md)

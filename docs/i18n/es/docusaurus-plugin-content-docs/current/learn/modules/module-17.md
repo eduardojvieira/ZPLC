@@ -13,7 +13,7 @@ displayed_sidebar: docsSidebar
 Una estación agrupa clasificación, transferencia y secuencia en una sola unidad. Va después de la clasificación porque combina sus decisiones.
 
 - Nivel: Avanzado
-- Rutas: Simulación
+- Modalidades: Simulación
 - Requiere el módulo: [16](./module-16.md)
 
 ## Lecciones

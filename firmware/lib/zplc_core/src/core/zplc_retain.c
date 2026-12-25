@@ -236,12 +236,51 @@ int zplc_retain_init(const zplc_retain_config_t *config) {
   return 0;
 }
 
+/* The build identity in the BUILD segment (CMP-056), or 0 when the artifact has none. The loader verified the segment table;
+ * every read is bounded all the same. The caller checked that the header is there. */
+static uint32_t artifact_build_id(const uint8_t *artifact, size_t size) {
+  const uint32_t count = zplc_get_u16_le(artifact + 26);
+  size_t offset;
+  uint32_t index;
+
+  if (count > (size - ZPLC_FILE_HEADER_SIZE) / ZPLC_SEGMENT_ENTRY_SIZE) {
+    return 0U;
+  }
+  offset = ZPLC_FILE_HEADER_SIZE + (size_t)count * ZPLC_SEGMENT_ENTRY_SIZE;
+  for (index = 0U; index < count; index++) {
+    const uint8_t *entry = artifact + ZPLC_FILE_HEADER_SIZE + (size_t)index * ZPLC_SEGMENT_ENTRY_SIZE;
+    const uint32_t length = zplc_get_u32_le(entry + 4);
+
+    if (length > size - offset) {
+      return 0U;
+    }
+    if (zplc_get_u16_le(entry) == (uint16_t)ZPLC_SEG_BUILD && length == ZPLC_BUILD_ENTRY_SIZE) {
+      return zplc_get_u32_le(artifact + offset);
+    }
+    offset += length;
+  }
+  return 0U;
+}
+
 int zplc_retain_identity_from_artifact(const uint8_t *artifact, size_t size, zplc_retain_identity_t *out) {
+  uint32_t build_id;
+
   if (artifact == NULL || out == NULL || size < ZPLC_FILE_HEADER_SIZE || zplc_get_u32_le(artifact) != (uint32_t)ZPLC_MAGIC) {
     return -1;
   }
   out->crc32 = zplc_get_u32_le(artifact + 12);
   out->code_size = zplc_get_u32_le(artifact + 16);
+  /* The header word of an artifact that ends with its build identity is the same for every program of one size: a CRC-32 over
+   * data followed by the CRC-32 of that data does not depend on the data. The build identity tells those apart, and the header
+   * word tells apart what the build identity leaves out (the tags and the safe values), so both go in. */
+  build_id = artifact_build_id(artifact, size);
+  if (build_id != 0U) {
+    uint8_t both[8];
+
+    zplc_put_u32_le(both, out->crc32);
+    zplc_put_u32_le(both + 4, build_id);
+    out->crc32 = zplc_crc32(both, sizeof(both));
+  }
   return 0;
 }
 

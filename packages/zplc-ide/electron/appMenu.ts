@@ -108,20 +108,26 @@ export function buildMenuTemplate(
   if (!isMac) return menus;
   const windowMenu: MenuItemConstructorOptions = {
     label: t('menu.window'),
-    submenu: [{ role: 'minimize', label: t('menu.minimize') }, { role: 'zoom', label: t('menu.zoomWindow') }, SEPARATOR, { role: 'front' }],
+    submenu: [
+      { role: 'minimize', label: t('menu.minimize') },
+      { role: 'zoom', label: t('menu.zoomWindow') },
+      SEPARATOR,
+      { role: 'front', label: t('menu.front') },
+    ],
   };
+  const named = (key: string): string => t(key).replace('{app}', () => options.appName);
   const appMenu: MenuItemConstructorOptions = {
     label: options.appName,
     submenu: [
-      { role: 'about' },
+      { role: 'about', label: named('menu.about') },
       SEPARATOR,
-      { role: 'services' },
+      { role: 'services', label: t('menu.services') },
       SEPARATOR,
-      { role: 'hide' },
-      { role: 'hideOthers' },
-      { role: 'unhide' },
+      { role: 'hide', label: named('menu.hide') },
+      { role: 'hideOthers', label: t('menu.hideOthers') },
+      { role: 'unhide', label: t('menu.unhide') },
       SEPARATOR,
-      { role: 'quit' },
+      { role: 'quit', label: named('menu.quitApp') },
     ],
   };
   // The Window menu comes before Help, the last menu, as on macOS applications.

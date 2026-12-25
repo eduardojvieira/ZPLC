@@ -47,12 +47,15 @@ export class LinkError extends Error {
   readonly errorName: string;
   /** For ERROR.RANGE: the address, the length and the region of the access the device refused (COM-024). */
   readonly range: RangeDetail | null;
-  constructor(message: string, status: number, errorName: string, range: RangeDetail | null = null) {
+  /** The request that was refused; '' when it is not told. */
+  readonly request: string;
+  constructor(message: string, status: number, errorName: string, range: RangeDetail | null = null, request = '') {
     super(message);
     this.name = 'LinkError';
     this.status = status;
     this.errorName = errorName;
     this.range = range;
+    this.request = request;
   }
 }
 
@@ -405,6 +408,7 @@ export class DeviceLink {
           decoded.status,
           decoded.error,
           decoded.range,
+          name,
         );
       }
       return decoded.values;

@@ -9,6 +9,8 @@ await stubProjectLoader();
 await import('../core/plantCore');
 const { usePlantEdit } = await import('../editSession');
 const { plantEditorEn, plantEditorEs } = await import('../../i18n/catalog/plantEditor');
+const { plantConfigEn } = await import('../../i18n/catalog/plantConfig');
+const { catalogue } = await import('../core/catalogue');
 const { PlantPartInspector } = await import('../../components/PlantPartInspector');
 
 const scene = JSON.parse(readFileSync(join(import.meta.dir, '../../../plant-scenes/belt-to-sensor/scene.json'), 'utf8')) as PlantSceneFile;
@@ -60,5 +62,21 @@ describe('part position and rotation form (SCN-014)', () => {
     const es = dom.render(<PlantPartInspector />, { locale: 'es' });
     expect(es.container.textContent).not.toContain('plantEditor.');
     expect(es.container.textContent).toContain(plantEditorEs['plantEditor.posX']);
+  });
+
+  it('VIS-011 every setting of a part, and every word one is chosen from, has a name in the interface (SU-29)', () => {
+    const settings = catalogue.list().flatMap((part) => Object.entries(part.config));
+    const names = settings.map(([name]) => `plantConfig.${name}`);
+    // a number, a unit or a type of the language is the same in both languages
+    const chosen = settings
+      .flatMap(([, field]) => (field.values ?? []).map(String))
+      .filter((value) => /^[a-z]{2,}$/.test(value) && value !== 'bar');
+    const missing = [...names, ...chosen.map((value) => `plantConfig.value.${value}`)].filter((key) => !(key in plantConfigEn));
+    expect(missing).toEqual([]);
+    dom.act(() => usePlantEdit.getState().begin({ scene, map: null }, 'belt-to-sensor'));
+    dom.act(() => usePlantEdit.getState().editor?.select(belt.id));
+    const es = dom.render(<PlantPartInspector />, { locale: 'es' });
+    expect(es.container.textContent).toContain('Velocidad (m/s)');
+    expect(es.container.textContent).not.toContain('speedMps');
   });
 });

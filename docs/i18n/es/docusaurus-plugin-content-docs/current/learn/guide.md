@@ -27,7 +27,7 @@ Elegir una lección abre su página de lectura cuando la tiene; si no, ZPLC abre
 
 La página de lectura cubre el entorno de trabajo mientras usted lee. Su cabecera tiene **Volver al curso**, que abre el inicio de Aprender, y **Practicar**. Debajo nombra el módulo, el tiempo que lleva la lección y, en una ruta, su lugar, por ejemplo "Lección 3 de 26".
 
-La página explica una idea con palabras sencillas, con figuras de escalera y diagramas de tiempos; un diagrama de tiempos también se abre como tabla, **Cambios de las señales en una tabla**. Las preguntas **Compruebe lo aprendido** no se califican ni se guardan. Un bloque **Pruébelo** es un programa de escalera pequeño que corre junto a su diagrama: mantenga pulsado un pulsador o cambie un interruptor, pulse **Ejecutar** y observe cómo cambian las lámparas y el peldaño. **Pausar** y **Reiniciar** le permiten empezar de nuevo. Un bloque Pruébelo corre su propia simulación dentro de la página y nunca toca su proyecto.
+La página explica una idea con palabras sencillas, con figuras de escalera y diagramas de tiempos; un diagrama de tiempos también se abre como tabla, **Cambios de las señales en una tabla**. Las preguntas **Compruebe lo aprendido** no se califican ni se guardan. Un bloque **Pruébelo** es un programa de escalera pequeño que corre junto a su diagrama: mantenga pulsado un pulsador o cambie un interruptor, pulse **Ejecutar** y observe cómo cambian las lámparas y el peldaño. **Pausar** y **Restablecer** le permiten empezar de nuevo. Un bloque Pruébelo corre su propia simulación dentro de la página y nunca toca su proyecto.
 
 Mientras la página está abierta, Tab se queda dentro de ella. Escape la cierra y lleva el teclado a la guía.
 
@@ -54,7 +54,7 @@ De arriba abajo:
 3. **Pistas.** **Pista 1** y **Pista 2** se abren de una en una, y su progreso registra cada una que usted abre. **Pedir una pista al Asistente** aparece solo mientras hay un proveedor de IA configurado. Una vez que usted elige verla, la **Solución de referencia** se muestra aquí.
 4. **El resultado de la última comprobación.** La guía se desplaza hasta él cuando termina una comprobación. Una frase con el veredicto y después lo que falló, cada cosa con su momento: el valor que esperaba la lección y el valor que había, o el cambio que no llegó ("Lamp no cambió de ON a OFF"). Cuando un escenario indica un número o un rango para un dato de la planta (una señal `fact:`), la comprobación fallida muestra ese número o rango ("entre 2 y 5", "al menos 2", "como máximo 5") y el número que tenía la planta en ese momento; las lecciones que vienen con ZPLC todavía no lo usan, porque sus escenarios solo comprueban verdadero o falso. **Mostrar los resultados de las pruebas** abre el panel de resultados en Resultados de las pruebas.
 5. **Archivos y registro de esta lección.** El escenario que califica la lección y la última comprobación registrada, o "Aún no hay ninguna comprobación registrada." Después de una comprobación fallida tiene además la dirección de cada falla en la traza registrada.
-6. **En su placa**, para una lección que ofrece la ruta de hardware. Consulte la [ruta de hardware](./hardware-track.md).
+6. **En su placa**, para una lección que ofrece la modalidad de hardware. Consulte la [modalidad de hardware](./hardware-track.md).
 
 ## La barra de acciones
 

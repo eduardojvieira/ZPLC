@@ -11,6 +11,7 @@ const { useIDEStore } = await import('../../store/useIDEStore');
 const { useLearnUi } = await import('../../learn/learnUi');
 const { useLearnProgress } = await import('../../learn/progressState');
 const { announcementsSnapshot, resetAnnouncements } = await import('../../utils/announce');
+const { bindCommands } = await import('../../commands/bus');
 const { Guide } = await import('./Guide');
 
 const lesson = LESSON_INDEX.lessons.find((entry) => entry.id === 'first-blink-simulation')!;
@@ -114,6 +115,28 @@ describe('the result of Check in the Guide', () => {
     await graded('passed');
     const progress = document.querySelector(`[aria-label="${dom.t('learn.lessonProgress')}"]`)!;
     expect(progress.textContent).toStartWith('Completed ·');
+  });
+
+  it('a check of a program that does not build says so, and the build shows its errors (SU-13)', async () => {
+    const ran: string[] = [];
+    const unbind = bindCommands({ 'build.compile': () => void ran.push('build') });
+    const guide = openGuide({ ok: false, reason: 'not-graded', codes: ['UNEXPECTED_TOKEN'] });
+    await guide.press();
+    await graded('not-built');
+    expect(grade().textContent).toContain(dom.t('learn.grade.notBuilt.title'));
+    expect(offset()).toBe(0);
+    expect(announcementsSnapshot().polite.message).toBe(dom.t('learn.grade.notBuilt.title'));
+    expect(ran).toEqual(['build']);
+    unbind();
+  });
+
+  it('the next lesson, when it appears, takes a row above the button that was pressed (SU-32)', async () => {
+    const guide = openGuide({ ok: true, record: record(false) }, true);
+    await guide.press();
+    await graded('passed');
+    const next = document.querySelector('[data-guide-next-lesson]')!;
+    expect(next.nextElementSibling).toBe(guide.check);
+    expect(next.classList.contains('w-full')).toBe(true);
   });
 
   it('a check that gave no grade says why next to the result', async () => {

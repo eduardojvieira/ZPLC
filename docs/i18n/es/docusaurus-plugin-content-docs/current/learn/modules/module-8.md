@@ -13,7 +13,7 @@ displayed_sidebar: docsSidebar
 Las pruebas llegan cuando ya hay programas que vale la pena probar. Las pruebas de escenario, las aserciones temporales, las trazas y los puntos de interrupción convierten una suposición en evidencia.
 
 - Nivel: Avanzado
-- Rutas: Simulación
+- Modalidades: Simulación
 - Requiere el módulo: [6](./module-6.md)
 
 ## Lecciones

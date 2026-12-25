@@ -13,7 +13,7 @@ displayed_sidebar: docsSidebar
 La clasificación convierte combinaciones de sensores en rutas. Reutiliza las habilidades de control de flujo y prepara las estaciones que siguen.
 
 - Nivel: Avanzado
-- Rutas: Simulación
+- Modalidades: Simulación
 - Requiere el módulo: [14](./module-14.md)
 
 ## Lecciones

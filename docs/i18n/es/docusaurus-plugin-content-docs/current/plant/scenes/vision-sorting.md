@@ -1,7 +1,7 @@
 ---
 title: 'Clasificación con visión'
 sidebar_label: 'Clasificación con visión'
-description: 'La escena vision-sorting: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena vision-sorting: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -18,9 +18,9 @@ Separe dos productos con un sensor de visión y un brazo desviador. El sensor de
 
 Encaminar por un código entero y devolver el brazo a su posición inicial después de cada caja.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Cinta transportadora | 2 |
 | Emisor de piezas | 1 |
@@ -69,7 +69,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/vision-sorting <<< */}
 

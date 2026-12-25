@@ -1,8 +1,8 @@
 /**
  * The tabs of the workbench panels, split out of Console.tsx (IDE-014). Every tab shows its icon and its name when they
- * all fit. When they do not (ten tabs, Spanish names, a narrow window), the open tab keeps its name and the others show
- * their icon and their count, with the name in a tooltip and for assistive technology, so no tab sits behind a sideways
- * scroll.
+ * all fit. When they do not (Spanish names, a narrow window), the last ones show only their icon and their count, as few as
+ * it takes and never the open tab, with the name in a tooltip and for assistive technology, so no tab sits behind a
+ * sideways scroll.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { ConsoleTab } from '../types';
@@ -14,7 +14,7 @@ export interface ConsoleTabFace {
   id: ConsoleTab;
   label: string;
   icon: ReactNode;
-  /** Words after the name (the Problems counts), shown only when every name fits. */
+  /** Words after the name (the Problems counts), shown with it. */
   summary?: string;
   count?: ReactNode;
   ariaLabel?: string;
@@ -52,12 +52,15 @@ export function ConsoleTabStrip({
   const fitKey = `${width}|${activeConsoleTab}|${tabs
     .map((tab) => `${tab.label}${tab.summary ?? ''}${tab.ariaLabel ?? ''}${typeof tab.count === 'number' ? tab.count : ''}`)
     .join('|')}`;
-  const [tooWideFor, setTooWideFor] = useState('');
-  const compact = tooWideFor === fitKey;
+  const [fit, setFit] = useState({ key: '', hidden: 0 });
+  const hidden = fit.key === fitKey ? fit.hidden : 0;
+  const others = tabs.filter((tab) => tab.id !== activeConsoleTab);
+  const shortTabs = new Set(others.slice(others.length - hidden));
+  const canHide = hidden < others.length;
   useLayoutEffect(() => {
     const strip = stripRef.current;
-    if (strip && !compact && strip.scrollWidth > strip.clientWidth + 1) setTooWideFor(fitKey);
-  }, [compact, fitKey]);
+    if (strip && canHide && strip.scrollWidth > strip.clientWidth + 1) setFit({ key: fitKey, hidden: hidden + 1 });
+  }, [canHide, hidden, fitKey]);
   useEffect(() => {
     const strip = stripRef.current;
     if (!strip || typeof ResizeObserver === 'undefined') return;
@@ -72,10 +75,10 @@ export function ConsoleTabStrip({
       role="tablist"
       aria-label={t('console.workbenchPanels')}
       className="flex h-full min-w-0 flex-1 items-center overflow-x-auto"
-      data-compact={compact || undefined}
+      data-compact={hidden > 0 || undefined}
     >
       {tabs.map((tab) => {
-        const short = compact && tab.id !== activeConsoleTab;
+        const short = shortTabs.has(tab);
         // The tooltip is there whether the name shows or not: adding it only to a short tab would put the button under
         // another element and mount it again at each measure, which drops a click in progress and the keyboard focus.
         return (

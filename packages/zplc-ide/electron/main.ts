@@ -108,6 +108,7 @@ const projectFiles = createProjectFiles(chooseProjectDirectory, () => recentProj
   getWindow: () => mainWindow,
   isPackaged: app.isPackaged,
   env: process.env,
+  t: (key) => say(key),
 });
 const toolApiUrl = pathToFileURL(path.join(__dirname, '..', 'toolApi.js')).href;
 /** The command registry's menu data, bundled from src/commands/menuEntry.ts by `electron:compile` (UX-014, UX-015). */
@@ -119,6 +120,8 @@ interface CommandMenuModule {
   menuTranslator(locale: ShellPreferences['language']): (key: string) => string;
 }
 let commandMenu: CommandMenuModule | null = null;
+/** A text of the catalogs in the language of the window, for the dialogs of the operating system. */
+const say = (key: string): string => commandMenu?.menuTranslator(shellPreferences.get().language)(key) ?? key;
 const shellPreferences = createShellPreferencesStore(app.getPath('userData'));
 
 /**
@@ -264,7 +267,7 @@ async function chooseProjectDirectory(ownerId: number): Promise<string | null> {
     const answer = readFolderDialogHook(app.isPackaged, process.env);
     if (answer !== undefined) return answer;
   }
-  const result = await dialog.showOpenDialog(win, { title: 'Choose project folder', properties: ['openDirectory', 'createDirectory'] });
+  const result = await dialog.showOpenDialog(win, { title: say('native.chooseFolder'), properties: ['openDirectory', 'createDirectory'] });
   return result.canceled ? null : (result.filePaths[0] ?? null);
 }
 
@@ -592,14 +595,12 @@ function setupIPC(): void {
       if (!ownerWindow) throw new Error('Request denied');
       const response = await dialog.showMessageBox(ownerWindow, {
         type: 'warning',
-        title: 'Build runtime firmware locally',
-        buttons: ['Cancel', 'Build locally'],
+        title: say('native.firmware.title'),
+        buttons: [say('native.firmware.cancel'), say('native.firmware.build')],
         defaultId: 0,
         cancelId: 0,
-        message: `Build runtime firmware for ${ideId}?`,
-        detail:
-          'This runs west/CMake/Kconfig/Python from the selected checkout on this computer. Only continue if you trust it. It creates ' +
-          'and removes a temporary build directory. It does not flash, deploy, connect to hardware, or qualify hardware.',
+        message: say('native.firmware.question').replace('{board}', () => ideId),
+        detail: say('native.firmware.detail'),
       });
       return response.response === 1;
     },

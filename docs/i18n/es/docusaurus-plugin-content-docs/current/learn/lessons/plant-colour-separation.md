@@ -20,7 +20,7 @@ Lea el color de cada pieza que espera en el tope de parada, empuje las rojas a l
 - Nivel: Avanzado
 - Tiempo estimado: 45 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Separación por color](../../plant/scenes/colour-separation.md)
 - Requisitos previos: [plant-counted-queue](./plant-counted-queue.md)

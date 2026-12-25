@@ -13,7 +13,7 @@ displayed_sidebar: docsSidebar
 La lista de instrucciones llega tarde, como una forma de leer código de bajo nivel y heredado. Completa el conjunto de lenguajes, y luego la misma lógica se escribe en los cinco.
 
 - Nivel: Avanzado
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 - Requiere el módulo: [7](./module-7.md)
 
 ## Lecciones

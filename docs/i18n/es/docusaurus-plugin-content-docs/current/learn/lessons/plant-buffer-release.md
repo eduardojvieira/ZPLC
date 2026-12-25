@@ -20,7 +20,7 @@ Modele una estación de búfer como una máquina de estados: cargue cinco cajas,
 - Nivel: Avanzado
 - Tiempo estimado: 45 minutos
 - Lenguajes: SFC
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Búfer y liberación](../../plant/scenes/buffer-release.md)
 - Requisitos previos: [sfc-fill-mix-sequence](./sfc-fill-mix-sequence.md), [plant-counted-queue](./plant-counted-queue.md)

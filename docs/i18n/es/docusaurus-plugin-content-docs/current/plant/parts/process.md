@@ -1,16 +1,16 @@
 ---
-title: "Piezas de la planta: proceso"
+title: "Componentes de la planta: proceso"
 sidebar_label: "Proceso"
-description: "Los ajustes, las señales y las acciones de falla de cada pieza de esta familia: tanque."
+description: "Los ajustes, las señales y las acciones de falla de cada componente de esta familia: tanque."
 tags: [reference, generated]
 toc_max_heading_level: 2
 ---
 
-# Piezas de la planta: proceso
+# Componentes de la planta: proceso
 
 {/* >>> GENERATED (tools/docs/plant-parts-reference.ts): plant/parts/process. Do not edit. >>> */}
 
-El nombre de una señal en una planta es el nombre dado a la pieza, un punto y la señal que figura aquí.
+El nombre de una señal en una planta es el nombre dado al componente, un punto y la señal que figura aquí.
 
 ## Tanque
 

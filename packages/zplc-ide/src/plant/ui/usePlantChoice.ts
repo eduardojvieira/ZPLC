@@ -5,6 +5,7 @@
  */
 import { create } from 'zustand';
 import type { PlantMapV2 } from '../../plants/plantMap';
+import { readMapText } from '../mapText';
 import { useIDEStore } from '../../store/useIDEStore';
 import type { PlantSceneFile } from '../contracts';
 import type { SceneRef } from './usePlantSession';
@@ -44,6 +45,15 @@ export const usePlantChoice = create<{
   },
   show: (shown) => set(shown ? { shown } : { shown: undefined, request: undefined }),
 }));
+
+/**
+ * The map of scene `key` was saved as `text`: the next bindings are made from it, also while the plant runs and its map is not read again.
+ */
+export function plantMapSaved(key: string, text: string): void {
+  usePlantChoice.setState(({ shown }) =>
+    shown?.key === key ? { shown: { ...shown, map: readMapText(text).map ?? shown.map, mapOnDisk: text } } : {},
+  );
+}
 
 // A scene of one project is not a scene of the next.
 useIDEStore.subscribe((state, previous) => {

@@ -39,7 +39,7 @@ export const u3IoModeEs: Record<keyof typeof u3IoModeEn, string> = {
   'plant.ioMode.failed': 'El modo E/S de planta no está en marcha: {reason}.',
   'plant.ioMode.refused': 'la placa rechazó la entrada ({code})',
   'plant.ioMode.noSignal': 'ninguna señal de la planta está enlazada al programa',
-  'plant.ioMode.grantMismatch': 'la placa concedió un tamaño de frame que no coincide con la entrada',
+  'plant.ioMode.grantMismatch': 'la placa concedió un tamaño de trama que no coincide con la entrada',
   'plant.ioMode.unsupported': 'El firmware de esta placa no se puede alimentar desde la planta: {reason}',
   'plant.ioMode.noProgram': 'Compile y cargue primero un programa: aún no se conoce ninguna entrada ni salida suya.',
   'plant.ioMode.noPort': 'no hay una placa conectada',

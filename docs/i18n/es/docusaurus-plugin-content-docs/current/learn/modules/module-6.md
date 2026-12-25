@@ -13,7 +13,7 @@ displayed_sidebar: docsSidebar
 Una orden no es un hecho: la planta debe confirmarla. Cuando un programa ya puede ejecutar una secuencia, la realimentación, las fallas y los enclavamientos le enseñan a desconfiar de lo que pidió.
 
 - Nivel: Intermedio
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 - Requiere el módulo: [5](./module-5.md)
 
 ## Lecciones

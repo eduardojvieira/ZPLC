@@ -20,7 +20,7 @@ Lea un programa en lista de instrucciones como un resultado actual que cada lín
 - Nivel: Fundamentos
 - Tiempo estimado: 15 minutos
 - Lenguajes: IL
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [boolean-logic-two-hand-guard](./boolean-logic-two-hand-guard.md)

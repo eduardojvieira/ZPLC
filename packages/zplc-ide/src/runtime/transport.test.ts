@@ -156,6 +156,27 @@ describe('Transport (PLS-003, decision D-26)', () => {
     unregisterSecond();
   });
 
+  // a plant map that does not fit the program: Run was refused, the status said Fault and Edit scene stayed off, where the map is corrected
+  it('a plant whose run or step is refused before it begins is stopped, and a stop that rejects is a fault', async () => {
+    const { session } = fakeSession();
+    const refuse = async () => {
+      throw new Error('the map names Line.Nope');
+    };
+    Object.assign(session, { start: refuse, step: refuse, stop: refuse });
+    const transport = plantTransport(session);
+    const heard: Array<[TransportState, string | undefined]> = [];
+    transport.onChange((state, reason) => heard.push([state, reason]));
+    await expect(transport.run()).rejects.toThrow('Line.Nope');
+    await expect(transport.step()).rejects.toThrow('Line.Nope');
+    expect(heard).toEqual([
+      ['stopped', undefined],
+      ['stopped', undefined],
+    ]);
+    expect(transport.state).toBe('stopped');
+    await expect(transport.stop()).rejects.toThrow();
+    expect(transport.state).toBe('faulted');
+  });
+
   it('a transport whose action rejects reports faulted with the reason, and the rejection reaches the caller', async () => {
     const { controller } = fakeController();
     (controller as { start: () => Promise<void> }).start = async () => {

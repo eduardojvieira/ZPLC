@@ -11,7 +11,7 @@ tags: [plant, scenes, generated]
 
 ZPLC incluye estas escenas, en orden de dificultad. Cada una tiene un archivo de escena, un mapa de la planta, un programa de partida (`starter.st`), un escenario, un programa de referencia que pasa el escenario y un texto en inglés y en español. El escenario corre en el entorno de ejecución nativo y comprueba salidas del programa y hechos de la planta. El nombre de un hecho empieza con `fact:`, como `fact:count:EyeFar`. Una comprobación sobre un hecho es un sí o un no, o un número exacto cuando el hecho es un conteo. Cada escena tiene su propia página, generada de sus archivos.
 
-| Escena | Duración del escenario | Piezas |
+| Escena | Duración del escenario | Componentes |
 | --- | --- | --- |
 | [Cinta hasta un sensor](./scenes/belt-to-sensor.md) | 8 s | Cinta transportadora, Emisor de piezas, Sensor óptico difuso, Pulsador |
 | [Biestable entre dos sensores](./scenes/latch-two-sensors.md) | 8 s | Cinta transportadora, Caja, Sensor óptico difuso ×2 |
@@ -21,7 +21,7 @@ ZPLC incluye estas escenas, en orden de dificultad. Cada una tiene un archivo de
 | [Ensamble de dos ejes, numérico](./scenes/two-axis-assembly-numeric.md) | 40 s | Cinta transportadora ×3, Emisor de piezas ×2, Tope retráctil ×2, Sensor óptico difuso ×2, Manipulador de dos ejes, Retirador de piezas, Pulsador, Torre de luces |
 | [Almacén con transelevador](./scenes/stacker-crane-warehouse.md) | 90 s | Transelevador, Cinta transportadora ×2, Emisor de piezas, Retirador de piezas, Sensor óptico difuso, Pulsador ×4, Torre de luces |
 | [Búfer y liberación](./scenes/buffer-release.md) | 36 s | Cinta transportadora ×2, Emisor de piezas, Tope retráctil, Sensor óptico difuso ×3, Retirador de piezas, Pulsador ×2, Piloto luminoso ×2 |
-| [Unión de dos líneas](./scenes/merge-lines.md) | 25 s | Cinta transportadora ×3, Emisor de piezas ×2, Tope retráctil ×2, Sensor óptico difuso ×3, Retirador de piezas, Pulsador, Piloto luminoso |
+| [Fusión de dos líneas](./scenes/merge-lines.md) | 25 s | Cinta transportadora ×3, Emisor de piezas ×2, Tope retráctil ×2, Sensor óptico difuso ×3, Retirador de piezas, Pulsador, Piloto luminoso |
 | [Elevador con apilado](./scenes/lift-stacking.md) | 60 s | Cinta transportadora ×3, Emisor de piezas ×2, Elevador, Retirador de piezas, Sensor óptico difuso ×3, Pulsador, Torre de luces |
 | [Elevadores de tres niveles](./scenes/three-level-lifts.md) | 95 s | Cinta transportadora ×3, Emisor de piezas, Elevador ×2, Retirador de piezas, Sensor óptico difuso ×3, Pulsador, Paro de emergencia, Torre de luces |
 | [Control de nivel de un tanque](./scenes/tank-level-control.md) | 90 s | Tanque, Potenciómetro ×2, Indicador numérico, Torre de luces |
@@ -43,7 +43,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](./clock.md)
 - [Formato del archivo de escena](./scene-format.md)
-- [Referencia de piezas de la planta](./parts.md)
+- [Referencia de componentes de la planta](./parts.md)
 
 {/* <<< END GENERATED: plant/scenes <<< */}
 

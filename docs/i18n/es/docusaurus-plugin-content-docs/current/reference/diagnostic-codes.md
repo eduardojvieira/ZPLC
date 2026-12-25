@@ -130,7 +130,7 @@ END_VAR
 END_PROGRAM
 ```
 
-Se informa en: `src/Main.st` `6:10`. Mensaje: `Compilation of 'Main' failed: Unexpected character: '@'`
+Se informa en: `src/Main.st` `6:10`. Mensaje: `Unexpected character: '@'`
 
 ### UNTERMINATED_COMMENT
 
@@ -147,7 +147,7 @@ END_VAR
 END_PROGRAM
 ```
 
-Se informa en: `src/Main.st` `6:3`. Mensaje: `Compilation of 'Main' failed: Unterminated comment: the comment opened by (* is never closed with *)`
+Se informa en: `src/Main.st` `6:3`. Mensaje: `Unterminated comment: the comment opened by (* is never closed with *)`
 
 ### UNTERMINATED_STRING_LITERAL
 
@@ -164,7 +164,7 @@ END_VAR
 END_PROGRAM
 ```
 
-Se informa en: `src/Main.st` `7:8`. Mensaje: `Compilation of 'Main' failed: Unterminated string literal (newline in string)`
+Se informa en: `src/Main.st` `7:8`. Mensaje: `Unterminated string literal (newline in string)`
 
 ### INVALID_NUMBER_LITERAL
 
@@ -180,7 +180,7 @@ END_VAR
 END_PROGRAM
 ```
 
-Se informa en: `src/Main.st` `6:8`. Mensaje: `Compilation of 'Main' failed: The number base 3# is not supported: use 2#, 8# or 16#`
+Se informa en: `src/Main.st` `6:8`. Mensaje: `The number base 3# is not supported: use 2#, 8# or 16#`
 
 ### INVALID_TYPED_LITERAL
 
@@ -196,7 +196,7 @@ END_VAR
 END_PROGRAM
 ```
 
-Se informa en: `src/Main.st` `6:8`. Mensaje: `Compilation of 'Main' failed: INT#1.5: an integer literal has no fraction or exponent`
+Se informa en: `src/Main.st` `6:8`. Mensaje: `INT#1.5: an integer literal has no fraction or exponent`
 
 ### UNEXPECTED_TOKEN
 
@@ -212,7 +212,7 @@ END_VAR
 END_PROGRAM
 ```
 
-Se informa en: `src/Main.st` `6:8`. Mensaje: `Compilation of 'Main' failed: Expected expression, got SEMICOLON`
+Se informa en: `src/Main.st` `6:8`. Mensaje: `Expected expression, got ';'`
 
 ### UNSUPPORTED_CONSTRUCT
 
@@ -225,7 +225,7 @@ PROGRAM Main
 END_PROGRAM
 ```
 
-Se informa en: `src/Main.st` `1:1`. Mensaje: `Compilation of 'Main' failed: NAMESPACE ... END_NAMESPACE is not supported`
+Se informa en: `src/Main.st` `1:1`. Mensaje: `NAMESPACE ... END_NAMESPACE is not supported`
 
 ### INVALID_ARRAY_DECLARATION
 
@@ -242,7 +242,7 @@ END_VAR
 END_PROGRAM
 ```
 
-Se informa en: `src/Main.st` `5:17`. Mensaje: `Compilation of 'Main' failed: Invalid array bounds: 5..1 (upper must be >= lower)`
+Se informa en: `src/Main.st` `5:17`. Mensaje: `Invalid array bounds: 5..1 (upper must be >= lower)`
 
 ### CIRCULAR_TYPE_ALIAS
 
@@ -254,7 +254,7 @@ PROGRAM Main
 END_PROGRAM
 ```
 
-Se informa en: `src/Main.st` `1:1`. Mensaje: `Compilation of 'Main' failed: The type alias 'A' refers to itself`
+Se informa en: `src/Main.st` `1:1`. Mensaje: `The type alias 'A' refers to itself`
 
 ### INVALID_STRING_CAPACITY
 
@@ -271,7 +271,7 @@ END_VAR
 END_PROGRAM
 ```
 
-Se informa en: `src/Main.st` `5:14`. Mensaje: `Compilation of 'Main' failed: The capacity of STRING must be an integer constant of 1 or more`
+Se informa en: `src/Main.st` `5:14`. Mensaje: `The capacity of STRING must be an integer constant of 1 or more`
 
 ### INVALID_TIME_LITERAL
 
@@ -288,7 +288,7 @@ END_VAR
 END_PROGRAM
 ```
 
-Se informa en: `src/Main.st` `7:8`. Mensaje: `Compilation of 'Main' failed: Invalid time literal: 5x`
+Se informa en: `src/Main.st` `7:8`. Mensaje: `Invalid time literal: 5x`
 
 ### INVALID_DIRECT_ADDRESS
 
@@ -305,7 +305,7 @@ END_VAR
 END_PROGRAM
 ```
 
-Se informa en: `src/Main.st` `5:8`. Mensaje: `Compilation of 'Main' failed: Invalid I/O address: %IW`
+Se informa en: `src/Main.st` `5:8`. Mensaje: `Invalid I/O address: %IW`
 
 ### INVALID_BIT_ACCESS
 
@@ -333,7 +333,7 @@ PROGRAM Main
 END_PROGRAM
 ```
 
-Se informa en: `src/Main.st` `1:23`. Mensaje: `Compilation of 'Main' failed: Enum value must be an integer literal`
+Se informa en: `src/Main.st` `1:23`. Mensaje: `Enum value must be an integer literal`
 
 ### INVALID_FUNCTION_RETURN_TYPE
 
@@ -346,7 +346,7 @@ PROGRAM Main
 END_PROGRAM
 ```
 
-Se informa en: `src/Main.st` `2:1`. Mensaje: `Compilation of 'Main' failed: Function return type must be an elementary type, not ARRAY`
+Se informa en: `src/Main.st` `2:1`. Mensaje: `Function return type must be an elementary type, not ARRAY`
 
 ### INVALID_OUTPUT_BINDING
 
@@ -364,7 +364,7 @@ END_VAR
 END_PROGRAM
 ```
 
-Se informa en: `src/Main.st` `8:33`. Mensaje: `Compilation of 'Main' failed: An output binding names the variable that receives 'Q'`
+Se informa en: `src/Main.st` `8:33`. Mensaje: `An output binding names the variable that receives 'Q'`
 
 ### UNKNOWN_IDENTIFIER
 
@@ -398,7 +398,7 @@ END_VAR
 END_PROGRAM
 ```
 
-Se informa en: `src/Main.st` `8:8`. Mensaje: `Unknown member 'Nope' on FB 'TON'`
+Se informa en: `src/Main.st` `8:8`. Mensaje: `Unknown member 'Nope' on FB 'TON'. Its members: IN, Q, PT, ET`
 
 ### UNKNOWN_TYPE
 

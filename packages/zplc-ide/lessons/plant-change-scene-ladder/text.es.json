@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Duplique el emisor de la línea A en la lista de elementos: la copia conserva la altura y el límite de tres cajas, que un elemento nuevo no tendría. Dé a la copia el nombre que la tabla de elementos de la lectura muestra para la línea B, y colóquela y gírela según el inicio del alimentador B. Vea cómo está enlazado EmitterA en la tabla de señales y enlace la copia con la salida equivalente de la línea B."
+      "text": "Duplique el emisor de la línea A en la lista de componentes: la copia conserva la altura y el límite de tres cajas, que un componente nuevo no tendría. Dé a la copia el nombre que la tabla de componentes de la lectura muestra para la línea B, y colóquela y gírela según el inicio del alimentador B. Vea cómo está enlazado EmitterA en la tabla de señales y enlace la copia con la salida equivalente de la línea B."
     }
   ],
   "faultCases": [
