@@ -3,7 +3,7 @@
   "schemaVersion": 2,
   "name": "MultiTask Demo",
   "version": "1.0.0",
-  "description": "Raspberry Pi Pico with two cyclic tasks: FastTask (10 ms) toggles LED1 on GP1 every 100 ms and SlowTask (100 ms) toggles LED2 on GP0 every 500 ms. Pins from firmware/app/boards/rpi_pico_rp2040.overlay. It has no test: run it in the simulation, or check it on the board.",
+  "description": "Raspberry Pi Pico with two cyclic tasks: FastTask (10 ms) toggles LED1 on GP1 every 100 ms and SlowTask (100 ms) toggles LED2 on GP0 every 500 ms. Pins from firmware/app/boards/rpi_pico_rp2040.overlay. It has no test, because a test runs a project of one task: run it in the simulation, or check it on the board.",
   "author": "ZPLC Team",
   "target": {
     "board": "rpi_pico",
