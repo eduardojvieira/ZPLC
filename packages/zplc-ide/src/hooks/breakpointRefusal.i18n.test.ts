@@ -1,8 +1,12 @@
-import { afterEach, describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it, mock } from 'bun:test';
 
-import { useAppSettings } from '../store/useAppSettings';
-import { breakpointHoverMessage } from '../utils/breakpoints';
-import { describeBreakpointSyncFailure } from './useDebugControllerBreakpoints';
+import { projectLoaderStub } from '../test/projectLoaderStub';
+
+// The hook module imports the store, which imports the bundled-example loader that only exists under Vite (import.meta.glob).
+await mock.module('../utils/projectLoader', () => projectLoaderStub());
+const { useAppSettings } = await import('../store/useAppSettings');
+const { breakpointHoverMessage } = await import('../utils/breakpoints');
+const { describeBreakpointSyncFailure } = await import('./useDebugControllerBreakpoints');
 
 // UXV F-091: in a project with more than one task the native runtime refuses breakpoints (native_runtime_session.c); the person
 // reads why in the Output tab, on the dot of an ST or IL line and on an LD rung. In Spanish that reason was English.
