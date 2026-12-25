@@ -1,17 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { Vec3 } from '../contracts';
-import { FOV_DEG, type Bounds } from './camera';
-import {
-  contactShade,
-  floorFinish,
-  groundBoxes,
-  OVER_FLOOR,
-  printsOf,
-  SHADE_SHEET_M,
-  walkwayLine,
-  type Footprint,
-  type Pixels,
-} from './floor';
+import type { Bounds } from './camera';
+import { contactShade, floorFinish, groundBoxes, printsOf, SHADE_SHEET_M, walkwayLine, type Footprint, type Pixels } from './floor';
 import { piece } from './models/shared';
 import { STANDING_M } from './opening';
 
@@ -71,20 +61,17 @@ describe('PL-03 the walkway line', () => {
 });
 
 describe('PL-02 the sheet that darkens the floor, in the depth buffer', () => {
-  // A buffer of 24 bits, the near and far planes of the renderer, and a picture of 720 pixels high.
-  const [near, far, pixel, smallest] = [0.1, 1000, (2 * Math.tan((FOV_DEG * Math.PI) / 360)) / 720, 2 ** -24];
+  // A buffer of 24 bits, and the near and far planes of the renderer.
+  const [near, far, smallest] = [0.1, 1000, 2 ** -24];
   const depth = (z: number) => (far * (z - near)) / (z * (far - near));
 
-  it('is over the floor and the painted line, and under a foot plate 10 mm thick, from any distance', () => {
+  it('is over the painted line, 1 mm high, and under a foot plate 10 mm thick, from any distance', () => {
     for (const eye of [0.5, STANDING_M, 4])
       for (const away of [2, 5, 10, 20, 30]) {
-        const down = Math.atan2(eye, away);
-        // Where the ray of the middle of the picture, and the one of the next pixel, meet a level surface.
-        const at = (height: number, off = 0) => depth(((eye - height) / Math.sin(down + off)) * Math.cos(off));
-        const slope = Math.abs(at(SHADE_SHEET_M, pixel) - at(SHADE_SHEET_M));
-        const { polygonOffsetFactor: factor, polygonOffsetUnits: units } = OVER_FLOOR;
-        const sheet = at(SHADE_SHEET_M) + slope * factor + units * smallest;
-        expect([eye, away, sheet < at(0) - 2 * smallest, sheet > at(0.01) + 2 * smallest]).toEqual([eye, away, true, true]);
+        // Where the ray of the middle of the picture meets a level surface.
+        const at = (height: number) => depth((eye - height) / Math.sin(Math.atan2(eye, away)));
+        const sheet = at(SHADE_SHEET_M);
+        expect([eye, away, sheet < at(0.001) - 2 * smallest, sheet > at(0.01) + 2 * smallest]).toEqual([eye, away, true, true]);
       }
   });
 });

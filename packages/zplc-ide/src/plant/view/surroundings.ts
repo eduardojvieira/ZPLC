@@ -5,7 +5,7 @@
  */
 import type * as THREE_NS from 'three';
 import type { Bounds } from './camera';
-import { contactShade, FLOOR_TILE_M, floorFinish, OVER_FLOOR, SHADE_SHEET_M, walkwayLine, type Footprint, type Pixels } from './floor';
+import { contactShade, FLOOR_TILE_M, floorFinish, SHADE_SHEET_M, walkwayLine, type Footprint, type Pixels } from './floor';
 import { faceShade, HALL, hallCeiling, hallSide, hallSize, reflectedRoom, SIDES, type HallBox, type Side } from './hall';
 import { hallLook } from './look';
 import type { Palette } from './displayModes';
@@ -78,13 +78,13 @@ export function createSurroundings(
   }
   world.add(hall);
 
-  // On the floor: the painted line and the darkening under the machines, each a hair over it so they do not flicker with it.
-  const lineMaterial = new THREE.MeshStandardMaterial({ roughness: 0.55, ...OVER_FLOOR });
+  // On the floor: the painted line, and the darkening under the machines a hair over it.
+  const lineMaterial = new THREE.MeshStandardMaterial({ roughness: 0.55 });
   lineMaterial.name = 'line';
   const line = new THREE.Mesh(new THREE.BufferGeometry(), lineMaterial);
   line.receiveShadow = true;
   world.add(line);
-  const shadeMaterial = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthWrite: false, ...OVER_FLOOR });
+  const shadeMaterial = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthWrite: false });
   shadeMaterial.name = 'contact';
   const shadeSheet = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), shadeMaterial);
   shadeSheet.rotation.x = -Math.PI / 2;

@@ -250,8 +250,6 @@ function fakeThree() {
     lineTo() {}
   }
   const drawn: { x: number; y: number; z: number }[] = [];
-  /** The size of each plane that was made, and into how many it is cut each way. */
-  const planes: number[][] = [];
   const mesh = class extends Obj {
     constructor(
       public geometry: unknown,
@@ -327,12 +325,7 @@ function fakeThree() {
       }
       dispose() {}
     },
-    PlaneGeometry: class extends Geometry {
-      constructor(...size: number[]) {
-        super();
-        planes.push(size);
-      }
-    },
+    PlaneGeometry: Geometry,
     BufferGeometry: Geometry,
     BufferAttribute: class {},
     TubeGeometry: Geometry,
@@ -351,7 +344,7 @@ function fakeThree() {
       }
     },
   };
-  return { THREE: THREE as unknown as typeof import('three'), drawn, colorsSet, mats, scenes, planes };
+  return { THREE: THREE as unknown as typeof import('three'), drawn, colorsSet, mats, scenes };
 }
 
 /** Every outline in the scene: edge lines on parts and wireframe instanced passes, with their colours. */
@@ -563,12 +556,16 @@ describe('display preferences reach the renderer', () => {
     }
   });
 
-  // In two triangles of 200 m its depth was off by more than the height of what lies on it: the painted line and the shade under the
-  // machines were lost in 6 of the 21 first views.
-  it('PL-02 the floor is cut into tiles of a few metres, so what lies on it is not lost in it', () => {
-    const [width, height, across, along] = build().planes[0]!;
-    expect(width).toBeGreaterThanOrEqual(200);
-    expect([width! / (across ?? 1) <= 5, height! / (along ?? 1) <= 5]).toEqual([true, true]);
+  // Nothing of a plant is under its floor. When the floor was in the depth buffer, what lies a hair over it was lost in it from across the
+  // cell: the painted line and the shade of the machines in 6 of the 21 first views, and the pool of a tank from 9 m.
+  it('PL-02 the floor is drawn before everything else and hides nothing, so what lies on it is not lost in it', () => {
+    const { r, scenes } = build();
+    r.setSnapshot(snapshot);
+    type Drawn = { material?: { name?: string; depthWrite?: boolean }; renderOrder?: number };
+    const all = (scenes[0]?.children ?? []) as Drawn[];
+    const floor = all.find((o) => o.material?.name === 'floor')!;
+    expect(floor.material!.depthWrite).toBe(false);
+    for (const other of all.filter((o) => o !== floor)) expect(other.renderOrder ?? 0).toBeGreaterThan(floor.renderOrder ?? 0);
   });
 
   it('VIS-009 VIS-018 setPalette recolours the floor and the items, and parts keep their own colours, including ones that exist', () => {

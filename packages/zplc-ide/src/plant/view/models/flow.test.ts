@@ -1,6 +1,7 @@
 /** The flow control, source and sink models (plan-vis C2; VIS-014): the emitter of belt-to-sensor as the real plant core publishes it. */
 import { describe, expect, it } from 'bun:test';
 import type { PartView, ScenePart } from '../../contracts';
+import { SHADE_SHEET_M } from '../floor';
 import { LEVELLING_FOOT, rotate } from './shared';
 import { ALIGNER, ARM, BLADE, EMITTER, FLOW, PUSHER } from './flow';
 import { contextOf, partModel, pieceExtent } from './index';
@@ -367,10 +368,10 @@ describe('aligner, chute and remover models (VIS-014)', () => {
           const mark = marks.find((p) => p.slot === k)!;
           const inner = mark.at[axis]! + pieceExtent(mark)[axis]!;
           expect(half + inner - 2 * pad).toBeGreaterThan(0.05);
-          // High enough over the floor not to be lost in it from across the cell, and lower than the foot.
+          // Paint on the floor: over the sheet that shades it, and flat beside the foot.
           const top = world(v, mark, 1) + pieceExtent(mark)[1];
-          expect(top).toBeGreaterThan(0.007);
-          expect(top).toBeLessThan(2 * pieceExtent(foot)[1]);
+          expect(top).toBeGreaterThan(SHADE_SHEET_M);
+          expect(top).toBeLessThan(0.004);
         }
         const emitter = partModel(view('emitter', [0.1, 0.1, 0.1], [0, 0.5, 0], {}))!;
         expect(new Set(marks.map((p) => p.role))).toEqual(new Set(emitter.map((p) => p.role)));
