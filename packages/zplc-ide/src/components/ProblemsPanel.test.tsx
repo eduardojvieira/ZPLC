@@ -104,6 +104,11 @@ describe('the Problems tab (IDE-020)', () => {
       /<button(?![^>]*underline)[^>]*>/,
     );
   });
+  it('a warning about the settings of the project opens them, and gives no line of zplc.json', () => {
+    const html = render({ checked: true, buildMessages: [{ type: 'warning', code: 'OPTION_IGNORED', message: 'm', file: 'zplc.json' }] });
+    expect(html).toMatch(/<button(?![^>]*underline)[^>]*>/);
+    expect(html).not.toContain('zplc.json:');
+  });
   it('shows the messages that have a translation in the language of the interface, of the build and live', () => {
     const { language } = useAppSettings.getState().settings;
     const message = 'the count N of SHL must be an integer and this is a value of type DATE: give an integer';

@@ -485,6 +485,17 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     }
   });
 
+  it('FLW-001 a build that gives only warnings runs as one that gives none', async () => {
+    openProject({ ...BUILD_OK, warnings: [UNREAD, { code: 'OPTION_IGNORED', message: 'm', path: 'zplc.json' }] });
+    const { controller, calls } = simulatorController();
+    const { user } = dom.render(<Toolbar debugController={controller} />);
+    await user.click(runButton());
+    await dom.waitFor(() => expect(calls).toEqual(['startSimulation', 'loadProgram', 'start']));
+    await dom.waitFor(() => expect(notices().map((n) => [n.status, n.title])).toContainEqual(['success', dom.t('studio.flow.done.run')]));
+    expect(notices().some((n) => n.status === 'error' || n.status === 'warning')).toBe(false);
+    expect(useIDEStore.getState().compilerMessages.map(({ type }) => type)).toEqual(['warning', 'warning']);
+  });
+
   it('FLW-001 a build error stops Run: no simulator is started and the notice says which step stopped', async () => {
     openProject({ ok: false });
     const { controller, calls } = simulatorController();
@@ -574,13 +585,13 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
       ...(ends === 'passes' ? [] : [['error', 'src/main.st', 3]]),
       ['warning', 'src/globals.gvl', 1],
     ] as never);
-    // Output says it in the language of the interface; Problems translates the text of the compiler, which is the one kept
+    // Output says that there is a warning; Problems translates the text of the compiler, which is the one kept
     const said = translate(locale, 'compiler.globalListNotRead', { file: 'src/globals.gvl', target: 'src/globals_2.st' });
     expect(
       entriesForLevel(consoleEntries, 'normal')
         .filter(({ type }) => type === 'warning')
         .map(({ message }) => message),
-    ).toEqual([said]);
+    ).toEqual([translate(locale, 'toolbarMsg.buildWarnings.one', { count: 1 })]);
     expect(compilerMessageText(compilerMessages.at(-1)!.message, locale)).toBe(said);
   });
 

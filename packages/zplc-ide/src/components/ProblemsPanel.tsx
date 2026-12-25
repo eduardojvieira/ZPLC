@@ -74,6 +74,7 @@ export function ProblemsPanel({
                 : { message: compilerMessageText(msg.message, locale, msg.code), place: undefined };
               // what is wrong with the tasks is in no source: it opens their editor
               const inTasks = msg.code === 'INVALID_TASK_CONFIGURATION' || /^tasks\[/.test(msg.file ?? '');
+              const inSettings = !inTasks && msg.type === 'warning' && msg.file === 'zplc.json';
               const navigable = Boolean(node?.type === 'file' && node.path === msg.file && ((msg.line && msg.line >= 1) || inDiagram));
               const content = (
                 <>
@@ -108,13 +109,14 @@ export function ProblemsPanel({
                   className="shrink-0 self-center underline underline-offset-2"
                 />
               );
-              return navigable || inTasks ? (
+              return navigable || inTasks || inSettings ? (
                 <div key={idx} className="flex items-start gap-1">
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => {
                       if (inTasks) runCommand('project.tasks');
+                      else if (inSettings) runCommand('project.settings');
                       else void onActivate(msg);
                     }}
                     className="h-auto min-w-0 flex-1 items-start justify-start whitespace-normal py-1 text-left"

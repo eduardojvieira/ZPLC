@@ -106,15 +106,14 @@ const diagnosticsOf = (value: unknown): unknown[] => {
   return Array.isArray(evidence?.diagnostics) ? evidence.diagnostics : [];
 };
 
-/** The warning about a `.gvl` file, the one that the application shows. */
-function isWarning(value: unknown): boolean {
-  const diagnostic = record(value);
-  return diagnostic?.code === 'SOURCE_NOT_COMPILED' && typeof diagnostic.path === 'string' && /\.gvl$/i.test(diagnostic.path);
-}
+/** What a build that failed says beside its errors: the files that it did not read. */
+const isWarning = (value: unknown): boolean => record(value)?.code === 'SOURCE_NOT_COMPILED';
 
-/** The warnings of a build that the application shows, whether it passed or failed. */
-export const buildWarnings = (value: unknown): SafeDiagnostic[] =>
-  diagnosticsOf(value).filter(isWarning).slice(0, MAX_DIAGNOSTICS).flatMap(safeDiagnostic);
+/** The warnings of a build: all it says when it passed, and what is no error when it failed. */
+export function buildWarnings(value: unknown): SafeDiagnostic[] {
+  const said = diagnosticsOf(value);
+  return (record(value)?.ok === true ? said : said.filter(isWarning)).slice(0, MAX_DIAGNOSTICS).flatMap(safeDiagnostic);
+}
 
 export function workspaceCompileFailure(value: unknown): WorkspaceCompileFailure {
   const errors = diagnosticsOf(value).filter((diagnostic) => !isWarning(diagnostic));

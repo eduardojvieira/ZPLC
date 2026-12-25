@@ -64,6 +64,50 @@ export function liveDiagnostics(files: readonly ProjectFile[], active: string | 
   return [...found.filter((each) => each.file === active), ...found.filter((each) => each.file !== active)];
 }
 
+interface Said {
+  type: string;
+  message: string;
+  file?: string;
+  line?: number;
+  column?: number;
+}
+
+/**
+ * Whether the live check answers for this warning of the last build, so that it knows if it is still so. It does for the Structured Text
+ * files that it read, and gives no warnings while the project has an error. A file that is not compiled is the build's to say.
+ */
+export function answersFor(
+  warning: Said & { code?: string },
+  live: readonly STLiveDiagnostic[] | null,
+  files: readonly ProjectFile[],
+): boolean {
+  if (warning.type !== 'warning' || warning.code === 'SOURCE_NOT_COMPILED' || !live) return false;
+  if (live.some((each) => each.type === 'error' || each.code === 'ST_ANALYSIS_UNAVAILABLE')) return false;
+  const file = files.find((each) => each.path === warning.file);
+  return (
+    file !== undefined &&
+    file.content.length <= LIVE_CHECK_FILE_LIMIT &&
+    files.reduce((sum, each) => sum + each.content.length, 0) <= LIVE_CHECK_PROJECT_LIMIT
+  );
+}
+
+/**
+ * The warnings of the last build and the live ones as one list, each said once: one that both say stays in the row of the build, and one
+ * of the build that the live check no longer finds at its place goes. Both texts are the compiler's, before any translation. Errors are
+ * left as they are: some are known to the build alone.
+ */
+export function joinWarnings<Message extends Said & { code?: string }>(
+  build: readonly Message[],
+  live: readonly STLiveDiagnostic[] | null,
+  files: readonly ProjectFile[],
+): { build: Message[]; live: STLiveDiagnostic[] } {
+  const key = ({ message, file, line, column }: Said) => JSON.stringify([message, file, line, column]);
+  const found = new Set((live ?? []).filter(({ type }) => type === 'warning').map(key));
+  const kept = build.filter((message) => found.has(key(message)) || !answersFor(message, live, files));
+  const said = new Set(kept.filter(({ type }) => type === 'warning').map(key));
+  return { build: kept, live: (live ?? []).filter((each) => each.type !== 'warning' || !said.has(key(each))) };
+}
+
 /** The diagnostics that are about `path`. */
 export function diagnosticsOf(all: readonly STLiveDiagnostic[], path: string): STLiveDiagnostic[] {
   return all.filter((each) => each.file === path || each.file === undefined);

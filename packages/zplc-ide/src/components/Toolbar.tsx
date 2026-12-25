@@ -588,13 +588,17 @@ export function Toolbar({ debugController }: ToolbarProps) {
           return { ok: false };
         }
         const canonical = presentWorkspaceCompileResult(response);
-        // a warning of a build that passes, and of one that fails: a variable that only a .gvl declares is often why
+        // each in Problems, and in Output that there are some: a build with warnings alone is a build that passed
         const sayWarnings = () => {
-          for (const { code, message, path, line, column, element } of canonical.warnings ?? []) {
-            const place = path ? { file: path, line: line ?? 1, column: column ?? 1 } : {};
+          const { warnings = [] } = canonical;
+          for (const { code, message, path, line, column, element } of warnings) {
+            // one about a whole file is at its beginning; zplc.json is no file of the editor
+            const place =
+              path === undefined ? {} : path === 'zplc.json' ? { file: path } : { file: path, line: line ?? 1, column: column ?? 1 };
             addCompilerMessage({ type: 'warning', code, message, ...place, ...(element ? { element } : {}) });
-            addConsoleEntry({ type: 'warning', message: compilerMessageText(message, currentLocale(), code), source: 'compiler' });
           }
+          if (warnings.length > 0)
+            addConsoleEntry({ type: 'warning', message: tn('toolbarMsg.buildWarnings', warnings.length), source: 'compiler' });
         };
         if (!canonical.ok) {
           const first = canonical.diagnostics[0];
