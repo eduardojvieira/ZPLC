@@ -17,7 +17,7 @@ import { translate } from '../src/i18n/translate';
 import { LESSON_INDEX } from '../src/generated/lessonIndex';
 import { courseOrder } from '../src/learn/course';
 import { packageRoot, assert } from './run-desktop-smoke';
-import { launchApp, startHarness, type App } from './journeyApp';
+import { launchApp, startHarness, watchButton, type App } from './journeyApp';
 import { Recorder, type StepRecord } from './screenReaderRecorder';
 
 type Language = 'en' | 'es';
@@ -304,12 +304,7 @@ async function stepWatch({ app, recorder: rec, language }: Session): Promise<voi
     await app.eval<boolean>(`document.activeElement?.id === 'console-tab-watch'`),
     JSON.stringify((await rec.focus())?.spoken),
   );
-  await rec.reach(
-    'the Add variable button',
-    `(el.getAttribute('aria-label') ?? el.textContent ?? '').trim() === ${JSON.stringify(w.addVariable)}`,
-    'Tab',
-    20,
-  );
+  await rec.reach('the Add variable button', `el === ${watchButton(w.addVariable)}`, 'Tab', 20);
   await rec.key('Enter', 'Add variable');
   await rec.reach('the variable field', `el.matches('input')`, 'Tab', 6).catch(() => undefined);
   await rec.type('LED_Output');

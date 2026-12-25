@@ -30,7 +30,18 @@ import { NATIVE_PROGRAM_MAX_BYTES } from '../electron/security';
 import { en } from '../src/i18n/en';
 import { translate } from '../src/i18n/translate';
 import { assert, MONACO_MODULE, packageRoot } from './run-desktop-smoke';
-import { BLOCKED_LOADS, button, css, launchPackagedApp, menuItem, notPossible, tab, type App, type Target } from './journeyApp';
+import {
+  BLOCKED_LOADS,
+  button,
+  css,
+  launchPackagedApp,
+  menuItem,
+  notPossible,
+  tab,
+  watchButton,
+  type App,
+  type Target,
+} from './journeyApp';
 import { domAuditExpression, type DomAuditResult } from './domAudit';
 import { attachEmulatedDevice } from './emulatedDevice';
 import { findTextOutOfBox } from './textFit';
@@ -433,7 +444,7 @@ const cycles = cyclesFromDetails;
 export async function watch(app: App, variable: string): Promise<void> {
   const path = css(`input[placeholder^=${JSON.stringify(ui('workbench.watch.pathPlaceholder').split(' (')[0])}]`);
   await app.click(tab(ui('panel.watch'), 'prefix'));
-  if (!(await app.visible(path))) await app.click(button(ui('workbench.watch.addVariable')));
+  if (!(await app.visible(path))) await app.click(watchButton(ui('workbench.watch.addVariable')));
   await app.click(path);
   await app.type(variable);
   await app.press('Enter');
@@ -1778,7 +1789,7 @@ export const JOURNEYS: Journey[] = [
       assert(result.kind === 'built', `The Motor example does not build: ${result.message}`);
       await connectAndRun(app);
       await app.click(tab('Watch', 'prefix'));
-      if (!(await app.visible(css('input[placeholder^="Variable path"]')))) await app.click(button('Add variable'));
+      if (!(await app.visible(css('input[placeholder^="Variable path"]')))) await app.click(watchButton(ui('workbench.watch.addVariable')));
       await app.click(css('input[placeholder^="Variable path"]'));
       await app.type('Sta');
       assert(
@@ -2837,7 +2848,7 @@ export const JOURNEYS: Journey[] = [
       // table polls every 100 ms). A click then did nothing and said nothing: the handler dropped it for want of a value. The box must
       // not offer itself until it can work, and the click that waits for it must then force the input.
       await app.click(tab('Watch', 'prefix'));
-      if (!(await app.visible(css('input[placeholder^="Variable path"]')))) await app.click(button('Add variable'));
+      if (!(await app.visible(css('input[placeholder^="Variable path"]')))) await app.click(watchButton(ui('workbench.watch.addVariable')));
       await app.click(css('input[placeholder^="Variable path"]'));
       await app.type('Start');
       const forceBox = css('input[aria-label="Force Start"]');
@@ -7610,12 +7621,7 @@ export const JOURNEYS: Journey[] = [
       await app.press('Space');
       await app.until('the force to be released and announced', async () => /released/i.test(await live('polite')) || undefined);
       // Watch: a variable is added to the table with the keyboard, and its value follows the program
-      await reach(
-        'the Add variable button',
-        `el.textContent?.trim() === 'Add variable' || el.getAttribute('aria-label') === 'Add variable'`,
-        'Tab',
-        20,
-      );
+      await reach('the Add variable button', `el === ${watchButton(ui('workbench.watch.addVariable'))}`, 'Tab', 20);
       await app.press('Enter');
       await reach('the variable field of Watch', `el.matches('input[placeholder^="Variable path"]')`, 'Tab', 5);
       await app.type('Forward');
