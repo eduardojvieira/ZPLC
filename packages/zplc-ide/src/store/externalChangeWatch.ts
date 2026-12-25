@@ -24,6 +24,7 @@ import { usePlantDocument } from './usePlantDocument';
 import { answerSceneFile, sceneEditText, sceneEditsOf, sceneKnownText, takeSceneFromDisk } from '../plant/editSession';
 import { SHOW_OUTPUT } from './consoleEntries';
 import { isUnseen } from './diskCheck';
+import { seenSettings } from '../utils/seenSettings';
 import { settingsQuestion, unreadableSettings } from './settingsCheck';
 import { clearOwnWrites, forgetOwnWrite, hasOwnWrite, recordOwnWrite, takeOwnWrite } from '../plant/persistence/sceneFiles';
 import { ask, useExternalConflicts, type ExternalConflict, type ExternalNotice } from './externalConflicts';
@@ -278,6 +279,7 @@ async function followQuestions(paths: readonly string[]): Promise<void> {
 async function reloadProjectConfig(): Promise<void> {
   const before = useIDEStore.getState();
   if (!before.directoryHandle || !before.projectConfig) return;
+  const known = seenSettings(before.directoryHandle); // the read notes the text it finds
   const read = await readProjectConfig(before.directoryHandle);
   const state = useIDEStore.getState();
   if (state.projectSession !== before.projectSession || state.directoryHandle !== before.directoryHandle || read.kind === 'missing') return;
@@ -288,11 +290,19 @@ async function reloadProjectConfig(): Promise<void> {
     announce(message, 'assertive');
     return;
   }
-  if (JSON.stringify(read.config) === JSON.stringify(state.projectConfig)) return;
+  const mine = JSON.stringify(state.projectConfig);
+  const same = JSON.stringify(read.config) === mine;
   if (state.projectConfigDirty) {
-    ask(settingsQuestion(state.projectConfig!, read.config));
+    // The same rule as for the scene files: only a text nobody here has seen is asked about, and an open question follows the file.
+    const asked = useExternalConflicts.getState().conflicts.find((conflict) => conflict.settings);
+    const base = asked ? asked.settings!.known : known;
+    const question = settingsQuestion(state.projectConfig!, read.config, base);
+    if (same || !isUnseen(seenSettings(before.directoryHandle)!, base, mine))
+      setConflicts((previous) => previous.filter((conflict) => !conflict.settings));
+    else if (asked?.disk !== question.disk) ask(question);
     return;
   }
+  if (same) return;
   useIDEStore.setState({ projectConfig: read.config, projectName: read.config.name });
   addNotice({ path: 'zplc.json', name: 'zplc.json', kind: 'project' });
 }

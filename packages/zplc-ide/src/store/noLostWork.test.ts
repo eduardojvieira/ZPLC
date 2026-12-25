@@ -572,6 +572,46 @@ describe('the watch of the folder tells of a file whose unsaved version waits', 
       expect((await saveAllDocuments()).failed).toEqual([]);
     });
 
+  it('unsaved project settings: a touch asks nothing, a change does, and the question follows the file and ends', async () => {
+    const first = disk.get('zplc.json')!;
+    const named = (name: string) => JSON.stringify({ ...CONFIG, name });
+    const shown = () => useExternalConflicts.getState().conflicts.map((conflict) => JSON.parse(conflict.disk!).name);
+    const touch = () => told(['zplc.json']);
+    useIDEStore.getState().updateProjectConfig({ name: 'Mine' });
+    await touch();
+    disk.set('zplc.json', `${JSON.stringify(CONFIG, null, 4)}\n`); // laid out by another program
+    await touch();
+    expect(questions()).toEqual([]);
+    disk.set('zplc.json', named('Theirs'));
+    await touch();
+    await touch(); // touched while the question is open: it stays
+    expect(shown()).toEqual(['Theirs']);
+    disk.set('zplc.json', named('Later'));
+    await touch();
+    expect(shown()).toEqual(['Later']);
+    disk.set('zplc.json', first);
+    await touch();
+    expect(questions()).toEqual([]);
+
+    disk.set('zplc.json', named('Theirs'));
+    expect((await saveAllDocuments()).failed).toEqual(['zplc.json']); // the save asks, before the watch tells
+    await touch();
+    expect(shown()).toEqual(['Theirs']);
+    disk.set('zplc.json', named('Mine'));
+    await touch(); // another program wrote what the person has
+    expect(questions()).toEqual([]);
+
+    useIDEStore.getState().updateProjectConfig({ name: 'Mine again' });
+    disk.set('zplc.json', named('Theirs'));
+    await touch();
+    resolveConflict('zplc.json', 'mine');
+    await touch(); // the person knows this version now
+    expect(questions()).toEqual([]);
+    expect(useIDEStore.getState().projectConfig?.name).toBe('Mine again');
+    expect((await saveAllDocuments()).saved).toBe(1);
+    expect(JSON.parse(disk.get('zplc.json')!).name).toBe('Mine again');
+  });
+
   it('the save of ZPLC is no change from outside', async () => {
     offerPlantMap(root(), 'project', mine, mapText);
     await saveAllDocuments();

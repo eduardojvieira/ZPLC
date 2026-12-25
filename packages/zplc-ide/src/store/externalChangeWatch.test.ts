@@ -181,7 +181,7 @@ describe('Studio follows external edits (AIX-012)', () => {
     const text = readFileSync(join(import.meta.dir, '../../projects/alarm_latch/zplc.json'), 'utf8');
     const config = JSON.parse(text);
     const renamed = JSON.stringify({ ...config, name: 'Renamed outside' });
-    const { handle } = diskFile(renamed);
+    const { file, handle } = diskFile(renamed);
     const directory = {
       getFileHandle: async (name: string) =>
         name === 'zplc.json' ? handle : Promise.reject(Object.assign(new Error('x'), { name: 'NotFoundError' })),
@@ -202,12 +202,13 @@ describe('Studio follows external edits (AIX-012)', () => {
 
       // Unsaved Project Settings are never replaced: the conflict prompt asks, with both versions to compare.
       useIDEStore.setState({ projectConfig: config, projectName: config.name, projectConfigDirty: true });
+      file.text = JSON.stringify({ ...config, name: 'Renamed again' });
       await followExternalChange({ paths: ['zplc.json'], overflow: false });
       expect(useIDEStore.getState().projectConfig?.name).toBe(config.name);
       const [conflict] = useExternalConflicts.getState().conflicts;
       expect(conflict?.path).toBe('zplc.json');
       expect(conflict?.name).toBe('zplc.json');
-      expect(conflict?.disk).toContain('"name": "Renamed outside"');
+      expect(conflict?.disk).toContain('"name": "Renamed again"');
       expect(conflict?.settings?.mine).toBe(JSON.stringify(config, null, 2));
 
       resolveConflict('zplc.json', 'mine');
@@ -215,6 +216,7 @@ describe('Studio follows external edits (AIX-012)', () => {
       expect(useIDEStore.getState().projectConfigDirty).toBe(true);
       expect(useExternalConflicts.getState().conflicts).toEqual([]);
 
+      file.text = renamed;
       await followExternalChange({ paths: ['zplc.json'], overflow: false });
       resolveConflict('zplc.json', 'disk');
       expect(useIDEStore.getState().projectConfig?.name).toBe('Renamed outside');
