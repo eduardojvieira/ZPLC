@@ -16,20 +16,23 @@ import { dirname, join } from 'node:path';
 
 import productManifest from '../../../../package.json';
 import type { GradeRecord } from '../../shared/learnProgressModel';
+import type { LessonMisfit } from '../../shared/lessonMisfit';
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
 import { createNativeScenarioSession } from '../cli/nativeScenarioRuntime';
 import { testPreview } from '../cli/testPreview';
 import { scenarioRun, type TestRunResult, type TestsRunOptions, type ToolEvidence } from '../cli/toolApi';
 import { artifactEvidence, evidence } from '../cli/toolEvidence';
-import { readWorkspace, type ToolDiagnostic, type WorkspaceProject } from '../cli/workspace';
+import { readWorkspace, readWorkspaceProjectFile, type ToolDiagnostic, type WorkspaceProject } from '../cli/workspace';
 import { assertTaskProgramCardinality, compileMultiTaskProject } from '../compiler';
 import { LESSON_INDEX } from '../generated/lessonIndex';
 import { createPlantCore } from '../plant/core/plantCore';
+import { parseScene } from '../plant/core/scene';
+import { readMapText } from '../plant/mapText';
 import { faultOfRun } from '../runtime/programFault';
-import { compileScenario, findSignalVariable, runScenario } from '../test-engine';
-import { PLANT_SIGNALS } from '../test-engine/plantSignals';
+import { compileScenario, runScenario } from '../test-engine';
 import { buildSources } from '../utils/programSourceResolution';
-import { loadSceneContext, sceneBindingProblem } from './sceneRun';
+import { findMisfit, type NamedScenario } from './lessonMisfit';
+import { loadSceneContext, SCENE_FILE_MAX_BYTES, sceneBindingProblem } from './sceneRun';
 import { gradeRecordOf, type ObservedAssertion, type TraceSample } from './gradeRecord';
 import { parseScenarioFile, type LessonIndexEntry } from './lessonPackage';
 
@@ -265,8 +268,8 @@ export interface LessonCheckOptions extends TestsRunOptions {
 }
 export type LessonCheckResult =
   | { ok: true; record: GradeRecord; evidence: ToolEvidence; testResult: TestRunResult }
-  /** `missing`: what the lesson looks for by its name and the program does not have, a variable that was renamed. */
-  | { ok: false; reason: 'unknown-lesson' | 'index-tampered' | 'not-graded'; evidence?: ToolEvidence; missing?: string[] };
+  /** `misfit`: what the lesson looks for by its name and does not find as it expects. */
+  | { ok: false; reason: 'unknown-lesson' | 'index-tampered' | 'not-graded'; evidence?: ToolEvidence; misfit?: LessonMisfit };
 
 /** The 2.0 route: the program is copied next to the package scenario and run by the Tool API on a fresh native session. */
 async function runPlantLesson(root: string, lesson: LessonIndexEntry, bytes: Uint8Array, options: TestsRunOptions): Promise<LessonRun> {
@@ -313,28 +316,25 @@ function runLesson(root: string, lesson: LessonIndexEntry, bytes: Uint8Array, op
     : runPlantLesson(root, lesson, bytes, options);
 }
 
-/** The variables that the scenario of a lesson, or its plant of 2.0, names and the program of `root` does not have. */
-async function missingNames(root: string, canonical: string): Promise<{ missing?: string[] }> {
-  const scenario = JSON.parse(canonical) as {
-    plant?: string;
-    events?: Array<{ set?: object }>;
-    expectations?: Array<{ condition?: object; until?: object }>;
-  };
-  const plant = scenario.plant !== undefined && Object.hasOwn(PLANT_SIGNALS, scenario.plant) ? scenario.plant : undefined;
-  const names = [
-    ...(scenario.events ?? []).flatMap(({ set }) => Object.keys(set ?? {})),
-    ...(scenario.expectations ?? []).flatMap(({ condition, until }) => [...Object.keys(condition ?? {}), ...Object.keys(until ?? {})]),
-    ...(plant ? Object.values<string>(PLANT_SIGNALS[plant as keyof typeof PLANT_SIGNALS]) : []),
-  ].filter((name) => !name.startsWith('fact:'));
+/** What the lesson looks for by its name in the project of `root` and does not find; nothing when the cause is another. */
+async function misfitOf(root: string, canonical: string): Promise<{ misfit?: LessonMisfit }> {
+  const scenario = JSON.parse(canonical) as NamedScenario & { scene?: { file: string; map: string } };
   const loaded = await readWorkspace(root);
   if (!loaded.ok) return {};
+  const text = async (path: string | undefined): Promise<string | undefined> => {
+    const read = path === undefined ? undefined : await readWorkspaceProjectFile(root, path, SCENE_FILE_MAX_BYTES);
+    return read?.ok ? Buffer.from(read.bytes).toString('utf8') : undefined;
+  };
+  const scene = parseScene((await text(scenario.scene?.file)) ?? '');
+  const map = readMapText(await text(scenario.scene?.map)).map ?? undefined;
+  let debugMap: ReturnType<typeof compileLessonProject>['debugMap'] | undefined;
   try {
-    const { debugMap } = compileLessonProject(loaded.workspace);
-    const missing = [...new Set(names)].filter((name) => !findSignalVariable(debugMap, name)).slice(0, 8);
-    return missing.length > 0 ? { missing } : {};
+    debugMap = compileLessonProject(loaded.workspace).debugMap;
   } catch {
-    return {}; // it does not build: the build says why
+    // it does not build: the build says why
   }
+  const misfit = findMisfit(scenario, { debugMap, map, ...('scene' in scene ? { scene: scene.scene } : {}) });
+  return misfit ? { misfit } : {};
 }
 
 export async function lessonCheck(root: string, lessonId: string, options: LessonCheckOptions = {}): Promise<LessonCheckResult> {
@@ -346,7 +346,7 @@ export async function lessonCheck(root: string, lessonId: string, options: Lesso
   if (!parsed.scenario) return { ok: false, reason: 'index-tampered' };
   const lessonRun = await runLesson(root, lesson, bytes, options);
   if (!lessonRun.finished)
-    return { ok: false, reason: 'not-graded', evidence: lessonRun.evidence, ...(await missingNames(root, lesson.scenario.canonical)) };
+    return { ok: false, reason: 'not-graded', evidence: lessonRun.evidence, ...(await misfitOf(root, lesson.scenario.canonical)) };
   const { trace, assertions } = lessonRun;
   if (assertions.length !== lesson.scenario.assertions) return { ok: false, reason: 'not-graded', evidence: lessonRun.evidence };
   const runtimeVersion = options.runtimeVersion ?? (await nativeRuntimeVersion(process.env));

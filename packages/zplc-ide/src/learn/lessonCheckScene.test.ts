@@ -60,22 +60,50 @@ describe('a scene lesson is graded by the lesson check (GDE-004)', () => {
     60_000,
   );
 
+  const ST = 'src/BeltToSensor.st';
+  const MAP = 'plant-map.json';
+  const SCENE = 'scene.json';
+  const replace =
+    (from: string | RegExp, to: string, files: string[]) =>
+    (root: string): void => {
+      for (const name of files) {
+        const path = join(root, name);
+        const text = readFileSync(path, 'utf8');
+        const next = text.replaceAll(typeof from === 'string' ? from : new RegExp(from, 'g'), to);
+        expect({ name, changed: next !== text }).toEqual({ name, changed: true });
+        writeFileSync(path, next);
+      }
+    };
+  // what does not fit is told as it is: each sentence of the Guide says what to correct, and a false one sends the person elsewhere
+  for (const [what, change, misfit] of [
+    ['an output renamed with F2', replace(/\bRun\b/, 'Drive', [ST, MAP]), { kind: 'variable', names: ['Run'], of: 'BeltToSensor' }],
+    ['a program renamed', replace('BeltToSensor', 'Line', [ST, MAP]), { kind: 'program', names: ['BeltToSensor'] }],
+    ['a wrong point of the map', replace('BeltToSensor.Emit', 'BeltToSensor.Nope', [MAP]), { kind: 'point', names: ['BeltToSensor.Nope'] }],
+    ['an output without an address', replace('Run  AT %Q0.0 : BOOL', 'Run : BOOL', [ST]), { kind: 'output', names: ['Run'] }],
+    ['an input at an output', replace('Start  AT %I0.0', 'Start  AT %Q0.5', [ST]), { kind: 'input', names: ['Start'] }],
+    ['a part renamed in the scene and the map', replace('StartButton', 'Go', [SCENE, MAP]), { kind: 'part', names: ['StartButton'] }],
+    ['a part renamed in the scene', replace('Belt1', 'Belt2', [SCENE]), { kind: 'part', names: ['Belt1'] }],
+    ['a signal that the part has not', replace('Belt1.run', 'Belt1.fly', [MAP]), { kind: 'signal', names: ['Belt1.fly'] }],
+  ] as const)
+    itNative(
+      `${what} is told as the cause`,
+      async () => {
+        const result = await grade('plant_belt_to_sensor', LESSON, {}, change);
+        expect(result.ok ? 'graded' : result.misfit).toEqual(misfit as never);
+      },
+      60_000,
+    );
+
   itNative(
-    'a program without a variable that the lesson looks for is told which one, and a map with a wrong point is not',
+    'the untouched starter of a lesson that builds a scene is told which part is not placed yet',
     async () => {
-      const rename = (from: string, to: string, files: string[]) => (root: string) => {
-        for (const name of files) {
-          const path = join(root, name);
-          writeFileSync(path, readFileSync(path, 'utf8').replace(new RegExp(`\\b${from}\\b`, 'g'), to));
-        }
-      };
-      // what F2 leaves: the program and the plant map agree, and the scenario of the lesson keeps the old name
-      const both = ['src/BeltToSensor.st', 'plant-map.json'];
-      const renamed = await grade('plant_belt_to_sensor', LESSON, {}, rename('Run', 'Drive', both));
-      expect(renamed).toMatchObject({ ok: false, reason: 'not-graded', missing: ['BeltToSensor.Run'] });
-      const map = await grade('plant_belt_to_sensor', LESSON, {}, rename('BeltToSensor.Emit', 'BeltToSensor.Nope', ['plant-map.json']));
-      expect(map).toMatchObject({ ok: false, reason: 'not-graded' });
-      expect('missing' in map).toBe(false);
+      for (const [project, lesson] of [
+        ['plant_build_belt_scene_starter', 'plant-build-belt-scene'],
+        ['plant_change_scene_starter', 'plant-change-scene'],
+      ] as const) {
+        const result = await grade(project, lesson);
+        expect(result).toMatchObject({ ok: false, misfit: { kind: 'part' } });
+      }
     },
     60_000,
   );

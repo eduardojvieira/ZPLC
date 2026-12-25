@@ -14,6 +14,7 @@ import { useEffect } from 'react';
 import { parseLessonCheckAnswer } from '../../electron/lessonCheckProtocol';
 import { isMirroredErrorCode } from '../../electron/errorCodes.generated';
 import type { GradeRecord } from '../../shared/learnProgressModel';
+import type { LessonMisfit } from '../../shared/lessonMisfit';
 import type { LocatedFault } from '../../shared/programFault';
 import { workspaceFailure, type WorkspaceRefusal } from '../../shared/workspaceRefusal';
 import type { LearnLessonGrade } from '../components/learnLesson';
@@ -31,7 +32,7 @@ import { useIDEStore } from '../store/useIDEStore';
 import { linkProjectWorkspace } from '../utils/workspaceTestLink';
 import { useLearnUi } from './learnUi';
 
-type Refused = { status: 'refused'; reason: string; codes: readonly string[]; fault?: LocatedFault; missing?: readonly string[] };
+type Refused = { status: 'refused'; reason: string; codes: readonly string[]; fault?: LocatedFault; misfit?: LessonMisfit };
 type Outcome =
   | 'running'
   | { status: 'done'; record: GradeRecord; testResult?: unknown }
@@ -67,13 +68,16 @@ const doesNotBuild = (outcome: Outcome): boolean =>
   outcome.codes.some((code) => code === 'COMPILE_FAILED' || code === 'PROGRAM_NOT_FOUND' || isMirroredErrorCode(code));
 
 /**
- * Why there is no grade: the fault of the program when it stopped with one, the variables of the lesson that it does not have, a point
- * of the plant map that it does not have, else the codes of the run.
+ * Why there is no grade: the fault of the program when it stopped with one, what does not fit the lesson, else the codes of the run. A
+ * scene that does not fit for a cause that is not known is said without one.
  */
 export function lessonRefusalText(refusal: Refused, say: Translator['t']): string {
   if (refusal.fault) return say('fault.check', { fault: faultText(refusal.fault, say) });
-  if (refusal.missing) return say('learn.refusal.missing', { names: refusal.missing.join(', ') });
-  if (refusal.codes.includes('SCENE_BINDING_INVALID')) return say('learn.refusal.map');
+  if (refusal.misfit) {
+    const { kind, names, of = '' } = refusal.misfit;
+    return say(`learn.misfit.${kind}`, { names: names.join(', '), of });
+  }
+  if (refusal.codes.some((code) => code === 'SCENE_BINDING_INVALID' || code === 'SCENE_FACT_UNKNOWN')) return say('learn.refusal.scene');
   return say('learn.refusal', { reason: refusal.codes.join(', ') || refusal.reason });
 }
 
@@ -163,7 +167,7 @@ export function useLessonCheck(onRecord: (record: GradeRecord) => void, options:
             reason: answer.reason,
             codes: answer.codes,
             ...(answer.fault ? { fault: answer.fault } : {}),
-            ...(answer.missing ? { missing: answer.missing } : {}),
+            ...(answer.misfit ? { misfit: answer.misfit } : {}),
           };
         else outcome = stoppedCheck('run-failed');
       }

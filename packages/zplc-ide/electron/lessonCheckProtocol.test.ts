@@ -81,14 +81,28 @@ describe('the lesson check request and answer (LRN-022, LRN-026)', () => {
     expect(parseLessonCheckAnswer({ ok: false, reason: 'not-graded', codes: [], fault: { cause: 'x' } })).toBeUndefined();
   });
 
-  it('releases the names that the program lacks, as names and nothing else', () => {
-    const answer = (missing: unknown) => lessonCheckAnswer({ ok: false, reason: 'not-graded', missing });
-    const names = ['Main.Run', 'Main.Stop_2'];
-    expect(answer(names)).toEqual({ ok: false, reason: 'not-graded', codes: [], missing: names });
-    expect(parseLessonCheckAnswer(answer(names))).toEqual(answer(names)!);
-    for (const bad of [[], ['/home/x'], ['Main.Run', 3], 'Main.Run', Array.from({ length: 9 }, () => 'Main.Run')]) {
-      expect(answer(bad)).toEqual({ ok: false, reason: 'not-graded', codes: [] });
-      expect(parseLessonCheckAnswer({ ok: false, reason: 'not-graded', codes: [], missing: bad })).toBeUndefined();
+  it('releases what does not fit the lesson as a kind and names, and nothing else', () => {
+    const answer = (misfit: unknown) => lessonCheckAnswer({ ok: false, reason: 'not-graded', misfit });
+    const plain = { ok: false as const, reason: 'not-graded' as const, codes: [] as string[] };
+    for (const misfit of [
+      { kind: 'variable', names: ['Run', 'Stop_2'], of: 'Main' },
+      { kind: 'signal', names: ['Belt1.run'] },
+    ]) {
+      expect(answer({ ...misfit, text: '/home/x' })).toEqual({ ...plain, misfit } as never);
+      expect(parseLessonCheckAnswer(answer(misfit))).toEqual(answer(misfit)!);
+    }
+    for (const bad of [
+      { kind: 'x', names: ['Run'] },
+      { kind: 'part', names: [] },
+      { kind: 'part', names: ['/home/x'] },
+      { kind: 'part', names: 'Run' },
+      { kind: 'part', names: Array.from({ length: 9 }, () => 'Run') },
+      { kind: 'part', names: ['Run'], of: 'Main' },
+      { kind: 'variable', names: ['Run'] },
+      { kind: 'type', names: ['Run'], of: '/x' },
+    ]) {
+      expect(answer(bad)).toEqual(plain);
+      expect(parseLessonCheckAnswer({ ...plain, misfit: bad })).toBeUndefined();
     }
   });
 

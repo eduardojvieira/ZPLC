@@ -325,18 +325,33 @@ describe('a program that is not joined to the lesson', () => {
     await dom.waitFor(() => expect(status()).toBeTruthy());
     return status();
   };
+  // each cause, what the text has to name, and the step that corrects it
+  const CAUSES = [
+    [{ kind: 'variable', names: ['Run'], of: 'Main' }, ['Main', 'Run', 'F2'], ['Main', 'Run', 'F2']],
+    [{ kind: 'program', names: ['Main'] }, ['Main', 'program'], ['Main', 'programa']],
+    [{ kind: 'point', names: ['Main.Nope'] }, ['Main.Nope', 'plant map'], ['Main.Nope', 'mapa de la planta']],
+    [{ kind: 'part', names: ['Belt1'] }, ['Belt1', 'Place'], ['Belt1', 'Coloque']],
+    [{ kind: 'signal', names: ['Belt1.fly'] }, ['Belt1.fly', 'plant map'], ['Belt1.fly', 'mapa de la planta']],
+    [{ kind: 'type', names: ['Run'], of: 'BOOL' }, ['Run', 'BOOL'], ['Run', 'BOOL']],
+    [{ kind: 'output', names: ['Run'] }, ['Run', 'AT %Q'], ['Run', 'AT %Q']],
+    [{ kind: 'input', names: ['Start'] }, ['Start', 'AT %I'], ['Start', 'AT %I']],
+  ] as const;
+  for (const [misfit, en, es] of CAUSES)
+    it.each([
+      ['en', en],
+      ['es', es],
+    ] as const)(`${misfit.kind}: says in %s what does not fit and what to do, with no code`, async (locale, words) => {
+      const text = (await said(locale, { misfit }))!;
+      for (const word of words) expect(text).toContain(word);
+      expect(text).not.toMatch(/[A-Z]+_[A-Z]+|simula|\{/);
+      // F2 takes a plain name
+      if (misfit.kind === 'variable') expect(text).not.toContain('Main.Run');
+    });
   it.each([
-    ['en', ['by its name', 'has no Main.Run', 'F2']],
-    ['es', ['por su nombre', 'no tiene Main.Run', 'F2']],
-  ] as const)('says in %s which variable the lesson looks for and what to do, with no code', async (locale, words) => {
-    const text = await said(locale, { missing: ['Main.Run'] });
-    for (const word of words) expect(text).toContain(word);
-    expect(text).not.toMatch(/[A-Z]+_[A-Z]+|simula/);
-  });
-  it.each(['en', 'es'] as const)('says in %s that the plant map is wrong when the names are there, with no code', async (locale) => {
-    const text = await said(locale, {});
-    expect(text).toBe(dom.tFor(locale)('learn.refusal.map'));
-    expect(text).not.toMatch(/[A-Z]+_[A-Z]+/);
+    ['en', 'SCENE_BINDING_INVALID'],
+    ['es', 'SCENE_FACT_UNKNOWN'],
+  ] as const)('claims in %s no cause that is not known, and shows no code', async (locale, code) => {
+    expect(await said(locale, { codes: [code] })).toBe(dom.tFor(locale)('learn.refusal.scene'));
   });
 });
 

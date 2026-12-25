@@ -70,10 +70,23 @@ export const learnEn = {
   'learn.grade.notRecorded.title': 'No recorded scenario',
   'learn.grade.notRecorded.body': 'Run {scenario} from Tests to record evidence.',
   'learn.noResult': 'The check gave no result',
-  'learn.refusal.missing':
-    'The lesson looks for each variable by its name, and the program has no {names}. If you renamed it, put the cursor on it, press F2 and write that name again. If not, declare it with that name.',
-  'learn.refusal.map':
-    'A signal of the plant is bound to a variable that the program does not have, or of another type. Correct the binding in the plant map.',
+  'learn.misfit.variable':
+    'The lesson looks for each variable by its name, and the program {of} does not have: {names}. If you renamed one, put the cursor on it, press F2 and write that name again. If not, declare it with that name.',
+  'learn.misfit.program':
+    'The lesson looks for the program by its name, and the project has no program {names}. Write that name after PROGRAM, and in the plant map if it has another one.',
+  'learn.misfit.point':
+    'The plant map binds a signal to a variable that the program does not have: {names}. Correct the binding in the plant map, or declare the variable.',
+  'learn.misfit.part':
+    'The lesson or the plant map needs a part that is not in the scene: {names}. Place the part, or give it that name, in the scene.',
+  'learn.misfit.signal':
+    'The part is in the scene, but it does not have the signal {names} in that direction. Correct the binding in the plant map, or place the part that the lesson asks for with that name.',
+  'learn.misfit.type': 'The lesson or the plant map expects another type for {names}. Declare the variable as {of}.',
+  'learn.misfit.output':
+    'The plant and the check read the outputs of the program at their addresses, and these have none in the outputs: {names}. Add the address to the declaration, for example AT %Q0.0.',
+  'learn.misfit.input':
+    'The plant and the check write the inputs of the program at their addresses, and these have none in the inputs: {names}. Add the address to the declaration, for example AT %I0.0.',
+  'learn.refusal.scene':
+    'The scene, the plant map and the program do not fit the lesson. Compare them with the steps of the lesson, or restore the starter.',
   'learn.refusal': 'The program could not be graded ({reason}); fix the build or check that the simulator is available.',
   'learn.copyExercise': 'Copy {title} exercise',
   'learn.openTests': 'Open Tests',
@@ -152,10 +165,23 @@ export const learnEs: Record<keyof typeof learnEn, string> = {
   'learn.grade.notRecorded.title': 'Sin escenario registrado',
   'learn.grade.notRecorded.body': 'Ejecute {scenario} desde “Pruebas” para registrar evidencia.',
   'learn.noResult': 'La comprobación no dio ningún resultado',
-  'learn.refusal.missing':
-    'La lección busca cada variable por su nombre, y el programa no tiene {names}. Si le cambió el nombre, ponga el cursor sobre ella, presione F2 y escriba ese nombre de nuevo. Si no, declárela con ese nombre.',
-  'learn.refusal.map':
-    'Una señal de la planta está enlazada a una variable que el programa no tiene, o de otro tipo. Corrija el enlace en el mapa de la planta.',
+  'learn.misfit.variable':
+    'La lección busca cada variable por su nombre, y el programa {of} no tiene: {names}. Si le cambió el nombre a una, ponga el cursor sobre ella, presione F2 y escriba ese nombre de nuevo. Si no, declárela con ese nombre.',
+  'learn.misfit.program':
+    'La lección busca el programa por su nombre, y el proyecto no tiene un programa {names}. Escriba ese nombre después de PROGRAM, y en el mapa de la planta si tiene otro.',
+  'learn.misfit.point':
+    'El mapa de la planta enlaza una señal a una variable que el programa no tiene: {names}. Corrija el enlace en el mapa de la planta, o declare la variable.',
+  'learn.misfit.part':
+    'La lección o el mapa de la planta necesitan un componente que no está en la escena: {names}. Coloque el componente, o dele ese nombre, en la escena.',
+  'learn.misfit.signal':
+    'El componente está en la escena, pero no tiene la señal {names} en ese sentido. Corrija el enlace en el mapa de la planta, o coloque con ese nombre el componente que pide la lección.',
+  'learn.misfit.type': 'La lección o el mapa de la planta esperan otro tipo para {names}. Declare la variable como {of}.',
+  'learn.misfit.output':
+    'La planta y la comprobación leen las salidas del programa en sus direcciones, y estas no tienen una de salida: {names}. Agregue la dirección a la declaración, por ejemplo AT %Q0.0.',
+  'learn.misfit.input':
+    'La planta y la comprobación escriben las entradas del programa en sus direcciones, y estas no tienen una de entrada: {names}. Agregue la dirección a la declaración, por ejemplo AT %I0.0.',
+  'learn.refusal.scene':
+    'La escena, el mapa de la planta y el programa no corresponden a la lección. Compárelos con los pasos de la lección, o restaure el proyecto inicial.',
   'learn.refusal': 'No se pudo calificar el programa ({reason}); corrija la compilación o compruebe que el simulador esté disponible.',
   'learn.copyExercise': 'Copiar el ejercicio {title}',
   'learn.openTests': 'Abrir las pruebas',
