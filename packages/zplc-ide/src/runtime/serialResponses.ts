@@ -30,49 +30,43 @@ export function requireForceCommandConfirmation(response: string): void {
   }
 }
 
+/** A status that ZPLC does not read. It names the field, and never repeats what the device sent. */
+export class InvalidStatusError extends Error {
+  readonly field: string;
+
+  constructor(field: string) {
+    super(`Invalid ZPLC status response: ${field}`);
+    this.name = 'InvalidStatusError';
+    this.field = field;
+  }
+}
+
 export function parseStatusInfo(value: unknown): StatusInfo {
-  if (
-    !isRecord(value) ||
-    typeof value.state !== 'string' ||
-    !ZPLC_STATUS_STATES.has(value.state.toLowerCase()) ||
-    !isNonNegativeInteger(value.uptime_ms) ||
-    !isRecord(value.stats) ||
-    !isNonNegativeInteger(value.stats.cycles) ||
-    // only a firmware without the scheduler sends the output image; no supported board is built that way (firmware/app/prj.conf)
-    (value.opi !== undefined && (!Array.isArray(value.opi) || !value.opi.every(isByte)))
-  ) {
-    throw new Error('Invalid ZPLC status response');
-  }
-
-  for (const field of ['overruns', 'active_tasks', 'program_size'] as const) {
-    if (value.stats[field] !== undefined && !isNonNegativeInteger(value.stats[field])) {
-      throw new Error('Invalid ZPLC status response');
-    }
-  }
-
-  if (
-    value.io_unsupported !== undefined &&
-    (!isRecord(value.io_unsupported) ||
-      !isNonNegativeInteger(value.io_unsupported.inputs) ||
-      !isNonNegativeInteger(value.io_unsupported.outputs))
-  ) {
-    throw new Error('Invalid ZPLC status response');
-  }
-
-  if (value.vm !== undefined) {
-    if (
-      !isRecord(value.vm) ||
-      !isNonNegativeInteger(value.vm.pc) ||
-      !isNonNegativeInteger(value.vm.sp) ||
-      typeof value.vm.halted !== 'boolean' ||
-      typeof value.vm.error !== 'number' ||
-      !Number.isSafeInteger(value.vm.error)
-    ) {
-      throw new Error('Invalid ZPLC status response');
-    }
-  }
-
-  return value as unknown as StatusInfo;
+  const need = (holds: boolean, field: string): void => {
+    if (!holds) throw new InvalidStatusError(field);
+  };
+  const status = isRecord(value) ? value : {};
+  const stats = isRecord(status.stats) ? status.stats : {};
+  need(typeof status.state === 'string' && ZPLC_STATUS_STATES.has(status.state.toLowerCase()), 'state');
+  need(isNonNegativeInteger(status.uptime_ms), 'uptime_ms');
+  need(isNonNegativeInteger(stats.cycles), 'stats.cycles');
+  for (const field of ['overruns', 'active_tasks', 'program_size'] as const)
+    need(stats[field] === undefined || isNonNegativeInteger(stats[field]), `stats.${field}`);
+  // only a firmware without the scheduler sends the output image; no supported board is built that way (firmware/app/prj.conf)
+  need(status.opi === undefined || (Array.isArray(status.opi) && status.opi.every(isByte)), 'opi');
+  const io = status.io_unsupported;
+  need(io === undefined || (isRecord(io) && isNonNegativeInteger(io.inputs) && isNonNegativeInteger(io.outputs)), 'io_unsupported');
+  const { vm } = status;
+  need(
+    vm === undefined ||
+      (isRecord(vm) &&
+        isNonNegativeInteger(vm.pc) &&
+        isNonNegativeInteger(vm.sp) &&
+        typeof vm.halted === 'boolean' &&
+        Number.isSafeInteger(vm.error)),
+    'vm',
+  );
+  return value as StatusInfo;
 }
 
 export function parseForcedValues(value: unknown): WatchForceEntry[] {

@@ -73,4 +73,11 @@ ZPLC ofrece la compilación del firmware en Linux y macOS, y no en Windows. Aún
 
 ## Cuando falla una conexión o una carga
 
+Una conexión que falla dice qué tenía de malo la respuesta del dispositivo:
+
+- **El dispositivo no respondió.** El puerto no es el de la placa, la placa no tiene el firmware de ZPLC u otro programa usa el puerto.
+- **El dispositivo respondió, pero no como el firmware de ZPLC.** En ese puerto hay otro dispositivo u otro firmware.
+- **A su estado le falta un campo o no es válido.** El mensaje nombra el campo. El firmware y ZPLC pueden ser de versiones distintas: actualice el más antiguo.
+- **El dispositivo se desconectó antes de responder.** Revise el cable.
+
 No reintente a ciegas. Revise de nuevo el perfil de placa seleccionado y la ABI del runtime, y siga [Límites de recuperación](../operations/recovery.md). Una carga de programa no es una recuperación de firmware y no reemplaza el procedimiento del runner de la placa.

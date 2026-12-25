@@ -114,7 +114,7 @@ describe('SerialAdapter program control', () => {
     internals.port = serialConnection.port;
     internals.connectionAttempt = 1;
 
-    await expect(internals.failInitialStatusHandshake(serialConnection, 1)).rejects.toThrow('Initial ZPLC status handshake failed');
+    await expect(internals.failInitialStatusHandshake(serialConnection, 1)).rejects.toThrow('did not answer');
     expect(closeCalls).toBe(1);
     expect(adapter.connected).toBe(false);
     expect(adapter.state).toBe('disconnected');
