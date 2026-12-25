@@ -534,6 +534,24 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     expect(offer?.recover?.label).toBe(dom.t('studio.flow.offer.connect.action'));
   });
 
+  it('FLW-004 Deploy with no connection offers Connect, and with no build offers Build, and sends nothing', async () => {
+    withBoard();
+    const { controller, calls } = simulatorController();
+    const { user } = dom.render(<Toolbar debugController={controller} />);
+    await chooseBoard(user);
+    const offered = async () => {
+      await dom.act(async () => void runCommand('online.deploy'));
+      const offer = notices().find((n) => n.status === 'warning');
+      return [offer?.title, offer?.recover?.label];
+    };
+    expect(await offered()).toEqual([dom.t('studio.flow.offer.connect'), dom.t('studio.flow.offer.connect.action')]);
+    await dom.act(async () => void runCommand('online.connect'));
+    await dom.waitFor(() => expect(calls).toEqual(['connectHardware']));
+    await dom.settle();
+    expect(await offered()).toEqual([dom.t('studio.flow.offer.build'), dom.t('studio.flow.offer.build.action')]);
+    expect(calls).toEqual(['connectHardware']);
+  });
+
   it('FLW-003 on a board, Run never deploys: a current build that is not on the board offers Deploy', async () => {
     openProject(BUILD_OK, { board: 'rpi_pico' });
     const { controller, calls } = simulatorController({ state: 'idle', session: true });

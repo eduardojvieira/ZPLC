@@ -276,6 +276,46 @@ it('R4-08 a board that reports a fault is asked for its cause at once, and the n
 });
 
 itNative(
+  'R4-11 a fault that no command caused takes the forces out of the list, because the state changed',
+  async () => {
+    write(
+      'PROGRAM Main\nVAR_INPUT Start AT %I0.0 : BOOL; END_VAR\nVAR X : INT; Z : INT; END_VAR\nIF Start THEN\n  X := X / Z;\nEND_IF;\nEND_PROGRAM',
+    );
+    const { user } = dom.render(<Workbench />);
+    await user.click(press('toolbar.run.label'));
+    await dom.waitFor(() => expect(controller.vmState).toBe('running'), { timeout: 5_000 });
+    await dom.act(() => controller.toggleForceValue('Start', 0, true, 'BOOL', true)); // the next scan divides by zero
+    await dom.waitFor(() => expect(controller.vmState).toBe('error'), { timeout: 5_000 });
+    expect(await controller.adapter!.listForcedValues()).toEqual([]);
+    await dom.waitFor(() => expect(useIDEStore.getState().debug.forcedValues.size).toBe(0));
+  },
+  30_000,
+);
+
+itNative(
+  'SU-30 a runtime that refuses the breakpoints leaves a notice, which goes when it takes them',
+  async () => {
+    write('PROGRAM Main\nVAR X : INT; END_VAR\nX := X + 1;\nEND_PROGRAM');
+    const { user } = dom.render(<Workbench />);
+    await user.click(press('toolbar.run.label'));
+    await dom.waitFor(() => expect(controller.vmState).toBe('running'), { timeout: 5_000 });
+    const refused = () => notices().find(({ title }) => title === dom.t('refusal.title.breakpoints'));
+    const adapter = controller.adapter!;
+    const add = spyOn(adapter, 'setBreakpoint').mockRejectedValue(new Error('breakpoint.add requires an unambiguous task'));
+    try {
+      dom.act(() => useIDEStore.getState().toggleBreakpoint('main', 3));
+      await dom.waitFor(() => expect(refused()?.status).toBe('warning'));
+      expect(refused()!.detail?.toLowerCase()).toContain(dom.t('refusal.simulation.BREAKPOINTS_ONE_TASK').toLowerCase());
+    } finally {
+      add.mockRestore();
+    }
+    dom.act(() => useIDEStore.getState().toggleBreakpoint('main', 3));
+    await dom.waitFor(() => expect(refused()).toBeUndefined());
+  },
+  30_000,
+);
+
+itNative(
   'R4-22 a Build says what the current sources declare, and the running program keeps its own map',
   async () => {
     write('PROGRAM Main\nVAR X : INT; END_VAR\nX := X + 1;\nEND_PROGRAM');

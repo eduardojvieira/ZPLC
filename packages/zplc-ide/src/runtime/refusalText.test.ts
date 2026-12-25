@@ -13,7 +13,8 @@ import { compileSingleFileWithTask } from '../compiler';
 import { translatorFor } from '../i18n';
 import { LinkError, LinkTimeoutError } from './link/deviceLink';
 import { NativeAdapter, type NativeSimulationApi } from './nativeAdapter';
-import { refusalText } from './refusalText';
+import { DEVICE_ADMISSION_CODE, DeviceAdmissionError } from './deviceHandshake';
+import { deployRefusalText, refusalText } from './refusalText';
 import { createWasmSimulationApi } from './wasmRuntime';
 
 const { t } = translatorFor('en');
@@ -97,7 +98,22 @@ describe('a refusal of the simulation is a sentence, not an exception (WE-06)', 
   );
 });
 
+describe('why ZPLC sent no program (WE-20)', () => {
+  it('has a sentence for each code, and none for a result that is unknown: that program was sent', () => {
+    for (const code of Object.values(DEVICE_ADMISSION_CODE)) {
+      const text = deployRefusalText(new DeviceAdmissionError(code), t);
+      if (code === DEVICE_ADMISSION_CODE.RESULT_UNKNOWN) expect(text).toBeNull();
+      else expect(text).toMatch(/^[A-Z][^{}]+\.$/);
+    }
+  });
+});
+
 describe('a refusal of the board (WE-07)', () => {
+  it('takes away what Electron puts before a message it does not know', () => {
+    const wrapped = `Error invoking remote method '${CHANNEL}': Error: the program is 9 bytes`;
+    expect(refusalText(new Error(wrapped), t)).toBe('the program is 9 bytes');
+  });
+
   it('has words for what a person can act on, and names the rest', () => {
     const reset = t('toolbar.reset.label');
     expect(refusalText(new LinkError('STOP was refused: STATE', 11, 'STATE'), t)).toBe(t('refusal.board.state', { reset }));

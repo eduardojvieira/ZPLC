@@ -11,7 +11,10 @@ await mock.module('./CodeEditor', () => ({
   CodeEditor: ({ fileId }: { fileId: string }) => <div data-code-editor={fileId} />,
 }));
 const realPlantDocument = { ...(await import('../shell/PlantDocument')) };
-await mock.module('../shell/PlantDocument', () => ({ ...realPlantDocument, PlantDocument: () => <div data-testid="plant" /> }));
+await mock.module('../shell/PlantDocument', () => ({
+  ...realPlantDocument,
+  PlantDocument: ({ visible }: { visible: boolean }) => <div data-testid="plant" data-visible={String(visible)} />,
+}));
 afterAll(async () => {
   await mock.module('./CodeEditor', () => realCodeEditor);
   await mock.module('../shell/PlantDocument', () => realPlantDocument);
@@ -187,6 +190,7 @@ describe('the editor area with two groups (SHL-006, SHL-007)', () => {
     const same = () => expect(dom.screen.getByTestId('plant')).toBe(mounted);
     await run('view.splitRight');
     expect(group('second').contains(mounted)).toBe(true);
+    expect(mounted.dataset.visible).toBe('true'); // the active document of the second group, not of the first
     same();
     await resize(900);
     expect(dom.screen.queryByRole('group', { name: dom.t('studio.document.group.second') })).toBeNull();

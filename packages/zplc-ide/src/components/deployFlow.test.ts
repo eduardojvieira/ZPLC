@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { ZPLC_CONSTANTS } from '@zplc/compiler';
 import { answerConfirmation, currentConfirmation, mountConfirmHost } from '../store/actionConfirm';
+import { DEVICE_ADMISSION_CODE, DeviceAdmissionError } from '../runtime/deviceHandshake';
 import { useDeployedProgram } from '../store/deployedProgram';
 import { useNotifications } from '../store/notifications';
 import { PROGRAM_LOAD_STATE, type LastCompileResult } from './debugSessionState';
@@ -201,6 +202,22 @@ describe('COM-028 and UX-019 the deploy goes through the dialog and nowhere else
     await flow;
     expect(logs.at(-1)).toBe(`error: ${t('deploy.unconfirmed')}`);
     expect(useDeployedProgram.getState().sha256).toBeNull(); // LRN-023: no hash of a program the board may not hold
+  });
+
+  it('COM-028 a deploy whose result is unknown is never said as a program that was not sent', async () => {
+    open();
+    const { deps, logs } = harness({
+      loadProgram: async () => {
+        throw new DeviceAdmissionError(DEVICE_ADMISSION_CODE.RESULT_UNKNOWN);
+      },
+    });
+    const flow = performHardwareDeploy(deps);
+    await answerWhenAsked(true);
+    await flow;
+    expect(logs.at(-1)).toBe(`error: ${t('deploy.unconfirmed')}`);
+    const notice = useNotifications.getState().items.find((item) => item.kind === 'deploy')!;
+    expect(notice).toMatchObject({ title: t('notices.deploy.failed'), detail: t('deploy.unconfirmed') });
+    expect(`${logs.join(' ')} ${notice.title} ${notice.detail}`).not.toContain(t('refusal.title.deploy'));
   });
 
   it('UX-019 never writes when no dialog can be shown, because nobody was asked', async () => {
