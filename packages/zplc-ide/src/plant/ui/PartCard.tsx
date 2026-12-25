@@ -35,9 +35,11 @@ export function PartCard(props: {
   const measure = useCallback(() => {
     const card = element.current;
     if (!card) return;
+    // The line that says that there is more is in the card too, and it is not what is left to read.
+    const line = card.querySelector<HTMLElement>('[data-plant-card-more]')?.offsetHeight ?? 0;
     const next = {
       tall: card.scrollHeight > card.clientHeight + 1,
-      more: card.scrollHeight - card.clientHeight - card.scrollTop > 8,
+      more: card.scrollHeight - line - card.clientHeight - card.scrollTop > 8,
     };
     setLong((was) => (was.tall === next.tall && was.more === next.more ? was : next));
   }, [element]);
@@ -97,7 +99,7 @@ export function PartCard(props: {
       {more && (
         <p
           data-plant-card-more
-          className="sticky bottom-0 -mx-3 -mb-3 mt-2 border-t border-[var(--border-color)] bg-[var(--color-surface-900)] px-3 py-1 text-xs"
+          className="sticky -bottom-3 -mx-3 -mb-3 mt-3 border-t border-[var(--border-color)] bg-[var(--color-surface-900)] px-3 py-1 text-xs"
         >
           {t(kept ? 'plant.card.more' : 'plant.card.moreHover')}
         </p>

@@ -639,6 +639,12 @@ describe('the part under the pointer and the focused part (VIS-003)', () => {
     expect(kept.scrollTop).toBeGreaterThan(150);
     dom.fireEvent.keyDown(canvas, { key: 'PageUp' });
     expect(kept.scrollTop).toBe(0);
+    // It lies on the edge of the card, over its margin; and it is not itself what is still below.
+    const line = kept.querySelector<HTMLElement>('[data-plant-card-more]')!;
+    expect(line.className).toContain('-bottom-3');
+    Object.defineProperty(line, 'offsetHeight', { configurable: true, value: 40 });
+    const lastRead = await tall(256 + 40);
+    expect(lastRead.querySelector('[data-plant-card-more]')).toBeNull();
     // One that fits says nothing of it, and an orbit goes on through it.
     const short = await tall(200);
     expect(short.className).toContain('pointer-events-none');
