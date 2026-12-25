@@ -484,8 +484,10 @@ function removerModel(view: PartView): Piece[] {
     );
     if (legLen > 0.02) pieces.push(...levellingLeg(String(i), sx * cx, sz * cz, frameBottom, floor, post));
     // The emitter's convention (S3-08): the same zone-coloured corner marks on the floor, so the two ends of a line read alike.
-    const { mark, bar, thickness } = EMITTER;
+    // The foot of the leg stands on the corner itself, so each mark starts under it and comes out by the length of one of the emitter.
+    const { bar, thickness } = EMITTER;
     const [hx, hz] = [width / 2, depth / 2];
+    const mark = Math.min(EMITTER.mark + 2 * pad, hx, hz);
     const markY = floor + 0.001 + thickness / 2;
     pieces.push(
       piece(`mark-${i}-x`, box([mark, thickness, bar], 0), [sx * (hx - mark / 2), markY, sz * (hz - bar / 2)], 'zone'),

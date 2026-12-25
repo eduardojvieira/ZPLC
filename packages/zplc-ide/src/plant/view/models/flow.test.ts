@@ -357,6 +357,17 @@ describe('aligner, chute and remover models (VIS-014)', () => {
         const marks = pieces.filter((p) => p.slot.startsWith('mark-'));
         expect(marks.length).toBe(8);
         expect(marks.every((p) => p.role === 'zone')).toBe(true);
+        // Each comes out from under the levelling foot of its corner by more than half its length: no scrap of colour round a foot.
+        const foot = pieces.find((p) => p.slot === 'foot-0')!;
+        for (const [k, half, pad] of [
+          ['mark-0-x', w / 2, pieceExtent(foot)[0]],
+          ['mark-0-z', d / 2, pieceExtent(foot)[2]],
+        ] as const) {
+          const axis = k.endsWith('x') ? 0 : 2;
+          const mark = marks.find((p) => p.slot === k)!;
+          const inner = mark.at[axis]! + pieceExtent(mark)[axis]!;
+          expect(half + inner - 2 * pad).toBeGreaterThan(0.05);
+        }
         const emitter = partModel(view('emitter', [0.1, 0.1, 0.1], [0, 0.5, 0], {}))!;
         expect(new Set(marks.map((p) => p.role))).toEqual(new Set(emitter.map((p) => p.role)));
         // Recessed painted walls sit inside the outer boundary of the slotted posts.
