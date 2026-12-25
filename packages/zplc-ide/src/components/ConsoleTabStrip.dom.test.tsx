@@ -21,7 +21,9 @@ describe('the tabs of the results panel keep the names that fit (SHL-003, SU-25)
     });
     try {
       const shown = () => {
-        const strip = <ConsoleTabStrip tabs={ids.map((id) => ({ id, label: id, icon: null }))} activeConsoleTab="watch" onSelect={() => {}} />;
+        const strip = (
+          <ConsoleTabStrip tabs={ids.map((id) => ({ id, label: id, icon: null }))} activeConsoleTab="watch" onSelect={() => {}} />
+        );
         const { container } = dom.render(strip);
         return names(container).map((tab) => tab.id);
       };
