@@ -381,7 +381,7 @@ await import('../core/plantCore'); // registers the shipped parts, whose signals
 describe('the part under the pointer and the focused part (VIS-003)', () => {
   const belt: ScenePart = { id: 'b1', part: 'belt', name: 'Belt1', position: [0, 0.5, 0], rotationYDeg: 0, config: {} };
   const shipped: PlantSceneFile = { schemaVersion: 1, name: 'Hover', parts: [belt, { ...belt, id: 'b2', name: 'Belt2' }], cameras: [] };
-  function hoverRig() {
+  function hoverRig(of = shipped) {
     const highlights: Array<string | null> = [];
     const picks: Array<readonly [number, number]> = [];
     const drawn: PlantSnapshot[] = [];
@@ -417,7 +417,7 @@ describe('the part under the pointer and the focused part (VIS-003)', () => {
     const canvasOf = (focusedPart?: string, visible = true) => (
       <PlantCanvas
         engine={engine}
-        scene={shipped}
+        scene={of}
         feed={feed}
         visible={visible}
         quality={undefined}
@@ -492,6 +492,33 @@ describe('the part under the pointer and the focused part (VIS-003)', () => {
     r.send(snapshot);
     expect(r.drawn.at(-1)!.parts[0]!.signals).toEqual({ 'Belt1.run': true });
     expect(snapshot.parts[0]!.signals).toEqual({}); // what the facts and the cues are read from
+  });
+
+  const tank: ScenePart = { ...belt, id: 't1', part: 'tank', name: 'Tank1', position: [0, 0, 0], config: { variant: 'digital' } };
+  /** Half full with both valves shut, at `timeMs`: what the plant publishes does not say that they are. */
+  const halfFull = (timeMs: number): PlantSnapshot => {
+    const pose = { ...beltPose, id: 't1', part: 'tank', size: [0.4, 1, 0.25] as const };
+    const state = { level: 0.5, heightM: 1, fraction: 0.5, spilling: false };
+    return { ...snapshot, timeMs, parts: [{ id: 't1', part: 'tank', name: 'Tank1', pose, state, signals: {} }] };
+  };
+
+  it('PL-23 the view is told what the level of a tank says of its valves', async () => {
+    const r = hoverRig({ ...shipped, parts: [tank] });
+    await r.mount();
+    r.send(halfFull(0));
+    expect(r.drawn.at(-1)!.parts[0]!.state).toMatchObject({ level: 0.5, inletOpen: 0, outletOpen: 0 });
+  });
+
+  it('PL-23 a tank is followed also while the view is out of sight, so that it is known when it comes back', async () => {
+    const r = hoverRig({ ...shipped, parts: [tank] });
+    await r.mount(undefined, false);
+    for (let ms = 0; ms <= 5000; ms += 100) {
+      r.publish(halfFull(ms));
+      r.send(halfFull(ms));
+    }
+    expect(r.drawn).toEqual([]);
+    await r.show();
+    expect(r.drawn.at(-1)!.parts[0]!.state).toMatchObject({ inletOpen: 0, outletOpen: 0 });
   });
 
   it('VIS-003 a pointer over a part marks it and shows its card, with its name and signals; leaving the part removes both', async () => {
