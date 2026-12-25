@@ -27,7 +27,7 @@ Los asistentes de IA y el servidor MCP nunca fuerzan un valor, nunca cambian RUN
 
 ![La tabla Watch con una variable forzada y el estado 1 active force (interfaz en inglés)](/img/screens/guide-force.png)
 
-El panel **E/S en vivo**, al comienzo de la pestaña Observación, enumera cada entrada que declara el programa en ejecución. Una `BOOL` tiene un interruptor (**Poner TRUE** y **Poner FALSE**) y un pulsador **Mantener**; un número tiene un control deslizante, o un cuadro con **Aplicar**. **Forzar** allí mantiene la entrada en su valor actual, y **Aplicar** cambia entonces el valor forzado. En el simulador, una entrada que usted forzó conserva su último valor forzado cuando libera el forzado, hasta que usted la fija de nuevo.
+El panel **E/S en vivo**, al comienzo de la pestaña Observación, enumera cada entrada que declara el programa en ejecución. Una `BOOL` tiene un interruptor (**Poner TRUE** y **Poner FALSE**) y un pulsador **Mantener**; un número tiene un control deslizante, o un cuadro con **Aplicar**. **Forzar** allí mantiene la entrada en su valor actual, y **Aplicar** cambia entonces el valor forzado. En el simulador, una entrada que usted libera vuelve al valor que tenía antes del forzado. Hay una excepción: mientras se ejecuta una escena de planta, una entrada que no tiene sensor en la escena, pero cuyo byte está entre los que la escena escribe, conserva el valor forzado hasta que usted la fija de nuevo.
 
 ## Qué hace un forzado
 

@@ -27,7 +27,7 @@ AI assistants and the MCP server never force a value, change RUN/STOP, flash, de
 
 ![The Watch table with one forced variable and the 1 active force status](/img/screens/guide-force.png)
 
-The **Live I/O** panel at the top of the Watch tab lists every input the running program declares. A `BOOL` has a switch (**Set TRUE** and **Set FALSE**) and a **Hold** push button; a number has a slider, or a box with **Set**. **Force** there holds the input at its present value, and **Set** then changes the forced value. In the simulator, an input you forced keeps its last forced value after you release the force, until you set it again.
+The **Live I/O** panel at the top of the Watch tab lists every input the running program declares. A `BOOL` has a switch (**Set TRUE** and **Set FALSE**) and a **Hold** push button; a number has a slider, or a box with **Set**. **Force** there holds the input at its present value, and **Set** then changes the forced value. In the simulator, an input you release goes back to the value it had before the force. There is one exception: while a plant scene runs, an input that has no sensor in the scene, but whose byte is between those that the scene writes, keeps the forced value until you set it again.
 
 ## What a force does
 
