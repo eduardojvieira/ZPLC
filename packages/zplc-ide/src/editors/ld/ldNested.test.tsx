@@ -149,6 +149,13 @@ describe('the rungs of a file of before', () => {
     // 2.0.1 left a contact out and ran a coil: who deletes a coil removes an output that worked
     expect(shown).toContain('ZPLC 2.0.1');
     expect(shown).not.toContain('does nothing');
+    // 2.0.1 refused an element on a row that no branch lists: nothing of it is said there
+    model.rungs[0]!.branches![0]!.rows = [0, 1];
+    model.rungs[0]!.branches = [model.rungs[0]!.branches![0]!];
+    const never = renderToStaticMarkup(<LDRungFaults rung={model.rungs[0]!} variables={model.variables} />);
+    expect(never).toContain('at row 3, column 1');
+    expect(never).not.toContain('2.0.1');
+    model.rungs[0]!.branches = old().rungs[0]!.branches;
     const built = transpileLDToST(model);
     expect(built.success).toBe(false);
     expect(built.diagnostics).toContainEqual({

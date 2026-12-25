@@ -113,6 +113,7 @@ export function orderPaths(rung: LDRung, variables: LDVariables): PathOrder {
   const same = (a: string, b: string): boolean => {
     if (a === b) return true;
     const [one, other] = [declared.get(a), declared.get(b)];
+    if (!one && !other) return true;
     if (!one || !other) return Boolean(one?.bits ?? other?.bits);
     if (!one.bits || !other.bits) return false;
     return one.bits.area === other.bits.area && one.bits.from < other.bits.to && other.bits.from < one.bits.to;

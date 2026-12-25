@@ -21,6 +21,8 @@ export function LDRungFaults({ rung, variables, onArrange }: Props) {
   const at = ({ row, col }: { row: number; col: number }) => t('ld.fault.cell', { row: row + 1, col: col + 1 });
   const cells = (kind: 'off' | 'start' | 'short') => faults.flatMap((fault) => (fault.kind === kind ? [at(fault)] : [])).join('; ');
   const [off, start, short] = [cells('off'), cells('start'), cells('short')];
+  // 2.0.1 built a rung with such an element only when a branch lists its row
+  const ranBefore = faults.some((fault) => fault.kind === 'off' && rung.branches?.some((branch) => branch.rows.includes(fault.row)));
   const crossed = faults.some(({ kind }) => kind === 'crossed');
   const order = crossed && onArrange ? orderPaths(rung, variables) : undefined;
   const names = order?.kept?.names;
@@ -33,7 +35,12 @@ export function LDRungFaults({ rung, variables, onArrange }: Props) {
         (off || start ? 'border-[var(--color-accent-red)]' : 'border-[var(--color-accent-yellow)]')
       }
     >
-      {off && <p>{t('ld.fault.off', { rung: rung.number, cells: off })}</p>}
+      {off && (
+        <p>
+          {t('ld.fault.off', { rung: rung.number, cells: off })}
+          {ranBefore && ` ${t('ld.fault.offBefore')}`}
+        </p>
+      )}
       {start && <p>{t('ld.fault.start', { rung: rung.number, cells: start })}</p>}
       {short && <p>{t('ld.fault.short', { rung: rung.number, cells: short })}</p>}
       {crossed && (

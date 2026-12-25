@@ -23,6 +23,7 @@ const VARIABLES: LDVariables = {
   local: [
     ...['A', 'B', 'C', 'D', 'M', 'X', 'Y'].map((name) => ({ name, type: 'BOOL' })),
     ...['I', 'J', 'N', 'K'].map((name) => ({ name, type: 'INT' })),
+    ...['T1', 'T2'].map((name) => ({ name, type: 'TON' })),
     at('%MD0', 'DWORD')('Double'),
     at('%MW1', 'WORD')('Upper'),
     at('%MW2', 'WORD')('After'),
@@ -98,6 +99,9 @@ const PAIRS: Array<[string, Part, Part, Part, [string, string] | undefined]> = [
   ],
   ['a double word and the word after it', box('MOVE', ['Double'], 'Double'), contact('D'), box('NE', ['After', '16#00']), undefined],
   ['an output and a variable of another file', coil('Q1'), contact('Elsewhere'), coil('X'), ['Q1', 'ELSEWHERE']],
+  // two globals of the project may be at one address, which this file does not say
+  ['two variables of another file', coil('Elsewhere'), contact('Faraway'), coil('X'), ['ELSEWHERE', 'FARAWAY']],
+  ['a variable with no address and one of another file', coil('M'), contact('Elsewhere'), coil('X'), undefined],
 ];
 
 it('the notices name a cell with its article in Spanish', () => {
