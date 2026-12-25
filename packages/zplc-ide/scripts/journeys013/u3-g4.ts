@@ -70,7 +70,9 @@ export const journeysU3G4: Journey[] = [
           `(() => { const inside = (el) => { const r = el?.getBoundingClientRect(); return Boolean(r) && r.width > 0 && r.left >= 0 && ` +
             `r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; }; ` +
             `return [...document.querySelectorAll('[data-sidebar-kind]')].filter((el) => el.getBoundingClientRect().width > 100)` +
-            `.map((el) => el.dataset.sidebarKind + (inside(el.querySelector('#learn-title')) && ` +
+            // the width to the nearest 5 px: a sidebar keeps its own when the window changes, however often
+            `.map((el) => el.dataset.sidebarKind + ' of ' + Math.round(el.getBoundingClientRect().width / 5) * 5 + ` +
+            `(inside(el.querySelector('#learn-title')) && ` +
             `inside(el.querySelector('[data-learn-check]')) ? ' with the Guide' : '')).join(', '); })()`,
         );
       const expectSidebars = async (when: string, expected: string) => {
@@ -92,15 +94,17 @@ export const journeysU3G4: Journey[] = [
       await app.click(css(`[data-learn-path-start="${LESSON}"]`), 'Start of the lesson');
       await app.until('the reading page', async () => (await app.visible(css(`[data-learn-reading="${LESSON}"]`))) || undefined, 45_000);
       await app.press('Escape');
-      await expectSidebars('after the reading page at 1024', 'primary with the Guide');
-      await resize(1366);
-      await expectSidebars('after widening to 1366', 'secondary with the Guide');
-      await resize(1024);
-      await expectSidebars('after shrinking to 1024', 'primary with the Guide');
+      await expectSidebars('after the reading page at 1024', 'primary of 280 with the Guide');
+      for (const time of ['first', 'second']) {
+        await resize(1366);
+        await expectSidebars(`after widening to 1366 for the ${time} time`, 'secondary of 280 with the Guide');
+        await resize(1024);
+        await expectSidebars(`after shrinking to 1024 for the ${time} time`, 'primary of 280 with the Guide');
+      }
       await app.click(css('[data-activity="project"]'), 'the Project activity');
-      await expectSidebars('with the Project activity at 1024', 'primary');
+      await expectSidebars('with the Project activity at 1024', 'primary of 280');
       await resize(1366);
-      await expectSidebars('after widening from the Project activity', 'primary, secondary with the Guide');
+      await expectSidebars('after widening from the Project activity', 'primary of 280, secondary of 280 with the Guide');
       assert(app.errors.length === 0, `Renderer errors: ${app.errors.join('; ')}`);
     },
   })),

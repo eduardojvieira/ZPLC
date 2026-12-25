@@ -118,8 +118,8 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
     [primaryPanel, secondaryPanel, consolePanel],
   );
 
-  useCollapsible(primaryPanel, primaryVisible);
-  useCollapsible(secondaryPanel, secondaryVisible);
+  const reportPrimary = useCollapsible(primaryPanel, primaryVisible);
+  const reportSecondary = useCollapsible(secondaryPanel, secondaryVisible);
 
   // A window as narrow as the minimum has no room for the secondary sidebar (UX-023): the Guide of an open lesson moves to the primary
   // one, and the sidebars of the wide window come back when it widens. The secondary one can be shown again from the View menu. This
@@ -153,8 +153,9 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
   }, [lessonOpen, lessonWorkspace, lessonStarting]);
 
   const follow =
-    (visible: boolean, set: (visible: boolean) => void) =>
+    (visible: boolean, set: (visible: boolean) => void, report: (inPixels: number) => void) =>
     (size: PanelSize): void => {
+      report(size.inPixels);
       const shown = size.inPixels > 0;
       if (shown !== visible) set(shown);
     };
@@ -193,7 +194,8 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
             maxSize="520px"
             collapsible
             collapsedSize={0}
-            onResize={follow(primaryVisible, setPrimaryVisible)}
+            groupResizeBehavior="preserve-pixel-size"
+            onResize={follow(primaryVisible, setPrimaryVisible, reportPrimary)}
             className="overflow-hidden"
           >
             {primaryVisible && <PrimarySidebar />}
@@ -261,7 +263,8 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
             maxSize="520px"
             collapsible
             collapsedSize={0}
-            onResize={follow(secondaryVisible, setSecondaryVisible)}
+            groupResizeBehavior="preserve-pixel-size"
+            onResize={follow(secondaryVisible, setSecondaryVisible, reportSecondary)}
             className="overflow-hidden"
           >
             {secondaryVisible && <SecondarySidebar />}

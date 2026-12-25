@@ -341,6 +341,27 @@ describe('WorkbenchShell sidebar widths', () => {
     expect(panel.size).toBe(360);
   });
 
+  it('UX-023 a sidebar hidden because the window changed its width comes back as wide as it was, not scaled with the window', async () => {
+    const panel = fakePanel(200);
+    const taken: Array<(inPixels: number) => void> = [];
+    const report = (inPixels: number) => taken[0]!(inPixels);
+    const Shell = ({ visible }: { visible: boolean }) => {
+      const take = useCollapsible(panel as never, visible);
+      useEffect(() => void taken.push(take), [take]);
+      return null;
+    };
+    const view = dom.render(<Shell visible />);
+    await dom.settle();
+    report(280);
+    panel.resize('373px'); // the group is wider already, and the library has not kept the width of the panel yet
+    view.rerender(<Shell visible={false} />);
+    await dom.settle();
+    report(0);
+    view.rerender(<Shell visible />);
+    await dom.settle();
+    expect(panel.size).toBe(280);
+  });
+
   it('SHL-015 Reset layout also forgets the width of a hidden sidebar: it is shown again at 280 px', async () => {
     const panel = fakePanel(200);
     const view = dom.render(<Collapsible panel={panel} visible />);
