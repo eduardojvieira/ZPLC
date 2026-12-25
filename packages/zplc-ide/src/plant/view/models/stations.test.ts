@@ -1028,6 +1028,11 @@ describe('PL-10 the stacker crane is a machine', () => {
     for (const [i, pieces] of (await poses()).entries()) {
       const bars = pieces.filter((p) => p.name.startsWith('crane/fork-out'));
       expect(bars.length).toBeGreaterThan(3);
+      // One of them is a beacon on the mast, which stays where it is while the carriage and the fork travel.
+      const beacon = named(pieces, 'crane/fork-out-beacon');
+      const head = named(pieces, 'crane-mast/mast-head');
+      expect(beacon.min[1]).toBeCloseTo(head.max[1], 6);
+      expect([beacon.at[0], beacon.at[2]].map((v, k) => Math.abs(v - head.at[k * 2]!) < 1e-6)).toEqual([true, true]);
       const out = Math.abs(named(pieces, 'crane/fork-a').at[2] - named(pieces, 'crane/carriage-member-a').at[2] - 0.085) > 0.01;
       expect([i, ...new Set(bars.map((p) => p.piece.role))]).toEqual([i, out ? 'lamp' : 'lampOff']);
     }
@@ -1050,9 +1055,10 @@ describe('PL-10 the stacker crane is a machine', () => {
     // It was 40 348 triangles, 40 pieces that move and 3 still materials; the braces and ties of the rack have lost their round edges.
     const got = cost(await poses());
     expect(got.triangles).toBeLessThanOrEqual(20000);
-    expect(got.moving).toBeLessThanOrEqual(109); // 105 before the bars of light on the carriage
+    expect(got.moving).toBeLessThanOrEqual(110); // 104 before the bars of light on the carriage and the beacon of the mast
     expect(got.still).toBeLessThanOrEqual(7);
-    expect(got.bodies).toBeLessThanOrEqual(26); // what the moving ones would take, one mesh for each rigid body and material
+    // What the moving ones would take, one mesh for each rigid body and material; 26 before the beacon.
+    expect(got.bodies).toBeLessThanOrEqual(27);
   });
 });
 

@@ -628,13 +628,17 @@ function forkOut(reach: number): Piece[] {
   const role = Math.abs(reach) > 0.01 ? 'lamp' : 'lampOff';
   const bar = (id: string, size: Vec3, x: number, z: number) => piece(`fork-out-${id}`, box(size, 0), [x, (y0 + y1) / 2, z], role);
   return [
-    bar('a', [0.006, 0.212, 0.08], -0.232, 0.056),
-    bar('b', [0.006, 0.212, 0.08], 0.232, 0.056),
+    bar('a', [0.006, 0.212, 0.2], -0.232, 0),
+    bar('b', [0.006, 0.212, 0.2], 0.232, 0),
     bar('c', [0.068, 0.212, 0.006], -0.194, 0.103),
     bar('d', [0.068, 0.212, 0.006], 0.194, 0.103),
     bar('e', [0.068, 0.212, 0.006], -0.194, -0.103),
   ];
 }
+
+/** The beacon that says the same from far, on the head of the mast: over all that travels. `top` is that of the mast. */
+const forkBeacon = (reach: number, top: number): Piece =>
+  piece('fork-out-beacon', rod(0.045, 0.15, 'y'), [0, tidy(top + 0.075), 0], Math.abs(reach) > 0.01 ? 'lamp' : 'lampOff');
 
 /** The lifting carriage wrapping the twin mast columns, its guide rollers, fork drive, and telescopic forks. */
 const carriage: ModelBuilder = (view, context) => {
@@ -649,7 +653,10 @@ const carriage: ModelBuilder = (view, context) => {
     return [
       ...telescope(reach, stroke),
       ...shifted(carried, [0, 0, -reach]),
-      ...shifted(mastLive(mastView.pose.size[1], height), [0, -height, -reach]),
+      ...shifted(
+        [...mastLive(mastView.pose.size[1], height), forkBeacon(reach, mastView.pose.p[1] + mastView.pose.size[1] / 2)],
+        [0, -height, -reach],
+      ),
     ];
   }
   const reach = Math.max(-1, Math.min(1, num(view.state.fraction))) * setting(context, 'forkStrokeM');
