@@ -226,7 +226,10 @@ export function RunControls({
               }
               aria-label={withShortcut(t('toolbar.reset.label'), 'debug.reset')}
               data-command="debug.reset"
-              tooltip={withShortcut(t('toolbar.reset.title'), 'debug.reset')}
+              tooltip={withShortcut(
+                t(executionMode === EXECUTION_MODE.HARDWARE ? 'toolbar.reset.title' : 'toolbar.reset.simulation'),
+                'debug.reset',
+              )}
             >
               <RotateCcw size={14} />
             </Button>

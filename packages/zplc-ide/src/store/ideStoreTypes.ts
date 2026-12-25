@@ -174,6 +174,8 @@ export interface IDEState {
   /** True when an outside reload invalidated markers from the last build and no build has run since. */
   compilerResultsFromEarlierBuild: boolean;
   compilerRunId: number;
+  /** The debug map of the last successful build and the run that made it; read it with `debugMapOfSources`. */
+  builtProgram: { debugMap: DebugMap; compilerRunId: number } | null;
   compilerNavigationTarget: CompilerNavigationTarget | null;
   /** Current editor-only ST syntax result. It is not compiler/build evidence. */
   stBufferDiagnostics: STBufferDiagnostics | null;

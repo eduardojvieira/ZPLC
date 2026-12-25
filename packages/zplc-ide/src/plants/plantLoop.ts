@@ -14,6 +14,9 @@ import type { ResolvedPlantMap } from './plantMap';
 /** The most scans one poll replays, so that a long pause of the poll cannot freeze the window. */
 const MAX_SCANS_PER_POLL = 50;
 
+/** How often the live plant reads the runtime, in milliseconds. The hint of the plant says this number. */
+export const PLANT_POLL_MS = 100;
+
 export interface PlantLoopPorts {
   run: PlantRun;
   resolved: Pick<ResolvedPlantMap, 'reads' | 'drives'>;

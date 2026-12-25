@@ -10,7 +10,7 @@ const { useAppSettings } = await import('../../store/useAppSettings');
 const { useIDEStore } = await import('../../store/useIDEStore');
 const { useLearnUi } = await import('../../learn/learnUi');
 const { useLearnProgress } = await import('../../learn/progressState');
-const { announcementsSnapshot } = await import('../../utils/announce');
+const { announcementsSnapshot, resetAnnouncements } = await import('../../utils/announce');
 const { Guide } = await import('./Guide');
 
 const lesson = LESSON_INDEX.lessons.find((entry) => entry.id === 'first-blink-simulation')!;
@@ -48,6 +48,7 @@ const host = window as unknown as { electronAPI?: Record<string, unknown> };
 const before = host.electronAPI;
 afterEach(() => {
   host.electronAPI = before;
+  resetAnnouncements();
 });
 
 const grade = () => document.querySelector<HTMLElement>('[data-learn-grade]')!;
@@ -56,6 +57,8 @@ const offset = () => grade().getBoundingClientRect().top - TOP;
 
 /** The Guide of the first lesson over a host that answers `answer` to Check, with the lesson passed before or not. */
 function openGuide(answer: unknown, passedBefore = false) {
+  // polite and assertive messages share one counter: a message of another file must not count here
+  resetAnnouncements();
   host.electronAPI = { ...before, workspaceTests: { cancel: async () => undefined, lessonCheck: async () => answer } };
   dom.patchStore(useAppSettings, {
     settings: { ...useAppSettings.getState().settings, unlockAllLessons: true, hideSolutions: false, saveBeforeRun: 'always' },
@@ -104,6 +107,14 @@ describe('the result of Check in the Guide', () => {
       await dom.waitFor(() => expect(announcementsSnapshot().polite.seq).toBe(start + 2));
       expect(offset()).toBe(0);
     });
+
+  it('ST-07 a lesson that has just passed reads as completed, not as completed some time ago', async () => {
+    const guide = openGuide({ ok: true, record: record(false) }, true);
+    await guide.press();
+    await graded('passed');
+    const progress = document.querySelector(`[aria-label="${dom.t('learn.lessonProgress')}"]`)!;
+    expect(progress.textContent).toStartWith('Completed ·');
+  });
 
   it('a check that gave no grade says why next to the result', async () => {
     const guide = openGuide({ ok: false, reason: 'build-failed', codes: ['ST2001'] });

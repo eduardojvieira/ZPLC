@@ -147,7 +147,7 @@ export const sensorParts: readonly RuntimePartDefinition[] = [
         'rangeM ' +
         'and sits heightM above it. Signal: detect. Faults: stuckOn, stuckOff.',
       es:
-        'Detecta solo piezas metálicas; las piezas de plástico, las cajas y las paletas pasan sin ser vistas. El haz parte de la ' +
+        'Detecta solo piezas metálicas; las piezas de plástico, las cajas y las tarimas pasan sin ser vistas. El haz parte de la ' +
         'posición de ' +
         'la pieza, corre a lo largo de +x durante rangeM y está heightM por encima. Señal: detect. Fallas: stuckOn, stuckOff.',
     },
@@ -164,7 +164,7 @@ export const sensorParts: readonly RuntimePartDefinition[] = [
         'it. ' +
         'Signal: detect. Faults: stuckOn, stuckOff.',
       es:
-        'Detecta cualquier pieza o paleta, sea metálica o no. El haz parte de la posición de la pieza, corre a lo largo de +x durante ' +
+        'Detecta cualquier pieza o tarima, sea metálica o no. El haz parte de la posición de la pieza, corre a lo largo de +x durante ' +
         'rangeM y ' +
         'está heightM por encima. Señal: detect. Fallas: stuckOn, stuckOff.',
     },

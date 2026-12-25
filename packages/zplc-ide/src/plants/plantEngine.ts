@@ -61,7 +61,8 @@ const conveyor: PlantModel = {
   kind: 'conveyor-v1',
   reads: ['belt', 'diverter'],
   drives: ['partAtClassifier', 'metalDetected', 'partAtDiverter', 'jamDetected'],
-  actions: ['jam', 'metalPart'],
+  actions: ['jam'],
+  // metalPart never changes: it stays because the hash of a trace covers every field of the state
   initial: () => ({ phase: 'idle', position: 0, classified: 0, moving: false, jam: false, metalPart: false }),
   step: (s, r) => {
     if (!r.belt || s.jam) return { ...s, moving: false };
@@ -82,12 +83,11 @@ const conveyor: PlantModel = {
   },
   // the jam toggles: it stops the belt where it is, and clearing it also frees a belt that jammed by itself
   act: (s, a) => {
-    if (a === 'metalPart') return toggle(s, a);
     if (a !== 'jam') return s;
     if (!s.jam) return { ...s, jam: true };
     return s.phase === 'jammed' ? conveyorAt(s, 'idle', { jam: false }) : { ...s, jam: false };
   },
-  // metalDetected follows the part at the classifier, as graded: the metalPart action does not change what the grader sees
+  // every part is metal, as in the graded model: metalDetected follows the part at the classifier
   sense: (s) => ({
     partAtClassifier: s.phase === 'classifier',
     metalDetected: s.phase === 'classifier',

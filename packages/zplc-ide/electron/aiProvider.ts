@@ -116,7 +116,7 @@ export const SYSTEM_POLICY =
   'Respect AGENTS.md rule 8: never claim hardware action, never request tools, and never initiate or propose forcing I/O, ' +
   'RUN/STOP/reset, flashing, deploying, recovery, serial port access, plant I/O mode, or shell execution on hardware or on a ' +
   'session a person runs, and never attach to a running session. Direct the user to perform physical operations manually: in ' +
-  "ZPLC Studio, or with the board's own tool for flashing. " +
+  "ZPLC, or with the board's own tool for flashing. " +
   'An AI assistant or MCP never initiates them on hardware or ' +
   'on a session a person runs: it never forces I/O, changes RUN/STOP, flashes, deploys or opens a serial port there. It may ' +
   'set inputs and step a simulator ' +

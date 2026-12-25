@@ -20,7 +20,8 @@ export function publishVmInfo(next: VMInfo | null): void {
       next.sp === info.sp &&
       next.halted === info.halted &&
       next.cycles === info.cycles &&
-      next.error === info.error)
+      next.error === info.error &&
+      next.fault === info.fault)
   )
     return;
   info = next;

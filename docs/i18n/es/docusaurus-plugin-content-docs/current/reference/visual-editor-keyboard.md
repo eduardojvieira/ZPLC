@@ -81,13 +81,13 @@ El cursor es una celda de un peldaño, dibujada como un marco azul. Hacer clic e
 | `Delete` o `Backspace` | Borra el elemento bajo el cursor |
 | `Shift+Delete` | Borra el peldaño del cursor |
 
-### Portapapeles, puntos de parada y ayuda
+### Portapapeles, puntos de interrupción y ayuda
 
 | Teclas | Qué hace |
 | --- | --- |
 | `Ctrl+C` | Copia el peldaño seleccionado |
 | `Ctrl+V` | Pega el peldaño copiado después del peldaño seleccionado |
-| `F9` | Pone o quita el punto de parada del peldaño seleccionado |
+| `F9` | Pone o quita el punto de interrupción del peldaño seleccionado |
 | `Ctrl+Alt+0` | Muestra cada peldaño entero, o de nuevo a su tamaño |
 | `F1` | Lista todos los comandos del editor con sus teclas, con búsqueda |
 | `Escape` | Quita la selección y cierra las propiedades |
@@ -158,13 +158,13 @@ El cursor es el bloque seleccionado. Las flechas sin modificador desplazan el bl
 | --- | --- |
 | `Delete` o `Backspace` | Borra los bloques y cables seleccionados |
 
-### Portapapeles, puntos de parada y ayuda
+### Portapapeles, puntos de interrupción y ayuda
 
 | Teclas | Qué hace |
 | --- | --- |
 | `Ctrl+C` | Copia los bloques seleccionados y los cables entre ellos |
 | `Ctrl+V` | Pega los bloques copiados |
-| `F9` | Pone o quita el punto de parada de los bloques seleccionados |
+| `F9` | Pone o quita el punto de interrupción de los bloques seleccionados |
 | `Ctrl+Alt+0` | Ajusta todo el diagrama a la vista |
 | `F1` | Lista todos los comandos del editor con sus teclas, con búsqueda |
 
@@ -236,13 +236,13 @@ El cursor es el paso o la transición seleccionados. Las flechas sin modificador
 | --- | --- |
 | `Delete` o `Backspace` | Borra los elementos y cables seleccionados |
 
-### Portapapeles, puntos de parada y ayuda
+### Portapapeles, puntos de interrupción y ayuda
 
 | Teclas | Qué hace |
 | --- | --- |
 | `Ctrl+C` | Copia los pasos y transiciones seleccionados |
 | `Ctrl+V` | Pega los pasos y transiciones copiados |
-| `F9` | Pone o quita el punto de parada de los elementos seleccionados |
+| `F9` | Pone o quita el punto de interrupción de los elementos seleccionados |
 | `Ctrl+Alt+0` | Ajusta todo el diagrama a la vista |
 | `F1` | Lista todos los comandos del editor con sus teclas, con búsqueda |
 

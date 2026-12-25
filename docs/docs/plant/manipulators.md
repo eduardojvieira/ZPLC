@@ -87,11 +87,26 @@ An item that rests on the floor never counts as placed, so a box dropped on the 
 | `placed:<Name>`           | Items it put down and that came to rest.                                          |
 | `drops:<Name>`            | Items it dropped.                                                                 |
 | `axis:<Name>:x`, `y`, `z` | Position of each axis in metres, rounded to 0.001.                                |
+| `itemsDropped`            | Items that landed on the floor, from any part of the plant.                       |
 | `itemsAssembled`          | Lids that have rested on a base for 40 plant steps (0.2 s), centred within 0.1 m. |
 | `stacked:pallet:<n>`      | Items that rest on the pallet number `<n>`, directly or through other items.      |
 | `layers:pallet:<n>`       | Height of the tallest stack on that pallet, in items.                             |
 
 The numbering of pallets follows the order in which the scene creates them, from 0. `stacked`, `layers` and `itemsAssembled` describe the state of the plant, not what the program did: they read the same for a pallet that arrived on a belt as for one that a gripper loaded, they ignore items that are moving, and an item must rest on its supporter within 5 mm to count. Each pallet counts an item only when at least 30 % of the footprint of the item lies over its supporter. A scenario can check any of these with `fact:`.
+
+### Items on the floor
+
+`itemsDropped` counts an item when it lands on the floor and no part holds it, whether a gripper let it go or it ran off the end of a belt. Each item counts once, however often it bounces, and it stays where it fell.
+
+These do not count:
+
+- an item that rests on a pallet, in a crate, on a part or on another item: it does not touch the floor;
+- an item that a gripper holds against the floor, until the gripper lets it go;
+- an item that stands on the floor from the start;
+- an item that a remover takes before it lands;
+- a pallet that stands on the floor, which is its place.
+
+An item or a pallet that falls outside the floor of the plant, 50 m from its centre, counts too, and the plant takes it away. A surface less than 1 cm above the floor counts as the floor.
 
 ## The layer palletizer
 

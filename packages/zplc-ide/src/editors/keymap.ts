@@ -23,7 +23,7 @@ export const KEY_GROUP_TITLE: Record<KeyGroup, { en: string; es: string }> = {
   edit: { en: 'Editing', es: 'Editar' },
   structure: { en: 'Structure', es: 'Estructura' },
   delete: { en: 'Deleting', es: 'Borrar' },
-  other: { en: 'Clipboard, breakpoints and help', es: 'Portapapeles, puntos de parada y ayuda' },
+  other: { en: 'Clipboard, breakpoints and help', es: 'Portapapeles, puntos de interrupción y ayuda' },
 };
 
 export interface KeyAction {
@@ -221,7 +221,7 @@ export const KEYMAP: readonly KeyAction[] = [
     ['F9'],
     'other',
     'Set or clear the breakpoint of the selected rung',
-    'Pone o quita el punto de parada del peldaño seleccionado',
+    'Pone o quita el punto de interrupción del peldaño seleccionado',
   ),
   ld(
     'fitView',
@@ -364,7 +364,7 @@ export const KEYMAP: readonly KeyAction[] = [
     ['F9'],
     'other',
     'Set or clear the breakpoint of the selected blocks',
-    'Pone o quita el punto de parada de los bloques seleccionados',
+    'Pone o quita el punto de interrupción de los bloques seleccionados',
   ),
   fbd(
     'alignLeft',
@@ -568,7 +568,7 @@ export const KEYMAP: readonly KeyAction[] = [
     ['F9'],
     'other',
     'Set or clear the breakpoint of the selected elements',
-    'Pone o quita el punto de parada de los elementos seleccionados',
+    'Pone o quita el punto de interrupción de los elementos seleccionados',
   ),
   sfc(
     'alignLeft',

@@ -7,7 +7,7 @@ const PANEL = '[role="tabpanel"][id^="console-panel-"]';
 /** The journeys of task W8 of the M1 plan (spec 013). */
 export const journeysW8: Journey[] = [
   {
-    name: 'W8 Notices stay clear of the results panel at 1366 by 768',
+    name: 'W8 Notices stay clear of the controls and the results panel at 1366 by 768',
     example: 'blinky_st',
     proves: ['FLW-013'],
     partly: [],
@@ -17,18 +17,24 @@ export const journeysW8: Journey[] = [
       await app.click(button('Open project', 'contains'), 'the Open project button');
       await app.until('the project workbench', async () => (await app.visible(css('[role="toolbar"]'))) || undefined);
 
-      // The notice list must not overlap the results panel, nor leave the window, nor be wider than 360 pixels.
+      // The notice list stands in the status rail: it leaves neither the window nor the rail, and covers no control and no result.
       const assertClear = async (when: string) => {
         const found = await app.eval<string[]>(
           `(() => {
             const list = document.querySelector(${JSON.stringify(NOTICES)})?.getBoundingClientRect();
+            const rail = document.querySelector('[data-status-line]')?.closest('section')?.getBoundingClientRect();
             const panel = document.querySelector(${JSON.stringify(PANEL)})?.getBoundingClientRect();
             if (!list || list.height === 0) return ['no notice list'];
             const problems = [];
-            if (list.width > 360.5) problems.push('wider than 360: ' + list.width);
             if (list.right > innerWidth + 0.5 || list.bottom > innerHeight + 0.5) problems.push('outside the window');
-            if (panel && panel.width > 0 && Math.min(list.right, panel.right) > Math.max(list.left, panel.left) &&
-              Math.min(list.bottom, panel.bottom) > Math.max(list.top, panel.top)) problems.push('covers the results panel');
+            if (!rail || list.top < rail.top - 0.5 || list.bottom > rail.bottom + 0.5) problems.push('outside the status rail');
+            const under = (box) => box.width > 0 && box.height > 0 &&
+              Math.min(list.right, box.right) > Math.max(list.left, box.left) + 0.5 &&
+              Math.min(list.bottom, box.bottom) > Math.max(list.top, box.top) + 0.5;
+            if (panel && under(panel)) problems.push('covers the results panel');
+            for (const item of document.querySelectorAll('button, input, select, [role="tab"], [data-status-item]'))
+              if (!item.closest(${JSON.stringify(NOTICES)}) && under(item.getBoundingClientRect()))
+                problems.push('covers ' + (item.getAttribute('aria-label') ?? item.textContent));
             return problems;
           })()`,
         );

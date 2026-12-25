@@ -26,6 +26,7 @@ import {
 } from '../compiler';
 import { buildOptionsOf } from '../project/buildOptions';
 import type { ProjectMigrationChange } from '../project/projectModel';
+import { faultOfRun } from '../runtime/programFault';
 import { buildSources, resolveProgramSource } from '../utils/programSourceResolution';
 import { elementAtLine } from '../models/sourceElements';
 import { collectProjectBlocks } from '../models/projectBlocks';
@@ -1039,14 +1040,16 @@ async function runWorkspaceScenarios(
       }
       let result: ScenarioRunResult | undefined;
       let runtimeFailed = false;
+      let fault = {};
       const closeOnAbort = () => {
         void session.close().catch(() => undefined);
       };
       deadline.signal.addEventListener('abort', closeOnAbort, { once: true });
       try {
         result = await runScenario(scenario.compiled, compiled.zplcFile, session.runtime, observe);
-      } catch {
+      } catch (error) {
         runtimeFailed = true;
+        fault = faultOfRun(error, compiled.debugMap);
       } finally {
         deadline.signal.removeEventListener('abort', closeOnAbort);
         try {
@@ -1056,7 +1059,8 @@ async function runWorkspaceScenarios(
         }
       }
       if (interrupted([zplcArtifact])) return interrupted([zplcArtifact])!;
-      if (runtimeFailed || !result) return testFailed(operation, [testDiagnostic('RUNTIME_FAILED', scenario.path)], [zplcArtifact]);
+      if (runtimeFailed || !result)
+        return testFailed(operation, [{ ...testDiagnostic('RUNTIME_FAILED', scenario.path), ...fault }], [zplcArtifact]);
       const bytes = traceBytes(result.trace);
       completed.push({
         id: scenario.id,

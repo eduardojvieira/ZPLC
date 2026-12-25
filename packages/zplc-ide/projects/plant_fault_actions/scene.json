@@ -22,7 +22,7 @@
       "rotationYDeg": 0,
       "config": {
         "intervalMs": 5000,
-        "maxItems": 9
+        "maxItems": 5
       }
     },
     {

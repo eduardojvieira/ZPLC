@@ -70,7 +70,7 @@ const SURFACES = [
 ];
 const PATH_NEXT_STEP =
   'Use a relative path inside src/ (a .st, .il, .ld.json, .fbd.json or .sfc.json program), tests/ (a .scenario.json file), ' +
-  'or the root files zplc.json, scene.json and plant-map.json; see validValues. Delete or rename files in Studio or on disk.';
+  'or the root files zplc.json, scene.json and plant-map.json; see validValues. Delete or rename files in ZPLC or on disk.';
 const FIX_NEXT_STEP = 'Fix each diagnostic (it names the file, the place and the accepted values) and re-check with workspace_check_write.';
 
 /** A Windows device name (with any extension) or an NTFS stream: on Windows COM1.st opens a serial port (AGENTS.md rule 8). */
@@ -279,7 +279,7 @@ async function materialize(root: string, targets: readonly Target[]): Promise<{ 
         'MCP_WORKSPACE_UNREADABLE',
         'The project cannot be read.',
         'The workspace reader refused it.',
-        'Fix the project in Studio.',
+        'Fix the project in ZPLC.',
         {
           diagnostics: loaded.diagnostics.slice(0, MAX_DIAGNOSTICS),
         },
@@ -442,7 +442,7 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
           workspace.userData
             ? `Lesson ${lesson.lessonId}: hideSolutions is on, or the setting cannot be read (it fails closed).`
             : `Lesson ${lesson.lessonId}: the server was started without --user-data, so it cannot read whether solutions may be shown.`,
-          'Give the learner hints and let them edit the program in Studio; workspace_check_write still checks their files.' +
+          'Give the learner hints and let them edit the program in ZPLC; workspace_check_write still checks their files.' +
             (workspace.userData
               ? ''
               : ' If the person wants you to write here, ask them to start zplc-mcp with --user-data <the ZPLC data folder>, the ' +
@@ -506,7 +506,7 @@ export async function workspaceWrite(workspace: McpWorkspace, args: WorkspaceWri
           'MCP_SENSITIVE_FIELD',
           'zplc.json would hold a credential; nothing was written.',
           `zplc.json sets ${fields.join(', ')}.`,
-          'Remove the field; set credentials only in Studio or in the local environment. If it is an ordinary text, write the text ' +
+          'Remove the field; set credentials only in ZPLC or in the local environment. If it is an ordinary text, write the text ' +
             'without the word and the sign before the value.',
           { fields },
         ),

@@ -11,7 +11,6 @@ import {
   presentRecordedPedestrianCrossing,
   presentRecordedTankLevel,
   presentWorkspaceCompileResult,
-  presentRecordedMotorOutput,
   presentWorkspaceTestResult,
   resolveWorkspaceCompileRoute,
   workspaceTestAvailability,
@@ -216,17 +215,45 @@ describe('presentWorkspaceTestResult', () => {
     expect(presentation).toMatchObject({ kind: 'assertion-failed', message: 'One or more scenario assertions failed.', hasEvidence: true });
   });
 
-  it.each(['SIMULATOR_UNAVAILABLE', 'RUNTIME_FAILED'])('classifies %s as unavailable infrastructure', (code) => {
+  it.each([
+    ['SIMULATOR_UNAVAILABLE', 'The simulation is not available. Restart ZPLC and run the tests again.'],
+    ['RUNTIME_FAILED', 'The simulation stopped with an error and gave no cause. Run the tests again. If it stops again, restart ZPLC.'],
+  ])('classifies %s as unavailable infrastructure', (code, message) => {
     expect(
       presentWorkspaceTestResult({
         ok: false,
         evidence: { ...validEvidence, outcome: 'failed', diagnostics: [{ code, message: 'Test execution failed' }] },
       }),
-    ).toMatchObject({
-      kind: 'infrastructure-unavailable',
-      message: 'The simulation is not available. Restart ZPLC and run the tests again.',
-      hasEvidence: true,
+    ).toMatchObject({ kind: 'infrastructure-unavailable', message, hasEvidence: true });
+  });
+
+  it('R4-09 says the fault of the program under test, and does not blame the simulation', () => {
+    const failed = (fault: unknown) =>
+      presentWorkspaceTestResult({
+        ok: false,
+        evidence: {
+          ...validEvidence,
+          outcome: 'failed',
+          diagnostics: [{ code: 'RUNTIME_FAILED', message: 'Test execution failed', path: 'tests/motor.scenario.json', fault }],
+        },
+      });
+    const message =
+      'The program stopped with a fault during the test: division by zero (Motor, line 6). Correct the program and run the tests again.';
+    expect(failed({ cause: 'divisionByZero', code: 3, unit: 'Motor', line: 6 })).toMatchObject({
+      kind: 'invalid',
+      message,
+      diagnostics: [{ code: 'RUNTIME_FAILED', message, path: 'tests/motor.scenario.json' }],
     });
+    // a fault that is not in its exact shape is dropped
+    expect(failed({ cause: '<b>', code: 3 })).toMatchObject({ kind: 'infrastructure-unavailable' });
+  });
+
+  it('R4-09 a run that could not start gives its first reason, and does not send the person to Details for it', () => {
+    const presentation = presentWorkspaceTestResult({
+      ok: false,
+      evidence: { ...validEvidence, outcome: 'failed', diagnostics: [{ code: 'TEST_SCENARIOS_MISSING', message: 'x' }] },
+    });
+    expect(presentation).toMatchObject({ kind: 'invalid', message: 'The tests did not run. Workspace has no scenarios.' });
   });
 
   it.each(['UNKNOWN_IDENTIFIER', 'TEST_SCENARIO_INVALID', 'TEST_BUDGET_EXCEEDED'])('classifies %s as an invalid run', (code) => {
@@ -237,7 +264,7 @@ describe('presentWorkspaceTestResult', () => {
       }),
     ).toMatchObject({
       kind: 'invalid',
-      message: "Tests could not run. Build the project, then run them again; Details has the runtime's own code and message.",
+      message: expect.stringMatching(/^The tests did not run\. \S/) as never,
       hasEvidence: true,
     });
   });
@@ -1046,75 +1073,6 @@ describe('presentWorkspaceTestResult', () => {
       },
     });
     expect(result).toMatchObject({ kind: 'infrastructure-unavailable', hasEvidence: false });
-  });
-});
-
-describe('presentRecordedMotorOutput', () => {
-  const completeMotorScenario = {
-    id: 'motor',
-    path: 'tests/motor.scenario.json',
-    passed: true,
-    totalSamples: 2,
-    totalSignals: 2,
-    totalAssertions: 1,
-    truncated: false,
-    assertions: [{ kind: 'AT' as const, passed: true, atMs: 0 }],
-    samples: [
-      { atMs: 10, outputs: { 'Motor.Forward': false, 'Motor.Reverse': true } },
-      { atMs: 25, outputs: { 'Motor.Forward': true, 'Motor.Reverse': false } },
-    ],
-  };
-
-  it('projects exact motor keys in Forward/Reverse order without changing recorded samples', () => {
-    expect(presentRecordedMotorOutput(completeMotorScenario)).toEqual({
-      signals: ['Motor.Forward', 'Motor.Reverse'],
-      samples: [
-        { atMs: 10, outputs: { 'Motor.Forward': false, 'Motor.Reverse': true } },
-        { atMs: 25, outputs: { 'Motor.Forward': true, 'Motor.Reverse': false } },
-      ],
-    });
-  });
-
-  it('projects one exact motor signal but hides unrelated or truncated scenarios', () => {
-    expect(
-      presentRecordedMotorOutput({
-        ...completeMotorScenario,
-        totalSignals: 1,
-        samples: completeMotorScenario.samples.map(({ atMs, outputs }) => ({
-          atMs,
-          outputs: { 'Motor.Reverse': outputs['Motor.Reverse'] },
-        })),
-      }),
-    ).toEqual({
-      signals: ['Motor.Reverse'],
-      samples: [
-        { atMs: 10, outputs: { 'Motor.Reverse': true } },
-        { atMs: 25, outputs: { 'Motor.Reverse': false } },
-      ],
-    });
-    expect(
-      presentRecordedMotorOutput({
-        ...completeMotorScenario,
-        samples: completeMotorScenario.samples.map(({ atMs }) => ({ atMs, outputs: { 'Motor.Output': false, 'Conveyor.Run': true } })),
-      }),
-    ).toBeUndefined();
-    expect(
-      presentRecordedMotorOutput({
-        ...completeMotorScenario,
-        samples: completeMotorScenario.samples.map(({ atMs, outputs }) => ({
-          atMs,
-          outputs: { 'Motor.Forward': outputs['Motor.Forward'], 'Conveyor.Run': true },
-        })),
-      }),
-    ).toBeUndefined();
-    expect(
-      presentRecordedMotorOutput({
-        ...completeMotorScenario,
-        samples: [completeMotorScenario.samples[0], { atMs: 25, outputs: { 'Motor.Forward': true } }],
-      }),
-    ).toBeUndefined();
-    expect(presentRecordedMotorOutput({ ...completeMotorScenario, truncated: true })).toBeUndefined();
-    expect(presentRecordedMotorOutput({ ...completeMotorScenario, totalSamples: 0, samples: [] })).toBeUndefined();
   });
 });
 

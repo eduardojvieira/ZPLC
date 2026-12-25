@@ -12,10 +12,10 @@
  * - Cleanup on unmount or mode change
  */
 
-import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useState, useEffect, useCallback, useMemo, useReducer, useRef, useSyncExternalStore } from 'react';
 import { monitoredKeys, subscribeMonitorKeys } from '../monitoring/registry';
 import { onNativeTraceCleared, useIDEStore } from '../store/useIDEStore';
-import { publishVmInfo } from '../store/vmInfo';
+import { publishVmInfo, vmInfoNow } from '../store/vmInfo';
 import type { IDebugAdapter, VMState, VMInfo, DebugAdapterEvents } from '../runtime/debugAdapter';
 import { connectSimulationAdapter } from '../runtime/simulationAdapterFactory';
 import { NativeAdapter } from '../runtime/nativeAdapter';
@@ -31,13 +31,7 @@ import { deriveHardwareDebugState } from '../runtime/debugStatus';
 import { type DebugCapabilities } from '../runtime/debugCapabilities';
 import { getDebugCapabilitiesForAdapter, getDebugFeatureActionability } from './debugCapabilityActions';
 import { isCurrentSerialAdapter, usesConnectionManager } from './forceReconciliation';
-import {
-  canCaptureNativeTrace,
-  canCommitNativeLoad,
-  canReenableNativeTrace,
-  createNativeTraceBatcher,
-  projectNativeTrace,
-} from '../runtime/nativeTrace';
+import { canCaptureNativeTrace, canCommitNativeLoad, createNativeTraceBatcher, projectNativeTrace } from '../runtime/nativeTrace';
 
 /**
  * Where the VM stopped at a breakpoint, and the Console entry that says so. The adapters report the pc only
@@ -88,9 +82,9 @@ export function useDebugController(): DebugController {
   const externalDisconnectReportedRef = useRef(false);
   const traceEpochRef = useRef(0);
   const traceCaptureEnabledRef = useRef(true);
-  const traceBoundCompilerRunIdRef = useRef<number | null>(null);
   // Every push of breakpoints to the runtime (load, sync effect, reset) goes through this one syncer.
   const [breakpointSyncer] = useState(createBreakpointSyncer);
+  const [forcesEpoch, countForcesEpoch] = useReducer((count: number) => count + 1, 0);
 
   // Store selectors
   const debugMode = useIDEStore((state) => state.debug.mode);
@@ -102,7 +96,7 @@ export function useDebugController(): DebugController {
   const mpeekEnabled = useIDEStore((state) => state.debug.mpeekEnabled);
   // the variables the open diagrams show (LNG-006): the poll restarts when they change
   const monitored = useSyncExternalStore(subscribeMonitorKeys, monitoredKeys);
-  const compilerRunId = useIDEStore((state) => state.compilerRunId);
+  const projectSession = useIDEStore((state) => state.projectSession);
   const setControllerStatus = useIDEStore((state) => state.setControllerStatus);
   const controllerInfo = useIDEStore((state) => state.controllerInfo);
   // Capability events mutate a native adapter in place; revision forces this
@@ -167,16 +161,30 @@ export function useDebugController(): DebugController {
   // =========================================================================
 
   const createEventHandlers = useCallback(
-    (owner: IDebugAdapter, traceContext: { compilerRunId: number; epoch: number }): DebugAdapterEvents => {
+    (owner: IDebugAdapter, traceEpoch: number): DebugAdapterEvents => {
       const isCurrentOwner = () => adapterRef.current === owner;
       return {
         onStateChange: (state: VMState) => {
           if (!isCurrentOwner()) return;
+          const last = vmInfoNow();
+          if (state !== 'error' && last?.fault !== undefined) {
+            publishVmInfo({ ...last, error: 0, fault: undefined });
+            setCurrentExecution(null, null, null);
+          }
           setVmState(state);
+          if (state === 'error' && owner.type === 'serial') connectionManager.refreshStatus();
+        },
+        onForcesMayHaveChanged: () => {
+          if (isCurrentOwner()) countForcesEpoch();
         },
         onInfoUpdate: (info: VMInfo) => {
           if (!isCurrentOwner()) return;
           publishVmInfo(info);
+          // the editor marks the line that faulted, as it marks the one of a pause
+          if (info.fault !== undefined) {
+            const { pouName, line, pc } = resolveExecutionLocation(debugMap, info.pc);
+            setCurrentExecution(pouName, line, pc);
+          }
         },
         onError: (message: string) => {
           if (!isCurrentOwner()) return;
@@ -221,22 +229,19 @@ export function useDebugController(): DebugController {
           enqueueDeviceLog(line);
         },
         onRuntimeSnapshot: (snapshot) => {
-          const currentState = useIDEStore.getState();
           if (
             !traceCaptureEnabledRef.current ||
             !canCaptureNativeTrace({
               activeAdapter: adapterRef.current,
               owner,
               snapshot,
-              capturedCompilerRunId: traceContext.compilerRunId,
-              currentCompilerRunId: currentState.compilerRunId,
-              capturedTraceEpoch: traceContext.epoch,
+              capturedTraceEpoch: traceEpoch,
               currentTraceEpoch: traceEpochRef.current,
             })
           ) {
             return;
           }
-          const sample = projectNativeTrace(snapshot, { compilerRunId: traceContext.compilerRunId, receivedAtMs: Date.now() });
+          const sample = projectNativeTrace(snapshot);
           if (sample) traceBatcher.push(sample);
         },
         onCapabilitiesChange: () => {
@@ -255,15 +260,7 @@ export function useDebugController(): DebugController {
         return;
       }
       traceCaptureEnabledRef.current = enableTrace;
-      if (enableTrace) {
-        traceBoundCompilerRunIdRef.current = useIDEStore.getState().compilerRunId;
-      }
-      owner.setEventHandlers(
-        createEventHandlers(owner, {
-          compilerRunId: useIDEStore.getState().compilerRunId,
-          epoch: traceEpochRef.current,
-        }),
-      );
+      owner.setEventHandlers(createEventHandlers(owner, traceEpochRef.current));
     },
     [createEventHandlers],
   );
@@ -281,9 +278,10 @@ export function useDebugController(): DebugController {
     });
   }, [adapter, bindAdapterEventHandlers, debugMap]);
 
+  // The trace is of the program that was loaded: an edit or a build leaves it, another project ends it (ST-06).
   useEffect(() => {
     invalidateNativeTrace();
-  }, [compilerRunId, invalidateNativeTrace]);
+  }, [projectSession, invalidateNativeTrace]);
 
   useEffect(() => {
     if (debugMode !== 'hardware') {
@@ -308,6 +306,7 @@ export function useDebugController(): DebugController {
           halted: derivedState.halted,
           cycles: status.stats.cycles,
           error: status.vm.error,
+          ...(derivedState.vmState === 'error' ? { fault: status.fault?.reason ?? 'unknown' } : {}),
         });
 
         if (derivedState.vmState === 'paused') {
@@ -690,15 +689,14 @@ export function useDebugController(): DebugController {
   const reset = useCallback(async () => {
     const currentAdapter = adapterRef.current;
     if (!currentAdapter) return;
-    const currentCompilerRunId = useIDEStore.getState().compilerRunId;
-    const reenableTrace = canReenableNativeTrace(traceCaptureEnabledRef.current, traceBoundCompilerRunIdRef.current, currentCompilerRunId);
+    const reenableTrace = traceCaptureEnabledRef.current;
     invalidateNativeTrace();
     try {
       await currentAdapter.reset();
       clearLiveValues();
       setCurrentExecution(null, null, null);
       if (adapterRef.current === currentAdapter) {
-        bindAdapterEventHandlers(currentAdapter, reenableTrace && useIDEStore.getState().compilerRunId === currentCompilerRunId);
+        bindAdapterEventHandlers(currentAdapter, reenableTrace);
       }
       // execution.reset emptied the runtime's breakpoint table but the editor keeps its dots: send them again.
       breakpointSyncer.invalidate();
@@ -730,9 +728,11 @@ export function useDebugController(): DebugController {
   const { setValue, toggleForceValue, clearAllForcedValues } = useDebugControllerForces({
     adapter,
     adapterRef,
+    vmState,
     forcesUnconfirmed,
     watchVariables,
     debugMap,
+    forcesEpoch,
   });
 
   const setVirtualInput = useCallback(async (channel: number, value: number) => {

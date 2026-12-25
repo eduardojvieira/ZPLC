@@ -13,7 +13,7 @@ import { lessonIntent } from '../store/useAssistantEntry';
 import type { WorkspaceTestPresentation } from './workspaceTestPresentation';
 import { describeFailure } from '../learn/gradeRecord';
 import type { GradeRecord, LessonNote } from '../../shared/learnProgressModel';
-import { useLessonCheck } from '../learn/useLessonCheck';
+import { lessonRefusalText, useLessonCheck } from '../learn/useLessonCheck';
 import { getFileContent } from '../utils/projectLoader';
 import {
   gradeRecordedScenarioLesson,
@@ -142,7 +142,7 @@ export function LearnPanel({ workspaceTestPresentation }: { workspaceTestPresent
 
   const noAnswer = lessonCheck.waiting(lesson.id) ? 'u2Tests.waiting' : lessonCheck.failed(lesson.id);
   const refusalText = refusal
-    ? t('learn.refusal', { reason: refusal.codes.join(', ') || refusal.reason })
+    ? lessonRefusalText(refusal, t)
     : lessonCheck.otherRuns(lesson.id)
       ? t('u3Guide.check.otherRuns')
       : noAnswer
@@ -153,7 +153,7 @@ export function LearnPanel({ workspaceTestPresentation }: { workspaceTestPresent
   const solutionText = /\.(st|il)$/i.test(solutionFile) ? getFileContent(lesson.referenceExampleId, solutionFile) : null;
   const solutionShown = progress?.lessons[lesson.id]?.solutionShown === true || shownHere.has(lesson.id);
   const testsLabel = t('learn.openTests');
-  const masteryCopy = mastered.has(lesson.id) ? t('learn.previouslyCompleted') : t('learn.notCompleted');
+  const masteryCopy = mastered.has(lesson.id) ? t('learn.completed') : t('learn.notCompleted');
   // A run on a board is labelled apart from the course pass, which is graded in simulation (LRN-024).
   const passedOnHardware = progress?.lessons[lesson.id]?.hardware != null;
   const hardwareCopy = passedOnHardware

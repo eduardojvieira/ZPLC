@@ -23,8 +23,6 @@ const sample = (uptimeMs: number, over: Record<string, unknown> = {}) => ({
   ipi: image(),
   programGeneration: 1,
   forceCount: 0,
-  compilerRunId: 1,
-  receivedAtMs: uptimeMs,
   ...over,
 });
 
@@ -124,6 +122,24 @@ END_PROGRAM`,
 
   it('writes a dash for a value that the sample does not hold, and keeps the table', () => {
     expect(cellOf('Out AT %QD0 : DINT;', [1, 2])).toBe('—');
+  });
+
+  it('ST-10 treats a program called Motor as any other: its signals are in the table, and one line says what the trace is', () => {
+    show(
+      `PROGRAM Motor
+VAR_INPUT Start AT %I0.0 : BOOL; Stop AT %I0.1 : BOOL; EStop AT %I0.2 : BOOL; END_VAR
+VAR_OUTPUT Forward AT %Q0.0 : BOOL; Reverse AT %Q0.1 : BOOL; END_VAR
+Forward := Start;
+END_PROGRAM`,
+      'Motor',
+      [sample(10, { receivedAtMs: Date.now(), compilerRunId: useIDEStore.getState().compilerRunId })],
+    ).unmount();
+    const controller = { adapter: { type: 'native', connected: true }, vmState: 'running' } as never;
+    dom.render(<Console debugController={controller} />);
+    const panel = dom.screen.getByRole('tabpanel');
+    expect(panel.querySelectorAll('section').length).toBe(0);
+    expect(panel.textContent!.match(/not hardware or HIL evidence/gi)).toHaveLength(1);
+    expect([...panel.querySelectorAll('[data-trace-signal]')].map((cell) => cell.textContent)).toContain('Motor.Forward');
   });
 
   it('says how many signals it leaves out when the program has more than it shows', () => {

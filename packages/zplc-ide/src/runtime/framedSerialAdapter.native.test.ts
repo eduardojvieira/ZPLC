@@ -198,6 +198,41 @@ describe('the serial adapter on firmware that speaks the link (COM-019, COM-023,
     await adapter.disconnect().catch(() => undefined);
   });
 
+  itNative('R4-10 R4-11 what Studio does to leave a board releases its forces and leaves its program running', async () => {
+    const made = await bridge(true);
+    const adapter = await connected(made, 15_000);
+    await adapter.loadProgram(program());
+    await adapter.start();
+    await adapter.forceValue(0x2020, new Uint8Array([7]));
+    // useDebugController.disconnect
+    await adapter.clearAllForcedValues();
+    await adapter.disconnect();
+
+    const again = await connected(made, 15_000);
+    expect(await again.listForcedValues()).toEqual([]);
+    const scans = async () => new DataView((await again.peek(0x2000, 4)).buffer).getInt32(0, true);
+    const first = await scans();
+    const deadline = Date.now() + 10_000;
+    while ((await scans()) <= first && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(await scans()).toBeGreaterThan(first);
+    await again.disconnect().catch(() => undefined);
+  });
+
+  itNative('R4-08 a device whose program faulted refuses to run until a reset, as the notice of the fault says', async () => {
+    const adapter = await connected(await bridge(true), 15_000);
+    const divides = 'PROGRAM Adapter\nVAR n : INT; z : INT; END_VAR\nn := n / z;\nEND_PROGRAM\n';
+    await adapter.loadProgram(new Uint8Array(compileToBinary(divides).zplcFile));
+    await adapter.start();
+    const deadline = Date.now() + 10_000;
+    while (adapter.state !== 'error' && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(adapter.state).toBe('error');
+    await expect(adapter.start()).rejects.toThrow();
+    await adapter.reset();
+    expect(adapter.state).toBe('idle');
+    await adapter.start();
+    await adapter.disconnect().catch(() => undefined);
+  });
+
   itNative('breakpoints go through the link and come back from the device', async () => {
     const made = await bridge(true);
     const adapter = await connected(made, 15_000);
