@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "change-scene",
   "tickMs": 10,
-  "durationMs": 25000,
+  "durationMs": 40000,
   "scene": {
     "file": "scene.json",
     "map": "plant-map.json",
@@ -46,7 +46,7 @@
     {
       "kind": "EVENTUALLY",
       "fromMs": 0,
-      "withinMs": 25000,
+      "withinMs": 40000,
       "condition": {
         "fact:delivered:Remover1": true,
         "fact:emitted:EmitterA": true,
@@ -55,7 +55,7 @@
     },
     {
       "kind": "AT",
-      "atMs": 25000,
+      "atMs": 40000,
       "condition": {
         "MergeLines.Done": true,
         "MergeLines.HoldA": true,

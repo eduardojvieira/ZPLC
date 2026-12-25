@@ -55,9 +55,9 @@ const selectedNode = (app: App, id: string) =>
 const activeTab = (app: App) =>
   app.eval<string>(`document.querySelector('[role="tab"][aria-selected="true"][id^="editor-tab-"]')?.textContent ?? ''`);
 
-async function openFbdBlock(app: App, query: string, block: string): Promise<void> {
+async function openFbdBlock(app: App, query: string, block: string, name: string): Promise<void> {
   await search(app, query);
-  const match = css(`button[aria-label*="BatchCount.fbd.json, FBD block '${block}'"]`);
+  const match = css(`button[aria-label*="BatchCount.fbd.json, Block ${name}"]`);
   await app.until(`the match in block ${block}`, async () => (await app.visible(match)) || undefined);
   await app.click(match, 'the match');
   await selectedNode(app, block);
@@ -79,20 +79,20 @@ export const journeysU2R4: Journey[] = [
     run: async (app, { project }) => {
       setup(project);
       await openProject(app, project);
-      await openFbdBlock(app, 'Start', 'var_sensor');
+      await openFbdBlock(app, 'Start', 'var_sensor', 'Start');
       await runFromPalette(app, 'edit.findAllReferences', 'Find all references');
       const header = css('[data-references-header]');
       await app.until('the header of the references', async () => (await app.visible(header)) || undefined);
       const text = await app.eval<string>(`document.querySelector('[data-references-header]').textContent`);
       assert(text.startsWith('References to Start. Uses: '), `Unexpected header: ${text}`);
 
-      await app.click(row('Open src/SealIn.ld.json, LD, LD rung'), 'the reference in a rung');
+      await app.click(row('Open src/SealIn.ld.json, LD, Rung'), 'the reference in a rung');
       await app.until(
         'the rung opened with the element selected',
         async () => (await app.visible(css('[data-ld-rung-id="rung_1"] [data-ld-cursor]'))) || undefined,
       );
       await app.click(css('[data-activity="search"]'), 'the Search activity');
-      await app.click(row('Open src/PressCell.sfc.json, SFC, SFC transition'), 'the reference in a transition');
+      await app.click(row('Open src/PressCell.sfc.json, SFC, Transition'), 'the reference in a transition');
       await app.until(
         'the transition selected',
         async () =>
@@ -101,7 +101,7 @@ export const journeysU2R4: Journey[] = [
           )) || undefined,
       );
       await app.click(css('[data-activity="search"]'), 'the Search activity');
-      await app.click(row('Open src/BatchCount.fbd.json, FBD, FBD block'), 'the reference in a block');
+      await app.click(row('Open src/BatchCount.fbd.json, FBD, Block'), 'the reference in a block');
       await selectedNode(app, 'var_sensor');
 
       await runFromPalette(app, 'edit.goToDefinition', 'Go to definition');
@@ -117,7 +117,7 @@ export const journeysU2R4: Journey[] = [
     run: async (app, { project }) => {
       setup(project);
       await openProject(app, project);
-      await openFbdBlock(app, 'Count', 'ctu');
+      await openFbdBlock(app, 'Count', 'ctu', 'Count');
       await runFromPalette(app, 'edit.findAllReferences', 'Find all references');
       await app.until('the choice of names', async () => (await app.visible(css('[data-references-panel] section h3'))) || undefined);
       const names = await app.eval<string[]>(
@@ -151,7 +151,7 @@ export const journeysU2R4: Journey[] = [
       await app.until('the references of the project', async () => (await app.visible(css('[data-references-header]'))) || undefined);
       const text = await app.eval<string>(`document.querySelector('[data-references-header]').textContent`);
       assert(text.startsWith('References to Start. Uses: '), `Unexpected header: ${text}`);
-      assert(await app.visible(row('Open src/SealIn.ld.json, LD, LD rung')), 'The rung of the ladder is not listed');
+      assert(await app.visible(row('Open src/SealIn.ld.json, LD, Rung')), 'The rung of the ladder is not listed');
       await app.eval(`document.querySelector('.monaco-editor .native-edit-context, .monaco-editor textarea')?.focus()`);
       await pressF12(app, false);
       await app.until('globals.st open', async () => ((await activeTab(app)).includes('globals.st') ? true : undefined));

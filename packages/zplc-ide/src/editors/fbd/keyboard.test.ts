@@ -227,6 +227,23 @@ describe('LNG-012 binding a function block diagram from the declared symbols', (
     expect(data(selected(session)).variableName).toBe('Plant.Pump');
   });
 
+  it('asks with what the block holds now, and with nothing for a new one', () => {
+    const session = start();
+    expect(run(session, 'insertVariable').initial ?? '').toBe('');
+    run(session, 'bindVariable', { name: 'Motor' });
+    expect(run(session, 'bindVariable').initial).toBe('Motor');
+    run(session, 'insertElement', { blockType: 'TON' });
+    run(session, 'bindVariable', { name: 'Delay' });
+    expect(run(session, 'bindVariable').initial).toBe('Delay');
+    for (const text of ['T#2s', 'TRUE', '42', '2.5', "'it''s'"]) {
+      expect(run(session, 'insertConstant').initial ?? '').toBe('');
+      run(session, 'bindVariable', { name: text });
+      expect(run(session, 'bindVariable').initial).toBe(text);
+    }
+    run(session, 'editComment', { text: 'why' });
+    expect(run(session, 'editComment').initial).toBe('why');
+  });
+
   it('names a function block instance, and refuses a name another block has', () => {
     const session = start();
     run(session, 'insertElement', { blockType: 'TON' });

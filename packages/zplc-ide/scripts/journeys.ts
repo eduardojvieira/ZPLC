@@ -30,7 +30,18 @@ import { NATIVE_PROGRAM_MAX_BYTES } from '../electron/security';
 import { en } from '../src/i18n/en';
 import { translate, translatePlural } from '../src/i18n/translate';
 import { assert, MONACO_MODULE, packageRoot } from './run-desktop-smoke';
-import { BLOCKED_LOADS, button, css, launchPackagedApp, menuItem, notPossible, tab, type App, type Target } from './journeyApp';
+import {
+  BLOCKED_LOADS,
+  button,
+  css,
+  launchPackagedApp,
+  menuItem,
+  notPossible,
+  tab,
+  watchButton,
+  type App,
+  type Target,
+} from './journeyApp';
 import { domAuditExpression, type DomAuditResult } from './domAudit';
 import { attachEmulatedDevice } from './emulatedDevice';
 import { findTextOutOfBox } from './textFit';
@@ -436,7 +447,7 @@ const cycles = cyclesFromDetails;
 export async function watch(app: App, variable: string): Promise<void> {
   const path = css(`input[placeholder^=${JSON.stringify(ui('workbench.watch.pathPlaceholder').split(' (')[0])}]`);
   await app.click(tab(ui('panel.watch'), 'prefix'));
-  if (!(await app.visible(path))) await app.click(button(ui('workbench.watch.addVariable')));
+  if (!(await app.visible(path))) await app.click(watchButton(ui('workbench.watch.addVariable')));
   await app.click(path);
   await app.type(variable);
   await app.press('Enter');
@@ -977,15 +988,9 @@ const textEdit =
     return async () => (await editorText(app)) === edited.replace(/\r\n/g, '\n');
   };
 
-/** Ladder: a rung of three elements typed with the keyboard (journey 28f), on a variable the example is given to write. */
+/** Ladder: a rung of three elements typed with the keyboard (journey 28f), on a variable the coil declares. */
 const ladderEdit: ChainSpec['edit'] = async (app, project) => {
   const path = join(project, 'src', 'main.ld.json');
-  const document = JSON.parse(disk(path)) as { variables: { local: Array<{ name: string; type: string }> } };
-  document.variables.local.push({ name: 'Hold', type: 'BOOL' });
-  writeFileSync(path, JSON.stringify(document, null, 2));
-  // the project is open: the window learns of this write from its watcher a moment later, and an edit made before that is offered as a
-  // conflict ("Changed outside ZPLC") instead of being kept; give the watcher time to report it
-  await pause(4000);
   await openDiagram(app, 'src/main.ld.json', '[data-ld-rung-id]');
   const rungs = () => app.eval<number>(`document.querySelectorAll('[data-ld-rung-id]').length`);
   const before = await rungs();
@@ -1020,7 +1025,8 @@ const ladderEdit: ChainSpec['edit'] = async (app, project) => {
   await answerSearchList(app, 'OffTimer.Q', 'OffTimer.Q');
   await app.press('ArrowRight');
   await app.press('O');
-  await answerSearchList(app, 'Hold', 'Hold');
+  // the build lets one rung write an output: the coil declares a variable of its own from the list (LNG-032)
+  await answerSearchList(app, 'Hold', 'declare:BOOL:Hold');
   await app.until(
     'the three elements on the new rung',
     async () =>
@@ -1104,14 +1110,8 @@ const chartEdit: ChainSpec['edit'] = async (app, project) => {
   return async () => (await nodes()) === before + 2;
 };
 
-/**
- * LNG-001 for one language: a person creates a program in a new project, edits an example, saves it, reopens it, builds it,
- * simulates it, pauses and steps it, watches a value change, then deploys the build by clicking Deploy and confirming, to a
- * device that is the native runtime behind the text shell of a board (emulatedDevice.ts), runs it and watches it there. No
- * serial port, adapter or board is involved.
- */
-async function languageChain(app: App, { root, project, runtime }: JourneyContext, spec: ChainSpec): Promise<void> {
-  // 1. create: the New project dialog makes a program in the chosen language, and it builds
+/** The New project dialog makes a project with one new, empty program in the language; the folder of it. */
+async function createProject(app: App, root: string, spec: Pick<ChainSpec, 'language' | 'created'>): Promise<string> {
   const created = join(root, 'created');
   mkdirSync(created);
   app.answer(created);
@@ -1127,6 +1127,112 @@ async function languageChain(app: App, { root, project, runtime }: JourneyContex
   await app.click(button('Create project'), 'the Create project button');
   await app.until('the project workbench to appear', async () => (await app.visible(toolbar)) || undefined);
   assert(existsSync(join(created, 'src', spec.created)), `The New project dialog made no ${spec.created} for ${spec.language}.`);
+  return created;
+}
+
+/** A field of a row of the table of variables, by the names a person reads: "Type of Start". */
+const declared = (column: string, name: string) => css(`[data-variable-table] [aria-label="${column} of ${name}"]`);
+
+/** Declares a variable in the table above the diagram, as a person does: Add variable, its name, then the other cells of its row. */
+async function declareInTable(app: App, name: string, section: 'Input' | 'Output', address: string): Promise<void> {
+  if (!(await app.visible(css('[data-variable-table]')))) await app.click(css('[data-declare-view="variables"]'), 'the Variables button');
+  await app.click(css('[data-declare-add]'), 'Add variable');
+  await app.until(
+    'the name of the new variable to have the focus',
+    async () =>
+      (await app.eval<boolean>(`document.activeElement?.getAttribute('data-declare-field')?.endsWith(':name') === true`)) || undefined,
+  );
+  await app.type(name);
+  await app.press('Enter');
+  await app.until(`${name} in the table`, async () => (await app.visible(declared('Name', name))) || undefined);
+  await placeInTable(app, name, section, address);
+}
+
+/** Moves a declared variable to the inputs or the outputs, and writes its address. */
+async function placeInTable(app: App, name: string, section: 'Input' | 'Output', address: string): Promise<void> {
+  await selectOption(app, `[data-variable-table] [aria-label="Section of ${name}"]`, section);
+  await app.click(declared('Address', name), `the address of ${name}`);
+  await app.type(address);
+  await app.press('Enter');
+  await app.until(
+    `${name} at ${address}`,
+    async () => (await app.eval<boolean>(`${declared('Address', name)}?.matches('[data-applied]') === true`)) || undefined,
+  );
+}
+
+/**
+ * LNG-031 and LNG-032: the program drawn in a new project is saved, built and run, and its output follows its input. Nothing here
+ * wrote a file of the project: what is on the disk is what the application saved.
+ */
+async function runDrawnProgram(app: App, created: string, file: string): Promise<void> {
+  await app.click(saveButton, 'the Save button');
+  await app.until('the drawn program on disk', () => disk(join(created, 'src', file)).includes('%QX0.0') || undefined);
+  const built = await compile(app);
+  assert(built.kind === 'built', `The program written from zero does not build: ${built.message}: ${await problemsText(app)}`);
+  await connectAndRun(app);
+  await app.click(tab('Watch', 'prefix'));
+  const reads = async (text: string) =>
+    (await app.eval<string>(`document.querySelector('[data-output$=".Motor"] [data-output-value]')?.textContent ?? ''`)).includes(text) ||
+    undefined;
+  await app.until('Motor to be FALSE', () => reads('FALSE'), 45_000);
+  await app.click(css('[data-input$=".Start"] button[role="switch"]'), 'the Start switch');
+  await app.until('Motor to turn TRUE with Start', () => reads('TRUE'), 45_000);
+}
+
+/** Presses Tab, or Shift+Tab, until the element that has the focus matches, as a person who has no mouse does. */
+async function tabTo(app: App, selector: string, back = false): Promise<void> {
+  for (let presses = 0; presses < 120; presses += 1) {
+    if (await app.eval<boolean>(`document.activeElement?.matches(${JSON.stringify(selector)}) === true`)) return;
+    await app.press(back ? 'Shift+Tab' : 'Tab');
+  }
+  throw new Error(
+    `Tab does not reach ${selector}; the focus is on ${await app.eval<string>(`document.activeElement?.outerHTML.slice(0, 160) ?? ''`)}`,
+  );
+}
+
+/** The seal-in of a motor: Start and Motor side by side, then the stop button and the coil. Saved, built and run in the simulation. */
+async function runSealIn(app: App, created: string): Promise<void> {
+  await app.click(saveButton, 'the Save button');
+  await app.until('the drawn program on disk', () => disk(join(created, 'src', 'main.ld.json')).includes('"coil"') || undefined);
+  const built = await compile(app);
+  assert(built.kind === 'built', `The seal-in does not build: ${built.message}: ${await problemsText(app)}`);
+  await connectAndRun(app);
+  await app.click(tab('Watch', 'prefix'));
+  const motor = async (text: string) =>
+    (await app.eval<string>(`document.querySelector('[data-output$=".Motor"] [data-output-value]')?.textContent ?? ''`)).includes(text) ||
+    undefined;
+  // the switch sets the opposite of the value it shows: pressed again before it shows the new one, it would set the same
+  const push = async (name: string, to: boolean) => {
+    const input = css(`[data-input$=".${name}"] button[role="switch"]`);
+    await app.click(input, `the ${name} switch`);
+    await app.until(
+      `${name} to be ${to}`,
+      async () => (await app.eval<string>(`${input}?.getAttribute('aria-checked') ?? ''`)) === String(to) || undefined,
+      45_000,
+    );
+  };
+  await app.until('Motor to be FALSE', () => motor('FALSE'), 45_000);
+  await push('Start', true);
+  await app.until('Motor to turn TRUE with Start', () => motor('TRUE'), 45_000);
+  await push('Start', false);
+  await pause(1_000);
+  assert(await motor('TRUE'), 'Motor does not stay on after Start is released: the branch does not hold it.');
+  await push('Stop', true);
+  await app.until('Motor to turn FALSE with Stop', () => motor('FALSE'), 45_000);
+  await push('Stop', false);
+  await pause(1_000);
+  assert(await motor('FALSE'), 'Motor starts again by itself after Stop is released.');
+}
+
+/**
+ * LNG-001 for one language: a person creates a program in a new project, edits an example, saves it, reopens it, builds it,
+ * simulates it, pauses and steps it, watches a value change, then deploys the build by clicking Deploy and confirming, to a
+ * device that is the native runtime behind the text shell of a board (emulatedDevice.ts), runs it and watches it there. No
+ * serial port, adapter or board is involved.
+ */
+async function languageChain(app: App, { root, project, runtime }: JourneyContext, spec: ChainSpec): Promise<void> {
+  // 1. create: the New project dialog makes a program in the chosen language, and it builds
+  await createProject(app, root, spec);
   const first = await compile(app);
   assert(first.kind === 'built', `The program just created in ${spec.language} does not build: ${first.message}`);
   await showExplorer(app);
@@ -1920,7 +2026,7 @@ export const JOURNEYS: Journey[] = [
       assert(result.kind === 'built', `The Motor example does not build: ${result.message}`);
       await connectAndRun(app);
       await app.click(tab('Watch', 'prefix'));
-      if (!(await app.visible(css('input[placeholder^="Variable path"]')))) await app.click(button('Add to watch'));
+      if (!(await app.visible(css('input[placeholder^="Variable path"]')))) await app.click(watchButton(ui('workbench.watch.addVariable')));
       await app.click(css('input[placeholder^="Variable path"]'));
       await app.type('Sta');
       assert(
@@ -2979,7 +3085,7 @@ export const JOURNEYS: Journey[] = [
       // table polls every 100 ms). A click then did nothing and said nothing: the handler dropped it for want of a value. The box must
       // not offer itself until it can work, and the click that waits for it must then force the input.
       await app.click(tab('Watch', 'prefix'));
-      if (!(await app.visible(css('input[placeholder^="Variable path"]')))) await app.click(button('Add to watch'));
+      if (!(await app.visible(css('input[placeholder^="Variable path"]')))) await app.click(watchButton(ui('workbench.watch.addVariable')));
       await app.click(css('input[placeholder^="Variable path"]'));
       await app.type('Start');
       const forceBox = css('input[aria-label="Force Start"]');
@@ -3689,10 +3795,7 @@ export const JOURNEYS: Journey[] = [
           );
         });
       const text = await app.eval<string>(`document.querySelector('[aria-label="Latest build diagnostics"]')?.innerText ?? ''`);
-      assert(
-        text.includes("SFC action 'SET_LED_ON' body"),
-        `The problem should say that it is in the body of the action: ${JSON.stringify(text)}`,
-      );
+      assert(text.includes('Action SET_LED_ON'), `The problem should say that it is in the body of the action: ${JSON.stringify(text)}`);
     },
   },
   {
@@ -3931,11 +4034,6 @@ export const JOURNEYS: Journey[] = [
     proves: [],
     partly: ['LNG-012'],
     run: async (app, { project }) => {
-      // the program has one output and the build lets one rung write it: the rung typed here writes a variable of its own
-      const file = join(project, 'src', 'main.ld.json');
-      const document = JSON.parse(disk(file)) as { variables: { local: Array<{ name: string; type: string }> } };
-      document.variables.local.push({ name: 'Hold', type: 'BOOL' });
-      writeFileSync(file, JSON.stringify(document, null, 2));
       await openFolder(app, project);
       await openDiagram(app, 'src/main.ld.json', '[data-ld-rung-id]');
       const rungs = () => app.eval<number>(`document.querySelectorAll('[data-ld-rung-id]').length`);
@@ -3973,7 +4071,8 @@ export const JOURNEYS: Journey[] = [
       await answerSearchList(app, 'OffTimer.Q', 'OffTimer.Q');
       await app.press('ArrowRight');
       await app.press('O');
-      await answerSearchList(app, 'Hold', 'Hold');
+      // the build lets one rung write an output: the coil declares a variable of its own from the list (LNG-032)
+      await answerSearchList(app, 'Hold', 'declare:BOOL:Hold');
       await app.until(
         'the three elements on the new rung',
         async () =>
@@ -4027,6 +4126,217 @@ export const JOURNEYS: Journey[] = [
           undefined
         );
       });
+    },
+  },
+  {
+    // The three journeys of S-27: a person starts with a new program and never leaves the application to write a file.
+    name: '28m A Ladder program is written from zero: declare, draw, run',
+    example: 'none',
+    proves: ['LNG-031', 'LNG-032'],
+    partly: ['LNG-001'],
+    run: async (app, { root }) => {
+      const created = await createProject(app, root, CHAINS.LD);
+      await openDiagram(app, 'src/main.ld.json', '[data-variable-table]');
+      await declareInTable(app, 'Start', 'Input', '%IX0.0');
+      await app.click(button('Add your first rung'), 'the first rung');
+      await app.until('the rung', async () => (await app.visible(css('[data-ld-rung-id]'))) || undefined);
+      await app.click(
+        `[...document.querySelectorAll('[data-ld-rung-id] span')].find((node) => node.textContent === 'Rung 1')`,
+        'the label of rung 1',
+      );
+      await app.press('Ctrl+Home');
+      await app.press('C');
+      await answerSearchList(app, 'Start', 'Start');
+      await app.press('ArrowRight');
+      await app.press('O');
+      // Motor is not declared: the list declares it with the type of a coil, and binds the coil to it
+      await answerSearchList(app, 'Motor', 'declare:BOOL:Motor');
+      await placeInTable(app, 'Motor', 'Output', '%QX0.0');
+      await runDrawnProgram(app, created, 'main.ld.json');
+    },
+  },
+  {
+    // The task of review 4: the seal-in of a motor from an empty program, once with the mouse and once with the keyboard alone.
+    name: '28p The seal-in of a motor is written from zero with the mouse',
+    example: 'none',
+    proves: [],
+    partly: ['LNG-031'],
+    run: async (app, { root }) => {
+      const created = await createProject(app, root, CHAINS.LD);
+      await openDiagram(app, 'src/main.ld.json', '[data-variable-table]');
+      await declareInTable(app, 'Start', 'Input', '%IX0.0');
+      await declareInTable(app, 'Stop', 'Input', '%IX0.1');
+      await declareInTable(app, 'Motor', 'Output', '%QX0.0');
+      await app.click(button('Add your first rung'), 'the first rung');
+      const cell = (row: number, column: number) => css(`[data-ld-rung-id] [data-ld-drop-zone="${row},${column}"]`);
+      const placedAt = (row: number, column: number) => css(`[data-ld-rung-id] [data-ld-cell="${row},${column}"] [data-ld-element-id]`);
+      const placed = (count: number) =>
+        app.until(
+          `${count} elements on the rung`,
+          async () => (await app.eval<number>(`document.querySelectorAll('[data-ld-element-id]').length`)) === count || undefined,
+        );
+      const bind = async (name: string) => {
+        const field = css('[data-ld-properties] input[aria-label="Variable"]');
+        await app.click(field, 'the variable of the element');
+        await app.type(name);
+        await app.until(
+          `${name} on the element`,
+          async () =>
+            (await app.eval<boolean>(
+              `[...document.querySelectorAll('[data-ld-element-id]')].some((element) => ` +
+                `element.getAttribute('aria-label')?.endsWith(' ${name}'))`,
+            )) || undefined,
+        );
+      };
+      let count = 0;
+      const put = async (item: string, name: string, row: number, column: number) => {
+        await app.click(cell(row, column), `the cell ${row},${column}`);
+        await app.click(button(`Insert ${item}`), `${item} of the toolbox`);
+        await placed((count += 1));
+        await app.click(placedAt(row, column), `the element of ${name}`);
+        await bind(name);
+      };
+      await put('NO contact', 'Start', 0, 0);
+      await app.click(placedAt(0, 0), 'the contact of Start');
+      await app.click(button('Add parallel branch'), 'Add parallel branch');
+      await app.until('the branch', async () => (await app.visible(cell(1, 0))) || undefined);
+      await put('NO contact', 'Motor', 1, 0);
+      await put('NC contact', 'Stop', 0, 1);
+      await put('Coil', 'Motor', 0, 2);
+      await runSealIn(app, created);
+    },
+  },
+  {
+    name: '28q The seal-in of a motor is written from zero with the keyboard alone',
+    example: 'none',
+    proves: [],
+    partly: ['LNG-012', 'LNG-031', 'LNG-032'],
+    run: async (app, { root }) => {
+      const created = await createProject(app, root, CHAINS.LD);
+      await openDiagram(app, 'src/main.ld.json', '[data-variable-table]');
+      // from here to the drawn rung there is no click
+      for (const [name, up, address] of [
+        ['Start', 2, '%IX0.0'],
+        ['Stop', 2, '%IX0.1'],
+        ['Motor', 1, '%QX0.0'],
+      ] as const) {
+        await tabTo(app, '[data-declare-add]');
+        await app.press('Enter');
+        await app.until(
+          'the name of the new variable to have the focus',
+          async () =>
+            (await app.eval<boolean>(`document.activeElement?.getAttribute('data-declare-field')?.endsWith(':name') === true`)) ||
+            undefined,
+        );
+        await app.type(name);
+        await app.press('Enter');
+        await tabTo(app, `[aria-label="Section of ${name}"]`);
+        for (let press = 0; press < up; press += 1) await app.press('ArrowUp');
+        await tabTo(app, `[aria-label="Address of ${name}"]`);
+        await app.type(address);
+        await app.press('Enter');
+      }
+      await tabTo(app, '.zplc-visual-editor[role="region"]');
+      await app.press('Ctrl+Enter');
+      await app.until('the rung', async () => (await app.visible(css('[data-ld-rung-id]'))) || undefined);
+      await app.press('Ctrl+Home');
+      await app.press('C');
+      await answerSearchList(app, 'Start', 'Start');
+      await app.press('B');
+      await app.press('C');
+      await answerSearchList(app, 'Motor', 'Motor');
+      await app.press('ArrowUp');
+      await app.press('ArrowRight');
+      await app.press('N');
+      await answerSearchList(app, 'Stop', 'Stop');
+      await app.press('ArrowRight');
+      await app.press('O');
+      await answerSearchList(app, 'Motor', 'Motor');
+      await runSealIn(app, created);
+    },
+  },
+  {
+    name: '28n A Function Block Diagram is written from zero: declare, draw, run',
+    example: 'none',
+    proves: ['LNG-031', 'LNG-032'],
+    partly: ['LNG-001'],
+    run: async (app, { root }) => {
+      const created = await createProject(app, root, CHAINS.FBD);
+      await openDiagram(app, 'src/main.fbd.json', '[data-variable-table]');
+      await declareInTable(app, 'Start', 'Input', '%IX0.0');
+      const nodes = () => app.eval<number>(`document.querySelectorAll('.react-flow__node').length`);
+      await app.click(css('.react-flow__pane'), 'the canvas');
+      await app.press('V');
+      await answerSearchList(app, 'Start', 'Start');
+      await app.until('the block of Start', async () => (await nodes()) === 1 || undefined);
+      await app.press('V');
+      await answerSearchList(app, 'Motor', 'declare:BOOL:Motor');
+      await app.until('the block of Motor', async () => (await nodes()) === 2 || undefined);
+      await app.until(
+        'the focus on the new block',
+        async () => (await app.eval<boolean>(`Boolean(document.activeElement?.matches('.react-flow__node.selected'))`)) || undefined,
+      );
+      await app.press('C');
+      await answerSearchList(app, 'Start.OUT');
+      await app.until(
+        'the wire',
+        async () => (await app.eval<number>(`document.querySelectorAll('.react-flow__edge').length`)) === 1 || undefined,
+      );
+      await placeInTable(app, 'Motor', 'Output', '%QX0.0');
+      await runDrawnProgram(app, created, 'main.fbd.json');
+    },
+  },
+  {
+    name: '28o A Sequential Function Chart is written from zero: declare, draw, give a step its action, run',
+    example: 'none',
+    proves: ['LNG-031', 'LNG-032', 'LNG-033'],
+    partly: ['LNG-001'],
+    run: async (app, { root }) => {
+      const created = await createProject(app, root, CHAINS.SFC);
+      await openDiagram(app, 'src/main.sfc.json', '[data-variable-table]');
+      await declareInTable(app, 'Motor', 'Output', '%QX0.0');
+      const nodes = () => app.eval<number>(`document.querySelectorAll('.react-flow__node').length`);
+      await app.click(css('.react-flow__node[data-id="step_init"]'), 'the step Init');
+      await app.press('T');
+      await app.until('a transition below the step', async () => (await nodes()) === 2 || undefined);
+      await app.press('F2');
+      await answerSearchList(app, 'Start', 'declare:BOOL:Start');
+      await app.press('S');
+      await app.until('a step after the transition', async () => (await nodes()) === 3 || undefined);
+      await app.until('the new step to hold the focus', () => app.eval<boolean>(newStepFocused).then((held) => held || undefined));
+      await app.press('A');
+      await app.until('the actions of the step', async () => (await app.visible(css('[data-step-actions]'))) || undefined);
+      await app.click(button('Add action'), 'Add action');
+      await app.until(
+        'the name of the action to have the focus',
+        async () => (await app.eval<boolean>(`document.activeElement?.getAttribute('data-declare-field') === 'action:name'`)) || undefined,
+      );
+      await app.type('Run_motor');
+      await app.press('Tab');
+      await app.type('Motor := TRUE;');
+      await app.press('Tab');
+      // The transition shows the priority it is given. The panel took room from the chart: the transition is brought into view first,
+      // because a click would scroll the canvas to it, and React Flow undoes that scroll before the press.
+      await app.click(css('.react-flow__controls-fitview'), 'Fit view');
+      let place = '';
+      await app.until('the transition in view and still', async () => {
+        const before = place;
+        place = await app.eval<string>(
+          `(() => { const r = document.querySelector('.react-flow__node-transition [data-sfc-guard]').getBoundingClientRect(); ` +
+            `const view = document.querySelector('.react-flow').getBoundingClientRect(); ` +
+            `return r.top >= view.top && r.bottom <= view.bottom ? r.x + ',' + r.y : ''; })()`,
+        );
+        return (place !== '' && place === before) || undefined;
+      });
+      await app.click(css('.react-flow__node-transition [data-sfc-guard]'), 'the transition');
+      await app.until('its priority', async () => (await app.visible(css('[data-declare-field="priority"]'))) || undefined);
+      await app.click(css('[data-declare-field="priority"]'), 'the priority');
+      await app.type('1');
+      await app.press('Enter');
+      await app.until('the priority on the chart', async () => (await app.visible(css('[data-sfc-priority]'))) || undefined);
+      await app.click(css('[data-declare-view="variables"]'), 'the Variables button');
+      await placeInTable(app, 'Start', 'Input', '%IX0.0');
+      await runDrawnProgram(app, created, 'main.sfc.json');
     },
   },
   {
@@ -4575,10 +4885,7 @@ export const JOURNEYS: Journey[] = [
         'the label of rung 1',
       );
       await app.press('Ctrl+Alt+0');
-      await app.until(
-        'Ladder to say that it fitted',
-        async () => (await said()).includes('Every rung is shown from its left edge') || undefined,
-      );
+      await app.until('Ladder to say that it fitted', async () => (await said()).includes('Every rung is shown whole') || undefined);
       await app.press('Shift+F10');
       await app.until(
         'the menu of the rung',
@@ -7584,12 +7891,7 @@ export const JOURNEYS: Journey[] = [
       await app.press('Space');
       await app.until('the force to be released and announced', async () => /released/i.test(await live('polite')) || undefined);
       // Watch: a variable is added to the table with the keyboard, and its value follows the program
-      await reach(
-        'the Add to watch button',
-        `el.textContent?.trim() === 'Add to watch' || el.getAttribute('aria-label') === 'Add to watch'`,
-        'Tab',
-        20,
-      );
+      await reach('the Add to watch button', `el === ${watchButton(ui('workbench.watch.addVariable'))}`, 'Tab', 20);
       await app.press('Enter');
       await reach('the variable field of Watch', `el.matches('input[placeholder^="Variable path"]')`, 'Tab', 5);
       await app.type('Forward');

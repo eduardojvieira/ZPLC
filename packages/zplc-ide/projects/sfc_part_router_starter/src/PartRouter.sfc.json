@@ -72,7 +72,7 @@
       "isInitial": false,
       "position": {
         "x": 450,
-        "y": 300
+        "y": 450
       },
       "actions": [
         {
@@ -92,7 +92,7 @@
       "condition": "Start AND IsLarge",
       "comment": "Large parts first",
       "position": {
-        "x": 375,
+        "x": 450,
         "y": 175
       }
     },
@@ -103,7 +103,7 @@
       "condition": "step_small.T >= T#30ms",
       "comment": "",
       "position": {
-        "x": 225,
+        "x": 150,
         "y": 400
       }
     },
@@ -114,8 +114,8 @@
       "condition": "step_large.T >= T#30ms",
       "comment": "",
       "position": {
-        "x": 375,
-        "y": 400
+        "x": 150,
+        "y": 550
       }
     }
   ],

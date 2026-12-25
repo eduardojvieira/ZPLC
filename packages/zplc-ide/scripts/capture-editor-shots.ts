@@ -166,12 +166,14 @@ async function show(
   const content = readFileSync(join(root, 'src', example.file), 'utf8');
   const config = JSON.parse(readFileSync(join(root, 'zplc.json'), 'utf8')) as unknown;
   const path = `src/${example.file}`;
+  // one id for each file: the code editor keeps the text of an id, coloured for the language it was first opened in
+  const id = JSON.stringify(path);
   await cdp.evaluate(
     `(async () => {
     const { useAppSettings } = await import('/src/store/useAppSettings.ts');
     const { useIDEStore } = await import('/src/store/useIDEStore.ts');
     useAppSettings.getState().update({ language: ${JSON.stringify(locale)} });
-    const file = { id: 'shot', ` +
+    const file = { id: ${id}, ` +
       `name: ${JSON.stringify(example.file)}, path: ${JSON.stringify(path)}, language: ${JSON.stringify(
         example.kind,
       )}, content: ${JSON.stringify(content)}, isModified: false, parentPath: 'src' };
@@ -180,11 +182,11 @@ async function show(
       isProjectOpen: true, projectName: 'Blinky', projectConfig: ${JSON.stringify(config)}, projectSession: 1, projectConfigDirty: ` +
       `false, directoryHandle: null,
       fileTree: { id: 'root', name: 'Blinky', type: 'directory', path: '', isExpanded: true, children: [{ id: 'src', name: 'src', type: ` +
-      `'directory', path: 'src', isExpanded: true, children: [{ id: 'shot', ` +
+      `'directory', path: 'src', isExpanded: true, children: [{ id: ${id}, ` +
       `name: ${JSON.stringify(
         example.file,
       )}, type: 'file', path: ${JSON.stringify(path)}, language: ${JSON.stringify(example.kind)} }] }] },
-      loadedFiles: new Map([['shot', file]]), activeFileId: 'shot', openTabs: ['shot'], activeConsoleTab: 'problems', ` +
+      loadedFiles: new Map([[${id}, file]]), activeFileId: ${id}, openTabs: [${id}], activeConsoleTab: 'problems', ` +
       `isConsoleCollapsed: true, compilerMessages: [], compilerMessagesChecked: false, workspaceScenarioLink: null,
     });
   })()`,

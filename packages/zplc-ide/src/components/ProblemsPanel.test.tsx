@@ -6,6 +6,8 @@ import { stubProjectLoader } from '../test/dom';
 await stubProjectLoader();
 const { useAppSettings } = await import('../store/useAppSettings');
 const { ProblemsPanel } = await import('./ProblemsPanel');
+const { useIDEStore } = await import('../store/useIDEStore');
+const { diagramProblem } = await import('./elementPlace');
 
 const tree = {
   name: 'p',
@@ -26,6 +28,54 @@ const render = (patch: Partial<Parameters<typeof ProblemsPanel>[0]> = {}) =>
       {...patch}
     />,
   );
+
+describe('a problem of a diagram (WE-12)', () => {
+  it('says the place and the names the editor shows, and no line of the Structured Text made from it', () => {
+    const chart = {
+      path: 'src/main.sfc.json',
+      content: JSON.stringify({
+        steps: [
+          { id: 'step_1', name: 'IDLE' },
+          { id: 'step_2', name: 'FEED' },
+        ],
+        transitions: [{ id: 't_start', fromStep: 'step_1', toStep: 'step_2' }],
+      }),
+    };
+    const before = useIDEStore.getState().loadedFiles;
+    useIDEStore.setState({ loadedFiles: new Map([['f', chart]]) as never });
+    const html = render({
+      fileTree: {
+        name: 'p',
+        path: '',
+        type: 'directory',
+        children: [{ name: 'main.sfc.json', path: chart.path, type: 'file', language: 'SFC' }],
+      } as never,
+      buildMessages: [
+        {
+          type: 'error',
+          message: "SFC transition 't_start' condition: Unknown identifier 'Strat' (position in the generated Structured Text)",
+          file: chart.path,
+          line: 74,
+          column: 16,
+          element: 'transition:t_start',
+        },
+      ],
+    });
+    useIDEStore.setState({ loadedFiles: before });
+    const text = html.replace(/<[^>]*>/g, '').replaceAll('&#x27;', "'");
+    expect(text).toContain("Unknown identifier 'Strat'src/main.sfc.json · Transition IDLE → FEED");
+    expect(text).not.toMatch(/generated|74|t_start/);
+  });
+  it('says it in the language of the interface, with the names of the diagram where the text takes them', () => {
+    const chart = JSON.stringify({ steps: [{ id: 'step_1', name: 'IDLE' }], transitions: [] });
+    const before = useIDEStore.getState().loadedFiles;
+    useIDEStore.setState({ loadedFiles: new Map([['f', { path: 'src/main.sfc.json', content: chart }]]) as never });
+    const said = (message: string) => diagramProblem({ file: 'src/main.sfc.json', message, element: 'step:step_1' }, 'es').message;
+    expect(said("Step 'step_1' action 'Fill' does not resolve")).toBe("La acción 'Fill' del paso 'IDLE' no existe");
+    expect(said("Contact 'c1' '' must reference a declared BOOL variable")).not.toContain('must');
+    useIDEStore.setState({ loadedFiles: before });
+  });
+});
 
 describe('the Problems tab (IDE-020)', () => {
   it('labels the live diagnostics apart from the latest build and says what to do when nothing was checked', () => {

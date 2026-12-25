@@ -47,7 +47,9 @@ const TEXT_ENTRY = new Set(['', 'text', 'search', 'email', 'number', 'password',
 /** A field with a history of its own: a text-entry input or a text area that is not the hidden text area of a code editor. */
 const isPlainField = (element: Element | null): boolean =>
   (element instanceof HTMLTextAreaElement || (element instanceof HTMLInputElement && TEXT_ENTRY.has(element.type))) &&
-  !element.closest('.monaco-editor');
+  !element.closest('.monaco-editor') &&
+  // a field of a diagram's declarations with nothing typed: its last change is a step of the diagram (LNG-031)
+  !element.matches('[data-applied]');
 
 /** The forms of the plant: the plant map, the scene editor, the part form of the Inspector and the signal list of the Plant activity. */
 const PLANT_FORM = '[data-plant-map-editor], [data-plant-editor], [data-plant-signal-list], section[aria-labelledby$="plant-editor-form"]';

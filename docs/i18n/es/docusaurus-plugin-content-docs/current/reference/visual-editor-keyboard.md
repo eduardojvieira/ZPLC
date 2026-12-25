@@ -15,7 +15,7 @@ Todas las acciones de edición de los tres editores gráficos se pueden hacer co
 
 ## Editor de diagrama de escalera
 
-El cursor es una celda de un peldaño, dibujada como un marco azul. Hacer clic en una celda lo pone allí. Insertar, enlazar y borrar actúan sobre la celda que tiene debajo.
+El cursor es una celda de un peldaño, dibujada como un marco azul. Hacer clic en una celda lo pone allí, y el elemento de la celda queda seleccionado. Insertar, enlazar y borrar actúan sobre esa celda. Después de Escape, o de pegar un peldaño, no hay ningún elemento seleccionado: enlazar y borrar no hacen nada hasta que una flecha, Enter o un clic seleccione uno. La excepción son los comandos de un peldaño entero: Mayús+Supr, Alt+Arriba y Alt+Abajo actúan sobre el peldaño del marco aunque no haya ningún elemento seleccionado.
 
 ### Mover el cursor
 
@@ -42,7 +42,7 @@ El cursor es una celda de un peldaño, dibujada como un marco azul. Hacer clic e
 | `O` | Inserta una bobina en el cursor y pregunta qué variable escribe |
 | `S` | Inserta una bobina de activación (set) en el cursor |
 | `R` | Inserta una bobina de desactivación (reset) en el cursor |
-| `B` | Inicia una rama paralela en el cursor |
+| `B` | Agrega una rama paralela alrededor del elemento bajo el cursor, o la inicia en una celda vacía |
 | `Insert` o `I` | Abre la paleta de elementos: se escribe para buscar, Arriba y Abajo para elegir, Enter para insertar |
 | `Enter` | En una celda vacía abre la paleta de elementos; en un elemento lo selecciona y muestra sus propiedades |
 
@@ -51,6 +51,7 @@ El cursor es una celda de un peldaño, dibujada como un marco azul. Hacer clic e
 | Teclas | Qué hace |
 | --- | --- |
 | `F2` | Enlaza el elemento bajo el cursor a una variable elegida entre los símbolos declarados |
+| `D` | Muestra u oculta las variables del programa, para declarar, cambiar o eliminar una |
 
 ### Editar
 
@@ -67,7 +68,6 @@ El cursor es una celda de un peldaño, dibujada como un marco azul. Hacer clic e
 | `Ctrl+ArrowUp` | Mueve el elemento bajo el cursor una fila arriba |
 | `Ctrl+ArrowDown` | Mueve el elemento bajo el cursor una fila abajo |
 | `Ctrl+Enter` | Agrega un peldaño después del peldaño del cursor |
-| `Ctrl+Shift+Enter` | Agrega una fila vacía al peldaño del cursor |
 | `Alt+ArrowUp` | Mueve el peldaño del cursor hacia arriba |
 | `Alt+ArrowDown` | Mueve el peldaño del cursor hacia abajo |
 | `Alt+ArrowRight` | Ensancha la rama más interna en el cursor una columna |
@@ -88,13 +88,13 @@ El cursor es una celda de un peldaño, dibujada como un marco azul. Hacer clic e
 | `Ctrl+C` | Copia el peldaño seleccionado |
 | `Ctrl+V` | Pega el peldaño copiado después del peldaño seleccionado |
 | `F9` | Pone o quita el punto de interrupción del peldaño seleccionado |
-| `Ctrl+Alt+0` | Muestra cada peldaño desde su borde izquierdo |
+| `Ctrl+Alt+0` | Muestra cada peldaño entero, o de nuevo a su tamaño |
 | `F1` | Lista todos los comandos del editor con sus teclas, con búsqueda |
 | `Escape` | Quita la selección y cierra las propiedades |
 
 ## Editor de diagrama de bloques de función
 
-El cursor es el bloque seleccionado. Las flechas sin modificador desplazan el bloque seleccionado en el lienzo, como hace el lienzo; Tab pasa de un bloque a otro en el orden del archivo.
+El cursor es el bloque seleccionado. Las flechas sin modificador desplazan el bloque seleccionado en el lienzo, como hace el lienzo; Tab pasa de un bloque a otro en el orden del archivo, y Enter o Espacio selecciona el bloque al que llegó. Un comando actúa sobre lo que está seleccionado, y no cambia nada si no hay nada seleccionado. Aun así, un bloque nuevo se puede insertar: va junto al bloque al que llegó Tab.
 
 ### Mover el cursor
 
@@ -124,6 +124,7 @@ El cursor es el bloque seleccionado. Las flechas sin modificador desplazan el bl
 | Teclas | Qué hace |
 | --- | --- |
 | `F2` o `Enter` | Enlaza el bloque de variable seleccionado, o nombra la instancia del bloque de función seleccionado, entre los símbolos declarados; fija el valor de una constante |
+| `D` | Muestra u oculta las variables del programa, para declarar, cambiar o eliminar una |
 
 ### Conectar
 
@@ -169,7 +170,7 @@ El cursor es el bloque seleccionado. Las flechas sin modificador desplazan el bl
 
 ## Editor de diagrama funcional secuencial
 
-El cursor es el paso o la transición seleccionados. Las flechas sin modificador desplazan el elemento seleccionado en el lienzo, como hace el lienzo; Tab pasa de un elemento a otro en el orden del archivo.
+El cursor es el paso o la transición seleccionados. Las flechas sin modificador desplazan el elemento seleccionado en el lienzo, como hace el lienzo; Tab pasa de un elemento a otro en el orden del archivo, y Enter o Espacio selecciona el elemento al que llegó. Un comando actúa sobre lo que está seleccionado, y no cambia nada si no hay nada seleccionado. Aun así, un elemento nuevo se puede insertar: va debajo del elemento al que llegó Tab.
 
 ### Mover el cursor
 
@@ -200,6 +201,7 @@ El cursor es el paso o la transición seleccionados. Las flechas sin modificador
 | Teclas | Qué hace |
 | --- | --- |
 | `F2` o `Enter` | Nombra el paso seleccionado, o fija la condición de la transición seleccionada entre los símbolos declarados o escribiendo una expresión |
+| `D` | Muestra u oculta las variables del programa, para declarar, cambiar o eliminar una |
 
 ### Conectar
 
@@ -213,6 +215,7 @@ El cursor es el paso o la transición seleccionados. Las flechas sin modificador
 | Teclas | Qué hace |
 | --- | --- |
 | `Shift+F2` | Edita el comentario del elemento seleccionado |
+| `A` | Muestra u oculta las acciones del paso seleccionado, o la prioridad de la transición seleccionada |
 
 ### Estructura
 

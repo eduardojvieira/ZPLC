@@ -3,7 +3,7 @@
  * expression that the power at a point of a rung is.
  */
 
-import type { LDBranch, LDCell, LDElement } from '../models/ld';
+import { branchDepth, branchPaths, type LDBranch, type LDCell, type LDElement } from '../models/ld';
 import type { PowerExpr } from '../models/sourceElements';
 
 // =============================================================================
@@ -17,51 +17,54 @@ export interface WalkHooks<T> {
   join(values: T[]): T;
   /** An element on a row that has power: returns the power that leaves it. */
   element(element: LDElement, row: number, col: number, power: T): T;
-  /** Something that no power reaches (an element after its branch ended, a branch off a dead row), and its cell when it is one. */
-  unpowered(what: string, row?: number, col?: number): void;
+  /** What no power reaches, at its cell: an element after its branch ended, or a branch that starts on a dead row. */
+  unpowered(what: 'element' | 'branch', row: number, col: number): void;
 }
+
+/** A place of a rung in a message, counted from 1 as the editor counts, with no id of the file (R4-03). */
+export const rungPlace = (rung: { number?: unknown; id?: unknown }, row: number, col?: number): string =>
+  `Rung ${String(rung.number ?? rung.id)}, row ${row + 1}${col === undefined ? '' : `, column ${col + 1}`}`;
+
+/** The message for what no power reaches. */
+export const unpoweredMessage = (rung: { number?: unknown; id?: unknown }, what: 'element' | 'branch', row: number, col: number): string =>
+  `${rungPlace(rung, row, col)}: ` +
+  (what === 'element'
+    ? 'no wire reaches this element. Move it onto a wire, or delete it'
+    : 'a branch starts here, where no wire brings power. Remove the branch, or start it on a path that has power');
 
 /**
  * Follows the power through a rung column by column, left to right, top to bottom in a column.
- * A branch splits the power of its source row (its first row) into all its rows at its first column
+ * A branch splits the power of its source row (its first row) into all its paths at its first column
  * and joins them back into the source row after its last column; the innermost branch joins first.
  * Returns the power at the right end of the main line.
  */
 export function walkRung<T>(grid: LDCell[][], branches: LDBranch[], cols: number, hooks: WalkHooks<T>): T | undefined {
   const power: Array<T | undefined> = grid.map(() => undefined);
   power[0] = hooks.rail;
-  // The innermost branch joins first: depth is the number of parents above a branch
-  const depth = (branch: LDBranch): number => {
-    let found = 0;
-    for (let next = branch.parentBranchId; next !== undefined && found <= branches.length;) {
-      found++;
-      next = branches.find((candidate) => candidate.id === next)?.parentBranchId;
-    }
-    return found;
-  };
-  const byDepth = (a: LDBranch, b: LDBranch) => depth(a) - depth(b);
+  // The innermost branch joins first
+  const byDepth = (a: LDBranch, b: LDBranch) => branchDepth(branches, a) - branchDepth(branches, b);
   for (let col = 0; col < cols; col++) {
     const starting = branches.filter((branch) => branch.startCol === col).sort(byDepth);
     for (const branch of starting) {
       const source = power[branch.rows[0]];
-      if (source === undefined)
-        hooks.unpowered(`branch '${branch.id}' starts on row ${branch.rows[0]}, which no power reaches at column ${col}`);
-      for (const row of branch.rows.slice(1)) power[row] = source;
+      if (source === undefined) hooks.unpowered('branch', branch.rows[0], col);
+      for (const row of branchPaths(branches, branch).slice(1)) power[row] = source;
     }
     for (let row = 0; row < grid.length; row++) {
       const element = grid[row]?.[col]?.element;
       if (!element) continue;
       const incoming = power[row];
       if (incoming === undefined) {
-        hooks.unpowered(`element '${element.id}' (row ${row}, column ${col}) is on a path that no power reaches`, row, col);
+        hooks.unpowered('element', row, col);
         continue;
       }
       power[row] = hooks.element(element, row, col, incoming);
     }
     const ending = branches.filter((branch) => branch.endCol === col).sort((a, b) => byDepth(b, a));
     for (const branch of ending) {
-      const values = branch.rows.map((row) => power[row]).filter((value): value is T => value !== undefined);
-      for (const row of branch.rows.slice(1)) power[row] = undefined;
+      const paths = branchPaths(branches, branch);
+      const values = paths.map((row) => power[row]).filter((value): value is T => value !== undefined);
+      for (const row of paths.slice(1)) power[row] = undefined;
       power[branch.rows[0]] = values.length > 0 ? hooks.join(values) : undefined;
     }
   }

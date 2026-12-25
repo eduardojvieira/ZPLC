@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "Give the memory bit Requested an output address such as %QX0.2 and run again. What changes in the {{ui:faceplate.title}} table, and why does the scenario still pass?",
+      "body": "Open the table with the Variables button above the diagram. Change the Section of the memory bit Requested to Output, write %QX0.2 as its Address, and run again. What changes in the {{ui:faceplate.title}} table, and why does the scenario still pass?",
       "checkpoint": "The variable is now part of the output image and appears in the I/O map, but the logic did not change, so the scenario still passes. A memory bit is a choice of where the value lives, not of what the program does."
     }
   ],
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "The value of WarnTime stands in the variable table: compare it with the 50 milliseconds of this lesson. Then ask what tells the program that the period is over. A timer says it with its output Q, and a contact can read that output like any other variable."
+      "text": "The Variables button above the diagram opens the table. Compare the Initial value of WarnTime with the 50 milliseconds of this lesson. Then ask what tells the program that the period is over. A timer says it with its output Q, and a contact can read that output like any other variable."
     }
   ],
   "faultCases": ["The starting program never turns Motor ON, so Motor is OFF at {{t:100}} ms instead of ON."]

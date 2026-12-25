@@ -1,6 +1,6 @@
 import { useIDEStore } from '../store/useIDEStore';
 import { useT } from '../i18n';
-import { describeElementInUi } from '../models/sourceElements';
+import { elementPlace } from './elementPlace';
 import { statusOf, useProjectTests } from '../projectTests/useProjectTests';
 import { useSelection } from '../shell/useSelection';
 import { PanelEmptyState } from './panelStates';
@@ -72,7 +72,7 @@ export function WorkbenchInspector() {
         <h2 id="inspector-element">{t('inspector.element')}</h2>
         {element ? (
           <dl>
-            <Row label={t('inspector.elementKind')} value={describeElementInUi(element.element)} />
+            <Row label={t('inspector.elementKind')} value={elementPlace(element.file, element.element)} />
             {element.names.length > 0 && <Row label={t('inspector.elementNames')} value={element.names.join(', ')} mono />}
             <Row label={t('inspector.elementFile')} value={element.file} mono />
           </dl>

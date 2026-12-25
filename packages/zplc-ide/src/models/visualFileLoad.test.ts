@@ -152,11 +152,11 @@ describe('malformed FBD and SFC files are rejected the same way', () => {
     expect(failure(loadFBDFile('a.fbd.json', JSON.stringify(model))).violations[0]).toContain('unknown source block');
   });
 
-  it('rejects an SFC file without steps and one without an initial step', () => {
+  it('rejects an SFC file without steps, and opens one without an initial step, which only the build refuses', () => {
     const model = JSON.parse(read('projects/blinky_sfc/src/main.sfc.json')) as { steps: Array<{ isInitial?: boolean }> };
     expect(failure(loadSFCFile('a.sfc.json', JSON.stringify({ ...model, steps: 'none' }))).violations[0]).toMatch(/^steps: /);
     for (const step of model.steps) step.isInitial = false;
-    expect(failure(loadSFCFile('a.sfc.json', JSON.stringify(model))).violations[0]).toContain('initial step');
+    expect(loadSFCFile('a.sfc.json', JSON.stringify(model)).ok).toBe(true);
   });
 
   it('does not accept a Ladder file as an SFC file', () => {
