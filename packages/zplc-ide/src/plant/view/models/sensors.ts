@@ -28,6 +28,7 @@ import {
   type Piece,
   type Section,
 } from './shared';
+import { scaleBase } from './stations';
 
 const minus = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const plus = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -516,7 +517,8 @@ function scaleModel(view: PartView, context: ModelContext): Piece[] {
     piece('weigh-c', box([bar, t, width - 2 * bar], 0.001), [-(length / 2 - inset - bar / 2), t / 2, 0], 'steel'),
     piece('weigh-d', box([bar, t, width - 2 * bar], 0.001), [length / 2 - inset - bar / 2, t / 2, 0], 'steel'),
   ];
-  if (!context.mount) pieces.push(piece('platform', box([length, 0.02, width], 0.003), [0, -0.01, 0], 'steel'));
+  if (!context.mount)
+    pieces.push(piece('platform', box([length, 0.02, width], 0.003), [0, -0.01, 0], 'steel'), ...(context.parts ? scaleBase(view) : []));
   // The indicator stands at the upstream end, behind the belt, above the items on it.
   const [iw, ih, id] = indicator;
   const x = -length / 2 + 0.04;

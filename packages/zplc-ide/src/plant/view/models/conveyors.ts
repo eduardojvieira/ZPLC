@@ -29,6 +29,7 @@ import {
   type PieceShape,
   type Section,
 } from './shared';
+import { liftHoist } from './stations';
 
 const num = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
 const speedOf = (view: PartView): number => num(view.state.speedMps, 0);
@@ -739,7 +740,9 @@ function liftModel(view: PartView, context: ModelContext): Piece[] {
     pieces.push(piece(`beam-${side}`, slotted(post, post, 2 * px + post, 'x'), [0, postTop + post / 2, z], 'frame'));
     pieces.push(piece(`sill-${side}`, slotted(0.04, 0.04, 2 * px - post, 'x'), [0, floor + 0.15, z], 'frame'));
   }
-  pieces.push(piece('motor', box([0.18, 0.12, 0.1], 0.01), [0, postTop + post + 0.06, -pz], 'painted'));
+  const frame = { floor, postTop, sillTop: floor + 0.17, railY, railFace: width / 2 + rail.width, postX: px, postZ: pz, post };
+  const hoist = context.parts ? liftHoist(view, frame) : [];
+  pieces.push(...(hoist.length > 0 ? hoist : [piece('motor', box([0.18, 0.12, 0.1], 0.01), [0, postTop + post + 0.06, -pz], 'painted')]));
   return [...pieces, ...directionMarks(length, top + 0.002, speedOf(view), context.travel, { margin: BELT.drum })];
 }
 

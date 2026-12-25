@@ -18,12 +18,11 @@ import { paletteFor } from '../displayModes';
 import { controlStation } from '../controlStations';
 import { roleLook } from '../look';
 import { pieceGeometry } from '../renderer';
-import { BELT, LIFT } from './conveyors';
 import { contextOf, partModel, pieceExtent, rotate } from './index';
 import { bottom, slot, top } from './models.fixtures';
 import { rasterize, worldBoxes } from './raster.fixtures';
 import type { Piece, PieceShape } from './shared';
-import { liftHoist, scaleBase, STATIONS } from './stations';
+import { STATIONS } from './stations';
 
 const cores: PlantCore[] = [];
 afterEach(() => cores.splice(0).forEach((core) => core.dispose()));
@@ -583,13 +582,9 @@ function corners(p: Piece): [number[], number[]] {
 }
 
 /** Every visible piece of the views that `which` keeps, drawn as the scene draws them, with their neighbours; `more` changes a model. */
-function standing(
-  snapshot: Pick<PlantSnapshot, 'parts'>,
-  which: (v: PartView) => boolean = () => true,
-  more: (v: PartView, pieces: Piece[]) => Piece[] = (_, pieces) => pieces,
-): Placed[] {
+function standing(snapshot: Pick<PlantSnapshot, 'parts'>, which: (v: PartView) => boolean = () => true): Placed[] {
   return snapshot.parts.filter(which).flatMap((v) =>
-    more(v, partModel(v, contextOf(v, snapshot.parts)) ?? [])
+    (partModel(v, contextOf(v, snapshot.parts)) ?? [])
       .filter((p) => p.visible)
       .map((p) => {
         const q = times(v.pose.q, p.q ?? [0, Math.sin(p.yaw / 2), 0, Math.cos(p.yaw / 2)]);
@@ -1189,23 +1184,8 @@ describe('PL-10 the machining centre is a machine', () => {
 });
 
 describe('PL-10 the lift with its hoist, and the scale on its base', () => {
-  /** The lift of conveyors.ts with the hoist of this file in the place of its motor, as that file is to call it. */
-  const hoisted = (v: PartView, pieces: Piece[]): Piece[] => {
-    if (v.part !== 'lift') return pieces;
-    const [, thickness, width] = v.pose.size;
-    const floor = -v.pose.p[1];
-    const stroke = v.state.strokeM as number;
-    const postTop = thickness / 2 - (v.state.fraction as number) * stroke + stroke + LIFT.headroom;
-    const frame = {
-      ...{ floor, postTop, sillTop: floor + 0.17 },
-      railY: thickness / 2 + BELT.rail.lip - BELT.rail.height / 2,
-      railFace: width / 2 + BELT.rail.width,
-      postX: v.pose.size[0] / 2 - LIFT.inset,
-      postZ: width / 2 + BELT.rail.width + LIFT.gap + LIFT.post / 2,
-      post: LIFT.post,
-    };
-    return [...pieces.filter((p) => p.slot !== 'motor'), ...liftHoist(v, frame)];
-  };
+  /** What the hoist adds to the lift of conveyors.ts. */
+  const ofHoist = (name: string) => /\/(hoist|level|tag)-/.test(name);
   const L = (lift: string, commands: Record<string, boolean>) =>
     Object.fromEntries(Object.entries(commands).map(([k, v]) => [`${lift}.${k}`, v]));
   const up = (lift: string) =>
@@ -1223,15 +1203,14 @@ describe('PL-10 the lift with its hoist, and the scale on its base', () => {
     for (const [scene, id, name] of cases) {
       const shots = await run(scene, up(name));
       expect(shots.map((s) => s.parts.find((v) => v.id === id)!.state.text)).toEqual(['level 1', 'travelling', 'level 2']);
-      const all = shots.map((s) => standing(s, (v) => v.id === id, hoisted));
+      const all = shots.map((s) => standing(s, (v) => v.id === id));
       // The caps and nuts of the platform's drums are of conveyors.ts, and so are the marks: here, what the hoist adds.
-      const plain = new Set(standing(shots[0]!, (v) => v.id === id).map((p) => p.name));
-      const added = (n: string) => n.split(' x ').some((one) => !plain.has(one));
+      const added = (n: string) => n.split(' x ').some(ofHoist);
       for (const pieces of all) expect([id, ...floating(pieces), ...doubled(pieces)]).toEqual([id]);
       expect(crossing(all).filter(added)).toEqual([]);
       expect(reshaped(all).filter(added)).toEqual([]);
       for (const s of shots) {
-        const own = standing(s, (v) => v.id === id, hoisted).filter((p) => !plain.has(p.name));
+        const own = standing(s, (v) => v.id === id).filter((p) => ofHoist(p.name));
         expect(
           clashes(
             own,
@@ -1244,7 +1223,7 @@ describe('PL-10 the lift with its hoist, and the scale on its base', () => {
 
   it('PL-10 a motor turns one shaft that lifts both sides, and PL-23 the switch of a level lights when the lift is there', async () => {
     const [scene, id, name] = cases[0];
-    const all = (await run(scene, up(name))).map((s) => standing(s, (v) => v.id === id, hoisted));
+    const all = (await run(scene, up(name))).map((s) => standing(s, (v) => v.id === id));
     const slots = all[0]!.map((p) => p.name.split('/')[1]);
     for (const want of ['hoist-body', 'hoist-shaft-x', 'hoist-chain-aa', 'hoist-chain-bb', 'hoist-lug-a', 'hoist-lug-b', 'hoist-cable'])
       expect(slots).toContain(want);
@@ -1261,9 +1240,8 @@ describe('PL-10 the lift with its hoist, and the scale on its base', () => {
       ...{ id: 'scale', part: 'scale', name: 'Scale1', state: {}, signals: { 'Scale1.weight': 0, 'Scale1.stable': true } },
       pose: { id: 'scale', part: 'scale', kind: 'box', size: [0.6, 0.02, 0.6], p: [0, 0.5, 0], q: [0, 0, 0, 1] },
     } as unknown as PartView;
-    const based = (v: PartView, pieces: Piece[]) => [...pieces, ...scaleBase(v)];
-    const before = standing({ parts: [view] });
-    const after = standing({ parts: [view] }, undefined, based);
+    const after = standing({ parts: [view] });
+    const before = after.filter((p) => !/\/(cell|leg|stem|foot|pad|frame|junction|tag)-?/.test(p.name));
     expect(floating(before)).toContain('scale/platform');
     expect([...floating(after), ...doubled(after)]).toEqual([]);
     const names = after.filter((p) => p.piece.shape.kind === 'text').map((p) => (p.piece.shape as { text: string }).text);
@@ -1273,7 +1251,7 @@ describe('PL-10 the lift with its hoist, and the scale on its base', () => {
     expect(clashes(own, before)).toEqual([]);
     // Too near the floor for legs, the frame lies on it.
     const low = { ...view, pose: { ...view.pose, p: [0, 0.1, 0] as Vec3 } };
-    expect(floating(standing({ parts: [low] }, undefined, based)).filter((n) => !n.includes('post'))).toEqual([]);
+    expect(floating(standing({ parts: [low] })).filter((n) => !n.includes('post'))).toEqual([]);
   });
 });
 
