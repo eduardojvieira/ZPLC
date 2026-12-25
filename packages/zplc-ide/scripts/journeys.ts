@@ -8465,6 +8465,8 @@ export const JOURNEYS: Journey[] = [
       for (let step = 0; step < 6; step++) await app.press('ArrowUp');
       await docShot(app, 'guide-watch');
       await app.click(css('input[aria-label="Force Start"]'), 'the Force checkbox of Start');
+      // the banner takes room above the rows when the force takes effect: a click before it can land beside its row
+      await app.until('the banner of one active force', async () => (await app.text()).includes('1 active force') || undefined);
       const startValue = `${watchRow('Start')}?.children[1]`;
       await app.click(startValue, 'the value of Start', 2);
       await app.until(
@@ -8474,7 +8476,6 @@ export const JOURNEYS: Journey[] = [
       await app.type('1');
       await app.press('Enter');
       await app.until('Forward to turn TRUE', async () => (await watchValue(app, 'Forward')) === 'TRUE' || undefined);
-      await app.until('the banner of one active force', async () => (await app.text()).includes('1 active force') || undefined);
       await docShot(app, 'guide-force');
       await app.click(css('input[aria-label="Force Start"]'), 'the Force checkbox of Start');
       await app.click(button(`${ui('toolbar.stop.label')} (`, 'prefix'), 'Stop');
