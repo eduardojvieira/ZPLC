@@ -115,6 +115,16 @@ describe('a session with the real firmware on native_sim, not a physical board',
       await until('the breakpoint holds the program', async () => (await stateOf(adapter)) === 'paused');
       expect((await adapter.getInfo()).pc).toBe(second!);
       if (link === 'framed') await until('ZPLC is told', () => told.includes(`breakpoint ${second}`));
+      if (link === 'framed')
+        for (const again of [() => adapter.resume(), () => adapter.stop().then(() => adapter.start()), () => adapter.resume()]) {
+          // the program stands there again before the firmware looks at its state, so no event says it
+          told.length = 0;
+          await again();
+          await until(
+            'ZPLC shows it paused at the breakpoint again',
+            () => adapter.state === 'paused' && told.includes(`breakpoint ${second}`),
+          );
+        }
       await adapter.step();
       await until('the step ends', () => told.some((line) => line.startsWith('step ')));
       const stepped = Number(told.find((line) => line.startsWith('step '))!.slice(5));
