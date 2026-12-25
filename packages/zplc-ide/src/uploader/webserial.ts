@@ -101,6 +101,9 @@ export interface SerialConnection {
   _dataListeners: Set<(chunk: string) => void>;
   // Internal: a command of this connection got no answer in time, and its answer can still come (receivedFor)
   gaveUp?: boolean;
+  // Internal (checkedCommand.ts): something can stand on the line of the shell, or an earlier echo can still come; and the marks typed
+  lineUnknown?: boolean;
+  marks?: number;
   // Internal: one-shot notification for an unexpected reader termination
   onReaderTerminated?: (reason: string) => void;
 }
@@ -119,11 +122,13 @@ export function receivedFor(connection: SerialConnection, command: string): stri
 
 /**
  * A command of `connection` got no answer in time. From here on an answer is known by the echo of its command, so the echo is asked for:
- * somebody can have turned it off in the Terminal. The board runs this line after the command that it did not answer yet.
+ * somebody can have turned it off in the Terminal. The board runs this line after the command that it did not answer yet. If the Enter of
+ * that command is what was lost, the two are one line, which the shell refuses.
  */
 export function giveUpOn(connection: SerialConnection | null): void {
   if (!connection?.isConnected) return;
   connection.gaveUp = true;
+  connection.lineUnknown = true;
   connection.writer.write(new TextEncoder().encode('shell echo on\r\n')).catch(() => undefined); // the port can be lost by now
 }
 

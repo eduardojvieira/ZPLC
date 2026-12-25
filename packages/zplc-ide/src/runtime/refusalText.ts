@@ -45,6 +45,7 @@ export const deployRefusalTitle = ({ code }: DeviceAdmissionError) =>
 
 export function refusalText(error: unknown, t: Translator['t']): string {
   const message = error instanceof Error ? error.message : String(error);
+  if (error instanceof WriteNotSentError && error.reason === 'garbled') return t('forceByte.garbled');
   if (error instanceof WriteNotSentError)
     return error.reason === 'held' ? t('forceByte.inTheWay', { names: error.names.join(', ') }) : t('forceByte.unreadable');
   if (error instanceof LinkTimeoutError || message === 'Command timeout') return t('refusal.board.timeout');

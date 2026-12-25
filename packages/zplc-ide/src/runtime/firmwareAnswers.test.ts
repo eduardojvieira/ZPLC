@@ -9,28 +9,32 @@ import { parseDeviceTraceChunk, parseDeviceTraceStatus } from './deviceTrace';
 import { parseDeviceHandshake } from './deviceHandshake';
 import { deriveHardwareDebugState } from './debugStatus';
 import { buildProvisioningCommands } from './provisioningCommands';
+import { shellLine } from '../test/shellLine';
 import { receivedFor, type SerialConnection } from '../uploader/webserial';
 import { SerialAdapter } from './serialAdapter';
 import { parseForcedValues, parseStatusInfo } from './serialResponses';
 
-/** A port whose device answers each typed line with `answer(line)`; undefined is silence, and `later` can say something in its own time. */
-function portOf(answer: (line: string) => string | undefined, later?: (line: string, push: (text: string) => void) => void) {
+type Answer = (line: string) => string | undefined;
+/**
+ * A port whose device answers each typed line with `answer(line)`; undefined is no answer, and `later` can say something in its own time.
+ * With no `answer` nothing is there: not even an echo.
+ */
+function portOf(answer: Answer | null, later?: (line: string, push: (text: string) => void) => void) {
   const typed: string[] = [];
   let push: (text: string) => void = () => undefined;
+  const send = (text: string) => push(text);
+  const type = shellLine(send, (line) => {
+    typed.push(line);
+    const text = answer?.(line);
+    if (text !== undefined) send(text);
+    later?.(line, send);
+  });
   const port = {
     readable: new ReadableStream<Uint8Array>({
       start: (controller) => void (push = (text) => controller.enqueue(new TextEncoder().encode(text))),
     }),
     writable: new WritableStream<Uint8Array>({
-      write: (chunk) => {
-        for (const line of new TextDecoder().decode(chunk).split(/\r?\n/)) {
-          if (line === '') continue;
-          typed.push(line);
-          const text = answer(line);
-          if (text !== undefined) push(text);
-          later?.(line, (said) => push(said));
-        }
-      },
+      write: (chunk) => void (answer && type(new TextDecoder().decode(chunk))),
     }),
     open: async () => undefined,
     close: async () => undefined,
@@ -231,7 +235,7 @@ describe('COM-029 an answer that comes after ZPLC gave up on it', () => {
 });
 
 describe('a connection that fails says what was wrong with the answer', () => {
-  const connect = async (answer: (line: string) => string | undefined): Promise<string> => {
+  const connect = async (answer: Answer | null): Promise<string> => {
     portOf(answer);
     const adapter = new SerialAdapter();
     adapter.disableAutoPolling = true;
@@ -243,7 +247,7 @@ describe('a connection that fails says what was wrong with the answer', () => {
   };
 
   it('silence, another program on the port, and a status with a wrong field are three things', async () => {
-    expect(await connect(() => undefined)).toContain('Nothing answered');
+    expect(await connect(null)).toContain('Nothing answered');
     expect(await connect((line) => `${line}\r\ncommand not found\r\n$ `)).toContain('not as the ZPLC firmware');
     const wrong = firmwareAnswer('status running').replace('"state":"running"', '"state":"dancing"');
     expect(await connect(() => wrong)).toContain('"state"');

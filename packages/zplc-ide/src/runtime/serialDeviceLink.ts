@@ -19,6 +19,7 @@ import {
 } from '../uploader/webserial';
 import type { ZPLCProjectConfig } from '../types';
 import { sanitizeUploadTraceCommand, sanitizeUploadTraceText, type UploadTraceCallback } from './uploadTrace';
+import { runChecked } from './checkedCommand';
 import { consumeSerialConsoleChunk, flushSerialConsoleRemainder } from './serialConsole';
 import { buildProvisioningCommands } from './provisioningCommands';
 import { deriveHardwareDebugState } from './debugStatus';
@@ -466,6 +467,14 @@ export abstract class SerialDeviceLink {
     throw new Error('Command timeout');
   }
 
+  /** `sendCommand` for a command that changes the board and names what it changes: an address, a value, a number (checkedCommand.ts). */
+  protected sendCheckedCommand(command: string): Promise<string> {
+    return this.withCommandMutex(async () => {
+      if (!this.connection?.isConnected) throw new Error('Not connected');
+      return runChecked(this.connection, command, commandTimeoutMs(command));
+    });
+  }
+
   /**
    * Best-effort variant of sendCommand: never throws on timeout or connection
    * errors. Returns null on failure. Use only for background/optional commands
@@ -505,7 +514,7 @@ export abstract class SerialDeviceLink {
   }
 
   protected async sendDebugCommand(subcommand: string): Promise<string> {
-    return this.sendCommand(`zplc dbg ${subcommand}`);
+    return this.sendCheckedCommand(`zplc dbg ${subcommand}`);
   }
 
   // =========================================================================
@@ -546,7 +555,7 @@ export abstract class SerialDeviceLink {
   }
 
   async setModbusAddress(index: number, address: number): Promise<void> {
-    const response = await this.sendCommand(`zplc comm set modbus ${index} ${address}`);
+    const response = await this.sendCheckedCommand(`zplc comm set modbus ${index} ${address}`);
     if (response.startsWith('ERROR:')) {
       throw new Error(response);
     }
@@ -554,7 +563,7 @@ export abstract class SerialDeviceLink {
   }
 
   async clearModbusAddress(index: number): Promise<void> {
-    const response = await this.sendCommand(`zplc comm clear modbus ${index}`);
+    const response = await this.sendCheckedCommand(`zplc comm clear modbus ${index}`);
     if (response.startsWith('ERROR:')) {
       throw new Error(response);
     }

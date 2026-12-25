@@ -17,7 +17,7 @@ import type { DeviceLink } from '../runtime/link/deviceLink';
 import { crc32 } from '../runtime/link/frame';
 import type { MessageName } from '../runtime/link/protocol.generated';
 import { SerialAdapter } from '../runtime/serialAdapter';
-import { plugIn, startFirmwareBoard, type FirmwareBoard } from './firmwareBoard';
+import { damaged, plugIn, startFirmwareBoard, type FirmwareBoard } from './firmwareBoard';
 import { heldProgramOf } from '../components/heldProgram';
 import { askLinkQuestions, linkPrograms, type LinkPrograms } from './linkQuestions';
 import { asOldCompiler, compiled, pairsBesideTheCode, twinPrograms } from './twinPrograms';
@@ -227,42 +227,6 @@ describe('a session with the real firmware on native_sim, not a physical board',
     const PART = 16;
     const parts = Math.ceil(next.length / PART);
 
-    /** The port of the board with a line that damages: `on` can change what ZPLC types, and hold back what the board says. */
-    function damaged(port: SerialPort) {
-      const on: { typed: (line: string) => string; hold: boolean } = { typed: (line) => line, hold: false };
-      const held: Uint8Array[] = [];
-      let toZplc: ReadableStreamDefaultController<Uint8Array> | undefined;
-      let writable: WritableStream<Uint8Array> | null = null;
-      let readable: ReadableStream<Uint8Array> | null = null;
-      const line = Object.create(port) as SerialPort;
-      Object.defineProperties(line, {
-        open: {
-          value: async (options: never) => {
-            await port.open(options);
-            const writer = port.writable!.getWriter();
-            const decoder = new TextDecoder();
-            writable = new WritableStream({
-              write: (chunk) => writer.write(new TextEncoder().encode(on.typed(decoder.decode(chunk)))),
-            });
-            const reader = port.readable!.getReader();
-            readable = new ReadableStream({ start: (controller) => void (toZplc = controller), cancel: () => reader.cancel() });
-            void (async () => {
-              for (let read = await reader.read(); !read.done; read = await reader.read())
-                if (on.hold) held.push(read.value);
-                else toZplc!.enqueue(read.value);
-            })().catch((error) => toZplc!.error(error));
-          },
-        },
-        writable: { get: () => writable },
-        readable: { get: () => readable },
-      });
-      const release = () => {
-        on.hold = false;
-        for (const chunk of held.splice(0)) toZplc!.enqueue(chunk);
-      };
-      return { line, on, release };
-    }
-
     const start = async () => {
       folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
       board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
@@ -398,6 +362,169 @@ describe('a session with the real firmware on native_sim, not a physical board',
       await again.connect();
       expect(await runs(again)).toBe('before');
       await again.disconnect();
+    });
+  });
+
+  describe('COM-029 a command by the text link that arrives damaged acts on nothing else', () => {
+    // the outputs are never written, so what they show is what the damaged command did
+    const program = compiled('N := N + 1; M := M + 1;', {
+      declared: 'VAR N : INT {modbus:1}; M : INT {modbus:100}; Lamp AT %Q0.0 : BOOL; END_VAR',
+    });
+    const start = async () => {
+      folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
+      board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
+      const wire = damaged(board.port);
+      plugIn(wire.line);
+      const adapter = new SerialAdapter();
+      adapter.disableAutoPolling = true;
+      await adapter.connect();
+      await adapter.loadProgram(program);
+      await adapter.start();
+      return { adapter, ...wire };
+    };
+    /** Everything that a damaged command can change. */
+    const boardOf = async (adapter: SerialAdapter) => {
+      await Bun.sleep(60); // some scans
+      const forces = (await adapter.listForcedValues()).map(({ address, bytesHex }) => `${address.toString(16)}=${bytesHex.toLowerCase()}`);
+      const [outputs, inputs] = [await adapter.peek(0x1000, 4), await adapter.peek(0, 64)];
+      const { bps } = (await (adapter as unknown as { sendJsonCommand: (c: string) => Promise<unknown> }).sendJsonCommand(
+        'zplc dbg bp list',
+      )) as { bps: number[] };
+      const modbus = (await adapter.getCommunicationMap()).map((entry) => entry.effective_value);
+      return {
+        forces: forces.sort(),
+        outputs: Buffer.from(outputs).toString('hex'),
+        inputs: Object.fromEntries([...inputs].map((value, at) => [at, value] as const).filter(([, value]) => value !== 0)),
+        bps,
+        modbus,
+      };
+    };
+    const quiet = { forces: [] as string[], outputs: '00000000', inputs: {}, bps: [] as number[], modbus: [1, 100] };
+
+    interface Case {
+      what: string;
+      before?: (adapter: SerialAdapter) => Promise<unknown>;
+      command: (adapter: SerialAdapter) => Promise<unknown>;
+      /** The text that is damaged, and what arrives of it. */
+      damage: [string, string];
+      from?: Partial<typeof quiet>;
+      to: Partial<typeof quiet>;
+    }
+    const force = (address: number, ...bytes: number[]) => ({
+      command: (adapter: SerialAdapter) => adapter.forceValue(address, new Uint8Array(bytes)),
+    });
+    const poke = { command: (adapter: SerialAdapter) => adapter.pokeN(0x28, new Uint8Array([12])) };
+    const bothForced = async (adapter: SerialAdapter) => {
+      await adapter.forceValue(0x1000, new Uint8Array([1]));
+      await adapter.forceValue(0x100, new Uint8Array([1]));
+    };
+    const forced = { forces: ['1000=01', '100=01'], outputs: '01000000' };
+    const PC = 0x1000; // no line of the program: nothing stops there, and the board keeps it
+    const CASES: Case[] = [
+      { what: 'force: the address', ...force(0x1000, 1), damage: ['0x1000', '0x100'], to: { forces: ['1000=01'], outputs: '01000000' } },
+      {
+        what: 'force: a digit of the address changed',
+        ...force(0x1000, 1),
+        damage: ['0x1000', '0x1001'],
+        to: { forces: ['1000=01'], outputs: '01000000' },
+      },
+      { what: 'force: the value', ...force(0x1000, 1), damage: [' 01', ' 81'], to: { forces: ['1000=01'], outputs: '01000000' } },
+      { what: 'force: the length', ...force(0x1000, 1, 255), damage: [' 01FF', ' 01'], to: { forces: ['1000=01ff'], outputs: '01ff0000' } },
+      { what: 'write: the address', ...poke, damage: ['0x28', '0x2'], to: { inputs: { 40: 12 } } },
+      { what: 'write: the value', ...poke, damage: [' 12', ' 1'], to: { inputs: { 40: 12 } } },
+      {
+        what: 'release: the address',
+        before: bothForced,
+        command: (adapter) => adapter.clearForcedValue(0x1000),
+        damage: ['0x1000', '0x100'],
+        from: forced,
+        to: { forces: ['100=01'] },
+      },
+      { what: 'breakpoint: the address', command: (a) => a.setBreakpoint(PC), damage: ['0x1000', '0x100'], to: { bps: [PC] } },
+      {
+        what: 'breakpoint removed: the address',
+        before: async (adapter) => {
+          await adapter.setBreakpoint(PC);
+          await adapter.setBreakpoint(0x100);
+        },
+        command: (adapter) => adapter.removeBreakpoint(PC),
+        damage: ['0x1000', '0x100'],
+        from: { bps: [PC, 0x100] },
+        to: { bps: [0x100] },
+      },
+      { what: 'Modbus: the address', command: (a) => a.setModbusAddress(0, 40), damage: ['0 40', '0 4'], to: { modbus: [40, 100] } },
+      { what: 'Modbus: the tag', command: (a) => a.setModbusAddress(1, 40), damage: ['1 40', '0 40'], to: { modbus: [1, 40] } },
+    ];
+
+    for (const { what, before, command, damage, from, to } of CASES)
+      it(`${what}, damaged once and then always`, async () => {
+        const { adapter, on } = await start();
+        const [good, bad] = damage;
+        await before?.(adapter);
+        const was = { ...quiet, ...from };
+        expect(await boardOf(adapter), 'before').toEqual(was);
+
+        let times = 0;
+        on.typed = (text) => (text.includes(good) && /force|poke|bp|modbus/.test(text) ? ((times += 1), text.replace(good, bad)) : text);
+        const always = await Promise.resolve(command(adapter)).then(
+          (done) => (done === false ? 'said' : 'silent'),
+          () => 'said',
+        );
+        on.typed = (text) => text;
+        expect(times).toBeGreaterThan(0);
+        expect(await boardOf(adapter), 'damaged always').toEqual(was);
+        expect(always).toBe('said');
+
+        times = 0;
+        on.typed = (text) => (text.includes(good) && (times += 1) === 1 ? text.replace(good, bad) : text);
+        expect(await command(adapter)).not.toBe(false);
+        on.typed = (text) => text;
+        expect(await boardOf(adapter), 'damaged once').toEqual({ ...was, ...{ forces: [], outputs: '00000000', bps: [] }, ...to });
+        await adapter.disconnect();
+      });
+
+    const lampForced = { ...quiet, forces: ['1000=01'], outputs: '01000000' };
+    const forceLamp = (adapter: SerialAdapter) => adapter.forceValue(0x1000, new Uint8Array([1]));
+
+    it('a command whose Enter is lost does not run with the Enter of the next one', async () => {
+      const { adapter, on } = await start();
+      let lost = 0;
+      on.typed = (text) => (text === '\r\n' && (lost += 1) === 1 ? '' : text);
+      await expect(forceLamp(adapter)).rejects.toThrow('confirmation failed');
+      expect(await boardOf(adapter)).toEqual(quiet);
+      await forceLamp(adapter);
+      expect(await boardOf(adapter)).toEqual(lampForced);
+      await adapter.disconnect();
+    });
+
+    it('a character that arrives as an Enter runs the first part, and ZPLC does not say that nothing changed', async () => {
+      const { adapter, on } = await start();
+      on.typed = (text) => text.replace(/(poke 0x28 1)2/, '$1\r');
+      await expect(adapter.poke(0x28, 12)).rejects.toThrow('timeout');
+      on.typed = (text) => text;
+      expect(await boardOf(adapter)).toEqual({ ...quiet, inputs: { 40: 1 } });
+      await adapter.disconnect();
+    });
+
+    it('with the echo off, and with half a line that somebody left', async () => {
+      const { adapter } = await start();
+      await adapter.sendRaw('shell echo off\r\n');
+      await adapter.sendRaw('zplc dbg force set 0x1001 ');
+      await forceLamp(adapter);
+      expect(await boardOf(adapter)).toEqual(lampForced);
+      await adapter.sendRaw('zplc dbg force clear 0x1000');
+      await adapter.setBreakpoint(PC);
+      expect(await boardOf(adapter)).toEqual({ ...lampForced, bps: [PC] });
+      await adapter.disconnect();
+    });
+
+    it('a line of 432 characters, which the shell breaks, and the Terminal used at the same moment', async () => {
+      const { adapter } = await start();
+      const bytes = new Uint8Array(203).map((_byte, index) => (index === 0 ? 1 : 0));
+      const all = [adapter.sendRaw('zplc version\r\n'), adapter.forceValue(0x1000, bytes), adapter.sendRaw('zplc dbg info\r\n')];
+      await Promise.all([...all, adapter.setBreakpoint(PC)]);
+      expect(await boardOf(adapter)).toEqual({ ...lampForced, forces: [`1000=01${'00'.repeat(202)}`], bps: [PC] });
+      await adapter.disconnect();
     });
   });
 

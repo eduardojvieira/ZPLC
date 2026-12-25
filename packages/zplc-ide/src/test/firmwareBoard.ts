@@ -92,6 +92,42 @@ export async function startFirmwareBoard(image: string, flash: string): Promise<
   };
 }
 
+/** `port` with a line that damages: `on` can change what ZPLC types, and hold back what the board says until `release`. */
+export function damaged(port: SerialPort) {
+  const on: { typed: (line: string) => string; hold: boolean } = { typed: (line) => line, hold: false };
+  const held: Uint8Array[] = [];
+  let toZplc: ReadableStreamDefaultController<Uint8Array> | undefined;
+  let writable: WritableStream<Uint8Array> | null = null;
+  let readable: ReadableStream<Uint8Array> | null = null;
+  const line = Object.create(port) as SerialPort;
+  Object.defineProperties(line, {
+    open: {
+      value: async (options: never) => {
+        await port.open(options);
+        const writer = port.writable!.getWriter();
+        const decoder = new TextDecoder();
+        writable = new WritableStream({
+          write: (chunk) => writer.write(new TextEncoder().encode(on.typed(decoder.decode(chunk)))),
+        });
+        const reader = port.readable!.getReader();
+        readable = new ReadableStream({ start: (controller) => void (toZplc = controller), cancel: () => reader.cancel() });
+        void (async () => {
+          for (let read = await reader.read(); !read.done; read = await reader.read())
+            if (on.hold) held.push(read.value);
+            else toZplc!.enqueue(read.value);
+        })().catch((error) => toZplc!.error(error));
+      },
+    },
+    writable: { get: () => writable },
+    readable: { get: () => readable },
+  });
+  const release = () => {
+    on.hold = false;
+    for (const chunk of held.splice(0)) toZplc!.enqueue(chunk);
+  };
+  return { line, on, release };
+}
+
 /** Makes `port` the one that the browser API gives. */
 export function plugIn(port: SerialPort): void {
   const serial = { requestPort: async () => port, getPorts: async () => [port], addEventListener() {}, removeEventListener() {} };

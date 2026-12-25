@@ -21,6 +21,7 @@ import type {
   ReadWatchOptions,
 } from './debugAdapter';
 import { bytesToHex, bytesToValue, getTypeSize } from './debugAdapter';
+import { WriteNotSentError } from './sharedByte';
 import { LinkError } from './link/deviceLink';
 import { assertMemoryAccess, CONTRACT_REGION_SIZES, MemoryAccessError, outputAddress, type RegionSizes } from './memoryAccess';
 
@@ -271,7 +272,7 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
     for (let offset = 0; offset < length; offset += PEEK_MAX_BYTES) {
       const size = Math.min(PEEK_MAX_BYTES, length - offset);
       const lines = await this.readMemoryDump(`zplc dbg peek 0x${(address + offset).toString(16)} ${size}`);
-      out.set(parsePeekBytes(lines, size), offset);
+      out.set(parsePeekBytes(lines, size, address + offset), offset);
     }
     return out;
   }
@@ -325,7 +326,13 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
 
     // Firmware without the framed protocol has no atomic write: one byte at a time, the scan may run between them
     for (let i = 0; i < bytes.length; i++) {
-      await this.poke(address + i, bytes[i]);
+      try {
+        await this.poke(address + i, bytes[i]);
+      } catch (error) {
+        // the byte did not change, and the ones before it did
+        if (i > 0 && error instanceof WriteNotSentError) throw new Error(`Only ${i} of ${bytes.length} bytes were written.`);
+        throw error;
+      }
     }
   }
 
@@ -338,10 +345,14 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
       throw new Error('Not connected');
     }
     assertMemoryAccess(address, bytes.length, 'force', this.regionSizes());
+    await this.changeForces(`force set 0x${address.toString(16)} ${bytesToHex(bytes)}`);
+  }
 
+  private async changeForces(subcommand: string): Promise<void> {
     try {
-      requireForceCommandConfirmation(await this.sendDebugCommand(`force set 0x${address.toString(16)} ${bytesToHex(bytes)}`));
-    } catch {
+      requireForceCommandConfirmation(await this.sendDebugCommand(subcommand));
+    } catch (error) {
+      if (error instanceof WriteNotSentError) throw error; // the forces are as they were
       throw new Error('Force command confirmation failed');
     }
   }
@@ -351,12 +362,7 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
       throw new Error('Not connected');
     }
     assertMemoryAccess(address, 1, 'force', this.regionSizes());
-
-    try {
-      requireForceCommandConfirmation(await this.sendDebugCommand(`force clear 0x${address.toString(16)}`));
-    } catch {
-      throw new Error('Force command confirmation failed');
-    }
+    await this.changeForces(`force clear 0x${address.toString(16)}`);
   }
 
   async clearAllForcedValues(): Promise<void> {
@@ -364,11 +370,7 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
       throw new Error('Not connected');
     }
 
-    try {
-      requireForceCommandConfirmation(await this.sendDebugCommand('force clear_all'));
-    } catch {
-      throw new Error('Force command confirmation failed');
-    }
+    await this.changeForces('force clear_all');
   }
 
   async listForcedValues(): Promise<WatchForceEntry[]> {
@@ -563,6 +565,8 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
         return false;
       }
     } catch (e) {
+      // the board does not have it: the editor must not show it as one that stops the program
+      if (e instanceof WriteNotSentError) throw e;
       console.warn('Command timeout or not supported:', e);
       return false;
     }
@@ -586,7 +590,8 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
     // Send to hardware
     try {
       await this.sendDebugCommand(`bp remove 0x${pc.toString(16)}`);
-    } catch {
+    } catch (e) {
+      if (e instanceof WriteNotSentError) throw e; // the board still has it
       // Ignore if not supported
     }
 
@@ -604,7 +609,8 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
     // Send to hardware
     try {
       await this.sendDebugCommand('bp clear');
-    } catch {
+    } catch (e) {
+      if (e instanceof WriteNotSentError) throw e; // the board still has them
       // Ignore if not supported
     }
 

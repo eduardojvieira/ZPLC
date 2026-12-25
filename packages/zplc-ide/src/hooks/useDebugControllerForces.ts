@@ -182,7 +182,7 @@ export function useDebugControllerForces({
         clearForcedValues();
       }
     } catch (error) {
-      if (isHardware && isCurrentSerialAdapter(adapterRef.current, currentAdapter)) {
+      if (isHardware && !(error instanceof WriteNotSentError) && isCurrentSerialAdapter(adapterRef.current, currentAdapter)) {
         markForcedValuesUnconfirmed();
       }
       throw error;

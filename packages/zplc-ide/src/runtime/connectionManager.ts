@@ -567,8 +567,8 @@ export class ConnectionManager {
       throw new Error('Not connected');
     }
 
-    await this.adapter.setModbusAddress(index, address);
-    await this.refreshCommunicationMap();
+    // also after a failure: the board says which address it has
+    await this.adapter.setModbusAddress(index, address).finally(() => this.refreshCommunicationMap());
   }
 
   async clearModbusAddress(index: number): Promise<void> {
@@ -576,8 +576,7 @@ export class ConnectionManager {
       throw new Error('Not connected');
     }
 
-    await this.adapter.clearModbusAddress(index);
-    await this.refreshCommunicationMap();
+    await this.adapter.clearModbusAddress(index).finally(() => this.refreshCommunicationMap());
   }
 
   // =========================================================================

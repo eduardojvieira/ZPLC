@@ -29,6 +29,7 @@ export const refusalEn = {
     'The connection to the board was lost before it answered. Its program may be running with its outputs on, and it may still hold forced values. Look at the machine, and connect the board again to know its state.',
   'refusal.title.modeChange': 'The target did not change',
   'refusal.title.breakpoints': 'The program will not stop at the breakpoints',
+  'refusal.title.modbus': 'The change of the Modbus address was not confirmed',
   'refusal.title.deploy': 'ZPLC did not send the program',
   'refusal.title.deployRefused': 'The board did not take the program',
   'refusal.deploy.ZPLC_DEVICE_RUNNING':
@@ -92,6 +93,7 @@ export const refusalEs: Record<keyof typeof refusalEn, string> = {
     'Se perdió la conexión con la placa antes de que respondiera. Su programa puede estar en ejecución con sus salidas encendidas, y la placa puede mantener todavía valores forzados. Mire la máquina y vuelva a conectar la placa para conocer su estado.',
   'refusal.title.modeChange': 'El destino no cambió',
   'refusal.title.breakpoints': 'El programa no se detendrá en los puntos de interrupción',
+  'refusal.title.modbus': 'No se confirmó el cambio de la dirección Modbus',
   'refusal.title.deploy': 'ZPLC no envió el programa',
   'refusal.title.deployRefused': 'La placa no aceptó el programa',
   'refusal.deploy.ZPLC_DEVICE_RUNNING':

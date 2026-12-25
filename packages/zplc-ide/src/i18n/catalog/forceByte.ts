@@ -19,6 +19,7 @@ export const forceByteEn = {
   'forceByte.alsoFreed.one': '{names}, held in the same byte, can change at once too.',
   'forceByte.alsoFreed.other': '{names}, held in the same byte, can change at once too.',
   'forceByte.unreadable': 'ZPLC could not read the byte of this variable, so it sent nothing. Try again.',
+  'forceByte.garbled': 'The command did not reach the board whole, so it was not run and nothing changed. Check the cable and try again.',
   'forceByte.inTheWay': 'ZPLC sent nothing: the force on {names} holds this byte. Release that force first.',
 } as const;
 
@@ -42,5 +43,7 @@ export const forceByteEs: Record<keyof typeof forceByteEn, string> = {
   'forceByte.alsoFreed.one': '{names}, retenido en el mismo byte, también puede cambiar de inmediato.',
   'forceByte.alsoFreed.other': '{names}, retenidos en el mismo byte, también pueden cambiar de inmediato.',
   'forceByte.unreadable': 'ZPLC no pudo leer el byte de esta variable, así que no envió nada. Inténtelo de nuevo.',
+  'forceByte.garbled':
+    'El comando no llegó completo a la placa, así que no se ejecutó y nada cambió. Revise el cable e inténtelo de nuevo.',
   'forceByte.inTheWay': 'ZPLC no envió nada: el forzado de {names} mantiene este byte. Libere primero ese forzado.',
 };
