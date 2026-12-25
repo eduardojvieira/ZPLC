@@ -290,7 +290,9 @@ function selectorModel(view: PartView, context: ModelContext): Piece[] {
     piece('knob', rod(0.028, knobTop - collarTop, 'y'), [0, (knobTop + collarTop) / 2, 0], 'rubber'),
     piece('lever', box(lever, 0.006), [0, knobTop + lever[1] / 2, 0], 'rubber', true, yaw),
     // A white line on the lever from its pivot to the end that points, as on a real selector's handle.
-    piece('pointer', box([0.01, 0.002, 0.048], 0), toward(yaw, 0.026, knobTop + lever[1] + 0.001), 'mark', true, yaw),
+    // It goes on down the end, so it is seen from the front too.
+    piece('pointer', box([0.015, 0.002, 0.048], 0), toward(yaw, 0.026, knobTop + lever[1] + 0.001), 'mark', true, yaw),
+    piece('pointer-end', box([0.015, 0.03, 0.002], 0), toward(yaw, lever[2] / 2 + 0.001, knobTop + lever[1] - 0.015), 'mark', true, yaw),
     ...Array.from({ length: n }, (_, k) => {
       const turn = selectorYaw(k, n);
       const at = toward(turn, SELECTOR.detentRadius, ENCLOSURE.top + 0.001);
