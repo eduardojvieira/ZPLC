@@ -38,8 +38,8 @@ export function parseStatusInfo(value: unknown): StatusInfo {
     !isNonNegativeInteger(value.uptime_ms) ||
     !isRecord(value.stats) ||
     !isNonNegativeInteger(value.stats.cycles) ||
-    !Array.isArray(value.opi) ||
-    !value.opi.every(isByte)
+    // only a firmware without the scheduler sends the output image; no supported board is built that way (firmware/app/prj.conf)
+    (value.opi !== undefined && (!Array.isArray(value.opi) || !value.opi.every(isByte)))
   ) {
     throw new Error('Invalid ZPLC status response');
   }

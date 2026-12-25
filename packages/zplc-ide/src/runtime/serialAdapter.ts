@@ -355,16 +355,7 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
 
   async getOPI(offset: number): Promise<number> {
     assertMemoryAccess(MEMORY_MAP.opi.baseAddress + offset, 1, 'read', this.regionSizes());
-    // Use JSON status to get OPI values
-    try {
-      const status = await this.getStatus();
-      if (status.opi && offset < status.opi.length) {
-        return status.opi[offset];
-      }
-    } catch {
-      // Fall back to 0
-    }
-    return 0;
+    return (await this.peek(MEMORY_MAP.opi.baseAddress + offset, 1))[0] ?? 0;
   }
 
   async setIPI(offset: number, value: number): Promise<void> {

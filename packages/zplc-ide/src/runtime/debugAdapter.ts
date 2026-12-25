@@ -159,7 +159,8 @@ export interface RuntimeSnapshot {
   hostCadence?: RuntimeHostCadence;
   focusedVm: VMInfo | null;
   tasks: RuntimeTaskSnapshot[];
-  opi: number[];
+  /** The process-output image; absent when the device does not send it with its state (the firmware of the boards). */
+  opi?: number[];
   /** Native POSIX process-input image; absent for serial and WASM sessions. */
   ipi?: number[];
   /** Native POSIX program activation generation; absent for serial and WASM sessions. */

@@ -62,7 +62,8 @@ export interface StatusInfo {
     halted: boolean;
     error: number;
   };
-  opi: number[];
+  /** The output image, which only a firmware without the scheduler sends. */
+  opi?: number[];
 }
 
 export interface CommunicationMapEntry {
