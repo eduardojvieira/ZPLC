@@ -634,6 +634,7 @@ function setupIPC(): void {
     },
     // the renderer gets a fixed text; the error itself, its code included (PROGRAM_LOAD_FAILED, ...), stays in this log
     (channel, error) => console.error(`IPC ${channel} failed:`, error),
+    (channel, reason) => console.warn(`IPC ${channel} refused: ${reason}`),
   );
 }
 

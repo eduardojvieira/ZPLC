@@ -31,6 +31,8 @@ interface Harness {
   touched: string[];
   /** Every handler failure the registry logged in the main process. */
   logged: Array<{ channel: string; error: unknown }>;
+  /** Every refusal the registry logged there: all the arguments it gave to the log. */
+  denied: unknown[][];
   invoke(channel: string, event: unknown, ...args: unknown[]): Promise<unknown>;
   setCurrent(value: boolean): void;
   folder: string;
@@ -248,6 +250,7 @@ async function harness(
     },
   };
   const logged: Array<{ channel: string; error: unknown }> = [];
+  const denied: unknown[][] = [];
   registerIpcHandlers(
     ipc,
     createIpcHandlers(deps),
@@ -256,11 +259,13 @@ async function harness(
       isCurrent: () => current,
     },
     (channel, error) => logged.push({ channel, error }),
+    (...line) => denied.push(line),
   );
   return {
     deps,
     touched,
     logged,
+    denied,
     invoke: async (channel, event, ...args) => {
       const listener = listeners.get(channel);
       if (!listener) throw new Error(`no handler for ${channel}`);
@@ -361,6 +366,28 @@ describe('every invoke channel (IDE-017)', () => {
     expect(await settle(h.invoke('get-app-info', TRUSTED))).toEqual({ ok: false, message: IPC_DENIED });
     expect(await settle(h.invoke('update-check:run', TRUSTED))).toEqual({ ok: false, message: IPC_DENIED });
     expect(await settle(h.invoke(PROJECT_FILES_CHANNEL.chooseFolder, TRUSTED))).toEqual({ ok: false, message: IPC_DENIED });
+  });
+
+  it('logs in the main process why a call was refused and its channel, never its content, and tells the renderer no more', async () => {
+    const h = await harness();
+    const secret = { rootId: '/home/secret', key: 'invented-key' };
+    const refused = { ok: false as const, message: IPC_DENIED };
+    expect(await settle(h.invoke('get-app-info', UNTRUSTED, secret))).toEqual(refused);
+    expect(await settle(h.invoke('get-app-info', TRUSTED, secret))).toEqual(refused);
+    await h.invoke('get-app-info', TRUSTED);
+    // the page went away while the handler ran, which answered or failed
+    h.setCurrent(false);
+    expect(await settle(h.invoke('get-app-info', TRUSTED))).toEqual(refused);
+    expect(h.denied).toEqual([
+      ['get-app-info', 'not the current page'],
+      ['get-app-info', 'wrong shape'],
+      ['get-app-info', 'not the current page'],
+    ]);
+    const failing = await harness({ native: async () => Promise.reject(new Error('gone')) });
+    failing.setCurrent(false);
+    const status = { id: 'req-1', type: 'request', method: 'program.load', params: { bytecode_hex: '00' } };
+    expect(await settle(failing.invoke('native-simulation:request', TRUSTED, status))).toEqual(refused);
+    expect(failing.denied).toEqual([['native-simulation:request', 'not the current page']]);
   });
 
   it('tells the renderer one fixed message when a handler fails, never the text of the internal error', async () => {

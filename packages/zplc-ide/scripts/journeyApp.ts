@@ -171,6 +171,24 @@ async function mouse(cdp: Cdp, x: number, y: number, clicks = 1, button: 'left' 
   }
 }
 
+/**
+ * What moved the page of the running journey (run-journeys.ts empties it at each start and prints it when the journey fails): the
+ * navigations of the main frame, and the lines in which Vite says that it reloads the page or why. `at` is Date.now().
+ */
+export const pageEvents: Array<{ at: number; what: string }> = [];
+
+/** The lines of Vite's output that name a reload or its cause, without their time and colours. */
+export const viteReloads = (output: string): string[] =>
+  Bun.stripANSI(output)
+    .split('\n')
+    .filter((line) => /\[vite\].*(?:dependencies optimized|reload)/.test(line))
+    .map((line) => line.replace(/^.*\[vite\]\s*(?:\(\w+\)\s*)?/, '').trim());
+
+export const pageEventLines = (events: typeof pageEvents, started: number): string[] =>
+  events.length === 0
+    ? ['  no page navigation and no reload by Vite']
+    : events.map(({ at, what }) => `  at ${((at - started) / 1000).toFixed(1)} s ${what}`);
+
 export interface Harness {
   vitePort: number;
   rendererUrl: string;
@@ -345,6 +363,10 @@ async function connectApp(
     send(method, params).catch((error: Error) => {
       throw new Error(`${method}${method.startsWith('Input.') ? ` ${JSON.stringify(params)}` : ''}: ${error.message}`);
     });
+  page.on('Page.frameNavigated', (params) => {
+    const { frame } = params as { frame: { url: string; parentId?: string } };
+    if (frame.parentId === undefined) pageEvents.push({ at: Date.now(), what: `page: ${frame.url}` });
+  });
   for (const method of ['Runtime.enable', 'Log.enable', 'Page.enable', 'Page.bringToFront']) await page.command(method);
   await page.command('Emulation.setFocusEmulationEnabled', { enabled: true });
   // The window asks for 1440x900 (electron/main.ts) but the private display is smaller; lay the page out at the size the app asks for.
@@ -729,7 +751,9 @@ export async function startHarness(
     stderr: 'pipe',
   });
   const output: string[] = [];
-  drain(vite, output, 'vite');
+  drain(vite, output, 'vite', (text) => {
+    for (const line of viteReloads(text)) pageEvents.push({ at: Date.now(), what: `vite: ${line}` });
+  });
   const dispose = () => cleanUp(() => stop(vite), scratch);
   try {
     await waitFor('Vite at the owned trusted origin', async () =>

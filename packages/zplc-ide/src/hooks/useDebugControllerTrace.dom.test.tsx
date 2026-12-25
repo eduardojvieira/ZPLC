@@ -73,7 +73,7 @@ itNative(
       expect(dom.screen.getByRole('columnheader', { name: 'Main.Lamp' })).toBeTruthy();
 
       // the program of a project that closed leaves no sample in the next one
-      dom.act(() => void useIDEStore.getState().closeProject({ discardUnsaved: true }));
+      dom.act(() => expect(useIDEStore.getState().closeProject({ discardUnsaved: true })).toBe(true));
       await new Promise((resolve) => setTimeout(resolve, 150));
       expect(samples()).toBe(0);
     } finally {

@@ -38,6 +38,13 @@ END_PROGRAM
 
 A value that arrives for a `{subscribe}` variable is written into the process image through the same force-aware interface as every other outside write. A variable you forced keeps its forced value, and the write takes effect at the next scan. The acknowledgement that the broker gets says that the message arrived, not that the value was written ([A write that waits when the scans end](../runtime/scheduler.md#a-write-that-waits-when-the-scans-end)).
 
+What happens to a command that the controller had not confirmed when the link was lost depends on `cleanSession`, with `subscribeQos` 1 or 2:
+
+- **`true`, the default**: the broker forgets the session, so the command can be lost. Send it again after the controller is back.
+- **`false`**: the broker keeps the session and sends the command again. The controller does not keep a list of the messages it had, so the same value may be written twice, with 2 as well as with 1. Send values that may be repeated, such as a setpoint, and not steps to add.
+
+In the firmware 2.0.0 and 2.0.1 do not use 2: the controller does not confirm those messages, and at the limit of the broker the commands stop arriving.
+
 ## 2. Configure the session
 
 ```json zplc-fragment

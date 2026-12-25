@@ -16,7 +16,17 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { assert, packageRoot } from './run-desktop-smoke';
 import { journeyFactor, waiting } from './journeyTiming';
-import { cleanUp, journeyExecutable, NotPossible, NotRunnablePackaged, launchApp, startHarness, type Harness } from './journeyApp';
+import {
+  cleanUp,
+  journeyExecutable,
+  NotPossible,
+  NotRunnablePackaged,
+  launchApp,
+  pageEventLines,
+  pageEvents,
+  startHarness,
+  type Harness,
+} from './journeyApp';
 import { KEY_DUMP, keydownLines, type KeyDump } from './journeyKeys';
 import { JOURNEYS, runPackagedSecurityProbes, type Journey } from './journeys';
 import { journeysPlant } from './journeys/plantJourneys';
@@ -193,6 +203,8 @@ async function runJourney(harness: Harness, journey: Journey, scratch: string): 
   const project = join(root, 'project');
   if (journey.example !== 'none') cpSync(join(packageRoot, 'projects', journey.example), project, { recursive: true });
   let launched: Awaited<ReturnType<typeof launchApp>> | undefined;
+  const started = Date.now();
+  pageEvents.splice(0);
   // The cap counts from here, the launch included, and every wait of the journey ends CAP_MARGIN_MS before it (waitBound).
   const capMs = (journeyCapSeconds() ?? 0) * 1000;
   waiting.deadline = capMs > 0 ? Date.now() + capMs : undefined;
@@ -225,6 +237,8 @@ async function runJourney(harness: Harness, journey: Journey, scratch: string): 
   } catch (error) {
     const notes = launched?.notes ?? [];
     if (error instanceof NotPossible) return { status: 'not-possible', detail: error.message, notes };
+    // a page that was loaded again in the middle of a journey loses what the journey did and refuses the calls of the old one
+    for (const line of pageEventLines(pageEvents, started)) console.log(line);
     const layout = launched
       ? // The probe gets 5 s: a CDP call waits 30 s on a busy or dead renderer, and the backstop past the cap
         // would then replace the journey's own failure message.
