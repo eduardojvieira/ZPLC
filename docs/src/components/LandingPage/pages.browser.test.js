@@ -260,11 +260,11 @@ for (const [look, other] of [
         const asked = [...document.querySelectorAll('link[rel=preload][href*="/landing/run/"]')];
         return [
           fetched.filter((name) => name.includes('/landing/run/')).map(file),
-          asked.map((link) => link.fetchPriority + ' ' + file(link.href)),
+          asked.map((link) => file(link.href)),
         ];
       })()`);
       expect([...new Set(names)].sort()).toEqual([`plant-${look}.webp`, `program-${look}-en-0.webp`]);
-      expect(first.sort()).toEqual([`high plant-${look}.webp`, `high program-${look}-en-0.webp`]);
+      expect(first.sort()).toEqual([`plant-${look}.webp`, `program-${look}-en-0.webp`]);
     },
     LIMIT,
   );

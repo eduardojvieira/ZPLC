@@ -42,9 +42,12 @@ export function useRun() {
   return [still, ...videos, ...program].every(Boolean) ? { ...run, still, videos, program } : undefined;
 }
 
-/** Asks for the picture of the look, which the theme has already written on the page, before the style sheet and the scripts arrive. */
+/**
+ * Asks for the picture of the look, which the theme has already written on the page, before the style sheet and the scripts arrive. Not
+ * with a high priority: it would then delay the style sheet and the fonts, and the simulated phone of Lighthouse paints it 0.9 s later.
+ */
 const ASK_FIRST =
-  "(function(s){var l=document.createElement('link');l.rel='preload';l.as='image';l.fetchPriority='high';" +
+  "(function(s){var l=document.createElement('link');l.rel='preload';l.as='image';" +
   "l.href=s[document.documentElement.dataset.theme==='dark'?'dark':'light'];document.head.appendChild(l)})";
 
 /**
@@ -65,7 +68,6 @@ export function Capture({ sources, alt, width, height, className, first = false 
         height={height}
         className={className}
         loading={first && alive ? 'eager' : 'lazy'}
-        fetchPriority={first ? 'high' : undefined}
         decoding="async"
       />
     </>
