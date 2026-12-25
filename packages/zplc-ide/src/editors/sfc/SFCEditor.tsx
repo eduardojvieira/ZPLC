@@ -296,6 +296,7 @@ function SFCEditorInner({
 
   // The canvas is rebuilt from the document after every edit, undo and change made outside; the selection is not part of
   // the document, so it is put back from where the editor remembers it (LNG-010).
+  const reselected = useRef(false);
   useEffect(() => {
     const shown = applySFCSelection(
       initialNodes.map((node) => ({
@@ -310,6 +311,8 @@ function SFCEditorInner({
       getVisualSelection(fileKeyRef.current),
     );
     const shownNodes = keepMeasured(shown.nodes, nodesRef.current);
+    if (String(sfcSelection(nodesRef.current, edgesRef.current)) !== String(sfcSelection(shownNodes, shown.edges)))
+      reselected.current = true;
     nodesRef.current = shownNodes;
     edgesRef.current = shown.edges;
     replaceNodes(shownNodes);
@@ -575,14 +578,14 @@ function SFCEditorInner({
         : undefined,
   });
 
-  // the canvas was rebuilt from the document (a paste, an undo, a redo): the keys go to what is selected now
-  const { followSelection } = keyboard;
+  const { rebuilt } = keyboard;
   const followed = useRef(initialNodes);
   useEffect(() => {
     if (followed.current === initialNodes) return;
     followed.current = initialNodes;
-    followSelection();
-  }, [followSelection, initialNodes]);
+    rebuilt(reselected.current);
+    reselected.current = false;
+  }, [initialNodes, rebuilt]);
 
   // The context menu of the canvas, of a step or transition and of a wire: the commands of the key table (UX-033)
   const menu = useCanvasContextMenu({

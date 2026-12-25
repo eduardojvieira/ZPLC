@@ -100,8 +100,11 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
   /** Runs a key of the table that React Flow would also read (the arrows move the focused node) before the node sees it. */
   onKeyDownCapture: (event: ReactKeyboardEvent<HTMLElement>) => void;
   run: (command: string, argument?: Argument) => void;
-  /** To call when the canvas was rebuilt from the document: the focus goes to what is selected now. */
-  followSelection: () => void;
+  /**
+   * To call when the canvas was rebuilt from the document, with whether that changed what is selected, as an undo does: the focus follows
+   * it then, and after a paste. Any other change, such as one made in a panel, leaves the focus where the person took it.
+   */
+  rebuilt: (reselected: boolean) => void;
   overlay: ReactElement | null;
   status: ReactElement;
 } {
@@ -159,6 +162,15 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
     wrapper.focus({ preventScroll: true });
     if (nodes.length === 1) seat(nodes[0]!.id);
   }, [edgesRef, nodesRef, seat, wrapperRef]);
+
+  const pasted = useRef(false);
+  const rebuilt = useCallback(
+    (reselected: boolean) => {
+      if (reselected || pasted.current) followSelection();
+      pasted.current = false;
+    },
+    [followSelection],
+  );
 
   const apply = useCallback(
     (outcome: CanvasOutcome, announced = false) => {
@@ -218,7 +230,9 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
   const run = useCallback(
     (command: string, argument?: Argument) => {
       if (commands.editorCommands.has(command)) {
+        const before = nodesRef.current;
         editorCommand(command);
+        pasted.current = command === 'pasteSelection' && nodesRef.current !== before;
         return;
       }
       if (command === 'showCommands') {
@@ -363,5 +377,5 @@ export function useCanvasKeyboard<Argument>(options: CanvasKeyboardOptions<Argum
       )}
     </>
   );
-  return { onKeyDown, onKeyDownCapture, run, followSelection, overlay, status: statusRegion };
+  return { onKeyDown, onKeyDownCapture, run, rebuilt, overlay, status: statusRegion };
 }

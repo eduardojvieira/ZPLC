@@ -220,8 +220,34 @@ for (const { language, name, content, copied, other, left } of CANVASES)
         await choose(app, other);
         await app.press('Delete');
         await count(app, total - 1);
+        await app.press('Ctrl+z');
+        await count(app, total);
+        await app.press('Delete');
+        await count(app, total - 1);
         await app.press('Shift+s');
         await count(app, total);
+      });
+
+    if (language === 'SFC')
+      test('a change made in the panel moves neither the focus that Tab gives next nor the chart', async () => {
+        const { app } = await start();
+        await app.click('[data-declare-view="element"]');
+        await app.click('[data-declare-field="action:body"]');
+        await app.press('Ctrl+a');
+        await app.type('LED_Output := TRUE;');
+        const place = () =>
+          app.eval<string>(
+            `document.activeElement.getAttribute('data-id') + ' ' + document.querySelector('.react-flow__viewport').style.transform`,
+          );
+        const seen = new Set<string>();
+        // leaving the field makes the change
+        await app.eval(`document.querySelector('.react-flow__node[data-id="${other}"]').focus({ preventScroll: true }); true`);
+        for (let look = 0; look < 15; look++) {
+          seen.add(await place());
+          await Bun.sleep(60);
+        }
+        expect([...seen]).toHaveLength(1);
+        expect([...seen][0]).toContain(other);
       });
   });
 
