@@ -726,7 +726,7 @@ function lowerLines(v: Vessel): Piece[] {
 
 /**
  * The plate with the name of the tank, on the front legs and on the back ones, each pair with a rail between (PL-20). The front one is
- * on the left leg, where the foot of the gauge does not hide it.
+ * on the left leg and stands on an arm before the foot of the gauge, which hides it from no side.
  */
 function namePlates(view: PartView, { r, bottom, floor }: Vessel): Piece[] {
   const room = bottom - floor;
@@ -736,9 +736,15 @@ function namePlates(view: PartView, { r, bottom, floor }: Vessel): Piece[] {
   const widest = (natural.width - 2 * TAG.border) * Math.min(1, room / TANK.leg);
   return (['front', 'back'] as const).flatMap((side) => {
     const out = side === 'front' ? 1 : -1;
+    const rail = LEG * r + 0.02;
+    const brace = piece(`brace-${side}`, slotted(0.03, 0.03, 2 * LEG * r - 0.04, 'x'), [0, bottom - down, out * (rail - 0.015)], 'frame');
+    if (side === 'back') return [brace, ...tagPlate(side, view.name, [0, bottom - down, -rail], FACING.back, widest)];
+    const before = r + SIGHT.out + SIGHT.fitting + 0.004;
+    const depth = before - rail;
     return [
-      piece(`brace-${side}`, slotted(0.03, 0.03, 2 * LEG * r - 0.04, 'x'), [0, bottom - down, out * (LEG * r + 0.005)], 'frame'),
-      ...tagPlate(side, view.name, [side === 'front' ? -LEG * r - 0.012 : 0, bottom - down, out * (LEG * r + 0.02)], FACING[side], widest),
+      brace,
+      piece('brace-stay', box([0.03, 0.016, depth], 0), [-LEG * r + 0.045, bottom - down, rail + depth / 2], 'steel'),
+      ...tagPlate(side, view.name, [-LEG * r - 0.012, bottom - down, before], FACING.front, widest),
     ];
   });
 }

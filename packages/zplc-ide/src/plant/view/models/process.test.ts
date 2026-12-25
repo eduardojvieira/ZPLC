@@ -439,6 +439,26 @@ describe('PL-10 PL-11 the tank in its plant', () => {
     }
   });
 
+  it('PL-20 its gauge hides no letter of its name for who goes round the front of it', () => {
+    for (const variant of VARIANTS) {
+      const pieces = inPlant(plantTank(0.5, flowing(variant, 1, 1)), variant).filter((p) => p.visible);
+      const text = slot(pieces, 'tag-front-text');
+      const half = pieceExtent(text)[0];
+      for (const azimuth of [-45, -25, 0, 25, 35, 45])
+        for (const polar of [62, 75]) {
+          const [a, p] = [(azimuth * Math.PI) / 180, (polar * Math.PI) / 180];
+          const way: Vec3 = [Math.sin(p) * Math.sin(a), Math.cos(p), Math.sin(p) * Math.cos(a)];
+          const covered = new Set<string>();
+          for (let k = -8; k <= 8; k++)
+            for (let d = 0.004; d < 0.4; d += 0.002) {
+              const at: Vec3 = [text.at[0] + (k / 8) * half + way[0] * d, text.at[1] + way[1] * d, text.at[2] + way[2] * d];
+              for (const piece of pieces) if (piece.slot.startsWith('gauge') && inside(piece, at, 0)) covered.add(piece.slot);
+            }
+          expect([variant, azimuth, polar, [...covered]]).toEqual([variant, azimuth, polar, []]);
+        }
+    }
+  });
+
   it('PL-11 every piece has a size and stands on the floor or over it in the smallest and the largest tank a scene may have', () => {
     for (const size of [
       [0.2, 0.3, 0.2],
