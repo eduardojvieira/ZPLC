@@ -15,7 +15,7 @@ import { WATCH_FORCE_STATE, type DebugAdapterEvents, type LoadProgramOptions, ty
 import { assertMemoryAccess } from './memoryAccess';
 import { SerialAdapter } from './serialAdapter';
 import { addDataListener, removeDataListener, type SerialConnection } from '../uploader/webserial';
-import { DeviceLink, LinkError, STORING_TIMEOUT_MS, plantReasonName, type LinkEvent } from './link/deviceLink';
+import { DeviceLink, LinkError, LinkTimeoutError, STORING_TIMEOUT_MS, plantReasonName, type LinkEvent } from './link/deviceLink';
 import type { PlantBoardPort } from '../plant/board/portTypes';
 import { EventRouter, type RouterStatus } from './link/eventRouter';
 import { crc32 } from './link/frame';
@@ -23,12 +23,18 @@ import { describeFirmware, type FirmwareReport } from './link/firmwareProtocol';
 import { ENUMS, EVENT_MASK } from './link/protocol.generated';
 import { ShellLineTransport, type ShellConsole } from './link/shellTransport';
 import { t } from '../i18n';
+import { StopInterruptedError } from './stopErrors';
 
 const SESSION_NAME = 'Studio';
 /** `error` of a VM that a breakpoint holds: ZPLC_VM_PAUSED of zplc_isa.h. */
 const VM_AT_BREAKPOINT = 10;
 /** Longer than the 20 ms between two looks of the firmware at its own state (LINK_SERVICE_MS, shell_cmds.c). */
 const SETTLE_MS = 60;
+/** Stop is retried and kept ahead of the queue; repeating it is harmless. */
+const STOP_BUDGET_MS = 1800;
+const STOP_ATTEMPT_MS = 450;
+const STOP_RETRY_MS = 25;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function vmStateOf(state: number): VMState {
   if (state === ENUMS.RUN_STATE.RUNNING) return 'running';
@@ -255,27 +261,34 @@ export class FramedSerialAdapter extends SerialAdapter {
   // -------------------------------------------------------------------------------------------------------------
   // Requests
 
-  private async ask<R>(run: (link: DeviceLink) => Promise<R>): Promise<R> {
+  protected override abortTransportCommand(): void {
+    this.link?.abortPending(new StopInterruptedError());
+  }
+
+  private async ask<R>(run: (link: DeviceLink) => Promise<R>, options: { dangerous?: boolean; priority?: boolean } = {}): Promise<R> {
     const link = this.link;
     if (!link) throw new Error('Not connected');
-    return this.withCommandMutex(() => run(link));
+    return this.withCommandMutex(() => run(link), options);
+  }
+
+  private async ensureSession(link: DeviceLink): Promise<void> {
+    if (link.session !== null) return;
+    try {
+      await link.openSession({ name: SESSION_NAME });
+    } catch (error) {
+      if (error instanceof LinkError && error.errorName === 'SESSION_BUSY') {
+        throw new Error('The device is in use by another session. Close it, or wait until it times out, and try again.');
+      }
+      throw error;
+    }
   }
 
   /** A request that changes the device needs a session; Studio opens it when it first needs one, and again after it ended. */
-  private async changing<R>(run: (link: DeviceLink) => Promise<R>): Promise<R> {
+  private async changing<R>(run: (link: DeviceLink) => Promise<R>, options: { dangerous?: boolean; priority?: boolean } = {}): Promise<R> {
     return this.ask(async (link) => {
-      if (link.session === null) {
-        try {
-          await link.openSession({ name: SESSION_NAME });
-        } catch (error) {
-          if (error instanceof LinkError && error.errorName === 'SESSION_BUSY') {
-            throw new Error('The device is in use by another session. Close it, or wait until it times out, and try again.');
-          }
-          throw error;
-        }
-      }
+      await this.ensureSession(link);
       return run(link);
-    });
+    }, options);
   }
 
   // -------------------------------------------------------------------------------------------------------------
@@ -331,26 +344,26 @@ export class FramedSerialAdapter extends SerialAdapter {
           'ZPLC does not write it in parts: the scan could run between them.',
       );
     }
-    await this.changing((link) => link.request('MEM_WRITE', { address, data: bytes }));
+    await this.changing((link) => link.request('MEM_WRITE', { address, data: bytes }), { dangerous: true });
   }
 
   override async forceValue(address: number, bytes: Uint8Array): Promise<void> {
     if (!this.link) return super.forceValue(address, bytes);
     if (!this._connected) throw new Error('Not connected');
     assertMemoryAccess(address, bytes.length, 'force', this.regionSizes());
-    await this.changing((link) => link.request('FORCE_SET', { address, data: bytes }));
+    await this.changing((link) => link.request('FORCE_SET', { address, data: bytes }), { dangerous: true });
   }
 
   override async clearForcedValue(address: number): Promise<void> {
     if (!this.link) return super.clearForcedValue(address);
     if (!this._connected) throw new Error('Not connected');
     assertMemoryAccess(address, 1, 'force', this.regionSizes());
-    await this.changing((link) => link.request('FORCE_CLEAR', { address }));
+    await this.changing((link) => link.request('FORCE_CLEAR', { address }), { dangerous: true });
   }
 
   override async clearAllForcedValues(): Promise<void> {
     if (!this.link) return super.clearAllForcedValues();
-    await this.changing((link) => link.request('FORCE_CLEAR_ALL', {}));
+    await this.changing((link) => link.request('FORCE_CLEAR_ALL', {}), { dangerous: true });
   }
 
   override async listForcedValues(): Promise<WatchForceEntry[]> {
@@ -395,7 +408,9 @@ export class FramedSerialAdapter extends SerialAdapter {
     const goesOn = name === 'RUN' || name === 'RESUME';
     if (goesOn) this.toldBreakpoint = null;
     // an answer that is an error, or that does not come, does not say that the board did nothing
-    const answer = await this.changing((link) => link.request(name, {})).finally(() => {
+    const answer = await this.changing((link) => link.request(name, {}), {
+      dangerous: name === 'RUN' || name === 'RESUME' || name === 'STEP',
+    }).finally(() => {
       if (name === 'RUN' || name === 'STOP' || name === 'RESET') this.events.onForcesMayHaveChanged?.();
     });
     // A program that faults or stops in its first scan says so before this reply is read: that event is newer than the `running` in it.
@@ -418,7 +433,34 @@ export class FramedSerialAdapter extends SerialAdapter {
 
   override async stop(): Promise<void> {
     if (!this.link) return super.stop();
-    await this.control('STOP');
+    try {
+      await this.withCommandMutex(
+        async (signal) => {
+          const link = this.link;
+          if (!link) throw new Error('Not connected');
+          const deadline = Date.now() + STOP_BUDGET_MS;
+          let confirmed = false;
+          while (Date.now() < deadline) {
+            if (signal.aborted) throw new StopInterruptedError();
+            try {
+              await this.ensureSession(link);
+              const answer = await link.request('STOP', {}, { timeoutMs: Math.max(1, Math.min(STOP_ATTEMPT_MS, deadline - Date.now())) });
+              this.setState(vmStateOf(answer.state));
+              confirmed = true;
+              break;
+            } catch (error) {
+              if (!(error instanceof LinkTimeoutError)) throw error;
+            }
+            const wait = Math.min(STOP_RETRY_MS, Math.max(0, deadline - Date.now()));
+            if (wait > 0) await sleep(wait);
+          }
+          if (!confirmed) throw new Error('Command timeout');
+        },
+        { priority: true },
+      );
+    } finally {
+      this.events.onForcesMayHaveChanged?.();
+    }
   }
 
   override async pause(): Promise<void> {

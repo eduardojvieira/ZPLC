@@ -32,6 +32,7 @@ import { debugLog } from '../utils/debugLog';
 import { deriveHardwareDebugState } from './debugStatus';
 import { parseForcedValues, requireForceCommandConfirmation } from './serialResponses';
 import { normalizeSerialRuntimeSnapshot } from './runtimeSnapshot';
+import { StopCancelledError, StopInterruptedError } from './stopErrors';
 
 import { SerialDeviceLink } from './serialDeviceLink';
 export * from './serialAdapterTypes';
@@ -178,10 +179,10 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
    * all intermediate output lines as well.
    */
   private readMemoryDump(command: string): Promise<string[]> {
-    return this.withCommandMutex(() => this._readMemoryDumpRaw(command));
+    return this.withCommandMutex((signal) => this._readMemoryDumpRaw(command, signal));
   }
 
-  private async _readMemoryDumpRaw(command: string): Promise<string[]> {
+  private async _readMemoryDumpRaw(command: string, signal?: AbortSignal): Promise<string[]> {
     if (!this.connection?.isConnected) {
       throw new Error('Connection closed');
     }
@@ -194,6 +195,7 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
     const ansiRegex = /\x1b\[[0-9;]*[mK]/g;
 
     this.connection._rxBuffer = '';
+    if (signal?.aborted) throw new StopInterruptedError();
 
     await this.connection.writer.write(encoder.encode(command + LINE_ENDING));
 
@@ -203,6 +205,7 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
     let sawMemoryDump = false;
 
     while (Date.now() - startTime < COMMAND_TIMEOUT_MS) {
+      if (signal?.aborted) throw new StopInterruptedError();
       if (!this.connection) throw new Error('Connection closed');
       const buffer = receivedFor(this.connection, command);
       if (buffer !== lastBufferSnapshot) {
@@ -249,6 +252,7 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
 
       await new Promise((r) => setTimeout(r, 25));
     }
+    if (signal?.aborted) throw new StopInterruptedError();
 
     giveUpOn(this.connection);
     throw new Error('Command timeout');
@@ -352,7 +356,7 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
     try {
       requireForceCommandConfirmation(await this.sendDebugCommand(subcommand));
     } catch (error) {
-      if (error instanceof WriteNotSentError) throw error; // the forces are as they were
+      if (error instanceof WriteNotSentError || error instanceof StopCancelledError || error instanceof StopInterruptedError) throw error;
       throw new Error('Force command confirmation failed');
     }
   }
@@ -566,7 +570,7 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
       }
     } catch (e) {
       // the board does not have it: the editor must not show it as one that stops the program
-      if (e instanceof WriteNotSentError) throw e;
+      if (e instanceof WriteNotSentError || e instanceof StopCancelledError || e instanceof StopInterruptedError) throw e;
       console.warn('Command timeout or not supported:', e);
       return false;
     }
@@ -591,7 +595,8 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
     try {
       await this.sendDebugCommand(`bp remove 0x${pc.toString(16)}`);
     } catch (e) {
-      if (e instanceof WriteNotSentError) throw e; // the board still has it
+      // the board still has it
+      if (e instanceof WriteNotSentError || e instanceof StopCancelledError || e instanceof StopInterruptedError) throw e;
       // Ignore if not supported
     }
 
@@ -610,7 +615,8 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
     try {
       await this.sendDebugCommand('bp clear');
     } catch (e) {
-      if (e instanceof WriteNotSentError) throw e; // the board still has them
+      // the board still has them
+      if (e instanceof WriteNotSentError || e instanceof StopCancelledError || e instanceof StopInterruptedError) throw e;
       // Ignore if not supported
     }
 

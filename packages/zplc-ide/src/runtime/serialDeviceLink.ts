@@ -19,7 +19,8 @@ import {
 } from '../uploader/webserial';
 import type { ZPLCProjectConfig } from '../types';
 import { sanitizeUploadTraceCommand, sanitizeUploadTraceText, type UploadTraceCallback } from './uploadTrace';
-import { runChecked } from './checkedCommand';
+import { runChecked, runStop } from './checkedCommand';
+import { StopCancelledError, StopInterruptedError } from './stopErrors';
 import { consumeSerialConsoleChunk, flushSerialConsoleRemainder } from './serialConsole';
 import { buildProvisioningCommands } from './provisioningCommands';
 import { deriveHardwareDebugState } from './debugStatus';
@@ -38,6 +39,24 @@ import {
   type SystemInfo,
 } from './serialAdapterTypes';
 
+interface CommandJob {
+  run: (signal: AbortSignal) => Promise<unknown>;
+  dangerous: boolean;
+  priority: boolean;
+  controller: AbortController;
+  resolve: (value: unknown) => void;
+  reject: (error: unknown) => void;
+}
+
+const isMotionCommand = (command: string): boolean => {
+  const words = command.trim().toLowerCase().split(/\s+/);
+  if (words[0] !== 'zplc') return false;
+  if (words[1] === 'start') return true;
+  if (words[1] !== 'dbg') return false;
+  if (words[2] === 'poke' || words[2] === 'resume' || words[2] === 'step') return true;
+  return words[2] === 'force' && ['set', 'clear', 'clear_all'].includes(words[3] ?? '');
+};
+
 /**
  * WebSerial Debug Adapter
  *
@@ -45,6 +64,9 @@ import {
  */
 export abstract class SerialDeviceLink {
   readonly type = 'serial' as const;
+
+  /** A command that Stop interrupts on the transport: the framed link rejects its pending request. */
+  protected abortTransportCommand(): void {}
 
   protected connection: SerialConnection | null = null;
   protected port: SerialPort | null = null;
@@ -64,14 +86,11 @@ export abstract class SerialDeviceLink {
   };
 
   /**
-   * Command mutex — a promise chain that ensures all serial commands are
-   * executed strictly one at a time. Every sendCommand / sendCommandWithOutput
-   * / sendJsonCommand grabs the tail of this chain and appends itself. This
-   * prevents concurrent commands from clearing each other's _rxBuffer and
-   * corrupting responses, which was the root cause of watch-table timeouts
-   * when connectionManager status polling overlapped with peek commands.
+   * Commands run one at a time, in their order. A Stop comes first: it cancels the commands that would start or move
+   * something and abort the one in flight, then runs before everything that was waiting.
    */
-  protected _commandQueue: Promise<void> = Promise.resolve();
+  private readonly commandQueue: CommandJob[] = [];
+  private commandRunning: CommandJob | null = null;
   protected activeCommandCount = 0;
 
   /** When true, SerialAdapter does NOT start its own polling on connect.
@@ -135,12 +154,15 @@ export abstract class SerialDeviceLink {
       throw new Error('Not connected');
     }
     const encoder = new TextEncoder();
-    await this.withCommandMutex(async () => {
-      if (this.connection !== connection || !connection.isConnected) {
-        throw new Error('Not connected');
-      }
-      await connection.writer.write(encoder.encode(data));
-    });
+    await this.withCommandMutex(
+      async () => {
+        if (this.connection !== connection || !connection.isConnected) {
+          throw new Error('Not connected');
+        }
+        await connection.writer.write(encoder.encode(data));
+      },
+      { dangerous: isMotionCommand(data.startsWith(String.fromCharCode(0x15)) ? data.slice(1) : data) },
+    );
   }
 
   /**
@@ -368,10 +390,10 @@ export abstract class SerialDeviceLink {
    * Serialized through the command mutex.
    */
   protected sendJsonCommand(command: string, timeoutMs = COMMAND_TIMEOUT_MS): Promise<unknown> {
-    return this.withCommandMutex(() => this._sendJsonCommandRaw(command, timeoutMs));
+    return this.withCommandMutex((signal) => this._sendJsonCommandRaw(command, timeoutMs, signal));
   }
 
-  protected async _sendJsonCommandRaw(command: string, timeoutMs = COMMAND_TIMEOUT_MS): Promise<unknown> {
+  protected async _sendJsonCommandRaw(command: string, timeoutMs = COMMAND_TIMEOUT_MS, signal?: AbortSignal): Promise<unknown> {
     if (!this.connection || !this.connection.isConnected) {
       throw new Error('Not connected');
     }
@@ -387,6 +409,7 @@ export abstract class SerialDeviceLink {
     if (!this.connection.isConnected) {
       throw new Error('Connection closed');
     }
+    if (signal?.aborted) throw new StopInterruptedError();
 
     // Send command with --json flag
     const fullCommand = `${command} --json`;
@@ -397,6 +420,7 @@ export abstract class SerialDeviceLink {
     const startTime = Date.now();
 
     while (Date.now() - startTime < timeoutMs) {
+      if (signal?.aborted) throw new StopInterruptedError();
       if (!this.connection) throw new Error('Connection closed');
       const parsed = takeJsonReply(receivedFor(this.connection, fullCommand).replace(ansiRegex, ''));
       if (parsed !== undefined) {
@@ -407,6 +431,7 @@ export abstract class SerialDeviceLink {
       // Wait a bit before checking again
       await new Promise((r) => setTimeout(r, 50));
     }
+    if (signal?.aborted) throw new StopInterruptedError();
 
     giveUpOn(this.connection);
     throw new Error('Command timeout');
@@ -418,10 +443,19 @@ export abstract class SerialDeviceLink {
   }
 
   protected sendCommand(command: string): Promise<string> {
-    return this.withCommandMutex(() => this._sendCommandRaw(command));
+    if (command.trim() === 'zplc stop') {
+      return this.withCommandMutex(
+        async (signal) => {
+          if (!this.connection?.isConnected) throw new Error('Not connected');
+          return runStop(this.connection, { signal });
+        },
+        { priority: true },
+      );
+    }
+    return this.withCommandMutex((signal) => this._sendCommandRaw(command, signal), { dangerous: isMotionCommand(command) });
   }
 
-  protected async _sendCommandRaw(command: string): Promise<string> {
+  protected async _sendCommandRaw(command: string, signal?: AbortSignal): Promise<string> {
     if (!this.connection || !this.connection.isConnected) {
       throw new Error('Not connected');
     }
@@ -437,6 +471,7 @@ export abstract class SerialDeviceLink {
     if (!this.connection.isConnected) {
       throw new Error('Connection closed');
     }
+    if (signal?.aborted) throw new StopInterruptedError();
 
     const data = encoder.encode(command + LINE_ENDING);
     await this.connection.writer.write(data);
@@ -446,6 +481,7 @@ export abstract class SerialDeviceLink {
     const timeoutMs = commandTimeoutMs(command);
 
     while (Date.now() - startTime < timeoutMs) {
+      if (signal?.aborted) throw new StopInterruptedError();
       if (!this.connection) throw new Error('Connection closed'); // the port was lost while the board worked
       // Check buffer for response lines
       const lines = receivedFor(this.connection, command).split(/\r?\n/);
@@ -462,6 +498,7 @@ export abstract class SerialDeviceLink {
       // Wait a bit before checking again
       await new Promise((r) => setTimeout(r, 50));
     }
+    if (signal?.aborted) throw new StopInterruptedError();
 
     giveUpOn(this.connection);
     throw new Error('Command timeout');
@@ -469,10 +506,13 @@ export abstract class SerialDeviceLink {
 
   /** `sendCommand` for a command that changes the board and names what it changes: an address, a value, a number (checkedCommand.ts). */
   protected sendCheckedCommand(command: string): Promise<string> {
-    return this.withCommandMutex(async () => {
-      if (!this.connection?.isConnected) throw new Error('Not connected');
-      return runChecked(this.connection, command, commandTimeoutMs(command));
-    });
+    return this.withCommandMutex(
+      async (signal) => {
+        if (!this.connection?.isConnected) throw new Error('Not connected');
+        return runChecked(this.connection, command, commandTimeoutMs(command), { signal });
+      },
+      { dangerous: isMotionCommand(command) },
+    );
   }
 
   /**
@@ -490,27 +530,66 @@ export abstract class SerialDeviceLink {
   }
 
   /**
-   * Acquire the command mutex and run `fn` exclusively.
-   * All three send variants (sendCommand, sendCommandWithOutput, sendJsonCommand)
-   * go through this so they are strictly serialized on the single serial port.
+   * Runs `fn` exclusively on the serial port. A job marked priority is a Stop: it goes to the front, cancels the waiting
+   * commands that would start or move something, and aborts the command in flight.
    */
-  protected withCommandMutex<T>(fn: () => Promise<T>): Promise<T> {
-    const run = async (): Promise<T> => {
-      this.activeCommandCount += 1;
+  protected withCommandMutex<T>(
+    fn: (signal: AbortSignal) => Promise<T>,
+    options: { dangerous?: boolean; priority?: boolean } = {},
+  ): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      const job: CommandJob = {
+        run: fn,
+        dangerous: options.dangerous === true,
+        priority: options.priority === true,
+        controller: new AbortController(),
+        resolve: (value) => resolve(value as T),
+        reject,
+      };
+      if (job.priority) {
+        this.interruptForStop();
+        this.commandQueue.unshift(job);
+      } else this.commandQueue.push(job);
+      this.pumpCommands();
+    });
+  }
+
+  private interruptForStop(): void {
+    const keep: CommandJob[] = [];
+    for (const job of this.commandQueue) {
+      if (job.dangerous) {
+        job.controller.abort();
+        job.reject(new StopCancelledError());
+      } else keep.push(job);
+    }
+    this.commandQueue.splice(0, this.commandQueue.length, ...keep);
+    const running = this.commandRunning;
+    if (running && !running.priority) {
+      running.controller.abort();
+      this.abortTransportCommand();
+    }
+  }
+
+  private pumpCommands(): void {
+    if (this.commandRunning) return;
+    const job = this.commandQueue.shift();
+    if (!job) return;
+    this.commandRunning = job;
+    this.activeCommandCount += 1;
+    void (async () => {
       try {
-        return await fn();
+        if (job.controller.signal.aborted) throw new StopInterruptedError();
+        const result = await job.run(job.controller.signal);
+        if (job.controller.signal.aborted && !job.priority) throw new StopInterruptedError();
+        job.resolve(result);
+      } catch (error) {
+        job.reject(error);
       } finally {
         this.activeCommandCount -= 1;
+        if (this.commandRunning === job) this.commandRunning = null;
+        this.pumpCommands();
       }
-    };
-    const result = this._commandQueue.then(run, run);
-    // Swallow errors on the queue chain so a failed command doesn't break
-    // all subsequent commands. Each caller gets their own rejection via `result`.
-    this._commandQueue = result.then(
-      () => undefined,
-      () => undefined,
-    );
-    return result;
+    })();
   }
 
   protected async sendDebugCommand(subcommand: string): Promise<string> {

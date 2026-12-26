@@ -417,8 +417,12 @@ export class DeviceLink {
   // -------------------------------------------------------------------------------------------------------------
   // Requests
 
-  /** Send one request and return the fields of its response; a status that is not OK is a LinkError. */
-  request<N extends MessageName>(name: N, values: RequestOf<N>, options: { signWith?: Uint8Array } = {}): Promise<ResponseOf<N>> {
+  /** Sends one request and returns the fields of its response; a status that is not OK is a LinkError. */
+  request<N extends MessageName>(
+    name: N,
+    values: RequestOf<N>,
+    options: { signWith?: Uint8Array; timeoutMs?: number } = {},
+  ): Promise<ResponseOf<N>> {
     const run = async (): Promise<ResponseOf<N>> => {
       if (this.closed) throw new Error('The link is closed');
       const spec = MESSAGES[name];
@@ -430,7 +434,8 @@ export class DeviceLink {
       const mac = key !== undefined ? await hmacSha256(key, covered) : undefined;
       const wire = finishFrame(covered, mac);
       const { requestTimeoutMs, storingTimeoutMs } = this.options;
-      const answer = await this.exchange(spec.id, sequence, wire, STORING_REQUESTS.has(name) ? storingTimeoutMs : requestTimeoutMs);
+      const timeoutMs = options.timeoutMs ?? (STORING_REQUESTS.has(name) ? storingTimeoutMs : requestTimeoutMs);
+      const answer = await this.exchange(spec.id, sequence, wire, timeoutMs);
       const decoded = decodeResponse(name, answer.payload);
       if (!decoded.ok) {
         if (decoded.status === ERROR.NO_SESSION || decoded.status === ERROR.AUTH_REQUIRED) {
@@ -473,6 +478,11 @@ export class DeviceLink {
     clearTimeout(pending.timer);
     this.pending = null;
     pending.reject(error);
+  }
+
+  /** Rejects the request in flight, leaving the queue to continue with the next one. A later answer is not taken for one of them. */
+  abortPending(error: Error = new Error('The request was interrupted')): void {
+    this.failPending(error);
   }
 
   // -------------------------------------------------------------------------------------------------------------

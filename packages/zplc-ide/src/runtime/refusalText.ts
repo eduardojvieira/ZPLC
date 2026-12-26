@@ -6,6 +6,7 @@ import type { Translator } from '../i18n';
 import { DEVICE_ADMISSION_CODE, type DeviceAdmissionError } from './deviceHandshake';
 import { LinkError, LinkTimeoutError } from './link/deviceLink';
 import { WriteNotSentError } from './sharedByte';
+import { StopCancelledError, StopInterruptedError } from './stopErrors';
 
 const SIMULATION_CODES = [
   'PROGRAM_LOAD_FAILED',
@@ -48,6 +49,8 @@ export function refusalText(error: unknown, t: Translator['t']): string {
   if (error instanceof WriteNotSentError && error.reason === 'garbled') return t('forceByte.garbled');
   if (error instanceof WriteNotSentError)
     return error.reason === 'held' ? t('forceByte.inTheWay', { names: error.names.join(', ') }) : t('forceByte.unreadable');
+  if (error instanceof StopCancelledError) return t('refusal.board.stopCancelled');
+  if (error instanceof StopInterruptedError) return t('refusal.board.stopInterrupted');
   if (error instanceof LinkTimeoutError || message === 'Command timeout') return t('refusal.board.timeout');
   if (error instanceof LinkError) {
     if (error.errorName === 'STATE') return t('refusal.board.state', { reset: t('toolbar.reset.label') });
