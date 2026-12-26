@@ -128,6 +128,66 @@ def shell_tokens(line: str) -> tuple[list[str], str]:
     return tokens, quote
 
 
+COMMAND_TREE = {
+    (): ["zplc", "shell", "help", "history"],
+    ("zplc",): ["load", "data", "start", "stop", "status", "reset", "version", "link", "dbg", "config", "cert", "net", "wifi",
+                "ntp", "mqtt", "comm", "sched", "sys", "adc", "hil"],
+    ("zplc", "dbg"): ["pause", "resume", "step", "bp", "force", "peek", "mpeek", "poke", "ticks", "mem", "info", "task", "watch",
+                      "timer", "trace"],
+    ("zplc", "dbg", "force"): ["set", "clear", "clear_all", "list"],
+    ("zplc", "dbg", "bp"): ["add", "remove", "clear", "list"],
+    ("zplc", "dbg", "trace"): ["arm", "status", "dump", "clear"],
+    ("zplc", "config"): ["get", "set", "save", "reset"],
+    ("zplc", "cert"): ["begin", "chunk", "commit", "erase", "status"],
+    ("zplc", "net"): ["status"],
+    ("zplc", "wifi"): ["connect"],
+    ("zplc", "ntp"): ["status", "enable", "disable", "server", "sync"],
+    ("zplc", "mqtt"): ["status", "reset_backoff"],
+    ("zplc", "comm"): ["map", "set", "clear"],
+    ("zplc", "sched"): ["status", "tasks", "load", "data"],
+    ("zplc", "sys"): ["info", "build", "io", "reset", "reboot"],
+    ("zplc", "adc"): ["temp", "read"],
+    ("zplc", "hil"): ["mode", "status", "watch", "reset"],
+    ("shell",): ["echo", "backends", "history", "resize", "colors", "vt100", "prompt", "stats"],
+    ("shell", "echo"): ["on", "off"],
+}
+
+
+def tab_complete(line: bytearray, pos: int) -> tuple[bytearray, int]:
+    text = bytes(line).decode("latin-1")
+    before = text[:pos]
+    tokens, quote = shell_tokens(before)
+    if quote:
+        return line, pos
+    if before and before[-1].isspace():
+        parent, word = tuple(tokens), ""
+    elif tokens:
+        parent, word = tuple(tokens[:-1]), tokens[-1]
+    else:
+        parent, word = (), ""
+    choices = [name for name in COMMAND_TREE.get(parent, []) if name.startswith(word)]
+    if not choices:
+        return line, pos
+    if len(choices) == 1:
+        insert = choices[0][len(word):]
+        replacement = text[:pos] + insert
+        at = pos + len(insert)
+        if at >= len(text) or not text[at].isspace():
+            replacement += " "
+            at += 1
+        else:
+            at += 1
+        return bytearray(replacement.encode("latin-1")), at
+    common = choices[0]
+    for choice in choices[1:]:
+        while not choice.startswith(common):
+            common = common[:-1]
+    insert = common[len(word):]
+    if not insert:
+        return line, pos
+    return bytearray((text[:pos] + insert + text[pos:]).encode("latin-1")), pos + len(insert)
+
+
 class ShellDevice:
     """The shared part of a fake: a shell that echoes each character as it comes, before Enter, answers and prints a prompt.
 
@@ -145,6 +205,10 @@ class ShellDevice:
         self._pos = 0
         self._previous = 0
         self._esc = 0
+        self._history: list[str] = []
+        self._history_at = -1
+        self._history_backup = ""
+        self._logs = True
 
     # pyserial subset -------------------------------------------------------------------------------
     @property
@@ -164,6 +228,21 @@ class ShellDevice:
             if self._esc:
                 if self._esc == 1 and byte == ord("["):
                     self._esc = 2
+                elif self._esc == 1 and byte in (ord("b"), ord("f")):
+                    direction = -1 if byte == ord("b") else 1
+                    at, found, count = self._pos, False, 0
+                    while True:
+                        index = at + count * direction
+                        if index < 0 or index >= len(self._line):
+                            break
+                        char = chr(self._line[index])
+                        if char.isalnum():
+                            found = True
+                        elif found:
+                            break
+                        count += 1
+                    self._pos = max(0, min(len(self._line), at + direction * count))
+                    self._esc = 0
                 elif self._esc == 2:
                     if byte in (ord("D"), ord("C")):
                         self._pos = max(0, min(len(self._line), self._pos + (-1 if byte == ord("D") else 1)))
@@ -184,6 +263,10 @@ class ShellDevice:
                 if echo:
                     self._echo(bytes(echo))
                     echo.clear()
+                self._history_at = -1
+                trimmed = raw.strip()
+                if trimmed and (not self._history or self._history[-1] != trimmed):
+                    self._history.append(trimmed)
                 tokens, quote = shell_tokens(raw)
                 self._answer(raw if quote else " ".join(tokens))
                 continue
@@ -194,6 +277,10 @@ class ShellDevice:
                 self._esc = 1
                 continue
             if byte == 9:
+                before = self._line
+                self._line, self._pos = tab_complete(self._line, self._pos)
+                if before != self._line:
+                    keep(bytes(self._line))
                 continue
             if byte in (8, 127):
                 if self._pos > 0:
@@ -257,7 +344,30 @@ class ShellDevice:
             if byte == 12:  # Ctrl+L
                 keep(b"\x1b[H\x1b[2J")
                 continue
-            if byte in (16, 14):  # Ctrl+P, Ctrl+N: history is not kept in these fakes
+            if byte == 16:  # Ctrl+P
+                if self._history:
+                    if self._history_at < 0:
+                        self._history_backup = bytes(self._line).decode("latin-1")
+                        self._history_at = len(self._history)
+                    if self._history_at > 0:
+                        self._history_at -= 1
+                        self._line = bytearray(self._history[self._history_at].encode("latin-1"))
+                        self._pos = len(self._line)
+                        keep(bytes(self._line))
+                continue
+            if byte == 14:  # Ctrl+N
+                if self._history_at >= 0:
+                    self._history_at += 1
+                    if self._history_at >= len(self._history):
+                        self._line = bytearray(self._history_backup.encode("latin-1"))
+                        self._history_at = -1
+                    else:
+                        self._line = bytearray(self._history[self._history_at].encode("latin-1"))
+                    self._pos = len(self._line)
+                    keep(bytes(self._line))
+                continue
+            if byte == 20:  # Ctrl+T
+                self._logs = not self._logs
                 continue
             if 32 <= byte <= 126:
                 self._line[self._pos:self._pos] = bytes([byte])

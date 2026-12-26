@@ -81,7 +81,7 @@ export function tokensAndQuote(line: string): { tokens: string[]; quote: string 
           let value = 0;
           let digits = 0;
           while (end < length && digits < 3 && /[0-7]/.test(line[end]!)) {
-            value = (value << 3) | Number(line[end]);
+            value = ((value << 3) | Number(line[end])) & 0xff;
             end += 1;
             digits += 1;
           }
@@ -124,6 +124,98 @@ export function allowed(action: Action, expected: Action): boolean {
   return action[0] === 'peek' && expected[0] === 'peek' && action[1] === expected[1];
 }
 
+const COMMAND_TREE: Record<string, string[]> = {
+  '': ['zplc', 'shell', 'help', 'history'],
+  zplc: [
+    'load',
+    'data',
+    'start',
+    'stop',
+    'status',
+    'reset',
+    'version',
+    'link',
+    'dbg',
+    'config',
+    'cert',
+    'net',
+    'wifi',
+    'ntp',
+    'mqtt',
+    'comm',
+    'sched',
+    'sys',
+    'adc',
+    'hil',
+  ],
+  'zplc dbg': [
+    'pause',
+    'resume',
+    'step',
+    'bp',
+    'force',
+    'peek',
+    'mpeek',
+    'poke',
+    'ticks',
+    'mem',
+    'info',
+    'task',
+    'watch',
+    'timer',
+    'trace',
+  ],
+  'zplc dbg force': ['set', 'clear', 'clear_all', 'list'],
+  'zplc dbg bp': ['add', 'remove', 'clear', 'list'],
+  'zplc dbg trace': ['arm', 'status', 'dump', 'clear'],
+  'zplc config': ['get', 'set', 'save', 'reset'],
+  'zplc cert': ['begin', 'chunk', 'commit', 'erase', 'status'],
+  'zplc net': ['status'],
+  'zplc wifi': ['connect'],
+  'zplc ntp': ['status', 'enable', 'disable', 'server', 'sync'],
+  'zplc mqtt': ['status', 'reset_backoff'],
+  'zplc comm': ['map', 'set', 'clear'],
+  'zplc sched': ['status', 'tasks', 'load', 'data'],
+  'zplc sys': ['info', 'build', 'io', 'reset', 'reboot'],
+  'zplc adc': ['temp', 'read'],
+  'zplc hil': ['mode', 'status', 'watch', 'reset'],
+  shell: ['echo', 'backends', 'history', 'resize', 'colors', 'vt100', 'prompt', 'stats'],
+  'shell echo': ['on', 'off'],
+};
+
+function tabComplete(line: number[], pos: number): { line: number[]; pos: number } {
+  const text = line.map((code) => String.fromCharCode(code)).join('');
+  const before = text.slice(0, pos);
+  const { tokens, quote } = tokensAndQuote(before);
+  if (quote) return { line, pos };
+  let parent = '';
+  let word = '';
+  if (before !== '' && /\s/.test(before[before.length - 1]!)) parent = tokens.join(' ');
+  else if (tokens.length) {
+    parent = tokens.slice(0, -1).join(' ');
+    word = tokens[tokens.length - 1]!;
+  }
+  const choices = (COMMAND_TREE[parent] ?? []).filter((name) => name.startsWith(word));
+  if (!choices.length) return { line, pos };
+  if (choices.length === 1) {
+    const insert = choices[0]!.slice(word.length);
+    let replacement = text.slice(0, pos) + insert;
+    let at = pos + insert.length;
+    if (at >= text.length || !/\s/.test(text[at]!)) {
+      replacement += ' ';
+      at += 1;
+    } else at += 1;
+    const bytes = Array.from(replacement, (char) => char.charCodeAt(0));
+    return { line: bytes, pos: at };
+  }
+  let common = choices[0]!;
+  for (const choice of choices.slice(1)) while (!choice.startsWith(common)) common = common.slice(0, -1);
+  const insert = common.slice(word.length);
+  if (!insert) return { line, pos };
+  const replacement = text.slice(0, pos) + insert + text.slice(pos);
+  return { line: Array.from(replacement, (char) => char.charCodeAt(0)), pos: pos + insert.length };
+}
+
 export class SimShell {
   rx = '';
   line: number[] = [];
@@ -135,6 +227,7 @@ export class SimShell {
   historyAt = -1;
   actions: Action[] = [];
   executed: string[][] = [];
+  logs = true;
   isOpen = true;
   private listener: ((chunk: Buffer) => void) | undefined;
   private pending: string[] = [];
@@ -221,8 +314,24 @@ export class SimShell {
       if (byte > 127) continue;
       if (this.esc) {
         if (this.esc === 1 && byte === 0x5b) this.esc = 2;
-        else if (this.esc === 2) {
+        else if (this.esc === 1 && (byte === 0x62 || byte === 0x66)) {
+          const direction = byte === 0x62 ? -1 : 1;
+          let at = this.pos;
+          let found = false;
+          let count = 0;
+          for (;;) {
+            const index = at + count * direction;
+            if (index < 0 || index >= this.line.length) break;
+            const char = String.fromCharCode(this.line[index]!);
+            if (/[a-zA-Z0-9]/.test(char)) found = true;
+            else if (found) break;
+            count += 1;
+          }
+          this.pos = Math.max(0, Math.min(this.line.length, at + direction * count));
+          this.esc = 0;
+        } else if (this.esc === 2) {
           if (byte === 0x44 || byte === 0x43) this.pos = Math.max(0, Math.min(this.line.length, this.pos + (byte === 0x44 ? -1 : 1)));
+          else if (byte === 0x41) this.recall(true);
           this.esc = 0;
         } else this.esc = 0;
         continue;
@@ -230,7 +339,9 @@ export class SimShell {
       if (byte === 10 || byte === 13) {
         if (this.lastNl === 0 || byte === this.lastNl) {
           this.lastNl = byte;
+          this.out('\r\n');
           this.execute();
+          this.out(PROMPT);
         }
         continue;
       }
@@ -240,7 +351,13 @@ export class SimShell {
         this.esc = 1;
         continue;
       }
-      if (byte === 9) continue;
+      if (byte === 9) {
+        const done = tabComplete(this.line, this.pos);
+        this.line = done.line;
+        this.pos = done.pos;
+        this.emit(this.line.map((c) => String.fromCharCode(c)).join(''));
+        continue;
+      }
       if (byte === 8 || byte === 127) {
         this.backspace();
         continue;
@@ -294,6 +411,10 @@ export class SimShell {
         this.emit('\x1b[H\x1b[2J');
         continue;
       }
+      if (byte === 20) {
+        this.logs = !this.logs;
+        continue;
+      }
       if (byte === 16) {
         this.recall(true);
         continue;
@@ -317,7 +438,7 @@ export class SimShell {
     this.pos = 0;
     this.historyAt = -1;
     const text = raw.trim();
-    if (text) this.history.push(text);
+    if (text && (!this.history.length || this.history[this.history.length - 1] !== text)) this.history.push(text);
     const { tokens: parsed, quote } = tokensAndQuote(raw);
     if (quote) {
       this.out('not terminated: "\r\n');
@@ -362,9 +483,28 @@ export class SimShell {
   }
 
   private number(text: string, base = 0): number | undefined {
-    if (!/^(?:0[xX][0-9a-fA-F]+|[0-9]+)$/.test(text)) return undefined;
-    const value = Number.parseInt(text, base);
-    return Number.isFinite(value) ? value : undefined;
+    if (text === '') return 0;
+    let sign = 1;
+    let digits = text;
+    if (digits[0] === '+' || digits[0] === '-') {
+      sign = digits[0] === '-' ? -1 : 1;
+      digits = digits.slice(1);
+    }
+    if (base === 0) {
+      if (/^0[xX]/.test(digits)) {
+        base = 16;
+        digits = digits.slice(2);
+      } else if (digits.startsWith('0') && digits.length > 1) {
+        base = 8;
+        digits = digits.slice(1);
+      } else base = 10;
+    }
+    if (digits === '') return 0;
+    if (base === 8 && !/^[0-7]+$/.test(digits)) return undefined;
+    if (base === 10 && !/^[0-9]+$/.test(digits)) return undefined;
+    if (base === 16 && !/^[0-9a-fA-F]+$/.test(digits)) return undefined;
+    const value = Number.parseInt(digits, base);
+    return Number.isFinite(value) ? sign * value : undefined;
   }
 
   private action(path: string, args: string[]): Action | undefined {
@@ -382,14 +522,14 @@ export class SimShell {
     if (path === 'zplc dbg poke' && args.length === 2) {
       const addr = num(args[0]!);
       const value = num(args[1]!);
-      return addr !== undefined && value !== undefined && addr >= 0 && addr <= 0xffff && value >= 0 && value <= 255
+      return addr !== undefined && value !== undefined && addr >= 0 && addr < 0x5000 && value >= 0 && value <= 255
         ? ['poke', addr, value]
         : undefined;
     }
     if (path === 'zplc dbg peek' && (args.length === 1 || args.length === 2)) {
       const addr = num(args[0]!);
       const length = args.length === 2 ? num(args[1]!) : 16;
-      return addr !== undefined && length !== undefined && addr >= 0 && addr <= 0xffff && length >= 1 && length <= 256
+      return addr !== undefined && length !== undefined && addr >= 0 && addr + length <= 0x5000 && length >= 1 && length <= 256
         ? ['peek', addr, length]
         : undefined;
     }

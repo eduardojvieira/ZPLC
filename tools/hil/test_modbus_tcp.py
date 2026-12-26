@@ -89,7 +89,7 @@ except ImportError:
 # generated contract (tools/contract/contract.json); this script keeps no copy (HIL-008).
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "contract"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from checked_line import send_line, told, told_answer  # noqa: E402
+from checked_line import close_line, is_checked, send_line, told, told_answer  # noqa: E402
 from hil_ports import PortError, resolve_port  # noqa: E402
 from zplc_tester import MAY_BE_RUNNING, ZPLCTester, data_answer, end_like_ctrl_c, leave_stopped, load_answer  # noqa: E402
 from zplc_contract import (  # noqa: E402
@@ -137,7 +137,9 @@ def send_cmd(
         line = clean(raw)
         if line:
             lines.append(line)
-    return [line for line in told_answer("\n".join(lines), cmd).splitlines() if line]
+    if is_checked(cmd):
+        close_line(ser)
+    return [line for line in told_answer("\n".join(lines), cmd, ser).splitlines() if line]
 
 
 def wait_for_shell_ready(ser: serial.Serial, timeout_s: float = 25.0) -> None:
@@ -318,14 +320,17 @@ def send_cmd_wait_for(
             continue
         lines.append(line)
         if success in line:
+            close_line(ser)
             return lines
         if any(needle in line for needle in error_needles):
+            close_line(ser)
             raise AssertionError(
-                f"Command {told(cmd)!r} returned error: {told_answer(line, cmd)!r}\nAll lines: {told_answer(chr(10).join(lines), cmd)}"
+                f"Command {told(cmd)!r} returned error: {told_answer(line, cmd, ser)!r}\nAll lines: {told_answer(chr(10).join(lines), cmd, ser)}"
             )
+    close_line(ser)
     raise AssertionError(
         f"Timeout waiting for {success!r} after command {told(cmd)!r}\nLines seen:\n"
-        + told_answer("\n".join(lines[-30:]), cmd)
+        + told_answer("\n".join(lines[-30:]), cmd, ser)
     )
 
 

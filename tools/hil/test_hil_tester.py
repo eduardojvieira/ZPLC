@@ -453,6 +453,75 @@ class CheckedLines(unittest.TestCase):
         )
         self.assertEqual(json.loads(done.stdout), list(checked_line.SECRET_KEYS), "the Python and TypeScript secret key lists are the same")
 
+    def test_a_secret_verdict_cut_by_a_log_line_stays_hidden(self):
+        text = "ERROR: bad hunter\r\n[00:00:01.100,000] <inf> x\r\n22\r\n"
+        said = checked_line.told_answer(text, "zplc config set wifi_pass hunter22")
+        self.assertIn("ERROR:", said)
+        self.assertNotIn("hunter", said)
+        self.assertNotIn("22", said)
+        self.assertIn("hidden", said)
+        self.assertIn("secret", said)
+
+    def test_a_secret_with_a_quote_or_backslash_is_hidden_decoded_too(self):
+        for value, raw in (("a\\b", '"a\\b"'), ('"', '"\\""'), ("\\", '"\\x5c"')):
+            command = f"zplc config set wifi_pass {raw}"
+            with self.subTest(value=value):
+                said = checked_line.told_answer(f"ERROR: bad {value} here", command)
+                self.assertIn("ERROR:", said)
+                self.assertNotIn(value, said)
+                self.assertIn("hidden", said)
+
+    def test_a_secret_that_arrives_after_a_timeout_stays_out_of_the_next_answer_and_log(self):
+        class Delayed(Wire):
+            def __init__(self):
+                super().__init__()
+                self.delay = False
+
+            def handle(self, line):
+                if line == "zplc config set wifi_pass hunter22":
+                    self.delay = True
+                    return ""
+                if self.delay:
+                    self.delay = False
+                    return "zplc:~$ zplc config set wifi_pass hun\r\n[00:00:01.100,000] <inf> x\r\nter22\r\nOK: done\r\n"
+                return super().handle(line)
+
+        tester = ZPLCTester(transport=Delayed())
+        with self.assertRaises(checked_line.LineError) as raised:
+            tester.send("zplc config set wifi_pass hunter22", timeout=0.02)
+        self.assertIn("not known", str(raised.exception))
+        answer = tester.send("zplc stop", timeout=0.2)
+        for text in (answer, json.dumps(tester.log)):
+            self.assertNotIn("hunter", text)
+            self.assertNotIn("hun", text)
+            self.assertNotIn("ter22", text)
+            self.assertNotIn("22", text)
+        self.assertIn("hidden", answer)
+
+    def test_a_command_with_a_byte_over_7f_is_refused_before_anything_is_sent(self):
+        for command in ('zplc config set hostname "caf\u00e9"', 'zplc config set mqtt_username "Jos\u00e9"'):
+            with self.subTest(command=command):
+                wire = Wire()
+                with self.assertRaises(checked_line.LineError) as raised:
+                    checked_line.send_line(wire, command)
+                self.assertIn("0x7F", str(raised.exception))
+                self.assertEqual(wire.ran, [])
+                self.assertEqual(bytes(wire._rx), b"")
+
+    def test_a_checked_command_with_a_swallowed_enter_raises_unknown_outcome(self):
+        class SwallowsEnter(Wire):
+            def write(self, data):
+                if data == b"\r":
+                    return super().write(b"\x1b")
+                return super().write(data)
+
+        wire = SwallowsEnter()
+        with mock.patch.multiple(checked_line, ECHO_S=0.02, SYNC_S=0.02):
+            with self.assertRaises(checked_line.LineError) as raised:
+                ZPLCTester(transport=wire).send("zplc dbg poke 0x28 12", timeout=0.05)
+        self.assertIn("not known", str(raised.exception))
+        self.assertEqual(wire.ran, [])
+
     def test_a_damaged_character_that_is_an_enter_leaves_an_open_quote_and_runs_whole_once(self):
         wire = Wire("0x1000", "0x10\r00")
         self.assertIn("OK: zplc dbg force set 0x1000 01", ZPLCTester(transport=wire).send("zplc dbg force set 0x1000 01"))

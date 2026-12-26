@@ -25,7 +25,7 @@ from typing import NamedTuple
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "contract"))
 from zplc_contract import Opcode  # noqa: E402
 
-from checked_line import LineError, is_checked, send_line, told, told_answer  # noqa: E402
+from checked_line import LineError, close_line, is_checked, is_read_only, send_line, told, told_answer  # noqa: E402
 from hil_devices import DeviceError, SerialTransport, open_fake  # noqa: E402
 from hil_ports import PortError, resolve_port  # noqa: E402
 from hil_record import IDENTITY_KEYS, parse_identity_text, parse_io_identity, parse_io_identity_text  # noqa: E402
@@ -193,7 +193,7 @@ class ZPLCTester:
         self.log: list[tuple[str, str]] = []
         self.workdir: str | None = None
         self.board = board
-        self.synced = True  # no answer to an earlier line can still come
+        self.synced = False  # a new connection has no closing mark in its history yet
         self.again = None  # opens the same port once more
         if transport is None:
             fake = os.environ.get("ZPLC_HIL_DEVICE")
@@ -255,23 +255,26 @@ class ZPLCTester:
     # shell -------------------------------------------------------------------------------------------
     def send(self, cmd, wait_for=PROMPT, timeout=5.0):
         """Send a command and wait for its answer: up to its prompt, or up to `wait_for`. Log lines and the prompts the
-        shell prints again after them are left out (shell_answer); at the timeout, what came is returned as it came.
+        shell prints again after them are left out (shell_answer).
 
-        A line that names an address or a value runs only when the board echoed it whole (checked_line.py): LineError when it did not,
-        and for a read of memory, which changes nothing, an empty answer."""
+        A line that names an address or a value runs only when the board echoed it whole (checked_line.py): LineError when it did not.
+        A checked command whose answer has no verdict raises LineError saying that what it did is not known."""
         while self.ser.in_waiting:
             self.ser.read(self.ser.in_waiting)
+        checked = is_checked(cmd)
         synced, self.synced = self.synced, False
         try:
             send_line(self.ser, cmd, synced)
         except LineError as error:
-            self.log += [("tx", f"(not sent whole) {told(cmd)}"), ("rx", str(error))]
+            self.log += [("tx", f"(not sent whole) {told(cmd)}"), ("rx", told_answer(str(error), cmd, self.ser))]
+            if checked and "0x7F" not in str(error):
+                self.synced = close_line(self.ser)
             if cmd.startswith("zplc dbg peek"):
                 return ""
             raise
         self.log.append(("tx", told(cmd)))
         deadline = time.time() + timeout
-        raw = cmd if is_checked(cmd) else ""  # its echo came before the Enter
+        raw = cmd if checked else ""  # its echo came before the Enter
         answer = None
         while time.time() < deadline:
             if self.ser.in_waiting > 0:
@@ -290,9 +293,17 @@ class ZPLCTester:
                 else:
                     time.sleep(0.005)
             answer = shell_answer(raw, cmd.strip()) or answer
-        self.synced = answer is not None
-        self.log.append(("rx", told_answer(raw, cmd)))
-        return told_answer(answer if answer is not None else raw, cmd)
+        if checked:
+            self.synced = close_line(self.ser)
+        else:
+            self.synced = False
+        result = answer if answer is not None else raw
+        self.log.append(("rx", told_answer(raw, cmd, self.ser)))
+        if checked:
+            clean = ANSI.sub("", result)
+            if answer is None or (not is_read_only(cmd) and not re.search(r"(?:^|\b)(?:OK|WARN|ERROR):", clean)):
+                raise LineError(f"no verdict for {told(cmd)!r}: what it did is not known")
+        return told_answer(result, cmd, self.ser)
 
     def identity(self) -> dict:
         """What the device says it is: the JSON of `zplc sys info --json` ({} when it answers nothing parseable)."""

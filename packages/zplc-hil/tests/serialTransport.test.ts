@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { CLEAR_LINE, guarded } from '../src/checkedLine';
+import { CLEAR_LINE, guarded, toldAnswer } from '../src/checkedLine';
 import { SerialShellTransport } from '../src/serialTransport';
 import { ShellLink } from '../src/shellLink';
 import { allowed, COMMANDS, SimShell, tokensAndQuote } from './shellSim';
@@ -9,6 +9,8 @@ import type { Action } from './shellSim';
 /** A port with the shell of the firmware behind it: it echoes what is typed before Enter, and Ctrl+U clears the line. */
 class Port {
   readonly ran: string[] = [];
+  readonly writes: string[] = [];
+  answerExtra = '';
   isOpen = true;
   echo = true;
   damage = (typed: string): string => typed;
@@ -20,11 +22,14 @@ class Port {
   }
 
   write(data: string, callback: (error?: Error | null) => void): void {
+    this.writes.push(data);
     callback();
     let news = '';
     for (const character of this.damage(data)) {
-      if (character === '\x15') [this.line, news] = ['', ''];
-      else if (character === '\n') continue;
+      if (character === '\x15') {
+        this.line = '';
+        news = this.echo ? '\x1b[J' : '';
+      } else if (character === '\n') continue;
       else if (character !== '\r') [this.line, news] = [this.line + character, news + character];
       else {
         const whole = this.line;
@@ -49,7 +54,7 @@ class Port {
     if (whole === 'shell echo off') this.echo = false;
     if (whole === '' || whole === 'shell echo on' || whole === 'shell echo off') return '';
     this.ran.push(whole);
-    return `OK: ${whole}\r\n`;
+    return `${this.answerExtra}OK: ${whole}\r\n`;
   }
 
   private say(text: string): void {
@@ -193,6 +198,105 @@ describe('a line that names an address or a value runs only when the board has i
         for (const action of shell.actions) expect(allowed(action as Action, expected)).toBe(true);
       }
     }
+  });
+
+  test('a secret verdict cut by a log line is hidden, and decoded quoted secrets too', () => {
+    const split = toldAnswer('ERROR: bad hunter\r\n[00:00:01.100,000] <inf> x\r\n22\r\n', 'zplc config set wifi_pass hunter22');
+    expect(split).toContain('ERROR:');
+    expect(split).toContain('hidden');
+    expect(split).not.toContain('hunter');
+    expect(split).not.toContain('22');
+    for (const [value, raw] of [
+      ['a\\b', '"a\\b"'],
+      ['"', '"\\""'],
+      ['\\', '"\\x5c"'],
+    ] as const) {
+      const command = `zplc config set wifi_pass ${raw}`;
+      const said = toldAnswer(`ERROR: bad ${value} here`, command);
+      expect(said).toContain('ERROR:');
+      expect(said).toContain('hidden');
+      expect(said).not.toContain(value);
+    }
+  });
+
+  test('a secret that arrives after a timeout stays out of the next answer', async () => {
+    class DelayedPort extends Port {
+      silent = false;
+      override write(data: string, callback: (error?: Error | null) => void): void {
+        if (data.includes('wifi_pass')) {
+          this.silent = true;
+          super.write(data, callback);
+          return;
+        }
+        if (this.silent && data === '\r') {
+          this.silent = false;
+          callback();
+          return;
+        }
+        super.write(data, callback);
+      }
+    }
+    const port = new DelayedPort();
+    const transport = open(port);
+    await expect(transport.send('zplc config set wifi_pass hunter22', { waitFor: 'OK:', timeoutMs: 30 })).rejects.toThrow(/not known/);
+    port.answerExtra = 'zplc:~$ zplc config set wifi_pass hun\r\n[00:00:01.100,000] <inf> x\r\nter22\r\n';
+    const answer = await transport.send('zplc stop', { waitFor: 'OK:', timeoutMs: 200 });
+    expect(answer).toContain('hidden');
+    expect(answer).not.toContain('hunter');
+    expect(answer).not.toContain('hun');
+    expect(answer).not.toContain('ter22');
+    expect(answer).not.toContain('22');
+  });
+
+  test('a byte over 0x7F is refused before anything is written', async () => {
+    const port = new Port();
+    await expect(open(port).send('zplc config set hostname "caf\u00e9"', { waitFor: 'OK:', timeoutMs: 50 })).rejects.toThrow(/0x7F/);
+    expect(port.writes).toEqual([]);
+  });
+
+  test('a checked command whose Enter is swallowed raises unknown outcome', async () => {
+    class SwallowsEnter extends Port {
+      override write(data: string, callback: (error?: Error | null) => void): void {
+        if (data === '\r') {
+          callback();
+          return;
+        }
+        super.write(data, callback);
+      }
+    }
+    const port = new SwallowsEnter();
+    await expect(open(port).send(FORCE, { waitFor: 'OK:', timeoutMs: 50 })).rejects.toThrow(/not known/);
+    expect(port.ran).toEqual([]);
+  });
+
+  test('the double keeps history without repeats and models tab, ctrl+T and ESC swallowing a byte', () => {
+    const shell = new SimShell();
+    shell.write('zplc dbg poke 0x28 12\r');
+    shell.write('zplc dbg force clear 0x1000\r');
+    shell.write('zplc dbg force clear 0x1000\r');
+    shell.actions = [];
+    shell.write('\x15\x10\x10\r');
+    expect(shell.actions[0]).toEqual(['poke', 0x28, 12]);
+    const tab = new SimShell();
+    tab.write('zplc ver\t\r');
+    expect(tab.executed[0]).toEqual(['zplc', 'version']);
+    const ctrlT = new SimShell();
+    ctrlT.write('\x15zplc dbg poke 0x28 12\x14\r');
+    expect(ctrlT.actions[0]).toEqual(['poke', 0x28, 12]);
+    expect(ctrlT.logs).toBe(false);
+    const escaped = new SimShell();
+    escaped.write(`${CLEAR_LINE}${guarded('zplc dbg poke 0x28 12')}\x1b\r`);
+    expect(escaped.actions).toEqual([]);
+  });
+
+  test('after a checked command the closing mark is last and the next command does not start over before', async () => {
+    const port = new Port();
+    const transport = open(port);
+    await transport.send(FORCE, { waitFor: 'OK:' });
+    const afterFirst = port.writes.filter((text) => text.includes('zzz')).length;
+    await transport.send('zplc dbg force clear 0x1000', { waitFor: 'OK:' });
+    expect(afterFirst).toBe(2);
+    expect(port.writes.filter((text) => text.includes('zzz')).length).toBe(3);
   });
 
   test('an echo that was off is turned on, and a stop does not wait for one', async () => {

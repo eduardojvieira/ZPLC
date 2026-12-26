@@ -1,4 +1,4 @@
-import { CLEAR_LINE, isChecked, told, toldAnswer, typeLine } from './checkedLine';
+import { CLEAR_LINE, closeLine, isChecked, isReadOnly, refuseNonAscii, secretParts, told, toldAnswer, typeLine } from './checkedLine';
 import type { LineTimes, ShellLine } from './checkedLine';
 import type { ListedPort } from './ports';
 import type { ShellTransport } from './shellLink';
@@ -36,7 +36,9 @@ export class SerialShellTransport implements ShellTransport {
   private readonly listeners = new Set<(line: string) => void>();
   private pendingLine = '';
   /** No answer to an earlier line can still come. */
-  private synced = true;
+  private synced = false;
+  private readonly secretValues = new Set<string>();
+  private readonly secretMarkers = new Set<string>();
   private readonly port: OpenPort;
   private readonly times: LineTimes;
   private readonly line: ShellLine = {
@@ -90,35 +92,54 @@ export class SerialShellTransport implements ShellTransport {
   }
 
   async send(line: string, options: { waitFor?: string; timeoutMs?: number } = {}): Promise<string> {
+    refuseNonAscii(line);
     const waitFor = options.waitFor ?? PROMPT;
     const checked = isChecked(line);
+    const secret = secretParts(line);
+    for (const value of secret.values) this.secretValues.add(value);
+    for (const marker of secret.markers) this.secretMarkers.add(marker);
     const synced = this.synced;
     this.synced = false;
-    if (checked) await typeLine(this.line, line, synced, this.times);
-    this.buffer = checked ? line : ''; // the echo came before the Enter
-    const answer = await new Promise<string>((resolve, reject) => {
-      const started = Date.now();
-      let answered: number | undefined;
-      const timer = setInterval(() => {
-        if (this.buffer.includes(waitFor)) {
-          // an answer that comes before its prompt is given the prompt too, or the prompt would end the next command's answer early
-          answered ??= Date.now();
-          if (waitFor === PROMPT || this.buffer.includes(PROMPT) || Date.now() - answered > 300) {
+    let closed = false;
+    try {
+      if (checked) await typeLine(this.line, line, synced, this.times);
+      this.buffer = checked ? line : ''; // the echo came before the Enter
+      const answer = await new Promise<string>((resolve, reject) => {
+        const started = Date.now();
+        let answered: number | undefined;
+        const timer = setInterval(() => {
+          if (this.buffer.includes(waitFor)) {
+            // an answer that comes before its prompt is given the prompt too, or the prompt would end the next command's answer early
+            answered ??= Date.now();
+            if (waitFor === PROMPT || this.buffer.includes(PROMPT) || Date.now() - answered > 300) {
+              clearInterval(timer);
+              resolve(this.buffer);
+            }
+          } else if (Date.now() - started > (options.timeoutMs ?? 5000)) {
             clearInterval(timer);
-            resolve(this.buffer);
+            const unknown = checked ? ': what it did is not known' : '';
+            reject(new Error(`no ${JSON.stringify(waitFor)} after ${told(line)}${unknown}`));
           }
-        } else if (Date.now() - started > (options.timeoutMs ?? 5000)) {
+        }, 10);
+        this.write(checked ? '\r' : `${CLEAR_LINE}${CLEAR_LINE}${line}\r\n`).catch((error: Error) => {
           clearInterval(timer);
-          reject(new Error(`no ${JSON.stringify(waitFor)} after ${told(line)}`));
-        }
-      }, 10);
-      this.write(checked ? '\r' : `${CLEAR_LINE}${CLEAR_LINE}${line}\r\n`).catch((error: Error) => {
-        clearInterval(timer);
-        reject(error);
+          reject(error);
+        });
       });
-    });
-    this.synced = true;
-    return toldAnswer(answer, line);
+      if (checked) {
+        this.synced = await closeLine(this.line, this.times);
+        closed = true;
+      } else this.synced = false;
+      if (checked) {
+        const clean = answer.replace(/\x1B\[[0-9;?]*[A-Za-z]/g, '');
+        if (!isReadOnly(line) && !/(?:^|\b)(?:OK|WARN|ERROR):/.test(clean))
+          throw new Error(`no verdict for ${told(line)}: what it did is not known`);
+      }
+      return toldAnswer(answer, line, { values: this.secretValues, markers: this.secretMarkers });
+    } catch (error) {
+      if (checked && !closed) this.synced = await closeLine(this.line, this.times);
+      throw error;
+    }
   }
 
   onLine(listener: (line: string) => void): () => void {

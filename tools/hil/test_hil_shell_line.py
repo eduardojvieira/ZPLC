@@ -8,6 +8,7 @@ make_argv does. It echoes the raw VT100 bytes of those edits, so stripping them 
 from __future__ import annotations
 
 import os
+import re
 import sys
 import tempfile
 import time
@@ -125,6 +126,68 @@ def tokens_of(line: str) -> tuple[list[str], str]:
     return tokens, quote
 
 
+COMMAND_TREE = {
+    (): ["zplc", "shell", "help", "history"],
+    ("zplc",): ["load", "data", "start", "stop", "status", "reset", "version", "link", "dbg", "config", "cert", "net", "wifi",
+                "ntp", "mqtt", "comm", "sched", "sys", "adc", "hil"],
+    ("zplc", "dbg"): ["pause", "resume", "step", "bp", "force", "peek", "mpeek", "poke", "ticks", "mem", "info", "task", "watch",
+                      "timer", "trace"],
+    ("zplc", "dbg", "force"): ["set", "clear", "clear_all", "list"],
+    ("zplc", "dbg", "bp"): ["add", "remove", "clear", "list"],
+    ("zplc", "dbg", "trace"): ["arm", "status", "dump", "clear"],
+    ("zplc", "config"): ["get", "set", "save", "reset"],
+    ("zplc", "cert"): ["begin", "chunk", "commit", "erase", "status"],
+    ("zplc", "net"): ["status"],
+    ("zplc", "wifi"): ["connect"],
+    ("zplc", "ntp"): ["status", "enable", "disable", "server", "sync"],
+    ("zplc", "mqtt"): ["status", "reset_backoff"],
+    ("zplc", "comm"): ["map", "set", "clear"],
+    ("zplc", "sched"): ["status", "tasks", "load", "data"],
+    ("zplc", "sys"): ["info", "build", "io", "reset", "reboot"],
+    ("zplc", "adc"): ["temp", "read"],
+    ("zplc", "hil"): ["mode", "status", "watch", "reset"],
+    ("shell",): ["echo", "backends", "history", "resize", "colors", "vt100", "prompt", "stats"],
+    ("shell", "echo"): ["on", "off"],
+}
+
+
+def tab_complete(line: bytearray, pos: int) -> tuple[bytearray, int]:
+    """Complete the token at the cursor as the shell does: unique command or common prefix, then a space."""
+    text = bytes(line).decode("latin-1")
+    before = text[:pos]
+    tokens, quote = tokens_of(before)
+    if quote:
+        return line, pos
+    if before and before[-1].isspace():
+        parent, word = tuple(tokens), ""
+    elif tokens:
+        parent, word = tuple(tokens[:-1]), tokens[-1]
+    else:
+        parent, word = (), ""
+    choices = [name for name in COMMAND_TREE.get(parent, []) if name.startswith(word)]
+    if not choices:
+        return line, pos
+    if len(choices) == 1:
+        insert = choices[0][len(word):]
+        replacement = text[:pos] + insert
+        at = pos + len(insert)
+        if at >= len(text) or not text[at].isspace():
+            replacement += " "
+            at += 1
+        else:
+            at += 1
+        return bytearray(replacement.encode("latin-1")), at
+    common = choices[0]
+    for choice in choices[1:]:
+        while not choice.startswith(common):
+            common = common[:-1]
+    insert = common[len(word):]
+    if not insert:
+        return line, pos
+    replacement = text[:pos] + insert + text[pos:]
+    return bytearray(replacement.encode("latin-1")), pos + len(insert)
+
+
 class SimShell:
     """The shell of firmware/app, small enough to edit a line and run the commands that the tools send."""
 
@@ -139,6 +202,7 @@ class SimShell:
         self.history_at = -1
         self.actions: list[tuple] = []
         self.executed: list[list[str]] = []
+        self.logs = True
 
     # pyserial subset, for the tests that call send_line
     @property
@@ -228,9 +292,26 @@ class SimShell:
             if self.esc:
                 if self.esc == 1 and byte == ord("["):
                     self.esc = 2
+                elif self.esc == 1 and byte in (ord("b"), ord("f")):
+                    direction = -1 if byte == ord("b") else 1
+                    at, found, count = self.pos, False, 0
+                    while True:
+                        index = at + count * direction
+                        if index < 0 or index >= len(self.line):
+                            break
+                        char = chr(self.line[index])
+                        if char.isalnum():
+                            found = True
+                        elif found:
+                            break
+                        count += 1
+                    self.pos = max(0, min(len(self.line), at + direction * count))
+                    self.esc = 0
                 elif self.esc == 2:
                     if byte in (ord("D"), ord("C")):
                         self.pos = max(0, min(len(self.line), self.pos + (-1 if byte == ord("D") else 1)))
+                    elif byte == ord("A"):
+                        self.recall(True)
                     self.esc = 0
                 else:
                     self.esc = 0
@@ -238,7 +319,9 @@ class SimShell:
             if byte in (10, 13):
                 if self.last_nl == 0 or byte == self.last_nl:
                     self.last_nl = byte
+                    self.rx += b"\r\n"
                     self.execute()
+                    self.rx += PROMPT.encode()
                 continue
             self.last_nl = 0
             if byte == 0:
@@ -247,6 +330,8 @@ class SimShell:
                 self.esc = 1
                 continue
             if byte == 9:
+                self.line, self.pos = tab_complete(self.line, self.pos)
+                self.emit(bytes(self.line))
                 continue
             if byte == 8 or byte == 127:
                 self.backspace()
@@ -288,6 +373,9 @@ class SimShell:
             if byte == 12:  # Ctrl+L
                 self.emit(b"\x1b[H\x1b[2J")
                 continue
+            if byte == 20:  # Ctrl+T
+                self.logs = not self.logs
+                continue
             if byte == 16:  # Ctrl+P
                 self.recall(True)
                 continue
@@ -304,7 +392,7 @@ class SimShell:
         self.pos = 0
         self.history_at = -1
         text = raw.strip()
-        if text:
+        if text and (not self.history or self.history[-1] != text):
             self.history.append(text)
         parsed, quote = tokens_of(raw)
         if quote:
@@ -345,11 +433,27 @@ class SimShell:
 
     @staticmethod
     def number(text: str, base: int = 0) -> int | None:
+        if text == "":
+            return 0
+        sign = 1
+        digits = text
+        if digits[0] in "+-":
+            sign = -1 if digits[0] == "-" else 1
+            digits = digits[1:]
+        if base == 0:
+            if digits.lower().startswith("0x"):
+                base, digits = 16, digits[2:]
+            elif digits.startswith("0") and len(digits) > 1:
+                base, digits = 8, digits[1:]
+            else:
+                base = 10
+        if not digits:
+            return 0
         try:
-            value = int(text, base)
+            value = int(digits, base)
         except (TypeError, ValueError):
             return None
-        return value
+        return sign * value
 
     def action(self, handler: tuple, args: list[str]) -> tuple | None:
         if handler == ("zplc", "dbg", "force", "set") and len(args) == 2:
@@ -366,11 +470,13 @@ class SimShell:
             return ("force_clear", addr) if addr is not None and 0 <= addr <= 0xFFFF else None
         if handler == ("zplc", "dbg", "poke") and len(args) == 2:
             addr, value = self.number(args[0], 0), self.number(args[1], 0)
-            return ("poke", addr, value) if addr is not None and value is not None and 0 <= addr <= 0xFFFF and 0 <= value <= 255 else None
+            if addr is None or value is None or not 0 <= value <= 255 or not 0 <= addr < 0x5000:
+                return None
+            return ("poke", addr, value)
         if handler == ("zplc", "dbg", "peek") and 1 <= len(args) <= 2:
             addr = self.number(args[0], 0)
             length = self.number(args[1], 0) if len(args) == 2 else 16
-            if addr is None or length is None or not 0 <= addr <= 0xFFFF or not 1 <= length <= 256:
+            if addr is None or length is None or not 1 <= length <= 256 or addr < 0 or addr + length > 0x5000:
                 return None
             return ("peek", addr, length)
         if handler == ("zplc", "config", "set") and len(args) == 2:
@@ -510,6 +616,47 @@ class OneByteDamage(unittest.TestCase):
                 for action in wiring.actions:
                     self.assertEqual(action, ("poke", 0x28, 12))
 
+    def test_the_double_keeps_history_without_repeats_and_models_tab_ctrl_t_and_esc(self):
+        shell = SimShell()
+        shell.write(b"zplc dbg poke 0x28 12\r")
+        shell.write(b"zplc dbg force clear 0x1000\r")
+        shell.write(b"zplc dbg force clear 0x1000\r")
+        shell.actions.clear()
+        shell.write(b"\x15\x10\x10\r")
+        self.assertEqual(shell.actions[0], ("poke", 0x28, 12))
+        tab = SimShell()
+        tab.write(b"zplc ver\t\r")
+        self.assertEqual(tab.executed[0], ["zplc", "version"])
+        ctrl_t = SimShell()
+        ctrl_t.write(b"\x15zplc dbg poke 0x28 12\x14\r")
+        self.assertEqual(ctrl_t.actions[0], ("poke", 0x28, 12))
+        self.assertFalse(ctrl_t.logs)
+        escaped = SimShell()
+        escaped.write((checked_line.CLEAR + checked_line.guarded("zplc dbg poke 0x28 12")).encode() + b"\x1b\r")
+        self.assertEqual(escaped.actions, [])
+
+    def test_a_confirmed_closing_mark_is_left_last_and_not_repeated_before_the_next_command(self):
+        from zplc_tester import ZPLCTester  # noqa: PLC0415
+
+        class Counted(SimShell):
+            def __init__(self):
+                super().__init__()
+                self.overwrites = 0
+
+            def write(self, data: bytes) -> int:
+                if b"zzz" in data:
+                    self.overwrites += 1
+                return super().write(data)
+
+        shell = Counted()
+        shell.history = ['zz9"']
+        tester = ZPLCTester(transport=shell)
+        tester.send("zplc dbg force set 0x1000 01", wait_for="OK:")
+        after_first = shell.overwrites
+        tester.send("zplc dbg force clear 0x1000", wait_for="OK:")
+        self.assertEqual(after_first, 2, "start over before the first command and its closing mark")
+        self.assertEqual(shell.overwrites, 3, "the next command only has its closing mark, not another start over before")
+
     def test_a_long_line_that_reaches_the_terminal_width_is_accepted(self):
         command = "zplc config set wifi_ssid " + "plant_" + "x" * 60
         self.assertGreater(len(checked_line.guarded(command)) + len(PROMPT), 80)
@@ -519,6 +666,83 @@ class OneByteDamage(unittest.TestCase):
             checked_line.send_line(shell, command)
         self.assertEqual(shell.actions, [("config_set", "wifi_ssid", "plant_" + "x" * 60)])
 
+
+    def test_one_damaged_byte_of_the_start_over_lines_only_repeats_the_previous_force(self):
+        previous = ("force_set", 0x2000, "02")
+        stream = (checked_line.SPOIL + 'shell echo on\r\nzz9"\r\n').encode()
+        mutations = []
+        for at in range(len(stream)):
+            mutations.append(stream[:at] + stream[at + 1:])
+            for value in range(256):
+                mutations.append(stream[:at] + bytes([value]) + stream[at + 1:])
+        for at in range(len(stream) + 1):
+            for value in range(256):
+                mutations.append(stream[:at] + bytes([value]) + stream[at:])
+        for damaged in mutations:
+            shell = SimShell()
+            shell.history = ["zplc dbg force set 0x1000 01", "zplc dbg force set 0x2000 02"]
+            shell.write(damaged)
+            for action in shell.actions:
+                self.assertEqual(action, previous, "only the command that just ran may repeat")
+
+    def test_300_random_damaged_lines_run_the_same_on_the_double_and_the_firmware(self):
+        rng = __import__("random").Random(20261226)
+        bases = [
+            "zplc dbg poke 0x2000 12",
+            "zplc dbg poke 0x2001 7",
+            "zplc dbg peek 0x2000 1",
+            "zplc dbg peek 0x2001 2",
+        ]
+        firmware = FirmwareShell("test_a_long_line_keeps_the_width_breaks_of_the_shell")
+        firmware.setUp()
+        self.addCleanup(firmware.doCleanups)
+        double = SimShell()
+        from native_sim import NativeSim  # noqa: PLC0415
+        # drive the firmware pty directly: damaged bytes in, cleanup with Ctrl+U + CR, count the actions each ran
+        port = FirmwareShell.Port(firmware.sim)
+
+        def firmware_actions(chunk: str) -> list[tuple]:
+            found = []
+            clean_text = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", chunk)
+            for match in re.finditer(r"OK: Wrote 0x([0-9A-F]{2}) to 0x([0-9A-F]{4})|Memory at 0x([0-9A-F]{4}) \((\d+) bytes\)", clean_text):
+                if match.group(1):
+                    found.append(("poke", int(match.group(2), 16), int(match.group(1), 16)))
+                else:
+                    found.append(("peek", int(match.group(3), 16), int(match.group(4))))
+            return found
+
+        for _ in range(300):
+            base = rng.choice(bases)
+            stream = (checked_line.CLEAR + checked_line.guarded(base) + "\r").encode()
+            kind = rng.randrange(3)
+            at = rng.randrange(len(stream) + 1)
+            value = rng.randrange(256)
+            if kind == 0 and at < len(stream):
+                damaged = stream[:at] + stream[at + 1:]
+            elif kind == 1 and at < len(stream):
+                damaged = stream[:at] + bytes([value]) + stream[at + 1:]
+            else:
+                damaged = stream[:at] + bytes([value]) + stream[at:]
+            double.actions.clear()
+            double.write(damaged)
+            expected = list(double.actions)
+            double.write(b"\x15\r")
+            port.write(damaged)
+            time.sleep(0.02)
+            text = ""
+            end = time.monotonic() + 0.5
+            while time.monotonic() < end:
+                got = port.read(4096)
+                if got:
+                    text += got.decode("utf-8", "replace")
+                else:
+                    time.sleep(0.005)
+                    if time.monotonic() > end - 0.46:
+                        break
+            port.write(b"\x15\r")
+            time.sleep(0.01)
+            port.read(1 << 20)
+            self.assertEqual(firmware_actions(text), expected, f"{base} {kind}@{at}={value}: {damaged!r}")
 
 @needs_firmware_sim
 class FirmwareShell(unittest.TestCase):
@@ -605,6 +829,35 @@ class FirmwareShell(unittest.TestCase):
             except checked_line.LineError:
                 pass
         self.assertNotIn("0x2000", self.forces())
+
+    def test_start_over_replays_only_the_previous_force_and_never_an_older_one(self):
+        self.raw("zplc dbg force clear_all")
+        self.raw("zplc dbg force clear 0x2000")
+        self.raw("zplc dbg force set 0x1000 01")
+        self.port.reset_input_buffer()
+        self.port.write(b'\x15\x15zzz"\x10\r\nshell echo on\r\nzz99"\r\n')
+        out, end = "", time.monotonic() + 3.0
+        while time.monotonic() < end:
+            out += self.port.read(4096).decode("utf-8", "replace")
+            if "zz99\"" in out and out.rstrip().endswith("zplc:~$"):
+                break
+            time.sleep(0.01)
+        self.assertNotIn("0x2000", out)
+        forces = self.raw("zplc dbg force list --json")
+        self.assertIn('"count":1', forces)
+        self.assertIn('"addr":4096', forces)
+
+    def test_200_healthy_checked_commands_take_under_200_ms_and_none_is_refused(self):
+        from zplc_tester import ZPLCTester  # noqa: PLC0415
+
+        tester = ZPLCTester(transport=self.port)
+        times = []
+        for _ in range(200):
+            started = time.monotonic()
+            answer = tester.send("zplc dbg peek 0x1000 1", timeout=2.0)
+            times.append(time.monotonic() - started)
+            self.assertIn("Memory at 0x1000", answer)
+        self.assertLess(max(times), 0.2, f"slowest healthy command {max(times):.3f} s")
 
     def test_config_get_never_shows_a_secret_value(self):
         for key in checked_line.SECRET_KEYS:
