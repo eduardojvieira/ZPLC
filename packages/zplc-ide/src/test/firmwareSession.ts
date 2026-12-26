@@ -541,6 +541,48 @@ describe('a session with the real firmware on native_sim, not a physical board',
       await adapter.disconnect();
     });
 
+    it('Stop goes blind and clears a half-typed force when the board sends nothing, with echo on and off', async () => {
+      const { adapter, on, release } = await start();
+      for (const echoOn of [true, false]) {
+        if (!echoOn) {
+          await adapter.start();
+          await adapter.sendRaw('shell echo off\r\n');
+          await Bun.sleep(100);
+        }
+        await adapter.sendRaw('zplc dbg force set 0x1000 ');
+        const from = board!.typed().length;
+        on.hold = true;
+        const stop = adapter.stop().catch((error: Error) => error);
+        const started = Date.now();
+        while (!board!.typed().slice(from).includes('zplc stop') && Date.now() - started < 300) await Bun.sleep(5);
+        const elapsed = Date.now() - started;
+        release();
+        await stop;
+        expect(board!.typed().slice(from)).toContain('zplc stop');
+        expect(elapsed, String(echoOn)).toBeLessThan(300);
+        expect(await adapter.listForcedValues()).toEqual([]);
+      }
+      await adapter.disconnect();
+    });
+
+    it('a Ctrl+P added at Enter does not recall a different previous force', async () => {
+      const { adapter, on } = await start();
+      await adapter.forceValue(0x100, new Uint8Array([1]));
+      let hurt = false;
+      on.typed = (text) => {
+        if (!hurt && (text === '\r' || text === '\r\n')) {
+          hurt = true;
+          return `\x10${text}`;
+        }
+        return text;
+      };
+      await adapter.forceValue(0x1000, new Uint8Array([2])).catch(() => undefined);
+      on.typed = (text) => text;
+      const forces = (await adapter.listForcedValues()).map(({ address, bytesHex }) => `${address.toString(16)}=${bytesHex.toLowerCase()}`);
+      expect(forces.sort()).toEqual(['100=01', '1000=02']);
+      await adapter.disconnect();
+    });
+
     it('control characters and Enter damaged, on the firmware image, act on nothing else', async () => {
       const { adapter, on } = await start();
       const sendChecked = (adapter as unknown as { sendCheckedCommand(command: string): Promise<string> }).sendCheckedCommand.bind(adapter);

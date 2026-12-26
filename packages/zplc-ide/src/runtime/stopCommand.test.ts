@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 
 import { SerialAdapter } from './serialAdapter';
+import { runStop } from './checkedCommand';
 import { checkedLine } from './shellText';
 import { StopCancelledError, StopInterruptedError } from './stopErrors';
 import { shellLine } from '../test/shellLine';
@@ -137,5 +138,60 @@ describe('Stop goes first on the text link', () => {
     expect(en.t('refusal.title.stop')).toBe('Stop was not confirmed');
     expect(refusalText(error, en.t)).toContain('may be running');
     expect(refusalText(error, es.t)).toContain('puede estar en ejecución');
+  });
+
+  it('sends Stop blind in one write, does not wait for the echo, and clears a half-typed force, with echo on and off', async () => {
+    for (const echoOn of [true, false]) {
+      const executed: string[] = [];
+      const writes: string[] = [];
+      const at: Record<string, number> = {};
+      let shellType: (text: string) => void = () => undefined;
+      const shell = shellLine(
+        () => undefined, // nothing the board sends arrives
+        (line) => {
+          executed.push(line);
+          at[line] = performance.now();
+        },
+      );
+      shellType = shell;
+      const connection = {
+        _rxBuffer: '',
+        isConnected: true,
+        lineUnknown: false,
+        writer: {
+          write: async (data: Uint8Array) => {
+            const text = new TextDecoder().decode(data);
+            writes.push(text);
+            shellType(text);
+          },
+        },
+      } as unknown as SerialConnection;
+      if (!echoOn) shell('shell echo off\r\n');
+      shell('zplc dbg force set 0x1000 ');
+      executed.length = 0;
+      const started = performance.now();
+      await runStop(connection, { budgetMs: 400 }).catch(() => undefined);
+      expect(at['zplc stop'], String(echoOn)).toBeDefined();
+      expect(at['zplc stop']! - started, String(echoOn)).toBeLessThan(300);
+      expect(
+        executed.filter((line) => line.includes('force')),
+        String(echoOn),
+      ).toEqual([]);
+      expect(writes.filter((text) => text.includes('zplc stop')).length, String(echoOn)).toBeGreaterThan(0);
+    }
+  });
+
+  it('keeps trying past 1.8 s and stops at the first confirmation', async () => {
+    let scheduled = false;
+    const made = fakeBoard((line, send) => {
+      if (line !== 'zplc stop' || scheduled) return;
+      scheduled = true;
+      setTimeout(() => send('OK: Scheduler stopped\r\n'), 2200);
+    });
+    const started = Date.now();
+    await made.adapter.stop();
+    const elapsed = Date.now() - started;
+    expect(elapsed).toBeGreaterThan(2000);
+    expect(elapsed).toBeLessThan(10_000);
   });
 });

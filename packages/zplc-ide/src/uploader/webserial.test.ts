@@ -32,6 +32,28 @@ describe('uploadBytecode', () => {
     expect(transcript).not.toContain('zplc start');
     expect(progress.at(-1)).toBe('complete:Program deployed; execution remains stopped.');
   });
+  it('retries its Stop when the board does not answer the first one', async () => {
+    const answer = uploadAnswers();
+    let stopWrites = 0;
+    const connection = {
+      _rxBuffer: '',
+      isConnected: true,
+      writer: {
+        write: async (data: Uint8Array) => {
+          const text = new TextDecoder().decode(data);
+          if (text.includes('zplc stop')) {
+            stopWrites += 1;
+            if (stopWrites > 1) connection._rxBuffer += 'OK: Scheduler stopped\r\n';
+            return;
+          }
+          const command = text.trim();
+          if (command) connection._rxBuffer += answer(command);
+        },
+      },
+    } as unknown as SerialConnection;
+    await uploadBytecode(connection, new Uint8Array([0x01, 0x02]));
+    expect(stopWrites).toBeGreaterThanOrEqual(2);
+  }, 3000);
 });
 
 describe('COM-029 half a line is no answer', () => {

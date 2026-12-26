@@ -183,4 +183,85 @@ describe('COM-029 the checked command of the text link', () => {
       expect(wrong).toEqual([]);
     });
   }
+
+  it('a log line and a prompt between Enter and the answer do not run the command twice', async () => {
+    const command = 'zplc dbg force set 0x1000 01';
+    let runs = 0;
+    let push: (text: string) => void = () => undefined;
+    const type = shellLine(
+      (text) => push(text),
+      () => {
+        runs += 1;
+        push('\r\n[12:00:00.000,000] <inf> zplc: a log line\r\nzplc:~$ ');
+        setTimeout(() => push('OK: done\r\n'), 20);
+      },
+    );
+    const connection = {
+      _rxBuffer: '',
+      isConnected: true,
+      lineUnknown: false,
+      writer: { write: async (data: Uint8Array) => type(new TextDecoder().decode(data)) },
+    } as unknown as SerialConnection;
+    push = (text) => {
+      connection._rxBuffer += text;
+    };
+    await expect(runChecked(connection, command, 100, { answerTimeoutMs: 300 })).resolves.toBe('OK: done');
+    expect(runs).toBe(1);
+  });
+
+  it('an answer whose OK: arrived damaged leaves the outcome unknown, and the command runs once', async () => {
+    const command = 'zplc dbg force set 0x1000 01';
+    let runs = 0;
+    let push: (text: string) => void = () => undefined;
+    const type = shellLine(
+      (text) => push(text),
+      () => {
+        runs += 1;
+        push('0K: done\r\nzplc:~$ ');
+      },
+    );
+    const connection = {
+      _rxBuffer: '',
+      isConnected: true,
+      lineUnknown: false,
+      writer: { write: async (data: Uint8Array) => type(new TextDecoder().decode(data)) },
+    } as unknown as SerialConnection;
+    push = (text) => {
+      connection._rxBuffer += text;
+    };
+    const error = await runChecked(connection, command, 100, { answerTimeoutMs: 80 }).then(
+      () => null,
+      (cause: Error) => cause,
+    );
+    expect(error).toBeInstanceOf(Error);
+    expect(error!.message).not.toContain('Nothing was changed');
+    expect(runs).toBe(1);
+  });
+
+  it('an added Ctrl+P or a Ctrl+P at Enter recalls nothing that runs: a different previous force stays once', async () => {
+    const previous = 'zplc dbg force set 0x100 01';
+    const target = 'zplc dbg force set 0x1000 02';
+    for (const mode of ['added', 'enter'] as const) {
+      let armed = false;
+      let hurt = false;
+      const made = board(target, undefined, (text, phase) => {
+        if (!armed || hurt || phase !== 'enter') return text;
+        hurt = true;
+        return mode === 'added' ? `\x10${text}` : `\x10${text.slice(1)}`;
+      });
+      await runChecked(made.connection, previous, 100, SYNCHRONOUS);
+      made.executed.length = 0;
+      armed = true;
+      await runChecked(made.connection, target, 100, SYNCHRONOUS).catch(() => undefined);
+      expect(
+        made.executed.filter((line) => line === previous),
+        mode,
+      ).toHaveLength(0);
+      expect(
+        made.executed.every((line) => line === target),
+        mode,
+      ).toBe(true);
+      expect(made.executed, mode).toContain(target);
+    }
+  });
 });
