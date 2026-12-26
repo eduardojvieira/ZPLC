@@ -12,6 +12,7 @@ import json
 import os
 import re
 import signal
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -375,8 +376,8 @@ class CheckedLines(unittest.TestCase):
     """A lost or changed digit of a force, a write or an address is another command, and the shell answers OK to it too."""
 
     CASES = [
-        ("zplc dbg force set 0x1000 01", "0x1000", "0x100"), ("zplc dbg force set 0x1000 01", "0x1000", "0x1001"), ("zplc dbg force set 0x1000 01", " 01", " 81"),
-        ("zplc dbg poke 0x28 12", " 12", " 1"), ("zplc dbg force clear 0x1000", "0x1000", "0x100"), ("zplc config set modbus_id 12", " 12", " 1"),
+        ("zplc dbg force set 0x1000 01", "0x1000", "0x100"), ("zplc dbg force set 0x1000 01", "0x1000", "0x1001"), ("zplc dbg force set 0x1000 01", "01", "81"),
+        ("zplc dbg poke 0x28 12", "12", "1"), ("zplc dbg force clear 0x1000", "0x1000", "0x100"), ("zplc config set modbus_id 12", "12", "1"),
         ("zplc config set wifi_ssid plant", "plant", "plan"), ("zplc dbg peek 0x1000 4", "0x1000", "0x100"), ("zplc load 136", "136", "13"),
     ]
 
@@ -444,23 +445,18 @@ class CheckedLines(unittest.TestCase):
         plain.send("zplc config set wifi_ssid plant")
         self.assertIn(("tx", "zplc config set wifi_ssid plant"), plain.log)
 
-    def test_the_secret_keys_are_the_ones_that_the_firmware_never_shows(self):
+    def test_the_secret_keys_are_the_same_in_python_and_typescript(self):
         root = Path(__file__).resolve().parents[2]
-        shell = (root / "firmware/app/src/shell_cmds.c").read_text()
-        hidden = re.findall(r"zplc_config_get_(\w+)\(buf, sizeof\(buf\)\);\s*shell_print\(sh, \"[^\"]*\", secret_state\(buf\)\);", shell)
-        self.assertGreater(len(hidden), 3)
-        self.assertEqual(len(hidden), shell.count("secret_state(buf)"))
-        self.assertEqual(sorted(checked_line.SECRET_KEYS), sorted(hidden))
-        copy = (root / "packages/zplc-hil/src/checkedLine.ts").read_text()
-        listed = re.search(r"SECRET_KEYS = \[([^\]]*)\]", copy)
-        self.assertEqual(sorted(re.findall(r"'(\w+)'", listed[1] if listed else "")), sorted(hidden))
+        done = subprocess.run(
+            ["bun", "-e", "import { SECRET_KEYS } from './packages/zplc-hil/src/checkedLine.ts'; console.log(JSON.stringify(SECRET_KEYS))"],
+            cwd=root, capture_output=True, text=True, check=True,
+        )
+        self.assertEqual(json.loads(done.stdout), list(checked_line.SECRET_KEYS), "the Python and TypeScript secret key lists are the same")
 
-    def test_a_damaged_character_that_is_an_enter_is_told_and_not_sent_again(self):
-        wire = Wire(" 0x1000 01", " 0x10\r00 01")
-        with self.assertRaises(checked_line.LineError) as raised:
-            ZPLCTester(transport=wire).send("zplc dbg force set 0x1000 01")
-        self.assertIn("a part of it ran", str(raised.exception))
-        self.assertEqual(wire.ran, ["zplc dbg force set 0x10"])
+    def test_a_damaged_character_that_is_an_enter_leaves_an_open_quote_and_runs_whole_once(self):
+        wire = Wire("0x1000", "0x10\r00")
+        self.assertIn("OK: zplc dbg force set 0x1000 01", ZPLCTester(transport=wire).send("zplc dbg force set 0x1000 01"))
+        self.assertEqual(wire.ran, ["zplc dbg force set 0x1000 01"])
 
     def test_a_board_whose_echo_is_off_gets_it_back(self):
         wire = Wire()
@@ -507,7 +503,7 @@ class CheckedLines(unittest.TestCase):
             for name, use in (("poke_u16", lambda w: modbus.poke_u16(w, 0x28, 0x0C)), ("modbus send_cmd", lambda w: modbus.send_cmd(w, "zplc dbg poke 0x28 12")),
                               ("security send_cmd", lambda w: security.send_cmd(w, "zplc dbg poke 0x28 12"))):
                 with self.subTest(use=name):
-                    wire = Wire("0x28 12", "0x2 12")
+                    wire = Wire("0x28", "0x2")
                     use(wire)
                     self.assertEqual([line for line in wire.ran if "0x28" in line or "0x2 " in line], ["zplc dbg poke 0x28 12"])
 

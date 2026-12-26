@@ -25,7 +25,7 @@ from typing import NamedTuple
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "contract"))
 from zplc_contract import Opcode  # noqa: E402
 
-from checked_line import LineError, is_checked, send_line  # noqa: E402
+from checked_line import LineError, is_checked, send_line, told, told_answer  # noqa: E402
 from hil_devices import DeviceError, SerialTransport, open_fake  # noqa: E402
 from hil_ports import PortError, resolve_port  # noqa: E402
 from hil_record import IDENTITY_KEYS, parse_identity_text, parse_io_identity, parse_io_identity_text  # noqa: E402
@@ -265,11 +265,11 @@ class ZPLCTester:
         try:
             send_line(self.ser, cmd, synced)
         except LineError as error:
-            self.log += [("tx", f"(not sent whole) {cmd}"), ("rx", str(error))]
+            self.log += [("tx", f"(not sent whole) {told(cmd)}"), ("rx", str(error))]
             if cmd.startswith("zplc dbg peek"):
                 return ""
             raise
-        self.log.append(("tx", cmd))
+        self.log.append(("tx", told(cmd)))
         deadline = time.time() + timeout
         raw = cmd if is_checked(cmd) else ""  # its echo came before the Enter
         answer = None
@@ -291,8 +291,8 @@ class ZPLCTester:
                     time.sleep(0.005)
             answer = shell_answer(raw, cmd.strip()) or answer
         self.synced = answer is not None
-        self.log.append(("rx", raw))
-        return answer if answer is not None else raw
+        self.log.append(("rx", told_answer(raw, cmd)))
+        return told_answer(answer if answer is not None else raw, cmd)
 
     def identity(self) -> dict:
         """What the device says it is: the JSON of `zplc sys info --json` ({} when it answers nothing parseable)."""
@@ -367,7 +367,7 @@ class ZPLCTester:
             refusal = next((line.strip() for line in response.splitlines() if "ERROR:" in line), None)
             if refusal is not None:
                 raise UploadError(f"{failure}: the device refused it: {refusal}")
-            print(f"WARN: {command.rsplit(maxsplit=1)[0]} retry {attempt + 1}")
+            print(f"WARN: {told(command).rsplit(maxsplit=1)[0]} retry {attempt + 1}")
             self.settle(0.5)
         raise UploadError(f"{failure}: {response.strip()}")
 

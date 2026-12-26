@@ -1,4 +1,4 @@
-import { CLEAR_LINE, isChecked, typeLine } from './checkedLine';
+import { CLEAR_LINE, isChecked, told, toldAnswer, typeLine } from './checkedLine';
 import type { LineTimes, ShellLine } from './checkedLine';
 import type { ListedPort } from './ports';
 import type { ShellTransport } from './shellLink';
@@ -109,16 +109,16 @@ export class SerialShellTransport implements ShellTransport {
           }
         } else if (Date.now() - started > (options.timeoutMs ?? 5000)) {
           clearInterval(timer);
-          reject(new Error(`no ${JSON.stringify(waitFor)} after ${line}`));
+          reject(new Error(`no ${JSON.stringify(waitFor)} after ${told(line)}`));
         }
       }, 10);
-      this.write(checked ? '\r\n' : `${CLEAR_LINE}${line}\r\n`).catch((error: Error) => {
+      this.write(checked ? '\r' : `${CLEAR_LINE}${CLEAR_LINE}${line}\r\n`).catch((error: Error) => {
         clearInterval(timer);
         reject(error);
       });
     });
     this.synced = true;
-    return answer;
+    return toldAnswer(answer, line);
   }
 
   onLine(listener: (line: string) => void): () => void {

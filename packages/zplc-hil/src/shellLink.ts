@@ -1,3 +1,4 @@
+import { told, toldAnswer } from './checkedLine';
 import { DeviceCommandError, extractJson, fromHex, parseBuildIdentity, parseDump, parseIdentityText, toHex } from './link';
 import type { BuildIdentity, DeviceIdentity, DeviceLink, DeviceStatus, ForceEntry, LinkKind, TraceListener } from './link';
 
@@ -29,10 +30,11 @@ export class ShellLink implements DeviceLink {
   }
 
   private async run(command: string, options: { waitFor?: string; timeoutMs?: number; ok?: true | string } = {}): Promise<string> {
-    const reply = (await this.transport.send(command, options)).replace(ANSI, '');
-    if (/^\s*ERROR:/m.test(reply)) throw new DeviceCommandError(`${command}: ${reply.trim().slice(0, 200)}`);
+    const reply = toldAnswer((await this.transport.send(command, options)).replace(ANSI, ''), command);
+    const shown = () => toldAnswer(reply, command).trim().slice(0, 200);
+    if (/^\s*ERROR:/m.test(reply)) throw new DeviceCommandError(`${told(command)}: ${shown()}`);
     const wanted = options.ok === true ? 'OK:' : options.ok;
-    if (wanted && !reply.includes(wanted)) throw new DeviceCommandError(`${command}: no "${wanted}" in ${reply.trim().slice(0, 200)}`);
+    if (wanted && !reply.includes(wanted)) throw new DeviceCommandError(`${told(command)}: no "${wanted}" in ${shown()}`);
     return reply;
   }
 

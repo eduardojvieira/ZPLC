@@ -59,18 +59,92 @@ class SerialTransport:
         return getattr(self._serial, name)
 
 
+def shell_tokens(line: str) -> tuple[list[str], str]:
+    """The tokens and open quote of a shell line, as z_shell_make_argv and make_argv read it."""
+    tokens: list[str] = []
+    quote = ""
+    index, length = 0, len(line)
+    while index < length:
+        while index < length and line[index].isspace():
+            index += 1
+        if index >= length:
+            break
+        out: list[str] = []
+        quote = ""
+        while index < length:
+            char = line[index]
+            if not quote:
+                if char.isspace():
+                    break
+                if char == "\\":
+                    index += 1
+                    if index < length:
+                        out.append(line[index])
+                        index += 1
+                    continue
+                if char in "'\"":
+                    quote = char
+                    index += 1
+                    continue
+                out.append(char)
+                index += 1
+                continue
+            if char == quote:
+                quote = ""
+                index += 1
+                continue
+            if char == "\\":
+                nxt = line[index + 1] if index + 1 < length else ""
+                if nxt == quote:
+                    out.append(quote)
+                    index += 2
+                    continue
+                if nxt == "0":
+                    digits, end, value = 0, index + 2, 0
+                    while end < length and digits < 3 and line[end] in "01234567":
+                        value = (value << 3) | int(line[end])
+                        end += 1
+                        digits += 1
+                    if digits:
+                        out.append(chr(value))
+                        index = end
+                        continue
+                if nxt == "x":
+                    digits, end, value = 0, index + 2, 0
+                    while end < length and digits < 2 and line[end] in "0123456789abcdefABCDEF":
+                        value = (value << 4) | int(line[end], 16)
+                        end += 1
+                        digits += 1
+                    if digits:
+                        out.append(chr(value))
+                        index = end
+                        continue
+                out.append("\\")
+                index += 1
+                continue
+            out.append(char)
+            index += 1
+        tokens.append("".join(out))
+    return tokens, quote
+
+
 class ShellDevice:
     """The shared part of a fake: a shell that echoes each character as it comes, before Enter, answers and prints a prompt.
 
-    As in the firmware, Ctrl+U clears the line, a line with an open quote is refused, and `shell echo off` ends the echo."""
+    As in the firmware, Ctrl+U clears the line, Backspace, Delete and Ctrl+W edit it, a line with an open quote is refused, and
+    `shell echo off` ends the echo. Quotes and backslashes are removed as make_argv removes them before a handler sees the line."""
 
     kind = "fake"
     echo = True
+    PROMPT = "zplc:~$ "
+    WIDTH = 80
 
     def __init__(self) -> None:
         self._rx = bytearray()
         self._line = bytearray()
+        self._pos = 0
         self._previous = 0
+        self._esc = 0
 
     # pyserial subset -------------------------------------------------------------------------------
     @property
@@ -78,25 +152,121 @@ class ShellDevice:
         return len(self._rx)
 
     def write(self, data: bytes) -> int:
-        typed = bytearray()
+        echo = bytearray()
+
+        def keep(chunk: bytes) -> None:
+            if self.echo:
+                echo.extend(chunk)
+
         for byte in data:
+            if byte > 127:  # CONFIG_SHELL_ASCII_FILTER: not collected and not echoed
+                continue
+            if self._esc:
+                if self._esc == 1 and byte == ord("["):
+                    self._esc = 2
+                elif self._esc == 2:
+                    if byte in (ord("D"), ord("C")):
+                        self._pos = max(0, min(len(self._line), self._pos + (-1 if byte == ord("D") else 1)))
+                    self._esc = 0
+                else:
+                    self._esc = 0
+                self._previous = byte
+                continue
             if byte == 10 and self._previous == 13:
-                pass  # the LF of a CR LF ends nothing: the shell took the CR as Enter
-            elif byte in (10, 13):
-                text = self._line.decode("utf-8", "replace").strip()
+                self._previous = byte
+                continue
+            if byte in (10, 13):
+                self._previous = byte
+                raw = bytes(self._line).decode("utf-8", "replace")
                 self._line.clear()
-                self._echo(bytes(typed) + b"\r\n")
-                typed.clear()
-                self._answer(text)  # an empty line is answered with a prompt, as the shell does
-            elif byte == 0x15:
-                self._line.clear()
-                typed.clear()
-            else:
-                self._line.append(byte)
-                typed.append(byte)
+                self._pos = 0
+                keep(b"\r\n")
+                if echo:
+                    self._echo(bytes(echo))
+                    echo.clear()
+                tokens, quote = shell_tokens(raw)
+                self._answer(raw if quote else " ".join(tokens))
+                continue
             self._previous = byte
-        if typed:
-            self._echo(bytes(typed))
+            if byte == 0:
+                continue
+            if byte == 27:
+                self._esc = 1
+                continue
+            if byte == 9:
+                continue
+            if byte in (8, 127):
+                if self._pos > 0:
+                    del self._line[self._pos - 1]
+                    self._pos -= 1
+                    keep(b"\x1b[1D\x1b[J")
+                continue
+            if byte == 21:  # Ctrl+U
+                if self._pos:
+                    keep(f"\x1b[{self._pos}D".encode())
+                self._line.clear()
+                self._pos = 0
+                keep(b"\x1b[J")
+                continue
+            if byte == 23:  # Ctrl+W
+                if self._line and self._pos > 0:
+                    at = self._pos - 1
+                    while at >= 0 and self._line[at] == 0x20:
+                        at -= 1
+                    while at >= 0 and self._line[at] != 0x20:
+                        at -= 1
+                    count = self._pos - (at + 1)
+                    del self._line[at + 1:self._pos]
+                    self._pos = at + 1
+                    keep(f"\x1b[{count}D\x1b7\x1b[J\x1b8".encode())
+                continue
+            if byte == 1:  # Ctrl+A
+                if self._pos:
+                    keep(f"\x1b[{self._pos}D".encode())
+                self._pos = 0
+                continue
+            if byte == 5:  # Ctrl+E
+                if self._pos < len(self._line):
+                    keep(f"\x1b[{len(self._line) - self._pos}C".encode())
+                self._pos = len(self._line)
+                continue
+            if byte == 6:  # Ctrl+F
+                if self._pos < len(self._line):
+                    self._pos += 1
+                    keep(b"\x1b[1C")
+                continue
+            if byte == 2:  # Ctrl+B
+                if self._pos > 0:
+                    self._pos -= 1
+                    keep(b"\x1b[1D")
+                continue
+            if byte == 4:  # Ctrl+D
+                if self._pos < len(self._line):
+                    del self._line[self._pos]
+                    keep(b"\x1b[J")
+                continue
+            if byte == 11:  # Ctrl+K
+                del self._line[self._pos:]
+                keep(b"\x1b[J")
+                continue
+            if byte == 3:  # Ctrl+C
+                self._line.clear()
+                self._pos = 0
+                keep(b"\r\n")
+                continue
+            if byte == 12:  # Ctrl+L
+                keep(b"\x1b[H\x1b[2J")
+                continue
+            if byte in (16, 14):  # Ctrl+P, Ctrl+N: history is not kept in these fakes
+                continue
+            if 32 <= byte <= 126:
+                self._line[self._pos:self._pos] = bytes([byte])
+                self._pos += 1
+                keep(bytes([byte]))
+                if self._pos == len(self._line) and len(self._line) > 0 and (len(self.PROMPT) + len(self._line)) % self.WIDTH == 0:
+                    keep(b"\r\n")
+        if echo:
+            self._echo(bytes(echo))
         return len(data)
 
     def read(self, size: int = 1) -> bytes:

@@ -36,6 +36,11 @@ echo of the board, and only then sends Enter. A damaged line is cleared and type
 nothing was run. The echo of the shell must be on: no tool here turns it off, and one that finds it off turns it on. A stop goes out at once,
 with no such wait.
 
+The values that are secrets stay out of the errors, the log, the run record and a printed answer: the Wi-Fi and MQTT passwords,
+`mqtt_username`, the Azure SAS token, certificate and key chunks, and the passphrase or `--psk` of `wifi connect` show `***`. The
+config keys are `wifi_pass`, `mqtt_username`, `mqtt_password` and `azure_sas_key`, the ones that `zplc config get` reports only as set
+or not set. The command that is really sent to the board is unchanged.
+
 ## Exit status (HIL-004)
 
 | Status | Meaning                                                                                                          |
@@ -102,7 +107,8 @@ The evidence and the bench record name the file by its **SHA-256** and its **ide
 
 The synthetic map: inputs are 4 BOOL (IPI 0.0 to 0.3), an INT (IPI 2) and a REAL (IPI 4); outputs are 2 BOOL (OPI 0.0
 and OPI 0.1). The echo program copies IPI 0.0 and IPI 0.1 to OPI 0.0 and OPI 0.1, so every response must carry the
-two input bits of the frame the scan latched (`applied_seq`).
+two input bits of the frame the scan latched (`applied_seq`). A file with `level: "hil"` that comes from a simulator is
+never evidence of a board, also if its level was edited or copied: only a real serial port writes `level: "hil"`.
 
 What the evidence holds: `level` (`hil` only for a real serial port; `native-sim` for the rehearsal), the commit of this
 checkout, the firmware identity and `zplc version` output, the program (size, CRC-32, SHA-256 and identity), the date, the tool versions, `rtt_ms` and `gap_ms`
@@ -230,6 +236,14 @@ A hardware run that ends in pass or fail, of an image named with `--firmware-ima
 commit and a clean tree, also writes `<run>.evidence.json`: the flat `zplc.hil-record/1` record that
 `firmware/zephyr/scripts/zplc_boards.py` reads for the support level of a board. The run record's `evidence-record`
 log says when it was not written and why. Adding it to `evidence_refs` of the board is a person's edit.
+
+### Open: the forces after 30 s of silence on the ESP32-S3
+
+On 2026-12-25 the chain ran on the emulated ESP32-S3 (QEMU), and its step `stop-and-link-loss-safe` failed: the forces of the console were still on after
+the link was lost and 30 s of silence. It failed in the same way before and after the check of the echo (`checked_line.py`). CI does not run `run_chain.py` on an
+emulator, so nothing there shows it. It is not known if a real board does the same: step **B9** of [`BENCH-2.1.md`](BENCH-2.1.md) must pass for the
+ESP32-S3, with a force of ZPLC and nothing dangerous connected to the outputs, and the step of the chain on the real board looks at it with a force of the
+console.
 
 ## What a person must do
 

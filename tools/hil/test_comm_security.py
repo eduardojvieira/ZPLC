@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from checked_line import send_line  # noqa: E402
+from checked_line import send_line, told_answer  # noqa: E402
 from hil_ports import PortError, resolve_port  # noqa: E402
 
 
@@ -169,7 +169,7 @@ def send_cmd(
         line = clean(raw)
         if line:
             lines.append(line)
-    return lines
+    return [line for line in told_answer("\n".join(lines), cmd).splitlines() if line]
 
 
 def wait_for_shell_ready(ser: serial.Serial, timeout_s: float = 25.0) -> None:
