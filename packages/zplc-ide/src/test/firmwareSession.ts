@@ -17,6 +17,8 @@ import type { DeviceLink } from '../runtime/link/deviceLink';
 import { crc32 } from '../runtime/link/frame';
 import type { MessageName } from '../runtime/link/protocol.generated';
 import { SerialAdapter } from '../runtime/serialAdapter';
+import { checkedLine } from '../runtime/shellText';
+import { runChecked } from '../runtime/checkedCommand';
 import { damaged, plugIn, startFirmwareBoard, type FirmwareBoard } from './firmwareBoard';
 import { heldProgramOf } from '../components/heldProgram';
 import { askLinkQuestions, linkPrograms, type LinkPrograms } from './linkQuestions';
@@ -428,10 +430,20 @@ describe('a session with the real firmware on native_sim, not a physical board',
         damage: ['0x1000', '0x1001'],
         to: { forces: ['1000=01'], outputs: '01000000' },
       },
-      { what: 'force: the value', ...force(0x1000, 1), damage: [' 01', ' 81'], to: { forces: ['1000=01'], outputs: '01000000' } },
-      { what: 'force: the length', ...force(0x1000, 1, 255), damage: [' 01FF', ' 01'], to: { forces: ['1000=01ff'], outputs: '01ff0000' } },
+      {
+        what: 'force: the value',
+        ...force(0x1000, 1),
+        damage: ['"01"', '"81"'],
+        to: { forces: ['1000=01'], outputs: '01000000' },
+      },
+      {
+        what: 'force: the length',
+        ...force(0x1000, 1, 255),
+        damage: ['"01FF"', '"01"'],
+        to: { forces: ['1000=01ff'], outputs: '01ff0000' },
+      },
       { what: 'write: the address', ...poke, damage: ['0x28', '0x2'], to: { inputs: { 40: 12 } } },
-      { what: 'write: the value', ...poke, damage: [' 12', ' 1'], to: { inputs: { 40: 12 } } },
+      { what: 'write: the value', ...poke, damage: ['"12"', '"1"'], to: { inputs: { 40: 12 } } },
       {
         what: 'release: the address',
         before: bothForced,
@@ -452,8 +464,8 @@ describe('a session with the real firmware on native_sim, not a physical board',
         from: { bps: [PC, 0x100] },
         to: { bps: [0x100] },
       },
-      { what: 'Modbus: the address', command: (a) => a.setModbusAddress(0, 40), damage: ['0 40', '0 4'], to: { modbus: [40, 100] } },
-      { what: 'Modbus: the tag', command: (a) => a.setModbusAddress(1, 40), damage: ['1 40', '0 40'], to: { modbus: [1, 40] } },
+      { what: 'Modbus: the address', command: (a) => a.setModbusAddress(0, 40), damage: ['"40"', '"4"'], to: { modbus: [40, 100] } },
+      { what: 'Modbus: the tag', command: (a) => a.setModbusAddress(1, 40), damage: ['1 "40"', '0 "40"'], to: { modbus: [1, 40] } },
     ];
 
     for (const { what, before, command, damage, from, to } of CASES)
@@ -497,12 +509,14 @@ describe('a session with the real firmware on native_sim, not a physical board',
       await adapter.disconnect();
     });
 
-    it('a character that arrives as an Enter runs the first part, and ZPLC does not say that nothing changed', async () => {
+    it('a character that arrives as an Enter leaves the quote open, runs nothing and says that nothing changed', async () => {
       const { adapter, on } = await start();
-      on.typed = (text) => text.replace(/(poke 0x28 1)2/, '$1\r');
-      await expect(adapter.poke(0x28, 12)).rejects.toThrow('timeout');
+      on.typed = (text) => text.replace(/(poke 0x28 "1)2/, '$1\r');
+      await expect(adapter.poke(0x28, 12)).rejects.toThrow('Nothing was changed');
       on.typed = (text) => text;
-      expect(await boardOf(adapter)).toEqual({ ...quiet, inputs: { 40: 1 } });
+      expect(await boardOf(adapter)).toEqual(quiet);
+      await expect(adapter.poke(0x28, 12)).resolves.toBeUndefined();
+      expect(await boardOf(adapter)).toEqual({ ...quiet, inputs: { 40: 12 } });
       await adapter.disconnect();
     });
 
@@ -526,7 +540,285 @@ describe('a session with the real firmware on native_sim, not a physical board',
       expect(await boardOf(adapter)).toEqual({ ...lampForced, forces: [`1000=01${'00'.repeat(202)}`], bps: [PC] });
       await adapter.disconnect();
     });
+
+    it('control characters and Enter damaged, on the firmware image, act on nothing else', async () => {
+      const { adapter, on } = await start();
+      const sendChecked = (adapter as unknown as { sendCheckedCommand(command: string): Promise<string> }).sendCheckedCommand.bind(adapter);
+      const connection = (adapter as unknown as { connection: Parameters<typeof runChecked>[0] }).connection;
+      const commands = [
+        { line: 'zplc dbg force set 0x1000 01', answers: ['OK: Forced 1 byte(s) at 0x1000'] },
+        {
+          line: 'zplc dbg force clear 0x1000',
+          answers: ['OK: Cleared force at 0x1000', 'ERROR: Force entry not found at 0x1000'],
+        },
+        { line: 'zplc dbg poke 0x28 12', answers: ['OK: Wrote 0x0C to 0x0028'] },
+        { line: 'zplc dbg bp add 0x1000', answers: ['OK: Breakpoint added at 0x1000', 'ERROR: already exists'] },
+      ];
+      const controls = [...Array.from({ length: 0x20 }, (_, value) => value), 0x7f];
+      type Harm = { kind: 'lost' | 'changed' | 'added'; position: number; value?: number };
+      const apply = (text: string, base: number, width: number, harm: Harm): string | null => {
+        const at = harm.position - base;
+        if (at < 0) return null;
+        if (harm.kind === 'added') {
+          if (at > width) return null;
+          return text.slice(0, at) + String.fromCharCode(harm.value!) + text.slice(at);
+        }
+        if (at >= width) return null;
+        if (harm.kind === 'lost') return text.slice(0, at) + text.slice(at + 1);
+        return text.slice(0, at) + String.fromCharCode(harm.value!) + text.slice(at + 1);
+      };
+      const damageRun = async (command: string, harm: Harm) => {
+        const write = `${String.fromCharCode(0x15)}${checkedLine(command)}`;
+        const head = write.length;
+        let applied = false;
+        on.typed = (text) => {
+          if (applied) return text;
+          if (text === write) {
+            const next = apply(text, 0, head, harm.kind === 'added' && harm.position === head ? { ...harm, position: head - 1 } : harm);
+            if (harm.kind === 'added' && harm.position === head) return text;
+            if (next !== null) {
+              applied = true;
+              return next;
+            }
+          }
+          if (text === '\r\n') {
+            const next = apply(text, head, 2, harm);
+            if (next !== null) {
+              applied = true;
+              return next;
+            }
+          }
+          return text;
+        };
+        try {
+          return await runChecked(connection, command, 10_000, { answerTimeoutMs: 300 });
+        } finally {
+          on.typed = (text) => text;
+        }
+      };
+      const listForces = async () =>
+        (await adapter.listForcedValues()).map(({ address, bytesHex }) => `${address.toString(16)}=${bytesHex.toLowerCase()}`);
+      const listInputs = async () => {
+        const inputs = await adapter.peek(0, 64);
+        return Object.fromEntries([...inputs].map((value, at) => [at, value] as const).filter(([, value]) => value !== 0));
+      };
+      const listBreakpoints = async () =>
+        (
+          (await (adapter as unknown as { sendJsonCommand(command: string): Promise<unknown> }).sendJsonCommand('zplc dbg bp list')) as {
+            bps: number[];
+          }
+        ).bps;
+      const nothingWrongWhenThrew = async (line: string) => {
+        if (line === 'zplc dbg force set 0x1000 01') {
+          expect((await listForces()).every((entry) => entry === '1000=01')).toBe(true);
+        } else if (line === 'zplc dbg force clear 0x1000') {
+          const forces = await listForces();
+          expect(forces).toContain('100=01');
+          expect(forces.every((entry) => entry === '100=01' || entry === '1000=01')).toBe(true);
+        } else if (line === 'zplc dbg poke 0x28 12') {
+          const inputs = await listInputs();
+          expect(Object.keys(inputs).every((key) => key === '40')).toBe(true);
+          if ('40' in inputs) expect([0, 12]).toContain(inputs[40]);
+        } else {
+          expect((await listBreakpoints()).every((pc) => pc === 0x1000)).toBe(true);
+        }
+      };
+      for (const { line, answers } of commands) {
+        await adapter.clearAllForcedValues();
+        await adapter.clearBreakpoints();
+        if (line === 'zplc dbg force clear 0x1000') {
+          await adapter.forceValue(0x1000, new Uint8Array([1]));
+          await adapter.forceValue(0x100, new Uint8Array([1]));
+        }
+        const quoted = checkedLine(line);
+        const inner = 1 + quoted.indexOf('"') + 1;
+        const head = 1 + quoted.length;
+        const harms: Harm[] = [];
+        for (const value of controls) {
+          harms.push({ kind: 'changed', position: inner, value }, { kind: 'added', position: inner, value });
+          harms.push({ kind: 'changed', position: head, value }, { kind: 'changed', position: head + 1, value });
+          harms.push({ kind: 'added', position: head, value });
+        }
+        harms.push({ kind: 'lost', position: inner }, { kind: 'lost', position: head }, { kind: 'lost', position: head + 1 });
+        for (const harm of harms) {
+          const outcome = await damageRun(line, harm).then(
+            (answer) => answer,
+            (error: Error) => `threw ${error.message}`,
+          );
+          if (answers.includes(outcome)) continue;
+          expect(outcome.startsWith('threw '), `${line} ${JSON.stringify(harm)} -> ${outcome}`).toBe(true);
+          await nothingWrongWhenThrew(line);
+        }
+        on.typed = (text) => text;
+        if (line === 'zplc dbg force set 0x1000 01') {
+          expect(await listForces()).toEqual(['1000=01']);
+        } else if (line === 'zplc dbg force clear 0x1000') {
+          await sendChecked(line);
+          expect(await listForces()).toEqual(['100=01']);
+        } else if (line === 'zplc dbg poke 0x28 12') {
+          await sendChecked(line);
+          expect(await listInputs()).toEqual({ 40: 12 });
+        } else {
+          await sendChecked('zplc dbg bp add 0x1000');
+          const bps = await listBreakpoints();
+          expect(bps.every((pc) => pc === 0x1000)).toBe(true);
+          expect(bps).toContain(0x1000);
+        }
+      }
+      await adapter.disconnect();
+    }, 120_000);
   });
+
+  it('COM-029 Stop goes first on the firmware image, on both links, and meets its limits', async () => {
+    const local = async <T>(run: (made: FirmwareBoard) => Promise<T>): Promise<T> => {
+      const root = mkdtempSync(join(tmpdir(), 'zplc-stop-session-'));
+      const made = await startFirmwareBoard(image, join(root, 'flash.bin'));
+      try {
+        return await run(made);
+      } finally {
+        await made.stop();
+        rmSync(root, { recursive: true, force: true });
+      }
+    };
+    const textHealthy = await local(async (made) => {
+      plugIn(made.port);
+      const adapter = new SerialAdapter();
+      adapter.disableAutoPolling = true;
+      await adapter.connect();
+      const pending = Array.from({ length: 20 }, () => adapter.getStatus().catch(() => undefined));
+      await Bun.sleep(0);
+      const started = Date.now();
+      await adapter.stop();
+      const elapsed = Date.now() - started;
+      await Promise.all(pending);
+      await adapter.disconnect();
+      return elapsed;
+    });
+    const textDamaged = await local(async (made) => {
+      const wire = damaged(made.port);
+      let hurt = false;
+      wire.on.typed = (text) => {
+        if (!hurt && text.includes('force set')) {
+          hurt = true;
+          return text.replace('0x1000', '0x1001');
+        }
+        return text;
+      };
+      plugIn(wire.line);
+      const adapter = new SerialAdapter();
+      adapter.disableAutoPolling = true;
+      await adapter.connect();
+      const active = adapter.forceValue(0x1000, new Uint8Array([1])).then(
+        () => 'done',
+        (error: Error) => error.message,
+      );
+      await Bun.sleep(20);
+      const started = Date.now();
+      await adapter.stop();
+      const elapsed = Date.now() - started;
+      const outcome = await active;
+      await adapter.disconnect();
+      return { elapsed, outcome };
+    });
+    const textStopDamaged = await local(async (made) => {
+      const wire = damaged(made.port);
+      let hurt = false;
+      wire.on.typed = (text) => {
+        if (!hurt && text.includes('"stop"')) {
+          hurt = true;
+          return text.replace('"stop"', '"stxp"');
+        }
+        return text;
+      };
+      plugIn(wire.line);
+      const adapter = new SerialAdapter();
+      adapter.disableAutoPolling = true;
+      await adapter.connect();
+      const started = Date.now();
+      await adapter.stop();
+      const elapsed = Date.now() - started;
+      await adapter.disconnect();
+      return elapsed;
+    });
+    const framedHealthy = await local(async (made) => {
+      plugIn(made.port);
+      const adapter = new FramedSerialAdapter();
+      adapter.disableAutoPolling = true;
+      adapter.linkRequestTimeoutMs = 1200;
+      await adapter.connect();
+      expect(adapter.framed).toBe(true);
+      const pending = Array.from({ length: 20 }, () => adapter.peek(0x2000, 1).catch(() => undefined));
+      await Bun.sleep(0);
+      const started = Date.now();
+      await adapter.stop();
+      const elapsed = Date.now() - started;
+      await Promise.all(pending);
+      await adapter.disconnect();
+      return elapsed;
+    });
+    const framedDamaged = await local(async (made) => {
+      const wire = damaged(made.port);
+      let arm = false;
+      let hurt = false;
+      wire.on.typed = (text) => {
+        if (arm && !hurt && text.startsWith('zplc link ')) {
+          hurt = true;
+          return text.slice(0, 14) + (text[14] === '0' ? '1' : '0') + text.slice(15);
+        }
+        return text;
+      };
+      plugIn(wire.line);
+      const adapter = new FramedSerialAdapter();
+      adapter.disableAutoPolling = true;
+      adapter.linkRequestTimeoutMs = 1200;
+      await adapter.connect();
+      expect(adapter.framed).toBe(true);
+      arm = true;
+      const active = adapter.peek(0x2000, 1).then(
+        () => 'done',
+        (error: Error) => error.message,
+      );
+      await Bun.sleep(20);
+      const started = Date.now();
+      await adapter.stop();
+      const elapsed = Date.now() - started;
+      const outcome = await active;
+      await adapter.disconnect();
+      return { elapsed, outcome };
+    });
+    const framedStopDamaged = await local(async (made) => {
+      const wire = damaged(made.port);
+      let arm = false;
+      let hurt = false;
+      wire.on.typed = (text) => {
+        if (arm && !hurt && text.startsWith('zplc link ')) {
+          hurt = true;
+          return text.slice(0, 14) + (text[14] === '0' ? '1' : '0') + text.slice(15);
+        }
+        return text;
+      };
+      plugIn(wire.line);
+      const adapter = new FramedSerialAdapter();
+      adapter.disableAutoPolling = true;
+      adapter.linkRequestTimeoutMs = 1200;
+      await adapter.connect();
+      expect(adapter.framed).toBe(true);
+      await adapter.stop(); // opens the session, so the damaged line is the Stop itself
+      arm = true;
+      const started = Date.now();
+      await adapter.stop();
+      const elapsed = Date.now() - started;
+      await adapter.disconnect();
+      return elapsed;
+    });
+    expect(textHealthy).toBeLessThan(300);
+    expect(textDamaged.elapsed).toBeLessThan(1000);
+    expect(textDamaged.outcome).not.toContain('Nothing was changed');
+    expect(textStopDamaged).toBeLessThan(2000);
+    expect(framedHealthy).toBeLessThan(300);
+    expect(framedDamaged.elapsed).toBeLessThan(1000);
+    expect(framedStopDamaged).toBeLessThan(2000);
+  }, 120_000);
 
   for (const [link, Adapter] of Object.entries(LINKS)) {
     it(`${link}: connect, deploy, run, watch, force, breakpoint, step, fault, reset, reconnect, power cycle`, async () => {

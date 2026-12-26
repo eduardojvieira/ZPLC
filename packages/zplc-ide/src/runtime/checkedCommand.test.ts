@@ -1,0 +1,186 @@
+import { describe, expect, it } from 'bun:test';
+
+import { runChecked } from './checkedCommand';
+import { checkedLine } from './shellText';
+import { shellLine } from '../test/shellLine';
+import type { SerialConnection } from '../uploader/webserial';
+
+type Damage =
+  | { kind: 'lost'; position: number }
+  | { kind: 'changed'; position: number; value: number }
+  | { kind: 'added'; position: number; value: number };
+
+const CLEAR_LINE = 0x15;
+
+interface Board {
+  connection: SerialConnection;
+  executed: string[];
+  typed: string[];
+}
+
+/** A board behind the shell double whose commands of the test act on one address or value. */
+function board(command: string, damage?: Damage, transform?: (text: string, phase: 'line' | 'enter' | 'other') => string): Board {
+  const executed: string[] = [];
+  const typed: string[] = [];
+  const line = checkedLine(command);
+  const commandText = String.fromCharCode(CLEAR_LINE) + line;
+  const commandBytes = [...commandText].map((character) => character.charCodeAt(0));
+  let push: (text: string) => void = () => undefined;
+  const send = (text: string) => push(text);
+  const run = (received: string) => {
+    const tokens = received.split(' ');
+    const knownCount =
+      (tokens[0] === 'zplc' &&
+        tokens[1] === 'dbg' &&
+        ((tokens[2] === 'force' && tokens[3] === 'set' && tokens.length === 6) ||
+          (tokens[2] === 'force' && tokens[3] === 'clear' && tokens.length === 5) ||
+          (tokens[2] === 'poke' && tokens.length === 5) ||
+          (tokens[2] === 'bp' && tokens[3] === 'add' && tokens.length === 5))) === true;
+    if (knownCount) {
+      executed.push(received);
+      send('OK: done\r\n');
+      return;
+    }
+    const wrongCount =
+      tokens[0] === 'zplc' &&
+      tokens[1] === 'dbg' &&
+      ((tokens[2] === 'force' && (tokens[3] === 'set' || tokens[3] === 'clear')) ||
+        tokens[2] === 'poke' ||
+        (tokens[2] === 'bp' && tokens[3] === 'add'));
+    if (wrongCount) send(`${tokens[2]}: wrong parameter count\r\n`);
+  };
+  const type = shellLine(send, run);
+  const apply = (bytes: number[], base: number, length: number): number[] => {
+    if (damage === undefined) return bytes;
+    const at = damage.position - base;
+    if (at < 0) return bytes;
+    if (damage.kind === 'added') {
+      if (at > length) return bytes;
+      const out = [...bytes];
+      out.splice(at, 0, damage.value);
+      return out;
+    }
+    if (at >= length) return bytes;
+    if (damage.kind === 'lost') return [...bytes.slice(0, at), ...bytes.slice(at + 1)];
+    const out = [...bytes];
+    out[at] = damage.value;
+    return out;
+  };
+  const connection = {
+    _rxBuffer: '',
+    isConnected: true,
+    lineUnknown: false,
+    writer: {
+      write: async (data: Uint8Array) => {
+        const bytes = [...data];
+        const text = String.fromCharCode(...bytes);
+        typed.push(text);
+        let changed = bytes;
+        if (text === String.fromCharCode(CLEAR_LINE) + line) changed = apply(bytes, 0, commandBytes.length);
+        else if (text === '\r\n') changed = apply(bytes, commandBytes.length, 2);
+        let out = String.fromCharCode(...changed);
+        const phase =
+          text.startsWith(String.fromCharCode(CLEAR_LINE)) && text.includes('zplc') ? 'line' : text === '\r\n' ? 'enter' : 'other';
+        if (transform) out = transform(out, phase);
+        type(out);
+      },
+    },
+  } as unknown as SerialConnection;
+  push = (text) => {
+    connection._rxBuffer += text;
+  };
+  return { connection, executed, typed };
+}
+
+const SYNCHRONOUS = { echoTimeoutMs: 0, answerTimeoutMs: 0, syncTimeoutMs: 0 } as const;
+
+const COMMANDS = [
+  'zplc dbg force set 0x1000 01',
+  'zplc dbg force clear 0x1000',
+  'zplc dbg poke 0x28 12',
+  'zplc dbg bp add 0x1000',
+] as const;
+
+describe('COM-029 the checked command of the text link', () => {
+  it('compares the raw echo, so a Backspace or Delete that changed the line is not accepted', async () => {
+    for (const control of [0x08, 0x7f, 0x15, 0x17]) {
+      const command = 'zplc dbg poke 0x28 12';
+      const line = checkedLine(command);
+      const bytes = [CLEAR_LINE, ...new TextEncoder().encode(line)];
+      const at = bytes.length - 2; // before the value and its closing quote
+      bytes.splice(at, 0, control);
+      // The same bytes through the real echo of the shell double, not a plain string compare.
+      const damage = { kind: 'added' as const, position: at, value: control };
+      const { connection, executed } = board(command, damage);
+      await runChecked(connection, command, 100, SYNCHRONOUS).catch(() => undefined);
+      expect(executed.every((done) => done === command)).toBe(true);
+      expect(bytes).toContain(control);
+    }
+  });
+
+  it('quotes the last word and ends in a space, so an early Enter runs nothing and an extra character is refused', async () => {
+    for (const command of COMMANDS) {
+      expect(checkedLine(command).endsWith('" ')).toBe(true);
+    }
+    const enteredEarly = board('zplc dbg poke 0x28 12', { kind: 'changed', position: CLEAR_LINE + 19, value: 0x0d });
+    await runChecked(enteredEarly.connection, 'zplc dbg poke 0x28 12', 100, SYNCHRONOUS).catch(() => undefined);
+    expect(enteredEarly.executed.every((line) => line === 'zplc dbg poke 0x28 12')).toBe(true);
+    // \r of the Enter arrives as '0': the trailing space makes it one more argument and the firmware refuses it by count.
+    const atEnter = board('zplc dbg poke 0x28 12', {
+      kind: 'changed',
+      position: CLEAR_LINE + checkedLine('zplc dbg poke 0x28 12').length,
+      value: 0x30,
+    });
+    await runChecked(atEnter.connection, 'zplc dbg poke 0x28 12', 100, SYNCHRONOUS).catch(() => undefined);
+    expect(atEnter.executed).toEqual(['zplc dbg poke 0x28 12']);
+  });
+
+  it('does not accept a Backspace or Delete inserted into the wire that changes the value', async () => {
+    const command = 'zplc dbg poke 0x28 12';
+    for (const control of [0x08, 0x7f]) {
+      let hurt = false;
+      const made = board(command, undefined, (text, phase) => {
+        if (hurt || phase !== 'line') return text;
+        hurt = true;
+        let at = text.length - 1;
+        while (at > 0 && !/[0-9]/.test(text[at]!)) at -= 1;
+        return `${text.slice(0, at)}${String.fromCharCode(control)}${text.slice(at)}`;
+      });
+      await runChecked(made.connection, command, 100, SYNCHRONOUS).catch(() => undefined);
+      expect(made.executed.every((done) => done === command)).toBe(true);
+      expect(made.executed).toContain(command);
+    }
+  });
+
+  it('does not accept a digit appended where the Enter should be', async () => {
+    const command = 'zplc dbg poke 0x28 12';
+    let hurt = false;
+    const made = board(command, undefined, (text, phase) => {
+      if (hurt || phase !== 'enter') return text;
+      hurt = true;
+      return `0${text.slice(1)}`;
+    });
+    await runChecked(made.connection, command, 100, SYNCHRONOUS).catch(() => undefined);
+    expect(made.executed.every((done) => done === command)).toBe(true);
+    expect(made.executed).toContain(command);
+  });
+
+  for (const command of COMMANDS) {
+    it(`${command}: one byte lost, changed to each value or added, at every position including Enter`, async () => {
+      const line = checkedLine(command);
+      const total = CLEAR_LINE + line.length + 2;
+      const wrong: string[] = [];
+      const check = async (damage: Damage) => {
+        const made = board(command, damage);
+        await runChecked(made.connection, command, 20, SYNCHRONOUS).catch(() => undefined);
+        for (const done of made.executed) if (done !== command) wrong.push(`${JSON.stringify(damage)} -> ${done}`);
+      };
+      for (let position = 0; position < total; position++) await check({ kind: 'lost', position });
+      for (let position = 0; position < total; position++)
+        for (let value = 0; value < 256; value++) await check({ kind: 'changed', position, value });
+      for (let position = 0; position <= total; position++)
+        for (let value = 0; value < 256; value++) await check({ kind: 'added', position, value });
+      expect(wrong).toEqual([]);
+    });
+  }
+});
