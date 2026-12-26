@@ -125,7 +125,7 @@ describe('Stop goes first on the text link', () => {
   });
 
   it('says that the machine may still be running when Stop is never confirmed, in both languages', async () => {
-    expect(STOP_TIMEOUT_MS).toBe(10_000);
+    expect(STOP_TIMEOUT_MS).toBe(30_000);
     const made = fakeBoard(() => undefined);
     const started = Date.now();
     const error = await runStop(made.connection, { budgetMs: 1200 }).then(
@@ -244,7 +244,7 @@ describe('Stop goes first on the text link', () => {
         },
       },
     } as unknown as SerialConnection;
-    await runStop(connection, { budgetMs: 3000 }).catch(() => undefined);
+    await runStop(connection, { budgetMs: 3500 }).catch(() => undefined);
     expect(times.length).toBeGreaterThan(2);
     const gaps = times.slice(1).map((at, index) => at - times[index]!);
     expect(gaps[0]).toBeLessThan(500);

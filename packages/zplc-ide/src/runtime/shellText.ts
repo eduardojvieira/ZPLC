@@ -1,7 +1,7 @@
 /**
  * What the Zephyr shell of the firmware sends while a line is typed with its echo on: the prompt is 8 columns (`zplc:~$ `),
- * the terminal is 80 columns wide, and the shell moves to the next line after the column that reaches the width. Every token of a
- * checked command is quoted and the line ends in a space, so an Enter that arrives early leaves a quote open or an argument missing
+ * the terminal is 80 columns wide, and the shell moves to the next line after the column that reaches the width. The last word of a
+ * checked command is quoted and the line ends in a space, so an Enter that arrives early leaves an open quote or a missing argument
  * and a character added before Enter is one more argument. The rules are the same as tools/hil/checked_line.py and
  * packages/zplc-hil/src/checkedLine.ts.
  */
@@ -17,110 +17,17 @@ export const CLEAR_LINE = '\x15';
  */
 export const SPOIL_LINE = `${CLEAR_LINE}${CLEAR_LINE}zzz"\r\n`;
 
-/** The tokens and open quote of a shell line, as z_shell_make_argv and make_argv read it. */
-function shellTokens(line: string): { tokens: string[]; quote: string } {
-  const tokens: string[] = [];
-  let index = 0;
-  let open = '';
-  while (index < line.length) {
-    while (index < line.length && /\s/.test(line[index]!)) index += 1;
-    if (index >= line.length) break;
-    let out = '';
-    let quote = '';
-    while (index < line.length) {
-      const char = line[index]!;
-      if (!quote) {
-        if (/\s/.test(char)) break;
-        if (char === '\\') {
-          index += 1;
-          if (index < line.length) {
-            out += line[index]!;
-            index += 1;
-          }
-          continue;
-        }
-        if (char === "'" || char === '"') {
-          quote = char;
-          index += 1;
-          continue;
-        }
-        out += char;
-        index += 1;
-        continue;
-      }
-      if (char === quote) {
-        quote = '';
-        index += 1;
-        continue;
-      }
-      if (char === '\\') {
-        const next = index + 1 < line.length ? line[index + 1]! : '';
-        if (next === quote) {
-          out += quote;
-          index += 2;
-          continue;
-        }
-        if (next === '0') {
-          let end = index + 2;
-          let value = 0;
-          let digits = 0;
-          while (end < line.length && digits < 3 && /[0-7]/.test(line[end]!)) {
-            value = (value << 3) | Number(line[end]);
-            end += 1;
-            digits += 1;
-          }
-          if (digits) {
-            out += String.fromCharCode(value);
-            index = end;
-            continue;
-          }
-        }
-        if (next === 'x') {
-          let end = index + 2;
-          let value = 0;
-          let digits = 0;
-          while (end < line.length && digits < 2 && /[0-9a-fA-F]/.test(line[end]!)) {
-            value = (value << 4) | Number.parseInt(line[end]!, 16);
-            end += 1;
-            digits += 1;
-          }
-          if (digits) {
-            out += String.fromCharCode(value);
-            index = end;
-            continue;
-          }
-        }
-        out += '\\';
-        index += 1;
-        continue;
-      }
-      out += char;
-      index += 1;
-    }
-    if (quote) open = quote;
-    tokens.push(out);
-  }
-  return { tokens, quote: open };
-}
+const alreadyQuoted = (word: string): boolean =>
+  word.length >= 2 && ((word.startsWith('"') && word.endsWith('"')) || (word.startsWith("'") && word.endsWith("'")));
 
-function quoteToken(token: string): string {
-  let out = '"';
-  for (const char of token) {
-    const code = char.charCodeAt(0);
-    if (char === '"') out += '\\x22';
-    else if (char === '\\') out += '\\x5c';
-    else if (code < 0x20 || code === 0x7f) out += `\\x${code.toString(16).padStart(2, '0')}`;
-    else out += char;
-  }
-  return `${out}"`;
-}
-
-/** The line as it is typed: every token quoted and a space at the end, so a byte added before Enter is one more argument. */
+/** The line as it is typed: the last word quoted and a space at the end, unless that word is already in quotes. */
 export function checkedLine(command: string): string {
-  const { tokens, quote } = shellTokens(command);
-  if (quote) throw new Error(`the command has an open quote: ${JSON.stringify(command)}`);
-  if (!tokens.length) return '';
-  return `${tokens.map(quoteToken).join(' ')} `;
+  const trimmed = command.trim();
+  const split = trimmed.lastIndexOf(' ');
+  if (split < 0) return alreadyQuoted(trimmed) ? `${trimmed} ` : `"${trimmed}" `;
+  const last = trimmed.slice(split + 1);
+  if (alreadyQuoted(last)) return `${trimmed} `;
+  return `${trimmed.slice(0, split + 1)}"${last}" `;
 }
 
 /** The echo of `line` typed at the end of an empty shell line, with the breaks the shell prints on a long line. */

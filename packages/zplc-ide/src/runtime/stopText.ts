@@ -1,14 +1,15 @@
 /**
  * Stop by the text shell: it names no address and no value, so a damaged line runs nothing dangerous and is sent again. Each attempt
- * writes at once, in one write: the spoil line leaves whatever somebody typed refused, and then `zplc stop` with its Enter. The
- * answer only decides when to stop repeating; the echo is not waited for.
+ * writes at once, in one write: a numbered refused mark, then `zplc stop` with its Enter. Only a confirmation after the echo of this
+ * attempt's mark counts; when the echo is lost no answer confirms it and Stop goes on repeating, which is harmless.
+ * After 2 s the board may be storing retained values: repeating Stop does not store again, but the shell receive ring can overflow
+ * and lose bytes, so the repetition slows down.
  */
 import type { SerialConnection } from '../uploader/webserial';
-import { STOP_RETRY_MS, STOP_TIMEOUT_MS } from './serialAdapterTypes';
-import { SPOIL_LINE } from './shellText';
+import { STOP_RETRY_MS, STOP_SLOW_AFTER_MS, STOP_SLOW_RETRY_MS, STOP_TIMEOUT_MS } from './serialAdapterTypes';
+import { CLEAR_LINE } from './shellText';
 import { StopInterruptedError } from './stopErrors';
 
-const STOP_WRITE = `${SPOIL_LINE}zplc stop\r`;
 const write = (connection: SerialConnection, text: string) => connection.writer.write(new TextEncoder().encode(text));
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const throwIfAborted = (signal: AbortSignal | undefined) => {
@@ -20,21 +21,48 @@ const plain = (text: string) => text.replace(/\x1B\[[0-9;]*[a-zA-Z]/g, '');
 const confirmsStop = (answer: string): boolean =>
   /^OK:.*\bstopped\b/i.test(answer) || /^WARN:.*\b(?:stopped|not running|remains faulted)\b/i.test(answer);
 
-function confirmedStop(connection: SerialConnection): string | undefined {
-  const lines = plain(connection._rxBuffer).split(/\r?\n/);
-  lines.pop(); // a line still on its way is no answer
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (confirmsStop(trimmed)) return trimmed;
-  }
-  return undefined;
+export interface TextStopAttempt {
+  readonly mark: string;
+  write(): Promise<void>;
+  confirmation(): string | undefined;
 }
 
-async function waitConfirmed(connection: SerialConnection, ms: number, signal?: AbortSignal): Promise<string | undefined> {
+/** One blind text Stop, with its own refused mark in the spoil line. */
+export function textStopAttempt(connection: SerialConnection): TextStopAttempt {
+  connection.marks = (connection.marks ?? 0) + 1;
+  const mark = `zz${connection.marks}"`;
+  const text = `${CLEAR_LINE}${CLEAR_LINE}${mark}\r\nzplc stop\r`;
+  return {
+    mark,
+    async write() {
+      connection._rxBuffer = '';
+      await write(connection, text);
+    },
+    confirmation() {
+      const seen = plain(connection._rxBuffer);
+      const at = seen.lastIndexOf(mark);
+      if (at < 0) return undefined;
+      const lines = seen.slice(at + mark.length).split(/\r?\n/);
+      lines.pop(); // a line still on its way is no answer
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (confirmsStop(trimmed)) return trimmed;
+      }
+      return undefined;
+    },
+  };
+}
+
+async function waitConfirmed(
+  attempt: TextStopAttempt,
+  connection: SerialConnection,
+  ms: number,
+  signal?: AbortSignal,
+): Promise<string | undefined> {
   const end = Date.now() + Math.max(0, ms);
   for (;;) {
     throwIfAborted(signal);
-    const found = confirmedStop(connection);
+    const found = attempt.confirmation();
     if (found !== undefined) return found;
     if (connection.isConnected === false) throw new Error('Connection closed');
     if (Date.now() >= end) return undefined;
@@ -47,35 +75,46 @@ export interface RunStopOptions {
   budgetMs?: number;
 }
 
-/** Sends Stop blind and repeats at most every 400 ms until the board confirms it or 10 s pass. */
+/** Sends Stop blind, at most every 400 ms for 2 s and slower after, until the board confirms it or STORING_TIMEOUT_MS passes. */
 export async function runStop(connection: SerialConnection, options: RunStopOptions = {}): Promise<string> {
   const deadline = Date.now() + (options.budgetMs ?? STOP_TIMEOUT_MS);
+  const started = Date.now();
   let lastSent = 0;
+  let attempt: TextStopAttempt | null = null;
   while (Date.now() < deadline) {
     throwIfAborted(options.signal);
-    const already = confirmedStop(connection);
-    if (already !== undefined) {
-      connection.lineUnknown = false;
-      return already;
+    if (attempt !== null) {
+      const found = attempt.confirmation();
+      if (found !== undefined) {
+        connection._rxBuffer = '';
+        connection.lineUnknown = false;
+        return found;
+      }
     }
     const now = Date.now();
-    if (lastSent === 0 || now - lastSent >= STOP_RETRY_MS) {
-      connection._rxBuffer = '';
-      await write(connection, STOP_WRITE);
+    const interval = lastSent - started < STOP_SLOW_AFTER_MS ? STOP_RETRY_MS : STOP_SLOW_RETRY_MS;
+    if (attempt === null || now - lastSent >= interval) {
+      attempt = textStopAttempt(connection);
+      await attempt.write();
       lastSent = Date.now();
     }
-    const next = Math.min(deadline, lastSent + STOP_RETRY_MS);
-    const found = await waitConfirmed(connection, next - Date.now(), options.signal);
+    const intervalNow = lastSent - started < STOP_SLOW_AFTER_MS ? STOP_RETRY_MS : STOP_SLOW_RETRY_MS;
+    const next = Math.min(deadline, lastSent + intervalNow);
+    const found = await waitConfirmed(attempt, connection, next - Date.now(), options.signal);
     if (found !== undefined) {
+      connection._rxBuffer = '';
       connection.lineUnknown = false;
       return found;
     }
   }
   throwIfAborted(options.signal);
-  const last = confirmedStop(connection);
-  if (last !== undefined) {
-    connection.lineUnknown = false;
-    return last;
+  if (attempt !== null) {
+    const last = attempt.confirmation();
+    if (last !== undefined) {
+      connection._rxBuffer = '';
+      connection.lineUnknown = false;
+      return last;
+    }
   }
   connection.lineUnknown = true;
   throw new Error('Command timeout');

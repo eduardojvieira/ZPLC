@@ -229,7 +229,11 @@ describe('COM-028 the text shell, for a firmware without the framed link', () =>
           const command = new TextDecoder().decode(data).trim();
           if (command === '') return;
           sent.push(command);
-          if (answerTo(command)) connection._rxBuffer = answer(command);
+          if (!answerTo(command)) return;
+          if (command.includes('zplc stop')) {
+            const mark = /zz\d+"/.exec(command)?.[0] ?? '';
+            connection._rxBuffer = `${command}\r\n${mark}\r\n${answer(command)}`;
+          } else connection._rxBuffer = answer(command);
         },
       },
     } as unknown as SerialConnection;

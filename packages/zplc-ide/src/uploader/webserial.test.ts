@@ -14,10 +14,12 @@ describe('uploadBytecode', () => {
       _rxBuffer: '',
       writer: {
         write: async (data: Uint8Array) => {
-          const command = new TextDecoder().decode(data).trim();
+          const text = new TextDecoder().decode(data);
+          const command = text.trim();
           if (command) {
             transcript.push(command);
-            connection._rxBuffer = answer(command);
+            const mark = command.includes('zplc stop') ? (/zz\d+"/.exec(command)?.[0] ?? '') : '';
+            connection._rxBuffer = mark === '' ? answer(command) : `${command}\r\n${mark}\r\n${answer(command)}`;
           }
         },
       },
@@ -44,6 +46,8 @@ describe('uploadBytecode', () => {
           const text = new TextDecoder().decode(data);
           if (text.includes('zplc stop')) {
             stopWrites += 1;
+            const mark = /zz\d+"/.exec(text)?.[0] ?? '';
+            connection._rxBuffer = `${mark}\r\n`;
             if (stopWrites > 1) connection._rxBuffer += 'OK: Scheduler stopped\r\n';
             return;
           }

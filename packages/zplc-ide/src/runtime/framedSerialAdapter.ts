@@ -15,7 +15,7 @@ import { WATCH_FORCE_STATE, type DebugAdapterEvents, type LoadProgramOptions, ty
 import { assertMemoryAccess } from './memoryAccess';
 import { SerialAdapter } from './serialAdapter';
 import { addDataListener, removeDataListener, type SerialConnection } from '../uploader/webserial';
-import { DeviceLink, LinkError, LinkTimeoutError, STORING_TIMEOUT_MS, plantReasonName, type LinkEvent } from './link/deviceLink';
+import { DeviceLink, LinkError, STORING_TIMEOUT_MS, plantReasonName, type LinkEvent } from './link/deviceLink';
 import type { PlantBoardPort } from '../plant/board/portTypes';
 import { EventRouter, type RouterStatus } from './link/eventRouter';
 import { crc32 } from './link/frame';
@@ -24,13 +24,15 @@ import { ENUMS, EVENT_MASK } from './link/protocol.generated';
 import { ShellLineTransport, type ShellConsole } from './link/shellTransport';
 import { t } from '../i18n';
 import { StopInterruptedError } from './stopErrors';
-import { STOP_RETRY_MS, STOP_TIMEOUT_MS } from './serialAdapterTypes';
+import { STOP_RETRY_MS, STOP_SLOW_AFTER_MS, STOP_SLOW_RETRY_MS, STOP_TIMEOUT_MS } from './serialAdapterTypes';
+import { textStopAttempt, type TextStopAttempt } from './stopText';
 
 const SESSION_NAME = 'Studio';
 /** `error` of a VM that a breakpoint holds: ZPLC_VM_PAUSED of zplc_isa.h. */
 const VM_AT_BREAKPOINT = 10;
 /** Longer than the 20 ms between two looks of the firmware at its own state (LINK_SERVICE_MS, shell_cmds.c). */
 const SETTLE_MS = 60;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function vmStateOf(state: number): VMState {
   if (state === ENUMS.RUN_STATE.RUNNING) return 'running';
@@ -433,22 +435,83 @@ export class FramedSerialAdapter extends SerialAdapter {
       await this.withCommandMutex(
         async (signal) => {
           const link = this.link;
-          if (!link) throw new Error('Not connected');
-          const deadline = Date.now() + STOP_TIMEOUT_MS;
-          let confirmed = false;
+          const connection = this.connection;
+          if (!link || !connection) throw new Error('Not connected');
+          const started = Date.now();
+          const deadline = started + STOP_TIMEOUT_MS;
+          let textAttempt: TextStopAttempt | null = null;
+          let lastTextSent = 0;
+          let lastFrameSent = 0;
+          let framePending = false;
+          let frameConfirmed: number | null = null;
+          let busyError: Error | null = null;
+          let opening: Promise<void> | null = null;
+          const openSession = () => {
+            if (link.session !== null || opening !== null) return;
+            opening = this.ensureSession(link)
+              .catch((error: unknown) => {
+                if (error instanceof Error && error.message.includes('another session')) busyError = error;
+              })
+              .finally(() => {
+                opening = null;
+              });
+          };
+          const sendFrame = (timeoutMs: number) => {
+            if (link.session === null || framePending) return;
+            framePending = true;
+            lastFrameSent = Date.now();
+            void link.request('STOP', {}, { timeoutMs }).then(
+              (answer) => {
+                framePending = false;
+                if (answer.state !== ENUMS.RUN_STATE.RUNNING) frameConfirmed = answer.state;
+              },
+              (error: unknown) => {
+                framePending = false;
+                if (error instanceof LinkError && error.errorName === 'NO_SESSION') return;
+                if (error instanceof LinkError && error.errorName === 'SESSION_BUSY')
+                  busyError = new Error('The device is in use by another session. Close it, or wait until it times out, and try again.');
+              },
+            );
+          };
+          const finish = () => {
+            link.abortPending(new Error('Stop confirmed'));
+            connection._rxBuffer = '';
+            connection.lineUnknown = false;
+          };
           while (Date.now() < deadline) {
             if (signal.aborted) throw new StopInterruptedError();
-            try {
-              await this.ensureSession(link);
-              const answer = await link.request('STOP', {}, { timeoutMs: Math.max(1, Math.min(STOP_RETRY_MS, deadline - Date.now())) });
-              this.setState(vmStateOf(answer.state));
-              confirmed = true;
-              break;
-            } catch (error) {
-              if (!(error instanceof LinkTimeoutError)) throw error;
+            if (frameConfirmed !== null) {
+              this.setState(vmStateOf(frameConfirmed));
+              finish();
+              return;
             }
+            if (textAttempt !== null) {
+              const textFound = textAttempt.confirmation();
+              if (textFound !== undefined) {
+                this.setState('idle');
+                finish();
+                return;
+              }
+            }
+            const now = Date.now();
+            const fast = now - started < STOP_SLOW_AFTER_MS;
+            const interval = fast ? STOP_RETRY_MS : STOP_SLOW_RETRY_MS;
+            if (link.session === null) openSession();
+            if (link.session !== null && !framePending && (lastFrameSent === 0 || now - lastFrameSent >= interval)) {
+              sendFrame(interval);
+            }
+            const textInterval = lastTextSent - started < STOP_SLOW_AFTER_MS ? STOP_RETRY_MS : STOP_SLOW_RETRY_MS;
+            const textDue = textAttempt === null || now - lastTextSent >= textInterval;
+            if (textDue && (link.session === null || now - started >= STOP_RETRY_MS)) {
+              textAttempt = textStopAttempt(connection);
+              await textAttempt.write();
+              lastTextSent = Date.now();
+            }
+            await sleep(10);
           }
-          if (!confirmed) throw new Error('Command timeout');
+          finish();
+          if (busyError !== null) throw busyError;
+          throw new Error('Command timeout');
         },
         { priority: true },
       );

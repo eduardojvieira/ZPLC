@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 
 import { runChecked } from './checkedCommand';
-import { checkedLine } from './shellText';
+import { SPOIL_LINE, checkedLine } from './shellText';
 import { shellLine } from '../test/shellLine';
 import type { SerialConnection } from '../uploader/webserial';
 
@@ -24,6 +24,7 @@ function board(
   damage?: Damage,
   transform?: (text: string, phase: 'line' | 'enter' | 'other') => string,
   previous?: string,
+  startOverDamage?: Damage,
 ): Board {
   const executed: string[] = [];
   const typed: string[] = [];
@@ -55,20 +56,20 @@ function board(
     if (wrongCount) send(`${tokens[2]}: wrong parameter count\r\n`);
   };
   const type = shellLine(send, run);
-  const apply = (bytes: number[], base: number, length: number): number[] => {
-    if (damage === undefined) return bytes;
-    const at = damage.position - base;
+  const apply = (which: Damage | undefined, bytes: number[], base: number, length: number): number[] => {
+    if (which === undefined) return bytes;
+    const at = which.position - base;
     if (at < 0) return bytes;
-    if (damage.kind === 'added') {
+    if (which.kind === 'added') {
       if (at > length) return bytes;
       const out = [...bytes];
-      out.splice(at, 0, damage.value);
+      out.splice(at, 0, which.value);
       return out;
     }
     if (at >= length) return bytes;
-    if (damage.kind === 'lost') return [...bytes.slice(0, at), ...bytes.slice(at + 1)];
+    if (which.kind === 'lost') return [...bytes.slice(0, at), ...bytes.slice(at + 1)];
     const out = [...bytes];
-    out[at] = damage.value;
+    out[at] = which.value;
     return out;
   };
   const connection = {
@@ -81,8 +82,9 @@ function board(
         const text = String.fromCharCode(...bytes);
         typed.push(text);
         let changed = bytes;
-        if (text === String.fromCharCode(CLEAR_LINE) + line) changed = apply(bytes, 0, commandBytes.length);
-        else if (text === '\r') changed = apply(bytes, commandBytes.length, 1);
+        if (text === String.fromCharCode(CLEAR_LINE) + line) changed = apply(damage, bytes, 0, commandBytes.length);
+        else if (text === '\r') changed = apply(damage, bytes, commandBytes.length, 1);
+        else if (startOverDamage !== undefined && text.includes('shell echo on')) changed = apply(startOverDamage, bytes, 0, bytes.length);
         let out = String.fromCharCode(...changed);
         const phase =
           text.startsWith(String.fromCharCode(CLEAR_LINE)) && text.includes('zplc') ? 'line' : text === '\r\n' ? 'enter' : 'other';
@@ -96,6 +98,7 @@ function board(
   };
   if (previous !== undefined) {
     type(checkedLine(previous) + '\r');
+    type(`${String.fromCharCode(CLEAR_LINE)}${String.fromCharCode(CLEAR_LINE)}zz900"\r\n`);
     executed.length = 0;
     connection._rxBuffer = '';
   }
@@ -298,5 +301,26 @@ describe('COM-029 the checked command of the text link', () => {
     await runChecked(made.connection, target, 100, SYNCHRONOUS).catch(() => undefined);
     expect(made.executed.filter((line) => line === previous)).toHaveLength(0);
     expect(made.executed).toContain(target);
+  });
+
+  it('covers the lines of startOver too: a damaged byte there never acts on another address or value', async () => {
+    const previous = 'zplc dbg force set 0x100 02';
+    const template = `${SPOIL_LINE}shell echo on\r\nzz1"\r\n`;
+    const total = template.length;
+    for (const command of COMMANDS) {
+      const wrong: string[] = [];
+      const check = async (harm: Damage) => {
+        const made = board(command, undefined, undefined, previous, harm);
+        (made.connection as unknown as { lineUnknown: boolean }).lineUnknown = true;
+        await runChecked(made.connection, command, 20, SYNCHRONOUS).catch(() => undefined);
+        for (const done of made.executed) if (done !== command) wrong.push(`${JSON.stringify(harm)} -> ${done}`);
+      };
+      for (let position = 0; position < total; position++) await check({ kind: 'lost', position });
+      for (let position = 0; position < total; position++)
+        for (let value = 0; value < 256; value++) await check({ kind: 'changed', position, value });
+      for (let position = 0; position <= total; position++)
+        for (let value = 0; value < 256; value++) await check({ kind: 'added', position, value });
+      expect(wrong).toEqual([]);
+    }
   });
 });

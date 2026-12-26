@@ -465,7 +465,7 @@ describe('a session with the real firmware on native_sim, not a physical board',
         to: { bps: [0x100] },
       },
       { what: 'Modbus: the address', command: (a) => a.setModbusAddress(0, 40), damage: ['"40"', '"4"'], to: { modbus: [40, 100] } },
-      { what: 'Modbus: the tag', command: (a) => a.setModbusAddress(1, 40), damage: ['"1" "40"', '"0" "40"'], to: { modbus: [1, 40] } },
+      { what: 'Modbus: the tag', command: (a) => a.setModbusAddress(1, 40), damage: ['1 "40"', '0 "40"'], to: { modbus: [1, 40] } },
     ];
 
     for (const { what, before, command, damage, from, to } of CASES)
@@ -557,7 +557,12 @@ describe('a session with the real firmware on native_sim, not a physical board',
         while (!board!.typed().slice(from).includes('zplc stop') && Date.now() - started < 300) await Bun.sleep(5);
         const elapsed = Date.now() - started;
         release();
-        await stop;
+        if (!echoOn) {
+          const connection = (adapter as unknown as { connection: { isConnected: boolean } }).connection;
+          connection.isConnected = false;
+          await stop;
+          connection.isConnected = true;
+        } else await stop;
         expect(board!.typed().slice(from)).toContain('zplc stop');
         expect(elapsed, String(echoOn)).toBeLessThan(300);
         expect(await adapter.listForcedValues()).toEqual([]);
@@ -611,7 +616,7 @@ describe('a session with the real firmware on native_sim, not a physical board',
       };
       const previousForce = 'zplc dbg force set 0x100 02';
       const damageRun = async (command: string, harm: Harm) => {
-        await adapter.sendRaw(`${SPOIL_LINE}${checkedLine(previousForce)}\r`);
+        await adapter.sendRaw(`${SPOIL_LINE}${checkedLine(previousForce)}\r${SPOIL_LINE}zz900"\r\n`);
         const write = `${String.fromCharCode(0x15)}${checkedLine(command)}`;
         const head = write.length;
         let applied = false;

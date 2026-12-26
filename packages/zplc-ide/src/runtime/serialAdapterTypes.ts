@@ -13,8 +13,10 @@ import { STORING_TIMEOUT_MS } from './link/deviceLink';
 export const COMMAND_TIMEOUT_MS = 10000;
 
 /** How long Stop is repeated when the board does not confirm it yet, how often at most, and when the person is told. */
-export const STOP_TIMEOUT_MS = 10_000;
+export const STOP_TIMEOUT_MS = STORING_TIMEOUT_MS;
 export const STOP_RETRY_MS = 400;
+export const STOP_SLOW_AFTER_MS = 2_000;
+export const STOP_SLOW_RETRY_MS = 1_000;
 export const STOP_NOTICE_MS = 2_000;
 
 /** How long to wait for the answer to a text command: stop is retried for STOP_TIMEOUT_MS; a reset and a store save retained values. */

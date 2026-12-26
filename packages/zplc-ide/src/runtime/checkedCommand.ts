@@ -5,7 +5,7 @@
  * Until Enter nothing runs, so a line that arrived damaged is cleared and typed again. It needs nothing of the firmware: 2.0.x echoes in
  * the same way.
  */
-import { giveUpOn, type SerialConnection } from '../uploader/webserial';
+import type { SerialConnection } from '../uploader/webserial';
 import { WriteNotSentError } from './sharedByte';
 import { CLEAR_LINE, SPOIL_LINE, checkedEcho, checkedLine } from './shellText';
 import { StopInterruptedError } from './stopErrors';
@@ -109,18 +109,38 @@ interface StartOverOptions {
   syncTimeoutMs?: number;
 }
 
+const nextMark = (connection: SerialConnection): string => {
+  connection.marks = (connection.marks ?? 0) + 1;
+  return `zz${connection.marks}"`;
+};
+
+/**
+ * Leaves a refused mark as the newest shell history entry without waiting for its echo. A damaged byte in this closing mark can repeat
+ * at once the command that has just run, with the same address and value.
+ */
+function leaveMark(connection: SerialConnection, echoOn = false): void {
+  const mark = nextMark(connection);
+  const lines = echoOn ? `shell echo on\r\n${mark}\r\n` : `${mark}\r\n`;
+  void write(connection, CLEAR_LINE + CLEAR_LINE + lines).catch(() => undefined);
+}
+
 /**
  * Leaves an empty line and the echo on, and waits until the board says so: an echo that comes after this one is of what is typed after it.
  * The mark is a line with an open quote, which the shell never runs.
  */
 async function startOver(connection: SerialConnection, options: StartOverOptions = {}): Promise<void> {
-  connection.marks = (connection.marks ?? 0) + 1;
-  const mark = `zz${connection.marks}"`;
+  const mark = nextMark(connection);
   connection._rxBuffer = '';
   await write(connection, `${SPOIL_LINE}shell echo on\r\n${mark}\r\n`);
   connection.lineUnknown =
     (await until(connection, options.syncTimeoutMs ?? SYNC_MS, () => shown(connection).includes(mark) || undefined, options.signal)) ===
     undefined;
+}
+
+function leaveUnknown(connection: SerialConnection): void {
+  connection.gaveUp = true;
+  connection.lineUnknown = false;
+  leaveMark(connection, true);
 }
 
 export interface RunCheckedOptions {
@@ -143,8 +163,9 @@ export async function runChecked(
   const answerTimeout = options.answerTimeoutMs ?? timeoutMs;
   for (let attempt = 0; attempt < TRIES; attempt += 1) {
     throwIfAborted(options.signal);
-    // Every checked line starts over, so the last shell history entry is a refused line that Ctrl+P cannot run.
-    await startOver(connection, { signal: options.signal, syncTimeoutMs: options.syncTimeoutMs });
+    if (connection.lineUnknown) {
+      await startOver(connection, { signal: options.signal, syncTimeoutMs: options.syncTimeoutMs });
+    }
     if (connection.lineUnknown) continue;
     connection._rxBuffer = '';
     connection.lineUnknown = true;
@@ -155,6 +176,7 @@ export async function runChecked(
       const outcome = await waitOutcome(connection, answerTimeout, options.signal);
       if (outcome.kind === 'answer') {
         connection.lineUnknown = false;
+        leaveMark(connection);
         return outcome.text!;
       }
       if (outcome.kind === 'refusal') {
@@ -163,7 +185,7 @@ export async function runChecked(
         continue;
       }
       throwIfAborted(options.signal);
-      giveUpOn(connection);
+      leaveUnknown(connection);
       throw new Error('Command timeout');
     } else if (answerIn(connection) === undefined) {
       continue;
@@ -171,7 +193,7 @@ export async function runChecked(
     // No answer to Enter, or an answer before it: a damaged character was an Enter, and the first part of the line ran. What it did is
     // not known.
     throwIfAborted(options.signal);
-    giveUpOn(connection);
+    leaveUnknown(connection);
     throw new Error('Command timeout');
   }
   throwIfAborted(options.signal);

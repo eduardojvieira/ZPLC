@@ -10,7 +10,7 @@ export const SLOW_STOP_ANSWER_MS = STOP_NOTICE_MS;
 
 /**
  * Stops or resets the runtime. A board can save its retained values before it answers either: when it takes long, a notice says that
- * ZPLC waits. Stop says so after 2 s, while it keeps trying for 10 s.
+ * ZPLC waits. Stop says so after 2 s, while it keeps trying for the storing timeout.
  */
 export async function askWithNotice(adapter: Pick<IDebugAdapter, 'type' | 'stop' | 'reset'>, command: 'stop' | 'reset'): Promise<void> {
   if (adapter.type !== 'serial') return adapter[command]();
