@@ -30,7 +30,7 @@ describe('uploadBytecode', () => {
       progress.push(`${stage}:${message}`);
     });
 
-    expect(transcript[0]).toContain('zplc stop');
+    expect(transcript[0]).toBe('\x15\x15zzz"\r\nshell echo on\r\nzz1"\r\nzplc stop');
     expect(transcript.slice(1)).toEqual(['zplc load 2', 'zplc data 0102']);
     expect(transcript).not.toContain('zplc start');
     expect(progress.at(-1)).toBe('complete:Program deployed; execution remains stopped.');

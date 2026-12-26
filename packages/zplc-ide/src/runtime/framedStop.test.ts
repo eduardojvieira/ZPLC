@@ -88,4 +88,20 @@ describe('Framed Stop confirms only what is not running from this Stop', () => {
     await made.adapter.stop();
     expect(made.adapter.state).toBe('idle');
   });
+
+  it('sends SESSION_OPEN at most once per interval and none after SESSION_BUSY', async () => {
+    let opens = 0;
+    const made = framed((text, connection) => {
+      if (!text.includes('zplc stop')) return;
+      const mark = /zz\d+"/.exec(text)?.[0] ?? '';
+      setTimeout(() => (connection._rxBuffer += `${mark}\r\nOK: Scheduler stopped\r\n`), 250);
+    });
+    made.link.session = null;
+    made.link.openSession = async () => {
+      opens += 1;
+      throw new LinkError('SESSION_OPEN was refused: SESSION_BUSY', 5, 'SESSION_BUSY', null, 'SESSION_OPEN');
+    };
+    await made.adapter.stop();
+    expect(opens).toBe(1);
+  });
 });

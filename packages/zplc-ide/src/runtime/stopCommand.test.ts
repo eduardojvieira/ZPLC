@@ -250,4 +250,190 @@ describe('Stop goes first on the text link', () => {
     expect(gaps[0]).toBeLessThan(500);
     expect(gaps.at(-1)).toBeGreaterThan(700);
   });
+
+  it('limits its own hanging write and ends at 2 s with the timeout that says the program may still run', async () => {
+    const connection = {
+      _rxBuffer: '',
+      isConnected: true,
+      lineUnknown: false,
+      writer: { write: () => new Promise<void>(() => undefined) },
+    } as unknown as SerialConnection;
+    const started = Date.now();
+    const outcome = await Promise.race([
+      runStop(connection).then(
+        () => null,
+        (cause: Error) => cause,
+      ),
+      new Promise<'waiting'>((resolve) => setTimeout(() => resolve('waiting'), 2500)),
+    ]);
+    expect(outcome).not.toBe('waiting');
+    expect(outcome).toBeInstanceOf(Error);
+    expect((outcome as Error).message).toBe('Command timeout');
+    expect(Date.now() - started).toBeLessThan(2300);
+  });
+
+  it('ends with the timeout that says the program may still run when the port is closed while it writes', async () => {
+    const connection = {
+      _rxBuffer: '',
+      isConnected: true,
+      lineUnknown: false,
+      writer: {
+        write: async () => {
+          throw new Error('port gone');
+        },
+      },
+    } as unknown as SerialConnection;
+    const error = await runStop(connection, { budgetMs: 500 }).then(
+      () => null,
+      (cause: Error) => cause,
+    );
+    expect(error?.message).toBe('Command timeout');
+  });
+
+  it('tries a rejected write again at the next interval while the port is open', async () => {
+    let writes = 0;
+    const connection = {
+      _rxBuffer: '',
+      isConnected: true,
+      lineUnknown: false,
+      writer: {
+        write: async (data: Uint8Array) => {
+          writes += 1;
+          if (writes === 1) throw new Error('write refused');
+          const text = new TextDecoder().decode(data);
+          const mark = /zz\d+"/.exec(text)?.[0] ?? '';
+          connection._rxBuffer += `${mark}\r\nOK: Scheduler stopped\r\n`;
+        },
+      },
+    } as unknown as SerialConnection;
+    await expect(runStop(connection, { budgetMs: 1500 })).resolves.toBe('OK: Scheduler stopped');
+    expect(writes).toBeGreaterThanOrEqual(2);
+  });
+
+  it('goes on without a stuck job in flight, and a second Stop does not stay behind a stuck one', async () => {
+    let firstStarted = () => {};
+    const started = new Promise<void>((resolve) => (firstStarted = resolve));
+    let writes = 0;
+    const connection = {
+      _rxBuffer: '',
+      isConnected: true,
+      lineUnknown: false,
+      writer: {
+        write: async (data: Uint8Array) => {
+          writes += 1;
+          if (writes === 1) {
+            firstStarted();
+            return new Promise<void>(() => undefined);
+          }
+          const text = new TextDecoder().decode(data);
+          const mark = /zz\d+"/.exec(text)?.[0] ?? '';
+          connection._rxBuffer += `${mark}\r\nOK: Scheduler stopped\r\n`;
+        },
+      },
+    } as unknown as SerialConnection;
+    const adapter = new SerialAdapter();
+    const internals = adapter as unknown as { _connected: boolean; connection: SerialConnection };
+    internals._connected = true;
+    internals.connection = connection;
+    const raw = adapter.sendRaw('zplc start\r\n').catch((error: Error) => error);
+    await started;
+    const stopped = await Promise.race([
+      adapter.stop().then(
+        () => 'stopped',
+        (error: Error) => error.message,
+      ),
+      new Promise<'waiting'>((resolve) => setTimeout(() => resolve('waiting'), 800)),
+    ]);
+    expect(stopped).toBe('stopped');
+    expect(await raw).toBeInstanceOf(Error);
+
+    let firstWriteDone = () => {};
+    const firstWrite = new Promise<void>((resolve) => (firstWriteDone = resolve));
+    let stopWrites = 0;
+    const connection2 = {
+      _rxBuffer: '',
+      isConnected: true,
+      lineUnknown: false,
+      writer: {
+        write: async (data: Uint8Array) => {
+          stopWrites += 1;
+          if (stopWrites === 1) {
+            firstWriteDone();
+            return new Promise<void>(() => undefined);
+          }
+          const text = new TextDecoder().decode(data);
+          const mark = /zz\d+"/.exec(text)?.[0] ?? '';
+          connection2._rxBuffer += `${mark}\r\nOK: Scheduler stopped\r\n`;
+        },
+      },
+    } as unknown as SerialConnection;
+    const adapter2 = new SerialAdapter();
+    const internals2 = adapter2 as unknown as { _connected: boolean; connection: SerialConnection };
+    internals2._connected = true;
+    internals2.connection = connection2;
+    const stuckStop = adapter2.stop().catch((error: Error) => error);
+    await firstWrite;
+    const second = await Promise.race([
+      adapter2.stop().then(
+        () => 'stopped',
+        (error: Error) => error.message,
+      ),
+      new Promise<'waiting'>((resolve) => setTimeout(() => resolve('waiting'), 800)),
+    ]);
+    expect(second).toBe('stopped');
+    expect(await stuckStop).toBeInstanceOf(Error);
+  });
+
+  it('refuses a command that starts or moves something while a Stop is not finished', async () => {
+    const connection = {
+      _rxBuffer: '',
+      isConnected: true,
+      lineUnknown: false,
+      writer: { write: async () => undefined },
+    } as unknown as SerialConnection;
+    const adapter = new SerialAdapter();
+    const internals = adapter as unknown as { _connected: boolean; connection: SerialConnection };
+    internals._connected = true;
+    internals.connection = connection;
+    const stop = adapter.stop().catch((error: Error) => error);
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    const start = await Promise.race([
+      adapter.start().then(
+        () => 'done',
+        (error: Error) => error,
+      ),
+      new Promise<'waiting'>((resolve) => setTimeout(() => resolve('waiting'), 150)),
+    ]);
+    expect(start).toBeInstanceOf(StopCancelledError);
+    connection.isConnected = false;
+    await stop;
+    await Promise.resolve();
+  });
+
+  it('writes shell echo on before its mark, so echo off still confirms', async () => {
+    const writes: string[] = [];
+    let shellType: (text: string) => void = () => undefined;
+    const connection = {
+      _rxBuffer: '',
+      isConnected: true,
+      lineUnknown: false,
+      writer: {
+        write: async (data: Uint8Array) => {
+          const text = new TextDecoder().decode(data);
+          writes.push(text);
+          shellType(text);
+        },
+      },
+    } as unknown as SerialConnection;
+    const type = shellLine(
+      (text) => (connection._rxBuffer += text),
+      (line) => {
+        if (line === 'zplc stop') connection._rxBuffer += 'OK: Scheduler stopped\r\n';
+      },
+    );
+    shellType = type;
+    type('shell echo off\r\n');
+    await expect(runStop(connection, { budgetMs: 1200 })).resolves.toBe('OK: Scheduler stopped');
+    expect(writes[0]).toContain('shell echo on');
+  });
 });

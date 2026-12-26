@@ -206,6 +206,48 @@ describe('a session with the real firmware on native_sim, not a physical board',
       await adapter.disconnect();
     });
 
+    it('Stop interrupts a deploy, sends no part or commit after it, and keeps the program of before', async () => {
+      const adapter = await start();
+      await adapter.loadProgram(before);
+      const link = linkOf(adapter);
+      const request = link.request.bind(link);
+      let entered = () => {};
+      const atBegin = new Promise<void>((done) => (entered = done));
+      let release = () => {};
+      const held = new Promise<void>((done) => (release = done));
+      let stopAt: number | null = null;
+      const after: string[] = [];
+      link.request = ((name: MessageName, values: never, options?: never) => {
+        if (stopAt !== null && (name === 'PROGRAM_CHUNK' || name === 'PROGRAM_COMMIT')) after.push(name);
+        const answer = request(name, values, options);
+        if (name === 'PROGRAM_BEGIN' && stopAt === null) {
+          return answer.then(async (result) => {
+            entered();
+            await held;
+            return result;
+          });
+        }
+        return answer;
+      }) as typeof link.request;
+      const deploy = adapter.loadProgram(next).then(
+        () => 'deployed',
+        (error: Error) => error,
+      );
+      await atBegin;
+      stopAt = Date.now();
+      const stopping = adapter.stop().catch((error: Error) => error);
+      const stopOutcome = await Promise.race([stopping.then((result) => result), Bun.sleep(400).then(() => 'waiting' as const)]);
+      release();
+      if (stopOutcome === 'waiting') await stopping;
+      const outcome = await deploy;
+      expect(outcome).toBeInstanceOf(Error);
+      expect((outcome as Error).message).toMatch(/Stop interrupted/i);
+      expect((outcome as Error).message).toMatch(/keeps the program/i);
+      expect(after).toEqual([]);
+      expect(await heldProgramOf(adapter, before)).toBe('current');
+      await adapter.disconnect();
+    });
+
     it('a deploy that the board refuses', async () => {
       const adapter = await start();
       await adapter.loadProgram(before);
@@ -311,6 +353,25 @@ describe('a session with the real firmware on native_sim, not a physical board',
       setTimeout(release, 300); // while the next deploy waits for its first answer
       await adapter.loadProgram(next);
       expect(await runs(adapter)).toBe('next');
+      await adapter.disconnect();
+    });
+
+    it('Stop interrupts a deploy by text, sends nothing more, and the board keeps the program of before', async () => {
+      const { adapter } = await start();
+      const from = board!.typed().length;
+      const deploy = adapter.loadProgram(next).then(
+        () => 'deployed',
+        (error: Error) => error,
+      );
+      await until('a data part is sent', () => board!.typed().slice(from).includes('zplc data '));
+      await adapter.stop();
+      const afterStop = board!.typed().length;
+      const outcome = await deploy;
+      expect(outcome).toBeInstanceOf(Error);
+      expect((outcome as Error).message).toMatch(/Stop interrupted/i);
+      expect((outcome as Error).message).toMatch(/keeps the program/i);
+      expect(board!.typed().slice(afterStop)).not.toContain('zplc data');
+      expect(await runs(adapter)).toBe('before');
       await adapter.disconnect();
     });
 
@@ -557,12 +618,13 @@ describe('a session with the real firmware on native_sim, not a physical board',
         while (!board!.typed().slice(from).includes('zplc stop') && Date.now() - started < 300) await Bun.sleep(5);
         const elapsed = Date.now() - started;
         release();
-        if (!echoOn) {
+        const stopOutcome = await Promise.race([stop.then(() => 'stopped'), Bun.sleep(1500).then(() => 'waiting' as const)]);
+        if (stopOutcome === 'waiting') {
           const connection = (adapter as unknown as { connection: { isConnected: boolean } }).connection;
           connection.isConnected = false;
           await stop;
-          connection.isConnected = true;
-        } else await stop;
+        }
+        expect(stopOutcome, String(echoOn)).toBe('stopped');
         expect(board!.typed().slice(from)).toContain('zplc stop');
         expect(elapsed, String(echoOn)).toBeLessThan(300);
         expect(await adapter.listForcedValues()).toEqual([]);
@@ -585,6 +647,50 @@ describe('a session with the real firmware on native_sim, not a physical board',
       on.typed = (text) => text;
       const forces = (await adapter.listForcedValues()).map(({ address, bytesHex }) => `${address.toString(16)}=${bytesHex.toLowerCase()}`);
       expect(forces.sort()).toEqual(['1000=02', '100=01']);
+      await adapter.disconnect();
+    });
+
+    it('a damaged closing mark does not give its repeated OK to the next plain command', async () => {
+      folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
+      board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
+      const wire = damaged(board.port);
+      let hurt = false;
+      wire.on.typed = (text) => {
+        if (!hurt && text.startsWith('\x15\x15zz') && !text.includes('zplc stop') && text.endsWith('"\r\n')) {
+          hurt = true;
+          return text.replace(/\r\n$/, '\x10\r\n');
+        }
+        return text;
+      };
+      plugIn(wire.line);
+      const adapter = new SerialAdapter();
+      adapter.disableAutoPolling = true;
+      await adapter.connect();
+      await adapter.forceValue(0x1000, new Uint8Array([1]));
+      wire.on.typed = (text) => text;
+      const started = adapter.start().then(
+        () => 'resolved',
+        (error: Error) => error.message,
+      );
+      const outcome = await Promise.race([started, Bun.sleep(700).then(() => 'waiting')]);
+      expect(outcome).not.toBe('resolved');
+      expect(adapter.state).not.toBe('running');
+      await adapter.disconnect();
+    });
+
+    it('Stop by text keeps the faulted state the board reports', async () => {
+      folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
+      board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
+      plugIn(board.port);
+      const adapter = new SerialAdapter();
+      adapter.disableAutoPolling = true;
+      await adapter.connect();
+      await adapter.loadProgram(compiled('N := 1 / N;'));
+      await adapter.start();
+      await until('the fault is latched', async () => (await adapter.getStatus()).state === 'error');
+      await adapter.stop();
+      expect(adapter.state).toBe('error');
+      expect((await adapter.getStatus()).state).toBe('error');
       await adapter.disconnect();
     });
 
