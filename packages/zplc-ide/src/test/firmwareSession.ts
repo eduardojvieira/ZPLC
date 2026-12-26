@@ -858,6 +858,25 @@ describe('a session with the real firmware on native_sim, not a physical board',
       await adapter.disconnect();
       return elapsed;
     });
+    const framedNoSessionLost = await local(async (made) => {
+      const wire = damaged(made.port);
+      plugIn(wire.line);
+      const adapter = new FramedSerialAdapter();
+      adapter.disableAutoPolling = true;
+      await adapter.connect();
+      expect(adapter.framed).toBe(true);
+      const from = made.typed().length;
+      wire.on.hold = true;
+      const stop = adapter.stop().catch((error: Error) => error);
+      const started = Date.now();
+      while (!made.typed().slice(from).includes('zplc stop') && Date.now() - started < 300) await Bun.sleep(5);
+      const elapsed = Date.now() - started;
+      wire.on.hold = false;
+      wire.release();
+      await stop.catch(() => undefined);
+      await adapter.disconnect().catch(() => undefined);
+      return elapsed;
+    });
     const framedOpenLost = await local(async (made) => {
       const wire = damaged(made.port);
       plugIn(wire.line);
@@ -886,6 +905,7 @@ describe('a session with the real firmware on native_sim, not a physical board',
     expect(framedDamaged.elapsed).toBeLessThan(1000);
     expect(framedStopDamaged).toBeLessThan(2000);
     expect(framedOpenLost).toBeLessThan(300);
+    expect(framedNoSessionLost).toBeLessThan(300);
   }, 120_000);
 
   for (const [link, Adapter] of Object.entries(LINKS)) {

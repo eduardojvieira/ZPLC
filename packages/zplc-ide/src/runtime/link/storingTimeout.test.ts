@@ -114,9 +114,8 @@ describe('COM-028 the wait for a board that stores a program', () => {
     expect(await outcomeAfterShortLimit((link) => link.request('PROGRAM_CHUNK', part))).toBeInstanceOf(LinkTimeoutError);
   });
 
-  it('gives the text commands that write flash the long limit too, and Stop its retry time', () => {
-    expect(commandTimeoutMs('zplc stop')).toBe(10_000);
-    for (const command of ['zplc reset', 'zplc config save', 'zplc cert commit'])
+  it('gives the text commands that write flash the long limit too', () => {
+    for (const command of ['zplc stop', 'zplc reset', 'zplc config save', 'zplc cert commit'])
       expect(commandTimeoutMs(command)).toBe(STORING_TIMEOUT_MS);
     for (const command of ['zplc status', 'zplc config set modbus_id 1', 'zplc start', 'zplc load 32'])
       expect(commandTimeoutMs(command)).toBe(COMMAND_TIMEOUT_MS);

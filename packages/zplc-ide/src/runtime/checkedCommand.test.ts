@@ -275,4 +275,28 @@ describe('COM-029 the checked command of the text link', () => {
       expect(made.executed, mode).toContain(target);
     }
   });
+
+  it('quotes only the last word, and leaves a last value already in quotes as it is', () => {
+    expect(checkedLine('zplc dbg force set 0x1000 01')).toBe('zplc dbg force set 0x1000 "01" ');
+    expect(checkedLine('zplc dbg poke 0x28 1')).toBe('zplc dbg poke 0x28 "1" ');
+    expect(checkedLine('zplc load "12"')).toBe('zplc load "12" ');
+  });
+
+  it('does not start over before a known line, so a damaged mark cannot recall the previous force', async () => {
+    const previous = 'zplc dbg force set 0x100 01';
+    const target = 'zplc dbg force set 0x1000 02';
+    let armed = false;
+    let hurt = false;
+    const made = board(target, undefined, (text) => {
+      if (!armed || hurt || !text.includes('shell echo on')) return text;
+      hurt = true;
+      return text.replace('\r\n', '\x10\r\n');
+    });
+    await runChecked(made.connection, previous, 100, SYNCHRONOUS);
+    made.executed.length = 0;
+    armed = true;
+    await runChecked(made.connection, target, 100, SYNCHRONOUS).catch(() => undefined);
+    expect(made.executed.filter((line) => line === previous)).toHaveLength(0);
+    expect(made.executed).toContain(target);
+  });
 });

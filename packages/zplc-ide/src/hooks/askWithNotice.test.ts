@@ -75,7 +75,7 @@ describe('UX-026 a stop or a reset that the board does not answer yet', () => {
     });
   });
 
-  it('for stop says after 2 s that the program may still be running, and waits up to 10 s', async () => {
+  it('for stop says after 2 s that the program may still be running, and waits up to 30 s', async () => {
     const { adapter, answer } = pending('serial', 'stop');
     const asked = askWithNotice(adapter, 'stop');
     jest.advanceTimersByTime(1999);
@@ -83,6 +83,7 @@ describe('UX-026 a stop or a reset that the board does not answer yet', () => {
     jest.advanceTimersByTime(1);
     expect(titles()).toEqual([t('notices.stop.waiting')]);
     expect(useNotifications.getState().items[0]?.detail).toContain('may still be running');
+    expect(useNotifications.getState().items[0]?.detail).toContain('30 s');
     answer();
     await asked;
     expect(titles()).toEqual([]);

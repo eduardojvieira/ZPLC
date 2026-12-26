@@ -3,6 +3,7 @@ import { describe, expect, it } from 'bun:test';
 import { SerialAdapter } from './serialAdapter';
 import { runStop } from './checkedCommand';
 import { STOP_TIMEOUT_MS } from './serialAdapterTypes';
+import { STORING_TIMEOUT_MS } from './link/deviceLink';
 import { StopCancelledError, StopInterruptedError } from './stopErrors';
 import { shellLine } from '../test/shellLine';
 import type { SerialConnection } from '../uploader/webserial';
@@ -194,5 +195,59 @@ describe('Stop goes first on the text link', () => {
     const elapsed = Date.now() - started;
     expect(elapsed).toBeGreaterThan(2000);
     expect(elapsed).toBeLessThan(10_000);
+  });
+
+  it('does not take an old confirmation for a new Stop, and always writes the first attempt', async () => {
+    const made = fakeBoard((line, send) => {
+      if (line === 'zplc stop') send('OK: Scheduler stopped\r\n');
+      if (line === 'zplc start') send('OK: Scheduler started\r\n');
+    });
+    await made.adapter.stop();
+    await made.adapter.sendRaw('zplc start\r\n');
+    const stops = made.executed.filter((line) => line === 'zplc stop').length;
+    await made.adapter.stop();
+    expect(made.executed.filter((line) => line === 'zplc stop').length).toBe(stops + 1);
+  });
+
+  it('does not take an answer without the echo of the mark of this Stop', async () => {
+    const writes: string[] = [];
+    const connection = {
+      _rxBuffer: '',
+      isConnected: true,
+      lineUnknown: false,
+      writer: {
+        write: async (data: Uint8Array) => {
+          const text = new TextDecoder().decode(data);
+          writes.push(text);
+          if (text.includes('zplc stop')) connection._rxBuffer += 'OK: Scheduler stopped\r\n';
+        },
+      },
+    } as unknown as SerialConnection;
+    const error = await runStop(connection, { budgetMs: 250 }).then(
+      () => null,
+      (cause: Error) => cause,
+    );
+    expect(error?.message).toBe('Command timeout');
+    expect(writes.length).toBeGreaterThan(0);
+  });
+
+  it('insists for STORING_TIMEOUT_MS and repeats more slowly after the first 2 s', async () => {
+    expect(STOP_TIMEOUT_MS).toBe(STORING_TIMEOUT_MS);
+    const times: number[] = [];
+    const connection = {
+      _rxBuffer: '',
+      isConnected: true,
+      lineUnknown: false,
+      writer: {
+        write: async (data: Uint8Array) => {
+          if (new TextDecoder().decode(data).includes('zplc stop')) times.push(performance.now());
+        },
+      },
+    } as unknown as SerialConnection;
+    await runStop(connection, { budgetMs: 3000 }).catch(() => undefined);
+    expect(times.length).toBeGreaterThan(2);
+    const gaps = times.slice(1).map((at, index) => at - times[index]!);
+    expect(gaps[0]).toBeLessThan(500);
+    expect(gaps.at(-1)).toBeGreaterThan(700);
   });
 });
