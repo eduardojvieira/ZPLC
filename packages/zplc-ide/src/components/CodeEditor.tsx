@@ -42,7 +42,7 @@ import { compilerMarkersForFile } from './compilerMarkers';
 import { editorModelPath, isMonacoCancellation } from './editorModels';
 import { registerSTProviders } from '../langsvc/monacoProviders';
 import { ideBridge } from '../langsvc/ideBridge';
-import { liveDiagnostics } from '../langsvc/liveDiagnostics';
+import { answersFor, liveDiagnostics } from '../langsvc/liveDiagnostics';
 import { currentProjectFiles, filesWithBuffer, indexWithBuffer } from '../langsvc/session';
 import { buildOptionsOf } from '../project/buildOptions';
 import { isGlobalListFile } from '../project/unlistedSources';
@@ -372,8 +372,11 @@ export function CodeEditor({ fileId, content, language, onChange, readOnly = fal
     const monaco = monacoRef.current;
     const model = editor?.getModel();
     if (!editor || !monaco || !model) return;
+    // the live check marks its warnings itself, over their whole extent, in every open file and not in the active one alone
+    const isLive = stBufferDiagnostics?.projectSession === projectSession && stBufferDiagnostics.compilerRunId === compilerRunId;
+    const live = isLive ? stBufferDiagnostics.diagnostics : null;
     const markers = compilerMarkersForFile(
-      compilerMessages,
+      compilerMessages.filter((message) => !answersFor(message, live, currentProjectFiles())),
       filePath,
       model.getLineCount(),
       (line) => model.getLineMaxColumn(line),
@@ -393,7 +396,7 @@ export function CodeEditor({ fileId, content, language, onChange, readOnly = fal
     }));
     monaco.editor.setModelMarkers(model, 'zplc.compiler', markers);
     return () => monaco.editor.setModelMarkers(model, 'zplc.compiler', []);
-  }, [compilerMessages, editorReady, filePath, locale]);
+  }, [compilerMessages, compilerRunId, editorReady, filePath, locale, projectSession, stBufferDiagnostics]);
 
   useEffect(() => {
     // no build reads a .gvl: it is not checked, and it declares nothing for the other files
@@ -411,8 +414,10 @@ export function CodeEditor({ fileId, content, language, onChange, readOnly = fal
         if (open.language === 'ST' && !isGlobalListFile(open.path))
           files = filesWithBuffer(open.path, open.id === fileId ? content : open.content, files);
       if (!files.some((file) => file.path === filePath)) files = filesWithBuffer(filePath, content, files);
+      const options = buildOptionsOf(projectConfig);
       const diagnostics = liveDiagnostics(files, filePath, {
-        strictTypes: buildOptionsOf(projectConfig).strictTypes,
+        strictTypes: options.strictTypes,
+        reportWarnings: options.reportWarnings,
         ...(getCompilerMemoryProfile(projectConfig?.target?.board)
           ? { memoryProfile: getCompilerMemoryProfile(projectConfig?.target?.board)! }
           : {}),

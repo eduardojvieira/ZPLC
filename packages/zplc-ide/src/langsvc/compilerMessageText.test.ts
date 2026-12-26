@@ -2,14 +2,17 @@
  * The messages of the compiler that the application shows in the language of the interface. Every text here is the one the
  * compiler gives now: when its wording changes and the catalog does not, the message stays in English and this file fails.
  */
-import { join } from 'node:path';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'bun:test';
-import { checkProject } from '@zplc/compiler';
+import { checkProject, WARNING_CODES } from '@zplc/compiler';
 
 import { box, coil, contact, ldFile, rungsFile, variable } from '../transpiler/ldFunctionFixture';
 import { compileSingleFileWithTask, transpileToST } from '../compiler/index';
 import type { FBDModel } from '../models/fbd';
 import { INTEGER_LITERAL, judgeConnection, pinTypeProblem } from '../models/pinTypes';
+import { compilerCompile } from '../cli/toolApi';
 import { globalListMessage } from '../project/unlistedSources';
 import { compileScenario } from '../test-engine';
 import { diagramWarnings } from '../transpiler/diagramWarnings';
@@ -21,12 +24,13 @@ const EXAMPLES = join(import.meta.dir, '../../../zplc-compiler/src/compiler/erro
 const { ERROR_EXAMPLES } = (await import(EXAMPLES)) as { ERROR_EXAMPLES: Record<string, { message: string }> };
 
 /** The first message of the compiler for `statement`, in a program with a variable of each type. */
-function real(statement: string, before = '', more = ''): string {
+function real(statement: string, before = '', more = '', options: { strictTypes?: boolean } = {}): string {
   const content =
     `${before}PROGRAM P\nVAR\n  d : DATE; e : DATE; dt : DT; t : TIME; n : DINT; q : BOOL; r : REAL; b : BOOL; s : STRING; w : WORD; ws ` +
     `: WSTRING;${more}\n` +
     `END_VAR\n  ${statement}\nEND_PROGRAM\n`;
-  const found = checkProject([{ ref: 'src/main.st', content }], { reportWarnings: ['FUNCTION_OUTPUT_NOT_READABLE'] });
+  const reportWarnings = WARNING_CODES.filter((code) => code !== 'UNUSED_VARIABLE' && code !== 'WRITE_ONLY_VARIABLE');
+  const found = checkProject([{ ref: 'src/main.st', content }], { reportWarnings, ...options });
   expect(found.length).toBeGreaterThan(0);
   return found[0]!.message;
 }
@@ -173,8 +177,28 @@ function il(...lines: string[]): string {
 const withOutput = (section: string) =>
   `FUNCTION F : INT\nVAR_INPUT x : INT; END_VAR\n${section} rest : INT; END_VAR\n  F := x; rest := x;\nEND_FUNCTION\n`;
 
+/** The warnings of a build of a project with these options and files beside its program. */
+async function builtWarnings(options: object, files: Record<string, string> = {}): Promise<string[]> {
+  const root = await mkdtemp(join(tmpdir(), 'zplc-warnings-'));
+  try {
+    const tasks = [{ name: 'Main', trigger: 'cyclic', interval_ms: 10, priority: 1, programs: ['Main.st'] }];
+    const project = { schemaVersion: 2, name: 'P', version: '1.0.0', tasks, ...options };
+    for (const [path, content] of Object.entries({
+      'zplc.json': JSON.stringify(project),
+      'src/Main.st': 'PROGRAM Main\nEND_PROGRAM\n',
+      ...files,
+    })) {
+      await mkdir(dirname(join(root, path)), { recursive: true });
+      await writeFile(join(root, path), content);
+    }
+    return (await compilerCompile(root)).evidence.diagnostics.map(({ message }) => message);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}
+
 /** For each text of the catalog: how the compiler is made to say it, and words its Spanish has to hold. */
-const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: string[]]> = {
+const CASES: Record<TemplateKey, [messages: () => string | string[] | Promise<string[]>, spanish: string[]]> = {
   'compiler.dateArithmetic': [
     () => real('t := d - e;'),
     ['El operador - no acepta un DATE', '/ 86400 (hasta 68 años de diferencia)', 'hasta 49 días'],
@@ -281,6 +305,7 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
   'compiler.coilType': [() => ld(contact('c1', 'Go'), coil('k', 'N')), ["La bobina 'k'", "'N' es de otro tipo"]],
   'compiler.coilInput': [() => ld(contact('c1', 'Go'), coil('k', 'In')), ["no puede escribir 'In'"]],
   'compiler.blockInstance': [() => ld(block('T9', 'TON', {})), ["La instancia 'T9'", 'con el tipo TON']],
+  'compiler.blockPower': [() => ld(block('Hold', 'TON', { PT: 'CONNECTED' })), ["La entrada 'PT'", 'la energía del peldaño']],
   'compiler.blockTime': [() => ld(block('Hold', 'TON', { PT: '5x' })), ["La entrada 'PT'", 'T#500ms']],
   'compiler.blockInput': [() => ld(block('Count', 'CTU', { PV: 'x' })), ["La entrada 'PV'", 'de tipo INT']],
   'compiler.boxOutput': [() => ld(box('f', 'ADD', ['N', 'N'])), ["La caja de función 'f' (ADD) necesita una variable de salida"]],
@@ -609,6 +634,41 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
     () => ldRungs([{ cols: 1, grid: [[coil('k', 'Lamp')]], branches: [{}] }]),
     ["Una rama del peldaño 'r1' no es válida: quítela"],
   ],
+  // the warnings of a build
+  'compiler.hexLiteral': [() => real('n := 0xFF;'), ['0xFF no es de IEC 61131-3', 'escriba 16#FF']],
+  'compiler.realLiteral': [() => real('r := 1e3;'), ['1e3 no es de IEC 61131-3', 'escriba 1.0e3']],
+  'compiler.narrowingReal': [() => real('r := lr;', '', ' lr : LREAL;'), ['Conversión implícita de LREAL a REAL', 'use LREAL_TO_REAL']],
+  'compiler.narrowing': [() => real('i := n;', '', ' i : INT;'), ['Conversión implícita de DINT a INT', 'solo sus 16 bits más bajos']],
+  'compiler.narrowingRealStrict': [
+    () => real('r := lr;', '', ' lr : LREAL;', { strictTypes: true }),
+    ['Conversión implícita de LREAL a REAL', 'Es un error porque compiler.strictTypes está activado'],
+  ],
+  'compiler.narrowingStrict': [
+    () => real('i := n;', '', ' i : INT;', { strictTypes: true }),
+    ['Conversión implícita de DINT a INT', 'Es un error porque compiler.strictTypes está activado'],
+  ],
+  'compiler.unreachable': [() => real('RETURN;\n  n := 1;'), ['Esta instrucción nunca se ejecuta', 'RETURN, EXIT o CONTINUE']],
+  'compiler.writeOnly': [
+    () => file('PROGRAM P\nVAR\n  Old : INT;\nEND_VAR\n  Old := 1;\nEND_PROGRAM\n'),
+    ["La variable 'Old' de PROGRAM P se escribe y nunca se lee"],
+  ],
+  'compiler.watchdogReset': [
+    () => real('WATCHDOG_RESET();'),
+    ['WATCHDOG_RESET() no hace nada: el runtime alimenta el watchdog', 'quite la llamada'],
+  ],
+  'compiler.optimizationIgnored': [
+    () => builtWarnings({ compiler: { optimization: 'size' } }),
+    ["compiler.optimization 'size' no cambia nada", "use 'none'"],
+  ],
+  'compiler.notListed': [() => builtWarnings({}, { 'lib/Extra.st': '' }), ["'lib/Extra.st' no se compila", 'libraries de zplc.json']],
+  'compiler.programNotRun': [
+    () => builtWarnings({}, { 'src/Idle.st': 'PROGRAM Idle\nEND_PROGRAM\n' }),
+    ["El programa 'Idle' no se compila", 'ninguna tarea lo ejecuta'],
+  ],
+  'compiler.blockNotUsed': [
+    () => builtWarnings({}, { 'src/Spare.st': 'FUNCTION_BLOCK Spare\nVAR x : BOOL; END_VAR\n  x := TRUE;\nEND_FUNCTION_BLOCK\n' }),
+    ["El bloque de función 'Spare' no se compila", 'ningún programa lo usa'],
+  ],
   'compiler.globalListNotRead': [
     () => globalListMessage('src/globals.gvl', 'src/globals.st'),
     ["La compilación no lee 'src/globals.gvl'", "por ejemplo 'src/globals.st'"],
@@ -696,8 +756,8 @@ const CASES: Record<TemplateKey, [messages: () => string | string[], spanish: st
 };
 
 describe('the messages of the compiler in the language of the interface', () => {
-  it.each(Object.entries(CASES))('%s is the text the compiler gives, and it is shown in Spanish', (key, [messages, spanish]) => {
-    const said = [messages()].flat();
+  it.each(Object.entries(CASES))('%s is the text the compiler gives, and it is shown in Spanish', async (key, [messages, spanish]) => {
+    const said = [await messages()].flat();
     const text = said.find((each) => matchedTemplate(each) === key)!;
     expect(text, `${key}: ${said.join(' | ')}`).toBeDefined();
     const shown = compilerMessageText(text, 'es');

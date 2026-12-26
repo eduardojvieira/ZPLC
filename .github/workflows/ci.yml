@@ -99,6 +99,17 @@ jobs:
           bun run test:compiler -- --reporter=junit --reporter-outfile="${RUNNER_TEMP}/junit-compiler.xml" || status=$?
           bun tools/ci/check-expected-failures.ts --exit-code "${status}" "packages/zplc-compiler=${RUNNER_TEMP}/junit-compiler.xml"
 
+      # The records of what the compiler makes of the lessons and examples change only with the programs that changed (owner,
+      # 2026-12-25): from the target of a pull request, the commit before a push, or master for a dispatched or called run.
+      - name: Check which entries of the compiler records changed
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event_name == 'push' && github.event.before || 'origin/master' }}
+        run: |
+          # a push that makes a branch or a tag, or a forced one, names no commit that is here
+          git cat-file -e "${BASE}^{commit}" || BASE=origin/master
+          echo "compared with ${BASE}"
+          bun tools/ci/reference-records.ts "${BASE}"
+
       # The release notes list the suites a run executed with their counts (REL-027): the reports are kept for it.
       - name: Keep the compiler test report
         if: ${{ always() }}

@@ -18,12 +18,19 @@ export interface EmulatedDevice {
   stop(): void;
 }
 
-/** Starts the device and gives the page a serial port to it, as the one `navigator.serial.requestPort()` returns. */
-export async function attachEmulatedDevice(app: App, runtime: string, board: string): Promise<EmulatedDevice> {
+/**
+ * Starts the device and gives the page a serial port to it, as the one `navigator.serial.requestPort()` returns. `oldProgramInfo` is a
+ * board with a firmware that cannot be trusted to say which program it holds (BoardDouble).
+ */
+export async function attachEmulatedDevice(
+  app: App,
+  runtime: string,
+  board: string,
+  options: { oldProgramInfo?: boolean } = {},
+): Promise<EmulatedDevice> {
   const persist = mkdtempSync(join(tmpdir(), 'zplc-emulated-device-'));
-  const double = new BoardDouble(runtime, board, persist, (text) => {
-    void app.eval(`window.__emulatedDevicePush(${JSON.stringify(text)})`).catch(() => undefined);
-  });
+  const push = (text: string) => void app.eval(`window.__emulatedDevicePush(${JSON.stringify(text)})`).catch(() => undefined);
+  const double = new BoardDouble(runtime, board, persist, push, options);
   await app.cdp.command('Runtime.addBinding', { name: '__emulatedDeviceWrite' });
   app.cdp.on('Runtime.bindingCalled', (params) => {
     const { name, payload } = params as { name?: string; payload?: string };

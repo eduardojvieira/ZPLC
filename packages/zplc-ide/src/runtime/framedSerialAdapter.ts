@@ -498,18 +498,11 @@ export class FramedSerialAdapter extends SerialAdapter {
     return (await this.ask((link) => link.request('STATUS', {}))).program_loaded !== 0;
   }
 
-  override async heldProgram(toRun: boolean): Promise<{ loaded: boolean; size: number; crc32: number } | null> {
-    if (!this.link) return super.heldProgram(toRun);
-    const read = (link: DeviceLink) => link.request('PROGRAM_INFO', {});
-    try {
-      const { loaded, size, crc32: checksum } = await (toRun ? this.changing(read) : this.ask(read));
-      // A refused or broken transfer wipes the buffer that this checksum is of, and the program goes on without it: it names nothing then.
-      if (loaded !== 0 && checksum === crc32(new Uint8Array(size))) return null;
-      return { loaded: loaded !== 0, size, crc32: checksum };
-    } catch (error) {
-      if (error instanceof LinkError && error.errorName === 'UNSUPPORTED') return null;
-      throw error;
-    }
+  override async heldProgram(): Promise<{ loaded: boolean; size: number; crc32: number } | null> {
+    // without the capability the checksum can be of a transfer that was cut or refused, while another program is loaded
+    if (!this.link?.has('PROGRAM_IDENTITY')) return super.heldProgram();
+    const { loaded, size, crc32: checksum } = await this.ask((link) => link.request('PROGRAM_INFO', {}));
+    return { loaded: loaded !== 0, size, crc32: checksum };
   }
 
   override async loadProgram(bytecode: Uint8Array, options?: LoadProgramOptions): Promise<void> {

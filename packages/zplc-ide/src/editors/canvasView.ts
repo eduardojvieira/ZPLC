@@ -12,12 +12,16 @@ export function useFitOptions(actions = false): ReturnType<typeof fitOptions> {
   return useMemo(() => fitOptions(minimap, actions), [minimap, actions]);
 }
 
-/** Moves the view, at the zoom it has, when the element is not whole in it: an element that was just added is seen (SU-27). */
-export function useBringIntoView(): (id: string) => void {
+/**
+ * Moves the view, at the zoom it has, when the element is not whole in it: an element that was just added is seen (SU-27). With `before`,
+ * the size that the canvas had until now, it is for the chosen element when a panel takes room: one that had no part in view is left
+ * where the person has it, and the view moves at once, with the panel.
+ */
+export function useBringIntoView(): (id: string, before?: { width: number; height: number }) => void {
   const { getNodesBounds, getViewport, setCenter } = useReactFlow();
   const store = useStoreApi();
   return useCallback(
-    (id) => {
+    (id, before) => {
       const { width, height, nodeLookup } = store.getState();
       const node = nodeLookup.get(id);
       if (!node?.measured.width || width === 0) return;
@@ -25,8 +29,11 @@ export function useBringIntoView(): (id: string) => void {
       const { x, y, zoom } = getViewport();
       const left = bounds.x * zoom + x;
       const top = bounds.y * zoom + y;
-      if (left >= 0 && top >= 0 && left + bounds.width * zoom <= width && top + bounds.height * zoom <= height) return;
-      void setCenter(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, { zoom, duration: animationMs(200) });
+      const right = left + bounds.width * zoom;
+      const bottom = top + bounds.height * zoom;
+      if (left >= 0 && top >= 0 && right <= width && bottom <= height) return;
+      if (before && (right <= 0 || bottom <= 0 || left >= before.width || top >= before.height)) return;
+      void setCenter(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, { zoom, duration: before ? 0 : animationMs(200) });
     },
     [getNodesBounds, getViewport, setCenter, store],
   );

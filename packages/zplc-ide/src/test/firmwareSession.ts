@@ -15,11 +15,12 @@ import type { WatchVariable } from '../runtime/debugAdapter';
 import { FramedSerialAdapter } from '../runtime/framedSerialAdapter';
 import type { DeviceLink } from '../runtime/link/deviceLink';
 import { crc32 } from '../runtime/link/frame';
+import type { MessageName } from '../runtime/link/protocol.generated';
 import { SerialAdapter } from '../runtime/serialAdapter';
 import { plugIn, startFirmwareBoard, type FirmwareBoard } from './firmwareBoard';
 import { heldProgramOf } from '../components/heldProgram';
 import { askLinkQuestions, linkPrograms, type LinkPrograms } from './linkQuestions';
-import { twinPrograms } from './twinPrograms';
+import { asOldCompiler, compiled, pairsBesideTheCode, twinPrograms } from './twinPrograms';
 
 const image = process.env.ZPLC_FIRMWARE_SIM ?? '';
 const SOURCE = `PROGRAM Main
@@ -99,11 +100,121 @@ describe('a session with the real firmware on native_sim, not a physical board',
     const adapter = new FramedSerialAdapter();
     adapter.disableAutoPolling = true;
     await adapter.connect();
-    for (const { name, onBoard, current } of twinPrograms()) {
+    for (const { name, onBoard, current } of [...twinPrograms(), ...pairsBesideTheCode()]) {
       await adapter.loadProgram(onBoard);
-      expect(await heldProgramOf(adapter, current, true), name).not.toBe('current');
+      expect(await heldProgramOf(adapter, current), name).toBe('other');
+      await adapter.loadProgram(asOldCompiler(current)); // the same program, in the file that 2.0.x made of it
+      expect(await heldProgramOf(adapter, current), `${name}, by 2.0.x`).toBe('other');
+      await adapter.loadProgram(current);
+      expect(await heldProgramOf(adapter, current), name).toBe('current');
     }
     await adapter.disconnect();
+  });
+
+  describe('FLW-003 a deploy that is cut leaves the program of before, and the board says that one', () => {
+    const io = {
+      declared: 'VAR Start AT %I40.0 : BOOL; Guard AT %I40.1 : BOOL; Motor AT %Q8.0 : BOOL; END_VAR',
+      config: { target: { board: 'posix' } },
+    };
+    const before = compiled('Motor := Start OR Guard;', io);
+    const next = compiled('Motor := Start AND Guard;', io);
+    const plug = async () => {
+      plugIn(board!.port);
+      const adapter = new FramedSerialAdapter();
+      adapter.disableAutoPolling = true;
+      await adapter.connect();
+      return adapter;
+    };
+    const linkOf = (adapter: FramedSerialAdapter) => (adapter as unknown as { link: DeviceLink }).link;
+    /** With Start on and Guard off the motor of `before` runs, and the one of `next` does not. */
+    const motorRuns = async (adapter: FramedSerialAdapter) => {
+      await adapter.start();
+      await adapter.pokeN(40, new Uint8Array([1]));
+      await Bun.sleep(200);
+      const [motor] = await adapter.peek(0x1008, 1);
+      await adapter.stop();
+      return motor === 1;
+    };
+    const holdsTheOneOfBefore = async (adapter: FramedSerialAdapter, when: string) => {
+      expect(await heldProgramOf(adapter, next), when).toBe('other');
+      expect(await heldProgramOf(adapter, before), when).toBe('current');
+    };
+    const start = async () => {
+      expect(next.length).toBe(before.length);
+      folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
+      board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
+      return plug();
+    };
+    /** Every part of `next` arrives, and neither the commit nor the abort after it does. */
+    const loseTheCommit = async (adapter: FramedSerialAdapter) => {
+      const link = linkOf(adapter);
+      const request = link.request.bind(link);
+      const lost = ['PROGRAM_COMMIT', 'PROGRAM_ABORT'];
+      link.request = ((name: MessageName, ...rest: [never]) =>
+        lost.includes(name) ? Promise.reject(new Error('no answer')) : request(name, ...rest)) as typeof link.request;
+      await expect(adapter.loadProgram(next)).rejects.toThrow('no answer');
+      link.request = request;
+    };
+
+    it('the commit is lost, in the same connection', async () => {
+      const adapter = await start();
+      await adapter.loadProgram(before);
+      await loseTheCommit(adapter);
+      await holdsTheOneOfBefore(adapter, 'after the cut');
+      expect(await motorRuns(adapter)).toBe(true);
+      await holdsTheOneOfBefore(adapter, 'after a run');
+      await adapter.disconnect();
+    });
+
+    it('the commit is lost, and a new connection asks', async () => {
+      let adapter = await start();
+      await adapter.loadProgram(before);
+      await loseTheCommit(adapter);
+      board!.unplug();
+      await until('ZPLC sees the cable out', () => !adapter.connected);
+      adapter = await plug();
+      await holdsTheOneOfBefore(adapter, 'after the cut');
+      expect(await motorRuns(adapter)).toBe(true);
+      await adapter.disconnect();
+    });
+
+    it('the cable goes out after each step of the deploy', async () => {
+      const PART = 64;
+      const parts = Math.ceil(next.length / PART);
+      let adapter = await start();
+      for (let steps = 0; steps <= parts + 2; steps += 1) {
+        await adapter.loadProgram(before);
+        const { changing } = adapter as unknown as { changing: (run: (link: DeviceLink) => Promise<unknown>) => Promise<unknown> };
+        const send = changing.bind(adapter);
+        for (let step = 0; step < steps; step += 1) {
+          const offset = (step - 1) * PART;
+          if (step === 0) await send((link) => link.request('PROGRAM_BEGIN', { size: next.length, crc32: crc32(next) }));
+          else if (step <= parts)
+            await send((link) => link.request('PROGRAM_CHUNK', { offset, data: next.subarray(offset, offset + PART) }));
+          else await send((link) => link.request('PROGRAM_COMMIT', {}));
+          if (step <= parts) await holdsTheOneOfBefore(adapter, `after step ${step + 1}, the cable in`);
+        }
+        board!.unplug();
+        await until('ZPLC sees the cable out', () => !adapter.connected);
+        adapter = await plug();
+        if (steps <= parts + 1) await holdsTheOneOfBefore(adapter, `the cable out after ${steps} steps`);
+        else expect(await heldProgramOf(adapter, next)).toBe('current');
+      }
+      expect(await motorRuns(adapter)).toBe(false); // the last round did store it
+      await adapter.disconnect();
+    });
+
+    it('a deploy that the board refuses', async () => {
+      const adapter = await start();
+      await adapter.loadProgram(before);
+      const damaged = next.slice();
+      damaged[damaged.length - 1]! ^= 0xff;
+      await expect(adapter.loadProgram(damaged)).rejects.toThrow();
+      await holdsTheOneOfBefore(adapter, 'after the refusal');
+      await adapter.reset();
+      await holdsTheOneOfBefore(adapter, 'after a reset');
+      await adapter.disconnect();
+    });
   });
 
   for (const [link, Adapter] of Object.entries(LINKS)) {
@@ -185,11 +296,11 @@ describe('a session with the real firmware on native_sim, not a physical board',
       expect(await values(adapter, 'Kept')).toEqual([stored]); // a fault stores nothing: the last record comes back
 
       const same = link === 'framed' ? { loaded: true, size: built.zplcFile.length, crc32: crc32(built.zplcFile) } : null;
-      expect(await adapter.heldProgram(true)).toEqual(same);
+      expect(await adapter.heldProgram()).toEqual(same);
       const damaged = built.zplcFile.slice();
       damaged[damaged.length - 1]! ^= 0xff;
       await expect(adapter.loadProgram(damaged)).rejects.toThrow();
-      expect(await adapter.heldProgram(true)).toBeNull(); // the refusal wiped what the checksum is of
+      expect(await adapter.heldProgram()).toEqual(same);
       await adapter.start(); // the program it held is still there
 
       board.unplug();
@@ -204,25 +315,9 @@ describe('a session with the real firmware on native_sim, not a physical board',
       board = await startFirmwareBoard(image, flash);
       adapter = await plug();
       expect(await values(adapter, 'Kept')).toEqual([kept]);
-      expect(await adapter.heldProgram(false)).toEqual(same); // after a power cycle too
+      expect(await adapter.heldProgram()).toEqual(same); // after a power cycle too
       await adapter.start();
       await until('it goes on from what it kept', async () => Number((await values(adapter, 'Kept'))[0]) > Number(kept));
-
-      if (link === 'framed') {
-        // the cable goes out after the last part of another program and before it is stored: the board never took that program
-        await adapter.stop();
-        const { changing } = adapter as unknown as { changing: (run: (link: DeviceLink) => Promise<unknown>) => Promise<unknown> };
-        const send = changing.bind(adapter);
-        const { chunk_max: part } = (await send((l) => l.request('PROGRAM_BEGIN', { size: damaged.length, crc32: crc32(damaged) }))) as {
-          chunk_max: number;
-        };
-        for (let offset = 0; offset < damaged.length; offset += part)
-          await send((l) => l.request('PROGRAM_CHUNK', { offset, data: damaged.subarray(offset, offset + part) }));
-        board.unplug();
-        await until('ZPLC sees the cable out', () => !adapter.connected);
-        adapter = await plug();
-        expect(await adapter.heldProgram(true)).toBeNull();
-      }
       await adapter.disconnect();
     });
   }

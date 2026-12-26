@@ -48,6 +48,8 @@ async function connect(capabilities: number | null): Promise<Fake> {
         });
       case 'SESSION_OPEN':
         return encodeResponse('SESSION_OPEN', { session_id: 1, idle_timeout_s: 30, authenticated: 0 });
+      case 'PROGRAM_INFO':
+        return encodeResponse('PROGRAM_INFO', { loaded: 1, size: 7, crc32: 9, generation: 1 });
       case 'MEM_READ':
         return encodeResponse('MEM_READ', { data: new Uint8Array([0]) });
       case 'PLANT_MIRROR':
@@ -171,6 +173,14 @@ describe('FramedSerialAdapter.plantBoardPort (LNK-012, COM-025)', () => {
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(heard).toEqual([{ reason: 'TIMEOUT', frames: 1234 }]);
     off();
+  });
+
+  it('FLW-003 does not ask which program is loaded of a firmware that does not promise to answer about the loaded one', async () => {
+    const old = await connect(CAPABILITY.EVENTS | CAPABILITY.PROGRAM);
+    expect(await old.adapter.heldProgram()).toBeNull();
+    expect(old.log.filter((entry) => entry.startsWith('PROGRAM_INFO'))).toEqual([]);
+    const now = await connect(CAPABILITY.EVENTS | CAPABILITY.PROGRAM | CAPABILITY.PROGRAM_IDENTITY);
+    expect(await now.adapter.heldProgram()).toEqual({ loaded: true, size: 7, crc32: 9 });
   });
 
   it('asks for plant events only when the firmware has the bit', async () => {

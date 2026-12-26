@@ -49,6 +49,7 @@ MSG = {m["name"]: m["id"] for m in DEFINITION["messages"]}
 EVT = {e["name"]: e["id"] for e in DEFINITION["events"]}
 ERR = {e["value"]: e["name"] for e in DEFINITION["errors"]}
 CAP_PLANT = 1 << next(c["bit"] for c in DEFINITION["capabilities"] if c["name"] == "PLANT")
+CAP_PROGRAM_IDENTITY = 1 << next(c["bit"] for c in DEFINITION["capabilities"] if c["name"] == "PROGRAM_IDENTITY")
 MASK_PLANT = 1 << next(m["bit"] for m in DEFINITION["eventMask"] if m["name"] == "PLANT")
 EXIT_REASONS = {e["value"]: e["name"] for e in next(x for x in DEFINITION["enums"] if x["name"] == "PLANT_EXIT_REASON")["members"]}
 MAX_PAYLOAD = 512  # what this client offers in HELLO; the answer to a frame is 15 bytes here
@@ -232,6 +233,8 @@ class Bench:
         _version, _transport, max_payload, capabilities = struct.unpack_from("<BBHI", hello, 0)
         if not capabilities & CAP_PLANT:
             raise BenchError("this firmware does not advertise plant I/O mode (capability PLANT)")
+        if not capabilities & CAP_PROGRAM_IDENTITY:
+            raise BenchError("this firmware does not say for sure which program is loaded (capability PROGRAM_IDENTITY): install the current one")
         evidence["run"]["negotiated_payload"] = min(max_payload, MAX_PAYLOAD)
         link.call("SESSION_OPEN", bytes([0]) + bytes(32) + b"plant-io-bench".ljust(16, b"\0"))
         link.call("EVENTS_SET", struct.pack("<I", MASK_PLANT))

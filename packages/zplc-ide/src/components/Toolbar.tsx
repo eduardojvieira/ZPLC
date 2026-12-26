@@ -19,10 +19,10 @@ import { useActiveFileInfo, useToolbarState } from '../store/regionSubscriptions
 import { currentLocale, useT } from '../i18n';
 import { compilerMessageText } from '../langsvc/compilerMessageText';
 import { bindCommands, publishCommandState, runCommand } from '../commands/bus';
-import type { CommandId } from '../commands/registry';
 import { withShortcut } from '../commands/shortcutLabels';
 import { useDebugController } from '../hooks/useDebugController';
 import type { DebugMap } from '../compiler';
+import type { IDebugAdapter } from '../runtime/debugAdapter';
 import { GeneratedCodeDialog } from './GeneratedCodeDialog';
 import {
   isCompileResultCurrent,
@@ -59,8 +59,8 @@ import { boardLeft, confirmDisconnect } from './leaveBoard';
 import { confirmReset, confirmStop, needsPhysicalConfirmation, proceedAfterConfirmation } from './physicalActions';
 import { RunControls } from './ToolbarRunControls';
 import { BuildMenu } from './ToolbarBuildMenu';
+import { focusIfStillOnBar, TOOLBAR_COMMANDS, type ToolbarCommandId } from './toolbarCommands';
 import { Button, MenuButton } from '../ui';
-import { focusFromProgram } from '../ui/logic/programFocus';
 import { TargetSelector } from './TargetSelector';
 import { runSequence, type RunActions } from './runSequence';
 import { planRun, type RunOffer, type RunSituation } from '../runtime/runPlan';
@@ -77,32 +77,8 @@ import { usePlantDocument } from '../store/usePlantDocument';
 // Types
 // =============================================================================
 
-/** The commands whose behaviour lives in the toolbar (UX-015). */
 /** How long the notice of a fault waits for the cause; one request to a board waits 1.2 s for its answer. */
 const FAULT_CAUSE_WAIT_MS = 3_000;
-
-const TOOLBAR_COMMANDS = [
-  'file.save',
-  'file.saveAll',
-  'build.compile',
-  'build.generateSt',
-  'build.downloadProgram',
-  'build.viewAssembly',
-  'online.simulation',
-  'online.hardware',
-  'online.connect',
-  'online.disconnect',
-  'online.deploy',
-  'online.restartSimulator',
-  'debug.rebuildAndRestart',
-  'debug.run',
-  'debug.pause',
-  'debug.stop',
-  'debug.step',
-  'debug.reset',
-  'debug.liveValues',
-] as const satisfies readonly CommandId[];
-type ToolbarCommandId = (typeof TOOLBAR_COMMANDS)[number];
 
 /** What a build reports to Run's sequence: whether it built, and the located message of the first problem when it did not. */
 type BuildOutcome = { ok: true } | { ok: false; message?: string };
@@ -113,16 +89,6 @@ let savedFirstNoticeShown = false;
 interface ToolbarProps {
   /** Debug controller instance from App */
   debugController: ReturnType<typeof useDebugController>;
-}
-
-/**
- * Moves the focus to a control of the bar after a keyboard action, unless the user moved it elsewhere meanwhile (a palette or
- * dialog that opened): it moves when the focus is still where the action started, on nothing, or on the bar.
- */
-function focusIfStillOnBar(button: HTMLButtonElement | null, origin: Element | null) {
-  const active = document.activeElement;
-  const moved = active && active !== origin && active !== document.body && !button?.closest('[role="toolbar"]')?.contains(active);
-  if (button && !moved) focusFromProgram(button);
 }
 
 // =============================================================================
@@ -218,6 +184,13 @@ export function Toolbar({ debugController }: ToolbarProps) {
     : vmState === 'idle' || vmState === 'disconnected' || (vmState === 'error' && executionMode === EXECUTION_MODE.SIMULATE);
   const controlsBusy = isConnecting || isUploading || isModeTransitioning || isRunPreparing;
   const hasCurrentCompileResult = useIDEStore((s) => isCompileResultCurrent(lastCompileResult?.compilerRunId ?? null, s.compilerRunId));
+  // A connection has an adapter of its own. A deploy counts for the connection that confirmed it, and so does what a board said it holds.
+  const [deployedTo, setDeployedTo] = useState<IDebugAdapter | null>(null);
+  const [recognised, setRecognised] = useState<{ adapter: IDebugAdapter; result: LastCompileResult } | null>(null);
+  const deployedHere = programLoadState === PROGRAM_LOAD_STATE.LOADED && deployedTo !== null && deployedTo === adapter;
+  const isRecognised = hasCurrentCompileResult && recognised?.adapter === adapter && recognised?.result === lastCompileResult;
+  const programLoaded =
+    executionMode === EXECUTION_MODE.SIMULATE ? programLoadState === PROGRAM_LOAD_STATE.LOADED : deployedHere || isRecognised;
   // Read from a ref: a step of Run's sequence runs after the build that made the result, in the same closure.
   const currentCompileResult = () => {
     const result = lastCompileRef.current;
@@ -588,13 +561,17 @@ export function Toolbar({ debugController }: ToolbarProps) {
           return { ok: false };
         }
         const canonical = presentWorkspaceCompileResult(response);
-        // a warning of a build that passes, and of one that fails: a variable that only a .gvl declares is often why
+        // each in Problems, and in Output that there are some: a build with warnings alone is a build that passed
         const sayWarnings = () => {
-          for (const { code, message, path, line, column, element } of canonical.warnings ?? []) {
-            const place = path ? { file: path, line: line ?? 1, column: column ?? 1 } : {};
+          const { warnings = [] } = canonical;
+          for (const { code, message, path, line, column, element } of warnings) {
+            // one about a whole file is at its beginning; zplc.json is no file of the editor
+            const place =
+              path === undefined ? {} : path === 'zplc.json' ? { file: path } : { file: path, line: line ?? 1, column: column ?? 1 };
             addCompilerMessage({ type: 'warning', code, message, ...place, ...(element ? { element } : {}) });
-            addConsoleEntry({ type: 'warning', message: compilerMessageText(message, currentLocale(), code), source: 'compiler' });
           }
+          if (warnings.length > 0)
+            addConsoleEntry({ type: 'warning', message: tn('toolbarMsg.buildWarnings', warnings.length), source: 'compiler' });
         };
         if (!canonical.ok) {
           const first = canonical.diagnostics[0];
@@ -913,6 +890,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     if (!result) return offerStep('build');
     uploadInFlightRef.current = true;
     setIsUploading(true);
+    setRecognised(null);
     try {
       await performHardwareDeploy({
         result,
@@ -926,7 +904,10 @@ export function Toolbar({ debugController }: ToolbarProps) {
         compileRevision: () => compileRevisionRef.current,
         systemInfo: getHardwareSystemInfo,
         loadProgram,
-        setProgramLoadState,
+        setProgramLoadState: (state) => {
+          setProgramLoadState(state);
+          setDeployedTo(state === PROGRAM_LOAD_STATE.LOADED ? adapter : null);
+        },
         log: addConsoleEntry,
       });
     } finally {
@@ -941,27 +922,31 @@ export function Toolbar({ debugController }: ToolbarProps) {
   // ==========================================================================
 
   /** Asks the board which program it holds: one that is the current build is as good as deployed, whoever sent it (FLW-003). */
-  const askHeldProgram = async (toRun: boolean): Promise<HeldProgram> => {
+  const askHeldProgram = async (): Promise<HeldProgram> => {
     const result = currentCompileResult();
-    if (!result || !isConnected) return 'untold';
-    const held = await heldProgramOf(adapter, selectRuntimeArtifact(result), toRun);
+    if (!result || !isConnected || !adapter) return 'untold';
+    const held = await heldProgramOf(adapter, selectRuntimeArtifact(result));
     if (currentCompileResult() !== result) return 'other'; // it was built again meanwhile
+    setRecognised(held === 'current' ? { adapter, result } : null);
     if (held === 'current') {
-      setProgramLoadState(PROGRAM_LOAD_STATE.LOADED);
       const { debug, setDebugMap } = useIDEStore.getState();
       if (debug.debugMap !== result.debugMap) setDebugMap(result.debugMap);
-    } else if (held !== 'untold') setProgramLoadState(PROGRAM_LOAD_STATE.EMPTY);
+    } else if (held !== 'untold') setDeployedTo(null);
     return held;
   };
 
   /** The same before Run, Resume or Step: whether the program may go on, or null when the board could not be asked, which is said. */
   const heldForRun = async (command: 'run' | 'resume' | 'step'): Promise<{ held: HeldProgram; loaded: boolean } | null> => {
+    // The person can disconnect while the board is asked: that ends the command, and there is nothing to offer.
+    const stillConnected = () => !isConnected || controllerRef.current.adapter === adapter;
     runInFlightRef.current = true;
     try {
-      const held = await askHeldProgram(true);
-      return { held, loaded: held === 'current' || (held === 'untold' && programLoadState === PROGRAM_LOAD_STATE.LOADED) };
+      const held = await askHeldProgram();
+      if (!stillConnected()) return null;
+      // what the board said before is worth nothing when it does not say it now: only a deploy that it confirmed in this connection is
+      return { held, loaded: held === 'current' || (held === 'untold' && deployedHere) };
     } catch (e) {
-      reportRefusal(command, e);
+      if (stillConnected()) reportRefusal(command, e);
       return null;
     } finally {
       runInFlightRef.current = false;
@@ -970,14 +955,14 @@ export function Toolbar({ debugController }: ToolbarProps) {
 
   // The rail does not say "deploy needed" of a board that holds the current build already: after a new connection, or a build.
   const recogniseHeldProgram = useEffectEvent(() => {
-    if (!connectionManager.passthroughMode) void askHeldProgram(false).catch(() => undefined);
+    if (!connectionManager.passthroughMode) void askHeldProgram().catch(() => undefined);
   });
   useEffect(() => {
     if (executionMode !== EXECUTION_MODE.HARDWARE || !isConnected || !hasCurrentCompileResult || controlsBusy) return;
-    if (programLoadState !== PROGRAM_LOAD_STATE.EMPTY) return;
+    if (programLoaded) return;
     const soon = setTimeout(() => recogniseHeldProgram(), 0);
     return () => clearTimeout(soon);
-  }, [executionMode, isConnected, hasCurrentCompileResult, lastCompileResult, controlsBusy, programLoadState]);
+  }, [executionMode, isConnected, hasCurrentCompileResult, lastCompileResult, controlsBusy, programLoaded]);
 
   const runSituation = (): RunSituation => ({
     target: executionMode === EXECUTION_MODE.HARDWARE ? 'board' : 'simulation',
@@ -985,7 +970,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     saveBeforeRun: useAppSettings.getState().settings.saveBeforeRun,
     buildIsCurrent: currentCompileResult() !== null,
     sessionOpen: isConnected,
-    programLoaded: programLoadState === PROGRAM_LOAD_STATE.LOADED,
+    programLoaded,
     state: transport.state,
     plantBound: transport.kind === 'plant',
   });
@@ -1396,7 +1381,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       isConnected,
       vmState,
       executionMode,
-      programLoaded: programLoadState === PROGRAM_LOAD_STATE.LOADED,
+      programLoaded,
       currentBuild: hasCurrentCompileResult,
       anyBuild: lastCompileResult !== null,
     },

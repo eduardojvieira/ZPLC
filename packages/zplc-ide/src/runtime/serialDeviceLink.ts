@@ -14,6 +14,7 @@ import {
   disconnect as serialDisconnect,
   addDataListener,
   removeDataListener,
+  receivedFor,
 } from '../uploader/webserial';
 import type { ZPLCProjectConfig } from '../types';
 import { sanitizeUploadTraceCommand, sanitizeUploadTraceText, type UploadTraceCallback } from './uploadTrace';
@@ -394,7 +395,8 @@ export abstract class SerialDeviceLink {
     const startTime = Date.now();
 
     while (Date.now() - startTime < timeoutMs) {
-      const parsed = takeJsonReply(this.connection._rxBuffer.replace(ansiRegex, ''));
+      if (!this.connection) throw new Error('Connection closed');
+      const parsed = takeJsonReply(receivedFor(this.connection, fullCommand).replace(ansiRegex, ''));
       if (parsed !== undefined) {
         this.connection._rxBuffer = ''; // the reply was read whole: what came before it is the echo
         return parsed;
@@ -404,6 +406,7 @@ export abstract class SerialDeviceLink {
       await new Promise((r) => setTimeout(r, 50));
     }
 
+    if (this.connection) this.connection.gaveUp = true;
     throw new Error('Command timeout');
   }
 
@@ -443,7 +446,7 @@ export abstract class SerialDeviceLink {
     while (Date.now() - startTime < timeoutMs) {
       if (!this.connection) throw new Error('Connection closed'); // the port was lost while the board worked
       // Check buffer for response lines
-      const lines = this.connection._rxBuffer.split(/\r?\n/);
+      const lines = receivedFor(this.connection, command).split(/\r?\n/);
 
       for (let i = 0; i < lines.length; i++) {
         const cleanLine = lines[i].replace(ansiRegex, '').trim();
@@ -458,6 +461,7 @@ export abstract class SerialDeviceLink {
       await new Promise((r) => setTimeout(r, 50));
     }
 
+    if (this.connection) this.connection.gaveUp = true;
     throw new Error('Command timeout');
   }
 

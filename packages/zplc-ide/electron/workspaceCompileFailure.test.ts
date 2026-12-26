@@ -42,9 +42,9 @@ describe('the failure sent to the renderer after a build', () => {
     expect(sent.warnings).toEqual([told('src/globals.gvl'), told('lib/Old.GVL')]);
     expect(sent.evidence.diagnostics).toHaveLength(128);
     expect(sent.evidence.diagnostics.every(({ code }) => code === 'UNKNOWN_IDENTIFIER')).toBe(true);
-    // of a build that passed only these files are told
+    // of a build that passed, all it says is a warning
     const passed = { ok: true, evidence: { diagnostics: [unread('lib/Extra.st'), unread('src/globals.gvl')] } };
-    expect(buildWarnings(passed)).toEqual([told('src/globals.gvl')]);
+    expect(buildWarnings(passed)).toEqual([told('lib/Extra.st'), told('src/globals.gvl')]);
     expect(buildWarnings({ ok: true })).toEqual([]);
   });
 

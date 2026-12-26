@@ -119,6 +119,7 @@
 #define ZPLC_PROTO_CAP_CREDENTIALS 0x00000400UL
 #define ZPLC_PROTO_CAP_SIGNATURE 0x00000800UL
 #define ZPLC_PROTO_CAP_PLANT 0x00001000UL
+#define ZPLC_PROTO_CAP_PROGRAM_IDENTITY 0x00002000UL
 
 /* Event mask --------------------------------------------------------------------------------------- */
 #define ZPLC_PROTO_EVTMASK_STATUS 0x00000001UL

@@ -63,7 +63,7 @@ describe('a problem of a diagram (WE-12)', () => {
     });
     useIDEStore.setState({ loadedFiles: before });
     const text = html.replace(/<[^>]*>/g, '').replaceAll('&#x27;', "'");
-    expect(text).toContain("Unknown identifier 'Strat'src/main.sfc.json · Transition IDLE → FEED");
+    expect(text).toContain("Unknown identifier 'Strat' src/main.sfc.json · Transition IDLE → FEED");
     expect(text).not.toMatch(/generated|74|t_start/);
   });
   it('says it in the language of the interface, with the names of the diagram where the text takes them', () => {
@@ -103,6 +103,11 @@ describe('the Problems tab (IDE-020)', () => {
     expect(render({ checked: true, buildMessages: [{ ...problem, code: 'INVALID_TASK_CONFIGURATION' }] })).toMatch(
       /<button(?![^>]*underline)[^>]*>/,
     );
+  });
+  it('a warning about the settings of the project opens them, and gives no line of zplc.json', () => {
+    const html = render({ checked: true, buildMessages: [{ type: 'warning', code: 'OPTION_IGNORED', message: 'm', file: 'zplc.json' }] });
+    expect(html).toMatch(/<button(?![^>]*underline)[^>]*>/);
+    expect(html).not.toContain('zplc.json:');
   });
   it('shows the messages that have a translation in the language of the interface, of the build and live', () => {
     const { language } = useAppSettings.getState().settings;

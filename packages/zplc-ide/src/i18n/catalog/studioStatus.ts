@@ -13,6 +13,7 @@ export const studioStatusEn = {
   'studio.status.state.paused': 'Paused',
   'studio.status.state.pausedAt': 'Paused at {place}',
   'studio.status.state.pausedOlder': 'Paused on an older build',
+  'studio.status.state.pausedDeploy': 'Paused · deploy needed',
   'studio.status.state.fault': 'Fault',
   'studio.status.state.faultReason': 'Fault: {reason}',
   // The offer on a stale build (FLW-012).
@@ -48,6 +49,7 @@ export const studioStatusEs: Record<keyof typeof studioStatusEn, string> = {
   'studio.status.state.paused': 'En pausa',
   'studio.status.state.pausedAt': 'En pausa en {place}',
   'studio.status.state.pausedOlder': 'En pausa con una compilación anterior',
+  'studio.status.state.pausedDeploy': 'En pausa · falta cargar',
   'studio.status.state.fault': 'Falla',
   'studio.status.state.faultReason': 'Falla: {reason}',
   'studio.status.action.rebuildAndRestart': 'Compilar y reiniciar',

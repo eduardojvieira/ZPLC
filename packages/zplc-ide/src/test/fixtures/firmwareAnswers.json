@@ -1,6 +1,6 @@
 {
   "note": "Literal answers of firmware/app on native_sim (Pico channel map), not of a physical board. Written by firmware/tests/app_serial_answers/test_app_serial_answers.py --write.",
-  "commit": "5c6b5149456736dcc7da924a7090a935a29eb559",
+  "commit": "7f1d0e02e55529ff82098fe9582f4686ee43d138",
   "answers": {
     "status --json when blank": {
       "command": "zplc status --json",
@@ -8,7 +8,7 @@
     },
     "status when blank": {
       "command": "zplc status",
-      "answer": "zplc status\r\nScheduler Status:\r\n  State:      idle\r\n  Uptime:     420 ms\r\n  Tasks:      0 active\r\n  Tot Cycles: 0\r\n  Tot Ovr:    0\r\n  Deadline:   ok, run 0 of 3, last overrun 0 us\r\n  Fault:      none\r\n  Reset:      power_on\r\n  Retain:     not_restored (sequence 0, 0 saves, 0 errors)\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc status\r\nScheduler Status:\r\n  State:      idle\r\n  Uptime:     400 ms\r\n  Tasks:      0 active\r\n  Tot Cycles: 0\r\n  Tot Ovr:    0\r\n  Deadline:   ok, run 0 of 3, last overrun 0 us\r\n  Fault:      none\r\n  Reset:      power_on\r\n  Retain:     not_restored (sequence 0, 0 saves, 0 errors)\r\n\u001b[1;32mzplc:~$ "
     },
     "start when blank": {
       "command": "zplc start",
@@ -24,7 +24,7 @@
     },
     "dbg info --json when blank": {
       "command": "zplc dbg info --json",
-      "answer": "zplc dbg info --json\r\n{\"state\":\"idle\",\"uptime_ms\":1280,\"cycles\":0,\"active_tasks\":0,\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0,\"task_id\":-1}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc dbg info --json\r\n{\"state\":\"idle\",\"uptime_ms\":1240,\"cycles\":0,\"active_tasks\":0,\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0,\"task_id\":-1}\r\n\u001b[1;32mzplc:~$ "
     },
     "dbg pause when blank": {
       "command": "zplc dbg pause",
@@ -72,11 +72,11 @@
     },
     "status blank": {
       "command": "zplc status --json",
-      "answer": "zplc status --json\r\n{\"state\":\"idle\",\"uptime_ms\":3680,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":0,\"overruns\":0,\"active_tasks\":0},\"tasks\":[],\"retain\":{\"reason\":\"not_restored\",\"sequence\":0,\"saves\":0,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc status --json\r\n{\"state\":\"idle\",\"uptime_ms\":3660,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":0,\"overruns\":0,\"active_tasks\":0},\"tasks\":[],\"retain\":{\"reason\":\"not_restored\",\"sequence\":0,\"saves\":0,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
     },
     "sys info": {
       "command": "zplc sys info --json",
-      "answer": "zplc sys info --json\r\n{\"board\":\"native_sim\",\"board_profile\":\"native_sim/native/64\",\"zplc_version\":\"2.0.1\",\"zephyr_version\":\"4.4.2\",\"uptime_ms\":3720,\"cpu_freq_mhz\":1,\"device_protocol_version\":1,\"bytecode_abi_major\":1,\"bytecode_abi_minor\":0,\"draft_counter\":6,\"capabilities\":{\"fpu\":true,\"mpu\":true,\"scheduler\":true,\"max_tasks\":4},\"memory\":{\"work_size\":8192,\"retain_size\":4096,\"ipi_size\":4096,\"opi_size\":4096,\"code_size\":24576,\"max_artifact_size\":24576}}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc sys info --json\r\n{\"board\":\"native_sim\",\"board_profile\":\"native_sim/native/64\",\"zplc_version\":\"2.0.1\",\"zephyr_version\":\"4.4.2\",\"uptime_ms\":3700,\"cpu_freq_mhz\":1,\"device_protocol_version\":1,\"bytecode_abi_major\":1,\"bytecode_abi_minor\":0,\"draft_counter\":6,\"capabilities\":{\"fpu\":true,\"mpu\":true,\"scheduler\":true,\"max_tasks\":4},\"memory\":{\"work_size\":8192,\"retain_size\":4096,\"ipi_size\":4096,\"opi_size\":4096,\"code_size\":24576,\"max_artifact_size\":24576}}\r\n\u001b[1;32mzplc:~$ "
     },
     "sys io": {
       "command": "zplc sys io --json",
@@ -84,11 +84,11 @@
     },
     "status text": {
       "command": "zplc status",
-      "answer": "zplc status\r\nScheduler Status:\r\n  State:      idle\r\n  Uptime:     3800 ms\r\n  Tasks:      0 active\r\n  Tot Cycles: 0\r\n  Tot Ovr:    0\r\n  Deadline:   ok, run 0 of 3, last overrun 0 us\r\n  Fault:      none\r\n  Reset:      power_on\r\n  Retain:     not_restored (sequence 0, 0 saves, 0 errors)\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc status\r\nScheduler Status:\r\n  State:      idle\r\n  Uptime:     3780 ms\r\n  Tasks:      0 active\r\n  Tot Cycles: 0\r\n  Tot Ovr:    0\r\n  Deadline:   ok, run 0 of 3, last overrun 0 us\r\n  Fault:      none\r\n  Reset:      power_on\r\n  Retain:     not_restored (sequence 0, 0 saves, 0 errors)\r\n\u001b[1;32mzplc:~$ "
     },
     "version": {
       "command": "zplc version",
-      "answer": "zplc version\r\nZPLC Runtime v2.0.1\r\nCommit:         0d29845be69a763a4efdac9a050fbb64d6019b43\r\nDirty:          yes\r\nBoard:          native_sim/native/64\r\nBytecode ABI:   1.0\r\nContract draft: 6\r\nOptions hash:   cbda06bc\r\nOptions:        CALL_STACK_DEPTH=32,CODE_SIZE_MAX=24576,COMM_THREAD_PRIORITY=8,DEADLINE_MISS_LIMIT=3,DEVICE_LINK=y,EMU_SHELL=y,EXCHANGE_QUEUE_BYTES=1024,FAILSAFE=y,FATAL_HANDLER=y,IO_INPUT_IMAGE_BYTES=0,IO_OUTPUT_IMAGE_BYTES=0,IO_TRACE=y,IO_TRACE_BUFFER_SIZE=2048,LOG_LEVEL=3,MAX_TASKS=4,PLANT_IO=y,PLANT_MAX_SLOTS=32,PROGRAM_STORE_CHUNK_SIZE=1024,PROTO_EVENT_QUEUE=8,PROTO_PAYLOAD_MAX=288,PROTO_SESSION_IDLE_S=30,REQUIRED_GPIO_OUTPUT_MASK=0x0,RETAIN_CHUNK_SIZE=1024,RETAIN_ENTRY_OVERHEAD=64,RETAIN_FLASH_ENDURANCE_CYCLES=100000,RETAIN_FLASH_WEAR_BYTES=67000,RETAIN_LIFE_YEARS=10,RETAIN_MEMORY_SIZE=4096,RETAIN_PERSIST=y,RETAIN_SAVE_INTERVAL_S=300,SCHEDULER=y,SCHED_HIGH_PRIO_PRIORITY=2,SCHED_HIGH_PRIO_STACK_SIZE=2048,SCHED_HIGH_PRIO_WORKQ=y,SCHED_WORKQ_PRIORITY=5,SCHED_WORKQ_STACK_SIZE=2048,STACK_DEPTH=256,VM_CYCLE_INSTRUCTION_BUDGET=100000,WORK_MEMORY_SIZE=8192\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc version\r\nZPLC Runtime v2.0.1\r\nCommit:         8609123e27e134c37ab02c79f5f7dac816e16906\r\nDirty:          yes\r\nBoard:          native_sim/native/64\r\nBytecode ABI:   1.0\r\nContract draft: 6\r\nOptions hash:   cbda06bc\r\nOptions:        CALL_STACK_DEPTH=32,CODE_SIZE_MAX=24576,COMM_THREAD_PRIORITY=8,DEADLINE_MISS_LIMIT=3,DEVICE_LINK=y,EMU_SHELL=y,EXCHANGE_QUEUE_BYTES=1024,FAILSAFE=y,FATAL_HANDLER=y,IO_INPUT_IMAGE_BYTES=0,IO_OUTPUT_IMAGE_BYTES=0,IO_TRACE=y,IO_TRACE_BUFFER_SIZE=2048,LOG_LEVEL=3,MAX_TASKS=4,PLANT_IO=y,PLANT_MAX_SLOTS=32,PROGRAM_STORE_CHUNK_SIZE=1024,PROTO_EVENT_QUEUE=8,PROTO_PAYLOAD_MAX=288,PROTO_SESSION_IDLE_S=30,REQUIRED_GPIO_OUTPUT_MASK=0x0,RETAIN_CHUNK_SIZE=1024,RETAIN_ENTRY_OVERHEAD=64,RETAIN_FLASH_ENDURANCE_CYCLES=100000,RETAIN_FLASH_WEAR_BYTES=67000,RETAIN_LIFE_YEARS=10,RETAIN_MEMORY_SIZE=4096,RETAIN_PERSIST=y,RETAIN_SAVE_INTERVAL_S=300,SCHEDULER=y,SCHED_HIGH_PRIO_PRIORITY=2,SCHED_HIGH_PRIO_STACK_SIZE=2048,SCHED_HIGH_PRIO_WORKQ=y,SCHED_WORKQ_PRIORITY=5,SCHED_WORKQ_STACK_SIZE=2048,STACK_DEPTH=256,VM_CYCLE_INSTRUCTION_BUDGET=100000,WORK_MEMORY_SIZE=8192\r\n\u001b[1;32mzplc:~$ "
     },
     "unknown command": {
       "command": "zplc nonsense",
@@ -980,7 +980,7 @@
     },
     "status loaded": {
       "command": "zplc status --json",
-      "answer": "zplc status --json\r\n{\"state\":\"idle\",\"uptime_ms\":12200,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":0,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":0,\"period_min_us\":0,\"period_max_us\":0,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0},\"retain\":{\"reason\":\"none\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc status --json\r\n{\"state\":\"idle\",\"uptime_ms\":12160,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":0,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":0,\"period_min_us\":0,\"period_max_us\":0,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0},\"retain\":{\"reason\":\"none\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
     },
     "start": {
       "command": "zplc start",
@@ -988,7 +988,7 @@
     },
     "status running": {
       "command": "zplc status --json",
-      "answer": "zplc status --json\r\n{\"state\":\"running\",\"uptime_ms\":12480,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":24,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":24,\"period_min_us\":10000,\"period_max_us\":10000,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0},\"retain\":{\"reason\":\"none\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc status --json\r\n{\"state\":\"running\",\"uptime_ms\":12440,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":24,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":24,\"period_min_us\":10000,\"period_max_us\":10000,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0},\"retain\":{\"reason\":\"none\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
     },
     "peek": {
       "command": "zplc dbg peek 0x1000 20",
@@ -1044,7 +1044,7 @@
     },
     "info": {
       "command": "zplc dbg info --json",
-      "answer": "zplc dbg info --json\r\n{\"state\":\"running\",\"uptime_ms\":13020,\"cycles\":78,\"active_tasks\":1,\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0,\"task_id\":0}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc dbg info --json\r\n{\"state\":\"running\",\"uptime_ms\":12980,\"cycles\":78,\"active_tasks\":1,\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0,\"task_id\":0}\r\n\u001b[1;32mzplc:~$ "
     },
     "pause": {
       "command": "zplc dbg pause",
@@ -1052,7 +1052,7 @@
     },
     "status paused": {
       "command": "zplc status --json",
-      "answer": "zplc status --json\r\n{\"state\":\"paused\",\"uptime_ms\":13100,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":82,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":82,\"period_min_us\":10000,\"period_max_us\":10000,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0},\"retain\":{\"reason\":\"none\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc status --json\r\n{\"state\":\"paused\",\"uptime_ms\":13060,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":82,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":82,\"period_min_us\":10000,\"period_max_us\":10000,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0},\"retain\":{\"reason\":\"none\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
     },
     "step": {
       "command": "zplc dbg step",
@@ -1068,7 +1068,7 @@
     },
     "status at a breakpoint": {
       "command": "zplc status --json",
-      "answer": "zplc status --json\r\n{\"state\":\"paused\",\"uptime_ms\":13340,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":86,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":86,\"period_min_us\":10000,\"period_max_us\":10000,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":2,\"sp\":1,\"halted\":false,\"error\":10},\"retain\":{\"reason\":\"none\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc status --json\r\n{\"state\":\"paused\",\"uptime_ms\":13320,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":88,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":88,\"period_min_us\":10000,\"period_max_us\":10000,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":2,\"sp\":1,\"halted\":false,\"error\":10},\"retain\":{\"reason\":\"none\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
     },
     "bp list": {
       "command": "zplc dbg bp list --json",
@@ -1096,7 +1096,7 @@
     },
     "trace dump": {
       "command": "zplc dbg trace dump 0 2 --json",
-      "answer": "zplc dbg trace dump 0 2 --json\r\n{\"t\":\"trace_dump\",\"from\":16,\"samples\":[[170000,109,\"00\",\"01\"],[180000,110,\"00\",\"01\"]],\"next\":18}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc dbg trace dump 0 2 --json\r\n{\"t\":\"trace_dump\",\"from\":16,\"samples\":[[170000,113,\"00\",\"01\"],[180000,114,\"00\",\"01\"]],\"next\":18}\r\n\u001b[1;32mzplc:~$ "
     },
     "trace clear": {
       "command": "zplc dbg trace clear --json",
@@ -1108,7 +1108,7 @@
     },
     "status stopped": {
       "command": "zplc status --json",
-      "answer": "zplc status --json\r\n{\"state\":\"idle\",\"uptime_ms\":13900,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":124,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":124,\"period_min_us\":10000,\"period_max_us\":10000,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0},\"retain\":{\"reason\":\"none\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc status --json\r\n{\"state\":\"idle\",\"uptime_ms\":13880,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":126,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":126,\"period_min_us\":10000,\"period_max_us\":10000,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0},\"retain\":{\"reason\":\"none\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
     },
     "pause refused": {
       "command": "zplc dbg pause",
@@ -1188,11 +1188,11 @@
     },
     "status --json when running": {
       "command": "zplc status --json",
-      "answer": "zplc status --json\r\n{\"state\":\"running\",\"uptime_ms\":20020,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":18,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":18,\"period_min_us\":10000,\"period_max_us\":10000,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0},\"retain\":{\"reason\":\"restored\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc status --json\r\n{\"state\":\"running\",\"uptime_ms\":20040,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":18,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":18,\"period_min_us\":10000,\"period_max_us\":10000,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0},\"retain\":{\"reason\":\"restored\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
     },
     "status when running": {
       "command": "zplc status",
-      "answer": "zplc status\r\nScheduler Status:\r\n  State:      running\r\n  Uptime:     20400 ms\r\n  Tasks:      1 active\r\n  Tot Cycles: 18\r\n  Tot Ovr:    0\r\n  Deadline:   ok, run 0 of 3, last overrun 0 us\r\n  Fault:      none\r\n  Reset:      power_on\r\n  Retain:     restored (sequence 1, 1 saves, 0 errors)\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc status\r\nScheduler Status:\r\n  State:      running\r\n  Uptime:     20420 ms\r\n  Tasks:      1 active\r\n  Tot Cycles: 18\r\n  Tot Ovr:    0\r\n  Deadline:   ok, run 0 of 3, last overrun 0 us\r\n  Fault:      none\r\n  Reset:      power_on\r\n  Retain:     restored (sequence 1, 1 saves, 0 errors)\r\n\u001b[1;32mzplc:~$ "
     },
     "start when running": {
       "command": "zplc start",
@@ -1256,11 +1256,11 @@
     },
     "status --json when paused": {
       "command": "zplc status --json",
-      "answer": "zplc status --json\r\n{\"state\":\"paused\",\"uptime_ms\":26480,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":4,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":4,\"period_min_us\":10000,\"period_max_us\":10000,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0},\"retain\":{\"reason\":\"restored\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc status --json\r\n{\"state\":\"paused\",\"uptime_ms\":26440,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":4,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":4,\"period_min_us\":10000,\"period_max_us\":10000,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0},\"retain\":{\"reason\":\"restored\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
     },
     "status when paused": {
       "command": "zplc status",
-      "answer": "zplc status\r\nScheduler Status:\r\n  State:      paused\r\n  Uptime:     26900 ms\r\n  Tasks:      1 active\r\n  Tot Cycles: 4\r\n  Tot Ovr:    0\r\n  Deadline:   ok, run 0 of 3, last overrun 0 us\r\n  Fault:      none\r\n  Reset:      power_on\r\n  Retain:     restored (sequence 1, 1 saves, 0 errors)\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc status\r\nScheduler Status:\r\n  State:      paused\r\n  Uptime:     26840 ms\r\n  Tasks:      1 active\r\n  Tot Cycles: 4\r\n  Tot Ovr:    0\r\n  Deadline:   ok, run 0 of 3, last overrun 0 us\r\n  Fault:      none\r\n  Reset:      power_on\r\n  Retain:     restored (sequence 1, 1 saves, 0 errors)\r\n\u001b[1;32mzplc:~$ "
     },
     "start when paused": {
       "command": "zplc start",
@@ -1276,7 +1276,7 @@
     },
     "dbg info --json when paused": {
       "command": "zplc dbg info --json",
-      "answer": "zplc dbg info --json\r\n{\"state\":\"paused\",\"uptime_ms\":28600,\"cycles\":4,\"active_tasks\":1,\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0,\"task_id\":0}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc dbg info --json\r\n{\"state\":\"paused\",\"uptime_ms\":28500,\"cycles\":4,\"active_tasks\":1,\"pc\":0,\"sp\":0,\"halted\":false,\"error\":0,\"task_id\":0}\r\n\u001b[1;32mzplc:~$ "
     },
     "dbg pause when paused": {
       "command": "zplc dbg pause",
@@ -1324,11 +1324,11 @@
     },
     "status --json when breakpoint": {
       "command": "zplc status --json",
-      "answer": "zplc status --json\r\n{\"state\":\"paused\",\"uptime_ms\":33620,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":1,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":1,\"period_min_us\":0,\"period_max_us\":0,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":2,\"sp\":1,\"halted\":false,\"error\":10},\"retain\":{\"reason\":\"restored\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc status --json\r\n{\"state\":\"paused\",\"uptime_ms\":33420,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"none\",\"task_id\":null},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":1,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":1,\"period_min_us\":0,\"period_max_us\":0,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":2,\"sp\":1,\"halted\":false,\"error\":10},\"retain\":{\"reason\":\"restored\",\"sequence\":1,\"saves\":1,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
     },
     "status when breakpoint": {
       "command": "zplc status",
-      "answer": "zplc status\r\nScheduler Status:\r\n  State:      paused\r\n  Uptime:     34040 ms\r\n  Tasks:      1 active\r\n  Tot Cycles: 1\r\n  Tot Ovr:    0\r\n  Deadline:   ok, run 0 of 3, last overrun 0 us\r\n  Fault:      none\r\n  Reset:      power_on\r\n  Retain:     restored (sequence 1, 1 saves, 0 errors)\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc status\r\nScheduler Status:\r\n  State:      paused\r\n  Uptime:     33840 ms\r\n  Tasks:      1 active\r\n  Tot Cycles: 1\r\n  Tot Ovr:    0\r\n  Deadline:   ok, run 0 of 3, last overrun 0 us\r\n  Fault:      none\r\n  Reset:      power_on\r\n  Retain:     restored (sequence 1, 1 saves, 0 errors)\r\n\u001b[1;32mzplc:~$ "
     },
     "start when breakpoint": {
       "command": "zplc start",
@@ -1344,7 +1344,7 @@
     },
     "dbg info --json when breakpoint": {
       "command": "zplc dbg info --json",
-      "answer": "zplc dbg info --json\r\n{\"state\":\"paused\",\"uptime_ms\":35720,\"cycles\":1,\"active_tasks\":1,\"pc\":2,\"sp\":1,\"halted\":false,\"error\":10,\"task_id\":0}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc dbg info --json\r\n{\"state\":\"paused\",\"uptime_ms\":35520,\"cycles\":1,\"active_tasks\":1,\"pc\":2,\"sp\":1,\"halted\":false,\"error\":10,\"task_id\":0}\r\n\u001b[1;32mzplc:~$ "
     },
     "dbg pause when breakpoint": {
       "command": "zplc dbg pause",
@@ -1392,11 +1392,11 @@
     },
     "status --json when error": {
       "command": "zplc status --json",
-      "answer": "zplc status --json\r\n{\"state\":\"error\",\"uptime_ms\":41000,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"vm_fault\",\"task_id\":0},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":1,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":1,\"period_min_us\":0,\"period_max_us\":0,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":4,\"sp\":0,\"halted\":true,\"error\":3},\"retain\":{\"reason\":\"restored\",\"sequence\":2,\"saves\":2,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc status --json\r\n{\"state\":\"error\",\"uptime_ms\":40780,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"vm_fault\",\"task_id\":0},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":1,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":1,\"period_min_us\":0,\"period_max_us\":0,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":4,\"sp\":0,\"halted\":true,\"error\":3},\"retain\":{\"reason\":\"restored\",\"sequence\":2,\"saves\":2,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
     },
     "status when error": {
       "command": "zplc status",
-      "answer": "zplc status\r\nScheduler Status:\r\n  State:      error\r\n  Uptime:     41380 ms\r\n  Tasks:      1 active\r\n  Tot Cycles: 1\r\n  Tot Ovr:    0\r\n  Deadline:   ok, run 0 of 3, last overrun 0 us\r\n  Fault:      vm_fault\r\n  Reset:      power_on\r\n  Retain:     restored (sequence 2, 2 saves, 0 errors)\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc status\r\nScheduler Status:\r\n  State:      error\r\n  Uptime:     41140 ms\r\n  Tasks:      1 active\r\n  Tot Cycles: 1\r\n  Tot Ovr:    0\r\n  Deadline:   ok, run 0 of 3, last overrun 0 us\r\n  Fault:      vm_fault\r\n  Reset:      power_on\r\n  Retain:     restored (sequence 2, 2 saves, 0 errors)\r\n\u001b[1;32mzplc:~$ "
     },
     "start when error": {
       "command": "zplc start",
@@ -1412,7 +1412,7 @@
     },
     "dbg info --json when error": {
       "command": "zplc dbg info --json",
-      "answer": "zplc dbg info --json\r\n{\"state\":\"error\",\"uptime_ms\":42900,\"cycles\":1,\"active_tasks\":1,\"pc\":4,\"sp\":0,\"halted\":true,\"error\":3,\"task_id\":0}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc dbg info --json\r\n{\"state\":\"error\",\"uptime_ms\":42660,\"cycles\":1,\"active_tasks\":1,\"pc\":4,\"sp\":0,\"halted\":true,\"error\":3,\"task_id\":0}\r\n\u001b[1;32mzplc:~$ "
     },
     "dbg pause when error": {
       "command": "zplc dbg pause",
@@ -1460,7 +1460,7 @@
     },
     "status faulted": {
       "command": "zplc status --json",
-      "answer": "zplc status --json\r\n{\"state\":\"error\",\"uptime_ms\":47400,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"vm_fault\",\"task_id\":0},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":1,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":1,\"period_min_us\":0,\"period_max_us\":0,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":4,\"sp\":0,\"halted\":true,\"error\":3},\"retain\":{\"reason\":\"restored\",\"sequence\":2,\"saves\":2,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc status --json\r\n{\"state\":\"error\",\"uptime_ms\":47100,\"deadline\":{\"warning\":false,\"misses\":0,\"consecutive_misses\":0,\"miss_limit\":3,\"last_overrun_us\":0},\"fault\":{\"reason\":\"vm_fault\",\"task_id\":0},\"reset_cause\":\"power_on\",\"wifi\":{\"state\":\"unsupported\",\"ip\":null},\"warnings\":[],\"io_unsupported\":{\"inputs\":0,\"outputs\":0},\"stats\":{\"cycles\":1,\"overruns\":0,\"active_tasks\":1},\"tasks\":[{\"id\":0,\"interval_us\":10000,\"cycles\":1,\"period_min_us\":0,\"period_max_us\":0,\"jitter_us\":0,\"exec_max_us\":0}],\"vm\":{\"pc\":4,\"sp\":0,\"halted\":true,\"error\":3},\"retain\":{\"reason\":\"restored\",\"sequence\":2,\"saves\":2,\"save_errors\":0}}\r\n\u001b[1;32mzplc:~$ "
     },
     "start faulted": {
       "command": "zplc start",
@@ -1472,7 +1472,7 @@
     },
     "link hello": {
       "command": "zplc link 5aa5010001010000000300010002e9f7cce1",
-      "answer": "zplc link 5aa5010001010000000300010002e9f7cce1\r\n\r\nZF:5aa5010101010000000e000001002001ff10000001001e00003b905411\r\n\u001b[1;32mzplc:~$ "
+      "answer": "zplc link 5aa5010001010000000300010002e9f7cce1\r\n\r\nZF:5aa5010101010000000e000001002001ff30000001001e00006df222e8\r\n\u001b[1;32mzplc:~$ "
     },
     "link damaged": {
       "command": "zplc link 5aa5010001010000000300010002e9f7cc00",

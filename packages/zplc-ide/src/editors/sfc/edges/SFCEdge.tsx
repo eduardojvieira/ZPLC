@@ -1,6 +1,9 @@
 import { BaseEdge, type EdgeProps } from '@xyflow/react';
 
-/** From an element to the end of its wire: the canvas ends a wire at the outer side of the handle, which is 12 px and drawn outside. */
+/**
+ * From an element to where the canvas ends its wire: the outer side of the handle, which is 12 px, drawn outside the element, and shown
+ * only under the pointer or when selected. The wire goes on to the element, or the line of the chart is cut at each one.
+ */
 const HANDLE = 12;
 
 /**
@@ -8,19 +11,19 @@ const HANDLE = 12;
  * through one left-side lane so it never crosses the action/guard annotations.
  */
 export default function SFCEdge({ id, sourceX, sourceY, targetX, targetY, markerEnd, style }: EdgeProps) {
-  // the room between the two elements: under two handles, the ends of the wire have passed each other and it is still no return,
-  // nor is it when the elements touch or overlap a little, as in a chart with its elements 50 px apart
-  const gap = targetY + HANDLE - (sourceY - HANDLE);
+  const from = sourceY - HANDLE;
+  const to = targetY + HANDLE;
+  // the room between the two elements: it is no return when they touch or overlap a little, as in a chart with them 50 px apart
+  const gap = to - from;
   const returning = gap < -2 * HANDLE;
   const aligned = Math.abs(sourceX - targetX) < 1;
   const laneX = Math.min(sourceX, targetX) - 80;
-  // a close pair is joined from element to element, and turns half way when there is no room for the usual turn
-  const close = gap < 2 * HANDLE + 16;
-  const from = close ? sourceY - HANDLE : sourceY;
-  const to = close ? targetY + HANDLE : targetY;
-  const turn = close ? (from + to) / 2 : sourceY + 16;
+  // a close pair turns half way, when there is no room for the usual turn
+  const turn = gap < 2 * HANDLE + 16 ? (from + to) / 2 : sourceY + 16;
+  // a return joins the line under the transition that is 20 px over its step, not inside it, with room for the arrow
+  const lane = to - 16;
   const path = returning
-    ? `M ${sourceX},${sourceY} L ${laneX},${sourceY} L ${laneX},${targetY - 16} L ${targetX},${targetY - 16} L ${targetX},${targetY}`
+    ? `M ${sourceX},${from} L ${sourceX},${sourceY} L ${laneX},${sourceY} L ${laneX},${lane} L ${targetX},${lane} L ${targetX},${to}`
     : aligned
       ? `M ${sourceX},${from} L ${targetX},${to}`
       : `M ${sourceX},${from} L ${sourceX},${turn} L ${targetX},${turn} L ${targetX},${to}`;

@@ -374,6 +374,14 @@
         "en": "Plant I/O mode: bound inputs take their values from a plant link and the outputs are published to it (LNK-012).",
         "es": "Modo E/S de planta: las entradas enlazadas toman sus valores de un enlace de planta y las salidas se publican hacia él (LNK-012)."
       }
+    },
+    {
+      "name": "PROGRAM_IDENTITY",
+      "bit": 13,
+      "doc": {
+        "en": "PROGRAM_INFO always answers about the loaded program, also during a transfer and after one that was cut or refused. Without this bit its CRC-32 can be of the bytes of that transfer.",
+        "es": "PROGRAM_INFO siempre responde sobre el programa cargado, también durante una transferencia y después de una que se cortó o se rechazó. Sin este bit, su CRC-32 puede ser de los bytes de esa transferencia."
+      }
     }
   ],
   "eventMask": [
@@ -885,8 +893,8 @@
       "id": 68,
       "access": "READ",
       "summary": {
-        "en": "Size, CRC-32 and generation of the loaded program, computed over what the device holds.",
-        "es": "Tamaño, CRC-32 y generación del programa cargado, calculados sobre lo que el dispositivo tiene."
+        "en": "Size, CRC-32 and generation of the loaded program. The size and the CRC-32 are of the whole file that runs, not of one in transfer (capability PROGRAM_IDENTITY).",
+        "es": "Tamaño, CRC-32 y generación del programa cargado. El tamaño y el CRC-32 son del archivo completo que se ejecuta, no de uno en transferencia (capacidad PROGRAM_IDENTITY)."
       },
       "request": [],
       "response": [
