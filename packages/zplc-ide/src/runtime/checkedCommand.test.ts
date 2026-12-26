@@ -19,7 +19,12 @@ interface Board {
 }
 
 /** A board behind the shell double whose commands of the test act on one address or value. */
-function board(command: string, damage?: Damage, transform?: (text: string, phase: 'line' | 'enter' | 'other') => string): Board {
+function board(
+  command: string,
+  damage?: Damage,
+  transform?: (text: string, phase: 'line' | 'enter' | 'other') => string,
+  previous?: string,
+): Board {
   const executed: string[] = [];
   const typed: string[] = [];
   const line = checkedLine(command);
@@ -77,7 +82,7 @@ function board(command: string, damage?: Damage, transform?: (text: string, phas
         typed.push(text);
         let changed = bytes;
         if (text === String.fromCharCode(CLEAR_LINE) + line) changed = apply(bytes, 0, commandBytes.length);
-        else if (text === '\r\n') changed = apply(bytes, commandBytes.length, 2);
+        else if (text === '\r') changed = apply(bytes, commandBytes.length, 1);
         let out = String.fromCharCode(...changed);
         const phase =
           text.startsWith(String.fromCharCode(CLEAR_LINE)) && text.includes('zplc') ? 'line' : text === '\r\n' ? 'enter' : 'other';
@@ -89,6 +94,11 @@ function board(command: string, damage?: Damage, transform?: (text: string, phas
   push = (text) => {
     connection._rxBuffer += text;
   };
+  if (previous !== undefined) {
+    type(checkedLine(previous) + '\r');
+    executed.length = 0;
+    connection._rxBuffer = '';
+  }
   return { connection, executed, typed };
 }
 
@@ -168,10 +178,11 @@ describe('COM-029 the checked command of the text link', () => {
   for (const command of COMMANDS) {
     it(`${command}: one byte lost, changed to each value or added, at every position including Enter`, async () => {
       const line = checkedLine(command);
-      const total = CLEAR_LINE + line.length + 2;
+      const total = CLEAR_LINE + line.length + 1;
       const wrong: string[] = [];
+      const previous = 'zplc dbg force set 0x100 02';
       const check = async (damage: Damage) => {
-        const made = board(command, damage);
+        const made = board(command, damage, undefined, previous);
         await runChecked(made.connection, command, 20, SYNCHRONOUS).catch(() => undefined);
         for (const done of made.executed) if (done !== command) wrong.push(`${JSON.stringify(damage)} -> ${done}`);
       };
@@ -192,7 +203,7 @@ describe('COM-029 the checked command of the text link', () => {
       (text) => push(text),
       () => {
         runs += 1;
-        push('\r\n[12:00:00.000,000] <inf> zplc: a log line\r\nzplc:~$ ');
+        push('\r\n[12:00:00.000,000] <inf> zplc: a log line\r\nzplc:~$ \r\n');
         setTimeout(() => push('OK: done\r\n'), 20);
       },
     );

@@ -1,29 +1,22 @@
 /**
  * A command that changes the board, by the text shell. The shell has no checksum: a lost or changed digit of `force set 0x1000 01` is
- * another force, and the answer is OK too. But it echoes what it takes, one character at a time, before Enter. So the line is typed
- * without Enter, its raw echo is compared whole, and only then Enter is sent. Until Enter nothing runs, so a line that arrived damaged is
- * cleared and typed again. It needs nothing of the firmware: 2.0.x echoes in the same way.
+ * another force, and the answer is OK too. But it echoes what it takes, one character at a time, before Enter. So every line starts
+ * over with a refused mark in the history, is typed without Enter, its raw echo is compared whole, and only then a single Enter is sent.
+ * Until Enter nothing runs, so a line that arrived damaged is cleared and typed again. It needs nothing of the firmware: 2.0.x echoes in
+ * the same way.
  */
 import { giveUpOn, type SerialConnection } from '../uploader/webserial';
 import { WriteNotSentError } from './sharedByte';
-import { checkedEcho, checkedLine } from './shellText';
+import { CLEAR_LINE, SPOIL_LINE, checkedEcho, checkedLine } from './shellText';
 import { StopInterruptedError } from './stopErrors';
+
+export { runStop } from './stopText';
 
 const TRIES = 3;
 /** For the echo of a line; a longer line has more time. */
 const ECHO_MS = 1000;
 const ECHO_MS_PER_CHARACTER = 2;
 const SYNC_MS = 2000;
-/** Repeating a Stop is harmless: the board answers OK also when it is stopped already. */
-const STOP_BUDGET_MS = 1800;
-const STOP_ECHO_MS = 600;
-const STOP_ANSWER_MS = 400;
-const STOP_SYNC_MS = 500;
-const STOP_RETRY_DELAY_MS = 25;
-/** Ctrl+U: what somebody left on the line is not part of the command. */
-const CLEAR_LINE = '\x15';
-/** What stands on the line never runs. With the echo off the shell takes no Ctrl+U: the letters and the open quote make it refuse it. */
-const SPOIL_LINE = `${CLEAR_LINE}zzz"\r\n`;
 
 const write = (connection: SerialConnection, text: string) => connection.writer.write(new TextEncoder().encode(text));
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -46,10 +39,9 @@ const answerPattern = /^(?:OK|WARN|ERROR):/;
 const refusalPattern = /(?:wrong parameter count|not terminated:|command not found)|^Too many arguments in the command\.$/;
 const answerIn = (connection: SerialConnection) => lineIn(plain(connection), answerPattern);
 const refusalIn = (connection: SerialConnection) => lineIn(plain(connection), refusalPattern);
-const promptIn = (connection: SerialConnection) => plain(connection).includes('zplc:~$');
 
 interface Outcome {
-  kind: 'answer' | 'refusal' | 'empty' | 'timeout';
+  kind: 'answer' | 'refusal' | 'timeout';
   text?: string;
 }
 
@@ -58,8 +50,6 @@ function outcomeIn(connection: SerialConnection): Outcome | undefined {
   if (answer !== undefined) return { kind: 'answer', text: answer };
   const refusal = refusalIn(connection);
   if (refusal !== undefined) return { kind: 'refusal', text: refusal };
-  // A prompt after Enter and before any answer says that the shell ran nothing (a cleared line, for example).
-  if (promptIn(connection)) return { kind: 'empty' };
   return undefined;
 }
 
@@ -153,23 +143,22 @@ export async function runChecked(
   const answerTimeout = options.answerTimeoutMs ?? timeoutMs;
   for (let attempt = 0; attempt < TRIES; attempt += 1) {
     throwIfAborted(options.signal);
-    if (connection.lineUnknown) {
-      await startOver(connection, { signal: options.signal, syncTimeoutMs: options.syncTimeoutMs });
-    }
+    // Every checked line starts over, so the last shell history entry is a refused line that Ctrl+P cannot run.
+    await startOver(connection, { signal: options.signal, syncTimeoutMs: options.syncTimeoutMs });
     if (connection.lineUnknown) continue;
     connection._rxBuffer = '';
     connection.lineUnknown = true;
     await write(connection, CLEAR_LINE + line);
     if (await waitEcho(connection, echo, echoTimeout, options.signal)) {
       connection._rxBuffer = ''; // the answer to an earlier line, of the Terminal, came before the echo of this one
-      await write(connection, '\r\n');
+      await write(connection, '\r');
       const outcome = await waitOutcome(connection, answerTimeout, options.signal);
       if (outcome.kind === 'answer') {
         connection.lineUnknown = false;
         return outcome.text!;
       }
-      if (outcome.kind === 'refusal' || outcome.kind === 'empty') {
-        // The shell refused the line by count or ran nothing: no command changed the board, so another try is safe.
+      if (outcome.kind === 'refusal') {
+        // The shell refused the line by count or left a quote open: nothing ran, so another try is safe.
         connection.lineUnknown = false;
         continue;
       }
@@ -189,57 +178,4 @@ export async function runChecked(
   // What is on the line now must not wait for the Enter of the next command.
   await startOver(connection, { signal: options.signal, syncTimeoutMs: options.syncTimeoutMs });
   throw new WriteNotSentError('garbled');
-}
-
-export interface RunStopOptions {
-  signal?: AbortSignal;
-  budgetMs?: number;
-}
-
-const confirmsStop = (answer: string): boolean =>
-  /^OK:.*\bstopped\b/i.test(answer) || /^WARN:.*\b(?:stopped|not running|remains faulted)\b/i.test(answer);
-
-/**
- * Sends `zplc stop` again until the board confirms it. Repeating a Stop is harmless. It throws `Command timeout` when no answer
- * confirms it in time: the caller says that the machine may still be running.
- */
-export async function runStop(connection: SerialConnection, options: RunStopOptions = {}): Promise<string> {
-  const deadline = Date.now() + (options.budgetMs ?? STOP_BUDGET_MS);
-  const line = checkedLine('zplc stop');
-  const echo = checkedEcho(line);
-  while (Date.now() < deadline) {
-    throwIfAborted(options.signal);
-    if (connection.lineUnknown) {
-      await startOver(connection, {
-        signal: options.signal,
-        syncTimeoutMs: Math.min(STOP_SYNC_MS, Math.max(0, deadline - Date.now())),
-      });
-      if (connection.lineUnknown) {
-        if (deadline > Date.now()) await sleep(Math.min(STOP_RETRY_DELAY_MS, deadline - Date.now()));
-        continue;
-      }
-    }
-    connection._rxBuffer = '';
-    connection.lineUnknown = true;
-    await write(connection, CLEAR_LINE + line);
-    let failed = true;
-    if (await waitEcho(connection, echo, Math.min(STOP_ECHO_MS, Math.max(0, deadline - Date.now())), options.signal)) {
-      connection._rxBuffer = '';
-      await write(connection, '\r\n');
-      const outcome = await waitOutcome(connection, Math.min(STOP_ANSWER_MS, Math.max(0, deadline - Date.now())), options.signal);
-      if (outcome.kind === 'answer' && confirmsStop(outcome.text!)) {
-        connection.lineUnknown = false;
-        return outcome.text!;
-      }
-      if (outcome.kind !== 'timeout') connection.lineUnknown = false;
-      failed = false;
-    }
-    if (failed || Date.now() < deadline) {
-      const wait = Math.min(STOP_RETRY_DELAY_MS, Math.max(0, deadline - Date.now()));
-      if (wait > 0) await sleep(wait);
-    }
-  }
-  throwIfAborted(options.signal);
-  connection.lineUnknown = true;
-  throw new Error('Command timeout');
 }

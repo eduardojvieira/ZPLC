@@ -5,7 +5,7 @@
  * to a ZPLC-enabled Zephyr device.
  *
  * Protocol:
- *   1. Stop any running program: "zplc stop\n"
+ *   1. Stop any running program: "zplc stop" (sent blind and repeated until confirmed)
  *   2. Prepare buffer: "zplc load <size>\n"
  *   3. Send hex chunks: "zplc data <hex>\n" (max 32 bytes per chunk = 64 hex chars)
  * The program remains stopped after transfer. Execution is a separate,
@@ -75,6 +75,7 @@ declare global {
 import { STORING_TIMEOUT_MS } from '../runtime/link/deviceLink';
 import { commandTimeoutMs } from '../runtime/serialAdapterTypes';
 import { getUploadCommandSet, isPartTaken, isReadyFor } from '../runtime/uploadProtocol';
+import { runStop } from '../runtime/stopText';
 import { t } from '../i18n';
 import { SERIAL_VENDORS } from './serialVendors';
 import { formatChunkTrace, sanitizeUploadTraceCommand, sanitizeUploadTraceText, type UploadTraceCallback } from '../runtime/uploadTrace';
@@ -532,12 +533,8 @@ export async function uploadBytecode(
     // Step 1: Stop any running program
     notify('stopping', 0, 'Stopping current program...');
     trace?.({ kind: 'command', message: sanitizeUploadTraceCommand('zplc stop') });
-    const stopResponse = await sendCommand(connection, 'zplc stop');
+    const stopResponse = await runStop(connection);
     trace?.({ kind: 'response', message: stopResponse });
-    // Accept OK and WARN (WARN is returned if already stopped)
-    if (stopResponse.startsWith('ERROR:')) {
-      throw new Error(`Stop failed: ${stopResponse}`);
-    }
 
     // Delay to let device settle
     await new Promise((r) => setTimeout(r, 200));

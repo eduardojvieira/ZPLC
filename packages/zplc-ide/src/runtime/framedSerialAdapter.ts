@@ -24,17 +24,13 @@ import { ENUMS, EVENT_MASK } from './link/protocol.generated';
 import { ShellLineTransport, type ShellConsole } from './link/shellTransport';
 import { t } from '../i18n';
 import { StopInterruptedError } from './stopErrors';
+import { STOP_RETRY_MS, STOP_TIMEOUT_MS } from './serialAdapterTypes';
 
 const SESSION_NAME = 'Studio';
 /** `error` of a VM that a breakpoint holds: ZPLC_VM_PAUSED of zplc_isa.h. */
 const VM_AT_BREAKPOINT = 10;
 /** Longer than the 20 ms between two looks of the firmware at its own state (LINK_SERVICE_MS, shell_cmds.c). */
 const SETTLE_MS = 60;
-/** Stop is retried and kept ahead of the queue; repeating it is harmless. */
-const STOP_BUDGET_MS = 1800;
-const STOP_ATTEMPT_MS = 450;
-const STOP_RETRY_MS = 25;
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function vmStateOf(state: number): VMState {
   if (state === ENUMS.RUN_STATE.RUNNING) return 'running';
@@ -438,21 +434,19 @@ export class FramedSerialAdapter extends SerialAdapter {
         async (signal) => {
           const link = this.link;
           if (!link) throw new Error('Not connected');
-          const deadline = Date.now() + STOP_BUDGET_MS;
+          const deadline = Date.now() + STOP_TIMEOUT_MS;
           let confirmed = false;
           while (Date.now() < deadline) {
             if (signal.aborted) throw new StopInterruptedError();
             try {
               await this.ensureSession(link);
-              const answer = await link.request('STOP', {}, { timeoutMs: Math.max(1, Math.min(STOP_ATTEMPT_MS, deadline - Date.now())) });
+              const answer = await link.request('STOP', {}, { timeoutMs: Math.max(1, Math.min(STOP_RETRY_MS, deadline - Date.now())) });
               this.setState(vmStateOf(answer.state));
               confirmed = true;
               break;
             } catch (error) {
               if (!(error instanceof LinkTimeoutError)) throw error;
             }
-            const wait = Math.min(STOP_RETRY_MS, Math.max(0, deadline - Date.now()));
-            if (wait > 0) await sleep(wait);
           }
           if (!confirmed) throw new Error('Command timeout');
         },

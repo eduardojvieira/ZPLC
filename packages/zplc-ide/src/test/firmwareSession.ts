@@ -17,7 +17,7 @@ import type { DeviceLink } from '../runtime/link/deviceLink';
 import { crc32 } from '../runtime/link/frame';
 import type { MessageName } from '../runtime/link/protocol.generated';
 import { SerialAdapter } from '../runtime/serialAdapter';
-import { checkedLine } from '../runtime/shellText';
+import { SPOIL_LINE, checkedLine } from '../runtime/shellText';
 import { runChecked } from '../runtime/checkedCommand';
 import { damaged, plugIn, startFirmwareBoard, type FirmwareBoard } from './firmwareBoard';
 import { heldProgramOf } from '../components/heldProgram';
@@ -465,7 +465,7 @@ describe('a session with the real firmware on native_sim, not a physical board',
         to: { bps: [0x100] },
       },
       { what: 'Modbus: the address', command: (a) => a.setModbusAddress(0, 40), damage: ['"40"', '"4"'], to: { modbus: [40, 100] } },
-      { what: 'Modbus: the tag', command: (a) => a.setModbusAddress(1, 40), damage: ['1 "40"', '0 "40"'], to: { modbus: [1, 40] } },
+      { what: 'Modbus: the tag', command: (a) => a.setModbusAddress(1, 40), damage: ['"1" "40"', '"0" "40"'], to: { modbus: [1, 40] } },
     ];
 
     for (const { what, before, command, damage, from, to } of CASES)
@@ -501,7 +501,7 @@ describe('a session with the real firmware on native_sim, not a physical board',
     it('a command whose Enter is lost does not run with the Enter of the next one', async () => {
       const { adapter, on } = await start();
       let lost = 0;
-      on.typed = (text) => (text === '\r\n' && (lost += 1) === 1 ? '' : text);
+      on.typed = (text) => (text === '\r' && (lost += 1) === 1 ? '' : text);
       await expect(forceLamp(adapter)).rejects.toThrow('confirmation failed');
       expect(await boardOf(adapter)).toEqual(quiet);
       await forceLamp(adapter);
@@ -511,7 +511,7 @@ describe('a session with the real firmware on native_sim, not a physical board',
 
     it('a character that arrives as an Enter leaves the quote open, runs nothing and says that nothing changed', async () => {
       const { adapter, on } = await start();
-      on.typed = (text) => text.replace(/(poke 0x28 "1)2/, '$1\r');
+      on.typed = (text) => text.replace(/("1)2/, '$1\r');
       await expect(adapter.poke(0x28, 12)).rejects.toThrow('Nothing was changed');
       on.typed = (text) => text;
       expect(await boardOf(adapter)).toEqual(quiet);
@@ -579,7 +579,7 @@ describe('a session with the real firmware on native_sim, not a physical board',
       await adapter.forceValue(0x1000, new Uint8Array([2])).catch(() => undefined);
       on.typed = (text) => text;
       const forces = (await adapter.listForcedValues()).map(({ address, bytesHex }) => `${address.toString(16)}=${bytesHex.toLowerCase()}`);
-      expect(forces.sort()).toEqual(['100=01', '1000=02']);
+      expect(forces.sort()).toEqual(['1000=02', '100=01']);
       await adapter.disconnect();
     });
 
@@ -609,22 +609,24 @@ describe('a session with the real firmware on native_sim, not a physical board',
         if (harm.kind === 'lost') return text.slice(0, at) + text.slice(at + 1);
         return text.slice(0, at) + String.fromCharCode(harm.value!) + text.slice(at + 1);
       };
+      const previousForce = 'zplc dbg force set 0x100 02';
       const damageRun = async (command: string, harm: Harm) => {
+        await adapter.sendRaw(`${SPOIL_LINE}${checkedLine(previousForce)}\r`);
         const write = `${String.fromCharCode(0x15)}${checkedLine(command)}`;
         const head = write.length;
         let applied = false;
         on.typed = (text) => {
           if (applied) return text;
           if (text === write) {
-            const next = apply(text, 0, head, harm.kind === 'added' && harm.position === head ? { ...harm, position: head - 1 } : harm);
             if (harm.kind === 'added' && harm.position === head) return text;
+            const next = apply(text, 0, head, harm);
             if (next !== null) {
               applied = true;
               return next;
             }
           }
-          if (text === '\r\n') {
-            const next = apply(text, head, 2, harm);
+          if (text === '\r') {
+            const next = apply(text, head, 1, harm);
             if (next !== null) {
               applied = true;
               return next;
@@ -652,11 +654,14 @@ describe('a session with the real firmware on native_sim, not a physical board',
         ).bps;
       const nothingWrongWhenThrew = async (line: string) => {
         if (line === 'zplc dbg force set 0x1000 01') {
-          expect((await listForces()).every((entry) => entry === '1000=01')).toBe(true);
+          const forces = await listForces();
+          expect(forces).toContain('100=02');
+          expect(forces.every((entry) => entry === '100=02' || entry === '1000=01')).toBe(true);
         } else if (line === 'zplc dbg force clear 0x1000') {
           const forces = await listForces();
-          expect(forces).toContain('100=01');
-          expect(forces.every((entry) => entry === '100=01' || entry === '1000=01')).toBe(true);
+          expect(forces).toContain('100=02');
+          expect(forces).toContain('200=01');
+          expect(forces.every((entry) => entry === '100=02' || entry === '200=01' || entry === '1000=01')).toBe(true);
         } else if (line === 'zplc dbg poke 0x28 12') {
           const inputs = await listInputs();
           expect(Object.keys(inputs).every((key) => key === '40')).toBe(true);
@@ -670,7 +675,7 @@ describe('a session with the real firmware on native_sim, not a physical board',
         await adapter.clearBreakpoints();
         if (line === 'zplc dbg force clear 0x1000') {
           await adapter.forceValue(0x1000, new Uint8Array([1]));
-          await adapter.forceValue(0x100, new Uint8Array([1]));
+          await adapter.forceValue(0x200, new Uint8Array([1]));
         }
         const quoted = checkedLine(line);
         const inner = 1 + quoted.indexOf('"') + 1;
@@ -678,10 +683,9 @@ describe('a session with the real firmware on native_sim, not a physical board',
         const harms: Harm[] = [];
         for (const value of controls) {
           harms.push({ kind: 'changed', position: inner, value }, { kind: 'added', position: inner, value });
-          harms.push({ kind: 'changed', position: head, value }, { kind: 'changed', position: head + 1, value });
-          harms.push({ kind: 'added', position: head, value });
+          harms.push({ kind: 'changed', position: head, value }, { kind: 'added', position: head, value });
         }
-        harms.push({ kind: 'lost', position: inner }, { kind: 'lost', position: head }, { kind: 'lost', position: head + 1 });
+        harms.push({ kind: 'lost', position: inner }, { kind: 'lost', position: head });
         for (const harm of harms) {
           const outcome = await damageRun(line, harm).then(
             (answer) => answer,
@@ -693,10 +697,11 @@ describe('a session with the real firmware on native_sim, not a physical board',
         }
         on.typed = (text) => text;
         if (line === 'zplc dbg force set 0x1000 01') {
-          expect(await listForces()).toEqual(['1000=01']);
+          await sendChecked(line);
+          expect((await listForces()).sort()).toEqual(['1000=01', '100=02']);
         } else if (line === 'zplc dbg force clear 0x1000') {
           await sendChecked(line);
-          expect(await listForces()).toEqual(['100=01']);
+          expect((await listForces()).sort()).toEqual(['100=02', '200=01']);
         } else if (line === 'zplc dbg poke 0x28 12') {
           await sendChecked(line);
           expect(await listInputs()).toEqual({ 40: 12 });
@@ -708,7 +713,7 @@ describe('a session with the real firmware on native_sim, not a physical board',
         }
       }
       await adapter.disconnect();
-    }, 120_000);
+    }, 180_000);
   });
 
   it('COM-029 Stop goes first on the firmware image, on both links, and meets its limits', async () => {
@@ -853,6 +858,26 @@ describe('a session with the real firmware on native_sim, not a physical board',
       await adapter.disconnect();
       return elapsed;
     });
+    const framedOpenLost = await local(async (made) => {
+      const wire = damaged(made.port);
+      plugIn(wire.line);
+      const adapter = new FramedSerialAdapter();
+      adapter.disableAutoPolling = true;
+      await adapter.connect();
+      expect(adapter.framed).toBe(true);
+      await adapter.stop(); // opens the session
+      const from = made.typed().length;
+      wire.on.hold = true;
+      const stop = adapter.stop().catch((error: Error) => error);
+      const started = Date.now();
+      while (!made.typed().slice(from).includes('zplc link ') && Date.now() - started < 300) await Bun.sleep(5);
+      const elapsed = Date.now() - started;
+      wire.on.hold = false;
+      wire.release();
+      await stop;
+      await adapter.disconnect();
+      return elapsed;
+    });
     expect(textHealthy).toBeLessThan(300);
     expect(textDamaged.elapsed).toBeLessThan(1000);
     expect(textDamaged.outcome).not.toContain('Nothing was changed');
@@ -860,6 +885,7 @@ describe('a session with the real firmware on native_sim, not a physical board',
     expect(framedHealthy).toBeLessThan(300);
     expect(framedDamaged.elapsed).toBeLessThan(1000);
     expect(framedStopDamaged).toBeLessThan(2000);
+    expect(framedOpenLost).toBeLessThan(300);
   }, 120_000);
 
   for (const [link, Adapter] of Object.entries(LINKS)) {

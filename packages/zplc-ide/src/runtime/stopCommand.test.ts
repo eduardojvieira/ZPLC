@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 
 import { SerialAdapter } from './serialAdapter';
 import { runStop } from './checkedCommand';
-import { checkedLine } from './shellText';
+import { STOP_TIMEOUT_MS } from './serialAdapterTypes';
 import { StopCancelledError, StopInterruptedError } from './stopErrors';
 import { shellLine } from '../test/shellLine';
 import type { SerialConnection } from '../uploader/webserial';
@@ -11,6 +11,7 @@ import { refusalText } from './refusalText';
 
 interface FakeBoard {
   adapter: SerialAdapter;
+  connection: SerialConnection;
   executed: string[];
   sent: string[];
 }
@@ -43,7 +44,7 @@ function fakeBoard(answer: (line: string, send: (text: string) => void) => void,
   const internals = adapter as unknown as { _connected: boolean; connection: SerialConnection };
   internals._connected = true;
   internals.connection = connection;
-  return { adapter, executed, sent };
+  return { adapter, connection, executed, sent };
 }
 
 const settle = async (holds: () => boolean) => {
@@ -101,16 +102,15 @@ describe('Stop goes first on the text link', () => {
   });
 
   it('sends Stop again when the first try is damaged, and confirms it in less than 2 s', async () => {
-    const stopLine = String.fromCharCode(0x15) + checkedLine('zplc stop');
     let damaged = false;
     const made = fakeBoard(
       (line, send) => {
         if (line === 'zplc stop') send('OK: Scheduler stopped\r\n');
       },
       (text) => {
-        if (!damaged && text === stopLine) {
+        if (!damaged && text.includes('zplc stop')) {
           damaged = true;
-          return text.replace('stop', 'stxp');
+          return text.replace('zplc stop', 'zplc stxp');
         }
         return text;
       },
@@ -124,15 +124,16 @@ describe('Stop goes first on the text link', () => {
   });
 
   it('says that the machine may still be running when Stop is never confirmed, in both languages', async () => {
+    expect(STOP_TIMEOUT_MS).toBe(10_000);
     const made = fakeBoard(() => undefined);
     const started = Date.now();
-    const error = await made.adapter.stop().then(
+    const error = await runStop(made.connection, { budgetMs: 1200 }).then(
       () => null,
       (cause: Error) => cause,
     );
     expect(error).toBeInstanceOf(Error);
     expect(error!.message).toBe('Command timeout');
-    expect(Date.now() - started).toBeGreaterThan(1200);
+    expect(Date.now() - started).toBeGreaterThan(1000);
     const en = translatorFor('en');
     const es = translatorFor('es');
     expect(en.t('refusal.title.stop')).toBe('Stop was not confirmed');

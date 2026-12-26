@@ -12,9 +12,15 @@ import { STORING_TIMEOUT_MS } from './link/deviceLink';
  * generous so older firmware images do not regress). */
 export const COMMAND_TIMEOUT_MS = 10000;
 
-/** How long to wait for the answer to a text command: a stop and a reset save the retained values, the others store what they name. */
+/** How long Stop is repeated when the board does not confirm it yet, how often at most, and when the person is told. */
+export const STOP_TIMEOUT_MS = 10_000;
+export const STOP_RETRY_MS = 400;
+export const STOP_NOTICE_MS = 2_000;
+
+/** How long to wait for the answer to a text command: stop is retried for STOP_TIMEOUT_MS; a reset and a store save retained values. */
 export function commandTimeoutMs(command: string): number {
-  return /^zplc (stop|reset|config (save|reset)|cert commit)\b/.test(command) ? STORING_TIMEOUT_MS : COMMAND_TIMEOUT_MS;
+  if (/^zplc stop\b/.test(command)) return STOP_TIMEOUT_MS;
+  return /^zplc (reset|config (save|reset)|cert commit)\b/.test(command) ? STORING_TIMEOUT_MS : COMMAND_TIMEOUT_MS;
 }
 
 /** Line ending for commands */

@@ -6,6 +6,7 @@ export function uploadAnswers(): (command: string) => string {
   let size = 0;
   let received = 0;
   return (command) => {
+    if (/\bzplc stop\b/.test(command)) return 'OK: Scheduler stopped\r\n';
     const [, scheduler, verb, value] = /^zplc (sched )?(load|data) (\w+)$/.exec(command) ?? [];
     if (verb === 'load') {
       size = Number(value);

@@ -85,6 +85,8 @@ export function shellLine(send: (text: string) => void, run: (line: string) => v
   let lastNl: string | null = null;
   let escapeState = 0;
   const history: string[] = [];
+  let historyAt: number | null = null;
+  let historyBackup = '';
 
   const outFor = (typed: string): void => {
     let output = '';
@@ -223,11 +225,29 @@ export function shellLine(send: (text: string) => void, run: (line: string) => v
           output += line;
           cursorEnd();
           break;
+        case '\x0e': {
+          // Ctrl+N
+          if (historyAt === null) break;
+          historyAt += 1;
+          if (historyAt >= history.length) {
+            line = historyBackup;
+            historyAt = null;
+          } else line = history[historyAt]!;
+          cursorHome();
+          clearEos();
+          if (echo) output += line;
+          cursor = line.length;
+          break;
+        }
         case '\x10': {
           // Ctrl+P
-          const previous = history.at(-1);
-          if (previous === undefined || previous === line) break;
-          line = previous;
+          if (history.length === 0) break;
+          if (historyAt === null) {
+            historyBackup = line;
+            historyAt = history.length - 1;
+          } else if (historyAt > 0) historyAt -= 1;
+          else break;
+          line = history[historyAt]!;
           cursorHome();
           clearEos();
           if (echo) output += line;
@@ -251,16 +271,18 @@ export function shellLine(send: (text: string) => void, run: (line: string) => v
       cursorEnd();
       if (!cursorInEmptyLine()) nextLine();
       flush();
-      const parsed = parseLine(line);
-      const whole = parsed.args.join(' ');
+      const raw = line.trim();
       line = '';
       cursor = 0;
+      historyAt = null;
+      if (raw !== '' && history.at(-1) !== raw) history.push(raw);
+      const parsed = parseLine(raw);
+      const whole = parsed.args.join(' ');
       if (parsed.openQuote !== null) {
-        send(`${parsed.args.join(' ')}\r\nnot terminated: ${parsed.openQuote}\r\n`);
+        send(`${whole}\r\nnot terminated: ${parsed.openQuote}\r\n`);
         return;
       }
       if (whole === '') return;
-      history.push(whole);
       if (whole === 'shell echo on') {
         echo = true;
         return;

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from 'bun:test';
 
 import { t } from '../i18n';
 import { useNotifications } from '../store/notifications';
-import { SLOW_ANSWER_MS, askWithNotice } from './askWithNotice';
+import { SLOW_ANSWER_MS, SLOW_STOP_ANSWER_MS, askWithNotice } from './askWithNotice';
 
 const settle = async () => {
   for (let turn = 0; turn < 20; turn += 1) await Promise.resolve();
@@ -36,10 +36,11 @@ afterEach(() => {
 
 describe('UX-026 a stop or a reset that the board does not answer yet', () => {
   describe.each(['stop', 'reset'] as const)('%s', (command) => {
+    const slow = command === 'stop' ? SLOW_STOP_ANSWER_MS : SLOW_ANSWER_MS;
     it('says so after a few seconds, and takes the notice away when the answer comes', async () => {
       const { adapter, answer } = pending('serial', command);
       const asked = askWithNotice(adapter, command);
-      jest.advanceTimersByTime(SLOW_ANSWER_MS - 1);
+      jest.advanceTimersByTime(slow - 1);
       expect(titles()).toEqual([]);
       jest.advanceTimersByTime(1);
       expect(titles()).toEqual([t(`notices.${command}.waiting`)]);
@@ -54,7 +55,7 @@ describe('UX-026 a stop or a reset that the board does not answer yet', () => {
         () => null,
         (error: Error) => error,
       );
-      jest.advanceTimersByTime(SLOW_ANSWER_MS);
+      jest.advanceTimersByTime(slow);
       expect(titles()).toHaveLength(1);
       refuse(new Error('the port is gone'));
       expect((await failure)?.message).toBe('the port is gone');
@@ -69,7 +70,7 @@ describe('UX-026 a stop or a reset that the board does not answer yet', () => {
       const simulation = pending('native', command);
       void askWithNotice(simulation.adapter, command);
       await settle();
-      jest.advanceTimersByTime(SLOW_ANSWER_MS * 2);
+      jest.advanceTimersByTime(slow * 2);
       expect(titles()).toEqual([]);
     });
   });
