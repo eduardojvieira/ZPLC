@@ -438,11 +438,12 @@ loop) or manual.
   shows for it, and send Enter only then; a damaged line is typed again, and a byte over 0x7F is refused before sending because
   `shell_cmds.c` drops it. Secrets (`wifi_pass`, `mqtt_username`, `mqtt_password`, `azure_sas_key`, `zplc cert chunk`,
   the passphrase or `--psk` of `wifi connect`) stay hidden in errors, logs, answers and the run record from their first
-  byte. `ShellLink.load` requires the exact byte counts of `uploadProtocol.ts`. `ZPLCTester.stop_and_clear`, used by
-  `BenchSteps`, `compare_sim.trace` and `run_chain.release`, sends `zplc stop` before `zplc dbg force clear_all`, also on
-  error. Tests: `checkedCommand.test.ts`, `serialTransport.test.ts`, `tools/hil/test_hil_shell_line.py`,
-  `test_hil_tester.py`, `test_comm_security.py`; evidence: host with the firmware application on `native_sim`, no board
-  yet.
+  byte. `ShellLink.load` requires the exact byte counts of `uploadProtocol.ts`. The bench tools stop the board before they
+  clear the forces, still try the other step when one fails, after an error too, and report the stop error first when
+  both fail: `ZPLCTester.stop_and_clear` is used by `BenchSteps`, `compare_sim.trace`, `run_chain.release` and
+  `LanguageTester`, and `HardwareRuntimePort.release` stops before `clearForces`. Tests: `checkedCommand.test.ts`,
+  `serialTransport.test.ts`, `tools/hil/test_hil_shell_line.py`, `test_hil_tester.py`, `test_comm_security.py`;
+  evidence: host with the firmware application on `native_sim`, no board yet.
 - FIX-004: what the known limits above do not say. F-036: no code draws the short message
   (toast) after an action, so it left `screens.md`; the notifications say the result. F-072: a development run carries no
   `zplc-mcp`, so its MCP panel shows the missing-command line, and the packaged application shows the preview.
