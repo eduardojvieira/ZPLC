@@ -169,8 +169,7 @@ if (part === 1) {
         for (const role of ['starter', 'solution'] as const) {
           const project = manifest[role].project;
           const file = join(PROJECTS_DIRECTORY, project, 'scene.json');
-          if (!existsSync(file) || readFileSync(file, 'utf8') !== shipped)
-            mismatches.push(`${manifest.id} ${role} ${project}`);
+          if (!existsSync(file) || readFileSync(file, 'utf8') !== shipped) mismatches.push(`${manifest.id} ${role} ${project}`);
         }
       }
       expect(mismatches.sort()).toEqual([...known].sort());

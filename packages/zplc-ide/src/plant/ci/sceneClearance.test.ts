@@ -75,10 +75,11 @@ const itemBoxes = (items: readonly BodyPose[]): Obb[] =>
 const overlap = (a: Obb, b: Obb): boolean => {
   const d = sub(b.c, a.c);
   const axes: Vec3[] = [...a.r, ...b.r];
-  for (const x of a.r) for (const y of b.r) {
-    const c = cross(x, y);
-    if (Math.hypot(c[0], c[1], c[2]) > 1e-6) axes.push(c);
-  }
+  for (const x of a.r)
+    for (const y of b.r) {
+      const c = cross(x, y);
+      if (Math.hypot(c[0], c[1], c[2]) > 1e-6) axes.push(c);
+    }
   for (const raw of axes) {
     const l = Math.hypot(raw[0], raw[1], raw[2]);
     if (l <= 1e-9) continue;
@@ -95,8 +96,7 @@ const overlap = (a: Obb, b: Obb): boolean => {
 };
 const aabb = (o: Obb): { min: Vec3; max: Vec3 } => {
   const e = [0, 0, 0];
-  for (let i = 0; i < 3; i++)
-    for (let k = 0; k < 3; k++) e[k]! += Math.abs(o.r[i]![k]!) * o.h[i]!;
+  for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) e[k]! += Math.abs(o.r[i]![k]!) * o.h[i]!;
   return { min: [o.c[0] - e[0]!, o.c[1] - e[1]!, o.c[2] - e[2]!], max: [o.c[0] + e[0]!, o.c[1] + e[1]!, o.c[2] + e[2]!] };
 };
 const footprintOverlap = (a: Obb, b: Obb): boolean => {
@@ -140,9 +140,7 @@ function problemsIn(snapshot: PlantSnapshot, start: boolean): string[] {
       const itemPose = snapshot.items.find((i) => i.id === item.name)!;
       const top = itemPose.p[1] + itemPose.size[1] / 2;
       const touched =
-        Math.abs(top - padBottom) <= 0.09 &&
-        Math.abs(itemPose.p[0] - pad.p[0]) <= 0.25 &&
-        Math.abs(itemPose.p[2] - pad.p[2]) <= 0.25;
+        Math.abs(top - padBottom) <= 0.09 && Math.abs(itemPose.p[0] - pad.p[0]) <= 0.25 && Math.abs(itemPose.p[2] - pad.p[2]) <= 0.25;
       if (!(isGripper(g.name) && touched)) problems.push(`${g.name} overlaps box ${item.name}`);
     }
   }
@@ -187,9 +185,7 @@ describe('three-axis-palletizing clearance', () => {
           const dx = Math.abs(box.p[0] - gantry.pose.p[0]);
           const dz = Math.abs(box.p[2] - gantry.pose.p[2]);
           if (dx > stroke('strokeX') / 1000 || dz > stroke('strokeZ') / 1000)
-            throw new Error(
-              `at ${snapshot.timeMs} ms the box is not centred under the pad: dx ${dx.toFixed(4)} m, dz ${dz.toFixed(4)} m`,
-            );
+            throw new Error(`at ${snapshot.timeMs} ms the box is not centred under the pad: dx ${dx.toFixed(4)} m, dz ${dz.toFixed(4)} m`);
           const beltTop = belt.pose.p[1] + belt.pose.size[1] / 2;
           const inX = [box.p[0] - box.size[0] / 2, box.p[0] + box.size[0] / 2];
           const inZ = [box.p[2] - box.size[2] / 2, box.p[2] + box.size[2] / 2];
@@ -197,9 +193,7 @@ describe('three-axis-palletizing clearance', () => {
           const beltZ = [belt.pose.p[2] - belt.pose.size[2] / 2, belt.pose.p[2] + belt.pose.size[2] / 2];
           const base = box.p[1] - box.size[1] / 2;
           if (inX[0]! < beltX[0]! - 1e-6 || inX[1]! > beltX[1]! + 1e-6 || inZ[0]! < beltZ[0]! - 1e-6 || inZ[1]! > beltZ[1]! + 1e-6)
-            throw new Error(
-              `at ${snapshot.timeMs} ms the box is not whole on the belt: x ${inX}, z ${inZ}, belt x ${beltX}, z ${beltZ}`,
-            );
+            throw new Error(`at ${snapshot.timeMs} ms the box is not whole on the belt: x ${inX}, z ${inZ}, belt x ${beltX}, z ${beltZ}`);
           if (Math.abs(base - beltTop) > 0.005)
             throw new Error(
               `at ${snapshot.timeMs} ms the box is not standing on the belt: base ${base.toFixed(4)} m, top ${beltTop.toFixed(4)} m`,
