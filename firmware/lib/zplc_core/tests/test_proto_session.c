@@ -1113,6 +1113,102 @@ static void test_a_new_session_does_not_inherit_a_pending_release(void) {
   }
 }
 
+/* ---- a force that is still held is never reported as released ---- */
+static void test_a_force_still_held_is_not_reported_as_released(void) {
+  client_t c;
+  zplc_proto_link_t *links[1];
+  const uint8_t data[3] = {0x00U, 0x20U, 0xAAU};
+  uint8_t mask[4];
+  size_t i;
+
+  reset_world(&ops);
+  client_init(&c, ZPLC_PROTO_TRANSPORT_SERIAL);
+  links[0] = &c.link;
+  zplc_put_u32_le(mask, (uint32_t)ZPLC_PROTO_EVTMASK_FORCE);
+  open_serial_session(&c, 0U);
+  CHECK(ask(&c, ZPLC_PROTO_MSG_EVENTS_SET, mask, 4U) == ZPLC_PROTO_ERR_OK, "force events are asked for");
+  CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, data, 3U) == ZPLC_PROTO_ERR_OK, "a session sets a force");
+  zplc_proto_dev_service(&dev, links, 1U);
+  client_forget(&c);
+
+  /* SESSION_CLOSE: the response says it released no force when the lock was busy */
+  fake.force_clear_busy = 2U;
+  CHECK(ask(&c, ZPLC_PROTO_MSG_SESSION_CLOSE, NULL, 0U) == ZPLC_PROTO_ERR_OK, "the session closes");
+  CHECK(last_seen(&c) != NULL && last_seen(&c)->payload[1] == 0U, "the answer says no force was released");
+  CHECK(forces_in_use() == 1U, "and it is still held");
+  zplc_proto_dev_service(&dev, links, 1U);
+  CHECK(forces_in_use() == 1U, "a second BUSY keeps it held");
+  {
+    unsigned released_events = 0U;
+
+    for (i = 0U; i < c.seen_count; i++) {
+      released_events += c.seen[i].kind == ZPLC_PROTO_KIND_EVENT && c.seen[i].message == ZPLC_PROTO_EVT_FORCE &&
+                         c.seen[i].payload[ZPLC_PROTO_EVT_FORCE_CHANGE_OFF] == ZPLC_PROTO_FORCE_CHANGE_RELEASED;
+    }
+    CHECK(released_events == 0U, "no EVT_FORCE says it was released while it is still held");
+  }
+  zplc_proto_dev_service(&dev, links, 1U);
+  CHECK(forces_in_use() == 0U, "the tick where the lock is free releases it");
+  {
+    unsigned released_events = 0U;
+
+    for (i = 0U; i < c.seen_count; i++) {
+      if (c.seen[i].kind == ZPLC_PROTO_KIND_EVENT && c.seen[i].message == ZPLC_PROTO_EVT_FORCE &&
+          c.seen[i].payload[ZPLC_PROTO_EVT_FORCE_CHANGE_OFF] == ZPLC_PROTO_FORCE_CHANGE_RELEASED) {
+        released_events++;
+        CHECK(c.seen[i].payload[ZPLC_PROTO_EVT_FORCE_FORCES_OFF] == 0U,
+              "the EVT_FORCE sent when it does go carries the count after the release");
+      }
+    }
+    CHECK(released_events == 1U, "and it is said once, once the force is released");
+  }
+
+  /* an idle session: EVT_SESSION_END and EVT_FORCE both wait for the release to happen */
+  reset_world(&ops);
+  client_init(&c, ZPLC_PROTO_TRANSPORT_SERIAL);
+  links[0] = &c.link;
+  zplc_put_u32_le(mask, (uint32_t)ZPLC_PROTO_EVTMASK_FORCE);
+  open_serial_session(&c, 0U);
+  CHECK(ask(&c, ZPLC_PROTO_MSG_EVENTS_SET, mask, 4U) == ZPLC_PROTO_ERR_OK, "force events are asked for");
+  CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, data, 3U) == ZPLC_PROTO_ERR_OK, "a session sets a force");
+  zplc_proto_dev_service(&dev, links, 1U);
+  client_forget(&c);
+  fake.force_clear_busy = 1U;
+  fake.now += 31000U;
+  zplc_proto_dev_service(&dev, links, 1U);
+  CHECK(!zplc_proto_session_is_open(&dev) && forces_in_use() == 1U, "an idle session ends with its force still held on BUSY");
+  {
+    int saw_end = 0;
+    unsigned released_events = 0U;
+
+    for (i = 0U; i < c.seen_count; i++) {
+      if (c.seen[i].kind == ZPLC_PROTO_KIND_EVENT && c.seen[i].message == ZPLC_PROTO_EVT_SESSION_END) {
+        saw_end = 1;
+        CHECK(c.seen[i].payload[ZPLC_PROTO_EVT_SESSION_END_FORCES_RELEASED_OFF] == 0U,
+              "EVT_SESSION_END says zero forces were released");
+      }
+      released_events += c.seen[i].kind == ZPLC_PROTO_KIND_EVENT && c.seen[i].message == ZPLC_PROTO_EVT_FORCE &&
+                         c.seen[i].payload[ZPLC_PROTO_EVT_FORCE_CHANGE_OFF] == ZPLC_PROTO_FORCE_CHANGE_RELEASED;
+    }
+    CHECK(saw_end && released_events == 0U, "it is told why the session ended and no force is falsely said released");
+  }
+  client_forget(&c);
+  zplc_proto_dev_service(&dev, links, 1U);
+  CHECK(forces_in_use() == 0U, "the next tick releases the force");
+  {
+    unsigned released_events = 0U;
+
+    for (i = 0U; i < c.seen_count; i++) {
+      if (c.seen[i].kind == ZPLC_PROTO_KIND_EVENT && c.seen[i].message == ZPLC_PROTO_EVT_FORCE &&
+          c.seen[i].payload[ZPLC_PROTO_EVT_FORCE_CHANGE_OFF] == ZPLC_PROTO_FORCE_CHANGE_RELEASED) {
+        released_events++;
+        CHECK(c.seen[i].payload[ZPLC_PROTO_EVT_FORCE_FORCES_OFF] == 0U, "and the deferred EVT_FORCE is true");
+      }
+    }
+    CHECK(released_events == 1U, "the release is pushed when it happens");
+  }
+}
+
 /* What the shell of a port does for `zplc dbg force set`: open or join the session of its link, force, tell the engine. */
 static int console_force(client_t *c, uint16_t address, uint8_t value) {
   const int lease = zplc_proto_session_lease(&c->link);
@@ -2025,6 +2121,7 @@ int main(void) {
   test_one_session_at_a_time_and_how_it_ends();
   test_a_release_that_could_not_be_made_is_retried();
   test_a_new_session_does_not_inherit_a_pending_release();
+  test_a_force_still_held_is_not_reported_as_released();
   test_a_console_force_belongs_to_a_session();
   test_a_download_is_a_session_transaction();
   test_configuration_and_credentials_follow_the_session_rule();

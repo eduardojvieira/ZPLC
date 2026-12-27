@@ -420,7 +420,7 @@ static void pending_add(zplc_proto_dev_t *dev, uint16_t address) {
 /* A release the port refused (usually BUSY while a scan holds the lock) stays owed for the service tick. Only an
  * answer that the force does not exist ends it, because there is nothing left to hold an output. */
 static uint8_t release_owned_forces(zplc_proto_dev_t *dev) {
-  const uint8_t released = dev->owned_count;
+  uint8_t released = 0U;
   uint8_t i = 0U;
 
   while (i < dev->owned_count) {
@@ -428,7 +428,9 @@ static uint8_t release_owned_forces(zplc_proto_dev_t *dev) {
     const int result = dev->ops->force_clear != NULL ? ops_error(dev->ops->force_clear(dev->ops->context, address))
                                                      : (int)ZPLC_PROTO_ERR_FAILED;
 
-    if (result != 0 && result != (int)ZPLC_PROTO_ERR_RANGE) {
+    if (result == 0) {
+      released++;
+    } else if (result != (int)ZPLC_PROTO_ERR_RANGE) {
       pending_add(dev, address);
     }
     owned_remove(dev, address);
@@ -494,32 +496,12 @@ static int leave_plant(zplc_proto_dev_t *dev, uint8_t reason, uint8_t *out) {
   return result;
 }
 
-static void end_session(zplc_proto_dev_t *dev, uint8_t reason, int notify) {
-  zplc_proto_link_t *link = dev->owner;
-  uint8_t released;
+static void finish_session(zplc_proto_dev_t *dev, zplc_proto_link_t *link, uint8_t reason, int notify, uint8_t released) {
   uint8_t data[2];
 
-  if (dev->session_open == 0U) {
-    return;
-  }
-  /* Plant I/O mode belongs to the session (COM-020): it ends first, before anything else is released. */
-  leave_plant(dev,
-              reason == (uint8_t)ZPLC_PROTO_SESSION_END_LINK_LOST ? (uint8_t)ZPLC_PROTO_PLANT_EXIT_REASON_LINK_LOST
-                                                                  : (uint8_t)ZPLC_PROTO_PLANT_EXIT_REASON_SESSION_END,
-              NULL);
-  released = release_owned_forces(dev);
   abandon_transfers(dev);
   if (released != 0U) {
-    uint8_t forces = 0U;
-
-    if (dev->ops->status != NULL) {
-      zplc_proto_status_t status;
-
-      if (dev->ops->status(dev->ops->context, &status) == 0) {
-        forces = status.forces;
-      }
-    }
-    post_force_event(dev, (uint8_t)ZPLC_PROTO_FORCE_CHANGE_RELEASED, 0U, forces);
+    post_force_event(dev, (uint8_t)ZPLC_PROTO_FORCE_CHANGE_RELEASED, 0U, current_forces(dev));
   }
   data[ZPLC_PROTO_EVT_SESSION_END_REASON_OFF] = reason;
   data[ZPLC_PROTO_EVT_SESSION_END_FORCES_RELEASED_OFF] = released;
@@ -533,6 +515,22 @@ static void end_session(zplc_proto_dev_t *dev, uint8_t reason, int notify) {
   if (link != NULL) {
     link->rx_seq = 0U;
   }
+}
+
+static void end_session(zplc_proto_dev_t *dev, uint8_t reason, int notify) {
+  zplc_proto_link_t *link = dev->owner;
+  uint8_t released;
+
+  if (dev->session_open == 0U) {
+    return;
+  }
+  /* Plant I/O mode belongs to the session (COM-020): it ends first, before anything else is released. */
+  leave_plant(dev,
+              reason == (uint8_t)ZPLC_PROTO_SESSION_END_LINK_LOST ? (uint8_t)ZPLC_PROTO_PLANT_EXIT_REASON_LINK_LOST
+                                                                  : (uint8_t)ZPLC_PROTO_PLANT_EXIT_REASON_SESSION_END,
+              NULL);
+  released = release_owned_forces(dev);
+  finish_session(dev, link, reason, notify, released);
 }
 
 static void begin_session(zplc_proto_dev_t *dev, zplc_proto_link_t *link, uint8_t authenticated) {
@@ -1073,12 +1071,19 @@ static void do_session_open(const request_t *r) {
 
 static void do_session_close(const request_t *r) {
   zplc_proto_dev_t *dev = r->link->dev;
-  const uint8_t released = dev->owned_count;
+  zplc_proto_link_t *link = dev->owner;
+  uint8_t released = 0U;
 
+  if (dev->session_open != 0U) {
+    leave_plant(dev, (uint8_t)ZPLC_PROTO_PLANT_EXIT_REASON_SESSION_END, NULL);
+    released = release_owned_forces(dev);
+  }
   body_of(dev)[0] = released;
   /* The answer is sealed under the session key, then the session goes. */
   respond(r->link, r->frame, (uint8_t)ZPLC_PROTO_ERR_OK, 1U);
-  end_session(dev, (uint8_t)ZPLC_PROTO_SESSION_END_CLOSED, 0);
+  if (dev->session_open != 0U) {
+    finish_session(dev, link, (uint8_t)ZPLC_PROTO_SESSION_END_CLOSED, 0, released);
+  }
 }
 
 static void do_keepalive(const request_t *r) {
@@ -2114,7 +2119,13 @@ static void drain_queue(zplc_proto_dev_t *dev, zplc_proto_link_t *const *links, 
 void zplc_proto_dev_service(zplc_proto_dev_t *dev, zplc_proto_link_t *const *links, size_t link_count) {
   const uint32_t now = now_ms(dev);
 
-  (void)release_pending_forces(dev);
+  {
+    const uint8_t released = release_pending_forces(dev);
+
+    if (released != 0U) {
+      post_force_event(dev, (uint8_t)ZPLC_PROTO_FORCE_CHANGE_RELEASED, 0U, current_forces(dev));
+    }
+  }
   /* idle session */
   if (dev->session_open != 0U && elapsed_ms(now, dev->last_activity_ms) >= (uint32_t)dev->idle_timeout_s * 1000U) {
     end_session(dev, (uint8_t)ZPLC_PROTO_SESSION_END_IDLE, 1);
