@@ -411,6 +411,9 @@ manual.
 - In Spanish the starter projects keep their English names, such as "Rack starter" and "Motor Plant starter", in the
   title bar: a project name is yours once the project is created, and ZPLC does not translate it. Left to 2.2. Evidence:
   host (seen in screen captures, not measured).
+- **Feed the board from the plant** needs the serial link of the board. It does not work over the network: the firmware has
+  no network transport for the link with ZPLC. Left to a later release. Evidence: host (read in the code). The proof of the
+  serial link on a physical board is pending.
 - In Plant I/O mode ZPLC reads the late and rejected counts of the board and does not show them; showing them is left to
   2.2. See [what you can see while it runs](../plant/io-mode.md#what-you-can-see-while-it-runs). Evidence: host (read in
   the code); no board was measured.

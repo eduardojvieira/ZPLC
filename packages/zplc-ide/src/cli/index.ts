@@ -1,8 +1,9 @@
 #!/usr/bin/env bun
 import { randomUUID } from 'node:crypto';
-import { lstat, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { lstat, readFile, realpath, rename, writeFile } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
+import { removeTemporary } from '../../shared/temporaryRemoval';
 import productManifest from '../../../../package.json';
 import { ZPLC_CONSTANTS, serializeDebugMap } from '@zplc/compiler';
 import { compileSingleFileWithTask, type PLCLanguage } from '../compiler';
@@ -184,7 +185,7 @@ async function writeArtifact(path: string, bytes: Uint8Array): Promise<boolean> 
     await rename(temporary, path);
     return true;
   } catch {
-    await rm(temporary, { force: true }).catch(() => undefined);
+    await removeTemporary(temporary);
     return false;
   }
 }

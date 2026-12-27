@@ -1,7 +1,7 @@
 // Forcing one BOOL of a byte from the Watch table, over the runtimes themselves: the native one, the WebAssembly one, and the native one
 // behind the rules of a board (serial). What the program reads is asked to the runtime, not to the table.
 import { afterEach, describe, expect } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { useEffect } from 'react';
@@ -11,6 +11,7 @@ import { itNative, nativeRuntimeBinary } from '../cli/nativeRuntimeGuard';
 import { builtWasmModule, itWasm } from '../cli/wasmModuleGuard';
 import type { IDebugAdapter } from '../runtime/debugAdapter';
 import { createWasmSimulationApi } from '../runtime/wasmRuntime';
+import { cleanUp } from '../test/cleanUp';
 import { setupDom, stubProjectLoader } from '../test/dom';
 
 const dom = await setupDom();
@@ -120,13 +121,16 @@ async function open(make: () => Promise<IDebugAdapter>) {
 
 async function native(): Promise<IDebugAdapter> {
   const root = await mkdtemp(join(tmpdir(), 'zplc-shared-byte-'));
-  cleanups.push(() => rm(root, { recursive: true, force: true }));
   const supervisor = new NativeSimulationSupervisor({
     clientName: 'zplc-shared-byte-test',
     clientVersion: '0',
     environment: { ...process.env, ZPLC_NATIVE_SIM_BIN: nativeRuntimeBinary, ZPLC_PERSIST_ROOT: root },
   });
   const made = new NativeAdapter(supervisor);
+  cleanups.push(async () => {
+    await made.disconnect().catch(() => undefined);
+    await cleanUp(() => supervisor.stopSession().catch(() => undefined), root);
+  });
   await made.connect();
   return made;
 }

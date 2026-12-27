@@ -1,13 +1,14 @@
 // R4-08: a program that faults is said to have faulted, with its cause and its line, and Load and Run get it out of the fault without a
 // Reset that nobody mentions. The same cases over the real native runtime and over the WebAssembly runtime of the browser.
 import { describe, expect, it } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
 import { parseLocatedFault } from '../../shared/programFault';
 import { itNative, nativeRuntimeBinary } from '../cli/nativeRuntimeGuard';
+import { cleanUp } from '../test/cleanUp';
 import { builtWasmModule, itWasm } from '../cli/wasmModuleGuard';
 import { compileSingleFileWithTask } from '../compiler';
 import { translatorFor } from '../i18n';
@@ -57,7 +58,7 @@ async function nativeAdapter(): Promise<{ adapter: NativeAdapter; close: () => P
     adapter,
     close: async () => {
       await adapter.disconnect().catch(() => undefined);
-      await rm(persistRoot, { recursive: true, force: true });
+      await cleanUp(() => supervisor.stopSession().catch(() => undefined), persistRoot);
     },
   };
 }

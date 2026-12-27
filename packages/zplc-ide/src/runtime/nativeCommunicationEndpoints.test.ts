@@ -7,6 +7,7 @@ import productManifest from '../../../../package.json';
 import { nativeSimulationEnvironment } from '../../shared/nativeSimulationEnvironment';
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
 import { itNativeLoopback, nativeRuntimeBinary } from '../cli/nativeRuntimeGuard';
+import { cleanUp } from '../test/cleanUp';
 import { compilerCompile } from '../cli/toolApi';
 import { cellLocation } from '../conformance/cases';
 import { NativeAdapter } from './nativeAdapter';
@@ -110,8 +111,7 @@ describe('COM-009 the endpoints that the Studio session starts', () => {
         expect(seen.cloud).toBe(STATUS_UNAVAILABLE);
       } finally {
         await adapter.disconnect().catch(() => undefined);
-        await supervisor.stopSession().catch(() => undefined);
-        await rm(persist, { recursive: true, force: true });
+        await cleanUp(() => supervisor.stopSession().catch(() => undefined), persist);
         await rm(root, { recursive: true, force: true });
       }
     },

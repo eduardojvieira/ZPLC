@@ -17,6 +17,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
 import { access, chmod, lstat, mkdir, readFile, readdir, realpath, rename, rm, rmdir, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { removeTemporary } from '../shared/temporaryRemoval.js';
 
 import {
   PROJECT_FILES_CHANNEL,
@@ -197,7 +198,7 @@ const operations: Operations = {
       if (before) await chmod(temporary, before.mode & 0o777).catch(() => undefined);
       await rename(temporary, target.real);
     } catch (error) {
-      await rm(temporary, { force: true });
+      await removeTemporary(temporary);
       throw error;
     }
     return null;

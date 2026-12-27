@@ -1,5 +1,5 @@
 import { afterEach, describe, expect } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import productManifest from '../../../../../package.json';
 import { NativeSimulationSupervisor } from '../../../shared/nativeSimulationSupervisor';
 import { itNative, nativeRuntimeBinary } from '../../cli/nativeRuntimeGuard';
+import { cleanUp } from '../../test/cleanUp';
 import { createNativeScenarioRuntime } from '../../cli/nativeScenarioRuntime';
 import { compileSingleFileWithTask } from '../../compiler';
 import { NativeAdapter } from '../../runtime/nativeAdapter';
@@ -61,8 +62,7 @@ async function nativeAdapter(program = built, virtualByEnvironment = false): Pro
   const adapter = new NativeAdapter(supervisor);
   open.push(async () => {
     await adapter.disconnect().catch(() => undefined);
-    await supervisor.stopSession().catch(() => undefined);
-    await rm(persist, { recursive: true, force: true });
+    await cleanUp(() => supervisor.stopSession().catch(() => undefined), persist);
   });
   await adapter.connect();
   await adapter.loadProgram(program.zplcFile);

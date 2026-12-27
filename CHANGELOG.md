@@ -392,6 +392,9 @@ loop) or manual.
   physical board is pending, and on Windows and macOS it is not measured. Evidence: host and `cross-build`; HIL pending.
 - Stop, deploys and uploads over the serial links, and the rules of the bench tools, are tested with the firmware
   application on a computer (`native_sim`); no board has proven them yet. Evidence: host.
+- **Feed the board from the plant** needs the serial link of the board. It does not work over the network: the firmware has no
+  network transport for the link with ZPLC. Left to a later release. Evidence: host (read in the code). The proof of the
+  serial link on a physical board is pending.
 - In Plant I/O mode ZPLC reads the late and rejected counts of the board and does not show them; showing them is left to
   2.2. Evidence: host (read in the code); no board was measured.
 - **Find all references** does not read the plant map (`plant-map.json`): it lists the uses in the five languages, the I/O

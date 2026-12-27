@@ -445,6 +445,9 @@ lazo) o manual.
 - En español los proyectos iniciales conservan su nombre en inglés en la barra de título: el nombre de un proyecto es
   suyo una vez creado el proyecto, y ZPLC no lo traduce. Queda para 2.2. Evidencia: host (visto en capturas de
   pantalla, no medido).
+- **Alimentar la placa desde la planta** necesita el enlace serie de la placa. No funciona por la red: el firmware no tiene un transporte
+  de red para el enlace con ZPLC. Queda para una versión posterior. Evidencia: host (leído en el código). La prueba del enlace
+  serie en una placa física está pendiente.
 - En el modo de E/S de planta ZPLC lee los conteos de tardíos y rechazados de la placa y no los muestra; mostrarlos
   queda para 2.2. Consulte [qué puede ver mientras corre](../plant/io-mode.md#qué-puede-ver-mientras-corre). Evidencia:
   host (leído en el código); no se midió ninguna placa.

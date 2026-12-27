@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import productManifest from '../../../../package.json';
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
 import { nativeRuntimeBinary, itNative } from '../cli/nativeRuntimeGuard';
+import { cleanUp } from '../test/cleanUp';
 import { compilerCompile } from '../cli/toolApi';
 import { NativeAdapter } from '../runtime/nativeAdapter';
 import compilerManifest from '../../../zplc-compiler/package.json';
@@ -60,8 +61,7 @@ async function execute(
     return outcome.failures;
   } finally {
     await adapter.disconnect().catch(() => undefined);
-    await supervisor.stopSession().catch(() => undefined);
-    await rm(persist, { recursive: true, force: true });
+    await cleanUp(() => supervisor.stopSession().catch(() => undefined), persist);
   }
 }
 
