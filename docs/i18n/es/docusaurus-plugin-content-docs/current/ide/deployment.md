@@ -41,16 +41,16 @@ Toda carga pasa por un solo diálogo, sin importar si lo inicia desde la barra d
 
 El diálogo compara el proyecto con la placa, fila por fila:
 
-| Fila                    | Qué se compara                                                                                                                |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Placa y perfil de placa | La placa para la que se compila el proyecto y la placa que informa la placa.                                                  |
-| Versión del firmware    | El firmware que informa la placa. El proyecto no fija uno.                                                                    |
-| Versión de ABI          | La versión del bytecode y el borrador del contrato del programa y de la placa.                                                |
-| Programa                | El nombre y el SHA-256 del programa. La placa no informa qué programa tiene, así que esa celda dice "La placa no lo informa". |
-| Tamaño                  | El tamaño del programa y el programa más grande que acepta la placa, cuando lo dice.                                          |
-| Tareas                  | El número de tareas del programa y el número que admite la placa.                                                             |
+| Fila                    | Qué se compara                                                                                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Placa y perfil de placa | La placa para la que se compila el proyecto y la placa que informa la placa.                                                                            |
+| Versión del firmware    | El firmware que informa la placa. El proyecto no fija uno.                                                                                              |
+| Versión de ABI          | La versión del bytecode y el borrador del contrato del programa y de la placa.                                                                          |
+| Programa                | El nombre y el SHA-256 del programa, y el tamaño y el CRC-32 del que tiene la placa. Un firmware anterior a 2.1.0 no lo dice: "La placa no lo informa". |
+| Tamaño                  | El tamaño del programa y el programa más grande que acepta la placa, cuando lo dice.                                                                    |
+| Tareas                  | El número de tareas del programa y el número que admite la placa.                                                                                       |
 
-Cada fila tiene un veredicto en palabras y un icono: Coincide, No coincide, Sin informar o No se compara. Una fila que no coincide se resalta, y una frase bajo la tabla dice qué está mal y qué hacer. Una placa que no coincide no se puede confirmar. El diálogo se llama entonces "Carga bloqueada", no se envía nada y su único botón es Cerrar. Su primera frase dice por qué ZPLC no envió el programa y qué hacer: el proyecto no tiene placa, es para otra placa, el programa es demasiado grande o el firmware es de otra versión. La placa no rechazó nada: ZPLC compara antes de enviar.
+Cada fila tiene un veredicto en palabras y un icono: Coincide, No coincide, Se reemplaza (la placa tiene otro programa), Sin informar o No se compara. Una fila que no coincide se resalta, y una frase bajo la tabla dice qué está mal y qué hacer. Una placa que no coincide no se puede confirmar. El diálogo se llama entonces "Carga bloqueada", no se envía nada y su único botón es Cerrar. Su primera frase dice por qué ZPLC no envió el programa y qué hacer: el proyecto no tiene placa, es para otra placa, el programa es demasiado grande o el firmware es de otra versión. La placa no rechazó nada: ZPLC compara antes de enviar.
 
 Una carga que puede seguir adelante también declara qué hacen las salidas. El firmware mantiene cada salida en su valor seguro mientras el programa anterior se detiene, se escribe el nuevo y la placa permanece detenida. El valor seguro es apagado, salvo que el proyecto declare otro valor para esa salida, que el diálogo entonces lista. Las pruebas en el host y en el simulador comprueban esto. ZPLC no mide los pines de una placa, y solo un registro de hardware en el lazo (HIL) lo hace.
 

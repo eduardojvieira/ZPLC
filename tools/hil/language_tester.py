@@ -10,9 +10,10 @@ from __future__ import annotations
 import json
 import re
 import struct
+import sys
 from pathlib import Path
 
-from zplc_tester import ROOT, ZPLCTester  # noqa: F401  (ROOT is re-exported for the scripts)
+from zplc_tester import ROOT, ZPLCTester, note_cleanup_errors  # noqa: F401  (ROOT is re-exported for the scripts)
 
 HIL = Path(__file__).resolve().parent
 MANIFEST = HIL / "fixtures.json"
@@ -123,10 +124,10 @@ class LanguageTester(ZPLCTester):
             bytecode = self.compile_project(source) if source.is_dir() else self.compile_st(str(source))
         self.upload_bytecode(bytecode)
         self.send("zplc hil mode off")
-        with self.left_stopped():
-            self.send("zplc start")
-            shadow: dict[int, int] = {}
-            try:
+        try:
+            with self.left_stopped():
+                self.send("zplc start")
+                shadow: dict[int, int] = {}
                 total = 0
                 for number, phase in enumerate(fixture["phases"], start=1):
                     for cell in phase.get("inputs", []):
@@ -139,8 +140,13 @@ class LanguageTester(ZPLCTester):
                         why = "the cell could not be read" if seen is None and cell.get("op") != "toggles" else judge(cell, seen, changes.get(cell["at"], 0))
                         if why:
                             problems.append(f"phase {number} after {total} scans: {why}")
-            finally:
-                self.send("zplc dbg force clear_all")
+        finally:
+            errors = self.stop_and_clear()
+            body = sys.exc_info()[1]
+            if body is not None:
+                note_cleanup_errors(body, errors)
+            elif errors:
+                raise errors[0]
         return problems
 
     def run_fixtures(self, fixtures: list[dict]) -> int:

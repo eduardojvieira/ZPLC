@@ -676,6 +676,60 @@ class CleanupAndMark(unittest.TestCase):
         self.assertEqual(calls, ["zplc stop", "zplc dbg force clear_all"])
 
 
+class FixtureCleanup(unittest.TestCase):
+    def test_a_fixture_stops_before_releasing_its_forces(self):
+        import language_tester  # noqa: PLC0415
+
+        class Tester(language_tester.LanguageTester):
+            def __init__(self):
+                super().__init__(transport=Wire())
+                self.calls = []
+
+            def upload_bytecode(self, bytecode):
+                pass
+
+            def send(self, command, **options):
+                self.calls.append(command)
+                if command == "zplc status --json":
+                    return '{"state":"stopped"}'
+                return "OK: done"
+
+        tester = Tester()
+        fixture = {"id": "x", "title": "x", "source": "x", "phases": []}
+        self.assertEqual(tester.run_fixture(fixture, bytecode=[]), [])
+        self.assertIn("zplc stop", tester.calls)
+        self.assertIn("zplc dbg force clear_all", tester.calls)
+        self.assertLess(tester.calls.index("zplc stop"), tester.calls.index("zplc dbg force clear_all"))
+
+    def test_a_failed_stop_still_releases_the_forces_and_raises_the_stop_error(self):
+        import language_tester  # noqa: PLC0415
+        from contextlib import contextmanager  # noqa: PLC0415
+
+        class Tester(language_tester.LanguageTester):
+            def __init__(self):
+                super().__init__(transport=Wire())
+                self.calls = []
+
+            def upload_bytecode(self, bytecode):
+                pass
+
+            @contextmanager
+            def left_stopped(self):
+                yield
+
+            def send(self, command, **options):
+                self.calls.append(command)
+                if command == "zplc stop":
+                    raise RuntimeError("stop broke")
+                return "OK: done"
+
+        tester = Tester()
+        fixture = {"id": "x", "title": "x", "source": "x", "phases": []}
+        with self.assertRaisesRegex(RuntimeError, "stop broke"):
+            tester.run_fixture(fixture, bytecode=[])
+        self.assertEqual(tester.calls[-2:], ["zplc stop", "zplc dbg force clear_all"])
+
+
 class EvidenceHint(unittest.TestCase):
     def test_only_a_hardware_record_is_offered_for_evidence_refs(self):
         import run_chain  # noqa: PLC0415
