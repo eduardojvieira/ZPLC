@@ -172,11 +172,39 @@ describe('three-axis-palletizing clearance', () => {
       const mapFile = map();
       const core = await createPlantCore(sceneFile);
       const advance = core.advance.bind(core);
+      let tookBox = false;
       core.advance = (ms: number) => {
         advance(ms);
         const snapshot = core.snapshot();
         const problems = problemsIn(snapshot, false);
         if (problems.length > 0) throw new Error(`at ${snapshot.timeMs} ms: ${problems.slice(0, 3).join('; ')}`);
+        if (!tookBox && Number(snapshot.facts['picked:Gantry1'] ?? 0) > 0) {
+          tookBox = true;
+          const gantry = snapshot.parts.find((v) => v.part === 'gantry')!;
+          const belt = snapshot.parts.find((v) => v.name === 'Belt1')!;
+          const box = snapshot.items.find((i) => i.part === 'box')!;
+          const stroke = (key: string) => Number(gantry.state[key]);
+          const dx = Math.abs(box.p[0] - gantry.pose.p[0]);
+          const dz = Math.abs(box.p[2] - gantry.pose.p[2]);
+          if (dx > stroke('strokeX') / 1000 || dz > stroke('strokeZ') / 1000)
+            throw new Error(
+              `at ${snapshot.timeMs} ms the box is not centred under the pad: dx ${dx.toFixed(4)} m, dz ${dz.toFixed(4)} m`,
+            );
+          const beltTop = belt.pose.p[1] + belt.pose.size[1] / 2;
+          const inX = [box.p[0] - box.size[0] / 2, box.p[0] + box.size[0] / 2];
+          const inZ = [box.p[2] - box.size[2] / 2, box.p[2] + box.size[2] / 2];
+          const beltX = [belt.pose.p[0] - belt.pose.size[0] / 2, belt.pose.p[0] + belt.pose.size[0] / 2];
+          const beltZ = [belt.pose.p[2] - belt.pose.size[2] / 2, belt.pose.p[2] + belt.pose.size[2] / 2];
+          const base = box.p[1] - box.size[1] / 2;
+          if (inX[0]! < beltX[0]! - 1e-6 || inX[1]! > beltX[1]! + 1e-6 || inZ[0]! < beltZ[0]! - 1e-6 || inZ[1]! > beltZ[1]! + 1e-6)
+            throw new Error(
+              `at ${snapshot.timeMs} ms the box is not whole on the belt: x ${inX}, z ${inZ}, belt x ${beltX}, z ${beltZ}`,
+            );
+          if (Math.abs(base - beltTop) > 0.005)
+            throw new Error(
+              `at ${snapshot.timeMs} ms the box is not standing on the belt: base ${base.toFixed(4)} m, top ${beltTop.toFixed(4)} m`,
+            );
+        }
       };
       const session = await createNativeScenarioSession(process.env);
       let failure: string | undefined;
