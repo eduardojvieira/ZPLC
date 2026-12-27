@@ -23,9 +23,10 @@ import { describeFirmware, type FirmwareReport } from './link/firmwareProtocol';
 import { ENUMS, EVENT_MASK } from './link/protocol.generated';
 import { ShellLineTransport, type ShellConsole } from './link/shellTransport';
 import { t } from '../i18n';
-import { StopInterruptedError } from './stopErrors';
+import { DeployInterruptedError, StopCancelledError, StopInterruptedError } from './stopErrors';
+import { abortable } from './abortable';
 import { STOP_RETRY_MS, STOP_SLOW_AFTER_MS, STOP_SLOW_RETRY_MS, STOP_TIMEOUT_MS } from './serialAdapterTypes';
-import { textStopAttempt, type TextStopAttempt } from './stopText';
+import { TextStopSender } from './stopText';
 
 const SESSION_NAME = 'Studio';
 /** `error` of a VM that a breakpoint holds: ZPLC_VM_PAUSED of zplc_isa.h. */
@@ -439,15 +440,18 @@ export class FramedSerialAdapter extends SerialAdapter {
           if (!link || !connection) throw new Error('Not connected');
           const started = Date.now();
           const deadline = started + STOP_TIMEOUT_MS;
-          let textAttempt: TextStopAttempt | null = null;
-          let lastTextSent = 0;
+          const text = new TextStopSender(connection, started, { signal, firstDelayMs: STOP_RETRY_MS });
           let lastFrameSent = 0;
           let framePending = false;
           let frameConfirmed: number | null = null;
           let busyError: Error | null = null;
           let opening: Promise<void> | null = null;
-          const openSession = () => {
-            if (link.session !== null || opening !== null) return;
+          let lastOpenAt = 0;
+          const intervalAt = (now: number) => (now - started < STOP_SLOW_AFTER_MS ? STOP_RETRY_MS : STOP_SLOW_RETRY_MS);
+          const openSession = (now: number) => {
+            if (busyError !== null || link.session !== null || opening !== null) return;
+            if (lastOpenAt !== 0 && now - lastOpenAt < intervalAt(now)) return;
+            lastOpenAt = now;
             opening = this.ensureSession(link)
               .catch((error: unknown) => {
                 if (error instanceof Error && error.message.includes('another session')) busyError = error;
@@ -478,40 +482,39 @@ export class FramedSerialAdapter extends SerialAdapter {
             connection._rxBuffer = '';
             connection.lineUnknown = false;
           };
-          while (Date.now() < deadline) {
-            if (signal.aborted) throw new StopInterruptedError();
-            if (frameConfirmed !== null) {
-              this.setState(vmStateOf(frameConfirmed));
-              finish();
-              return;
-            }
-            if (textAttempt !== null) {
-              const textFound = textAttempt.confirmation();
-              if (textFound !== undefined) {
-                this.setState('idle');
+          try {
+            while (Date.now() < deadline) {
+              if (signal.aborted) throw new StopInterruptedError();
+              if (frameConfirmed !== null) {
+                this.setState(vmStateOf(frameConfirmed));
                 finish();
                 return;
               }
+              const now = Date.now();
+              const interval = intervalAt(now);
+              if (link.session === null) {
+                text.permit(now);
+                openSession(now);
+              }
+              const textAnswer = text.poll(now, true);
+              if (textAnswer !== undefined) {
+                if (/remains faulted/i.test(textAnswer)) this.setState('error');
+                else if (this._state !== 'error') this.setState('idle');
+                finish();
+                return;
+              }
+              if (link.session !== null && !framePending && (lastFrameSent === 0 || now - lastFrameSent >= interval)) {
+                sendFrame(interval);
+              }
+              await sleep(10);
             }
-            const now = Date.now();
-            const fast = now - started < STOP_SLOW_AFTER_MS;
-            const interval = fast ? STOP_RETRY_MS : STOP_SLOW_RETRY_MS;
-            if (link.session === null) openSession();
-            if (link.session !== null && !framePending && (lastFrameSent === 0 || now - lastFrameSent >= interval)) {
-              sendFrame(interval);
-            }
-            const textInterval = lastTextSent - started < STOP_SLOW_AFTER_MS ? STOP_RETRY_MS : STOP_SLOW_RETRY_MS;
-            const textDue = textAttempt === null || now - lastTextSent >= textInterval;
-            if (textDue && (link.session === null || now - started >= STOP_RETRY_MS)) {
-              textAttempt = textStopAttempt(connection);
-              await textAttempt.write();
-              lastTextSent = Date.now();
-            }
-            await sleep(10);
+            finish();
+            if (busyError !== null) throw busyError;
+            throw new Error('Command timeout');
+          } catch (error) {
+            finish();
+            throw error;
           }
-          finish();
-          if (busyError !== null) throw busyError;
-          throw new Error('Command timeout');
         },
         { priority: true },
       );
@@ -609,41 +612,72 @@ export class FramedSerialAdapter extends SerialAdapter {
     if (!this._connected) throw new Error('Not connected');
     const trace = options?.trace;
     const checksum = crc32(bytecode);
+    let commitSent = false;
     trace?.({ kind: 'stage', message: t('link.transferring', { bytes: bytecode.length, crc: checksum.toString(16).padStart(8, '0') }) });
     try {
-      const begun = await this.changing((link) => link.request('PROGRAM_BEGIN', { size: bytecode.length, crc32: checksum }));
-      const chunk = Math.max(1, begun.chunk_max);
-      const chunks = Math.ceil(bytecode.length / chunk);
-      for (let index = 0; index < chunks; index++) {
-        const offset = index * chunk;
-        await this.ask((link) => link.request('PROGRAM_CHUNK', { offset, data: bytecode.subarray(offset, offset + chunk) }));
-        trace?.({
-          kind: 'stage',
-          message: t('link.sent', { sent: Math.min(offset + chunk, bytecode.length), bytes: bytecode.length, index: index + 1, chunks }),
-        });
-      }
-      if (this.link.info?.signatureRequired) {
-        const signer = this.signer;
-        if (signer === null) {
-          throw new Error('This device accepts only signed programs and ZPLC has no signing key for it.');
-        }
-        const signature = await signer(bytecode);
-        trace?.({ kind: 'stage', message: t('link.signature') });
-        await this.ask((link) => link.request('PROGRAM_SIGN', { signature }));
-      }
-      trace?.({ kind: 'stage', message: t('link.storing', { seconds: STORING_TIMEOUT_MS / 1000 }) });
-      options?.onStoring?.();
-      const done = await this.ask((link) => link.request('PROGRAM_COMMIT', {}));
-      trace?.({ kind: 'response', message: t('link.holds', { bytes: done.size, crc: done.crc32.toString(16).padStart(8, '0') }) });
-      if (done.size !== bytecode.length || done.crc32 !== checksum) {
-        throw new Error('The device read back a program that is not the one that was sent.');
-      }
+      await this.withCommandMutex(
+        async (signal) => {
+          const link = this.link;
+          if (!link) throw new Error('Not connected');
+          const interrupted = () => new DeployInterruptedError(!commitSent);
+          try {
+            if (signal.aborted) throw interrupted();
+            await abortable(this.ensureSession(link), signal);
+            if (signal.aborted) throw interrupted();
+            const begun = await abortable(link.request('PROGRAM_BEGIN', { size: bytecode.length, crc32: checksum }), signal);
+            const chunk = Math.max(1, begun.chunk_max);
+            const chunks = Math.ceil(bytecode.length / chunk);
+            for (let index = 0; index < chunks; index++) {
+              if (signal.aborted) throw interrupted();
+              const offset = index * chunk;
+              await abortable(link.request('PROGRAM_CHUNK', { offset, data: bytecode.subarray(offset, offset + chunk) }), signal);
+              trace?.({
+                kind: 'stage',
+                message: t('link.sent', {
+                  sent: Math.min(offset + chunk, bytecode.length),
+                  bytes: bytecode.length,
+                  index: index + 1,
+                  chunks,
+                }),
+              });
+            }
+            if (signal.aborted) throw interrupted();
+            if (link.info?.signatureRequired) {
+              const signer = this.signer;
+              if (signer === null) {
+                throw new Error('This device accepts only signed programs and ZPLC has no signing key for it.');
+              }
+              const signature = await signer(bytecode);
+              trace?.({ kind: 'stage', message: t('link.signature') });
+              if (signal.aborted) throw interrupted();
+              await abortable(link.request('PROGRAM_SIGN', { signature }), signal);
+            }
+            trace?.({ kind: 'stage', message: t('link.storing', { seconds: STORING_TIMEOUT_MS / 1000 }) });
+            options?.onStoring?.();
+            if (signal.aborted) throw interrupted();
+            commitSent = true;
+            const done = await abortable(link.request('PROGRAM_COMMIT', {}), signal);
+            trace?.({ kind: 'response', message: t('link.holds', { bytes: done.size, crc: done.crc32.toString(16).padStart(8, '0') }) });
+            if (done.size !== bytecode.length || done.crc32 !== checksum) {
+              throw new Error('The device read back a program that is not the one that was sent.');
+            }
+          } catch (error) {
+            if (signal.aborted || error instanceof StopInterruptedError || error instanceof StopCancelledError) {
+              throw new DeployInterruptedError(!commitSent);
+            }
+            await link.request('PROGRAM_ABORT', {}).catch(() => undefined);
+            throw error;
+          }
+        },
+        { dangerous: true },
+      );
+      this.setState('idle');
     } catch (error) {
-      await this.ask((link) => link.request('PROGRAM_ABORT', {})).catch(() => undefined);
+      if (error instanceof DeployInterruptedError) throw error;
+      if (error instanceof StopCancelledError || error instanceof StopInterruptedError) throw new DeployInterruptedError(!commitSent);
       throw error;
     } finally {
       this.events.onForcesMayHaveChanged?.();
     }
-    this.setState('idle');
   }
 }

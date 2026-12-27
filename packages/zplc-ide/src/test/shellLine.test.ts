@@ -36,6 +36,30 @@ describe('the shell double behaves as the firmware shell', () => {
     expect(shell.ran).toEqual(['abc']);
   });
 
+  it('moves by word like the firmware on alt-b and alt-f', () => {
+    for (const [keys, line] of [
+      ['abc def\x1bbX\r', 'abcX def'],
+      ['abc..def\x1bbX\r', 'abc.X.def'],
+      ['abc def\x1bfX\r', 'abc defX'],
+    ] as const) {
+      const shell = capture();
+      shell.type(keys);
+      expect(shell.ran).toEqual([line]);
+    }
+  });
+
+  it('consumes the tilde of the ESC [ n ~ states', () => {
+    const home = capture();
+    home.type('abc\x1b[1~X\r');
+    expect(home.ran).toEqual(['Xabc']);
+    const end = capture();
+    end.type('abc\x1b[4~X\r');
+    expect(end.ran).toEqual(['abcX']);
+    const remove = capture();
+    remove.type('abc\x1b[3~X\r');
+    expect(remove.ran).toEqual(['abcX']);
+  });
+
   it('completes a command with Tab and lists options of an ambiguous prefix', () => {
     const shell = capture();
     shell.type('zplc db\t');

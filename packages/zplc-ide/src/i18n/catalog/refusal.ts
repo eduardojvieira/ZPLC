@@ -34,10 +34,15 @@ export const refusalEn = {
   'refusal.title.modbus': 'The change of the Modbus address was not confirmed',
   'refusal.title.deploy': 'ZPLC did not send the program',
   'refusal.title.deployRefused': 'The board did not take the program',
+  'refusal.title.deployInterrupted': 'Stop interrupted the deploy',
   'refusal.deploy.ZPLC_DEVICE_RUNNING':
     'The program of the board started while the question said that it was stopped. Nothing was sent. Deploy again to stop it.',
   'refusal.deploy.ZPLC_DEVICE_STOP_FAILED':
     'The board did not confirm that it stopped, so nothing was sent. Check whether its program is running.',
+  'refusal.deploy.ZPLC_DEVICE_STOP_INTERRUPTED_KEPT':
+    'Stop interrupted the deploy before its last part was sent. The board keeps the program it had.',
+  'refusal.deploy.ZPLC_DEVICE_STOP_INTERRUPTED_UNKNOWN':
+    'Stop interrupted the deploy after its last part was sent. Whether the board holds the new program is not known; inspect the board before running it.',
   'refusal.deploy.ZPLC_DEVICE_PROGRAM_KEPT': 'The board is stopped and holds the same program as before this deploy.',
   'refusal.deploy.ZPLC_DEVICE_PROGRAM_REFUSED': 'The board has no program to run.',
   'refusal.deploy.ZPLC_DEVICE_PROJECT_TARGET_MISSING': 'The project has no board. Choose one in the project settings and build again.',
@@ -100,10 +105,15 @@ export const refusalEs: Record<keyof typeof refusalEn, string> = {
   'refusal.title.modbus': 'No se confirmó el cambio de la dirección Modbus',
   'refusal.title.deploy': 'ZPLC no envió el programa',
   'refusal.title.deployRefused': 'La placa no aceptó el programa',
+  'refusal.title.deployInterrupted': 'Detener interrumpió la carga',
   'refusal.deploy.ZPLC_DEVICE_RUNNING':
     'El programa de la placa arrancó mientras la pregunta decía que estaba detenido. No se envió nada. Cargue de nuevo para detenerlo.',
   'refusal.deploy.ZPLC_DEVICE_STOP_FAILED':
     'La placa no confirmó que se detuvo, así que no se envió nada. Compruebe si su programa está en ejecución.',
+  'refusal.deploy.ZPLC_DEVICE_STOP_INTERRUPTED_KEPT':
+    'Detener interrumpió la carga antes de enviar la última parte. La placa conserva el programa que tenía.',
+  'refusal.deploy.ZPLC_DEVICE_STOP_INTERRUPTED_UNKNOWN':
+    'Detener interrumpió la carga después de enviar la última parte. No se sabe si la placa tiene el programa nuevo; inspeccione la placa antes de ejecutarlo.',
   'refusal.deploy.ZPLC_DEVICE_PROGRAM_KEPT': 'La placa está detenida y tiene el mismo programa que antes de esta carga.',
   'refusal.deploy.ZPLC_DEVICE_PROGRAM_REFUSED': 'La placa no tiene ningún programa para ejecutar.',
   'refusal.deploy.ZPLC_DEVICE_PROJECT_TARGET_MISSING':

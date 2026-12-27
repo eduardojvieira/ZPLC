@@ -32,7 +32,9 @@ import { debugLog } from '../utils/debugLog';
 import { deriveHardwareDebugState } from './debugStatus';
 import { parseForcedValues, requireForceCommandConfirmation } from './serialResponses';
 import { normalizeSerialRuntimeSnapshot } from './runtimeSnapshot';
-import { StopCancelledError, StopInterruptedError } from './stopErrors';
+import { DeployInterruptedError, StopCancelledError, StopInterruptedError } from './stopErrors';
+import { startOver } from './checkedCommand';
+import { abortable } from './abortable';
 
 import { SerialDeviceLink } from './serialDeviceLink';
 export * from './serialAdapterTypes';
@@ -61,12 +63,28 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
       throw new Error('Not connected');
     }
 
-    await uploadBytecode(this.connection, bytecode, undefined, {
-      hasSchedulerSupport: this.systemInfoCache?.capabilities.scheduler ?? false,
-      trace: options?.trace,
-      onStoring: options?.onStoring,
-    }).finally(() => this.events.onForcesMayHaveChanged?.());
-    this.setState('idle');
+    try {
+      await this.withCommandMutex(
+        async (signal) => {
+          if (!this.connection?.isConnected) throw new Error('Not connected');
+          await uploadBytecode(this.connection, bytecode, undefined, {
+            hasSchedulerSupport: this.systemInfoCache?.capabilities.scheduler ?? false,
+            trace: options?.trace,
+            onStoring: options?.onStoring,
+            signal,
+          });
+        },
+        { dangerous: true },
+      );
+      this.setState('idle');
+    } catch (error) {
+      if (error instanceof DeployInterruptedError) throw error;
+      if (error instanceof StopCancelledError) throw new DeployInterruptedError(true);
+      if (error instanceof StopInterruptedError) throw new DeployInterruptedError(true);
+      throw error;
+    } finally {
+      this.events.onForcesMayHaveChanged?.();
+    }
   }
 
   /** Whether the device says that it holds a program; the text shell does not say it. */
@@ -106,7 +124,7 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
       throw new Error(response);
     }
 
-    this.setState('idle');
+    if (this._state !== 'error') this.setState(/remains faulted/i.test(response) ? 'error' : 'idle');
   }
 
   async pause(): Promise<void> {
@@ -194,10 +212,14 @@ export class SerialAdapter extends SerialDeviceLink implements IDebugAdapter {
     // eslint-disable-next-line no-control-regex
     const ansiRegex = /\x1b\[[0-9;]*[mK]/g;
 
+    if (this.connection.lineUnknown) {
+      await startOver(this.connection, { signal });
+      if (this.connection.lineUnknown) throw new Error('Command timeout');
+    }
     this.connection._rxBuffer = '';
     if (signal?.aborted) throw new StopInterruptedError();
 
-    await this.connection.writer.write(encoder.encode(command + LINE_ENDING));
+    await abortable(this.connection.writer.write(encoder.encode(command + LINE_ENDING)), signal);
 
     const startTime = Date.now();
     let lastActivityAt = startTime;

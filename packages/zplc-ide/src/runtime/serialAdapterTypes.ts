@@ -16,8 +16,10 @@ export const COMMAND_TIMEOUT_MS = 10000;
 export const STOP_TIMEOUT_MS = STORING_TIMEOUT_MS;
 export const STOP_RETRY_MS = 400;
 export const STOP_SLOW_AFTER_MS = 2_000;
-export const STOP_SLOW_RETRY_MS = 1_000;
+export const STOP_SLOW_RETRY_MS = 2_000;
 export const STOP_NOTICE_MS = 2_000;
+/** A Stop of the text shell whose own write has not finished by then has a wedged port: Stop fails instead of waiting for ever. */
+export const STOP_WRITE_TIMEOUT_MS = 2_000;
 
 /** How long to wait for the answer to a text command: stop is retried for STOP_TIMEOUT_MS; a reset and a store save retained values. */
 export function commandTimeoutMs(command: string): number {

@@ -12,6 +12,66 @@ interface ParsedLine {
   openQuote: string | null;
 }
 
+interface CommandNode {
+  children?: Record<string, CommandNode>;
+}
+
+const leaf: CommandNode = {};
+const node = (...names: string[]): CommandNode => ({ children: Object.fromEntries(names.map((name) => [name, leaf])) });
+const group = (children: Record<string, CommandNode>): CommandNode => ({ children });
+
+/** The command tree of the firmware shell that tab completion walks. */
+const COMMANDS: CommandNode = group({
+  clear: leaf,
+  date: leaf,
+  device: leaf,
+  emu: leaf,
+  help: leaf,
+  history: leaf,
+  kernel: leaf,
+  rem: leaf,
+  resize: leaf,
+  retval: leaf,
+  shell: group({ echo: node('off', 'on') }),
+  zplc: group({
+    load: leaf,
+    data: leaf,
+    start: leaf,
+    stop: leaf,
+    status: leaf,
+    reset: leaf,
+    version: leaf,
+    link: leaf,
+    dbg: group({
+      pause: leaf,
+      resume: leaf,
+      step: leaf,
+      bp: node('add', 'remove', 'clear', 'list'),
+      force: node('set', 'clear', 'clear_all', 'list'),
+      peek: leaf,
+      mpeek: leaf,
+      poke: leaf,
+      ticks: leaf,
+      mem: leaf,
+      info: leaf,
+      task: leaf,
+      watch: leaf,
+      timer: leaf,
+      trace: node('arm', 'status', 'dump', 'clear'),
+    }),
+    config: node('get', 'set', 'save', 'reset'),
+    cert: node('begin', 'chunk', 'commit', 'erase', 'status'),
+    net: node('status'),
+    wifi: node('connect'),
+    ntp: node('status', 'enable', 'disable', 'server', 'sync'),
+    mqtt: node('status', 'reset_backoff'),
+    comm: node('map', 'set', 'clear'),
+    sched: node('status', 'tasks', 'load', 'data'),
+    sys: node('info', 'build', 'io', 'reset', 'reboot'),
+    adc: node('temp', 'read'),
+  }),
+});
+
 function parseLine(text: string): ParsedLine {
   const args: string[] = [];
   let token = '';
@@ -267,6 +327,50 @@ export function shellLine(send: (text: string) => void, run: (line: string) => v
           break;
       }
     };
+    const insertText = (text: string): void => {
+      for (const character of text) charInsert(character);
+    };
+    const tabHandle = (): void => {
+      if (!echo) return;
+      const before = line.slice(0, cursor);
+      const endsSpace = before.length === 0 || /\s$/.test(before);
+      const parsed = parseLine(before);
+      const args = parsed.args.slice();
+      const current = endsSpace ? '' : (args.pop() ?? '');
+      let entry: CommandNode | undefined = COMMANDS;
+      for (const token of args) {
+        entry = entry?.children?.[token];
+        if (!entry) break;
+      }
+      const names = Object.keys(entry?.children ?? {}).filter((name) => name.startsWith(current));
+      if (names.length === 0) return;
+      if (names.length === 1) {
+        const match = names[0]!;
+        insertText(match.slice(current.length));
+        const next = line[cursor];
+        if (next === undefined || !/\s/.test(next)) insertText(' ');
+        else move(1);
+        return;
+      }
+      let common = names[0]!;
+      for (const name of names.slice(1)) {
+        let same = 0;
+        while (same < common.length && same < name.length && common[same] === name[same]) same += 1;
+        common = common.slice(0, same);
+      }
+      const longest = Math.max(...names.map((name) => name.length)) + 2;
+      const columns = Math.max(1, Math.floor((TERMINAL_COLUMNS - 2) / longest));
+      let index = 0;
+      for (const name of names) {
+        if (index % columns === 0) output += `\r\n  `;
+        output += `\x1b[1;36m${name}\x1b[m`;
+        const diff = longest - name.length - 2;
+        if (diff > 0) output += `\x1b[${diff}C`;
+        index += 1;
+      }
+      output += `\r\n\x1b[1;32mzplc:~$ \x1b[m${line}`;
+      if (common.length > current.length) insertText(common.slice(current.length));
+    };
     const execute = (): void => {
       cursorEnd();
       if (!cursorInEmptyLine()) nextLine();
@@ -279,7 +383,7 @@ export function shellLine(send: (text: string) => void, run: (line: string) => v
       const parsed = parseLine(raw);
       const whole = parsed.args.join(' ');
       if (parsed.openQuote !== null) {
-        send(`${whole}\r\nnot terminated: ${parsed.openQuote}\r\n`);
+        send(`not terminated: ${parsed.openQuote}\r\n`);
         return;
       }
       if (whole === '') return;
@@ -296,34 +400,63 @@ export function shellLine(send: (text: string) => void, run: (line: string) => v
 
     for (const character of typed) {
       const code = character.charCodeAt(0);
-      if (escapeState === 1) {
-        if (character === '[') {
-          escapeState = 2;
-        } else {
-          escapeState = 0;
-        }
-        continue;
-      }
       if (escapeState === 2) {
         escapeState = 0;
         if (!echo) continue;
         if (character === 'A') {
           ctrl('\x10');
         } else if (character === 'B') {
-          // no stored forward history in the double
+          ctrl('\x0e');
         } else if (character === 'C') {
           if (cursor < line.length) move(1);
         } else if (character === 'D') {
           if (cursor > 0) move(-1);
-        } else if (character === 'F' || character === '4') {
+        } else if (character === '4') {
+          escapeState = 3;
           cursorEnd();
-        } else if (character === 'H' || character === '1') {
+        } else if (character === 'F') {
+          cursorEnd();
+        } else if (character === '1') {
+          escapeState = 3;
           cursorHome();
-        } else if (character === 'L' || character === '2') {
+        } else if (character === 'H') {
+          cursorHome();
+        } else if (character === '2') {
+          escapeState = 3;
+          insertMode = !insertMode;
+        } else if (character === 'L') {
           insertMode = !insertMode;
         } else if (character === '3') {
+          escapeState = 3;
           charDelete();
         }
+        continue;
+      }
+      if (escapeState === 3) {
+        escapeState = 0;
+        continue;
+      }
+      if (escapeState === 1) {
+        if (character === '[') {
+          escapeState = 2;
+          continue;
+        }
+        if (echo && (character === 'b' || character === 'f')) {
+          // The firmware walks the buffer as it is, counting the empty slot at the end as a character (shift_calc).
+          const isWord = (char: string | undefined) => char !== undefined && /[A-Za-z0-9]/.test(char);
+          const sign = character === 'b' ? -1 : 1;
+          let count = 0;
+          let found = false;
+          for (;;) {
+            const index = cursor + count * sign;
+            if ((index === 0 && sign < 0) || (index === line.length && sign > 0)) break;
+            if (isWord(line[index])) found = true;
+            else if (found) break;
+            count += 1;
+          }
+          move(sign * count);
+        }
+        escapeState = 0;
         continue;
       }
       if (character === '\x1b') {
@@ -348,7 +481,10 @@ export function shellLine(send: (text: string) => void, run: (line: string) => v
         if (echo) charBackspace();
         continue;
       }
-      if (character === '\t') continue;
+      if (character === '\t') {
+        if (echo) tabHandle();
+        continue;
+      }
       if (code >= 0x20 && code <= 0x7e) {
         charInsert(character);
         continue;

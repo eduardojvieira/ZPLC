@@ -104,7 +104,7 @@ async function waitOutcome(connection: SerialConnection, ms: number, signal?: Ab
   }
 }
 
-interface StartOverOptions {
+export interface StartOverOptions {
   signal?: AbortSignal;
   syncTimeoutMs?: number;
 }
@@ -120,6 +120,7 @@ const nextMark = (connection: SerialConnection): string => {
  */
 function leaveMark(connection: SerialConnection, echoOn = false): void {
   const mark = nextMark(connection);
+  connection.lineMark = mark;
   const lines = echoOn ? `shell echo on\r\n${mark}\r\n` : `${mark}\r\n`;
   void write(connection, CLEAR_LINE + CLEAR_LINE + lines).catch(() => undefined);
 }
@@ -128,7 +129,7 @@ function leaveMark(connection: SerialConnection, echoOn = false): void {
  * Leaves an empty line and the echo on, and waits until the board says so: an echo that comes after this one is of what is typed after it.
  * The mark is a line with an open quote, which the shell never runs.
  */
-async function startOver(connection: SerialConnection, options: StartOverOptions = {}): Promise<void> {
+export async function startOver(connection: SerialConnection, options: StartOverOptions = {}): Promise<void> {
   const mark = nextMark(connection);
   connection._rxBuffer = '';
   await write(connection, `${SPOIL_LINE}shell echo on\r\n${mark}\r\n`);

@@ -1158,9 +1158,14 @@ describe('a session with the real firmware on native_sim, not a physical board',
         return null;
       return `${address.toString(16)}=${value.toString(16)}`;
     };
+    // eslint-disable-next-line no-control-regex
+    const stripAnsi = (text: string) => text.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '');
+    // eslint-disable-next-line no-control-regex
+    const promptAtEnd = /zplc:~\$ \x1b\[m\s*$/;
+    const hex = (value: number, digits: number) => value.toString(16).toUpperCase().padStart(digits, '0');
     const pokeRegex = /OK: Wrote 0x([0-9a-fA-F]{2}) to 0x([0-9a-fA-F]{4})/g;
     const firmwarePokes = (out: string): string[] =>
-      [...out.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '').matchAll(pokeRegex)].map(
+      [...stripAnsi(out).matchAll(pokeRegex)].map(
         (match) => `${Number.parseInt(match[2]!, 16).toString(16)}=${Number.parseInt(match[1]!, 16).toString(16)}`,
       );
     let ran: string[] = [];
@@ -1173,7 +1178,8 @@ describe('a session with the real firmware on native_sim, not a physical board',
     );
     folder = mkdtempSync(join(tmpdir(), 'zplc-random-lines-'));
     board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
-    plugIn(board.port);
+    const firmware = board;
+    plugIn(firmware.port);
     const adapter = new SerialAdapter();
     adapter.disableAutoPolling = true;
     await adapter.connect();
@@ -1183,19 +1189,18 @@ describe('a session with the real firmware on native_sim, not a physical board',
       const input = `\x15\x15${line}\r\x15\x15zzz"\r`;
       type(input);
       const doublePokes = ran.map(pokeOf).filter((entry): entry is string => entry !== null);
-      const from = board.received().length;
+      const from = firmware.received().length;
       await adapter.sendRaw(input);
-      await until(`prompt of line ${index}`, () => /zplc:~\$ \x1b\[m\s*$/.test(board.received().slice(from)));
-      const firmwareOut = board.received().slice(from);
+      await until(`prompt of line ${index}`, () => promptAtEnd.test(firmware.received().slice(from)));
+      const firmwareOut = firmware.received().slice(from);
       expect(firmwarePokes(firmwareOut), `${index}: ${JSON.stringify(line)}`).toEqual(doublePokes);
-      const okLines = firmwareOut
-        .replace(/\x1b\[[0-9;]*[A-Za-z]/g, '')
+      const okLines = stripAnsi(firmwareOut)
         .split(/\r?\n/)
         .map((text) => text.trim())
         .filter((text) => text.startsWith('OK:'));
       const expectedOk = doublePokes.map((entry) => {
         const [address, value] = entry.split('=');
-        return `OK: Wrote 0x${Number.parseInt(value!, 16).toString(16).toUpperCase().padStart(2, '0')} to 0x${Number.parseInt(address!, 16).toString(16).toUpperCase().padStart(4, '0')}`;
+        return `OK: Wrote 0x${hex(Number.parseInt(value!, 16), 2)} to 0x${hex(Number.parseInt(address!, 16), 4)}`;
       });
       expect(okLines, `${index}: ${JSON.stringify(line)}`).toEqual(expectedOk);
       expect(output.length, `${index}`).toBeGreaterThan(0);

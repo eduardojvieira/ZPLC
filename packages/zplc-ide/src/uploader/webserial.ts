@@ -76,6 +76,8 @@ import { STORING_TIMEOUT_MS } from '../runtime/link/deviceLink';
 import { commandTimeoutMs } from '../runtime/serialAdapterTypes';
 import { getUploadCommandSet, isPartTaken, isReadyFor } from '../runtime/uploadProtocol';
 import { runStop } from '../runtime/stopText';
+import { abortable, sleepFor } from '../runtime/abortable';
+import { DeployInterruptedError, StopCancelledError, StopInterruptedError } from '../runtime/stopErrors';
 import { t } from '../i18n';
 import { SERIAL_VENDORS } from './serialVendors';
 import { formatChunkTrace, sanitizeUploadTraceCommand, sanitizeUploadTraceText, type UploadTraceCallback } from '../runtime/uploadTrace';
@@ -105,6 +107,8 @@ export interface SerialConnection {
   // Internal (checkedCommand.ts): something can stand on the line of the shell, or an earlier echo can still come; and the marks typed
   lineUnknown?: boolean;
   marks?: number;
+  /** The refused mark of the closing line, until the next job sees its echo. */
+  lineMark?: string;
   // Internal: one-shot notification for an unexpected reader termination
   onReaderTerminated?: (reason: string) => void;
 }
@@ -137,6 +141,7 @@ export interface UploadBytecodeOptions {
   hasSchedulerSupport?: boolean;
   trace?: UploadTraceCallback;
   onStoring?: () => void;
+  signal?: AbortSignal;
 }
 
 /**
@@ -375,7 +380,7 @@ export async function disconnect(connection: SerialConnection): Promise<void> {
  *
  * We need to be flexible and find the response anywhere in the buffer.
  */
-async function waitForResponse(connection: SerialConnection, command: string, timeoutMs: number): Promise<string> {
+async function waitForResponse(connection: SerialConnection, command: string, timeoutMs: number, signal?: AbortSignal): Promise<string> {
   const startTime = Date.now();
 
   // Regex to strip ANSI escape codes
@@ -387,6 +392,7 @@ async function waitForResponse(connection: SerialConnection, command: string, ti
   const responseRegex = /(OK:|ERROR:|WARN:)[^\r\n]*(?=[\r\n])/;
 
   while (Date.now() - startTime < timeoutMs) {
+    if (signal?.aborted) throw new StopInterruptedError();
     // Clean the buffer of ANSI codes first
     const cleanBuffer = receivedFor(connection, command).replace(ansiRegex, '');
 
@@ -412,8 +418,9 @@ async function waitForResponse(connection: SerialConnection, command: string, ti
     if (connection.isConnected === false) throw new Error('Connection closed');
 
     // Wait a bit before checking again
-    await new Promise((r) => setTimeout(r, 50));
+    await sleepFor(50, signal);
   }
+  if (signal?.aborted) throw new StopInterruptedError();
 
   // Timeout - log what we received for debugging
   const cleanBuffer = connection._rxBuffer.replace(ansiRegex, '');
@@ -427,7 +434,12 @@ async function waitForResponse(connection: SerialConnection, command: string, ti
 /**
  * Send a command and wait for response
  */
-async function sendCommand(connection: SerialConnection, command: string, timeoutMs = commandTimeoutMs(command)): Promise<string> {
+async function sendCommand(
+  connection: SerialConnection,
+  command: string,
+  timeoutMs = commandTimeoutMs(command),
+  signal?: AbortSignal,
+): Promise<string> {
   const encoder = new TextEncoder();
 
   // Clear buffer before sending
@@ -435,13 +447,13 @@ async function sendCommand(connection: SerialConnection, command: string, timeou
 
   // Send command with newline
   debugLog('[WebSerial] Sending:', sanitizeUploadTraceText(command));
-  await connection.writer.write(encoder.encode(command + '\n'));
+  await abortable(connection.writer.write(encoder.encode(command + '\n')), signal);
 
   // Give the device a moment to start processing
-  await new Promise((r) => setTimeout(r, 50));
+  await sleepFor(50, signal);
 
   // Wait for response
-  const response = await waitForResponse(connection, command, timeoutMs);
+  const response = await waitForResponse(connection, command, timeoutMs, signal);
   debugLog('[WebSerial] Response:', sanitizeUploadTraceText(response));
 
   return response;
@@ -520,24 +532,27 @@ export async function uploadBytecode(
     onProgress?.(stage, progress, message);
   };
 
+  const signal = options.signal;
+  let lastPartSent = false;
+  const interrupted = () => new DeployInterruptedError(!lastPartSent);
   try {
     // Clear any stale data in the buffer before starting
     connection._rxBuffer = '';
 
     // Send a newline to ensure shell is ready and clear any partial input
     const encoder = new TextEncoder();
-    await connection.writer.write(encoder.encode('\n'));
-    await new Promise((r) => setTimeout(r, 200));
+    await abortable(connection.writer.write(encoder.encode('\n')), signal);
+    await sleepFor(200, signal, interrupted);
     connection._rxBuffer = ''; // Clear the prompt that comes back
 
     // Step 1: Stop any running program
     notify('stopping', 0, 'Stopping current program...');
     trace?.({ kind: 'command', message: sanitizeUploadTraceCommand('zplc stop') });
-    const stopResponse = await runStop(connection);
+    const stopResponse = await runStop(connection, { signal });
     trace?.({ kind: 'response', message: stopResponse });
 
     // Delay to let device settle
-    await new Promise((r) => setTimeout(r, 200));
+    await sleepFor(200, signal, interrupted);
 
     // Step 2: Prepare to load
     debugLog(`[WebSerial] Starting upload. Bytecode size: ${bytecode.length} bytes`);
@@ -545,7 +560,7 @@ export async function uploadBytecode(
     const loadCommand = `${commandSet.load} ${bytecode.length}`;
     trace?.({ kind: 'stage', message: `Preparing device for ${bytecode.length} upload bytes` });
     trace?.({ kind: 'command', message: sanitizeUploadTraceCommand(loadCommand) });
-    const loadResponse = await sendCommand(connection, loadCommand);
+    const loadResponse = await sendCommand(connection, loadCommand, undefined, signal);
     trace?.({ kind: 'response', message: loadResponse });
     if (!isReadyFor(loadResponse, bytecode.length)) {
       throw new Error(`Load failed: ${loadResponse}`);
@@ -559,7 +574,7 @@ export async function uploadBytecode(
     while (offset < bytecode.length) {
       // Delay before sending chunk to ensure device is ready
       // The Zephyr shell needs time to process each chunk
-      await new Promise((r) => setTimeout(r, 100));
+      await sleepFor(100, signal, interrupted);
 
       const chunkSize = Math.min(MAX_CHUNK_SIZE, bytecode.length - offset);
       const chunk = bytecode.slice(offset, offset + chunkSize);
@@ -578,8 +593,10 @@ export async function uploadBytecode(
       if (last) {
         trace?.({ kind: 'stage', message: t('link.storing', { seconds: STORING_TIMEOUT_MS / 1000 }) });
         options.onStoring?.();
+        if (signal?.aborted) throw interrupted();
+        lastPartSent = true;
       }
-      const dataResponse = await sendCommand(connection, `${commandSet.data} ${hexChunk}`, last ? STORING_TIMEOUT_MS : undefined);
+      const dataResponse = await sendCommand(connection, `${commandSet.data} ${hexChunk}`, last ? STORING_TIMEOUT_MS : undefined, signal);
       trace?.({ kind: 'response', message: dataResponse });
       if (!isPartTaken(dataResponse, chunkSize, offset + chunkSize, bytecode.length)) {
         throw new Error(`Data transfer failed at offset ${offset}: ${dataResponse}`);
@@ -591,8 +608,15 @@ export async function uploadBytecode(
 
     notify('complete', 100, 'Program deployed; execution remains stopped.');
   } catch (e) {
-    notify('error', 0, e instanceof Error ? e.message : String(e));
-    throw e;
+    const stopped =
+      e instanceof DeployInterruptedError
+        ? e
+        : signal?.aborted || e instanceof StopInterruptedError || e instanceof StopCancelledError
+          ? interrupted()
+          : null;
+    const error = stopped ?? e;
+    notify('error', 0, error instanceof Error ? error.message : String(error));
+    throw error;
   }
 }
 

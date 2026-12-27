@@ -19,7 +19,8 @@ import {
 } from '../uploader/webserial';
 import type { ZPLCProjectConfig } from '../types';
 import { sanitizeUploadTraceCommand, sanitizeUploadTraceText, type UploadTraceCallback } from './uploadTrace';
-import { runChecked, runStop } from './checkedCommand';
+import { runChecked, runStop, startOver } from './checkedCommand';
+import { abortable } from './abortable';
 import { StopCancelledError, StopInterruptedError } from './stopErrors';
 import { consumeSerialConsoleChunk, flushSerialConsoleRemainder } from './serialConsole';
 import { buildProvisioningCommands } from './provisioningCommands';
@@ -46,7 +47,12 @@ interface CommandJob {
   controller: AbortController;
   resolve: (value: unknown) => void;
   reject: (error: unknown) => void;
+  done: boolean;
+  holdsSlot: boolean;
 }
+
+const STOP_JOB_WAIT_MS = 200;
+const CLOSING_MARK_WAIT_MS = 300;
 
 const isMotionCommand = (command: string): boolean => {
   const words = command.trim().toLowerCase().split(/\s+/);
@@ -91,6 +97,7 @@ export abstract class SerialDeviceLink {
    */
   private readonly commandQueue: CommandJob[] = [];
   private commandRunning: CommandJob | null = null;
+  private abandonTimer: ReturnType<typeof setTimeout> | null = null;
   protected activeCommandCount = 0;
 
   /** When true, SerialAdapter does NOT start its own polling on connect.
@@ -155,11 +162,11 @@ export abstract class SerialDeviceLink {
     }
     const encoder = new TextEncoder();
     await this.withCommandMutex(
-      async () => {
+      async (signal) => {
         if (this.connection !== connection || !connection.isConnected) {
           throw new Error('Not connected');
         }
-        await connection.writer.write(encoder.encode(data));
+        await abortable(connection.writer.write(encoder.encode(data)), signal);
       },
       { dangerous: isMotionCommand(data.startsWith(String.fromCharCode(0x15)) ? data.slice(1) : data) },
     );
@@ -402,6 +409,11 @@ export abstract class SerialDeviceLink {
     // eslint-disable-next-line no-control-regex
     const ansiRegex = /\x1B\[[0-9;]*[a-zA-Z]/g;
 
+    if (this.connection.lineUnknown) {
+      await startOver(this.connection, { signal });
+      if (this.connection.lineUnknown) throw new Error('Command timeout');
+    }
+
     // Clear buffer before sending
     this.connection._rxBuffer = '';
 
@@ -414,7 +426,7 @@ export abstract class SerialDeviceLink {
     // Send command with --json flag
     const fullCommand = `${command} --json`;
     const data = encoder.encode(fullCommand + LINE_ENDING);
-    await this.connection.writer.write(data);
+    await abortable(this.connection.writer.write(data), signal);
 
     // Read response with timeout by polling _rxBuffer
     const startTime = Date.now();
@@ -464,6 +476,11 @@ export abstract class SerialDeviceLink {
     // eslint-disable-next-line no-control-regex
     const ansiRegex = /\x1B\[[0-9;]*[a-zA-Z]/g;
 
+    if (this.connection.lineUnknown) {
+      await startOver(this.connection, { signal });
+      if (this.connection.lineUnknown) throw new Error('Command timeout');
+    }
+
     // Clear buffer before sending
     this.connection._rxBuffer = '';
 
@@ -474,7 +491,7 @@ export abstract class SerialDeviceLink {
     if (signal?.aborted) throw new StopInterruptedError();
 
     const data = encoder.encode(command + LINE_ENDING);
-    await this.connection.writer.write(data);
+    await abortable(this.connection.writer.write(data), signal);
 
     // Read response with timeout by polling _rxBuffer
     const startTime = Date.now();
@@ -531,12 +548,14 @@ export abstract class SerialDeviceLink {
 
   /**
    * Runs `fn` exclusively on the serial port. A job marked priority is a Stop: it goes to the front, cancels the waiting
-   * commands that would start or move something, and aborts the command in flight.
+   * commands that would start or move something, and aborts the command in flight. A command that starts or moves something
+   * given while a Stop is unfinished is refused at once.
    */
   protected withCommandMutex<T>(
     fn: (signal: AbortSignal) => Promise<T>,
     options: { dangerous?: boolean; priority?: boolean } = {},
   ): Promise<T> {
+    if (options.dangerous === true && this.stopNotFinished()) return Promise.reject(new StopCancelledError());
     return new Promise<T>((resolve, reject) => {
       const job: CommandJob = {
         run: fn,
@@ -545,13 +564,19 @@ export abstract class SerialDeviceLink {
         controller: new AbortController(),
         resolve: (value) => resolve(value as T),
         reject,
+        done: false,
+        holdsSlot: false,
       };
       if (job.priority) {
-        this.interruptForStop();
         this.commandQueue.unshift(job);
+        this.interruptForStop();
       } else this.commandQueue.push(job);
       this.pumpCommands();
     });
+  }
+
+  private stopNotFinished(): boolean {
+    return this.commandRunning?.priority === true || this.commandQueue.some((job) => job.priority);
   }
 
   private interruptForStop(): void {
@@ -559,15 +584,77 @@ export abstract class SerialDeviceLink {
     for (const job of this.commandQueue) {
       if (job.dangerous) {
         job.controller.abort();
-        job.reject(new StopCancelledError());
+        if (!job.done) {
+          job.done = true;
+          job.reject(new StopCancelledError());
+        }
       } else keep.push(job);
     }
     this.commandQueue.splice(0, this.commandQueue.length, ...keep);
+    if (this.connection) delete this.connection.lineMark;
     const running = this.commandRunning;
     if (running && !running.priority) {
       running.controller.abort();
       this.abortTransportCommand();
+      if (this.abandonTimer === null) {
+        this.abandonTimer = setTimeout(() => {
+          this.abandonTimer = null;
+          const current = this.commandRunning;
+          if (current && !current.priority) this.abandonJob(current, new StopInterruptedError());
+        }, STOP_JOB_WAIT_MS);
+      }
+    } else if (running && running.priority) {
+      if (this.abandonTimer !== null) {
+        clearTimeout(this.abandonTimer);
+        this.abandonTimer = null;
+      }
+      this.abandonJob(running, new StopInterruptedError());
     }
+  }
+
+  private abandonJob(job: CommandJob, error: Error): void {
+    job.controller.abort();
+    if (!job.done) {
+      job.done = true;
+      job.reject(error);
+    }
+    this.releaseSlot(job);
+  }
+
+  private releaseSlot(job: CommandJob): void {
+    if (!job.holdsSlot) return;
+    job.holdsSlot = false;
+    this.activeCommandCount = Math.max(0, this.activeCommandCount - 1);
+    if (this.abandonTimer !== null) {
+      clearTimeout(this.abandonTimer);
+      this.abandonTimer = null;
+    }
+    if (this.commandRunning === job) {
+      this.commandRunning = null;
+      this.pumpCommands();
+    }
+  }
+
+  private async settleLineMark(signal: AbortSignal): Promise<void> {
+    const connection = this.connection;
+    if (!connection || connection.lineMark === undefined) return;
+    const mark = connection.lineMark;
+    const end = Date.now() + CLOSING_MARK_WAIT_MS;
+    let seen = false;
+    // eslint-disable-next-line no-control-regex
+    const plain = (text: string) => text.replace(/\x1B\[[0-9;]*[a-zA-Z]/g, '');
+    while (Date.now() < end) {
+      if (signal.aborted) throw new StopInterruptedError();
+      if (plain(connection._rxBuffer).includes(mark)) {
+        seen = true;
+        break;
+      }
+      if (connection.isConnected === false) break;
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    connection._rxBuffer = '';
+    delete connection.lineMark;
+    if (!seen) connection.lineUnknown = true;
   }
 
   private pumpCommands(): void {
@@ -575,19 +662,25 @@ export abstract class SerialDeviceLink {
     const job = this.commandQueue.shift();
     if (!job) return;
     this.commandRunning = job;
+    job.holdsSlot = true;
     this.activeCommandCount += 1;
     void (async () => {
       try {
+        if (!job.priority) await this.settleLineMark(job.controller.signal);
         if (job.controller.signal.aborted) throw new StopInterruptedError();
         const result = await job.run(job.controller.signal);
         if (job.controller.signal.aborted && !job.priority) throw new StopInterruptedError();
-        job.resolve(result);
+        if (!job.done) {
+          job.done = true;
+          job.resolve(result);
+        }
       } catch (error) {
-        job.reject(error);
+        if (!job.done) {
+          job.done = true;
+          job.reject(error);
+        }
       } finally {
-        this.activeCommandCount -= 1;
-        if (this.commandRunning === job) this.commandRunning = null;
-        this.pumpCommands();
+        this.releaseSlot(job);
       }
     })();
   }
