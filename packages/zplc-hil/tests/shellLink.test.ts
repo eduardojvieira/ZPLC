@@ -273,9 +273,7 @@ describe('no command takes an error or no answer as done (HIL-001)', () => {
       for (const [name, operation] of operations) {
         const transport: ShellTransport = {
           send: () =>
-            mode === 'no answer'
-              ? Promise.reject(new Error('no answer'))
-              : Promise.resolve('command\r\nERROR: refused\r\nzplc:~$ '),
+            mode === 'no answer' ? Promise.reject(new Error('no answer')) : Promise.resolve('command\r\nERROR: refused\r\nzplc:~$ '),
           stop: () => Promise.resolve(),
           clearForces: () => Promise.resolve(),
           close: () => Promise.resolve(),

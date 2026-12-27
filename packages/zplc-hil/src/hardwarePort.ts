@@ -165,12 +165,12 @@ export class HardwareRuntimePort implements ScenarioRuntimePort {
     const wanted = [...this.image.entries()]
       .map(([address, value]) => ({ address, size: 1, hex: value.toString(16).padStart(2, '0') }))
       .sort((left, right) => left.address - right.address);
-    const same = listed.length === wanted.length && wanted.every(
-      (entry, index) =>
-        entry.address === listed[index]!.address &&
-        entry.size === listed[index]!.size &&
-        entry.hex === listed[index]!.hex,
-    );
+    const same =
+      listed.length === wanted.length &&
+      wanted.every(
+        (entry, index) =>
+          entry.address === listed[index]!.address && entry.size === listed[index]!.size && entry.hex === listed[index]!.hex,
+      );
     if (!same)
       throw new ScenarioForceError(
         `the board lists forces ${JSON.stringify(listed)} but this run set ${JSON.stringify(wanted)}: ` +

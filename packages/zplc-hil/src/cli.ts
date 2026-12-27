@@ -47,8 +47,7 @@ interface ToolApiLike {
   ): Promise<{ ok: boolean; zplcFile?: Uint8Array; debugMap?: unknown; evidence: { diagnostics: Array<{ message: string }> } }>;
 }
 
-export const STOP_NOT_CONFIRMED =
-  'THE PROGRAM MAY STILL BE RUNNING. TAKE THE POWER OFF THE OUTPUTS BEFORE TOUCHING THE MACHINE.';
+export const STOP_NOT_CONFIRMED = 'THE PROGRAM MAY STILL BE RUNNING. TAKE THE POWER OFF THE OUTPUTS BEFORE TOUCHING THE MACHINE.';
 
 const USAGE =
   'usage: zplc-hil run --board <ide_id> --workspace <dir> --scenario <file> [--port PORT] [--link serial|host-runtime] [--tolerance-ms ' +

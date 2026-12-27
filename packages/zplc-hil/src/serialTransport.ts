@@ -178,7 +178,8 @@ export class SerialShellTransport implements ShellTransport {
     for (;;) {
       const now = Date.now();
       if (now >= deadline) throw new Error(`${told(command)} was not confirmed in ${budgetMs} ms`);
-      if (writing && now - writtenAt >= CONFIRMED_WRITE_MS) throw new Error(`the write of ${told(command)} did not finish in ${CONFIRMED_WRITE_MS} ms`);
+      if (writing && now - writtenAt >= CONFIRMED_WRITE_MS)
+        throw new Error(`the write of ${told(command)} did not finish in ${CONFIRMED_WRITE_MS} ms`);
       if (writeError) throw writeError;
       if (!seenMark && mark !== '') {
         const at = this.buffer.lastIndexOf(mark);
@@ -293,10 +294,11 @@ export class SerialShellTransport implements ShellTransport {
             clearInterval(timer);
             reject(error);
           });
-        } else this.write('\r').catch((error: Error) => {
-          clearInterval(timer);
-          reject(error);
-        });
+        } else
+          this.write('\r').catch((error: Error) => {
+            clearInterval(timer);
+            reject(error);
+          });
       });
       const answer = checked ? rawAnswer : stripMark(rawAnswer);
       if (checked) {
