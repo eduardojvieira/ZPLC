@@ -280,7 +280,8 @@ it('R4-08 a board that reports a fault is asked for its cause at once, and the n
 
 it('WE-07 a command that a board did not confirm, its cable pulled, says so until a new connection', async () => {
   const manager = connectionManager as unknown as { adapter: unknown; connectionPublished: boolean; publishDisconnected(): void };
-  const never = () => new Promise<void>(() => undefined);
+  const asked: Array<() => void> = [];
+  const never = () => new Promise<void>((resolve) => asked.push(resolve));
   const makeBoard = () => ({
     type: 'serial',
     connected: true,
@@ -320,12 +321,12 @@ it('WE-07 a command that a board did not confirm, its cable pulled, says so unti
     ] as const) {
       await dom.act(() => controller.connectHardware());
       expect(boardNotices()).toEqual([]);
-      const asked = command().then(
+      const result = command().then(
         () => 'done',
         (error: Error) => error.name,
       );
       await dom.act(async () => pull());
-      expect(await asked).toBe('LinkLostError');
+      expect(await result).toBe('LinkLostError');
       expect(boardNotices()).toMatchObject([{ status: 'error', title, detail: text }]);
       // no other result takes its place, and it does not go by itself
       dom.act(() => {
@@ -349,6 +350,8 @@ it('WE-07 a command that a board did not confirm, its cable pulled, says so unti
     await dom.act(async () => pull());
     expect(boardNotices()).toEqual([]); // nothing was asked of the board
   } finally {
+    // the notice that a board has not answered yet has a timer: without an answer it would come up in the next test
+    asked.forEach((answer) => answer());
     connect.mockRestore();
   }
 });
