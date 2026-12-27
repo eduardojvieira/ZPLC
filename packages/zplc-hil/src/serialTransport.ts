@@ -60,6 +60,8 @@ export class SerialShellTransport implements ShellTransport {
   private synced = false;
   private secretWindow = false;
   private marks = 0;
+  /** The shell may still hold a line another program typed: the first line sent clears it with SPOIL_LINE. */
+  private lineNeedsClear = true;
   private readonly port: OpenPort;
   private readonly times: LineTimes;
   private readonly line: ShellLine = {
@@ -104,6 +106,8 @@ export class SerialShellTransport implements ShellTransport {
       port.set({ dtr: false, rts: false }, () => resolve());
     });
     const transport = SerialShellTransport.on(port);
+    // Opening sends no newline: a line another program left typed runs only with an Enter. The first line this
+    // transport sends clears it with SPOIL_LINE (see send), even with the shell echo off.
     await new Promise((resolve) => setTimeout(resolve, 1000)); // the board resets when the port opens
     return transport;
   }
@@ -251,7 +255,10 @@ export class SerialShellTransport implements ShellTransport {
     this.synced = false;
     let closed = false;
     try {
-      if (checked) await typeLine(this.line, line, synced, this.times);
+      if (checked) {
+        await typeLine(this.line, line, synced, this.times);
+        this.lineNeedsClear = false;
+      }
       this.buffer = checked ? line : ''; // the echo came before the Enter
       const rawAnswer = await new Promise<string>((resolve, reject) => {
         const started = Date.now();
@@ -279,7 +286,14 @@ export class SerialShellTransport implements ShellTransport {
           }
         }, 10);
         const clear = line.startsWith('zplc link ') ? '' : CLEAR_LINE + CLEAR_LINE;
-        this.write(checked ? '\r' : `${clear}${line}\r\n${SPOIL_LINE}`).catch((error: Error) => {
+        if (!checked) {
+          const prefix = this.lineNeedsClear ? SPOIL_LINE : clear;
+          this.lineNeedsClear = false;
+          this.write(`${prefix}${line}\r\n${SPOIL_LINE}`).catch((error: Error) => {
+            clearInterval(timer);
+            reject(error);
+          });
+        } else this.write('\r').catch((error: Error) => {
           clearInterval(timer);
           reject(error);
         });

@@ -553,3 +553,48 @@ describe('Stop and the release of the forces are repeated until confirmed', () =
     expect(Date.now() - started).toBeLessThan(2500);
   });
 });
+
+describe('a line another program left typed', () => {
+  test('is spoiled before the first command, even when echo is off and Ctrl+U is ignored', async () => {
+    class LeftoverPort {
+      readonly writes: string[] = [];
+      readonly ran: string[] = [];
+      isOpen = true;
+      private line = 'zplc dbg force clear_all ';
+      private listener: (chunk: Buffer) => void = () => undefined;
+      on(_event: 'data', listener: (chunk: Buffer) => void): void {
+        this.listener = listener;
+      }
+      close(callback: () => void): void {
+        callback();
+      }
+      write(data: string, callback: (error?: Error | null) => void): void {
+        this.writes.push(data);
+        callback();
+        let out = '';
+        for (const character of data) {
+          if (character === '\x15') continue; // echo is off: this shell does not take Ctrl+U
+          if (character === '\n') continue;
+          if (character !== '\r') {
+            this.line += character;
+            continue;
+          }
+          const whole = this.line;
+          this.line = '';
+          if (whole.includes('"')) out += '\r\nnot terminated: "\r\nzplc:~$ ';
+          else if (whole === '' || whole === 'shell echo on') out += '\r\nzplc:~$ ';
+          else {
+            this.ran.push(whole);
+            out += whole === 'zplc sys info --json' ? '\r\n{"board":"rpi_pico"}\r\nzplc:~$ ' : '\r\nERROR: unknown\r\nzplc:~$ ';
+          }
+        }
+        if (out !== '') queueMicrotask(() => this.listener(Buffer.from(out, 'latin1')));
+      }
+    }
+    const port = new LeftoverPort();
+    const transport = SerialShellTransport.on(port as unknown as Port, FAST);
+    const answer = await transport.send('zplc sys info --json');
+    expect(answer).toContain('"board":"rpi_pico"');
+    expect(port.ran).toEqual(['zplc sys info --json']);
+  });
+});
