@@ -61,10 +61,10 @@
       "id": "eye",
       "part": "sensor-diffuse",
       "name": "EyeStop",
-      "position": [1.0813, 0.5, 0.435],
-      "rotationYDeg": 167.0912,
+      "position": [-0.01, 0.5, 0.35],
+      "rotationYDeg": 146,
       "config": {
-        "rangeM": 1.5,
+        "rangeM": 0.45,
         "heightM": 0.05
       }
     },
