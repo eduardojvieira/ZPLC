@@ -209,7 +209,7 @@ const askDeploy = (board: string, profile: string) =>
       `const facts = { project: { name: 'Blinky', board: 'STM32F746G Discovery', boardProfile: 'stm32f746g_disco/stm32f746xx', ` +
       `abi: { major: 1, minor: 0, draft: 6 }, sha256: 'a1b2c3d4e5f6a7b8c9d0', byteLength: 512, taskCount: 1 }, ` +
       `device: { board: ${js(board)}, boardProfile: ${js(profile)}, zplcVersion: '1.0.0', zephyrVersion: '4.0.0', ` +
-      `abi: { major: 1, minor: 0 }, draft: 6, maxArtifactBytes: 4096, maxTasks: 4 }, declaredSafe: [], transfer: 'framed' }; ` +
+      `abi: { major: 1, minor: 0 }, draft: 6, maxArtifactBytes: 4096, maxTasks: 4 }, held: null, declaredSafe: [], transfer: 'framed' }; ` +
       `window.__uxvDeployAnswer = 'asking'; confirmDeploy({ facts }, false).then((answer) => { window.__uxvDeployAnswer = answer; }); ` +
       `return 'ran';`,
   );

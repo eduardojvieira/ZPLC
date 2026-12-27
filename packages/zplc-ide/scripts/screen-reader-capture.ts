@@ -390,7 +390,7 @@ async function stepDeploy({ app, recorder: rec }: Session): Promise<void> {
     const facts = { project: { name: 'Pump station', board: 'STM32F746G Discovery', boardProfile: 'stm32f746g_disco/stm32f746xx', abi: { ` +
         `major: 1, minor: 0, draft: 6 }, sha256: 'a1b2c3d4e5f6a7b8c9d0', byteLength: 512, taskCount: 2 }, device: { board: ` +
         `'stm32f746g_disco', boardProfile: 'stm32f746g_disco/stm32f746xx', zplcVersion: '1.0.0', zephyrVersion: '4.0.0', abi: { major: ` +
-        `1, minor: 0 }, draft: 6, maxArtifactBytes: 4096, maxTasks: 4 }, declaredSafe: [], transfer: 'framed' };
+        `1, minor: 0 }, draft: 6, maxArtifactBytes: 4096, maxTasks: 4 }, held: null, declaredSafe: [], transfer: 'framed' };
     window.__deployAnswer = 'asking';
     confirmDeploy({ facts }, true).then((answer) => { window.__deployAnswer = answer; });
   })()`,
