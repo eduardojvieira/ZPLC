@@ -333,7 +333,7 @@ describe('the Ladder editor in the room it has (R4-03 to R4-06)', () => {
     expect(await app.fileContent()).toContain('"T#700ms"');
     await app.press('Enter');
     await app.until('the properties to close', `!document.querySelector('[data-ld-properties]')`);
-    await app.press('Ctrl+z');
+    await app.pressMod('Ctrl+z');
     await app.until('the preset of before', `!document.querySelector('.zplc-visual-editor').textContent.includes('700')`);
     expect(JSON.parse(await app.fileContent())).toEqual(JSON.parse(before));
   });
@@ -405,8 +405,8 @@ describe('the keyboard keeps working and sees what it reaches (SU-19, SU-20)', (
     await app.type('OnTimer');
     await app.press('Enter');
     await app.until('the contact to hold the focus', `document.activeElement?.closest('[data-ld-element-id]') !== null`);
-    await app.press('Ctrl+z');
-    await app.press('Ctrl+z');
+    await app.pressMod('Ctrl+z');
+    await app.pressMod('Ctrl+z');
     await app.until('the contact gone', `document.querySelectorAll('[data-ld-rung-id="rung_1"] [data-ld-element-id]').length === 2`);
     await app.until('the focus in the editor', `document.querySelector('.zplc-visual-editor').contains(document.activeElement)`);
     const cursor = `document.querySelector('.zplc-visual-editor').getAttribute('data-ld-cursor-at')`;
@@ -470,7 +470,7 @@ describe('two rungs that use the same element ids (R4-03)', () => {
       JSON.parse(await app.fileContent()).rungs.map((r: { grid: unknown[][] }) => (r.grid[0]![0] as never)['element']);
     expect(await first()).toMatchObject([{ variable: 'BoxSensor' }, { variable: 'Other', comment: 'seen' }]);
     await app.eval(`document.querySelector('.zplc-visual-editor').focus()`);
-    await app.press('Ctrl+z');
+    await app.pressMod('Ctrl+z');
     await app.until('the comment gone', `document.querySelector('textarea[aria-label=${JSON.stringify(t('ld.comment'))}]')?.value === ''`);
     expect(await first()).toMatchObject([{ variable: 'BoxSensor' }, { variable: 'Other' }]);
     expect((await first())[1].comment).toBeUndefined();

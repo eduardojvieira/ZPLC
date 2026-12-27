@@ -317,7 +317,7 @@ describe('what the diagram shows, and the keyboard after an undo (SU-27, SU-19, 
     await select(app, 'ton_off');
     await addTimer(app, 10);
     await app.until('the block to hold the focus', `document.activeElement?.classList.contains('react-flow__node')`);
-    await app.press('Ctrl+z');
+    await app.pressMod('Ctrl+z');
     await app.until('the block gone', blocks(9));
     await app.until('the focus in the editor', `document.querySelector('[aria-keyshortcuts="F1"]').contains(document.activeElement)`);
     await app.press('Alt+ArrowLeft');

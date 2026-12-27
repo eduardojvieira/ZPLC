@@ -58,8 +58,8 @@ for (const { language, name, content, copied, other, left } of CANVASES)
     /** The ids after it hold one more: a paste that did nothing would let every key below pass. */
     const paste = async (app: BrowserApp) => {
       const before = await idsOf(app);
-      await app.press('Ctrl+c');
-      await app.press('Ctrl+v');
+      await app.pressMod('Ctrl+c');
+      await app.pressMod('Ctrl+v');
       expect(await idsOf(app)).toHaveLength(before.length + 1);
     };
 
@@ -98,7 +98,7 @@ for (const { language, name, content, copied, other, left } of CANVASES)
     test('Delete after a paste of the context menu takes the copy', async () => {
       const { app, before } = await start();
       const total = await drawn(app);
-      await app.press('Ctrl+c');
+      await app.pressMod('Ctrl+c');
       await app.press('Shift+F10');
       await app.until('the menu', `document.querySelector('[role="menu"] [data-command="editor.paste"], [role="menuitem"]') !== null`);
       await app.eval(
@@ -123,7 +123,7 @@ for (const { language, name, content, copied, other, left } of CANVASES)
       await app.press('Enter');
       await app.until('the picker closed', `document.querySelector('[data-keyboard-picker]') === null`);
       await choose(app, other);
-      await app.press('Ctrl+z');
+      await app.pressMod('Ctrl+z');
       await app.until(
         `${copied} selected`,
         `document.querySelector('.react-flow__node.selected')?.getAttribute('data-id') === '${copied}'`,
@@ -132,14 +132,14 @@ for (const { language, name, content, copied, other, left } of CANVASES)
       await app.until('one less', `document.querySelectorAll('.react-flow__node').length < ${total}`, 10_000);
       expect(await idsOf(app)).toEqual(before.filter((id) => id !== copied));
 
-      await app.press('Ctrl+z');
+      await app.pressMod('Ctrl+z');
       await count(app, total);
       await paste(app);
       await count(app, total + 1);
-      await app.press('Ctrl+z');
+      await app.pressMod('Ctrl+z');
       await count(app, total);
       await choose(app, other);
-      await app.press('Ctrl+Shift+z');
+      await app.pressMod('Ctrl+Shift+z');
       await count(app, total + 1);
       await app.press('Delete');
       await count(app, total);
@@ -205,7 +205,7 @@ for (const { language, name, content, copied, other, left } of CANVASES)
         await app.press('Escape');
       }
       await choose(app, copied);
-      await app.press('Ctrl+z');
+      await app.pressMod('Ctrl+z');
       await count(app, total);
       expect(await selected(app)).toEqual([]);
       await app.press('Delete');
@@ -220,7 +220,7 @@ for (const { language, name, content, copied, other, left } of CANVASES)
         await choose(app, other);
         await app.press('Delete');
         await count(app, total - 1);
-        await app.press('Ctrl+z');
+        await app.pressMod('Ctrl+z');
         await count(app, total);
         await app.press('Delete');
         await count(app, total - 1);
@@ -233,7 +233,7 @@ for (const { language, name, content, copied, other, left } of CANVASES)
         const { app } = await start();
         await app.click('[data-declare-view="element"]');
         await app.click('[data-declare-field="action:body"]');
-        await app.press('Ctrl+a');
+        await app.pressMod('Ctrl+a');
         await app.type('LED_Output := TRUE;');
         const place = () =>
           app.eval<string>(
@@ -276,8 +276,8 @@ describe('LD: a key acts on what is selected', () => {
 
   test('after a paste, an undo and a redo of it, Delete leaves the original as it was', async () => {
     const { app, before, element, rung } = await start();
-    await app.press('Ctrl+c');
-    await app.press('Ctrl+v');
+    await app.pressMod('Ctrl+c');
+    await app.pressMod('Ctrl+v');
     await rungs(app, before.length + 1);
     const pasted = await rungsOf(app);
     // the copy is selected as a rung, and none of its elements is
@@ -290,11 +290,11 @@ describe('LD: a key acts on what is selected', () => {
     await app.press('Delete');
     await Bun.sleep(300);
     expect(await rungsOf(app)).toEqual(pasted.map((each, index) => (index === 1 ? { ...each, held: each.held.slice(1) } : each)));
-    await app.press('Ctrl+z');
-    await app.press('Ctrl+z');
+    await app.pressMod('Ctrl+z');
+    await app.pressMod('Ctrl+z');
     await rungs(app, before.length);
     expect([await cursor(app), await chosen(app)]).toEqual([`${rung}:0,0`, element]);
-    await app.press('Ctrl+Shift+z');
+    await app.pressMod('Ctrl+Shift+z');
     await rungs(app, before.length + 1);
     await app.press('Delete');
     await Bun.sleep(300);
@@ -314,7 +314,7 @@ describe('LD: a key acts on what is selected', () => {
         `window.__back = document.querySelector('[data-ld-cursor-at]').dataset.ldCursorAt; ` +
         `}).observe(document.body, { childList: true, subtree: true }); return true; })()`,
     );
-    await app.press('Ctrl+z');
+    await app.pressMod('Ctrl+z');
     await app.until('the element back', 'window.__back !== null');
     expect(await app.eval<string>('window.__back')).toBe(`${rung}:0,0`);
     expect([await cursor(app), await chosen(app)]).toEqual([`${rung}:0,0`, element]);

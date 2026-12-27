@@ -47,6 +47,27 @@ describe('the click of the browser driver', () => {
   });
 });
 
+describe('the platform modifier of the browser driver', () => {
+  test('pressMod sends Cmd with the editing command on macOS and the chord through press elsewhere', async () => {
+    const sent: unknown[] = [];
+    const app = new BrowserApp(
+      {
+        command: async (method: string, params: { type?: string; modifiers?: number; commands?: string[] }) =>
+          void sent.push([method, params.type, params.modifiers, params.commands]),
+      } as unknown as Cdp,
+      'http://127.0.0.1:9/',
+    );
+    await app.pressMod('Ctrl+Z', 'darwin');
+    await app.pressMod('Ctrl+Shift+Z', 'darwin');
+    expect(sent).toEqual([
+      ['Input.dispatchKeyEvent', 'keyDown', 4, ['undo']],
+      ['Input.dispatchKeyEvent', 'keyUp', 4, undefined],
+      ['Input.dispatchKeyEvent', 'keyDown', 12, ['redo']],
+      ['Input.dispatchKeyEvent', 'keyUp', 12, undefined],
+    ]);
+  });
+});
+
 describe('the page load of the browser driver', () => {
   // Chromium aborts every request in flight when an interface of the host comes or goes (a container that restarts adds and
   // drops one): the page then never draws, and the test used to wait 60 s for it and fail. A stand-in for DevTools: the first
