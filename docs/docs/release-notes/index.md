@@ -71,7 +71,8 @@ repository.
 - Ladder shows the name of a contact or a coil whole, on two lines when it is long, and the properties of a function
   block say "Rung power" instead of `CONNECTED`; files do not change.
 - The Ladder editor and the Ladder figures of Learn draw the variable names and every text of a function box at the
-  11 px text floor. A name too long for its cell ends in an ellipsis and can be read whole in its tooltip; in a function
+  11 px text floor. A name too long for its cell ends in an ellipsis and can be read whole in its tooltip, which opens
+  when you point at it or move the keyboard focus to it; in a function
   box it keeps its start and its end (`Valve…ut1A`). A function box draws every operand, and in debug a block draws each
   output's name and value side by side, with its instance and type (`C1:CTUD`) on top. A live number is written whole or
   in E notation (`1.2E7`).
