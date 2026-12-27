@@ -34,14 +34,14 @@ const ansi = /\x1B\[[0-9;]*[a-zA-Z]/g;
 const plain = (connection: SerialConnection) => connection._rxBuffer.replace(ansi, '');
 const REFUSAL = 'not terminated: "';
 const PROMPT = 'zplc:~$ ';
-/** How long the line can be quiet before what it has cannot be the echo or the mark on its way. */
-export const LINE_QUIET_MS = 50;
+/** How long the line can be quiet before what it has cannot be the echo or the mark on its way. A board that writes its flash is quiet too. */
+export const LINE_QUIET_MS = 250;
 
 export type LineMarkState = 'waiting' | 'settled';
 
 /**
  * Whether the text without colours has the mark, breaks, `not terminated: "`, breaks and the prompt, one after the other, after the
- * mark's last echo. A log line can come before or after it; anything else waits for 50 ms of quiet or the end of its time.
+ * mark's last echo. A log line can come before or after it; anything else waits for a quiet moment (LINE_QUIET_MS) or the end of its time.
  */
 export function lineMarkState(connection: SerialConnection, mark: string): LineMarkState {
   const text = plain(connection);

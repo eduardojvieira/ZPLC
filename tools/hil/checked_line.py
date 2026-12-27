@@ -26,7 +26,7 @@ from hil_devices import DeviceError
 TRIES = 3
 ECHO_S = 1.0  # for the echo of a line; a longer one has more time
 ECHO_S_PER_CHARACTER = 0.002
-ECHO_QUIET_S = 0.05
+ECHO_QUIET_S = 0.25
 SYNC_S = 2.0
 CLEAR = "\x15"  # Ctrl+U: what somebody left on the line is not part of the command
 # What stands on the line never runs. With its echo off the shell takes no Ctrl+U: the letters and the open quote make it refuse the line.

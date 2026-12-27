@@ -14,7 +14,7 @@
  */
 const TRIES = 3;
 const ECHO_MS_PER_CHARACTER = 2;
-const ECHO_QUIET_MS = 50;
+const ECHO_QUIET_MS = 250;
 const PROMPT_WIDTH = 'zplc:~$ '.length;
 const PROMPT_ECHO = 'zplc:~$ ';
 const REFUSAL_TEXT = 'not terminated: "';

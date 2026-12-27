@@ -693,6 +693,18 @@ describe('COM-029 the checked command of the text link', () => {
     await expect(attempt(() => '\r\nOK: Forced\r\nzplc:~$ ')).resolves.toBe(true);
   });
 
+  it('a board that is quiet for 150 ms in the middle of its answer, as when it writes its flash, is not taken for a damaged one', async () => {
+    const connection = { _rxBuffer: '', isConnected: true, lineUnknown: true } as unknown as SerialConnection;
+    connection.writer = {
+      write: async (data: Uint8Array) => {
+        connection._rxBuffer += /zz\d+"/.exec(new TextDecoder().decode(data))![0];
+        setTimeout(() => (connection._rxBuffer += '\r\nnot terminated: "\r\nzplc:~$ '), 150);
+      },
+    } as unknown as SerialConnection['writer'];
+    await startOver(connection);
+    expect(connection.lineUnknown).toBe(false);
+  });
+
   it('covers the lines of startOver too: a damaged byte there never acts on another address or value', async () => {
     const previous = 'zplc dbg force set 0x100 02';
     const template = `${SPOIL_LINE}shell echo on\r\nzz1"\r\n`;
