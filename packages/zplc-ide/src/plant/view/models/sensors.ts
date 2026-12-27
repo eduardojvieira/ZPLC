@@ -440,7 +440,7 @@ function sensorModel(view: PartView, context: ModelContext): Piece[] {
   const side = sideOf(view, context);
   if (context.parts)
     pieces.push(
-      ...sensorCable(context.mount, body, floor, side, stacked(view, context, -1) ? 0.22 : 0.12),
+      ...sensorCable(context.mount, body, floor, side, stacked(view, context, -1) ? CABLE_RUNS[1] : CABLE_RUNS[context.way ?? 0]!),
       ...sensorTag(view, context, body, floor, side),
     );
   if (kind === 'inductive' || kind === 'capacitive') return pieces; // no beam: its body has its field
@@ -464,6 +464,11 @@ function sensorModel(view: PartView, context: ModelContext): Piece[] {
   return pieces;
 }
 const SPOT_OF = { red: 'spotRed', blue: 'spotBlue', none: 'spotWhite' } as const;
+
+/** How far from the post of a sensor the box of its cable may be on the floor: near, and if something stands there farther. */
+const CABLE_RUNS = [0.12, 0.22] as const;
+/** How many they are; the plan of the scene picks one (`way` of ModelContext). */
+export const CABLE_WAYS: Readonly<Record<string, number>> = { sensor: CABLE_RUNS.length };
 
 /**
  * The connector at the back of a sensor and its cable: into the slot of the rail that carries it, or round its post and down behind it

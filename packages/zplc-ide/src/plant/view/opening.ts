@@ -8,6 +8,7 @@ import { crateBoxes, drawnPoints } from './geometry';
 import { HALL, hallSize } from './hall';
 import { contextOf, partModel, pieceExtent, rotate, type Piece } from './models';
 import { isStand, OPERATOR } from './models/operator';
+import { TRAVELS } from './models/pneumatics';
 import { SENSORS } from './models/sensors';
 
 /** How far off the front of the scene the camera stands, and how far down it looks from (degrees from the vertical). */
@@ -53,11 +54,12 @@ interface Target {
   /** What hides this one only: the walls of a crate, for its inside. */
   walls?: Occluder[];
 }
-/** A scene, with the places where its crates are filled when they are known (rehearsal.ts). */
+/** A scene, with the strokes of what moves and the places where its crates are filled when they are known (rehearsal.ts). */
 interface Seen {
   parts: readonly PartView[];
   items: readonly BodyPose[];
   crates?: readonly BodyPose[];
+  strokes?: readonly PartView[];
 }
 /** The parts that say a number on their front. */
 const READ: ReadonlySet<string> = new Set(['scale', 'numeric-display', 'vision-sensor']);
@@ -132,6 +134,11 @@ function survey(snapshot: Seen): { occluders: Occluder[]; targets: Target[]; nam
       face: READ.has(view.part) ? rotate(view.pose.q, [0, 0, 1]) : null,
     });
   }
+  // The plate of a pusher is over the belt just while a person watches what the sensors there say: all along its stroke it is in the way.
+  for (const view of snapshot.strokes ?? [])
+    if (view.part === 'pusher')
+      for (const p of partModel(view, contextOf(view, snapshot.parts)) ?? [])
+        if (p.visible && TRAVELS.test(p.slot)) solid(view.id, view, p.at, pieceExtent(p));
   for (const item of snapshot.items) {
     const view = { pose: item } as unknown as PartView;
     solid(item.id, view, [0, 0, 0], item.size.map((s) => s / 2) as unknown as Vec3, PASSING);

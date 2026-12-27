@@ -11,6 +11,7 @@ import { beltPlate, drivePieces, drivesOf, guideRoom, platesNearEnd, platesOf } 
 import { gateRails } from './flow';
 import { LIGHT_WAYS } from './operator';
 import { TRAVELS, WAYS } from './pneumatics';
+import { CABLE_WAYS } from './sensors';
 import { conjugate, isClear, rotate, type BeltLayout, type Gate, type ModelContext, type Piece } from './shared';
 
 /** Pieces may touch, and a plate may bite this much into what stands beside it. */
@@ -63,12 +64,14 @@ function sweptBy(view: PartView): Solid[] {
   return [round([0, 1].flatMap((a) => [0, 1].flatMap((b) => [0, 1].map((c) => at([a, b, c])))))];
 }
 
-/** What stands in one of several ways, and how many it has. */
-const STANCES: Readonly<Record<string, number>> = { ...WAYS, ...LIGHT_WAYS };
+/** What lays its wires on the floor in one of several ways, and how many it has. */
+const WIRED: Readonly<Record<string, number>> = { ...LIGHT_WAYS, ...CABLE_WAYS };
+const STANCES: Readonly<Record<string, number>> = { ...WAYS, ...WIRED };
 
 /**
- * Which conveyors have a stop between their legs, and the first way for each stop, pusher and stack light to stand clear of what is round
- * it. The wires of a light lie on the open floor, so they also keep out of every place that the head of a machine comes down to.
+ * Which conveyors have a stop between their legs, and the first way for each stop and pusher to stand clear of what is round it, and for
+ * each stack light and sensor to lay its wires so. Those lie on the open floor: they also keep out of every place that the head of a
+ * machine comes down to.
  */
 function standing(parts: readonly PartView[], model: Model): Map<string, Way> {
   const out = new Map<string, Way>();
@@ -82,8 +85,8 @@ function standing(parts: readonly PartView[], model: Model): Map<string, Way> {
       .map(([x]) => x);
     if (stops.length > 0) out.set(view.id, { stops });
   }
-  // The lights first: the stops and the pushers make room for them.
-  const devices = [...parts.filter(({ part }) => LIGHT_WAYS[part]), ...parts.filter(({ part }) => WAYS[part])];
+  // The wires first: the stops and the pushers make room for them.
+  const devices = [...parts.filter(({ part }) => WIRED[part]), ...parts.filter(({ part }) => WAYS[part])];
   if (devices.length === 0) return out;
   // A name plate is thinner than what may touch: it counts with some room round it.
   const solids = (view: PartView, way?: Way) =>
@@ -100,7 +103,7 @@ function standing(parts: readonly PartView[], model: Model): Map<string, Way> {
     // The first that touches nothing, or the one that bites the least.
     for (let way = 0; way < STANCES[view.part]! && best.depth > 0; way++) {
       const mine = solids(view, { way });
-      const near = nearTo(mine, LIGHT_WAYS[view.part] ? [...round, ...reached] : round);
+      const near = nearTo(mine, WIRED[view.part] ? [...round, ...reached] : round);
       const depth = mine.reduce((sum, a) => sum + near.reduce((s, b) => s + Math.max(0, depthOf(a, b) - TOUCH), 0), 0);
       if (depth < best.depth - 1e-9) best = { way, mine, depth };
     }
