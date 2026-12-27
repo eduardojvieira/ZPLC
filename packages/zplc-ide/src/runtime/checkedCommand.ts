@@ -111,6 +111,7 @@ function echoState(raw: string, wrapped: string): 'match' | 'possible' | 'mismat
       const rest = afterPrompt.slice(color[0].length);
       if (rest === wrapped) return 'match';
       if (wrapped.startsWith(rest)) return 'possible';
+      // eslint-disable-next-line no-control-regex
     } else if (afterPrompt === '' || /^\x1b(?:\[[0-9;]*)?$/.test(afterPrompt)) {
       return 'possible';
     }
