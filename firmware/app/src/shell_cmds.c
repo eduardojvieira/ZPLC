@@ -3951,10 +3951,11 @@ BUILD_ASSERT(CONFIG_USB_CDC_ACM_RINGBUF_SIZE >= sizeof("zplc link ") - 1U + 2U *
 static struct k_work_delayable link_service_work;
 static K_MUTEX_DEFINE(link_mutex);
 
-/* The idle watch runs on its own queue: the service itself can be the thread blocked in link_write, so a watch
- * scheduled on the system work queue could be stopped by the very print it must outlive. */
-static K_THREAD_STACK_DEFINE(link_watch_stack, 1024);
-static struct k_work_q link_watch_workq;
+/* The link service runs on its own queue, so a print stuck in link_write cannot block the system work queue (the
+ * idle watch below and the plant stop work stay free); the idle watch itself needs no port lock. */
+#define LINK_SERVICE_STACK_SIZE 1536U
+static K_THREAD_STACK_DEFINE(link_service_stack, LINK_SERVICE_STACK_SIZE);
+static struct k_work_q link_service_workq;
 static struct k_work_delayable link_idle_watch_work;
 static void link_idle_watch_handler(struct k_work *work);
 
@@ -4605,7 +4606,7 @@ static void link_idle_watch_handler(struct k_work *work) {
       (void)zplc_proto_dev_watch_idle(&link_dev);
     }
   }
-  (void)k_work_reschedule_for_queue(&link_watch_workq, &link_idle_watch_work, K_MSEC(LINK_SERVICE_MS));
+  (void)k_work_reschedule(&link_idle_watch_work, K_MSEC(LINK_SERVICE_MS));
 }
 
 static void link_service(struct k_work *work) {
@@ -4620,7 +4621,7 @@ static void link_service(struct k_work *work) {
 #endif
     k_mutex_unlock(&link_mutex);
   }
-  (void)k_work_reschedule(&link_service_work, K_MSEC(LINK_SERVICE_MS));
+  (void)k_work_reschedule_for_queue(&link_service_workq, &link_service_work, K_MSEC(LINK_SERVICE_MS));
 }
 
 static void link_start(void) {
@@ -4681,12 +4682,12 @@ static void link_start(void) {
   (void)zplc_proto_dev_init(&link_dev, &link_ops, CONFIG_ZPLC_PROTO_SESSION_IDLE_S);
   zplc_proto_link_init(&link_shell_link, &link_dev, ZPLC_PROTO_TRANSPORT_SERIAL, link_write, NULL);
   k_work_init_delayable(&link_service_work, link_service);
-  k_work_queue_init(&link_watch_workq);
-  k_work_queue_start(&link_watch_workq, link_watch_stack, K_THREAD_STACK_SIZEOF(link_watch_stack),
+  k_work_queue_init(&link_service_workq);
+  k_work_queue_start(&link_service_workq, link_service_stack, K_THREAD_STACK_SIZEOF(link_service_stack),
                      K_PRIO_PREEMPT(CONFIG_SYSTEM_WORKQUEUE_PRIORITY), NULL);
   k_work_init_delayable(&link_idle_watch_work, link_idle_watch_handler);
-  (void)k_work_reschedule(&link_service_work, K_MSEC(LINK_SERVICE_MS));
-  (void)k_work_reschedule_for_queue(&link_watch_workq, &link_idle_watch_work, K_MSEC(LINK_SERVICE_MS));
+  (void)k_work_reschedule_for_queue(&link_service_workq, &link_service_work, K_MSEC(LINK_SERVICE_MS));
+  (void)k_work_reschedule(&link_idle_watch_work, K_MSEC(LINK_SERVICE_MS));
   link_started = true;
 }
 
