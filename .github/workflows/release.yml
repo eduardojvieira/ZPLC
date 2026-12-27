@@ -69,7 +69,8 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@f4d14e03ff726c06358e5557344e1da148b56cf7 # v1.2.2
         with:
-          bun-version: 1.3.14
+          # Straight from GitHub: with a version instead, the action asks bun.sh, which failed for hours on 2026-12-27.
+          bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v1.3.14/bun-linux-x64.zip
 
       # What this run may publish is decided by scripts/release/resolve-release.ts, which is tested with the events
       # of the workflow; the changelog and the bill of materials are checked here so that a bad release stops early.
@@ -131,7 +132,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@f4d14e03ff726c06358e5557344e1da148b56cf7 # v1.2.2
         with:
-          bun-version: 1.3.14
+          bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v1.3.14/bun-linux-x64.zip
 
       - name: Install Linux build tools
         run: |
@@ -238,7 +239,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@f4d14e03ff726c06358e5557344e1da148b56cf7 # v1.2.2
         with:
-          bun-version: 1.3.14
+          bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v1.3.14/bun-linux-x64.zip
 
       # The same workspace, cache key and revision check as the cross-build of ci.yml: a restored workspace is never trusted.
       - name: Restore the Zephyr workspace, the SDK and the pip cache
@@ -326,7 +327,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@f4d14e03ff726c06358e5557344e1da148b56cf7 # v1.2.2
         with:
-          bun-version: 1.3.14
+          bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v1.3.14/bun-linux-x64.zip
 
       - name: Download the images of every board
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -379,7 +380,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@f4d14e03ff726c06358e5557344e1da148b56cf7 # v1.2.2
         with:
-          bun-version: 1.3.14
+          bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v1.3.14/bun-darwin-${{ matrix.arch == 'arm64' && 'aarch64' || 'x64' }}.zip
 
       - name: Install dependencies
         run: |
@@ -551,7 +552,8 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@f4d14e03ff726c06358e5557344e1da148b56cf7 # v1.2.2
         with:
-          bun-version: 1.3.14
+          # On Windows on Arm, the x64 Bun under emulation, as before: the rehearsed one.
+          bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v1.3.14/bun-windows-${{ matrix.arch == 'arm64' && 'x64-baseline' || 'x64' }}.zip
 
       - name: Install dependencies
         shell: bash
@@ -726,7 +728,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@f4d14e03ff726c06358e5557344e1da148b56cf7 # v1.2.2
         with:
-          bun-version: 1.3.14
+          bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v1.3.14/bun-linux-${{ matrix.arch == 'arm64' && 'aarch64' || 'x64' }}.zip
 
       - name: Install dependencies
         run: |
@@ -968,7 +970,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@f4d14e03ff726c06358e5557344e1da148b56cf7 # v1.2.2
         with:
-          bun-version: 1.3.14
+          bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v1.3.14/bun-linux-x64.zip
 
       - name: Download the platform bundles
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -1083,7 +1085,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@f4d14e03ff726c06358e5557344e1da148b56cf7 # v1.2.2
         with:
-          bun-version: 1.3.14
+          bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v1.3.14/bun-linux-x64.zip
 
       - name: Check that only launched and checked installers reached the draft
         env:
@@ -1123,7 +1125,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@f4d14e03ff726c06358e5557344e1da148b56cf7 # v1.2.2
         with:
-          bun-version: 1.3.14
+          bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v1.3.14/bun-linux-x64.zip
 
       # The bill of materials is written from the lockfile, the workspace manifests and west.yml, not from the
       # installers (REL-018). The step fails when it holds fewer packages than the lockfile lists or than the floor.
@@ -1258,7 +1260,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@f4d14e03ff726c06358e5557344e1da148b56cf7 # v1.2.2
         with:
-          bun-version: 1.3.14
+          bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v1.3.14/bun-linux-x64.zip
 
       # The bill of materials is written from the lockfile, the workspace manifests and west.yml, not from the
       # installers (REL-018). The step fails when it holds fewer packages than the lockfile lists or than the floor.
@@ -1387,7 +1389,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@f4d14e03ff726c06358e5557344e1da148b56cf7 # v1.2.2
         with:
-          bun-version: 1.3.14
+          bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v1.3.14/bun-linux-x64.zip
 
       # The bill of materials is written from the lockfile, the workspace manifests and west.yml, not from the
       # installers (REL-018). The step fails when it holds fewer packages than the lockfile lists or than the floor.
@@ -1525,7 +1527,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@f4d14e03ff726c06358e5557344e1da148b56cf7 # v1.2.2
         with:
-          bun-version: 1.3.14
+          bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v1.3.14/bun-linux-x64.zip
 
       # The manifest must be what its images are: every checksum and size, before anything is attested.
       - name: Check the firmware set against its manifest
