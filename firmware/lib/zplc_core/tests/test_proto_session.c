@@ -163,6 +163,18 @@ static unsigned forces_in_use(void) {
   return n;
 }
 
+static int fake_force_value(uint16_t address, uint8_t *value) {
+  unsigned i;
+
+  for (i = 0U; i < FORCE_SLOTS; i++) {
+    if (fake.forces[i].used && fake.forces[i].address == address) {
+      *value = fake.forces[i].data[0];
+      return 1;
+    }
+  }
+  return 0;
+}
+
 static int port_status(void *c, zplc_proto_status_t *s) {
   (void)c;
   memset(s, 0, sizeof(*s));
@@ -969,6 +981,135 @@ static void test_a_release_that_could_not_be_made_is_retried(void) {
     CHECK(fake.calls_force_clear == before + 1U, "the tick tries once and hears there is no such force");
     zplc_proto_dev_service(&dev, links, 1U);
     CHECK(fake.calls_force_clear == before + 1U, "and does not call the port for it again");
+  }
+}
+
+/* ---- a pending release survives a new session but never takes that session's own force away ---- */
+static void test_a_new_session_does_not_inherit_a_pending_release(void) {
+  client_t c;
+  zplc_proto_link_t *links[1];
+  const uint8_t data[3] = {0x00U, 0x20U, 0xAAU};
+  uint8_t value = 0U;
+  unsigned i;
+
+  reset_world(&ops);
+  client_init(&c, ZPLC_PROTO_TRANSPORT_SERIAL);
+  links[0] = &c.link;
+
+  /* pending on A, a new session that does not force A: the tick releases A and the session keeps nothing */
+  open_serial_session(&c, 0U);
+  CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, data, 3U) == ZPLC_PROTO_ERR_OK, "a session sets A");
+  fake.force_clear_busy = 1U;
+  CHECK(ask(&c, ZPLC_PROTO_MSG_SESSION_CLOSE, NULL, 0U) == ZPLC_PROTO_ERR_OK && forces_in_use() == 1U, "its release is pending on A");
+  open_serial_session(&c, 0U);
+  CHECK(last_status(&c) == ZPLC_PROTO_ERR_OK && zplc_proto_session_is_open(&dev), "a new session opens meanwhile");
+  zplc_proto_dev_service(&dev, links, 1U);
+  CHECK(forces_in_use() == 0U && zplc_proto_session_is_open(&dev),
+        "the tick releases A, which the new session did not inherit, and the session stays open");
+
+  /* pending on A, the new session forces A, the tick comes: the new force is not taken away */
+  reset_world(&ops);
+  client_init(&c, ZPLC_PROTO_TRANSPORT_SERIAL);
+  links[0] = &c.link;
+  open_serial_session(&c, 0U);
+  CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, data, 3U) == ZPLC_PROTO_ERR_OK, "a session sets A");
+  fake.force_clear_busy = 1U;
+  CHECK(ask(&c, ZPLC_PROTO_MSG_SESSION_CLOSE, NULL, 0U) == ZPLC_PROTO_ERR_OK && forces_in_use() == 1U, "its release is pending on A");
+  open_serial_session(&c, 0U);
+  {
+    const uint8_t newer[3] = {0x00U, 0x20U, 0xBBU};
+
+    CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, newer, 3U) == ZPLC_PROTO_ERR_OK, "the new session forces A");
+  }
+  zplc_proto_dev_service(&dev, links, 1U);
+  CHECK(forces_in_use() == 1U && fake_force_value(0x2000U, &value) && value == 0xBBU,
+        "the pending release does not take the new session's force away");
+  CHECK(ask(&c, ZPLC_PROTO_MSG_SESSION_CLOSE, NULL, 0U) == ZPLC_PROTO_ERR_OK && forces_in_use() == 0U,
+        "when the new session ends its own force is released");
+
+  /* pending on A, the new session forces A and ends too with a release pending: it is still owed once */
+  reset_world(&ops);
+  client_init(&c, ZPLC_PROTO_TRANSPORT_SERIAL);
+  links[0] = &c.link;
+  open_serial_session(&c, 0U);
+  CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, data, 3U) == ZPLC_PROTO_ERR_OK, "a session sets A");
+  fake.force_clear_busy = 1U;
+  CHECK(ask(&c, ZPLC_PROTO_MSG_SESSION_CLOSE, NULL, 0U) == ZPLC_PROTO_ERR_OK && forces_in_use() == 1U, "its release is pending on A");
+  open_serial_session(&c, 0U);
+  CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, data, 3U) == ZPLC_PROTO_ERR_OK, "the new session forces A again");
+  fake.force_clear_busy = 1U;
+  CHECK(ask(&c, ZPLC_PROTO_MSG_SESSION_CLOSE, NULL, 0U) == ZPLC_PROTO_ERR_OK && forces_in_use() == 1U,
+        "and its own release is pending on A too");
+  zplc_proto_dev_service(&dev, links, 1U);
+  CHECK(forces_in_use() == 0U, "the tick releases the force once the lock is free");
+  open_serial_session(&c, 0U);
+  CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, data, 3U) == ZPLC_PROTO_ERR_OK, "a later session forces A");
+  zplc_proto_dev_service(&dev, links, 1U);
+  CHECK(forces_in_use() == 1U, "nothing of the old release is left to take a later force away");
+  CHECK(ask(&c, ZPLC_PROTO_MSG_SESSION_CLOSE, NULL, 0U) == ZPLC_PROTO_ERR_OK && forces_in_use() == 0U, "and it closes cleanly");
+
+  /* the list full: eight pending forces, the new session takes one over and then pays it back, all released */
+  reset_world(&ops);
+  client_init(&c, ZPLC_PROTO_TRANSPORT_SERIAL);
+  links[0] = &c.link;
+  open_serial_session(&c, 0U);
+  for (i = 0U; i < FORCE_SLOTS; i++) {
+    uint8_t many[3] = {(uint8_t)(0x20U + i), 0x20U, (uint8_t)(0x10U + i)};
+
+    CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, many, 3U) == ZPLC_PROTO_ERR_OK, "a session fills the force table");
+  }
+  fake.force_clear_busy = FORCE_SLOTS;
+  CHECK(ask(&c, ZPLC_PROTO_MSG_SESSION_CLOSE, NULL, 0U) == ZPLC_PROTO_ERR_OK && forces_in_use() == FORCE_SLOTS,
+        "all eight releases are pending");
+  open_serial_session(&c, 0U);
+  {
+    const uint8_t ninth[3] = {0x28U, 0x20U, 0xFFU};
+    const uint8_t owner[3] = {0x23U, 0x20U, 0x77U};
+
+    CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, ninth, 3U) == ZPLC_PROTO_ERR_FULL && forces_in_use() == FORCE_SLOTS,
+          "a full force table refuses a ninth force while the releases are pending");
+    CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, owner, 3U) == ZPLC_PROTO_ERR_OK,
+          "the new session takes one pending address as its own force");
+  }
+  zplc_proto_dev_service(&dev, links, 1U);
+  CHECK(forces_in_use() == 1U && fake_force_value(0x2023U, &value) && value == 0x77U,
+        "the tick releases the other seven and leaves the new session's force");
+  fake.force_clear_busy = 1U;
+  CHECK(ask(&c, ZPLC_PROTO_MSG_SESSION_CLOSE, NULL, 0U) == ZPLC_PROTO_ERR_OK && forces_in_use() == 1U,
+        "that force is pending too when its session closes");
+  zplc_proto_dev_service(&dev, links, 1U);
+  CHECK(forces_in_use() == 0U, "the full list of releases is emptied");
+
+  /* Stop, Reset or a load empties the force table meanwhile: the tick hears there is no such force */
+  reset_world(&ops);
+  client_init(&c, ZPLC_PROTO_TRANSPORT_SERIAL);
+  links[0] = &c.link;
+  open_serial_session(&c, 0U);
+  {
+    const uint8_t two_a[3] = {0x20U, 0x20U, 0x01U};
+    const uint8_t two_b[3] = {0x21U, 0x20U, 0x02U};
+
+    CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, two_a, 3U) == ZPLC_PROTO_ERR_OK &&
+              ask(&c, ZPLC_PROTO_MSG_FORCE_SET, two_b, 3U) == ZPLC_PROTO_ERR_OK,
+          "a session sets two forces");
+  }
+  fake.force_clear_busy = 2U;
+  CHECK(ask(&c, ZPLC_PROTO_MSG_SESSION_CLOSE, NULL, 0U) == ZPLC_PROTO_ERR_OK && forces_in_use() == 2U,
+        "both releases are pending");
+  CHECK(port_force_clear_all(NULL) == 0 && forces_in_use() == 0U, "the force table is emptied meanwhile");
+  zplc_proto_dev_service(&dev, links, 1U);
+  open_serial_session(&c, 0U);
+  {
+    const uint8_t two_a[3] = {0x20U, 0x20U, 0x33U};
+    const uint8_t two_b[3] = {0x21U, 0x20U, 0x44U};
+    const unsigned before = fake.calls_force_clear;
+
+    CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, two_a, 3U) == ZPLC_PROTO_ERR_OK &&
+              ask(&c, ZPLC_PROTO_MSG_FORCE_SET, two_b, 3U) == ZPLC_PROTO_ERR_OK,
+          "a new session sets forces at the same addresses");
+    zplc_proto_dev_service(&dev, links, 1U);
+    CHECK(forces_in_use() == 2U && fake.calls_force_clear == before,
+          "the old pending releases are gone and do not touch the new forces");
   }
 }
 
@@ -1883,6 +2024,7 @@ int main(void) {
   test_state_changing_messages_need_a_session();
   test_one_session_at_a_time_and_how_it_ends();
   test_a_release_that_could_not_be_made_is_retried();
+  test_a_new_session_does_not_inherit_a_pending_release();
   test_a_console_force_belongs_to_a_session();
   test_a_download_is_a_session_transaction();
   test_configuration_and_credentials_follow_the_session_rule();

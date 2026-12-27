@@ -371,12 +371,45 @@ static void pending_remove(zplc_proto_dev_t *dev, uint16_t address) {
   }
 }
 
+static int force_still_in_table(zplc_proto_dev_t *dev, uint16_t address) {
+  zplc_proto_status_t status;
+  uint8_t index;
+
+  if (dev->ops->status == NULL || dev->ops->force_get == NULL) {
+    return 1; /* cannot tell: keep the release owed rather than forget it */
+  }
+  if (dev->ops->status(dev->ops->context, &status) != 0) {
+    return 1;
+  }
+  for (index = 0U; index < status.forces; index++) {
+    uint16_t at = 0U;
+    uint16_t size = 0U;
+    uint8_t data[ZPLC_FORCE_MAX_BYTES];
+
+    if (dev->ops->force_get(dev->ops->context, index, &at, &size, data) == 0 && at == address) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 static void pending_add(zplc_proto_dev_t *dev, uint16_t address) {
   uint8_t i;
 
   for (i = 0U; i < dev->pending_count; i++) {
     if (dev->pending[i] == address) {
       return;
+    }
+  }
+  if (dev->pending_count >= sizeof(dev->pending) / sizeof(dev->pending[0])) {
+    /* Stop, Reset, a load or a clear-all can remove a force before the tick hears of it: drop the dead addresses. */
+    i = 0U;
+    while (i < dev->pending_count) {
+      if (!force_still_in_table(dev, dev->pending[i])) {
+        pending_remove(dev, dev->pending[i]);
+      } else {
+        i++;
+      }
     }
   }
   if (dev->pending_count < sizeof(dev->pending) / sizeof(dev->pending[0])) {
@@ -547,13 +580,16 @@ void zplc_proto_session_force_changed(zplc_proto_link_t *link, uint8_t change, u
 
   if (change == (uint8_t)ZPLC_PROTO_FORCE_CHANGE_CLEARED_ALL) {
     dev->owned_count = 0U; /* the force table is empty: no session owns anything in it */
+    dev->pending_count = 0U;
     post_force_event(dev, change, 0U, 0U);
     return;
   }
   if (change == (uint8_t)ZPLC_PROTO_FORCE_CHANGE_SET && ours) {
+    pending_remove(dev, address); /* the same address forced again is this session's force */
     owned_add(dev, address);
   } else if (change == (uint8_t)ZPLC_PROTO_FORCE_CHANGE_CLEARED) {
     owned_remove(dev, address);
+    pending_remove(dev, address);
   }
   if (ours) {
     dev->last_activity_ms = now_ms(dev);
@@ -891,6 +927,7 @@ static void do_force_set(const request_t *r) {
     respond_error(r->link, r->frame, result);
     return;
   }
+  pending_remove(dev, address); /* the same address forced again is the new session's force, not an old debt */
   owned_add(dev, address);
   body_of(dev)[0] = current_forces(dev);
   post_force_event(dev, (uint8_t)ZPLC_PROTO_FORCE_CHANGE_SET, address, body_of(dev)[0]);
@@ -912,6 +949,7 @@ static void do_force_clear(const request_t *r) {
     return;
   }
   owned_remove(dev, address);
+  pending_remove(dev, address);
   body_of(dev)[0] = current_forces(dev);
   post_force_event(dev, (uint8_t)ZPLC_PROTO_FORCE_CHANGE_CLEARED, address, body_of(dev)[0]);
   respond(r->link, r->frame, (uint8_t)ZPLC_PROTO_ERR_OK, 1U);
@@ -931,6 +969,7 @@ static void do_force_clear_all(const request_t *r) {
     return;
   }
   dev->owned_count = 0U;
+  dev->pending_count = 0U;
   post_force_event(dev, (uint8_t)ZPLC_PROTO_FORCE_CHANGE_CLEARED_ALL, 0U, 0U);
   respond(r->link, r->frame, (uint8_t)ZPLC_PROTO_ERR_OK, 0U);
 }
