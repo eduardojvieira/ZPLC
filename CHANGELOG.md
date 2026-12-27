@@ -431,6 +431,9 @@ loop) or manual.
 
 ### Details for contributors
 
+- FRZ-004: `tools/ci/scope-list.test.ts` fails when a row of the 2.1.0 scope list says that a commit is merged, or not
+  merged, and the history says the opposite. The evidence notes of spec 014 say what the code proves; UXV-003, AIX-004,
+  AIX-006, AIX-007 and JRN-003 are open again.
 - JRN-004: the corrected stumbles of the journeys, including journey 52's failed-check notice over Replay, are recorded in
   `specs/014-zplc-2-1-release-quality/journeys.md`. The journey closes the notice from `fd160224b` (merge `7c967935f`);
   notices now stand in the status rail and cover no control (`9fb5f9ec2`), held by `NotificationsList.test.tsx` (ST-09).
