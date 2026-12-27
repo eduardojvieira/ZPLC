@@ -47,7 +47,7 @@ Estas son las posiciones de la estación, en metros desde el comienzo de cada ej
 | Con la caja apoyada en la tarima         | —             | 0,446 m | —             |
 | Con la caja apoyada en la primera capa   | —             | 0,746 m | —             |
 
-La ventosa toma la caja en Z 0,72 m, no en 0, porque el pórtico parte fuera del borde cercano de la cinta.
+La ventosa toma la caja en Z 0,72 m y no en 0, porque parte al lado de la cinta y no sobre ella.
 
 ## Posiciones numéricas, bandas de tolerancia y aritmética de patrón
 

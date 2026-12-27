@@ -47,7 +47,7 @@ These are the positions of the station, in metres from the start of each axis. A
 | With the box resting on the pallet      | —              | 0.446 m | —              |
 | With the box resting on the first layer | —              | 0.746 m | —              |
 
-The pad takes the box at Z 0.72 m, not 0, because the gantry starts outside the near edge of the belt.
+The pad takes the box at Z 0.72 m and not at 0, because it starts beside the belt and not over it.
 
 ## Numeric positions, tolerance bands and pattern arithmetic
 
