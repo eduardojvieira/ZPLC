@@ -7,11 +7,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type * as THREE from 'three';
-import type { PlantSceneFile, PlantSnapshot, Quat } from '../contracts';
+import type { PartView, PlantSceneFile, PlantSnapshot, Quat, Vec3 } from '../contracts';
+import { WORKPIECE_SIZE } from '../core/parts/items';
 import '../core/plantCore'; // registers the shipped parts before the catalogue is read
-import { cameraFromPreset, FOV_DEG, viewAxes, type CameraState } from './camera';
+import { cameraFromPreset, cameraPosition, FOV_DEG, viewAxes, type CameraState } from './camera';
 import { partShape, snapshotBounds } from './geometry';
 import { contextOf, partModel, pieceExtent } from './models';
+import { solidsOf } from './models/clearance';
 import { LIGHT, openingView } from './opening';
 import { rehearse } from './rehearsal';
 import { createRenderer, type PlantRenderer } from './renderer';
@@ -505,4 +507,273 @@ describe('the geometry the renderer holds does not grow with the steps (memory g
     console.log(`geometry cache entries: ${alive[0]} at 2000 steps, ${alive[1]} at 20000 steps (limit ${limit})`);
     expect(Math.max(...alive)).toBeLessThanOrEqual(limit);
   }, 600_000);
+});
+
+describe('the opening view of colour-separation shows its sensors (owner decision 39)', () => {
+  type Box = { c: Vec3; inv: Quat; half: Vec3; slot: string; role: string; part: string };
+  const mul = ([ax, ay, az, aw]: Quat, [bx, by, bz, bw]: Quat): Quat => [
+    aw * bx + ax * bw + ay * bz - az * by,
+    aw * by - ax * bz + ay * bw + az * bx,
+    aw * bz + ax * by - ay * bx + az * bw,
+    aw * bw - ax * bx - ay * by - az * bz,
+  ];
+  const turn = ([x, y, z, w]: Quat, [vx, vy, vz]: Vec3): Vec3 => {
+    const tx = 2 * (y * vz - z * vy);
+    const ty = 2 * (z * vx - x * vz);
+    const tz = 2 * (x * vy - y * vx);
+    return [vx + w * tx + (y * tz - z * ty), vy + w * ty + (z * tx - x * tz), vz + w * tz + (x * ty - y * tx)];
+  };
+  /** Not a body: the light of a sensor, and where it falls. A name plate is one. */
+  const SHINES = /^(beam|dash|spot)/;
+  /** The bodies of the parts as the view draws them for who looks from `eye`: with their cables, their plates and what holds them. */
+  const boxesOf = (views: readonly PartView[], parts: readonly PartView[], eye: Vec3): Box[] =>
+    views.flatMap((view) => {
+      const pq = view.pose.q as unknown as Quat;
+      return (partModel(view, { ...contextOf(view, parts), eye }) ?? [])
+        .filter((piece) => piece.visible && !SHINES.test(piece.slot))
+        .flatMap((piece): Box[] => {
+          const { slot, role } = piece;
+          // A cable is measured along its run: the box round all of it holds what it only goes past.
+          if (piece.shape.kind === 'tube')
+            return solidsOf(view, [piece]).map(({ min, max }) => ({
+              c: min.map((v, k) => (v + max[k]!) / 2) as unknown as Vec3,
+              inv: [0, 0, 0, 1],
+              half: min.map((v, k) => (max[k]! - v) / 2) as unknown as Vec3,
+              slot,
+              role,
+              part: view.id,
+            }));
+          const q = mul(pq, piece.q ?? [0, Math.sin(piece.yaw / 2), 0, Math.cos(piece.yaw / 2)]);
+          const at = turn(pq, piece.at);
+          return [
+            {
+              c: [at[0] + view.pose.p[0], at[1] + view.pose.p[1], at[2] + view.pose.p[2]],
+              inv: [-q[0], -q[1], -q[2], q[3]],
+              half: pieceExtent({ ...piece, q: undefined, yaw: 0 }),
+              slot,
+              role,
+              part: view.id,
+            },
+          ];
+        });
+    });
+  const gridPoints = (b: Box, n = 9): Vec3[] => {
+    const q: Quat = [-b.inv[0], -b.inv[1], -b.inv[2], b.inv[3]];
+    const out: Vec3[] = [];
+    for (let ix = 0; ix < n; ix++)
+      for (let iy = 0; iy < n; iy++)
+        for (let iz = 0; iz < n; iz++) {
+          if (ix !== 0 && ix !== n - 1 && iy !== 0 && iy !== n - 1 && iz !== 0 && iz !== n - 1) continue;
+          const local: Vec3 = [
+            (ix / (n - 1) - 0.5) * 2 * b.half[0],
+            (iy / (n - 1) - 0.5) * 2 * b.half[1],
+            (iz / (n - 1) - 0.5) * 2 * b.half[2],
+          ];
+          const r = turn(q, local);
+          out.push([b.c[0] + r[0], b.c[1] + r[1], b.c[2] + r[2]]);
+        }
+    return out;
+  };
+  const aabb = (b: Box): { min: Vec3; max: Vec3 } => {
+    const q: Quat = [-b.inv[0], -b.inv[1], -b.inv[2], b.inv[3]];
+    const min = [Infinity, Infinity, Infinity];
+    const max = [-Infinity, -Infinity, -Infinity];
+    for (const sx of [-1, 1])
+      for (const sy of [-1, 1])
+        for (const sz of [-1, 1]) {
+          const r = turn(q, [sx * b.half[0], sy * b.half[1], sz * b.half[2]]);
+          for (let k = 0; k < 3; k++) {
+            min[k] = Math.min(min[k]!, b.c[k] + r[k]);
+            max[k] = Math.max(max[k]!, b.c[k] + r[k]);
+          }
+        }
+    return { min: min as unknown as Vec3, max: max as unknown as Vec3 };
+  };
+  const overlaps = (a: { min: Vec3; max: Vec3 }, b: { min: Vec3; max: Vec3 }): boolean =>
+    [0, 1, 2].every((k) => a.min[k]! < b.max[k]! - 1e-9 && b.min[k]! < a.max[k]! - 1e-9);
+  const blocks = (b: Box, from: Vec3, target: Vec3, end = 0.999999): boolean => {
+    const d: Vec3 = [target[0] - from[0], target[1] - from[1], target[2] - from[2]];
+    const o = turn(b.inv, [from[0] - b.c[0], from[1] - b.c[1], from[2] - b.c[2]]);
+    const ld = turn(b.inv, d);
+    let t0 = 0;
+    let t1 = end;
+    for (let k = 0; k < 3; k++) {
+      const inv = 1 / ld[k]!;
+      let lo = (-b.half[k]! - o[k]!) * inv;
+      let hi = (b.half[k]! - o[k]!) * inv;
+      if (lo > hi) [lo, hi] = [hi, lo];
+      t0 = Math.max(t0, lo);
+      t1 = Math.min(t1, hi);
+      if (t0 > t1) return false;
+    }
+    return t0 <= t1;
+  };
+
+  it('shows at least 95% of a grid over each sensor housing and lens, 12x12 pixels, and nothing touches or blocks a box', async () => {
+    const scene = loadScene('colour-separation');
+    const snapshot = await snapshotOf(scene);
+    const { r } = build(scene);
+    r.setSnapshot(snapshot);
+    r.resize(1280, 720);
+    const camera = r.cameraState();
+    const eye = cameraPosition(camera);
+    const from: Vec3 = [eye[0] - camera.target[0], 0, eye[2] - camera.target[2]]; // the way to who looks, as the renderer tells the models
+    r.dispose();
+
+    const [wx, wy, wz] = WORKPIECE_SIZE;
+    const top = scene.parts.find((p) => p.id === 'infeed')!.position[1];
+    const boxAtStop: Box = {
+      c: [-0.425, top + wy / 2, 0],
+      inv: [0, 0, 0, 1],
+      half: [wx / 2, wy / 2, wz / 2],
+      slot: 'box',
+      role: 'item',
+      part: 'box-at-stop',
+    };
+    const nextBox: Box = { ...boxAtStop, c: [boxAtStop.c[0] - wx, boxAtStop.c[1], 0], part: 'next-box' };
+
+    const pusherPart = scene.parts.find((p) => p.id === 'pusher')!;
+    const cfg = pusherPart.config as { strokeM?: number; widthM?: number; heightM?: number };
+    const [stroke, width, height] = [cfg.strokeM ?? 0.6, cfg.widthM ?? 0.4, cfg.heightM ?? 0.25];
+    const rad = (pusherPart.rotationYDeg * Math.PI) / 180;
+    const pusherAt = (fraction: number): PartView => ({
+      id: pusherPart.id,
+      part: 'pusher',
+      name: pusherPart.name,
+      pose: {
+        id: pusherPart.id,
+        part: 'pusher',
+        kind: 'box',
+        size: [width, height, 0.05],
+        p: [
+          pusherPart.position[0] + fraction * stroke * Math.sin(rad),
+          pusherPart.position[1] + 0.005 + height / 2,
+          pusherPart.position[2] + fraction * stroke * Math.cos(rad),
+        ],
+        q: [0, Math.sin(rad / 2), 0, Math.cos(rad / 2)],
+      },
+      state: { fraction, text: 'running', stuck: false },
+      signals: {},
+    });
+    const fractions = Array.from({ length: 101 }, (_, i) => i / 100);
+    const pusherBoxes = fractions.map((f) => boxesOf([pusherAt(f)], snapshot.parts, from));
+    const sensors = snapshot.parts.filter((p) => p.id === 'eye' || p.id === 'colour');
+    expect(sensors).toHaveLength(2);
+
+    // The projection of the opening camera, as in `outside` above.
+    const { r: right, u: up, f: fw, shift } = viewAxes(camera);
+    const tan = Math.tan((FOV_DEG * Math.PI) / 360);
+    const project = (p: Vec3): [number, number] => {
+      const d = sub(p, eye);
+      const z = dot(d, fw);
+      return [((dot(d, right) / (z * tan * (1280 / 720))) * 0.5 + 0.5) * 1280, (0.5 - ((dot(d, up) / z + shift) / tan) * 0.5) * 720];
+    };
+    const screenSize = (boxes: readonly Box[]): [number, number] => {
+      const xs: number[] = [];
+      const ys: number[] = [];
+      for (const b of boxes) {
+        const q: Quat = [-b.inv[0], -b.inv[1], -b.inv[2], b.inv[3]];
+        for (const sx of [-1, 1])
+          for (const sy of [-1, 1])
+            for (const sz of [-1, 1]) {
+              const r = turn(q, [sx * b.half[0], sy * b.half[1], sz * b.half[2]]);
+              const [px, py] = project([b.c[0] + r[0], b.c[1] + r[1], b.c[2] + r[2]]);
+              xs.push(px);
+              ys.push(py);
+            }
+      }
+      return [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
+    };
+
+    const blockedBoxes = (sensorId: string, targets: readonly Box[]): { seen: number; total: number } => {
+      const otherParts = snapshot.parts.filter((p) => p.id !== sensorId && p.id !== 'pusher');
+      const staticBoxes = boxesOf(otherParts, snapshot.parts, from);
+      let seen = 0;
+      let total = 0;
+      for (const target of targets) {
+        for (const point of gridPoints(target)) {
+          total++;
+          const blocked =
+            staticBoxes.some((b) => blocks(b, eye, point)) ||
+            pusherBoxes.some((at) => at.some((b) => blocks(b, eye, point))) ||
+            blocks(boxAtStop, eye, point);
+          if (!blocked) seen++;
+        }
+      }
+      return { seen, total };
+    };
+
+    for (const sensor of sensors) {
+      const solid = boxesOf([sensor], snapshot.parts, from);
+      const housing = solid.filter((b) => b.role === 'housing');
+      const lens = solid.filter((b) => b.role === 'lens');
+      const housingLens = [...housing, ...lens];
+      expect(housing.length).toBeGreaterThan(0);
+      expect(lens.length).toBeGreaterThan(0);
+
+      const { seen, total } = blockedBoxes(sensor.id, housingLens);
+      expect({ sensor: sensor.name, share: seen / total >= 0.95 }).toEqual({ sensor: sensor.name, share: true });
+      const [pw, ph] = screenSize(housing);
+      expect({ sensor: sensor.name, width: pw >= 12, height: ph >= 12 }).toEqual({ sensor: sensor.name, width: true, height: true });
+
+      for (let fi = 0; fi < fractions.length; fi++) {
+        for (const b of solid) {
+          const bb = aabb(b);
+          for (const p of pusherBoxes[fi]!) {
+            expect({ at: `${sensor.name} ${b.slot} vs pusher ${p.slot}`, touch: overlaps(bb, aabb(p)) }).toEqual({
+              at: `${sensor.name} ${b.slot} vs pusher ${p.slot}`,
+              touch: false,
+            });
+          }
+        }
+      }
+      const others = snapshot.parts.filter((p) => p.id !== sensor.id && p.id !== 'pusher');
+      const otherBoxes = boxesOf(others, snapshot.parts, from);
+      for (const b of solid) {
+        const bb = aabb(b);
+        for (const o of otherBoxes) {
+          expect({ at: `${sensor.name} ${b.slot} vs ${o.part} ${o.slot}`, touch: overlaps(bb, aabb(o)) }).toEqual({
+            at: `${sensor.name} ${b.slot} vs ${o.part} ${o.slot}`,
+            touch: false,
+          });
+        }
+        expect({ at: `${sensor.name} ${b.slot} vs box at stop`, touch: overlaps(bb, aabb(boxAtStop)) }).toEqual({
+          at: `${sensor.name} ${b.slot} vs box at stop`,
+          touch: false,
+        });
+        expect({ at: `${sensor.name} ${b.slot} vs next box`, touch: overlaps(bb, aabb(nextBox)) }).toEqual({
+          at: `${sensor.name} ${b.slot} vs next box`,
+          touch: false,
+        });
+      }
+    }
+
+    // The colour sensor reads the box at the stop, not the next one waiting directly behind it.
+    const colour = sensors.find((p) => p.id === 'colour')!;
+    const colourPart = scene.parts.find((p) => p.id === 'colour')!;
+    const range = Number(colourPart.config.rangeM ?? 0.5);
+    const q = colour.pose.q as unknown as Quat;
+    const face = colour.pose.p;
+    const along = turn(q, [range, 0, 0]);
+    const beamTo: Vec3 = [face[0] + along[0], face[1] + along[1], face[2] + along[2]];
+    expect(blocks(boxAtStop, face, beamTo, 1)).toBe(true);
+    expect(blocks(nextBox, face, beamTo, 1)).toBe(false);
+
+    // The pushed box path (x -0.57 to -0.27) stays 20 mm clear of the sensors.
+    const red = scene.parts.find((p) => p.id === 'red-bin')!;
+    const sidePath = { min: [-0.57, top, -wz / 2] as Vec3, max: [-0.27, top + wy, red.position[2] + 0.2] as Vec3 };
+    const swollen = {
+      min: [sidePath.min[0] - 0.02, sidePath.min[1] - 0.02, sidePath.min[2] - 0.02] as Vec3,
+      max: [sidePath.max[0] + 0.02, sidePath.max[1] + 0.02, sidePath.max[2] + 0.02] as Vec3,
+    };
+    for (const sensor of sensors) {
+      const solid = boxesOf([sensor], snapshot.parts, from);
+      for (const b of solid) {
+        expect({ at: `${sensor.name} ${b.slot} clear of box path`, hit: overlaps(aabb(b), swollen) }).toEqual({
+          at: `${sensor.name} ${b.slot} clear of box path`,
+          hit: false,
+        });
+      }
+    }
+  }, 240_000);
 });
