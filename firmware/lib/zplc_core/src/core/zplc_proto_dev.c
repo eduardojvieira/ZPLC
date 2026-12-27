@@ -606,9 +606,11 @@ void zplc_proto_session_force_changed(zplc_proto_link_t *link, uint8_t change, u
     post_force_event(dev, change, 0U, 0U);
     return;
   }
-  if (change == (uint8_t)ZPLC_PROTO_FORCE_CHANGE_SET && ours) {
-    pending_remove(dev, address); /* the same address forced again is this session's force */
-    owned_add(dev, address);
+  if (change == (uint8_t)ZPLC_PROTO_FORCE_CHANGE_SET) {
+    pending_remove(dev, address); /* the address is forced again: no old release may take it away */
+    if (ours) {
+      owned_add(dev, address);
+    }
   } else if (change == (uint8_t)ZPLC_PROTO_FORCE_CHANGE_CLEARED) {
     owned_remove(dev, address);
     pending_remove(dev, address);

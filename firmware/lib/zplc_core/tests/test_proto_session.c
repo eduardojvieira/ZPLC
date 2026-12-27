@@ -1109,6 +1109,29 @@ static void test_a_new_session_does_not_inherit_a_pending_release(void) {
   }
 }
 
+/* ---- a force set at an address whose old release is pending keeps its address out of the debt ---- */
+static void test_a_force_set_takes_its_address_out_of_pending_for_any_path(void) {
+  client_t c;
+  zplc_proto_link_t *links[1];
+  const uint8_t data[3] = {0x00U, 0x20U, 0xAAU};
+  uint8_t newer[3] = {0x00U, 0x20U, 0xBBU};
+  uint8_t value = 0U;
+
+  reset_world(&ops);
+  client_init(&c, ZPLC_PROTO_TRANSPORT_SERIAL);
+  links[0] = &c.link;
+  open_serial_session(&c, 0U);
+  CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, data, 3U) == ZPLC_PROTO_ERR_OK, "a session sets a force");
+  fake.force_clear_busy = 1U;
+  CHECK(ask(&c, ZPLC_PROTO_MSG_SESSION_CLOSE, NULL, 0U) == ZPLC_PROTO_ERR_OK && forces_in_use() == 1U,
+        "its release is pending");
+  CHECK(port_force_set(NULL, 0x2000U, newer + 2U, 1U) == 0, "another path forces the same address again");
+  zplc_proto_session_force_changed(&c.link, (uint8_t)ZPLC_PROTO_FORCE_CHANGE_SET, 0x2000U);
+  zplc_proto_dev_service(&dev, links, 1U);
+  CHECK(forces_in_use() == 1U && fake_force_value(0x2000U, &value) && value == 0xBBU,
+        "the tick does not take away the force that was set again, even without a session of that link");
+}
+
 /* ---- a force that is still held is never reported as released ---- */
 static void test_a_force_still_held_is_not_reported_as_released(void) {
   client_t c;
@@ -2117,6 +2140,7 @@ int main(void) {
   test_a_release_that_could_not_be_made_is_retried();
   test_a_new_session_does_not_inherit_a_pending_release();
   test_a_force_still_held_is_not_reported_as_released();
+  test_a_force_set_takes_its_address_out_of_pending_for_any_path();
   test_a_console_force_belongs_to_a_session();
   test_a_download_is_a_session_transaction();
   test_configuration_and_credentials_follow_the_session_rule();
