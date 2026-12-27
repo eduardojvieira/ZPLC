@@ -10,7 +10,9 @@
  *   - the same breakpoint twice: STATE / FAILED; a 17th, or the removal of one that is not there: FULL / FAILED;
  *   - `zplc dbg bp list` and `zplc dbg force list` when there are some: they are listed / the lists are empty;
  *   - `zplc dbg info` at a breakpoint: its address / always 2;
- *   - a challenge with no key: UNSUPPORTED on native_sim / a nonce; the generation of the program counts otherwise.
+ *   - a challenge with no key: UNSUPPORTED on native_sim / a nonce; the generation of the program counts otherwise;
+ *   - without a device link (the Windows build of the runtime): the firmware checks and stores the program / the double accepts any
+ *     upload by its size and keeps nothing.
  *
  * With `oldProgramInfo` it is a board whose firmware has no PROGRAM_IDENTITY: it does not announce it, and PROGRAM_INFO gives the size of
  * the loaded program with the CRC-32 of the transfer buffer, which a cut or refused deploy leaves with other bytes.
@@ -22,6 +24,7 @@ import { eventNameOf, messageNameOf, type ResponseOf } from '../runtime/link/mes
 import { CAPABILITY, ENUMS, MESSAGES, type MessageName } from '../runtime/link/protocol.generated';
 import { bytesToLowerHex, hexToBytes } from '../runtime/link/shellTransport';
 import { shellLine } from './shellLine';
+import { uploadAnswers } from './uploadAnswers';
 import { firmwareAnswer, frameLine, shellAnswer, shellJson, SHELL_PROMPT, type ShellState } from './firmwareShell';
 
 const HELLO_LINE = /ZF:([0-9a-f]+)/.exec(firmwareAnswer('link hello'))![1]!;
@@ -81,7 +84,7 @@ class TransferBuffer {
 }
 
 export class BoardDouble {
-  /** The lines ZPLC typed; one that starts with `!` says that a line has no recorded answer. */
+  /** The lines ZPLC typed; one that starts with `!` says why the runtime ended or that a line has no recorded answer. */
   readonly transcript: string[] = [];
   private readonly child: ChildProcessWithoutNullStreams;
   private readonly board: string;
@@ -93,8 +96,10 @@ export class BoardDouble {
   private lastBreakpoint = 0;
   /** Only of an old firmware. */
   private readonly buffer: TransferBuffer | null;
-  /** The upload of the text shell, whose size is the program that is sent; the recorded answers only hold one size. */
-  private upload: { size: number; received: number } | null = null;
+  /** What the text shell says to an upload, for every program size and not only the one a recorded answer names. */
+  private readonly uploadAnswer = uploadAnswers();
+  private stderrTail = '';
+  private stopping = false;
 
   /** `runtime` is zplc_runtime, `persist` the empty folder that stands for the flash, and `toPage` takes what the board writes. */
   constructor(runtime: string, board: string, persist: string, toPage: (text: string) => void, { oldProgramInfo = false } = {}) {
@@ -105,7 +110,17 @@ export class BoardDouble {
       env: { ...process.env, ZPLC_PERSIST_ROOT: persist },
       stdio: ['pipe', 'pipe', 'pipe'],
     });
-    this.child.stderr.on('data', () => undefined);
+    this.child.stderr.on('data', (chunk: Buffer) => {
+      this.stderrTail = (this.stderrTail + chunk.toString('utf8')).slice(-2000);
+    });
+    this.child.once('close', () => {
+      const last = this.stderrTail
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line !== '')
+        .at(-1);
+      if (!this.stopping && last !== undefined) this.transcript.push(`! ${last}`);
+    });
     this.child.stdin.on('error', () => undefined); // the runtime may have refused --device-link and left its stdin closed
     this.child.stdout.on('data', (chunk: Buffer) => {
       for (const frame of this.frames.push(new Uint8Array(chunk))) this.toPage(frameLine(bytesToLowerHex(this.answered(frame))));
@@ -127,9 +142,10 @@ export class BoardDouble {
       }
       return;
     }
-    const upload = this.uploadAnswer(line);
-    if (upload !== undefined) {
-      this.toPage(upload);
+    if (/^zplc (?:sched )?(?:load|data) \w+$/.test(line)) {
+      const answer = this.uploadAnswer(line);
+      if (answer.startsWith('OK: Program loaded')) this.now.state = 'idle';
+      this.toPage(`${line}\r\n${answer}${SHELL_PROMPT}`);
       return;
     }
     // the firmware's own words; a line that nobody recorded gets no answer, and the transcript says why
@@ -143,33 +159,8 @@ export class BoardDouble {
     }
   }
 
-  /** The upload commands of the text shell, for every program size and not only the one a recorded answer names. */
-  private uploadAnswer(line: string): string | undefined {
-    const parsed = /^zplc (sched )?(load|data) (\w+)$/.exec(line);
-    if (!parsed) return undefined;
-    const [, scheduler, verb, value] = parsed;
-    let body: string;
-    if (verb === 'load') {
-      this.upload = { size: Number(value), received: 0 };
-      body = `${scheduler ? '[SCHED] Scheduler stopped\r\n' : ''}OK: Ready to receive ${this.upload.size} bytes`;
-    } else if (this.upload === null) {
-      body = `ERROR: Not in loading state (use 'zplc ${scheduler ? 'sched ' : ''}load' first)`;
-    } else {
-      const bytes = value!.length / 2;
-      this.upload.received += bytes;
-      if (this.upload.received < this.upload.size) {
-        body = `OK: Received ${bytes} bytes (${this.upload.received}/${this.upload.size})`;
-      } else {
-        const { size } = this.upload;
-        this.upload = null;
-        this.now.state = 'idle';
-        body = `OK: Program loaded (${size} bytes)${scheduler ? "; use 'zplc start' to execute" : ''}`;
-      }
-    }
-    return `${line}\r\n${body}\r\n${SHELL_PROMPT}`;
-  }
-
   async stop(): Promise<void> {
+    this.stopping = true;
     if (this.child.exitCode !== null || this.child.signalCode !== null) return;
     const ended = new Promise<void>((done) => this.child.once('close', () => done()));
     this.child.stdin.end();

@@ -128,7 +128,14 @@ itRefusingRuntime(
       expect(double.transcript).toContain('zplc sched load 302');
       await adapter.start();
       expect(adapter.state).toBe('running');
-      expect(double.transcript.filter((line) => line.startsWith('!'))).toEqual([]);
+      await adapter.loadProgram(new Uint8Array(365));
+      expect(double.transcript).toContain('zplc sched load 365');
+      expect(adapter.state).toBe('idle');
+      await adapter.start();
+      expect((await adapter.getStatus()).state).toBe('running');
+      expect(double.transcript.filter((line) => line.startsWith('!'))).toEqual([
+        '! [native-sim] the device link is not available on this platform',
+      ]);
     } finally {
       await adapter.disconnect().catch(() => undefined);
       await double.stop();
