@@ -256,6 +256,7 @@ struct zplc_proto_dev {
   uint8_t owned_count;
   uint16_t pending[ZPLC_PROTO_OWNED_FORCES * 2U]; /**< forces whose release failed; retired by the service tick */
   uint8_t pending_count;
+  uint8_t pending_next; /**< the index the next service tick starts at */
 
   /* challenge */
   uint8_t challenge[ZPLC_PROTO_NONCE_BYTES];

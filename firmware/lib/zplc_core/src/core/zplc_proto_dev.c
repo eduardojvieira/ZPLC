@@ -366,6 +366,12 @@ static void pending_remove(zplc_proto_dev_t *dev, uint16_t address) {
     if (dev->pending[i] == address) {
       dev->pending[i] = dev->pending[dev->pending_count - 1U];
       dev->pending_count--;
+      if (dev->pending_next > i) {
+        dev->pending_next--;
+      }
+      if (dev->pending_next >= dev->pending_count) {
+        dev->pending_next = 0U;
+      }
       return;
     }
   }
@@ -440,20 +446,28 @@ static uint8_t release_owned_forces(zplc_proto_dev_t *dev) {
 
 static uint8_t release_pending_forces(zplc_proto_dev_t *dev) {
   uint8_t released = 0U;
-  uint8_t i = 0U;
+  uint8_t remaining = dev->pending_count;
 
-  while (i < dev->pending_count) {
-    const uint16_t address = dev->pending[i];
+  while (remaining > 0U && dev->pending_count > 0U) {
+    const uint8_t index = dev->pending_next < dev->pending_count ? dev->pending_next : 0U;
+    const uint16_t address = dev->pending[index];
     const int result =
         dev->ops->force_clear != NULL ? ops_error(dev->ops->force_clear(dev->ops->context, address)) : (int)ZPLC_PROTO_ERR_FAILED;
 
-    if (result == 0) {
-      pending_remove(dev, address);
-      released++;
-    } else if (result == (int)ZPLC_PROTO_ERR_RANGE) {
-      pending_remove(dev, address);
+    remaining--;
+    if (result == 0 || result == (int)ZPLC_PROTO_ERR_RANGE) {
+      const uint8_t last = (uint8_t)(dev->pending_count - 1U);
+
+      if (result == 0) {
+        released++;
+      }
+      dev->pending[index] = dev->pending[last];
+      dev->pending_count--;
+      dev->pending_next = index < dev->pending_count ? index : 0U;
     } else {
-      i++;
+      /* A BUSY waits on the scheduler lock up to 5 ms: stop here and try the next address in the next tick. */
+      dev->pending_next = (uint8_t)((index + 1U) % dev->pending_count);
+      return released;
     }
   }
   return released;

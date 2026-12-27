@@ -83,6 +83,8 @@ typedef struct {
   unsigned calls_force_set;
   unsigned calls_force_clear;
   unsigned force_clear_busy; /* answers to force_clear/clear_all that are BUSY before it works */
+  uint16_t clear_requests[64];
+  unsigned clear_request_count;
   unsigned calls_run;
   unsigned calls_stop;
   unsigned calls_program_begin;
@@ -264,6 +266,9 @@ static int port_force_clear(void *c, uint16_t address) {
 
   (void)c;
   fake.calls_force_clear++;
+  if (fake.clear_request_count < sizeof(fake.clear_requests) / sizeof(fake.clear_requests[0])) {
+    fake.clear_requests[fake.clear_request_count++] = address;
+  }
   if (fake.force_clear_busy > 0U) {
     fake.force_clear_busy--;
     return (int)ZPLC_PROTO_ERR_BUSY;
@@ -1107,6 +1112,39 @@ static void test_a_new_session_does_not_inherit_a_pending_release(void) {
     zplc_proto_dev_service(&dev, links, 1U);
     CHECK(forces_in_use() == 2U && fake.calls_force_clear == before, "the old pending releases are gone and do not touch the new forces");
   }
+}
+
+/* ---- a pending release that is BUSY ends the tick's work and the next tick starts with the next address ---- */
+static void test_a_busy_pending_release_ends_the_tick_and_rotates(void) {
+  client_t c;
+  zplc_proto_link_t *links[1];
+  const uint8_t a[3] = {0x20U, 0x20U, 0x01U};
+  const uint8_t b[3] = {0x21U, 0x20U, 0x02U};
+  unsigned start;
+
+  reset_world(&ops);
+  client_init(&c, ZPLC_PROTO_TRANSPORT_SERIAL);
+  links[0] = &c.link;
+  open_serial_session(&c, 0U);
+  CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, a, 3U) == ZPLC_PROTO_ERR_OK &&
+            ask(&c, ZPLC_PROTO_MSG_FORCE_SET, b, 3U) == ZPLC_PROTO_ERR_OK,
+        "a session sets two forces");
+  fake.force_clear_busy = 2U;
+  CHECK(ask(&c, ZPLC_PROTO_MSG_SESSION_CLOSE, NULL, 0U) == ZPLC_PROTO_ERR_OK && forces_in_use() == 2U,
+        "both releases are pending");
+  start = fake.clear_request_count;
+  fake.force_clear_busy = 1000U;
+  zplc_proto_dev_service(&dev, links, 1U);
+  CHECK(fake.clear_request_count == start + 1U && fake.clear_requests[start] == 0x2020U,
+        "the first BUSY stops the tick and only one address is asked");
+  zplc_proto_dev_service(&dev, links, 1U);
+  CHECK(fake.clear_request_count == start + 2U && fake.clear_requests[start + 1U] == 0x2021U,
+        "the next tick starts with the next address");
+  CHECK(forces_in_use() == 2U, "both forces are still held while the lock is busy");
+  fake.force_clear_busy = 0U;
+  zplc_proto_dev_service(&dev, links, 1U);
+  CHECK(forces_in_use() == 0U && fake.clear_request_count == start + 4U,
+        "a tick where the lock is free releases both");
 }
 
 /* ---- a force set at an address whose old release is pending keeps its address out of the debt ---- */
@@ -2140,6 +2178,7 @@ int main(void) {
   test_a_release_that_could_not_be_made_is_retried();
   test_a_new_session_does_not_inherit_a_pending_release();
   test_a_force_still_held_is_not_reported_as_released();
+  test_a_busy_pending_release_ends_the_tick_and_rotates();
   test_a_force_set_takes_its_address_out_of_pending_for_any_path();
   test_a_console_force_belongs_to_a_session();
   test_a_download_is_a_session_transaction();
