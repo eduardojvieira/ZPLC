@@ -16,7 +16,7 @@ os.environ["ZPLC_HIL_FORBID_SERIAL"] = "1"  # nothing in this test run may open 
 import store_times  # noqa: E402
 from hil_devices import ShellDevice  # noqa: E402
 from hil_record import IDENTITY_KEYS  # noqa: E402
-from plant_io_bench import DEFINITION, ERR, MSG, proto  # noqa: E402
+from plant_io_bench import CAP_PROGRAM_IDENTITY, DEFINITION, ERR, MSG, proto  # noqa: E402
 from test_plant_io_bench import container  # noqa: E402
 from zplc_tester import ZPLCTester  # noqa: E402
 
@@ -28,9 +28,10 @@ SESSION_S = 30  # the firmware ends a session this long after its last request (
 class Board(ShellDevice):
     """Takes a program as the firmware does, and ends the session as it does. `slow` gives the seconds of the answers of a message, in turn."""
 
-    def __init__(self, slow=None, corrupt=False, board="rpi_pico/rp2040", act=None):
+    def __init__(self, slow=None, corrupt=False, board="rpi_pico/rp2040", act=None, capabilities=CAP_PROGRAM_IDENTITY):
         super().__init__()
         self.slow, self.corrupt, self.board, self.act = {k: list(v) for k, v in (slow or {}).items()}, corrupt, board, act
+        self.capabilities = capabilities
         self.now, self.asked, self.running, self.stored = 0.0, [], False, b""
         self.session, self.received = False, None
         self.back = None  # what opening the port once more does
@@ -68,7 +69,7 @@ class Board(ShellDevice):
 
     def answer(self, name, payload):
         if name == "HELLO":
-            return 0, bytes(16)
+            return 0, struct.pack("<BBHI", 1, 1, 512, self.capabilities)
         if name == "SESSION_OPEN":  # one that is open on this link ends, and its transfer with it
             self.session, self.received = True, None
             return 0, bytes(16)
@@ -163,6 +164,15 @@ class StoreTimesTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("the board read back a program that is not the one that was sent", said)
         self.assertIn("longest:", said)
+
+    def test_a_firmware_without_program_identity_is_refused_before_the_session(self):
+        board = Board(capabilities=0)
+        code, said = self.run_on(board)
+        self.assertEqual(code, 1)
+        self.assertIn("PROGRAM_IDENTITY", said)
+        self.assertNotIn("SESSION_OPEN", board.asked)
+        self.assertNotIn("PROGRAM_BEGIN", board.asked)
+        self.assertFalse(board.running)
 
     def test_ctrl_c_stops_the_program_and_says_so_in_one_line(self):
         def interrupt(board):
