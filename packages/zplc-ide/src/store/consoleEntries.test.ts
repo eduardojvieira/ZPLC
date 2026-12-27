@@ -44,6 +44,42 @@ describe('appendConsoleEntries', () => {
     expect(result[0]?.message).toBe('entry-1');
     expect(result[result.length - 1]?.message).toBe('new-entry');
   });
+
+  it('keeps ordinary entries when detailed device lines reach their limit', () => {
+    const ordinary: ConsoleEntry[] = [
+      { id: 'deploy', type: 'error', message: 'Deploy was not confirmed.', timestamp: new Date(0), source: 'runtime' },
+      { id: 'step', type: 'info', message: 'Building the project', timestamp: new Date(0), step: true, source: 'compiler' },
+    ];
+    const detailed = Array.from({ length: MAX_CONSOLE_ENTRIES + 200 }, (_, index) => ({
+      type: 'info' as const,
+      message: `poll ${index}`,
+      source: 'device',
+    }));
+    const result = appendConsoleEntries(ordinary, detailed);
+
+    expect(result.map((entry) => entry.message).slice(0, 2)).toEqual(['Deploy was not confirmed.', 'Building the project']);
+    expect(result).toHaveLength(2 + MAX_CONSOLE_ENTRIES);
+    expect(result.slice(2).map((entry) => entry.message)).toEqual(
+      Array.from({ length: MAX_CONSOLE_ENTRIES }, (_, index) => `poll ${index + 200}`),
+    );
+  });
+
+  it('limits each kind on its own, in the order written and with bounded memory', () => {
+    const input = Array.from({ length: (MAX_CONSOLE_ENTRIES + 100) * 2 }, (_, index) =>
+      index % 2 === 0
+        ? { type: 'error' as const, message: `ordinary ${index}`, source: 'runtime' }
+        : { type: 'info' as const, message: `detailed ${index}`, source: 'device' },
+    );
+    const result = appendConsoleEntries([], input);
+
+    expect(result).toHaveLength(MAX_CONSOLE_ENTRIES * 2);
+    expect(result.filter((entry) => entry.type === 'error')).toHaveLength(MAX_CONSOLE_ENTRIES);
+    expect(result.filter((entry) => entry.type === 'info')).toHaveLength(MAX_CONSOLE_ENTRIES);
+    const indices = result.map((entry) => Number(entry.message.split(' ')[1]));
+    expect(indices.every((value, index) => index === 0 || value > indices[index - 1]!)).toBe(true);
+    expect(indices[0]).toBe(200);
+    expect(indices.at(-1)).toBe((MAX_CONSOLE_ENTRIES + 100) * 2 - 1);
+  });
 });
 
 const entry = (type: ConsoleEntry['type'], message: string, step?: true): ConsoleEntry => ({
