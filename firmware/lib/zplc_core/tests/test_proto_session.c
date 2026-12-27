@@ -1130,25 +1130,21 @@ static void test_a_busy_pending_release_ends_the_tick_and_rotates(void) {
   client_init(&c, ZPLC_PROTO_TRANSPORT_SERIAL);
   links[0] = &c.link;
   open_serial_session(&c, 0U);
-  CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, a, 3U) == ZPLC_PROTO_ERR_OK &&
-            ask(&c, ZPLC_PROTO_MSG_FORCE_SET, b, 3U) == ZPLC_PROTO_ERR_OK,
+  CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, a, 3U) == ZPLC_PROTO_ERR_OK && ask(&c, ZPLC_PROTO_MSG_FORCE_SET, b, 3U) == ZPLC_PROTO_ERR_OK,
         "a session sets two forces");
   fake.force_clear_busy = 2U;
-  CHECK(ask(&c, ZPLC_PROTO_MSG_SESSION_CLOSE, NULL, 0U) == ZPLC_PROTO_ERR_OK && forces_in_use() == 2U,
-        "both releases are pending");
+  CHECK(ask(&c, ZPLC_PROTO_MSG_SESSION_CLOSE, NULL, 0U) == ZPLC_PROTO_ERR_OK && forces_in_use() == 2U, "both releases are pending");
   start = fake.clear_request_count;
   fake.force_clear_busy = 1000U;
   zplc_proto_dev_service(&dev, links, 1U);
   CHECK(fake.clear_request_count == start + 1U && fake.clear_requests[start] == 0x2020U,
         "the first BUSY stops the tick and only one address is asked");
   zplc_proto_dev_service(&dev, links, 1U);
-  CHECK(fake.clear_request_count == start + 2U && fake.clear_requests[start + 1U] == 0x2021U,
-        "the next tick starts with the next address");
+  CHECK(fake.clear_request_count == start + 2U && fake.clear_requests[start + 1U] == 0x2021U, "the next tick starts with the next address");
   CHECK(forces_in_use() == 2U, "both forces are still held while the lock is busy");
   fake.force_clear_busy = 0U;
   zplc_proto_dev_service(&dev, links, 1U);
-  CHECK(forces_in_use() == 0U && fake.clear_request_count == start + 4U,
-        "a tick where the lock is free releases both");
+  CHECK(forces_in_use() == 0U && fake.clear_request_count == start + 4U, "a tick where the lock is free releases both");
 }
 
 /* ---- a print that never returns holds the link lock: the idle watch releases the forces without it ---- */
@@ -1217,8 +1213,7 @@ static void test_an_idle_watch_releases_forces_while_the_print_is_stuck(void) {
   /* The printing thread is inside the port write, with the port lock held: the watch is taken without it. */
   CHECK(pthread_mutex_trylock(&watch_link_mutex) == EBUSY, "the printing thread holds the port lock");
   fake.now = 1000U + 31000U;
-  CHECK(zplc_proto_dev_watch_idle(&dev) == 1 && forces_in_use() == 0U,
-        "the idle watch releases the force while the print never returns");
+  CHECK(zplc_proto_dev_watch_idle(&dev) == 1 && forces_in_use() == 0U, "the idle watch releases the force while the print never returns");
   pthread_mutex_unlock(&watch_print_mutex);
 
   pthread_mutex_lock(&watch_print_mutex);
@@ -1243,8 +1238,7 @@ static void test_an_idle_watch_releases_forces_while_the_print_is_stuck(void) {
   fake.now += 2000U;
   CHECK(zplc_proto_dev_watch_idle(&dev) == 1 && forces_in_use() == 0U, "31 seconds release it without the port lock");
   zplc_proto_dev_service(&dev, links, 1U);
-  CHECK(!zplc_proto_session_is_open(&dev) && dev.owned_count == 0U && forces_in_use() == 0U,
-        "and the engine ends the console session too");
+  CHECK(!zplc_proto_session_is_open(&dev) && dev.owned_count == 0U && forces_in_use() == 0U, "and the engine ends the console session too");
 }
 
 /* ---- a force set at an address whose old release is pending keeps its address out of the debt ---- */
@@ -1261,8 +1255,7 @@ static void test_a_force_set_takes_its_address_out_of_pending_for_any_path(void)
   open_serial_session(&c, 0U);
   CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, data, 3U) == ZPLC_PROTO_ERR_OK, "a session sets a force");
   fake.force_clear_busy = 1U;
-  CHECK(ask(&c, ZPLC_PROTO_MSG_SESSION_CLOSE, NULL, 0U) == ZPLC_PROTO_ERR_OK && forces_in_use() == 1U,
-        "its release is pending");
+  CHECK(ask(&c, ZPLC_PROTO_MSG_SESSION_CLOSE, NULL, 0U) == ZPLC_PROTO_ERR_OK && forces_in_use() == 1U, "its release is pending");
   CHECK(port_force_set(NULL, 0x2000U, newer + 2U, 1U) == 0, "another path forces the same address again");
   zplc_proto_session_force_changed(&c.link, (uint8_t)ZPLC_PROTO_FORCE_CHANGE_SET, 0x2000U);
   zplc_proto_dev_service(&dev, links, 1U);

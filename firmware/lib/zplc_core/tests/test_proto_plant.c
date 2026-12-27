@@ -586,8 +586,7 @@ static void test_proto_plant_new_session_does_not_inherit_an_owed_exit(void) {
   zplc_proto_dev_service(&dev, links, 2U);
   CHECK(!fake.active && fake.exits == 1U && fake.last_exit_reason == ZPLC_PROTO_PLANT_EXIT_REASON_SESSION_END,
         "the retry leaves the old mode for SESSION_END");
-  CHECK(ask(&b, ZPLC_PROTO_MSG_PLANT_ENTER, V_ENTER_REQ, sizeof(V_ENTER_REQ)) == 0 && fake.active,
-        "the new session then enters the mode");
+  CHECK(ask(&b, ZPLC_PROTO_MSG_PLANT_ENTER, V_ENTER_REQ, sizeof(V_ENTER_REQ)) == 0 && fake.active, "the new session then enters the mode");
   zplc_proto_dev_service(&dev, links, 2U);
   CHECK(fake.active && fake.exits == 1U, "a later tick does not end the new session's mode");
 
@@ -609,8 +608,7 @@ static void test_proto_plant_new_session_does_not_inherit_an_owed_exit(void) {
     const unsigned exit_calls = fake.exit_calls;
 
     zplc_proto_dev_service(&dev, links, 2U);
-    CHECK(fake.active && fake.exit_calls == exit_calls && fake.exits == 1U &&
-              fake.last_exit_reason == ZPLC_PROTO_PLANT_EXIT_REASON_TIMEOUT,
+    CHECK(fake.active && fake.exit_calls == exit_calls && fake.exits == 1U && fake.last_exit_reason == ZPLC_PROTO_PLANT_EXIT_REASON_TIMEOUT,
           "the old retry does not leave the new session's mode");
   }
 }
