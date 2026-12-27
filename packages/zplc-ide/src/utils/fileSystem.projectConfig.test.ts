@@ -353,6 +353,29 @@ describe('project config file boundary', () => {
     }
   });
 
+  it('names the conflicting file as it is on disk when the folder ignores case, as Windows does', async () => {
+    const missing = () => Object.assign(new Error('missing'), { name: 'NotFoundError' });
+    const fileHandle = { createWritable: async () => ({ write: async () => undefined, close: async () => undefined }) };
+    const srcHandle = {
+      async *values() {
+        yield { kind: 'file', name: 'Globals.st' };
+      },
+      getFileHandle: async (name: string) => {
+        if (name.toLowerCase() === 'globals.st') return fileHandle;
+        throw missing();
+      },
+    };
+    const handle = {
+      name: 'folder',
+      getFileHandle: async () => {
+        throw missing();
+      },
+      getDirectoryHandle: async () => srcHandle,
+    } as unknown as FileSystemDirectoryHandle;
+
+    await expect(createNewProject(handle, 'folder')).rejects.toThrow('src/Globals.st already exists');
+  });
+
   it('fails closed when a scaffold target cannot be inspected', async () => {
     const denied = newProjectDirectory({ errorAt: '.gitignore' });
     await expect(createNewProject(denied.handle, 'folder')).rejects.toThrow('.gitignore');
