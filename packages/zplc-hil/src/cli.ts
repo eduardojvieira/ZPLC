@@ -131,6 +131,7 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
 
   let opened: DeviceLink | undefined;
   let release: ReleaseReport | undefined;
+  let removeSignals: (() => void) | undefined;
   try {
     const { engine: scenarios, tools } = await engine();
     const workspace = resolve(values.workspace);
@@ -193,10 +194,28 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
 
     const toleranceMs = Number(values['tolerance-ms']);
     const controller = new AbortController();
-    const abort = (): void => controller.abort();
-    process.once('SIGINT', abort);
-    process.once('SIGTERM', abort);
-    deps.signal?.addEventListener('abort', abort, { once: true });
+    const interrupt = (): void => {
+      if (controller.signal.aborted) {
+        // A second Ctrl+C must not cut the Stop and the release of the forces that the first one started.
+        deps.stderr('STOP IS IN PROGRESS: the program is being stopped and its forces are being released; wait for it to finish.');
+        return;
+      }
+      controller.abort();
+    };
+    const signals: NodeJS.Signals[] = ['SIGINT', 'SIGTERM'];
+    // Windows has no SIGHUP for a closed terminal (Bun raises SIGINT for Ctrl+C and Ctrl+Break).
+    if (process.platform !== 'win32') signals.push('SIGHUP');
+    for (const signal of signals) process.on(signal, interrupt);
+    const external = deps.signal;
+    const onExternalAbort = (): void => {
+      if (!controller.signal.aborted) controller.abort();
+    };
+    external?.addEventListener('abort', onExternalAbort, { once: true });
+    if (external?.aborted) controller.abort();
+    removeSignals = () => {
+      for (const signal of signals) process.off(signal, interrupt);
+      external?.removeEventListener('abort', onExternalAbort);
+    };
     // Every outcome writes a record: a run voided by the timing tolerance, or stopped by an error, is evidence too.
     let port: HardwareRuntimePort | undefined;
     let failure: Error | undefined;
@@ -301,6 +320,7 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
     deps.stderr(`error: ${(error as Error).message}`);
     return 1;
   } finally {
+    removeSignals?.();
     await opened?.close().catch(() => undefined);
     if (release && !release.stopped) deps.stderr(STOP_NOT_CONFIRMED);
   }
