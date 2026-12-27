@@ -178,12 +178,12 @@ describe('inductive, capacitive and colour sensors', () => {
     const doc = (id: string) => [...sensorParts, ...numericSensorParts].find((x) => x.id === id)!.doc;
     for (const id of ['sensor-inductive', 'sensor-capacitive']) {
       for (const lang of ['en', 'es'] as const) {
-        expect({ id, lang, says: /\b(?:beam|haz)\b/i.test(doc(id)[lang]) }).toEqual({ id, lang, says: false });
+        expect({ id, lang, says: /\b(?:beams?|haz|haces)\b/i.test(doc(id)[lang]) }).toEqual({ id, lang, says: false });
       }
     }
     for (const id of ['sensor-diffuse', 'sensor-retro', 'sensor-colour', 'light-array']) {
       for (const lang of ['en', 'es'] as const) {
-        expect({ id, lang, says: /\b(?:beam|haz)\b/i.test(doc(id)[lang]) }).toEqual({ id, lang, says: true });
+        expect({ id, lang, says: /\b(?:beams?|haz|haces)\b/i.test(doc(id)[lang]) }).toEqual({ id, lang, says: true });
       }
     }
   });

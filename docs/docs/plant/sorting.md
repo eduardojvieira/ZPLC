@@ -46,14 +46,14 @@ A remover removes every item whose centre enters its volume and counts it as `de
 
 ## Sorting sensors
 
-Each sensor's sensing range starts `heightM` above the part position and runs along its own +x for `rangeM`. The diffuse, retro-reflective and colour sensors use a beam of light; the inductive and capacitive sensors sense a field in front of the face. The 3D view draws the range as a line.
+Each sensor's sensing range starts `heightM` above the part position and runs along its own +x for `rangeM`. The diffuse, retro-reflective and colour sensors use a beam of light; the inductive and capacitive sensors detect an item that enters the field in front of their face. The 3D view draws the range as a line with its real length.
 
-| Sensor         | Signals           | Rule                                                                                    |
-| -------------- | ----------------- | --------------------------------------------------------------------------------------- |
-| Diffuse, retro | `detect`          | Any body that breaks the beam.                                                          |
-| Inductive      | `detect`          | Metal items only. Plastic items, boxes and pallets pass unseen.                         |
-| Capacitive     | `detect`          | Any item or pallet, metal or not. The floor and belts never count.                      |
-| Colour         | `detect`, `match` | `detect` for any item. `match` when the item has the colour set in `target` (teach-in). |
+| Sensor         | Signals           | Rule                                                                                             |
+| -------------- | ----------------- | ------------------------------------------------------------------------------------------------ |
+| Diffuse, retro | `detect`          | Any body that breaks the beam.                                                                   |
+| Inductive      | `detect`          | Metal items only. Plastic items, boxes and pallets pass unseen; the floor and belts never count. |
+| Capacitive     | `detect`          | Any item or pallet, metal or not. The floor and belts never count.                               |
+| Colour         | `detect`, `match` | `detect` for any item. `match` when the item has the colour set in `target` (teach-in).          |
 
 An item without a colour never matches the colour sensor.
 
@@ -82,16 +82,16 @@ Four parts send an item sideways or onto another line. In all of them **right is
 
 ## Faults and what they teach
 
-| Part                                  | Fault                       | What it does                           | What it teaches                           |
-| ------------------------------------- | --------------------------- | -------------------------------------- | ----------------------------------------- |
-| Diffuse, retro, inductive, capacitive | `stuckOn`, `stuckOff`       | `detect` stays TRUE or FALSE           | Check a reading against another signal    |
-| Colour sensor                         | `wrongColour`               | Inverts `match`                        | A sensor can be taught the wrong colour   |
-| Light array, scale                    | `readingStuck`              | The reading holds                      | A frozen value looks valid                |
-| Light array, scale                    | `readingOffset`             | Adds one pitch (array) or 2 kg (scale) | A constant error shifts every decision    |
-| Vision sensor                         | `blind`, `misread`          | Reads 0, or another code               | Do not trust one reading to route an item |
-| Pusher, diverter arm                  | `stuck`                     | The plate stops where it is            | Use the limit signals, not time           |
-| Chain transfer                        | `liftStuck`, `stall`, `jam` | The lift or the surface stops          | Detect an item that does not arrive       |
-| Turntable                             | `turnStuck`, `stall`, `jam` | The turn or the surface stops          | Detect an item that does not arrive       |
+| Part                   | Fault                       | What it does                           | What it teaches                           |
+| ---------------------- | --------------------------- | -------------------------------------- | ----------------------------------------- |
+| The five sensors above | `stuckOn`, `stuckOff`       | `detect` stays TRUE or FALSE           | Check a reading against another signal    |
+| Colour sensor          | `wrongColour`               | Inverts `match`                        | A sensor can be taught the wrong colour   |
+| Light array, scale     | `readingStuck`              | The reading holds                      | A frozen value looks valid                |
+| Light array, scale     | `readingOffset`             | Adds one pitch (array) or 2 kg (scale) | A constant error shifts every decision    |
+| Vision sensor          | `blind`, `misread`          | Reads 0, or another code               | Do not trust one reading to route an item |
+| Pusher, diverter arm   | `stuck`                     | The plate stops where it is            | Use the limit signals, not time           |
+| Chain transfer         | `liftStuck`, `stall`, `jam` | The lift or the surface stops          | Detect an item that does not arrive       |
+| Turntable              | `turnStuck`, `stall`, `jam` | The turn or the surface stops          | Detect an item that does not arrive       |
 
 An empty scale that is not stable, with `readingOffset` on, reads 2 kg: the offset is added to the 0 of an unstable scale.
 
