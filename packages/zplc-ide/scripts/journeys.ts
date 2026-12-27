@@ -4215,10 +4215,10 @@ export const JOURNEYS: Journey[] = [
       const created = await createProject(app, root, CHAINS.LD);
       await openDiagram(app, 'src/main.ld.json', '[data-variable-table]');
       // from here to the drawn rung there is no click
-      for (const [name, up, address] of [
-        ['Start', 2, '%IX0.0'],
-        ['Stop', 2, '%IX0.1'],
-        ['Motor', 1, '%QX0.0'],
+      for (const [name, up, section, address] of [
+        ['Start', 2, 'inputs', '%IX0.0'],
+        ['Stop', 2, 'inputs', '%IX0.1'],
+        ['Motor', 1, 'outputs', '%QX0.0'],
       ] as const) {
         await tabTo(app, '[data-declare-add]');
         await app.press('Enter');
@@ -4230,8 +4230,17 @@ export const JOURNEYS: Journey[] = [
         );
         await app.type(name);
         await app.press('Enter');
-        await tabTo(app, `[aria-label="Section of ${name}"]`);
-        for (let press = 0; press < up; press += 1) await app.press('ArrowUp');
+        const sectionField = `[aria-label="Section of ${name}"]`;
+        await tabTo(app, sectionField);
+        await chooseByKeys(app, `document.querySelector(${JSON.stringify(sectionField)})`, 2 - up, async () => {
+          for (let press = 0; press < up; press += 1) await app.press('ArrowUp');
+        });
+        await app.until(
+          `${name} in the ${section} section`,
+          async () =>
+            (await app.eval<boolean>(`document.querySelector(${JSON.stringify(sectionField)})?.value === ${JSON.stringify(section)}`)) ||
+            undefined,
+        );
         await tabTo(app, `[aria-label="Address of ${name}"]`);
         await app.type(address);
         await app.press('Enter');
