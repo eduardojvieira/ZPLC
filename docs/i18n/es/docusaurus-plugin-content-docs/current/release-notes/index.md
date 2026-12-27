@@ -103,6 +103,22 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 - Liberar una variable forzada ya no deja un forzado obsoleto en la tabla de observación, y el panel de E/S en vivo muestra
   los mismos forzados que la tabla de observación. Con un valor forzado, la lista de observación se puede desplazar hasta su
   fila, y el mensaje de un valor que no se pudo escribir permanece en pantalla.
+- **Detener va primero.** En una placa conectada por el puerto serie, Detener no espera detrás de otro comando: ZPLC lo
+  envía de inmediato y lo vuelve a enviar hasta que la placa lo confirma, por hasta 30 s. Después de 2 s sin confirmación,
+  ZPLC dice que el programa puede seguir en ejecución. En 2.0.1 un Detener dañado se enviaba una vez y esperaba detrás de
+  los demás comandos. Detener interrumpe una carga y dice si la placa conserva el programa que tenía o que eso no se sabe.
+  Mientras Detener no termina, Ejecutar, un forzado o una escritura se rechazan con un mensaje y no se ejecutan después.
+  Con el enlace con tramas, Detener también detiene la placa mientras otra computadora la tiene abierta; antes, ZPLC lo
+  rechazaba porque estaba en uso.
+- En el enlace de shell de texto, un forzado, una liberación, una escritura, un punto de interrupción o una dirección
+  Modbus llegan a la placa solo después de que la placa muestra la línea completa tal como se escribió. En 2.0.1 un
+  carácter dañado del cable podía actuar sobre otra dirección o con otro valor, y ZPLC decía OK. Una línea que no llegó
+  completa se vuelve a escribir; si aun así no llega, ZPLC dice que nada cambió y pide revisar el cable e intentarlo de
+  nuevo.
+- Una carga cuenta como buena solo cuando la placa dice que tiene todos los bytes; en 2.0.1 una carga que perdía bytes
+  podía terminar como hecha. En una placa cuyo firmware lo informa, el diálogo de carga muestra el tamaño y la suma de
+  comprobación del programa que la placa tiene, y si es la compilación que usted carga o un programa que se va a
+  reemplazar; un firmware anterior a 2.1.0 dice que no lo informa.
 
 ### La planta
 
@@ -305,6 +321,8 @@ lazo) o manual.
 - **Alimentar la placa desde la planta** está probado con una placa simulada, el simulador nativo (host) y las
   compilaciones para las placas (`cross-build`). La prueba en una placa física espera su registro de banco, y en Windows y macOS no está medido. Cada
   placa está en el nivel `cross-build`: compila, y ninguna placa tiene todavía un registro de hardware aprobado.
+- Detener, las cargas y las subidas por los enlaces serie, y las reglas de las herramientas de banco, están probados con
+  la aplicación del firmware en una computadora; ninguna placa los ha probado todavía. Evidencia: host.
 - El Asistente no lleva a cabo varios pasos por sí mismo; eso queda para 2.2. Un agente trabaja por el servidor MCP desde
   un cliente fuera de ZPLC. Es una decisión de esta versión, no una medición.
 - En español los proyectos iniciales conservan su nombre en inglés en la barra de título: el nombre de un proyecto es

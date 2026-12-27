@@ -6,6 +6,7 @@ import type { Translator } from '../i18n';
 import { DEVICE_ADMISSION_CODE, type DeviceAdmissionError } from './deviceHandshake';
 import { LinkError, LinkTimeoutError } from './link/deviceLink';
 import { WriteNotSentError } from './sharedByte';
+import { StopCancelledError, StopInterruptedError } from './stopErrors';
 
 const SIMULATION_CODES = [
   'PROGRAM_LOAD_FAILED',
@@ -39,14 +40,19 @@ export function deployRefusalText(error: DeviceAdmissionError, t: Translator['t'
 
 /** The title of the same: a program that the board refused was sent, at least in part. */
 export const deployRefusalTitle = ({ code }: DeviceAdmissionError) =>
-  code === DEVICE_ADMISSION_CODE.PROGRAM_KEPT || code === DEVICE_ADMISSION_CODE.PROGRAM_REFUSED
-    ? ('refusal.title.deployRefused' as const)
-    : ('refusal.title.deploy' as const);
+  code === DEVICE_ADMISSION_CODE.STOP_INTERRUPTED_KEPT || code === DEVICE_ADMISSION_CODE.STOP_INTERRUPTED_UNKNOWN
+    ? ('refusal.title.deployInterrupted' as const)
+    : code === DEVICE_ADMISSION_CODE.PROGRAM_KEPT || code === DEVICE_ADMISSION_CODE.PROGRAM_REFUSED
+      ? ('refusal.title.deployRefused' as const)
+      : ('refusal.title.deploy' as const);
 
 export function refusalText(error: unknown, t: Translator['t']): string {
   const message = error instanceof Error ? error.message : String(error);
+  if (error instanceof WriteNotSentError && error.reason === 'garbled') return t('forceByte.garbled');
   if (error instanceof WriteNotSentError)
     return error.reason === 'held' ? t('forceByte.inTheWay', { names: error.names.join(', ') }) : t('forceByte.unreadable');
+  if (error instanceof StopCancelledError) return t('refusal.board.stopCancelled');
+  if (error instanceof StopInterruptedError) return t('refusal.board.stopInterrupted');
   if (error instanceof LinkTimeoutError || message === 'Command timeout') return t('refusal.board.timeout');
   if (error instanceof LinkError) {
     if (error.errorName === 'STATE') return t('refusal.board.state', { reset: t('toolbar.reset.label') });

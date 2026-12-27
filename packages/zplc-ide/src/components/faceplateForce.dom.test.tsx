@@ -77,6 +77,7 @@ const keys = () => Array.from(useIDEStore.getState().debug.forcedValues.keys());
 
 async function open() {
   held.clear();
+  useNotifications.getState().clear(); // a test file before this one can leave its own
   dom.patchStore(useIDEStore, {
     debug: { ...useIDEStore.getState().debug, mode: 'simulate', debugMap: DEBUG_MAP, forcedValues: new Map(), forcesUnconfirmed: false },
   } as never);

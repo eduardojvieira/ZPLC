@@ -59,15 +59,156 @@ class SerialTransport:
         return getattr(self._serial, name)
 
 
+def shell_tokens(line: str) -> tuple[list[str], str]:
+    """The tokens and open quote of a shell line, as z_shell_make_argv and make_argv read it."""
+    tokens: list[str] = []
+    quote = ""
+    index, length = 0, len(line)
+    while index < length:
+        while index < length and line[index].isspace():
+            index += 1
+        if index >= length:
+            break
+        out: list[str] = []
+        quote = ""
+        while index < length:
+            char = line[index]
+            if not quote:
+                if char.isspace():
+                    break
+                if char == "\\":
+                    index += 1
+                    if index < length:
+                        out.append(line[index])
+                        index += 1
+                    continue
+                if char in "'\"":
+                    quote = char
+                    index += 1
+                    continue
+                out.append(char)
+                index += 1
+                continue
+            if char == quote:
+                quote = ""
+                index += 1
+                continue
+            if char == "\\":
+                nxt = line[index + 1] if index + 1 < length else ""
+                if nxt == quote:
+                    out.append(quote)
+                    index += 2
+                    continue
+                if nxt == "0":
+                    digits, end, value = 0, index + 2, 0
+                    while end < length and digits < 3 and line[end] in "01234567":
+                        value = (value << 3) | int(line[end])
+                        end += 1
+                        digits += 1
+                    if digits:
+                        out.append(chr(value))
+                        index = end
+                        continue
+                if nxt == "x":
+                    digits, end, value = 0, index + 2, 0
+                    while end < length and digits < 2 and line[end] in "0123456789abcdefABCDEF":
+                        value = (value << 4) | int(line[end], 16)
+                        end += 1
+                        digits += 1
+                    if digits:
+                        out.append(chr(value))
+                        index = end
+                        continue
+                out.append("\\")
+                index += 1
+                continue
+            out.append(char)
+            index += 1
+        tokens.append("".join(out))
+    return tokens, quote
+
+
+COMMAND_TREE = {
+    (): ["zplc", "shell", "help", "history"],
+    ("zplc",): ["load", "data", "start", "stop", "status", "reset", "version", "link", "dbg", "config", "cert", "net", "wifi",
+                "ntp", "mqtt", "comm", "sched", "sys", "adc", "hil"],
+    ("zplc", "dbg"): ["pause", "resume", "step", "bp", "force", "peek", "mpeek", "poke", "ticks", "mem", "info", "task", "watch",
+                      "timer", "trace"],
+    ("zplc", "dbg", "force"): ["set", "clear", "clear_all", "list"],
+    ("zplc", "dbg", "bp"): ["add", "remove", "clear", "list"],
+    ("zplc", "dbg", "trace"): ["arm", "status", "dump", "clear"],
+    ("zplc", "config"): ["get", "set", "save", "reset"],
+    ("zplc", "cert"): ["begin", "chunk", "commit", "erase", "status"],
+    ("zplc", "net"): ["status"],
+    ("zplc", "wifi"): ["connect"],
+    ("zplc", "ntp"): ["status", "enable", "disable", "server", "sync"],
+    ("zplc", "mqtt"): ["status", "reset_backoff"],
+    ("zplc", "comm"): ["map", "set", "clear"],
+    ("zplc", "sched"): ["status", "tasks", "load", "data"],
+    ("zplc", "sys"): ["info", "build", "io", "reset", "reboot"],
+    ("zplc", "adc"): ["temp", "read"],
+    ("zplc", "hil"): ["mode", "status", "watch", "reset"],
+    ("shell",): ["echo", "backends", "history", "resize", "colors", "vt100", "prompt", "stats"],
+    ("shell", "echo"): ["on", "off"],
+}
+
+
+def tab_complete(line: bytearray, pos: int) -> tuple[bytearray, int]:
+    text = bytes(line).decode("latin-1")
+    before = text[:pos]
+    tokens, quote = shell_tokens(before)
+    if quote:
+        return line, pos
+    if before and before[-1].isspace():
+        parent, word = tuple(tokens), ""
+    elif tokens:
+        parent, word = tuple(tokens[:-1]), tokens[-1]
+    else:
+        parent, word = (), ""
+    choices = [name for name in COMMAND_TREE.get(parent, []) if name.startswith(word)]
+    if not choices:
+        return line, pos
+    if len(choices) == 1:
+        insert = choices[0][len(word):]
+        replacement = text[:pos] + insert
+        at = pos + len(insert)
+        if at >= len(text) or not text[at].isspace():
+            replacement += " "
+            at += 1
+        else:
+            at += 1
+        return bytearray(replacement.encode("latin-1")), at
+    common = choices[0]
+    for choice in choices[1:]:
+        while not choice.startswith(common):
+            common = common[:-1]
+    insert = common[len(word):]
+    if not insert:
+        return line, pos
+    return bytearray((text[:pos] + insert + text[pos:]).encode("latin-1")), pos + len(insert)
+
+
 class ShellDevice:
-    """The shared part of a fake: a line-oriented shell that echoes, answers and prints a prompt."""
+    """The shared part of a fake: a shell that echoes each character as it comes, before Enter, answers and prints a prompt.
+
+    As in the firmware, Ctrl+U clears the line, Backspace, Delete and Ctrl+W edit it, a line with an open quote is refused, and
+    `shell echo off` ends the echo. Quotes and backslashes are removed as make_argv removes them before a handler sees the line."""
 
     kind = "fake"
+    echo = True
+    PROMPT = "zplc:~$ "
+    WIDTH = 80
 
     def __init__(self) -> None:
         self._rx = bytearray()
         self._line = bytearray()
+        self._pos = 0
         self._previous = 0
+        self._esc = 0
+        self._history: list[str] = []
+        self._history_at = -1
+        self._history_backup = ""
+        self._logs = True
 
     # pyserial subset -------------------------------------------------------------------------------
     @property
@@ -75,16 +216,167 @@ class ShellDevice:
         return len(self._rx)
 
     def write(self, data: bytes) -> int:
+        echo = bytearray()
+
+        def keep(chunk: bytes) -> None:
+            if self.echo:
+                echo.extend(chunk)
+
         for byte in data:
+            if byte > 127:  # CONFIG_SHELL_ASCII_FILTER: not collected and not echoed
+                continue
+            if self._esc:
+                if self._esc == 1 and byte == ord("["):
+                    self._esc = 2
+                elif self._esc == 1 and byte in (ord("b"), ord("f")):
+                    direction = -1 if byte == ord("b") else 1
+                    at, found, count = self._pos, False, 0
+                    while True:
+                        index = at + count * direction
+                        if index < 0 or index >= len(self._line):
+                            break
+                        char = chr(self._line[index])
+                        if char.isalnum():
+                            found = True
+                        elif found:
+                            break
+                        count += 1
+                    self._pos = max(0, min(len(self._line), at + direction * count))
+                    self._esc = 0
+                elif self._esc == 2:
+                    if byte in (ord("D"), ord("C")):
+                        self._pos = max(0, min(len(self._line), self._pos + (-1 if byte == ord("D") else 1)))
+                    self._esc = 0
+                else:
+                    self._esc = 0
+                self._previous = byte
+                continue
             if byte == 10 and self._previous == 13:
-                pass  # the LF of a CR LF ends nothing: the shell took the CR as Enter
-            elif byte in (10, 13):
-                text = self._line.decode("utf-8", "replace").strip()
+                self._previous = byte
+                continue
+            if byte in (10, 13):
+                self._previous = byte
+                raw = bytes(self._line).decode("utf-8", "replace")
                 self._line.clear()
-                self._answer(text)  # an empty line is answered with a prompt, as the shell does
-            else:
-                self._line.append(byte)
+                self._pos = 0
+                keep(b"\r\n")
+                if echo:
+                    self._echo(bytes(echo))
+                    echo.clear()
+                self._history_at = -1
+                trimmed = raw.strip()
+                if trimmed and (not self._history or self._history[-1] != trimmed):
+                    self._history.append(trimmed)
+                tokens, quote = shell_tokens(raw)
+                self._answer(raw if quote else " ".join(tokens))
+                continue
             self._previous = byte
+            if byte == 0:
+                continue
+            if byte == 27:
+                self._esc = 1
+                continue
+            if byte == 9:
+                before = self._line
+                self._line, self._pos = tab_complete(self._line, self._pos)
+                if before != self._line:
+                    keep(bytes(self._line))
+                continue
+            if byte in (8, 127):
+                if self._pos > 0:
+                    del self._line[self._pos - 1]
+                    self._pos -= 1
+                    keep(b"\x1b[1D\x1b[J")
+                continue
+            if byte == 21:  # Ctrl+U
+                if self._pos:
+                    keep(f"\x1b[{self._pos}D".encode())
+                self._line.clear()
+                self._pos = 0
+                keep(b"\x1b[J")
+                continue
+            if byte == 23:  # Ctrl+W
+                if self._line and self._pos > 0:
+                    at = self._pos - 1
+                    while at >= 0 and self._line[at] == 0x20:
+                        at -= 1
+                    while at >= 0 and self._line[at] != 0x20:
+                        at -= 1
+                    count = self._pos - (at + 1)
+                    del self._line[at + 1:self._pos]
+                    self._pos = at + 1
+                    keep(f"\x1b[{count}D\x1b7\x1b[J\x1b8".encode())
+                continue
+            if byte == 1:  # Ctrl+A
+                if self._pos:
+                    keep(f"\x1b[{self._pos}D".encode())
+                self._pos = 0
+                continue
+            if byte == 5:  # Ctrl+E
+                if self._pos < len(self._line):
+                    keep(f"\x1b[{len(self._line) - self._pos}C".encode())
+                self._pos = len(self._line)
+                continue
+            if byte == 6:  # Ctrl+F
+                if self._pos < len(self._line):
+                    self._pos += 1
+                    keep(b"\x1b[1C")
+                continue
+            if byte == 2:  # Ctrl+B
+                if self._pos > 0:
+                    self._pos -= 1
+                    keep(b"\x1b[1D")
+                continue
+            if byte == 4:  # Ctrl+D
+                if self._pos < len(self._line):
+                    del self._line[self._pos]
+                    keep(b"\x1b[J")
+                continue
+            if byte == 11:  # Ctrl+K
+                del self._line[self._pos:]
+                keep(b"\x1b[J")
+                continue
+            if byte == 3:  # Ctrl+C
+                self._line.clear()
+                self._pos = 0
+                keep(b"\r\n")
+                continue
+            if byte == 12:  # Ctrl+L
+                keep(b"\x1b[H\x1b[2J")
+                continue
+            if byte == 16:  # Ctrl+P
+                if self._history:
+                    if self._history_at < 0:
+                        self._history_backup = bytes(self._line).decode("latin-1")
+                        self._history_at = len(self._history)
+                    if self._history_at > 0:
+                        self._history_at -= 1
+                        self._line = bytearray(self._history[self._history_at].encode("latin-1"))
+                        self._pos = len(self._line)
+                        keep(bytes(self._line))
+                continue
+            if byte == 14:  # Ctrl+N
+                if self._history_at >= 0:
+                    self._history_at += 1
+                    if self._history_at >= len(self._history):
+                        self._line = bytearray(self._history_backup.encode("latin-1"))
+                        self._history_at = -1
+                    else:
+                        self._line = bytearray(self._history[self._history_at].encode("latin-1"))
+                    self._pos = len(self._line)
+                    keep(bytes(self._line))
+                continue
+            if byte == 20:  # Ctrl+T
+                self._logs = not self._logs
+                continue
+            if 32 <= byte <= 126:
+                self._line[self._pos:self._pos] = bytes([byte])
+                self._pos += 1
+                keep(bytes([byte]))
+                if self._pos == len(self._line) and len(self._line) > 0 and (len(self.PROMPT) + len(self._line)) % self.WIDTH == 0:
+                    keep(b"\r\n")
+        if echo:
+            self._echo(bytes(echo))
         return len(data)
 
     def read(self, size: int = 1) -> bytes:
@@ -106,9 +398,20 @@ class ShellDevice:
         pass
 
     # shell -------------------------------------------------------------------------------------------
+    def _echo(self, typed: bytes) -> None:
+        if self.echo:
+            self._rx += typed
+
+    def _reply(self, line: str) -> str:
+        if line.count('"') % 2:
+            return 'not terminated: "\r\n'
+        if line in ("shell echo on", "shell echo off"):
+            self.echo = line.endswith("on")
+            return ""
+        return self.handle(line) if line else ""
+
     def _answer(self, line: str) -> None:
-        reply = self.handle(line) if line else ""
-        self._rx += f"{line}\r\n{reply}{PROMPT}".encode()
+        self._rx += f"{self._reply(line)}{PROMPT}".encode()
 
     def handle(self, line: str) -> str:  # pragma: no cover - overridden
         raise NotImplementedError
@@ -123,9 +426,10 @@ class ShellDevice:
 
 
 class NullDevice(ShellDevice):
-    """Acknowledges every command, keeps no program, has zero memory and prints no trace."""
+    """Acknowledges every command, counts the bytes of an upload and keeps no program, has zero memory and prints no trace."""
 
     kind = "null"
+    _expected = _received = 0
 
     def handle(self, line: str) -> str:
         words = line.split()
@@ -134,6 +438,16 @@ class NullDevice(ShellDevice):
             return self.dump(bytes(length), int(words[3], 0)) if len(words) > 3 else "ERROR: Usage\r\n"
         if "--json" in words and words[:3] == ["zplc", "sys", "info"]:
             return '{"board":"null","board_profile":"null","zplc_version":"0","zephyr_version":"0"}\r\n'
+        upload = [word for word in words if word != "sched"][1:]
+        if len(upload) == 2 and upload[0] == "load":
+            self._expected, self._received = int(upload[1]), 0
+            return f"OK: Ready to receive {self._expected} bytes\r\n"
+        if len(upload) == 2 and upload[0] == "data":
+            count = len(upload[1]) // 2
+            self._received += count
+            if self._received < self._expected:
+                return f"OK: Received {count} bytes ({self._received}/{self._expected})\r\n"
+            return f"OK: Program loaded ({self._expected} bytes)\r\n"
         return "OK: ignored\r\n"
 
 

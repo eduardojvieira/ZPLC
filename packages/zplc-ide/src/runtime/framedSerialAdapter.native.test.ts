@@ -13,6 +13,7 @@ import type { SerialConnection } from '../uploader/webserial';
 import { itNative as itNativeRuntime, nativeRuntimeBinary } from '../cli/nativeRuntimeGuard';
 import { BoardDouble } from '../test/boardDouble';
 import { firmwareAnswer, shellAnswer } from '../test/firmwareShell';
+import { shellLine } from '../test/shellLine';
 import { FramedSerialAdapter } from './framedSerialAdapter';
 import { MemoryAccessError } from './memoryAccess';
 
@@ -57,6 +58,11 @@ async function bridge(withLink: boolean): Promise<Bridge> {
     listeners.forEach((listener) => listener(text));
   };
   let double: BoardDouble | null = null;
+  const type = shellLine(deliver, (line) => {
+    transcript.push(line);
+    // a firmware older than the link answers it as any subcommand it does not know
+    deliver(line.startsWith('zplc link ') ? firmwareAnswer('unknown command') : textAnswer(line));
+  });
   const connection = {
     _rxBuffer: '',
     isConnected: true,
@@ -68,12 +74,8 @@ async function bridge(withLink: boolean): Promise<Bridge> {
       releaseLock: () => undefined,
       write: async (data: Uint8Array) => {
         const text = new TextDecoder().decode(data);
-        if (double) return double.type(text);
-        for (const line of text.split(/\r?\n/).filter(Boolean)) {
-          transcript.push(line);
-          // a firmware older than the link answers it as any subcommand it does not know
-          deliver(line.startsWith('zplc link ') ? firmwareAnswer('unknown command') : textAnswer(line));
-        }
+        if (double) double.type(text);
+        else type(text);
       },
     },
   } as unknown as SerialConnection;

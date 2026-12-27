@@ -1,6 +1,7 @@
 // The plant board port of the framed adapter (LNK-012, COM-025), on a scripted device behind the text shell bridge.
 import { describe, expect, it } from 'bun:test';
 
+import { uploadAnswers } from '../test/uploadAnswers';
 import type { SerialConnection } from '../uploader/webserial';
 import { FramedSerialAdapter } from './framedSerialAdapter';
 import { KIND, beginFrame, finishFrame, parseFrame } from './link/frame';
@@ -27,6 +28,7 @@ async function connect(capabilities: number | null): Promise<Fake> {
   let held: Promise<void> | null = null;
   let eventSequence = 1;
   let eventMask: number | null = null;
+  const shell = uploadAnswers();
   const deliver = (text: string) => {
     connection._rxBuffer += text;
     listeners.forEach((listener) => listener(text));
@@ -108,7 +110,7 @@ async function connect(capabilities: number | null): Promise<Fake> {
           } else if (line.startsWith('zplc link ')) {
             deliver('Unknown command: link\r\n');
           } else {
-            deliver('OK: accepted\r\n');
+            deliver(shell(line));
           }
         }
       },

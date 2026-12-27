@@ -3,6 +3,8 @@ import { setupDom, stubProjectLoader } from '../test/dom';
 
 const dom = await setupDom();
 await stubProjectLoader();
+const { WriteNotSentError } = await import('../runtime/sharedByte');
+const { useNotifications } = await import('../store/notifications');
 const { connectionManager } = await import('../runtime/connectionManager');
 const { ControllerView } = await import('./ControllerView');
 
@@ -199,6 +201,30 @@ describe('Controller view (UX-011, UX-018) in a DOM', () => {
       await news(map(40));
       expect(field().value).toBe('40');
       await disconnect();
+    });
+
+    it('COM-029 a change that did not reach the board is said, and the address that the board has stays beside the typed one', async () => {
+      const manager = connectionManager as unknown as Record<string, unknown>;
+      manager.setModbusAddress = () => Promise.reject(new WriteNotSentError('garbled'));
+      try {
+        const { user } = dom.render(<ControllerView />);
+        await connect(40);
+        await type(user, '77');
+        await user.click(dom.screen.getByRole('button', { name: dom.t('controller.apply') }));
+        await dom.waitFor(() =>
+          expect(useNotifications.getState().items.at(-1)).toMatchObject({
+            status: 'error',
+            title: dom.t('refusal.title.modbus'),
+            detail: dom.t('forceByte.garbled'),
+          }),
+        );
+        expect(field().value).toBe('77');
+        expect(dom.screen.getByText(dom.t('controller.serverMap', { effective_value: 40, value: '' }))).toBeTruthy();
+        await disconnect();
+      } finally {
+        delete manager.setModbusAddress;
+        useNotifications.setState(useNotifications.getInitialState(), true);
+      }
     });
 
     it('gives way to the address that the board has once it was applied or cleared', async () => {

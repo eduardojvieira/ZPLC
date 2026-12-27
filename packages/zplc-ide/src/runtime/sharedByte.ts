@@ -15,16 +15,23 @@ export interface MemoryPoint {
   bitOffset?: number | undefined;
 }
 
-/** Nothing was sent to the runtime. `unreadable`: the byte could not be read. `held`: the forces of `names` hold these bytes. */
+type NotSentReason = 'unreadable' | 'held' | 'garbled';
+
+/**
+ * Nothing changed in the runtime. `unreadable`: the byte could not be read. `held`: the forces of `names` hold these bytes. `garbled`: the
+ * command did not reach the board whole, and was not run.
+ */
 export class WriteNotSentError extends Error {
-  readonly reason: 'unreadable' | 'held';
+  readonly reason: NotSentReason;
   readonly names: readonly string[];
 
-  constructor(reason: 'unreadable' | 'held', names: readonly string[] = []) {
+  constructor(reason: NotSentReason, names: readonly string[] = []) {
     super(
-      reason === 'held'
-        ? `Nothing was sent: the force on ${names.join(', ')} holds this byte.`
-        : 'Nothing was sent: the byte that holds this variable could not be read.',
+      {
+        held: `Nothing was sent: the force on ${names.join(', ')} holds this byte.`,
+        unreadable: 'Nothing was sent: the byte that holds this variable could not be read.',
+        garbled: 'Nothing was changed: the command did not reach the board whole, and it was not run.',
+      }[reason],
     );
     this.name = 'WriteNotSentError';
     this.reason = reason;

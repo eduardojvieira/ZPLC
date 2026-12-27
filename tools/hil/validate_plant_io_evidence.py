@@ -36,6 +36,8 @@ def problems_of(record, level: str | None = None, max_gap_ms: float | None = Non
         found.append(f"level is {record['level']!r}, {level!r} was required: a file made elsewhere is not evidence of this level")
     if record["level"] == "hil" and not record["repository"]["commit"]:
         found.append("a hil file names the commit it ran from")
+    if record["level"] == "hil" and not {"sha256", "build_id"} <= set(record.get("program", {})):
+        found.append("a hil file names its program by the SHA-256 of the file and its identity: a CRC-32 alone does not")
     if run.get("stopped_by"):
         found.append(f"the run stopped early: {run['stopped_by']}")
     if record.get("events"):

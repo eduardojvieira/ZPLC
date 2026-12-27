@@ -18,13 +18,19 @@ function makeVar(name: string, address: number, type: WatchVariable['type']): Wa
 
 describe('parsePeekBytes', () => {
   it('parses memory dump rows while ignoring headers and echoed commands', () => {
-    const bytes = parsePeekBytes(['zplc dbg peek 0x2000 2', 'Memory at 0x2000 (2 bytes):', '2000: 07 00'], 2);
+    const bytes = parsePeekBytes(['zplc dbg peek 0x2000 2', 'Memory at 0x2000 (2 bytes):', '2000: 07 00'], 2, 0x2000);
 
     expect(Array.from(bytes)).toEqual([0x07, 0x00]);
   });
 
+  it('takes no memory of another place, and no part for the whole', () => {
+    expect(() => parsePeekBytes(['Memory at 0x0200 (1 bytes):', '0200: 07'], 1, 0x2000)).toThrow('another place');
+    expect(() => parsePeekBytes(['Memory at 0x2000 (1 bytes):', '2000: 07'], 12, 0x2000)).toThrow('another place');
+    expect(() => parsePeekBytes(['Memory at 0x2000 (2 bytes):', '2000: 07'], 2, 0x2000)).toThrow('less memory');
+  });
+
   it('truncates extra bytes beyond requested length', () => {
-    const bytes = parsePeekBytes(['Memory at 0x2000 (4 bytes):', '2000: 11 22 33 44 55 66'], 4);
+    const bytes = parsePeekBytes(['Memory at 0x2000 (4 bytes):', '2000: 11 22 33 44 55 66'], 4, 0x2000);
 
     expect(Array.from(bytes)).toEqual([0x11, 0x22, 0x33, 0x44]);
   });

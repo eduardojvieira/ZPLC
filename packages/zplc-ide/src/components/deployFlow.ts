@@ -14,6 +14,7 @@ import { useNotifications } from '../store/notifications';
 import { confirmDeploy, showDeployRefusal } from './deployConfirm';
 import { nextProgramLoadStateAfterDeploy, PROGRAM_LOAD_STATE, type LastCompileResult } from './debugSessionState';
 import { createHardwareDeployConfirmation, gatherDeployFacts } from './hardwareDeployConfirmation';
+import type { ToldProgram } from './heldProgram';
 import { selectRuntimeArtifact } from './runtimeArtifactSelection';
 
 type LoadState = (typeof PROGRAM_LOAD_STATE)[keyof typeof PROGRAM_LOAD_STATE];
@@ -30,6 +31,8 @@ export interface DeployDeps {
   compilerRunId: () => number;
   compileRevision: () => number;
   systemInfo: () => unknown;
+  /** The program that the board says it holds, `null` when it does not say it. */
+  heldProgram: () => Promise<ToldProgram | null>;
   loadProgram: (
     data: Uint8Array,
     debugMap: DebugMap,
@@ -55,6 +58,7 @@ export async function performHardwareDeploy(deps: DeployDeps): Promise<void> {
       projectBoard: started.board,
       projectName: started.name,
       systemInfo: deps.systemInfo(),
+      held: await deps.heldProgram().catch(() => null), // no answer: the dialog says that the board does not report it
       taskCount: result.taskCount,
     };
     let confirmation;

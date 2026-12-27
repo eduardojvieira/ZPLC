@@ -61,6 +61,7 @@ function harness(overrides: Partial<DeployDeps> = {}) {
     compilerRunId: () => 9,
     compileRevision: () => 3,
     systemInfo: () => systemInfo,
+    heldProgram: async () => null,
     loadProgram: async () => {
       calls.push('load');
     },
@@ -118,6 +119,19 @@ describe('COM-028 and UX-019 the deploy goes through the dialog and nowhere else
     expect(calls).toEqual([]);
     expect(logs).toEqual(['info: Deploy cancelled; no program was sent.']);
     expect(useNotifications.getState().items.some((item) => item.title === 'Deploy cancelled')).toBe(true);
+  });
+
+  it('UX-019 the dialog says what the board answered about its program, and opens too when it did not answer', async () => {
+    open();
+    const shown = async (heldProgram: DeployDeps['heldProgram']) => {
+      let out = '';
+      const flow = performHardwareDeploy(harness({ heldProgram }).deps);
+      await answerWhenAsked(false, (request) => (out = renderToStaticMarkup(request.body as ReactElement)));
+      await flow;
+      return /data-row="identity" data-status="(\w+)"/.exec(out)?.[1] + (out.includes('302 bytes, CRC-32 00001a2b') ? ' 302' : '');
+    };
+    expect(await shown(async () => ({ loaded: true, size: 302, crc32: 0x1a2b }))).toBe('replaced 302');
+    expect(await shown(() => Promise.reject(new Error('The board did not answer.')))).toBe('unreported');
   });
 
   it('COM-028 writes the confirmed program only after the person chose the action, and leaves it deployed and stopped', async () => {

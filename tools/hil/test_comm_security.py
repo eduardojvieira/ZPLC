@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from checked_line import close_line, is_checked, send_line, strip_mark, told_answer  # noqa: E402
 from hil_ports import PortError, resolve_port  # noqa: E402
 
 
@@ -150,7 +151,7 @@ def send_cmd(
     persists config to flash or handles an interrupt, and we must not drop
     subsequent log lines.
     """
-    ser.write((cmd + "\r\n").encode())
+    send_line(ser, cmd, synced=False)
     time.sleep(wait)
     lines: list[str] = []
     deadline = time.time() + max_read_s
@@ -165,10 +166,13 @@ def send_cmd(
                 break
             continue
         consecutive_empty = 0
-        line = clean(raw)
+        line = strip_mark(clean(raw))
         if line:
             lines.append(line)
-    return lines
+    result = [line for line in told_answer("\n".join(lines), cmd, ser).splitlines() if line]
+    if is_checked(cmd):
+        close_line(ser)
+    return result
 
 
 def wait_for_shell_ready(ser: serial.Serial, timeout_s: float = 25.0) -> None:
@@ -259,7 +263,7 @@ def collect_logs(ser: serial.Serial, timeout_s: float) -> list[str]:
         raw = ser.readline()
         if not raw:
             continue
-        line = clean(raw)
+        line = strip_mark(clean(raw))
         if line:
             lines.append(line)
     return lines
@@ -485,10 +489,10 @@ def main() -> int:
         assert_contains(out, "OK: Cert staging started")
 
         for i in range(0, len(cert_hex), 32):
-            out = send_cmd(
-                ser, f"zplc cert chunk {cert_hex[i : i + 32]}", 0.2, max_read_s=1.5
-            )
-            assert_contains(out, "OK: Cert chunk accepted")
+            piece = cert_hex[i : i + 32]
+            out = send_cmd(ser, f"zplc cert chunk {piece}", 0.2, max_read_s=1.5)
+            received = (i + len(piece)) // 2
+            assert_contains(out, f"OK: Cert chunk accepted ({received}/{len(cert_pem)})")
 
         out = send_cmd(ser, "zplc cert commit")
         assert_contains(out, "OK: Certificate committed")

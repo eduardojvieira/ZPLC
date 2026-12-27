@@ -1,6 +1,6 @@
 # Bench record, ZPLC 2.1
 
-**Write no computer name, user, network name, password, address or serial number; for a file, only its name. Initials are enough for the person.**
+**Write no computer name, user, network name, password, user name, certificate or key chunk, token, passphrase, address or serial number; for a file, only its name. Initials are enough for the person. The tools show secret values as `***`.**
 
 One copy of this file for each board. The steps are in `tools/hil/BENCH-2.1.md`. Write **yes** when all of "Must be seen" was seen, **no** when
 something was not, and **not done** for a step that you left out. After a **no**, write what you saw.
@@ -9,6 +9,8 @@ something was not, and **not done** for a step that you left out. After a **no**
 - Date and initials:
 - Commit of ZPLC and of the firmware (`zplc version`):
 - `Dirty:`
+- Echo program, the `SHA-256` of the file:
+- Echo program, the `Identity`:
 - Operating system:
 - Second power source, and how it was checked:
 
@@ -36,6 +38,7 @@ something was not, and **not done** for a step that you left out. After a **no**
 | B6 can    |                     |                                                                                 |       |      |
 | B7 must   |                     | The text of the notice, and whether DO0 stayed on                               |       |      |
 | B8 can    |                     |                                                                                 |       |      |
+| B9 must   |                     | From the pull to DO1 off, and whether DO0 stayed on                             |       |      |
 | R1 must   |                     | `Kept` and `Lost`                                                               |       |      |
 | R2 must   |                     | `Kept`, `Lost` and the reason                                                   |       |      |
 | R3 can    |                     | `Kept`, `Lost` and the reason                                                   |       |      |

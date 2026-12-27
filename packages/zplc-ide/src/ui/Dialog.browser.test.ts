@@ -68,7 +68,7 @@ const DIALOGS: Array<[string, string, string]> = [
       `'STM32F746G Discovery', boardProfile: 'stm32f746g_disco/stm32f746xx', abi: { major: 1, minor: 0, draft: 6 }, sha256: ` +
       `'a1b2c3d4e5f6a7b8c9d0', byteLength: 512, taskCount: 1 }, device: { board: 'rpi_pico', boardProfile: 'rpi_pico/rp2040', ` +
       `zplcVersion: '1.0.0', zephyrVersion: '4.0.0', abi: { major: 1, minor: 0 }, draft: 6, maxArtifactBytes: 4096, maxTasks: 4 }, ` +
-      `declaredSafe: [], transfer: 'framed' }; void confirmDeploy({ facts }, false); return true; })`,
+      `held: null, declaredSafe: [], transfer: 'framed' }; void confirmDeploy({ facts }, false); return true; })`,
     `document.querySelector('[data-deploy-dialog]') !== null`,
   ],
   [

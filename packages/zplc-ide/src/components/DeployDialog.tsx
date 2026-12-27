@@ -14,7 +14,7 @@ const STATUS: Record<
   DeployRowStatus,
   {
     icon: LucideIcon;
-    text: 'deploy.status.match' | 'deploy.status.mismatch' | 'deploy.status.unreported' | 'deploy.status.info';
+    text: `deploy.status.${DeployRowStatus}`;
     tone: string;
     /** Colour of the icon when it differs from the text. */
     iconTone?: string;
@@ -29,6 +29,7 @@ const STATUS: Record<
     tone: 'font-semibold text-[var(--overlay-fg)]',
     iconTone: 'text-[var(--tone-danger-fg)]',
   },
+  replaced: { icon: Minus, text: 'deploy.status.replaced', tone: 'text-[var(--text-secondary)]' },
   unreported: { icon: Minus, text: 'deploy.status.unreported', tone: 'text-[var(--text-secondary)]' },
   info: { icon: Minus, text: 'deploy.status.info', tone: 'text-[var(--text-secondary)]' },
 };

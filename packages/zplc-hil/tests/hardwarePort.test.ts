@@ -151,6 +151,37 @@ describe('forces are released by the tool at the end and on abort (HIL-003)', ()
     expect(link.calls).toContain('stop');
   });
 
+  test('STOP goes before the forces are released', async () => {
+    const link = new FakeLink();
+    const port = new HardwareRuntimePort(link, noWait);
+    await port.release();
+    expect(link.calls).toContain('stop');
+    expect(link.calls).toContain('clearForces');
+    expect(link.calls.indexOf('stop')).toBeLessThan(link.calls.indexOf('clearForces'));
+  });
+
+  test('a failed STOP still releases the forces, and its error is reported first', async () => {
+    const link = new FakeLink();
+    link.fail.add('stop');
+    link.forced.set(0, 1);
+    const report = await new HardwareRuntimePort(link, noWait).release();
+    expect(link.calls).toContain('clearForces');
+    expect(link.forced.size).toBe(0);
+    expect(report.forcesCleared).toBe(true);
+    expect(report.stopped).toBe(false);
+    expect(report.ok).toBe(false);
+    expect(report.errors[0]).toContain('stopping: stop failed');
+  });
+
+  test('when both fail, the STOP error is reported first', async () => {
+    const link = new FakeLink();
+    link.fail.add('stop');
+    link.fail.add('clearForces');
+    const report = await new HardwareRuntimePort(link, noWait).release();
+    expect(report.errors[0]).toContain('stopping: stop failed');
+    expect(report.errors[1]).toContain('releasing the forces: clearForces failed');
+  });
+
   test('releasing twice is the same release', async () => {
     const link = new FakeLink();
     const port = new HardwareRuntimePort(link, noWait);

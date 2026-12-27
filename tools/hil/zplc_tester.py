@@ -9,21 +9,23 @@ removed on close; nothing compiled is kept in the tree (HIL-006). The opcode tab
 """
 from __future__ import annotations
 
-import binascii
 import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 import time
+from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "contract"))
 from zplc_contract import Opcode  # noqa: E402
 
+from checked_line import LineError, carries_secret, close_line, is_checked, is_read_only, secret_window, send_line, strip_mark, told, told_answer  # noqa: E402
 from hil_devices import DeviceError, SerialTransport, open_fake  # noqa: E402
 from hil_ports import PortError, resolve_port  # noqa: E402
 from hil_record import IDENTITY_KEYS, parse_identity_text, parse_io_identity, parse_io_identity_text  # noqa: E402
@@ -38,6 +40,51 @@ ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 LOG_LINE = re.compile(r"^\s*(?:\[\d{2}:\d{2}:\d{2}\.\d{3},\d{3}\]\s*<(?:err|wrn|inf|dbg)>|-{3}\s*\d+\s+messages? dropped\s*-{3})")
 
 
+PROMPT_COLOURED = "\x1b[1;32mzplc:~$ \x1b[m"
+_LOG_ERASE = re.compile(r"(?:\x1b\[\d+[AD])+\x1b\[J")
+
+
+def _strip_log_blocks(text: str) -> str:
+    """Remove the shell's deferred log blocks: line erase, log text, prompt and the line typed again.
+
+    The block is structural: the shell erases with cursor moves and ESC[J, prints the log (whose text is arbitrary), then
+    prints its coloured prompt and the line from its buffer (which ends at a newline or the next erase)."""
+    out = text
+    at = 0
+    while True:
+        erase = _LOG_ERASE.search(out, at)
+        if not erase:
+            return out
+        prompt = out.find(PROMPT_COLOURED, erase.end())
+        if prompt < 0:
+            return out
+        stop = prompt + len(PROMPT_COLOURED)
+        col = 8  # visible width of the prompt: the colour is before it
+        while stop < len(out):
+            char = out[stop]
+            if char in "\r\n":
+                if col != 80:
+                    break
+                stop += 1
+                if char == "\r" and stop < len(out) and out[stop] == "\n":
+                    stop += 1
+                col = 0
+                continue
+            if char == "\x1b":
+                break
+            stop += 1
+            col += 1
+        out = out[: erase.start()] + out[stop:]
+        at = erase.start()
+
+
+def _is_command_echo(text: str, command: str) -> bool:
+    if not command:
+        return False
+    plain = text.strip()
+    return plain == command or plain.rstrip() == command
+
+
 def shell_answer(text: str, command: str, wait_for: str = PROMPT) -> str | None:
     """The answer to `command` in what the shell printed, or None while it is not complete.
 
@@ -45,35 +92,58 @@ def shell_answer(text: str, command: str, wait_for: str = PROMPT) -> str | None:
     and ends at a prompt that the command's own output ends with. Log lines go, and so does the prompt the shell prints
     again after one; with `wait_for` other than the prompt, the answer is complete when it holds that text.
     """
+    text = _strip_log_blocks(text)
     lines = ANSI.sub("", text).replace("\r", "").split("\n")
     start = 0
     if command:
-        echoes = [i for i, line in enumerate(lines) if line.rstrip().endswith(command) and not LOG_LINE.match(line)]
+        echoes = [i for i, line in enumerate(lines) if line.rstrip().endswith(command)]
         if not echoes:
             return None
         start = echoes[0] + 1
+    drop = set()
+    for index in range(start + 1, len(lines)):
+        stripped = lines[index].strip()
+        if not stripped.startswith(PROMPT):
+            continue
+        rest = stripped[len(PROMPT):].strip()
+        if _is_command_echo(rest, command):
+            back = index - 1
+            while back >= start and lines[back].strip() and not lines[back].strip().startswith(PROMPT):
+                drop.add(back)
+                back -= 1
     kept: list[str] = []
     after_log = False
     ended = False
     for index, line in enumerate(lines[start:], start):
+        if index in drop:
+            continue
         if LOG_LINE.match(line):
             after_log = True
             continue
         stripped = line.strip()
         if stripped.startswith(PROMPT):
             rest = stripped[len(PROMPT):].strip()
-            if after_log or (command and rest == command):
+            if after_log or _is_command_echo(rest, command):
                 after_log = False  # the prompt printed again after a log line, with the line being run
-                if rest and rest != command:
+                if rest and not _is_command_echo(rest, command):
                     kept.append(rest)
+                elif not rest and all(
+                    LOG_LINE.match(tail) or not tail.strip() or _LOG_ERASE.match(tail) for tail in lines[index + 1 :]
+                ):
+                    ended = True
+                    break
                 continue
-            if index == len(lines) - 1 and not rest:
+            if not rest:
                 ended = True
                 break
             kept.append(rest)
             continue
         after_log = False
         kept.append(line)
+    for index, line in enumerate(kept):
+        if re.match(r"^(?:OK|WARN|ERROR):", line.strip()):
+            kept = kept[index:]
+            break
     answer = "\n".join(kept)
     if wait_for != PROMPT:
         return answer if wait_for in answer else None
@@ -88,13 +158,100 @@ class UploadError(Exception):
     pass
 
 
+class StopError(DeviceError):
+    """A program that this tool started may still be running."""
+
+
+MAY_BE_RUNNING = ("THE PROGRAM MAY BE RUNNING: the board did not confirm the stop. Look at its outputs and take its power away, "
+                  "both power sources if it has two.")
+
+
+ENDS = [getattr(signal, name) for name in ("SIGHUP", "SIGTERM") if hasattr(signal, name)]
+
+
+def end_like_ctrl_c() -> None:
+    """A closed terminal and a `kill` end the tool as Ctrl+C does, so that it stops the program first."""
+
+    def ended(number, _frame):
+        if number != signal.SIGTERM:  # the terminal is gone: a print to it would be one more error on the way to the stop
+            sys.stdout = sys.stderr = open(os.devnull, "w")  # noqa: SIM115
+        raise KeyboardInterrupt
+
+    for number in ENDS:
+        signal.signal(number, ended)
+
+
+def leave_stopped(tester, again=None, seconds=30.0, clock=None, sleep=None) -> bool:
+    """Send STOP until the board says that no program runs, for about `seconds`. True when it said so.
+
+    `again` opens the port once more and gives a new tester: after a pulled cable the old one never works again. The first try can
+    end a line that was cut half way, so one refusal is not the end. A second Ctrl+C gives up, and that is a stop that nobody confirmed;
+    a terminal that closes meanwhile does not.
+    """
+    before = {number: signal.signal(number, signal.SIG_IGN) for number in ENDS}
+    clock, sleep = clock or time.monotonic, sleep or time.sleep
+    end, opened = clock() + seconds, None
+    try:
+        while True:
+            with suppress(Exception):  # whatever the port does, the program is still to be stopped
+                if tester is None:
+                    tester = opened = again()
+                answer = tester.send("zplc stop", timeout=3.0)
+                state = re.search(r'"state"\s*:\s*"(\w+)"', tester.send("zplc status --json", timeout=3.0))
+                if state[1] not in ("running", "paused") if state else tester.kind != "serial" and "OK:" in answer:
+                    return True
+            if clock() >= end:
+                return False
+            if again is not None:
+                with suppress(Exception):
+                    tester.close()
+                tester = None
+            sleep(1)
+    except KeyboardInterrupt:
+        return False
+    finally:
+        if opened is not None:
+            with suppress(Exception):
+                opened.close()
+        for number, handler in before.items():
+            signal.signal(number, handler)
+
+
+def note_cleanup_errors(error: BaseException, errors: list[BaseException]) -> None:
+    """Keep the body error as the one read, with the cleanup errors noted after it."""
+    if not errors:
+        return
+    note = "cleanup: " + "; ".join(str(item) for item in errors)
+    if hasattr(error, "add_note"):
+        error.add_note(note)
+    text = str(error)
+    error.args = (f"{text}; {note}" if text else note,)
+
+
+PIECE = 16  # bytes a `data` command carries: its line fits the buffer of the shell
+
+
+def load_answer(size: int) -> str:
+    """What the firmware answers to `load <size>`."""
+    return f"OK: Ready to receive {size} bytes"
+
+
+def data_answer(count: int, received: int, size: int) -> str:
+    """What the firmware answers to a `data` command of `count` bytes that makes `received` of `size`: after the last one, that it loaded the program."""
+    return f"OK: Program loaded ({size} bytes)" if received == size else f"OK: Received {count} bytes ({received}/{size})"
+
+
 def cli(main, *args) -> None:
     """The `if __name__ == "__main__"` of a device script: its status, or 2 with a plain message when there is no device to use."""
+    end_like_ctrl_c()
     try:
         code = main(*args)
     except (PortError, DeviceError, CompileError, UploadError) as error:
         print(f"error: {error}", file=sys.stderr)
         code = 2
+    except KeyboardInterrupt:  # what it started was stopped on the way here, or StopError said that it was not
+        print("interrupted", file=sys.stderr)
+        code = 130
     sys.exit(code if isinstance(code, int) else 0)
 
 
@@ -115,12 +272,15 @@ class ZPLCTester:
         self.log: list[tuple[str, str]] = []
         self.workdir: str | None = None
         self.board = board
+        self.synced = False  # a new connection has no closing mark in its history yet
+        self.again = None  # opens the same port once more
         if transport is None:
             fake = os.environ.get("ZPLC_HIL_DEVICE")
             if fake:
                 transport = open_fake(fake)
             else:
                 transport = SerialTransport(resolve_port(port, board, os.environ), baud)
+                self.again = lambda: type(self)(port=port, baud=baud, board=board)
                 time.sleep(1)  # the board resets when the port opens
         self.ser = transport
         self.kind = getattr(transport, "kind", "fake")
@@ -174,18 +334,44 @@ class ZPLCTester:
     # shell -------------------------------------------------------------------------------------------
     def send(self, cmd, wait_for=PROMPT, timeout=5.0):
         """Send a command and wait for its answer: up to its prompt, or up to `wait_for`. Log lines and the prompts the
-        shell prints again after them are left out (shell_answer); at the timeout, what came is returned as it came."""
+        shell prints again after them are left out (shell_answer).
+
+        A line that names an address or a value runs only when the board echoed it whole (checked_line.py): LineError when it did not.
+        A checked command whose answer has no verdict raises LineError saying that what it did is not known."""
         while self.ser.in_waiting:
             self.ser.read(self.ser.in_waiting)
-        self.ser.write(f"{cmd}\r\n".encode())
-        self.log.append(("tx", cmd))
+        checked = is_checked(cmd)
+        stop = cmd.strip().split()[:2] == ["zplc", "stop"]
+        if secret_window(self.ser) and not stop:
+            confirmed = False
+            for _ in range(3):
+                if close_line(self.ser):
+                    confirmed = True
+                    break
+            if not confirmed:
+                raise LineError("the closing mark of the secret window was not confirmed: nothing was sent")
+            self.synced = True
+        hidden = secret_window(self.ser) or carries_secret(cmd)
+        synced, self.synced = self.synced, False
+        try:
+            send_line(self.ser, cmd, synced)
+        except LineError as error:
+            hidden = hidden or secret_window(self.ser) or carries_secret(cmd)
+            self.log += [("tx", f"(not sent whole) {told(cmd)}"), ("rx", told_answer(str(error), cmd, window=hidden))]
+            if checked and "0x7F" not in str(error):
+                self.synced = close_line(self.ser)
+            if cmd.startswith("zplc dbg peek"):
+                return ""
+            raise
+        self.log.append(("tx", told(cmd)))
         deadline = time.time() + timeout
-        raw = ""
+        raw = cmd if checked else ""  # its echo came before the Enter
         answer = None
         while time.time() < deadline:
             if self.ser.in_waiting > 0:
                 raw += self.ser.read(self.ser.in_waiting).decode("utf-8", errors="ignore")
-                answer = shell_answer(raw, cmd.strip(), wait_for)
+                visible = raw if checked else strip_mark(raw)
+                answer = shell_answer(visible, cmd.strip(), wait_for)
                 if answer is not None:
                     break
             else:
@@ -193,14 +379,34 @@ class ZPLCTester:
         if answer is not None and wait_for != PROMPT:
             # the answer came before its prompt: take the prompt too, or it would be taken for the end of the next command's answer
             quiet = time.time() + 0.3
-            while time.time() < quiet and shell_answer(raw, cmd.strip()) is None:
+            while time.time() < quiet and shell_answer(raw if checked else strip_mark(raw), cmd.strip()) is None:
                 if self.ser.in_waiting > 0:
                     raw += self.ser.read(self.ser.in_waiting).decode("utf-8", errors="ignore")
                 else:
                     time.sleep(0.005)
-            answer = shell_answer(raw, cmd.strip()) or answer
-        self.log.append(("rx", raw))
-        return answer if answer is not None else raw
+            answer = shell_answer(raw if checked else strip_mark(raw), cmd.strip()) or answer
+        if checked:
+            self.synced = close_line(self.ser)
+        else:
+            self.synced = False
+        visible = raw if checked else strip_mark(raw)
+        result = answer if answer is not None else visible
+        self.log.append(("rx", told_answer(visible, cmd, window=hidden)))
+        if checked:
+            clean = ANSI.sub("", result)
+            if answer is None or (not is_read_only(cmd) and not re.search(r"(?:^|\b)(?:OK|WARN|ERROR):", clean)):
+                raise LineError(f"no verdict for {told(cmd)!r}: what it did is not known")
+        return told_answer(result, cmd, window=hidden)
+
+    def stop_and_clear(self) -> list[BaseException]:
+        """Send Stop first and then force clear_all: both are tried, and their errors are returned in order."""
+        errors: list[BaseException] = []
+        for command, options in (("zplc stop", {"wait_for": "OK:"}), ("zplc dbg force clear_all", {})):
+            try:
+                self.send(command, **options)
+            except BaseException as error:
+                errors.append(error)
+        return errors
 
     def identity(self) -> dict:
         """What the device says it is: the JSON of `zplc sys info --json` ({} when it answers nothing parseable)."""
@@ -241,67 +447,89 @@ class ZPLCTester:
     def upload_bytecode(self, bytecode):
         self.send("zplc stop")
         self.send("zplc reset")
-
-        self._upload_command(f"zplc load {len(bytecode)}", "zplc load failed")
-        hex_data = binascii.hexlify(bytearray(bytecode)).decode()
-        chunk_size = 32  # 16 bytes a command, the size the shell line buffer takes
-        for at in range(0, len(hex_data), chunk_size):
-            self._upload_command(f"zplc data {hex_data[at : at + chunk_size]}", f"zplc data failed at byte {at // 2}")
-            self.settle(0.05)
+        self.send_program(bytecode)
         self.send("")
 
-    def _upload_command(self, command: str, failure: str) -> None:
+    def send_program(self, bytecode, prefix="zplc", upto: int | None = None) -> None:
+        """Send a program with `<prefix> load` and `<prefix> data`. UploadError unless the device counts every piece as it was sent and
+        says at the end that it loaded the program: until then it holds the one from before, and `zplc start` would run that one.
+        `upto` leaves the load unfinished on purpose after that many bytes: a test cuts the power there."""
+        data = bytes(bytecode)
+        self._upload_command(f"{prefix} load {len(data)}", load_answer(len(data)), f"{prefix} load failed")
+        for at in range(0, len(data) if upto is None else upto, PIECE):
+            piece = data[at : at + PIECE]
+            self._upload_command(f"{prefix} data {piece.hex()}", data_answer(len(piece), at + len(piece), len(data)), f"{prefix} data failed at byte {at}")
+            self.settle(0.05)
+
+    def _upload_command(self, command: str, wanted: str, failure: str) -> None:
         """Send one command of an upload. Only an answer that never came is asked again: an `ERROR:` is the device's
-        verdict (a refused program ends the load, so a chunk sent again only hears "Not in loading state")."""
+        verdict (a refused program ends the load, so a chunk sent again only hears "Not in loading state"), and an `OK:` with
+        another count means that something was lost on the way, or was taken twice."""
         response = ""
         for attempt in range(3):
             while self.ser.in_waiting:
                 self.ser.read(self.ser.in_waiting)
-            response = self.send(command, timeout=5.0)
-            if "OK:" in response:
+            try:
+                response = self.send(command, timeout=5.0)
+            except LineError as error:
+                raise UploadError(f"{failure}: {error}") from error
+            if wanted in response:
                 return
+            counted = next((line.strip() for line in response.splitlines() if "OK:" in line), None)
+            if counted is not None:
+                raise UploadError(f"{failure}: the device answered {counted!r} and not {wanted!r}. Upload the program again")
             refusal = next((line.strip() for line in response.splitlines() if "ERROR:" in line), None)
             if refusal is not None:
                 raise UploadError(f"{failure}: the device refused it: {refusal}")
-            print(f"WARN: {command.split()[1]} retry {attempt + 1}")
+            print(f"WARN: {told(command).rsplit(maxsplit=1)[0]} retry {attempt + 1}")
             self.settle(0.5)
         raise UploadError(f"{failure}: {response.strip()}")
 
     # observation --------------------------------------------------------------------------------------
+    @contextmanager
+    def left_stopped(self):
+        """Around everything that starts a program: whatever ends it, an error, a lost port or Ctrl+C, the program is stopped, or StopError says that it may not be."""
+        try:
+            yield
+        finally:
+            if not leave_stopped(self, self.again):
+                raise StopError(MAY_BE_RUNNING)
+
     def start_and_capture(self, duration=1.0):
-        """Send `zplc start` in verbose HIL mode and collect the JSON trace frames for `duration` seconds."""
+        """Send `zplc start` in verbose HIL mode and collect the JSON trace frames for `duration` seconds; then stop it."""
         self.send("zplc hil mode verbose")
         self.ser.reset_input_buffer()
-        self.ser.write(b"zplc start\r\n")
-        traces = []
-        buffer = ""
-        deadline = time.time() + duration * self.pace
-        while time.time() < deadline:
-            if self.ser.in_waiting > 0:
-                buffer += self.ser.read(self.ser.in_waiting).decode("utf-8", errors="ignore")
-                while "}" in buffer:
-                    start_idx, end_idx = buffer.find("{"), buffer.find("}")
-                    if start_idx == -1 or end_idx < start_idx:
-                        buffer = buffer[end_idx + 1 :] if end_idx != -1 else buffer
-                        break
-                    try:
-                        data = json.loads(buffer[start_idx : end_idx + 1])
-                        if data.get("t") in ("opcode", "error", "task", "fb", "ack"):
-                            traces.append(data)
-                    except json.JSONDecodeError:
-                        pass
-                    buffer = buffer[end_idx + 1 :]
-            else:
-                time.sleep(0.01)
+        with self.left_stopped():
+            self.ser.write(b"zplc start\r\n")
+            traces = []
+            buffer = ""
+            deadline = time.time() + duration * self.pace
+            while time.time() < deadline:
+                if self.ser.in_waiting > 0:
+                    buffer += self.ser.read(self.ser.in_waiting).decode("utf-8", errors="ignore")
+                    while "}" in buffer:
+                        start_idx, end_idx = buffer.find("{"), buffer.find("}")
+                        if start_idx == -1 or end_idx < start_idx:
+                            buffer = buffer[end_idx + 1 :] if end_idx != -1 else buffer
+                            break
+                        try:
+                            data = json.loads(buffer[start_idx : end_idx + 1])
+                            if data.get("t") in ("opcode", "error", "task", "fb", "ack"):
+                                traces.append(data)
+                        except json.JSONDecodeError:
+                            pass
+                        buffer = buffer[end_idx + 1 :]
+                else:
+                    time.sleep(0.01)
         return traces
 
     def start_and_wait(self, duration=1.0):
         """Send `zplc start` with tracing off, let it run, and stop it."""
         self.send("zplc hil mode off")
         self.ser.reset_input_buffer()
-        self.send("zplc start")
-        self.sleep(duration)
-        self.send("zplc stop")
+        with self.left_stopped():
+            self.send("zplc start")
+            self.sleep(duration)
 
     def observe(self, duration, regions):
         """Start with tracing off, run for `duration` seconds, read each (address, length) while it is still running, then stop.
@@ -311,11 +539,10 @@ class ZPLCTester:
         """
         self.send("zplc hil mode off")
         self.ser.reset_input_buffer()
-        self.send("zplc start")
-        self.sleep(duration)
-        seen = [self.peek(address, length) for address, length in regions]
-        self.send("zplc stop")
-        return seen
+        with self.left_stopped():
+            self.send("zplc start")
+            self.sleep(duration)
+            return [self.peek(address, length) for address, length in regions]
 
     def peek(self, addr, length=1):
         """Read memory with `zplc dbg peek`, ignoring log lines and retrying an empty read. [] when it cannot be read."""

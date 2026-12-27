@@ -91,7 +91,7 @@ class BenchSheetTest(unittest.TestCase):
     def test_the_record_has_one_row_for_each_step_of_the_sheet_with_the_same_mark(self):
         step = re.compile(r"^\| ((?:\d+|[BRS]\d) (?:must|can)) +\|", re.M)
         steps = step.findall(SHEET.read_text(encoding="utf-8"))
-        self.assertEqual(len(steps), 29)
+        self.assertEqual(len(steps), 30)
         self.assertEqual(step.findall(RECORD.read_text(encoding="utf-8")), steps)
         self.assertIn(RECORD.name, SHEET.read_text(encoding="utf-8"))
 

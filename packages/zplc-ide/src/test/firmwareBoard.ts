@@ -92,6 +92,82 @@ export async function startFirmwareBoard(image: string, flash: string): Promise<
   };
 }
 
+/**
+ * `port` with a line that damages: `on` can change what ZPLC types, and hold back what the board says until `release`.
+ * With `byteMs`, the board's output leaves at that time for each byte, as a serial line does.
+ */
+export function damaged(port: SerialPort, options: { byteMs?: number } = {}) {
+  const on: { typed: (line: string) => string; hold: boolean } = { typed: (line) => line, hold: false };
+  const held: Uint8Array[] = [];
+  const byteMs = options.byteMs ?? 0;
+  const queue: Array<{ byte: number; at: number }> = [];
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let due = 0;
+  let toZplc: ReadableStreamDefaultController<Uint8Array> | undefined;
+  let writable: WritableStream<Uint8Array> | null = null;
+  let readable: ReadableStream<Uint8Array> | null = null;
+  const schedule = (): void => {
+    if (timer !== null || queue.length === 0) return;
+    const wait = Math.max(0, Math.ceil(queue[0]!.at - performance.now()));
+    timer = setTimeout(() => {
+      timer = null;
+      try {
+        const now = performance.now();
+        while (queue.length > 0 && queue[0]!.at <= now + 0.001) toZplc?.enqueue(Uint8Array.of(queue.shift()!.byte));
+      } catch {
+        // the stream was cancelled while bytes were on their way
+      }
+      schedule();
+    }, wait);
+  };
+  const deliver = (chunk: Uint8Array): void => {
+    if (byteMs <= 0) {
+      toZplc?.enqueue(chunk);
+      return;
+    }
+    for (const byte of chunk) {
+      due = Math.max(due, performance.now()) + byteMs;
+      queue.push({ byte, at: due });
+    }
+    schedule();
+  };
+  const line = Object.create(port) as SerialPort;
+  Object.defineProperties(line, {
+    open: {
+      value: async (options: never) => {
+        await port.open(options);
+        const writer = port.writable!.getWriter();
+        const decoder = new TextDecoder();
+        writable = new WritableStream({
+          write: (chunk) => writer.write(new TextEncoder().encode(on.typed(decoder.decode(chunk)))),
+        });
+        const reader = port.readable!.getReader();
+        readable = new ReadableStream({
+          start: (controller) => void (toZplc = controller),
+          cancel: () => {
+            if (timer !== null) clearTimeout(timer);
+            timer = null;
+            queue.length = 0;
+            return reader.cancel();
+          },
+        });
+        void (async () => {
+          for (let read = await reader.read(); !read.done; read = await reader.read())
+            if (on.hold) held.push(read.value);
+            else deliver(read.value);
+        })().catch((error) => toZplc?.error(error));
+      },
+    },
+    writable: { get: () => writable },
+    readable: { get: () => readable },
+  });
+  const release = () => {
+    on.hold = false;
+    for (const chunk of held.splice(0)) deliver(chunk);
+  };
+  return { line, on, release };
+}
+
 /** Makes `port` the one that the browser API gives. */
 export function plugIn(port: SerialPort): void {
   const serial = { requestPort: async () => port, getPorts: async () => [port], addEventListener() {}, removeEventListener() {} };

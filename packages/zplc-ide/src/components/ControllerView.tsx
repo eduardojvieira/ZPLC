@@ -18,6 +18,8 @@ import type { CommunicationMapEntry, MqttRuntimeStatus, SystemInfo, StatusInfo }
 import { Button, NumberField, SignalValue } from '../ui';
 import { useT } from '../i18n';
 import { MEMORY_MAP } from '../runtime/debugAdapter';
+import { refusalText } from '../runtime/refusalText';
+import { useNotifications } from '../store/notifications';
 
 /** The outputs that the preview shows. */
 const PREVIEW_BYTES = 8;
@@ -116,6 +118,17 @@ export function ControllerView() {
   /** The board took a change: its field shows the address that the board has, not the one that was typed. */
   const showBoardAddress = (index: number): void => setModbusDrafts((typed) => ({ ...typed, [index]: undefined }));
 
+  /** A change that failed keeps the typed address, beside the one that the board says it has. */
+  const changeModbus = async (index: number, change: Promise<void>) => {
+    try {
+      await change;
+      showBoardAddress(index);
+    } catch (error) {
+      const title = t('refusal.title.modbus');
+      useNotifications.getState().report({ kind: 'board', status: 'error', title, detail: refusalText(error, t), details: 'output' });
+    }
+  };
+
   const applyModbusOverride = async (entry: CommunicationMapEntry) => {
     const draft = modbusDrafts[entry.index] ?? String(entry.effective_value);
     const nextAddress = parseInt(draft, 10);
@@ -123,14 +136,11 @@ export function ControllerView() {
       return;
     }
 
-    await connectionManager.setModbusAddress(entry.index, nextAddress);
-    showBoardAddress(entry.index);
+    await changeModbus(entry.index, connectionManager.setModbusAddress(entry.index, nextAddress));
   };
 
-  const clearModbusOverride = async (entry: CommunicationMapEntry) => {
-    await connectionManager.clearModbusAddress(entry.index);
-    showBoardAddress(entry.index);
-  };
+  const clearModbusOverride = (entry: CommunicationMapEntry) =>
+    changeModbus(entry.index, connectionManager.clearModbusAddress(entry.index));
 
   /**
    * Toggle section expansion
