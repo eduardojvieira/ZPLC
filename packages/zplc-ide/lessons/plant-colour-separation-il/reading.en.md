@@ -2,7 +2,7 @@
 
 This is a sorting station. Eight workpieces, some red and some blue, ride an infeed belt to a stop blade. A colour sensor says which colour the one at the blade has. A red one is pushed sideways onto a short belt that ends in the red bin; a blue one is let go and rides on along the outfeed belt to the blue bin. A real plant sorts parcels, bottles and parts in the same way: it reads one property of each item and sends the item where it belongs.
 
-![The colour-separation scene seen from above and in front, with the heading "Colour separation". A long infeed belt runs from left to right under the stop sensor, the colour sensor and the pusher, which stand behind it. A second belt, the outfeed, continues to the right and ends at a bin. A short side belt leaves the infeed toward the viewer and ends at another bin. The start button stands at the left end of the infeed, the stack light by the right-hand bin. Each part has a label with its name, its kind and the variables wired to it.](images/machine.en.png)
+![The colour-separation scene seen from above and in front, with the heading "Colour separation". A long infeed belt runs from left to right past the stop blade and the pusher, with the colour sensor on the back rail behind it. A second belt, the outfeed, continues to the right and ends at a bin; the stop sensor stands in front, in the corner between the two belts, looking back at the stop blade. A short side belt leaves the infeed toward the viewer and ends at another bin. The start button stands at the left end of the infeed, the stack light by the right-hand bin. Each part has a label with its name, its kind and the variables wired to it.](images/machine.en.png)
 
 The station has twelve parts. The tables say what each one is in a real plant and what its signal means to your program. The PLC variable is the name the program uses: the plant map of the lesson binds each signal of the scene to it.
 
@@ -46,7 +46,7 @@ The numbers below come from a run of a program that sorts all eight workpieces o
 - A workpiece leaves the source every 4 s, and a belt moves only while its variable (`RunIn`, `RunOut` or `RunSide`) is TRUE. In the scenario the first workpiece reaches the colour sensor 7.5 s after the run starts, and the others follow every 4 s. In order of arrival they are blue, red, blue, blue, blue, red, blue, blue.
 - The colour sensor sees a workpiece about 0.2 s before the stop sensor does. `IsRed` is TRUE only while a red workpiece is in front of the colour sensor; for a blue workpiece it stays FALSE.
 - The blade needs about 0.4 s to go up or down after `Hold` changes. A workpiece that the blade lets go stays in the beam of the stop sensor for about 0.6 s after `Hold` goes FALSE.
-- The plate is fully out about 1.45 s after `Push` goes TRUE, and fully back about 1.46 s after `Push` goes FALSE from there. A `Push` that lasts one scan does not move the plate. A pushed workpiece has left the beam of the stop sensor about 0.75 s after `Push` goes TRUE.
+- The plate is fully out about 1.45 s after `Push` goes TRUE, and fully back about 1.46 s after `Push` goes FALSE from there. A `Push` that lasts one scan does not move the plate. A pushed workpiece has left the beam of the stop sensor about 0.8 s after `Push` goes TRUE.
 
 ## Read once, when the part lies still
 
