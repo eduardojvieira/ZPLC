@@ -140,28 +140,20 @@ if (part === 1) {
     });
 
     it('a scene lesson project carries the shipped scene, unless the lesson builds or changes it', () => {
-      const known = new Set([
-        'plant-fault-actions starter plant_fault_actions_starter',
-        'plant-fault-actions solution plant_fault_actions',
-        'plant-manual-auto starter plant_manual_auto_starter',
-        'plant-manual-auto solution plant_manual_auto',
-        'plant-manual-auto-ladder starter plant_manual_auto_ladder_starter',
-        'plant-manual-auto-ladder solution plant_manual_auto_ladder',
-        'plant-tank-level-scaling starter plant_tank_level_scaling_starter',
-        'plant-tank-level-scaling solution plant_tank_level_scaling',
-        'plant-tank-level-scaling-ladder starter plant_tank_level_scaling_ladder_starter',
-        'plant-tank-level-scaling-ladder solution plant_tank_level_scaling_ladder',
-        'plant-tank-pid starter plant_tank_pid_starter',
-        'plant-tank-pid solution plant_tank_pid',
-        'plant-tank-pid-fbd starter plant_tank_pid_fbd_starter',
-        'plant-tank-pid-fbd solution plant_tank_pid_fbd',
-        'plant-timed-tank starter plant_timed_tank_starter',
-        'plant-timed-tank solution plant_timed_tank',
-        'plant-timed-tank-ladder starter plant_timed_tank_ladder_starter',
-        'plant-timed-tank-ladder solution plant_timed_tank_ladder',
-        'plant-warehouse starter plant_warehouse_starter',
-        'plant-warehouse solution plant_warehouse',
-      ]);
+      const known: Record<string, string> = {
+        'plant-fault-actions starter plant_fault_actions_starter':
+          'the lesson sorts five boxes, so Emitter1 stops at five (the shipped scene emits nine)',
+        'plant-fault-actions solution plant_fault_actions':
+          'the lesson sorts five boxes, so Emitter1 stops at five (the shipped scene emits nine)',
+        'plant-manual-auto starter plant_manual_auto_starter':
+          'the lesson needs the mode button and four jog buttons, which the shipped scene does not have',
+        'plant-manual-auto solution plant_manual_auto':
+          'the lesson needs the mode button and four jog buttons, which the shipped scene does not have',
+        'plant-manual-auto-ladder starter plant_manual_auto_ladder_starter':
+          'the lesson needs the mode button and four jog buttons, which the shipped scene does not have',
+        'plant-manual-auto-ladder solution plant_manual_auto_ladder':
+          'the lesson needs the mode button and four jog buttons, which the shipped scene does not have',
+      };
       const mismatches: string[] = [];
       for (const { manifest } of loaded.packages) {
         if (typeof manifest.scene !== 'string' || manifest.module === 19) continue;
@@ -172,7 +164,8 @@ if (part === 1) {
           if (!existsSync(file) || readFileSync(file, 'utf8') !== shipped) mismatches.push(`${manifest.id} ${role} ${project}`);
         }
       }
-      expect(mismatches.sort()).toEqual([...known].sort());
+      expect(mismatches.sort()).toEqual(Object.keys(known).sort());
+      for (const reason of Object.values(known)) expect(reason.length).toBeGreaterThan(0);
     });
   });
 }
