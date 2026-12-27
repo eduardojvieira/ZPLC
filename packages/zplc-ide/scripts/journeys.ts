@@ -4215,10 +4215,10 @@ export const JOURNEYS: Journey[] = [
       const created = await createProject(app, root, CHAINS.LD);
       await openDiagram(app, 'src/main.ld.json', '[data-variable-table]');
       // from here to the drawn rung there is no click
-      for (const [name, up, address] of [
-        ['Start', 2, '%IX0.0'],
-        ['Stop', 2, '%IX0.1'],
-        ['Motor', 1, '%QX0.0'],
+      for (const [name, up, section, address] of [
+        ['Start', 2, 'inputs', '%IX0.0'],
+        ['Stop', 2, 'inputs', '%IX0.1'],
+        ['Motor', 1, 'outputs', '%QX0.0'],
       ] as const) {
         await tabTo(app, '[data-declare-add]');
         await app.press('Enter');
@@ -4230,8 +4230,17 @@ export const JOURNEYS: Journey[] = [
         );
         await app.type(name);
         await app.press('Enter');
-        await tabTo(app, `[aria-label="Section of ${name}"]`);
-        for (let press = 0; press < up; press += 1) await app.press('ArrowUp');
+        const sectionField = `[aria-label="Section of ${name}"]`;
+        await tabTo(app, sectionField);
+        await chooseByKeys(app, `document.querySelector(${JSON.stringify(sectionField)})`, 2 - up, async () => {
+          for (let press = 0; press < up; press += 1) await app.press('ArrowUp');
+        });
+        await app.until(
+          `${name} in the ${section} section`,
+          async () =>
+            (await app.eval<boolean>(`document.querySelector(${JSON.stringify(sectionField)})?.value === ${JSON.stringify(section)}`)) ||
+            undefined,
+        );
         await tabTo(app, `[aria-label="Address of ${name}"]`);
         await app.type(address);
         await app.press('Enter');
@@ -9136,9 +9145,10 @@ export const JOURNEYS: Journey[] = [
       // each problem once, with the language, width and screen it was seen in
       const found = new Map<string, string[]>();
       const check = async (state: string) => {
+        // 1440 is last, with its pause, so the next click finds the window settled at the default size.
         for (const [width, height] of [
-          [1440, 900],
           [1024, 768],
+          [1440, 900],
         ] as const) {
           await app.cdp.command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
           await app.until(
@@ -9149,7 +9159,6 @@ export const JOURNEYS: Journey[] = [
           const problems = await app.eval<string[]>(`(${findTextOutOfBox.toString()})(${JSON.stringify(strips)})`);
           for (const problem of problems) found.set(problem, [...(found.get(problem) ?? []), `${journeyLocale} ${width} ${state}`]);
         }
-        await app.cdp.command('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
       };
       try {
         for (const locale of ['en', 'es'] as const) {
@@ -9182,6 +9191,9 @@ export const JOURNEYS: Journey[] = [
           await check('Output after a build');
           await app.click(css('#console-tab-problems'), 'the Problems tab');
           await check('Problems');
+          // the build notice is in the status rail, where it moves the header of the navigator when it leaves: a click counted
+          // before it goes can land on the mode switch instead of the settings button.
+          await app.until('the build notice to go', async () => !(await app.visible(css('[data-notification]'))) || undefined, 30_000);
           await app.click(button(ui('toolbar.settings')), 'the Project settings button');
           await app.click(css('[data-open-config-editor="communication"]'), 'the communication editor');
           await app.until(

@@ -952,6 +952,7 @@ function validateText(model: FBDModel, problems: Problems): void {
       if (v.address !== undefined) {
         try {
           parseIOAddress(String(v.address));
+          if (section === 'local') problems.push(`${label}: a local variable takes no address`);
         } catch (error) {
           problems.push(`${label}: ${error instanceof Error ? error.message : String(error)}`);
         }
