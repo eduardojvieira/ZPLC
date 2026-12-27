@@ -33,7 +33,7 @@ import hil_record
 from hil_devices import DeviceError, HostRuntimeDevice, SerialTransport, open_fake
 from hil_ports import DeviceRefused, require_board_serial_port
 from language_tester import LanguageTester
-from zplc_tester import note_cleanup_errors
+from zplc_tester import end_like_ctrl_c, note_cleanup_errors
 from run_chain import DEFAULT_OUT, find_board
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -194,7 +194,12 @@ def run(args, io, stdout=None, opener=open_fake, bench=None, *, check_serial=req
 
 
 def main(argv=None, io=None, stdout=None, opener=open_fake, bench=None, *, check_serial=require_board_serial_port) -> int:
-    return run(parse(argv), io or hil_guard.TerminalIo(), stdout, opener, bench, check_serial=check_serial)
+    end_like_ctrl_c()
+    try:
+        return run(parse(argv), io or hil_guard.TerminalIo(), stdout, opener, bench, check_serial=check_serial)
+    except KeyboardInterrupt:
+        print("interrupted", file=sys.stderr)
+        return 130
 
 
 if __name__ == "__main__":
