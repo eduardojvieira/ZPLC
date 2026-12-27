@@ -326,6 +326,43 @@ class LeftStopped(unittest.TestCase):
         self.assertIn("THE PROGRAM MAY BE RUNNING", str(raised.exception))
 
 
+class StopConfirmation(unittest.TestCase):
+    """Only a known stopped state of the top-level object confirms the stop; every other word sends Stop again."""
+
+    def attempt(self, answer):
+        class Board(RunningBoard):
+            kind = "serial"
+
+            def __init__(self):
+                super().__init__()
+                self.running, self.stops = True, 0
+
+            def handle(self, line):
+                if line == "zplc stop":
+                    self.stops += 1
+                    return "zplc stp: command not found\r\n"
+                if line == "zplc status --json":
+                    return answer + "\r\n"
+                return super().handle(line)
+
+        board, ticks = Board(), iter(range(100))
+        stopped = zplc_tester.leave_stopped(ZPLCTester(transport=board), None, 3, lambda: next(ticks), lambda _: None)
+        return stopped, board.running, board.stops
+
+    def test_only_idle_error_and_uninit_are_stopped(self):
+        for word in ("idle", "error", "uninit"):
+            with self.subTest(state=word):
+                self.assertEqual(self.attempt('{"state":"%s"}' % word)[:2], (True, True))
+
+    def test_any_other_word_or_none_or_the_wifi_state_is_not_known_and_stop_is_sent_again(self):
+        for answer in ('{"state":"running"}', '{"state":"paused"}', '{"state":"runing"}', '{"stae":"running"}',
+                       '{"state":"stopped"}', '{"wifi":{"state":"idle"}}', 'not json'):
+            with self.subTest(answer=answer):
+                stopped, running, stops = self.attempt(answer)
+                self.assertEqual((stopped, running), (False, True))
+                self.assertGreater(stops, 1, "Stop is sent again while the state is not known")
+
+
 class ModbusScript(unittest.TestCase):
     def test_a_failure_after_the_start_stops_the_program(self):
         import test_modbus_tcp as script  # noqa: PLC0415
@@ -705,7 +742,7 @@ class FixtureCleanup(unittest.TestCase):
             def send(self, command, **options):
                 self.calls.append(command)
                 if command == "zplc status --json":
-                    return '{"state":"stopped"}'
+                    return '{"state":"idle"}'
                 return "OK: done"
 
         tester = Tester()

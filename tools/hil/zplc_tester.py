@@ -165,6 +165,21 @@ class StopError(DeviceError):
 MAY_BE_RUNNING = ("THE PROGRAM MAY BE RUNNING: the board did not confirm the stop. Look at its outputs and take its power away, "
                   "both power sources if it has two.")
 
+STOPPED_STATES = ("idle", "error", "uninit")
+
+
+def status_state(text: str) -> str | None:
+    """The top-level `state` of a status JSON answer, or None when it does not say (a nested object's state is not it)."""
+    match = re.search(r"\{.*\}", text or "", re.DOTALL)
+    if not match:
+        return None
+    try:
+        body = json.loads(match.group(0))
+    except json.JSONDecodeError:
+        return None
+    state = body.get("state") if isinstance(body, dict) else None
+    return state if isinstance(state, str) else None
+
 
 ENDS = [getattr(signal, name) for name in ("SIGHUP", "SIGTERM") if hasattr(signal, name)]
 
@@ -196,9 +211,8 @@ def leave_stopped(tester, again=None, seconds=30.0, clock=None, sleep=None) -> b
             with suppress(Exception):  # whatever the port does, the program is still to be stopped
                 if tester is None:
                     tester = opened = again()
-                answer = tester.send("zplc stop", timeout=3.0)
-                state = re.search(r'"state"\s*:\s*"(\w+)"', tester.send("zplc status --json", timeout=3.0))
-                if state[1] not in ("running", "paused") if state else tester.kind != "serial" and "OK:" in answer:
+                tester.send("zplc stop", timeout=3.0)
+                if status_state(tester.send("zplc status --json", timeout=3.0)) in STOPPED_STATES:
                     return True
             if clock() >= end:
                 return False

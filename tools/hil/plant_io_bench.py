@@ -50,7 +50,7 @@ import hil_record  # noqa: E402
 from hil_ports import DeviceRefused, require_board_serial_port, resolve_port  # noqa: E402
 from inspect_zplc import identity_of, proof_problem  # noqa: E402
 from validate_plant_io_evidence import problems_of  # noqa: E402
-from zplc_tester import MAY_BE_RUNNING, end_like_ctrl_c, leave_stopped  # noqa: E402
+from zplc_tester import MAY_BE_RUNNING, STOPPED_STATES, end_like_ctrl_c, leave_stopped, status_state  # noqa: E402
 
 DEFINITION = proto.load()
 MSG = {m["name"]: m["id"] for m in DEFINITION["messages"]}
@@ -228,8 +228,7 @@ class Bench:
 
     # the run ---------------------------------------------------------------------------------------
     def shell_state(self, tester) -> str:
-        found = re.search(r'"state"\s*:\s*"(\w+)"', tester.send("zplc sched status --json"))
-        return found.group(1) if found else "unknown"
+        return status_state(tester.send("zplc sched status --json")) or "unknown"
 
     def output_image(self, tester, length: int) -> str:
         text = tester.send(f"zplc dbg peek 0x{OPI_BASE:04x} {length}")
@@ -303,7 +302,10 @@ class Bench:
                              f"file: {len(program)} bytes, CRC-32 {zlib.crc32(program):08x}): deploy the echo program first")
         evidence["program"].update(sha256=hashlib.sha256(program).hexdigest(), build_id=identity_of(program)[0])
         say("The board holds {}: SHA-256 {sha256}, identity {build_id}.".format(Path(args.program).name, **evidence["program"]))
-        running = self.shell_state(tester) == "running"
+        state = self.shell_state(tester)
+        if state not in (*STOPPED_STATES, "running"):
+            raise BenchError(f"the board says its program is {state!r}, not stopped: stop it and run again: nothing was started")
+        running = state == "running"
         if self.held_program(link) != held:  # right before RUN: another connection can deploy meanwhile
             raise BenchError("the program of the board changed while this run started, and nothing was started: deploy the echo program "
                              "again, with no other connection to the board, and repeat the run with another --out")
@@ -369,7 +371,9 @@ class Bench:
         if state in ("running", "paused"):  # not stopped: it is not the program of this run, or nobody could say which one it is
             return ("The program that was running before this run still runs: this run did not start it and did not stop it. To stop it, open ZPLC, "
                     "Connect and press Stop, or take both power sources away.")
-        return "Nothing was started" + (". The board does not say if a program runs: look at its outputs." if state == "unknown" else ": the program of the board is stopped.")
+        if state in STOPPED_STATES:
+            return "Nothing was started: the program of the board is stopped."
+        return "Nothing was started. The board does not say if a program runs: look at its outputs."
 
     def physical_mirror(self, link, plant_id, phase, evidence) -> None:
         link.call("PLANT_MIRROR", b"\x00")

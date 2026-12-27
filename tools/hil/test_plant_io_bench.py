@@ -567,6 +567,21 @@ class RunTests(BenchCase):
                 self.assertIn("STATE", self.evidence()["run"]["stopped_by"])
                 self.assertFalse(any("Plug the cable" in prompt for prompt in person.prompts))
 
+    def test_a_state_hidden_in_the_wifi_object_is_not_the_program_state(self):
+        device = FakeBoard()
+        plain = device.handle
+
+        def handle(line):
+            if line in ("zplc sched status --json", "zplc status --json"):
+                return '{"wifi":{"state":"idle","ip":null}}\r\n'
+            return plain(line)
+
+        device.handle = handle
+        code, _, _ = self.run_bench(device)
+        self.assertEqual(code, 1)
+        self.assertIn("not stopped", self.evidence()["run"]["stopped_by"])
+        self.assertIn("does not say if a program runs", self.evidence()["run"]["left"])
+
     def test_the_frames_stop_when_the_person_interrupts_a_question(self):
         def interrupt(_board):
             raise KeyboardInterrupt

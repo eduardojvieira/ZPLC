@@ -438,6 +438,8 @@ class NullDevice(ShellDevice):
             return self.dump(bytes(length), int(words[3], 0)) if len(words) > 3 else "ERROR: Usage\r\n"
         if "--json" in words and words[:3] == ["zplc", "sys", "info"]:
             return '{"board":"null","board_profile":"null","zplc_version":"0","zephyr_version":"0"}\r\n'
+        if "--json" in words and words[:2] == ["zplc", "status"]:
+            return '{"state":"idle"}\r\n'
         upload = [word for word in words if word != "sched"][1:]
         if len(upload) == 2 and upload[0] == "load":
             self._expected, self._received = int(upload[1]), 0
