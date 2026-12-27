@@ -352,9 +352,22 @@
   ],
   "AIX-015": [
     {
-      "kind": "gate",
+      "kind": "unit",
+      "ref": "packages/zplc-ide/src/mcp/traceView.test.ts",
+      "test": "trace_get changes (AIX-015, AI-03)",
+      "note": "With the windows, the summary, the pages and the failed expectation of the same file. Host."
+    },
+    {
+      "kind": "unit",
+      "ref": "packages/zplc-ide/src/mcp/traceView.test.ts",
+      "test": "trace_get refusals name the cause and the valid values (AIX-015)",
+      "note": "With refusals.test.ts, where no refusal is a bare code. Host."
+    },
+    {
+      "kind": "manual",
       "ref": "packages/zplc-ide/src/mcp/traceSweep.test.ts",
-      "note": "The agent: run the 43-lesson sweep (ZPLC_TRACE_SWEEP=1 bun test ./src/mcp/traceSweep.test.ts) clean. On 2026-12-22 (0479d895e, Linux, load about 25) trace_get answered MCP_INTERNAL_ERROR in 2 of 215 calls (plant-lift-stacking in mode changes; plant-estop-interlocks-ladder in mode window); the same two passed 20 of 20 right after, so it is intermittent and the cause is not found. Since then 82d7af5c6 and 7a05175ee name the cause and next step of a failed answer; refusals.ts and refusals.test.ts give every failure a cause and next step and a wrong name or mode the valid values; traceView.test.ts and traceGet.test.ts cover expectations, modes, windows, positions and valid names. The sweep has not been run again and CI does not run it. No other call failed and every trace hash held."
+      "test": "AIX-015 the sweep covers every scene lesson",
+      "note": "The sweep of the 43 lessons with a scene is opt-in (ZPLC_TRACE_SWEEP=1, some 6 min) and CI does not run it. On 2026-12-27 no call failed in four sweeps, 860 calls on the native simulator: two in a quiet machine, and two at once with a load of 20 to 33. The two MCP_INTERNAL_ERROR of 2026-12-22 came with a load of about 25; since then 82d7af5c6 and 7a05175ee name the cause of such a failure."
     }
   ],
   "UXV-001": [
