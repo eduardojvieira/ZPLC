@@ -18,22 +18,37 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 
 - **Ejecutar su programa contra una planta.** Una planta es un modelo de una máquina pequeña (cintas, sensores, pulsadores,
   lámparas, empujadores, un tanque, manipuladores) que se abre como un documento junto al programa, en una vista 3D. Su
-  programa lee sus sensores y maneja sus salidas, y ambos avanzan con un mismo reloj. Usted puede editar una escena,
-  conectar sus señales con sus variables en el mapa de la planta, y deshacer y rehacer esas ediciones desde el menú
-  Edición.
+  programa lee sus sensores y maneja sus salidas, y ambos avanzan con un mismo reloj. Usted puede editar una escena:
+  agregar componentes del catálogo, colocarlos y ajustarlos en el Inspector, conectar sus señales con sus variables en el
+  mapa de la planta, y deshacer y rehacer esas ediciones desde el menú Edición. Un escenario puede ejecutarse sobre una
+  escena de la planta, pulsar su panel y comprobar sus hechos: verdadero o falso, un conteo exacto o un rango.
 - **Aprender con más lecciones y rutas.** Aprender tiene lecciones nuevas en texto estructurado y en escalera, una ruta
   nueva, _Texto estructurado desde cero_, que recorre 33 de sus lecciones, y rutas cuyas lecciones manejan una escena de la planta y se comprueban contra
   ella.
+- **Escribir un diagrama desde cero.** En los editores de escalera, diagrama de bloques de función y diagrama funcional
+  secuencial, un panel encima del diagrama, que se abre con **Variables**, enumera las variables del programa y declara
+  una nueva mientras usted dibuja; en un diagrama funcional secuencial también edita las acciones de un paso y la
+  prioridad de una transición.
 - **Trabajar con la Guía y la actividad Planta.** Una lección abierta es la vista **Lección** de la barra lateral derecha,
-  con sus etapas, sus pistas y **Comprobar**. La actividad Planta de la barra de actividades lista los componentes y las señales
-  de la planta abierta, y los problemas de una escena están en la pestaña **Problemas** bajo Planta.
+  con sus etapas, sus pistas y **Comprobar**. La actividad Planta de la barra de actividades lista los componentes y las
+  señales de la planta abierta, **Mostrar la planta** abre la planta junto al programa, y los problemas de una escena
+  están en la pestaña **Problemas** bajo Planta.
 - **Dejar que un agente de IA trabaje por MCP.** El instalador incluye ahora `zplc-mcp`. Un agente puede escribir archivos
   del proyecto que antes pasan una comprobación, depurar en una simulación privada con puntos de interrupción en cualquiera
-  de los cinco lenguajes y leer una traza larga por partes. Un asistente y el servidor MCP siguen sin grabar firmware,
+  de los cinco lenguajes y leer una traza larga por partes; también lee la escena, el mapa de la planta, los escenarios, el
+  objetivo de la lección abierta y los formatos de archivo. Un asistente y el servidor MCP siguen sin grabar firmware,
   desplegar, forzar, iniciar ni detener un programa, abrir un puerto serie en crudo ni ejecutar una shell.
-- **Alimentar una placa desde la planta.** Con una placa conectada cuyo firmware ofrece E/S de planta, la placa ejecuta el
-  programa y la planta le da sus entradas y toma sus salidas. ZPLC avisa mientras el enlace puede perder el pulso más corto
-  de la escena. Consulte los límites conocidos para la evidencia que tiene.
+- **Alimentar una placa desde la planta.** El menú **En línea** y un botón del documento de la planta funcionan con una placa
+  conectada cuyo firmware ofrece E/S de planta. El comando pregunta primero, nombra las entradas que siguen leyendo sus
+  terminales y dice que solo se retienen los pines, no Modbus ni MQTT; la placa ejecuta el programa, la planta le da las
+  entradas que enlaza su mapa de la planta y toma la imagen de salida de la placa. La barra de estado muestra el modo con
+  su marca de réplica y el tiempo de respuesta, y a su lado el camino de vuelta a la planta y **Detener**. La disposición,
+  el tema, el idioma y la densidad no terminan el modo; cerrar la pestaña de la planta, el proyecto o la ventana, y abrir
+  otro proyecto o una lección, preguntan primero; un cambio de la escena, el mapa de la planta o el programa cargado,
+  otra planta, una desconexión y una ventana minimizada lo terminan. Todo final deja el programa detenido, o en pausa
+  después de una pausa, con las salidas seguras, y un mensaje lo dice. Mientras el enlace puede perder el pulso de sensor
+  más corto de una escena, el documento de la planta y los detalles de la barra de estado lo dicen, y el modo sigue.
+  Consulte los límites conocidos para la evidencia que tiene.
 
 ## Qué cambió
 
@@ -42,10 +57,23 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 - Un bloque de función en un peldaño de escalera conserva la alimentación del peldaño cuando usted guarda sus parámetros.
   En 2.0.1, guardar un parámetro como el preset de un temporizador dejaba el bloque desconectado, de modo que compilaba y
   nunca arrancaba. `SR` y `RS` ahora también toman la alimentación del peldaño.
-- El panel de propiedades edita cada pin de entrada y de salida de un bloque de función, y un contacto puede leer cualquier
-  salida `BOOL` de una instancia de bloque, como `C1.QU`.
+- **Propiedades del elemento** edita cada pin de entrada y de salida de un bloque de función, y un contacto puede leer
+  cualquier salida `BOOL` de una instancia de bloque, como `C1.QU`.
 - Cada función del compilador es un bloque, incluidas las 240 conversiones de tipo, de modo que un `REAL` se convierte con
   un bloque como `REAL_TO_INT`. `MUX` acepta hasta ocho entradas.
+- Un peldaño de escalera en ejecución muestra su energía como una línea verde continua y más gruesa, desde el riel
+  izquierdo hasta el elemento que la corta, cada camino de una rama con la suya. Después de Detener, y en un peldaño que
+  usted edita mientras el programa corre, los cables son neutros. En 2.0.1 los cables entre elementos quedaban grises, y
+  un contacto abierto con energía a su izquierda se dibujaba como si condujera.
+- Un `BYTE`, `WORD`, `DWORD` o `LWORD` de un archivo de escalera toma un valor inicial, comprobado contra su tipo; 2.0 lo
+  rechazaba.
+- Escalera, FBD y SFC tienen una tabla de las variables del programa, y una variable también se puede declarar mientras
+  usted dibuja. Las acciones de un paso de SFC y la prioridad de una transición se editan en un panel.
+- FBD dibuja cada pin y cable de un bloque. Una condición de SFC se muestra completa, o cortada con "…" y completa cuando
+  usted la señala. En SFC las líneas entre pasos y transiciones son continuas, y cuando un panel se abre sobre un diagrama
+  SFC o FBD el elemento seleccionado se muestra completo si alguna parte de él estaba a la vista.
+- Escalera muestra completo el nombre de un contacto o de una bobina, en dos líneas cuando es largo, y las propiedades de
+  un bloque de función dicen "Energía del peldaño" en lugar de `CONNECTED`; los archivos no cambian.
 - El editor de escalera y las figuras de escalera de Aprender dibujan los nombres de las variables y cada texto de un
   bloque de función con el mínimo de texto de 11 px. Un nombre demasiado largo para su celda termina en puntos
   suspensivos y se puede leer completo en su información emergente; en un bloque de función conserva su inicio y su final
@@ -74,8 +102,9 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 - La compilación rechaza `+` y `-` con un `DATE`, y un `DATE` comparado o combinado con un `TIME`, un `TOD` o un `DT`.
   Antes, la mayoría de estos daba un valor equivocado: un día era 86400 ms. Unos pocos eran correctos, y
   [Pasar desde 2.0](#pasar-desde-20) indica qué escribir en su lugar.
-- Con la aplicación en español, los mensajes de estos rechazos también están en español. Los demás mensajes del compilador
-  siguen en inglés.
+- Con la aplicación en español, Problemas y el editor muestran en español los mensajes del compilador y de los diagramas,
+  con los nombres del programa o del diagrama; la línea de comandos y la API de herramientas conservan sus mensajes en
+  inglés.
 - La compilación rechaza `SHL`, `SHR`, `ROL` y `ROR` de un `REAL`, un `LREAL` o un `BOOL`, y una cantidad que no sea
   entera. Antes, el resultado era incorrecto.
 - Una cantidad de 64 bits desplaza y rota correctamente un valor de 32 bits o menos.
@@ -85,24 +114,40 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 - La lista de instrucciones acepta `a: INT;` sin espacio antes de los dos puntos, un texto como valor inicial y números
   negativos.
 - La Arduino Opta muestra los ajustes de Ethernet y no los de Wi-Fi: su firmware no tiene Wi-Fi.
+- Dos programas distintos del mismo tamaño ya no dan archivos con el mismo CRC-32. Una placa o un simulador con 2.0.0
+  o 2.0.1 detecta un programa cambiado que se compiló con 2.1, y no restaura los valores retentivos del anterior.
 
 ### Ejecución y depuración
 
-- En una simulación, **Ejecutar** es una sola acción: guarda el proyecto, lo compila cuando la compilación está
-  desactualizada e inicia el programa, sin **Conectar**. En 2.0 se compilaba, se conectaba y luego se ejecutaba.
+- En una simulación, **Ejecutar** es una sola acción: guarda el proyecto (o pregunta primero, según la preferencia
+  **Antes de ejecutar y compilar** en Preferencias), lo compila cuando la compilación está desactualizada e inicia el
+  programa, sin **Conectar**; el selector de destino de la barra de comandos elige entre la simulación y la placa. En 2.0
+  se compilaba, se conectaba y luego se ejecutaba.
 - Con una planta, Ejecutar después de Detener empieza una ejecución nueva con los valores que tenían las variables del
   programa, `RETAIN` y las demás por igual, como en una placa, mientras la planta sigue desde donde estaba. ZPLC muestra un
   aviso con **Restablecer la planta** cuando la escena no está en su estado inicial. Ejecutar después de una falla empieza con
-  un reinicio, así que las variables `RETAIN` vuelven a sus valores declarados.
+  un reinicio, así que las variables `RETAIN` vuelven a sus valores declarados. Avanzar un ciclo sobre una planta detenida
+  o con falla prepara una ejecución nueva de la misma manera y ejecuta su primer ciclo.
 - Una simulación pertenece al proyecto que la inició: abrir otro proyecto o una lección detiene el programa que el
   proyecto anterior dejó en ejecución, como lo hace Detener.
 - En Windows, la simulación vuelve a cargar un programa después de la primera vez; en 2.0.1 una carga posterior podía
   fallar con "The native runtime could not load or store the program (PROGRAM_LOAD_FAILED)."
+- **La pestaña Traza muestra su programa.** Cada ciclo tiene las salidas y las entradas del programa, hasta ocho de ellas,
+  y el tiempo cuenta desde el inicio de la ejecución. En 2.0.1 la pestaña no tenía ninguna señal del programa, el tiempo
+  era el reloj de la computadora, y un programa sano mostraba "9 halted" como su error.
+- El editor y **Observación** leen un valor según su tipo. En 2.0.1 un temporizador o una estructura podía mostrar sus
+  primeros bytes como un número, como `Clock=131072001`, y un `SINT` o un `USINT` podía tomar el byte de al lado. El
+  editor muestra ahora las salidas de un temporizador u otro bloque, y **Observación** nombra un miembro que observar.
 - **Buscar todas las referencias** e **Ir a la definición** funcionan en los cinco lenguajes, el mapeo de E/S y la tabla de
   observación, y Buscar lee también los diagramas.
 - Liberar una variable forzada ya no deja un forzado obsoleto en la tabla de observación, y el panel de E/S en vivo muestra
-  los mismos forzados que la tabla de observación. Con un valor forzado, la lista de observación se puede desplazar hasta su
-  fila, y el mensaje de un valor que no se pudo escribir permanece en pantalla.
+  los mismos forzados que la tabla de observación. Editar en la tabla de observación un valor forzado desde el panel de
+  E/S en vivo agregaba un segundo registro que quedaba después de la liberación; en una placa, dos nombres de una misma
+  dirección podían hacer lo mismo, y liberar la fila obsoleta dejaba todos los forzados sin confirmar. Los bits que
+  comparten un byte ahora se fuerzan y se liberan juntos, como hace el runtime. Con un valor forzado, la lista de
+  observación se puede desplazar hasta su fila, y el mensaje de un valor que no se pudo escribir permanece en pantalla. En
+  español la lista de observación dice "(forzado)" después de un valor forzado, y las pistas de sus cuadros **Forzar** y
+  sus errores de forzado se leen en español.
 - **Detener va primero.** En una placa conectada por el puerto serie, Detener no espera detrás de otro comando: ZPLC lo
   envía de inmediato y lo vuelve a enviar hasta que la placa lo confirma, por hasta 30 s. Después de 2 s sin confirmación,
   ZPLC dice que el programa puede seguir en ejecución. En 2.0.1 un Detener dañado se enviaba una vez y esperaba detrás de
@@ -119,6 +164,11 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   podía terminar como hecha. En una placa cuyo firmware lo informa, el diálogo de carga muestra el tamaño y la suma de
   comprobación del programa que la placa tiene, y si es la compilación que usted carga o un programa que se va a
   reemplazar; un firmware anterior a 2.1.0 dice que no lo informa.
+- Después de una conexión nueva, **Ejecutar** inicia el programa que la placa ya tiene cuando es la compilación actual,
+  sin una carga nueva. Si no lo es, ZPLC dice por qué y ofrece Cargar. Con firmware anterior a 2.1.0, cargue una vez
+  después de cada conexión.
+- El estado de una placa ya no queda en **En ejecución** durante algunos segundos después de pausarse en un punto de
+  interrupción.
 
 ### La planta
 
@@ -131,8 +181,9 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   planta.
 - En un panel de planta estrecho, las filas de **E/S en vivo** se apilan con una celda por línea, cada una precedida por
   el nombre de su columna, de modo que **Asignar**, **Estado** y **Forzar** están a la vista sin desplazarse de lado. La
-  repetición del laboratorio se divide en columnas según el ancho de su panel, y los tipos de puerto y la pista de
-  un monitor de bloque de función se leen con contraste suficiente.
+  repetición del laboratorio se divide en columnas según el ancho de su panel, la repetición de una ejecución muestra
+  completo el nombre de su escenario, y los tipos de puerto y la pista de un monitor de bloque de función se leen con
+  contraste suficiente.
 - Un lector de pantalla nombra cada control del panel de E/S en vivo por la ruta completa de su entrada, como
   `Mixer.Big`, de modo que se distinguen entradas con el mismo nombre en dos programas.
 
@@ -142,15 +193,31 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   que arranca una máquina por sí solo cuando se suelta una parada o se cierra una protección. Una lección que usted aprobó
   sigue aprobada; si vuelve a pulsar **Comprobar**, es posible que su programa anterior no pase. **Continuar** se mantiene en
   su ruta de aprendizaje.
-- El curso tiene 113 lecciones en 20 módulos, donde 2.0 tenía 68 en 12, y cuatro rutas. La ruta de escalera tiene 26
-  lecciones en lugar de 21.
+- El curso tiene 113 lecciones en 20 módulos, donde 2.0 tenía 68 en 12, y cuatro rutas; 14 lecciones están en texto
+  estructurado y en escalera. Los módulos 12 a 19 enseñan con plantas simuladas. La ruta de escalera tiene 26
+  lecciones en lugar de 21; gana el temporizador de pulso TP y el contador CTUD, y cierra los módulos 4, 5 y 7 con tres
+  programas escritos desde sus declaraciones. Aprender también tiene lecciones nuevas de texto estructurado para IF,
+  ELSIF y ELSE, el temporizador de pulso TP, el contador CTUD, REAL, los bits de un WORD, una FUNCTION de usuario, ARRAY
+  y FOR, WHILE y REPEAT, STRUCT, variables globales y RETAIN, y STRING. Las lecciones de un módulo siguen un orden en el
+  que cada explicación va antes de la lección que la usa.
+- La actividad Aprender muestra un **Índice del curso** que filtra las lecciones por título o id. **Practicar** y el
+  comando **Disposición de la lección** colocan el programa, la planta y la Guía uno al lado del otro.
 - Una lección abierta ya no está en la barra lateral izquierda: la Guía la tiene a la derecha, y la barra lateral izquierda
-  se oculta mientras la lección está abierta allí.
+  se oculta mientras la lección está abierta allí, vuelve al salir de la lección salvo que usted la haya cambiado, y esa
+  ocultación no se guarda como su elección.
 - La [página Aprender](../learn/index.md#de-la-instalación-a-la-primera-lección-de-planta) indica el camino desde la
   instalación hasta la primera lección de planta, con un tiempo objetivo de unas 2 horas y 15 minutos.
 - **Comprobar** publica su ejecución en la pestaña **Resultados de las pruebas**, con las señales registradas y las
   aserciones, sin salir de la Guía. Cuando una comprobación falla, la Guía nombra la pestaña **Resultados de las
   pruebas** y su sección de evidencia, y ofrece un botón para abrir **Resultados de las pruebas**.
+- **Una comprobación fallida dice qué no hizo su programa.** La Guía trae el resultado a la vista y nombra, en palabras,
+  qué se esperaba y cuándo. En 2.0.1 podía escribir "expected FirstBlink.Lamp = false; observed FirstBlink.Lamp = false",
+  con la dirección de una muestra de traza después. Si usted cierra la Guía antes de que la comprobación termine, un aviso
+  da el resultado, y la Guía lo muestra al abrirla de nuevo.
+- Pulsar **Comprobar** mientras corren las pruebas o una compilación, o las pruebas mientras corre una comprobación, ya no
+  falla: el segundo espera, lo dice y se puede cancelar. En 2.0.1 terminaba con "The check did not finish; try again." o sin
+  resultado. Cuando no hay resultado, ZPLC dice por qué y qué hacer, y una comprobación puede tardar ahora 60 segundos en
+  una computadora lenta, donde 2.0.1 la detenía a los 30.
 - La etapa Reflexione se abre cuando la lección se aprueba o usted elige ver la solución.
 - Con la opción de clase que oculta las soluciones activada, la última pista, la que más se acerca a la
   respuesta, también se oculta en la Guía.
@@ -162,24 +229,34 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 
 ### El entorno de trabajo
 
-- Las pestañas bajo el editor son menos. Los enclavamientos están en la actividad **Pruebas**, que enumera las pruebas y las
-  ejecuta; la revisión de un cambio y la planta son documentos del área del editor; la pestaña del
-  agente es el **Asistente**, en la barra lateral derecha; y Terminal aparece para una placa, o cuando usted la abre.
+- Las pestañas bajo el editor son menos: quedan Salida, Problemas, **Resultados de las pruebas**, Traza y Observación.
+  Los enclavamientos están en la actividad **Pruebas**, que enumera las pruebas y las ejecuta; la revisión de un cambio y
+  la planta son documentos del área del editor; la pestaña del agente es el **Asistente**, en la barra lateral derecha; y
+  Terminal aparece para una placa, o cuando usted la abre.
 - **Ir atrás** e **Ir adelante** vuelven a los lugares que usted visitó (`Alt+Izquierda` y `Alt+Derecha`; `Ctrl+-` y
-  `Ctrl+Mayús+-` en macOS), el área del editor se puede dividir en dos grupos, y el navegador crea programas, bloques y
-  tareas.
+  `Ctrl+Mayús+-` en macOS), el área del editor se puede dividir en dos grupos o maximizar un documento, y el navegador
+  crea programas, bloques de función, funciones, tipos de datos, variables globales y tareas por su nombre, y los
+  renombra, mueve, duplica y elimina ahí; 2.0 hacía esto solo con archivos, en el modo Archivos. **Restablecer la
+  disposición** devuelve las regiones como al primer inicio.
 - Renombrar o mover un archivo con cambios sin guardar, o una carpeta que contiene uno, ya no lo cierra ni pierde esos cambios.
   En 2.0 podía ocurrir cuando el explorador leía el proyecto en ese mismo momento.
 - Abrir una declaración, un problema o un resultado de búsqueda justo después de escribir un archivo del proyecto lleva a su
   lugar. Antes, el archivo podía abrirse con el cursor en la línea 1.
 - **Preferencias** es un documento propio, que se abre con o sin un proyecto.
-- Un cambio hecho fuera de ZPLC en `zplc.json`, un escenario o un archivo de la planta se detecta sin reiniciar.
-- La paleta de comandos conserva lo que usted escribe cuando un archivo termina de abrirse detrás de ella, y encuentra
-  también archivos, objetos del PLC, puntos de E/S, lecciones, preferencias y escenas.
+- Un cambio hecho fuera de ZPLC en `zplc.json`, un escenario o un archivo de la planta se detecta sin reiniciar, y el aviso
+  de un archivo cambiado ofrece **Qué cambió**, **Restaurar** y, con cambios sin guardar, **Comparar**.
+- La paleta de comandos conserva lo que usted escribe cuando un archivo termina de abrirse detrás de ella, o cuando termina
+  un **Ejecutar**, **Pausar** o **Conectar** iniciado con el teclado, y encuentra también archivos, objetos del PLC, puntos
+  de E/S, lecciones, preferencias y escenas.
+- En una barra lateral o un panel estrechos, un resultado de búsqueda muestra su línea completa en lugar de terminar en "…".
+  Un nombre de proyecto largo a la cabeza de la vista Proyecto toma una línea propia y se ajusta en lugar de terminar en
+  "...".
 - Una barra lateral que estaba oculta al iniciar ZPLC se abre a 280 px. En 2.0 podía abrirse en su mínimo de 200 px.
 - Con el movimiento reducido activado en el sistema, el Inspector se abre y permanece abierto.
 - Las listas desplegables toman la altura de control de la densidad elegida.
-- Con **Configuración del proyecto** activa, Guardar guarda `zplc.json` en lugar del programa que está detrás.
+- Con **Configuración del proyecto** activa, Guardar guarda `zplc.json` en lugar del programa que está detrás; **Guardar
+  todo** también guarda los enlaces de un mapa de la planta editado fuera de la edición de una escena, y cerrar el proyecto
+  o la ventana pregunta por ellos.
 - `Ctrl+S` en un campo aplica primero lo que se escribió en él; un valor que el campo rechaza no se guarda, y se le
   indica cuál es el campo. `Ctrl+S` guarda con el foco en un campo del Inspector o de un formulario, y con un editor de
   configuración activo (tareas, E/S, el mapa de la planta) Guardar guarda esa configuración, no el programa.
@@ -188,24 +265,40 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 - Las notificaciones aparecen en la barra de estado, debajo de la barra de comandos, y no tapan ningún control. En 2.0
   tapaban la esquina inferior derecha.
 - Cuando la barra de herramientas falla, su error ocupa una fila y la barra de actividades queda en la ventana. Las
-  respuestas sobre pestañas sin guardar están traducidas, una discrepancia de despliegue se lee mejor en el tema oscuro, y
-  las respuestas de un diálogo que no caben en una fila pasan a una segunda.
+  respuestas sobre pestañas sin guardar están traducidas, una discrepancia de despliegue se lee mejor en el tema oscuro,
+  y las direcciones de Observación se leen en el tema claro.
+- Todos los diálogos tienen un mismo borde izquierdo para su título, campos, tablas y botones, y las respuestas que no
+  caben en una fila pasan a una segunda. Cerrar una pestaña o el proyecto con cambios sin guardar pregunta **Cambios sin
+  guardar antes de cerrar**, en el idioma de la interfaz, con **Cancelar**, **Descartar y cerrar** y la respuesta de
+  guardar.
 - El rótulo de un botón más ancho que su lugar, como **Comprobar los enclavamientos declarados** en Pruebas, se ajusta en
   lugar de salirse del panel, y un editor de escalera estrecho mueve **Ajustar a la vista** y **Agregar peldaño** debajo del
   nombre del programa.
-- Después de un cierre inesperado, la oferta de restaurar archivos modificados muestra cuándo se guardó cada archivo en el idioma de
-  la aplicación.
+- En el editor de **Comunicación** cada campo de MQTT y Modbus tiene una etiqueta visible, y la pestaña **Traza** vacía
+  dice que **Avanzar un ciclo** recoge muestras de traza después de **Ejecutar** y luego **Pausar**.
+- En español, el motivo por el que los puntos de interrupción no están activos en un proyecto con más de una tarea y la
+  información emergente de un punto de interrupción están traducidos, una región que falla se nombra en español, la
+  pantalla de bienvenida dice "usted", y una línea nueva única dice "1 nuevo".
+- **Problemas** muestra las advertencias de una compilación, en inglés y en español, y un clic abre su lugar. Antes, solo
+  la línea de comandos las mostraba. La comprobación en vivo del texto estructurado obedece la opción `warnings` del
+  proyecto.
+- Los proyectos nuevos guardan sus variables globales en `src/globals.st`, que **Compilar** lee. Antes estaban en
+  `src/globals.gvl`, que ninguna compilación lee. Si un proyecto tiene un archivo `.gvl`, Compilar advierte que no lo lee y
+  dice cómo mover sus variables. El proyecto compila como antes, y ZPLC no cambia el archivo.
+- Después de un cierre inesperado, la oferta de restaurar archivos modificados muestra cuándo se guardó cada archivo en el
+  idioma de la aplicación, y su línea completa se puede leer.
 
 ### Teclado y lector de pantalla
 
 - Tab y Shift+Tab ya no salen de la página de lectura de una lección, ni de ningún diálogo, desde un grupo de opciones
   como las respuestas de un cuestionario: el foco da la vuelta dentro de él. Shift+Tab desde el título de una página de
   lectura va a **Practicar**, y el diálogo del puerto serie se abre con el foco en el puerto seleccionado.
-- **Ctrl+Alt+C** lleva el teclado a la barra de comandos, y una segunda pulsación lo devuelve a donde usted estaba.
+- **Ctrl+Alt+C** (`Cmd+Option+C` en macOS) lleva el teclado a la barra de comandos, y una segunda pulsación lo devuelve a
+  donde usted estaba.
 - Después de **Ejecutar**, **Pausar** o **Conectar** con el teclado, una paleta de comandos o un diálogo abierto mientras
   la acción estaba en curso conserva el foco.
 - Un lector de pantalla distingue las preguntas de autoevaluación de una página de lectura: cada una es un punto de
-  referencia nombrado por su pregunta.
+  referencia nombrado por su pregunta, y el bloque de título ya no es un encabezado sin nombre.
 
 ### El sitio de documentación
 
@@ -215,20 +308,30 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
 
 ### IA y MCP
 
-- El panel MCP escribe en la configuración de su cliente la ruta completa del `zplc-mcp` que incluye el instalador. La
-  descarga separada se mantiene. Ese `zplc-mcp` encuentra el simulador instalado junto a él, de modo que un agente
-  conectado desde **Conectar un agente de IA (MCP)** ejecuta escenarios y sesiones de depuración, y **Ejecutar la
-  autocomprobación** dice que está listo, sin configurar `ZPLC_NATIVE_SIM_BIN`.
+- El panel MCP escribe en la configuración de su cliente la ruta completa del `zplc-mcp` que incluye el instalador, el
+  mismo ejecutable que la descarga separada, que se mantiene. Ese `zplc-mcp` encuentra el simulador instalado junto a él,
+  de modo que un agente conectado desde **Conectar un agente de IA (MCP)** ejecuta escenarios y sesiones de depuración, y
+  **Ejecutar la autocomprobación** dice que está listo, sin configurar `ZPLC_NATIVE_SIM_BIN`.
 - `workspace_write` escribe programas, `zplc.json`, escenarios y archivos de la planta solo después de que pasan la
   comprobación que ejecuta `workspace_check_write`; ninguna herramienta borra ni renombra un archivo.
-- Seis herramientas `debug_*` ejecutan una sesión de depuración privada: dos sesiones como máximo, cada una detenida tras
-  300 s de inactividad.
+- Un agente de IA también lee la escena, el mapa de la planta, los escenarios, el objetivo de la lección abierta y los
+  formatos de archivo: el servidor MCP tiene 26 herramientas y 26 recursos, donde 2.0 tenía 15 de cada uno.
+- Seis herramientas `debug_*` ejecutan una sesión de depuración privada: un agente se detiene en un punto de interrupción
+  en cualquiera de los cinco lenguajes, avanza paso a paso, fija entradas o acciones de la planta y lee por nombre
+  variables, miembros de bloques de función, pasos SFC y hechos de la planta; dos sesiones como máximo, cada una detenida
+  tras 300 s de inactividad o cuando el cliente se desconecta.
 - `trace_get` responde los cambios, una ventana de muestras o un resumen por señal. Una traza completa de más de 512 KiB se
   rechaza con los modos que se deben usar en su lugar, y un archivo de traza de más de 16 MiB se rechaza antes de leerlo.
+- `trace_get`, `simulation_start`, `simulation_step` y `runtime_snapshot` dicen por qué una ejecución quedó sin traza (el
+  límite de tiempo, ningún simulador, un programa que no compila) y qué hacer después. Antes, la respuesta era un
+  `MCP_INTERNAL_ERROR` a secas.
 - Cada respuesta que lleva `execution` lleva también `audit`, y un escenario, una señal o un modo equivocado se responde
   con los valores válidos.
 - El servidor MCP atiende también a los clientes de las revisiones de 2025 del protocolo, que empiezan con `initialize`; 2.0
   los rechazaba.
+- El Asistente se abre con su contexto adjunto desde un problema, una prueba fallida, una lección o una selección, recuerda
+  los últimos tres intercambios, convierte en enlaces los lugares que nombra su respuesta, y tiene un botón **Probar la
+  conexión** para su proveedor.
 - En una lección, el Asistente tiene la indicación de dar primero una pista y la solución solo cuando usted la pide con claridad,
   y nunca mientras la opción de clase oculta las soluciones.
 - Cuando el proveedor de IA rechaza una solicitud, ZPLC dice por qué: la clave, un modelo que no conoce, un límite de
@@ -287,6 +390,9 @@ archivos del proyecto.
    como lo hace una variable `INT`, y el `DINT` de `UPTIME` y `CYCLE_TIME` como lo hace una variable `DINT`. En 2.0 el
    entero se guardaba como los bits de un `REAL`, así que `r := LEN(s)` daba un valor cercano a cero. Un programa que
    dependía de ese valor ya estaba mal.
+4. Anote los valores retentivos que necesita antes de grabar el firmware o cargar el programa. La primera carga de un
+   programa compilado con 2.1 los descarta una vez, aunque el programa no haya cambiado, y el firmware nuevo también. Para
+   perderlos una sola vez, grabe el firmware y cargue la compilación nueva antes de iniciar el programa.
 
 La lista completa de cambios incompatibles, con qué escribir en lugar de cada forma, está bajo `Breaking changes` en
 `CHANGELOG.md`.
@@ -314,35 +420,35 @@ lazo) o manual.
   host (`lessonKnownLimits.test.ts`).
 - En Windows el simulador no tiene los bloques Modbus ni MQTT, ni el bucle local (loopback), ni el enlace con el
   dispositivo, igual que en 2.0.1. Las lecciones que los necesitan (`modbus-coil-fbd`, `modbus-register-round-trip`,
-  `mqtt-publish-subscribe`) lo dicen al abrirse y se ejecutan en Linux y macOS. Es el enunciado de un límite, no una
-  medición.
+  `mqtt-publish-subscribe`) lo dicen al abrirse y se ejecutan en Linux y macOS. Evidencia: host (leído en la configuración
+  de compilación).
 - La vista 3D de la planta no se ha comprobado en macOS: la máquina de pruebas alojada de macOS no tiene WebGL 2, y nadie la ha
   mirado todavía en una Mac. Evidencia: ninguna todavía.
 - **Alimentar la placa desde la planta** está probado con una placa simulada, el simulador nativo (host) y las
   compilaciones para las placas (`cross-build`). La prueba en una placa física espera su registro de banco, y en Windows y macOS no está medido. Cada
-  placa está en el nivel `cross-build`: compila, y ninguna placa tiene todavía un registro de hardware aprobado.
+  placa está en el nivel `cross-build`: compila, y ninguna placa tiene todavía un registro de hardware aprobado. Evidencia:
+  host y `cross-build`; HIL pendiente.
 - Detener, las cargas y las subidas por los enlaces serie, y las reglas de las herramientas de banco, están probados con
   la aplicación del firmware en una computadora; ninguna placa los ha probado todavía. Evidencia: host.
 - El Asistente no lleva a cabo varios pasos por sí mismo; eso queda para 2.2. Un agente trabaja por el servidor MCP desde
-  un cliente fuera de ZPLC. Es una decisión de esta versión, no una medición.
+  un cliente fuera de ZPLC. Evidencia: manual (una decisión de esta versión, no una medición).
 - En español los proyectos iniciales conservan su nombre en inglés en la barra de título: el nombre de un proyecto es
   suyo una vez creado el proyecto, y ZPLC no lo traduce. Queda para 2.2. Evidencia: host (visto en capturas de
   pantalla, no medido).
 - En el modo de E/S de planta ZPLC lee los conteos de tardíos y rechazados de la placa y no los muestra; mostrarlos
-  queda para 2.2. Consulte [qué puede ver mientras corre](../plant/io-mode.md#qué-puede-ver-mientras-corre). Es el
-  enunciado de un límite, no una medición: no se midió ninguna placa.
+  queda para 2.2. Consulte [qué puede ver mientras corre](../plant/io-mode.md#qué-puede-ver-mientras-corre). Evidencia:
+  host (leído en el código); no se midió ninguna placa.
 - **Buscar todas las referencias** no lee el mapa de la planta (`plant-map.json`): enumera los usos en los cinco lenguajes, el
   mapeo de E/S, la tabla de observación y los escenarios. Queda para 2.2. Evidencia: host (leído en el código).
 - Un docente no puede fijar una ruta para una clase: ZPLC no tiene una lista de la clase. Diga a la clase qué ruta abrir
-  en el inicio de Aprender y que elija **Continuar la ruta:**. Queda para 2.2. Es el enunciado de un límite, no una
-  medición.
+  en el inicio de Aprender y que elija **Continuar la ruta:**. Queda para 2.2. Evidencia: host (leído en el código).
 - La vista del controlador no se abre en 2.1: ningún paso de la aplicación la muestra. Si vuelve se decide en 2.2.
   Evidencia: host (leído en el código; las capturas de pantalla no encuentran forma de abrirla).
 - Con el destino Simulación, la Terminal dice "Use la conexión compartida de la barra de herramientas" junto a su propio
   **Conectar**, mientras que en simulación la barra de herramientas no tiene **Conectar**. Queda para 2.2. Evidencia:
   host (capturas de pantalla).
-- Algunos nombres difieren para lo mismo: la ruta de navegación de Red y de Destino dice "Dispositivo" y la del mapa de
-  la planta no tiene ninguna, Configuración del proyecto dice **Guardar configuración** donde los editores dicen
+- Algunos nombres y lugares difieren para lo mismo: Red y Destino tienen una ruta de navegación y la del mapa de la
+  planta no tiene ninguna, Configuración del proyecto dice **Guardar configuración** donde los editores dicen
   **Guardar la configuración**, y el inicio de Aprender ofrece **Continuar la ruta:** antes de aprobar ninguna lección.
   Queda para 2.2. Evidencia: host (capturas de pantalla).
 - En las lecciones de planta, el documento bajo la vista 3D lista los controles de fallas y los de piezas antes de la
@@ -351,13 +457,15 @@ lazo) o manual.
 - En un peldaño de escalera, un bloque de función con más de tres salidas muestra dos de ellas y una marca como "+2" mientras
   corre, y una caja de función con cuatro operandos o más acorta sus nombres. **Propiedades del elemento** los tiene
   completos. Evidencia: host.
+- **Observación** y el editor no muestran ningún valor para una enumeración que está dentro de un bloque de función o de
+  una estructura; la fila de **Observación** lo dice. Una enumeración declarada en un programa o como global muestra su
+  número. Evidencia: host.
 - La vista inicial de la planta deja espacio alrededor de algunas escenas, y _Paletizado de tres ejes_ se abre descentrada.
   Mueva la cámara, o elija **Encuadrar la escena**. Queda para 2.2. Evidencia: host (capturas de pantalla).
-- Con la interfaz en un idioma distinto del idioma del sistema, unos pocos números conservan los separadores del sistema,
-  como el conteo de ciclos de la línea de estado. Evidencia: host (leído en el código).
 - En una ventana muy baja, una lista larga de archivos por recuperar puede ser más alta que la ventana, y el diálogo no se
   desplaza. Evidencia: host (leído en el código).
 - En una lección en español el programa queda en inglés, incluidos sus nombres y comentarios. Es una decisión del curso.
+  Evidencia: manual (una decisión del curso).
 - No se miraron todos los estados de la interfaz: 119 estados de 55 superficies no tienen captura de pantalla, ni en un
   instalador ni en desarrollo: por ejemplo, un editor con un valor forzado o un despliegue en curso. Algunos necesitan una
   placa. Evidencia: ninguna sobre el aspecto de esos estados.

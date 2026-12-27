@@ -27,7 +27,7 @@ A gap stays a gap. This file gives no instruction of its own. Paths are relative
 | 4 Assistant      |    15 |  15 |   0 |     0 | about 30 minutes (`ide/ai-privacy.md`)                                                        |
 | 5 Agent over MCP |    17 |  17 |   0 |     0 | about 30 minutes (`guides/ai-and-mcp.md`)                                                     |
 
-The counts are the marks of the step tables, walked again on 2026-12-06; step 13 of journey 2 was marked again on 2026-12-22. Every journey has its time target and its count of steps in the docs, en and es. No step is GAP or WRONG.
+The counts are the marks of the step tables, walked again on 2026-12-06; step 13 of journey 2 was marked again on 2026-12-22. Every journey has its time target and its count of steps in the docs, en and es. No step is GAP or WRONG. The corrected stumbles are recorded under "Stumbles recorded (JRN-004)".
 
 ## Install steps shared by all five
 
@@ -53,7 +53,7 @@ Outcome: the first lesson shows as passed, and later the first plant lesson pass
 | 4  | Chooses **Learn** on the Welcome screen. The Learn home opens with no project and no network, and lists the modules. | `learn/index.md#take-the-course` | ok | |
 | 5  | Chooses **Start the course**. The reading page of the first lesson opens; **Practice** makes and opens its workspace, with the lesson beside the editor and no folder to choose. | `learn/index.md#take-the-course` | ok | Fixed 2026-12-06: the page now gives the reading page and **Practice**. The product string `learn.workspaceClosed` ("You choose a folder only the first time") is not shown on this way; see "For the owner" in the report of the walk. |
 | 6  | Reads the first lesson, "Your first blink in simulation": change `HalfPeriod` from `T#2000ms` to `T#500ms` and see `Lamp` change. | `learn/index.md#your-first-blink-without-hardware` | ok | Fixed 2026-12-06: the page gives the value to change and what each stage of the guide asks. The generated lesson page still lists only the objectives. |
-| 7  | Chooses **Build**, then **Compile**, and waits until **Output** reports the build. | `learn/index.md#your-first-blink-without-hardware` | ok | Fixed 2026-12-06: the page says to wait for **Output**. A **Run** pressed while the build still runs stops with "The project could not be opened". |
+| 7  | Chooses **Build**, then **Compile**, and waits until **Output** reports the build. | `learn/index.md#your-first-blink-without-hardware` | ok | Fixed 2026-12-06: the page says to wait for **Output**. A **Run** pressed while the build still runs used to stop with "The project could not be opened"; it now waits for that build (JRN-004 record below). |
 | 8  | Presses **Run** (F5). A simulation has no **Connect**; **Run** builds what is out of date. | `learn/index.md#your-first-blink-without-hardware`, `ide/run-and-watch.md#simulation-and-hardware` | ok | Fixed 2026-12-06: the page no longer names **Connect** or a disabled **Run**. |
 | 9  | Opens the **Watch** tab. The **Live I/O** faceplate lists the outputs, and the lamp of the lesson turns on and off. | `learn/index.md#your-first-blink-without-hardware`, `learn/faceplate.md` | ok | |
 | 10 | Edits, saves and presses **Check**. The list of failed assertions is empty and the lesson is complete. | `learn/index.md#take-the-course` | ok | The Learn home shows the lesson as passed. |
@@ -62,7 +62,7 @@ Outcome: the first lesson shows as passed, and later the first plant lesson pass
 | 13 | Starts the first plant lesson, "Move a box to a sensor". Its workspace opens. | `learn/index.md#the-plant-paths`, `learn/lessons/plant-belt-to-sensor.md` | ok | |
 | 14 | Sees the plant beside the program: a belt, an emitter, a sensor and a push button. | `learn/index.md#the-plant-paths`, `plant/scenes/belt-to-sensor.md#parts` | ok | Fixed 2026-12-06: the page says the **Plant** document opens by itself beside the program, with the 3D view. |
 | 15 | Writes the program that starts the belt from the button and stops it at the sensor. | `learn/lessons/plant-belt-to-sensor.md#objectives` | ok | The signals the program uses are in `plant/scenes/belt-to-sensor.md#signals`. |
-| 16 | Presses **Run** (F5). A box rides the belt and the belt stops at the far sensor. The plant and the program advance together. | `plant/live-plants.md`, `plant/index.md`, `plant/clock.md` | ok | |
+| 16 | Presses **Run** (F5). A box rides the belt and the belt stops at the far sensor. The plant and the program advance together. | `plant/live-plants.md`, `plant/index.md`, `plant/clock.md` | ok | Fixed 2026-12-06: **Run** used to stop with "The native runtime cannot do this in its current state (INVALID_STATE)" while the first lesson's program still ran; a project change now stops its own simulation first (JRN-004 record below). |
 | 17 | Presses **Check**. The scenario of the scene passes and the lesson is passed. | `plant/scenes/belt-to-sensor.md#what-the-scenario-checks`, `learn/index.md#take-the-course` | ok | |
 
 - **Steps**: 17
@@ -176,6 +176,28 @@ Outcome: an agent in Claude Code (or another) reads a project folder, the plant 
 - **Gaps**: 0. **Wrong**: 0 (steps 13 to 15 were WRONG on 2026-12-06 until the installer's `zplc-mcp` found its `zplc_runtime`).
 - **Time target**: about 30 minutes, in `guides/ai-and-mcp.md` with the count of steps (en and es). Derived: the docs give no time of their own, so the agent proposes 5 for the install, 5 to connect the agent, about 15 for the agent's work and 5 to review and run. The floor: the automated form ran in 7.0 s on the packaged app.
 - **Source**: walked 2026-12-06 against the docs and the Linux packaged app built from `3a59d6cfd` (`electron-builder --linux dir`), with `scripts/journeys014/jrn005Mcp.ts` (PASS, 7.0 s; its client starts the source entry of the server) and, for steps 5 and 13 to 15, the panel of the app and the installer's `zplc-mcp` driven over standard input and output in an isolated HOME.
+
+## Stumbles recorded (JRN-004)
+
+`JRN-004` counts a stumble when a journey shows a message with no next step, a wait with no sign of
+progress, a word the glossary does not hold, a control that does nothing, a result the person cannot place, or a
+step that works only on a second try. Each one that the journeys showed and that was corrected is recorded here with
+the correction and its evidence; the source walk was the packaged Linux application built from `3a59d6cfd`, walked
+on 2026-12-06.
+
+| Journey | What the person met | Criterion | Correction and evidence |
+| ------- | ------------------- | --------- | ----------------------- |
+| 52, the recorded run (journey 1's plant lesson) | The starter's check fails by design, so the notice **A test failed a check** stood over the plant document's **Replay** button. Pressing **Replay** did nothing until the notice was dismissed. | A control that does nothing; a step that works only on a second try. | The automated journey closes the notice first (`fd160224b`, merge `7c967935f`). The product moved the notification stack clear of the open side panel (`5474e5299`, UXV F-067, test `shellOverlays.browser.test.ts`, "an error notice covers no control of the … sidebar") and then into the status rail, where notices cover no control (`9fb5f9ec2`, ST-09; `NotificationsList.test.tsx`, "the place of the notices (ST-09)"). The known limit for notices over controls was removed with `f3b249a0d`. Evidence: host. |
+| 4, the Assistant modes | In Spanish, the notice of the failed test covered the Assistant's mode buttons (**Preguntar**, **Planificar**, **Editar**): a person closed the notice before choosing a mode. | A control that does nothing; a step that works only on a second try. | The journey closes the notice before the mode (`673233a3b`). The product gave the same two corrections as journey 52 (`5474e5299`, `9fb5f9ec2`); `jrn005Assistant.ts` still records a notice that covers a mode if one appears. Evidence: host (`shellOverlays.browser.test.ts`, `NotificationsList.test.tsx`). |
+| 1, step 16 | With the program of the first lesson still running, **Run** in the first plant lesson stopped with "The native runtime cannot do this in its current state (INVALID_STATE)". It ran only after **Stop** in the first lesson. | A message with no next step; a step that works only on a second try. | A project change stops only its own simulation, never a board, and Run and Compile share one build (`f82ff1f0c`, `0e6a55572`, merge `e69b453a9`). Test: `Toolbar.dom.test.tsx`, "The simulation belongs to the project that started it (JRN-008) in a DOM". The **Stop** workaround is gone from `jrn001Learner.ts`. Evidence: host. |
+| 1, step 7 | **Run** pressed while **Compile** was still building started a second build, which stopped with "The project could not be opened … zplc.json" instead of running. | A misleading message with no next step; a step that works only on a second try. | Run awaits the build in progress (`e957ab3b0`), then Build and Run share one build (`0e6a55572`). Tests: `Toolbar.dom.test.tsx`, "Run while Build is building (JRN-008) in a DOM". Evidence: host. |
+| 1, the Guide's lesson count | The Guide counted 127 lessons where the Learn home counted 113: a lesson offered in Structured Text and in Ladder was counted twice. | A result the person cannot place. | The Guide and the lesson panel read the course counts like the Learn home (`c0ab1949a`). Tests: `Guide.test.tsx`, "The lesson counter of the Guide is the course counter of the Learn home (M7-K5)". Evidence: host. |
+| 1, step 5 | The text of a closed lesson workspace said "You choose a folder only the first time", a choice a desktop lesson never asks for. | A message that sends the person to a step that does not exist. | The text now says the workspace is made from the starter the first time, reopened with the changes after that, and no folder is chosen (`449aae8f0`). Tests: `managedWorkspace.test.ts`, "the lesson workspace on the desktop app (learn.workspaceClosed)". Evidence: host. |
+| 8, 37 and 51, Watch with a force | With a force active, the Watch list at the default panel height hid the forced row under the force banner; reaching it needed resizing the panel or scrolling with the keyboard. | A result the person cannot place; a control that does nothing. | The list keeps at least the tab height, so the panel scrolls the forced row into view (`4b9a1d698`). Test: `DebugWatchPanel.browser.test.ts`, "the Watch list with a force held (F-092)". Evidence: host. |
+
+No corrected stumble found in the walks remains without a record here. The limit of a notification over a control was
+corrected by `9fb5f9ec2` and removed from the known limits; the plant I/O late and rejected counts and the other limits
+of `specs/014.../spec.md` "For 2.2" are limits, not corrected stumbles.
 
 ## Gaps that remain
 

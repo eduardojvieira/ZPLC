@@ -222,7 +222,7 @@ and version when the release is cut (see `RELEASING.md`).
 - After a crash, the offer to restore modified files shows when each file was kept in the language of the application, and
   its whole line can be read.
 - In the **Communication** editor every MQTT and Modbus field has a visible label, and the empty **Trace** says that
-  **Step one cycle** works while the program is loaded and not running.
+  **Step one cycle** collects trace samples after **Run** and then **Pause**.
 - In Spanish, the reason why breakpoints are not active in a project with more than one task and the hover of a breakpoint
   dot are translated, a failed region is named in Spanish, the Welcome page says "usted", and a single new line reads
   "1 nuevo".
@@ -378,16 +378,16 @@ loop) or manual.
   for 2.2. Evidence: host (read in the code).
 - No board has a passing hardware record: every board is at the `cross-build` level, which says that the firmware builds.
   **Feed the board from the plant** is tested on the host with a fake board and in the native simulator; its proof on a
-  physical board is pending, and on Windows and macOS it is not measured.
+  physical board is pending, and on Windows and macOS it is not measured. Evidence: host and `cross-build`; HIL pending.
 - Stop, deploys and uploads over the serial links, and the rules of the bench tools, are tested with the firmware
   application on a computer (`native_sim`); no board has proven them yet. Evidence: host.
 - In Plant I/O mode ZPLC reads the late and rejected counts of the board and does not show them; showing them is left to
-  2.2. This is a statement of a limit, not a measurement: no board was measured.
+  2.2. Evidence: host (read in the code); no board was measured.
 - **Find all references** does not read the plant map (`plant-map.json`): it lists the uses in the five languages, the I/O
   mapping, the Watch table and the scenarios. Left to 2.2. Evidence: host (read in the code).
 - On Windows the simulator has no Modbus or MQTT blocks, no loopback and no device link, as in 2.0.1. The lessons that
   need them (`modbus-coil-fbd`, `modbus-register-round-trip`, `mqtt-publish-subscribe`) say so when they open, and run on
-  Linux and macOS. This is a statement of a limit, not a measurement.
+  Linux and macOS. Evidence: host (read in the build configuration).
 - The 3D view of the plant has not been checked on macOS: the hosted macOS test machine has no WebGL 2, and nobody has looked
   at it on a Mac yet. Evidence: none yet.
 - In FBD and Ladder the build refuses `SEL` and `MUX` with `STRING` inputs; in Structured Text they select strings. Write
@@ -402,9 +402,9 @@ loop) or manual.
   not build the alarm text. Compare your text with the reference solution. Checking the texts and numbers of a program is
   planned for 2.2. Evidence: host.
 - The Assistant does not carry out several steps by itself; that is left to 2.2. An agent works through the MCP server
-  from a client outside ZPLC. This is a decision of this release, not a measurement.
+  from a client outside ZPLC. Evidence: manual (a decision of this release, not a measurement).
 - A teacher cannot set a path for a class: ZPLC has no class list. Tell the class which path to open on the Learn home
-  and to choose **Continue the path:**. Left to 2.2. This is a statement of a limit, not a measurement.
+  and to choose **Continue the path:**. Left to 2.2. Evidence: host (read in the code).
 - In a Ladder rung, a function block with more than three outputs shows two of them and a mark such as "+2" while it runs,
   and a function box with four or more operands shortens their names. **Element properties** has them whole. Evidence: host.
 - The opening view of the plant leaves room around some scenes, and _Three-axis palletizing_ opens off centre. Move the
@@ -414,25 +414,26 @@ loop) or manual.
   packaged application on Linux).
 - With the Simulation target, the Terminal says "Use the shared connection from the toolbar" beside its own
   **Connect**, while in simulation the toolbar has no **Connect**. Left to 2.2. Evidence: host (screen captures).
-- A few names differ for the same thing: the breadcrumb of Network and Target says "Device" and Plant map has none,
+- A few names and places differ for the same thing: Network and Target have a breadcrumb and the plant map has none,
   Project settings says **Save config** where the editors say **Save configuration**, and the Learn home offers
   **Continue the path:** before any lesson is passed. Left to 2.2. Evidence: host (screen captures).
 - The controller view does not open in 2.1: no step of the application shows it. Whether it returns is decided in 2.2.
   Evidence: host (read in the code; the screen captures find no way to open it).
-- With the interface in a language other than that of the system, a few numbers keep the separators of the system, such as
-  the cycle count in the status line. Evidence: host (read in the code).
 - In a very low window, a long list of files to recover can be taller than the window, and the dialog does not scroll.
   Evidence: host (read in the code).
 - In Spanish the starter projects keep their English names, such as "Rack starter" and "Motor Plant starter", in the
   title bar: a project name is yours once the project is created, and ZPLC does not translate it. Left to 2.2. Evidence:
   host (seen in screen captures, not measured). The program of a lesson also stays in English, its comments included, by
-  a decision of the course.
+  a decision of the course. Evidence: manual (a decision of the course).
 - Not every state of the interface was looked at: 119 states of 55 surfaces have no screen capture, on an installer or in
   development: for example, an editor with a forced value or a deploy in progress. Some need a board. Evidence: none for how
   those states look.
 
 ### Details for contributors
 
+- JRN-004: the corrected stumbles of the journeys, including journey 52's failed-check notice over Replay, are recorded in
+  `specs/014-zplc-2-1-release-quality/journeys.md`. The journey closes the notice from `fd160224b` (merge `7c967935f`);
+  notices now stand in the status rail and cover no control (`9fb5f9ec2`), held by `NotificationsList.test.tsx` (ST-09).
 - HIL-009: a tool that writes a record of hardware refuses everything but a real serial port (a pseudo-terminal, also behind a
   link, a socket, the fake device and the host runtime) before it sends anything: `hil_ports.require_board_serial_port` and
   `assertRealSerialPort` of `packages/zplc-hil`. Before, a simulator behind a pseudo-terminal could write `level: hil`.
