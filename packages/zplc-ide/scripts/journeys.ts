@@ -9145,9 +9145,10 @@ export const JOURNEYS: Journey[] = [
       // each problem once, with the language, width and screen it was seen in
       const found = new Map<string, string[]>();
       const check = async (state: string) => {
+        // 1440 is last, with its pause, so the next click finds the window settled at the default size.
         for (const [width, height] of [
-          [1440, 900],
           [1024, 768],
+          [1440, 900],
         ] as const) {
           await app.cdp.command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
           await app.until(
@@ -9158,7 +9159,6 @@ export const JOURNEYS: Journey[] = [
           const problems = await app.eval<string[]>(`(${findTextOutOfBox.toString()})(${JSON.stringify(strips)})`);
           for (const problem of problems) found.set(problem, [...(found.get(problem) ?? []), `${journeyLocale} ${width} ${state}`]);
         }
-        await app.cdp.command('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
       };
       try {
         for (const locale of ['en', 'es'] as const) {
@@ -9191,6 +9191,9 @@ export const JOURNEYS: Journey[] = [
           await check('Output after a build');
           await app.click(css('#console-tab-problems'), 'the Problems tab');
           await check('Problems');
+          // the build notice is in the status rail, where it moves the header of the navigator when it leaves: a click counted
+          // before it goes can land on the mode switch instead of the settings button.
+          await app.until('the build notice to go', async () => !(await app.visible(css('[data-notification]'))) || undefined, 30_000);
           await app.click(button(ui('toolbar.settings')), 'the Project settings button');
           await app.click(css('[data-open-config-editor="communication"]'), 'the communication editor');
           await app.until(
