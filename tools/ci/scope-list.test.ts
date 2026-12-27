@@ -146,11 +146,14 @@ function checkScopeCommitClaims(rows: string[][], statusOf: (commit: string) => 
   return errors;
 }
 
+let history: string[] | undefined;
+
+/** Asks git once for the whole history: one question for each commit of the list took more than the 5 s of a test on the CI. */
 function gitCommitStatus(commit: string): CommitStatus {
+  history ??= Bun.spawnSync(['git', 'rev-list', 'HEAD'], { cwd: ROOT }).stdout.toString().split('\n');
+  if (history.some((full) => full.startsWith(commit))) return 'ancestor';
   const exists = Bun.spawnSync(['git', 'cat-file', '-e', `${commit}^{commit}`], { cwd: ROOT });
-  if (exists.exitCode !== 0) return 'missing';
-  const ancestor = Bun.spawnSync(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'], { cwd: ROOT });
-  return ancestor.exitCode === 0 ? 'ancestor' : 'not-ancestor';
+  return exists.exitCode === 0 ? 'not-ancestor' : 'missing';
 }
 
 function indexIds(spec: string): Set<string> {

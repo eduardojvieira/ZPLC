@@ -509,16 +509,20 @@ export function loadSpanishTexts(): SpanishText[] {
 export function docsGlossaryProblems(files: readonly SpanishText[], terms: readonly Term[]): string[] {
   return files.flatMap((file) => {
     const generated = generatedLines(file.text);
-    return docsProse(file.text)
+    const prose = docsProse(file.text);
+    const folded = prose.toLowerCase(); // most pages hold none of the words: look once in a page before its lines
+    const present = terms
+      .filter((term) => term.docs !== false)
+      .map((term) => ({ term, words: term.forbidden.es.filter((word) => folded.includes(word.toLowerCase())) }))
+      .filter(({ words }) => words.length > 0);
+    return prose
       .split('\n')
       .flatMap((line, index) =>
-        terms
-          .filter((term) => term.docs !== false)
-          .flatMap((term) =>
-            term.forbidden.es
-              .filter((word) => hasWord(withoutAllowed(line, term), word) && !(generated.has(index) && isEnglishTerm(word, term)))
-              .map((word) => `${file.path}:${index + 1}: "${word}" (${term.concept}, use "${term.es}")`),
-          ),
+        present.flatMap(({ term, words }) =>
+          words
+            .filter((word) => hasWord(withoutAllowed(line, term), word) && !(generated.has(index) && isEnglishTerm(word, term)))
+            .map((word) => `${file.path}:${index + 1}: "${word}" (${term.concept}, use "${term.es}")`),
+        ),
       );
   });
 }
