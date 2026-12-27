@@ -179,8 +179,29 @@ export class ShellLink implements DeviceLink {
 
   async forces(): Promise<ForceEntry[]> {
     const list = extractJson(await this.run('zplc dbg force list --json'));
-    const items = Array.isArray(list.items) ? (list.items as Array<{ addr: number; size: number; bytes: string }>) : [];
-    return items.map((item) => ({ address: item.addr, size: item.size, bytesHex: item.bytes }));
+    if (!Array.isArray(list.items)) throw new DeviceCommandError('the force list reply has no items array');
+    const entries: ForceEntry[] = [];
+    for (const item of list.items as unknown[]) {
+      if (typeof item !== 'object' || item === null || Array.isArray(item))
+        throw new DeviceCommandError('the force list reply has an item that is not an object');
+      const { addr, size, bytes } = item as { addr?: unknown; size?: unknown; bytes?: unknown };
+      if (
+        !Number.isInteger(addr) ||
+        !Number.isInteger(size) ||
+        typeof addr !== 'number' ||
+        typeof size !== 'number' ||
+        addr < 0 ||
+        size < 1 ||
+        typeof bytes !== 'string' ||
+        !/^[0-9a-fA-F]*$/.test(bytes) ||
+        bytes.length !== size * 2
+      )
+        throw new DeviceCommandError('the force list reply has an item that is not an address with its bytes');
+      entries.push({ address: addr, size, bytesHex: bytes });
+    }
+    if (typeof list.count === 'number' && list.count !== entries.length)
+      throw new DeviceCommandError('the force list reply count does not match its items');
+    return entries;
   }
 
   async setTraceMode(mode: 'off' | 'summary' | 'verbose'): Promise<void> {
