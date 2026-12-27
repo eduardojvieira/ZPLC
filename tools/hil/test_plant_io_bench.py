@@ -13,6 +13,7 @@ import json
 import os
 import re
 import signal
+import socket
 import struct
 import sys
 import tempfile
@@ -28,7 +29,7 @@ os.environ["ZPLC_HIL_FORBID_SERIAL"] = "1"  # a tripwire: nothing in this test r
 import plant_io_bench as bench  # noqa: E402
 import validate_plant_io_evidence as validator  # noqa: E402
 from hil_devices import ShellDevice  # noqa: E402
-from hil_ports import PortError  # noqa: E402
+from hil_ports import DeviceRefused, PortError, require_board_serial_port  # noqa: E402
 import inspect_zplc  # noqa: E402
 import zplc_contract as contract  # noqa: E402
 from zplc_tester import ZPLCTester  # noqa: E402
@@ -268,7 +269,7 @@ class BenchCase(QuietCase):
         return ["--board", "esp32s3_devkitc", "--transport", "usb-serial", "--program", str(self.program), "--frames", frames,
                 "--frame-ms", "1", "--phase-s", "0.01", "--response-timeout-ms", "200", "--out", str(self.out), *extra]
 
-    def run_bench(self, device=None, person=None, tty=True, extra=(), **kwargs):
+    def run_bench(self, device=None, person=None, tty=True, extra=(), check_device=lambda kind, path: None, **kwargs):
         device = device or FakeBoard()
         opened = []
 
@@ -283,7 +284,7 @@ class BenchCase(QuietCase):
 
         person, self.said = person or Person("esp32s3_devkitc", device), []
         code = bench.main(self.argv(*extra, **kwargs), is_tty=tty, ask=person, open_tester=open_tester, clock=device.clock, sleep=device.clock.sleep,
-                          say=lambda text: self.said.append(str(text)))
+                          say=lambda text: self.said.append(str(text)), check_device=check_device)
         return code, opened, person
 
     def evidence(self):
@@ -303,9 +304,48 @@ class StartRulesTests(BenchCase):
     def test_a_fake_device_cannot_make_hil_evidence(self):
         device = FakeBoard()
         device.kind = "fake"
-        code, _, _ = self.run_bench(device)
-        self.assertEqual(code, 1)
-        self.assertIn("fake", self.evidence()["run"]["stopped_by"])
+        with redirect_stderr(io.StringIO()) as errors:
+            code, opened, _ = self.run_bench(device, check_device=require_board_serial_port)
+        self.assertEqual((code, len(opened), self.out.exists()), (2, 1, False))
+        self.assertIn("fake", errors.getvalue())
+        self.assertEqual(device.asked, [])
+
+    def test_the_host_runtime_cannot_make_hil_evidence(self):
+        device = FakeBoard()
+        device.kind = "host-runtime"
+        with redirect_stderr(io.StringIO()) as errors:
+            code, _, _ = self.run_bench(device, check_device=require_board_serial_port)
+        self.assertEqual((code, self.out.exists()), (2, False))
+        self.assertIn("host-runtime", errors.getvalue())
+
+    def test_a_pseudo_terminal_cannot_make_hil_evidence(self):
+        master, slave = os.openpty()
+        self.addCleanup(os.close, master)
+        self.addCleanup(os.close, slave)
+        for name, path in (("direct", os.ttyname(slave)), ("link", os.path.join(self.dir.name, "pty-link"))):
+            with self.subTest(port=name):
+                self.out.unlink(missing_ok=True)
+                if name == "link":
+                    os.symlink(os.ttyname(slave), path)
+                device = FakeBoard()
+                device.port = path
+                with redirect_stderr(io.StringIO()) as errors:
+                    code, _, _ = self.run_bench(device, check_device=require_board_serial_port)
+                self.assertEqual((code, self.out.exists()), (2, False))
+                self.assertIn("pseudo-terminal", errors.getvalue())
+                self.assertEqual((device.asked, device.seen), ([], {}))
+
+    def test_a_socket_cannot_make_hil_evidence(self):
+        path = os.path.join(self.dir.name, "port.sock")
+        server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.addCleanup(server.close)
+        server.bind(path)
+        device = FakeBoard()
+        device.port = path
+        with redirect_stderr(io.StringIO()) as errors:
+            code, _, _ = self.run_bench(device, check_device=require_board_serial_port)
+        self.assertEqual((code, self.out.exists()), (2, False))
+        self.assertIn("socket", errors.getvalue())
 
     def test_never_overwrites_evidence(self):
         self.out.write_text("{}")
@@ -566,7 +606,7 @@ class RunTests(BenchCase):
         device = FakeBoard()
         with self.assertRaises(OSError):
             bench.main(self.argv(), is_tty=True, ask=Person("esp32s3_devkitc", device), open_tester=lambda: ZPLCTester(transport=device), clock=device.clock,
-                       sleep=device.clock.sleep, say=closed)
+                       sleep=device.clock.sleep, say=closed, check_device=lambda kind, path: None)
         self.assertIn("left", self.evidence()["run"])
 
     def test_ctrl_c_at_the_board_id_starts_nothing(self):
