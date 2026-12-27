@@ -103,6 +103,7 @@ class FakeBoard(ShellDevice):
         self.capabilities = bench.CAP_PLANT | bench.CAP_PROGRAM_IDENTITY
         # the board's own clock (`uptime_ms` of `zplc sys info --json`); a board powered by the cable restarts when it comes back
         self.powered_by_usb, self.booted, self.mirror_at_pull = powered_by_usb, self.clock() - 120.0, None
+        self.echo_mismatch = False
         self.identity = {**dict.fromkeys(IDENTITY_KEYS, 0), "version": "2.1.0-test", "commit": COMMIT, "dirty": False,
                          "board": BOARDS["esp32s3_devkitc"]["zephyr_board"], "options": "none", "options_hash": "x"}
 
@@ -220,7 +221,8 @@ class FakeBoard(ShellDevice):
             plant_id, seq = struct.unpack_from("<HI", payload, 0)
             self.frames, self.applied = self.frames + 1, seq
             self.image = bytes([payload[6] & 3, 0])  # the echo program: IPI 0.0 and 0.1 to OPI 0.0 and 0.1
-            out = [self.reply(frame, 0, struct.pack("<IIBHHB", seq, self.frames, self.mirror, 0, 0, self.image[0]))]
+            reported = self.image[0] ^ (1 if self.echo_mismatch else 0)
+            out = [self.reply(frame, 0, struct.pack("<IIBHHB", seq, self.frames, self.mirror, 0, 0, reported))]
             if self.exit_after is not None and self.frames >= self.exit_after:
                 self.active, self.running = False, False
                 self.event_sequence += 1
@@ -433,6 +435,50 @@ class RunTests(BenchCase):
         self.assertTrue(evidence["firmware"]["version_output"] and evidence["repository"]["commit"])
         self.assertEqual(sorted(evidence), sorted({"schema", "level", "board", "transport", "date", "repository", "tools", "run", "device", "firmware",
                                                     "program", "measurements", "limits", "events", "physical"}))
+
+    def test_the_state_after_the_pull_is_asked_and_not_assumed(self):
+        class RunningAfterPull(FakeBoard):
+            def __init__(self):
+                super().__init__()
+                self.status_after_pull = 2  # reopen asks once, then the link-loss check asks
+
+            def handle(self, line):
+                if line == "zplc sched status --json" and self.mirror_at_pull is not None and self.status_after_pull:
+                    self.status_after_pull -= 1
+                    return '{"state":"running"}\r\n'
+                return super().handle(line)
+
+        code, _, _ = self.run_bench(RunningAfterPull())
+        self.assertEqual(code, 1)
+        check = self.evidence()["physical"][2]["device_check"]
+        self.assertEqual(check["state"], "running")
+        self.assertTrue(any("STOPPED" in problem for problem in validator.problems_of(self.evidence(), "hil")))
+
+    def test_the_output_image_after_the_pull_is_read_and_not_assumed_zero(self):
+        class ImageAfterPull(FakeBoard):
+            def __init__(self):
+                super().__init__()
+                self.peek_after_pull = True
+
+            def handle(self, line):
+                if line.startswith("zplc dbg peek") and self.mirror_at_pull is not None and self.peek_after_pull:
+                    self.peek_after_pull = False
+                    return self.dump(b"\x01\x00", 0x1000)
+                return super().handle(line)
+
+        code, _, _ = self.run_bench(ImageAfterPull())
+        self.assertEqual(code, 1)
+        check = self.evidence()["physical"][2]["device_check"]
+        self.assertEqual(check["output_image_hex"], "0100")
+        self.assertTrue(any("output image" in problem for problem in validator.problems_of(self.evidence(), "hil")))
+
+    def test_each_frame_echo_is_compared_with_the_inputs_it_latched(self):
+        device = FakeBoard()
+        device.echo_mismatch = True
+        code, _, _ = self.run_bench(device)
+        self.assertEqual(code, 1)
+        self.assertEqual(self.evidence()["measurements"]["echo_mismatches"], 30)
+        self.assertTrue(any("echo_mismatches is 30" in problem for problem in validator.problems_of(self.evidence(), "hil")))
 
     def test_mirroring_stays_on_into_the_cable_pull(self):
         device = FakeBoard()
