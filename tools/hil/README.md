@@ -241,11 +241,12 @@ log says when it was not written and why. Adding it to `evidence_refs` of the bo
 
 ### Open: the forces after 30 s of silence on the ESP32-S3
 
-On 2026-12-25 the chain ran on the emulated ESP32-S3 (QEMU), and its step `stop-and-link-loss-safe` failed: the forces of the console were still on after
-the link was lost and 30 s of silence. It failed in the same way before and after the check of the echo (`checked_line.py`). CI does not run `run_chain.py` on an
-emulator, so nothing there shows it. It is not known if a real board does the same: step **B9** of [`BENCH-2.1.md`](BENCH-2.1.md) must pass for the
-ESP32-S3, with a force of ZPLC and nothing dangerous connected to the outputs, and the step of the chain on the real board looks at it with a force of the
-console.
+On 2026-12-25 the chain ran on the emulated ESP32-S3 (QEMU), and its step `stop-and-link-loss-safe` looked like it failed: the forces of the console were still on
+after the link was lost and "30 s of silence". That was the host's wait: QEMU's clock ran at a tenth to a third of the host's, so the 33 s the old step waited
+were 3 to 11 s on the board. The step now waits on the board's own uptime (`wait_board`); on the firmware program in real time the force was released after 30.2 s.
+No board has run it yet: step **B9** of [`BENCH-2.1.md`](BENCH-2.1.md) must pass for the ESP32-S3, with a force of ZPLC and only the LEDs on the outputs. B9 waits
+40 s on both boards, and a pass does not prove that a pulled cable always releases a force: never use the cable to release one. The step of the chain on the real
+board looks at it with a force of the console.
 
 ## What a person must do
 

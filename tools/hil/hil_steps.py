@@ -288,6 +288,19 @@ class BenchSteps:
     def wait(self, seconds: float) -> None:
         getattr(self.bench, "sleep", time.sleep)(seconds)
 
+    def wait_board(self, seconds: float) -> None:
+        """Wait `seconds` on the board's own uptime when it reports it: an emulator's clock can run behind the host's."""
+        start = self.status().get("uptime_ms")
+        if not isinstance(start, int):
+            self.wait(seconds)
+            return
+        target = start + seconds * 1000
+        while True:
+            current = self.status().get("uptime_ms")
+            if not isinstance(current, int) or current >= target or current < start:
+                return
+            self.wait(0.5)
+
     def measure(self, **values) -> None:
         self.record["steps"][-1].setdefault("measurements", {}).update(values)
 
@@ -583,7 +596,7 @@ class BenchSteps:
             self.drop_link()
             released_by, forces_left = "line", self.forces_on()
             if forces_left:  # a console that reports no line (the ESP32-S3 USB-Serial/JTAG): the idle time is the backstop
-                self.wait(idle + 3)
+                self.wait_board(idle + 3)
                 released_by, forces_left = "idle time", self.forces_on()
             released_ms = round(self.now() - lost_at)
             after_loss = self.outputs()
