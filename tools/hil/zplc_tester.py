@@ -568,7 +568,10 @@ class ZPLCTester:
 
     # compile ---------------------------------------------------------------------------------------------
     def compile_st(self, source):
-        """Compile a source file with the repository compiler into this tester's own directory; return the artifact bytes."""
+        """Compile a source file with the repository compiler into this tester's own directory; return the artifact bytes.
+
+        For a known board the source is compiled as a workspace whose target is that board, so its work memory is the
+        board's: a single-file compile assumes 8 KB and the ESP32-S3 has 2 KB."""
         bun = shutil.which("bun")
         if bun is None:
             raise CompileError("bun is not on PATH: the repository compiler runs on it")
@@ -577,13 +580,24 @@ class ZPLCTester:
         if self.workdir is None:
             self.workdir = tempfile.mkdtemp(prefix="zplc-hil-")
         out = Path(self.workdir) / (path.name.split(".")[0] + ".zplc")
+        if self.board:
+            import hil_steps  # noqa: PLC0415
+
+            try:
+                bytecode = hil_steps.compile_file(path, self.board)
+            except RuntimeError as error:
+                raise CompileError(f"compilation of {path.name} failed: {error}") from error
+            out.write_bytes(bytes(bytecode))
+            return bytecode
         done = subprocess.run([bun, str(CLI), "compile", str(path), "-o", str(out)], capture_output=True, text=True, cwd=ROOT)
         if done.returncode != 0:
             raise CompileError(f"compilation of {path.name} failed: {(done.stderr or done.stdout).strip()}")
         return list(out.read_bytes())
 
     def compile_project(self, directory):
-        """Compile a Studio workspace (a folder with zplc.json and src/) into this tester's directory; return the artifact bytes."""
+        """Compile a Studio workspace (a folder with zplc.json and src/) into this tester's directory; return the artifact bytes.
+
+        For a known board the copy's target is that board (what Project settings, Target does)."""
         bun = shutil.which("bun")
         if bun is None:
             raise CompileError("bun is not on PATH: the repository compiler runs on it")
@@ -592,7 +606,14 @@ class ZPLCTester:
         if self.workdir is None:
             self.workdir = tempfile.mkdtemp(prefix="zplc-hil-")
         out = Path(self.workdir) / (path.name + ".zplc")
-        done = subprocess.run([bun, str(CLI), "compile", str(path), "-o", str(out)], capture_output=True, text=True, cwd=ROOT)
+        target = path
+        if self.board:
+            target = Path(self.workdir) / f"src-{path.name}"
+            shutil.copytree(path, target, ignore=shutil.ignore_patterns("build", "tests"))
+            manifest = json.loads((target / "zplc.json").read_text())
+            manifest["target"] = {**manifest.get("target", {}), "board": self.board}
+            (target / "zplc.json").write_text(json.dumps(manifest))
+        done = subprocess.run([bun, str(CLI), "compile", str(target), "-o", str(out)], capture_output=True, text=True, cwd=ROOT)
         if done.returncode != 0:
             raise CompileError(f"compilation of project {path.name} failed: {(done.stderr or done.stdout).strip()}")
         return list(out.read_bytes())

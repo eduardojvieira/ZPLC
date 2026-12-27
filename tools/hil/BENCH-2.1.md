@@ -143,13 +143,16 @@ Out1 := In1;
 
 END_PROGRAM
 EOF
-bun packages/zplc-ide/src/cli/index.ts compile "$BENCH/echo.st" --output "$BENCH/echo.zplc"
-python3 tools/hil/inspect_zplc.py "$BENCH/echo.zplc"
+for board in esp32s3_devkitc rpi_pico; do
+  python3 -B -c 'import sys; sys.path.insert(0, "tools/hil"); import hil_steps; open(sys.argv[3], "wb").write(bytes(hil_steps.compile_file(sys.argv[1], sys.argv[2])))' "$BENCH/echo.st" "$board" "$BENCH/echo-$board.zplc"
+  python3 tools/hil/inspect_zplc.py "$BENCH/echo-$board.zplc"
+done
 ```
 
-The line `Identity:` must end with **first in the file**. If it does not, the file is not of this checkout: run `bun run setup` and compile it again.
+Each `Identity:` line must end with **first in the file**. If it does not, the file is not of this checkout: run `bun run setup` and compile it again.
+The program is compiled for each board: a single-file compile lays it out for 8 KB of work memory, and the ESP32-S3 has 2 KB.
 
-**Write down** the `SHA-256` and the `Identity` in the record. What each number proves:
+**Write down** the `SHA-256` and the `Identity` of each board's file in the record. What each number proves:
 
 - **SHA-256**: which file it is.
 - **Identity**: which program it is. It changes with the code and the tasks, and two builds of one program have the same one.
@@ -214,7 +217,7 @@ identifiers: do not plug it in during the Pico runs.
 3. **[person]** Deploy the echo program (it is stored in flash and survives a reset, which restores it stopped):
 
    ```bash
-   python3 -B -c 'import sys; sys.path.insert(0, "tools/hil"); from zplc_tester import ZPLCTester; t = ZPLCTester(board=sys.argv[1]); t.upload_bytecode(open(sys.argv[2], "rb").read()); print(t.send("zplc version")); t.close(); print("DEPLOYED with no error:", sys.argv[2])' esp32s3_devkitc "$BENCH/echo.zplc"
+   python3 -B -c 'import sys; sys.path.insert(0, "tools/hil"); from zplc_tester import ZPLCTester; t = ZPLCTester(board=sys.argv[1]); t.upload_bytecode(open(sys.argv[2], "rb").read()); print(t.send("zplc version")); t.close(); print("DEPLOYED with no error:", sys.argv[2])' esp32s3_devkitc "$BENCH/echo-esp32s3_devkitc.zplc"
    ```
 
    The last line must be **DEPLOYED with no error**. Without it the program was not deployed: do it again. Deploy nothing else before the runs.
@@ -222,11 +225,11 @@ identifiers: do not plug it in during the Pico runs.
 4. **[person]** The three runs (see "How a run goes" for the prompts). The first command, 20 ms, is the **must**:
 
    ```bash
-   python3 tools/hil/plant_io_bench.py --board esp32s3_devkitc --transport usb-serial --program "$BENCH/echo.zplc" \
+   python3 tools/hil/plant_io_bench.py --board esp32s3_devkitc --transport usb-serial --program "$BENCH/echo-esp32s3_devkitc.zplc" \
      --frames 5000 --frame-ms 20 --out $EV/plant-io-esp32s3-usb-serial.json
-   python3 tools/hil/plant_io_bench.py --board esp32s3_devkitc --transport usb-serial --program "$BENCH/echo.zplc" \
+   python3 tools/hil/plant_io_bench.py --board esp32s3_devkitc --transport usb-serial --program "$BENCH/echo-esp32s3_devkitc.zplc" \
      --frames 5000 --frame-ms 10 --out $EV/plant-io-esp32s3-usb-serial-10ms.json
-   python3 tools/hil/plant_io_bench.py --board esp32s3_devkitc --transport usb-serial --program "$BENCH/echo.zplc" \
+   python3 tools/hil/plant_io_bench.py --board esp32s3_devkitc --transport usb-serial --program "$BENCH/echo-esp32s3_devkitc.zplc" \
      --frames 5000 --frame-ms 50 --out $EV/plant-io-esp32s3-usb-serial-50ms.json
    ```
 
@@ -250,15 +253,15 @@ the bench default `--timeout-ms`): the mode ends with `TIMEOUT` (Findings 3 of t
 4. **[person]** Now **switch on the 5 V supply, and leave it on for all the runs**. Without it the cable pull cuts the power, the board
    restarts and the validator refuses the run. To flash again, switch it off first.
 
-5. **[person]** Deploy, as for the ESP32-S3 with `rpi_pico` for the board.
+5. **[person]** Deploy, as for the ESP32-S3, with `rpi_pico` for the board and `$BENCH/echo-rpi_pico.zplc` for the file.
 6. **[person]** The three runs. The first command, 20 ms, is the **must**:
 
    ```bash
-   python3 tools/hil/plant_io_bench.py --board rpi_pico --transport usb-serial --program "$BENCH/echo.zplc" \
+   python3 tools/hil/plant_io_bench.py --board rpi_pico --transport usb-serial --program "$BENCH/echo-rpi_pico.zplc" \
      --frames 5000 --frame-ms 20 --out $EV/plant-io-pico-usb-serial.json
-   python3 tools/hil/plant_io_bench.py --board rpi_pico --transport usb-serial --program "$BENCH/echo.zplc" \
+   python3 tools/hil/plant_io_bench.py --board rpi_pico --transport usb-serial --program "$BENCH/echo-rpi_pico.zplc" \
      --frames 5000 --frame-ms 10 --out $EV/plant-io-pico-usb-serial-10ms.json
-   python3 tools/hil/plant_io_bench.py --board rpi_pico --transport usb-serial --program "$BENCH/echo.zplc" \
+   python3 tools/hil/plant_io_bench.py --board rpi_pico --transport usb-serial --program "$BENCH/echo-rpi_pico.zplc" \
      --frames 5000 --frame-ms 50 --out $EV/plant-io-pico-usb-serial-50ms.json
    ```
 
@@ -608,17 +611,18 @@ EOF
 **Two large programs for each board, for S3 and S6.** They are close to the largest program that each board takes:
 
 ```bash
-for board in pico:2400 esp32s3:780 giga:4400; do
-  name=big-${board%:*}
+for entry in rpi_pico:pico:2400 esp32s3_devkitc:esp32s3:780 arduino_giga_r1:giga:4400; do
+  target=${entry%%:*}; rest=${entry#*:}; short=${rest%%:*}; count=${rest#*:}
+  name=big-$short
   for p in a b; do
     {
       echo "PROGRAM Big_$p"; echo "VAR RETAIN Kept : DINT; END_VAR"; echo "VAR X : DINT; END_VAR"
       echo "Kept := Kept + 1;"; echo "IF X > 0 THEN"
-      for i in $(seq "${board#*:}"); do echo "X := X + $((i % 100 + 200));"; done
+      for i in $(seq "$count"); do echo "X := X + $((i % 100 + 200));"; done
       [ "$p" = b ] && echo "X := 1;"
       echo "END_IF;"; echo "END_PROGRAM"
     } > "$BENCH/$name-$p.st"
-    bun packages/zplc-ide/src/cli/index.ts compile "$BENCH/$name-$p.st" --output "$BENCH/$name-$p.zplc"
+    python3 -B -c 'import sys; sys.path.insert(0, "tools/hil"); import hil_steps; open(sys.argv[3], "wb").write(bytes(hil_steps.compile_file(sys.argv[1], sys.argv[2])))' "$BENCH/$name-$p.st" "$target" "$BENCH/$name-$p.zplc"
   done
 done
 ```

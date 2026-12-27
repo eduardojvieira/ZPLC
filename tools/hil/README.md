@@ -162,8 +162,10 @@ port, the six runs, what the person sees at each prompt, the evidence files and 
    ```
 
    ```bash
-   bun packages/zplc-ide/src/cli/index.ts compile echo.st --output echo.zplc
-   python3 tools/hil/inspect_zplc.py echo.zplc   # the identity must be "first in the file"
+   for board in esp32s3_devkitc rpi_pico; do
+     python3 -B -c 'import sys; sys.path.insert(0, "tools/hil"); import hil_steps; open(sys.argv[3], "wb").write(bytes(hil_steps.compile_file(sys.argv[1], sys.argv[2])))' echo.st "$board" "echo-$board.zplc"
+     python3 tools/hil/inspect_zplc.py "echo-$board.zplc"   # the identity must be "first in the file"
+   done
    ```
 
 3. Run the bench once per board and frame period (20 ms, then 10 ms and 50 ms: the latency evidence at three frame
@@ -171,9 +173,9 @@ port, the six runs, what the person sees at each prompt, the evidence files and 
    identifiers of the board, or from `--port`:
 
    ```bash
-   python3 tools/hil/plant_io_bench.py --board esp32s3_devkitc --transport usb-serial --program echo.zplc \
+   python3 tools/hil/plant_io_bench.py --board esp32s3_devkitc --transport usb-serial --program echo-esp32s3_devkitc.zplc \
      --frames 5000 --frame-ms 20 --out specs/012-zplc-2-1-plant-simulation/evidence/plant-io-esp32s3-usb-serial.json
-   python3 tools/hil/plant_io_bench.py --board rpi_pico --transport usb-serial --program echo.zplc \
+   python3 tools/hil/plant_io_bench.py --board rpi_pico --transport usb-serial --program echo-rpi_pico.zplc \
      --frames 5000 --frame-ms 20 --out specs/012-zplc-2-1-plant-simulation/evidence/plant-io-pico-usb-serial.json
    ```
 
