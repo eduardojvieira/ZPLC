@@ -229,4 +229,16 @@ describe('the serial adapter on firmware that speaks only the text shell (COM-02
     expect(made.transcript.filter((line) => /zplc dbg poke/.test(line))).toHaveLength(2); // one byte at a time, as before
     await adapter.disconnect().catch(() => undefined);
   });
+
+  itNativeRuntime(
+    'tries the hello three times before it says that the firmware speaks only the text shell',
+    async () => {
+      const made = await bridge(false);
+      const adapter = await connected(made);
+      expect(made.transcript.filter((line) => line.startsWith('zplc link '))).toHaveLength(3);
+      expect(adapter.firmware).toMatchObject({ protocol: { kind: 'shell-only' } });
+      await adapter.disconnect().catch(() => undefined);
+    },
+    10_000,
+  );
 });

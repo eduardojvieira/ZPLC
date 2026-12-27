@@ -96,6 +96,26 @@ describe('a session with the real firmware on native_sim, not a physical board',
     expect(await askLinkQuestions(board.port, recorded.programs)).toEqual(recorded.answers);
   });
 
+  it('COM-029 a lost character of the hello is tried again, and the board is used on the framed link', async () => {
+    folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
+    board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
+    const wire = damaged(board.port);
+    let hurt = false;
+    wire.on.typed = (text) => {
+      if (hurt || !text.startsWith('zplc link ')) return text;
+      hurt = true;
+      return text.replace('zplc link 5', 'zplc link ');
+    };
+    plugIn(wire.line);
+    const adapter = new FramedSerialAdapter();
+    adapter.disableAutoPolling = true;
+    adapter.linkRequestTimeoutMs = 1200;
+    await adapter.connect();
+    expect(hurt).toBe(true);
+    expect(adapter.framed).toBe(true);
+    await adapter.disconnect().catch(() => undefined);
+  }, 20_000);
+
   it('FLW-003 a board with another program of the same size is not taken for one with the current build', async () => {
     folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
     board = await startFirmwareBoard(image, join(folder, 'flash.bin'));

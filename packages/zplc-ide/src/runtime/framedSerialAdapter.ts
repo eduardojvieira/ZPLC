@@ -22,6 +22,7 @@ import { crc32 } from './link/frame';
 import { describeFirmware, type FirmwareReport } from './link/firmwareProtocol';
 import { ENUMS, EVENT_MASK } from './link/protocol.generated';
 import { ShellLineTransport, type ShellConsole } from './link/shellTransport';
+import { SPOIL_LINE } from './shellText';
 import { t } from '../i18n';
 import { DeployInterruptedError, StopCancelledError, StopInterruptedError } from './stopErrors';
 import { abortable } from './abortable';
@@ -173,10 +174,18 @@ export class FramedSerialAdapter extends SerialAdapter {
     const link = new DeviceLink(transport, { requestTimeoutMs: this.linkRequestTimeoutMs });
 
     let hello = null;
-    try {
-      hello = await this.withCommandMutex(() => link.hello());
-    } catch {
-      hello = null;
+    for (let attempt = 0; attempt < 3 && hello === null; attempt += 1) {
+      if (attempt > 0) {
+        // A damaged hello leaves its line on the shell: clear it before the next one.
+        await connection.writer.write(new TextEncoder().encode(SPOIL_LINE)).catch(() => undefined);
+        await sleep(20);
+        if (!connection.isConnected) break;
+      }
+      try {
+        hello = await this.withCommandMutex(() => link.hello());
+      } catch {
+        hello = null;
+      }
     }
     let systemInfo = null;
     try {
