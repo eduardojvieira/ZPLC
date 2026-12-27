@@ -571,6 +571,30 @@ describe('a session with the real firmware on native_sim, not a physical board',
       await adapter.disconnect();
     });
 
+    it('Stop: a force abandoned between its text and its Enter on the open link is cleared and never runs', async () => {
+      const { adapter, on, release } = await start();
+      on.hold = true;
+      const from = board!.typed().length;
+      const force = forceLamp(adapter).then(
+        () => 'done',
+        (error: Error) => error.name,
+      );
+      const end = Date.now() + 2000;
+      while (!board!.typed().slice(from).includes('force set') && Date.now() < end) await Bun.sleep(2);
+      await Bun.sleep(30);
+      const stop = adapter.stop();
+      while (!board!.typed().slice(from).includes('zplc stop') && Date.now() < end) await Bun.sleep(2);
+      expect(board!.typed().slice(from)).toContain('zplc stop');
+      release();
+      await stop;
+      expect(await force).toBe('StopInterruptedError');
+      expect(await boardOf(adapter)).toEqual(quiet);
+      on.typed = (text) => text;
+      await forceLamp(adapter);
+      expect(await boardOf(adapter)).toEqual(lampForced);
+      await adapter.disconnect();
+    });
+
     it('a character that arrives as an Enter leaves the quote open, runs nothing and says that nothing changed', async () => {
       const { adapter, on } = await start();
       on.typed = (text) => text.replace(/("1)2/, '$1\r');
