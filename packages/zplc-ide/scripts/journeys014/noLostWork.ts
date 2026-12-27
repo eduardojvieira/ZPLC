@@ -9,6 +9,7 @@ import { en } from '../../src/i18n/en';
 import { translate } from '../../src/i18n/translate';
 import { assert } from '../run-desktop-smoke';
 import { button, css, type App } from '../journeyApp';
+import { pressMod } from '../journeyKeys';
 import { toolbar, type Journey } from '../journeys';
 import { runFromPalette } from './support';
 
@@ -56,7 +57,7 @@ export const journeysNoLostWork: Journey[] = [
 
       await openSettings(app);
       await app.click(nameField, 'the name of the project');
-      await app.press('Ctrl+A');
+      await pressMod(app, 'Ctrl+A');
       await app.type(NAME);
       await app.until('the settings among the recovery copies', () => copies() === 1 || undefined, 8_000);
       assert(stored() === before, 'zplc.json changed before any save.');
@@ -71,7 +72,7 @@ export const journeysNoLostWork: Journey[] = [
       await openSettings(next);
       assert((await nameShown(next)) === NAME, `The settings did not come back: ${await nameShown(next)}`);
       assert(stored() === before, 'Restore wrote zplc.json before any save.');
-      await next.press('Ctrl+S');
+      await pressMod(next, 'Ctrl+S');
       await next.until('the saved settings on disk', () => stored() === NAME || undefined);
       await next.until('no recovery copy after the save', () => copies() === 0 || undefined, 8_000);
     },
