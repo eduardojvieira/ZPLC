@@ -18,7 +18,7 @@ import { randomUUID } from 'node:crypto';
 import { platform, release as release_, arch } from 'node:os';
 
 import { REPOSITORY_ROOT } from './compile';
-import { HardwareRuntimePort, ScenarioTimingError, withHardwarePort } from './hardwarePort';
+import { HardwareRuntimePort, ScenarioVoidError, withHardwarePort } from './hardwarePort';
 import type { ReleaseReport, ScenarioRuntimePort } from './hardwarePort';
 import { confirmPhysicalStep, IdentityMismatchError, NotInteractiveError, requireInteractive, terminalIo } from './guard';
 import type { HumanIo } from './guard';
@@ -230,7 +230,7 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
       failure = error instanceof AggregateError ? (error.errors[0] as Error) : (error as Error);
       release = await port?.release(); // already made by withHardwarePort; this is its cached report
     }
-    const voided = failure instanceof ScenarioTimingError;
+    const voided = failure instanceof ScenarioVoidError;
     if (result) {
       record({
         id: 'scenario',

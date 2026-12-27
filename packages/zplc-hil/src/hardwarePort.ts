@@ -29,12 +29,22 @@ export interface HardwarePortOptions {
   pollMs?: number;
   /** The longest the port waits for a tick, whatever the clock says. */
   timeoutMs?: number;
+  /** How often the forced inputs are set again to keep the session of the board alive (default 10 s). */
+  refreshMs?: number;
   signal?: AbortSignal | undefined;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
 }
 
-export class ScenarioTimingError extends Error {
+/** A run whose observations cannot be trusted: a late sample, or inputs that were not the ones the run set. */
+export class ScenarioVoidError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ScenarioVoidError';
+  }
+}
+
+export class ScenarioTimingError extends ScenarioVoidError {
   readonly atMs: number;
   readonly lateMs: number;
   constructor(atMs: number, lateMs: number, toleranceMs: number) {
@@ -42,6 +52,13 @@ export class ScenarioTimingError extends Error {
     this.name = 'ScenarioTimingError';
     this.atMs = atMs;
     this.lateMs = lateMs;
+  }
+}
+
+export class ScenarioForceError extends ScenarioVoidError {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ScenarioForceError';
   }
 }
 
@@ -72,6 +89,7 @@ export class HardwareRuntimePort implements ScenarioRuntimePort {
   private readonly link: DeviceLink;
   private readonly pollMs: number;
   private readonly timeoutMs: number;
+  private readonly refreshMs: number;
   private readonly signal: AbortSignal | undefined;
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly now: () => number;
@@ -79,12 +97,16 @@ export class HardwareRuntimePort implements ScenarioRuntimePort {
   private started = false;
   private origin = 0;
   private released: ReleaseReport | undefined;
+  private knownDeviceMs: number | undefined;
+  private lastForcedMs: number | undefined;
+  private refreshCostMs = 0;
 
   constructor(link: DeviceLink, options: HardwarePortOptions = {}) {
     this.link = link;
     this.toleranceMs = options.toleranceMs ?? 50;
     this.pollMs = options.pollMs ?? 5;
     this.timeoutMs = options.timeoutMs ?? 10_000;
+    this.refreshMs = options.refreshMs ?? 10_000;
     this.signal = options.signal;
     this.sleep =
       options.sleep ??
@@ -104,6 +126,9 @@ export class HardwareRuntimePort implements ScenarioRuntimePort {
     this.started = false;
     this.image.clear();
     this.observations.length = 0;
+    this.lastForcedMs = undefined;
+    this.knownDeviceMs = undefined;
+    this.refreshCostMs = 0;
     await this.link.reset();
   }
 
@@ -119,6 +144,40 @@ export class HardwareRuntimePort implements ScenarioRuntimePort {
     const next = value ? current | (1 << bitOffset) : current & ~(1 << bitOffset);
     this.image.set(address, next);
     await this.link.force(address, Uint8Array.of(next));
+    // The board's session counts from its own clock; the last uptime read is never ahead of the force, so the
+    // refresh that follows is early rather than late.
+    this.lastForcedMs = this.knownDeviceMs;
+  }
+
+  /**
+   * Set every input force again before the board's session can expire (it releases the forces of a session without
+   * activity), and compare what the board lists with what this run set: a run that went on with other inputs is void.
+   */
+  private async refreshForces(): Promise<void> {
+    const started = this.now();
+    for (const [address, value] of this.image) {
+      this.signal?.throwIfAborted();
+      await this.link.force(address, Uint8Array.of(value));
+    }
+    const listed = (await this.link.forces())
+      .map((entry) => ({ address: entry.address, size: entry.size, hex: entry.bytesHex.toLowerCase() }))
+      .sort((left, right) => left.address - right.address);
+    const wanted = [...this.image.entries()]
+      .map(([address, value]) => ({ address, size: 1, hex: value.toString(16).padStart(2, '0') }))
+      .sort((left, right) => left.address - right.address);
+    const same = listed.length === wanted.length && wanted.every(
+      (entry, index) =>
+        entry.address === listed[index]!.address &&
+        entry.size === listed[index]!.size &&
+        entry.hex === listed[index]!.hex,
+    );
+    if (!same)
+      throw new ScenarioForceError(
+        `the board lists forces ${JSON.stringify(listed)} but this run set ${JSON.stringify(wanted)}: ` +
+          'its inputs are not what this run set, the run is void',
+      );
+    this.lastForcedMs = this.knownDeviceMs;
+    this.refreshCostMs = Math.max(this.refreshCostMs, this.now() - started);
   }
 
   async step(atMs: number): Promise<void> {
@@ -126,14 +185,21 @@ export class HardwareRuntimePort implements ScenarioRuntimePort {
     if (!this.started) {
       await this.link.start();
       this.started = true;
-      this.origin = (await this.link.status()).uptimeMs;
+      const origin = await this.link.status();
+      this.origin = origin.uptimeMs;
+      this.knownDeviceMs = origin.uptimeMs;
+      if (this.image.size > 0 && this.lastForcedMs === undefined) this.lastForcedMs = origin.uptimeMs;
     }
-    const base = (await this.link.status()).cycles; // the inputs of this tick are already forced: one scan after this one has seen them
+    const baseStatus = await this.link.status(); // the inputs of this tick are already forced: one scan after this one has seen them
+    this.knownDeviceMs = baseStatus.uptimeMs;
+    if (this.image.size > 0 && this.lastForcedMs === undefined) this.lastForcedMs = baseStatus.uptimeMs;
+    const base = baseStatus.cycles;
     const target = this.origin + atMs;
     const deadline = this.now() + this.timeoutMs;
     for (;;) {
       this.signal?.throwIfAborted();
       const status = await this.link.status();
+      this.knownDeviceMs = status.uptimeMs;
       if (status.uptimeMs >= target && status.cycles > base) {
         const lateMs = status.uptimeMs - target;
         this.observations.push({ atMs, deviceMs: status.uptimeMs - this.origin, lateMs, cycles: status.cycles });
@@ -146,6 +212,13 @@ export class HardwareRuntimePort implements ScenarioRuntimePort {
             status.uptimeMs - this.origin
           } ms, scans ${status.cycles - base})`,
         );
+      if (this.image.size > 0 && this.lastForcedMs !== undefined) {
+        const age = status.uptimeMs - this.lastForcedMs;
+        const slack = target - status.uptimeMs;
+        // Keep the repeat away from the tick when there is room, so its round trips do not make the sample late.
+        const guard = Math.max(this.refreshCostMs * 2, 100 + this.image.size * 20);
+        if (age >= this.refreshMs && (slack > guard || age >= this.refreshMs + 2_000)) await this.refreshForces();
+      }
       await this.sleep(this.pollMs);
     }
   }

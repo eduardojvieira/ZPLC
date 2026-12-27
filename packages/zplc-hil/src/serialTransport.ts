@@ -257,7 +257,15 @@ export class SerialShellTransport implements ShellTransport {
         const started = Date.now();
         let answered: number | undefined;
         const timer = setInterval(() => {
-          if (this.buffer.includes(waitFor)) {
+          const trailing = checked
+            ? true
+            : (() => {
+                // The command is followed by the refused mark: wait for its refusal and prompt, or that prompt would
+                // answer the next command after it cleared its buffer.
+                const refusal = this.buffer.lastIndexOf('not terminated: "');
+                return refusal >= 0 && this.buffer.indexOf(PROMPT, refusal) >= 0;
+              })();
+          if (this.buffer.includes(waitFor) && trailing) {
             // an answer that comes before its prompt is given the prompt too, or the prompt would end the next command's answer early
             answered ??= Date.now();
             if (waitFor === PROMPT || this.buffer.includes(PROMPT) || Date.now() - answered > 300) {

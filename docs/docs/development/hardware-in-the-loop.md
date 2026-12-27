@@ -134,10 +134,10 @@ west build -b rpi_pico/rp2040 firmware/app --pristine -- -DEXTRA_CONF_FILE=$PWD/
 A scenario file that runs on the host with `zplc-cli scenario-run` also runs on a board, through the hardware runtime port of the scenario engine:
 
 - Time is the device's clock. A tick is sampled once the device has reached it and has completed a scan since the inputs were forced.
-- Inputs are forced, not written, because the board rewrites its input image on every scan. The forced byte replaces all eight bits of it for the run.
-- The tolerance, `--tolerance-ms` (50 ms by default), is a lateness bound, not a window around the tick. A sample is never taken before its tick, the assertion windows of the scenario are not widened by it, and a sample taken later than the tolerance voids the run.
-- A run voided by the tolerance, or stopped by an error, still writes its record: the void result, the tolerance, the lateness of every tick sampled (`measurements.ticks`) and the release of the forces.
-- Every force the tool set is cleared at the end and on abort, and the board is left stopped. If the link is lost, the device releases the forces itself.
+- Inputs are forced, not written, because the board rewrites its input image on every scan. The forced byte replaces all eight bits of it for the run. The tool sets them again every 10 s, before the board releases the forces of a session without activity; if the forces listed by the board are not the ones the run set, the run is void.
+- The tolerance, `--tolerance-ms` (50 ms by default), is a lateness bound, not a window around the tick. A sample is never taken before its tick, the assertion windows of the scenario are not widened by it, and a sample taken later than the tolerance voids the run. The repeated force set is placed away from a tick when there is room, so it does not make a sample late.
+- A run voided by the tolerance or by inputs that changed, or stopped by an error, still writes its record: the void result, the tolerance, the lateness of every tick sampled (`measurements.ticks`) and the release of the forces.
+- Stop and the clearing of the forces are repeated on a clean line until the board confirms them. Every force the tool set is cleared at the end and on abort, and the board is left stopped. If the link is lost, the device releases the forces itself. When Stop is not confirmed, the last line on stderr says in capitals that the program may still be running and to take the power off the outputs; the record says the same and the exit status is not zero. Ctrl+C, a second Ctrl+C, SIGTERM and SIGHUP (where the system has it; Windows does not) stop and release the board, and a second Ctrl+C says that Stop is in progress without cutting it.
 
 ## Run records
 
