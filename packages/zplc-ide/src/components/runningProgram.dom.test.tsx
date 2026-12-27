@@ -87,6 +87,7 @@ beforeEach(async () => {
   dom.patchStore(useIDEStore, {
     isProjectOpen: true,
     activeFileId: 'main',
+    consoleEntries: [],
     workspaceScenarioLink: { workspaceId: 'w1', projectSession: useIDEStore.getState().projectSession },
     projectConfig: { name: 'Main', tasks: [] } as never,
     projectConfigDirty: false,
