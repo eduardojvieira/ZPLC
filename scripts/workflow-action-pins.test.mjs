@@ -114,7 +114,7 @@ test('pins every third-party action in CI, release, and docs workflows to its ap
   }
 });
 
-/** The steps that set up Bun and do not take it from GitHub: with a version, the action asks bun.sh, which failed for hours on 2026-12-27. */
+/** The steps that set up Bun and do not take it from GitHub: with a version, the action asks bun.sh, which was down on 2026-12-27. */
 function bunNotFromGitHub(workflow) {
   const steps = workflow.split(/^ +- name: /m).filter((step) => step.includes('uses: oven-sh/setup-bun@'));
   const address = /^ +bun-download-url: https:\/\/github\.com\/oven-sh\/bun\/releases\/download\/bun-v1\.3\.14\/bun-\S.*\.zip$/m;

@@ -11,7 +11,7 @@ describe('browser-modifier guard: Ctrl chords in browser tests use pressMod', ()
       "await app.press('Ctrl+Alt+a');",
       "await app.press('Ctrl+Enter');",
       "await app.press('Ctrl+ ');",
-      '// await app.press(\'Ctrl+v\');',
+      "// await app.press('Ctrl+v');",
     ].join('\n');
     expect(bareCtrlPresses(text).map(({ line }) => line)).toEqual([1, 3, 4]);
   });
