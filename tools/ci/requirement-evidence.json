@@ -2066,6 +2066,7 @@
     {"kind":"unit","ref":"packages/zplc-ide/src/components/ControllerView.dom.test.tsx","test":"COM-029 a change that did not reach the board is said, and the address that the board has stays beside the typed one"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/Toolbar.dom.test.tsx","test":"COM-029 starts nothing after a deploy that failed, also after a good one, and says that the result is not known"},
     {"kind":"unit","ref":"packages/zplc-ide/src/components/forceRelease.dom.test.tsx","test":"COM-029 a change of the forces that fails on a board"},
+    {"kind":"unit","ref":"packages/zplc-ide/src/runtime/checkedCommand.test.ts","test":"COM-029 the checked command of the text link"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/firmwareAnswers.test.ts","test":"COM-029 an answer that comes after ZPLC gave up on it"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/framedSerialAdapter.native.test.ts","test":"the serial adapter on firmware that speaks only the text shell (COM-029)"},
     {"kind":"unit","ref":"packages/zplc-ide/src/runtime/link/deviceLink.native.test.ts","test":"a hello and an identity recognise the device (COM-019, COM-029)"},
