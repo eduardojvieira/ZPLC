@@ -17,7 +17,13 @@ interface Board {
   connection: SerialConnection;
   executed: string[];
   typed: string[];
+  setLog(spec: { text: string; cut: (text: string) => number } | null): void;
 }
+
+const seeded = (seed: number) => () => {
+  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+  return seed / 0x1_0000_0000;
+};
 
 /** A board behind the shell double whose commands of the test act on one address or value. */
 function board(
@@ -57,6 +63,8 @@ function board(
     if (wrongCount) send(`${tokens[2]}: wrong parameter count\r\n`);
   };
   const type = shellLine(send, run);
+  let logSpec: { text: string; cut: (text: string) => number } | null = null;
+  let logged = false;
   const apply = (which: Damage | undefined, bytes: number[], base: number, length: number): number[] => {
     if (which === undefined) return bytes;
     const at = which.position - base;
@@ -90,7 +98,13 @@ function board(
         const phase =
           text.startsWith(String.fromCharCode(CLEAR_LINE)) && text.includes('zplc') ? 'line' : text === '\r\n' ? 'enter' : 'other';
         if (transform) out = transform(out, phase);
-        type(out);
+        if (logSpec !== null && !logged && out.length > 1) {
+          logged = true;
+          const cut = Math.min(logSpec.cut(out), out.length);
+          type(out.slice(0, cut));
+          type.log(logSpec.text.trimEnd());
+          type(out.slice(cut));
+        } else type(out);
       },
     },
   } as unknown as SerialConnection;
@@ -103,10 +117,20 @@ function board(
     executed.length = 0;
     connection._rxBuffer = '';
   }
-  return { connection, executed, typed };
+  return {
+    connection,
+    executed,
+    typed,
+    setLog: (spec) => {
+      logSpec = spec;
+      logged = false;
+    },
+  };
 }
 
 const SYNCHRONOUS = { echoTimeoutMs: 0, answerTimeoutMs: 0, syncTimeoutMs: 0 } as const;
+const RAW_LOG = '[SCHED] Scheduler stopped\r\n';
+const TIMED_LOG = '\x1b[1;32m[00:00:01.100,000] <inf> zplc: scan\x1b[0m\r\n';
 
 const COMMANDS = [
   'zplc dbg force set 0x1000 01',
@@ -183,19 +207,23 @@ describe('COM-029 the checked command of the text link', () => {
     it(`${command}: one byte lost, changed to each value or added, at every position including Enter`, async () => {
       const line = checkedLine(command);
       const total = CLEAR_LINE + line.length + 1;
-      const wrong: string[] = [];
       const previous = 'zplc dbg force set 0x100 02';
-      const check = async (damage: Damage) => {
-        const made = board(command, damage, undefined, previous);
-        await runChecked(made.connection, command, 20, SYNCHRONOUS).catch(() => undefined);
-        for (const done of made.executed) if (done !== command) wrong.push(`${JSON.stringify(damage)} -> ${done}`);
-      };
-      for (let position = 0; position < total; position++) await check({ kind: 'lost', position });
-      for (let position = 0; position < total; position++)
-        for (let value = 0; value < 256; value++) await check({ kind: 'changed', position, value });
-      for (let position = 0; position <= total; position++)
-        for (let value = 0; value < 256; value++) await check({ kind: 'added', position, value });
-      expect(wrong).toEqual([]);
+      const random = seeded(0x51a7e123);
+      for (const log of [null, RAW_LOG, TIMED_LOG]) {
+        const wrong: string[] = [];
+        const check = async (damage: Damage) => {
+          const made = board(command, damage, undefined, previous);
+          if (log !== null) made.setLog({ text: log, cut: (text) => Math.floor(random() * (text.length + 1)) });
+          await runChecked(made.connection, command, 20, SYNCHRONOUS).catch(() => undefined);
+          for (const done of made.executed) if (done !== command) wrong.push(`${log ?? 'no log'} ${JSON.stringify(damage)} -> ${done}`);
+        };
+        for (let position = 0; position < total; position++) await check({ kind: 'lost', position });
+        for (let position = 0; position < total; position++)
+          for (let value = 0; value < 256; value++) await check({ kind: 'changed', position, value });
+        for (let position = 0; position <= total; position++)
+          for (let value = 0; value < 256; value++) await check({ kind: 'added', position, value });
+        expect(wrong, log ?? 'no log').toEqual([]);
+      }
     });
   }
 
@@ -461,24 +489,176 @@ describe('COM-029 the checked command of the text link', () => {
     expect(lineMarkState(connection, mark)).toBe('settled');
     for (const after of ['\r\nOK: Forced\r\n', '\r\nERROR: no\r\n', '\r\nzplc:~$ ']) {
       connection._rxBuffer = `${mark}${after}`;
-      expect(lineMarkState(connection, mark), after).toBe('damaged');
+      expect(lineMarkState(connection, mark), after).toBe('waiting');
     }
     connection._rxBuffer = `${mark}\r\n\x1b[1;3`;
     expect(lineMarkState(connection, mark)).toBe('waiting');
   });
 
-  it('a line of the log of the board beside a mark does not make it a damaged one', () => {
+  it('waits for a mark through a log line, with or without a time, and settles only with its refusal and prompt', () => {
     const mark = 'zz7"';
-    const log = '\x1b[8D\x1b[J\x1b[1;32m[00:00:01.100,000] <inf> zplc: scan\x1b[0m\r\n';
-    // the shell prints its prompt and the line again after each line of the log
-    const steps = [`zplc:~$ ${mark}${log.slice(0, 30)}`, log.slice(30), `zplc:~$ ${mark}\r\nnot terminated: "\r\n`, log, 'zplc:~$ '];
-    const connection = { _rxBuffer: '' } as unknown as SerialConnection;
-    const seen = steps.map((text) => {
-      connection._rxBuffer += text;
-      return lineMarkState(connection, mark);
-    });
-    expect(seen).toEqual(['waiting', 'waiting', 'waiting', 'waiting', 'settled']);
+    for (const log of [RAW_LOG, TIMED_LOG]) {
+      const connection = { _rxBuffer: `\x1b[J${mark}\x1b[1D\x1b[J${log}` } as unknown as SerialConnection;
+      expect(lineMarkState(connection, mark), log).toBe('waiting');
+      connection._rxBuffer += `zplc:~$ ${mark}\r\nnot terminated: "\r\nzplc:~$ `;
+      expect(lineMarkState(connection, mark), log).toBe('settled');
+      connection._rxBuffer += log;
+      expect(lineMarkState(connection, mark), log).toBe('settled');
+    }
+    const connection = { _rxBuffer: `\x1b[J${mark}\r\nOK: Forced\r\n` } as unknown as SerialConnection;
+    expect(lineMarkState(connection, mark)).toBe('waiting');
   });
+
+  it('accepts an echo with a raw or timed log line at every position, also on a wrapped line', async () => {
+    const command = `zplc dbg force set 0x100 ${'01'.repeat(48)}`;
+    const line = checkedLine(command);
+    const total = CLEAR_LINE + line.length;
+    for (const log of [RAW_LOG, TIMED_LOG]) {
+      for (let at = 0; at <= total; at++) {
+        let push: (text: string) => void = () => undefined;
+        const connection = {
+          _rxBuffer: '',
+          isConnected: true,
+          lineUnknown: false,
+          writer: { write: async () => undefined },
+        } as unknown as SerialConnection;
+        let ran = 0;
+        const type = shellLine(
+          (text) => push(text),
+          (received, reply) => {
+            if (received !== command) return;
+            ran += 1;
+            reply('OK: done\r\n');
+          },
+        );
+        connection.writer = {
+          write: async (data: Uint8Array) => {
+            const text = new TextDecoder().decode(data);
+            if (text.includes(line)) {
+              const cut = Math.min(at, text.length);
+              type(text.slice(0, cut));
+              type.log(log.endsWith('\n') ? log.slice(0, -1) : log);
+              type(text.slice(cut));
+            } else type(text);
+          },
+        } as unknown as SerialConnection['writer'];
+        push = (text) => {
+          connection._rxBuffer += text;
+        };
+        await expect(runChecked(connection, command, 1000, { answerTimeoutMs: 1000, syncTimeoutMs: 0 }), `log at ${at}`).resolves.toBe(
+          'OK: done',
+        );
+        expect(ran, `log at ${at}`).toBe(1);
+      }
+    }
+  });
+
+  it('waits 50 ms of quiet before calling a mismatched echo damaged', async () => {
+    const connection = {
+      _rxBuffer: '',
+      isConnected: true,
+      lineUnknown: false,
+      writer: {
+        write: async (data: Uint8Array) => {
+          const text = new TextDecoder().decode(data);
+          if (text.startsWith(String.fromCharCode(CLEAR_LINE)) && text.length > 1) connection._rxBuffer += '\x1b[Jwrong\r\n';
+        },
+      },
+    } as unknown as SerialConnection;
+    const started = Date.now();
+    const error = await runChecked(connection, 'zplc dbg poke 0x28 12', 100, {
+      echoTimeoutMs: 400,
+      answerTimeoutMs: 100,
+      syncTimeoutMs: 0,
+    }).then(
+      () => null,
+      (cause: Error) => cause,
+    );
+    expect(error).toBeInstanceOf(Error);
+    expect(Date.now() - started).toBeGreaterThanOrEqual(45);
+  });
+
+  it('waits 50 ms of quiet before calling a mark line damaged', async () => {
+    let push: (text: string) => void = () => undefined;
+    const connection = {
+      _rxBuffer: '',
+      isConnected: true,
+      lineUnknown: true,
+      writer: { write: async () => undefined },
+    } as unknown as SerialConnection;
+    connection.writer = {
+      write: async (data: Uint8Array) => {
+        const text = new TextDecoder().decode(data);
+        const mark = /zz\d+"/.exec(text)?.[0] ?? '';
+        push(`${mark}\r\nOK: Forced\r\n`);
+      },
+    } as unknown as SerialConnection['writer'];
+    push = (text) => {
+      connection._rxBuffer += text;
+    };
+    const started = Date.now();
+    await startOver(connection, { syncTimeoutMs: 500 });
+    expect(Date.now() - started).toBeGreaterThanOrEqual(45);
+    expect(connection.lineUnknown).toBe(true);
+  });
+
+  it('runs 50 commands once each with logs every 5, 20 and 50 ms and without logs', async () => {
+    const command = 'zplc dbg poke 0x28 12';
+    for (const log of [null, RAW_LOG, TIMED_LOG]) {
+      for (const interval of [0, 5, 20, 50]) {
+        const connection = {
+          _rxBuffer: '',
+          isConnected: true,
+          lineUnknown: false,
+          gaveUp: false,
+          marks: 0,
+          writer: { write: async () => undefined },
+        } as unknown as SerialConnection;
+        let due = 0;
+        const timers: ReturnType<typeof setTimeout>[] = [];
+        const emit = (text: string): void => {
+          due = Math.max(due, Date.now()) + 0.08;
+          timers.push(
+            setTimeout(
+              () => {
+                connection._rxBuffer += text;
+              },
+              Math.max(0, due - Date.now()),
+            ),
+          );
+        };
+        const ran: string[] = [];
+        const shell = shellLine(
+          (text) => emit(text),
+          (line, reply) => {
+            if (line !== command) return;
+            ran.push(line);
+            reply('OK: Wrote 0x0C to 0x0028\r\n');
+          },
+        );
+        connection.writer = {
+          write: async (data: Uint8Array) => shell(new TextDecoder().decode(data)),
+        } as unknown as SerialConnection['writer'];
+        const timer = interval > 0 && log !== null ? setInterval(() => shell.log(log.trimEnd()), interval) : null;
+        const started = Date.now();
+        try {
+          for (let index = 0; index < 50; index++) {
+            connection.lineUnknown = false;
+            const answer = await runChecked(connection, command, 1000, { answerTimeoutMs: 1000, syncTimeoutMs: 0 });
+            expect(answer, `${log ?? 'no log'} every ${interval} ms, command ${index}`).toStartWith('OK: Wrote');
+          }
+        } finally {
+          if (timer !== null) clearInterval(timer);
+          for (const pending of timers) clearTimeout(pending);
+        }
+        const elapsed = Date.now() - started;
+        console.log(
+          `LOG_TIMES log=${log === null ? 'none' : log === RAW_LOG ? 'raw' : 'timed'} interval=${interval} ms=50 elapsed=${elapsed}`,
+        );
+        expect(ran, `${log ?? 'no log'} every ${interval} ms`).toHaveLength(50);
+      }
+    }
+  }, 120_000);
 
   it('startOver uses the same condition for its own mark', async () => {
     const attempt = async (answer: (mark: string) => string) => {
@@ -511,19 +691,23 @@ describe('COM-029 the checked command of the text link', () => {
     const template = `${SPOIL_LINE}shell echo on\r\nzz1"\r\n`;
     const total = template.length;
     for (const command of COMMANDS) {
-      const wrong: string[] = [];
-      const check = async (harm: Damage) => {
-        const made = board(command, undefined, undefined, previous, harm);
-        (made.connection as unknown as { lineUnknown: boolean }).lineUnknown = true;
-        await runChecked(made.connection, command, 20, SYNCHRONOUS).catch(() => undefined);
-        for (const done of made.executed) if (done !== command) wrong.push(`${JSON.stringify(harm)} -> ${done}`);
-      };
-      for (let position = 0; position < total; position++) await check({ kind: 'lost', position });
-      for (let position = 0; position < total; position++)
-        for (let value = 0; value < 256; value++) await check({ kind: 'changed', position, value });
-      for (let position = 0; position <= total; position++)
-        for (let value = 0; value < 256; value++) await check({ kind: 'added', position, value });
-      expect(wrong).toEqual([]);
+      const random = seeded(0x2c0ffee1);
+      for (const log of [null, RAW_LOG, TIMED_LOG]) {
+        const wrong: string[] = [];
+        const check = async (harm: Damage) => {
+          const made = board(command, undefined, undefined, previous, harm);
+          made.connection.lineUnknown = true;
+          if (log !== null) made.setLog({ text: log, cut: (text) => Math.floor(random() * (text.length + 1)) });
+          await runChecked(made.connection, command, 20, SYNCHRONOUS).catch(() => undefined);
+          for (const done of made.executed) if (done !== command) wrong.push(`${log ?? 'no log'} ${JSON.stringify(harm)} -> ${done}`);
+        };
+        for (let position = 0; position < total; position++) await check({ kind: 'lost', position });
+        for (let position = 0; position < total; position++)
+          for (let value = 0; value < 256; value++) await check({ kind: 'changed', position, value });
+        for (let position = 0; position <= total; position++)
+          for (let value = 0; value < 256; value++) await check({ kind: 'added', position, value });
+        expect(wrong, `${command} ${log ?? 'no log'}`).toEqual([]);
+      }
     }
   });
 });

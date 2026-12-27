@@ -6,6 +6,7 @@
  */
 const PROMPT_COLUMNS = 'zplc:~$ '.length;
 const TERMINAL_COLUMNS = 80;
+const PROMPT = '\x1b[1;32mzplc:~$ \x1b[m';
 
 interface ParsedLine {
   args: string[];
@@ -142,11 +143,19 @@ export interface ShellLineOptions {
   byteMs?: number;
 }
 
+export interface ShellLine {
+  (typed: string): void;
+  /** A line of the log of the board: the shell erases the line being typed, prints the log, and prints its prompt and the line again. */
+  log(text: string): void;
+  /** What is in the line buffer at this moment. */
+  line(): string;
+}
+
 export function shellLine(
   send: (text: string) => void,
   run: (line: string, reply: (text: string) => void) => void,
   options: ShellLineOptions = {},
-): (typed: string) => void {
+): ShellLine {
   let line = '';
   let cursor = 0;
   let echo = true;
@@ -169,6 +178,35 @@ export function shellLine(
     }
   };
 
+  const cell = (position: number): { row: number; col: number } => ({
+    row: Math.floor((position + PROMPT_COLUMNS) / TERMINAL_COLUMNS) + 1,
+    col: ((position + PROMPT_COLUMNS) % TERMINAL_COLUMNS) + 1,
+  });
+  const wrapped = (text: string): string => {
+    let out = '';
+    for (let index = 0; index < text.length; index++) {
+      out += text[index]!;
+      if ((PROMPT_COLUMNS + index + 1) % TERMINAL_COLUMNS === 0) out += '\r\n';
+    }
+    return out;
+  };
+  const writeLog = (text: string): void => {
+    const at = cell(cursor);
+    let out = '';
+    if (at.col > 1) out += `\x1b[${at.col - 1}D`;
+    if (at.row > 1) out += `\x1b[${at.row - 1}A`;
+    out += `\x1b[J${text.endsWith('\n') ? text : `${text}\r\n`}${PROMPT}`;
+    if (echo) {
+      out += wrapped(line);
+      const end = cell(line.length);
+      if (end.row > at.row) out += `\x1b[${end.row - at.row}A`;
+      else if (end.row < at.row) out += `\x1b[${at.row - end.row}B`;
+      if (end.col > at.col) out += `\x1b[${end.col - at.col}D`;
+      else if (end.col < at.col) out += `\x1b[${at.col - end.col}C`;
+    }
+    emit(out);
+  };
+
   const outFor = (typed: string): void => {
     let output = '';
     const flush = (): void => {
@@ -177,10 +215,6 @@ export function shellLine(
         output = '';
       }
     };
-    const cell = (position: number): { row: number; col: number } => ({
-      row: Math.floor((position + PROMPT_COLUMNS) / TERMINAL_COLUMNS) + 1,
-      col: ((position + PROMPT_COLUMNS) % TERMINAL_COLUMNS) + 1,
-    });
     const move = (delta: number): void => {
       if (delta === 0) return;
       const from = cell(cursor);
@@ -389,7 +423,7 @@ export function shellLine(
         if (diff > 0) output += `\x1b[${diff}C`;
         index += 1;
       }
-      output += `\r\n\x1b[1;32mzplc:~$ \x1b[m${line}`;
+      output += `\r\n${PROMPT}${line}`;
       if (common.length > current.length) insertText(common.slice(current.length));
     };
     const execute = (): void => {
@@ -405,18 +439,18 @@ export function shellLine(
       const whole = parsed.args.join(' ');
       if (parsed.openQuote !== null) {
         emit(`not terminated: ${parsed.openQuote}\r\n`);
-        emit('zplc:~$ ');
+        emit(PROMPT);
         return;
       }
       if (whole === '') return;
       if (whole === 'shell echo on') {
         echo = true;
-        emit('zplc:~$ ');
+        emit(PROMPT);
         return;
       }
       if (whole === 'shell echo off') {
         echo = false;
-        emit('zplc:~$ ');
+        emit(PROMPT);
         return;
       }
       run(whole, emit);
@@ -517,5 +551,5 @@ export function shellLine(
     }
     if (output !== '') flush();
   };
-  return outFor;
+  return Object.assign(outFor, { log: writeLog, line: () => line });
 }
