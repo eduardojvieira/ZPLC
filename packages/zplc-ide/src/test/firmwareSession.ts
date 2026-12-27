@@ -18,6 +18,7 @@ import { crc32 } from '../runtime/link/frame';
 import type { MessageName } from '../runtime/link/protocol.generated';
 import { SerialAdapter } from '../runtime/serialAdapter';
 import { SPOIL_LINE, checkedLine } from '../runtime/shellText';
+import { shellLine } from './shellLine';
 import { runChecked } from '../runtime/checkedCommand';
 import { damaged, plugIn, startFirmwareBoard, type FirmwareBoard } from './firmwareBoard';
 import { heldProgramOf } from '../components/heldProgram';
@@ -683,11 +684,11 @@ describe('a session with the real firmware on native_sim, not a physical board',
       board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
       plugIn(board.port);
       const adapter = new SerialAdapter();
-      adapter.disableAutoPolling = true;
       await adapter.connect();
       await adapter.loadProgram(compiled('N := 1 / N;'));
       await adapter.start();
       await until('the fault is latched', async () => (await adapter.getStatus()).state === 'error');
+      await until('ZPLC shows the fault', () => adapter.state === 'error');
       await adapter.stop();
       expect(adapter.state).toBe('error');
       expect((await adapter.getStatus()).state).toBe('error');
@@ -1123,4 +1124,82 @@ describe('a session with the real firmware on native_sim, not a physical board',
       await adapter.disconnect();
     });
   }
+  it('300 random damaged lines with a fixed seed run the same on the double and on the firmware image', async () => {
+    let seed = 0x1234abcd;
+    const random = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 0x1_0000_0000;
+    };
+    const base = 'zplc dbg poke 0x28 "12" ';
+    const chars = [...base];
+    const damagedLines: string[] = [];
+    for (let index = 0; index < 300; index += 1) {
+      const operation = Math.floor(random() * 3);
+      const at = Math.floor(random() * chars.length);
+      const value = String.fromCharCode(Math.floor(random() * 128));
+      const copy = [...chars];
+      if (operation === 0) copy.splice(at, 1);
+      else if (operation === 1) copy.splice(at, 0, value);
+      else copy[at] = value;
+      damagedLines.push(copy.join(''));
+    }
+    const number = (text: string): number => {
+      if (/^0x[0-9a-f]+$/i.test(text)) return Number.parseInt(text.slice(2), 16);
+      if (/^0[0-7]*$/.test(text)) return text === '0' ? 0 : Number.parseInt(text.slice(1), 8);
+      if (/^[1-9][0-9]*$/.test(text)) return Number.parseInt(text, 10);
+      return Number.NaN;
+    };
+    const pokeOf = (line: string): string | null => {
+      const tokens = line.trim().split(' ');
+      if (tokens.length !== 5 || tokens[0] !== 'zplc' || tokens[1] !== 'dbg' || tokens[2] !== 'poke') return null;
+      const address = number(tokens[3]!);
+      const value = number(tokens[4]!);
+      if (!Number.isInteger(address) || address < 0 || address > 0xffff || !Number.isInteger(value) || value < 0 || value > 255)
+        return null;
+      return `${address.toString(16)}=${value.toString(16)}`;
+    };
+    const pokeRegex = /OK: Wrote 0x([0-9a-fA-F]{2}) to 0x([0-9a-fA-F]{4})/g;
+    const firmwarePokes = (out: string): string[] =>
+      [...out.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '').matchAll(pokeRegex)].map(
+        (match) => `${Number.parseInt(match[2]!, 16).toString(16)}=${Number.parseInt(match[1]!, 16).toString(16)}`,
+      );
+    let ran: string[] = [];
+    let output = '';
+    const type = shellLine(
+      (text) => {
+        output += text;
+      },
+      (line) => ran.push(line),
+    );
+    folder = mkdtempSync(join(tmpdir(), 'zplc-random-lines-'));
+    board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
+    plugIn(board.port);
+    const adapter = new SerialAdapter();
+    adapter.disableAutoPolling = true;
+    await adapter.connect();
+    for (const [index, line] of damagedLines.entries()) {
+      ran = [];
+      output = '';
+      const input = `\x15\x15${line}\r\x15\x15zzz"\r`;
+      type(input);
+      const doublePokes = ran.map(pokeOf).filter((entry): entry is string => entry !== null);
+      const from = board.received().length;
+      await adapter.sendRaw(input);
+      await until(`prompt of line ${index}`, () => /zplc:~\$ \x1b\[m\s*$/.test(board.received().slice(from)));
+      const firmwareOut = board.received().slice(from);
+      expect(firmwarePokes(firmwareOut), `${index}: ${JSON.stringify(line)}`).toEqual(doublePokes);
+      const okLines = firmwareOut
+        .replace(/\x1b\[[0-9;]*[A-Za-z]/g, '')
+        .split(/\r?\n/)
+        .map((text) => text.trim())
+        .filter((text) => text.startsWith('OK:'));
+      const expectedOk = doublePokes.map((entry) => {
+        const [address, value] = entry.split('=');
+        return `OK: Wrote 0x${Number.parseInt(value!, 16).toString(16).toUpperCase().padStart(2, '0')} to 0x${Number.parseInt(address!, 16).toString(16).toUpperCase().padStart(4, '0')}`;
+      });
+      expect(okLines, `${index}: ${JSON.stringify(line)}`).toEqual(expectedOk);
+      expect(output.length, `${index}`).toBeGreaterThan(0);
+    }
+    await adapter.disconnect();
+  }, 120_000);
 });
