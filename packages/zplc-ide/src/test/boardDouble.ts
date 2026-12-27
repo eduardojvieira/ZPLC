@@ -22,7 +22,7 @@ import { eventNameOf, messageNameOf, type ResponseOf } from '../runtime/link/mes
 import { CAPABILITY, ENUMS, MESSAGES, type MessageName } from '../runtime/link/protocol.generated';
 import { bytesToLowerHex, hexToBytes } from '../runtime/link/shellTransport';
 import { shellLine } from './shellLine';
-import { firmwareAnswer, frameLine, shellAnswer, shellJson, type ShellState } from './firmwareShell';
+import { firmwareAnswer, frameLine, shellAnswer, shellJson, SHELL_PROMPT, type ShellState } from './firmwareShell';
 
 const HELLO_LINE = /ZF:([0-9a-f]+)/.exec(firmwareAnswer('link hello'))![1]!;
 
@@ -93,6 +93,8 @@ export class BoardDouble {
   private lastBreakpoint = 0;
   /** Only of an old firmware. */
   private readonly buffer: TransferBuffer | null;
+  /** The upload of the text shell, whose size is the program that is sent; the recorded answers only hold one size. */
+  private upload: { size: number; received: number } | null = null;
 
   /** `runtime` is zplc_runtime, `persist` the empty folder that stands for the flash, and `toPage` takes what the board writes. */
   constructor(runtime: string, board: string, persist: string, toPage: (text: string) => void, { oldProgramInfo = false } = {}) {
@@ -104,6 +106,7 @@ export class BoardDouble {
       stdio: ['pipe', 'pipe', 'pipe'],
     });
     this.child.stderr.on('data', () => undefined);
+    this.child.stdin.on('error', () => undefined); // the runtime may have refused --device-link and left its stdin closed
     this.child.stdout.on('data', (chunk: Buffer) => {
       for (const frame of this.frames.push(new Uint8Array(chunk))) this.toPage(frameLine(bytesToLowerHex(this.answered(frame))));
     });
@@ -119,19 +122,56 @@ export class BoardDouble {
     this.transcript.push(line);
     if (line.startsWith('zplc link ')) {
       this.toPage(`${line}\r\n`); // the shell echoes what it is typed
-      this.child.stdin.write(this.asked(hexToBytes(line.slice('zplc link '.length))));
+      if (this.child.exitCode === null && this.child.stdin.writable) {
+        this.child.stdin.write(this.asked(hexToBytes(line.slice('zplc link '.length))));
+      }
+      return;
+    }
+    const upload = this.uploadAnswer(line);
+    if (upload !== undefined) {
+      this.toPage(upload);
       return;
     }
     // the firmware's own words; a line that nobody recorded gets no answer, and the transcript says why
     try {
-      this.toPage(shellAnswer(line, this.board, this.now));
+      const answer = shellAnswer(line, this.board, this.now);
+      this.toPage(answer);
+      if (line === 'zplc start' && answer.includes('OK: Scheduler started')) this.now.state = 'running';
+      else if (line === 'zplc stop' && !/remains faulted/i.test(answer)) this.now.state = 'idle';
     } catch (error) {
       this.transcript.push(`! ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 
+  /** The upload commands of the text shell, for every program size and not only the one a recorded answer names. */
+  private uploadAnswer(line: string): string | undefined {
+    const parsed = /^zplc (sched )?(load|data) (\w+)$/.exec(line);
+    if (!parsed) return undefined;
+    const [, scheduler, verb, value] = parsed;
+    let body: string;
+    if (verb === 'load') {
+      this.upload = { size: Number(value), received: 0 };
+      body = `${scheduler ? '[SCHED] Scheduler stopped\r\n' : ''}OK: Ready to receive ${this.upload.size} bytes`;
+    } else if (this.upload === null) {
+      body = `ERROR: Not in loading state (use 'zplc ${scheduler ? 'sched ' : ''}load' first)`;
+    } else {
+      const bytes = value!.length / 2;
+      this.upload.received += bytes;
+      if (this.upload.received < this.upload.size) {
+        body = `OK: Received ${bytes} bytes (${this.upload.received}/${this.upload.size})`;
+      } else {
+        const { size } = this.upload;
+        this.upload = null;
+        this.now.state = 'idle';
+        body = `OK: Program loaded (${size} bytes)${scheduler ? "; use 'zplc start' to execute" : ''}`;
+      }
+    }
+    return `${line}\r\n${body}\r\n${SHELL_PROMPT}`;
+  }
+
   async stop(): Promise<void> {
-    const ended = new Promise((done) => this.child.once('close', done));
+    if (this.child.exitCode !== null || this.child.signalCode !== null) return;
+    const ended = new Promise<void>((done) => this.child.once('close', () => done()));
     this.child.stdin.end();
     setTimeout(() => this.child.kill('SIGTERM'), 500).unref();
     await ended;

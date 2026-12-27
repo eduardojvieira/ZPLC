@@ -21,7 +21,8 @@ const BY_COMMAND = new Map(
     .reverse()
     .map(({ command, answer }) => [command, answer]),
 );
-const PROMPT_AT = '\u001b[1;32mzplc:~$ ';
+export const SHELL_PROMPT = '\u001b[1;32mzplc:~$ ';
+const PROMPT_AT = SHELL_PROMPT;
 /** The image that the answers were recorded from, which is no board of the catalogue. */
 export const RECORDED_BOARD = 'native_sim';
 

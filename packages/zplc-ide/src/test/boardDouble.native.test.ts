@@ -1,7 +1,7 @@
 // The double of a board against what the firmware answered to the same questions (linkQuestions.ts). The CI asks the running firmware them
 // again (firmwareSession.ts). Neither is evidence of a physical board.
-import { expect } from 'bun:test';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { expect, it } from 'bun:test';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { itNative, nativeRuntimeBinary } from '../cli/nativeRuntimeGuard';
@@ -96,3 +96,47 @@ if (process.platform !== 'win32') {
     );
   }
 }
+
+const itRefusingRuntime = process.platform === 'win32' ? itNative : it;
+
+/** An executable that refuses --device-link as the Windows build of the runtime does, for a host that would otherwise serve it. */
+function refusingRuntime(folder: string): string {
+  if (process.platform === 'win32') return nativeRuntimeBinary;
+  const path = join(folder, 'refuse-device-link');
+  writeFileSync(
+    path,
+    "#!/bin/sh\necho '[native-sim] the device link is not available on this platform' >&2\nexit 1\n",
+  );
+  chmodSync(path, 0o755);
+  return path;
+}
+
+itRefusingRuntime(
+  'COM-029 a host that refuses --device-link still deploys over the text shell and runs the program',
+  async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'zplc-board-double-text-'));
+    const flash = join(folder, 'flash');
+    mkdirSync(flash);
+    let push: (text: string) => void = () => undefined;
+    const double = new BoardDouble(refusingRuntime(folder), 'rpi_pico', flash, (text) => push(text));
+    plugIn(portOf(double, (to) => (push = to)));
+    const adapter = new FramedSerialAdapter();
+    adapter.disableAutoPolling = true;
+    adapter.linkRequestTimeoutMs = 150;
+    try {
+      await adapter.connect();
+      expect(adapter.framed).toBe(false);
+      await adapter.loadProgram(new Uint8Array(302));
+      expect(adapter.state).toBe('idle');
+      expect(double.transcript).toContain('zplc sched load 302');
+      await adapter.start();
+      expect(adapter.state).toBe('running');
+      expect(double.transcript.filter((line) => line.startsWith('!'))).toEqual([]);
+    } finally {
+      await adapter.disconnect().catch(() => undefined);
+      await double.stop();
+      rmSync(folder, { recursive: true, force: true });
+    }
+  },
+  20_000,
+);
