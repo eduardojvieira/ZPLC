@@ -1,12 +1,12 @@
 ---
-title: "Enclavar una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños"
+title: "Retener una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños"
 sidebar_label: "set-reset-alarm-latch-ladder"
 description: "La lección set-reset-alarm-latch-ladder: nivel, tiempo, lenguajes y objetivos, generados de su paquete."
 tags: [learn, generated]
 displayed_sidebar: docsSidebar
 ---
 
-# Enclavar una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños
+# Retener una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños
 
 {/* >>> GENERATED (tools/docs/generate_course_pages.ts): learn/lessons/set-reset-alarm-latch-ladder. Do not edit. >>> */}
 
@@ -20,7 +20,7 @@ Mantenga una falla en memoria con bobinas SET y RESET, y compruebe que en escale
 - Nivel: Fundamentos
 - Tiempo estimado: 20 minutos
 - Lenguajes: LD
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [set-reset-alarm-latch](./set-reset-alarm-latch.md), [blinky-ladder-timer-feedback](./blinky-ladder-timer-feedback.md)

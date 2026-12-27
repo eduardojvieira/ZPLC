@@ -9,7 +9,6 @@ import {
   classifyWorkspaceTestBuildLink,
   presentRecordedConveyorPlant,
   presentRecordedMotorPlant,
-  presentRecordedMotorOutput,
   presentRecordedPedestrianCrossing,
   presentRecordedTankLevel,
   type WorkspaceTestPresentation,
@@ -17,6 +16,7 @@ import {
 import { Button, SIGNAL_TEXT_CLASS, Tooltip } from '../ui';
 import { useT } from '../i18n';
 import { formatHash } from '../i18n/vocabulary';
+import { compilerMessageText } from '../langsvc/compilerMessageText';
 import { announce } from '../utils/announce';
 
 /** A sample of a recorded trace to point at: the time a failed expectation names (TST-003). */
@@ -64,7 +64,7 @@ export function WorkspaceTestResult({
   onDetailsToggle?: (open: boolean) => void;
   highlight?: TraceHighlight | null;
 }) {
-  const { t, tn } = useT();
+  const { t, tn, locale } = useT();
   return (
     <div className="space-y-3" data-workspace-test-result>
       {presentation.diagnostics.length > 0 && (
@@ -74,8 +74,16 @@ export function WorkspaceTestResult({
               <AlertCircle size={14} className="mt-0.5 flex-shrink-0 text-[var(--color-accent-yellow)]" aria-hidden="true" />
               <p className="min-w-0">
                 <span className="font-medium text-[var(--color-surface-200)]">{diagnostic.code}</span>
-                <span className="text-[var(--color-surface-400)]"> · {diagnostic.message}</span>
-                {diagnostic.path && <span className="block break-all text-[var(--text-tertiary)]">{diagnostic.path}</span>}
+                <span className="whitespace-pre-line text-[var(--color-surface-400)]">
+                  {' '}
+                  · {compilerMessageText(diagnostic.message, locale, diagnostic.code)}
+                </span>
+                {diagnostic.detail && <span className="block">{compilerMessageText(diagnostic.detail, locale)}</span>}
+                {diagnostic.path && (
+                  <span className="block break-all text-[var(--text-tertiary)]">
+                    {[diagnostic.path, diagnostic.line, diagnostic.column].filter(Boolean).join(':')}
+                  </span>
+                )}
               </p>
             </div>
           ))}
@@ -225,11 +233,15 @@ function ScenarioPreview({
 }) {
   const { t } = useT();
   const signals = [...new Set(scenario.samples.flatMap((sample) => Object.keys(sample.outputs)))].sort();
-  const motorOutput = presentRecordedMotorOutput(scenario);
   const motorPlant = presentRecordedMotorPlant(scenario);
   const conveyorPlant = presentRecordedConveyorPlant(scenario);
   const pedestrianCrossing = presentRecordedPedestrianCrossing(scenario);
   const tankLevel = presentRecordedTankLevel(scenario);
+  const samplesShown = scenario.totalSamples > scenario.samples.length && (
+    <p data-recorded-samples-shown className="text-xs text-[var(--color-surface-200)]">
+      {t('console.samplesShown', { shown: scenario.samples.length, total: scenario.totalSamples })}
+    </p>
+  );
   return (
     <section className="space-y-2">
       <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -296,7 +308,7 @@ function ScenarioPreview({
             {scenario.samples.map((sample) => (
               <tr
                 key={sample.atMs}
-                ref={sample.atMs === highlightAtMs ? (row) => row?.scrollIntoView?.({ block: 'nearest' }) : undefined}
+                ref={sample.atMs === highlightAtMs ? (row) => row?.scrollIntoView?.({ block: 'center' }) : undefined}
                 data-trace-highlight={sample.atMs === highlightAtMs ? '' : undefined}
                 aria-current={sample.atMs === highlightAtMs ? 'true' : undefined}
                 className={
@@ -315,54 +327,7 @@ function ScenarioPreview({
           </tbody>
         </table>
       </div>
-      {motorOutput && (
-        <div data-recorded-motor-output className="space-y-2 border-t border-[var(--color-surface-700)] pt-2">
-          <p className="flex items-center gap-1.5 text-xs font-medium text-[var(--color-surface-200)]">
-            <Activity size={14} aria-hidden="true" />
-            {t('console.recordedMotorOutput')}
-          </p>
-          <div className="overflow-x-auto">
-            <div
-              role="group"
-              aria-label={t('console.recordedMotorOutputSamples')}
-              className="flex min-w-max rounded border border-[var(--color-surface-600)] bg-[var(--color-surface-700)] text-xs tabular-nums"
-            >
-              <div className="flex shrink-0 flex-col border-r border-[var(--color-surface-600)] text-[var(--color-surface-200)]">
-                <span className="flex h-7 items-center px-2 font-medium">{t('console.time')}</span>
-                {motorOutput.signals.map((signal) => (
-                  <span key={signal} className="flex h-7 items-center border-t border-[var(--color-surface-600)] px-2">
-                    {signal}
-                  </span>
-                ))}
-              </div>
-              {motorOutput.samples.map((sample) => (
-                <div
-                  key={sample.atMs}
-                  className={
-                    'flex min-w-[4.5rem] flex-col border-r border-[var(--color-surface-600)] last:border-r-0 text-center ' +
-                    'text-[var(--color-surface-100)]'
-                  }
-                >
-                  <span className="flex h-7 items-center justify-center px-2 font-medium">{t('console.ms2', { atMs: sample.atMs })}</span>
-                  {motorOutput.signals.map((signal) => {
-                    const state = sample.outputs[signal] ? 'ON' : 'OFF';
-                    return (
-                      <span
-                        key={signal}
-                        className="flex h-7 items-center justify-center border-t border-[var(--color-surface-600)] px-2"
-                        aria-label={t('console.atMs', { signal, state, atMs: sample.atMs })}
-                      >
-                        {state}
-                      </span>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
-          </div>
-          <p className="text-xs text-[var(--color-surface-200)]">{t('console.recordedNativePosixScenario')}</p>
-        </div>
-      )}
+      {!motorPlant && !conveyorPlant && !pedestrianCrossing && !tankLevel && samplesShown}
       {motorPlant && (
         <section
           data-recorded-motor-plant
@@ -388,11 +353,15 @@ function ScenarioPreview({
               </div>
               {motorPlant.samples.map((sample) => {
                 const values = [
-                  ['Command', sample.command ? 'ON' : 'OFF', sample.command ? SIGNAL_TEXT_CLASS.true : SIGNAL_TEXT_CLASS.false],
-                  ['Running', sample.running ? 'ON' : 'OFF', sample.running ? SIGNAL_TEXT_CLASS.true : SIGNAL_TEXT_CLASS.false],
-                  ['At speed', sample.atSpeed ? 'YES' : 'NO', sample.atSpeed ? SIGNAL_TEXT_CLASS.true : SIGNAL_TEXT_CLASS.false],
+                  [t('recorded.command'), sample.command ? 'ON' : 'OFF', sample.command ? SIGNAL_TEXT_CLASS.true : SIGNAL_TEXT_CLASS.false],
+                  [t('recorded.running'), sample.running ? 'ON' : 'OFF', sample.running ? SIGNAL_TEXT_CLASS.true : SIGNAL_TEXT_CLASS.false],
                   [
-                    'Speed',
+                    t('recorded.atSpeed'),
+                    sample.atSpeed ? t('lab.yes') : t('lab.no'),
+                    sample.atSpeed ? SIGNAL_TEXT_CLASS.true : SIGNAL_TEXT_CLASS.false,
+                  ],
+                  [
+                    t('recorded.speed'),
                     `${sample.speedPermilleAfterTick / 10}%`,
                     sample.speedPermilleAfterTick > 0 ? SIGNAL_TEXT_CLASS.true : SIGNAL_TEXT_CLASS.false,
                   ],
@@ -421,6 +390,7 @@ function ScenarioPreview({
             </div>
           </div>
           <p className="text-xs text-[var(--color-surface-200)]">{t('console.recordedNativePosixScenario')}</p>
+          {samplesShown}
         </section>
       )}
       {conveyorPlant && (
@@ -442,10 +412,10 @@ function ScenarioPreview({
               <div className="grid shrink-0 grid-cols-2 border-r border-[var(--color-surface-600)] text-[var(--color-surface-200)]">
                 <span className="col-span-2 flex h-6 items-center px-2 font-medium">{t('console.time')}</span>
                 {[
-                  ['Belt command', 'Diverter command'],
-                  ['Fault lamp', 'Classified count'],
-                  ['Classifier sensor', 'Metal sensor'],
-                  ['Diverter sensor', 'Jam sensor'],
+                  [t('recorded.beltCommand'), t('recorded.diverterCommand')],
+                  [t('recorded.faultLamp'), t('recorded.classifiedCount')],
+                  [t('recorded.classifierSensor'), t('recorded.metalSensor')],
+                  [t('recorded.diverterSensor'), t('recorded.jamSensor')],
                 ]
                   .flat()
                   .map((label) => (
@@ -457,39 +427,43 @@ function ScenarioPreview({
               {conveyorPlant.samples.map((sample) => {
                 const values = [
                   [
-                    'Belt command',
+                    t('recorded.beltCommand'),
                     sample.beltCommand ? 'ON' : 'OFF',
                     sample.beltCommand ? SIGNAL_TEXT_CLASS.true : SIGNAL_TEXT_CLASS.false,
                   ],
                   [
-                    'Diverter command',
+                    t('recorded.diverterCommand'),
                     sample.diverterCommand ? 'ON' : 'OFF',
                     sample.diverterCommand ? SIGNAL_TEXT_CLASS.true : SIGNAL_TEXT_CLASS.false,
                   ],
-                  ['Fault lamp', sample.faultLamp ? 'ON' : 'OFF', sample.faultLamp ? SIGNAL_TEXT_CLASS.fault : SIGNAL_TEXT_CLASS.false],
                   [
-                    'Classified count',
+                    t('recorded.faultLamp'),
+                    sample.faultLamp ? 'ON' : 'OFF',
+                    sample.faultLamp ? SIGNAL_TEXT_CLASS.fault : SIGNAL_TEXT_CLASS.false,
+                  ],
+                  [
+                    t('recorded.classifiedCount'),
                     String(sample.classifiedCountAfterTick),
                     sample.classifiedCountAfterTick > 0 ? SIGNAL_TEXT_CLASS.true : SIGNAL_TEXT_CLASS.false,
                   ],
                   [
-                    'Classifier sensor',
-                    sample.partAtClassifierInput ? 'ACTIVE' : 'CLEAR',
+                    t('recorded.classifierSensor'),
+                    sample.partAtClassifierInput ? t('recorded.state.ACTIVE') : t('recorded.state.CLEAR'),
                     sample.partAtClassifierInput ? SIGNAL_TEXT_CLASS.true : SIGNAL_TEXT_CLASS.false,
                   ],
                   [
-                    'Metal sensor',
-                    sample.metalDetectedInput ? 'DETECTED' : 'CLEAR',
+                    t('recorded.metalSensor'),
+                    sample.metalDetectedInput ? t('recorded.state.DETECTED') : t('recorded.state.CLEAR'),
                     sample.metalDetectedInput ? SIGNAL_TEXT_CLASS.true : SIGNAL_TEXT_CLASS.false,
                   ],
                   [
-                    'Diverter sensor',
-                    sample.partAtDiverterInput ? 'ACTIVE' : 'CLEAR',
+                    t('recorded.diverterSensor'),
+                    sample.partAtDiverterInput ? t('recorded.state.ACTIVE') : t('recorded.state.CLEAR'),
                     sample.partAtDiverterInput ? SIGNAL_TEXT_CLASS.true : SIGNAL_TEXT_CLASS.false,
                   ],
                   [
-                    'Jam sensor',
-                    sample.jamDetectedInput ? 'JAM' : 'CLEAR',
+                    t('recorded.jamSensor'),
+                    sample.jamDetectedInput ? t('recorded.state.JAM') : t('recorded.state.CLEAR'),
                     sample.jamDetectedInput ? SIGNAL_TEXT_CLASS.fault : SIGNAL_TEXT_CLASS.false,
                   ],
                 ] as const;
@@ -522,6 +496,7 @@ function ScenarioPreview({
             </div>
           </div>
           <p className="text-[11px] text-[var(--color-surface-200)]">{t('console.recordedNativePosixScenario')}</p>
+          {samplesShown}
         </section>
       )}
       {pedestrianCrossing && (
@@ -569,27 +544,27 @@ function ScenarioPreview({
                               : SIGNAL_TEXT_CLASS.false
                       }`
                     }
-                    aria-label={t('console.vehicleAtMs', { vehicle: sample.vehicle, atMs: sample.atMs })}
+                    aria-label={t('console.vehicleAtMs', { vehicle: t(`recorded.state.${sample.vehicle}`), atMs: sample.atMs })}
                   >
-                    {sample.vehicle}
+                    {t(`recorded.state.${sample.vehicle}`)}
                   </span>
                   <span
                     className={
                       `flex h-7 items-center justify-center border-t border-[var(--color-surface-600)] ` +
                       `px-2 ${sample.pedestrian === 'WALK' ? SIGNAL_TEXT_CLASS.true : SIGNAL_TEXT_CLASS.fault}`
                     }
-                    aria-label={t('console.pedestrianAtMs', { pedestrian: sample.pedestrian, atMs: sample.atMs })}
+                    aria-label={t('console.pedestrianAtMs', { pedestrian: t(`recorded.state.${sample.pedestrian}`), atMs: sample.atMs })}
                   >
-                    {sample.pedestrian}
+                    {t(`recorded.state.${sample.pedestrian}`)}
                   </span>
                   <span
                     className={
                       `flex h-7 items-center justify-center border-t border-[var(--color-surface-600)] ` +
                       `px-2 ${sample.request === 'ACTIVE' ? SIGNAL_TEXT_CLASS.true : SIGNAL_TEXT_CLASS.false}`
                     }
-                    aria-label={t('console.requestAtMs', { request: sample.request, atMs: sample.atMs })}
+                    aria-label={t('console.requestAtMs', { request: t(`recorded.state.${sample.request}`), atMs: sample.atMs })}
                   >
-                    {sample.request}
+                    {t(`recorded.state.${sample.request}`)}
                   </span>
                   <span
                     className={
@@ -602,15 +577,16 @@ function ScenarioPreview({
                             : SIGNAL_TEXT_CLASS.false
                       }`
                     }
-                    aria-label={t('console.plantAtMs', { phase: sample.phase, atMs: sample.atMs })}
+                    aria-label={t('console.plantAtMs', { phase: t(`recorded.state.${sample.phase}`), atMs: sample.atMs })}
                   >
-                    {sample.phase}
+                    {t(`recorded.state.${sample.phase}`)}
                   </span>
                 </div>
               ))}
             </div>
           </div>
           <p className="text-[11px] text-[var(--color-surface-200)]">{t('console.recordedNativePosixScenario')}</p>
+          {samplesShown}
         </section>
       )}
       {tankLevel && (
@@ -648,24 +624,25 @@ function ScenarioPreview({
                       `flex h-7 items-center justify-center border-t border-[var(--color-surface-600)] ` +
                       `px-2 ${sample.pump === 'RUNNING' ? SIGNAL_TEXT_CLASS.true : SIGNAL_TEXT_CLASS.false}`
                     }
-                    aria-label={t('console.pumpAtMs', { pump: sample.pump, atMs: sample.atMs })}
+                    aria-label={t('console.pumpAtMs', { pump: t(`recorded.state.${sample.pump}`), atMs: sample.atMs })}
                   >
-                    {sample.pump}
+                    {t(`recorded.state.${sample.pump}`)}
                   </span>
                   <span
                     className={
                       `flex h-7 items-center justify-center border-t border-[var(--color-surface-600)] ` +
                       `px-2 ${sample.alarm === 'ALARM' ? SIGNAL_TEXT_CLASS.fault : SIGNAL_TEXT_CLASS.false}`
                     }
-                    aria-label={t('console.alarmAtMs', { alarm: sample.alarm, atMs: sample.atMs })}
+                    aria-label={t('console.alarmAtMs', { alarm: t(`recorded.state.${sample.alarm}`), atMs: sample.atMs })}
                   >
-                    {sample.alarm}
+                    {t(`recorded.state.${sample.alarm}`)}
                   </span>
                 </div>
               ))}
             </div>
           </div>
           <p className="text-[11px] text-[var(--color-surface-200)]">{t('console.recordedNativePosixScenario')}</p>
+          {samplesShown}
         </section>
       )}
     </section>

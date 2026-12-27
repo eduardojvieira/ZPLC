@@ -170,7 +170,7 @@ export const COMMANDS = [
     category: 'debug',
     shortcut: 'F10',
     physical: true,
-    enabled: (s) => online(s) && (s.vmState === 'paused' || s.vmState === 'idle'),
+    enabled: (s) => online(s) && (s.vmState === 'paused' || s.vmState === 'idle' || (s.mode === 'simulate' && s.vmState === 'error')),
   },
   { id: 'debug.reset', titleKey: 'command.debug.reset', category: 'debug', shortcut: 'F8', physical: true, enabled: online },
   { id: 'debug.liveValues', titleKey: 'command.debug.liveValues', category: 'debug', enabled: online },

@@ -165,7 +165,7 @@ const SPECIAL: Record<
       `const { useShellLayout } = await import('/src/store/useShellLayout.ts'); ` +
       `const { shellDensity } = await import('/src/shell/shellDensity.ts'); ` +
       `const compact = shellDensity(window.innerWidth) === 'compact'; useSecondaryView.getState().show('assistant'); ` +
-      `useSecondaryView.getState().setInPrimary(compact); ` +
+      `useShellLayout.getState().setSecondaryInPrimary(compact); ` +
       `const layout = useShellLayout.getState(); if (compact) layout.setPrimaryVisible(true); else layout.setSecondaryVisible(true); ` +
       `return 'ran'; })()`,
   },
@@ -580,7 +580,7 @@ export const RESET = (baseline: unknown) => `(async (baseline) => {
   }
   document.getElementById(baseline.tabs[0] ?? '')?.click();
   const { useSecondaryView } = await import('/src/shell/useSelection.ts');
-  useSecondaryView.setState({ choice: null, inPrimary: false });
+  useSecondaryView.setState({ choice: null });
   useShellLayout.setState(baseline.layout);
   useIDEStore.setState(baseline.console);
   useIDEStore.getState().clearWatchVariables();
@@ -876,7 +876,7 @@ async function captureCondition(
         `if (shellDensity(window.innerWidth) !== 'compact') return true; ` +
         `const { useSecondaryView } = await import('/src/shell/useSelection.ts'); ` +
         `const { useShellLayout } = await import('/src/store/useShellLayout.ts'); ` +
-        `useSecondaryView.getState().show('lesson'); useSecondaryView.getState().setInPrimary(true); ` +
+        `useSecondaryView.getState().show('lesson'); useShellLayout.getState().setSecondaryInPrimary(true); ` +
         `useShellLayout.getState().setPrimaryVisible(true); return true; })()`,
     );
   /** The Fit scene button of the plant view, pressed as a person does; the command is refused when the view does not hold focus. */

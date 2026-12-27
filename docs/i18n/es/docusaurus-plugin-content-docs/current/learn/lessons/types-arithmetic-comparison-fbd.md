@@ -20,7 +20,7 @@ Mantenga un total acumulado en una variable INT con bloques ADD, SEL y R_TRIG, y
 - Nivel: Intermedio
 - Tiempo estimado: 25 minutos
 - Lenguajes: FBD
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [types-arithmetic-comparison](./types-arithmetic-comparison.md), [boolean-logic-two-hand-guard-fbd](./boolean-logic-two-hand-guard-fbd.md)

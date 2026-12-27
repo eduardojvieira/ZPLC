@@ -1,0 +1,19 @@
+{
+  "$schema": "../../zplc.schema.json",
+  "schemaVersion": 2,
+  "name": "Conveyor Two Parts",
+  "version": "1.0.0",
+  "description": "A belt and a diverter with one memory each: the reference of the lesson",
+  "target": {
+    "board": "posix"
+  },
+  "tasks": [
+    {
+      "name": "MainTask",
+      "trigger": "cyclic",
+      "interval_ms": 10,
+      "priority": 1,
+      "programs": ["Conveyor.st"]
+    }
+  ]
+}

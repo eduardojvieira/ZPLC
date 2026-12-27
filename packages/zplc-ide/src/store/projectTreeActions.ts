@@ -135,6 +135,13 @@ export async function readFollowingRenames<T>(session: number, path: string, rea
   }
 }
 
+/** The open file at `path` is known to have no file on disk: its save makes one, and asks about none (`externalChanges.ts`). */
+function withNoFile(open: OpenFilesState, path: string): OpenFilesState {
+  const id = fileTreeFileId(path);
+  const file = open.loadedFiles.get(id);
+  return file ? { ...open, loadedFiles: new Map(open.loadedFiles).set(id, { ...file, diskContent: null }) } : open;
+}
+
 /**
  * Makes room at `to`, where the disk now has what was at `from`: an open file with unsaved text whose name was taken gets a
  * free one next to it, so both texts stay open and each one is saved to its own file; one without unsaved text is closed.
@@ -159,7 +166,10 @@ function makeRoom(
     const names = onDisk.get(parentPath(file.path)) ?? null;
     const isOnDisk = (name: string) => names === null || names.some((other) => sameName(other, name));
     const source = remapPath(file.path, to, from);
-    if (!isOnDisk(file.name) && !(source !== null && open.loadedFiles.has(fileTreeFileId(source)))) continue;
+    if (!isOnDisk(file.name) && !(source !== null && open.loadedFiles.has(fileTreeFileId(source)))) {
+      next = withNoFile(next, file.path);
+      continue;
+    }
     const pathOf = (name: string) => joinPath(parentPath(file.path), name);
     // The tree and the open files still have the old path of what moved.
     const isTaken = (path: string | null) =>
@@ -172,7 +182,10 @@ function makeRoom(
         !isTaken(remapPath(pathOf(candidate), to, from)) &&
         !(tree !== null && nameClash(tree, candidate, null)),
     );
-    next = remapOpenFiles(next, file.path, pathOf(name), () => null, handleAt);
+    next = withNoFile(
+      remapOpenFiles(next, file.path, pathOf(name), () => null, handleAt),
+      pathOf(name),
+    );
     report(host, 'warning', t('store.renameKeptText', { path: file.path, other: pathOf(name) }));
     host.set(SHOW_OUTPUT);
   }

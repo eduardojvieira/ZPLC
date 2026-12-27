@@ -20,7 +20,7 @@ Edite un diagrama de bloques de función para que un contador CTU cuente tres pi
 - Nivel: Fundamentos
 - Tiempo estimado: 20 minutos
 - Lenguajes: FBD
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [edge-counter-pulses](./edge-counter-pulses.md)

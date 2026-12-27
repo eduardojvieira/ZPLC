@@ -11,12 +11,22 @@
  *   ZPLC_JOURNEY_EXECUTABLE=<exe> bun run ...   run them on an unpacked packaged app (journeyApp.ts); what needs the development
  *                                               server or a dev-only hook ends NOT POSSIBLE: "not runnable on a packaged app"
  */
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { assert, packageRoot } from './run-desktop-smoke';
 import { journeyFactor, waiting } from './journeyTiming';
-import { journeyExecutable, NotPossible, NotRunnablePackaged, launchApp, startHarness, type Harness } from './journeyApp';
+import {
+  cleanUp,
+  journeyExecutable,
+  NotPossible,
+  NotRunnablePackaged,
+  launchApp,
+  pageEventLines,
+  pageEvents,
+  startHarness,
+  type Harness,
+} from './journeyApp';
 import { KEY_DUMP, keydownLines, type KeyDump } from './journeyKeys';
 import { JOURNEYS, runPackagedSecurityProbes, type Journey } from './journeys';
 import { journeysPlant } from './journeys/plantJourneys';
@@ -193,22 +203,24 @@ async function runJourney(harness: Harness, journey: Journey, scratch: string): 
   const project = join(root, 'project');
   if (journey.example !== 'none') cpSync(join(packageRoot, 'projects', journey.example), project, { recursive: true });
   let launched: Awaited<ReturnType<typeof launchApp>> | undefined;
+  const started = Date.now();
+  pageEvents.splice(0);
   // The cap counts from here, the launch included, and every wait of the journey ends CAP_MARGIN_MS before it (waitBound).
   const capMs = (journeyCapSeconds() ?? 0) * 1000;
   waiting.deadline = capMs > 0 ? Date.now() + capMs : undefined;
   try {
-    launched = await launchApp(harness, root, journey.environment, journey.gl ? { gl: journey.gl } : {});
+    launched = await launchApp(harness, root, journey.environment, journey);
     const notes: string[] = [];
     const relaunch = async () => {
       notes.push(...launched!.notes);
       await launched!.stop();
-      launched = await launchApp(harness, root, journey.environment, journey.gl ? { gl: journey.gl } : {});
+      launched = await launchApp(harness, root, journey.environment, journey);
       return launched.app;
     };
     const crash = async () => {
       notes.push(...launched!.notes);
       await launched!.crash();
-      launched = await launchApp(harness, root, journey.environment, journey.gl ? { gl: journey.gl } : {});
+      launched = await launchApp(harness, root, journey.environment, journey);
       return launched.app;
     };
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -225,6 +237,8 @@ async function runJourney(harness: Harness, journey: Journey, scratch: string): 
   } catch (error) {
     const notes = launched?.notes ?? [];
     if (error instanceof NotPossible) return { status: 'not-possible', detail: error.message, notes };
+    // a page that was loaded again in the middle of a journey loses what the journey did and refuses the calls of the old one
+    for (const line of pageEventLines(pageEvents, started)) console.log(line);
     const layout = launched
       ? // The probe gets 5 s: a CDP call waits 30 s on a busy or dead renderer, and the backstop past the cap
         // would then replace the journey's own failure message.
@@ -265,8 +279,7 @@ async function runJourney(harness: Harness, journey: Journey, scratch: string): 
     };
   } finally {
     waiting.deadline = undefined;
-    await launched?.stop();
-    rmSync(root, { recursive: true, force: true });
+    await cleanUp(async () => launched?.stop(), root);
   }
 }
 
@@ -284,7 +297,7 @@ async function runPackaged(distribution: string): Promise<void> {
     for (const line of evidence) console.log(`  - ${line}`);
     console.log('\nThe packaged application on Linux only, native POSIX: no installer, macOS, Windows, HIL, timing or hardware evidence.');
   } finally {
-    rmSync(scratch, { recursive: true, force: true });
+    await cleanUp(async () => undefined, scratch);
   }
 }
 
@@ -333,7 +346,7 @@ async function probeWebGL2(scratch: string, runtime: string): Promise<WebGlProbe
     console.log(`WebGL 2 probe could not run (${detail}); the journeys run.`);
     return { status: 'error' };
   } finally {
-    rmSync(root, { recursive: true, force: true });
+    await cleanUp(async () => undefined, root);
   }
 }
 

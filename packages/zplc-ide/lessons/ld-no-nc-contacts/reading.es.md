@@ -69,7 +69,7 @@ Un pulsador de parada cableado normalmente cerrado se comporta distinto de este 
 - Olvidar que un pulsador de arranque es lo contrario: es normalmente abierto, así que lee FALSE en reposo y TRUE al pulsarlo.
 
 > [!WARNING]
-> Cablear un pulsador de parada normalmente cerrado es un buen hábito, pero no hace seguro un programa. Una parada de emergencia se cablea en hardware, para que corte la energía de la máquina aunque el PLC falle, y nunca espera a un programa de PLC.
+> Cablear un pulsador de parada normalmente cerrado es un buen hábito, pero no hace seguro un programa. Un paro de emergencia se cablea en hardware, para que corte la energía de la máquina aunque el PLC falle, y nunca espera a un programa de PLC.
 
 ## Compruébelo usted
 
@@ -91,4 +91,4 @@ options:
 
 ## Qué hará en la práctica
 
-El proyecto inicial acciona un motor y una lámpara con un pulsador de arranque y un pulsador de parada cableado normalmente cerrado, pero los dos peldaños leen la entrada de parada de forma equivocada, así que el motor nunca funciona y la lámpara está encendida con el circuito de parada intacto. Usted hará que el motor funcione solo mientras el circuito de parada está cerrado y que la lámpara se encienda solo mientras está abierto, y después pulsará {{ui:learn.check}}.
+El proyecto inicial acciona un motor y una lámpara con un pulsador de arranque y un pulsador de parada cableado normalmente cerrado. El motor queda apagado aunque el pulsador de arranque está pulsado, y la lámpara está encendida con el circuito de parada intacto. Usted hará que el motor funcione solo mientras el circuito de parada está cerrado y que la lámpara se encienda solo mientras está abierto, y después pulsará {{ui:learn.check}}.

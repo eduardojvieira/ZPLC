@@ -20,7 +20,7 @@ Agrupe las lecturas de un motor en una estructura, entréguela a un bloque de fu
 - Nivel: Intermedio
 - Tiempo estimado: 25 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [function-block-pump-pair](./function-block-pump-pair.md)

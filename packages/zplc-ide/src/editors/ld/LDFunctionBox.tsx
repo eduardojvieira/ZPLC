@@ -14,20 +14,20 @@
 import { ldFunctionLabel, ldFunctionPins, ldFunctionSpec } from '../../models/ldSupport';
 import type { LDElement as LDElementModel } from '../../models/ld';
 import type { Reading } from '../../monitoring/elementStates';
-import { SIGNAL_PAINT } from '../../theme/signalTone';
-import { CELL_HEIGHT, CELL_WIDTH, COLORS, WIRE_Y } from './LDElement';
+import { Tooltip } from '../../ui';
+import { BOX_TOP, CELL_HEIGHT, CELL_WIDTH, COLORS, WIRE_Y } from './LDElement';
+import { wireOf } from './powerFlow';
 import { BOX_TEXT_GAP, BOX_TEXT_ROOM, charactersIn, fitLabel, fitValue, LABEL_FONT_SIZE, MAX_LABEL, ROW_PAIR } from './ldLabels';
 
 const BOX_WIDTH = 76;
-const BOX_HEIGHT = 56;
+const BOX_HEIGHT = 54;
 const BOX_X = (CELL_WIDTH - BOX_WIDTH) / 2;
-const BOX_Y = (CELL_HEIGHT - BOX_HEIGHT) / 2;
+const BOX_Y = BOX_TOP;
 const STROKE_WIDTH = 2;
-const ENERGIZED_STROKE_WIDTH = 3;
 /** Three rows of 11 px text 12 px apart under the name. */
 const ROWS = 3;
 const ROW = 12;
-const rowY = (row: number) => BOX_Y + 27 + row * ROW;
+const rowY = (row: number) => BOX_Y + 25 + row * ROW;
 /** Text starts 3 px inside the inner edge of the stroke. */
 const TEXT_LEFT = BOX_X + (BOX_WIDTH - BOX_TEXT_ROOM) / 2;
 const TEXT_RIGHT = TEXT_LEFT + BOX_TEXT_ROOM;
@@ -48,17 +48,14 @@ export interface LDFunctionBoxProps {
   pins?: Readonly<Record<string, Reading>>;
   onClick?: () => void;
   onDragStart?: (element: LDElementModel) => void;
+  /** The rung it is dragged from: its id is of that rung alone. */
+  rungId?: string;
   draggable?: boolean;
 }
 
 /** A value read online as the box shows it; one that was not read is a question mark. */
 const valueText = (value: Reading): string =>
   value === undefined ? '?' : typeof value === 'boolean' ? (value ? 'TRUE' : 'FALSE') : String(value);
-
-const wireOf = (energized: boolean | undefined) => ({
-  color: energized ? SIGNAL_PAINT.true.border : COLORS.wire,
-  width: energized ? ENERGIZED_STROKE_WIDTH : STROKE_WIDTH,
-});
 
 export default function LDFunctionBox({
   element,
@@ -70,6 +67,7 @@ export default function LDFunctionBox({
   pins: live,
   onClick,
   onDragStart,
+  rungId,
   draggable = false,
 }: LDFunctionBoxProps) {
   const operands = element.operands ?? [];
@@ -78,8 +76,6 @@ export default function LDFunctionBox({
   const pins = spec ? ldFunctionPins(spec, operands.length) : [];
   const pin = (index: number) => pins[index] ?? `IN${index + 1}`;
   const stroke = selected ? COLORS.selected : COLORS.fb;
-  const left = wireOf(energized);
-  const right = wireOf(energizedOut);
   const label = ldFunctionLabel(element);
   const selectable = Boolean(onClick);
   const count = operands.length;
@@ -105,9 +101,20 @@ export default function LDFunctionBox({
     outputShares && sharedWith === row ? Math.min(room, ROW_PAIR - shownOutput.length) : room;
   const outputY = !outputShares ? rowY(rowsUsed) : sharedWith === 0 ? BOX_Y + 11 : rowY(sharedWith - 1);
   const shownName = fitLabel(name, partnerRoom(0, MAX_LABEL));
+  const wholeOperand = (index: number) => {
+    const full = operandText(index);
+    return isLive(index) ? `${operands[index]} = ${full}` : full;
+  };
+  const outputWhole = element.output ? (live && 'OUT' in live ? `${element.output} = ${outputText}` : element.output) : '';
+  const showsLive = Boolean(live && (operands.some((_, index) => isLive(index)) || (Boolean(element.output) && 'OUT' in live)));
+  const liveTip = `${name}(${operands.map((_, index) => wholeOperand(index)).join(', ')})${element.output ? ` -> ${outputWhole}` : ''}`;
+  const tip = showsLive ? liveTip : label;
   return (
-    <g transform={`translate(${x * CELL_WIDTH}, ${y * CELL_HEIGHT})`} data-ld-function={element.functionName}>
-      <title>{label}</title>
+    <g
+      transform={`translate(${x * CELL_WIDTH}, ${y * CELL_HEIGHT})`}
+      data-ld-function={element.functionName}
+      {...(selectable ? {} : { role: 'img', 'aria-label': label })}
+    >
       <rect
         x={0}
         y={0}
@@ -116,8 +123,8 @@ export default function LDFunctionBox({
         fill={selected ? 'color-mix(in srgb, var(--color-accent-blue) 15%, transparent)' : 'transparent'}
         style={{ pointerEvents: 'none' }}
       />
-      <line x1={0} y1={WIRE_Y} x2={BOX_X} y2={WIRE_Y} stroke={left.color} strokeWidth={left.width} data-wire="en" />
-      <line x1={BOX_X + BOX_WIDTH} y1={WIRE_Y} x2={CELL_WIDTH} y2={WIRE_Y} stroke={right.color} strokeWidth={right.width} data-wire="eno" />
+      <line x1={0} y1={WIRE_Y} x2={BOX_X} y2={WIRE_Y} {...wireOf(energized)} data-wire="en" />
+      <line x1={BOX_X + BOX_WIDTH} y1={WIRE_Y} x2={CELL_WIDTH} y2={WIRE_Y} {...wireOf(energizedOut)} data-wire="eno" />
       <rect
         x={BOX_X}
         y={BOX_Y}
@@ -145,7 +152,7 @@ export default function LDFunctionBox({
       {operands.map((operand, index) => {
         const full = operandText(index);
         const shown = operand === '' ? full : (isLive(index) ? fitValue : fitLabel)(full, partnerRoom(index + 1, operandRoom));
-        const whole = isLive(index) ? `${operand} = ${full}` : full;
+        const whole = wholeOperand(index);
         return (
           <text
             key={pin(index)}
@@ -175,53 +182,55 @@ export default function LDFunctionBox({
             ? {}
             : { 'aria-label': live && 'OUT' in live ? `${element.output} = ${outputText}` : outputText })}
         >
-          <title>{live && 'OUT' in live ? `${element.output} = ${outputText}` : element.output}</title>
+          <title>{outputWhole}</title>
           {shownOutput}
         </text>
       ) : null}
       {/* foreignObject overlay for selection, keyboard and drag, as the other elements have */}
       <foreignObject x={0} y={0} width={CELL_WIDTH} height={CELL_HEIGHT}>
-        <div
-          data-ld-element-id={element.id}
-          className={selectable ? 'focus-ring' : undefined}
-          draggable={draggable}
-          onDragStart={(event) => {
-            if (!draggable) return;
-            event.dataTransfer.setData(
-              'application/zplc-ld-element',
-              JSON.stringify({ type: element.type, isMove: true, elementId: element.id, fromRow: element.row, fromCol: element.col }),
-            );
-            event.dataTransfer.effectAllowed = 'move';
-            event.dataTransfer.setDragImage(event.currentTarget, CELL_WIDTH / 2, CELL_HEIGHT / 2);
-            onDragStart?.(element);
-          }}
-          onClick={onClick}
-          onKeyDown={(event) => {
-            if (
-              !onClick ||
-              event.altKey ||
-              event.ctrlKey ||
-              event.metaKey ||
-              event.shiftKey ||
-              (event.key !== 'Enter' && event.key !== ' ')
-            )
-              return;
-            event.preventDefault();
-            onClick();
-          }}
-          tabIndex={selectable ? 0 : undefined}
-          role={selectable ? 'button' : undefined}
-          aria-pressed={selectable ? selected : undefined}
-          aria-label={selectable ? label : undefined}
-          style={{
-            width: '100%',
-            height: '100%',
-            cursor: draggable ? 'grab' : onClick ? 'pointer' : 'default',
-            background: 'transparent',
-          }}
-          // @ts-expect-error xmlns required for foreignObject children
-          xmlns="http://www.w3.org/1999/xhtml"
-        />
+        <Tooltip content={tip} describes={showsLive}>
+          <div
+            data-ld-element-id={element.id}
+            className={selectable ? 'focus-ring' : undefined}
+            draggable={draggable}
+            onDragStart={(event) => {
+              if (!draggable) return;
+              event.dataTransfer.setData(
+                'application/zplc-ld-element',
+                JSON.stringify({ type: element.type, isMove: true, fromRung: rungId, fromRow: element.row, fromCol: element.col }),
+              );
+              event.dataTransfer.effectAllowed = 'move';
+              event.dataTransfer.setDragImage(event.currentTarget, CELL_WIDTH / 2, CELL_HEIGHT / 2);
+              onDragStart?.(element);
+            }}
+            onClick={onClick}
+            onKeyDown={(event) => {
+              if (
+                !onClick ||
+                event.altKey ||
+                event.ctrlKey ||
+                event.metaKey ||
+                event.shiftKey ||
+                (event.key !== 'Enter' && event.key !== ' ')
+              )
+                return;
+              event.preventDefault();
+              onClick();
+            }}
+            tabIndex={selectable ? 0 : undefined}
+            role={selectable ? 'button' : undefined}
+            aria-pressed={selectable ? selected : undefined}
+            aria-label={selectable ? label : undefined}
+            style={{
+              width: '100%',
+              height: '100%',
+              cursor: draggable ? 'grab' : onClick ? 'pointer' : 'default',
+              background: 'transparent',
+            }}
+            // @ts-expect-error xmlns required for foreignObject children
+            xmlns="http://www.w3.org/1999/xhtml"
+          />
+        </Tooltip>
       </foreignObject>
     </g>
   );

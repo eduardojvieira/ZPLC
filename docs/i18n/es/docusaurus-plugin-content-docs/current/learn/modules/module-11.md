@@ -13,7 +13,7 @@ displayed_sidebar: docsSidebar
 El curso termina con una máquina pequeña, llevada de una descripción escrita a un programa probado, con todo lo anterior.
 
 - Nivel: Avanzado
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 - Requiere el módulo: [8](./module-8.md)
 
 ## Lecciones

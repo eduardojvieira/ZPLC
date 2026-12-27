@@ -328,7 +328,16 @@ static int p_mem_write(void *context, uint16_t address, const uint8_t *data, uin
 
 static int p_force_set(void *context, uint16_t address, const uint8_t *data, uint16_t length) {
   (void)context;
-  return zplc_force_set_bytes(address, data, length) == 0 ? 0 : (int)ZPLC_PROTO_ERR_FULL;
+  switch (zplc_force_set_bytes(address, data, length)) {
+  case 0:
+    return 0;
+  case -2:
+    return (int)ZPLC_PROTO_ERR_RANGE;
+  case -4:
+    return (int)ZPLC_PROTO_ERR_FULL;
+  default:
+    return (int)ZPLC_PROTO_ERR_STATE; /* on part of another force */
+  }
 }
 
 static int p_force_clear(void *context, uint16_t address) {
@@ -351,12 +360,21 @@ static int p_run(void *context) { return session_call(port_of(context)->session,
 static int p_stop(void *context) { return session_call(port_of(context)->session, "execution.stop", "{}"); }
 static int p_pause(void *context) { return session_call(port_of(context)->session, "execution.pause", "{}"); }
 static int p_resume(void *context) { return session_call(port_of(context)->session, "execution.resume", "{}"); }
-static int p_step(void *context) { return session_call(port_of(context)->session, "execution.step", "{}"); }
+/* With no program a board has no task to step, which it does not call an error (zplc_sched_step), and no task for a breakpoint
+ * (lk_breakpoint, shell_cmds.c): a device that this process stands in for answers the same. */
+static int p_step(void *context) {
+  zplc_native_runtime_session_t *session = port_of(context)->session;
+
+  return session->program_loaded == 0U ? 0 : session_call(session, "execution.step", "{}");
+}
 static int p_reset(void *context) { return session_call(port_of(context)->session, "execution.reset", "{}"); }
 
 static int p_bp_add(void *context, uint16_t pc) {
   char params[48];
 
+  if (port_of(context)->session->program_loaded == 0U) {
+    return (int)ZPLC_PROTO_ERR_STATE;
+  }
   (void)snprintf(params, sizeof(params), "{\"pc\":%u}", (unsigned)pc);
   return session_call(port_of(context)->session, "breakpoint.add", params);
 }
@@ -364,6 +382,9 @@ static int p_bp_add(void *context, uint16_t pc) {
 static int p_bp_remove(void *context, uint16_t pc) {
   char params[48];
 
+  if (port_of(context)->session->program_loaded == 0U) {
+    return (int)ZPLC_PROTO_ERR_STATE;
+  }
   (void)snprintf(params, sizeof(params), "{\"pc\":%u}", (unsigned)pc);
   return session_call(port_of(context)->session, "breakpoint.remove", params);
 }
@@ -395,10 +416,16 @@ static void drop_staged(zplc_native_device_link_port_t *port) {
   port->staged_expected = 0U;
 }
 
+/* A board takes a new program over one that faulted, with no reset before it (lk_program_begin, shell_cmds.c). A failure of the
+ * runtime itself keeps its latch: only a reset ends that one. */
+static int program_faulted(const zplc_native_runtime_session_t *session) {
+  return session->state == ZPLC_NATIVE_SESSION_ERROR && session->fault_reason != ZPLC_NATIVE_FAULT_RUNTIME;
+}
+
 static int p_program_begin(void *context, uint32_t size) {
   zplc_native_device_link_port_t *port = port_of(context);
 
-  if (port->session->state != ZPLC_NATIVE_SESSION_IDLE) {
+  if (port->session->state != ZPLC_NATIVE_SESSION_IDLE && !program_faulted(port->session)) {
     return (int)ZPLC_PROTO_ERR_STATE; /* a program is replaced while the runtime is stopped */
   }
   drop_staged(port);
@@ -434,12 +461,19 @@ static int p_program_info(void *context, zplc_proto_program_info_t *info) {
 
 static int p_program_commit(void *context, zplc_proto_program_info_t *info) {
   zplc_native_device_link_port_t *port = port_of(context);
+  const int faulted = program_faulted(port->session);
   int result;
 
   if (port->staged == NULL || port->staged_size != port->staged_expected) {
     return (int)ZPLC_PROTO_ERR_STATE;
   }
+  if (faulted) {
+    port->session->state = ZPLC_NATIVE_SESSION_IDLE; /* the only state in which the session loads */
+  }
   result = load_program(port->session, port->staged, port->staged_size);
+  if (faulted && result != 0) {
+    port->session->state = ZPLC_NATIVE_SESSION_ERROR; /* refused: the program that faulted is still there, and so is its fault */
+  }
   drop_staged(port);
   if (result != 0) {
     return result;

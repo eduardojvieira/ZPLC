@@ -20,15 +20,15 @@ Haga que dos elevadores trabajen a la vez, cada uno en su propio ciclo, y se enc
 - Nivel: Avanzado
 - Tiempo estimado: 50 minutos
 - Lenguajes: SFC
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Elevadores de tres niveles](../../plant/scenes/three-level-lifts.md)
 - Requisitos previos: [plant-buffer-release](./plant-buffer-release.md)
 
 ## Objetivos
 
-- Describir cada elevador como un ciclo de pasos propio que vuelve al punto de partida.
-- Hacer que ambos elevadores trabajen a la vez y se encuentren solo en la cinta que hay entre ellos.
+- Describa cada elevador como un ciclo de pasos propio que vuelve al punto de partida.
+- Haga que ambos elevadores trabajen a la vez y se encuentren solo en la cinta que hay entre ellos.
 
 ## Etapas
 

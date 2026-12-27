@@ -20,15 +20,15 @@ Secuencie un carro con pinza usando finales de carrera y la señal de agarre par
 - Nivel: Avanzado
 - Tiempo estimado: 40 minutos
 - Lenguajes: LD
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Transferencia entre cintas](../../plant/scenes/belt-to-belt-transfer.md)
 - Requisitos previos: [plant-counted-queue](./plant-counted-queue.md)
 
 ## Objetivos
 
-- Secuenciar un tomar y colocar de modo que cada movimiento empiece solo cuando el anterior haya terminado.
-- Elevar una caja solo cuando la pinza informa que la sostiene, y dejar cada caja sin molestarla.
+- Ordene en secuencia los movimientos de tomar y colocar, de modo que cada movimiento empiece solo cuando el anterior haya terminado.
+- Eleve una caja solo cuando la pinza informa que la sostiene, y deje cada caja sin molestarla.
 
 ## Etapas
 

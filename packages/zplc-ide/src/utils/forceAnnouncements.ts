@@ -4,6 +4,8 @@ import type { Politeness } from './announce';
 
 export interface ForceSnapshot {
   paths: readonly string[];
+  /** The variables that the forces hold with their byte, by name. */
+  held?: readonly string[];
   unconfirmed: boolean;
 }
 export interface Spoken {
@@ -15,7 +17,10 @@ export function forceAnnouncements(previous: ForceSnapshot, next: ForceSnapshot)
   const spoken: Spoken[] = [];
   const added = next.paths.filter((path) => !previous.paths.includes(path));
   const released = previous.paths.filter((path) => !next.paths.includes(path));
-  for (const path of added) spoken.push({ message: t('announce.forceSet', { path }), politeness: 'polite' });
+  // in one message with the force that holds them: a second one would take the place of the first
+  const held = (next.held ?? []).filter((name) => !(previous.held ?? []).includes(name));
+  const also = held.length > 0 ? `. ${t('forceByte.alsoHeldNames', { names: held.join(', ') })}` : '';
+  for (const path of added) spoken.push({ message: `${t('announce.forceSet', { path })}${also}`, politeness: 'polite' });
   if (released.length > 1 && next.paths.length === 0) spoken.push({ message: t('announce.forcesReleased'), politeness: 'polite' });
   else for (const path of released) spoken.push({ message: t('announce.forceReleased', { path }), politeness: 'polite' });
   if (next.unconfirmed && !previous.unconfirmed) spoken.push({ message: t('announce.forcesUnconfirmed'), politeness: 'assertive' });

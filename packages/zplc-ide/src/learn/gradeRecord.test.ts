@@ -1,7 +1,6 @@
-import type { ScenarioExpectation } from './lessonPackage';
 import { describe, expect, it } from 'bun:test';
 
-import { describeExpectation, describeFailure, failedAssertionsOf, gradeRecordOf, snapshotUri } from './gradeRecord';
+import { describeFailure, failedAssertionsOf, gradeRecordOf, snapshotUri } from './gradeRecord';
 import { parseGradeRecord } from '../../shared/learnProgressModel';
 import type { ScenarioFile } from './lessonPackage';
 
@@ -86,21 +85,6 @@ describe('failed assertions of a lesson check (LRN-026)', () => {
     },
   );
 
-  it('describes an expectation the way a learner reads it', () => {
-    expect(describeExpectation(scenario.expectations[0]!)).toBe('AT 20 ms: Motor.Forward = true');
-    expect(describeExpectation(scenario.expectations[1]!)).toBe('FOR 30 to 50 ms: Motor.Forward = true, Motor.Reverse = false');
-    expect(describeExpectation(scenario.expectations[2]!)).toBe('NEVER: Motor.Reverse = true');
-    expect(snapshotUri('Motor', 2, TRACE)).toBe(`zplc://runtime/snapshot/Motor/2/${TRACE}`);
-  });
-
-  it('describes a numeric or range condition of a scene scenario by its value, not as an object', () => {
-    const range = { kind: 'AT', atMs: 20, condition: { 'fact:TankLevel': { min: 2, max: 5 } } } as unknown as ScenarioExpectation;
-    const count = { kind: 'NEVER', condition: { 'fact:ItemsOut': 3 } } as unknown as ScenarioExpectation;
-    expect(describeExpectation(range)).toBe('AT 20 ms: fact:TankLevel = between 2 and 5');
-    expect(describeExpectation(range, 'es')).toBe('AT 20 ms: fact:TankLevel = entre 2 y 5');
-    expect(describeExpectation(count)).toBe('NEVER: fact:ItemsOut = 3');
-  });
-
   it('writes a failure as one sentence in either language', () => {
     const [failure] = failedAssertionsOf(
       scenario,
@@ -112,14 +96,12 @@ describe('failed assertions of a lesson check (LRN-026)', () => {
       trace,
       TRACE,
     );
-    expect(describeFailure(failure!, scenario.expectations[0], 'en')).toBe(
-      'AT 20 ms: Motor.Forward = true · at 20 ms expected Motor.Forward = true; observed Motor.Forward = false',
-    );
+    expect(describeFailure(failure!, scenario.expectations[0], 'en')).toBe('At 20 ms: expected Motor.Forward = ON; it was OFF.');
     expect(describeFailure(failure!, scenario.expectations[0], 'es')).toBe(
-      'AT 20 ms: Motor.Forward = true · a 20 ms se esperaba Motor.Forward = true; se observó Motor.Forward = false',
+      'A los 20 ms: se esperaba Motor.Forward = ON; el valor era OFF.',
     );
     expect(describeFailure({ ...failure!, observed: { 'Motor.Forward': null }, atMs: null }, undefined, 'en')).toBe(
-      'AT · expected Motor.Forward = true; observed Motor.Forward = unknown',
+      'Expected Motor.Forward = ON; it was not recorded.',
     );
   });
 });
@@ -192,19 +174,19 @@ describe('describeFailure with numeric values', () => {
   });
   const cases: Array<[Record<string, number | { min?: number; max?: number }>, string, string]> = [
     [{ L: 50 }, 'L = 50', 'L = 50'],
-    [{ L: { min: 10, max: 20 } }, 'L = between 10 and 20', 'L = entre 10 y 20'],
-    [{ L: { min: 10 } }, 'L = at least 10', 'L = al menos 10'],
-    [{ L: { max: 20 } }, 'L = at most 20', 'L = como máximo 20'],
+    [{ L: { min: 50, max: 60 } }, 'L between 50 and 60', 'L entre 50 y 60'],
+    [{ L: { min: 50 } }, 'L at least 50', 'L al menos 50'],
+    [{ L: { max: 20 } }, 'L at most 20', 'L como máximo 20'],
   ];
   it('renders a number as itself and each range form in English and Spanish, never as an object', () => {
     for (const [expected, en, es] of cases) {
       const text = describeFailure(failure(expected, { L: 47.5 }), undefined, 'en');
-      expect(text).toContain(`expected ${en}; observed L = 47.5`);
+      expect(text).toContain(`expected ${en}; it was 47.5`);
       expect(text).not.toContain('[object');
       const texto = describeFailure(failure(expected, { L: 47.5 }), undefined, 'es');
-      expect(texto).toContain(`se esperaba ${es}; se observó L = 47.5`);
+      expect(texto).toContain(`se esperaba ${es}; el valor era 47.5`);
     }
-    expect(describeFailure(failure({ L: 1 }, { L: null }), undefined, 'en')).toContain('observed L = unknown');
+    expect(describeFailure(failure({ L: 1 }, { L: null }), undefined, 'en')).toContain('it was not recorded');
   });
 });
 
@@ -229,13 +211,13 @@ describe('numeric checks of a failed assertion', () => {
     expect(failure.expected['Motor.Forward']).toBe(true);
     expect(describeFailure(failure, undefined, 'en')).toContain('fact:count:EyeFar = 99');
     expect(describeFailure(failure, undefined, 'en')).toContain('fact:count:EyeFar = 3');
-    expect(describeFailure(failure, undefined, 'es')).toContain('se esperaba Motor.Forward = true, fact:count:EyeFar = 99');
+    expect(describeFailure(failure, undefined, 'es')).toContain('se esperaba Motor.Forward = ON, fact:count:EyeFar = 99');
   });
   it('keeps an expected range', () => {
     const failure = failedAt([{ signal: 'fact:count:EyeFar', expected: { min: 2, max: 5 }, observed: 7 }]);
     expect(failure.expected['fact:count:EyeFar']).toEqual({ min: 2, max: 5 });
     expect(failure.observed['fact:count:EyeFar']).toBe(7);
-    expect(describeFailure(failure, undefined, 'en')).toContain('fact:count:EyeFar = between 2 and 5');
+    expect(describeFailure(failure, undefined, 'en')).toContain('fact:count:EyeFar between 2 and 5');
   });
   it('records null when the engine observed no number', () => {
     expect(failedAt([{ signal: 'fact:count:EyeFar', expected: 99 }]).observed['fact:count:EyeFar']).toBeNull();

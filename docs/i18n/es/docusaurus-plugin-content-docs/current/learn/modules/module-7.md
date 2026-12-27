@@ -13,7 +13,7 @@ displayed_sidebar: docsSidebar
 Los programas crecen. Cuando ya se trabaja con datos, las funciones, los bloques de función, las estructuras, los arreglos y las tareas mantienen un programa legible y reutilizable.
 
 - Nivel: Intermedio
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 - Requiere el módulo: [4](./module-4.md)
 
 ## Lecciones

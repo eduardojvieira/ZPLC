@@ -34,7 +34,7 @@ Una global puede escribirse desde cada lugar que la usa. Ese es su uso, y su rie
 
 ## Qué declara RETAIN
 
-`RETAIN` es una palabra que se añade a una declaración: `VAR RETAIN` para una variable de un programa, o `VAR_GLOBAL RETAIN` para una global. No cambia lo que la variable contiene durante una ejecución. Cambia dónde la pone ZPLC: en la memoria retentiva. Ninguna ejecución de esta página muestra más que eso.
+`RETAIN` es una palabra que se agrega a una declaración: `VAR RETAIN` para una variable de un programa, o `VAR_GLOBAL RETAIN` para una global. No cambia lo que la variable contiene durante una ejecución. Cambia dónde la pone ZPLC: en la memoria retentiva. Ninguna ejecución de esta página muestra más que eso.
 
 Para qué sirve `RETAIN`, conservar un valor tras un reinicio, no puede comprobarse aquí. Un escenario no tiene ningún evento de reinicio, así que {{ui:learn.check}} no puede calificarlo, y un aprobado no dice nada sobre lo que haría un reinicio. La página de la documentación sobre variables retentivas explica cuándo se guarda esa memoria, cuándo se restaura, qué la descarta, lo que se ha verificado y lo que no se ha medido en una placa.
 

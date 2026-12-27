@@ -27,7 +27,7 @@ export type LearnLesson = {
 };
 
 export type LearnLessonGrade =
-  | { kind: 'not-run' | 'unavailable' | 'unrelated' | 'scenario-changed' }
+  | { kind: 'not-run' | 'unavailable' | 'not-built' | 'unrelated' | 'scenario-changed' }
   | { kind: 'passed'; assertions: number }
   | {
       kind: 'failed';

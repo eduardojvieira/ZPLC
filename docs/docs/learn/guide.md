@@ -25,7 +25,7 @@ Choosing a lesson opens its reading page when it has one; otherwise ZPLC opens t
 
 ## Read first: the reading page
 
-The reading page covers the workbench while you read. Its header has **Back to course**, which opens the Learn home, and **Practice**. Under them it names the module, the time the lesson takes and, in a path, its place, such as "Lesson 3 of 26".
+The reading page covers the workbench while you read. While [the plant feeds a board](../plant/io-mode.md#what-ends-it-in-zplc-and-what-does-not), the status bar stays above the page with **Stop feeding the board**. Its header has **Back to course**, which opens the Learn home, and **Practice**. Under them it names the module, the time the lesson takes and, in a path, its place, such as "Lesson 3 of 26".
 
 The page explains one idea in plain words, with Ladder figures and timing diagrams; a timing diagram also opens as a table, **Signal changes as a table**. **Check yourself** questions are not graded or saved. A **Try it** block is a small Ladder program that runs beside its diagram: hold a push button or flip a switch, press **Run**, and watch the lamps and the rung change. **Pause** and **Reset** let you start over. A Try it block runs its own simulation inside the page and never touches your project.
 
@@ -37,7 +37,7 @@ While the page is open, Tab stays inside it. Escape closes it and gives the keyb
 
 - the starter program of the lesson opens in the editor area;
 - the plant document opens beside it when the lesson has a plant or a scene;
-- the secondary sidebar shows the guide, except when the window is 1100 pixels wide or less, or while the editor is maximised.
+- the secondary sidebar shows the guide, except while the editor is maximised. In a window 1100 pixels wide or less the primary sidebar shows it: the switch **Learn | Lesson** at its top changes between the lessons and the guide, and the guide goes back beside the editor when you widen the window.
 
 **Lesson layout** (View menu and command palette) arranges the workbench this way again at any time. **Read again**, in the guide, brings the reading page back.
 
@@ -52,8 +52,8 @@ From the top:
 1. **The lesson.** Its title, its place ("Lesson 3 of 26" in a path, else "Lesson 3 of 8 in module 2"), its objectives and your progress. A locked lesson says which lessons it waits for. On Windows, a lesson that needs Modbus or MQTT says it is not available there and why: the simulator on Windows has no Modbus or MQTT blocks, so the lesson can be read and written but not checked.
 2. **The stages.** One stage at a time, from Objective to Reflect, with "Stage 2 of 6", **Back**, **Next** and a numbered button for each stage. **Show expected checkpoint** opens what the stage should lead to. Reflect stays **Locked** until the lesson passes or you choose to see the solution, and the guide says so.
 3. **Hints.** **Hint 1** and **Hint 2** open one at a time, and your progress records each one you open. **Ask the Assistant for a hint** is there only while an AI provider is configured. Once you have chosen to see it, the **Reference solution** is shown here.
-4. **The result of the last check.** One sentence with the verdict, then each failed assertion with its time, the value it expected and the value it saw. Where a scenario states a number or a range for a plant fact (a `fact:` signal), a failed assertion shows that number or range ("between 2 and 5", "at least 2", "at most 5") and the number the plant had at that time; the lessons that ship with ZPLC do not use this yet, because their scenarios check only true or false. **Show test results** opens the results panel on Test results.
-5. **Files and record of this lesson.** The scenario that grades the lesson and the last check recorded, or "No check recorded yet."
+4. **The result of the last check.** The guide moves to it when a check ends. One sentence with the verdict, then what failed, each with its time: the value the lesson expected and the value it was, or the change that did not come ("Lamp never changed from ON to OFF"). Where a scenario states a number or a range for a plant fact (a `fact:` signal), a failed check shows that number or range ("between 2 and 5", "at least 2", "at most 5") and the number the plant had at that time; the lessons that ship with ZPLC do not use this yet, because their scenarios check only true or false. **Show test results** opens the results panel on Test results.
+5. **Files and record of this lesson.** The scenario that grades the lesson and the last check recorded, or "No check recorded yet." After a failed check it also has the address of each failure in the recorded trace.
 6. **On your board**, for a lesson that offers the hardware track. See the [hardware track](./hardware-track.md).
 
 ## The action bar
@@ -70,7 +70,7 @@ Where ZPLC cannot run the lesson check, the first button is **Open Tests** inste
 
 ## Keyboard
 
-Every control of the outline, the reading page and the guide is reached with Tab. `Ctrl+Alt+C` (`Cmd+Option+C` on macOS), **Go to the command bar**, moves the keyboard to the command bar from anywhere, for example from the guide to **Run**; a second press, or Escape, takes it back to where it was. **Lesson layout** and **Check the lesson** have no key and are in the command palette. The full list is in the [workbench shortcuts](../ide/features.md#application-menu-command-palette-and-shortcuts).
+Every control of the outline, the reading page and the guide is reached with Tab. `Ctrl+Alt+C` (`Cmd+Option+C` on macOS), **Go to the command bar**, moves the keyboard to the command bar from anywhere, for example from the guide to **Run**; a second press, or Escape, takes it back to where it was. **Lesson layout** and **Check the lesson** have no key and are in the command palette. The full list is in the [workbench shortcuts](../ide/commands.md).
 
 ## Evidence
 

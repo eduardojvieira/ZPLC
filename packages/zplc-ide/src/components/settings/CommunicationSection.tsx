@@ -132,7 +132,8 @@ export function CommunicationSection({ config, updateConfig }: SectionProps) {
         <p className="font-medium text-[var(--color-surface-100)]">{t('settings.communication.scope')}</p>
         <p className="mt-1">{t('settings.communication.scopeBody')}</p>
         <p className="mt-1 text-[var(--color-surface-400)]">
-          {t('settings.communication.profile')} <strong className="text-[var(--color-accent-blue)]">{boardNetworkType}</strong>
+          {t('settings.communication.profile')}{' '}
+          <strong className="text-[var(--color-accent-blue)]">{t(`settings.networkKind.${boardNetworkType}`)}</strong>
         </p>
       </div>
       <MqttSettings boardNetworkType={boardNetworkType} mqtt={mqtt} updateCommunication={updateCommunication} />

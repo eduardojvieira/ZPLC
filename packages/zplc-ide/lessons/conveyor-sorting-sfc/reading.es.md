@@ -46,7 +46,7 @@ Tres ejecuciones más probaron el resto. Con `Stop` y `Overpressure` llegando en
 - Escribir la acción de falla sin apagar la bomba. En una ejecución en que la acción de `ALARM` escribía solo `Lamp`, `Pump` siguió en ON junto con la lámpara, porque nada la escribía en OFF.
 
 > [!NOTE]
-> Un paso de bloqueo en un diagrama no es una función de seguridad. Una protección o una parada de emergencia se cablea para que detenga la máquina sea cual sea el paso activo.
+> Un paso de bloqueo en un diagrama no es una función de seguridad. Una protección o un paro de emergencia se cablea para que detenga la máquina sea cual sea el paso activo.
 
 ## Compruébelo usted
 

@@ -8,9 +8,12 @@
  * list and return one) and the store is a thin holder of it, so the policy is tested without a window.
  *
  *   - a running operation stays until it ends, and shows progress and, when it can be stopped, a cancel action;
- *   - a success goes by itself after `SUCCESS_VISIBLE_MS`; a failure, a warning and a cancellation stay until dismissed;
+ *   - a success, and an information (a normal event that offers something), go by themselves after `SUCCESS_VISIBLE_MS`; a
+ *     failure, a warning and a cancellation stay until dismissed;
  *   - a finished result replaces the earlier finished result of its kind, so repeated saves do not pile up; a success also
- *     replaces any success that is showing (one notice per composite action, FLW-013), and never a failure;
+ *     replaces any success that is showing (one notice per composite action, FLW-013), and never a failure, except that a build
+ *     that succeeds takes away the failed build, a run that succeeds the failed build and the failed run, and a deploy that works
+ *     what the earlier deploy said of the program on the board;
  *   - the list is bounded, oldest finished result first.
  */
 import { create } from 'zustand';
@@ -18,8 +21,13 @@ import { create } from 'zustand';
 import type { ConsoleTab } from '../types';
 import { announce } from '../utils/announce';
 
-export type NotificationKind = 'build' | 'save' | 'deploy' | 'connection' | 'tests' | 'run' | 'plant';
-export type NotificationStatus = 'running' | 'success' | 'warning' | 'error' | 'cancelled';
+/**
+ * `board`: a command that a board did not confirm (hooks/boardCommand.ts). No other result takes its place, and the limit never drops it.
+ * `force`: a variable that was released and stays held, with its byte, by the force on another.
+ */
+export type NotificationKind =
+  'build' | 'save' | 'deploy' | 'connection' | 'tests' | 'run' | 'plant' | 'rename' | 'feed' | 'board' | 'force';
+export type NotificationStatus = 'running' | 'success' | 'info' | 'warning' | 'error' | 'cancelled';
 
 /** The way back from a failure: what the button says, and what it does. */
 export interface NotificationRecovery {
@@ -38,7 +46,7 @@ export interface AppNotification {
   details: ConsoleTab;
   /** Present while a long operation runs and can be stopped. */
   cancel?: () => void;
-  /** Present on a failure or a warning that the person can recover from in one step (UX-021). */
+  /** Present on a failure or a warning that the person can recover from in one step (UX-021), and on an information that offers one. */
   recover?: NotificationRecovery;
   startedAt: number;
   finishedAt?: number;
@@ -72,7 +80,7 @@ function bounded(list: AppNotification[]): AppNotification[] {
   let overflow = list.length - NOTIFICATION_LIMIT;
   if (overflow <= 0) return list;
   return list.filter((entry) => {
-    if (overflow > 0 && isFinished(entry)) {
+    if (overflow > 0 && isFinished(entry) && entry.kind !== 'board') {
       overflow -= 1;
       return false;
     }
@@ -94,6 +102,13 @@ export function beginNotification(list: AppNotification[], start: NotificationSt
   return bounded([...list, entry]);
 }
 
+/** Whether the success of `kind` makes what `entry` says false: the project builds now, it runs, or the board holds the new program. */
+const settles = (kind: NotificationKind, entry: AppNotification): boolean => {
+  if (kind === 'deploy') return entry.kind === 'deploy';
+  if (kind === 'run') return entry.kind === 'run' || entry.kind === 'build';
+  return kind === 'build' && (entry.kind === 'build' || (entry.kind === 'run' && entry.details === 'problems'));
+};
+
 /** Ends an operation in place; an operation that was dismissed meanwhile still reports its result. */
 export function finishNotification(list: AppNotification[], id: string, result: NotificationResult, now: number): AppNotification[] {
   const existing = list.find((entry) => entry.id === id);
@@ -106,12 +121,14 @@ export function finishNotification(list: AppNotification[], id: string, result: 
     startedAt: existing?.startedAt ?? now,
     finishedAt: now,
     ...(result.detail ? { detail: result.detail } : {}),
-    ...(result.recover && (result.status === 'error' || result.status === 'warning') ? { recover: result.recover } : {}),
+    ...(result.recover && result.status !== 'success' && result.status !== 'cancelled' ? { recover: result.recover } : {}),
   };
-  // The latest finished result of a kind replaces the earlier one, except that a success never replaces a failure; and a
+  // The latest finished result of a kind replaces the earlier one, except that a success never replaces a failure that is not
+  // over; and a
   // success replaces the success that is showing, whatever its kind.
   const replaced = (entry: AppNotification) =>
-    isFinished(entry) && (result.status === 'success' ? entry.status === 'success' : entry.kind === result.kind);
+    isFinished(entry) &&
+    (result.status === 'success' ? entry.status === 'success' || settles(result.kind, entry) : entry.kind === result.kind);
   const kept = list.filter((entry) => entry.id !== id && !replaced(entry));
   const position = existing ? list.findIndex((entry) => entry.id === id) : -1;
   if (position < 0) return bounded([...kept, finished]);
@@ -132,9 +149,12 @@ export function dismissNotification(list: AppNotification[], id: string): AppNot
   return list.some((entry) => entry.id === id) ? list.filter((entry) => entry.id !== id) : list;
 }
 
-/** Removes the successes older than `SUCCESS_VISIBLE_MS`; the same list when none is due. */
+/** The results that leave the screen by themselves. */
+export const leavesByItself = (entry: AppNotification) => entry.status === 'success' || entry.status === 'info';
+
+/** Removes the results that leave by themselves and are older than `SUCCESS_VISIBLE_MS`; the same list when none is due. */
 export function expireNotifications(list: AppNotification[], now: number): AppNotification[] {
-  const due = (entry: AppNotification) => entry.status === 'success' && now - (entry.finishedAt ?? now) > SUCCESS_VISIBLE_MS;
+  const due = (entry: AppNotification) => leavesByItself(entry) && now - (entry.finishedAt ?? now) > SUCCESS_VISIBLE_MS;
   return list.some(due) ? list.filter((entry) => !due(entry)) : list;
 }
 
@@ -149,6 +169,8 @@ interface NotificationState {
   report(result: NotificationResult): void;
   dismiss(id: string): void;
   dismissKind(kind: NotificationKind): void;
+  /** The program built inside another action (a check, the tests): a failed build is over, with no notice of its own. */
+  programBuilt(): void;
   setRecoveryDisabled(kind: NotificationKind, disabled: boolean): void;
   expire(): void;
   clear(): void;
@@ -191,6 +213,11 @@ export const useNotifications = create<NotificationState>((set) => ({
     set((state) => {
       const items = state.items.filter((entry) => entry.kind !== kind);
       return items.length === state.items.length ? state : { items };
+    }),
+  programBuilt: () =>
+    set((state) => {
+      const over = (entry: AppNotification) => isFinished(entry) && entry.status !== 'success' && settles('build', entry);
+      return state.items.some(over) ? { items: state.items.filter((entry) => !over(entry)) } : state;
     }),
   setRecoveryDisabled: (kind, disabled) =>
     set((state) => {

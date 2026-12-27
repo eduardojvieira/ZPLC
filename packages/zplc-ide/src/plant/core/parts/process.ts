@@ -94,7 +94,7 @@ const TANK_EQUATIONS = {
     'time 2 * sqrt(h0) * 1000 * A / outletCoef.',
   es:
     'Estado: nivel h (m), aperturas de válvula uIn y uOut (0 a 1), volumen derramado (L). Área A = widthM * depthM (m2); paso ' +
-    'dt = 0,005 s. En cada paso, en orden: (1) objetivo de la válvula: en digital VERDADERO es 1 y FALSO es 0, en numérico es ' +
+    'dt = 0,005 s. En cada paso, en orden: (1) objetivo de la válvula: en digital TRUE es 1 y FALSE es 0, en numérico es ' +
     'clamp(valor, 0, 100) / 100; una válvula atascada conserva su apertura. (2) Retardo de primer orden de la válvula: u = objetivo ' +
     'si valveTauS <= dt, si no u = u + (objetivo - u) * dt / valveTauS. (3) Caudales en L/s: qIn = inletMaxLps * uIn; descarga por ' +
     'gravedad (Torricelli) qOut = outletCoef * uOut * raíz(h); con la falla de fuga sale además una constante leakLps. (4) Nivel: ' +

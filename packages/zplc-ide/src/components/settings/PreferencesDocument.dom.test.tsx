@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
+import { START_PAGE } from '../../../scripts/startPage';
 import { isFocused, setupDom, stubMonaco, stubProjectLoader } from '../../test/dom';
 
 // SHL-011, SHL-012, FND-001: Preferences is a document of its own, open with or without a project, with the one theme control.
@@ -58,6 +59,24 @@ describe('Preferences (SHL-011, SHL-012) in a DOM', () => {
     expect(usePreferencesDocument.getState().active).toBe(true);
   });
 
+  it('the packaged launch smoke of the release finds the start page and, from its Preferences entry, the theme control', async () => {
+    dom.patchStore(useIDEStore, { isProjectOpen: false, recentProjects: [], refreshRecentProjects: async () => undefined });
+    const { user } = dom.render(
+      <>
+        <Binder />
+        <WelcomeScreen />
+      </>,
+    );
+    expect(document.querySelector('h1')?.textContent).toBe(START_PAGE.title);
+    const entry = document.querySelector<HTMLElement>(START_PAGE.preferencesEntry);
+    expect(entry).not.toBeNull();
+    entry!.focus();
+    await user.keyboard('{Enter}');
+    await dom.waitFor(() => expect(document.querySelector(START_PAGE.themeControl)).not.toBeNull());
+    // the smoke types the first letter of the last option to choose High contrast
+    expect(document.querySelector(START_PAGE.themeControl)!.lastElementChild!.textContent).toBe(dom.t('theme.highContrast'));
+  });
+
   it('SHL-011 Preferences holds none of the project fields and Project settings none of the preferences', () => {
     dom.patchStore(useIDEStore, {
       projectConfig: { name: 'plant', version: '1.0.0', tasks: [] } as never,
@@ -76,6 +95,22 @@ describe('Preferences (SHL-011, SHL-012) in a DOM', () => {
       expect(project.queryAllByText(dom.t(key))).toHaveLength(0);
     }
     expect(project.getAllByText(dom.t('project.projectMetadata')).length).toBeGreaterThan(0);
+  });
+
+  it('SHL-011 with a project open, Preferences leads to the settings of the project, and with none it does not', async () => {
+    dom.patchStore(useIDEStore, { isProjectOpen: true, showSettings: false });
+    const { user } = dom.render(
+      <>
+        <ShellBinder />
+        <PreferencesDocument />
+      </>,
+    );
+    expect(dom.screen.getByText(dom.t('preferences.scope'))).toBeTruthy();
+    await user.click(dom.screen.getByRole('button', { name: dom.t('command.project.settings') }));
+    expect(useIDEStore.getState().showSettings).toBe(true);
+    await dom.act(async () => useIDEStore.setState({ isProjectOpen: false, showSettings: false }));
+    expect(dom.screen.queryByText(dom.t('preferences.scope'))).toBeNull();
+    expect(dom.screen.queryByRole('button', { name: dom.t('command.project.settings') })).toBeNull();
   });
 
   it('SHL-012 the theme has one control in the whole application', () => {
@@ -162,7 +197,7 @@ describe('Preferences (SHL-011, SHL-012) in a DOM', () => {
 
   it('SHL-011 the assistant provider form is a section of Preferences', async () => {
     const saveConfig = mock<(config: unknown) => Promise<{ ok: boolean }>>(async () => ({ ok: true }));
-    const storeKey = mock<(key: string) => Promise<{ ok: boolean }>>(async () => ({ ok: true }));
+    const storeKey = mock<(key: string, address: string) => Promise<{ ok: boolean }>>(async () => ({ ok: true }));
     (window as unknown as { electronAPI?: unknown }).electronAPI = {
       aiProvider: {
         getStatus: async () => ({ configured: false, enabled: false, keyStored: false, vaultAvailable: true }),
@@ -187,7 +222,7 @@ describe('Preferences (SHL-011, SHL-012) in a DOM', () => {
     expect(field.type).toBe('password');
     await user.type(field, secret);
     await user.click(dom.within(section).getByRole('button', { name: dom.t('console.storeKey') }));
-    await dom.waitFor(() => expect(storeKey).toHaveBeenCalledWith(secret));
+    await dom.waitFor(() => expect(storeKey).toHaveBeenCalledWith(secret, 'https://example.test/v1'));
     await dom.waitFor(() => expect(field.value).toBe(''));
     expect(document.body.innerHTML.includes(secret)).toBe(false);
     expect(JSON.stringify(logged).includes(secret)).toBe(false);

@@ -24,6 +24,18 @@ const rows: Array<[string, Partial<StatusInput>, string, string]> = [
   ],
   ['paused', { vmState: 'paused' }, 'Paused', 'En pausa'],
   ['paused, stale build', { vmState: 'paused', currentBuild: false }, 'Paused on an older build', 'En pausa con una compilación anterior'],
+  [
+    'board paused, the current build not deployed',
+    { vmState: 'paused', executionMode: 'hardware' },
+    'Paused · deploy needed',
+    'En pausa · falta cargar',
+  ],
+  [
+    'board running, and it said that its program is another one',
+    { vmState: 'running', executionMode: 'hardware', otherProgram: true },
+    'Running · deploy needed',
+    'En ejecución · falta cargar',
+  ],
   ['simulation ready', {}, 'Stopped', 'Detenido'],
   ['simulation ready, stale build', { currentBuild: false }, 'Stopped', 'Detenido'],
   ['simulation ready, never built', { currentBuild: false, anyBuild: false }, 'Stopped', 'Detenido'],

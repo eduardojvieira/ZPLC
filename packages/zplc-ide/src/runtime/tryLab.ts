@@ -20,6 +20,7 @@ import { monitorKey, parseMonitorKey, resolveVariable } from '../monitoring/debu
 import { readElementStates, variablesOf, type ElementState, type Read } from '../monitoring/elementStates';
 import type { IDebugAdapter, WatchVariable } from './debugAdapter';
 import { inputWrite, type DeclaredInput } from './declaredInputs';
+import { changeByte } from './sharedByte';
 import { latestWins } from './faceplateState';
 import { createWASMAdapter } from './wasmAdapter';
 
@@ -187,9 +188,9 @@ export function openTryLabWith(content: string, spec: TryLabSpec, createAdapter:
         send = latestWins(async (value: boolean) => {
           const made = live();
           // the typed write of the I/O faceplate (LRN-017): a bit of a shared byte keeps the others
-          const byte = input.bitOffset !== undefined ? (await made.peek(input.address, 1))[0] : undefined;
-          const write = inputWrite(input, value, byte);
-          await made.setValue(write.address, write.bytes);
+          const send = (bytes: Uint8Array) => made.setValue(input.address, bytes);
+          if (input.bitOffset === undefined) await send(inputWrite(input, value).bytes);
+          else await changeByte(made, input.address, (byte) => inputWrite(input, value, byte).bytes, send);
         });
         senders.set(name, send);
       }

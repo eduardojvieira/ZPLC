@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { checkFirmware, checkPackagedContent, encodings, readAsarFile } from './packaged-content';
+import { checkFirmware, checkPackagedContent, checkPackagedMcp, encodings, readAsarFile } from './packaged-content';
 import { listAsarFiles } from './run-packaged-desktop-smoke';
 
 /** An asar archive of `files`: four little-endian words, the header JSON padded to 4 bytes, then the file bytes. */
@@ -39,6 +39,34 @@ function buildAsar(files: Record<string, string>): Uint8Array {
 const roots: string[] = [];
 afterAll(() => {
   for (const root of roots) rmSync(root, { recursive: true, force: true });
+});
+
+// The stand-ins are shell scripts, so these need a POSIX host; the real executable is started by the release on each system.
+describe.skipIf(process.platform === 'win32')('the zplc-mcp inside the package is started and asked for its tools', () => {
+  const packageWith = (script: string): string => {
+    const resources = mkdtempSync(join(tmpdir(), 'zplc-content-mcp-'));
+    roots.push(resources);
+    mkdirSync(join(resources, 'zplc-mcp'));
+    writeFileSync(join(resources, 'zplc-mcp/zplc-mcp'), script, { mode: 0o755 });
+    return resources;
+  };
+  const answer = (result: string) => `#!/bin/sh\nread request\necho '{"jsonrpc":"2.0","id":1,${result}}'\n`;
+
+  test('passes a server that lists tools', async () => {
+    expect(await checkPackagedMcp(packageWith(answer('"result":{"tools":[{"name":"a"}]}')), tmpdir())).toEqual([]);
+  });
+
+  test.each([
+    ['is no program', 'binary'],
+    ['stops at once', '#!/bin/sh\necho broken >&2\nexit 3\n'],
+    ['lists no tools', answer('"result":{"tools":[]}')],
+    ['answers with an error', answer('"error":{"message":"no"}')],
+    ['never answers', '#!/bin/sh\nexec sleep 30\n'],
+  ])('names a server that %s', async (_, script) => {
+    const problems = await checkPackagedMcp(packageWith(script), tmpdir(), 500);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toStartWith('zplc-mcp/zplc-mcp does not answer:');
+  });
 });
 
 /** A repository folder and an unpacked package that match each other, which a test then breaks in one place. */

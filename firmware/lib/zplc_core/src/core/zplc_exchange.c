@@ -29,10 +29,13 @@ static uint8_t queue[ZPLC_EXCHANGE_QUEUE_BYTES];
 static size_t queue_used;
 static zplc_exchange_stats_t stats;
 
+/* One more for each program that is replaced, counted under the lock. A writer reads it before it can wait for
+ * anything (one aligned word, whole on every target) and compares it when its turn comes. */
+static volatile uint32_t program_epoch;
+
 /* State of the write batch in progress; the lock is held between begin and end. */
 static int batch_open;
 static int batch_immediate;
-static int batch_image_locked;
 
 static int take(void) {
   if (exchange_lock == NULL) {
@@ -86,10 +89,20 @@ int zplc_exchange_init(const zplc_exchange_hooks_t *new_hooks) {
   queue_used = 0U;
   batch_open = 0;
   batch_immediate = 0;
-  batch_image_locked = 0;
   publish_locked();
   stats.publications = 0U;
   return 0;
+}
+
+int zplc_exchange_discard(void) {
+  const int result = take();
+
+  if (result == 0) {
+    queue_used = 0U;
+    program_epoch++;
+    give();
+  }
+  return result;
 }
 
 /* ---------------------------------------------------------------------------
@@ -107,84 +120,115 @@ static int enqueue_locked(uint16_t addr, const uint8_t *bytes, uint16_t size) {
   return 0;
 }
 
+/* Takes the locks for writes of @p bytes bytes in @p records records. With *immediate 0 they are queued: scans run and
+ * there is room. With *immediate 1 they are applied at once, under the image lock and then the exchange lock: no scan
+ * runs, so there is no latch to wait for. Whether scans run is asked again under the lock, because they may have
+ * stopped while the writer waited; a program that was replaced meanwhile is not the one the write was made for. */
+static int writer_enter(size_t records, size_t bytes, int *immediate) {
+  const uint32_t epoch = program_epoch;
+  int result;
+
+  if (scan_is_active()) {
+    result = take();
+    if (result != 0) {
+      return result;
+    }
+    if (epoch != program_epoch) {
+      give();
+      return ZPLC_EXCHANGE_ERR_LOCK;
+    }
+    if (scan_is_active()) {
+      if (queue_used + records * RECORD_HEADER + bytes > sizeof(queue)) {
+        stats.refused++;
+        give();
+        return ZPLC_EXCHANGE_ERR_FULL;
+      }
+      *immediate = 0;
+      return 0;
+    }
+    give();
+  }
+
+  if (hooks.lock_image != NULL && hooks.lock_image() != 0) {
+    return ZPLC_EXCHANGE_ERR_LOCK;
+  }
+  result = take();
+  if (result == 0 && epoch != program_epoch) {
+    give();
+    result = ZPLC_EXCHANGE_ERR_LOCK;
+  }
+  if (result != 0) {
+    if (hooks.unlock_image != NULL) {
+      hooks.unlock_image();
+    }
+    return result;
+  }
+  *immediate = 1;
+  return 0;
+}
+
+static void writer_leave(int immediate) {
+  if (immediate != 0) {
+    publish_locked();
+  }
+  give();
+  if (immediate != 0 && hooks.unlock_image != NULL) {
+    hooks.unlock_image();
+  }
+}
+
+/* A write applied at once is the newest value of its bytes: the writes that wait since before the scans ended get those
+ * bytes, so the next latch does not go back to the older ones. Their other bytes still wait. */
+static int apply_locked(uint16_t addr, const uint8_t *bytes, uint16_t size) {
+  const size_t end = (size_t)addr + size;
+  size_t offset = 0U;
+
+  if (zplc_force_write_bytes(addr, bytes, size) != 0) {
+    return ZPLC_EXCHANGE_ERR_RANGE;
+  }
+  while (offset + RECORD_HEADER <= queue_used) {
+    const size_t start = get_u16(queue + offset);
+    const size_t length = get_u16(queue + offset + 2U);
+    size_t at;
+
+    for (at = addr > start ? addr : start; at < end && at < start + length; at++) {
+      queue[offset + RECORD_HEADER + (at - start)] = bytes[at - addr];
+    }
+    offset += RECORD_HEADER + length;
+  }
+  stats.immediate++;
+  return 0;
+}
+
 int zplc_exchange_write(uint16_t addr, const uint8_t *bytes, uint16_t size) {
+  int immediate = 0;
   int result;
 
   if (bytes == NULL || size == 0U || !extent_ok(addr, size)) {
     return ZPLC_EXCHANGE_ERR_RANGE;
   }
-  if (scan_is_active()) {
-    result = take();
-    if (result != 0) {
-      return result;
-    }
-    if (queue_used + RECORD_HEADER + size > sizeof(queue)) {
-      stats.refused++;
-      give();
-      return ZPLC_EXCHANGE_ERR_FULL;
-    }
-    (void)enqueue_locked(addr, bytes, size);
-    give();
-    return 0;
+  result = writer_enter(1U, size, &immediate);
+  if (result != 0) {
+    return result;
   }
-
-  /* No scan runs: there is no latch to wait for. Under the image lock, then the exchange lock. */
-  if (hooks.lock_image != NULL && hooks.lock_image() != 0) {
-    return ZPLC_EXCHANGE_ERR_LOCK;
-  }
-  result = take();
-  if (result == 0) {
-    result = zplc_force_write_bytes(addr, bytes, size) == 0 ? 0 : ZPLC_EXCHANGE_ERR_RANGE;
-    if (result == 0) {
-      stats.immediate++;
-      publish_locked();
-    }
-    give();
-  }
-  if (hooks.unlock_image != NULL) {
-    hooks.unlock_image();
-  }
+  result = immediate != 0 ? apply_locked(addr, bytes, size) : enqueue_locked(addr, bytes, size);
+  writer_leave(immediate);
   return result;
 }
 
 int zplc_exchange_write_begin(size_t records, size_t bytes) {
+  int immediate = 0;
   int result;
 
   if (batch_open != 0) {
     return ZPLC_EXCHANGE_ERR_LOCK;
   }
-  if (scan_is_active()) {
-    result = take();
-    if (result != 0) {
-      return result;
-    }
-    if (queue_used + records * RECORD_HEADER + bytes > sizeof(queue)) {
-      stats.refused++;
-      give();
-      return ZPLC_EXCHANGE_ERR_FULL;
-    }
-    batch_immediate = 0;
-    batch_image_locked = 0;
-  } else {
-    if (hooks.lock_image != NULL) {
-      if (hooks.lock_image() != 0) {
-        return ZPLC_EXCHANGE_ERR_LOCK;
-      }
-      batch_image_locked = 1;
-    } else {
-      batch_image_locked = 0;
-    }
-    result = take();
-    if (result != 0) {
-      if (batch_image_locked != 0 && hooks.unlock_image != NULL) {
-        hooks.unlock_image();
-      }
-      return result;
-    }
-    batch_immediate = 1;
+  result = writer_enter(records, bytes, &immediate);
+  if (result == 0) {
+    batch_immediate = immediate;
+    batch_open = 1;
   }
-  batch_open = 1;
-  return 0;
+  return result;
 }
 
 int zplc_exchange_write_add(uint16_t addr, const uint8_t *bytes, uint16_t size) {
@@ -195,11 +239,7 @@ int zplc_exchange_write_add(uint16_t addr, const uint8_t *bytes, uint16_t size) 
     return ZPLC_EXCHANGE_ERR_RANGE;
   }
   if (batch_immediate != 0) {
-    if (zplc_force_write_bytes(addr, bytes, size) != 0) {
-      return ZPLC_EXCHANGE_ERR_RANGE;
-    }
-    stats.immediate++;
-    return 0;
+    return apply_locked(addr, bytes, size);
   }
   if (queue_used + RECORD_HEADER + size > sizeof(queue)) {
     stats.refused++;
@@ -212,15 +252,8 @@ void zplc_exchange_write_end(void) {
   if (batch_open == 0) {
     return;
   }
-  if (batch_immediate != 0) {
-    publish_locked();
-  }
   batch_open = 0;
-  give();
-  if (batch_image_locked != 0 && hooks.unlock_image != NULL) {
-    hooks.unlock_image();
-  }
-  batch_image_locked = 0;
+  writer_leave(batch_immediate);
 }
 
 /* ---------------------------------------------------------------------------

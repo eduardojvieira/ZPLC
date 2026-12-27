@@ -17,7 +17,7 @@ import { translate } from '../src/i18n/translate';
 import { LESSON_INDEX } from '../src/generated/lessonIndex';
 import { courseOrder } from '../src/learn/course';
 import { packageRoot, assert } from './run-desktop-smoke';
-import { launchApp, startHarness, type App } from './journeyApp';
+import { launchApp, startHarness, watchButton, type App } from './journeyApp';
 import { Recorder, type StepRecord } from './screenReaderRecorder';
 
 type Language = 'en' | 'es';
@@ -278,12 +278,12 @@ async function stepSimulate({ app, recorder: rec, language }: Session): Promise<
   await rec.expectAnnounced('the build is announced', w.buildOk, 30_000);
   await rec.key('F5', 'Run');
   await rec.expectAnnounced('running is announced, in the interface language', w.running);
-  const status = await app.eval<string>(`document.querySelector('[aria-label="Operational status"], [role="status"]')?.textContent ?? ''`);
+  const status = await app.eval<string>(`document.querySelector('[data-status-line], [role="status"]')?.textContent ?? ''`);
   rec.fact('statusBar', status.replace(/\s+/g, ' ').slice(0, 120));
   rec.check(
     'the status bar says that the program runs',
     /RUN|Running|En ejecuci|Ejecut/i.test(
-      await app.eval<string>(`document.querySelector('[aria-label="Operational status"]')?.innerText ?? document.body.innerText`),
+      await app.eval<string>(`document.querySelector('[data-status-line]')?.innerText ?? document.body.innerText`),
     ),
     status.slice(0, 80),
   );
@@ -304,13 +304,8 @@ async function stepWatch({ app, recorder: rec, language }: Session): Promise<voi
     await app.eval<boolean>(`document.activeElement?.id === 'console-tab-watch'`),
     JSON.stringify((await rec.focus())?.spoken),
   );
-  await rec.reach(
-    'the Add variable button',
-    `(el.getAttribute('aria-label') ?? el.textContent ?? '').trim() === ${JSON.stringify(w.addVariable)}`,
-    'Tab',
-    20,
-  );
-  await rec.key('Enter', 'Add variable');
+  await rec.reach('the Add to watch button', `el === ${watchButton(w.addVariable)}`, 'Tab', 20);
+  await rec.key('Enter', 'Add to watch');
   await rec.reach('the variable field', `el.matches('input')`, 'Tab', 6).catch(() => undefined);
   await rec.type('LED_Output');
   await rec.key('Enter', 'add LED_Output');
@@ -395,7 +390,7 @@ async function stepDeploy({ app, recorder: rec }: Session): Promise<void> {
     const facts = { project: { name: 'Pump station', board: 'STM32F746G Discovery', boardProfile: 'stm32f746g_disco/stm32f746xx', abi: { ` +
         `major: 1, minor: 0, draft: 6 }, sha256: 'a1b2c3d4e5f6a7b8c9d0', byteLength: 512, taskCount: 2 }, device: { board: ` +
         `'stm32f746g_disco', boardProfile: 'stm32f746g_disco/stm32f746xx', zplcVersion: '1.0.0', zephyrVersion: '4.0.0', abi: { major: ` +
-        `1, minor: 0 }, draft: 6, maxArtifactBytes: 4096, maxTasks: 4 }, declaredSafe: [], transfer: 'framed' };
+        `1, minor: 0 }, draft: 6, maxArtifactBytes: 4096, maxTasks: 4 }, held: null, declaredSafe: [], transfer: 'framed' };
     window.__deployAnswer = 'asking';
     confirmDeploy({ facts }, true).then((answer) => { window.__deployAnswer = answer; });
   })()`,

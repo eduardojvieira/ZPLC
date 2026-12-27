@@ -14,13 +14,15 @@ Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPL
 
 Escriba un registro de retención con un bloque Modbus TCP, vuelva a leerlo cuando termine la escritura e informe si el valor recibido es el que usted envió.
 
+En Windows puede leer esta lección y escribir su programa, pero no comprobarlo: el simulador de ese sistema no tiene los bloques Modbus ni MQTT ([límite conocido](../../getting-started/install.md#límite-conocido-en-windows-comunicación-del-simulador)).
+
 ## Datos
 
 - Módulo: [10](../modules/module-10.md)
 - Nivel: Avanzado
 - Tiempo estimado: 25 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [structures-arrays-call-panel](./structures-arrays-call-panel.md)

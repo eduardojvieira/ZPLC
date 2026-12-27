@@ -69,6 +69,22 @@ describe('plant engine (LRN-018, LRN-019)', () => {
     expect(run.state.classified).toBe(1);
   });
 
+  it('every action a plant offers changes a sensor the program reads, at some point of its run', () => {
+    for (const kind of PLANT_KINDS)
+      for (const action of createPlantRun(kind).model.actions) {
+        const [plain, acted] = [createPlantRun(kind), createPlantRun(kind)];
+        acted.act(action);
+        const reads = Object.fromEntries(plain.model.reads.map((signal) => [signal, true]));
+        const differs = Array.from({ length: 12 }, () => {
+          const before = JSON.stringify(plain.sense()) !== JSON.stringify(acted.sense());
+          plain.tick(reads);
+          acted.tick(reads);
+          return before;
+        });
+        expect({ kind, action, changes: differs.includes(true) }).toEqual({ kind, action, changes: true });
+      }
+  });
+
   it('a jam action stops the belt, raises the sensor, and clearing it frees the belt again (PLT-011)', () => {
     const run = createPlantRun('conveyor-v1');
     run.tick({ belt: true, diverter: false });

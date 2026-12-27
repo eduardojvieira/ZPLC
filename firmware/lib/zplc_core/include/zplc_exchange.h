@@ -16,7 +16,9 @@
  *   - a WRITE is queued, whole, and applied by the scan at the input latch of its next scan, through the
  *     force-aware interface of the core (zplc_force_write_bytes): a forced variable keeps its forced value. While
  *     no scan is running (STOP, pause, fault) there is no latch to wait for, and the write is applied at once,
- *     under the lock of the image, and published.
+ *     under the lock of the image, and published. It is then the newest value of its bytes: a write to them that
+ *     still waits since before the scans ended does not come back over it. A write is made for the program that is
+ *     loaded: the load of another one empties the queue and refuses the writers that were on their way.
  *
  * The lock of the exchange is held for a bounded copy and for nothing else: not across hardware I/O, not across a
  * log line, not across the execution of a task.
@@ -46,7 +48,8 @@ extern "C" {
 #define ZPLC_EXCHANGE_ERR_FULL (-28)
 /** @brief Error: the extent is not inside one region of PLC memory, or has no bytes. */
 #define ZPLC_EXCHANGE_ERR_RANGE (-22)
-/** @brief Error: the exchange has no lock (not initialised), or the lock could not be taken. */
+/** @brief Error: the exchange has no lock (not initialised), the lock could not be taken, or the program was replaced
+ *         while the write waited for it; nothing was written. */
 #define ZPLC_EXCHANGE_ERR_LOCK (-16)
 
 /** @brief What the scheduler lends the exchange. All three are optional. */
@@ -112,6 +115,14 @@ void zplc_exchange_read_unlock(void);
  * @return number of writes applied
  */
 size_t zplc_exchange_latch(void);
+
+/**
+ * @brief Empty the write queue because the program is replaced, and refuse the writes that began before.
+ *
+ * Called where the memory of a program becomes that of the next one, with the image lock held and no scan running.
+ * @return 0, or ZPLC_EXCHANGE_ERR_LOCK: the queue was not emptied and the new program must not run
+ */
+int zplc_exchange_discard(void);
 
 /**
  * @brief Publish the live regions as the snapshot. Called with the image lock held, at the output commit and

@@ -612,8 +612,8 @@ describe('CLI JSON boundary', () => {
       const human = output();
       expect(await main(['compile', broken], human)).toBe(1);
       expect(human.errors).toEqual([
-        `Error: ${broken}:5:8: Compilation of 'Main' failed: Expected expression, got SEMICOLON [UNEXPECTED_TOKEN]`,
-        `Error: ${broken}:6:10: Compilation of 'Main' failed: Unexpected character: '@' [UNEXPECTED_CHARACTER]`,
+        `Error: ${broken}:5:8: Expected expression, got ';' [UNEXPECTED_TOKEN]`,
+        `Error: ${broken}:6:10: Unexpected character: '@' [UNEXPECTED_CHARACTER]`,
       ]);
       const json = output();
       expect(await main(['compile', broken, '--json'], json)).toBe(1);

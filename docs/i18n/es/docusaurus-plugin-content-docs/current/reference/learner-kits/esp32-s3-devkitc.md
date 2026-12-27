@@ -1,7 +1,7 @@
 ---
 title: "Kit del estudiante: ESP32-S3-DevKitC-1 (N8R8)"
 sidebar_label: "ESP32-S3-DevKitC-1 (N8R8)"
-description: "El mapa de pines, las piezas, el firmware y el límite de tensión de la ESP32-S3-DevKitC-1 (N8R8) para el curso, generados a partir del manifiesto de E/S de la placa y del kit."
+description: "El mapa de pines, los componentes, el firmware y el límite de tensión de la ESP32-S3-DevKitC-1 (N8R8) para el curso, generados a partir del manifiesto de E/S de la placa y del kit."
 tags: [learn, hardware, generated]
 ---
 
@@ -9,13 +9,13 @@ tags: [learn, hardware, generated]
 
 {/* >>> GENERATED (tools/docs/generate_hardware_pages.ts): reference/learner-kits/esp32-s3-devkitc. Do not edit. >>> */}
 
-El kit del curso para la ESP32-S3-DevKitC-1 (N8R8): su mapa de pines, las piezas, el firmware y el límite de tensión. Los pines provienen de `firmware/app/boards/boards.json` y las piezas de `packages/zplc-ide/lessons/kit.json`. La página [kits del estudiante](./index.md) explica cómo una lección declara su cableado.
+El kit del curso para la ESP32-S3-DevKitC-1 (N8R8): su mapa de pines, los componentes, el firmware y el límite de tensión. Los pines provienen de `firmware/app/boards/boards.json` y los componentes de `packages/zplc-ide/lessons/kit.json`. La página [kits del estudiante](./index.md) explica cómo una lección declara su cableado.
 
 ## Límite de tensión
 
 - Los pines de E/S de las dos placas del estudiante funcionan solo con lógica de 3.3 V.
 - Nunca conecte 5 V (incluidos los pines 5V, VBUS y VSYS), una batería de más de 3.3 V ni nada que provenga de la red eléctrica a un pin GPIO, ADC o 3V3.
-- Alimente las piezas solo desde el pin 3V3 de la placa y una las tierras (GND).
+- Alimente los componentes solo desde el pin 3V3 de la placa y una las tierras (GND).
 - Mantenga cada salida por debajo de 10 mA: un LED con una resistencia de 330 Ω consume unos 4 mA. En la Pico, mantenga el total de todos los pines por debajo de 50 mA.
 - Cablee con el cable USB desconectado y revise el cableado dos veces antes de conectarlo.
 
@@ -38,15 +38,15 @@ Alimentación: 3V3 en 3V3 · J1-1, GND en GND · J1-22, la tierra de un potenci�
 
 ## Lista de materiales
 
-| Pieza | Cantidad | Notas |
+| Componente | Cantidad | Notas |
 | --- | --- | --- |
 | Una placa del estudiante: una Raspberry Pi Pico o Pico H, o una ESP32-S3-DevKitC-1 N8R8 | 1 | La Pico W y la Pico 2 W no son compatibles: su LED integrado está en el chip inalámbrico. |
 | Cable USB de datos que encaje en el conector de la placa | 1 | Un cable solo de carga no transmite datos, y ZPLC no puede comunicarse con la placa a través de él. |
 | Protoboard de 830 puntos | 1 | La DevKitC-1 es ancha: dos medias protoboards una junto a otra dejan una fila libre a cada lado. |
-| LED de 5 mm: rojos, verdes y amarillos | 6 | No azules ni blancos: necesitan unos 3 V y encienden poco con 3.3 V. |
+| LED de 5 mm: rojos, verdes y amarillos | 6 | No azules ni blancos: necesitan unos 3 V y encienden poco con 3,3 V. |
 | Resistencias de 330 Ω, una en serie con cada LED | 6 |   |
 | Pulsadores táctiles de 6×6 mm | 4 |   |
-| Resistencias de 10 kΩ | 2 | Piezas de repuesto para experimentar; ninguna lección las necesita. |
+| Resistencias de 10 kΩ | 2 | Componentes de repuesto para experimentar; ninguna lección los necesita. |
 | Potenciómetro lineal de 10 kΩ | 1 |   |
 | Capacitor de 100 nF | 1 | Opcional: del cursor del potenciómetro a GND, estabiliza la lectura analógica. |
 | Cables puente macho-macho | 20 |   |
@@ -55,7 +55,7 @@ Alimentación: 3V3 en 3V3 · J1-1, GND en GND · J1-22, la tierra de un potenci�
 
 Cada versión publicada tiene una imagen precompilada para esta placa, `zplc-runtime-<versión>-esp32-s3-devkitc.bin`. Su SHA-256 se publica en el archivo `SHA256SUMS` de la versión, y la tarjeta de firmware de la aplicación ZPLC lo muestra junto al archivo. [Grabar el firmware](../../guides/flash-firmware.md) da los pasos. Usted realiza cada uno: ZPLC nunca graba una placa.
 
-## Lecciones de la ruta de hardware
+## Lecciones de la modalidad de hardware
 
 | Lección | Id |
 | --- | --- |
@@ -78,11 +78,11 @@ Cada versión publicada tiene una imagen precompilada para esta placa, `zplc-run
 | [Contar pulsos en escalera: un CTU cuenta los flancos por sí mismo](./esp32-s3-devkitc/edge-counter-pulses-ladder.md) | `edge-counter-pulses-ladder` |
 | [Tipos, aritmética y comparación: un total y tres rangos](./esp32-s3-devkitc/types-arithmetic-comparison.md) | `types-arithmetic-comparison` |
 | [Una secuencia en diagrama funcional secuencial: llenar y luego mezclar](./esp32-s3-devkitc/sfc-fill-mix-sequence.md) | `sfc-fill-mix-sequence` |
-| [Enclavar una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños](./esp32-s3-devkitc/set-reset-alarm-latch-ladder.md) | `set-reset-alarm-latch-ladder` |
+| [Retener una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños](./esp32-s3-devkitc/set-reset-alarm-latch-ladder.md) | `set-reset-alarm-latch-ladder` |
 | [Diagrama de bloques de función: un mando a dos manos con protección](./esp32-s3-devkitc/boolean-logic-two-hand-guard-fbd.md) | `boolean-logic-two-hand-guard-fbd` |
 | [Temporizadores en diagrama de bloques de función: una luz con retardo a la desconexión y un filtro con retardo a la conexión](./esp32-s3-devkitc/timers-on-delay-off-delay-fbd.md) | `timers-on-delay-off-delay-fbd` |
 | [Lista de instrucciones: llamar a un temporizador de retardo a la desconexión y a la conexión](./esp32-s3-devkitc/timers-on-delay-off-delay-il.md) | `timers-on-delay-off-delay-il` |
-| [Escalado analógico: de cuentas en bruto a un porcentaje](./esp32-s3-devkitc/analog-scaling-integer.md) | `analog-scaling-integer` |
+| [Escalado analógico: de cuentas crudas a un porcentaje](./esp32-s3-devkitc/analog-scaling-integer.md) | `analog-scaling-integer` |
 | [Su propio bloque de función en diagrama de bloques de función: dos válvulas, un bloque](./esp32-s3-devkitc/function-block-valves-fbd.md) | `function-block-valves-fbd` |
 | [Oscilador TON y realimentación de salida](./esp32-s3-devkitc/blinky-ladder-timer-feedback.md) | `blinky-ladder-timer-feedback` |
 | [Escriba un parpadeador en texto estructurado](./esp32-s3-devkitc/blink-structured-text.md) | `blink-structured-text` |

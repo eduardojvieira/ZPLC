@@ -5,6 +5,7 @@
  */
 import { useEffect } from 'react';
 import { create } from 'zustand';
+import { canonicalAiEndpoint } from '../ai/providerEndpoint';
 import type { SourceElementId } from '../models/sourceElements';
 import { presentAiProviderConfig, presentAiProviderStatus } from '../components/aiProviderPresentation';
 import { useLearnUi } from '../learn/learnUi';
@@ -52,30 +53,40 @@ export type SecondaryView = 'inspector' | 'lesson' | 'assistant';
 interface SecondaryViewState {
   /** The person's choice, valid for the lesson it was made for (a new lesson starts on the lesson); null when nobody chose. */
   choice: { view: SecondaryView; lesson: unknown } | null;
-  /** The compact shell has no room for the secondary sidebar: its current view is offered in place of the primary one. */
-  inPrimary: boolean;
-  /** The sidebar's width on screen in pixels, 0 when hidden: the notification stack stands left of it (UXV F-067). */
-  width: number;
   show: (view: SecondaryView) => void;
-  setInPrimary: (inPrimary: boolean) => void;
-  setWidth: (width: number) => void;
 }
 
 export const useSecondaryView = create<SecondaryViewState>((set) => ({
   choice: null,
-  inPrimary: false,
-  width: 0,
   show: (view) => set({ choice: { view, lesson: useLearnUi.getState().workspace } }),
-  setInPrimary: (inPrimary) => set({ inPrimary }),
-  setWidth: (width) => set({ width: Math.round(width) }),
 }));
 
 /** The reading asked for last: an older one that ends after it says nothing. */
 let lastReading = 0;
 
+interface AssistantProviderState {
+  available: boolean;
+  /** Where the provider is, as it was read last: who a conversation is with. Another model at the same address is the same provider. */
+  address: string | null;
+  refresh: () => Promise<void>;
+  /** Reads the address again, for a request that is about to go; null when it cannot be read. */
+  readAddress: () => Promise<string | null>;
+}
+
 /** The Assistant exists only while an AI provider is configured and enabled (spec 013 section 4.3). */
-export const useAssistantProvider = create<{ available: boolean; refresh: () => Promise<void> }>((set) => ({
+export const useAssistantProvider = create<AssistantProviderState>((set) => ({
   available: false,
+  address: null,
+  readAddress: async () => {
+    try {
+      const config = presentAiProviderConfig(await window.electronAPI?.aiProvider?.getConfig());
+      const address = config && (canonicalAiEndpoint(config.endpoint) ?? config.endpoint);
+      set({ address });
+      return address;
+    } catch {
+      return null;
+    }
+  },
   refresh: async () => {
     const reading = ++lastReading;
     const provider = window.electronAPI?.aiProvider;
@@ -83,7 +94,9 @@ export const useAssistantProvider = create<{ available: boolean; refresh: () => 
     try {
       // The status opens the key storage of the system, in a call that stops the whole application while macOS asks about the
       // keychain. This runs when the window opens, so it is asked only of a person who set a provider up.
-      if (!presentAiProviderConfig(await provider.getConfig())?.enabled) {
+      const config = presentAiProviderConfig(await provider.getConfig());
+      if (config && reading === lastReading) set({ address: canonicalAiEndpoint(config.endpoint) ?? config.endpoint });
+      if (!config?.enabled) {
         if (reading === lastReading) set({ available: false });
         return;
       }

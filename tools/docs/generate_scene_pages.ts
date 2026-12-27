@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import { LESSON_INDEX } from '../../packages/zplc-ide/src/generated/lessonIndex.ts';
 import { SCENE_INDEX } from '../../packages/zplc-ide/src/generated/sceneIndex.ts';
 import { MANIFEST, sceneFile } from './capture-screenshots';
-import { PARTS } from './plant-parts-reference';
+import { DIRECTION, PARTS } from './plant-parts-reference';
 import { ROOT, code, outputsOf, prose, runGenerator, table, type L10n, type Lang, type ReferencePage } from './reference-lib';
 
 export const GENERATOR = 'tools/docs/generate_scene_pages.ts';
@@ -30,11 +30,11 @@ interface Scene {
   text: Record<Lang, SceneText>;
   parts: { part: string }[];
   shortestPulseMs: number;
-  signals: [string, { direction: string; type: string; point: string }][];
+  signals: [string, { direction: keyof typeof DIRECTION; type: string; point: string }][];
   scenario: { tickMs: number; durationMs: number; expectations: Expectation[] };
 }
 interface Expectation {
-  kind: 'AT' | 'ALWAYS' | 'EVENTUALLY' | 'FOR';
+  kind: 'AT' | 'ALWAYS' | 'NEVER' | 'EVENTUALLY' | 'FOR';
   atMs?: number;
   fromMs?: number;
   withinMs?: number;
@@ -75,8 +75,8 @@ export function readScenes(
 }
 
 const T = {
-  parts: { en: 'Parts', es: 'Piezas' },
-  part: { en: 'Part', es: 'Pieza' },
+  parts: { en: 'Parts', es: 'Componentes' },
+  part: { en: 'Part', es: 'Componente' },
   count: { en: 'Count', es: 'Cantidad' },
   teaches: { en: 'What it teaches', es: 'Qué enseña' },
   signals: { en: 'Signals', es: 'Señales' },
@@ -103,7 +103,7 @@ const NOT_CLAIMED: L10n = {
 const SEE_ALSO: { path: string; label: L10n }[] = [
   { path: 'clock', label: { en: 'The plant clock', es: 'El reloj de la planta' } },
   { path: 'scene-format', label: { en: 'Scene file format', es: 'Formato del archivo de escena' } },
-  { path: 'parts', label: { en: 'Plant parts reference', es: 'Referencia de piezas de la planta' } },
+  { path: 'parts', label: { en: 'Plant parts reference', es: 'Referencia de componentes de la planta' } },
 ];
 const INTRO: L10n = {
   en:
@@ -139,10 +139,14 @@ function when(e: Expectation, lang: Lang): string {
       return es ? `a los ${e.atMs} ms` : `at ${e.atMs} ms`;
     case 'ALWAYS':
       return es ? 'siempre' : 'always';
+    case 'NEVER': // the engine refuses the sample where every condition of the row holds
+      return es ? 'nunca, todas a la vez' : 'never, all of them together';
     case 'EVENTUALLY':
       return es ? `desde ${e.fromMs} ms, dentro de ${e.withinMs} ms` : `from ${e.fromMs} ms, within ${e.withinMs} ms`;
     case 'FOR':
       return es ? `desde ${e.fromMs} ms, durante ${e.forMs} ms` : `from ${e.fromMs} ms, for ${e.forMs} ms`;
+    default:
+      throw new Error(`the scene pages have no words for an expectation of kind ${String((e as { kind: unknown }).kind)}`);
   }
 }
 const condition = (e: Expectation) =>
@@ -184,7 +188,7 @@ function sceneBody(scene: Scene, lang: Lang, captured: ReadonlySet<string>): str
     `## ${T.signals[lang]}`,
     table(
       [...T.signalHead[lang]],
-      scene.signals.map(([name, s]) => [code(name), s.direction, s.type, code(s.point)]),
+      scene.signals.map(([name, s]) => [code(name), DIRECTION[s.direction][lang], s.type, code(s.point)]),
     ),
     `## ${T.scenario[lang]}`,
     [
@@ -246,7 +250,7 @@ export function pagesFor(scenes: Scene[], captured: ReadonlySet<string> = captur
       label: { en: scene.text.en.name, es: scene.text.es.name },
       description: {
         en: `The scene ${scene.id}: its goal, parts, signals and what its scenario checks, generated from its files.`,
-        es: `La escena ${scene.id}: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.`,
+        es: `La escena ${scene.id}: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.`,
       },
       body: (lang) => sceneBody(scene, lang, captured),
     })),

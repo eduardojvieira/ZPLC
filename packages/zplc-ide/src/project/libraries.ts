@@ -7,6 +7,7 @@
  * an unlisted source (`unlistedSources.ts`), which the tree marks and the build reports as not compiled.
  */
 import type { FileTreeNode } from '../types';
+import { isProgramSourceFile } from '../utils/fileSystem';
 import { buildOptionsOf, libraryFolderProblem } from './buildOptions';
 import { scanUnlistedSources, type ScanEntry } from './unlistedSources';
 import { t } from '../i18n';
@@ -54,7 +55,8 @@ export function removeLibrary(current: readonly string[], path: string): string[
 
 /**
  * The Structured Text files the build reads, which the editors know the project by: the ones directly in `src` and
- * directly in each library folder, in tree order. (A file in a folder inside a library is not read; it is unlisted.)
+ * directly in each library folder, in tree order. (A file in a folder inside a library is not read; it is unlisted. Neither is a `.gvl`
+ * file, which the tree lists.)
  */
 export function projectSourceFiles(tree: FileTreeNode | null, libraries: readonly string[]): FileTreeNode[] {
   const folders = ['src', ...libraries].map((folder) => folder.toLowerCase());
@@ -62,7 +64,7 @@ export function projectSourceFiles(tree: FileTreeNode | null, libraries: readonl
   const visit = (node: FileTreeNode): void => {
     if (node.type === 'file') {
       const folder = node.path.includes('/') ? node.path.slice(0, node.path.lastIndexOf('/')) : '';
-      if (node.language === 'ST' && folders.includes(folder.toLowerCase())) found.push(node);
+      if (node.language === 'ST' && isProgramSourceFile(node.name) && folders.includes(folder.toLowerCase())) found.push(node);
       return;
     }
     for (const child of node.children ?? []) visit(child);

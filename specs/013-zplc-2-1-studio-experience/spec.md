@@ -371,7 +371,7 @@ A user sees a change run in simulation with one action, saves in one way, and re
 - **FLW-010** Live values MUST be on by default in simulation and off by default on a board, with their toggle in the Debug menu, the palette and the details of the status rail.
 - **FLW-011** The status rail MUST fit one line at 1366 pixels and show, in this order: the target and connection indicator (UX-018), the program state (MSG-007), the scan interval, and the count of active forces. Overruns appear in the line only when they are not zero. One control, operable by keyboard, MUST show the rest: runtime, cycles, tasks, firmware and protocol. The "degraded" label of the WASM runtime (IDE-025) and the force banner (IDE-029) MUST stay visible without that control.
 - **FLW-012** When the sources changed after the build that is running, the status rail MUST say so and offer one action: in simulation "Rebuild and restart", on a board "Build", after which Deploy stays a separate action.
-- **FLW-013** A notice MUST NOT cover text of the results panel or of a dialog. The steps of one composite action MUST be one notice. At most one success notice is visible at a time and it leaves by itself; a failure stays until dismissed and links to its detail (IDE-021).
+- **FLW-013** A notice MUST NOT cover text of the results panel or of a dialog. The steps of one composite action MUST be one notice. At most one success notice is visible at a time and it leaves by itself; a failure stays until dismissed, or until a success makes it false (a build that succeeds, a run that starts, a deploy that works), and links to its detail (IDE-021).
 - **FLW-014** The decision of which steps Run takes MUST be a pure function of the state (target, modified documents, build, session, program, whether a plant is bound), tested without the interface, and the menu, the palette, the shortcut and the button MUST all use it.
 
 #### Verification
@@ -504,6 +504,15 @@ The interface speaks about the user's things in one word each. A message that re
   | Paused, sources changed since | Paused on an older build |
   | Fault | Fault, with its reason |
   | Simulated time slower than real time (PLS-013) | Running slower than real time |
+
+  **Proposed, not approved: the owner decides.** Two rows for a board that stands with a program that is not the current build. The code on `fix/text-upload-proof` words them this way already.
+
+  | State | Shown as |
+  |---|---|
+  | Board running, and it says that its program is not the current build | Running · deploy needed |
+  | Board paused, the current build not deployed | Paused · deploy needed |
+
+  A board with a firmware older than 2.1.0 does not say which program it holds, so while it runs it reads "Running".
 
 #### Verification
 - The i18n guard gains the per-surface term list and the vocabulary; its own tests cover both languages (MSG-001, MSG-002).

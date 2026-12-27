@@ -71,6 +71,12 @@ export const editorsEn = {
   'editors.canvas.use': 'Use {text}',
   'editors.canvas.searchOrType': 'Type to search the declared symbols, or type a name',
   'editors.canvas.noWire': 'No wire can be drawn.',
+  'editors.canvas.comment': 'Comment',
+  'editors.canvas.clearComment': 'Clear the comment',
+  'editors.canvas.typeComment': 'Type the comment',
+  'editors.canvas.choose': 'Choose',
+  'editors.fbd.commands': 'Commands of the function block editor',
+  'editors.sfc.commands': 'Commands of the sequential function chart editor',
 } as const;
 
 export const editorsEs: Record<keyof typeof editorsEn, string> = {
@@ -146,4 +152,10 @@ export const editorsEs: Record<keyof typeof editorsEn, string> = {
   'editors.canvas.use': 'Usar {text}',
   'editors.canvas.searchOrType': 'Escriba para buscar los símbolos declarados, o escriba un nombre',
   'editors.canvas.noWire': 'No se puede trazar ninguna conexión.',
+  'editors.canvas.comment': 'Comentario',
+  'editors.canvas.clearComment': 'Quitar el comentario',
+  'editors.canvas.typeComment': 'Escriba el comentario',
+  'editors.canvas.choose': 'Elegir',
+  'editors.fbd.commands': 'Comandos del editor de bloques de función',
+  'editors.sfc.commands': 'Comandos del editor de diagrama funcional secuencial',
 };

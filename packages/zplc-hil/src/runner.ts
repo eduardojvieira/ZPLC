@@ -107,10 +107,12 @@ export class TestRunner {
       const frame = parseFrame(line);
       if (frame) frames.push(frame);
     });
+    let running = false;
     try {
       await this.link.load(compiled.zplc);
       await this.link.setTraceMode?.(test.debugMode);
       await this.link.reset();
+      running = true;
       await this.link.start();
       // run until the program halts (a HALTED frame) or the observation window ends
       const window = this.options.settleMs ?? Math.min(test.timeout ?? 500, 5000);
@@ -128,6 +130,7 @@ export class TestRunner {
         }
       }
       await this.link.stop();
+      running = false;
       for (const assertion of test.assertions) {
         if (!this.judge(assertion, frames, memory)) {
           return {
@@ -144,6 +147,8 @@ export class TestRunner {
       }
       return { testId: test.id, status: 'pass', duration: Date.now() - started, attempts: attempt, frames, programSha256: compiled.sha256 };
     } finally {
+      // an error while it ran: the error is the result, and the program does not outlive it
+      if (running) await this.link.stop().catch(() => undefined);
       stopListening?.();
     }
   }

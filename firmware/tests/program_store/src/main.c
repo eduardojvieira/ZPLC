@@ -202,6 +202,32 @@ static uint32_t refresh_program_crc(uint8_t *program, size_t length) {
   return crc;
 }
 
+/* CODE and, at the end, the build identity, which is the CRC-32 of CODE: the header CRC of such a program is the same for
+ * every program of its size, and so is the CRC-32 of the whole file. */
+static size_t build_identified_program(uint8_t *program, uint8_t tag) {
+  const uint8_t code[2] = {tag, OP_HALT};
+  const size_t at = ZPLC_FILE_HEADER_SIZE + 2U * ZPLC_SEGMENT_ENTRY_SIZE;
+  const size_t total = at + sizeof(code) + ZPLC_BUILD_ENTRY_SIZE;
+
+  zassert_true(total <= PROGRAM_CAPACITY, "program too large");
+  memset(program, 0, total);
+  memcpy(program, "ZPLC", 4U);
+  put_u16(program + 4U, ZPLC_VERSION_MAJOR);
+  put_u16(program + 6U, ZPLC_VERSION_MINOR);
+  put_u32(program + 16U, sizeof(code));
+  put_u32(program + 20U, ZPLC_BUILD_ENTRY_SIZE);
+  put_u16(program + 26U, 2U);
+  put_u32(program + 28U, ZPLC_DRAFT_COUNTER);
+  put_u16(program + 32U, ZPLC_SEG_CODE);
+  put_u32(program + 36U, sizeof(code));
+  put_u16(program + 40U, ZPLC_SEG_BUILD);
+  put_u32(program + 44U, ZPLC_BUILD_ENTRY_SIZE);
+  memcpy(program + at, code, sizeof(code));
+  put_u32(program + at + sizeof(code), record_crc(code, sizeof(code)));
+  (void)refresh_program_crc(program, total);
+  return total;
+}
+
 static void reset_store(void) {
   size_t index;
   memset(records, 0, sizeof(records));
@@ -572,6 +598,29 @@ ZTEST(program_store, test_short_metadata_length_and_coherent_readback_fail_close
   put_u32(readback_override + size + 4U, (uint32_t)size);
   readback_override_length = size + ZPLC_PROGRAM_STORE_FOOTER_SIZE;
   zassert_true(deploy(workspace, build_program(workspace, OP_NOP), sizeof(workspace)) != 0, "coherent wrong readback must fail");
+}
+
+/* The storage says it wrote and still holds the program that was there. Its header CRC, its length and its admission are
+ * those of the new one, so the read-back has to compare the bytes. */
+ZTEST(program_store, test_readback_of_another_program_of_the_same_size_fails) {
+  uint8_t workspace[WORKSPACE_CAPACITY];
+  uint8_t old_program[WORKSPACE_CAPACITY];
+  size_t size;
+
+  reset_store();
+  size = build_identified_program(old_program, OP_HALT);
+  zassert_equal(build_identified_program(workspace, OP_NOP), size, "two programs of one size");
+  zassert_true(memcmp(old_program, workspace, size) != 0, "that differ");
+  zassert_equal(get_u32(old_program + 12U), get_u32(workspace + 12U), "and carry one header CRC");
+  zassert_ok(deploy(workspace, size, sizeof(workspace)), "a program that reads back is stored");
+
+  reset_store();
+  memcpy(readback_override, old_program, size);
+  memcpy(readback_override + size, "ZPE1", 4U);
+  put_u32(readback_override + size + 4U, (uint32_t)size);
+  readback_override_length = size + ZPLC_PROGRAM_STORE_FOOTER_SIZE;
+  (void)build_identified_program(workspace, OP_NOP);
+  zassert_true(deploy(workspace, size, sizeof(workspace)) != 0, "the old program read back must fail the commit");
 }
 
 ZTEST_SUITE(program_store, NULL, NULL, NULL, NULL, NULL);

@@ -4,13 +4,16 @@
  * the first step that fails or is cancelled and runs nothing after it; a plan that is an offer or nothing opens no notice.
  */
 import { t } from '../i18n';
+import { refusalText } from '../runtime/refusalText';
+import { plantRunText } from '../plant/editor/mapProblemText';
 import type { RunPlan, RunStep } from '../runtime/runPlan';
 import type { NotificationResult } from '../store/notifications';
 
 export interface RunActions {
   save(): Promise<boolean>;
   askToSave(): Promise<'saved' | 'cancelled'>;
-  build(): Promise<boolean>;
+  /** `onWait` is told when the build starts or stops waiting for another operation of the project to end. */
+  build(onWait: (waits: boolean) => void): Promise<boolean>;
   startSimulator(): Promise<void>;
   load(): Promise<void>;
   run(): Promise<void>;
@@ -60,17 +63,18 @@ export async function runSequence(
       } else if (step === 'save') {
         if (!(await actions.save())) throw new Error(t('studio.flow.saveFailed'));
       } else if (step === 'build') {
-        if (!(await actions.build())) throw new Error(t('studio.flow.buildFailed'));
+        const onWait = (waits: boolean) => notice.advance(id, waits ? t('u2Tests.waiting') : stepTitle(step, plantBound));
+        if (!(await actions.build(onWait))) throw new Error(t('studio.flow.buildFailed'));
       } else {
         await actions[step]();
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = refusalText(error, t);
       notice.finish(id, {
         kind: 'run',
         status: 'error',
-        title: t('studio.flow.stopped', { step: stepTitle(step, plantBound) }),
-        detail: message,
+        title: step === 'run' ? t('studio.flow.didNotStart') : t('studio.flow.stopped', { step: stepTitle(step, plantBound) }),
+        detail: plantRunText(message, t),
         details: step === 'build' ? 'problems' : 'output',
       });
       return { failedAt: step, message };

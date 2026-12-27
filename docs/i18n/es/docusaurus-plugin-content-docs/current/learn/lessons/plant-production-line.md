@@ -20,15 +20,15 @@ Divida una línea en un bloque de función por máquina y envíe piezas alternas
 - Nivel: Avanzado
 - Tiempo estimado: 50 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Línea de producción balanceada](../../plant/scenes/balanced-production-line.md)
 - Requisitos previos: [function-block-pump-pair](./function-block-pump-pair.md), [plant-lift-stacking](./plant-lift-stacking.md)
 
 ## Objetivos
 
-- Mover el control de una máquina a un bloque de función y usar una instancia para cada máquina.
-- Dar a dos máquinas de distinta velocidad el mismo control, para que cada una termine cuatro ciclos.
+- Mueva el control de una máquina a un bloque de función y use una instancia para cada máquina.
+- Dé a dos máquinas de distinta velocidad el mismo control, para que cada una termine cuatro ciclos.
 
 ## Etapas
 

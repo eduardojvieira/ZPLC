@@ -11,26 +11,26 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/Blinky.ld.json ya están dibujados los dos peldaños de los temporizadores: OffTimer cuenta mientras LED_Output está en OFF y OnTimer cuenta mientras está en ON. Todavía nada cambia LED_Output. Haga que el LED parpadee: en OFF unos {{t:500}} ms, luego en ON unos {{t:500}} ms, una y otra vez.",
+      "body": "En src/Blinky.ld.json ya están dibujados los peldaños de dos temporizadores, OffTimer y OnTimer. Un contacto dibujado con una barra conduce mientras su variable está en FALSE; la lección siguiente lo explica. Todavía nada cambia LED_Output. Haga que el LED parpadee: en OFF unos {{t:500}} ms, luego en ON unos {{t:500}} ms, una y otra vez.",
       "checkpoint": "Puede decir qué temporizador cuenta mientras el LED está en OFF, cuál cuenta mientras está en ON y por qué el LED debe recordar su estado entre ciclos."
     },
     {
       "key": "predict",
       "title": "Prediga",
-      "body": "Antes de ejecutar, prediga LED_Output a los {{t:250}}, {{t:750}}, {{t:1250}} y {{t:1750}} ms.",
+      "body": "Un flanco ascendente es el momento en que una señal pasa de OFF a ON, y un flanco descendente el momento en que pasa de ON a OFF. Antes de ejecutar, prediga LED_Output a los {{t:250}}, {{t:750}}, {{t:1250}} y {{t:1750}} ms.",
       "checkpoint": "En OFF a los {{t:250}} ms, en ON a los {{t:750}}, en OFF a los {{t:1250}}, en ON a los {{t:1750}}; el primer flanco ascendente llega entre los {{t:400}} y los {{t:600}} ms."
     },
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial tiene los dos temporizadores pero nada que cambie LED_Output, así que el LED queda en OFF para siempre. Cámbielo para que LED_Output parpadee por sí solo: en OFF unos {{t:500}} ms, luego en ON unos {{t:500}} ms, una y otra vez. Deje como están los dos peldaños de los temporizadores.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El LED del proyecto inicial queda en OFF para siempre. Cámbielo para que LED_Output parpadee por sí solo: en OFF unos {{t:500}} ms, luego en ON unos {{t:500}} ms, una y otra vez. Deje como están los dos peldaños de los temporizadores.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario requerido se llama BlinkyVisual y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan cuándo está el LED en OFF, cuándo está en ON y en qué momentos cambia."
     },
     {
       "key": "observe",
@@ -52,10 +52,8 @@
     },
     {
       "level": 2,
-      "text": "Agregue un peldaño con un contacto normalmente abierto de OffTimer.Q y una bobina SET de LED_Output, y otro con un contacto de OnTimer.Q y una bobina RESET de LED_Output."
+      "text": "Hacen falta dos peldaños más: uno que ponga el LED en ON y otro que lo ponga en OFF. OffTimer.Q y OnTimer.Q dicen cuándo terminó el tiempo de cada temporizador. Entre esos dos momentos el LED debe conservar su estado, así que use las bobinas que recuerdan: SET y RESET."
     }
   ],
-  "faultCases": [
-    "El proyecto inicial tiene los dos temporizadores pero nada que cambie LED_Output, así que el LED queda en OFF para siempre."
-  ]
+  "faultCases": ["El LED del proyecto inicial queda en OFF para siempre."]
 }

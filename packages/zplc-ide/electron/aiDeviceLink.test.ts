@@ -1,7 +1,7 @@
 // COM-030, the AI path: nothing a request to the AI provider can carry names a device link.
 //
-// The renderer is not trusted with the shape of a provider request: isAllowedAiProviderRequest takes exactly
-// six fields and refuses everything else, and the provider module is bundled below to show that what answers
+// The renderer is not trusted with the shape of a provider request: isAllowedAiProviderRequest takes a closed
+// list of fields and refuses everything else, and the provider module is bundled below to show that what answers
 // the request cannot open a port or a socket of its own either.
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
@@ -9,19 +9,24 @@ import { isAllowedAiProviderRequest } from './security';
 
 const workspaceId = '0f2ce877-e0d6-43ca-89a7-df17a4927f51';
 
+/** The provider the text was prepared for; the main process compares it with the stored one and sends nothing to it (AI-18). */
+const preparedFor = 'https://api.example.test';
+
 const VALID = {
-  ask: { workspaceId, mode: 'ask', prompt: 'Explain this' },
-  plan: { workspaceId, mode: 'plan', prompt: 'Plan this' },
-  edit: { workspaceId, mode: 'edit', prompt: 'Fix', activeFile: { fileId: 'file:src/Main.st', path: 'src/Main.st' } },
+  ask: { workspaceId, preparedFor, mode: 'ask', prompt: 'Explain this' },
+  plan: { workspaceId, preparedFor, mode: 'plan', prompt: 'Plan this' },
+  edit: { workspaceId, preparedFor, mode: 'edit', prompt: 'Fix', activeFile: { fileId: 'file:src/Main.st', path: 'src/Main.st' } },
   // the open program of any language goes with a request in every mode (S4), and carries no more than its identity
   askWithProgram: {
     workspaceId,
+    preparedFor,
     mode: 'ask',
     prompt: 'Explain',
     activeFile: { fileId: 'file:src/Lamp.ld.json', path: 'src/Lamp.ld.json' },
   },
   debug: {
     workspaceId,
+    preparedFor,
     mode: 'debug',
     prompt: 'Why?',
     diagnostics: [{ code: 'E_TEST', path: 'src/Main.st', line: 1 }],

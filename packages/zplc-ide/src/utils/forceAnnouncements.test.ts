@@ -11,6 +11,13 @@ describe('the announcements of the force state (UX-026)', () => {
     ]);
   });
 
+  it('names in the same message the variables that a force holds with its byte, and only the new ones', () => {
+    const first = { ...state(['Start']), held: ['Stop', 'EStop'] };
+    expect(forceAnnouncements(state([]), first).map(({ message }) => message)).toEqual(['Forced Start. Also held: Stop, EStop']);
+    const second = { ...state(['Start', 'Stop']), held: ['EStop'] };
+    expect(forceAnnouncements(first, second).map(({ message }) => message)).toEqual(['Forced Stop']);
+  });
+
   it('says that all forces were released when several go at once, and nothing when nothing changed', () => {
     expect(forceAnnouncements(state(['A', 'B']), state([]))).toEqual([{ message: 'All forces released', politeness: 'polite' }]);
     expect(forceAnnouncements(state(['A']), state(['A']))).toEqual([]);

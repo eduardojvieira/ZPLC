@@ -146,6 +146,9 @@ export interface ILToken {
 // Keywords Lookup
 // =============================================================================
 
+/** Whether `name` is a word of the language (a mnemonic, a type, a block), which cannot name a variable. */
+export const isILKeyword = (name: string): boolean => Object.hasOwn(KEYWORDS, name.toUpperCase());
+
 const KEYWORDS: Record<string, ILTokenTypeValue> = {
   // Program structure
   PROGRAM: ILTokenType.PROGRAM,
@@ -243,7 +246,7 @@ export class ILLexerError extends Error {
   column: number;
 
   constructor(message: string, line: number, column: number) {
-    super(`IL Lexer error at ${line}:${column}: ${message}`);
+    super(`IL lexer error at ${line}:${column}: ${message}`);
     this.name = 'ILLexerError';
     this.line = line;
     this.column = column;
@@ -321,7 +324,8 @@ export function tokenizeIL(source: string): ILToken[] {
 
   const readNumber = (): void => {
     const startColumn = column;
-    let value = '';
+    // IL has no infix minus: one before a digit is the sign of the literal
+    let value = peek() === '-' ? advance() : '';
 
     // Check for hex/binary prefix
     if (peek() === '1' && peek(1) === '6' && peek(2) === '#') {
@@ -497,7 +501,7 @@ export function tokenizeIL(source: string): ILToken[] {
     }
 
     // Numbers
-    if (isDigit(ch)) {
+    if (isDigit(ch) || (ch === '-' && isDigit(peek(1)))) {
       readNumber();
       continue;
     }
@@ -560,11 +564,11 @@ export function tokenizeIL(source: string): ILToken[] {
           addToken(ILTokenType.ARROW, '=>', startColumn);
         } else {
           // Standalone = not typically used in IL, treat as error
-          throw new ILLexerError(`Unexpected character: ${ch}`, line, column);
+          throw new ILLexerError(`Unexpected character: '${ch}'`, line, column);
         }
         break;
       default:
-        throw new ILLexerError(`Unexpected character: ${ch}`, line, startColumn);
+        throw new ILLexerError(`Unexpected character: '${ch}'`, line, startColumn);
     }
   }
 

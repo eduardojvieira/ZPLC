@@ -20,15 +20,15 @@ Lea el código de cada pieza que ve el sensor de visión y accione un brazo desv
 - Nivel: Avanzado
 - Tiempo estimado: 50 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Clasificación con visión](../../plant/scenes/vision-sorting.md)
 - Requisitos previos: [plant-colour-separation](./plant-colour-separation.md)
 
 ## Objetivos
 
-- Encaminar piezas por un código entero y no por un interruptor.
-- Sincronizar un actuador con el recorrido de una pieza ya leída.
+- Encamine piezas por un código entero y no por un interruptor.
+- Sincronice un actuador con el recorrido de una pieza ya leída.
 
 ## Etapas
 

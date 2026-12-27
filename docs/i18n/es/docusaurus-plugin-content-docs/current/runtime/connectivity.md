@@ -22,15 +22,21 @@ Cada protocolo se ejercitó en el anfitrión y en `native_sim`, contra servidore
 
 ## Qué necesita una placa
 
-El uso de un protocolo depende de las interfaces de la placa, y el manifiesto clasifica las placas en clases:
+Dos cosas deciden qué protocolos puede usar en una placa: sus interfaces y lo que incluye su imagen de firmware. La tabla se leyó de la configuración y del devicetree de cada compilación, en `firmware/app/boards/`. Dice qué se compila, y en ninguna se ejecutó un intercambio.
 
-| Clase             | Interfaz                                | Protocolos para los que se compila el firmware | Placas del manifiesto                                          |
-| ----------------- | --------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------- |
-| Enfocada en serie | Un UART, opcionalmente una etapa RS-485 | Modbus RTU                                     | Raspberry Pi Pico, Waveshare RP2040-Zero, Arduino GIGA R1 (M7) |
-| De red, Wi-Fi     | Una interfaz inalámbrica                | Modbus TCP, MQTT                               | ESP32-S3-DevKitC-1, Arduino Opta WiFi (M7)                     |
-| De red, cableada  | Una interfaz Ethernet                   | Modbus TCP, MQTT                               | STM32 Nucleo-H743ZI, STM32F746G Discovery                      |
+| Placa                  | Modbus RTU             | Modbus TCP  | MQTT y nube       | Interfaz de red de la imagen |
+| ---------------------- | ---------------------- | ----------- | ----------------- | ---------------------------- |
+| Raspberry Pi Pico      | Incluido, en GP4 y GP5 | No incluido | No incluido       | Ninguna                      |
+| STM32F746G Discovery   | Incluido               | Incluido    | No incluido       | Ethernet                     |
+| ESP32-S3-DevKitC-1     | No incluido            | Incluido    | Incluido          | Wi-Fi                        |
+| STM32 Nucleo-H743ZI    | No incluido            | Incluido    | Incluido, sin TLS | Ethernet                     |
+| Arduino Opta WiFi (M7) | No incluido            | No incluido | Incluido, sin TLS | Ethernet                     |
+| Waveshare RP2040-Zero  | No incluido            | No incluido | No incluido       | Ninguna                      |
+| Arduino GIGA R1 (M7)   | No incluido            | No incluido | No incluido       | Ninguna                      |
 
-ZPLC muestra los ajustes de Wi-Fi o Ethernet solo para una placa que tiene ese hardware. La clase de cada placa está en [Placas](../reference/boards.md).
+ZPLC muestra los ajustes de Modbus y de MQTT para todas las placas, también para una cuya imagen no los incluye, así que revise la tabla antes de definirlos.
+
+Modbus RTU necesita un puerto que el devicetree de la placa marque como `zephyr,modbus-serial`; para agregarlo a otra placa, compile el firmware con su propio overlay ([Portar ZPLC a una placa nueva](../guides/port-to-a-board.md)). La imagen de la Arduino Opta no tiene controlador de Wi-Fi, así que ZPLC muestra sus ajustes de Ethernet: use su puerto Ethernet. Un bloque de un protocolo que la imagen no incluye responde un error en su `STATUS` ([Códigos de estado](./communication-function-blocks.md#códigos-de-estado)).
 
 ## Configúrela
 
@@ -40,7 +46,7 @@ La conectividad vive en la sección `communication` del `zplc.json` del proyecto
 2. Definir el broker MQTT, el perfil, el nivel de seguridad y los certificados.
 3. Vincular variables del PLC a registros y bobinas Modbus o a métricas MQTT con **Etiquetas de comunicación**.
 
-El runtime mueve los datos mientras su lógica se ejecuta. Cargar estos ajustes en una placa es una acción humana: ZPLC los envía por el enlace serie, y usted puede hacer lo mismo con `zplc config` ([Use la consola del dispositivo](../operations/shell.md)).
+El runtime mueve los datos mientras su lógica se ejecuta. Usted pone los ajustes en la placa: una carga lleva el programa y las direcciones de sus variables, y no los ajustes de `communication` ni de `network` de `zplc.json`. Conecte la placa y escriba los comandos `zplc config set` en [su consola](../operations/shell.md), desde una terminal serie o desde la pestaña **Terminal** de ZPLC. Las guías de [Modbus](../guides/modbus.md) y [MQTT](../guides/mqtt-sparkplug.md) los listan.
 
 ### Áreas y direcciones Modbus
 
@@ -76,7 +82,7 @@ El ajuste de seguridad solo tiene sentido en un transporte TLS. Con TCP simple o
 
 ### TLS y el generador de números aleatorios
 
-TLS necesita números aleatorios que nadie pueda predecir. Una compilación de firmware que habilita TLS junto con `CONFIG_TEST_RANDOM_GENERATOR`, o sin una fuente aleatoria criptográfica, se detiene al configurar (`zplc_rule_tls_with_test_random_generator`). Las imágenes de la Nucleo-H743ZI y de la Arduino Opta solían definir esa opción. Ahora usan el generador aleatorio de hardware del STM32 para la pila de red, y **TLS está apagado en ellas** hasta que el generador tenga un registro en la placa. MQTT en esas dos placas corre solo sobre TCP simple, y un transporte TLS se rechaza en lugar de degradarse. La imagen del ESP32-S3 mantiene TLS encendido, con su generador de hardware.
+TLS necesita números aleatorios que nadie pueda predecir. Una compilación de firmware que habilita TLS junto con `CONFIG_TEST_RANDOM_GENERATOR`, o sin una fuente aleatoria criptográfica, se detiene al configurar (`zplc_rule_tls_with_test_random_generator`). La imagen de la STM32F746G Discovery define esa opción, y no tiene TLS ni MQTT. Las imágenes de la Nucleo-H743ZI y de la Arduino Opta solían definirla. Ahora usan el generador aleatorio de hardware del STM32 para la pila de red, y **TLS está apagado en ellas** hasta que el generador tenga un registro en la placa. MQTT en esas dos placas corre solo sobre TCP simple, y un transporte TLS se rechaza en lugar de degradarse. La imagen del ESP32-S3 mantiene TLS encendido, con su generador de hardware.
 
 ## Credenciales
 
@@ -103,7 +109,7 @@ Dos comprobaciones sostienen esto. Los archivos objeto de los manejadores de cad
 
 `zplc config save` escribe cada ajuste que informa `zplc config get`, y las anulaciones del mapeo Modbus, en el mismo almacén no volátil que el programa, una entrada por ajuste. Informa un error cuando una entrada no se pudo escribir, y un reinicio las lee de vuelta sobre los valores por defecto. Una prueba del firmware define cada ajuste por la consola, guarda, reinicia la configuración como lo hace un reinicio y compara cada uno. Quedan dos límites:
 
-- Una placa cuyo almacén no se puede montar no puede guardar ajustes. La Nucleo-H743ZI guarda su almacenamiento en un solo sector de 128 KB que el almacén no puede usar, así que ahí `config save` informa un error y ya no dice `OK`.
+- Una placa cuyo almacén no se puede montar no puede guardar ajustes, y ahí `config save` informa un error. Cada placa distribuida tiene una partición para el almacén: NVS en seis de ellas, y ZMS en tres sectores de 128 KB de la Nucleo-H743ZI. Ninguna placa se ha medido ([Qué almacén ocupa qué partición](./persistence.md#qué-almacén-ocupa-qué-partición)).
 - El guardado escribe las entradas una tras otra. Un corte de energía a la mitad deja algunos ajustes nuevos y otros antiguos, cada uno válido por sí solo.
 
 ## Qué se ha ejercitado

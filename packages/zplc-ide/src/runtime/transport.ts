@@ -32,7 +32,8 @@ type Actions = Pick<Transport, 'run' | 'pause' | 'step' | 'stop' | 'reset'>;
 
 /**
  * Both transports answer the same six calls with the same states. After an action that rejects the transport says `faulted`
- * with the reason, and the rejection still reaches the caller, whose handler words it for the person.
+ * with the reason, and the rejection still reaches the caller, whose handler words it for the person. A plant whose run or step
+ * was refused before it began (its map does not fit the program) is no fault: nothing ran, and it is stopped as it was.
  */
 function makeTransport(
   kind: Transport['kind'],
@@ -44,17 +45,23 @@ function makeTransport(
   const listeners = new Set<(state: TransportState, reason?: string) => void>();
   let fault: string | undefined;
   const notify = (state: TransportState, reason?: string) => listeners.forEach((listener) => listener(state, reason));
-  const guarded = (action: () => Promise<void>) => async () => {
-    fault = undefined;
-    try {
-      await action();
-    } catch (error) {
-      fault = error instanceof Error ? error.message : String(error);
-      notify('faulted', fault);
-      throw error;
-    }
-    notify(readState());
-  };
+  const guarded =
+    (action: () => Promise<void>, begins = false) =>
+    async () => {
+      fault = undefined;
+      try {
+        await action();
+      } catch (error) {
+        if (begins && kind === 'plant' && readState() === 'stopped') {
+          notify('stopped');
+          throw error;
+        }
+        fault = error instanceof Error ? error.message : String(error);
+        notify('faulted', fault);
+        throw error;
+      }
+      notify(readState());
+    };
   let unsubscribe: (() => void) | undefined;
   return {
     kind,
@@ -64,9 +71,9 @@ function makeTransport(
     get slowdown() {
       return readSlowdown();
     },
-    run: guarded(actions.run),
+    run: guarded(actions.run, true),
     pause: guarded(actions.pause),
-    step: guarded(actions.step),
+    step: guarded(actions.step, true),
     stop: guarded(actions.stop),
     reset: guarded(actions.reset),
     onChange(listener) {

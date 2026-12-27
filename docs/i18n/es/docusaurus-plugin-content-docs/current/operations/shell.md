@@ -22,7 +22,7 @@ Los comandos se leen de la tabla de comandos del firmware, de la que se genera l
 ## Compruebe qué es la placa
 
 - `zplc version` imprime la versión, el commit desde el que se compiló la imagen (y si el árbol tenía cambios sin confirmar), la placa, la ABI del bytecode, el borrador del contrato y las opciones de compilación con su hash. No imprime fecha de compilación, así que dos compilaciones del mismo commit son la misma imagen. `zplc sys build` imprime el mismo texto y, con `--json`, lo imprime como un solo objeto.
-- `zplc status` muestra el estado del runtime. Mientras MQTT corre sobre TLS con la verificación de certificado desactivada, también muestra `WARNING: MQTT tls-verify: OFF` (`"warnings":["mqtt_tls_verify_off"]` con `--json`).
+- `zplc status` muestra el estado del runtime. Mientras MQTT corre sobre TLS con la verificación de certificado desactivada, también muestra `WARNING: MQTT tls-verify: OFF` (`"warnings":["mqtt_tls_verify_off"]` con `--json`). Un programa que usa E/S que la placa no tiene también recibe una advertencia, con la cantidad de entradas y salidas que se omiten.
 - `zplc sys info` muestra el sistema, la compilación y el hardware. Con `--json` informa además el contador de borrador y el programa más grande que acepta la placa (`CONFIG_ZPLC_CODE_SIZE_MAX`). Un programa compilado para otro borrador se rechaza ([Contribuir](../contributing/index.md#contador-de-borrador-del-contrato)).
 - `zplc sys io` muestra la identidad de la descripción de E/S de la placa con la que se compiló la imagen. La aplicación de ZPLC compara su hash con la descripción que tiene y rechaza un programa que usa E/S que la placa no tiene ([Placas](../reference/boards.md)).
 - `zplc sys reset` dice por qué se reinició el procesador por última vez y qué falla dejó.
@@ -30,20 +30,20 @@ Los comandos se leen de la tabla de comandos del firmware, de la que se genera l
 ## Controle el runtime
 
 - `zplc start` y `zplc stop` inician y detienen el planificador. Detener no es pausar: también pone en cero la imagen de salida, borra la tabla de forzados y devuelve cada tarea a su punto de entrada ([Pausa, reanudación, paso y parada](../runtime/scheduler.md#pausa-reanudación-paso-y-parada)).
-- `zplc reset` recarga el programa desde el almacén de programas y deja el planificador detenido. El almacén guarda la única copia residente, así que una carga en curso se cancela. Sin programa cargado, solo detiene el planificador y borra sus tareas.
+- `zplc reset` recarga el programa desde el almacén de programas y deja el planificador detenido. El almacén guarda la única copia residente, así que una carga en curso se cancela. Las variables retentivas conservan sus valores: el reinicio los guarda y los restaura, y después de una falla restaura los últimos guardados. En cambio, un reinicio en simulación las devuelve a sus valores iniciales. Sin programa cargado, solo detiene el planificador y borra sus tareas.
 - `zplc sys reboot` reinicia la placa con un reinicio por software.
 - `zplc sched status` y `zplc sched tasks` muestran el estado del planificador y las tareas configuradas, con su prioridad y sus mediciones de tiempo de ciclo, cuando el firmware se compila con `CONFIG_ZPLC_SCHEDULER`.
 
 ## Cargue un programa a mano
 
-Normalmente la aplicación lo hace por usted. A mano, `zplc load <tamaño>` prepara el runtime para recibir un archivo `.zplc` de esa cantidad de bytes, y `zplc data <hex>` envía el siguiente fragmento en hexadecimal. Se niega a continuar mientras el runtime está en falla: ejecute antes `zplc reset`. `zplc sched load` y `zplc sched data` son el mismo par bajo el planificador.
+Normalmente la aplicación lo hace por usted. A mano, `zplc load <tamaño>` prepara el runtime para recibir un archivo `.zplc` de esa cantidad de bytes, y `zplc data <hex>` envía el siguiente fragmento en hexadecimal. `zplc load` detiene el programa que está en marcha, y las salidas pasan a su estado seguro antes de que se envíe el primer byte. Un runtime en falla acepta la carga, y la falla se borra cuando el programa nuevo queda cargado; `zplc reset`, que vuelve a cargar el programa guardado, también la borra. Cuando llega el último fragmento, el runtime verifica el programa, lo guarda y lo deja detenido: `zplc start` lo ejecuta. `zplc sched load` y `zplc sched data` son el mismo par.
 
 ## Depure un programa
 
-`zplc dbg` da acceso directo al estado de ejecución, la memoria y los puntos de parada.
+`zplc dbg` da acceso directo al estado de ejecución, la memoria y los puntos de interrupción.
 
-- **Puntos de parada.** `zplc dbg bp add <pc>`, `bp remove <pc>`, `bp list` y `bp clear`.
-- **Pausa y paso.** `zplc dbg pause` detiene el planificador entre ciclos, pone las salidas físicas en su estado seguro y conserva la imagen de salida y la tabla de forzados. `zplc dbg resume` continúa un ciclo detenido en un punto de parada, y la primera confirmación de ciclo vuelve a manejar las salidas desde la imagen conservada. `zplc dbg step` termina ese ciclo, o ejecuta un ciclo completo, y hace pausa en el siguiente límite de ciclo o en el siguiente punto de parada.
+- **Puntos de interrupción.** `zplc dbg bp add <pc>`, `bp remove <pc>`, `bp list` y `bp clear`.
+- **Pausa y paso.** `zplc dbg pause` detiene el planificador entre ciclos, pone las salidas físicas en su estado seguro y conserva la imagen de salida y la tabla de forzados. `zplc dbg resume` continúa un ciclo detenido en un punto de interrupción, y la primera confirmación de ciclo vuelve a manejar las salidas desde la imagen conservada. `zplc dbg step` termina ese ciclo, o ejecuta un ciclo completo, y hace pausa en el siguiente límite de ciclo o en el siguiente punto de interrupción.
 - **Forzados.** `zplc dbg force set <dir> <bytes_hex>` anula las asignaciones del propio programa a una dirección. `force list` los muestra, `force clear <dir>` quita uno y `force clear_all` los quita todos.
 - **Memoria.** `zplc dbg mpeek dir:largo[,dir:largo...]` lee bloques, `zplc dbg poke <dir> <valor>` escribe, `zplc dbg mem <ipi|opi|work|retain> [desplazamiento]` vuelca una región y `zplc dbg info` muestra el estado de la máquina y el PC actual. `zplc dbg watch <dir> [tipo]` imprime un valor como `bool`, `i8`, `i16`, `i32`, `u8` (el valor por defecto), `u16`, `u32` o `f32`. Es una instantánea, no un flujo.
 - **Temporizadores y tareas.** `zplc dbg ticks` imprime el contador de ticks en milisegundos, `zplc dbg task <id_tarea>` muestra una tarea y `zplc dbg timer <dir>` decodifica la instancia `TON`, `TOF` o `TP` de una dirección en `IN`, `Q`, `PT` y `ET`.

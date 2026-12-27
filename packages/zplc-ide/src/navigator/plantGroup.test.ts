@@ -1,3 +1,5 @@
+import { absentFile } from '../test/absentFile';
+import { memoryFolder } from '../test/memoryFolder';
 import { afterEach, describe, expect, it } from 'bun:test';
 import { SCENE_INDEX } from '../generated/sceneIndex';
 import { setupDom, stubProjectLoader } from '../test/dom';
@@ -7,6 +9,7 @@ await stubProjectLoader();
 const { bindCommands, resetCommandsForTest } = await import('../commands/bus');
 const { usePlantChoice } = await import('../plant/ui/usePlantChoice');
 const { useIDEStore } = await import('../store/useIDEStore');
+const { useExternalConflicts } = await import('../store/externalConflicts');
 const { addPlant, openPlant, plantItems, plantTemplates } = await import('./plantGroup');
 
 /** A directory handle that keeps what is written to it, for the saved files to be read back. */
@@ -14,6 +17,7 @@ function memoryDirectory(files: Map<string, string>, prefix = ''): FileSystemDir
   return {
     getDirectoryHandle: async (name: string) => memoryDirectory(files, `${prefix}${name}/`),
     getFileHandle: async (name: string) => ({
+      getFile: absentFile,
       createWritable: async () => ({
         write: async (text: string) => void files.set(`${prefix}${name}`, text),
         close: async () => undefined,
@@ -31,6 +35,24 @@ describe('the Plant group of the navigator (PLS-011)', () => {
     expect(templates.map((template) => template.value)).toEqual(['empty', ...SCENE_INDEX.map((scene) => scene.id)]);
     expect(templates[0]!.label).toBe('Empty floor');
     expect(plantTemplates('Suelo vacío', 'es')[1]!.label).toBe(SCENE_INDEX[0]!.names.es);
+  });
+
+  it('Add a plant asks the folder, not the list: a name with a scene or a map is refused, also of one that ZPLC wrote itself', async () => {
+    const { disk, directory } = memoryFolder();
+    const root = directory();
+    const opened: unknown[] = [];
+    const deps = {
+      shippedScene: async () => ({ scene: JSON.stringify({ schemaVersion: 1, name: 'x', parts: [], cameras: [] }), map: '' }),
+      open: (ref: unknown) => void opened.push(ref),
+    };
+    await addPlant(root, shippedId, 'line', deps);
+    disk.set('scenes/alone.plant-map.json', '{}');
+    const before = [...disk];
+    for (const name of ['line', 'alone'])
+      await expect(addPlant(root, shippedId, name, deps)).rejects.toThrow(`named ${name} already exists`);
+    expect([...disk]).toEqual(before);
+    expect(opened).toHaveLength(1);
+    expect(useExternalConflicts.getState().conflicts).toEqual([]); // refused with its reason, not asked about
   });
 
   it('PLS-011 Add a plant saves the template under a name and opens it', async () => {

@@ -1,0 +1,9 @@
+{
+  "requirement": "CMP-014",
+  "title": "a shift or a rotation of a REAL, an LREAL or a BOOL is rejected",
+  "note": "IEC 61131-3 defines SHL, SHR, ROL and ROR on bit strings; ZPLC takes integers as well. A REAL has no bits to shift: SHL(1.0, 1) gave 1.7E38",
+  "build": "fails",
+  "lines": [7, 8, 9],
+  "codes": ["UNSUPPORTED_ARGUMENT_TYPE", "UNSUPPORTED_ARGUMENT_TYPE", "UNSUPPORTED_ARGUMENT_TYPE"],
+  "messageIncludes": ["does not take a value of type REAL", "use * or /"]
+}

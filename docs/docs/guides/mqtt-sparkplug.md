@@ -19,7 +19,7 @@ The following were exercised on the host and on `native_sim`: the client against
 
 - A board with a network interface, and a broker you operate or trust.
 - The broker's CA certificate on the device. A controller that was never configured uses TLS on port 8883 and checks the broker's certificate, and MQTT stays off with no broker until an operator names one ([Secure defaults](../runtime/connectivity.md#secure-defaults)).
-- To try the program without a board, use the simulation. The application and `zplc-cli test` start an MQTT broker on the loopback interface for the session, so `MQTT_PUBLISH` and `MQTT_SUBSCRIBE` can run against it ([In simulation](../runtime/communication-function-blocks.md#in-simulation)). That broker is for the program, not a test of your real one.
+- To try the program without a board, use the simulation. The application and `zplc-cli test` start an MQTT broker on the loopback interface for the session, so `MQTT_PUBLISH` and `MQTT_SUBSCRIBE` can run against it ([In simulation](../runtime/communication-function-blocks.md#in-simulation)). That broker is for the program, not a test of your real one. The simulator on Windows has no MQTT: there every block answers `STATUS` 3 ([known limit](../getting-started/install.md#known-limit-on-windows-simulator-communication)).
 
 ## 1. Mark the variables
 
@@ -36,7 +36,14 @@ Pressure := Setpoint + 2.5;
 END_PROGRAM
 ```
 
-A value that arrives for a `{subscribe}` variable is written into the process image through the same force-aware interface as every other outside write. A variable you forced keeps its forced value, and the write takes effect at the next scan.
+A value that arrives for a `{subscribe}` variable is written into the process image through the same force-aware interface as every other outside write. A variable you forced keeps its forced value, and the write takes effect at the next scan. The acknowledgement that the broker gets says that the message arrived, not that the value was written ([A write that waits when the scans end](../runtime/scheduler.md#a-write-that-waits-when-the-scans-end)).
+
+What happens to a command that the controller had not confirmed when the link was lost depends on `cleanSession`, with `subscribeQos` 1 or 2:
+
+- **`true`, the default**: the broker forgets the session, so the command can be lost. Send it again after the controller is back.
+- **`false`**: the broker keeps the session and sends the command again. The controller does not keep a list of the messages it had, so the same value may be written twice, with 2 as well as with 1. Send values that may be repeated, such as a setpoint, and not steps to add.
+
+In the firmware 2.0.0 and 2.0.1 do not use 2: the controller does not confirm those messages, and at the limit of the broker the commands stop arriving.
 
 ## 2. Configure the session
 
@@ -87,7 +94,24 @@ Keep `securityLevel` at `tls-server-verify` or stronger. Turning verification of
 
 ## 3. Put the settings and the certificate on the board
 
-Provisioning a board is a human action, and ZPLC sends these settings over the serial link. You can check what the device holds with the shell:
+You put the settings on the board yourself: a deploy does not carry the settings of `communication.mqtt`. Connect the board and type them in [its shell](../operations/shell.md#read-and-change-the-configuration), from a serial terminal or from the **Terminal** tab of ZPLC. For the fragment above, those that differ from the defaults of the firmware ([Secure defaults](../runtime/connectivity.md#secure-defaults)) are:
+
+```bash
+zplc config set mqtt_broker broker.example.org
+zplc config set mqtt_client_id zplc-line-1
+zplc config set mqtt_topic_namespace plant1
+zplc config set mqtt_group_id Plant1
+zplc config set mqtt_protocol 0
+zplc config set mqtt_publish_interval 1000
+zplc config set mqtt_subscribe_qos 1
+zplc config set mqtt_lwt_enabled 1
+zplc config set mqtt_lwt_qos 1
+zplc config set mqtt_enabled 1
+zplc config save
+zplc sys reboot
+```
+
+`mqtt_protocol` is 0 for MQTT 3.1.1 and 1 for 5.0. `mqtt_profile` is 0, the default, for `sparkplug-b`, 1 for `generic-broker`, 2 for `aws-iot-core`, 3 for `azure-iot-hub` and 4 for `azure-event-grid-mqtt`. Check what the device holds with:
 
 ```bash
 zplc mqtt status

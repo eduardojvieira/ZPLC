@@ -41,16 +41,18 @@ describe('signal table', () => {
     );
   });
 
-  it('writes Elemento (not Pieza), numeric ranges, and one part row for multi-signal parts in Spanish (CP-01, CP-04)', () => {
+  it('writes Componente (not Pieza), numeric ranges, and one part row for multi-signal parts in Spanish (CP-01, CP-04)', () => {
     const table = signalTable(machineRows(readMachine('tank-level-control')).rows, 'es');
     const lines = table.split('\n');
-    expect(lines[0]).toBe('| Elemento | Tipo | Qué es en una planta real |');
+    expect(lines[0]).toBe('| Componente | Tipo | Qué es en una planta real |');
     expect(lines.filter((line) => line.startsWith('| `Tank1` |'))).toHaveLength(1);
     expect(table).toContain('| Variable del PLC | Señal | Dirección y tipo | Significado |');
     expect(table).toContain(
       '| `LevelRaw` | `Tank1.level` | Entrada del PLC · INT, 0 a 27648 = 0 a 1 m | El nivel del líquido en el tanque. |',
     );
     expect(table).toContain('| `FillCmd` | `Tank1.fill` | Salida del PLC · REAL, 0 a 100 % |');
+    const gantry = signalTable(machineRows(readMachine('three-axis-palletizing')).rows, 'es');
+    expect(gantry).toContain('INT, 0 a 1000 = 0 a 1,6 m');
   });
 
   it('keeps an unwired part in both the parts table and the signals table without repeating prose (CP-01, CP-04)', () => {

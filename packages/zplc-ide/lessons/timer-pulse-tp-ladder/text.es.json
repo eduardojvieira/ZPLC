@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. El proyecto inicial copia el pulsador a la bomba, así que Pump sigue en ON a los {{t:800}} ms, mucho después de que un pulso de medio segundo debería haber terminado. Haga que Pump siga lo que dice el objetivo en cada momento del escenario. Las entradas, la salida y la instancia Shot ya están declaradas; usted dibuja el resto del peldaño.",
+      "body": "Corrija el proyecto inicial, guárdelo y pulse {{ui:learn.check}}. Pump sigue en ON a los {{t:800}} ms, mucho después de que un pulso de medio segundo debería haber terminado. Haga que Pump siga lo que dice el objetivo en cada momento del escenario. Las entradas, la salida y la instancia Shot ya están declaradas; usted dibuja el resto del peldaño.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario se llama LubePulseLd y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan cuánto tiempo funciona la bomba después de cada pulsación, y que no funcione tras la pulsación hecha con la protección abierta."
     },
     {
       "key": "observe",
@@ -48,14 +48,12 @@
   "hints": [
     {
       "level": 1,
-      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza cerca de los {{t:800}} ms. Según el escenario, Press sigue en ON ahí: ¿está Pump en ON mientras lo está Press y qué elemento del peldaño decide cuándo Pump pasa a OFF? Después mire la traza cerca de los {{t:2400}} ms y cerca de los {{t:3000}} ms. Cuando la protección está abierta, ¿qué debe hacer una pulsación hecha y soltada y qué debe hacer la protección con un pulso que ya está en marcha?"
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}. Cerca de los {{t:800}} ms el pulsador sigue pulsado: ¿qué debe decidir cuándo se detiene la bomba? Después mire cerca de los {{t:2400}} y {{t:3000}} ms: ¿qué debe hacer la protección abierta con una pulsación nueva, y qué con un pulso que ya está en marcha?"
     },
     {
       "level": 2,
-      "text": "En el peldaño 1 agregue un contacto de GuardClosed en serie después del contacto de Press, y un bloque TP entre ese contacto y la bobina Pump. Asocie el bloque a la instancia declarada Shot y ponga su valor preestablecido PT en T#500ms y deje IN conectado a los contactos. Los dos contactos están antes del bloque, así que el pulso empieza solo en un ciclo de escaneo en que Press y GuardClosed son ambas TRUE. La bobina toma la salida Q del bloque y no hay ningún contacto después del bloque, así que un pulso ya iniciado termina por sí solo."
+      "text": "Un bloque TP inicia un pulso de duración PT cuando sube su entrada, y nada de lo que haga después la entrada cambia ese pulso. Una condición antes del bloque decide si un pulso puede empezar. Una condición después del bloque puede cortar un pulso en marcha. ¿De qué lado va la protección en esta máquina?"
     }
   ],
-  "faultCases": [
-    "El proyecto inicial copia el pulsador a la bomba, así que Pump sigue en ON a los {{t:800}} ms, mucho después de que un pulso de medio segundo debería haber terminado."
-  ]
+  "faultCases": ["Pump sigue en ON a los {{t:800}} ms, mucho después de que un pulso de medio segundo debería haber terminado."]
 }

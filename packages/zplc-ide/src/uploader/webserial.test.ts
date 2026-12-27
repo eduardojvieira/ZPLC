@@ -1,19 +1,25 @@
 import { describe, expect, it } from 'bun:test';
 
+import { runChecked } from '../runtime/checkedCommand';
+import { shellLine } from '../test/shellLine';
+import { uploadAnswers } from '../test/uploadAnswers';
 import type { SerialConnection } from './webserial';
 import { connect, disconnect, uploadBytecode } from './webserial';
 
 describe('uploadBytecode', () => {
   it('deploys legacy bytecode stopped without emitting zplc start', async () => {
     const transcript: string[] = [];
+    const answer = uploadAnswers();
     const connection = {
       _rxBuffer: '',
       writer: {
         write: async (data: Uint8Array) => {
-          const command = new TextDecoder().decode(data).trim();
+          const text = new TextDecoder().decode(data);
+          const command = text.trim();
           if (command) {
             transcript.push(command);
-            connection._rxBuffer = 'OK: accepted\\n';
+            const mark = command.includes('zplc stop') ? (/zz\d+"/.exec(command)?.[0] ?? '') : '';
+            connection._rxBuffer = mark === '' ? answer(command) : `${command}\r\n${mark}\r\n${answer(command)}`;
           }
         },
       },
@@ -24,9 +30,64 @@ describe('uploadBytecode', () => {
       progress.push(`${stage}:${message}`);
     });
 
-    expect(transcript).toEqual(['zplc stop', 'zplc load 2', 'zplc data 0102']);
+    expect(transcript[0]).toBe('\x15\x15zzz"\r\nshell echo on\r\nzz1"\r\nzplc stop');
+    expect(transcript.slice(1)).toEqual(['zplc load 2', 'zplc data 0102']);
     expect(transcript).not.toContain('zplc start');
     expect(progress.at(-1)).toBe('complete:Program deployed; execution remains stopped.');
+  });
+  it('retries its Stop when the board does not answer the first one', async () => {
+    const answer = uploadAnswers();
+    let stopWrites = 0;
+    const connection = {
+      _rxBuffer: '',
+      isConnected: true,
+      writer: {
+        write: async (data: Uint8Array) => {
+          const text = new TextDecoder().decode(data);
+          if (text.includes('zplc stop')) {
+            stopWrites += 1;
+            const mark = /zz\d+"/.exec(text)?.[0] ?? '';
+            connection._rxBuffer = `${mark}\r\n`;
+            if (stopWrites > 1) connection._rxBuffer += 'OK: Scheduler stopped\r\n';
+            return;
+          }
+          const command = text.trim();
+          if (command) connection._rxBuffer += answer(command);
+        },
+      },
+    } as unknown as SerialConnection;
+    await uploadBytecode(connection, new Uint8Array([0x01, 0x02]));
+    expect(stopWrites).toBeGreaterThanOrEqual(2);
+  }, 3000);
+});
+
+describe('COM-029 half a line is no answer', () => {
+  /** A board whose answers come in two pieces, cut inside the number, 120 ms apart. */
+  const inPieces = () => {
+    const answer = uploadAnswers();
+    const connection = { _rxBuffer: '', isConnected: true, writer: {} } as unknown as SerialConnection;
+    const type = shellLine(
+      (text) => {
+        connection._rxBuffer += text;
+      },
+      (line) => {
+        const text = answer(line);
+        const cut = text.search(/\d/) < 0 ? 5 : text.search(/\d/) + 1;
+        connection._rxBuffer += text.slice(0, cut);
+        setTimeout(() => (connection._rxBuffer += text.slice(cut)), 120);
+      },
+    );
+    connection.writer.write = async (data) => type(new TextDecoder().decode(data));
+    return connection;
+  };
+
+  it('for a part of an upload', async () => {
+    await uploadBytecode(inPieces(), new Uint8Array(20), undefined, { hasSchedulerSupport: true });
+  });
+
+  it('for a command that changes the board', async () => {
+    const connection = inPieces();
+    expect(await runChecked(connection, 'zplc load 136', 2000)).toBe('OK: Ready to receive 136 bytes');
   });
 });
 

@@ -6,6 +6,7 @@
 import { describe, it, expect } from 'bun:test';
 import { assemble } from '../assembler/index.ts';
 import { Opcode } from '../assembler/opcodes.ts';
+import { checkProject } from './check.ts';
 import { CompilerError, compileST, compileToBinary } from './index.ts';
 import { parse } from './parser.ts';
 import { buildSymbolTable } from './symbol-table.ts';
@@ -216,6 +217,21 @@ describe('a call of a function that does not exist says so and lists the nearest
         } catch (e) {
             expect((e as CompilerError).detail).toContain('Nearest valid names: Twice');
         }
+    });
+
+    it('a wrong name of a variable gets the near ones in reach, and a wrong member the members (WE-10)', () => {
+        const detail = (body: string) => {
+            const other = 'PROGRAM Other\nVAR Lamps : BOOL; END_VAR\n  Lamps := TRUE;\nEND_PROGRAM\n';
+            const main = `PROGRAM P\nVAR Lamp : BOOL; Hold : TON; END_VAR\n  ${body}\nEND_PROGRAM\n`;
+            return checkProject([
+                { ref: 'src/other.st', content: other },
+                { ref: 'src/p.st', content: main },
+            ])[0]!.message;
+        };
+        // `Lamps` is a variable of another program: it is not offered
+        expect(detail('Lampp := TRUE;')).toBe("Unknown identifier 'Lampp'. Nearest valid names: Lamp");
+        expect(detail('Lamp := Hold.Done;')).toBe("Unknown member 'Done' on FB 'TON'. Its members: IN, Q, PT, ET");
+        expect(detail('TON(IN := Lamp, PT := T#1s);')).toStartWith("'TON' is a function block, not a function: declare an instance of it");
     });
 
     it('lists no name when nothing is near, and still says the function does not exist', () => {

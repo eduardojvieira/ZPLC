@@ -15,7 +15,7 @@ Una llamada puede dar las entradas por nombre, en cualquier orden, o por posici�
 
 ## Qué hace la función con el valor
 
-La función termina cuando se ejecutó su última instrucción, o antes, en una instrucción `RETURN;`. `RETURN` no lleva ningún valor: `RETURN X;` se rechaza con "Expected ; after RETURN, got IDENTIFIER 'X'". Una función que asignó su nombre y luego llegó a `RETURN;` dentro de un `IF` entregó a quien la llamó el valor que había asignado.
+La función termina cuando se ejecutó su última instrucción, o antes, en una instrucción `RETURN;`. `RETURN` no lleva ningún valor: `RETURN X;` se rechaza con "Expected ; after RETURN, got 'X'". Una función que asignó su nombre y luego llegó a `RETURN;` dentro de un `IF` entregó a quien la llamó el valor que había asignado.
 
 Si ninguna instrucción ejecutada asignó el nombre, la función devuelve 0, y ZPLC no avisa de nada. Una función que asignaba su nombre solo cuando `X > 10` devolvió 1 con `X := 20`, y en la llamada siguiente, con `X := 5`, devolvió 0, no el 1 de la llamada anterior.
 
@@ -58,7 +58,7 @@ OutletFull := Percent(Request := AskOutlet) = 100;
 END_PROGRAM
 ```
 
-Tres interruptores representan el panel: cada uno fija un par de peticiones. Las llamadas están dentro de comparaciones, como números. ZPLC ejecutó este programa. Al principio ningún interruptor estaba activo, las dos peticiones valían 0 y `OutletShut` estaba en ON. Con `Pick1`, de {{t:100}} ms a {{t:300}} ms, las peticiones eran 130 y -20: `InletFull` pasó a ON y `OutletShut` siguió en ON, porque 130 pasó a 100 y -20 pasó a 0. Con `Pick2`, de {{t:300}} ms a {{t:500}} ms, las peticiones eran 40 y 100: `InletFull` pasó a OFF, `OutletFull` pasó a ON y `OutletShut` pasó a OFF. Con `Pick3`, de {{t:500}} ms a {{t:700}} ms, las peticiones eran 101 y 50: `InletFull` volvió a ON, porque 101 pasó a 100, y `OutletFull` pasó a OFF.
+Tres interruptores representan el panel: cada uno fija un par de solicitudes. Las llamadas están dentro de comparaciones, como números. ZPLC ejecutó este programa. Al principio ningún interruptor estaba activo, las dos solicitudes valían 0 y `OutletShut` estaba en ON. Con `Pick1`, de {{t:100}} ms a {{t:300}} ms, las solicitudes eran 130 y -20: `InletFull` pasó a ON y `OutletShut` siguió en ON, porque 130 pasó a 100 y -20 pasó a 0. Con `Pick2`, de {{t:300}} ms a {{t:500}} ms, las solicitudes eran 40 y 100: `InletFull` pasó a OFF, `OutletFull` pasó a ON y `OutletShut` pasó a OFF. Con `Pick3`, de {{t:500}} ms a {{t:700}} ms, las solicitudes eran 101 y 50: `InletFull` volvió a ON, porque 101 pasó a 100, y `OutletFull` pasó a OFF.
 
 ```timing
 span: 800
@@ -69,10 +69,38 @@ signals:
   - { name: InletFull, edges: [100, 300, 500, 700] }
   - { name: OutletFull, edges: [300, 500] }
   - { name: OutletShut, edges: [0, 300, 700] }
-caption: Una sola función limita las peticiones de las dos válvulas
+caption: Una sola función limita las solicitudes de las dos válvulas
 ```
 
-Un segundo programa muestra lo que una función no conserva. Tiene una función `Nth` que declara `VAR Count : INT; END_VAR`, suma 1 a `Count` y asigna `Count` a su propio nombre, y un bloque de función `Counter` que hace lo mismo con su variable. El programa llama a los dos en cada ciclo de escaneo mientras `Go` es TRUE. ZPLC lo ejecutó con `Go` en TRUE desde los {{t:100}} ms hasta el final de la ejecución, a los {{t:400}} ms. Una lámpara que muestra si `Nth` devolvió 1 pasó a ON en la primera llamada y siguió en ON en cada ciclo de escaneo posterior: la función partía de 0 cada vez. Una lámpara que muestra si la cuenta del bloque llegó a 3 pasó a ON a los {{t:120}} ms, en la tercera llamada: el bloque conservó su cuenta de un ciclo de escaneo al siguiente.
+Un segundo programa muestra lo que una función no conserva. La función `Nth` suma 1 a una variable propia y la devuelve. `Counter` hace lo mismo, pero es un bloque de función, como los temporizadores y contadores que usted ya usó: el programa declara una instancia, `Tally`, la llama y lee su salida. Aquí solo léalo; la lección siguiente enseña a escribir uno.
+
+```st
+FUNCTION Nth : INT
+VAR Count : INT; END_VAR
+Count := Count + 1;
+Nth := Count;
+END_FUNCTION
+
+FUNCTION_BLOCK Counter
+VAR_OUTPUT Total : INT; END_VAR
+VAR Count : INT; END_VAR
+Count := Count + 1;
+Total := Count;
+END_FUNCTION_BLOCK
+
+PROGRAM Keep
+VAR_INPUT Go AT %I0.0 : BOOL; END_VAR
+VAR_OUTPUT NthIsOne AT %QX0.0 : BOOL; CounterAtThree AT %QX0.1 : BOOL; END_VAR
+VAR Tally : Counter; END_VAR
+IF Go THEN
+    NthIsOne := Nth() = 1;
+    Tally();
+    CounterAtThree := Tally.Total >= 3;
+END_IF;
+END_PROGRAM
+```
+
+El programa llama a los dos en cada ciclo de escaneo mientras `Go` es TRUE. ZPLC lo ejecutó con `Go` en TRUE desde los {{t:100}} ms hasta el final de la ejecución, a los {{t:400}} ms. Una lámpara que muestra si `Nth` devolvió 1 pasó a ON en la primera llamada y siguió en ON en cada ciclo de escaneo posterior: la función partía de 0 cada vez. Una lámpara que muestra si la cuenta del bloque llegó a 3 pasó a ON a los {{t:120}} ms, en la tercera llamada: el bloque conservó su cuenta de un ciclo de escaneo al siguiente.
 
 ```timing
 span: 400
@@ -121,4 +149,4 @@ options:
 
 ## Qué hará en la práctica
 
-Un horno tiene dos zonas, Bake y Dry, y cada zona tiene su propio rango de consignas. El proyecto inicial pasa cada petición tal como llega. Usted hará que cada consigna siga el rango de su zona, con una función propia que el programa llama, y luego pulsará {{ui:learn.check}}. El escenario recorre ocho pares de peticiones en {{t:900}} ms.
+Un horno tiene dos zonas, Bake y Dry, y cada zona tiene su propio rango de consignas. El proyecto inicial pasa cada solicitud tal como llega. Usted hará que cada consigna siga el rango de su zona, con una función propia que el programa llama, y luego pulsará {{ui:learn.check}}. El escenario recorre ocho pares de solicitudes en {{t:900}} ms.

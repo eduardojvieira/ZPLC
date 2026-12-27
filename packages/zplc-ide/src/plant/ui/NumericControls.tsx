@@ -96,7 +96,10 @@ const LAMPS = [
 ] as const;
 
 // A diverter at rest reads one of these; any other text (extended, diverted, raised, left, right) is the active marker.
-const HOME_TEXTS = ['retracted', 'home', 'lowered', 'centre'];
+const HOME_TEXTS = ['retracted', 'home', 'lowered', 'centre'] as const;
+/** The words the plant core uses for a position, said in the language of the interface (VIS-011). */
+const POSITION_TEXTS = ['extended', 'diverted', 'raised', 'left', 'right', 'moving', ...HOME_TEXTS] as const;
+const isPosition = (text: string): text is (typeof POSITION_TEXTS)[number] => (POSITION_TEXTS as readonly string[]).includes(text);
 
 // The M5 stations read their own `text` (the crane and the machining centre are `stations`: matched before the manipulators).
 const STATIONS: Record<string, 'plant.panel.lift' | 'plant.panel.crane' | 'plant.panel.machine'> = {
@@ -123,12 +126,15 @@ export function Readout({ part, view }: Pick<ControlProps, 'part' | 'view'>) {
         {t('plant.panel.reading', { name: part.name, text: str(view, 'text') })}
       </span>
     );
-  if (['pusher', 'diverter-arm', 'chain-transfer', 'turntable'].includes(part.part))
+  if (['pusher', 'diverter-arm', 'chain-transfer', 'turntable'].includes(part.part)) {
+    const text = str(view, 'text');
     return (
       <span data-plant-diverter={part.name} className="text-sm">
-        {HOME_TEXTS.includes(str(view, 'text')) ? '○' : '▲'} {t('plant.panel.diverter', { name: part.name, text: str(view, 'text') })}
+        {(HOME_TEXTS as readonly string[]).includes(text) ? '○' : '▲'}{' '}
+        {t('plant.panel.diverter', { name: part.name, text: isPosition(text) ? t(`plant.panel.diverter.${text}`) : text })}
       </span>
     );
+  }
   const station = STATIONS[part.part];
   if (station)
     return (

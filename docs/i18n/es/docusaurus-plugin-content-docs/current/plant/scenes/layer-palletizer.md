@@ -1,7 +1,7 @@
 ---
 title: 'Paletizador de capas'
 sidebar_label: 'Paletizador de capas'
-description: 'La escena layer-palletizer: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena layer-palletizer: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -18,9 +18,9 @@ Forme capas de cuatro cajas con un paletizador de capas y apile tres capas sobre
 
 Una secuencia de estación hecha de varios pasos de máquina, contada por capa y por tarima.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Cinta transportadora | 1 |
 | Emisor de piezas | 2 |
@@ -43,17 +43,17 @@ Una secuencia de estación hecha de varios pasos de máquina, contada por capa y
 | `Palletizer1.squared` | sensor | BOOL | `LayerPalletizer.Squared` |
 | `Palletizer1.layerReady` | sensor | BOOL | `LayerPalletizer.LayerReady` |
 | `Palletizer1.gripped` | sensor | BOOL | `LayerPalletizer.Gripped` |
-| `Infeed.run` | command | BOOL | `LayerPalletizer.Run` |
-| `Emitter1.emit` | command | BOOL | `LayerPalletizer.Emit1` |
-| `Emitter2.emit` | command | BOOL | `LayerPalletizer.Emit2` |
-| `Palletizer1.xPlus` | command | BOOL | `LayerPalletizer.XPlus` |
-| `Palletizer1.xMinus` | command | BOOL | `LayerPalletizer.XMinus` |
-| `Palletizer1.yPlus` | command | BOOL | `LayerPalletizer.YPlus` |
-| `Palletizer1.yMinus` | command | BOOL | `LayerPalletizer.YMinus` |
-| `Palletizer1.square` | command | BOOL | `LayerPalletizer.Square` |
-| `Palletizer1.grip` | command | BOOL | `LayerPalletizer.Grip` |
-| `StackLight1.amber` | command | BOOL | `LayerPalletizer.Amber` |
-| `StackLight1.green` | command | BOOL | `LayerPalletizer.Green` |
+| `Infeed.run` | orden | BOOL | `LayerPalletizer.Run` |
+| `Emitter1.emit` | orden | BOOL | `LayerPalletizer.Emit1` |
+| `Emitter2.emit` | orden | BOOL | `LayerPalletizer.Emit2` |
+| `Palletizer1.xPlus` | orden | BOOL | `LayerPalletizer.XPlus` |
+| `Palletizer1.xMinus` | orden | BOOL | `LayerPalletizer.XMinus` |
+| `Palletizer1.yPlus` | orden | BOOL | `LayerPalletizer.YPlus` |
+| `Palletizer1.yMinus` | orden | BOOL | `LayerPalletizer.YMinus` |
+| `Palletizer1.square` | orden | BOOL | `LayerPalletizer.Square` |
+| `Palletizer1.grip` | orden | BOOL | `LayerPalletizer.Grip` |
+| `StackLight1.amber` | orden | BOOL | `LayerPalletizer.Amber` |
+| `StackLight1.green` | orden | BOOL | `LayerPalletizer.Green` |
 
 ## El escenario
 
@@ -83,7 +83,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/layer-palletizer <<< */}
 

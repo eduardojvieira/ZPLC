@@ -260,7 +260,7 @@ const landingPageContent = {
           title: 'One scan at a time',
           text: 'Pause between scans, step a single cycle, then resume from the point where the program stopped.',
           link: 'Pause, step and resume',
-          to: '/docs/ide/features#pause-resume-step-and-stop',
+          to: '/docs/ide/run-and-watch#pause-resume-step-and-stop',
           timing: true,
         },
         {
@@ -275,7 +275,7 @@ const landingPageContent = {
             'Each input of the program gets a switch, a push button or a slider under its own name. What you change reaches the ' +
             'program on the next scan.',
           link: 'Live I/O',
-          to: '/docs/ide/features#live-io',
+          to: '/docs/ide/run-and-watch#live-io',
         },
         {
           title: 'Tests that replay a scenario',
@@ -393,7 +393,7 @@ const landingPageContent = {
         { label: 'Communication', value: 'Function blocks for Modbus, MQTT with Sparkplug B, and Azure and AWS cloud services.' },
         { label: 'Debugging', value: 'Breakpoints, pause, one-cycle step, watch, force and the live I/O faceplate.' },
         { label: 'Testing', value: 'Scenario tests in the application, and in `zplc-cli` for a CI job.' },
-        { label: 'Examples', value: '140 example projects, bundled on the Welcome screen.' },
+        { label: 'Examples', value: '143 example projects, bundled on the Welcome screen.' },
         { label: 'Application', value: 'A desktop application for Windows, macOS and Linux, in English and Spanish.' },
         {
           label: 'AI assistants',
@@ -654,7 +654,7 @@ const landingPageContent = {
           code: 'IL',
           name: 'Lista de instrucciones',
           text:
-            'El lenguaje de estilo ensamblador en el mismo editor de texto, con puntos de parada en una línea y valores para ' +
+            'El lenguaje de estilo ensamblador en el mismo editor de texto, con puntos de interrupción en una línea y valores para ' +
             'observar y forzar.',
           reference: 'Referencia de lista de instrucciones',
         },
@@ -695,7 +695,7 @@ const landingPageContent = {
         'programa, deténgalo donde quiera, avance paso a paso y lea cada valor. No necesita ninguna placa sobre la mesa.',
       rungs: [
         {
-          title: 'Un punto de parada en cualquier lenguaje',
+          title: 'Un punto de interrupción en cualquier lenguaje',
           text:
             'Deténgase en una línea de texto estructurado o de lista de instrucciones, en un peldaño, en un bloque de función o en ' +
             'un paso de un diagrama, y lea los valores de ese ciclo.',
@@ -706,7 +706,7 @@ const landingPageContent = {
           title: 'Un ciclo a la vez',
           text: 'Pause entre ciclos, avance un solo ciclo y reanude desde el punto donde se detuvo el programa.',
           link: 'Pausar, avanzar y reanudar',
-          to: '/docs/ide/features#pausa-reanudación-paso-y-stop',
+          to: '/docs/ide/run-and-watch#pausa-reanudación-paso-y-stop',
           timing: true,
         },
         {
@@ -723,7 +723,7 @@ const landingPageContent = {
             'Cada entrada del programa recibe un interruptor, un pulsador o un deslizador con su propio nombre. Lo que usted ' +
             'cambia llega al programa en el ciclo siguiente.',
           link: 'E/S en vivo',
-          to: '/docs/ide/features#es-en-vivo',
+          to: '/docs/ide/run-and-watch#es-en-vivo',
         },
         {
           title: 'Pruebas que repiten un escenario',
@@ -862,10 +862,10 @@ const landingPageContent = {
         },
         {
           label: 'Depuración',
-          value: 'Puntos de parada, pausa, avance de un ciclo, observación, forzado y el panel de E/S en vivo.',
+          value: 'Puntos de interrupción, pausa, avance de un ciclo, observación, forzado y el panel de E/S en vivo.',
         },
         { label: 'Pruebas', value: 'Pruebas de escenario en la aplicación y en `zplc-cli` para un trabajo de CI.' },
-        { label: 'Ejemplos', value: '140 proyectos de ejemplo, incluidos en la pantalla de bienvenida.' },
+        { label: 'Ejemplos', value: '143 proyectos de ejemplo, incluidos en la pantalla de bienvenida.' },
         { label: 'Aplicación', value: 'Una aplicación de escritorio para Windows, macOS y Linux, en inglés y en español.' },
         {
           label: 'Asistentes de IA',

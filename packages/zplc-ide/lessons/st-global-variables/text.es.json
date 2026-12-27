@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado contra el escenario de esta lección y enumera cada aserción que falló. Con el proyecto inicial, la primera de la lista está a los {{t:150}} ms. El escenario ve solo las tres lámparas: no ve dónde vive la cuenta.",
-      "checkpoint": "El escenario se llama PackLine y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las tres lámparas después de cada botella, sin importar qué sensor la ve, y después de Clear, cuando las tres deben estar en OFF."
     },
     {
       "key": "observe",
@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza a los {{t:150}} ms y cerca de los {{t:330}} ms. ¿Qué lámparas están en ON y cuáles deberían estarlo? Después lea el proyecto inicial: ¿qué variable tienen que seguir las lámparas y qué declaración de src/Globals.st la guarda? ¿Qué escribe un bloque para que un nombre de su cuerpo represente esa declaración? ¿Y qué instrucciones de su programa cambian esa variable en un ciclo de escaneo, y en qué orden? Ejecute el escenario después de cada cambio y lea la primera aserción que siga fallando."
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza a los {{t:150}} ms y cerca de los {{t:330}} ms: ¿qué lámparas deberían encenderse? Después lea el proyecto inicial. ¿Qué variable siguen las lámparas y qué declaración de src/Globals.st la guarda? ¿Qué debe escribir un bloque para que un nombre de su cuerpo represente esa declaración? ¿Qué instrucciones cambian esa variable en un ciclo, y en qué orden?"
     },
     {
       "level": 2,
-      "text": "En BottleCounter, añada la línea VAR_EXTERNAL Packed : INT; END_VAR debajo de la línea VAR_INPUT, y debajo de la línea VAR escriba Edge(CLK := Pulse); IF Edge.Q THEN Packed := Packed + 1; END_IF; En PackLine, debajo de la línea VAR escriba estas instrucciones en este orden: CounterA(Pulse := SensorA); CounterB(Pulse := SensorB); IF Clear THEN Packed := 0; END_IF; AnyBottle := Packed >= 1; HalfFull := Packed >= 3; CartonFull := Packed >= 6; Ese es todo el cambio. Cada instancia suma uno para su propio sensor al mismo Packed. El borrado va después de las dos llamadas, así que una botella y un borrado en un mismo ciclo de escaneo dejan 0, y las lámparas van al final, así que muestran la cuenta de este ciclo."
+      "text": "BottleCounter llega a la cuenta de src/Globals.st con una declaración VAR_EXTERNAL del mismo nombre y tipo, y suma uno en el flanco ascendente de Pulse. En el programa, llame a las dos instancias, cada una con su propio sensor: las dos suman en el mismo Packed. Luego piense en el orden: una botella y un borrado en el mismo ciclo deben dejar 0, y las lámparas deben mostrar la cuenta de este ciclo."
     }
   ],
   "faultCases": [

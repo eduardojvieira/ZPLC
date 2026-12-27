@@ -152,12 +152,13 @@ export function ProjectSettings() {
               </li>
               <li>
                 {t('project.network')}{' '}
-                <span className="text-[var(--color-accent-green)]">{getBoardNetworkType(projectConfig.target?.board)}</span>
+                <span className="text-[var(--color-accent-green)]">
+                  {t(`settings.networkKind.${getBoardNetworkType(projectConfig.target?.board)}`)}
+                </span>
                 {projectConfig.network?.hostname ? ` (${projectConfig.network.hostname})` : ''}
               </li>
               <li>
-                {t('project.tasks')} <span className="text-[var(--color-accent-green)]">{projectConfig.tasks.length}</span>{' '}
-                {t('project.configured')}
+                {t('project.tasks')} <span className="text-[var(--color-accent-green)]">{projectConfig.tasks.length}</span>
               </li>
             </ul>
           </div>

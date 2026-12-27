@@ -13,7 +13,7 @@ displayed_sidebar: docsSidebar
 Las plantas tienen tiempo y valores continuos. Los temporizadores, el escalado analógico y el lazo PID van después de las primeras plantas porque necesitan una planta en movimiento para verse trabajar.
 
 - Nivel: Avanzado
-- Rutas: Simulación
+- Modalidades: Simulación
 - Requiere el módulo: [12](./module-12.md)
 
 ## Lecciones

@@ -20,15 +20,15 @@ Lleve un cajón a un elevador, alimente cinco piezas dentro de él una por una y
 - Nivel: Avanzado
 - Tiempo estimado: 45 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Elevador con apilado](../../plant/scenes/lift-stacking.md)
 - Requisitos previos: [plant-counted-queue](./plant-counted-queue.md)
 
 ## Objetivos
 
-- Combinar un conteo, un elevador y un cajón en una sola secuencia de pasos.
-- Mover el elevador solo con su superficie detenida y alimentar la pieza siguiente solo después de que la anterior haya aterrizado.
+- Combine un conteo, un elevador y un cajón en una sola secuencia de pasos.
+- Mueva el elevador solo con su superficie detenida y alimente la pieza siguiente solo después de que la anterior haya aterrizado.
 
 ## Etapas
 

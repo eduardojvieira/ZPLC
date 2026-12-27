@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 
 import { workspaceCompileFailure } from '../../electron/workspaceCompileFailure';
+import { compilerMessageText } from '../langsvc/compilerMessageText';
 import {
   classifyWorkspaceTestBuildLink,
   isWorkspaceManifestRegistrationCurrent,
@@ -11,7 +12,6 @@ import {
   presentRecordedPedestrianCrossing,
   presentRecordedTankLevel,
   presentWorkspaceCompileResult,
-  presentRecordedMotorOutput,
   presentWorkspaceTestResult,
   resolveWorkspaceCompileRoute,
   workspaceTestAvailability,
@@ -135,7 +135,12 @@ describe('presentWorkspaceTestResult', () => {
       evidence: validEvidence,
     });
 
-    expect(presentation).toMatchObject({ kind: 'passed', message: 'Host POSIX scenarios passed.', scenarioCount: 1, hasEvidence: true });
+    expect(presentation).toMatchObject({
+      kind: 'passed',
+      message: 'The scenarios passed in simulation.',
+      scenarioCount: 1,
+      hasEvidence: true,
+    });
     expect(presentation.artifacts).toEqual(validEvidence.artifacts);
     expect(presentation.message).not.toMatch(/hardware|HIL/i);
   });
@@ -151,7 +156,12 @@ describe('presentWorkspaceTestResult', () => {
       evidence: { ...validEvidence, operation: 'scenario-run' },
     });
 
-    expect(presentation).toMatchObject({ kind: 'passed', message: 'Host POSIX scenario passed.', scenarioCount: 1, hasEvidence: true });
+    expect(presentation).toMatchObject({
+      kind: 'passed',
+      message: 'The scenario passed in simulation.',
+      scenarioCount: 1,
+      hasEvidence: true,
+    });
     expect(presentation.operation).toBe('scenario-run');
   });
 
@@ -216,20 +226,52 @@ describe('presentWorkspaceTestResult', () => {
     expect(presentation).toMatchObject({ kind: 'assertion-failed', message: 'One or more scenario assertions failed.', hasEvidence: true });
   });
 
-  it.each(['SIMULATOR_UNAVAILABLE', 'RUNTIME_FAILED'])('classifies %s as unavailable infrastructure', (code) => {
+  it.each([
+    ['SIMULATOR_UNAVAILABLE', 'The simulation is not available. Restart ZPLC and run the tests again.'],
+    ['RUNTIME_FAILED', 'The simulation stopped with an error and gave no cause. Run the tests again. If it stops again, restart ZPLC.'],
+  ])('classifies %s as unavailable infrastructure', (code, message) => {
     expect(
       presentWorkspaceTestResult({
         ok: false,
         evidence: { ...validEvidence, outcome: 'failed', diagnostics: [{ code, message: 'Test execution failed' }] },
       }),
-    ).toMatchObject({
-      kind: 'infrastructure-unavailable',
-      message: 'The simulation is not available. Restart ZPLC and run the tests again.',
-      hasEvidence: true,
-    });
+    ).toMatchObject({ kind: 'infrastructure-unavailable', message, hasEvidence: true });
   });
 
-  it.each(['UNKNOWN_IDENTIFIER', 'TEST_SCENARIO_INVALID', 'TEST_BUDGET_EXCEEDED'])('classifies %s as an invalid run', (code) => {
+  it('R4-09 says the fault of the program under test, and does not blame the simulation', () => {
+    const failed = (fault: unknown) =>
+      presentWorkspaceTestResult({
+        ok: false,
+        evidence: {
+          ...validEvidence,
+          outcome: 'failed',
+          diagnostics: [{ code: 'RUNTIME_FAILED', message: 'Test execution failed', path: 'tests/motor.scenario.json', fault }],
+        },
+      });
+    const message =
+      'The program stopped with a fault during the test: division by zero (Motor, line 6). Correct the program and run the tests again.';
+    expect(failed({ cause: 'divisionByZero', code: 3, unit: 'Motor', line: 6 })).toMatchObject({
+      kind: 'invalid',
+      message,
+      diagnostics: [{ code: 'RUNTIME_FAILED', message, path: 'tests/motor.scenario.json' }],
+    });
+    // a fault that is not in its exact shape is dropped
+    expect(failed({ cause: '<b>', code: 3 })).toMatchObject({ kind: 'infrastructure-unavailable' });
+  });
+
+  it('R4-09 a run that could not start gives its first reason, and does not send the person to Details for it', () => {
+    const presentation = presentWorkspaceTestResult({
+      ok: false,
+      evidence: { ...validEvidence, outcome: 'failed', diagnostics: [{ code: 'TEST_SCENARIOS_MISSING', message: 'x' }] },
+    });
+    expect(presentation).toMatchObject({ kind: 'invalid', message: 'The tests did not run. Workspace has no scenarios.' });
+  });
+
+  it.each([
+    ['UNKNOWN_IDENTIFIER', 'Tests could not run because the project does not build. Correct the errors, then run them again.'],
+    ['TEST_SCENARIO_INVALID', 'Tests could not run because a test file has an error. Correct it, then run them again.'],
+    ['TEST_BUDGET_EXCEEDED', /^The tests did not run\. \S/],
+  ])('classifies %s as an invalid run', (code, message) => {
     expect(
       presentWorkspaceTestResult({
         ok: false,
@@ -237,13 +279,13 @@ describe('presentWorkspaceTestResult', () => {
       }),
     ).toMatchObject({
       kind: 'invalid',
-      message: "Tests could not run. Build the project, then run them again; Details has the runtime's own code and message.",
+      message: expect.stringMatching(message) as never,
       hasEvidence: true,
     });
   });
 
   it.each([
-    ['TEST_CANCELLED', 'cancelled', 'Host scenario run was cancelled.'],
+    ['TEST_CANCELLED', 'cancelled', 'The scenario run was cancelled.'],
     ['TEST_TIMEOUT', 'timeout', 'The test run took too long and was stopped. Run it again, or run fewer tests at once.'],
   ])('keeps %s as non-evidence', (code, kind, message) => {
     const presentation = presentWorkspaceTestResult({
@@ -353,6 +395,25 @@ describe('presentWorkspaceTestResult', () => {
       kind: 'infrastructure-unavailable',
       hasEvidence: false,
     });
+  });
+
+  it('says what is wrong in a test file, and where the error of a program is (WE-08)', () => {
+    const present = (diagnostic: object) =>
+      presentWorkspaceTestResult({ ok: false, evidence: { ...validEvidence, outcome: 'failed', diagnostics: [diagnostic] } });
+    const file = present({
+      code: 'TEST_SCENARIO_INVALID',
+      message: 'x',
+      path: 'tests/a.scenario.json',
+      detail: 'unknown signal Main.Lmap',
+    });
+    expect(file.diagnostics[0]).toMatchObject({ detail: 'unknown signal Main.Lmap', path: 'tests/a.scenario.json' });
+    expect(file.message).toContain('a test file has an error');
+    expect(compilerMessageText('unknown signal Main.Lmap', 'es')).toBe('el programa no tiene la señal Main.Lmap');
+    const program = present({ code: 'UNKNOWN_IDENTIFIER', message: 'y', path: 'src/Main.st', line: 7, column: 3 });
+    expect(program.diagnostics[0]).toMatchObject({ line: 7, column: 3 });
+    expect(program.message).toContain('does not build');
+    // the detail of a code that is not about a file of the person stays in the main process
+    expect(present({ code: 'TEST_BUDGET_EXCEEDED', message: 'z', detail: '/home/x' }).diagnostics[0]).not.toHaveProperty('detail');
   });
 
   it('keeps only safe logical paths and complete artifact evidence', () => {
@@ -1049,75 +1110,6 @@ describe('presentWorkspaceTestResult', () => {
   });
 });
 
-describe('presentRecordedMotorOutput', () => {
-  const completeMotorScenario = {
-    id: 'motor',
-    path: 'tests/motor.scenario.json',
-    passed: true,
-    totalSamples: 2,
-    totalSignals: 2,
-    totalAssertions: 1,
-    truncated: false,
-    assertions: [{ kind: 'AT' as const, passed: true, atMs: 0 }],
-    samples: [
-      { atMs: 10, outputs: { 'Motor.Forward': false, 'Motor.Reverse': true } },
-      { atMs: 25, outputs: { 'Motor.Forward': true, 'Motor.Reverse': false } },
-    ],
-  };
-
-  it('projects exact motor keys in Forward/Reverse order without changing recorded samples', () => {
-    expect(presentRecordedMotorOutput(completeMotorScenario)).toEqual({
-      signals: ['Motor.Forward', 'Motor.Reverse'],
-      samples: [
-        { atMs: 10, outputs: { 'Motor.Forward': false, 'Motor.Reverse': true } },
-        { atMs: 25, outputs: { 'Motor.Forward': true, 'Motor.Reverse': false } },
-      ],
-    });
-  });
-
-  it('projects one exact motor signal but hides unrelated or truncated scenarios', () => {
-    expect(
-      presentRecordedMotorOutput({
-        ...completeMotorScenario,
-        totalSignals: 1,
-        samples: completeMotorScenario.samples.map(({ atMs, outputs }) => ({
-          atMs,
-          outputs: { 'Motor.Reverse': outputs['Motor.Reverse'] },
-        })),
-      }),
-    ).toEqual({
-      signals: ['Motor.Reverse'],
-      samples: [
-        { atMs: 10, outputs: { 'Motor.Reverse': true } },
-        { atMs: 25, outputs: { 'Motor.Reverse': false } },
-      ],
-    });
-    expect(
-      presentRecordedMotorOutput({
-        ...completeMotorScenario,
-        samples: completeMotorScenario.samples.map(({ atMs }) => ({ atMs, outputs: { 'Motor.Output': false, 'Conveyor.Run': true } })),
-      }),
-    ).toBeUndefined();
-    expect(
-      presentRecordedMotorOutput({
-        ...completeMotorScenario,
-        samples: completeMotorScenario.samples.map(({ atMs, outputs }) => ({
-          atMs,
-          outputs: { 'Motor.Forward': outputs['Motor.Forward'], 'Conveyor.Run': true },
-        })),
-      }),
-    ).toBeUndefined();
-    expect(
-      presentRecordedMotorOutput({
-        ...completeMotorScenario,
-        samples: [completeMotorScenario.samples[0], { atMs: 25, outputs: { 'Motor.Forward': true } }],
-      }),
-    ).toBeUndefined();
-    expect(presentRecordedMotorOutput({ ...completeMotorScenario, truncated: true })).toBeUndefined();
-    expect(presentRecordedMotorOutput({ ...completeMotorScenario, totalSamples: 0, samples: [] })).toBeUndefined();
-  });
-});
-
 describe('presentRecordedMotorPlant', () => {
   const completePlantScenario = {
     id: 'motor-plant',
@@ -1514,6 +1506,13 @@ describe('presentRecordedTankLevel', () => {
       },
     ],
   };
+
+  it('keeps the view of a long run that left out only samples, and hides one that lost a signal or an assertion', () => {
+    const long = { ...completeTankScenario, truncated: true, totalSamples: 44 };
+    expect(presentRecordedTankLevel(long)?.samples).toHaveLength(2);
+    expect(presentRecordedTankLevel({ ...long, totalSignals: 9 })).toBeUndefined();
+    expect(presentRecordedTankLevel({ ...long, totalAssertions: 33 })).toBeUndefined();
+  });
 
   it('projects only the exact complete TankLevel timeline into named output states', () => {
     expect(presentRecordedTankLevel(completeTankScenario)).toEqual({

@@ -7,6 +7,7 @@
 import { mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'bun:test';
 import { parseDebugMap } from '@zplc/compiler';
 import { main } from './index';
@@ -104,6 +105,159 @@ describe('a library folder of the project (CMP-046)', () => {
     expect((await compilerCompile(listed)).evidence.diagnostics.filter((diagnostic) => diagnostic.code === 'SOURCE_NOT_COMPILED')).toEqual(
       [],
     );
+  });
+
+  it('warns of a .gvl file, which it does not read, says where its variables go, and builds as before', async () => {
+    const files = { 'src/Main.st': PLAIN, 'src/globals.gvl': 'VAR_GLOBAL\n  SystemReady : BOOL := FALSE;\nEND_VAR\n' };
+    const root = await workspace(files);
+    const built = await compilerCompile(root);
+    expect(built.ok).toBe(true);
+    expect(built.evidence.diagnostics).toMatchObject([{ code: 'SOURCE_NOT_COMPILED', path: 'src/globals.gvl' }]);
+    expect(built.evidence.diagnostics[0]!.message).toContain("new Structured Text file of src, such as 'src/globals.st'");
+    // the artifact is the one of the same project without the file, and the file is as the person left it
+    const without = await compilerCompile(await workspace({ 'src/Main.st': PLAIN }));
+    expect(Buffer.from(built.zplcFile!).equals(Buffer.from(without.zplcFile!))).toBe(true);
+    expect(await readFile(join(root, 'src/globals.gvl'), 'utf8')).toBe(files['src/globals.gvl']);
+    // a file with an error in it, or with a name that src declares too, stops nothing
+    const broken = await compilerCompile(await workspace({ 'src/Main.st': PLAIN, 'src/G.gvl': 'VAR_GLOBAL Go : ;\n' }));
+    expect(broken.ok).toBe(true);
+    // a project that asked for no warnings gets none
+    expect((await compilerCompile(await workspace(files, { compiler: { warnings: 'none' } }))).evidence.diagnostics).toEqual([]);
+  });
+
+  it('names for the text of each .gvl file a file that is not there yet', async () => {
+    const root = await workspace(
+      {
+        'src/Main.st': PLAIN,
+        'src/main.gvl': 'x',
+        'src/globals.gvl': 'x',
+        'src/Tags.gvl': 'x',
+        'src/TAGS.st': 'VAR_GLOBAL END_VAR\n',
+        'lib/globals.gvl': 'x',
+      },
+      { libraries: ['lib'] },
+    );
+    const { diagnostics } = (await compilerCompile(root)).evidence;
+    expect(diagnostics.map(({ path, message }) => [path, /such as '([^']*)'/.exec(message)?.[1]])).toEqual([
+      ['lib/globals.gvl', 'src/globals.st'],
+      ['src/Tags.gvl', 'src/Tags_2.st'],
+      ['src/globals.gvl', 'src/globals_2.st'],
+      ['src/main.gvl', 'src/main_2.st'],
+    ]);
+  });
+
+  it('warns of the .gvl file when a task runs a program that is not there', async () => {
+    const lost = await compilerCompile(await workspace({ 'src/Other.st': PLAIN, 'src/Main.gvl': 'x' }));
+    expect(lost.evidence.diagnostics.map(({ code }) => code)).toEqual(['PROGRAM_NOT_FOUND', 'SOURCE_NOT_COMPILED']);
+  });
+
+  it('warns of the .gvl file too when the build fails for a variable that only that file declares', async () => {
+    const program = 'PROGRAM Main\nVAR lamp AT %Q0.0 : BOOL; END_VAR\n    lamp := SystemReady;\nEND_PROGRAM\n';
+    const list = 'VAR_GLOBAL\n  SystemReady : BOOL := FALSE;\nEND_VAR\n';
+    const failed = await compilerCompile(await workspace({ 'src/Main.st': program, 'src/globals.gvl': list }));
+    expect(failed.ok).toBe(false);
+    expect(failed.evidence.diagnostics.map(({ code, path }) => [code, path])).toEqual([
+      ['UNKNOWN_IDENTIFIER', 'src/Main.st'],
+      ['SOURCE_NOT_COMPILED', 'src/globals.gvl'],
+    ]);
+    // the command line calls each what it is
+    const lines: string[] = [];
+    const root = await workspace({ 'src/Main.st': program, 'src/globals.gvl': list });
+    expect(await main(['check', root], { log: (line) => lines.push(line), error: (line) => lines.push(line) })).toBe(1);
+    expect(lines.map((line) => line.split(' ').slice(0, 2).join(' '))).toEqual(['Error: src/Main.st:3:13:', "Warning: 'src/globals.gvl'"]);
+    // what the warning says to do is what makes it build
+    const moved = await compilerCompile(await workspace({ 'src/Main.st': program, 'src/globals.st': list }));
+    expect(moved.ok).toBe(true);
+    expect(moved.evidence.diagnostics).toEqual([]);
+  });
+
+  it('names a program that no task runs, and a block that no program uses, as not compiled (R4-25)', async () => {
+    const files = {
+      'src/Main.st': PLAIN,
+      'src/Bad.st': 'PROGRAM Bad\nVAR x : BOOL; END_VAR\nx := nope;\nEND_PROGRAM\n',
+      'src/Idle.st': 'FUNCTION_BLOCK Idle\nVAR x : BOOL; END_VAR\nx := nope;\nEND_FUNCTION_BLOCK\n',
+      'src/Kinds.st': 'TYPE Kind : (Red, Green); END_TYPE\n',
+      'src/Lamp.il': 'PROGRAM Lamp\nVAR a : BOOL; END_VAR\nLD nope\nST a\nEND_PROGRAM\n',
+    };
+    const built = await compilerCompile(await workspace(files));
+    expect(built.ok, messages(built).join('\n')).toBe(true);
+    const warnings = built.evidence.diagnostics.filter((diagnostic) => diagnostic.code === 'SOURCE_NOT_COMPILED');
+    expect(warnings.map((warning) => [warning.path, /no task runs it|no program uses/.exec(warning.message)?.[0]])).toEqual([
+      ['src/Bad.st', 'no task runs it'],
+      ['src/Idle.st', 'no program uses'],
+      ['src/Lamp.il', 'no task runs it'],
+    ]);
+    // a project that reports no warnings still answers a caller that asks
+    const quiet = await compilerCompile(await workspace(files, { compiler: { warnings: 'none' } }));
+    expect(quiet.evidence.diagnostics).toEqual([]);
+    expect(quiet.notCompiled?.map((item) => item.path)).toEqual(['src/Bad.st', 'src/Idle.st', 'src/Lamp.il']);
+  });
+
+  const block = (name: string, body: string, head = '') =>
+    `FUNCTION_BLOCK ${name}${head}\nVAR x : BOOL; END_VAR\n${body}\nEND_FUNCTION_BLOCK\n`;
+  /** What was left out, and which of it the build warns about. */
+  const leftOut = async (files: Record<string, string>) => {
+    const built = await compilerCompile(await workspace(files));
+    expect(built.ok, messages(built).join('\n')).toBe(true);
+    const said = (list: Array<{ path?: string; line?: number; message: string }>) =>
+      list.map(({ path, line, message }) => `${path}:${line} ${/'([\w.]+)'/.exec(message)![1]}`);
+    return {
+      notCompiled: said(built.notCompiled ?? []),
+      warned: said(built.evidence.diagnostics.filter((diagnostic) => diagnostic.code === 'SOURCE_NOT_COMPILED')),
+    };
+  };
+
+  it('names one unused block of a file whose other block is used (R4-25)', async () => {
+    const main = 'PROGRAM Main\nVAR u : Used; END_VAR\nu();\nEND_PROGRAM\n';
+    const two = block('Used', 'x := TRUE;') + block('Spare', 'x := nope;');
+    const spare = { notCompiled: ['src/Two.st:5 Spare'], warned: ['src/Two.st:5 Spare'] };
+    expect(await leftOut({ 'src/Main.st': main, 'src/Two.st': two })).toEqual(spare);
+    // the same beside the program that a task runs
+    const beside = await leftOut({ 'src/Main.st': main + two });
+    expect(beside).toEqual({ notCompiled: ['src/Main.st:9 Spare'], warned: ['src/Main.st:9 Spare'] });
+    // and a program that no task runs, in the file of a block that is used
+    const mixed = 'PROGRAM Other\nVAR x : BOOL; END_VAR\nx := nope;\nEND_PROGRAM\n' + block('Used', 'x := TRUE;');
+    const other = await leftOut({ 'src/Main.st': main, 'src/Mixed.st': mixed });
+    expect(other).toEqual({ notCompiled: ['src/Mixed.st:1 Other'], warned: ['src/Mixed.st:1 Other'] });
+  });
+
+  it('does not warn about a block that is extended or declared, and still says that nothing checked its code (R4-25)', async () => {
+    const main = 'PROGRAM Main\nVAR d : Derived; END_VAR\nd();\nEND_PROGRAM\n';
+    const derived = block('Derived', 'x := y;', ' EXTENDS Base');
+    const base = (body: string) => `FUNCTION_BLOCK Base\nVAR y : BOOL; END_VAR\n${body}END_FUNCTION_BLOCK\n`;
+    // a base block of declarations alone is all read
+    expect(await leftOut({ 'src/Main.st': main, 'src/Derived.st': derived, 'src/Base.st': base('') })).toEqual({
+      notCompiled: [],
+      warned: [],
+    });
+    // the own code of a base runs with SUPER^() alone
+    const idle = await leftOut({ 'src/Main.st': main, 'src/Derived.st': derived, 'src/Base.st': base('y := nope;\n') });
+    expect(idle).toEqual({ notCompiled: ['src/Base.st:1 Base'], warned: [] });
+    const called = derived.replace('x := y;', 'SUPER^();\nx := y;');
+    expect(await leftOut({ 'src/Main.st': main, 'src/Derived.st': called, 'src/Base.st': base('y := TRUE;\n') })).toEqual({
+      notCompiled: [],
+      warned: [],
+    });
+    const declared = 'PROGRAM Main\nVAR u : Bench; END_VAR\nEND_PROGRAM\n';
+    expect(await leftOut({ 'src/Main.st': declared, 'src/Bench.st': block('Bench', 'x := nope;') })).toEqual({
+      notCompiled: ['src/Bench.st:1 Bench'],
+      warned: [],
+    });
+    const method =
+      'FUNCTION_BLOCK Motor\nVAR x : BOOL; END_VAR\nMETHOD PUBLIC Go\nx := TRUE;\nEND_METHOD\n' +
+      'METHOD PUBLIC Halt\nx := nope;\nEND_METHOD\nEND_FUNCTION_BLOCK\n';
+    const calls = 'PROGRAM Main\nVAR m : Motor; END_VAR\nm.Go();\nEND_PROGRAM\n';
+    expect(await leftOut({ 'src/Main.st': calls, 'src/Motor.st': method })).toEqual({
+      notCompiled: ['src/Motor.st:6 Motor.Halt'],
+      warned: [],
+    });
+  });
+
+  it('does not greet the learner of st_strings_starter with a warning about its test bench (R4-25)', async () => {
+    const root = fileURLToPath(new URL('../../projects/st_strings_starter', import.meta.url));
+    const built = await compilerCompile(root);
+    expect(built.ok).toBe(true);
+    expect(built.evidence.diagnostics.filter((diagnostic) => diagnostic.code === 'SOURCE_NOT_COMPILED')).toEqual([]);
   });
 
   it.each([

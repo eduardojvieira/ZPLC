@@ -20,7 +20,7 @@ Recorra el control de nivel y las memorias de falla y de reset del ejemplo Tank 
 - Nivel: Intermedio
 - Tiempo estimado: 25 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [`tank-v1`](../plants.md)
 - Requisitos previos: [motor-plant-feedback](./motor-plant-feedback.md)

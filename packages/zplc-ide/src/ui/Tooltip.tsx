@@ -24,6 +24,7 @@ import {
   type Ref,
 } from 'react';
 import { INITIAL_TOOLTIP, TOOLTIP_DELAY_MS, tooltipTransition, type TooltipEvent, type TooltipPhase } from './logic/tooltipState';
+import { isProgramFocus } from './logic/programFocus';
 import { placeOverlay, type Placement } from './logic/overlayPosition';
 import { Portal } from './Portal';
 
@@ -114,7 +115,7 @@ export function Tooltip({ content, shortcut, placement = 'top', describes = true
     },
     onFocus: (event) => {
       own.onFocus?.(event);
-      send('focus');
+      send(isProgramFocus() ? 'program-focus' : 'focus');
     },
     onBlur: (event) => {
       own.onBlur?.(event);

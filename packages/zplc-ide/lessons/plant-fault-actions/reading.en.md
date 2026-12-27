@@ -50,13 +50,13 @@ The station has fifteen parts. The tables say what each one is in a real plant a
 
 Two of the three sensors measure the box. `BeamLow` looks across the infeed at 0.25 m above the belt and `BeamHigh` at 0.35 m, so a short box breaks neither, a medium box breaks `BeamLow` only, and a tall box breaks both. The third sensor, `EyeChain`, sees a box standing at the blade.
 
-`Source1` releases a box every 5 s, up to nine boxes. In the 40 s of the scenario it releases eight; in a run without the fault, the first five reach a bin before the end, four medium and one tall. A medium or a tall box breaks a beam for 0.8 s as it passes.
+`Source1` releases a box every 5 s, five boxes in all. In a run without the fault all five reach a bin before the scenario ends, four medium and one tall. A medium or a tall box breaks a beam for 0.8 s as it passes.
 
 ## A sensor that tells the wrong story
 
 Your program never sees a box. It sees what its sensors say, and it believes them: when `High` is TRUE, the box is tall. That works while the sensors tell the truth. A sensor can also stick: it goes on reading TRUE whatever is in front of it.
 
-In the scenario of this lesson, the plant triggers the fault action `stuckOn` on `BeamHigh` at 21 s. From then on `High` is TRUE for ever, and every box that breaks `BeamLow` also seems to break `BeamHigh`, so it looks tall.
+In the scenario of this lesson, the plant triggers the fault action `stuckOn` on `BeamHigh` at 21 s. From then until 30 s `High` is TRUE, and every box that breaks `BeamLow` also seems to break `BeamHigh`, so it looks tall.
 
 ```timing
 span: 30000
@@ -119,4 +119,4 @@ options:
 
 ## What you will do in the practice
 
-The starting program already sorts the boxes, and it trusts `BeamHigh` for ever. You will add a diagnosis. The scenario presses Start at {{t:200}} ms and triggers the fault action `stuckOn` on `BeamHigh` at {{t:21000}} ms. From then on the line must stop, and stay stopped, before the stuck beam sends a box to the wrong bin: the infeed and the chain module off, the blade still holding, Busy off, and the boxes already on their way still arriving. Then press {{ui:learn.check}}.
+The starting program already sorts the boxes, and it trusts `BeamHigh` for ever. You will add a diagnosis. The scenario presses Start at {{t:200}} ms and triggers the fault action `stuckOn` on `BeamHigh` at {{t:21000}} ms. At {{t:30000}} ms the reading comes back to FALSE, but nobody has repaired the beam. From the fault on the line must stop, and stay stopped, before the stuck beam sends a box to the wrong bin: the infeed and the chain module off, the blade still holding, Busy off, and the boxes already on their way still arriving. Then press {{ui:learn.check}}.

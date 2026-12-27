@@ -54,7 +54,7 @@ Un paso cambia en el ciclo siguiente a aquel en que su condición se hace TRUE. 
 - Usar el reloj del paso equivocado. `RINSE.T` cuenta solo mientras RINSE está activo, y empieza de cero cada vez que RINSE comienza.
 
 > [!NOTE]
-> Un diagrama muestra el orden de una máquina, no su seguridad. Una protección o una parada de emergencia se cablea para que detenga la máquina sea cual sea el paso activo.
+> Un diagrama muestra el orden de una máquina, no su seguridad. Una protección o un paro de emergencia se cablea para que detenga la máquina sea cual sea el paso activo.
 
 ## Compruébelo usted
 
@@ -76,4 +76,4 @@ options:
 
 ## Qué hará en la práctica
 
-El diagrama de la práctica ya tiene los pasos IDLE, FILL y MIX, sus acciones y las transiciones que salen de IDLE y de MIX. Falta la transición que sale de FILL, así que la válvula nunca se cierra. Usted hará que la secuencia pase de FILL a MIX cuando FILL lleve {{t:50}} ms activo, y después pulsará {{ui:learn.check}}.
+El diagrama de la práctica ya tiene los pasos IDLE, FILL y MIX, sus acciones y las transiciones que salen de IDLE y de MIX. La válvula se abre y nunca se cierra, y el mezclador nunca funciona. Usted hará que la secuencia pase de FILL a MIX cuando FILL lleve {{t:50}} ms activo, y después pulsará {{ui:learn.check}}.

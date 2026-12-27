@@ -13,7 +13,8 @@ export const interlockEn = {
   'interlock.declaredInterlockCoverage': 'Declared interlock coverage',
   'interlock.checking': 'Checking…',
   'interlock.checkDeclaredInterlocks': 'Check declared interlocks',
-  'interlock.saveTheProjectAnd': 'Save the project and choose zplc.json in Tests to check declared interlocks.',
+  'interlock.saveTheProjectAnd':
+    'Open the project folder in the desktop app to check declared interlocks. If it is open, close the project and open it again.',
   'interlock.saveAllChangesBefore': 'Save all changes before checking declared interlocks.',
   'interlock.declaredInterlockCoverageRequi': 'Declared interlock coverage requires the desktop app.',
   'interlock.openASavedProject': 'Open a saved project folder to check declared interlocks.',
@@ -36,7 +37,8 @@ export const interlockEs: Record<keyof typeof interlockEn, string> = {
   'interlock.declaredInterlockCoverage': 'Cobertura de enclavamientos declarados',
   'interlock.checking': 'Comprobando…',
   'interlock.checkDeclaredInterlocks': 'Comprobar los enclavamientos declarados',
-  'interlock.saveTheProjectAnd': 'Guarde el proyecto y elija zplc.json en “Pruebas” para comprobar los enclavamientos declarados.',
+  'interlock.saveTheProjectAnd':
+    'Abra la carpeta del proyecto en la aplicación de escritorio para comprobar los enclavamientos declarados. Si está abierta, cierre el proyecto y ábralo de nuevo.',
   'interlock.saveAllChangesBefore': 'Guarde todos los cambios antes de comprobar los enclavamientos declarados.',
   'interlock.declaredInterlockCoverageRequi': 'La cobertura de enclavamientos declarados requiere la aplicación de escritorio.',
   'interlock.openASavedProject': 'Abra una carpeta de proyecto guardada para comprobar los enclavamientos declarados.',

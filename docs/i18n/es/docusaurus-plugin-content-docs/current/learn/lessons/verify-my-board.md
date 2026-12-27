@@ -20,7 +20,7 @@ Verifique que su placa sea la que eligió, que haga parpadear un LED y que lea u
 - Nivel: Fundamentos
 - Tiempo estimado: 30 minutos
 - Lenguajes: ST
-- Rutas: Hardware
+- Modalidades: Hardware
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [first-blink-simulation](./first-blink-simulation.md)
@@ -42,7 +42,11 @@ Verifique que su placa sea la que eligió, que haga parpadear un LED y que lea u
 
 ## Qué cubre la evidencia
 
-La verificación en simulación de esta lección prueba el programa. La verificación de hardware califica una traza registrada desde su placa y se identifica como una ejecución en hardware; no prueba límites eléctricos.
+La verificación de esta lección califica una traza registrada desde su placa y se identifica como una ejecución en hardware; no prueba límites eléctricos.
+
+## En simulación
+
+Esta lección verifica una placa real: que es la placa que usted eligió, que hace parpadear un LED y que lee un pulsador. Una simulación no puede mostrar nada de eso. Sin una placa, continúe con la lección del ciclo de escaneo: la ruta de Simulación no necesita esta verificación.
 
 ## Cableado
 

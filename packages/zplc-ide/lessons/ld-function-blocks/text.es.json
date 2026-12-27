@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "src/PumpCtl.st declara el bloque de función PumpCtl: Start arranca la bomba y esta sigue funcionando al soltar Start, Stop la detiene, y Ready debe estar en TRUE para que la bomba funcione. En src/PumpStation.ld.json la bomba 1 es un peldaño con una instancia de PumpCtl llamada Pump1Ctl. La bomba 2 todavía no tiene peldaño. La bomba 2 debe funcionar como la bomba 1: Start2 la arranca, Stop la detiene, Ready debe estar en TRUE para que funcione, y Pump2 muestra que funciona.",
+      "body": "src/PumpCtl.st declara el bloque de función PumpCtl: Start arranca la bomba y esta sigue funcionando al soltar Start, Stop la detiene, y Ready debe estar en TRUE para que la bomba funcione. En src/PumpStation.ld.json la bomba 1 es un peldaño con una instancia de PumpCtl llamada Pump1Ctl. La bomba 2 todavía no tiene peldaño. La bomba 2 debe funcionar como la bomba 1: Start2 la arranca, Stop la detiene, Ready debe estar en TRUE para que funcione, y Pump2 muestra que funciona. En este ejercicio Stop está en TRUE mientras se pulsa el pulsador. Un pulsador de paro real se cablea normalmente cerrado, para que un cable roto también detenga la máquina.",
       "checkpoint": "Usted puede decir qué debe hacer la bomba 2."
     },
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
-      "checkpoint": "El escenario se llama PumpStation y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan que cada bomba arranque con su propio pulsador, que Stop detenga las dos y que la bomba 2 pueda funcionar sola."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "PumpCtl está en la sección {{ui:editors.ld.functionBlocks}} de la caja de herramientas de escalera, y la instancia Pump2Ctl ya está declarada, así que solo falta el peldaño. Copie el peldaño de la bomba 1. Cambie el contacto a Start2, la instancia a Pump2Ctl y la salida Run a Pump2. Mantenga Stop en Stop y Ready en Ready."
+      "text": "PumpCtl está en la sección {{ui:editors.ld.functionBlocks}} de la caja de herramientas de escalera, y ya hay una instancia declarada para la bomba 2. Recorra una por una las entradas y la salida del bloque: ¿qué señales comparten las dos bombas y cuáles son de una sola?"
     }
   ],
   "faultCases": ["El proyecto inicial solo hace funcionar la bomba 1, así que Pump2 nunca pasa a ON y queda en OFF a los {{t:50}} ms."]

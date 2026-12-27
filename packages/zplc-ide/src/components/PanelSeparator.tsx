@@ -15,9 +15,11 @@ interface PanelSeparatorProps {
   group: GroupImperativeHandle | null;
   leading: string;
   trailing: string;
+  /** The person moved it in a way the library does not report as theirs: Shift and an arrow, or the double click. */
+  onMoved?: () => void;
 }
 
-export function PanelSeparator({ id, label, group, leading, trailing }: PanelSeparatorProps) {
+export function PanelSeparator({ id, label, group, leading, trailing, onMoved }: PanelSeparatorProps) {
   const element = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -41,10 +43,16 @@ export function PanelSeparator({ id, label, group, leading, trailing }: PanelSep
       event.preventDefault();
       event.stopPropagation();
       group.setLayout(layout);
+      onMoved?.();
     };
+    const onDoubleClick = (): void => onMoved?.();
     node.addEventListener('keydown', onKeyDown, true);
-    return () => node.removeEventListener('keydown', onKeyDown, true);
-  }, [group, leading, trailing]);
+    node.addEventListener('dblclick', onDoubleClick);
+    return () => {
+      node.removeEventListener('keydown', onKeyDown, true);
+      node.removeEventListener('dblclick', onDoubleClick);
+    };
+  }, [group, leading, trailing, onMoved]);
 
   return <Separator id={id} elementRef={element} aria-label={label} />;
 }

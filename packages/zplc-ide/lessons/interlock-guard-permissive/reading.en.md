@@ -36,13 +36,15 @@ ZPLC ran this program against a scenario in which the door is closed from the st
 
 The same run with `Ram := Pedal;` kept the ram ON from {{t:20}} ms to {{t:100}} ms and ignored the door.
 
-For a hold-to-run pedal, moving again at {{t:70}} ms is what the operator asked for. A machine started by a push button is different, and the practice says what that machine must do when its guard closes.
+For a hold-to-run pedal, moving again at {{t:70}} ms is what the operator asked for. A machine started by a push button is different: when its guard closes it must wait for a new press. A button that has been held down, or is stuck, since before the guard opened is not a new press. What tells the two apart is the rising edge of the button, not its level: `R_TRIG`, from the lesson on edges and counters, gives it.
 
 ## Common mistakes
 
 - Treating the permissive as a command. Closing a door only allows the machine to run; it must never start it.
 - Reading the signal the wrong way round. `GuardClosed` is TRUE when the guard is closed, so a program that runs the motor while it is FALSE runs the motor with the guard open.
 - Checking the permissive only at the moment of starting. An open guard has to stop a machine that is already running, not only refuse a new start.
+- Reading the level of a start button. If the button is still down when the guard closes, its level starts the machine at once. A new start is a rising edge.
+- Calling `R_TRIG` only while the guard is closed. An instance that is not called does not see the button go down, and takes the old press for a new one when the guard closes. Call it on every scan.
 - Forgetting the confirmation. A closed guard does not mean the motor is turning: `Running` still has to wait for the plant to report `AtSpeed`.
 
 > [!WARNING]
@@ -68,6 +70,8 @@ options:
 
 ## What you will do in the practice
 
-The starter holds `Command` once `Start` has been pressed and drops it with `Stop`, but it never looks at `GuardClosed`. When the guard opens at {{t:50}} ms the motor keeps running, and it stops only with `Stop` at {{t:120}} ms.
+The starter holds `Command` once `Start` has been pressed and drops it with `Stop`. When the guard opens at {{t:50}} ms the motor keeps running, and it stops only with `Stop` at {{t:120}} ms.
 
-You will make an open guard stop the motor and make `Start` do nothing while the guard is open. The guard is closed at the beginning. `Start` at {{t:10}} ms brings `Command` ON at {{t:10}} ms and `Running` ON at {{t:30}} ms, when the plant reports `AtSpeed`. The guard opens at {{t:50}} ms: `Command` and `Running` go OFF in that scan. `Start` at {{t:60}} ms, with the guard open, must change nothing. The guard closes at {{t:80}} ms and `Command` stays OFF, because nobody has pressed `Start`. A new `Start` at {{t:90}} ms brings `Command` ON, and `Running` follows at {{t:110}} ms. `Stop` at {{t:120}} ms turns both OFF. Then press {{ui:learn.check}}.
+You will make an open guard stop the motor and make `Start` do nothing while the guard is open. The guard is closed at the beginning. `Start` at {{t:10}} ms brings `Command` ON at {{t:10}} ms and `Running` ON at {{t:30}} ms, when the plant reports `AtSpeed`. The guard opens at {{t:50}} ms: `Command` and `Running` go OFF in that scan. `Start` at {{t:60}} ms, with the guard open, must change nothing. The guard closes at {{t:80}} ms and `Command` stays OFF, because nobody has pressed `Start`. A new `Start` at {{t:90}} ms brings `Command` ON, and `Running` follows at {{t:110}} ms. `Stop` at {{t:120}} ms turns both OFF.
+
+Then the scenario holds `Start` down from {{t:140}} to {{t:220}} ms. `Command` comes ON at {{t:140}} ms, and the guard opens at {{t:170}} ms and closes at {{t:190}} ms with `Start` still down. `Command` must stay OFF: nobody has pressed `Start` again. The new press at {{t:230}} ms brings it ON. At the end the guard opens at {{t:250}} ms, `Start` is pressed at {{t:260}} ms with the guard open and stays pressed, and the guard closes at {{t:280}} ms. That press came too early, so `Command` must stay OFF. Then press {{ui:learn.check}}.

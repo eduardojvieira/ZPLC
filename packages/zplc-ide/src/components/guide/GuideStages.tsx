@@ -1,3 +1,4 @@
+import { Lock } from 'lucide-react';
 import { useState } from 'react';
 import { useT } from '../../i18n';
 import { Button } from '../../ui';
@@ -11,12 +12,32 @@ interface Stage {
 
 /**
  * One stage at a time, with Back, Next and a list to jump to any stage; the stage keeps its expected checkpoint.
+ * Objective and Predict ask the learner to find the fault; the text of Edit says it, and the stages after Edit repeat it here.
  * Reflect, found by its stage key, is listed but locked until `reflectOpen`; the locked item stays focusable so the reason can be read.
  */
-export function GuideStages({ stages, reflectOpen }: { stages: readonly Stage[]; reflectOpen: boolean }) {
+export function GuideStages({
+  stages,
+  reflectOpen,
+  fault,
+  start = 0,
+  onStage,
+}: {
+  stages: readonly Stage[];
+  reflectOpen: boolean;
+  fault?: string;
+  /** The stage to open at. */
+  start?: number;
+  /** Told the stage the learner opens. */
+  onStage?: (index: number) => void;
+}) {
   const { t } = useT();
-  const [at, setAt] = useState(0);
+  const [at, setAtIndex] = useState(start);
+  const setAt = (index: number) => {
+    setAtIndex(index);
+    onStage?.(index);
+  };
   const reflectAt = stages.findIndex((candidate) => candidate.key === 'reflect');
+  const editAt = stages.findIndex((candidate) => candidate.key === 'edit');
   const lockedAt = reflectOpen ? -1 : reflectAt;
   const stage = stages[Math.min(at, stages.length - 1)];
   // Next stops before a locked Reflect; a stage after Reflect is reached by Next only once Reflect is open.
@@ -37,13 +58,14 @@ export function GuideStages({ stages, reflectOpen }: { stages: readonly Stage[];
             aria-describedby={index === lockedAt ? 'guide-stage-locked' : undefined}
             onClick={() => index !== lockedAt && setAt(index)}
           >
-            {index === lockedAt ? `${index + 1} · ${t('u3Guide.locked')}` : String(index + 1)}
+            {index + 1}
+            {index === lockedAt && <Lock size={12} aria-hidden="true" />}
           </Button>
         ))}
       </div>
       {lockedAt >= 0 && (
         <p id="guide-stage-locked" data-guide-stage-locked className="mt-1 text-xs text-[var(--color-surface-400)]">
-          {t('u3Guide.reflectLocked')}
+          {t('u3Guide.reflectLocked', { stage: stages[lockedAt]!.title })}
         </p>
       )}
       <div data-guide-stage className="mt-3">
@@ -59,6 +81,11 @@ export function GuideStages({ stages, reflectOpen }: { stages: readonly Stage[];
           </summary>
           <p className="mt-1 leading-5">{stage.checkpoint}</p>
         </details>
+        {fault && editAt >= 0 && at > editAt && (
+          <p data-guide-fault className="mt-2 text-xs leading-5 text-[var(--color-surface-400)]">
+            <span className="font-medium text-[var(--color-surface-200)]">{t('learn.faultToCorrect')}</span> {fault}
+          </p>
+        )}
       </div>
       <div className="mt-2 flex gap-2">
         <Button variant="secondary" size="sm" disabled={backAt < 0} onClick={() => setAt(backAt)}>

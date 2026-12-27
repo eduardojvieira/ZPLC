@@ -37,7 +37,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "Motor rung: StopButton is TRUE at rest, so this contact must be the other kind.",
+      "comment": "Motor rung. Goal: run only while the stop circuit is closed.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -103,7 +103,7 @@
     {
       "id": "rung_2",
       "number": 2,
-      "comment": "Lamp rung: the lamp must be lit when StopButton is FALSE, so this contact must be the other kind too.",
+      "comment": "Lamp rung. Goal: lit only while the stop circuit is open.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

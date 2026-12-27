@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edit",
-      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. The starting program copies the pulse to the coil, so CountReached is ON at {{t:10}} ms, on the first pulse, instead of after the third. Change it so that CountReached turns ON at the third pulse of PulseInput, stays ON after it, and turns OFF when Reset is pressed.",
+      "body": "Correct the starting program, save it, then press {{ui:learn.check}}. CountReached is ON at {{t:10}} ms, on the first pulse, instead of after the third. Change it so that CountReached turns ON at the third pulse of PulseInput, stays ON after it, and turns OFF when Reset is pressed.",
       "checkpoint": "{{ui:learn.check}} reports the scenario of this lesson as passed."
     },
     {
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario is named EdgeCounterLd and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check that nothing happens with the first two pulses, that the third turns the output ON, and that Reset turns it OFF."
     },
     {
       "key": "observe",
@@ -52,10 +52,8 @@
     },
     {
       "level": 2,
-      "text": "Place a CTU between PulseInput and CountReached, name the instance Count, and set PV to 3 and R to Reset. The coil takes the output of the block."
+      "text": "A CTU adds one at each rising edge of its input CU, turns Q ON when the count reaches PV, and goes back to zero while R is ON. Which signal feeds CU, which one feeds R, and what number is PV in this lesson?"
     }
   ],
-  "faultCases": [
-    "The starting program copies the pulse to the coil, so CountReached is ON at {{t:10}} ms, on the first pulse, instead of after the third."
-  ]
+  "faultCases": ["CountReached is ON at {{t:10}} ms, on the first pulse, instead of after the third."]
 }

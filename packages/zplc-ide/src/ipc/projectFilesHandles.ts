@@ -10,6 +10,7 @@
  * request on `close()`; seeking, truncating and partial writes are not supported. `getFileHandle(name, { create: true })`
  * does not write an empty file: a new file reaches the disk with its content, on that `close()`.
  */
+import { t } from '../i18n';
 import {
   PROJECT_FILES_LIMITS,
   type ProjectEntry,
@@ -31,6 +32,7 @@ const FAILURES: Record<ProjectFilesErrorCode, readonly [name: string, message: s
   exists: ['InvalidModificationError', 'An entry with that name already exists.'],
   'not-empty': ['InvalidModificationError', 'The folder is not empty.'],
   'too-large': ['QuotaExceededError', `The file is larger than ${MAX_MIB} MiB.`],
+  'no-space': ['QuotaExceededError', 'The disk is full.'],
   'invalid-path': ['TypeError', 'The file name is not allowed.'],
   'outside-root': ['OutsideProjectError', 'The path leaves the project folder.'],
   'no-folder': ['ProjectFolderClosedError', 'The project folder is no longer open. Choose the folder again.'],
@@ -48,7 +50,8 @@ const FAILURES: Record<ProjectFilesErrorCode, readonly [name: string, message: s
 /** The error a failed project operation raises: the browser's error name where one exists, and a message with no path. */
 export function projectFilesFailure(code: ProjectFilesErrorCode): Error {
   const [name, message] = FAILURES[code];
-  return Object.assign(new Error(message), { name });
+  // What the person has to do is said in their language (RB-13).
+  return Object.assign(new Error(code === 'no-space' ? t('store.noSpace') : message), { name });
 }
 
 /** A bridge call that rejects (a revoked document, a closed window) is a failed operation, like any other. */

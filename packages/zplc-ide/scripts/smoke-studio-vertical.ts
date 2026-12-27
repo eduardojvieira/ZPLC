@@ -11,7 +11,7 @@ import { compilerCompile, testsRun, type CompilerCompileResult, type TestRunResu
 /** The test verdict sentence when every test passed (TST-008): "N of N tests passed". */
 const PASSED_VERDICT = /\b(\d+) of \1 tests passed/;
 /** A passed run whose preview was refused has no counts, so the result keeps its own message (TST-008). */
-const PASSED_NO_COUNTS = /Host POSIX scenarios? passed\./;
+const PASSED_NO_COUNTS = /The scenarios? passed in simulation\./;
 /** The disclosure of the recorded scenario evidence, inside the Details of the result (not the Details itself), as page JS. */
 const INNER_DETAILS = "'details:not([data-test-details])'";
 const PASSED_ANY = (text: string) => PASSED_VERDICT.test(text) || PASSED_NO_COUNTS.test(text);
@@ -1301,7 +1301,7 @@ async function main(): Promise<void> {
     await waitFor('unconfirmed force count status', async () =>
       (await page().evaluate(
         `window.__zplcSmoke.forced && document.querySelector('[aria-label="Operational status"] ` +
-          `[role="alert"]')?.textContent?.includes('verify and reconnect before operating') ? true : undefined`,
+          `> [role="alert"]')?.textContent?.includes('verify and reconnect before operating') ? true : undefined`,
       )) === true
         ? true
         : undefined,
@@ -1313,7 +1313,7 @@ async function main(): Promise<void> {
     await waitFor('unconfirmed force alert', async () =>
       (await page().evaluate(
         `window.__zplcSmoke.forcesUnconfirmed && document.querySelector('[aria-label="Operational status"] ` +
-          `[role="alert"]')?.textContent?.includes('verify and reconnect before operating') ? true : undefined`,
+          `> [role="alert"]')?.textContent?.includes('verify and reconnect before operating') ? true : undefined`,
       )) === true
         ? true
         : undefined,
@@ -1999,36 +1999,16 @@ async function main(): Promise<void> {
     );
     assert(
       (await page().evaluate(
-        `(() => { const strip = document.querySelector('[data-recorded-motor-output]'); return Boolean(strip) && ` +
-          `!strip.checkVisibility(); })()`,
-      )) === true,
-      'Recorded motor output must remain hidden while passed evidence is collapsed',
-    );
-    assert(
-      (await page().evaluate(
         `(() => { const details = [...document.querySelectorAll(${INNER_DETAILS})].find((item) => item.textContent?.includes('Scenario ` +
-          `evidence')); details?.querySelector('summary')?.click(); const strip = ` +
-          `details?.querySelector('[data-recorded-motor-output]'); const text = strip?.textContent ?? ''; const labels = ` +
-          `[...strip?.querySelectorAll('[aria-label]') ?? []].map((item) => item.getAttribute('aria-label')); return ` +
+          `evidence')); details?.querySelector('summary')?.click(); const heads = [...details?.querySelectorAll('th') ?? []]; return ` +
           `Boolean(details?.open) && [...details.querySelectorAll('caption')].length >= 2 && ` +
-          `[...details.querySelectorAll('th')].every((item) => item.getAttribute('scope') === 'col') && ` +
-          `strip?.getClientRects().length !== 0 && text.includes('Recorded native POSIX scenario result — not live runtime, ` +
-          `hardware, or HIL evidence.') && text.includes('Motor.Forward') && text.includes('Motor.Reverse') && ` +
-          `text.includes('ON') && text.includes('OFF') && labels.includes('Motor.Forward ON at 20 ms') && labels.includes('Motor.Forward ` +
-          `OFF at 0 ms') && labels.includes('Motor.Reverse OFF at 20 ms'); })()`,
+          `heads.every((item) => item.getAttribute('scope') === 'col') && ` +
+          `['Motor.Forward', 'Motor.Reverse'].every((signal) => heads.some((item) => item.textContent === signal)); })()`,
       )) === true,
-      'Preview must open with accessible tables and an exact recorded motor state association',
+      'Preview must open with accessible tables that name the recorded outputs',
     );
     await click('Trace');
-    assert(
-      !(await text()).includes('Scenario evidence (recorded test result)') &&
-        (await page().evaluate("!document.querySelector('[data-recorded-motor-output]')")) === true,
-      'Recorded scenario preview leaked into live Trace',
-    );
-    assert(
-      (await page().evaluate('!document.querySelector(\'[aria-label="Live native POSIX motor outputs"]\')')) === true,
-      'Live motor output must remain hidden without a connected native session',
-    );
+    assert(!(await text()).includes('Scenario evidence (recorded test result)'), 'Recorded scenario preview leaked into live Trace');
 
     await seed('motor plant', motorPlant, validProgram, false);
     await click('Test results');
@@ -2286,7 +2266,7 @@ async function main(): Promise<void> {
       (await page().evaluate(
         `(() => { const run = [...document.querySelectorAll('button')].find((item) => item.textContent?.includes('Run tests')); ` +
           `return Boolean(run) && !run.disabled && ` +
-          `!/\\b(\\d+) of \\1 tests passed|Host POSIX scenarios? passed\\./.test(document.body.innerText); })()`,
+          `!/\\b(\\d+) of \\1 tests passed|The scenarios? passed in simulation\\./.test(document.body.innerText); })()`,
       )) === true,
       'Edit must hide evidence and leave the run available',
     );
@@ -2299,9 +2279,7 @@ async function main(): Promise<void> {
     await openDetails();
     const malformedText = await text();
     assert(
-      !malformedText.includes('Scenario evidence') &&
-        !malformedText.includes('do-not-render') &&
-        (await page().evaluate("!document.querySelector('[data-recorded-motor-output]')")) === true,
+      !malformedText.includes('Scenario evidence') && !malformedText.includes('do-not-render'),
       'Malformed preview or secret reached DOM',
     );
 

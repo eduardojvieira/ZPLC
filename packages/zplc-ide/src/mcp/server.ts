@@ -16,6 +16,8 @@ import {
   type McpSelfCheck,
   formatResource,
   lessonCurrentResource,
+  lessonOfRun,
+  manifestFile,
   nativeSimulatorReady,
   plantInspect,
   plantMapResource,
@@ -30,21 +32,21 @@ import {
 
 import {
   logicalPath,
-  shortText,
-  identifier,
   logicalPathSchema,
   evidenceSchema,
   executionSchema,
-  compilerSummarySchema,
-  testSummarySchema,
   savedInputSchema,
   boardsResultSchema,
   toolchainResultSchema,
   firmwareResultSchema,
   previewSchema,
   aggregateTraceSchema,
+  summarySchema,
 } from './resultSchemas';
+import { manifestView } from '../ai/manifestPrivacy';
+import { opaqueMark } from './fileVersion';
 import * as trace from './traceView';
+import { argumentsRefusal, explained, unknownTool } from './refusals';
 import { workspaceWrite, type WorkspaceWriteArgs } from './workspaceWrite';
 import { debugArgumentsError, isDebugTool, McpDebugSessionManager, type DebugArgs } from './debugSession';
 
@@ -55,30 +57,30 @@ export { executionSchema } from './resultSchemas';
 /** The largest answer of a tool or a resource, in bytes of its JSON text. */
 export const MAX_OUTPUT_BYTES = trace.MAX_OUTPUT_BYTES;
 const EMPTY_INPUT = z.object({}).strict();
-const SCENARIO_INPUT = z
-  .object({
-    scenarioId: z
-      .string()
-      .max(128)
-      .regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/),
-  })
-  .strict();
+const SCENARIO_ID = z
+  .string()
+  .max(128)
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/)
+  .describe('The id of a scenario of tests, as scenarios_list answers it.');
+const SCENARIO_INPUT = z.object({ scenarioId: SCENARIO_ID }).strict();
 const REPLAY_INPUT = z
   .object({
-    scenarioId: z
+    scenarioId: SCENARIO_ID,
+    cursor: z
+      .number()
+      .int()
+      .min(0)
+      .max(100_000)
+      .describe('The index of a sample of the run, from 0; totalSamples says how many there are.'),
+    traceSha256: z
       .string()
-      .max(128)
-      .regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/),
-    cursor: z.number().int().min(0).max(100_000),
-    traceSha256: z.string().regex(/^[0-9a-f]{64}$/),
+      .regex(/^[0-9a-f]{64}$/)
+      .describe('The traceSha256 that simulation_start, trace_get or scenario_run answered: it says that this is still the same run.'),
   })
   .strict();
 const TRACE_INPUT = z
   .object({
-    scenarioId: z
-      .string()
-      .max(128)
-      .regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/),
+    scenarioId: SCENARIO_ID,
     mode: z.enum(trace.TRACE_MODES).optional().describe(trace.TRACE_HELP.mode),
     signals: z.array(z.string().min(1).max(256)).max(64).optional().describe(trace.TRACE_HELP.signals),
     includeInputs: z.boolean().optional().describe(trace.TRACE_HELP.includeInputs),
@@ -100,7 +102,8 @@ const FIRMWARE_BUILD_INPUT = z
     ideId: z
       .string()
       .max(64)
-      .regex(/^[a-z0-9][a-z0-9_]{0,63}$/),
+      .regex(/^[a-z0-9][a-z0-9_]{0,63}$/)
+      .describe('The ideId of a board, as boards_list answers it, such as rpi_pico.'),
   })
   .strict();
 /** One file of a batch of workspace_check_write or workspace_write (AIX-011): the path is checked by workspaceWrite.ts. */
@@ -117,21 +120,39 @@ const WRITE_FILE = z
     content: z.string().min(1).max(524_288).describe('The whole new text of the file.'),
   })
   .strict();
+const EXPECTED_BASE = z
+  .record(z.string().max(512), z.string().regex(/^[0-9a-f]{64}$/))
+  .refine((record) => Object.keys(record).length <= 8)
+  .optional()
+  .describe(
+    'For each file that exists, by its path, the sha256 that came with its text; for zplc.json it is a mark of the version, not a ' +
+      'digest you can compute. A write that omits one, or a file saved since, is refused.',
+  );
+const REMOVE_FROM_MANIFEST = z
+  .array(z.string().min(1).max(256))
+  .max(64)
+  .optional()
+  .describe(
+    'Places of the saved zplc.json that the person asked to remove, such as libraries. Any other one left out is refused; the ones ' +
+      'of omitted are kept without naming them.',
+  );
 const WORKSPACE_CHECK_INPUT = z
   .object({
     files: z.array(WRITE_FILE).min(1).max(8).describe('1 to 8 files to check together against the project.'),
     compileCheck: z.boolean().optional().describe('Also compile the project as it would be; true when omitted.'),
+    expectedBaseSha256: EXPECTED_BASE,
+    removeFromManifest: REMOVE_FROM_MANIFEST,
   })
   .strict();
 const WORKSPACE_WRITE_INPUT = z
   .object({
     files: z.array(WRITE_FILE).min(1).max(8).describe('1 to 8 files to check and write.'),
-    requireCompile: z.boolean().optional().describe('Refuse the write unless the project compiles; false when omitted.'),
-    expectedBaseSha256: z
-      .record(z.string().max(512), z.string().regex(/^[0-9a-f]{64}$/))
-      .refine((record) => Object.keys(record).length <= 8)
+    requireCompile: z
+      .boolean()
       .optional()
-      .describe('The sha256 of each replaced file as you read it; a file changed since is refused.'),
+      .describe('Refuse the write unless the project compiles with every program of the batch in it; false when omitted.'),
+    expectedBaseSha256: EXPECTED_BASE,
+    removeFromManifest: REMOVE_FROM_MANIFEST,
   })
   .strict();
 /** The private simulation debugger (AIX-014): a session is named by the unguessable id debug_session_start answered. */
@@ -146,7 +167,10 @@ const DEBUG_LOCATION = z
       .max(128)
       .regex(/^[a-z]+:\S+$/)
       .optional()
-      .describe('line:8, rung:r1, rung:r1/cell:0,2, block:ton_1, step:s1, transition:t1 or action:a1.'),
+      .describe(
+        'line:8, rung:r1, block:ton_1, step:s1, transition:t1 or action:a1. In Ladder execution stops at a rung, or at the cell of its ' +
+          'coil or block (rung:r1/cell:0,7), not at a contact.',
+      ),
   })
   .strict()
   .refine((location) => (location.line === undefined) !== (location.element === undefined), 'give exactly one of line or element');
@@ -168,10 +192,11 @@ const DEBUG_START_INPUT = z
     mapFile: z.string().max(256).refine(logicalPath).optional().describe('Plant map path in the project; plant-map.json when omitted.'),
   })
   .strict();
-const DEBUG_STOP_INPUT = z.object({ sessionId: z.string().uuid() }).strict();
+const SESSION_ID = z.string().uuid().describe('The sessionId that debug_session_start answered; a session of a person has none.');
+const DEBUG_STOP_INPUT = z.object({ sessionId: SESSION_ID }).strict();
 const DEBUG_INPUTS_INPUT = z
   .object({
-    sessionId: z.string().uuid(),
+    sessionId: SESSION_ID,
     inputs: z
       .record(DEBUG_NAME, z.union([z.boolean(), z.number().finite()]))
       .refine((record) => Object.keys(record).length <= 64, 'at most 64 inputs')
@@ -182,14 +207,16 @@ const DEBUG_INPUTS_INPUT = z
   .strict();
 const DEBUG_BREAKPOINTS_INPUT = z
   .object({
-    sessionId: z.string().uuid(),
-    action: z.enum(['list', 'set', 'add', 'remove', 'clear']),
+    sessionId: SESSION_ID,
+    action: z
+      .enum(['list', 'set', 'add', 'remove', 'clear'])
+      .describe('list them; set replaces them all by locations; add or remove locations; clear removes them all.'),
     locations: z.array(DEBUG_LOCATION).max(32).optional().describe('Where to stop, for set, add and remove.'),
   })
   .strict();
 const DEBUG_STEP_INPUT = z
   .object({
-    sessionId: z.string().uuid(),
+    sessionId: SESSION_ID,
     mode: z.enum(['cycles', 'ms', 'continue']).optional().describe('cycles (default), ms, or continue to a breakpoint.'),
     cycles: z.number().int().min(1).max(1000).optional().describe('Scans to run in mode cycles; 1 when omitted.'),
     durationMs: z.number().int().min(1).max(60_000).optional().describe('Virtual time to run in mode ms, a multiple of the scan.'),
@@ -200,7 +227,7 @@ const DEBUG_STEP_INPUT = z
   .strict();
 const DEBUG_INSPECT_INPUT = z
   .object({
-    sessionId: z.string().uuid(),
+    sessionId: SESSION_ID,
     signals: z.array(DEBUG_NAME).max(64).optional().describe('Variables to read; the inputs and outputs when omitted.'),
     functionBlocks: z.array(z.string().min(1).max(128)).max(16).optional().describe('Instances to expand, Main.Delay1.'),
     includeSfc: z.boolean().optional().describe('Active SFC steps and transitions; true when omitted.'),
@@ -215,6 +242,30 @@ const DEBUG_SCHEMAS = {
   debug_step: DEBUG_STEP_INPUT,
   debug_inspect: DEBUG_INSPECT_INPUT,
 } as const;
+/** The closed input of every tool: what tools/list shows, and what the dispatcher checks again. */
+const INPUTS: Record<McpToolName, z.ZodObject> = {
+  project_inspect: EMPTY_INPUT,
+  project_validate: EMPTY_INPUT,
+  compiler_check: EMPTY_INPUT,
+  compiler_compile: EMPTY_INPUT,
+  symbols_list: EMPTY_INPUT,
+  safety_check: EMPTY_INPUT,
+  tests_run: EMPTY_INPUT,
+  scenario_run: SCENARIO_INPUT,
+  simulation_start: SCENARIO_INPUT,
+  simulation_step: REPLAY_INPUT,
+  runtime_snapshot: REPLAY_INPUT,
+  trace_get: TRACE_INPUT,
+  boards_list: EMPTY_INPUT,
+  toolchain_inspect: EMPTY_INPUT,
+  firmware_build: FIRMWARE_BUILD_INPUT,
+  plant_inspect: PLANT_INSPECT_INPUT,
+  scenarios_list: EMPTY_INPUT,
+  server_self_check: EMPTY_INPUT,
+  workspace_check_write: WORKSPACE_CHECK_INPUT,
+  workspace_write: WORKSPACE_WRITE_INPUT,
+  ...DEBUG_SCHEMAS,
+};
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const WORKSPACE_WRITE_ONLY = { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false } as const;
 const FIRMWARE_BUILD_ONLY = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } as const;
@@ -359,79 +410,6 @@ function safeJson(value: unknown, depth = 0): unknown | undefined {
   }
 }
 
-function summarySchema(tool: McpToolName): z.ZodType {
-  switch (tool) {
-    case 'project_inspect':
-      return z
-        .object({
-          schemaVersion: z.literal(2),
-          sourceSchemaVersion: z.union([z.literal(1), z.literal(2)]),
-          migrated: z.boolean(),
-          name: shortText,
-          version: z.string().min(1).max(64),
-          taskCount: z.number().int().nonnegative(),
-          sources: z
-            .array(
-              z
-                .object({
-                  name: z.string().min(1).max(128),
-                  language: z.enum(['ST', 'IL', 'LD', 'FBD', 'SFC']),
-                  library: z.string().min(1).max(128).optional(),
-                })
-                .strict(),
-            )
-            .max(256),
-          target: z
-            .object({ board: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/i) })
-            .strict()
-            .optional(),
-        })
-        .strict();
-    case 'project_validate':
-      return z.object({ name: shortText, taskCount: z.number().int().nonnegative() }).strict();
-    case 'compiler_check':
-    case 'compiler_compile':
-      return compilerSummarySchema;
-    case 'symbols_list':
-      return z
-        .object({
-          symbols: z
-            .array(
-              z
-                .object({
-                  pou: identifier,
-                  name: identifier,
-                  type: z.string().min(1).max(64),
-                  region: z.enum(['IPI', 'OPI', 'WORK', 'RETAIN', 'CODE']),
-                  address: z.number().int().nonnegative(),
-                  size: z.number().int().nonnegative(),
-                  sourceRef: logicalPathSchema.refine((path) => path.startsWith('src/')).optional(),
-                  bitOffset: z.number().int().nonnegative().optional(),
-                  declarationLine: z.number().int().positive().optional(),
-                })
-                .strict(),
-            )
-            .max(4096),
-        })
-        .strict();
-    case 'safety_check':
-      return z
-        .object({
-          configured: z.boolean(),
-          declared: z.array(z.object({ outputs: z.tuple([identifier, identifier]) }).strict()).max(128),
-          covered: z.array(z.object({ outputs: z.tuple([identifier, identifier]) }).strict()).max(128),
-          uncovered: z.array(z.object({ outputs: z.tuple([identifier, identifier]) }).strict()).max(128),
-        })
-        .strict();
-    case 'tests_run':
-    case 'scenario_run':
-      return testSummarySchema;
-    // The recorded-replay and repository tools build their own results and never reach the generic public result.
-    default:
-      return z.never();
-  }
-}
-
 function expectedOperation(tool: McpToolName): string {
   return tool === 'project_inspect'
     ? 'inspect'
@@ -523,6 +501,24 @@ function validArtifacts(tool: McpToolName, ok: boolean, artifacts: Array<{ kind:
   return kinds.length === 0;
 }
 
+/** The name of the project as the filter of zplc.json lets it out: every summary that has one says the same as the resource. */
+const shownName = (name: unknown): string => (manifestView({ name }).shown as { name?: string }).name ?? '<name not shown>';
+
+/** A run without the recorded samples of the scenarios that passed: trace_get answers them to whoever wants them (AJ-24). */
+function briefRun(content: Record<string, unknown>): Record<string, unknown> {
+  const preview = content.preview as { scenarios: Array<{ passed: boolean; samples: unknown[] }> } | undefined;
+  if (!preview) return content;
+  const scenarios = preview.scenarios.map((run) => (run.passed ? { ...run, samples: [], truncated: true } : run));
+  // an empty list with `truncated` does not say where the samples are
+  const samplesNote = 'A scenario that passed has no samples here: call trace_get with its scenarioId to read them.';
+  return { ...content, preview: { ...preview, scenarios, ...(preview.scenarios.some((run) => run.passed) ? { samplesNote } : {}) } };
+}
+
+function keyedIdentity(value: unknown): unknown {
+  const { sha256 } = (value ?? {}) as { sha256?: unknown };
+  return typeof sha256 === 'string' && /^[0-9a-f]{64}$/.test(sha256) ? { ...(value as object), sha256: opaqueMark(sha256) } : value;
+}
+
 function publicResult(tool: McpToolName, value: unknown, execution?: unknown): Record<string, unknown> | undefined {
   try {
     if (
@@ -544,8 +540,11 @@ function publicResult(tool: McpToolName, value: unknown, execution?: unknown): R
     const output: Record<string, unknown> = { ok, evidence: safeJson(evidence) };
     const summary = ownValue(value, 'summary');
     if (summary !== undefined) output.summary = safeJson(summary);
+    const { name } = (output.summary ?? {}) as { name?: unknown };
+    if (typeof name === 'string') output.summary = { ...(output.summary as object), name: shownName(name) };
     const saved = ownValue(value, 'savedTestInputIdentity');
-    if (saved !== undefined) output.savedTestInputIdentity = safeJson(saved);
+    // it covers the bytes of zplc.json, so it goes out keyed too: equal inputs still give equal marks
+    if (saved !== undefined) output.savedTestInputIdentity = keyedIdentity(safeJson(saved));
     const preview = ownValue(value, 'preview');
     if (preview !== undefined && (tool === 'tests_run' || tool === 'scenario_run')) output.preview = safeJson(preview);
     if (Object.values(output).some((item) => item === undefined)) return undefined;
@@ -685,7 +684,13 @@ function replayFromScenario(value: unknown, scenarioId: string, execution: unkno
 }
 
 function replayResult(replay: trace.Replay, cursor: number): McpToolResult {
-  if (cursor < 0 || cursor >= replay.totalSamples) return errorResult('MCP_INVALID_ARGUMENTS');
+  if (cursor < 0 || cursor >= replay.totalSamples)
+    return readResult({
+      ok: false,
+      error: 'MCP_INVALID_ARGUMENTS',
+      message: `The run has ${replay.totalSamples} samples, so sample ${cursor} does not exist.`,
+      nextStep: `Use a cursor from 0 to ${replay.totalSamples - 1}; simulation_step answers the sample after its cursor.`,
+    });
   const structuredContent = {
     ok: replay.ok,
     scope: 'recorded-native-posix-host',
@@ -712,15 +717,7 @@ function validArguments(tool: McpToolName, args: ToolArguments): boolean {
     Object.keys(args).some((key) => !('value' in (Object.getOwnPropertyDescriptor(args, key) ?? {})))
   )
     return false;
-  if (tool === 'trace_get') return TRACE_INPUT.safeParse(args).success && trace.fullOption(args) === undefined;
-  if (tool === 'simulation_start' || tool === 'scenario_run') return SCENARIO_INPUT.safeParse(args).success;
-  if (tool === 'simulation_step' || tool === 'runtime_snapshot') return REPLAY_INPUT.safeParse(args).success;
-  if (tool === 'firmware_build') return FIRMWARE_BUILD_INPUT.safeParse(args).success;
-  if (tool === 'plant_inspect') return PLANT_INSPECT_INPUT.safeParse(args).success;
-  if (tool === 'workspace_check_write') return WORKSPACE_CHECK_INPUT.safeParse(args).success;
-  if (tool === 'workspace_write') return WORKSPACE_WRITE_INPUT.safeParse(args).success;
-  if (isDebugTool(tool)) return DEBUG_SCHEMAS[tool].safeParse(args).success;
-  return Object.keys(args).length === 0;
+  return INPUTS[tool].safeParse(args).success && (tool !== 'trace_get' || trace.fullOption(args) === undefined);
 }
 
 async function callTool(
@@ -783,7 +780,7 @@ function withEvidenceLevel(tool: McpToolName, result: McpToolResult): McpToolRes
   const { ok, ...rest } = result.structuredContent;
   // AI-12: every reply that carries the 2.0 execution adds its compact audit beside it; execution is unchanged
   const audit = rest.execution && !('audit' in rest) ? { audit: trace.audit(rest.execution as Record<string, unknown>) } : {};
-  if ('error' in rest && !('evidence' in rest)) return 'audit' in audit ? asResult({ ok, ...rest, ...audit }, true) : result;
+  if ('error' in rest && !('evidence' in rest)) return asResult(explained({ ok, ...rest, ...audit }), true);
   return asResult({ ok, evidenceLevel: EVIDENCE_LEVEL[tool], ...rest, ...audit }, result.isError === true);
 }
 
@@ -798,7 +795,7 @@ export async function mcpSelfCheck(workspace: McpWorkspace | undefined): Promise
   if (workspace && sameIdentity(workspace.identity, await directoryIdentity(workspace.root))) {
     const inspected = await toolApi.projectInspect(workspace.root);
     workspaceValid = inspected.ok && sameIdentity(workspace.identity, await directoryIdentity(workspace.root));
-    if (inspected.ok) workspaceName = inspected.summary.name;
+    if (inspected.ok) workspaceName = shownName(inspected.summary.name);
   }
   return {
     serverVersion: MCP_SERVER_VERSION,
@@ -836,7 +833,8 @@ function dispatcher(
     if (signal.aborted) return errorResult('MCP_CANCELLED');
     if (!validArguments(tool, args)) {
       if (isDebugTool(tool)) return readResult(debugArgumentsError(DEBUG_SCHEMAS[tool].safeParse(args).error?.issues ?? []));
-      return tool === 'trace_get' ? trace.traceArgumentsError(args) : errorResult('MCP_INVALID_ARGUMENTS');
+      const refused = argumentsRefusal(tool, INPUTS[tool].safeParse(args).error?.issues ?? [], Object.keys(INPUTS[tool].shape));
+      return tool === 'trace_get' && refused.error !== 'MCP_BOUNDARY_REFUSED' ? trace.traceArgumentsError(args) : readResult(refused);
     }
     busy = true;
     try {
@@ -862,7 +860,18 @@ function dispatcher(
         const replay = replayFromScenario(value, ownValue(args, 'scenarioId') as string, execution);
         if (!replay) return trace.runFailure(toMcpToolResult('scenario_run', value, execution).structuredContent);
         const requestedHash = ownValue(args, 'traceSha256');
-        if (requestedHash !== undefined && requestedHash !== replay.traceSha256) return errorResult('MCP_WORKSPACE_CHANGED');
+        // scenario_run names the digest of the scenario's own trace, and trace_get the one of the whole record: both are of this
+        // run (AJ-12)
+        const ownHash = (value as { summary?: { scenarios?: Array<{ traceSha256?: string }> } }).summary?.scenarios?.[0]?.traceSha256;
+        if (requestedHash !== undefined && requestedHash !== replay.traceSha256 && requestedHash !== ownHash)
+          return readResult({
+            ok: false,
+            error: 'MCP_WORKSPACE_CHANGED',
+            message:
+              'The scenario does not record that trace now: the program, the scenario or the scene changed since, or the digest is of ' +
+              'another run.',
+            nextStep: 'Call simulation_start or trace_get again and use the traceSha256 of its answer.',
+          });
         if (signal.aborted || !sameIdentity(workspace.identity, await directoryIdentity(workspace.root)))
           return signal.aborted ? errorResult('MCP_CANCELLED') : errorResult('MCP_WORKSPACE_CHANGED');
         if (tool === 'trace_get') return trace.traceAnswer(replay, ownValue(args, 'scenarioId') as string, args as trace.TraceArgs);
@@ -892,7 +901,15 @@ function dispatcher(
       const result = toMcpToolResult(tool, value, toolApi.finishToolExecution(executionStart, value));
       // a wrong scenarioId keeps the 2.0 evidence and execution and adds the valid ids beside them (AIX-015)
       const missing = tool === 'scenario_run' ? trace.scenarioNotFound(value, ownValue(args, 'scenarioId') as string) : undefined;
-      return missing ? asResult({ ...result.structuredContent, ...missing.structuredContent }, true) : result;
+      if (missing) return asResult({ ...result.structuredContent, ...missing.structuredContent }, true);
+      // the files a passed build left out, also when the project reports no warnings (R4-25)
+      if (tool === 'tests_run' || tool === 'scenario_run') {
+        const lesson = await lessonOfRun(workspace, tool === 'scenario_run' ? (ownValue(args, 'scenarioId') as string) : undefined);
+        return asResult({ ...briefRun(result.structuredContent), ...(lesson ? { lesson } : {}) }, result.isError === true);
+      }
+      const notCompiled =
+        tool === 'compiler_check' || tool === 'compiler_compile' ? (value as toolApi.CompilerCheckResult).notCompiled : [];
+      return notCompiled?.length && !result.isError ? asResult({ ...result.structuredContent, notCompiled }, false) : result;
     } catch (error) {
       return trace.unexpectedFailure(tool, error);
     } finally {
@@ -920,7 +937,7 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
     'project_inspect',
     {
       title: 'Inspect project',
-      description: 'Read the manifest summary: name, version, tasks, target and the programs of src with their language. Call it first.',
+      description: 'Read the summary first: task count, target, programs of src. zplc://project/manifest holds the whole zplc.json.',
       inputSchema: EMPTY_INPUT,
       annotations: READ_ONLY,
     },
@@ -940,7 +957,7 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
     'compiler_check',
     {
       title: 'Check compiler',
-      description: 'Compile every program in memory: pass or fail, the code size and the located diagnostics. Use it after each edit.',
+      description: 'Compile the programs the tasks run: pass or fail, size, diagnostics; notCompiled names the code of src left out.',
       inputSchema: EMPTY_INPUT,
       annotations: READ_ONLY,
     },
@@ -990,7 +1007,7 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
     'scenario_run',
     {
       title: 'Run one scenario',
-      description: 'Run one scenario, named by its id from scenarios_list, on the host simulator and answer its result and failed checks.',
+      description: 'Run one scenario of tests by its id: pass or fail and the failed checks; trace_get has the samples of a pass.',
       inputSchema: SCENARIO_INPUT,
       annotations: READ_ONLY,
     },
@@ -1176,13 +1193,19 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
     },
     (args, ctx) => dispatch('debug_inspect', args, ctx.mcpReq.signal),
   );
-  const serve = (uri: string, body: Record<string, unknown>) => {
-    const text = JSON.stringify(body);
+  /** What a resource answers. One about the project says nothing of a folder that took its place, not even beside a refusal. */
+  const serve = async (uri: string, answered: Record<string, unknown>) => {
+    const ofProject = /^zplc:\/\/(?:(?:project|target|lesson)\/|runtime\/\w+\/)/.test(uri);
+    const swapped = ofProject && !sameIdentity(workspace.identity, await directoryIdentity(workspace.root));
+    const text = JSON.stringify(explained(swapped ? { ok: false, error: 'MCP_WORKSPACE_CHANGED' } : answered));
     return {
       contents: [
         {
           uri,
-          text: Buffer.byteLength(text, 'utf8') <= MAX_OUTPUT_BYTES ? text : JSON.stringify({ ok: false, error: 'MCP_OUTPUT_LIMIT' }),
+          text:
+            Buffer.byteLength(text, 'utf8') <= MAX_OUTPUT_BYTES
+              ? text
+              : JSON.stringify(explained({ ok: false, error: 'MCP_OUTPUT_LIMIT' })),
         },
       ],
     };
@@ -1190,15 +1213,15 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
   const resource = (uri: string, title: string, description: string, read: () => Promise<Record<string, unknown>>) =>
     server.registerResource(uri, uri, { title, description, mimeType: 'application/json' }, async () => {
       try {
-        return serve(uri, await read());
+        return await serve(uri, await read());
       } catch {
-        return { contents: [{ uri, text: JSON.stringify({ ok: false, error: 'MCP_INTERNAL_ERROR' }) }] };
+        return serve(uri, { ok: false, error: 'MCP_INTERNAL_ERROR' });
       }
     });
   resource(
     'zplc://project/manifest',
     'Project manifest',
-    'The zplc.json summary: name, version, tasks and target, credentials left out.',
+    'The zplc.json in file, with the version a write names (sha256) and a summary; a field it does not show is named in omitted.',
     async () => resourceProject(workspace, 'manifest'),
   );
   resource(
@@ -1274,7 +1297,12 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
         topic,
         text:
           topic === 'evidence'
-            ? 'Tool results are evidence; recorded host results are not HIL.'
+            ? 'evidenceLevel says what a result was seen on. host-static: read or compiled on this computer, nothing ran. ' +
+              'host-simulation: the program ran in the simulator of this computer, with its virtual clock. local-cross-build: the ' +
+              'firmware was built for a board and not flashed. repository-metadata: read from the files of the ZPLC checkout. ' +
+              'No tool of this server gives evidence of a board: that needs a test ' +
+              'with hardware in the loop (HIL), made by a person. Say which level a claim has, and never call a simulated pass a ' +
+              'pass on the machine.'
             : topic === 'safety'
               ? MCP_BOUNDARY
               : 'Use scenario_run or stateless simulation tools for deterministic native POSIX tests.',
@@ -1283,13 +1311,13 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
   resource(
     'zplc://project/scene',
     'Plant scene',
-    'The plant scene of scene.json: its parts, the signals it offers and the fact names.',
+    'The plant scene: its parts, the signals it offers, the fact names, and the whole text of scene.json with its sha256.',
     () => sceneResource(workspace),
   );
   resource(
     'zplc://project/plant-map',
     'Plant map',
-    'The bindings of plant-map.json and the points the compiled program does not have.',
+    'The bindings, the points the compiled program does not have, and the whole text of plant-map.json with its sha256.',
     () => plantMapResource(workspace, compiledSymbols(workspace.root, toolApi)),
   );
   resource(
@@ -1353,9 +1381,9 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
       { title, description, mimeType: 'application/json' },
       async (uri, variables, ctx) => {
         try {
-          return serve(uri.href, await read(variables, ctx.mcpReq.signal));
+          return await serve(uri.href, await read(variables, ctx.mcpReq.signal));
         } catch {
-          return { contents: [{ uri: uri.href, text: JSON.stringify({ ok: false, error: 'MCP_INTERNAL_ERROR' }) }] };
+          return serve(uri.href, { ok: false, error: 'MCP_INTERNAL_ERROR' });
         }
       },
     );
@@ -1376,7 +1404,7 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
     'project-source',
     'zplc://project/source/{name}',
     'Program source',
-    'The saved text and language of one program of src, named by its URL-encoded file name.',
+    'The saved text, language and sha256 of one program of src, named by its URL-encoded file name.',
     async (variables) => {
       // the template hands over the name as the URI wrote it, so a name with a space arrives as %20
       let name: string | undefined;
@@ -1392,7 +1420,7 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
     'project-scenario',
     'zplc://project/scenario/{scenarioId}',
     'Scenario definition',
-    'The whole saved JSON of one scenario of tests, named by its id; an unknown id answers the valid ids.',
+    'The whole saved JSON of one scenario of tests and its sha256, named by its id; an unknown id answers the valid ids.',
     async (variables) => {
       const scenarioId = variables.scenarioId;
       return SCENARIO_INPUT.safeParse({ scenarioId }).success
@@ -1415,7 +1443,31 @@ export function buildMcpServer(workspace: McpWorkspace): McpServer {
     (variables, signal) => replayResource('runtime_snapshot', variables, signal),
   );
   registerPrompts(server);
+  explainCalls(server, dispatch);
   return server;
+}
+
+/**
+ * The SDK answers a tool it does not have, and an argument the schema refuses, in its own words before the dispatcher sees the call:
+ * "Tool deploy not found", "Unrecognized key". Those two calls are answered here with the cause and the next step (AJ-13); every other
+ * call goes to the SDK as it was. A refused call never reaches a tool.
+ * ponytail: reads the handler the SDK registered, which has no public getter; a test fails if an SDK update moves it.
+ */
+function explainCalls(
+  server: McpServer,
+  dispatch: (tool: McpToolName, args: ToolArguments, signal: AbortSignal) => Promise<McpToolResult>,
+): void {
+  type Call = { params: { name: string; arguments?: ToolArguments } };
+  type Handler = (request: Call, ctx: { mcpReq: { signal: AbortSignal } }) => Promise<unknown>;
+  const handlers = (server.server as unknown as { _requestHandlers?: Map<string, Handler> })._requestHandlers;
+  const original = handlers?.get('tools/call');
+  if (!handlers || !original) return;
+  handlers.set('tools/call', async (request, ctx) => {
+    const { name, arguments: args = {} } = request.params ?? {};
+    if (typeof name !== 'string') return original(request, ctx);
+    if (!(MCP_TOOL_NAMES as readonly string[]).includes(name)) return readResult(unknownTool(name, MCP_TOOL_NAMES));
+    return validArguments(name as McpToolName, args) ? original(request, ctx) : dispatch(name as McpToolName, args, ctx.mcpReq.signal);
+  });
 }
 
 async function resourceProject(
@@ -1426,7 +1478,8 @@ async function resourceProject(
   if (kind === 'manifest') {
     const result = await toolApi.projectInspect(workspace.root);
     if (!sameIdentity(workspace.identity, await directoryIdentity(workspace.root))) return { ok: false, error: 'MCP_WORKSPACE_CHANGED' };
-    return projectResource('project_inspect', result, 'manifest');
+    const summary = projectResource('project_inspect', result, 'manifest');
+    return summary.ok === true ? { ...summary, ...(await manifestFile(workspace)) } : summary;
   }
   if (kind === 'symbols' || kind === 'io-map') {
     const result = await toolApi.symbolsList(workspace.root);

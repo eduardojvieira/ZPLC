@@ -10,7 +10,7 @@ import type { DialogSize } from '../ui';
 export interface ActionConfirmRequest {
   title: string;
   description: string;
-  /** The name of the action ("Stop PLC", "Force variable"). Null when the dialog only informs and offers Close. */
+  /** The name of the action ("Stop program", "Force variable"). Null when the dialog only informs and offers Close. */
   actionLabel: string | null;
   cancelLabel: string;
   destructive?: boolean;

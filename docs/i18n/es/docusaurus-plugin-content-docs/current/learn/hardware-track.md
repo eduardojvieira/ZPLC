@@ -1,26 +1,26 @@
 ---
 slug: /learn/hardware-track
 id: hardware-track
-title: Ruta de hardware
-sidebar_label: Ruta de hardware
-description: 'La ruta de hardware opcional de Aprender, para una Raspberry Pi Pico o una ESP32-S3-DevKitC-1 propia: cómo elegir la placa, qué muestra una lección, quién inicia cada operación física y cómo se hace y se identifica una comprobación en la placa. Ninguna placa tiene todavía un registro de hardware.'
+title: Modalidad de hardware
+sidebar_label: Modalidad de hardware
+description: 'La modalidad de hardware opcional de Aprender, para una Raspberry Pi Pico o una ESP32-S3-DevKitC-1 propia: cómo elegir la placa, qué muestra una lección, quién inicia cada operación física y cómo se hace y se identifica una comprobación en la placa. Ninguna placa tiene todavía un registro de hardware.'
 tags: [learn, lessons, hardware]
 ---
 
-# Ruta de hardware
+# Modalidad de hardware
 
-Todas las lecciones, salvo `verify-my-board`, que comprueba la propia placa, se pueden aprobar en simulación, sin hardware. La ruta de hardware es opcional: lleva 34 de las lecciones a una placa sobre su mesa, una de las dos placas de aprendizaje, una Raspberry Pi Pico (RP2040) o una ESP32-S3-DevKitC-1. Esta página explica cómo elegir su placa, qué hará y qué no hará ZPLC por usted y hasta dónde se puede confiar en una comprobación en la placa. Todavía no se registró ninguna comprobación en ninguna de las dos placas; véase el final de la página.
+Todas las lecciones, salvo `verify-my-board`, que comprueba la propia placa, se pueden aprobar en simulación, sin hardware. La modalidad de hardware es opcional: lleva 34 de las lecciones a una placa sobre su mesa, una de las dos placas de aprendizaje, una Raspberry Pi Pico (RP2040) o una ESP32-S3-DevKitC-1. Esta página explica cómo elegir su placa, qué hará y qué no hará ZPLC por usted y hasta dónde se puede confiar en una comprobación en la placa. Todavía no se registró ninguna comprobación en ninguna de las dos placas; véase el final de la página.
 
 ## Elija su placa
 
-Al pie del inicio de Aprender, la franja **Ruta de hardware** tiene un grupo **Su placa** con las dos placas, y cada lección de hardware repite el grupo al principio de su sección **En su placa**. Elija la placa que tiene. Con el teclado, Tab llega al grupo, las flechas pasan de una placa a otra y Intro o Espacio eligen. ZPLC dice qué placa eligió y guarda la elección en esta computadora.
+Al pie del inicio de Aprender, la franja **Modalidad de hardware** tiene un grupo **Su placa** con las dos placas, y cada lección de hardware repite el grupo al principio de su sección **En su placa**. Elija la placa que tiene. Con el teclado, Tab llega al grupo, las flechas pasan de una placa a otra y Intro o Espacio eligen. ZPLC dice qué placa eligió y guarda la elección en esta computadora.
 
 ## Qué muestra una lección para su placa
 
-En el panel de la lección, **En su placa** muestra, para la placa que eligió:
+En la guía de la lección, **En su placa** muestra, para la placa que eligió:
 
 - el cableado de la lección como diagrama, y el mismo cableado como lista numerada;
-- el mapa de pines de la lección: cada pieza, su canal, el pin y dónde está el pin;
+- el mapa de pines de la lección: cada componente, su canal, el pin y dónde está el pin;
 - el límite de tensión, al que lleva un botón encima del diagrama;
 - la lista de materiales de todo el curso;
 - la imagen de firmware de la placa con su SHA-256, y los pasos de grabación que usted sigue, porque ZPLC no graba una placa;
@@ -39,7 +39,7 @@ La comprobación solo lee la placa. Se detiene cuando la placa se detiene y nunc
 
 ## Comprobar una ejecución en su placa
 
-Pulse **Comprobar en la placa**. El panel enumera los pasos: cada cambio de entrada del escenario de referencia de la lección, en la pieza y el canal que nombra el cableado, por ejemplo "mantenga pulsado Pulsador de prueba (DI0) ahora". Muestra el paso en el que está, pasa al siguiente cuando la placa muestra que usted lo hizo, sigue leyendo durante el resto del escenario y luego califica la ejecución. **Cancelar la comprobación** la detiene, y no se registra nada.
+Pulse **Comprobar en la placa**. El panel enumera los pasos: cada cambio de entrada del escenario de referencia de la lección, en el componente y el canal que nombra el cableado, por ejemplo "mantenga pulsado Pulsador de prueba (DI0) ahora". Muestra el paso en el que está, pasa al siguiente cuando la placa muestra que usted lo hizo, sigue leyendo durante el resto del escenario y luego califica la ejecución. **Cancelar la comprobación** la detiene, y no se registra nada.
 
 La comprobación usa el escenario de referencia de la lección, el mismo archivo y el mismo hash de contenido que la comprobación en simulación. Una comprobación fallida dice qué aserción falló, en qué tiempo de la traza registrada, los valores esperados y observados, y qué muestra de la traza leyó.
 
@@ -71,13 +71,13 @@ En simulación, el escenario cambia las entradas en tiempos exactos. En una plac
 
 ### Lo que una comprobación en la placa no puede distinguir
 
-- Una comprobación registrada por sondeo tiene 130 ms de margen hacia cada lado, y todas las lecciones de hardware comprueban sus salidas en tiempos separados por uno o dos ciclos, 10 o 20 ms. Esa comprobación no puede distinguir esas aserciones, así que es más débil que la comprobación en simulación. Con la traza del dispositivo el margen es de 20 ms y la comprobación ve cada ciclo.
-- Después de que usted pulsa o suelta un botón, el escenario traslada sus tiempos a su acción. Una aserción posterior que depende del propio temporizador del programa, y no de su acción, se cumple solo si usted actuó cerca del tiempo que nombra el escenario. `verify-my-board` comprueba el parpadeo 100 ms y 230 ms después de que usted suelta su botón, así que su comprobación solo aprueba cuando usted suelta el botón unos 1,35 s después de **Ejecutar**, con la tolerancia hacia uno u otro lado.
+- Una comprobación registrada por sondeo tiene 130 ms de margen hacia cada lado, y todas las lecciones de hardware menos una comprueban sus salidas en tiempos separados por uno o dos ciclos, 10 o 20 ms. Esa comprobación no puede distinguir esas aserciones, así que es más débil que la comprobación en simulación. Con la traza del dispositivo el margen es de 20 ms y la comprobación ve cada ciclo.
+- Después de que usted pulsa o suelta un botón, el escenario traslada sus tiempos a su acción. Una aserción posterior que depende del propio temporizador del programa, y no de su acción, se cumple solo si usted actuó cerca del tiempo que nombra el escenario. `verify-my-board` lo evita: pide que el LED siga encendido durante un segundo desde que usted pulsa su botón, y que se apague y vuelva a parpadear más o menos en el segundo siguiente a que lo suelte, así que usted elige los dos momentos. Mantenga pulsado el botón mientras cuenta hasta dos.
 - Las aserciones no se aflojan para la placa, y la comprobación en simulación sigue siendo la aprobación del curso.
 
 ## Una ejecución en la placa se identifica aparte
 
-Una aprobación en la placa se muestra como **Aprobada en hardware**: en la franja Ruta de hardware, que enumera esas lecciones, y en la línea de progreso de la lección. No aprueba una lección que se puede calificar en simulación, y una aprobación en simulación no es una aprobación en hardware. La única excepción es `verify-my-board`, que solo tiene la ruta de hardware: su comprobación en la placa es su aprobación.
+Una aprobación en la placa se muestra como **Aprobada en hardware**: en la franja Modalidad de hardware, que enumera esas lecciones, y en la línea de progreso de la lección. No aprueba una lección que se puede calificar en simulación, y una aprobación en simulación no es una aprobación en hardware. La única excepción es `verify-my-board`, que solo tiene la modalidad de hardware: su comprobación en la placa es su aprobación.
 
 Su progreso guarda la aprobación en hardware más reciente de cada lección aparte de su calificación en simulación, con el hash del programa (el SHA-256 del artefacto que ZPLC cargó en la placa en esta sesión, o el del mapa de depuración de la compilación cuando ZPLC no lo cargó) y la versión de ZPLC que informó la placa. Un archivo de progreso de una versión anterior se lee y se convierte.
 
@@ -85,7 +85,7 @@ Su progreso guarda la aprobación en hardware más reciente de cada lección apa
 
 - Los pines de entrada y salida trabajan solo con lógica de 3,3 V.
 - Nunca conecte 5 V (incluidos los pines 5V, VBUS y VSYS), una batería de más de 3,3 V ni nada de la red eléctrica a un pin GPIO, ADC o 3V3.
-- Alimente las piezas solo desde el pin 3V3 y conecte las masas entre sí.
+- Alimente los componentes solo desde el pin 3V3 y conecte las masas entre sí.
 - Mantenga cada salida por debajo de 10 mA: un LED con una resistencia de 330 Ω consume unos 4 mA. En la Pico, mantenga el total por debajo de 50 mA.
 - Cablee con el cable USB desconectado y revise dos veces antes de conectarlo.
 

@@ -484,6 +484,25 @@ static volatile int link_done;
 static unsigned torn_frames;
 static unsigned frames_seen_ok;
 
+/* COM-020: the input latch writes the bit of each pin into a byte that a force holds. The other bits of that byte, which have
+ * no pin, must not take the forced value as their own. */
+static void input_latch_gives_no_forced_bit_to_a_bit_without_a_pin(void) {
+  const uint8_t forced = 0xF1U;
+  const uint8_t before = 0x40U;
+
+  printf("\n=== input_latch_gives_no_forced_bit_to_a_bit_without_a_pin ===\n");
+  setup(0, 0);
+  (void)zplc_force_write_bytes(ZPLC_MEM_IPI_BASE, &before, 1U);
+  CHECK(zplc_force_set_bytes(ZPLC_MEM_IPI_BASE, &forced, 1U) == 0, "input byte 0 is forced");
+  pin_in[0] = 0U;
+  pin_in[1] = 1U;
+  (void)zplc_io_sample(&samples, NULL);
+  zplc_io_apply_samples(&samples);
+  CHECK(zplc_ipi_read8(0U) == 0xF1U, "the forced byte keeps its value at the latch");
+  zplc_force_clear_all();
+  CHECK(zplc_ipi_read8(0U) == 0x42U, "after the release DI0 and DI1 have their pins, and the other bits what they had before the force");
+}
+
 static void *link_thread(void *arg) {
   uint32_t k;
 
@@ -756,6 +775,7 @@ int main(void) {
   printf("==== test_plant_sched ====\n");
   plant_sched_bound_input_overrides_pin_unbound_follows_pin();
   plant_sched_forced_input_wins();
+  input_latch_gives_no_forced_bit_to_a_bit_without_a_pin();
   plant_sched_frame_applies_whole_at_one_latch();
   plant_sched_pins_safe_image_published();
   plant_sched_mirror_on_pins_follow_image();

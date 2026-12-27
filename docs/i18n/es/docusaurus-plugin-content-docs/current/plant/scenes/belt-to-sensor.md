@@ -1,7 +1,7 @@
 ---
 title: 'Cinta hasta un sensor'
 sidebar_label: 'Cinta hasta un sensor'
-description: 'La escena belt-to-sensor: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena belt-to-sensor: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -18,9 +18,9 @@ Arranque la cinta y envíe una caja. La cinta se detiene cuando el sensor lejano
 
 Arrancar un actuador con un pulsador, recordar que está en marcha y detenerlo con un sensor.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Cinta transportadora | 1 |
 | Emisor de piezas | 1 |
@@ -33,8 +33,8 @@ Arrancar un actuador con un pulsador, recordar que está en marcha y detenerlo c
 | --- | --- | --- | --- |
 | `StartButton.pressed` | sensor | BOOL | `BeltToSensor.Start` |
 | `EyeFar.detect` | sensor | BOOL | `BeltToSensor.EyeFar` |
-| `Belt1.run` | command | BOOL | `BeltToSensor.Run` |
-| `Emitter1.emit` | command | BOOL | `BeltToSensor.Emit` |
+| `Belt1.run` | orden | BOOL | `BeltToSensor.Run` |
+| `Emitter1.emit` | orden | BOOL | `BeltToSensor.Emit` |
 
 ## El escenario
 
@@ -66,7 +66,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/belt-to-sensor <<< */}
 

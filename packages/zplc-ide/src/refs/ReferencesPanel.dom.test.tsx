@@ -61,7 +61,7 @@ describe('ReferencesPanel in a DOM', () => {
         name: dom.t('refs.open', {
           file: 'src/SealIn.ld.json',
           language: 'LD',
-          place: "LD rung 'rung_1', cell 0,0",
+          place: 'Rung rung_1, column 1',
           role: dom.t('refs.role.use'),
         }),
       }),

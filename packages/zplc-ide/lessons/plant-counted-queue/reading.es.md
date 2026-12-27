@@ -2,11 +2,11 @@
 
 Esta estación ejecuta un lote fijo de tres cajas a lo largo de una cinta transportadora. Al accionar `StartButton` comienza el lote: `Emitter1` coloca cajas al principio de `Belt1`, una a la vez, `EyeIn` ve cada caja a 0,7 m del emisor, `EyeOut` ve cada caja cerca del extremo de salida, `Remover1` retira toda caja que llega al extremo final y `DoneLight` se enciende cuando la tercera caja ha llegado a `EyeOut`.
 
-![La escena de cola contada vista de frente. Una cinta transportadora sobre patas va de izquierda a derecha. En el extremo izquierdo, cuatro marcas cian en las esquinas muestran dónde Emitter1 coloca una caja, con StartButton sobre un pedestal detrás de la cinta. Dos sensores ópticos difusos, EyeIn cerca de la entrada y EyeOut cerca de la salida, están detrás de la cinta mirando a través de ella. Detrás del extremo derecho está DoneLight sobre un pedestal, y en el extremo derecho un contenedor metálico llamado Remover1 recoge las cajas. Cada elemento cableado tiene una etiqueta con su nombre, su tipo y su señal; Remover1 no tiene señal.](images/machine.es.png)
+![La escena de cola contada vista de frente. Una cinta transportadora sobre patas va de izquierda a derecha. En el extremo izquierdo, cuatro marcas cian en las esquinas muestran dónde Emitter1 coloca una caja, con StartButton sobre un pedestal detrás de la cinta. Dos sensores ópticos difusos, EyeIn cerca de la entrada y EyeOut cerca de la salida, están detrás de la cinta mirando a través de ella. Detrás del extremo derecho está DoneLight sobre un pedestal, y en el extremo derecho un contenedor metálico llamado Remover1 recoge las cajas. Cada componente cableado tiene una etiqueta con su nombre, su tipo y su señal; Remover1 no tiene señal.](images/machine.es.png)
 
-La estación tiene siete elementos. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+La estación tiene siete componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento      | Tipo                 | Qué es en una planta real                                                                                                             |
+| Componente    | Tipo                 | Qué es en una planta real                                                                                                             |
 | ------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `Belt1`       | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
 | `Emitter1`    | Emisor de piezas     | Representa lo que alimenta la línea: la máquina anterior, un operario o un cargador que suelta una pieza.                             |
@@ -49,6 +49,24 @@ caption: Las cuentas de carga y descarga se solapan, y la cinta se detiene con l
 ```
 
 Como `Emit` suelta una pieza en cada flanco ascendente, soltar tres cajas significa generar tres flancos ascendentes separados, con espacio suficiente para que cada caja se haya alejado antes de colocar la siguiente sobre la cinta.
+
+## El momento en que termina una señal
+
+Usted ya conoce `R_TRIG`: su salida `Q` está en TRUE durante un ciclo de escaneo cuando una señal pasa de FALSE a TRUE. El bloque `F_TRIG` hace lo mismo en el otro extremo. Su `Q` está en TRUE durante un ciclo cuando `CLK` pasa de TRUE a FALSE, el **flanco descendente**. Úselo cuando lo que importa es que algo se ha ido, no que ha llegado.
+
+Una cámara fría cuenta cuántas veces se ha abierto su puerta. La visita termina cuando la puerta se cierra, así que el programa espera el flanco descendente de `DoorOpen`:
+
+```st
+PROGRAM ColdRoom
+VAR_INPUT DoorOpen : BOOL; END_VAR
+VAR_OUTPUT Visits : INT; END_VAR
+VAR DoorShut : F_TRIG; END_VAR
+DoorShut(CLK := DoorOpen);
+IF DoorShut.Q THEN Visits := Visits + 1; END_IF;
+END_PROGRAM
+```
+
+Mientras la puerta sigue abierta, `DoorShut.Q` está en FALSE. En el primer ciclo con la puerta cerrada está en TRUE, y en el siguiente vuelve a FALSE, así que cada visita cuenta una vez. Como un contador, el bloque debe llamarse en cada ciclo de escaneo: compara `CLK` con el valor del ciclo anterior.
 
 ## Ejemplo resuelto
 

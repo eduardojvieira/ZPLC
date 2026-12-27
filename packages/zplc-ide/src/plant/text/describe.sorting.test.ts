@@ -40,8 +40,8 @@ describe('describePlant sorting facts', () => {
     expect(two.text).toContain('BinRed received 1 item that does not belong there.');
     expect(describePlant(snap({ 'sorted:BinRed': 2, 'misrouted:BinRed': 1, 'delivered:BinRed': 3 }, 5), scene, 'en').key).toBe(two.key);
     const es = describePlant(snap({ 'sorted:BinRed': 2, 'misrouted:BinRed': 1, 'delivered:BinRed': 3 }), scene, 'es');
-    expect(es.text).toContain('BinRed clasificó 2 elementos correctamente.');
-    expect(es.text).toContain('BinRed recibió 1 elemento que no le corresponde.');
+    expect(es.text).toContain('BinRed clasificó 2 piezas correctamente.');
+    expect(es.text).toContain('BinRed recibió 1 pieza que no le corresponde.');
     expect(es.key).toBe(two.key);
   });
 

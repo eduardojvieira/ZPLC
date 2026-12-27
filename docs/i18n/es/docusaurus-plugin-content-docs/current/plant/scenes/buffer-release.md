@@ -1,7 +1,7 @@
 ---
 title: 'Búfer y liberación'
 sidebar_label: 'Búfer y liberación'
-description: 'La escena buffer-release: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena buffer-release: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -16,11 +16,11 @@ Cargue cinco cajas en una cinta de almacén, retenga las cajas en un tope retrá
 
 ## Qué enseña
 
-Acumular piezas y liberarlas de una en una a petición.
+Acumular piezas y liberarlas de una en una a solicitud.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Cinta transportadora | 2 |
 | Emisor de piezas | 1 |
@@ -39,12 +39,12 @@ Acumular piezas y liberarlas de una en una a petición.
 | `EyeFull.detect` | sensor | BOOL | `BufferRelease.EyeFull` |
 | `EyeBlade.detect` | sensor | BOOL | `BufferRelease.EyeBlade` |
 | `EyeRelease.detect` | sensor | BOOL | `BufferRelease.EyeRelease` |
-| `Buffer1.run` | command | BOOL | `BufferRelease.RunBuffer` |
-| `Release1.run` | command | BOOL | `BufferRelease.RunRelease` |
-| `Emitter1.emit` | command | BOOL | `BufferRelease.Emit` |
-| `Blade1.extend` | command | BOOL | `BufferRelease.Hold` |
-| `DoneLight.lit` | command | BOOL | `BufferRelease.Done` |
-| `FaultLight.lit` | command | BOOL | `BufferRelease.Fault` |
+| `Buffer1.run` | orden | BOOL | `BufferRelease.RunBuffer` |
+| `Release1.run` | orden | BOOL | `BufferRelease.RunRelease` |
+| `Emitter1.emit` | orden | BOOL | `BufferRelease.Emit` |
+| `Blade1.extend` | orden | BOOL | `BufferRelease.Hold` |
+| `DoneLight.lit` | orden | BOOL | `BufferRelease.Done` |
+| `FaultLight.lit` | orden | BOOL | `BufferRelease.Fault` |
 
 ## El escenario
 
@@ -76,7 +76,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/buffer-release <<< */}
 

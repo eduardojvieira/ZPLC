@@ -38,13 +38,13 @@ Los últimos 16 bytes de IPI están reservados para datos de sistema que un prog
 
 Cada tarea corre en su propia instancia de la VM, pero la memoria es una sola.
 
-| Compartido por todas las tareas         | Privado de cada instancia de la VM                                        |
-| --------------------------------------- | ------------------------------------------------------------------------- |
-| IPI y OPI                               | El contador de programa, el puntero de pila y el puntero base             |
-| El espacio de direcciones WORK y RETAIN | La profundidad de llamadas, los indicadores y el estado de error          |
-| El código cargado                       | La tabla de puntos de parada, la pila de evaluación y la pila de llamadas |
+| Compartido por todas las tareas         | Privado de cada instancia de la VM                                              |
+| --------------------------------------- | ------------------------------------------------------------------------------- |
+| IPI y OPI                               | El contador de programa, el puntero de pila y el puntero base                   |
+| El espacio de direcciones WORK y RETAIN | La profundidad de llamadas, los indicadores y el estado de error                |
+| El código cargado                       | La tabla de puntos de interrupción, la pila de evaluación y la pila de llamadas |
 
-Esa separación permite que varias tareas intercambien datos mediante variables globales sin compartir un contexto de ejecución. La profundidad de pila (`ZPLC_STACK_MAX_DEPTH`, 256), la profundidad de llamadas (`ZPLC_CALL_STACK_MAX`, 32) y la tabla de puntos de parada (`ZPLC_MAX_BREAKPOINTS`, 16) están acotadas, de modo que un programa no puede ampliarlas.
+Esa separación permite que varias tareas intercambien datos mediante variables globales sin compartir un contexto de ejecución. La profundidad de pila (`ZPLC_STACK_MAX_DEPTH`, 256), la profundidad de llamadas (`ZPLC_CALL_STACK_MAX`, 32) y la tabla de puntos de interrupción (`ZPLC_MAX_BREAKPOINTS`, 16) están acotadas, de modo que un programa no puede ampliarlas.
 
 ## Inicio de un programa
 
@@ -55,7 +55,7 @@ Cargar un programa es un arranque en frío en todos los runtimes. IPI, OPI, WORK
 Mientras los ciclos corren, solo el ciclo escribe la imagen de proceso. Un hilo ajeno, como el servidor y los clientes Modbus, MQTT o los comandos de depuración del shell, pasa por el intercambio (`zplc_exchange.h`):
 
 - **Las lecturas** salen de la instantánea de IPI, OPI, WORK y RETAIN que el ciclo publica en su confirmación. Un valor es íntegro y de un solo ciclo, y una lectura nunca espera a un ciclo.
-- **Las escrituras** se encolan completas y el ciclo las aplica en la captura de entradas de su siguiente ciclo, por la interfaz del núcleo que respeta los forzados: una variable forzada conserva su valor forzado escriba lo que escriba un cliente. Mientras no corre ningún ciclo (detenido, en pausa o con falla) no hay captura que esperar, y la escritura se aplica de inmediato.
+- **Las escrituras** se encolan completas y el ciclo las aplica en la captura de entradas de su siguiente ciclo, por la interfaz del núcleo que respeta los forzados: una variable forzada conserva su valor forzado escriba lo que escriba un cliente. Mientras no corre ningún ciclo (detenido, en pausa o con falla) no hay captura que esperar, y la escritura se aplica de inmediato. Qué pasa con una que espera cuando terminan los ciclos está en [Ciclo de escaneo y tareas](./scheduler.md#una-escritura-que-espera-cuando-terminan-los-ciclos).
 - **Una escritura que no cabe** en la cola (`CONFIG_ZPLC_EXCHANGE_QUEUE_BYTES`, 1024 bytes por defecto) se rechaza completa y quien llama recibe un error. Un cliente Modbus TCP recibe la excepción 6 (dispositivo servidor ocupado) y puede reintentar.
 - **Una etiqueta Modbus de dos registros** se escribe una mitad cada vez, de modo que dos clientes que escriben las dos mitades nunca se pisan con un valor obsoleto de la otra mitad.
 

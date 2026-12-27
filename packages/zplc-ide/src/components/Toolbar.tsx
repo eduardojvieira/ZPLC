@@ -12,20 +12,19 @@
  * simulation and hardware connection state.
  */
 
-import { useState, useRef, useEffect, useEffectEvent } from 'react';
+import { useState, useRef, useEffect, useEffectEvent, useSyncExternalStore } from 'react';
 import { Settings, Save } from 'lucide-react';
 import { useIDEStore } from '../store/useIDEStore';
 import { useActiveFileInfo, useToolbarState } from '../store/regionSubscriptions';
-import { useT } from '../i18n';
+import { currentLocale, useT } from '../i18n';
+import { compilerMessageText } from '../langsvc/compilerMessageText';
 import { bindCommands, publishCommandState, runCommand } from '../commands/bus';
-import type { CommandId } from '../commands/registry';
 import { withShortcut } from '../commands/shortcutLabels';
 import { useDebugController } from '../hooks/useDebugController';
-import { ZPLC_CONSTANTS } from '@zplc/compiler';
 import type { DebugMap } from '../compiler';
+import type { IDebugAdapter } from '../runtime/debugAdapter';
 import { GeneratedCodeDialog } from './GeneratedCodeDialog';
 import {
-  canRunCurrentProgram,
   isCompileResultCurrent,
   type LastCompileResult,
   nextProgramLoadStateAfterCompile,
@@ -38,19 +37,29 @@ import { useLearnLayout } from '../store/useLearnLayout';
 import { getStatusDisplay } from './programState';
 import { CommandBarCenter } from '../shell/CommandBarCenter';
 import { generateStructuredText } from './visualToStructuredText';
+import { openProjectFiles } from '../editors/useProjectBlocks';
 import { downloadBlob } from '../utils/downloadBlob';
 import { isWorkspaceTestRunCurrent, presentWorkspaceCompileResult, resolveWorkspaceCompileRoute } from './workspaceTestPresentation';
 import { shownProjectBridge } from '../ipc/shownProjectBridge';
+import { recordRefusal, refusalWords, useWaitingOperations } from '../ipc/workspaceTurn';
 import { useNotifications } from '../store/notifications';
-import { vmInfoNow } from '../store/vmInfo';
+import { subscribeVmInfo, vmInfoNow } from '../store/vmInfo';
+import { faultText, locateFault, ProgramFaultError } from '../runtime/programFault';
+import { LinkLostError } from '../hooks/boardCommand';
+import { refusalText } from '../runtime/refusalText';
 import { activeTransport, useRegisteredPlantTransport } from '../store/useTransport';
+import { ExternalNotices } from './ExternalChangePrompt';
 import { Notifications } from './Notifications';
 import { useDropdownMenu } from './useDropdownMenu';
-import { canLinkProjectWorkspace, linkProjectWorkspace } from '../utils/workspaceTestLink';
+import { canLinkProjectWorkspace, linkProjectWorkspace, linkRefusal } from '../utils/workspaceTestLink';
 import { performHardwareDeploy } from './deployFlow';
-import { confirmReset, confirmStop, proceedAfterConfirmation } from './physicalActions';
+import { heldProgramOf, type HeldProgram } from './heldProgram';
+import { connectionManager } from '../runtime/connectionManager';
+import { boardLeft, confirmDisconnect } from './leaveBoard';
+import { confirmReset, confirmStop, needsPhysicalConfirmation, proceedAfterConfirmation } from './physicalActions';
 import { RunControls } from './ToolbarRunControls';
 import { BuildMenu } from './ToolbarBuildMenu';
+import { dismissOffers, focusIfStillOnBar, TOOLBAR_COMMANDS, type ToolbarCommandId } from './toolbarCommands';
 import { Button, MenuButton } from '../ui';
 import { TargetSelector } from './TargetSelector';
 import { runSequence, type RunActions } from './runSequence';
@@ -61,35 +70,15 @@ import { usePlantChoice } from '../plant/ui/usePlantChoice';
 import { useAppSettings } from '../store/useAppSettings';
 import { confirmAction } from '../store/actionConfirm';
 import { reveal } from '../shell/reveal';
+import { useIoModeRuns } from '../store/ioModeStatus';
 import { usePlantDocument } from '../store/usePlantDocument';
 
 // =============================================================================
 // Types
 // =============================================================================
 
-/** The commands whose behaviour lives in the toolbar (UX-015). */
-const TOOLBAR_COMMANDS = [
-  'file.save',
-  'file.saveAll',
-  'build.compile',
-  'build.generateSt',
-  'build.downloadProgram',
-  'build.viewAssembly',
-  'online.simulation',
-  'online.hardware',
-  'online.connect',
-  'online.disconnect',
-  'online.deploy',
-  'online.restartSimulator',
-  'debug.rebuildAndRestart',
-  'debug.run',
-  'debug.pause',
-  'debug.stop',
-  'debug.step',
-  'debug.reset',
-  'debug.liveValues',
-] as const satisfies readonly CommandId[];
-type ToolbarCommandId = (typeof TOOLBAR_COMMANDS)[number];
+/** How long the notice of a fault waits for the cause; one request to a board waits 1.2 s for its answer. */
+const FAULT_CAUSE_WAIT_MS = 3_000;
 
 /** What a build reports to Run's sequence: whether it built, and the located message of the first problem when it did not. */
 type BuildOutcome = { ok: true } | { ok: false; message?: string };
@@ -102,16 +91,6 @@ interface ToolbarProps {
   debugController: ReturnType<typeof useDebugController>;
 }
 
-/**
- * Moves the focus to a control of the bar after a keyboard action, unless the user moved it elsewhere meanwhile (a palette or
- * dialog that opened): it moves when the focus is still where the action started, on nothing, or on the bar.
- */
-function focusIfStillOnBar(button: HTMLButtonElement | null, origin: Element | null) {
-  const active = document.activeElement;
-  const moved = active && active !== origin && active !== document.body && !button?.closest('[role="toolbar"]')?.contains(active);
-  if (button && !moved) button.focus();
-}
-
 // =============================================================================
 // Main Component
 // =============================================================================
@@ -120,6 +99,8 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const { t, tn } = useT();
   // A reading page owns the run controls (GDE-006, LRN-041): the bar shows none of its own and no status rail.
   const reading = useLearnLayout((state) => state.reading);
+  // While a board is fed the rail stays: its mark and its stop are never off the screen (LNK-008).
+  const feeding = useIoModeRuns();
   const {
     addConsoleEntry,
     addCompilerMessage,
@@ -172,7 +153,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const connectionButtonRef = useRef<HTMLButtonElement>(null);
   const pendingConnectionFocusRef = useRef<boolean | null>(null);
   const executionButtonRef = useRef<HTMLButtonElement>(null);
-  const pendingExecutionFocusRef = useRef<'running' | 'paused' | null>(null);
+  const pendingExecutionFocusRef = useRef<'running' | 'paused' | 'stopped' | null>(null);
   // Where the focus was when the action that asked for a focus move started (focusIfStillOnBar).
   const focusOriginRef = useRef<Element | null>(null);
   const uploadInFlightRef = useRef(false);
@@ -200,9 +181,17 @@ export function Toolbar({ debugController }: ToolbarProps) {
   // A simulation that has not started its session is stopped too: Run starts it (FLW-008).
   const isStopped = plantBound
     ? transport.state === 'stopped' || transport.state === 'faulted'
-    : vmState === 'idle' || vmState === 'disconnected';
+    : vmState === 'idle' || vmState === 'disconnected' || (vmState === 'error' && executionMode === EXECUTION_MODE.SIMULATE);
   const controlsBusy = isConnecting || isUploading || isModeTransitioning || isRunPreparing;
   const hasCurrentCompileResult = useIDEStore((s) => isCompileResultCurrent(lastCompileResult?.compilerRunId ?? null, s.compilerRunId));
+  // A connection has an adapter of its own. A deploy counts for the connection that confirmed it, and so does what a board said it holds.
+  const [deployedTo, setDeployedTo] = useState<IDebugAdapter | null>(null);
+  const [toldHeld, setToldHeld] = useState<{ adapter: IDebugAdapter; result: LastCompileResult; held: HeldProgram } | null>(null);
+  const deployedHere = programLoadState === PROGRAM_LOAD_STATE.LOADED && deployedTo !== null && deployedTo === adapter;
+  const held =
+    hasCurrentCompileResult && toldHeld?.adapter === adapter && toldHeld?.result === lastCompileResult ? toldHeld.held : 'untold';
+  const programLoaded =
+    executionMode === EXECUTION_MODE.SIMULATE ? programLoadState === PROGRAM_LOAD_STATE.LOADED : deployedHere || held === 'current';
   // Read from a ref: a step of Run's sequence runs after the build that made the result, in the same closure.
   const currentCompileResult = () => {
     const result = lastCompileRef.current;
@@ -211,6 +200,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const storeCompileResult = (result: LastCompileResult) => {
     lastCompileRef.current = result;
     setLastCompileResult(result);
+    if (result.debugMap) useIDEStore.setState({ builtProgram: { debugMap: result.debugMap, compilerRunId: result.compilerRunId } });
   };
 
   useEffect(() => {
@@ -221,12 +211,12 @@ export function Toolbar({ debugController }: ToolbarProps) {
 
   useEffect(() => {
     const pendingTarget = pendingExecutionFocusRef.current;
-    if (!pendingTarget || (pendingTarget === 'running' ? !isRunning : !isPaused)) return;
+    if (!pendingTarget || !{ running: isRunning, paused: isPaused, stopped: isStopped }[pendingTarget]) return;
     // The button is disabled while Run's sequence or a connection is in flight: keep the request until the controls are free.
     if (controlsBusy) return;
     pendingExecutionFocusRef.current = null;
     requestAnimationFrame(() => focusIfStillOnBar(executionButtonRef.current, focusOriginRef.current));
-  }, [isPaused, isRunning, controlsBusy]);
+  }, [isPaused, isRunning, isStopped, controlsBusy]);
 
   // The folder is the main process's: link the project to its workspace as it opens, so that Tests finds it ready (IDE-001).
   useEffect(() => {
@@ -249,6 +239,11 @@ export function Toolbar({ debugController }: ToolbarProps) {
     const { items, dismiss } = useNotifications.getState();
     for (const item of items) if (item.kind === 'run' && item.status === 'warning') dismiss(item.id);
   }, [executionMode, isConnected, hasCurrentCompileResult, projectSession]);
+  // It is gone too with another connection, and once the step it offers is done: the program is on the board, or runs.
+  useEffect(dismissOffers, [adapter]);
+  useEffect(() => {
+    if (programLoaded || isRunning) dismissOffers();
+  }, [programLoaded, isRunning]);
   useEffect(
     () => () => {
       const controller = controllerRef.current;
@@ -258,6 +253,49 @@ export function Toolbar({ debugController }: ToolbarProps) {
     },
     [],
   );
+
+  // A program that stopped with a fault says so once, with the cause, the place and the way out (R4-08). A fault of the first scan
+  // comes while Run still ends its sequence: it is told after it, so that the notice that stays is not "Running".
+  // A board says its state first and the cause when it is asked: the notice waits for it up to a limit, and a later answer completes it.
+  const faultNotice = useRef<string | null>(null);
+  const faultCauseTold = useRef(false);
+  const causeKnown = useSyncExternalStore(subscribeVmInfo, () => vmInfoNow()?.fault !== undefined);
+  const [causeLate, setCauseLate] = useState(false);
+  useEffect(() => {
+    if (vmState !== 'error' || causeKnown) return;
+    const limit = setTimeout(() => setCauseLate(true), FAULT_CAUSE_WAIT_MS);
+    return () => {
+      clearTimeout(limit);
+      setCauseLate(false);
+    };
+  }, [vmState, causeKnown]);
+  useEffect(() => {
+    const notices = useNotifications.getState();
+    const dismissNotice = () => {
+      if (faultNotice.current === null) return;
+      for (const item of notices.items) if (item.status === 'error' && item.detail === faultNotice.current) notices.dismiss(item.id);
+      faultNotice.current = null;
+    };
+    if (vmState !== 'error') return dismissNotice();
+    if (isRunPreparing || !(causeKnown || causeLate)) return;
+    if (faultNotice.current !== null && (!causeKnown || faultCauseTold.current)) return;
+    dismissNotice();
+    faultCauseTold.current = causeKnown;
+    const info = (causeKnown ? vmInfoNow() : null) ?? { pc: 0, error: 0, fault: 'unknown' };
+    const fault = faultText(locateFault(info, useIDEStore.getState().debug.debugMap), t);
+    const reset = t('toolbar.reset.label');
+    // While the Terminal has the link nobody asks the board, and a board can also not answer: neither says that there is no cause.
+    const why = t(connectionManager.passthroughMode ? 'fault.cause.terminal' : 'fault.cause.noAnswer');
+    const detail =
+      controllerRef.current.adapter?.type !== 'serial'
+        ? t('fault.notice.simulation', { fault })
+        : causeKnown
+          ? t('fault.notice.board', { fault, reset })
+          : t('fault.notice.boardNoCause', { why, reset });
+    faultNotice.current = detail;
+    notices.report({ kind: 'run', status: 'error', title: t('fault.notice.title'), detail, details: 'output' });
+    addConsoleEntry({ type: 'error', message: `${t('fault.notice.title')}. ${detail}`, source: 'runtime' });
+  }, [vmState, isRunPreparing, causeKnown, causeLate, addConsoleEntry, t]);
 
   // ==========================================================================
   // File Operations
@@ -339,7 +377,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       savedFirstNoticeShown = true;
       useNotifications.getState().report({
         kind: 'save',
-        status: 'warning',
+        status: 'info',
         title: t('studio.flow.savedFirst'),
         details: 'output',
         recover: {
@@ -393,7 +431,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       source: 'transpiler',
     });
 
-    const source = generateStructuredText(file, addConsoleEntry);
+    const source = generateStructuredText(file, addConsoleEntry, openProjectFiles());
     if (source !== null) {
       addConsoleEntry({
         type: 'success',
@@ -420,7 +458,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
    * Builds the saved project. With `quiet` (Run's sequence, FLW-001) the build opens no notice of its own: the one notice of
    * the run names the step, and a failure comes back as a located message instead of a second notice.
    */
-  const compileProject = async (quiet: boolean): Promise<BuildOutcome> => {
+  const compileProject = async (quiet: boolean, onWait?: (waits: boolean) => void): Promise<BuildOutcome> => {
     clearCompilerMessages();
     const compilerRunId = useIDEStore.getState().compilerRunId;
     const isCurrentRun = () => useIDEStore.getState().compilerRunId === compilerRunId;
@@ -461,25 +499,10 @@ export function Toolbar({ debugController }: ToolbarProps) {
     }
 
     if (workspaceCompileRoute === 'canonical' && workspaceTests) {
-      // Build the folder the main process owns, registered afresh for this build: the user never chooses a zplc.json (IDE-001).
-      const link = canLinkProjectWorkspace() ? await linkProjectWorkspace() : currentWorkspaceLink;
-      if (!isCurrentRun()) return { ok: false };
-      if (!link) {
-        revealCompileProblems();
-        const message = t('toolbarMsg.savedWorkspaceCouldNot');
-        addConsoleEntry({ type: 'error', message, source: 'compiler' });
-        addCompilerMessage({ type: 'error', message });
-        markCompilerMessagesChecked();
-        if (!quiet)
-          useNotifications
-            .getState()
-            .report({ kind: 'build', status: 'error', title: t('toolbarMsg.buildDidNotStart'), detail: message, details: 'problems' });
-        return { ok: false, message };
-      }
-      const workspaceId = link.workspaceId;
-      const expected = { projectSession, compilerRunId, workspaceId };
-      addConsoleEntry({ type: 'info', message: t('toolbarMsg.buildingSavedWorkspaceLocally'), step: true, source: 'compiler' });
+      // The notice opens before the project is linked: the build may wait there for another operation of the project to end.
+      const mine = {};
       let cancelRequested = false;
+      const cancelling = Promise.withResolvers<null>();
       const notices = useNotifications.getState();
       const operation = quiet
         ? null
@@ -489,7 +512,8 @@ export function Toolbar({ debugController }: ToolbarProps) {
             details: 'output',
             cancel: () => {
               cancelRequested = true;
-              void workspaceTests.cancel().catch(() => undefined);
+              cancelling.resolve(null);
+              void workspaceTests.cancel('compile', mine).catch(() => undefined);
             },
           });
       const finishNotice = (result: Parameters<typeof notices.finish>[1]) => {
@@ -498,17 +522,72 @@ export function Toolbar({ debugController }: ToolbarProps) {
       const dismissNotice = () => {
         if (operation !== null) notices.dismiss(operation);
       };
+      const cancelledBuild = (): BuildOutcome => {
+        addConsoleEntry({ type: 'warning', message: t('toolbarMsg.buildCancelled'), source: 'compiler' });
+        finishNotice({
+          kind: 'build',
+          status: 'cancelled',
+          title: t('toolbarMsg.buildCancelled'),
+          detail: t('toolbarMsg.noArtifactWasKept'),
+          details: 'output',
+        });
+        return { ok: false };
+      };
+      const stopWatching = useWaitingOperations.subscribe(({ waiting }) => {
+        const waits = waiting.includes('register') || waiting.includes('compile');
+        if (operation !== null) notices.advance(operation, t(waits ? 'u2Tests.waiting' : 'toolbarMsg.buildingProject'));
+        onWait?.(waits);
+      });
+      // Build the folder the main process owns, registered afresh for this build: the user never chooses a zplc.json (IDE-001).
+      const link = await Promise.race([canLinkProjectWorkspace() ? linkProjectWorkspace() : currentWorkspaceLink, cancelling.promise]);
+      if (cancelRequested || !isCurrentRun() || !link) stopWatching();
+      if (cancelRequested) return cancelledBuild();
+      if (!isCurrentRun()) {
+        dismissNotice();
+        return { ok: false };
+      }
+      if (!link) {
+        revealCompileProblems();
+        const code = canLinkProjectWorkspace() ? linkRefusal() : undefined;
+        const message = t(code === undefined || code === 'not-linked' ? 'toolbarMsg.savedWorkspaceCouldNot' : refusalWords(code));
+        addConsoleEntry({ type: 'error', message, source: 'compiler' });
+        addCompilerMessage({ type: 'error', message });
+        markCompilerMessagesChecked();
+        finishNotice({ kind: 'build', status: 'error', title: t('toolbarMsg.buildDidNotStart'), detail: message, details: 'problems' });
+        return { ok: false, message };
+      }
+      const workspaceId = link.workspaceId;
+      const expected = { projectSession, compilerRunId, workspaceId };
+      addConsoleEntry({ type: 'info', message: t('toolbarMsg.buildingSavedWorkspaceLocally'), step: true, source: 'compiler' });
       try {
-        const response = await workspaceTests.compile({ workspaceId });
+        const response = await workspaceTests.compile({ workspaceId }, mine);
         const latest = useIDEStore.getState();
         if (!isWorkspaceTestRunCurrent(latest, expected)) {
           dismissNotice();
           return { ok: false };
         }
         const canonical = presentWorkspaceCompileResult(response);
+        // each in Problems, and in Output that there are some: a build with warnings alone is a build that passed
+        const sayWarnings = () => {
+          const { warnings = [] } = canonical;
+          for (const { code, message, path, line, column, element } of warnings) {
+            // one about a whole file is at its beginning; zplc.json is no file of the editor
+            const place =
+              path === undefined ? {} : path === 'zplc.json' ? { file: path } : { file: path, line: line ?? 1, column: column ?? 1 };
+            addCompilerMessage({ type: 'warning', code, message, ...place, ...(element ? { element } : {}) });
+          }
+          if (warnings.length > 0)
+            addConsoleEntry({ type: 'warning', message: tn('toolbarMsg.buildWarnings', warnings.length), source: 'compiler' });
+        };
         if (!canonical.ok) {
           const first = canonical.diagnostics[0];
-          const located = first ? `${first.path ? `${first.path}${first.line ? `:${first.line}` : ''}: ` : ''}${first.message}` : undefined;
+          // the notice is short: what is wrong; Problems has the rest
+          const [words, more] = first ? compilerMessageText(first.message, currentLocale(), first.code).split('\n') : [];
+          const located = first
+            ? `${
+                first.path ? `${first.path}${first.line ? `:${first.line}` : ''}: ` : ''
+              }${words}${more ? `. ${t('toolbarMsg.buildFailed.more')}` : ''}`
+            : undefined;
           const place = first?.path && first.line ? { path: first.path, line: first.line, column: first.column ?? 1 } : null;
           finishNotice({
             kind: 'build',
@@ -541,6 +620,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
               ...(diagnostic.element ? { element: diagnostic.element } : {}),
             });
           }
+          sayWarnings();
           markCompilerMessagesChecked();
           return located === undefined ? { ok: false } : { ok: false, message: located };
         }
@@ -569,11 +649,11 @@ export function Toolbar({ debugController }: ToolbarProps) {
           message: t('toolbarMsg.builtSavedWorkspaceLocally', {
             length: canonical.artifact.zplcFile.length,
             codeSize: canonical.summary.codeSize,
-            taskCount: canonical.summary.taskCount,
-            DRAFT_COUNTER: ZPLC_CONSTANTS.DRAFT_COUNTER,
+            tasks: tn('toolbarMsg.tasks', canonical.summary.taskCount),
           }),
           source: 'compiler',
         });
+        sayWarnings();
         markCompilerMessagesChecked();
         finishNotice({
           kind: 'build',
@@ -587,35 +667,23 @@ export function Toolbar({ debugController }: ToolbarProps) {
           details: 'output',
         });
         return { ok: true };
-      } catch {
+      } catch (error) {
+        const code = recordRefusal('compile', error);
         const latest = useIDEStore.getState();
         if (!isWorkspaceTestRunCurrent(latest, expected)) {
           dismissNotice();
           return { ok: false };
         }
-        if (cancelRequested) {
-          addConsoleEntry({ type: 'warning', message: t('toolbarMsg.buildCancelled'), source: 'compiler' });
-          finishNotice({
-            kind: 'build',
-            status: 'cancelled',
-            title: t('toolbarMsg.buildCancelled'),
-            detail: t('toolbarMsg.noArtifactWasKept'),
-            details: 'output',
-          });
-          return { ok: false };
-        }
+        if (cancelRequested) return cancelledBuild();
+        const message = t(refusalWords(code));
         revealCompileProblems();
         addConsoleEntry({ type: 'error', message: t('toolbarMsg.canonicalWorkspaceBuildFailed'), source: 'compiler' });
-        addCompilerMessage({ type: 'error', message: t('toolbarMsg.canonicalWorkspaceBuildFailed') });
+        addCompilerMessage({ type: 'error', message });
         markCompilerMessagesChecked();
-        finishNotice({
-          kind: 'build',
-          status: 'error',
-          title: t('toolbarMsg.buildFailed'),
-          detail: t('toolbarMsg.theCompilerCouldNot'),
-          details: 'problems',
-        });
-        return { ok: false, message: t('toolbarMsg.theCompilerCouldNot') };
+        finishNotice({ kind: 'build', status: 'error', title: t('toolbarMsg.buildFailed'), detail: message, details: 'problems' });
+        return { ok: false, message };
+      } finally {
+        stopWatching();
       }
     }
 
@@ -659,13 +727,13 @@ export function Toolbar({ debugController }: ToolbarProps) {
    * Builds once for Build and Run together: a build in flight is awaited instead of starting a second one. When an edit
    * came after it started, its outcome is out of date, and the edited program is built once it has ended.
    */
-  const sharedBuild = async (quiet: boolean): Promise<BuildOutcome> => {
+  const sharedBuild = async (quiet: boolean, onWait?: (waits: boolean) => void): Promise<BuildOutcome> => {
     for (let running = buildInFlightRef.current; running; running = buildInFlightRef.current) {
       const outcome = await running.build;
       if (running.compilerRunId === useIDEStore.getState().compilerRunId) return outcome;
       if (buildInFlightRef.current === running) buildInFlightRef.current = null;
     }
-    const build = compileProject(quiet);
+    const build = compileProject(quiet, onWait);
     const entry = { build, compilerRunId: useIDEStore.getState().compilerRunId };
     buildInFlightRef.current = entry;
     try {
@@ -716,8 +784,22 @@ export function Toolbar({ debugController }: ToolbarProps) {
     if (useIDEStore.getState().debug.mpeekEnabled !== on) toggleMpeek();
   };
 
+  /** The session is with a board. A simulation ends with its session, so nothing of it is left behind. */
+  const onBoard = adapter?.type === 'serial';
+
+  /** A command that the simulation or the board refused, in Output and where a person looks when Output is closed (WE-07). */
+  const reportRefusal = (command: 'run' | 'pause' | 'resume' | 'stop' | 'step' | 'reset' | 'modeChange', error: unknown) => {
+    // The command did run: what failed is the program, and the notice of its fault says that (R4-08).
+    if (error instanceof ProgramFaultError) return;
+    if (error instanceof LinkLostError) return; // the notice that the board did not confirm it is there already
+    const detail = refusalText(error, t);
+    addConsoleEntry({ type: 'error', message: t(`toolbarMsg.${command}Failed`, { value: detail }), source: 'runtime' });
+    useNotifications.getState().report({ kind: 'run', status: 'error', title: t(`refusal.title.${command}`), detail, details: 'output' });
+  };
+
   const handleConnect = async () => {
     if (controlsBusy) return;
+    if (isConnected && onBoard && !(await confirmDisconnect(vmState))) return;
 
     pendingConnectionFocusRef.current = !isConnected;
     focusOriginRef.current = document.activeElement;
@@ -779,10 +861,11 @@ export function Toolbar({ debugController }: ToolbarProps) {
   /** Changes where Run goes. A running program is asked about first (FLW-007, UX-020): the session ends with the change. */
   const handleExecutionModeChange = async (nextMode: ExecutionMode) => {
     if (nextMode === executionMode || controlsBusy) return;
-    if (isRunning || isPaused) {
+    const left = onBoard ? boardLeft(vmState) : null;
+    if (isRunning || isPaused || left !== null) {
       const yes = await confirmAction({
         title: t('studio.flow.target.change.title'),
-        description: t('studio.flow.target.change.description'),
+        description: left ?? t('studio.flow.target.change.description'),
         actionLabel: t('studio.flow.target.change.action'),
         cancelLabel: t('common.cancel'),
         destructive: true,
@@ -798,11 +881,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       }
       setExecutionMode(nextMode);
     } catch (e) {
-      addConsoleEntry({
-        type: 'error',
-        message: t('toolbarMsg.modeChangeFailed', { value: e instanceof Error ? e.message : String(e) }),
-        source: 'runtime',
-      });
+      reportRefusal('modeChange', e);
     } finally {
       setIsModeTransitioning(false);
     }
@@ -811,14 +890,10 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const handleUpload = async () => {
     if (executionMode !== EXECUTION_MODE.HARDWARE || controlsBusy || uploadInFlightRef.current) return;
     if (!isConnected) {
-      addConsoleEntry({ type: 'error', message: t('toolbarMsg.connectFirst'), source: 'runtime' });
-      return;
+      return offerStep('connect');
     }
     const result = currentCompileResult();
-    if (!result) {
-      addConsoleEntry({ type: 'error', message: t('toolbarMsg.noCurrentCompiledBytecode'), source: 'runtime' });
-      return;
-    }
+    if (!result) return offerStep('build');
     uploadInFlightRef.current = true;
     setIsUploading(true);
     try {
@@ -833,8 +908,16 @@ export function Toolbar({ debugController }: ToolbarProps) {
         compilerRunId: () => useIDEStore.getState().compilerRunId,
         compileRevision: () => compileRevisionRef.current,
         systemInfo: getHardwareSystemInfo,
-        loadProgram,
-        setProgramLoadState,
+        heldProgram: async () => (await adapter?.heldProgram?.()) ?? null,
+        loadProgram: (...program) => {
+          setToldHeld(null); // from here on the board has neither the program of before for certain, nor the new one yet
+          setDeployedTo(null);
+          return loadProgram(...program);
+        },
+        setProgramLoadState: (state) => {
+          setProgramLoadState(state);
+          setDeployedTo(state === PROGRAM_LOAD_STATE.LOADED ? adapter : null);
+        },
         log: addConsoleEntry,
       });
     } finally {
@@ -848,19 +931,62 @@ export function Toolbar({ debugController }: ToolbarProps) {
   // On a board a plan is never more than `run`: a missing step is an offer, and Connect and Deploy stay a person's actions.
   // ==========================================================================
 
+  /** Asks the board which program it holds: one that is the current build is as good as deployed, whoever sent it (FLW-003). */
+  const askHeldProgram = async (): Promise<HeldProgram> => {
+    const result = currentCompileResult();
+    if (!result || !isConnected || !adapter) return 'untold';
+    const held = await heldProgramOf(adapter, selectRuntimeArtifact(result));
+    if (currentCompileResult() !== result) return 'other'; // it was built again meanwhile
+    setToldHeld({ adapter, result, held });
+    if (held === 'current') {
+      const { debug, setDebugMap } = useIDEStore.getState();
+      if (debug.debugMap !== result.debugMap) setDebugMap(result.debugMap);
+    } else if (held !== 'untold') setDeployedTo(null);
+    return held;
+  };
+
+  /** The same before Run, Resume or Step: whether the program may go on, or null when the board could not be asked, which is said. */
+  const heldForRun = async (command: 'run' | 'resume' | 'step'): Promise<{ held: HeldProgram; loaded: boolean } | null> => {
+    // The person can disconnect while the board is asked: that ends the command, and there is nothing to offer.
+    const stillConnected = () => !isConnected || controllerRef.current.adapter === adapter;
+    runInFlightRef.current = true;
+    try {
+      const held = await askHeldProgram();
+      if (!stillConnected()) return null;
+      // what the board said before is worth nothing when it does not say it now: only a deploy that it confirmed in this connection is
+      return { held, loaded: held === 'current' || (held === 'untold' && deployedHere) };
+    } catch (e) {
+      if (stillConnected()) reportRefusal(command, e);
+      return null;
+    } finally {
+      runInFlightRef.current = false;
+    }
+  };
+
+  // The rail does not say "deploy needed" of a board that holds the current build already: after a new connection, or a build.
+  const recogniseHeldProgram = useEffectEvent(() => {
+    if (!connectionManager.passthroughMode) void askHeldProgram().catch(() => undefined);
+  });
+  useEffect(() => {
+    if (executionMode !== EXECUTION_MODE.HARDWARE || !isConnected || !hasCurrentCompileResult || controlsBusy) return;
+    if (programLoaded) return;
+    const soon = setTimeout(() => recogniseHeldProgram(), 0);
+    return () => clearTimeout(soon);
+  }, [executionMode, isConnected, adapter, hasCurrentCompileResult, lastCompileResult, controlsBusy, programLoaded]);
+
   const runSituation = (): RunSituation => ({
     target: executionMode === EXECUTION_MODE.HARDWARE ? 'board' : 'simulation',
     modified: hasUnsavedChanges(),
     saveBeforeRun: useAppSettings.getState().settings.saveBeforeRun,
     buildIsCurrent: currentCompileResult() !== null,
     sessionOpen: isConnected,
-    programLoaded: programLoadState === PROGRAM_LOAD_STATE.LOADED,
+    programLoaded,
     state: transport.state,
     plantBound: transport.kind === 'plant',
   });
 
   /** A refusal is an offer: the notice names the step that is missing and has it as its button (FLW-004). */
-  const offerStep = (offer: RunOffer) => {
+  const offerStep = (offer: RunOffer, held: HeldProgram = 'untold') => {
     const offered = { ...offerStateRef.current };
     // The button acts only while what it was offered for still holds, and then through the latest handlers.
     const holds = () => {
@@ -880,7 +1006,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     useNotifications.getState().report({
       kind: 'run',
       status: 'warning',
-      title: t(`studio.flow.offer.${offer}`),
+      title: offer === 'deploy' ? t(`studio.flow.offer.deploy.${held === 'current' ? 'untold' : held}`) : t(`studio.flow.offer.${offer}`),
       details: 'output',
       recover: {
         label: t(`studio.flow.offer.${offer}.action`),
@@ -937,8 +1063,8 @@ export function Toolbar({ debugController }: ToolbarProps) {
       return true;
     },
     askToSave,
-    build: async () => {
-      const outcome = await sharedBuild(true);
+    build: async (onWait) => {
+      const outcome = await sharedBuild(true, onWait);
       if (outcome.ok) return true;
       reveal('buildFailed');
       if (outcome.message !== undefined) throw new Error(outcome.message);
@@ -961,7 +1087,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       try {
         await controller.loadProgram(selectRuntimeArtifact({ bytecode: result.bytecode, zplcFile: result.zplcFile }), result.debugMap);
       } catch (e) {
-        const message = e instanceof Error ? e.message : String(e);
+        const message = refusalText(e, t);
         addConsoleEntry({ type: 'error', message: t('toolbarMsg.failedToLoad', { value: message }), source: 'runtime' });
         throw e;
       }
@@ -1011,8 +1137,10 @@ export function Toolbar({ debugController }: ToolbarProps) {
 
   const handleStart = async (keyboardInitiated = false) => {
     if (controlsBusy || runInFlightRef.current) return;
-    const plan = planRun(runSituation(), 'run');
-    if (plan.kind === 'offer') return offerStep(plan.offer);
+    const board = executionMode === EXECUTION_MODE.HARDWARE ? await heldForRun('run') : undefined;
+    if (board === null) return;
+    const plan = planRun(board ? { ...runSituation(), programLoaded: board.loaded } : runSituation(), 'run');
+    if (plan.kind === 'offer') return offerStep(plan.offer, board?.held);
     if (plan.kind === 'nothing') return;
     if (executionMode === EXECUTION_MODE.SIMULATE) return executeSteps(plan, keyboardInitiated);
 
@@ -1024,11 +1152,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
       addConsoleEntry({ type: 'info', message: t('toolbarMsg.executionStarted'), step: true, source: 'runtime' });
     } catch (e) {
       pendingExecutionFocusRef.current = null;
-      addConsoleEntry({
-        type: 'error',
-        message: t('toolbarMsg.runFailed', { value: e instanceof Error ? e.message : String(e) }),
-        source: 'runtime',
-      });
+      reportRefusal('run', e);
     }
   };
 
@@ -1075,24 +1199,23 @@ export function Toolbar({ debugController }: ToolbarProps) {
       });
     } catch (e) {
       pendingExecutionFocusRef.current = null;
-      addConsoleEntry({
-        type: 'error',
-        message: t('toolbarMsg.pauseFailed', { value: e instanceof Error ? e.message : String(e) }),
-        source: 'runtime',
-      });
+      reportRefusal('pause', e);
     }
   };
 
-  // A paused simulation resumes whatever the state of the build; a board only runs what is deployed (UX-020, P7).
-  const canResumeOrStep = () =>
-    executionMode === EXECUTION_MODE.SIMULATE || canRunCurrentProgram(executionMode, Boolean(currentCompileResult()), programLoadState);
+  // A paused simulation resumes whatever the state of the build; a board only runs the current build, once it holds it (UX-020, P7).
+  const refusesToGoOn = async (command: 'resume' | 'step') => {
+    if (executionMode === EXECUTION_MODE.SIMULATE) return false;
+    const board = await heldForRun(command);
+    if (!board) return true;
+    if (currentCompileResult() && board.loaded) return false;
+    offerStep(currentCompileResult() ? 'deploy' : 'build', board.held);
+    return true;
+  };
 
   const handleResume = async (keyboardInitiated = false) => {
-    if (controlsBusy) return;
-    if (!canResumeOrStep()) {
-      addConsoleEntry({ type: 'error', message: t('toolbarMsg.deployTheCurrentBuild2'), source: 'runtime' });
-      return;
-    }
+    if (controlsBusy || runInFlightRef.current) return;
+    if (await refusesToGoOn('resume')) return;
     pendingExecutionFocusRef.current = keyboardInitiated ? 'running' : null;
     focusOriginRef.current = document.activeElement;
     try {
@@ -1100,16 +1223,16 @@ export function Toolbar({ debugController }: ToolbarProps) {
       addConsoleEntry({ type: 'info', message: t('toolbarMsg.resumed'), step: true, source: 'runtime' });
     } catch (e) {
       pendingExecutionFocusRef.current = null;
-      addConsoleEntry({
-        type: 'error',
-        message: t('toolbarMsg.resumeFailed', { value: e instanceof Error ? e.message : String(e) }),
-        source: 'runtime',
-      });
+      reportRefusal('resume', e);
     }
   };
 
   const handleStop = async () => {
+    const origin = document.activeElement;
     if (controlsBusy || !(await proceedAfterConfirmation(executionMode, confirmStop))) return;
+    // The Stop button leaves the bar with the run: a focus that was on the bar goes to Run. One in the editor stays there.
+    pendingExecutionFocusRef.current = origin?.closest('[role="toolbar"]') ? 'stopped' : null;
+    focusOriginRef.current = origin;
     await stopTransport(transport);
   };
 
@@ -1134,11 +1257,8 @@ export function Toolbar({ debugController }: ToolbarProps) {
       await target.stop();
       addConsoleEntry({ type: 'info', message: t('toolbarMsg.stopped'), step: true, source: 'runtime' });
     } catch (e) {
-      addConsoleEntry({
-        type: 'error',
-        message: t('toolbarMsg.stopFailed', { value: e instanceof Error ? e.message : String(e) }),
-        source: 'runtime',
-      });
+      pendingExecutionFocusRef.current = null;
+      reportRefusal('stop', e);
     }
   };
   useEffect(() => {
@@ -1149,11 +1269,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
     try {
       await transport.step();
     } catch (e) {
-      addConsoleEntry({
-        type: 'error',
-        message: t('toolbarMsg.stepFailed', { value: e instanceof Error ? e.message : String(e) }),
-        source: 'runtime',
-      });
+      reportRefusal('step', e);
     }
   };
 
@@ -1164,14 +1280,13 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const handleStep = async () => {
     if (controlsBusy || runInFlightRef.current) return;
     if (isPaused) {
-      if (!canResumeOrStep()) {
-        addConsoleEntry({ type: 'error', message: t('toolbarMsg.deployTheCurrentBuild3'), source: 'runtime' });
-        return;
-      }
+      if (await refusesToGoOn('step')) return;
       return stepOnce();
     }
-    const plan = planRun(runSituation(), 'step');
-    if (plan.kind === 'offer') return offerStep(plan.offer);
+    const board = executionMode === EXECUTION_MODE.HARDWARE ? await heldForRun('step') : undefined;
+    if (board === null) return;
+    const plan = planRun(board ? { ...runSituation(), programLoaded: board.loaded } : runSituation(), 'step');
+    if (plan.kind === 'offer') return offerStep(plan.offer, board?.held);
     if (plan.kind !== 'steps') return;
     if (executionMode === EXECUTION_MODE.HARDWARE || (plan.steps.length === 1 && plan.steps[0] === 'holdBeforeFirstScan'))
       return stepOnce();
@@ -1182,13 +1297,14 @@ export function Toolbar({ debugController }: ToolbarProps) {
     if (controlsBusy || !(await proceedAfterConfirmation(executionMode, confirmReset))) return;
     try {
       await transport.reset();
-      addConsoleEntry({ type: 'info', message: t('toolbarMsg.reset'), step: true, source: 'runtime' });
-    } catch (e) {
       addConsoleEntry({
-        type: 'error',
-        message: t('toolbarMsg.resetFailed', { value: e instanceof Error ? e.message : String(e) }),
+        type: 'info',
+        message: t(needsPhysicalConfirmation(executionMode) ? 'toolbarMsg.reset' : 'toolbarMsg.resetSimulation'),
+        step: true,
         source: 'runtime',
       });
+    } catch (e) {
+      reportRefusal('reset', e);
     }
   };
 
@@ -1275,7 +1391,8 @@ export function Toolbar({ debugController }: ToolbarProps) {
       isConnected,
       vmState,
       executionMode,
-      programLoaded: programLoadState === PROGRAM_LOAD_STATE.LOADED,
+      programLoaded,
+      otherProgram: held === 'other',
       currentBuild: hasCurrentCompileResult,
       anyBuild: lastCompileResult !== null,
     },
@@ -1288,6 +1405,14 @@ export function Toolbar({ debugController }: ToolbarProps) {
   // ==========================================================================
   // Render
   // ==========================================================================
+
+  // Every notice of the window stands in the status rail, or in a row of its own over a reading page, which has no rail (ST-09).
+  const notices = (
+    <>
+      <Notifications />
+      <ExternalNotices />
+    </>
+  );
 
   return (
     <>
@@ -1412,19 +1537,18 @@ export function Toolbar({ debugController }: ToolbarProps) {
 
         <CommandBarCenter />
 
-        {/* Settings */}
+        {/* Preferences; Project settings opens from the root of the navigator (SHL-011) */}
         <Button
           variant="bare"
           type="button"
-          onClick={toggleSettings}
+          onClick={() => runCommand('file.preferences')}
           className={
             'focus-ring p-1.5 rounded hover:bg-[var(--color-surface-700)] text-[var(--color-surface-200)] transition-colors ' +
             'max-[1100px]:hidden'
           }
-          aria-label={t('toolbar.settings')}
-          tooltip={t('toolbar.settings')}
-          data-project-settings
-          data-command="project.settings"
+          aria-label={t('preferences.title')}
+          tooltip={t('preferences.title')}
+          data-command="file.preferences"
         >
           <Settings size={16} />
         </Button>
@@ -1437,8 +1561,9 @@ export function Toolbar({ debugController }: ToolbarProps) {
           generatedCode={generatedCode}
         />
       </div>
-      <Notifications />
-      {!reading && (
+      {reading && !feeding ? (
+        <div className="bg-[var(--color-surface-900)] px-3 py-1.5 empty:hidden">{notices}</div>
+      ) : (
         <OperationalStatusBar
           mode={executionMode}
           adapterType={adapter?.type ?? null}
@@ -1446,6 +1571,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
           status={status}
           connecting={isConnecting}
           faulted={vmState === 'error'}
+          notices={notices}
         />
       )}
     </>

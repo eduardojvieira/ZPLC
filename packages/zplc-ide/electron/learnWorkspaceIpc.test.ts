@@ -23,6 +23,11 @@ describe('the app-owned workspace of a lesson (LRN-003)', () => {
     const root = join(await scratch(), 'learn-workspaces');
     const first = await prepareLearnWorkspace(root, 'motor-start-stop-safe');
     expect(first).toEqual({ directory: join(root, 'motor-start-stop-safe'), fresh: true });
+    // A first copy that was cut left files, or an empty project file, and no project: it is offered again (R4-19).
+    await writeFile(join(first.directory, 'Motor.st'), 'starter');
+    expect((await prepareLearnWorkspace(root, 'motor-start-stop-safe')).fresh).toBe(true);
+    await writeFile(join(first.directory, 'zplc.json'), '');
+    expect((await prepareLearnWorkspace(root, 'motor-start-stop-safe')).fresh).toBe(true);
     // The learner's work: the renderer seeded the starter, then the learner edited it.
     await writeFile(join(first.directory, 'zplc.json'), '{}');
     await writeFile(join(first.directory, 'Motor.st'), 'edited by the learner');

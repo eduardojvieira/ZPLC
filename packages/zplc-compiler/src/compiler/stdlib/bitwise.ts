@@ -39,6 +39,12 @@ function emitCount(ctx: CodeGenContext, count: Expression): void {
     else ctx.emitExpression(count);
 }
 
+/** The count of a shift or rotate of 32 bits or less: a LINT, ULINT or LWORD count is cut to one word. */
+function emitNarrowCount(ctx: CodeGenContext, count: Expression): void {
+    if (isWideOperand(ctx, count)) emitCount(ctx, count);
+    else ctx.emitExpression(count);
+}
+
 /**
  * ROL or ROR of a 64-bit value: [in(2) n] -> [out(2)]. n is taken modulo 64; the other half is a
  * shift by 64 - n, which is 0 for n = 0 (a shift of 64 gives 0), so (in << n) | (in >> (64 - n)) is
@@ -131,7 +137,7 @@ export const ROL_FN: FunctionDef = {
         // Emit arguments; a BYTE or WORD rotates within its own width
         const width = operandWidth(ctx, args[0]);
         emitBitOperand(ctx, args[0], width); // IN
-        ctx.emitExpression(args[1]); // N
+        emitNarrowCount(ctx, args[1]); // N
 
         // Stack: [IN, N]
         // We need: (IN << N) | (IN >> (width - N))
@@ -204,7 +210,7 @@ export const ROR_FN: FunctionDef = {
         // Emit arguments; a BYTE or WORD rotates within its own width
         const width = operandWidth(ctx, args[0]);
         emitBitOperand(ctx, args[0], width); // IN
-        ctx.emitExpression(args[1]); // N
+        emitNarrowCount(ctx, args[1]); // N
 
         // Stack: [IN, N]
         // We need: (IN >> N) | (IN << (width - N))
@@ -273,7 +279,7 @@ export const SHL_FN: FunctionDef = {
         ctx.emit(`    ; SHL(IN, N)`);
         const width = operandWidth(ctx, args[0]);
         emitBitOperand(ctx, args[0], width); // IN
-        ctx.emitExpression(args[1]); // N
+        emitNarrowCount(ctx, args[1]); // N
         ctx.emit(`    SHL`);
         emitCut(ctx, width); // a BYTE or WORD drops the bits shifted past its width
     },
@@ -311,7 +317,7 @@ export const SHR_FN: FunctionDef = {
 
         ctx.emit(`    ; SHR(IN, N)`);
         emitBitOperand(ctx, args[0], operandWidth(ctx, args[0])); // IN
-        ctx.emitExpression(args[1]); // N
+        emitNarrowCount(ctx, args[1]); // N
         ctx.emit(`    SHR`);
     },
 };

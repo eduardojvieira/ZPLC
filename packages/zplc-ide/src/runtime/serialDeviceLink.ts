@@ -14,25 +14,54 @@ import {
   disconnect as serialDisconnect,
   addDataListener,
   removeDataListener,
+  giveUpOn,
+  receivedFor,
 } from '../uploader/webserial';
 import type { ZPLCProjectConfig } from '../types';
 import { sanitizeUploadTraceCommand, sanitizeUploadTraceText, type UploadTraceCallback } from './uploadTrace';
+import { LINE_QUIET_MS, lineMarkState, runChecked, runStop, startOver } from './checkedCommand';
+import { abortable } from './abortable';
+import { StopCancelledError, StopInterruptedError } from './stopErrors';
 import { consumeSerialConsoleChunk, flushSerialConsoleRemainder } from './serialConsole';
 import { buildProvisioningCommands } from './provisioningCommands';
 import { deriveHardwareDebugState } from './debugStatus';
-import { noteUnsupportedIo, parseStatusInfo } from './serialResponses';
+import { InvalidStatusError, noteUnsupportedIo, parseStatusInfo } from './serialResponses';
 import { joinDeviceIo, parseDeviceSystemInfo } from './deviceHandshake';
 import { takeJsonReply } from './serialJson';
 
 import {
   COMMAND_TIMEOUT_MS,
   LINE_ENDING,
+  commandTimeoutMs,
   type CommunicationMapEntry,
   type CommunicationMapResponse,
   type MqttRuntimeStatus,
   type StatusInfo,
   type SystemInfo,
 } from './serialAdapterTypes';
+
+interface CommandJob {
+  run: (signal: AbortSignal) => Promise<unknown>;
+  dangerous: boolean;
+  priority: boolean;
+  controller: AbortController;
+  resolve: (value: unknown) => void;
+  reject: (error: unknown) => void;
+  done: boolean;
+  holdsSlot: boolean;
+}
+
+const STOP_JOB_WAIT_MS = 200;
+const CLOSING_MARK_WAIT_MS = 300;
+
+const isMotionCommand = (command: string): boolean => {
+  const words = command.trim().toLowerCase().split(/\s+/);
+  if (words[0] !== 'zplc') return false;
+  if (words[1] === 'start') return true;
+  if (words[1] !== 'dbg') return false;
+  if (words[2] === 'poke' || words[2] === 'resume' || words[2] === 'step') return true;
+  return words[2] === 'force' && ['set', 'clear', 'clear_all'].includes(words[3] ?? '');
+};
 
 /**
  * WebSerial Debug Adapter
@@ -41,6 +70,9 @@ import {
  */
 export abstract class SerialDeviceLink {
   readonly type = 'serial' as const;
+
+  /** A command that Stop interrupts on the transport: the framed link rejects its pending request. */
+  protected abortTransportCommand(): void {}
 
   protected connection: SerialConnection | null = null;
   protected port: SerialPort | null = null;
@@ -60,19 +92,20 @@ export abstract class SerialDeviceLink {
   };
 
   /**
-   * Command mutex — a promise chain that ensures all serial commands are
-   * executed strictly one at a time. Every sendCommand / sendCommandWithOutput
-   * / sendJsonCommand grabs the tail of this chain and appends itself. This
-   * prevents concurrent commands from clearing each other's _rxBuffer and
-   * corrupting responses, which was the root cause of watch-table timeouts
-   * when connectionManager status polling overlapped with peek commands.
+   * Commands run one at a time, in their order. A Stop comes first: it cancels the commands that would start or move
+   * something and abort the one in flight, then runs before everything that was waiting.
    */
-  protected _commandQueue: Promise<void> = Promise.resolve();
+  private readonly commandQueue: CommandJob[] = [];
+  private commandRunning: CommandJob | null = null;
+  private abandonTimer: ReturnType<typeof setTimeout> | null = null;
   protected activeCommandCount = 0;
 
   /** When true, SerialAdapter does NOT start its own polling on connect.
    *  This is used when connectionManager handles polling externally. */
   public disableAutoPolling = false;
+
+  /** How long a connection waits for the first status of the device. */
+  handshakeTimeoutMs = COMMAND_TIMEOUT_MS;
 
   constructor(onUnexpectedDisconnect?: (adapter: SerialDeviceLink, message: string) => void) {
     this.onUnexpectedDisconnect = onUnexpectedDisconnect;
@@ -128,12 +161,15 @@ export abstract class SerialDeviceLink {
       throw new Error('Not connected');
     }
     const encoder = new TextEncoder();
-    await this.withCommandMutex(async () => {
-      if (this.connection !== connection || !connection.isConnected) {
-        throw new Error('Not connected');
-      }
-      await connection.writer.write(encoder.encode(data));
-    });
+    await this.withCommandMutex(
+      async (signal) => {
+        if (this.connection !== connection || !connection.isConnected) {
+          throw new Error('Not connected');
+        }
+        await abortable(connection.writer.write(encoder.encode(data)), signal);
+      },
+      { dangerous: isMotionCommand(data.startsWith(String.fromCharCode(0x15)) ? data.slice(1) : data) },
+    );
   }
 
   /**
@@ -175,16 +211,24 @@ export abstract class SerialDeviceLink {
     }
   }
 
-  protected async failInitialStatusHandshake(connection: SerialConnection, attempt: number): Promise<never> {
+  /** What was wrong with the first status: its field, an answer that is not of ZPLC, or none at all. */
+  private handshakeFailure(connection: SerialConnection, cause: unknown): string {
+    if (cause instanceof InvalidStatusError) return t('link.status.invalid', { field: cause.field });
+    if (connection._rxBuffer !== '') return t('link.status.notZplc');
+    return t('link.status.silent', { seconds: Math.ceil(this.handshakeTimeoutMs / 1000) });
+  }
+
+  protected async failInitialStatusHandshake(connection: SerialConnection, attempt: number, cause?: unknown): Promise<never> {
     if (!this.isCurrentConnection(connection, attempt)) {
-      throw new Error('Connection attempt cancelled');
+      throw new Error(attempt === this.connectionAttempt ? t('link.status.lost') : 'Connection attempt cancelled');
     }
+    const message = this.handshakeFailure(connection, cause);
     await this.closeLocalConnection(connection);
     this.connection = null;
     this.port = null;
     this._connected = false;
     this.setState('disconnected');
-    throw new Error('Initial ZPLC status handshake failed');
+    throw new Error(message);
   }
 
   protected handleUnexpectedReaderTermination(connection: SerialConnection, attempt: number, message: string): void {
@@ -242,7 +286,7 @@ export abstract class SerialDeviceLink {
 
     // A physical port is not a ZPLC session until status validates the runtime.
     try {
-      const status = await this.getStatus();
+      const status = await this.getStatus(this.handshakeTimeoutMs);
       const derivedState = deriveHardwareDebugState(status);
       this.setState(derivedState.vmState);
 
@@ -255,8 +299,8 @@ export abstract class SerialDeviceLink {
           error: status.vm.error,
         });
       }
-    } catch {
-      await this.failInitialStatusHandshake(connection, attempt);
+    } catch (error) {
+      await this.failInitialStatusHandshake(connection, attempt, error);
     }
 
     if (!this.isCurrentConnection(connection, attempt)) {
@@ -353,10 +397,10 @@ export abstract class SerialDeviceLink {
    * Serialized through the command mutex.
    */
   protected sendJsonCommand(command: string, timeoutMs = COMMAND_TIMEOUT_MS): Promise<unknown> {
-    return this.withCommandMutex(() => this._sendJsonCommandRaw(command, timeoutMs));
+    return this.withCommandMutex((signal) => this._sendJsonCommandRaw(command, timeoutMs, signal));
   }
 
-  protected async _sendJsonCommandRaw(command: string, timeoutMs = COMMAND_TIMEOUT_MS): Promise<unknown> {
+  protected async _sendJsonCommandRaw(command: string, timeoutMs = COMMAND_TIMEOUT_MS, signal?: AbortSignal): Promise<unknown> {
     if (!this.connection || !this.connection.isConnected) {
       throw new Error('Not connected');
     }
@@ -365,6 +409,11 @@ export abstract class SerialDeviceLink {
     // eslint-disable-next-line no-control-regex
     const ansiRegex = /\x1B\[[0-9;]*[a-zA-Z]/g;
 
+    if (this.connection.lineUnknown) {
+      await startOver(this.connection, { signal });
+      if (this.connection.lineUnknown) throw new Error('Command timeout');
+    }
+
     // Clear buffer before sending
     this.connection._rxBuffer = '';
 
@@ -372,17 +421,20 @@ export abstract class SerialDeviceLink {
     if (!this.connection.isConnected) {
       throw new Error('Connection closed');
     }
+    if (signal?.aborted) throw new StopInterruptedError();
 
     // Send command with --json flag
     const fullCommand = `${command} --json`;
     const data = encoder.encode(fullCommand + LINE_ENDING);
-    await this.connection.writer.write(data);
+    await abortable(this.connection.writer.write(data), signal);
 
     // Read response with timeout by polling _rxBuffer
     const startTime = Date.now();
 
     while (Date.now() - startTime < timeoutMs) {
-      const parsed = takeJsonReply(this.connection._rxBuffer.replace(ansiRegex, ''));
+      if (signal?.aborted) throw new StopInterruptedError();
+      if (!this.connection) throw new Error('Connection closed');
+      const parsed = takeJsonReply(receivedFor(this.connection, fullCommand).replace(ansiRegex, ''));
       if (parsed !== undefined) {
         this.connection._rxBuffer = ''; // the reply was read whole: what came before it is the echo
         return parsed;
@@ -391,7 +443,9 @@ export abstract class SerialDeviceLink {
       // Wait a bit before checking again
       await new Promise((r) => setTimeout(r, 50));
     }
+    if (signal?.aborted) throw new StopInterruptedError();
 
+    giveUpOn(this.connection);
     throw new Error('Command timeout');
   }
 
@@ -401,10 +455,19 @@ export abstract class SerialDeviceLink {
   }
 
   protected sendCommand(command: string): Promise<string> {
-    return this.withCommandMutex(() => this._sendCommandRaw(command));
+    if (command.trim() === 'zplc stop') {
+      return this.withCommandMutex(
+        async (signal) => {
+          if (!this.connection?.isConnected) throw new Error('Not connected');
+          return runStop(this.connection, { signal });
+        },
+        { priority: true },
+      );
+    }
+    return this.withCommandMutex((signal) => this._sendCommandRaw(command, signal), { dangerous: isMotionCommand(command) });
   }
 
-  protected async _sendCommandRaw(command: string): Promise<string> {
+  protected async _sendCommandRaw(command: string, signal?: AbortSignal): Promise<string> {
     if (!this.connection || !this.connection.isConnected) {
       throw new Error('Not connected');
     }
@@ -413,6 +476,11 @@ export abstract class SerialDeviceLink {
     // eslint-disable-next-line no-control-regex
     const ansiRegex = /\x1B\[[0-9;]*[a-zA-Z]/g;
 
+    if (this.connection.lineUnknown) {
+      await startOver(this.connection, { signal });
+      if (this.connection.lineUnknown) throw new Error('Command timeout');
+    }
+
     // Clear buffer before sending
     this.connection._rxBuffer = '';
 
@@ -420,16 +488,20 @@ export abstract class SerialDeviceLink {
     if (!this.connection.isConnected) {
       throw new Error('Connection closed');
     }
+    if (signal?.aborted) throw new StopInterruptedError();
 
     const data = encoder.encode(command + LINE_ENDING);
-    await this.connection.writer.write(data);
+    await abortable(this.connection.writer.write(data), signal);
 
     // Read response with timeout by polling _rxBuffer
     const startTime = Date.now();
+    const timeoutMs = commandTimeoutMs(command);
 
-    while (Date.now() - startTime < COMMAND_TIMEOUT_MS) {
+    while (Date.now() - startTime < timeoutMs) {
+      if (signal?.aborted) throw new StopInterruptedError();
+      if (!this.connection) throw new Error('Connection closed'); // the port was lost while the board worked
       // Check buffer for response lines
-      const lines = this.connection._rxBuffer.split(/\r?\n/);
+      const lines = receivedFor(this.connection, command).split(/\r?\n/);
 
       for (let i = 0; i < lines.length; i++) {
         const cleanLine = lines[i].replace(ansiRegex, '').trim();
@@ -443,8 +515,21 @@ export abstract class SerialDeviceLink {
       // Wait a bit before checking again
       await new Promise((r) => setTimeout(r, 50));
     }
+    if (signal?.aborted) throw new StopInterruptedError();
 
+    giveUpOn(this.connection);
     throw new Error('Command timeout');
+  }
+
+  /** `sendCommand` for a command that changes the board and names what it changes: an address, a value, a number (checkedCommand.ts). */
+  protected sendCheckedCommand(command: string): Promise<string> {
+    return this.withCommandMutex(
+      async (signal) => {
+        if (!this.connection?.isConnected) throw new Error('Not connected');
+        return runChecked(this.connection, command, commandTimeoutMs(command), { signal });
+      },
+      { dangerous: isMotionCommand(command) },
+    );
   }
 
   /**
@@ -462,31 +547,151 @@ export abstract class SerialDeviceLink {
   }
 
   /**
-   * Acquire the command mutex and run `fn` exclusively.
-   * All three send variants (sendCommand, sendCommandWithOutput, sendJsonCommand)
-   * go through this so they are strictly serialized on the single serial port.
+   * Runs `fn` exclusively on the serial port. A job marked priority is a Stop: it goes to the front, cancels the waiting
+   * commands that would start or move something, and aborts the command in flight. A command that starts or moves something
+   * given while a Stop is unfinished is refused at once.
    */
-  protected withCommandMutex<T>(fn: () => Promise<T>): Promise<T> {
-    const run = async (): Promise<T> => {
-      this.activeCommandCount += 1;
-      try {
-        return await fn();
-      } finally {
-        this.activeCommandCount -= 1;
+  protected withCommandMutex<T>(
+    fn: (signal: AbortSignal) => Promise<T>,
+    options: { dangerous?: boolean; priority?: boolean } = {},
+  ): Promise<T> {
+    if (options.dangerous === true && this.stopNotFinished()) return Promise.reject(new StopCancelledError());
+    return new Promise<T>((resolve, reject) => {
+      const job: CommandJob = {
+        run: fn,
+        dangerous: options.dangerous === true,
+        priority: options.priority === true,
+        controller: new AbortController(),
+        resolve: (value) => resolve(value as T),
+        reject,
+        done: false,
+        holdsSlot: false,
+      };
+      if (job.priority) {
+        this.commandQueue.unshift(job);
+        this.interruptForStop();
+      } else this.commandQueue.push(job);
+      this.pumpCommands();
+    });
+  }
+
+  private stopNotFinished(): boolean {
+    return this.commandRunning?.priority === true || this.commandQueue.some((job) => job.priority);
+  }
+
+  private interruptForStop(): void {
+    const keep: CommandJob[] = [];
+    for (const job of this.commandQueue) {
+      if (job.dangerous) {
+        job.controller.abort();
+        if (!job.done) {
+          job.done = true;
+          job.reject(new StopCancelledError());
+        }
+      } else keep.push(job);
+    }
+    this.commandQueue.splice(0, this.commandQueue.length, ...keep);
+    if (this.connection) delete this.connection.lineMark;
+    const running = this.commandRunning;
+    if (running && !running.priority) {
+      running.controller.abort();
+      this.abortTransportCommand();
+      if (this.abandonTimer === null) {
+        this.abandonTimer = setTimeout(() => {
+          this.abandonTimer = null;
+          const current = this.commandRunning;
+          if (current && !current.priority) this.abandonJob(current, new StopInterruptedError());
+        }, STOP_JOB_WAIT_MS);
       }
-    };
-    const result = this._commandQueue.then(run, run);
-    // Swallow errors on the queue chain so a failed command doesn't break
-    // all subsequent commands. Each caller gets their own rejection via `result`.
-    this._commandQueue = result.then(
-      () => undefined,
-      () => undefined,
-    );
-    return result;
+    } else if (running && running.priority) {
+      if (this.abandonTimer !== null) {
+        clearTimeout(this.abandonTimer);
+        this.abandonTimer = null;
+      }
+      this.abandonJob(running, new StopInterruptedError());
+    }
+  }
+
+  private abandonJob(job: CommandJob, error: Error): void {
+    job.controller.abort();
+    if (!job.done) {
+      job.done = true;
+      job.reject(error);
+    }
+    this.releaseSlot(job);
+  }
+
+  private releaseSlot(job: CommandJob): void {
+    if (!job.holdsSlot) return;
+    job.holdsSlot = false;
+    this.activeCommandCount = Math.max(0, this.activeCommandCount - 1);
+    if (this.abandonTimer !== null) {
+      clearTimeout(this.abandonTimer);
+      this.abandonTimer = null;
+    }
+    if (this.commandRunning === job) {
+      this.commandRunning = null;
+      this.pumpCommands();
+    }
+  }
+
+  private async settleLineMark(signal: AbortSignal): Promise<void> {
+    const connection = this.connection;
+    if (!connection || connection.lineMark === undefined) return;
+    const mark = connection.lineMark;
+    const end = Date.now() + CLOSING_MARK_WAIT_MS;
+    let last = connection._rxBuffer;
+    let changedAt = Date.now();
+    let state = lineMarkState(connection, mark);
+    while (state !== 'settled') {
+      if (signal.aborted) throw new StopInterruptedError();
+      const raw = connection._rxBuffer;
+      if (raw !== last) {
+        last = raw;
+        changedAt = Date.now();
+      }
+      state = lineMarkState(connection, mark);
+      if (state === 'settled') break;
+      if (connection.isConnected === false) break;
+      const now = Date.now();
+      if (now >= end || (raw !== '' && now - changedAt >= LINE_QUIET_MS)) break;
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    connection._rxBuffer = '';
+    delete connection.lineMark;
+    connection.lineUnknown = state !== 'settled';
+  }
+
+  private pumpCommands(): void {
+    if (this.commandRunning) return;
+    const job = this.commandQueue.shift();
+    if (!job) return;
+    this.commandRunning = job;
+    job.holdsSlot = true;
+    this.activeCommandCount += 1;
+    void (async () => {
+      try {
+        if (!job.priority) await this.settleLineMark(job.controller.signal);
+        if (job.controller.signal.aborted) throw new StopInterruptedError();
+        const result = await job.run(job.controller.signal);
+        if (job.controller.signal.aborted && !job.priority) throw new StopInterruptedError();
+        if (!job.done) {
+          job.done = true;
+          job.resolve(result);
+        }
+      } catch (error) {
+        if (!job.done) {
+          job.done = true;
+          job.reject(error);
+        }
+      } finally {
+        this.releaseSlot(job);
+      }
+    })();
   }
 
   protected async sendDebugCommand(subcommand: string): Promise<string> {
-    return this.sendCommand(`zplc dbg ${subcommand}`);
+    return this.sendCheckedCommand(`zplc dbg ${subcommand}`);
   }
 
   // =========================================================================
@@ -512,8 +717,8 @@ export abstract class SerialDeviceLink {
   /**
    * Get detailed status information in JSON format
    */
-  async getStatus(): Promise<StatusInfo> {
-    return noteUnsupportedIo(this, parseStatusInfo(await this.sendJsonCommand('zplc status')), this.events.onSerialData);
+  async getStatus(timeoutMs = COMMAND_TIMEOUT_MS): Promise<StatusInfo> {
+    return noteUnsupportedIo(this, parseStatusInfo(await this.sendJsonCommand('zplc status', timeoutMs)), this.events.onSerialData);
   }
 
   async getCommunicationMap(): Promise<CommunicationMapEntry[]> {
@@ -527,7 +732,7 @@ export abstract class SerialDeviceLink {
   }
 
   async setModbusAddress(index: number, address: number): Promise<void> {
-    const response = await this.sendCommand(`zplc comm set modbus ${index} ${address}`);
+    const response = await this.sendCheckedCommand(`zplc comm set modbus ${index} ${address}`);
     if (response.startsWith('ERROR:')) {
       throw new Error(response);
     }
@@ -535,7 +740,7 @@ export abstract class SerialDeviceLink {
   }
 
   async clearModbusAddress(index: number): Promise<void> {
-    const response = await this.sendCommand(`zplc comm clear modbus ${index}`);
+    const response = await this.sendCheckedCommand(`zplc comm clear modbus ${index}`);
     if (response.startsWith('ERROR:')) {
       throw new Error(response);
     }

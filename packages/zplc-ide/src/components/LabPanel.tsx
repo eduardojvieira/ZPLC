@@ -1,7 +1,7 @@
 import { Pause, Play, RotateCcw, SkipForward } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { WorkspaceTestPresentation } from './workspaceTestPresentation';
-import { labSampleIndex, labSceneFrame, nextLabPlayback, recordedLabScenes, type LabScene } from './labPlayback';
+import { labSampleIndex, labSamplePlace, labSceneFrame, nextLabPlayback, recordedLabScenes, type LabScene } from './labPlayback';
 import { Button, RangeField, Select } from '../ui';
 import { useT } from '../i18n';
 
@@ -109,8 +109,8 @@ function SceneDrawing({ scene, index }: { scene: LabScene; index: number }) {
         aria-label={t('labScene.tankLabel', {
           ms: frame.atMs,
           level: frame.levelPermille,
-          pump: frame.pump,
-          alarm: frame.alarm,
+          pump: t(`recorded.state.${frame.pump}`),
+          alarm: t(`recorded.state.${frame.alarm}`),
           low: act(frame.low),
           high: act(frame.high),
         })}
@@ -131,7 +131,7 @@ function SceneDrawing({ scene, index }: { scene: LabScene; index: number }) {
           {t('labScene.levelCaption', { level: frame.levelPermille, low: on(frame.low), high: on(frame.high) })}
         </text>
         <text x="412" y="140" textAnchor="middle" fill="currentColor">
-          {t('labScene.pumpCaption', { pump: frame.pump, alarm: frame.alarm })}
+          {t('labScene.pumpCaption', { pump: t(`recorded.state.${frame.pump}`), alarm: t(`recorded.state.${frame.alarm}`) })}
         </text>
       </svg>
     );
@@ -143,10 +143,10 @@ function SceneDrawing({ scene, index }: { scene: LabScene; index: number }) {
       role="img"
       aria-label={t('labScene.crossingLabel', {
         ms: frame.atMs,
-        vehicle: frame.vehicle,
-        pedestrian: frame.pedestrian,
-        request: frame.request,
-        phase: frame.phase,
+        vehicle: t(`recorded.state.${frame.vehicle}`),
+        pedestrian: t(`recorded.state.${frame.pedestrian}`),
+        request: t(`recorded.state.${frame.request}`),
+        phase: t(`recorded.state.${frame.phase}`),
       })}
     >
       <title>{t('lab.recordedPedestrianCrossingStat')}</title>
@@ -179,10 +179,10 @@ function SceneDrawing({ scene, index }: { scene: LabScene; index: number }) {
       />
       <text x="260" y="145" textAnchor="middle" fill="currentColor">
         {t('labScene.crossingCaption', {
-          vehicle: frame.vehicle,
-          pedestrian: frame.pedestrian,
-          request: frame.request,
-          phase: frame.phase,
+          vehicle: t(`recorded.state.${frame.vehicle}`),
+          pedestrian: t(`recorded.state.${frame.pedestrian}`),
+          request: t(`recorded.state.${frame.request}`),
+          phase: t(`recorded.state.${frame.phase}`),
         })}
       </text>
     </svg>
@@ -217,6 +217,12 @@ export function LabPanel({ presentation }: LabPanelProps) {
 
   const current = labSampleIndex(index, scene.samples.length);
   const sample = scene.samples[current]!;
+  const leftOut = scene.totalSamples > scene.samples.length;
+  const place = t('lab.ms', {
+    atMs: sample.atMs,
+    value: labSamplePlace(scene, current),
+    length: leftOut ? scene.totalSamples : scene.samples.length,
+  });
   // The columns follow the panel's own width: a window breakpoint split a narrow Plant tab and squeezed the Scenario select.
   return (
     <div className="@container">
@@ -286,10 +292,13 @@ export function LabPanel({ presentation }: LabPanelProps) {
               <RotateCcw className="mr-1 inline" size={14} />
               {t('lab.reset')}
             </Button>
-            <output className="font-mono text-xs text-[var(--text-primary)]">
-              {t('lab.ms', { atMs: sample.atMs, value: current + 1, length: scene.samples.length })}
-            </output>
+            <output className="font-mono text-xs text-[var(--text-primary)]">{place}</output>
           </div>
+          {leftOut && (
+            <p data-lab-samples-left-out className="mt-2 text-xs">
+              {t('lab.samplesLeftOut', { shown: scene.samples.length, total: scene.totalSamples })}
+            </p>
+          )}
           {reducedMotion && (
             <p role="status" className="mt-2 text-xs">
               {t('lab.playbackIsDisabledWhile')}
@@ -297,6 +306,7 @@ export function LabPanel({ presentation }: LabPanelProps) {
           )}
           <RangeField
             aria-label={t('lab.recordedScenarioTimeline')}
+            aria-valuetext={place}
             min="0"
             max={Math.max(0, scene.samples.length - 1)}
             value={current}

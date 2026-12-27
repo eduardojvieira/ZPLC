@@ -443,6 +443,18 @@ static int discover_rollback_slot(const zplc_pstore_config_t *config, unsigned *
  * ----------------------------------------------------------------------------
  */
 
+#define FNV1A_SEED 2166136261U
+
+/* FNV-1a, for comparing bytes that carry a CRC-32 of themselves: a CRC-32 over such bytes is the same for all of them. */
+static uint32_t fnv1a(uint32_t hash, const uint8_t *data, size_t length) {
+  size_t index;
+
+  for (index = 0U; index < length; index++) {
+    hash = (hash ^ data[index]) * 16777619U;
+  }
+  return hash;
+}
+
 /* What a commit does once it knows which slot is the rollback: write the new program to the other slot (or slot 0
  * when there is none), read it back, verify it, prepare, publish, commit the metadata. `current` is the result of
  * discover_rollback_slot() (0: a v1 slot, with its number and generation; 1: an empty store; 2: a verified legacy
@@ -453,7 +465,7 @@ static int commit_after_discovery(const zplc_pstore_config_t *config, int curren
   uint8_t meta[STORE_META_SIZE];
   uint8_t active[STORE_ACTIVE_SIZE];
   unsigned slot;
-  uint32_t expected_header_crc;
+  uint32_t expected_digest;
   size_t total;
   zplc_hal_result_t result;
 
@@ -462,7 +474,8 @@ static int commit_after_discovery(const zplc_pstore_config_t *config, int curren
   }
   slot = current == 0 || current == 3 ? prior_slot ^ 1U : 0U;
   generation = generation == UINT32_MAX ? 1U : generation + 1U;
-  expected_header_crc = zplc_get_u32_le(workspace + 12U);
+  /* not the header CRC: a program that ends with its build identity shares it with every other of its size */
+  expected_digest = fnv1a(FNV1A_SEED, workspace, program_size);
   total = program_size + ZPLC_PROGRAM_STORE_FOOTER_SIZE;
 
   memcpy(workspace + program_size, FOOTER_MAGIC, sizeof(FOOTER_MAGIC));
@@ -473,7 +486,7 @@ static int commit_after_discovery(const zplc_pstore_config_t *config, int curren
   }
   memset(workspace, 0, total);
   result = payload_load(slot, workspace, total);
-  if (result != ZPLC_HAL_OK || !footer_is(workspace, program_size) || zplc_get_u32_le(workspace + 12U) != expected_header_crc ||
+  if (result != ZPLC_HAL_OK || !footer_is(workspace, program_size) || fnv1a(FNV1A_SEED, workspace, program_size) != expected_digest ||
       !admits(config, workspace, program_size)) {
     return ZPLC_PROGRAM_STORE_COMMIT_ERROR;
   }
@@ -543,16 +556,14 @@ int zplc_pstore_commit(const zplc_pstore_config_t *config, uint8_t *workspace, s
 /* A digest of everything discover_rollback_slot() reads from the store that is not a payload: the active record,
  * both metadata records, the length key of the first version, and what the backend answered for each of those and
  * for the program key of the first version. Two equal digests mean that no record changed in between, which is all a
- * commit can be disturbed by (it is the only writer). A record carries its own CRC-32, so a CRC-32 over the records
- * would be the same for every valid one: the digest is FNV-1a. */
+ * commit can be disturbed by (it is the only writer). */
 static int records_digest(uint32_t *digest) {
   static const char *const keys[] = {STORE_ACTIVE, "program_v1_slot_a_meta", "program_v1_slot_b_meta", STORE_LEGACY_LEN, STORE_LEGACY_CODE};
-  uint32_t hash = 2166136261U;
+  uint32_t hash = FNV1A_SEED;
   size_t index;
 
   for (index = 0U; index < sizeof(keys) / sizeof(keys[0]); index++) {
     uint8_t record[STORE_META_SIZE + 1U];
-    size_t byte;
     zplc_hal_result_t result;
 
     memset(record, 0, sizeof(record));
@@ -563,9 +574,7 @@ static int records_digest(uint32_t *digest) {
       return -1;
     }
     record[0] = (uint8_t)result;
-    for (byte = 0U; byte < sizeof(record); byte++) {
-      hash = (hash ^ record[byte]) * 16777619U;
-    }
+    hash = fnv1a(hash, record, sizeof(record));
   }
   *digest = hash;
   return 0;

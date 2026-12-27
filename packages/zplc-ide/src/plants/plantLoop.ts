@@ -8,11 +8,15 @@
  */
 import type { DeclaredInput } from '../runtime/declaredInputs';
 import type { DeclaredOutput } from '../runtime/ioMap';
+import { WriteNotSentError } from '../runtime/sharedByte';
 import type { PlantRun } from './plantEngine';
 import type { ResolvedPlantMap } from './plantMap';
 
 /** The most scans one poll replays, so that a long pause of the poll cannot freeze the window. */
 const MAX_SCANS_PER_POLL = 50;
+
+/** How often the live plant reads the runtime, in milliseconds. The hint of the plant says this number. */
+export const PLANT_POLL_MS = 100;
 
 export interface PlantLoopPorts {
   run: PlantRun;
@@ -36,12 +40,20 @@ export function createPlantLoop({ run, resolved, read, write, cycles }: PlantLoo
 
   const sync = async (): Promise<void> => {
     const sensed = run.sense();
+    const holders = new Set<string>();
     for (const [signal, point] of Object.entries(resolved.drives)) {
       const value = sensed[signal] === true;
       if (written.get(signal) === value) continue;
-      await write(point, value);
-      written.set(signal, value);
+      try {
+        await write(point, value);
+        written.set(signal, value);
+      } catch (error) {
+        // a force holds the byte of this sensor: the others go on, and this one is tried again at the next pass
+        if (!(error instanceof WriteNotSentError) || error.reason !== 'held') throw error;
+        error.names.forEach((name) => holders.add(name));
+      }
     }
+    if (holders.size > 0) throw new WriteNotSentError('held', [...holders]);
   };
 
   const loop = {

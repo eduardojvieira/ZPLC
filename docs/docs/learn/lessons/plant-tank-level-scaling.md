@@ -45,7 +45,7 @@ The grade runs the simulated tank in the simulator on this computer, with an ana
 
 ## On a board
 
-The analog level of this lesson comes from the simulated tank, and the hardware track of the plant lessons opens in a later release, after the analog exchange of plant I/O mode has been measured on a learner board. Complete it in Simulation, where the tank, its level sensor and the potentiometers are part of the scenario.
+The analog level of this lesson comes from the simulated tank, and a learner board has no tank or level sensor to give it. Complete it in Simulation, where the tank, its level sensor and the potentiometers are part of the scenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-tank-level-scaling <<< */}
 

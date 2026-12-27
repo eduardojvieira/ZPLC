@@ -64,7 +64,7 @@ Cada registro declara además su nivel de evidencia:
 | 2      | No se pudo usar ningún dispositivo: no se eligió puerto, el puerto no abrió o un programa no compiló. |
 | 77     | Omitido: la imagen de firmware no tiene traza HIL. No es un resultado correcto.                       |
 
-Una herramienta iniciada sin terminal interactiva termina con estado 2 y dice por qué, antes de abrir un puerto. Los scripts que solo observan una placa y no juzgan nada (`check_alive.py`, `check_hw.py`, `debug_peek.py`, `inspect_zplc.py`, `rescue.py`, `rescue_device.py`, `sniff.py`) figuran con su motivo en `tools/hil/non-gating.json`.
+Una herramienta iniciada sin terminal interactiva termina con estado 2 y dice por qué, antes de abrir un puerto. Los scripts que solo observan una placa y no juzgan nada (`check_alive.py`, `check_hw.py`, `debug_peek.py`, `inspect_zplc.py`, `rescue.py`, `rescue_device.py`) figuran con su motivo en `tools/hil/non-gating.json`, y también `plant_io_bench.py`, cuyo registro juzga otro script.
 
 ## La cadena
 
@@ -159,7 +159,7 @@ Este es el banco que `run_chain.py` pide, paso a paso, en las dos placas de apre
 La columna "Hardware" de abajo lo dice para cada paso. Cambia solo cuando una persona ejecuta la cadena y confirma su registro. La columna "Emulado" dice si el repositorio tiene un registro emulado; lo que encontraron las ejecuciones emuladas del 2026-10-20 está en [el banco emulado](./hil-emulation.md#lo-que-encontraron-las-ejecuciones-emuladas).
 :::
 
-### Piezas
+### Componentes
 
 El kit del curso (`packages/zplc-ide/lessons/kit.json`: la placa, un cable USB de datos, una protoboard, LED con resistencias de 330 Ω, pulsadores, un potenciómetro lineal de 10 kΩ, un condensador de 100 nF y cables de conexión), y para el banco:
 
@@ -172,7 +172,7 @@ El kit del curso (`packages/zplc-ide/lessons/kit.json`: la placa, un cable USB d
 
 - Los pines de E/S de ambas placas de aprendizaje funcionan solo con lógica de 3,3 V.
 - No conecte nunca 5 V (incluidos los pines 5V, VBUS y VSYS), una batería de más de 3,3 V ni nada de la red eléctrica a un pin GPIO, ADC o 3V3.
-- Alimente las piezas solo desde el pin 3V3 de la placa y conecte entre sí las tierras.
+- Alimente los componentes solo desde el pin 3V3 de la placa y conecte entre sí las tierras.
 - Mantenga cada salida por debajo de 10 mA: un LED con una resistencia de 330 Ω consume cerca de 4 mA. En la Pico, mantenga el total de todos los pines por debajo de 50 mA.
 - Cablee con el cable USB desconectado y revise el cableado dos veces antes de conectarlo.
 
@@ -251,7 +251,7 @@ Una persona no puede cortar la energía en el momento exacto en que se escribe e
 Ninguna placa tiene todavía evidencia de hardware del [modo E/S de planta](../plant/io-mode.md). La herramienta que la hará es `tools/hil/plant_io_bench.py`, y su hoja de ejecución, con las dos placas de aprendizaje, es `tools/hil/BENCH-2.1.md`.
 
 1. Usted graba la placa y carga el programa de eco de la hoja de ejecución. La herramienta no hace ninguna de las dos cosas.
-2. La herramienta solo empieza en una terminal interactiva, después de que usted escribe el id de la placa. Comprueba el CRC-32 del programa, envía RUN si el programa está detenido, entra al modo con su propio patrón de prueba (sin ventana de ZPLC y sin escena) y transmite los frames, 5000 por defecto, uno cada 20 ms.
+2. La herramienta solo empieza en una terminal interactiva, después de que usted escribe el id de la placa. Rechaza un archivo de programa que no empieza con su identidad y un firmware que no nombra el programa que ejecuta. Compara con el archivo el tamaño y el CRC-32 que informa la placa, y los lee otra vez justo antes de RUN. Solo entonces envía RUN si el programa está detenido, entra al modo con su propio patrón de prueba (sin ventana de ZPLC y sin escena) y transmite los frames, 5000 por defecto, uno cada 20 ms.
 3. Usted confirma tres comprobaciones físicas: con la réplica desactivada el LED queda apagado, con la réplica activa sigue las salidas, y al desconectar el cable se apaga y la placa termina detenida con sus salidas en cero.
 
 El registro JSON contiene el viaje de ida y vuelta y el intervalo entre respuestas, los conteos de **tardíos** y **rechazados** de la placa, cómo terminó el modo, y las tres comprobaciones con quién las confirmó. `tools/hil/validate_plant_io_evidence.py` rechaza uno incompleto. La hoja de ejecución tiene también los pasos que prueban en la misma placa la acción **Alimentar la placa desde la planta** de la aplicación ZPLC.

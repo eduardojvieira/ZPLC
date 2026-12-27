@@ -12,6 +12,7 @@ const { buildCourseView } = await import('../../learn/course');
 const { useLearnUi } = await import('../../learn/learnUi');
 const { useLearnProgress } = await import('../../learn/progressState');
 const { useAppSettings } = await import('../../store/useAppSettings');
+const { useKeptValues } = await import('../../store/useKept');
 const { useShellLayout } = await import('../../store/useShellLayout');
 const { announcementsSnapshot } = await import('../../utils/announce');
 const { PrimarySidebar } = await import('../../shell/Sidebars');
@@ -32,6 +33,7 @@ function setProgress(document: LearnProgress | null): void {
 
 beforeEach(() => {
   started.length = 0;
+  useKeptValues.setState({ session: null, values: {} });
   dom.patchStore(useAppSettings, {
     settings: { ...useAppSettings.getState().settings, unlockAllLessons: false, language: 'en' },
   } as never);

@@ -91,7 +91,7 @@ const WORDS = {
     to: 'to',
   },
   es: {
-    partsHead: ['Elemento', 'Tipo', 'Qué es en una planta real'],
+    partsHead: ['Componente', 'Tipo', 'Qué es en una planta real'],
     signalsHead: ['Variable del PLC', 'Señal', 'Dirección y tipo', 'Significado'],
     sensor: 'Entrada del PLC',
     command: 'Salida del PLC',
@@ -107,7 +107,8 @@ function typeText(binding: Binding, locale: Locale): string {
   const r = binding.range;
   if (!r) return binding.type;
   const to = WORDS[locale].to;
-  const eng = `${r.eng_min} ${to} ${r.eng_max} ${r.unit}`;
+  const number = (value: number): string => (locale === 'es' ? String(value).replace('.', ',') : String(value));
+  const eng = `${number(r.eng_min)} ${to} ${number(r.eng_max)} ${r.unit}`;
   return r.raw_min === r.eng_min && r.raw_max === r.eng_max
     ? `${binding.type}, ${eng}`
     : `${binding.type}, ${r.raw_min} ${to} ${r.raw_max} = ${eng}`;

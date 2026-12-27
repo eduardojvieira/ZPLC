@@ -1,7 +1,7 @@
 ---
 title: 'Biestable entre dos sensores'
 sidebar_label: 'Biestable entre dos sensores'
-description: 'La escena latch-two-sensors: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena latch-two-sensors: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -18,9 +18,9 @@ Una caja viaja por una cinta frente a dos sensores. El primer sensor arranca la 
 
 El biestable de activación y desactivación, gobernado por dos sensores en lugar de dos pulsadores.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Cinta transportadora | 1 |
 | Caja | 1 |
@@ -32,7 +32,7 @@ El biestable de activación y desactivación, gobernado por dos sensores en luga
 | --- | --- | --- | --- |
 | `EyeA.detect` | sensor | BOOL | `LatchTwoSensors.EyeA` |
 | `EyeB.detect` | sensor | BOOL | `LatchTwoSensors.EyeB` |
-| `Belt1.run` | command | BOOL | `LatchTwoSensors.Run` |
+| `Belt1.run` | orden | BOOL | `LatchTwoSensors.Run` |
 
 ## El escenario
 
@@ -62,7 +62,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/latch-two-sensors <<< */}
 

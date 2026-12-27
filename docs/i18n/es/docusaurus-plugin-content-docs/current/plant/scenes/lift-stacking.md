@@ -1,7 +1,7 @@
 ---
 title: 'Elevador con apilado'
 sidebar_label: 'Elevador con apilado'
-description: 'La escena lift-stacking: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena lift-stacking: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -12,15 +12,15 @@ displayed_sidebar: docsSidebar
 
 {/* capture-pending: plant/scenes/lift-stacking.png (SR-18) */}
 
-Reúna hasta cinco piezas en una caja con un elevador. Una caja espera en el centro del elevador, el elevador sube hasta el alimentador, las piezas se alimentan una a una y se cuentan dentro de la caja, y la caja llena se baja y sale.
+Reúna hasta cinco piezas en un cajón con un elevador. Un cajón espera en el centro del elevador, el elevador sube hasta el alimentador, las piezas se alimentan una a una y se cuentan dentro del cajón, y el cajón lleno se baja y sale.
 
 ## Qué enseña
 
 Una secuencia de movimientos del elevador con una cuenta, en la que el programa espera cada interruptor de posición antes del movimiento siguiente.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Cinta transportadora | 3 |
 | Emisor de piezas | 2 |
@@ -40,15 +40,15 @@ Una secuencia de movimientos del elevador con una cuenta, en la que el programa 
 | `OutEye.detect` | sensor | BOOL | `LiftStacking.OutEye` |
 | `Lift1.atLevel1` | sensor | BOOL | `LiftStacking.AtLevel1` |
 | `Lift1.atLevel2` | sensor | BOOL | `LiftStacking.AtLevel2` |
-| `CrateSource.emit` | command | BOOL | `LiftStacking.EmitCrate` |
-| `PartSource.emit` | command | BOOL | `LiftStacking.EmitPart` |
-| `FloorIn.run` | command | BOOL | `LiftStacking.RunIn` |
-| `FloorOut.run` | command | BOOL | `LiftStacking.RunOut` |
-| `Feeder.run` | command | BOOL | `LiftStacking.RunFeeder` |
-| `Lift1.up` | command | BOOL | `LiftStacking.Up` |
-| `Lift1.down` | command | BOOL | `LiftStacking.Down` |
-| `Lift1.run` | command | BOOL | `LiftStacking.RunLift` |
-| `StackLight1.green` | command | BOOL | `LiftStacking.Green` |
+| `CrateSource.emit` | orden | BOOL | `LiftStacking.EmitCrate` |
+| `PartSource.emit` | orden | BOOL | `LiftStacking.EmitPart` |
+| `FloorIn.run` | orden | BOOL | `LiftStacking.RunIn` |
+| `FloorOut.run` | orden | BOOL | `LiftStacking.RunOut` |
+| `Feeder.run` | orden | BOOL | `LiftStacking.RunFeeder` |
+| `Lift1.up` | orden | BOOL | `LiftStacking.Up` |
+| `Lift1.down` | orden | BOOL | `LiftStacking.Down` |
+| `Lift1.run` | orden | BOOL | `LiftStacking.RunLift` |
+| `StackLight1.green` | orden | BOOL | `LiftStacking.Green` |
 
 ## El escenario
 
@@ -78,7 +78,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/lift-stacking <<< */}
 

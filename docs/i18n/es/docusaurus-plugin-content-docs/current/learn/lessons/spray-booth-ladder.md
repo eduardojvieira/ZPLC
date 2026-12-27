@@ -20,7 +20,7 @@ Maneje el ventilador y la válvula de pintura de una cabina de pintura con el bi
 - Nivel: Intermedio
 - Tiempo estimado: 25 minutos
 - Lenguajes: LD
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [ld-function-blocks](./ld-function-blocks.md)

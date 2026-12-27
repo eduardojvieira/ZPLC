@@ -31,7 +31,9 @@ import bench as benches
 import hil_guard
 import hil_record
 from hil_devices import DeviceError, HostRuntimeDevice, SerialTransport, open_fake
+from hil_ports import DeviceRefused, require_board_serial_port
 from language_tester import LanguageTester
+from zplc_tester import note_cleanup_errors
 from run_chain import DEFAULT_OUT, find_board
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -68,26 +70,31 @@ def compile_for(project: Path, board: str) -> list[int]:
 
 def trace(tester: LanguageTester, program: list[int], stimulus: list[tuple[int, int]], seconds: float) -> list[list[int]]:
     """[time in ms, output byte 0] at RUN and at each change, with the stimulus forced onto input byte 0 on time."""
-    tester.upload_bytecode(program)
-    pending = list(stimulus)
-    if pending and pending[0][0] == 0:
-        tester.send(f"zplc dbg force set 0x0000 {pending.pop(0)[1]:02x}")
-    changes: list[list[int]] = []
-    started = time.monotonic()
-    tester.send("zplc start")
     try:
-        while (now := (time.monotonic() - started) * 1000) < seconds * 1000:
-            while pending and pending[0][0] <= now:
-                tester.send(f"zplc dbg force set 0x0000 {pending.pop(0)[1]:02x}")
-            found = tester.peek(0x1000, 1)
-            value = found[0] if found else -1
-            if not changes or changes[-1][1] != value:
-                changes.append([round(now), value])
-            time.sleep(SAMPLE_S)
+        tester.upload_bytecode(program)
+        pending = list(stimulus)
+        if pending and pending[0][0] == 0:
+            tester.send(f"zplc dbg force set 0x0000 {pending.pop(0)[1]:02x}")
+        changes: list[list[int]] = []
+        started = time.monotonic()
+        with tester.left_stopped():
+            tester.send("zplc start")
+            while (now := (time.monotonic() - started) * 1000) < seconds * 1000:
+                while pending and pending[0][0] <= now:
+                    tester.send(f"zplc dbg force set 0x0000 {pending.pop(0)[1]:02x}")
+                found = tester.peek(0x1000, 1)
+                value = found[0] if found else -1
+                if not changes or changes[-1][1] != value:
+                    changes.append([round(now), value])
+                time.sleep(SAMPLE_S)
+        return changes
     finally:
-        tester.send("zplc dbg force clear_all")
-        tester.send("zplc stop")
-    return changes
+        errors = tester.stop_and_clear()
+        body = sys.exc_info()[1]
+        if body is not None:
+            note_cleanup_errors(body, errors)
+        elif errors:
+            raise errors[0]
 
 
 def first_difference(simulated: list[list[int]], bench: list[list[int]]) -> str:
@@ -126,7 +133,7 @@ def parse(argv=None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def run(args, io, stdout=None, opener=open_fake, bench=None) -> int:
+def run(args, io, stdout=None, opener=open_fake, bench=None, *, check_serial=require_board_serial_port) -> int:
     out = stdout or sys.stdout
     try:
         board = find_board(args.board)
@@ -138,9 +145,15 @@ def run(args, io, stdout=None, opener=open_fake, bench=None) -> int:
             elif bench is None:
                 hil_guard.require_interactive(io, "the comparison on a bench")
                 bench = benches.HumanBench(io, board, args.port)
-            transport, level = SerialTransport(bench.port()), bench.level
+            port = bench.port()
+            if bench.level == "hardware":
+                check_serial("serial", port)
+            transport, level = SerialTransport(port), bench.level
         simulated = LanguageTester(transport=HostRuntimeDevice(), board=board["ide_id"])
         device = LanguageTester(transport=transport, board=board["ide_id"])
+    except DeviceRefused as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
     except (hil_guard.NotInteractive, benches.BenchMissing, benches.Unsupported, DeviceError, KeyError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
@@ -180,8 +193,8 @@ def run(args, io, stdout=None, opener=open_fake, bench=None) -> int:
     return 0 if record["result"] == "same" else 1
 
 
-def main(argv=None, io=None, stdout=None, opener=open_fake, bench=None) -> int:
-    return run(parse(argv), io or hil_guard.TerminalIo(), stdout, opener, bench)
+def main(argv=None, io=None, stdout=None, opener=open_fake, bench=None, *, check_serial=require_board_serial_port) -> int:
+    return run(parse(argv), io or hil_guard.TerminalIo(), stdout, opener, bench, check_serial=check_serial)
 
 
 if __name__ == "__main__":

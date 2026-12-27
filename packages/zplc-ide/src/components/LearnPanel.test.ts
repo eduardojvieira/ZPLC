@@ -48,8 +48,8 @@ describe('Learn panel contract', () => {
     expect(source.match(/<ToggleGroup/g) ?? []).toHaveLength(2);
     expect(source).not.toContain('setTimeout');
     expect(source).not.toContain('clearTimeout');
-    expect(es['learn.previouslyCompleted']).toBe('Completada anteriormente');
-    expect(source).toContain('Previously completed');
+    expect(es['learn.completed']).toBe('Completada');
+    expect(source).toContain('Completed');
     expect(source).toContain('data-learn-grade={shownGrade.kind}');
     expect(source).toContain('{lesson.scope}');
     expect(source).toContain('aria-live="polite"');

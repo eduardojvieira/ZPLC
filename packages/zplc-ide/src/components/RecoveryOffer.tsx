@@ -10,7 +10,9 @@ import { useIDEStore } from '../store/useIDEStore';
 import { adoptRecovered } from '../store/recoveryPersistence';
 import { discardRecovery, listRecovery } from '../ipc/recoveryBridge';
 import { projectRootId } from '../ipc/projectFilesHandles';
-import { fileTreeFileId, findFileInTree, readFileContent } from '../utils/fileSystem';
+import { sceneOfPath } from '../plant/persistence/sceneFiles';
+import { restoreUnsaved } from '../store/unsavedDocuments';
+import { readTextAt } from '../utils/fileSystem';
 import { keptAtLine, offerRows, type OfferRow } from '../utils/recoveryOffer';
 import { Button } from '../ui';
 import { Modal } from './Modal';
@@ -36,37 +38,28 @@ export function RecoveryOffer() {
     void (async () => {
       const entries = await listRecovery(bridge, rootId);
       if (entries.length === 0 || !current) return;
-      const tree = useIDEStore.getState().fileTree;
       const disk = new Map<string, string | null>();
       for (const entry of entries) {
-        const node = tree ? findFileInTree(tree, entry.path) : null;
-        if (!node?.handle) {
-          disk.set(entry.path, null);
-          continue;
-        }
         try {
-          disk.set(entry.path, await readFileContent(node.handle));
+          disk.set(entry.path, await readTextAt(directoryHandle!, entry.path));
         } catch {
           /* unreadable now: kept for the next start */
         }
       }
-      const found = offerRows(entries, disk);
+      const found = offerRows(entries, disk, (path) => sceneOfPath(path) !== undefined);
       await Promise.all(found.drop.map((path) => discardRecovery(bridge, rootId, path)));
       if (current) setOffer({ session: projectSession, rows: found.rows });
     })();
     return () => {
       current = false;
     };
-  }, [bridge, isProjectOpen, projectSession, rootId]);
+  }, [bridge, isProjectOpen, projectSession, rootId, directoryHandle]);
 
   const restore = useCallback(
     async (row: OfferRow) => {
-      const store = useIDEStore.getState();
-      const fileId = fileTreeFileId(row.path);
-      await store.openFile(fileId);
-      if (!useIDEStore.getState().loadedFiles.has(fileId)) return;
+      if (!(await restoreUnsaved(row.path, row.content, row.disk))) return;
+      // The main process already holds this text. A copy that could not be restored is not adopted: it would be removed as saved.
       if (rootId !== null) adoptRecovered(rootId, row.path, row.content);
-      useIDEStore.getState().updateFileContent(fileId, row.content);
       setRows((previous) => previous.filter((other) => other.path !== row.path));
     },
     [rootId, setRows],
@@ -106,7 +99,9 @@ export function RecoveryOffer() {
         </ul>
         {rows.length > 1 && (
           <div className="flex justify-end gap-2">
-            <Button onClick={everyRow(discard)}>{t('recovery.discardAll')}</Button>
+            <Button variant="danger" onClick={everyRow(discard)}>
+              {t('recovery.discardAll')}
+            </Button>
             <Button variant="primary" onClick={everyRow(restore)}>
               {t('recovery.restoreAll')}
             </Button>
@@ -130,7 +125,7 @@ export function RecoveryOfferRow({ row, onRestore, onDiscard }: { row: OfferRow;
         <p className="text-xs [overflow-wrap:anywhere] text-[var(--color-surface-400)]">{keptAtLine(row.path, row.savedAt, locale)}</p>
       </div>
       <div className="flex shrink-0 gap-2">
-        <Button aria-label={t('recovery.discardLabel', { name: row.name })} onClick={onDiscard}>
+        <Button variant="danger" aria-label={t('recovery.discardLabel', { name: row.name })} onClick={onDiscard}>
           {t('common.discard')}
         </Button>
         <Button variant="primary" aria-label={t('recovery.restoreLabel', { name: row.name })} onClick={onRestore}>

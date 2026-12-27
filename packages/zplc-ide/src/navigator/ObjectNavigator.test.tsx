@@ -35,7 +35,7 @@ describe('object navigator view (UX-012)', () => {
       'Tasks',
       'I/O mapping',
       'Communication',
-      'Device',
+      'Board',
     ])
       expect(out).toContain(`>${title}</span>`);
     expect(out.match(/aria-expanded="true"/g)?.length).toBe(9);

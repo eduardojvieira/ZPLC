@@ -22,12 +22,16 @@ import {
   type CompilerWarning,
   type DebugMap,
   type DebugVarInfo,
+  type UncheckedCode,
 } from '../compiler';
 import { buildOptionsOf } from '../project/buildOptions';
 import type { ProjectMigrationChange } from '../project/projectModel';
-import { resolveProgramSource } from '../utils/programSourceResolution';
+import { freeSourceNames, globalListMessage } from '../project/unlistedSources';
+import { faultOfRun } from '../runtime/programFault';
+import { buildSources, resolveProgramSource } from '../utils/programSourceResolution';
 import { elementAtLine } from '../models/sourceElements';
 import { collectProjectBlocks } from '../models/projectBlocks';
+import { collectProjectGlobals } from '../models/projectGlobals';
 import { loadFBDFile, loadLDFile, loadSFCFile, type VisualFileViolation } from '../models/visualFileLoad';
 import { catalogue } from '../plant/core/catalogue';
 import { validateScene, type SceneProblem } from '../plant/core/scene';
@@ -52,6 +56,7 @@ export * from './toolEvidence';
 export * from './toolApiToolchain';
 import { evidence, failed, artifactEvidence, type ToolArtifact, type ToolEvidence, type ToolResult } from './toolEvidence';
 import {
+  findGlobalLists,
   readWorkspace,
   readWorkspaceProjectFile,
   readWorkspaceScenarios,
@@ -61,7 +66,10 @@ import {
 } from './workspace';
 
 export type CompilerSummary = { name: string; version: string; taskCount: number; codeSize: number; draftCounter: number };
-export type CompilerCheckResult = ToolResult<CompilerSummary>;
+export type CompilerCheckResult = ToolResult<CompilerSummary> & {
+  /** What a passed build did not check of the files of `src` (R4-25), whatever warnings the project reports; non-enumerable. */
+  notCompiled?: ToolDiagnostic[];
+};
 export interface SymbolSummary {
   symbols: Array<{
     pou: string;
@@ -132,7 +140,12 @@ function unresolvedPrograms(workspace: WorkspaceProject): ToolDiagnostic[] {
           code: 'PROGRAM_NOT_FOUND',
           message: 'Task program could not be resolved from src',
           path: `tasks[${taskIndex}].programs[${programIndex}]`,
-        });
+          ...(typeof program === 'string' ? { found: program.slice(0, 256) } : {}),
+          acceptedValues: programSources(workspace)
+            .map((source) => source.name)
+            .filter((name) => name.length <= 64)
+            .slice(0, 64),
+        } as LocatedDiagnostic);
     }),
   );
   return diagnostics;
@@ -262,32 +275,7 @@ function sceneDiagnostic(scenarioPath: string, file: string, scene: PlantSceneFi
   });
 }
 function compilationSources(workspace: WorkspaceProject) {
-  const sourceByProgram = new Map<string, ReturnType<typeof resolveProgramSource>>();
-  for (const task of workspace.project.tasks)
-    for (const program of task.programs) {
-      if (!sourceByProgram.has(program)) sourceByProgram.set(program, resolveProgramSource(program, programSources(workspace)));
-    }
-  const bytesByPath = new Map(workspace.sources.map((source) => [source.path, source.bytes]));
-  // A resolved source always comes from workspace.sources, so its sourceRef is a workspace path that has bytes.
-  const programs = [...sourceByProgram].flatMap(([name, source]) => {
-    const sourceRef = source?.sourceRef;
-    const bytes = sourceRef === undefined ? undefined : bytesByPath.get(sourceRef);
-    return source && sourceRef !== undefined && bytes ? [{ ...source, name, sourceRef, bytes }] : [];
-  });
-  // The project is one compilation unit (CMP-042): the Structured Text files that no task runs are built with the
-  // programs, and what they declare is seen by every program. They are named by their path, which no task uses.
-  const run = new Set(programs.map((source) => source.sourceRef));
-  const libraries = workspace.sources
-    .filter((source) => source.language === 'ST' && !run.has(source.path))
-    .map((source) => ({
-      name: source.path,
-      content: source.content,
-      language: source.language,
-      sourceRef: source.path,
-      bytes: source.bytes,
-      ...(source.library === undefined ? {} : { library: source.library }),
-    }));
-  return [...programs, ...libraries];
+  return buildSources(workspace.project.tasks, workspace.sources).map(({ from, ...source }) => ({ ...source, bytes: from.bytes }));
 }
 function createSavedTestInputIdentity(
   workspace: WorkspaceProject,
@@ -333,6 +321,7 @@ export function compilerWarningDiagnostics(warnings: CompilerWarning[]): ToolDia
     line: warning.line,
     column: warning.column,
     ...(warning.sourceRef ? { path: warning.sourceRef } : {}),
+    ...(warning.element ? { element: warning.element } : {}),
   }));
 }
 /** The first error of a failed compile as one diagnostic. */
@@ -430,6 +419,42 @@ export async function projectValidate(root: string): Promise<ToolResult<{ name: 
     evidence: evidence('validate', 'passed'),
   };
 }
+const UNCHECKED_KIND = { program: 'program', 'function-block': 'function block', method: 'method' } as const;
+/**
+ * What a build that passed did not check of the files of `src`, by program, block and method, with the reason (R4-25). The build
+ * warns of a program no task runs and of a block nothing uses. Of a block that a program declares and does not call yet, or a
+ * method it does not call, it says so only to a caller that asks what was compiled: a program half written is no mistake.
+ */
+function notCompiledCode(
+  workspace: WorkspaceProject,
+  read: ReadonlyArray<{ sourceRef: string }>,
+  unchecked: readonly UncheckedCode[],
+): { all: CompilerWarning[]; warned: CompilerWarning[] } {
+  const own = programSources(workspace);
+  const paths = new Set(own.map((source) => source.path));
+  // of the files that no task runs, the build reads the ones in ST alone, for what they declare
+  const given = new Set(read.map((source) => source.sourceRef));
+  const unread = own
+    .filter((source) => !given.has(source.path))
+    .map(({ name, path }): UncheckedCode => ({ kind: 'program', name, sourceRef: path, line: 0, column: 0, used: false }));
+  const said = [...unchecked, ...unread]
+    .filter(({ sourceRef }) => sourceRef !== undefined && paths.has(sourceRef))
+    .map(({ kind, name, sourceRef, line, column, used }) => {
+      const what = `The ${UNCHECKED_KIND[kind]} '${name}'`;
+      const reason =
+        kind === 'program'
+          ? 'no task runs it; name it in the programs of a task in zplc.json'
+          : 'no program uses it; use it in a program that a task runs';
+      const message = used
+        ? `${what} is used, but nothing calls its own code, so that code was not checked`
+        : `${what} is not compiled, so its code was not checked: ${reason}`;
+      return { used, warning: { code: 'SOURCE_NOT_COMPILED', message, line, column, sourceRef } satisfies CompilerWarning };
+    });
+  said.sort((first, second) =>
+    first.warning.sourceRef! < second.warning.sourceRef! ? -1 : first.warning.sourceRef! > second.warning.sourceRef! ? 1 : 0,
+  );
+  return { all: said.map(({ warning }) => warning), warned: said.filter(({ used }) => !used).map(({ warning }) => warning) };
+}
 type CompileOperation = 'check' | 'compile' | 'symbols-list';
 type CompileResult<Operation extends CompileOperation> = Operation extends 'symbols-list' ? SymbolsListResult : CompilerCompileResult;
 
@@ -459,13 +484,32 @@ function symbolSummary(debugMap: DebugMap, workspace: WorkspaceProject): SymbolS
 async function compile<Operation extends CompileOperation>(root: string, operation: Operation): Promise<CompileResult<Operation>> {
   const loaded = await readWorkspace(root);
   if (!loaded.ok) return failed(operation, loaded.diagnostics) as CompileResult<Operation>;
+  const options = buildOptionsOf(loaded.workspace.project);
+  const lists = await findGlobalLists(loaded.workspace);
+  const targets = freeSourceNames(
+    lists,
+    loaded.workspace.sources.map((source) => source.path),
+  );
+  const globalLists = selectWarnings(
+    lists.map((path): CompilerWarning => ({
+      code: 'SOURCE_NOT_COMPILED',
+      message: globalListMessage(path, targets.get(path)!),
+      line: 0,
+      column: 0,
+      sourceRef: path,
+    })),
+    options.reportWarnings,
+  );
+  // Said of a build that fails too: a variable that only such a file declares is often why.
+  const refused = (errors: ToolDiagnostic[]) =>
+    failed(operation, [...errors, ...compilerWarningDiagnostics(globalLists)]) as CompileResult<Operation>;
   try {
     assertTaskProgramCardinality(loaded.workspace.project);
   } catch (error) {
-    return failed(operation, safeCompilerDiagnostics(error)) as CompileResult<Operation>;
+    return refused(safeCompilerDiagnostics(error));
   }
-  const diagnostics = unresolvedPrograms(loaded.workspace);
-  if (diagnostics.length) return failed(operation, diagnostics) as CompileResult<Operation>;
+  const unresolved = unresolvedPrograms(loaded.workspace);
+  if (unresolved.length) return refused(unresolved);
   try {
     const sources = compilationSources(loaded.workspace);
     const result = compileMultiTaskProject(loaded.workspace.project, sources);
@@ -479,18 +523,16 @@ async function compile<Operation extends CompileOperation>(root: string, operati
     const artifact = artifactEvidence('zplc', bytes);
     // What the build accepted that the language reference does not define: it passed, and says so (CMP-031).
     // The files of the project folder that no build reads are reported with the rest (CMP-046).
-    const options = buildOptionsOf(loaded.workspace.project);
-    const notCompiled = selectWarnings(
-      loaded.workspace.unlistedSources.map((path): CompilerWarning => ({
-        code: 'SOURCE_NOT_COMPILED',
-        message: `'${path}' is not compiled: it is neither in src nor in a folder listed in libraries of zplc.json`,
-        line: 0,
-        column: 0,
-        sourceRef: path,
-      })),
-      options.reportWarnings,
-    );
-    const warnings = [...notCompiled, ...result.warnings].map((warning) => compilerWarningDiagnostics([warning])[0]!);
+    const unlisted = loaded.workspace.unlistedSources.map((path): CompilerWarning => ({
+      code: 'SOURCE_NOT_COMPILED',
+      message: `'${path}' is not compiled: it is neither in src nor in a folder listed in libraries of zplc.json`,
+      line: 0,
+      column: 0,
+      sourceRef: path,
+    }));
+    const notCompiled = notCompiledCode(loaded.workspace, sources, result.unchecked);
+    const left = selectWarnings([...unlisted, ...notCompiled.warned], options.reportWarnings);
+    const warnings = compilerWarningDiagnostics([...globalLists, ...left, ...result.warnings]);
     const response: CompilerCompileResult = {
       ok: true,
       summary: {
@@ -502,6 +544,7 @@ async function compile<Operation extends CompileOperation>(root: string, operati
       },
       evidence: evidence(operation, 'passed', warnings, operation === 'symbols-list' ? [] : [artifact]),
     };
+    Object.defineProperty(response, 'notCompiled', { value: compilerWarningDiagnostics(notCompiled.all), enumerable: false });
     if (operation === 'compile') {
       markProgramInputs(result.debugMap, sources);
       const sourceFingerprints = Object.fromEntries(
@@ -522,7 +565,7 @@ async function compile<Operation extends CompileOperation>(root: string, operati
     }
     return response as CompileResult<Operation>;
   } catch (error) {
-    return failed(operation, withAcceptedValues(safeCompilerDiagnostics(error), loaded.workspace)) as CompileResult<Operation>;
+    return refused(withAcceptedValues(safeCompilerDiagnostics(error), loaded.workspace));
   }
 }
 
@@ -597,6 +640,8 @@ function safetyPairKey(left: SafetyOutput, right: SafetyOutput): string {
 function safetyLoopDiagnostics(workspace: WorkspaceProject): ToolDiagnostic[] {
   const diagnostics: ToolDiagnostic[] = [];
   const seenSourcePaths = new Set<string>();
+  const blocks = collectProjectBlocks(workspace.sources);
+  const globals = collectProjectGlobals(workspace.sources);
   for (const source of compilationSources(workspace)) {
     const path = source.sourceRef;
     if (!path || seenSourcePaths.has(path) || source.language === 'IL') continue;
@@ -604,7 +649,7 @@ function safetyLoopDiagnostics(workspace: WorkspaceProject): ToolDiagnostic[] {
     const transpiled =
       source.language === 'ST'
         ? { success: true, source: source.content, errors: [] as string[], line: undefined }
-        : transpileToST(source.content, source.language);
+        : transpileToST(source.content, source.language, undefined, blocks, globals);
     // The same message as Build gives for the same source (CMP-010): it names the element that cannot be translated
     if (!transpiled.success) throw transpileFailure(transpiled, path);
     let unit: ReturnType<typeof parse>;
@@ -1015,14 +1060,16 @@ async function runWorkspaceScenarios(
       }
       let result: ScenarioRunResult | undefined;
       let runtimeFailed = false;
+      let fault = {};
       const closeOnAbort = () => {
         void session.close().catch(() => undefined);
       };
       deadline.signal.addEventListener('abort', closeOnAbort, { once: true });
       try {
         result = await runScenario(scenario.compiled, compiled.zplcFile, session.runtime, observe);
-      } catch {
+      } catch (error) {
         runtimeFailed = true;
+        fault = faultOfRun(error, compiled.debugMap);
       } finally {
         deadline.signal.removeEventListener('abort', closeOnAbort);
         try {
@@ -1032,7 +1079,8 @@ async function runWorkspaceScenarios(
         }
       }
       if (interrupted([zplcArtifact])) return interrupted([zplcArtifact])!;
-      if (runtimeFailed || !result) return testFailed(operation, [testDiagnostic('RUNTIME_FAILED', scenario.path)], [zplcArtifact]);
+      if (runtimeFailed || !result)
+        return testFailed(operation, [{ ...testDiagnostic('RUNTIME_FAILED', scenario.path), ...fault }], [zplcArtifact]);
       const bytes = traceBytes(result.trace);
       completed.push({
         id: scenario.id,

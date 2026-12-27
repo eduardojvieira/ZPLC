@@ -24,12 +24,12 @@ const L = {
   },
   es: {
     mod: 'Módulo',
-    head: ['Lección', 'Estado', 'Lenguajes', 'Rutas', 'Planta', 'Minutos', 'Requiere'],
+    head: ['Lección', 'Estado', 'Lenguajes', 'Modalidades', 'Planta', 'Minutos', 'Requiere'],
     avail: 'Disponible',
     lvl: { foundation: 'Fundamentos', intermediate: 'Intermedio', advanced: 'Avanzado' },
     req: 'Requiere el módulo',
     none: 'ninguno',
-    tracks: 'Rutas',
+    tracks: 'Modalidades',
     trk: { simulation: 'Simulación', hardware: 'Hardware' },
     obj: 'Objetivos de las lecciones disponibles:',
     empty: 'Todavía no hay ninguna lección disponible en este módulo.',
@@ -55,7 +55,7 @@ for (const loc of ['en', 'es'] as const) {
     for (const x of ls)
       out += `| \`${x.id}\` ${x.text[loc].title} | ${l.avail} | ${x.languages.join(', ')} | ${x.tracks
         .map((t) => l.trk[t as 'simulation'])
-        .join(', ')} | ${x.plant ?? '-'} | ${x.estimatedMinutes} | ${
+        .join(', ')} | ${x.scene ? `[\`${x.scene}\`](../plant/scenes/${x.scene}.md)` : (x.plant ?? '-')} | ${x.estimatedMinutes} | ${
         x.prerequisites.length ? x.prerequisites.map((p) => `\`${p}\``).join(', ') : '-'
       } |\n`;
     out += `\n${l.obj}\n\n${ls.map((x) => `- **${x.text[loc].title}**: ${x.text[loc].objectives.join(' ')}`).join('\n')}\n\n`;

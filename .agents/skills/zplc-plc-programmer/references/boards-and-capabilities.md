@@ -1,6 +1,6 @@
 # Boards and capability evidence
 
-The only board catalogue is `firmware/app/boards/boards.json`; Studio selects a board
+The only board catalogue is `firmware/app/boards/boards.json`; ZPLC selects a board
 through `packages/zplc-ide/src/config/boardProfiles.ts`, which reads it. Each entry has
 the Zephyr target, the build command, the support assets and an I/O description of the
 channels of the board.

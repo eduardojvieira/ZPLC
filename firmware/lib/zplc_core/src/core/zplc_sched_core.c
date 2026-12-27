@@ -1008,14 +1008,7 @@ void zplc_io_apply_samples(const zplc_io_samples_t *samples) {
       continue;
     }
     if (channel->kind == ZPLC_IO_KIND_DIGITAL) {
-      uint8_t current = zplc_ipi_read8(channel->image_offset);
-
-      if (samples->value[index] != 0U) {
-        current = (uint8_t)(current | (uint8_t)(1U << channel->bit));
-      } else {
-        current = (uint8_t)(current & (uint8_t)~(1U << channel->bit));
-      }
-      (void)zplc_ipi_write8(channel->image_offset, current);
+      (void)zplc_force_write_bit((uint16_t)(ZPLC_MEM_IPI_BASE + channel->image_offset), channel->bit, samples->value[index] != 0U);
     } else if ((size_t)channel->image_offset + 1U < ZPLC_MEM_IPI_SIZE) {
       (void)zplc_ipi_write16(channel->image_offset, samples->value[index]);
     }

@@ -18,7 +18,7 @@ The server framing and mapping, the function-block handlers against stand-ins, a
 ## What you need
 
 - A board with the interface you want. Modbus TCP needs a network interface (Wi-Fi or Ethernet), and Modbus RTU needs a serial interface that the board's profile provides. [Boards](../reference/boards.md) lists the network class of each one.
-- A project. In ZPLC's simulator you can write and check the program, and the application and `zplc-cli test` also start a Modbus TCP server on the loopback interface, so a client block can make a request ([In simulation](../runtime/communication-function-blocks.md#in-simulation)). Real Modbus traffic needs a board.
+- A project. In ZPLC's simulator you can write and check the program, and the application and `zplc-cli test` also start a Modbus TCP server on the loopback interface, so a client block can make a request ([In simulation](../runtime/communication-function-blocks.md#in-simulation)). The simulator on Windows has no Modbus: there every block answers `STATUS` 3 ([known limit](../getting-started/install.md#known-limit-on-windows-simulator-communication)). Real Modbus traffic needs a board.
 
 ## Make the controller a server
 
@@ -52,7 +52,7 @@ A 32-bit variable (`REAL`, `DINT`, `UDINT`, `DWORD`) takes two consecutive regis
 
 In the example, `Pressure` is the holding register at address 0 and `PumpRun` is the coil at address 1. Keep the ranges of two variables of the same area apart.
 
-You can make the same bindings without editing the source. The **Communication** section of **Project Settings** lists them as **Communication Tags**, and each one is a `communication.bindings` entry of `zplc.json`. A tag has an area and an address on the wire, and the build writes the number of the table: a holding register at address 5 is `{modbus:40006}`.
+You can make the same bindings without editing the source. **Communication** in the Project view opens an editor that lists them under **Communication tags**, and each one is a `communication.bindings` entry of `zplc.json`. A tag has an area and an address on the wire, and the build writes the number of the table: a holding register at address 5 is `{modbus:40006}`.
 
 ### 2. Configure the server in the project
 
@@ -81,16 +81,17 @@ The documentation check merges this fragment into a project and builds it, so ZP
 
 ### 3. Put the settings on the board
 
-Provisioning a board is a human action: ZPLC sends the settings of the project to the device over the serial link. These are the commands it sends for the fragment above, and you can type them in the device shell:
+You put the settings on the board yourself. A deploy carries the program and the addresses of its variables, and not the settings of `communication` or `network` in `zplc.json`. Connect the board and type the commands in [its shell](../operations/shell.md), from a serial terminal or from the **Terminal** tab of ZPLC. For the fragment above they are:
 
 ```bash
 zplc config set modbus_id 1
 zplc config set modbus_tcp_enabled 1
 zplc config set modbus_tcp_port 502
 zplc config save
+zplc sys reboot
 ```
 
-`zplc config save` writes the settings to the device's store. A board whose store cannot be mounted reports an error instead of `OK` ([Connectivity](../runtime/connectivity.md#saved-settings)). For RTU the keys are `modbus_rtu_enabled`, `modbus_rtu_baud` and `modbus_rtu_parity`, where the parity is `0` for none, `1` for even and `2` for odd.
+The servers start with the settings the board has when it boots, so reboot it after the save. `zplc config save` writes the settings to the device's store. A board whose store cannot be mounted reports an error instead of `OK` ([Connectivity](../runtime/connectivity.md#saved-settings)). For RTU the keys are `modbus_rtu_enabled`, `modbus_rtu_baud` and `modbus_rtu_parity`, where the parity is `0` for none, `1` for even and `2` for odd.
 
 ### 4. What a master can and cannot do
 

@@ -2,6 +2,7 @@
 """firmware/app on native_sim with the Pico channel map (`tools/firmware-test/run.sh app-native`): emulation only.
 
     python3 tools/hil/emulator/native_sim.py --check <build>/zephyr/zephyr.exe     boot it and check the channel map
+    python3 tools/hil/emulator/native_sim.py --serve <build>/zephyr/zephyr.exe <flash>   its shell on stdin and stdout
 
 `NativeSim` starts zephyr.exe on a flash file (a kill and a new start on the same file is a power cycle), talks to
 its shell on the host pty it opens, and drives the I/O through the `emu` command of
@@ -67,7 +68,10 @@ class NativeSim:
         while select.select([self.fd], [], [], 0)[0]:  # what an earlier command left (its prompt) is not this answer
             os.read(self.fd, 4096)
         os.write(self.fd, text.encode() + b"\r")
-        return self.read_until(until, timeout)
+        answer = self.read_until(until, timeout)
+        if until in answer and PROMPT not in answer.split(until, 1)[1] and until != PROMPT:
+            answer += self.read_until(PROMPT, 1.0)  # the prompt can come a moment later: it must not answer the next command
+        return answer
 
     def press(self, gpio: int, active: bool) -> None:
         """A switch to GND on an input with a pull-up: pressed reads low."""
@@ -77,7 +81,7 @@ class NativeSim:
         self.command(f"emu adc {channel} {raw}", "OK:")
 
     def outputs(self) -> int:
-        match = re.search(r"OUT 0x([0-9a-f]{8})", self.command("emu out"))
+        match = re.search(r"OUT 0x([0-9a-f]{8})", self.command("emu out", "OUT 0x"))
         if not match:
             raise RuntimeError("`emu out` did not answer")
         return int(match.group(1), 16)
@@ -105,12 +109,41 @@ def check(exe: Path) -> list[str]:
     return problems
 
 
+def serve(exe: Path, flash: Path) -> int:
+    """Join stdin and stdout to the shell of the image, as a cable does, until stdin ends. `READY` comes first."""
+    sim = NativeSim(exe, flash)
+    sim.start()
+    out = sys.stdout.buffer
+    out.write(b"READY\n")
+    out.flush()
+    try:
+        while True:
+            ready, _, _ = select.select([0, sim.fd], [], [])
+            if sim.fd in ready:
+                out.write(os.read(sim.fd, 65536))
+                out.flush()
+            if 0 in ready:
+                data = os.read(0, 65536)
+                if not data:
+                    return 0
+                while data:
+                    data = data[os.write(sim.fd, data[:512]) :]
+    except (OSError, BrokenPipeError):
+        return 0  # the image or the reader ended: the cable is out
+    finally:
+        sim.stop()
+
+
 def main(argv: list[str] | None = None) -> int:
     import argparse  # noqa: PLC0415
 
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--check", type=Path, required=True, metavar="ZEPHYR_EXE")
+    what = parser.add_mutually_exclusive_group(required=True)
+    what.add_argument("--check", type=Path, metavar="ZEPHYR_EXE")
+    what.add_argument("--serve", type=Path, nargs=2, metavar=("ZEPHYR_EXE", "FLASH"))
     args = parser.parse_args(argv)
+    if args.serve:
+        return serve(*args.serve)
     problems = check(args.check)
     for problem in problems:
         print(f"app-native: {problem}", file=sys.stderr)

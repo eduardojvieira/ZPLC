@@ -7,6 +7,7 @@ import { Component, type ReactNode } from 'react';
 import { describeRenderError, shouldResetBoundary } from '../utils/errorMessages';
 import { Button } from '../ui';
 import { useT } from '../i18n';
+import { feedCrashed } from '../store/feedGuard';
 
 interface ErrorBoundaryProps {
   /** Name shown to the user: "Editor", "Panel", "ZPLC". */
@@ -117,6 +118,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   static getDerivedStateFromProps(props: ErrorBoundaryProps, state: ErrorBoundaryState): Partial<ErrorBoundaryState> | null {
     return shouldResetBoundary(state.resetKey, props.resetKey) ? { error: null, resetKey: props.resetKey } : null;
+  }
+
+  componentDidCatch(): void {
+    feedCrashed(this.props.region);
   }
 
   render(): ReactNode {

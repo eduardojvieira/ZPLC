@@ -395,6 +395,29 @@ describe('a run that recorded no trace names what failed', () => {
     }
   });
 
+  test('R4-09 a program that stopped with a fault is the thing to correct, not the call to repeat', async () => {
+    const root = await workspace();
+    const fault = { cause: 'divisionByZero', code: 3, unit: 'Main', line: 6 };
+    const failed = {
+      ok: false,
+      evidence: {
+        schemaVersion: 1,
+        operation: 'scenario-run',
+        outcome: 'failed',
+        diagnostics: [{ code: 'RUNTIME_FAILED', message: 'Test execution failed', path: 'tests/smoke.scenario.json', fault }],
+        artifacts: [{ kind: 'zplc', sha256: hash, byteLength: 1 }],
+      },
+    };
+    const dispatch = createMcpDispatcher(
+      (await openMcpWorkspace(root))!,
+      operations(async () => failed),
+    );
+    const body = content(await dispatch('trace_get', { scenarioId: 'smoke' }, signal)) as unknown as Reply;
+    expect(body).toMatchObject({ ok: false, error: 'MCP_VALIDATION_FAILED', evidence: { diagnostics: [{ fault }] } });
+    expect(body.message).toContain('division by zero (Main, line 6)');
+    expect(body.nextStep).toStartWith('Correct the program');
+  });
+
   test('a scenario that ran and failed an expectation is never said not to have run when its trace cannot be read', async () => {
     const bytes = new TextEncoder().encode('{}');
     const failed = runValue(bytes);

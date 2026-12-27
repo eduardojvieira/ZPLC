@@ -12,7 +12,7 @@ displayed_sidebar: docsSidebar
 
 Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
-Escale con cuadros de función el nivel crudo de un tanque, un número entero de 0 a 27648, a metros, y úselo para mantener el nivel cerca de un valor de consigna con una entrada proporcional.
+Escale con cajas de función el nivel crudo de un tanque, un número entero de 0 a 27648, a metros, y úselo para mantener el nivel cerca de un valor de consigna con una entrada proporcional.
 
 ## Datos
 
@@ -20,15 +20,15 @@ Escale con cuadros de función el nivel crudo de un tanque, un número entero de
 - Nivel: Avanzado
 - Tiempo estimado: 30 minutos
 - Lenguajes: LD
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Control de nivel de un tanque](../../plant/scenes/tank-level-control.md)
 - Requisitos previos: [analog-scaling-integer](./analog-scaling-integer.md), [plant-timed-tank](./plant-timed-tank.md)
 
 ## Objetivos
 
-- Escalar con cuadros un valor analógico a unidades de ingeniería de modo que se conserven las fracciones de una unidad.
-- Leer el mapa de planta para hallar el rango crudo de cada señal, y ver qué hace al proceso una escala equivocada.
+- Escale con cajas un valor analógico a unidades de ingeniería de modo que se conserven las fracciones de una unidad.
+- Lea el mapa de planta para hallar el rango crudo de cada señal, y vea qué hace al proceso una escala equivocada.
 
 ## Etapas
 
@@ -45,7 +45,7 @@ La calificación ejecuta el tanque simulado en el simulador de esta computadora,
 
 ## En una placa
 
-Los cuadros MOVE, DIV y LIMIT de esta lección escalan un nivel que proviene del tanque simulado, y la ruta de hardware de las lecciones de planta se abre en una versión posterior, cuando el intercambio analógico del modo de E/S de planta se haya medido en una placa del estudiante. Complétela en Simulación, donde el tanque, su sensor de nivel y los potenciómetros forman parte del escenario.
+Las cajas MOVE, DIV y LIMIT de esta lección escalan un nivel que proviene del tanque simulado; una placa del estudiante no tiene tanque, válvulas ni sensor de nivel que conectar. Complétela en Simulación, donde el tanque, su sensor de nivel y los potenciómetros forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-tank-level-scaling-ladder <<< */}
 

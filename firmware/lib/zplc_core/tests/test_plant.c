@@ -457,6 +457,22 @@ static void plant_latch_bool_keeps_neighbour_bits(void) {
   CHECK(ipi()[1] == 0xFFU, "bit 7 set; bits 0 to 6 untouched");
 }
 
+/* COM-020: the bits of a forced byte that no slot of the plant writes must not take the forced value as their own. */
+static void plant_latch_gives_no_forced_bit_to_a_neighbour(void) {
+  const uint8_t forced = 0xF2U;
+
+  printf("\n=== plant_latch_gives_no_forced_bit_to_a_neighbour ===\n");
+  start();
+  (void)enter_vector();
+  ipi()[0] = 0x40U;
+  CHECK(zplc_force_set_bytes(ZPLC_MEM_IPI_BASE, &forced, 1U) == 0, "IPI byte 0 is forced");
+  CHECK(good(1U) == 0, "a frame that sets bit 0 and clears bit 1");
+  zplc_plant_latch();
+  CHECK(ipi()[0] == 0xF2U, "the forced byte keeps its value");
+  zplc_force_clear_all();
+  CHECK(ipi()[0] == 0x41U, "after the release bits 0 and 1 have the plant's values, and the others what they had before the force");
+}
+
 static void plant_latch_trylock_never_blocks(void) {
   int locks, unlocks;
 
@@ -685,6 +701,7 @@ int main(void) {
   plant_eight_rejects_exit_protocol();
   plant_latch_forced_byte_keeps_forced_value();
   plant_latch_bool_keeps_neighbour_bits();
+  plant_latch_gives_no_forced_bit_to_a_neighbour();
   plant_latch_trylock_never_blocks();
   plant_latch_nothing_new_counts_late();
   plant_tick_timeout_bound();

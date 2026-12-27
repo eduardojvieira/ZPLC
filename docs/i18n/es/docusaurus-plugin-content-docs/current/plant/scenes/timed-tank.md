@@ -1,7 +1,7 @@
 ---
 title: 'Tanque temporizado'
 sidebar_label: 'Tanque temporizado'
-description: 'La escena timed-tank: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena timed-tank: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -18,9 +18,9 @@ Llene un tanque durante un tiempo fijo con un temporizador, manténgalo lleno un
 
 Secuenciar un proceso con temporizadores con retardo a la conexión y un paro de emergencia que se impone a la secuencia.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Tanque | 1 |
 | Pulsador | 1 |
@@ -35,11 +35,11 @@ Secuenciar un proceso con temporizadores con retardo a la conexión y un paro de
 | `EStop1.ok` | sensor | BOOL | `TimedTank.EStopOk` |
 | `Tank1.levelLow` | sensor | BOOL | `TimedTank.LevelLow` |
 | `Tank1.levelHigh` | sensor | BOOL | `TimedTank.LevelHigh` |
-| `Tank1.fill` | command | BOOL | `TimedTank.Fill` |
-| `Tank1.drain` | command | BOOL | `TimedTank.Drain` |
-| `StackLight1.green` | command | BOOL | `TimedTank.Green` |
-| `StackLight1.amber` | command | BOOL | `TimedTank.Amber` |
-| `StackLight1.red` | command | BOOL | `TimedTank.Red` |
+| `Tank1.fill` | orden | BOOL | `TimedTank.Fill` |
+| `Tank1.drain` | orden | BOOL | `TimedTank.Drain` |
+| `StackLight1.green` | orden | BOOL | `TimedTank.Green` |
+| `StackLight1.amber` | orden | BOOL | `TimedTank.Amber` |
+| `StackLight1.red` | orden | BOOL | `TimedTank.Red` |
 
 ## El escenario
 
@@ -70,7 +70,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/timed-tank <<< */}
 

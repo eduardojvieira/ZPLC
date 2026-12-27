@@ -7,7 +7,7 @@
  * The AST is then used by the IL-to-ST transpiler.
  */
 
-import { tokenizeIL, ILLexerError, ILTokenType } from './lexer';
+import { isILKeyword, tokenizeIL, ILLexerError, ILTokenType } from './lexer';
 import type { ILToken, ILTokenTypeValue } from './lexer';
 
 // =============================================================================
@@ -151,7 +151,7 @@ export class ILParseError extends Error {
   column: number;
 
   constructor(message: string, line: number, column: number) {
-    super(`IL Parse error at ${line}:${column}: ${message}`);
+    super(`IL parse error at ${line}:${column}: ${message}`);
     this.name = 'ILParseError';
     this.line = line;
     this.column = column;
@@ -251,12 +251,15 @@ export function parseIL(source: string): ILProgram {
   const advance = (): ILToken => tokens[pos++];
   const check = (type: ILTokenTypeValue): boolean => current().type === type;
 
+  /** What is written where something else was expected, in the words of the ST compiler. */
+  const got = (tok: ILToken): string => (tok.type === ILTokenType.EOF ? 'got the end of the file' : `got '${tok.value}'`);
+
   const expect = (type: ILTokenTypeValue, message: string): ILToken => {
     if (check(type)) {
       return advance();
     }
     const tok = current();
-    throw new ILParseError(`${message}, got ${tok.type} '${tok.value}'`, tok.line, tok.column);
+    throw new ILParseError(`${message}, ${got(tok)}`, tok.line, tok.column);
   };
 
   const match = (...types: ILTokenTypeValue[]): boolean => {
@@ -308,15 +311,18 @@ export function parseIL(source: string): ILProgram {
 
   // Parse variable declaration
   const parseVarDecl = (): ILVarDecl => {
-    const nameTok = expect(ILTokenType.IDENTIFIER, 'Expected variable name');
+    // `a: INT` with no space: the lexer reads `a:` as a label, which holds the name and its colon
+    const tight = check(ILTokenType.LABEL) && !isILKeyword(current().value);
+    const nameTok = tight ? advance() : expect(ILTokenType.IDENTIFIER, 'Expected variable name');
 
     let ioAddress: string | undefined;
-    if (match(ILTokenType.AT)) {
-      const addrTok = expect(ILTokenType.IO_ADDRESS, 'Expected I/O address after AT');
-      ioAddress = addrTok.value;
+    if (!tight) {
+      if (match(ILTokenType.AT)) {
+        const addrTok = expect(ILTokenType.IO_ADDRESS, 'Expected I/O address after AT');
+        ioAddress = addrTok.value;
+      }
+      expect(ILTokenType.COLON, 'Expected : after variable name');
     }
-
-    expect(ILTokenType.COLON, 'Expected : after variable name');
     const dataType = parseDataType();
 
     let initialValue: string | undefined;
@@ -327,11 +333,14 @@ export function parseIL(source: string): ILProgram {
         valTok.type === ILTokenType.INTEGER ||
         valTok.type === ILTokenType.FLOAT ||
         valTok.type === ILTokenType.TIME_LITERAL ||
-        valTok.type === ILTokenType.STRING_LITERAL ||
         valTok.type === ILTokenType.BOOL_TRUE ||
         valTok.type === ILTokenType.BOOL_FALSE
       ) {
         initialValue = advance().value;
+      } else if (valTok.type === ILTokenType.STRING_LITERAL) {
+        // the token holds the text without its quotes
+        const quote = dataType.toUpperCase() === 'WSTRING' ? '"' : "'";
+        initialValue = `${quote}${advance().value}${quote}`;
       } else if (valTok.type === ILTokenType.IDENTIFIER) {
         initialValue = advance().value;
       }
@@ -380,7 +389,7 @@ export function parseIL(source: string): ILProgram {
   const expectName = (message: string): ILToken => {
     if (isNameToken(current())) return advance();
     const tok = current();
-    throw new ILParseError(`${message}, got ${tok.type} '${tok.value}'`, tok.line, tok.column);
+    throw new ILParseError(`${message}, ${got(tok)}`, tok.line, tok.column);
   };
 
   // Parse operand (variable, literal, address, member access)
@@ -438,7 +447,7 @@ export function parseIL(source: string): ILProgram {
       return { type: 'identifier', value: base };
     }
 
-    throw new ILParseError(`Expected operand, got ${tok.type} '${tok.value}'`, tok.line, tok.column);
+    throw new ILParseError(`Expected operand, ${got(tok)}`, tok.line, tok.column);
   };
 
   // Parse FB call parameters: CAL FB( PT := T#500ms, IN := TRUE )
@@ -524,9 +533,8 @@ export function parseIL(source: string): ILProgram {
         return { label, labelLine, operator: 'NOP', line: peek(-1).line };
       }
       const tok = current();
-      const what = tok.type === ILTokenType.EOF ? 'end of file' : `'${tok.value}'`;
       throw new ILParseError(
-        tok.type === ILTokenType.IDENTIFIER ? `Unknown mnemonic ${what}` : `Expected an IL operator, got ${what}`,
+        tok.type === ILTokenType.IDENTIFIER ? `Unknown mnemonic '${tok.value}'` : `Expected an IL operator, ${got(tok)}`,
         tok.line,
         tok.column,
       );

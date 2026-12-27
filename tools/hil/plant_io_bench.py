@@ -3,8 +3,10 @@
 
 A PERSON runs this at the bench. It refuses to start unless stdin is a terminal and the person types the board id
 (G7); no agent, no MCP tool and no CI job runs it (AGENTS.md rule 8). It never flashes and never deploys: the person
-deploys the echo program first (tools/hil/README.md) and passes the compiled file as --program, whose CRC-32 must be
-the one the board reports.
+deploys the echo program first (tools/hil/README.md) and passes the compiled file as --program. It goes on only when three
+things hold: the file starts with its identity, so that its CRC-32 tells it from other programs; the firmware names the
+program that it runs (capability PROGRAM_IDENTITY), and not its transfer buffer; and the board reports the size and the
+CRC-32 of that file. It reads them again right before RUN, with the generation, and stops if one changed.
 
     python3 tools/hil/plant_io_bench.py --board esp32s3_devkitc --transport usb-serial --program echo.zplc \\
         --frames 5000 --frame-ms 20 --out specs/012-zplc-2-1-plant-simulation/evidence/plant-io-esp32s3-usb-serial.json
@@ -20,18 +22,21 @@ with the output image reset). The device's uptime (`zplc sys info --json`) is re
 cable is back, so a board that restarted because the pull cut its power is not taken for one that left the mode.
 
 The evidence file says its `level`: `hil` only for a real serial port. `--level native-sim` is the rehearsal against the
-native simulator (a /dev/pts port, no person, no physical sequence); it says nothing about hardware. Exit status: 0 the
-run holds every check of validate_plant_io_evidence.py, 1 it does not, 2 it did not start.
+native simulator (a /dev/pts port, no person, no physical sequence); it says nothing about hardware. However it ends, also
+with Ctrl+C or a closed terminal, it stops the program that it started, says whether the board confirmed it, and writes the evidence file. Exit
+status: 0 the run holds every check of validate_plant_io_evidence.py, 1 it does not, 2 it did not start.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import os
 import re
 import struct
 import sys
+import threading
 import time
 import zlib
 from pathlib import Path
@@ -42,13 +47,17 @@ sys.path.insert(0, str(HERE.parents[1] / "tools" / "contract"))
 import generate_protocol as proto  # noqa: E402
 
 import hil_record  # noqa: E402
+from hil_ports import DeviceRefused, require_board_serial_port, resolve_port  # noqa: E402
+from inspect_zplc import identity_of, proof_problem  # noqa: E402
 from validate_plant_io_evidence import problems_of  # noqa: E402
+from zplc_tester import MAY_BE_RUNNING, end_like_ctrl_c, leave_stopped  # noqa: E402
 
 DEFINITION = proto.load()
 MSG = {m["name"]: m["id"] for m in DEFINITION["messages"]}
 EVT = {e["name"]: e["id"] for e in DEFINITION["events"]}
 ERR = {e["value"]: e["name"] for e in DEFINITION["errors"]}
 CAP_PLANT = 1 << next(c["bit"] for c in DEFINITION["capabilities"] if c["name"] == "PLANT")
+CAP_PROGRAM_IDENTITY = 1 << next(c["bit"] for c in DEFINITION["capabilities"] if c["name"] == "PROGRAM_IDENTITY")
 MASK_PLANT = 1 << next(m["bit"] for m in DEFINITION["eventMask"] if m["name"] == "PLANT")
 EXIT_REASONS = {e["value"]: e["name"] for e in next(x for x in DEFINITION["enums"] if x["name"] == "PLANT_EXIT_REASON")["members"]}
 MAX_PAYLOAD = 512  # what this client offers in HELLO; the answer to a frame is 15 bytes here
@@ -59,10 +68,22 @@ INPUTS = [(0, BOOL, 0), (0, BOOL, 1), (0, BOOL, 2), (0, BOOL, 3), (2, INT, 0), (
 OUTPUTS = [(0, BOOL, 0), (0, BOOL, 1)]
 STEPS = ("mirror-off", "mirror-on", "link-loss")
 LOSS_WAIT_S = 10
+BACK_S = 30  # how long a port that went away is waited for
+START_S = 10  # RUN and PLANT_ENTER can take longer than a frame: a late answer is not a lost one
 
 
 class BenchError(Exception):
     """A run that cannot go on: the evidence says what happened up to here."""
+
+
+class Silence(BenchError):
+    """A frame that nobody answered: the board or its cable is gone. A refusal is an answer, and not this."""
+
+
+def require_program_identity(capabilities: int) -> None:
+    """Refuse a firmware that cannot name the program it holds, as up to 2.0.1 could not."""
+    if not capabilities & CAP_PROGRAM_IDENTITY:
+        raise BenchError("this firmware does not say for sure which program is loaded (capability PROGRAM_IDENTITY): install the current one")
 
 
 def descriptor(offset: int, kind: int, bit: int) -> bytes:
@@ -106,9 +127,10 @@ class Link:
         self.sequence = 1
         self.events: list[dict] = []
 
-    def request(self, name: str, payload: bytes = b""):
+    def request(self, name: str, payload: bytes = b"", timeout: float | None = None):
         """(answer frame or None on silence, rtt in ms). A write to a port that is gone raises OSError."""
         sequence, self.sequence = self.sequence, self.sequence + 1
+        timeout = timeout or self.timeout
         line = "zplc link " + proto.encode_frame(DEFINITION, 0, MSG[name], sequence, payload).hex() + "\r\n"
         ser = self.tester.ser
         while ser.in_waiting:  # the prompt and what came after the last answer
@@ -116,7 +138,7 @@ class Link:
         sent = self.clock()
         ser.write(line.encode())
         text, answer = "", None
-        while answer is None and self.clock() - sent < self.timeout:
+        while answer is None and self.clock() - sent < timeout:
             if ser.in_waiting:
                 text += ser.read(ser.in_waiting).decode("utf-8", errors="ignore")
                 decoder = proto.Decoder(DEFINITION, DEFINITION["limits"]["payloadMaxDefault"])
@@ -131,11 +153,11 @@ class Link:
                 self.sleep(0.0005)
         return answer, (self.clock() - sent) * 1000
 
-    def call(self, name: str, payload: bytes = b"") -> bytes:
+    def call(self, name: str, payload: bytes = b"", timeout: float | None = None) -> bytes:
         """The payload after the status byte; any status but OK, or silence, ends the run."""
-        answer, _ = self.request(name, payload)
+        answer, _ = self.request(name, payload, timeout)
         if answer is None:
-            raise BenchError(f"the board did not answer {name} within {self.timeout:g} s")
+            raise BenchError(f"the board did not answer {name} within {timeout or self.timeout:g} s")
         if answer["payload"][0] != 0:
             status = answer["payload"][0]
             raise BenchError(f"the board refused {name}: {ERR.get(status, status)}")
@@ -147,14 +169,17 @@ class Link:
 
 
 class Bench:
-    def __init__(self, args, open_tester, ask, clock=time.monotonic, sleep=time.sleep, say=print):
+    def __init__(self, args, open_tester, ask, clock=time.monotonic, sleep=time.sleep, say=print, check_device=require_board_serial_port):
         self.args, self.open_tester, self.ask, self.clock, self.sleep, self.say = args, open_tester, ask, clock, sleep, say
+        self.check_device = check_device
         self.seq = 0
         self.stats = {"rtt": [], "gap": [], "sent": 0, "ok": 0, "timeouts": 0, "refused": 0, "echo_mismatches": 0, "regressions": 0, "max_lag": 0}
         self.last_applied = 0
         self.last_end = None
         self.late = self.rejected = 0
         self.mirror_flag = 0
+        self.tester = None
+        self.program = "not ours"  # then "ours", from RUN to the end of the mode, and "stopped" when the board said so
 
     # one exchange ----------------------------------------------------------------------------------
     def exchange(self, link: Link, plant_id: int, measure: bool):
@@ -167,7 +192,7 @@ class Bench:
         if answer is None:
             if measure:
                 self.stats["timeouts"] += 1
-            raise BenchError(f"no response to frame {seq} within {link.timeout:g} s: the mode ends after its timeout")
+            raise Silence(f"no response to frame {seq} within {link.timeout:g} s: the mode ends after its timeout")
         status = answer["payload"][0]
         if status != 0:
             if measure:
@@ -219,12 +244,47 @@ class Bench:
     def confirm(self, text: str) -> bool:
         return self.ask(f"{text}\nType yes to confirm, anything else says no: ").strip().lower() == "yes"
 
+    def confirm_feeding(self, link, plant_id, text: str) -> tuple[bool, Exception | None]:
+        """The person's answer, and what ended the frames while the question was open. The board leaves the plant mode 0.5 s after the last frame."""
+        answered, ended = threading.Event(), []
+
+        def feed():
+            try:
+                while not answered.is_set():
+                    self.exchange(link, plant_id, False)
+                    self.sleep(self.args.frame_ms / 1000)
+            except Exception as error:  # told by the thread that asks
+                ended.append(error)
+
+        feeder = threading.Thread(target=feed, daemon=True)
+        feeder.start()
+        try:
+            said = self.confirm(text)
+        finally:
+            answered.set()
+            feeder.join()
+        return said, ended[0] if ended else None
+
+    def held_program(self, link) -> tuple:
+        """(loaded, size, CRC-32, generation) as the board says it now, in a session opened now: the board ends one after 30 s without a request."""
+        link.call("SESSION_OPEN", bytes([0]) + bytes(32) + b"plant-io-bench".ljust(16, b"\0"))
+        link.call("EVENTS_SET", struct.pack("<I", MASK_PLANT))
+        return struct.unpack_from("<BIII", link.call("PROGRAM_INFO"), 0)
+
     def run(self, evidence: dict) -> None:
         args, say = self.args, self.say
-        tester = self.open_tester()
-        evidence["device"] = {"kind": getattr(tester, "kind", "fake")}
-        if args.level == "hil" and getattr(tester, "kind", "") != "serial":
-            raise BenchError("hil evidence needs a serial port to a board; this device is a fake")
+        tester = self.tester = self.open_tester()
+        kind = getattr(tester, "kind", "fake")
+        evidence["device"] = {"kind": kind}
+        if args.level == "hil":
+            try:
+                self.check_device(kind, getattr(getattr(tester, "ser", None), "port", None))
+            except DeviceRefused:
+                try:
+                    tester.close()
+                except Exception:  # noqa: BLE001
+                    pass
+                raise
         link = Link(tester, args.response_timeout_ms / 1000, self.clock, self.sleep)
         evidence["firmware"] = {**{k: v for k, v in hil_record.firmware_identity(tester.build_identity()).items() if k in ("commit", "version", "dirty", "board_target")},
                                 "version_output": tester.send("zplc version").strip()}
@@ -232,20 +292,28 @@ class Bench:
         _version, _transport, max_payload, capabilities = struct.unpack_from("<BBHI", hello, 0)
         if not capabilities & CAP_PLANT:
             raise BenchError("this firmware does not advertise plant I/O mode (capability PLANT)")
+        require_program_identity(capabilities)
         evidence["run"]["negotiated_payload"] = min(max_payload, MAX_PAYLOAD)
-        link.call("SESSION_OPEN", bytes([0]) + bytes(32) + b"plant-io-bench".ljust(16, b"\0"))
-        link.call("EVENTS_SET", struct.pack("<I", MASK_PLANT))
-        info = link.call("PROGRAM_INFO")
-        loaded, size, crc = struct.unpack_from("<BII", info, 0)
+        held = self.held_program(link)
+        loaded, size, crc, _generation = held
         evidence["program"] = {"size": size, "crc32": f"{crc:08x}"}
-        if not loaded or crc != zlib.crc32(Path(args.program).read_bytes()) & 0xFFFFFFFF:
-            raise BenchError(f"the board holds a different program than {args.program} (board CRC-32 {crc:08x}): deploy the echo program first")
-        if self.shell_state(tester) != "running":
+        program = Path(args.program).read_bytes()
+        if not loaded or (size, crc) != (len(program), zlib.crc32(program)):
+            raise BenchError(f"the board holds a different program than {args.program} (board: {size} bytes, CRC-32 {crc:08x}; "
+                             f"file: {len(program)} bytes, CRC-32 {zlib.crc32(program):08x}): deploy the echo program first")
+        evidence["program"].update(sha256=hashlib.sha256(program).hexdigest(), build_id=identity_of(program)[0])
+        say("The board holds {}: SHA-256 {sha256}, identity {build_id}.".format(Path(args.program).name, **evidence["program"]))
+        running = self.shell_state(tester) == "running"
+        if self.held_program(link) != held:  # right before RUN: another connection can deploy meanwhile
+            raise BenchError("the program of the board changed while this run started, and nothing was started: deploy the echo program "
+                             "again, with no other connection to the board, and repeat the run with another --out")
+        self.program = "ours"  # from here on `leave` stops it, whatever ends the run
+        if not running:
             say("The program is stopped: sending RUN (plant mode needs a running program; the outputs stay safe in it).")
-            link.call("RUN")
+            link.call("RUN", timeout=START_S)
             self.sleep(0.3)
         self.marker = self.uptime(tester)  # the start of the window the link-loss check spans (sequence 3)
-        plant_id, in_bytes, out_bytes, max_slots, granted = struct.unpack("<HHHBH", link.call("PLANT_ENTER", encode_enter(INPUTS, OUTPUTS, args.timeout_ms)))
+        plant_id, in_bytes, out_bytes, max_slots, granted = struct.unpack("<HHHBH", link.call("PLANT_ENTER", encode_enter(INPUTS, OUTPUTS, args.timeout_ms), START_S))
         evidence["run"].update(plant_id=plant_id, in_bytes=in_bytes, out_bytes=out_bytes, max_slots=max_slots, timeout_ms_granted=granted)
         say(f"Plant mode entered (entry {plant_id}, timeout {granted} ms); streaming {args.frames} frames every {args.frame_ms} ms.")
         try:
@@ -270,34 +338,74 @@ class Bench:
         closed = dict(zip(("reason", "frames", "late", "rejected"), struct.unpack("<BIHH", link.call("PLANT_EXIT"))))
         closed["reason"] = EXIT_REASONS.get(closed["reason"])
         evidence["closed"] = closed
+        self.program = "stopped"
+
+    def reopen(self):
+        """The port once more, when its shell answers: a board comes back a moment after its cable, and not always under the same name."""
+        end = self.clock() + BACK_S
+        while True:
+            tester = None
+            try:
+                tester = self.open_tester()
+                if self.shell_state(tester) != "unknown":
+                    return tester
+            except Exception:  # no port yet, or one that is not usable yet
+                pass
+            if tester is not None:
+                tester.close()
+            if self.clock() >= end:
+                raise BenchError(f"the port did not come back in {BACK_S} s")
+            self.sleep(1)
+
+    def leave(self) -> str:
+        """The one rule for every end: a program that this run started is stopped, and the person is told how the board was left."""
+        if self.program != "not ours":
+            stopped = self.program == "stopped" or leave_stopped(self.tester, self.open_tester, BACK_S, self.clock, self.sleep)
+            return "The program is stopped. Look at the outputs: they must be off." if stopped else MAY_BE_RUNNING
+        try:
+            state = self.shell_state(self.tester) if self.tester else "unknown"
+        except (Exception, KeyboardInterrupt):
+            state = "unknown"
+        if state in ("running", "paused"):  # not stopped: it is not the program of this run, or nobody could say which one it is
+            return ("The program that was running before this run still runs: this run did not start it and did not stop it. To stop it, open ZPLC, "
+                    "Connect and press Stop, or take both power sources away.")
+        return "Nothing was started" + (". The board does not say if a program runs: look at its outputs." if state == "unknown" else ": the program of the board is stopped.")
 
     def physical_mirror(self, link, plant_id, phase, evidence) -> None:
         link.call("PLANT_MIRROR", b"\x00")
         self.say("\n1. MIRROR OFF. For about %g s the program's outputs toggle; the board's LED must stay OFF." % self.args.phase_s)
         seen = self.stream(link, plant_id, phase)
         step = {"step": "mirror-off", "device_check": {"outputs_toggled": len(set(seen)) > 1, "mirror_flag": self.mirror_flag}}
-        step["confirmed"], step["confirmed_by"] = self.confirm("Did the LED stay off?"), "person"
-        evidence["physical"].append(step)
+        self.confirm_step(link, plant_id, step, "Did the LED stay off?", evidence)
         link.call("PLANT_MIRROR", b"\x01")
         self.say("\n2. MIRROR ON. The LED must now follow the outputs. Mirroring stays on into the cable pull of sequence 3.")
         seen = self.stream(link, plant_id, phase)
         step = {"step": "mirror-on", "device_check": {"outputs_toggled": len(set(seen)) > 1, "mirror_flag": self.mirror_flag}}
-        step["confirmed"], step["confirmed_by"] = self.confirm("Did the LED follow the outputs?"), "person"
+        self.confirm_step(link, plant_id, step, "Did the LED follow the outputs?", evidence)
+
+    def confirm_step(self, link, plant_id, step, text, evidence) -> None:
+        said, ended = self.confirm_feeding(link, plant_id, text)
+        step["confirmed"], step["confirmed_by"] = said and ended is None, "person"
         evidence["physical"].append(step)
+        if ended:
+            raise ended
 
     def physical_loss(self, tester, link, plant_id, evidence) -> bool:
         """True when the cable was pulled, so the mode ended by itself; False when the person declined."""
         self.say("\n3. LINK LOSS. Mirroring is still on, so the LED keeps following the outputs while the script streams. UNPLUG THE\n"
                  "USB CABLE now: the LED must go off as the board leaves the mode. The script notices, waits %d s, then asks you to\n"
                  "plug it back." % LOSS_WAIT_S)
-        if not self.confirm("Ready to pull the cable?"):
+        ready, ended = self.confirm_feeding(link, plant_id, "Ready to pull the cable?")
+        if ended and not isinstance(ended, (Silence, OSError)):
+            raise ended
+        if not ready:
             evidence["physical"].append({"step": "link-loss", "device_check": {}, "confirmed": False, "confirmed_by": "person"})
             return False
-        gone = False
-        for _ in range(int(60 / (self.args.frame_ms / 1000)) + 1):  # at most about a minute
+        gone = ended is not None  # the cable came out before the yes
+        for _ in range(0 if gone else int(60 / (self.args.frame_ms / 1000)) + 1):  # at most about a minute
             try:
                 self.exchange(link, plant_id, False)
-            except (BenchError, OSError):
+            except (Silence, OSError):  # a refusal is an answer: the cable is in, and the run ends with it
                 gone = True
                 break
             self.sleep(self.args.frame_ms / 1000)
@@ -311,8 +419,10 @@ class Bench:
                 tester.close()
             except OSError:
                 pass
-            tester = self.open_tester()
+            tester = self.tester = self.reopen()
             check["state"] = self.shell_state(tester)
+            if check["state"] == "idle":
+                self.program = "stopped"
             check["output_image_hex"] = self.output_image(tester, 2)
             before, before_at, before_rtt = self.marker
             after, after_at, after_rtt = self.uptime(tester)
@@ -328,11 +438,11 @@ class Bench:
         return True
 
 
-def main(argv=None, *, is_tty=None, ask=input, open_tester=None, clock=time.monotonic, sleep=time.sleep, say=print) -> int:
+def main(argv=None, *, is_tty=None, ask=input, open_tester=None, clock=time.monotonic, sleep=time.sleep, say=print, check_device=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--board", required=True, help="the IDE board id, for example esp32s3_devkitc or rpi_pico")
     parser.add_argument("--transport", required=True, choices=["usb-serial"])
-    parser.add_argument("--program", required=True, help="the compiled echo program the board holds (its CRC-32 is checked)")
+    parser.add_argument("--program", required=True, help="the compiled echo program that you deployed")
     parser.add_argument("--frames", type=int, default=5000)
     parser.add_argument("--frame-ms", type=int, default=20)
     parser.add_argument("--timeout-ms", type=int, default=500, help="the staleness bound asked of the board (50 to 2000)")
@@ -344,44 +454,67 @@ def main(argv=None, *, is_tty=None, ask=input, open_tester=None, clock=time.mono
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args(argv)
     fail = lambda message: (print(f"error: {message}", file=sys.stderr), 2)[1]  # noqa: E731
+    end_like_ctrl_c()
     if args.frames < 1 or args.frame_ms < 1:
         return fail("--frames and --frame-ms must be positive")
     if args.out.exists():
         return fail(f"{args.out} exists: a run never overwrites evidence")
     if not Path(args.program).is_file():
         return fail(f"--program {args.program} is not a file")
+    if problem := proof_problem(args.program):
+        return fail(f"{problem}. Nothing was started")
     if args.level == "hil":
         if not (sys.stdin.isatty() if is_tty is None else is_tty):
             return fail("this script is run by a person at the bench: stdin is not a terminal")
         say(f"This run enters plant mode on the board '{args.board}' (and sends RUN if its program is stopped), keeps its outputs safe,\n"
             "turns mirroring on and off, and asks you to pull the USB cable. It never flashes or deploys.")
-        if ask(f"Type the board id ({args.board}) to start: ").strip() != args.board:
+        try:
+            typed = ask(f"Type the board id ({args.board}) to start: ").strip()
+        except KeyboardInterrupt:
+            return fail("interrupted: nothing was started")
+        if typed != args.board:
             return fail("the typed board id differs: nothing was started")
     elif not (args.port or "").startswith("/dev/pts/") and not os.environ.get("ZPLC_HIL_DEVICE"):
         return fail("--level native-sim runs against a native_sim pseudo-terminal (--port /dev/pts/N) or a fake device only")
+    check_device = check_device or require_board_serial_port
     if open_tester is None:
         from zplc_tester import ZPLCTester  # noqa: PLC0415
 
-        open_tester = lambda: ZPLCTester(port=args.port, board=args.board)  # noqa: E731
+        def open_tester():
+            fake = os.environ.get("ZPLC_HIL_DEVICE")
+            if fake:
+                if args.level == "hil":
+                    check_device("host-runtime" if fake == "host" else "fake", None)
+                return ZPLCTester(port=args.port, board=args.board)
+            port = resolve_port(args.port, args.board, os.environ)
+            if args.level == "hil":
+                check_device("serial", port)
+            return ZPLCTester(port=port, board=args.board)
     evidence = {"schema": 1, "level": args.level, "board": args.board, "transport": args.transport, "date": hil_record.now(),
                 "repository": hil_record.repository_state(), "tools": {**hil_record.tool_versions(), "bench": "1"},
                 "run": {"frames": args.frames, "frame_ms": args.frame_ms, "timeout_ms": args.timeout_ms, "phase_s": args.phase_s}}
-    bench = Bench(args, open_tester, ask, clock, sleep, say)
+    bench = Bench(args, open_tester, ask, clock, sleep, say, check_device=check_device)
     try:
         bench.run(evidence)
+    except DeviceRefused as error:
+        return fail(str(error))
+    except KeyboardInterrupt:
+        evidence["run"]["stopped_by"] = "interrupted by the person"
     except BenchError as error:
         evidence["run"]["stopped_by"] = str(error)
-    except OSError as error:
-        evidence["run"]["stopped_by"] = f"the port failed: {error}"
+    except Exception as error:  # every end writes its evidence
+        evidence["run"]["stopped_by"] = f"the port failed: {error}" if isinstance(error, OSError) else f"{type(error).__name__}: {error}"
+    evidence["run"]["left"] = bench.leave()
     s = bench.stats
     evidence["measurements"] = {"rtt_ms": percentiles(s["rtt"]), "gap_ms": percentiles(s["gap"]), "frames_sent": s["sent"], "frames_ok": s["ok"],
                                 "late": bench.late, "rejected": bench.rejected, "timeouts": s["timeouts"], "refused": s["refused"],
                                 "applied_seq": {"regressions": s["regressions"], "max_lag": s["max_lag"]}, "echo_mismatches": s["echo_mismatches"]}
     evidence["limits"] = {"max_gap_ms": args.max_gap_ms}
     evidence.setdefault("physical", [])
-    args.out.write_text(json.dumps(evidence, indent=2) + "\n")
+    args.out.write_text(json.dumps(evidence, indent=2) + "\n")  # before the last words: the terminal can be gone
+    say(evidence["run"]["left"])
     problems = problems_of(evidence)
-    for problem in problems:
+    for problem in problems if evidence["run"].get("stopped_by") != "interrupted by the person" else []:
         say(f"FAIL  {problem}")
     say(f"{'PASSED' if not problems else 'FAILED'}: {args.out}  (late counts every board scan that found no new frame; it is information, not an error)")
     return 1 if problems else 0

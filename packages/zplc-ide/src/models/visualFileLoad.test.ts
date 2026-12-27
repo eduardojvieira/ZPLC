@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { transpileToST } from '../compiler';
 import { createEmptyFileContent } from '../types';
 import { fbdPaletteBlocks } from '../editors/fbd/palette';
 import { parseFBDModel } from './fbd';
@@ -97,6 +98,36 @@ describe('malformed Ladder files are rejected with the file name and the first v
     ).toMatch(/^rungs\[0\]\.grid\[0\]\[0\]: /);
   });
 
+  it('a branch of another shape is refused at its place with the shape, never with the error of the program that read it (R4-27)', () => {
+    const contact = (id: string, row: number, col: number) => ({ id, type: 'contact_no', variable: 'a', row, col });
+    const cells = (row: number) =>
+      Array.from({ length: 4 }, (_, col) => ({
+        element: col === 1 ? contact(`c${row}`, row, col) : null,
+        hasWire: row === 0 || col === 1,
+      }));
+    const rung = { id: 'r1', number: 1, gridConfig: { cols: 4, rows: 2 }, grid: [cells(0), cells(1)] };
+    const file = (branch: unknown) => JSON.stringify({ ...valid(), rungs: [{ ...rung, branches: [branch] }] });
+    expect(loadLDFile('a.ld.json', file({ id: 'b1', startCol: 1, endCol: 1, rows: [0, 1] })).ok).toBe(true);
+    // the guesses of an agent that had no example
+    for (const guess of [
+      { row: 1, startCol: 1, endCol: 1 },
+      { id: 'b1', from: { row: 0, col: 1 }, to: { row: 1, col: 2 } },
+      { id: 'b1', startCol: 1, endCol: 1, startRow: 0, endRow: 1 },
+      { id: 'b1', elements: ['c1'] },
+      'b1',
+    ]) {
+      const { violations } = failure(loadLDFile('a.ld.json', file(guess)));
+      expect(violations, JSON.stringify(guess)).toHaveLength(1);
+      expect(violations[0]).toMatch(/^rungs\[0\]\.branches\[0\]: /);
+      expect(violations[0]).toContain('"startCol": 1, "endCol": 1, "rows": [0, 1]');
+    }
+    // a second row with no branch over it, or a branch of one row, is the build's to refuse: it gives the shape too
+    for (const branches of [undefined, [{ id: 'b1', startCol: 1, endCol: 1, rows: [1] }]]) {
+      const { errors } = transpileToST(JSON.stringify({ ...valid(), rungs: [{ ...rung, branches }] }), 'LD');
+      expect(errors.join('\n')).toContain('"startCol": 1, "endCol": 1, "rows": [0, 1]');
+    }
+  });
+
   it('reports at most the first few violations and counts the rest', () => {
     const rungs = Array.from({ length: 9 }, (_, index) => ({ number: index + 1, elements: [] }));
     const error = failure(loadLDFile('a.ld.json', JSON.stringify({ ...valid(), rungs })));
@@ -121,11 +152,11 @@ describe('malformed FBD and SFC files are rejected the same way', () => {
     expect(failure(loadFBDFile('a.fbd.json', JSON.stringify(model))).violations[0]).toContain('unknown source block');
   });
 
-  it('rejects an SFC file without steps and one without an initial step', () => {
+  it('rejects an SFC file without steps, and opens one without an initial step, which only the build refuses', () => {
     const model = JSON.parse(read('projects/blinky_sfc/src/main.sfc.json')) as { steps: Array<{ isInitial?: boolean }> };
     expect(failure(loadSFCFile('a.sfc.json', JSON.stringify({ ...model, steps: 'none' }))).violations[0]).toMatch(/^steps: /);
     for (const step of model.steps) step.isInitial = false;
-    expect(failure(loadSFCFile('a.sfc.json', JSON.stringify(model))).violations[0]).toContain('initial step');
+    expect(loadSFCFile('a.sfc.json', JSON.stringify(model)).ok).toBe(true);
   });
 
   it('does not accept a Ladder file as an SFC file', () => {

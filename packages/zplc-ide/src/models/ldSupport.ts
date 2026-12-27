@@ -13,6 +13,11 @@ import { t } from '../i18n';
 export const LD_CONTACT_TYPES = ['contact_no', 'contact_nc', 'contact_p', 'contact_n'] as const;
 export const LD_COIL_TYPES = ['coil', 'coil_negated', 'coil_set', 'coil_reset', 'coil_p', 'coil_n'] as const;
 
+/** What a parallel branch looks like in the file: the refusals of the loader and of the build give it, so nobody has to guess (R4-27). */
+export const LD_BRANCH_SHAPE =
+  'a branch of the rung is {"id": "b1", "startCol": 1, "endCol": 1, "rows": [0, 1]}: the columns it spans, and the row it leaves ' +
+  'from followed by its parallel rows';
+
 /** The compile-time Modbus tag helpers: placed like a function block, with no instance of their own. */
 export const LD_MODBUS_HELPERS: ReadonlySet<string> = new Set(['MB_COIL', 'MB_DISCRETE_INPUT', 'MB_INPUT_REGISTER', 'MB_HOLDING_REGISTER']);
 
@@ -115,11 +120,10 @@ export function ldPlacesFunctionBlock(type: string, projectBlocks?: readonly Pro
   return getFB(type) !== undefined;
 }
 
-/** The function blocks the palette offers: the catalogue's, as far as a rung can hold them, then the project's. */
+/** The function blocks the palette offers: the project's, as in the FBD palette, then the catalogue's a rung can hold, in its order. */
 export function ldPaletteFunctionBlocks(projectBlocks: readonly ProjectBlock[] = []): string[] {
-  const names = new Set(getFunctionBlockNamesForVisualEditors().filter((name) => ldPlacesFunctionBlock(name)));
-  for (const block of projectBlocks) if (block.kind === 'FUNCTION_BLOCK') names.add(block.name);
-  return [...names].sort();
+  const own = projectBlocks.filter((block) => block.kind === 'FUNCTION_BLOCK').map((block) => block.name);
+  return [...new Set([...own.sort(), ...getFunctionBlockNamesForVisualEditors().filter((name) => ldPlacesFunctionBlock(name))])];
 }
 
 /** How an element is named to someone who cannot see it: the label of its button and what the keyboard editor says (LNG-012). */

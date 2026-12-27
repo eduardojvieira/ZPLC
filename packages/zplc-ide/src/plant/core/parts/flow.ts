@@ -84,7 +84,8 @@ export const flowParts: readonly RuntimePartDefinition[] = [
         'A plate across a belt at the part position (the centre of the belt surface). It takes 0.4 s to travel; extended and retracted ' +
         'report the limits. Signals: extend, extended, retracted. Fault: stuck.',
       es:
-        'Una placa a través de una cinta en la posición de la pieza (el centro de la superficie de la cinta). Tarda 0,4 s en recorrer; ' +
+        'Una placa a través de una cinta en la posición del componente (el centro de la superficie de la cinta). Tarda 0,4 s en ' +
+        'recorrer; ' +
         'extended y retracted indican los límites. Señales: extend, extended, retracted. Falla: stuck.',
     },
     runtime: bladeRuntime,

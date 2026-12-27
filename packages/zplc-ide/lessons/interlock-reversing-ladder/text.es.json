@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/Reversing.ld.json hay dos peldaños dibujados, uno por sentido de giro. Cada uno mantiene su bobina con una autorretención bajo su pulsador, y tiene StopPB y el permisivo LubeOk en serie. Agregue el enclavamiento: Forward nunca debe pasar a ON mientras Reverse está en ON, ni Reverse mientras Forward está en ON.",
+      "body": "En src/Reversing.ld.json hay dos peldaños dibujados, uno por sentido de giro. Cada uno mantiene su bobina con una autorretención bajo su pulsador, y tiene StopPB y el permisivo LubeOk en serie. Agregue el enclavamiento: Forward nunca debe pasar a ON mientras Reverse está en ON, ni Reverse mientras Forward está en ON. En este ejercicio StopPB está en TRUE mientras se pulsa el pulsador. Un pulsador de paro real se cablea normalmente cerrado, para que un cable roto también detenga la máquina.",
       "checkpoint": "Forward y Reverse nunca están en ON a la vez, un sentido en marcha ignora el otro pulsador, y la pérdida de LubeOk apaga cualquiera de los dos."
     },
     {
@@ -23,14 +23,14 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial no tiene enclavamiento, así que al pulsar RevPB a los {{t:30}} ms con Forward en marcha también se cierra Reverse y los dos contactores quedan en ON. Cada sentido debe seguir en OFF mientras el otro funciona, y el paro, el permisivo y la autorretención de cada peldaño deben seguir funcionando como ahora. Haga el cambio en el editor de diagrama de escalera.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: Al pulsar RevPB a los {{t:30}} ms con Forward en marcha también se cierra Reverse, y los dos contactores quedan en ON. Cada sentido debe seguir en OFF mientras el otro funciona, y el paro, el permisivo y la autorretención de cada peldaño deben seguir funcionando como ahora. Haga el cambio en el editor de diagrama de escalera.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
-      "checkpoint": "El escenario se llama Reversing y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan qué sentido funciona después de cada pulsador, que perder el permisivo lo detenga y que nunca estén los dos en ON a la vez."
     },
     {
       "key": "observe",
@@ -52,10 +52,8 @@
     },
     {
       "level": 2,
-      "text": "En el peldaño de Forward agregue un contacto normalmente cerrado de Reverse entre LubeOk y la bobina; en el peldaño de Reverse agregue un contacto normalmente cerrado de Forward en el mismo lugar. Deje StopPB, LubeOk y los contactos de autorretención donde están."
+      "text": "Cada peldaño necesita una condición más en serie. ¿Qué debe saber el peldaño de Forward sobre el otro sentido, qué variable se lo dice y qué tipo de contacto conduce mientras es seguro girar? Póngalo donde ya se unieron el camino del pulsador y el de la autorretención, para que ninguno lo rodee."
     }
   ],
-  "faultCases": [
-    "El proyecto inicial no tiene enclavamiento, así que al pulsar RevPB a los {{t:30}} ms con Forward en marcha también se cierra Reverse y los dos contactores quedan en ON."
-  ]
+  "faultCases": ["Al pulsar RevPB a los {{t:30}} ms con Forward en marcha también se cierra Reverse, y los dos contactores quedan en ON."]
 }

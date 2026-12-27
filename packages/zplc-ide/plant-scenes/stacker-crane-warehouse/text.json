@@ -7,7 +7,7 @@
   },
   "es": {
     "name": "Almacén con transelevador",
-    "goal": "Almacene en las celdas de un estante, con un transelevador, las cajas que llegan por una cinta de entrada, y lleve la caja de una celda a la cinta de salida cuando se pulsa su botón de solicitud.",
+    "goal": "Almacene en las celdas de una estantería, con un transelevador, las cajas que llegan por una cinta de entrada, y lleve la caja de una celda a la cinta de salida cuando se pulsa su botón de solicitud.",
     "teaches": "Llevar una tabla de celdas ocupadas y una cola de solicitudes, posicionar dos ejes por número y mover una horquilla en un orden fijo."
   }
 }

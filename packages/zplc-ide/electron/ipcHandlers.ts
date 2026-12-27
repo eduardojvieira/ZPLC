@@ -21,7 +21,7 @@ import { isSerialPortChoice, isSerialPortListRequest, type SerialPortChoice, typ
 import type { SessionStore } from './sessionStore.js';
 import { parseShellPreferences, type ShellPreferences } from './shellPreferences.js';
 import type { createToolExecutionAudit } from './toolExecutionAudit.js';
-import type { createWorkspaceTestGateway } from './workspaceTestGateway.js';
+import { WorkspaceUnavailableError, type createWorkspaceTestGateway } from './workspaceTestGateway.js';
 import {
   AI_PROVIDER_CHANNEL,
   APP_INFO_CHANNEL,
@@ -47,7 +47,9 @@ import { createLearnWorkspaceHandlers } from './learnWorkspaceIpc.js';
 import { createMcpConfigHandlers, type McpSelfCheckRequest } from './mcpConfigIpc.js';
 import type { NativeSimulationRequest } from '../shared/nativeSimulationIpc.js';
 import { NativeSimulationRuntimeError } from '../shared/nativeSimulationSupervisor.js';
+import { WORKSPACE_FAILED, workspaceFailure } from '../shared/workspaceRefusal.js';
 import {
+  isAiProviderAddress,
   isAllowedAiProviderConfig,
   isAllowedAiProviderKey,
   isAllowedAiProviderRequest,
@@ -68,7 +70,7 @@ import {
 } from './security.js';
 import { ToolWorkerError } from './toolWorkerHost.js';
 import type { ToolWorkerRequest } from './toolWorkerProtocol.js';
-import { record, workspaceCompileFailure } from './workspaceCompileFailure.js';
+import { buildWarnings, record, workspaceCompileFailure } from './workspaceCompileFailure.js';
 
 /** The renderer document that owns the window: its web contents and the epoch of the document it loaded. */
 export interface RendererOwner {
@@ -131,7 +133,9 @@ export interface IpcDeps {
   reportShellPreferences(preferences: ShellPreferences): void;
 }
 
-const WORKSPACE_FAILED = 'Workspace operation failed';
+/** What the renderer is told when the gateway gives no answer: the fixed sentence, with the code of the refusal when there is one. */
+const workspaceRefused = (error: unknown): string =>
+  error instanceof WorkspaceUnavailableError ? workspaceFailure(error.code) : WORKSPACE_FAILED;
 
 /**
  * What the renderer is told when the native runtime refuses a request: one fixed sentence per protocol error code that
@@ -151,8 +155,15 @@ const NATIVE_RUNTIME_REFUSALS = new Map([
   ['RUNTIME_FAILURE', 'The native runtime failed while it handled the request (RUNTIME_FAILURE).'],
 ]);
 
+/** The one refusal whose cause its code does not tell: the runtime has breakpoints only in a program with one task (SU-30). */
+const ONE_TASK = 'breakpoint operation requires an unambiguous task';
+
 const nativeRuntimeRefusal = (error: unknown): string | undefined =>
-  error instanceof NativeSimulationRuntimeError && error.code !== null ? NATIVE_RUNTIME_REFUSALS.get(error.code) : undefined;
+  !(error instanceof NativeSimulationRuntimeError) || error.code === null
+    ? undefined
+    : error.message === ONE_TASK
+      ? ONE_TASK
+      : NATIVE_RUNTIME_REFUSALS.get(error.code);
 
 const noArguments = (args: readonly unknown[]): boolean => args.length === 0;
 const oneArgument =
@@ -189,8 +200,10 @@ export function toWorkspaceCompileEnvelope(value: unknown, execution?: unknown):
     !record(debugMap.memoryLayout)
   )
     return workspaceCompileFailure(undefined);
+  const warnings = buildWarnings(value);
   return {
     ok: true,
+    ...(warnings.length > 0 ? { warnings } : {}),
     summary: { name: summary.name, taskCount, codeSize },
     artifact: {
       zplcFile: result.zplcFile,
@@ -363,10 +376,10 @@ export function createIpcHandlers(deps: IpcDeps): IpcHandlerTable<RendererOwner>
     // Recovery of modified files (IDE-006): kept under the user-data directory, named by the real path of the window's folder.
     [RECOVERY_CHANNEL.WRITE]: handler(
       oneArgument(isAllowedRecoveryWriteRequest),
-      async (owner, [request]: [{ rootId: string; path: string; content: string }]) => {
+      async (owner, [request]: [{ rootId: string; path: string; content: string; disk?: string | null }]) => {
         const store = deps.recoveryStore();
         if (!store) throw denied();
-        await store.write(folderOf(owner, request.rootId), request.path, request.content);
+        await store.write(folderOf(owner, request.rootId), request.path, request.content, request.disk);
         return null;
       },
     ),
@@ -402,7 +415,7 @@ export function createIpcHandlers(deps: IpcDeps): IpcHandlerTable<RendererOwner>
       oneArgument((manifestPath) => typeof manifestPath === 'string'),
       async (owner, [manifestPath]: [string]) =>
         deps.workspaceGateway.registerProjectManifest(owner.ownerId, manifestPath, deps.projectFiles.currentRoot(owner.ownerId)),
-      WORKSPACE_FAILED,
+      workspaceRefused,
     ),
     // The project folder the window chose is the workspace of Build, Tests and Simulate: the renderer sends the id of
     // that folder, never a path, and no zplc.json has to be chosen again (IDE-001).
@@ -412,7 +425,7 @@ export function createIpcHandlers(deps: IpcDeps): IpcHandlerTable<RendererOwner>
         const root = folderOf(owner, request.rootId);
         return deps.workspaceGateway.registerProjectManifest(owner.ownerId, path.join(root, 'zplc.json'), root);
       },
-      WORKSPACE_FAILED,
+      workspaceRefused,
     ),
     [WORKSPACE_TESTS_CHANNEL.RUN]: handler(
       oneArgument(isAllowedWorkspaceTestRunRequest),
@@ -436,7 +449,7 @@ export function createIpcHandlers(deps: IpcDeps): IpcHandlerTable<RendererOwner>
           },
           folderOf(owner, request.rootId),
         ),
-      WORKSPACE_FAILED,
+      workspaceRefused,
     ),
     [WORKSPACE_TESTS_CHANNEL.CANCEL]: handler(noArguments, (owner) => deps.workspaceGateway.cancel(owner.ownerId)),
     [WORKSPACE_TESTS_CHANNEL.COMPILE]: handler(
@@ -452,7 +465,7 @@ export function createIpcHandlers(deps: IpcDeps): IpcHandlerTable<RendererOwner>
           },
           folderOf(owner, request.rootId),
         ),
-      WORKSPACE_FAILED,
+      workspaceRefused,
     ),
     [WORKSPACE_TESTS_CHANNEL.SAFETY_CHECK]: handler(
       oneArgument(isAllowedWorkspaceOperationRequest),
@@ -477,7 +490,7 @@ export function createIpcHandlers(deps: IpcDeps): IpcHandlerTable<RendererOwner>
         if (!safe) throw new Error(WORKSPACE_FAILED);
         return safe;
       },
-      WORKSPACE_FAILED,
+      workspaceRefused,
     ),
 
     // The lesson check (LRN-022): the program of the folder the window shows is graded against the scenario of the lesson
@@ -505,7 +518,7 @@ export function createIpcHandlers(deps: IpcDeps): IpcHandlerTable<RendererOwner>
         if (!answer) throw new Error(WORKSPACE_FAILED);
         return answer;
       },
-      WORKSPACE_FAILED,
+      workspaceRefused,
     ),
 
     [CANDIDATE_CHANGE_SET_CHANNEL.REVIEW]: handler(
@@ -546,7 +559,7 @@ export function createIpcHandlers(deps: IpcDeps): IpcHandlerTable<RendererOwner>
         if (!safe) throw new Error(WORKSPACE_FAILED);
         return safe;
       },
-      WORKSPACE_FAILED,
+      workspaceRefused,
     ),
 
     [AI_PROVIDER_CHANNEL.GET_STATUS]: handler(noArguments, () => provider().getStatus()),
@@ -555,7 +568,10 @@ export function createIpcHandlers(deps: IpcDeps): IpcHandlerTable<RendererOwner>
       oneArgument(isAllowedAiProviderConfig),
       (_owner, [config]: [{ enabled: boolean; endpoint: string; model: string }]) => provider().saveConfig(config),
     ),
-    [AI_PROVIDER_CHANNEL.STORE_KEY]: handler(oneArgument(isAllowedAiProviderKey), (_owner, [key]: [string]) => provider().storeKey(key)),
+    [AI_PROVIDER_CHANNEL.STORE_KEY]: handler(
+      (args) => args.length === 2 && isAllowedAiProviderKey(args[0]) && isAiProviderAddress(args[1]),
+      (_owner, [key, typedFor]: [string, string]) => provider().storeKey(key, typedFor),
+    ),
     [AI_PROVIDER_CHANNEL.CLEAR_KEY]: handler(noArguments, () => provider().clearKey()),
     [AI_PROVIDER_CHANNEL.TEST_CONNECTION]: handler(noArguments, () => provider().testConnection()),
     [AI_PROVIDER_CHANNEL.REQUEST]: handler(oneArgument(isAllowedAiProviderRequest), (owner, [request]: [AiRequest]) => {

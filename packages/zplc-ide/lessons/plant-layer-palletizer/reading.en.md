@@ -52,7 +52,7 @@ You do not need to find that time by trial. The machine's configuration gives th
 - **Long jog (reaches top speed, `t >= v / a`).** The axis ramps up to `v`, cruises at `v`, and coasts to rest at the same rate `a` once the output turns off. The distance lost while accelerating equals the coasting distance while braking, so they cancel out: `d = v * t`, which gives `t = d / v`.
 - **Short jog (never reaches top speed, `t < v / a`).** The axis accelerates for time `t` and coasts to rest for another time `t`, covering `0.5 * a * t * t` on each half. The total distance is `d = a * t * t`, which gives `t = sqrt(d / a)`.
 
-In `Palletizer1`, the vertical axis has a `1.0 m` stroke, top speed `1.5 m/s` and acceleration `2 m/s²`, so reaching top speed takes `0.75 s`. Each standard box is `0.3 m` tall. From those numbers you can work out the distance from `YMax` to each layer and the jog time for each stop, then store the table of times in an `ARRAY` filled by one `FOR` loop so a single sequence handles every layer.
+In `Palletizer1`, the vertical axis has a `1.0 m` stroke, top speed `1.5 m/s` and acceleration `2 m/s²`, so reaching top speed takes `0.75 s`. Each standard box is `0.3 m` tall. The clamp takes the layer in the forming zone from `0.60 m` below `YMax`: held there, the layer touches the pallet just when the head reaches `YMin`. From those numbers you can work out the jog of the pick, the distance from `YMax` to each layer and the jog time for each stop, then store the table of times in an `ARRAY` filled by one `FOR` loop so a single sequence handles every layer.
 
 ```timing
 span: 2400
@@ -65,6 +65,8 @@ caption: A 0.4 s jog on Palletizer1 comes to rest 0.8 s after it starts, and onl
 ```
 
 Notice the gap between `JogDown` turning off and `OpenClamp` turning on. Releasing the jog output only begins braking; the head is still moving until it comes to rest. On `Palletizer1` this 0.4 s jog is a short jog, so the head needs another 0.4 s to stop: it comes to rest 0.8 s after the jog began (`d = 2 * 0.4 * 0.4 = 0.32 m`). The diagram shows an ideal jog of exactly 0.4 s. A jog lasts one scan longer than `PT` when the timer is called before the line that starts the step, because the output turns on one scan before the timer does; the head then stops a little further down.
+
+The boxes need care too: a sensor that sees a box does not say that it has passed. `F_TRIG`, from the lesson Load and unload three boxes, gives one scan of TRUE when the signal of the sensor ends.
 
 ## Worked example
 

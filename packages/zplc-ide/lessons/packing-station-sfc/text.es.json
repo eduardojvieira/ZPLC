@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "Proyecto final: una estación de empaque como diagrama",
-  "summary": "Construya una estación de empaque como un diagrama funcional secuencial a partir de una descripción escrita, con una cinta que funciona tras Start, una cuenta de tres piezas, una parada de emergencia y una falla por un sensor bloqueado, y demuéstrelo con un escenario que también comprueba lo que no debe ocurrir.",
+  "summary": "Construya una estación de empaque como un diagrama funcional secuencial a partir de una descripción escrita, con una cinta que funciona tras Start, una cuenta de tres piezas, un paro de emergencia y una falla por un sensor bloqueado, y demuéstrelo con un escenario que también comprueba lo que no debe ocurrir.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad, y no demuestra requisitos de una línea de empaque, el comportamiento de una función de seguridad, tiempos de sensores ni ningún comportamiento de máquinas reales.",
   "objectives": [
     "Convierta cinco requisitos escritos en un diagrama de pasos, transiciones y acciones, y decida qué comportamiento es un paso y cuál es una transición.",
@@ -11,8 +11,8 @@
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "Una estación de empaque tiene una cinta, un sensor de piezas y cuatro pulsadores. Complete el diagrama de src/Station.sfc.json para que: (1) Start encienda Belt, y Stop o EStop la apaguen y devuelvan el diagrama a IDLE. (2) Cada pieza que llegue al sensor se cuente una vez, y tres piezas formen un lote: BatchFull se enciende y la cinta se detiene. (3) Si Part permanece encendida {{t:50}} ms o más, el sensor está bloqueado: Fault se enciende y la cinta se detiene. (4) Tras un lote completo, Reset borre la cuenta y BatchFull. Tras un sensor bloqueado, Reset borre Fault, y solo cuando Part ya no esté encendida. (5) Tras cualquier parada, la cinta siga apagada mientras Start no esté pulsado. El diagrama del proyecto inicial tiene los pasos IDLE y RUN, con una transición de cada uno al otro.",
-      "checkpoint": "La cinta funciona tras Start, se detiene con Stop, EStop, un lote completo y un sensor bloqueado, y nunca se reinicia mientras Start no esté pulsado."
+      "body": "Una estación de empaque tiene una cinta, un sensor de piezas y cuatro pulsadores. Complete el diagrama de src/Station.sfc.json para que: (1) Start encienda Belt, y Stop o EStop la apaguen y devuelvan el diagrama a IDLE. (2) Cada pieza que llegue al sensor se cuente una vez, y tres piezas formen un lote: BatchFull se enciende y la cinta se detiene. (3) Si Part permanece encendida {{t:50}} ms o más, el sensor está bloqueado: Fault se enciende y la cinta se detiene. (4) Tras un lote completo, Reset borre la cuenta y BatchFull. Tras un sensor bloqueado, Reset borre Fault, y solo cuando Part ya no esté encendida. (5) Tras cualquier parada, la cinta siga apagada hasta que se vuelva a pulsar Start; un Start que sigue pulsado, o que se pulsó antes de que la parada terminara, no es una pulsación nueva. El diagrama del proyecto inicial tiene los pasos IDLE y RUN, con una transición de cada uno al otro.",
+      "checkpoint": "La cinta funciona tras Start, se detiene con Stop, EStop, un lote completo y un sensor bloqueado, y nunca se reinicia sin una pulsación nueva de Start."
     },
     {
       "key": "predict",
@@ -30,12 +30,12 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección.",
-      "checkpoint": "El escenario se llama PackingStationSfc y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la cinta, el lote completo y la falla a lo largo de todo el trabajo de la estación; la cinta nunca debe funcionar con el lote completo ni con una falla. También se pulsa Start durante cada tipo de parada, y se mantiene durante un paro de emergencia: la cinta debe esperar una pulsación nueva."
     },
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Compare {{t:270}}, {{t:320}}, {{t:330}} y {{t:400}} ms: Reset vacía el lote a los {{t:240}} ms pero la cinta sigue apagada hasta un nuevo Start a los {{t:280}} ms, y la parada de emergencia de los {{t:320}} ms detiene la cinta a los {{t:330}} ms, donde se queda hasta que se pulsa Start a los {{t:370}} ms. La pieza que bloquea el sensor desde los {{t:410}} ms provoca la falla, y Reset a los {{t:480}} ms no la borra mientras el sensor siga bloqueado; solo se borra después de que Part cae a los {{t:510}} ms y se pulsa Reset a los {{t:530}} ms.",
+      "body": "Compare {{t:270}}, {{t:320}}, {{t:330}} y {{t:400}} ms: Reset vacía el lote a los {{t:240}} ms pero la cinta sigue apagada hasta un nuevo Start a los {{t:280}} ms, y el paro de emergencia de los {{t:320}} ms detiene la cinta a los {{t:330}} ms, donde se queda hasta la pulsación nueva de Start a los {{t:370}} ms: la de los {{t:330}} ms llegó durante la parada. La pieza que bloquea el sensor desde los {{t:410}} ms provoca la falla, y Reset a los {{t:480}} ms no la borra mientras el sensor siga bloqueado; solo se borra después de que Part cae a los {{t:510}} ms y se pulsa Reset a los {{t:530}} ms.",
       "checkpoint": "A los {{t:490}} ms Fault está encendida y la cinta apagada aunque se pulsó Reset; a los {{t:550}} ms Fault está apagada y la cinta sigue apagada."
     },
     {
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Los pasos además de IDLE y RUN son SEEN (hay una pieza en el sensor), BATCH_FULL y JAMMED. Declare una variable local Count de tipo INT con valor inicial 0. SEEN ejecuta A_RUN con N y A_COUNT (Count := Count + 1;) con P1. BATCH_FULL ejecuta una acción N que escribe Belt := FALSE; BatchFull := TRUE; Fault := FALSE; y JAMMED ejecuta una acción N que escribe Belt := FALSE; BatchFull := FALSE; Fault := TRUE; ambos pasos borran además Count con una acción P0. El editor del diagrama agrega los pasos, las transiciones y las condiciones; escriba la variable, las acciones y las prioridades en el archivo src/Station.sfc.json con un editor de texto. La prioridad es el campo priority de una transición, y se revisa primero el número más bajo. La transición de IDLE a RUN pasa a ser Start AND NOT Stop AND NOT EStop, y la de RUN a IDLE pasa a ser Stop OR EStop. Desde SEEN: Stop OR EStop a IDLE (prioridad 1); SEEN.T >= T#50ms a JAMMED (2); NOT Part AND Count >= 3 a BATCH_FULL (3); NOT Part a RUN (4). RUN pasa a SEEN con Part. Reset deja BATCH_FULL, y Reset AND NOT Part deja JAMMED, ambos hacia IDLE."
+      "text": "Faltan cuatro situaciones: READY, donde Start se soltó y su próxima pulsación cuenta (una parada devuelve a IDLE); una pieza en el sensor; el lote completo; el sensor bloqueado. Cuente la pieza en una acción que corra una vez, al entrar al paso (P1). Ese paso tiene cuatro salidas: una parada, una estadía demasiado larga, la tercera pieza y otra. ¿Cuál debe ganar? D abre las variables; A edita las acciones de un paso o la Prioridad de una transición."
     }
   ],
   "faultCases": [

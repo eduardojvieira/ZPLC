@@ -20,7 +20,7 @@ Use un temporizador TOF para mantener una luz encendida después de soltar un pu
 - Nivel: Fundamentos
 - Tiempo estimado: 15 minutos
 - Lenguajes: ST
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [motor-start-stop-safe](./motor-start-stop-safe.md)

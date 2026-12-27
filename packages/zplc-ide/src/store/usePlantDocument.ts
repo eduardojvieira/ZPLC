@@ -8,6 +8,8 @@ import { create } from 'zustand';
 interface PlantDocumentState {
   open: boolean;
   active: boolean;
+  /** It is the view on screen in its group, also when another group has the focus; the editor area says so. */
+  shown: boolean;
   requests: number;
   /** Counts the asks to show the replay of the last recorded run (TST-007). */
   replayRequests: number;
@@ -27,6 +29,7 @@ interface PlantDocumentState {
 export const usePlantDocument = create<PlantDocumentState>((set) => ({
   open: false,
   active: false,
+  shown: false,
   requests: 0,
   replayRequests: 0,
   sceneRevision: 0,

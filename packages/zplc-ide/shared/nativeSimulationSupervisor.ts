@@ -331,16 +331,22 @@ export class NativeSimulationSupervisor {
   }
 
   private async waitForRequest<TResult>(childProcess: NativeSimulationChildProcess, request: NativeRequestMessage): Promise<TResult> {
+    // The person who presses Stop waits for this one, and a simulator that answers does it between two scans (RB-18).
+    const stop = request.method === 'execution.stop';
     let timeout: ReturnType<typeof setTimeout> | undefined;
     try {
       return await Promise.race([
         this.requestForChild<TResult>(childProcess, request),
         new Promise<never>((_, reject) => {
-          timeout = setTimeout(() => {
-            const error = createSessionTerminatedError(`request ${request.method} timed out`);
-            void this.terminateChild(childProcess, error);
-            reject(error);
-          }, this.requestTimeoutMs);
+          timeout = setTimeout(
+            () => {
+              const error = createSessionTerminatedError(`request ${request.method} timed out`);
+              if (stop) this.sendSignal(childProcess, 'SIGKILL'); // frozen: it would not take the SIGTERM that comes first
+              void this.terminateChild(childProcess, error);
+              reject(error);
+            },
+            stop ? this.lifecycleTimeoutMs : this.requestTimeoutMs,
+          );
         }),
       ]);
     } finally {

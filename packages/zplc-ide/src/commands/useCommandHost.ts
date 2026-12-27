@@ -11,7 +11,7 @@ import { currentLocale, t } from '../i18n';
 import { useIDEStore } from '../store/useIDEStore';
 import { useAppSettings } from '../store/useAppSettings';
 import { exportOpenProjectArchive, exportProjectAsJson } from '../utils/projectArchiveActions';
-import { openLearnHome } from '../learn/learnUi';
+import { openLearnHome, useLearnUi } from '../learn/learnUi';
 import { openConfigEditorFromNavigator } from '../navigator/openConfigEditor';
 import { useNewProjectDialog } from '../store/newProjectDialog';
 import { useShellLayout } from '../store/useShellLayout';
@@ -23,6 +23,7 @@ import { currentPlatform } from './shortcutLabels';
 import { openPalette, openShortcuts } from './surfaces';
 import { useU2Commands } from './bind';
 import { focusSoon, showActivity, showPanel } from './bind/layout';
+import { showSearch } from './bind/find';
 import { fitPlantScene } from './bind/plant';
 
 /**
@@ -93,6 +94,9 @@ export function useCommandShortcuts(): void {
 }
 
 const showPlant = (): void => {
+  // both cover the editor area
+  useLearnUi.getState().hideHome();
+  useLearnUi.getState().closeReading();
   usePlantDocument.getState().show();
   focusSoon('#editor-tab-plant');
 };
@@ -122,7 +126,7 @@ export function useShellCommands(): void {
         'view.togglePrimarySidebar': () => useShellLayout.getState().togglePrimary(),
         'view.toggleSecondarySidebar': () => useShellLayout.getState().toggleSecondary(),
         'view.showProject': () => showActivity('project'),
-        'view.showSearch': () => showActivity('search'),
+        'view.showSearch': showSearch,
         'view.showPlant': () => showActivity('plant'),
         'view.showLearn': () => showActivity('learn'),
         'view.plant': showPlant,

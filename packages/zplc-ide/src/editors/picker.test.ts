@@ -27,8 +27,10 @@ describe('LNG-012 palettes are searchable from the keyboard', () => {
 
   it('moves the active item with the arrows, wrapping, and chooses with Enter', () => {
     let state = INITIAL_PICKER;
-    state = pickerKey(state, items, 'ArrowDown').state;
-    state = pickerKey(state, items, 'ArrowDown').state;
+    // the first arrow points at the first item: until then Enter has nothing to choose
+    expect(pickerKey(state, items, 'Enter').outcome).toEqual({ kind: 'none' });
+    expect(pickerKey(state, items, 'ArrowUp').state.active).toBe(4);
+    for (let step = 0; step < 3; step++) state = pickerKey(state, items, 'ArrowDown').state;
     expect(state.active).toBe(2);
     expect(pickerKey(state, items, 'Enter').outcome).toEqual({ kind: 'choose', item: items[2] });
     expect(pickerKey({ ...state, active: 4 }, items, 'ArrowDown').state.active).toBe(0);

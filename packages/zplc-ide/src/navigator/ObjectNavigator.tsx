@@ -227,7 +227,9 @@ export function ObjectNavigatorView({ groups, collapsed, onToggle, onOpen, plant
               ) : (
                 <ul>
                   {group.items.map((item) => {
-                    // The label and detail are cut with an ellipsis in a narrow sidebar: the tooltip reads them whole (UXV-004).
+                    // In a narrow sidebar the detail goes under the label, and each is cut only when alone it does not fit: the tooltip
+                    // reads
+                    // them whole (UXV-004).
                     const full = item.detail ? `${item.label} — ${item.detail}` : item.label;
                     return (
                       <li key={item.key} className="flex items-center pr-1">
@@ -238,10 +240,14 @@ export function ObjectNavigatorView({ groups, collapsed, onToggle, onOpen, plant
                           data-tooltip={full}
                           data-navigator-item={item.key}
                           onClick={() => onOpen(item.target)}
-                          className="h-auto min-w-0 flex-1 justify-start gap-2 py-1 pl-8 pr-2 text-left whitespace-normal"
+                          className={
+                            'h-auto min-w-0 flex-1 flex-wrap justify-start gap-x-2 gap-y-0 py-1 pl-8 pr-2 text-left ' + 'whitespace-normal'
+                          }
                         >
-                          <span className="truncate">{item.label}</span>
-                          {item.detail && <span className="ml-auto truncate text-[var(--color-surface-400)]">{item.detail}</span>}
+                          <span className="max-w-full truncate">{item.label}</span>
+                          {item.detail && (
+                            <span className="ml-auto max-w-full truncate text-[var(--color-surface-400)]">{item.detail}</span>
+                          )}
                         </Button>
                         <ItemMenu item={item} />
                       </li>
@@ -306,25 +312,24 @@ export function ObjectNavigator() {
   };
   const handle = useIDEStore((state) => state.directoryHandle);
   const rootScene = useProjectSceneTexts().scene !== undefined;
-  const scenes = useProjectScenes();
+  const sceneNames = useProjectScenes();
   const plant = useMemo<PlantGroupModel | undefined>(
     () =>
       handle
         ? {
-            items: plantItems(rootScene, scenes.names),
+            items: plantItems(rootScene, sceneNames),
             templates: plantTemplates(translator.t('plant.panel.emptyFloor'), translator.locale),
-            existing: scenes.names,
+            existing: sceneNames,
             onOpen: openPlant,
             onAdd: async (template, name) => {
               await addPlant(handle, template, name, {
                 shippedScene: async (id) => (await loadPlantEngine()).shippedScene(id),
                 open: openPlant,
               });
-              scenes.refresh();
             },
           }
         : undefined,
-    [handle, rootScene, scenes, translator],
+    [handle, rootScene, sceneNames, translator],
   );
   return <ObjectNavigatorView groups={groups} collapsed={collapsed} onToggle={toggle} onOpen={onOpen} plant={plant} />;
 }

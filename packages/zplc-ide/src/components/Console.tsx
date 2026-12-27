@@ -11,7 +11,7 @@
 import { ProblemsPanel } from './ProblemsPanel';
 import { useUnseen } from './consoleAttention';
 import { ChevronDown, ChevronUp, Terminal, AlertTriangle, Trash2, Eye, FlaskConical, Activity } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useIDEStore } from '../store/useIDEStore';
 import { useConsoleState } from '../store/regionSubscriptions';
 import { invalidateReview } from './reviewFlow';
@@ -20,24 +20,31 @@ import { ConsoleTabStrip, type ConsoleTabFace } from './ConsoleTabStrip';
 import { TerminalTab } from './TerminalTab';
 import { WatchTab } from './WatchTab';
 import type { DebugController } from '../hooks/useDebugController';
-import { describeVmError } from '../runtime/nativeTrace';
-import { NativeAdapter } from '../runtime/nativeAdapter';
+import { describeVmError, traceSignals, traceValue, VM_STATE_KEY } from '../runtime/nativeTrace';
+import { formatDebugValue } from '../hooks/formatDebugValue';
+import { SIGNAL_TEXT_CLASS, sampleTone } from '../theme/signalTone';
 import { ErrorBoundary } from './ErrorBoundary';
 import { DevFaultProbe } from './DevFaultProbe';
 import { resultsTabFor } from '../shell/shellRouting';
 import { elementToSelect } from '../editors/diagnosticElement';
 import { requestElementSelection } from '../editors/elementSelectionRequests';
-import { useProjectBlocks } from '../editors/useProjectBlocks';
+import { useProjectBlocks, useProjectGlobals } from '../editors/useProjectBlocks';
 import { Badge, Button, FileInput, IconButton } from '../ui';
 import { useT } from '../i18n';
+import { joinWarnings } from '../langsvc/liveDiagnostics';
+import { currentProjectFiles } from '../langsvc/session';
 import { CommandEmptyState } from './panelStates';
-import { LiveNativeMotorPanel } from './LiveNativeMotorControls';
 import { useAppSettings } from '../store/useAppSettings';
 import { outputLevelOf } from '../utils/appSettings';
 import { entriesForLevel } from '../store/consoleEntries';
 import { OutputTab } from './console/OutputTab';
 import { TestsTab } from './console/TestsTab';
+import { usePlantMapProblems } from '../plant/ui/plantMapProblems';
+import { useBuiltMapProblems } from '../plant/ui/useBuiltMapProblems';
 import { useWorkspaceTestRunner } from './console/useWorkspaceTestRunner';
+
+/** The columns of the trace table for the signals of the program: more of them would be drawn 200 times, 20 times a second. */
+const TRACE_SIGNAL_COLUMNS = 8;
 
 interface ConsoleProps {
   debugController?: DebugController;
@@ -78,6 +85,7 @@ export function Console({ debugController }: ConsoleProps) {
   const [terminalOpened, setTerminalOpened] = useState(false);
   if (activeConsoleTab === 'terminal' && !terminalOpened) setTerminalOpened(true);
   const projectBlocks = useProjectBlocks();
+  const projectGlobals = useProjectGlobals();
   const runner = useWorkspaceTestRunner({
     isProjectOpen,
     projectSession,
@@ -92,7 +100,8 @@ export function Console({ debugController }: ConsoleProps) {
   const nativeTrace = useIDEStore((state) => state.debug.nativeTrace);
   const debugMap = useIDEStore((state) => state.debug.debugMap);
   const debugMode = useIDEStore((state) => state.debug.mode);
-  const latestNativeTrace = nativeTrace.at(-1);
+  const programSignals = useMemo(() => traceSignals(debugMap), [debugMap]);
+  const shownSignals = programSignals.signals.slice(0, TRACE_SIGNAL_COLUMNS);
   const activeFile = activeFileId ? loadedFiles.get(activeFileId) : undefined;
   // a review of the review document is about the program as it was: a change of the program makes it stale. This panel is mounted with
   // the workbench, as the Changes tab that held the review was.
@@ -108,19 +117,27 @@ export function Console({ debugController }: ConsoleProps) {
     activeFile?.isModified,
     workspaceScenarioLink?.workspaceId,
   ]);
-  const liveSTDiagnostics =
+  const live =
     stBufferDiagnostics &&
     stBufferDiagnostics.projectSession === projectSession &&
     stBufferDiagnostics.compilerRunId === compilerRunId &&
     stBufferDiagnostics.fileId === activeFileId &&
     stBufferDiagnostics.file === activeFile?.path
       ? stBufferDiagnostics.diagnostics
-      : [];
+      : null;
+  const { build: buildMessages, live: liveSTDiagnostics } = useMemo(
+    () => joinWarnings(compilerMessages, live, currentProjectFiles()),
+    [compilerMessages, live],
+  );
+  useBuiltMapProblems();
+  const wrongPoints = usePlantMapProblems((state) => state.built.length);
   const errorCount =
     compilerMessages.filter((message) => message.type === 'error').length +
     liveSTDiagnostics.filter((message) => message.type === 'error').length;
+  // the build is right: what is wrong is a binding of the plant map, a warning beside it as its row shows
   const warningCount =
-    compilerMessages.filter((message) => message.type === 'warning').length +
+    wrongPoints +
+    buildMessages.filter((message) => message.type === 'warning').length +
     liveSTDiagnostics.filter((message) => message.type === 'warning').length;
   const problemSummary = `${tn('workbench.inspector.errors', errorCount)} · ${tn('workbench.inspector.warnings', warningCount)}`;
 
@@ -130,14 +147,14 @@ export function Console({ debugController }: ConsoleProps) {
     const opened = await navigateToCompilerDiagnostic(msg.file, msg.line && msg.line >= 1 ? msg.line : 1, msg.column ?? 1);
     if (!opened) return;
     const file = [...useIDEStore.getState().loadedFiles.values()].find((candidate) => candidate.path === msg.file);
-    const element = elementToSelect(msg, file, projectBlocks);
+    const element = elementToSelect(msg, file, projectBlocks, projectGlobals);
     if (element) requestElementSelection(msg.file, element);
   };
 
   // a message written while another view is visible raises an indicator on its tab (IDE-020)
   const outputLevel = useAppSettings((state) => outputLevelOf(state.settings));
   const unseen = useUnseen(
-    { output: entriesForLevel(consoleEntries, outputLevel).length, problems: compilerMessages.length },
+    { output: entriesForLevel(consoleEntries, outputLevel).length, problems: compilerMessages.length + wrongPoints },
     activeConsoleTab,
   );
   const unseenTab = (count = 0) =>
@@ -266,7 +283,7 @@ export function Console({ debugController }: ConsoleProps) {
             <ProblemsPanel
               summary={problemSummary}
               live={liveSTDiagnostics}
-              buildMessages={compilerMessages}
+              buildMessages={buildMessages}
               checked={compilerMessagesChecked}
               earlierBuild={compilerResultsFromEarlierBuild}
               fileTree={fileTree}
@@ -290,17 +307,6 @@ export function Console({ debugController }: ConsoleProps) {
           {activeConsoleTab === 'trace' && (
             <div className="p-2 font-sans text-sm text-[var(--color-surface-200)]">
               <p className="mb-2 text-xs text-[var(--color-surface-400)]">{t('console.nativePosixHostTrace')}</p>
-              <LiveNativeMotorPanel
-                adapterType={debugController?.adapter?.type}
-                connected={Boolean(debugController?.adapter?.connected)}
-                simulationInputsAuthorized={
-                  debugController?.adapter instanceof NativeAdapter && debugController.adapter.supportsSimulationInput
-                }
-                vmState={debugController?.vmState ?? 'disconnected'}
-                debugMap={debugMap}
-                sample={latestNativeTrace}
-                currentCompilerRunId={compilerRunId}
-              />
               {nativeTrace.length === 0 ? (
                 <CommandEmptyState
                   title={t('panel.trace.empty.title')}
@@ -314,6 +320,11 @@ export function Console({ debugController }: ConsoleProps) {
                 />
               ) : (
                 <div className="overflow-x-auto">
+                  {programSignals.total > shownSignals.length && (
+                    <p className="mb-2 text-xs text-[var(--color-surface-400)]">
+                      {t('console.traceSignalLimit', { shown: shownSignals.length, total: programSignals.total, watch: t('panel.watch') })}
+                    </p>
+                  )}
                   <table className="w-full min-w-[560px] text-left text-xs tabular-nums">
                     <caption className="sr-only">{t('console.nativePosixHostTrace2')}</caption>
                     <thead className="border-b border-[var(--color-surface-700)] text-[var(--color-surface-400)]">
@@ -321,6 +332,11 @@ export function Console({ debugController }: ConsoleProps) {
                         <th scope="col" className="px-2 py-1 font-medium">
                           {t('console.uptime')}
                         </th>
+                        {shownSignals.map((signal) => (
+                          <th key={signal.name} scope="col" data-trace-signal className="px-2 py-1 font-medium">
+                            {signal.name}
+                          </th>
+                        ))}
                         <th scope="col" className="px-2 py-1 font-medium">
                           {t('console.cycles')}
                         </th>
@@ -345,8 +361,16 @@ export function Console({ debugController }: ConsoleProps) {
                           className="border-b border-[var(--color-surface-700)] text-[var(--color-surface-300)]"
                         >
                           <td className="px-2 py-1">{t('console.ms', { uptimeMs: sample.uptimeMs })}</td>
+                          {shownSignals.map((signal) => {
+                            const value = traceValue(sample, signal);
+                            return (
+                              <td key={signal.name} className={`px-2 py-1 ${SIGNAL_TEXT_CLASS[sampleTone({ value, type: signal.type })]}`}>
+                                {value === null ? '—' : formatDebugValue(value, signal.type)}
+                              </td>
+                            );
+                          })}
                           <td className="px-2 py-1">{sample.cycles}</td>
-                          <td className="px-2 py-1">{sample.state}</td>
+                          <td className="px-2 py-1">{t(VM_STATE_KEY[sample.state])}</td>
                           <td className="px-2 py-1">
                             {sample.pc === null ? '—' : t('console.0x', { value: sample.pc.toString(16).toUpperCase() })}
                           </td>

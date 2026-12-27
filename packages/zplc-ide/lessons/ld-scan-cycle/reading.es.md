@@ -67,7 +67,7 @@ Un ciclo es corto, y un retraso de un ciclo suele ser inofensivo. Se vuelve un p
 - Escribir la misma salida con una bobina simple en dos peldaños. ZPLC lo rechaza con un error, porque casi siempre es un error de programación. Use bobinas SET y RESET, o combine las condiciones en un solo peldaño.
 
 > [!WARNING]
-> El tiempo de ciclo de un PLC real depende del programa y del modelo, y una máquina que debe reaccionar dentro de un tiempo dado necesita que ese tiempo se mida en el controlador real. La simulación comprueba el orden de los peldaños, no la velocidad de ninguna placa. Una parada de emergencia se cablea en hardware y nunca depende del orden de los peldaños de un programa.
+> El tiempo de ciclo de un PLC real depende del programa y del modelo, y una máquina que debe reaccionar dentro de un tiempo dado necesita que ese tiempo se mida en el controlador real. La simulación comprueba el orden de los peldaños, no la velocidad de ninguna placa. Un paro de emergencia se cablea en hardware y nunca depende del orden de los peldaños de un programa.
 
 ## Compruébelo usted
 
@@ -89,4 +89,4 @@ options:
 
 ## Qué hará en la práctica
 
-El proyecto inicial tiene dos peldaños que hacen cada uno lo correcto, pero en el orden equivocado: uno copia StartButton en el bit de memoria ButtonSeen, el otro muestra ButtonSeen en Lamp, y la lámpara se enciende un ciclo tarde. Usted hará que la lámpara cambie en el mismo ciclo que el pulsador, sin cambiar ningún contacto ni bobina, y después pulsará {{ui:learn.check}}.
+El proyecto inicial tiene dos peldaños: uno copia StartButton en el bit de memoria ButtonSeen y el otro muestra ButtonSeen en Lamp. La lámpara se enciende un ciclo tarde. Usted hará que la lámpara cambie en el mismo ciclo que el pulsador, sin cambiar ningún contacto ni bobina, y después pulsará {{ui:learn.check}}.

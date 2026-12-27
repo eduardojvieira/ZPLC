@@ -35,6 +35,13 @@ describe('reviewArchive (IDE-022)', () => {
     expect(review).toMatchObject({ openable: true, name: 'Motor', version: '1.2.0', schemaVersion: 2, difference: null, problem: null });
   });
 
+  it('says in which folder the project is when the folder was compressed and not its content (RB-17)', () => {
+    const review = reviewArchive(summary(null, ['Motor/zplc.json', 'Motor/src/Main.st']));
+    expect(review.openable).toBe(false);
+    expect(review.problem).toContain('inside the folder Motor');
+    expect(reviewArchive(summary(null, ['readme.md'])).problem).toContain('no zplc.json');
+  });
+
   it('shows the lines that migrating a version 1 archive changes, and says the files stay as they are until Save', () => {
     const legacy = JSON.stringify(
       { name: 'Legacy', version: '1.0.0', tasks: [{ name: 'Main', type: 'CYCLIC', interval: 20, priority: 2, file: 'main.st' }] },

@@ -36,7 +36,7 @@
       "fromMs": 0,
       "withinMs": 60000,
       "condition": {
-        "fact:loaded:crate:0": true
+        "fact:loaded:crate:0": 5
       }
     },
     {
@@ -52,6 +52,20 @@
       "atMs": 60000,
       "condition": {
         "LiftStacking.Green": true
+      }
+    },
+    {
+      "kind": "NEVER",
+      "condition": {
+        "LiftStacking.Green": true,
+        "fact:count:CountEye": 4
+      }
+    },
+    {
+      "kind": "NEVER",
+      "condition": {
+        "LiftStacking.Green": true,
+        "fact:count:OutEye": false
       }
     }
   ]

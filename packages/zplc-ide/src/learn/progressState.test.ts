@@ -5,7 +5,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { LEARN_PROGRESS_LEGACY_FILENAME, type GradeRecord } from '../../shared/learnProgressModel';
+import { LEARN_PROGRESS_FILENAME, LEARN_PROGRESS_LEGACY_FILENAME, type GradeRecord } from '../../shared/learnProgressModel';
 import { createLearnProgressStore } from '../../electron/learnProgressStore';
 import { createProgressState } from './progressState';
 import type { ProgressBridge } from './progressClient';
@@ -64,6 +64,16 @@ describe('the progress state', () => {
     expect(state.getState().loaded).toBe(false);
     await state.getState().load();
     expect(state.getState()).toMatchObject({ loaded: true, failed: true, document: { lessons: {}, last: null } });
+  });
+
+  it('says that the progress is of a newer ZPLC, also when a change is refused for it', async () => {
+    const directory = await userData();
+    await writeFile(join(directory, LEARN_PROGRESS_FILENAME), JSON.stringify({ schemaVersion: 99, last: null, lessons: {} }));
+    const state = stateOver(directory);
+    await state.getState().load();
+    expect(state.getState().failed).toBe('newer');
+    await state.getState().note({ lessonId: 'scan-cycle-one-scan-memory', started: true });
+    expect(state.getState().failed).toBe('newer');
   });
 
   it('keeps what the learner did across a restart: the lesson opened, the hints and the solution shown, and the last lesson', async () => {

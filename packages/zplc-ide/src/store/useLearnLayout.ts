@@ -9,7 +9,6 @@ import { useLearnUi } from '../learn/learnUi';
 import { findFileInTree, fileTreeFileId } from '../utils/fileSystem';
 import { useIDEStore } from './useIDEStore';
 import { usePlantDocument } from './usePlantDocument';
-import { shellDensity } from '../shell/shellDensity';
 import { useShellLayout } from './useShellLayout';
 
 interface LearnLayoutState {
@@ -33,7 +32,7 @@ export function applyLessonLayout(lessonId?: string): void {
   const { fileTree, openFile } = useIDEStore.getState();
   if (fileTree && findFileInTree(fileTree, entry.starter.program)) void openFile(fileTreeFileId(entry.starter.program));
   if (entry.plant !== null || entry.scene !== undefined) usePlantDocument.getState().show();
-  // UX-023: no room for it in compact density, and none while the editor is maximised.
-  const { maximised, setSecondaryVisible } = useShellLayout.getState();
-  if (shellDensity(window.innerWidth) !== 'compact' && !maximised) setSecondaryVisible(true);
+  // UX-023: in the small window the Guide takes the place of the primary sidebar; there is no room for it while the editor is maximised.
+  const { maximised, showSecondary } = useShellLayout.getState();
+  if (!maximised) showSecondary();
 }

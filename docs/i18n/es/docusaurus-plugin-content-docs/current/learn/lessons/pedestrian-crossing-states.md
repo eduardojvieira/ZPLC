@@ -20,7 +20,7 @@ Recorra los estados de un cruce peatonal con salidas para vehículos y peatones 
 - Nivel: Intermedio
 - Tiempo estimado: 25 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [`pedestrian-v1`](../plants.md)
 - Requisitos previos: [edge-counter-pulses](./edge-counter-pulses.md)

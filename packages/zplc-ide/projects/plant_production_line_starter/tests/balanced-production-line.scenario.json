@@ -48,7 +48,23 @@
       "kind": "AT",
       "atMs": 80000,
       "condition": {
-        "ProductionLine.Green": true
+        "ProductionLine.Green": true,
+        "fact:produced:MachineA": 4,
+        "fact:produced:MachineB": 4
+      }
+    },
+    {
+      "kind": "NEVER",
+      "condition": {
+        "ProductionLine.Green": true,
+        "fact:produced:MachineA": 3
+      }
+    },
+    {
+      "kind": "NEVER",
+      "condition": {
+        "ProductionLine.Green": true,
+        "fact:produced:MachineB": 3
       }
     }
   ]

@@ -1,7 +1,7 @@
 ---
 title: 'Ensamble de dos ejes, numérico'
 sidebar_label: 'Ensamble de dos ejes, numérico'
-description: 'La escena two-axis-assembly-numeric: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena two-axis-assembly-numeric: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -18,9 +18,9 @@ La misma tarea con la variante numérica: el programa fija las posiciones X e Y 
 
 Ordenar posiciones con señales numéricas y leer la posición de vuelta.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Cinta transportadora | 3 |
 | Emisor de piezas | 2 |
@@ -41,18 +41,18 @@ Ordenar posiciones con señales numéricas y leer la posición de vuelta.
 | `Pick1.gripped` | sensor | BOOL | `Assembler.Gripped` |
 | `Pick1.xPos` | sensor | REAL | `Assembler.XPos` |
 | `Pick1.yPos` | sensor | REAL | `Assembler.YPos` |
-| `Pick1.grip` | command | BOOL | `Assembler.Grip` |
-| `LidBelt.run` | command | BOOL | `Assembler.RunLid` |
-| `BaseBelt.run` | command | BOOL | `Assembler.RunBase` |
-| `ExitBelt.run` | command | BOOL | `Assembler.RunExit` |
-| `LidBlade.extend` | command | BOOL | `Assembler.HoldLid` |
-| `BaseBlade.extend` | command | BOOL | `Assembler.HoldBase` |
-| `LidEmitter.emit` | command | BOOL | `Assembler.EmitLid` |
-| `BaseEmitter.emit` | command | BOOL | `Assembler.EmitBase` |
-| `StackLight1.green` | command | BOOL | `Assembler.Green` |
-| `StackLight1.amber` | command | BOOL | `Assembler.Amber` |
-| `Pick1.xSet` | command | REAL | `Assembler.XSet` |
-| `Pick1.ySet` | command | REAL | `Assembler.YSet` |
+| `Pick1.grip` | orden | BOOL | `Assembler.Grip` |
+| `LidBelt.run` | orden | BOOL | `Assembler.RunLid` |
+| `BaseBelt.run` | orden | BOOL | `Assembler.RunBase` |
+| `ExitBelt.run` | orden | BOOL | `Assembler.RunExit` |
+| `LidBlade.extend` | orden | BOOL | `Assembler.HoldLid` |
+| `BaseBlade.extend` | orden | BOOL | `Assembler.HoldBase` |
+| `LidEmitter.emit` | orden | BOOL | `Assembler.EmitLid` |
+| `BaseEmitter.emit` | orden | BOOL | `Assembler.EmitBase` |
+| `StackLight1.green` | orden | BOOL | `Assembler.Green` |
+| `StackLight1.amber` | orden | BOOL | `Assembler.Amber` |
+| `Pick1.xSet` | orden | REAL | `Assembler.XSet` |
+| `Pick1.ySet` | orden | REAL | `Assembler.YSet` |
 
 ## El escenario
 
@@ -82,7 +82,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/two-axis-assembly-numeric <<< */}
 

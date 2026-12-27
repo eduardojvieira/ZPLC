@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { createProjectFiles } from '../../electron/projectFiles';
 import { PROJECT_FILES_CHANNEL, PROJECT_FILES_OPS, type ProjectFilesBridge } from '../../electron/projectFilesProtocol';
+import { compilerCompile } from '../cli/toolApi';
+import { markProjectOpened } from '../ipc/projectFilesHandles';
 import { isVisualWorkflow } from '../layout/documentKinds';
+import { NEW_PROJECT_LANGUAGES, SIMULATION_TARGET } from '../project/newProject';
 import { DEFAULT_ZPLC_CONFIG } from '../types';
 import {
   copyProjectToFolder,
@@ -32,7 +35,11 @@ function loopbackBridge(): ProjectFilesBridge {
   const files = createProjectFiles(async () => dialogAnswer);
   const send = (channel: string, args: unknown[]) => files.handle(1, channel, args);
   const calls = PROJECT_FILES_OPS.map((op) => [op, (request: object) => send(PROJECT_FILES_CHANNEL[op], [request])] as const);
-  return { chooseFolder: () => send(PROJECT_FILES_CHANNEL.chooseFolder, []), ...Object.fromEntries(calls) } as ProjectFilesBridge;
+  return {
+    chooseFolder: () => send(PROJECT_FILES_CHANNEL.chooseFolder, []),
+    markOpened: (request: object) => send(PROJECT_FILES_CHANNEL.markOpened, [request]),
+    ...Object.fromEntries(calls),
+  } as ProjectFilesBridge;
 }
 
 function installWindow(bridge: ProjectFilesBridge | undefined): void {
@@ -68,6 +75,36 @@ function seedProject(): void {
   mkdirSync(path.join(project, 'node_modules'));
   writeFileSync(path.join(project, 'node_modules', 'ignored.st'), 'ignored');
 }
+
+describe('the copy of a lesson that was cut (R4-19)', () => {
+  const FILES = [
+    { path: 'src/Blink.st', content: 'PROGRAM Blink\nEND_PROGRAM\n' },
+    { path: 'src/globals.gvl', content: 'VAR_GLOBAL\nEND_VAR\n' },
+    { path: 'tests/blink.scenario.json', content: '{}' },
+  ];
+  const at = (relative: string) => path.join(project, relative);
+  const copy = async (resume?: boolean) =>
+    copyProjectToFolder((await openDirectoryPicker())!, { ...DEFAULT_ZPLC_CONFIG, name: 'blink' }, FILES, resume);
+
+  it('is finished on the next start: what is missing or was cut short is written, and zplc.json last', async () => {
+    mkdirSync(at('src'));
+    writeFileSync(at('src/Blink.st'), FILES[0]!.content);
+    writeFileSync(at('src/globals.gvl'), 'VAR_GLO');
+    await copy(true);
+    for (const file of FILES) expect(readFileSync(at(file.path), 'utf8')).toBe(file.content);
+    expect(JSON.parse(readFileSync(at('zplc.json'), 'utf8')).name).toBe('blink');
+  });
+
+  it('never writes over text of the learner, and any other folder with files is still refused', async () => {
+    mkdirSync(at('src'));
+    writeFileSync(at('src/Blink.st'), 'PROGRAM Mine\nEND_PROGRAM\n');
+    await expect(copy()).rejects.toThrow('already exists');
+    expect(existsSync(at('zplc.json'))).toBe(false);
+    await copy(true);
+    expect(readFileSync(at('src/Blink.st'), 'utf8')).toBe('PROGRAM Mine\nEND_PROGRAM\n');
+    expect(existsSync(at('zplc.json'))).toBe(true);
+  });
+});
 
 describe('scenario files in the project tree', () => {
   it('TST-001 a project lists tests/*.scenario.json as SCENARIO documents that open in the code editor', async () => {
@@ -188,7 +225,8 @@ describe('open, edit, save and reopen on a real folder', () => {
     const other = path.join(sandbox, 'other');
     mkdirSync(other);
     dialogAnswer = other;
-    await openDirectoryPicker();
+    const next = await openDirectoryPicker();
+    await markProjectOpened(window.electronAPI!.projectFiles!, next);
     let error: Error | undefined;
     try {
       await stale.getFileHandle('main.st');
@@ -213,12 +251,55 @@ describe('create and copy an example on a real folder', () => {
     const root = (await openDirectoryPicker())!;
     const config = await createNewProject(root, 'plant');
     expect(config.name).toBe('plant');
-    for (const file of ['zplc.json', '.gitignore', 'src/main.st', 'src/globals.gvl'])
+    for (const file of ['zplc.json', '.gitignore', 'src/main.st', 'src/globals.st'])
       expect(existsSync(path.join(project, file))).toBe(true);
     expect(readFileSync(path.join(project, 'src', 'main.st'), 'utf8')).toContain('PROGRAM Main');
     writeFileSync(path.join(project, 'src', 'main.st'), 'edited');
     await expect(createNewProject(root, 'plant')).rejects.toThrow('already exists');
     expect(readFileSync(path.join(project, 'src', 'main.st'), 'utf8')).toBe('edited');
+  });
+
+  it.each([...NEW_PROJECT_LANGUAGES])(
+    'a new project in %s builds with no warning, and its empty list of globals reserves no name and no address',
+    async (language) => {
+      const root = (await openDirectoryPicker())!;
+      await createNewProject(root, 'plant', { target: SIMULATION_TARGET, language });
+      const built = await compilerCompile(project);
+      expect(built.evidence.diagnostics).toEqual([]);
+      expect(built.ok).toBe(true);
+      const globals = path.join(project, 'src', 'globals.st');
+      expect(readFileSync(globals, 'utf8')).toContain('VAR_GLOBAL');
+      // the build reads the file: what a person writes in it is a global
+      const empty = readFileSync(globals, 'utf8');
+      writeFileSync(globals, empty.replace('END_VAR', '    Ready : BOOL;\nEND_VAR'));
+      expect((await compilerCompile(project)).debugMap?.pou['globals.st']?.vars.Ready).toMatchObject({ type: 'BOOL', scope: 'global' });
+      // as it comes, the artifact is the one of the same project without it: the same addresses
+      rmSync(globals);
+      const without = await compilerCompile(project);
+      expect(Buffer.from(built.zplcFile!).equals(Buffer.from(without.zplcFile!))).toBe(true);
+      expect(readdirSync(path.join(project, 'src')).filter((name) => name.endsWith('.gvl'))).toEqual([]);
+    },
+  );
+
+  it.each([
+    ['Globals.st', 'ST'],
+    ['MAIN.ST', 'ST'],
+    ['main.ld', 'LD'],
+  ] as const)('refuses a folder whose src has %s, which the build would read as a file of the new project', async (name, language) => {
+    mkdirSync(path.join(project, 'src'));
+    writeFileSync(path.join(project, 'src', name), 'mine');
+    const root = (await openDirectoryPicker())!;
+    await expect(createNewProject(root, 'plant', { target: SIMULATION_TARGET, language })).rejects.toThrow(`src/${name} already exists`);
+    expect(readdirSync(project)).toEqual(['src']);
+    expect(readdirSync(path.join(project, 'src'))).toEqual([name]);
+  });
+
+  it('a new project in a folder that has a globals.gvl leaves that file as it is', async () => {
+    mkdirSync(path.join(project, 'src'));
+    writeFileSync(path.join(project, 'src', 'globals.gvl'), 'mine');
+    await createNewProject((await openDirectoryPicker())!, 'plant');
+    expect(readFileSync(path.join(project, 'src', 'globals.gvl'), 'utf8')).toBe('mine');
+    expect(existsSync(path.join(project, 'src', 'globals.st'))).toBe(true);
   });
 
   it('copies an example, nested folders included, and reads it back as a valid project', async () => {

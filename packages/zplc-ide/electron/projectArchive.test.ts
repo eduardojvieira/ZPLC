@@ -4,11 +4,14 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import {
+  chmodSync,
   existsSync,
+  linkSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
-  readdirSync,
   readFileSync,
+  readdirSync,
   realpathSync,
   rmSync,
   statSync,
@@ -146,6 +149,40 @@ describe('exporting a project (IDE-022)', () => {
       expect(await archive().handle(OWNER, PROJECT_ARCHIVE_CHANNEL.exportArchive, args)).toEqual({ ok: false, code: 'invalid-request' });
     }
     expect(asked).toEqual([]);
+  });
+
+  it('puts the new archive in place of the old one only when it is whole, follows a link, and respects a read-only one', async () => {
+    const old = join(scratch, 'old.zip');
+    const kept = join(scratch, 'kept.zip');
+    writeFileSync(old, 'old');
+    linkSync(old, kept); // another name of the same file: writing into it would change both
+    answers.save = old;
+    const run = () => archive().handle(OWNER, PROJECT_ARCHIVE_CHANNEL.exportArchive, [{ rootId: 'root-1' }]);
+    expect((await run()).ok).toBe(true);
+    expect(readFileSync(kept, 'utf8')).toBe('old');
+    expect(readFileSync(old, 'latin1').startsWith('PK')).toBe(true);
+    if (process.platform === 'win32') return; // links and modes there need rights of their own
+    const link = join(scratch, 'link.zip');
+    writeFileSync(old, 'old');
+    symlinkSync(old, link);
+    answers.save = link;
+    expect((await run()).ok).toBe(true);
+    expect(lstatSync(link).isSymbolicLink()).toBe(true);
+    expect(readFileSync(old, 'latin1').startsWith('PK')).toBe(true);
+    chmodSync(old, 0o444);
+    const whole = readFileSync(old);
+    expect(await run()).toEqual({ ok: false, code: 'denied' });
+    expect(readFileSync(old)).toEqual(whole);
+  });
+
+  it('leaves what was at the chosen path when the export cannot be finished (RB-16)', async () => {
+    const backup = join(scratch, 'backup.zip');
+    mkdirSync(backup); // nothing can be put over a folder
+    writeFileSync(join(backup, 'kept.txt'), 'x');
+    answers.save = backup;
+    expect((await archive().handle(OWNER, PROJECT_ARCHIVE_CHANNEL.exportArchive, [{ rootId: 'root-1' }])).ok).toBe(false);
+    expect(readdirSync(backup)).toEqual(['kept.txt']);
+    expect(readdirSync(scratch).filter((name) => name.endsWith('.tmp'))).toEqual([]);
   });
 
   it('refuses a project that holds a file larger than the limit', async () => {

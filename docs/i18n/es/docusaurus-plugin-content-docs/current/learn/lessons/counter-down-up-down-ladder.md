@@ -20,7 +20,7 @@ Muestre Full y Empty de un estacionamiento de tres plazas a partir de las señal
 - Nivel: Fundamentos
 - Tiempo estimado: 20 minutos
 - Lenguajes: LD
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [counter-down-up-down](./counter-down-up-down.md), [edge-counter-pulses-ladder](./edge-counter-pulses-ladder.md)

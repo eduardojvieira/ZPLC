@@ -20,15 +20,15 @@ Abra la escena de fusión terminada y cámbiela, sin tocar el programa que arbit
 - Nivel: Avanzado
 - Tiempo estimado: 20 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
-- Planta: [Unión de dos líneas](../../plant/scenes/merge-lines.md)
+- Planta: [Fusión de dos líneas](../../plant/scenes/merge-lines.md)
 - Requisitos previos: [plant-build-belt-scene](./plant-build-belt-scene.md), [plant-merge-lines](./plant-merge-lines.md)
 
 ## Objetivos
 
-- Leer una escena terminada frente al programa y al escenario que se ejecutan sobre ella, y encontrar lo que la escena necesita.
-- Cambiar una escena en el editor de escenas y su mapa de planta, dejando el programa sin cambios.
+- Lea una escena terminada frente al programa y al escenario que se ejecutan sobre ella, y encuentre lo que la escena necesita.
+- Cambie una escena en el editor de escenas y su mapa de planta, dejando el programa sin cambios.
 
 ## Etapas
 
@@ -45,7 +45,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-La lección modifica una escena terminada añadiendo una pieza y volviendo a enlazar su señal; una placa del estudiante no tiene escena que modificar, y la escena solo se edita en Simulación. Complétela en Simulación, donde el editor de escenas y la escena forman parte de la lección.
+La lección modifica una escena terminada agregando un componente y volviendo a enlazar su señal; una placa del estudiante no tiene escena que modificar, y la escena solo se edita en Simulación. Complétela en Simulación, donde el editor de escenas y la escena forman parte de la lección.
 
 {/* <<< END GENERATED: learn/lessons/plant-change-scene <<< */}
 

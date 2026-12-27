@@ -1,6 +1,13 @@
 {
   "schemaVersion": 1,
-  "alsoGreen": [],
+  "alsoGreen": [
+    {
+      "intent": "counts scans of 10 ms instead of using the two timers",
+      "files": {
+        "src/Delays.st": "PROGRAM Delays\nVAR_INPUT Button AT %I0.0 : BOOL; Sensor AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT Light AT %Q0.0 : BOOL; Confirmed AT %Q0.1 : BOOL; END_VAR\nVAR OffScans : INT := 30; OnScans : INT; END_VAR\nIF Button THEN OffScans := 0; ELSIF OffScans < 30 THEN OffScans := OffScans + 1; END_IF;\nLight := OffScans < 30;\nIF Sensor THEN OnScans := MIN(OnScans + 1, 21); ELSE OnScans := 0; END_IF;\nConfirmed := OnScans > 20;\nEND_PROGRAM\n"
+      }
+    }
+  ],
   "wrong": [
     {
       "intent": "has no off-delay: Light follows Button",
@@ -18,6 +25,12 @@
       "intent": "swaps the timers: TON on Button and TOF on Sensor",
       "files": {
         "src/Delays.st": "PROGRAM Delays\nVAR_INPUT Button AT %I0.0 : BOOL; Sensor AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT Light AT %Q0.0 : BOOL; Confirmed AT %Q0.1 : BOOL; END_VAR\nVAR HoldTimer : TOF; FilterTimer : TON; END_VAR\nHoldTimer(IN := Sensor, PT := T#200ms); Confirmed := HoldTimer.Q; FilterTimer(IN := Button, PT := T#300ms); Light := FilterTimer.Q;\nEND_PROGRAM\n"
+      }
+    },
+    {
+      "intent": "filters the sensor for 300 ms, the time of the light, instead of 200 ms",
+      "files": {
+        "src/Delays.st": "PROGRAM Delays\nVAR_INPUT Button AT %I0.0 : BOOL; Sensor AT %I0.1 : BOOL; END_VAR\nVAR_OUTPUT Light AT %Q0.0 : BOOL; Confirmed AT %Q0.1 : BOOL; END_VAR\nVAR HoldTimer : TOF; FilterTimer : TON; END_VAR\nHoldTimer(IN := Button, PT := T#300ms); Light := HoldTimer.Q;\nFilterTimer(IN := Sensor, PT := T#300ms); Confirmed := FilterTimer.Q;\nEND_PROGRAM\n"
       }
     }
   ]

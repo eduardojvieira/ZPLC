@@ -12,7 +12,7 @@ displayed_sidebar: docsSidebar
 
 Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
-Ejecute un ciclo de llenado, retención y vaciado de un tanque con bloques TON en peldaños, un arranque de panel y una parada de emergencia.
+Ejecute un ciclo de llenado, retención y vaciado de un tanque con bloques TON en peldaños, un arranque de panel y un paro de emergencia.
 
 ## Datos
 
@@ -20,15 +20,15 @@ Ejecute un ciclo de llenado, retención y vaciado de un tanque con bloques TON e
 - Nivel: Avanzado
 - Tiempo estimado: 30 minutos
 - Lenguajes: LD
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Tanque temporizado](../../plant/scenes/timed-tank.md)
 - Requisitos previos: [timers-on-delay-off-delay](./timers-on-delay-off-delay.md)
 
 ## Objetivos
 
-- Medir un paso de un proceso con un temporizador de retardo a la conexión (TON), con un temporizador para cada paso.
-- Usar un temporizador como límite de seguridad en un paso que normalmente termina con un sensor, y dejar que la parada de emergencia aborte el ciclo.
+- Mida un paso de un proceso con un temporizador de retardo a la conexión (TON), con un temporizador para cada paso.
+- Use un temporizador como límite de seguridad en un paso que normalmente termina con un sensor, y deje que el paro de emergencia aborte el ciclo.
 
 ## Etapas
 
@@ -45,7 +45,7 @@ La calificación ejecuta el tanque simulado en el simulador de esta computadora.
 
 ## En una placa
 
-El tanque, las válvulas y la parada de emergencia que leen y gobiernan los contactos y bobinas de este ciclo temporizado son simulados; una placa del estudiante no tiene un tanque que llenar, así que los tres bloques TON no medirían nada. Complétela en Simulación, donde el tanque, sus válvulas y la parada de emergencia forman parte del escenario.
+El tanque, las válvulas y el paro de emergencia que leen y gobiernan los contactos y bobinas de este ciclo temporizado son simulados; una placa del estudiante no tiene un tanque que llenar, así que los tres bloques TON no medirían nada. Complétela en Simulación, donde el tanque, sus válvulas y el paro de emergencia forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-timed-tank-ladder <<< */}
 

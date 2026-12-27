@@ -48,7 +48,7 @@ When two lines ask for the same resource at the same time, driving each actuator
 - **A clear priority rule.** When no grant is active and the shared zone is free, an `IF ... ELSIF` decides who goes first. Because `IF` is checked before `ELSIF`, the first branch wins whenever both requests are TRUE in the same scan.
 - **An interlock at the outputs.** The outputs are written so that the two opposing actions can never be enabled together. Even if a bug tried to set both grants, the output expression refuses to open both sides at once.
 
-Finally, a grant must end only after the granted item has finished using the shared zone — never the instant the waiting sensor clears, because the item is still crossing the junction then.
+Finally, a grant must end only after the granted item has finished using the shared zone — never the instant the waiting sensor clears, because the item is still crossing the junction then. `F_TRIG`, which you met in the lesson Load and unload three boxes, gives one scan of TRUE when a signal ends, so it tells you when something has left.
 
 ## Worked example
 
@@ -111,6 +111,7 @@ Notice what this weighbridge gives you for free that the merge station does not.
 - Clearing a grant as soon as `Zone` is FALSE. `Zone` is already FALSE when the grant is given, so the grant ends on the same scan, the blade never opens and the boxes wait behind it.
 - Forgetting that a blade holds while its output is TRUE. A blade written FALSE while the line runs and nothing is granted lets the boxes roll straight into the merge.
 - Holding Emit TRUE. The emitter releases one box per rising edge, so a held output puts one box on the feeder; each further box needs the output to go FALSE and TRUE again.
+- Leaving a blade down until the grant ends. The grant lasts until the box has left `Zone`, and by then the next box of that feeder has reached the open blade and follows it into the merge. The back of a box is past the blade half a second after it leaves the sensor, and the next box needs about two seconds to arrive, so close the blade one second after the sensor goes dark.
 
 > [!NOTE]
 > An interlock in PLC code protects the sequence against logical collisions in simulation, not people on a real floor. Physical guarding and emergency stops belong in dedicated hardware.
@@ -135,4 +136,4 @@ options:
 
 ## What you will do in the practice
 
-The starting program in `src/MergeLines.st` declares the four inputs and eight outputs and drives nothing. The scenario presses the start button at {{t:200}} ms and checks that all six boxes — three from each feeder — leave the outfeed with no collisions and with `Done` on at {{t:25000}} ms. Write the feeder loading, priority arbitration and blade interlocks, save the file and press {{ui:learn.check}}.
+The starting program in `src/MergeLines.st` declares the four inputs and eight outputs and drives nothing. The scenario presses the start button at {{t:200}} ms and checks that all six boxes — three from each feeder — leave the outfeed with no collisions and with `Done` on at {{t:50000}} ms. Write the feeder loading, priority arbitration and blade interlocks, save the file and press {{ui:learn.check}}.

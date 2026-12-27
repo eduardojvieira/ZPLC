@@ -12,13 +12,13 @@ const SECTION =
   'rounded border border-[var(--color-surface-600)] bg-[var(--color-surface-800)]/60 px-3 py-3 text-xs leading-5 ' +
   'text-[var(--color-surface-300)]';
 
-function kibibytes(bytes: number, unit: string): string {
-  return `${new Intl.NumberFormat().format(bytes)} ${unit}`;
+function kibibytes(bytes: number, unit: string, locale: string): string {
+  return `${new Intl.NumberFormat(locale).format(bytes)} ${unit}`;
 }
 
 /** The card for a presentation; the container below supplies it, a test supplies it directly. */
 export function FirmwareImageView({ presentation }: { presentation: FirmwareImagePresentation }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   if (presentation.kind === 'no-board') return null;
   if (presentation.kind === 'unavailable' || presentation.kind === 'no-image') {
     return (
@@ -57,7 +57,7 @@ export function FirmwareImageView({ presentation }: { presentation: FirmwareImag
         </div>
         <div>
           <dt className="inline font-medium text-[var(--color-surface-100)]">{t('settings.firmware.size')} </dt>
-          <dd className="inline tabular-nums">{kibibytes(presentation.image.bytes, t('settings.firmware.bytes'))}</dd>
+          <dd className="inline tabular-nums">{kibibytes(presentation.image.bytes, t('settings.firmware.bytes'), locale)}</dd>
         </div>
         <div>
           <dt className="inline font-medium text-[var(--color-surface-100)]">{t('settings.firmware.location')} </dt>

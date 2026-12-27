@@ -26,3 +26,18 @@ describe('update check IPC boundary (IDE-010)', () => {
     expect(read('updateCheckProtocol.ts')).not.toMatch(/node:|electron/);
   });
 });
+
+describe('a start that asks nothing of another machine (NT-01)', () => {
+  // The spelling checker of Chromium fetches its dictionary from Google while the session has a language for it, also when it is off.
+  // The real start, with the network log of Chromium, is the journey NT-01.
+  it('turns the spelling checker off in the session before anything is awaited, and in every window', () => {
+    const start = mainSource.slice(mainSource.indexOf('.whenReady()'));
+    const off = start.indexOf('session.defaultSession.setSpellCheckerEnabled(false);');
+    expect(off).toBeGreaterThan(0);
+    expect(off).toBeLessThan(start.indexOf('await '));
+    expect(start.indexOf('session.defaultSession.setSpellCheckerLanguages([]);')).toBeGreaterThan(off);
+    const windows = mainSource.split('new BrowserWindow(').slice(1);
+    expect(windows.length).toBeGreaterThan(0);
+    for (const options of windows) expect(options.slice(0, options.indexOf('\n  });'))).toContain('spellcheck: false,');
+  });
+});

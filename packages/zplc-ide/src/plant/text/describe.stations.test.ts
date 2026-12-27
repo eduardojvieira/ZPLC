@@ -23,12 +23,12 @@ describe('describePlant M5 station facts', () => {
         'en',
       );
       expect(told.text).toBe(
-        'Warehouse: 0 items on the plant. Crane1 holds 1 box in the rack. Crane1 refused 2 move requests. Mill1 finished 1 part. ' +
+        'Warehouse: 0 items on the plant. Crane1 holds 1 box in the rack. Crane1 refused 2 move requests. Mill1 finished 1 item. ' +
           'Mill1 refused 3 starts. Crate 2 holds 2 items.',
       );
       expect(told.text).not.toContain('stored:');
-      expect(describePlant(snap({ 'stored:Crane1': 2 }), scene, 'es').text).toContain('Crane1 guarda 2 cajas en el estante.');
-      expect(describePlant(snap({ 'loaded:crate:0': 1 }), scene, 'es').text).toContain('El cajón 1 contiene 1 elemento.');
+      expect(describePlant(snap({ 'stored:Crane1': 2 }), scene, 'es').text).toContain('Crane1 guarda 2 cajas en la estantería.');
+      expect(describePlant(snap({ 'loaded:crate:0': 1 }), scene, 'es').text).toContain('El cajón 1 contiene 1 pieza.');
       expect(describePlant(snap({ 'stored:Crane1': 2 }), scene, 'en').key).not.toBe(
         describePlant(snap({ 'stored:Crane1': 3 }), scene, 'en').key,
       );
@@ -107,8 +107,8 @@ describe('describePlant M5 station facts', () => {
     const items: PlantSnapshot['items'] = [{ id: 'a', part: 'box', kind: 'item', size: [0.3, 0.3, 0.3], p: [0, 0, 0], q: [0, 0, 0, 1] }];
     const one: PlantSnapshot = { ...snap({ 'count:S1': 1 }), items };
     expect(describePlant(one, scene, 'en').text).toStartWith('Warehouse: 1 item on the plant. S1: 1 pulse.');
-    expect(describePlant(one, scene, 'es').text).toStartWith('Warehouse: 1 elemento en la planta. S1: 1 pulso.');
+    expect(describePlant(one, scene, 'es').text).toStartWith('Warehouse: 1 pieza en la planta. S1: 1 pulso.');
     const many = describePlant(snap({ 'count:S1': 2 }), scene, 'es').text;
-    expect(many).toBe('Warehouse: 0 elementos en la planta. S1: 2 pulsos.');
+    expect(many).toBe('Warehouse: 0 piezas en la planta. S1: 2 pulsos.');
   });
 });

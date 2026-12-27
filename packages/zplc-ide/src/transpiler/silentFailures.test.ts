@@ -311,8 +311,8 @@ describe('IL refuses the forms the compiler refuses in Structured Text', () => {
   });
 
   it('IL has no string functions: CONCAT and LEN are unknown mnemonics, at their line', () => {
-    expect(refusal(il('  LD A\n  CONCAT B\n  ST A'), 'IL').detail).toContain("IL Parse error at 10:3: Unknown mnemonic 'CONCAT'");
-    expect(refusal(il('  LD A\n  LEN\n  ST Rl'), 'IL').detail).toContain("IL Parse error at 10:3: Unknown mnemonic 'LEN'");
+    expect(refusal(il('  LD A\n  CONCAT B\n  ST A'), 'IL').detail).toContain("IL parse error at 10:3: Unknown mnemonic 'CONCAT'");
+    expect(refusal(il('  LD A\n  LEN\n  ST Rl'), 'IL').detail).toContain("IL parse error at 10:3: Unknown mnemonic 'LEN'");
   });
 
   it('an arithmetic operator on a STRING accumulator is refused at its line', () => {

@@ -12,11 +12,12 @@ import { IPC_DENIED } from './ipcRegistry.js';
 import {
   LEARN_PROGRESS_MAX_BYTES,
   LEARN_PROGRESS_MAX_LESSONS,
+  LEARN_PROGRESS_NEWER,
   isLessonId,
   parseGradeRecord,
   parseLessonNote,
 } from '../shared/learnProgressModel.js';
-import type { createLearnProgressStore } from './learnProgressStore.js';
+import { NewerProgress, type createLearnProgressStore } from './learnProgressStore.js';
 
 type Store = ReturnType<typeof createLearnProgressStore>;
 
@@ -35,7 +36,8 @@ export function createLearnProgressHandlers<Owner>(getStore: () => Store | null)
     if (!active) throw new Error(IPC_DENIED);
     return active;
   };
-  return {
+  const failure = (error: unknown): string | undefined => (error instanceof NewerProgress ? LEARN_PROGRESS_NEWER : undefined);
+  const handlers: Record<string, IpcHandler<Owner>> = {
     [LEARN_PROGRESS_CHANNEL.READ]: { accepts: noArguments, run: async () => [...(await store().read())] },
     [LEARN_PROGRESS_CHANNEL.MERGE]: {
       accepts: oneArgument(isIdList),
@@ -56,4 +58,5 @@ export function createLearnProgressHandlers<Owner>(getStore: () => Store | null)
       run: (_owner, [text]) => store().importProgress(text as string),
     },
   };
+  return Object.fromEntries(Object.entries(handlers).map(([channel, handler]) => [channel, { ...handler, failure }]));
 }

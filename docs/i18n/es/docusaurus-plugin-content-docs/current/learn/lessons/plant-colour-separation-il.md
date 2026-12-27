@@ -20,15 +20,15 @@ Escriba la lógica de clasificación por color como una lista de instrucciones: 
 - Nivel: Avanzado
 - Tiempo estimado: 50 minutos
 - Lenguajes: IL
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Separación por color](../../plant/scenes/colour-separation.md)
 - Requisitos previos: [plant-colour-separation](./plant-colour-separation.md), [instruction-list-door-alarm](./instruction-list-door-alarm.md)
 
 ## Objetivos
 
-- Convertir los estados de una secuencia de clasificación en bloques de comparar y saltar.
-- Llamar a un TON desde Lista de instrucciones con CAL y leer su salida Q.
+- Convierta los estados de una secuencia de clasificación en bloques de comparar y saltar.
+- Llame a un TON desde Lista de instrucciones con CAL y lea su salida Q.
 
 ## Etapas
 

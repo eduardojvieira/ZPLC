@@ -1,5 +1,5 @@
 /**
- * Autosave (IDE-007): when the setting is on, the modified files are saved once the typing has stopped for the chosen
+ * Autosave (IDE-007): when the setting is on, the modified files and documents are saved once the typing has stopped for the chosen
  * number of seconds. It uses the same save as the user's Save all, so a file that cannot be written stays modified and
  * is reported; nothing here decides what a save means. Off by default.
  */
@@ -53,6 +53,8 @@ export interface AutosaveStoreLike<S extends AutosaveStoreState> {
 export interface AutosaveWiring {
   seconds: () => number;
   save: () => Promise<void>;
+  /** The unsaved work outside the text files (the settings, the plant): whether there is any, and how to hear that it changed. */
+  documents?: { modified: () => boolean; watch: (changed: () => void) => () => void };
   schedule?: AutosaverOptions['schedule'];
   cancel?: AutosaverOptions['cancel'];
 }
@@ -63,7 +65,7 @@ export function startAutosave<S extends AutosaveStoreState>(store: AutosaveStore
     seconds: wiring.seconds,
     hasModified: () => {
       for (const file of store.getState().loadedFiles.values()) if (file.isModified) return true;
-      return false;
+      return wiring.documents?.modified() ?? false;
     },
     save: wiring.save,
     schedule: wiring.schedule,
@@ -72,10 +74,12 @@ export function startAutosave<S extends AutosaveStoreState>(store: AutosaveStore
   const unsubscribe = store.subscribe((state, previous) => {
     if (state.loadedFiles !== previous.loadedFiles) saver.changed();
   });
+  const unwatch = wiring.documents?.watch(saver.changed);
   return {
     settingsChanged: saver.settingsChanged,
     stop: () => {
       unsubscribe();
+      unwatch?.();
       saver.dispose();
     },
   };

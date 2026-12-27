@@ -3,7 +3,7 @@ import type { Translator } from '../i18n';
 export type AiProviderMode = 'ask' | 'plan' | 'edit' | 'debug';
 
 export type AiProviderStatusPresentation =
-  | { kind: 'ready'; configured: boolean; enabled: boolean; keyStored: boolean; vaultAvailable: boolean }
+  | { kind: 'ready'; configured: boolean; enabled: boolean; keyStored: boolean; vaultAvailable: boolean; keyUntied?: true }
   | {
       kind: 'unavailable';
       configured: boolean;
@@ -11,10 +11,17 @@ export type AiProviderStatusPresentation =
       keyStored: boolean;
       vaultAvailable: boolean;
       vaultReason?: 'unavailable' | 'insecure-backend';
+      /** The stored key did not say that it is of this provider, so ZPLC removed it: it has to be stored again. */
+      keyUntied?: true;
     }
   | { kind: 'invalid' };
 
-export type AiProviderMutationPresentation = { kind: 'ok' } | { kind: 'error'; code: string } | { kind: 'invalid' };
+/**
+ * `keyRemoved`: the saved address is of another provider, and the key that was stored for the one before is gone. `providerChanged`: a
+ * key was not stored, because the provider it was typed for is not the stored one any more.
+ */
+export type AiProviderMutationPresentation =
+  { kind: 'ok'; keyRemoved?: true } | { kind: 'error'; code: string; providerChanged?: true } | { kind: 'invalid' };
 
 export const ERROR_CODES = new Set([
   'AI_UNCONFIGURED',
@@ -32,15 +39,44 @@ export const ERROR_CODES = new Set([
   'AI_CONTEXT_REJECTED',
 ]);
 
+/** What `aiProvider.ts` adds to a refusal of ZPLC and to an answer it could not use (AiErrorDetail); a test holds the two equal. */
+const DETAIL_KEYS = {
+  'secret-text': 'assistant.error.secretText',
+  'secret-context': 'assistant.error.secretContext',
+  'provider-changed': 'assistant.error.providerChanged',
+  'no-program': 'assistant.error.noProgram',
+  program: 'assistant.error.program',
+  'too-large': 'assistant.error.tooLarge',
+  tool: 'assistant.error.tool',
+  empty: 'assistant.error.empty',
+  cut: 'assistant.error.cut',
+  several: 'assistant.error.several',
+  path: 'assistant.error.path',
+  change: 'assistant.error.change',
+  credential: 'assistant.error.credential',
+  action: 'assistant.error.action',
+} as const;
+export type ErrorDetail = keyof typeof DETAIL_KEYS;
+export const isErrorDetail = (value: unknown): value is ErrorDetail => typeof value === 'string' && Object.hasOwn(DETAIL_KEYS, value);
+
 const PROVIDER_ERROR_KEYS = {
+  AI_UNCONFIGURED: 'assistant.error.unconfigured',
+  AI_VAULT_UNAVAILABLE: 'assistant.test.vault',
+  AI_TIMEOUT: 'assistant.error.timeout',
+  AI_CANCELLED: 'assistant.error.cancelled',
+  AI_PROVIDER_UNAVAILABLE: 'assistant.error.refused',
+  AI_RESPONSE_INVALID: 'assistant.error.format',
+  AI_RESPONSE_LIMIT: 'assistant.error.tooLong',
+  AI_CONTEXT_REJECTED: 'assistant.error.notSent',
   AI_PROVIDER_AUTH: 'console.providerAuth',
   AI_PROVIDER_MODEL: 'console.providerModel',
   AI_PROVIDER_SERVER: 'console.providerServer',
   AI_PROVIDER_UNREACHABLE: 'console.providerUnreachable',
 } as const;
 
-/** One sentence with the cause and the next step for a provider failure; the other codes keep the generic line. */
-export function providerErrorText(translator: Translator, code: string, retryAfter?: number): string {
+/** One sentence with the cause and the next step for each failure; only a code of another version keeps the generic line. */
+export function providerErrorText(translator: Translator, code: string, retryAfter?: number, detail?: ErrorDetail): string {
+  if (detail) return translator.t(DETAIL_KEYS[detail]);
   if (code === 'AI_PROVIDER_RATE_LIMIT')
     return retryAfter
       ? translator.t('console.providerRateLimitSeconds', { seconds: retryAfter })
@@ -78,14 +114,14 @@ export function text(value: unknown, maximum: number): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= maximum;
 }
 
+const STATUS_KEYS = new Set(['configured', 'enabled', 'keyStored', 'vaultAvailable', 'vaultReason', 'keyUntied']);
 export function presentAiProviderStatus(value: unknown): AiProviderStatusPresentation {
   const item = record(value);
   if (
     !item ||
     !['configured', 'enabled', 'keyStored', 'vaultAvailable'].every((key) => typeof item[key] === 'boolean') ||
-    !Object.keys(item).every(
-      (key) => key === 'configured' || key === 'enabled' || key === 'keyStored' || key === 'vaultAvailable' || key === 'vaultReason',
-    ) ||
+    !Object.keys(item).every((key) => STATUS_KEYS.has(key)) ||
+    (item.keyUntied !== undefined && item.keyUntied !== true) ||
     (item.vaultReason !== undefined && item.vaultReason !== 'unavailable' && item.vaultReason !== 'insecure-backend')
   )
     return { kind: 'invalid' };
@@ -94,6 +130,7 @@ export function presentAiProviderStatus(value: unknown): AiProviderStatusPresent
     enabled: item.enabled as boolean,
     keyStored: item.keyStored as boolean,
     vaultAvailable: item.vaultAvailable as boolean,
+    ...(item.keyUntied === true ? { keyUntied: true as const } : {}),
   };
   // Without a vault a key can be neither stored nor read, so a configured, enabled endpoint with no key is offered and the request
   // goes out with none (AIX-006); an endpoint that needs one answers with its own auth error. A key stored with no vault stays unavailable.
@@ -118,8 +155,11 @@ export function presentAiProviderMutation(value: unknown): AiProviderMutationPre
   const item = record(value);
   if (!item) return { kind: 'invalid' };
   if (item.ok === true && Object.keys(item).length === 1) return { kind: 'ok' };
-  return item.ok === false && Object.keys(item).length === 2 && typeof item.code === 'string' && ERROR_CODES.has(item.code)
-    ? { kind: 'error', code: item.code }
+  if (item.ok === true && Object.keys(item).length === 2 && item.keyRemoved === true) return { kind: 'ok', keyRemoved: true };
+  if (item.ok !== false || typeof item.code !== 'string' || !ERROR_CODES.has(item.code)) return { kind: 'invalid' };
+  if (Object.keys(item).length === 2) return { kind: 'error', code: item.code };
+  return Object.keys(item).length === 3 && item.detail === 'provider-changed'
+    ? { kind: 'error', code: item.code, providerChanged: true }
     : { kind: 'invalid' };
 }
 

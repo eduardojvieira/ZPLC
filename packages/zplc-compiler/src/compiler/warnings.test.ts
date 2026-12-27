@@ -279,6 +279,46 @@ describe('compiler.strictTypes (CMP-059)', () => {
     });
 });
 
+describe('an output of a FUNCTION that no call can read is reported at its declaration (CMP-008, CMP-035)', () => {
+    const source = [
+        'FUNCTION Split : INT',
+        'VAR_INPUT x : INT; END_VAR',
+        'VAR_OUTPUT rest : INT; END_VAR',
+        'VAR_IN_OUT total : INT; END_VAR',
+        '    rest := x MOD 10;',
+        '    total := total + x;',
+        '    Split := x / 10;',
+        'END_FUNCTION',
+        'PROGRAM P',
+        'VAR n : INT; END_VAR',
+        '    n := Split(42);',
+        'END_PROGRAM',
+    ].join('\n');
+
+    test('VAR_OUTPUT and VAR_IN_OUT, by name, with what to use instead', () => {
+        const found = warningsOf(source).filter((warning) => warning.code === 'FUNCTION_OUTPUT_NOT_READABLE');
+        expect(found.map((warning) => `${warning.line}:${warning.column}`)).toEqual(['3:12', '4:12']);
+        expect(found[0]!.message).toContain("VAR_OUTPUT 'rest' of FUNCTION Split");
+        expect(found[1]!.message).toContain("VAR_IN_OUT 'total' of FUNCTION Split");
+        for (const warning of found) expect(warning.message).toContain('use a FUNCTION_BLOCK');
+    });
+
+    test('the outputs of a function block are not reported', () => {
+        const block = [
+            'FUNCTION_BLOCK Split',
+            'VAR_INPUT x : INT; END_VAR',
+            'VAR_OUTPUT rest : INT; END_VAR',
+            '    rest := x MOD 10;',
+            'END_FUNCTION_BLOCK',
+            'PROGRAM P',
+            'VAR s : Split; n : INT; END_VAR',
+            '    s(x := 42, rest => n);',
+            'END_PROGRAM',
+        ].join('\n');
+        expect(codes(warningsOf(block))).not.toContain('FUNCTION_OUTPUT_NOT_READABLE');
+    });
+});
+
 describe('a call to WATCHDOG_RESET does nothing, and the build says so (RT-034)', () => {
     const call = 'PROGRAM P\nVAR n : INT; END_VAR\n  n := 1;\n  WATCHDOG_RESET();\n  n := 2;\nEND_PROGRAM\n';
 

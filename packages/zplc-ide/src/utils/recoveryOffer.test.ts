@@ -55,7 +55,7 @@ describe('the offer to restore modified files after a crash (IDE-006)', () => {
     const noon = new Date(2026, 11, 6, 12, 5, 0).getTime();
     const sameDay = new Date(2026, 11, 6, 9, 41, 0).getTime();
     const earlier = new Date(2026, 11, 4, 5, 46, 0).getTime();
-    expect(keptAtLine('src/main.st', sameDay, 'es', noon)).toMatch(/^src\/main\.st · conservado a las 9:41$/);
+    expect(keptAtLine('src/main.st', sameDay, 'es', noon)).toMatch(/^src\/main\.st · conservado hoy, 9:41$/);
     expect(keptAtLine('src/main.st', earlier, 'es', noon)).toMatch(/^src\/main\.st · conservado el 4 dic 2026, 5:46$/);
     expect(keptAtLine('src/main.st', sameDay, 'en', noon)).toMatch(/^src\/main\.st · kept at 9:41\sAM$/);
     expect(keptAtLine('src/main.st', earlier, 'en', noon)).toMatch(/^src\/main\.st · kept on Dec 4, 2026(,| at) 5:46\sAM$/);

@@ -175,8 +175,10 @@ describe('the alternative pairs (M7-K5)', () => {
   });
 
   it('refuses a 2.0 lesson that became an alternative, and a 2.0 lesson that went missing', () => {
+    // the fixture gives the Ladder lesson the scenario of its twin: the two may differ in the tree
+    const { scenario } = LESSON_INDEX.lessons.find((lesson) => lesson.id === 'tank-level-fault-reset')!;
     const tank = LESSON_INDEX.lessons.map((lesson) =>
-      lesson.id === 'tank-level-fault-reset-ladder' ? { ...lesson, prerequisites: [] } : lesson,
+      lesson.id === 'tank-level-fault-reset-ladder' ? { ...lesson, scenario, prerequisites: [] } : lesson,
     );
     expect(alternativePairFaults({ ...LESSON_INDEX, lessons: tank }).join('\n')).toContain('must not be an alternative');
     expect(alternativePairFaults({ ...LESSON_INDEX, lessons: LESSON_INDEX.lessons.slice(1) }).join('\n')).toContain('missing');

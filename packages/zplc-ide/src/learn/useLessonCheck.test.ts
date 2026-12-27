@@ -9,6 +9,7 @@ const { useIDEStore } = await import('../store/useIDEStore');
 const { useAppSettings } = await import('../store/useAppSettings');
 const { answerConfirmation, currentConfirmation, mountConfirmHost } = await import('../store/actionConfirm');
 const { useLessonCheck } = await import('./useLessonCheck');
+const { useNotifications } = await import('../store/notifications');
 
 type Hook = ReturnType<typeof useLessonCheck>;
 const modified = { id: 'f1', path: 'src/main.st', name: 'main.st', language: 'ST', content: 'x', isModified: true, diskContent: 'y' };
@@ -45,6 +46,22 @@ beforeEach(() => {
 afterEach(() => {
   host.electronAPI = before;
 });
+
+const HASH = 'a'.repeat(64);
+const record = {
+  schemaVersion: 1,
+  lessonId: 'first-blink',
+  lessonVersion: 1,
+  track: 'simulation',
+  scenarioId: 'FirstBlink',
+  scenarioSha256: HASH,
+  programSha256: HASH,
+  runtimeVersion: '1.0.0',
+  time: '2026-10-10T12:00:00.000Z',
+  result: 'passed',
+  assertions: { total: 3, passed: 3 },
+  failedAssertions: [],
+};
 
 describe('the lesson check hook', () => {
   it('LRN-022 without the option the old gate stays: an unsaved document is refused and nothing is saved or run', async () => {
@@ -91,5 +108,23 @@ describe('the lesson check hook', () => {
     });
     unmount();
     expect(calls).not.toContain('check');
+  });
+
+  // R4-21: the notice of the failed build stayed, with Go to problem, after a check that built the corrected program
+  it('a check that builds the program ends the notice of the failed build; one that does not build keeps it', async () => {
+    const failed = () => useNotifications.getState().items.filter((entry) => entry.kind === 'build' && entry.status === 'error').length;
+    const answers = (answer: unknown) => {
+      (host.electronAPI!.workspaceTests as Record<string, unknown>).lessonCheck = async () => answer;
+    };
+    useNotifications.getState().clear();
+    useNotifications.getState().report({ kind: 'build', status: 'error', title: 'Build failed', details: 'problems' });
+    dom.render(createElement(Probe, { per: true }));
+    answers({ ok: false, reason: 'not-graded', codes: ['TEST_CANCELLED'] });
+    await dom.act(() => latest.run('first-blink'));
+    expect(failed()).toBe(1);
+    answers({ ok: true, record });
+    await dom.act(() => latest.run('first-blink'));
+    expect(failed()).toBe(0);
+    useNotifications.getState().clear();
   });
 });

@@ -20,7 +20,7 @@ Guarde los niveles de cinco tanques en un ARRAY y use un solo bucle FOR para enc
 - Nivel: Intermedio
 - Tiempo estimado: 25 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [types-arithmetic-comparison](./types-arithmetic-comparison.md), [st-if-then-else](./st-if-then-else.md)

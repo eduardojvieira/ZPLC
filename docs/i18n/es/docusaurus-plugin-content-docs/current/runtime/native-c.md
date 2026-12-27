@@ -14,7 +14,7 @@ Lea esta página cuando una parte de su máquina necesite código que la lógica
 
 | Póngalo en lógica IEC (ST, LD, FBD, SFC)                  | Póngalo en C nativo de Zephyr                                            |
 | --------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Secuencias, enclavamientos, lazos PID, estados de máquina | Controladores I2C o SPI para una pieza que Zephyr no cubre               |
+| Secuencias, enclavamientos, lazos PID, estados de máquina | Controladores I2C o SPI para un componente que Zephyr no cubre           |
 | Todo lo que un integrador deba cambiar sin recompilar     | Un SDK de proveedor, un servicio criptográfico, un algoritmo propietario |
 | Lógica que desea simular y probar en una computadora      | Un protocolo que el firmware no implementa                               |
 

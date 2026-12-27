@@ -20,7 +20,7 @@ Haga que un motor funcione solo mientras su protección esté cerrada, de modo q
 - Nivel: Intermedio
 - Tiempo estimado: 25 minutos
 - Lenguajes: FBD
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [`motor-v1`](../plants.md)
 - Requisitos previos: [interlock-guard-permissive](./interlock-guard-permissive.md), [boolean-logic-two-hand-guard-fbd](./boolean-logic-two-hand-guard-fbd.md)

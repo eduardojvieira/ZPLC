@@ -83,8 +83,8 @@ This table is read off the source file `packages/zplc-ide/zplc.schema.json`; its
 | `communication.mqtt.groupId` | `string` |   |   |   |
 | `communication.mqtt.topicNamespace` | `string (length >= 1)` | yes |   |   |
 | `communication.mqtt.publishIntervalMs` | `integer (>= 1)` | yes |   |   |
-| `communication.mqtt.publishQos` | `integer: 0 \| 1` | yes |   |   |
-| `communication.mqtt.subscribeQos` | `integer: 0 \| 1` | yes |   |   |
+| `communication.mqtt.publishQos` | `integer: 0 \| 1 \| 2` | yes |   |   |
+| `communication.mqtt.subscribeQos` | `integer: 0 \| 1 \| 2` | yes |   |   |
 | `communication.mqtt.publishRetain` | `boolean` | yes |   |   |
 | `communication.mqtt.securityLevel` | `string: "none" \| "tls-no-verify" \| "tls-server-verify" \| "tls-mutual"` | yes |   |   |
 | `communication.mqtt.websocketPath` | `string` |   |   |   |

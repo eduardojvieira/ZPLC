@@ -95,9 +95,19 @@ export function scanRepository(): NameOffender[] {
     ...walk(join(ROOT, 'docs/docs'), (p) => /\.mdx?$/.test(p)),
     ...walk(join(ROOT, 'docs/i18n/es'), (p) => /\.mdx?$/.test(p)),
   ].map(rel);
-  for (const page of [...pages, 'README.md', 'RELEASING.md']) found.push(...scanText(page, markdownProse(read(page))));
+  // What a coding agent reads and repeats to a person: the instructions of the repository and the skills.
+  const agentPages = walk(join(ROOT, '.agents/skills'), (p) => p.endsWith('.md')).map(rel);
+  for (const page of [...pages, ...agentPages, 'AGENTS.md', 'README.md', 'RELEASING.md'])
+    found.push(...scanText(page, markdownProse(read(page))));
   found.push(...scanText('CHANGELOG.md', markdownProse(unreleasedSection(read('CHANGELOG.md')))));
   for (const file of ['packages/zplc-ide/electron-builder.yml', 'docs/docusaurus.config.js', 'docs/sidebars.js', ...siteSources()]) {
+    found.push(...scanText(file, configLines(read(file))));
+  }
+  // What the Assistant is told, and what the MCP server and the command line answer: a model repeats these words to a person.
+  const answers = ['src/mcp', 'src/cli'].flatMap((dir) =>
+    walk(join(ROOT, 'packages/zplc-ide', dir), (p) => p.endsWith('.ts') && !p.endsWith('.test.ts')).map(rel),
+  );
+  for (const file of ['packages/zplc-ide/electron/aiProvider.ts', ...answers]) {
     found.push(...scanText(file, configLines(read(file))));
   }
   for (const file of walk(join(ROOT, 'docs/i18n/es'), (p) => p.endsWith('.json')).map(rel)) {

@@ -2,11 +2,11 @@
 
 Cuando dos líneas de embalaje alimentan una única cinta de salida, la unión solo admite una caja a la vez. Cada alimentador tiene un tope retráctil para retener sus cajas y un sensor óptico que avisa cuando hay una caja esperando; un tercer sensor después de la unión vigila la zona de fusión compartida.
 
-![La escena de fusionar dos líneas vista de frente. Tres cintas transportadoras forman una unión en T: FeedA entra por la izquierda hacia la unión, FeedB entra desde el primer plano hacia el costado de la unión y Outfeed sigue hacia la derecha. Cuatro marcas cian en las esquinas señalan EmitterA en el extremo izquierdo de FeedA con StartButton detrás, y EmitterB en el extremo cercano de FeedB. Cerca de la unión están EyeA con BladeA sobre FeedA y EyeB con BladeB sobre FeedB. A lo largo de Outfeed se encuentran EyeZone, DoneLight detrás de la cinta y Remover1 en el extremo derecho. Cada elemento tiene una etiqueta con su nombre, su tipo y su señal conectada.](images/machine.es.png)
+![La escena de fusionar dos líneas vista de frente. Tres cintas transportadoras forman una unión en T: FeedA entra por la izquierda hacia la unión, FeedB entra desde el primer plano hacia el costado de la unión y Outfeed sigue hacia la derecha. Cuatro marcas cian en las esquinas señalan EmitterA en el extremo izquierdo de FeedA con StartButton detrás, y EmitterB en el extremo cercano de FeedB. Cerca de la unión están EyeA con BladeA sobre FeedA y EyeB con BladeB sobre FeedB. A lo largo de Outfeed se encuentran EyeZone, DoneLight detrás de la cinta y Remover1 en el extremo derecho. Cada componente tiene una etiqueta con su nombre, su tipo y su señal conectada.](images/machine.es.png)
 
-La estación tiene trece elementos. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+La estación tiene trece componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento      | Tipo                 | Qué es en una planta real                                                                                                             |
+| Componente    | Tipo                 | Qué es en una planta real                                                                                                             |
 | ------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `FeedA`       | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
 | `FeedB`       | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
@@ -44,11 +44,11 @@ La estación tiene trece elementos. Las tablas dicen qué es cada uno en una pla
 
 Cuando dos líneas piden el mismo recurso al mismo tiempo, accionar cada actuador directamente desde su propio sensor provoca una colisión: ambos topes se abren juntos y dos cajas chocan en la unión. Una fusión necesita tres reglas trabajando juntas.
 
-- **Una memoria de concesión por solicitante.** En lugar de reaccionar directamente al sensor de espera, el programa enclava un bit de concesión para la línea ganadora. Mientras haya una concesión activa, no se puede otorgar ninguna nueva, aunque la otra línea empiece a esperar.
-- **Una regla de prioridad clara.** Cuando no hay concesión activa y la zona compartida está libre, un `IF ... ELSIF` decide quién pasa primero. Como `IF` se evalúa antes que `ELSIF`, la primera rama gana siempre que ambas peticiones sean TRUE en el mismo ciclo de escaneo.
+- **Una memoria de concesión por solicitante.** En lugar de reaccionar directamente al sensor de espera, el programa retiene un bit de concesión para la línea ganadora. Mientras haya una concesión activa, no se puede otorgar ninguna nueva, aunque la otra línea empiece a esperar.
+- **Una regla de prioridad clara.** Cuando no hay concesión activa y la zona compartida está libre, un `IF ... ELSIF` decide quién pasa primero. Como `IF` se evalúa antes que `ELSIF`, la primera rama gana siempre que ambas solicitudes sean TRUE en el mismo ciclo de escaneo.
 - **Un enclavamiento en las salidas.** Las salidas se escriben de modo que las dos acciones opuestas nunca puedan habilitarse a la vez. Incluso si un error intentara activar ambas concesiones, la expresión de salida impide abrir ambos lados juntos.
 
-Por último, una concesión debe terminar solo cuando la pieza autorizada haya terminado de usar la zona compartida — nunca en el instante en que se despeja el sensor de espera, porque en ese momento la pieza todavía está cruzando la unión.
+Por último, una concesión debe terminar solo cuando la pieza autorizada haya terminado de usar la zona compartida — nunca en el instante en que se despeja el sensor de espera, porque en ese momento la pieza todavía está cruzando la unión. `F_TRIG`, que usted vio en la lección Cargar y descargar tres cajas, da un ciclo en TRUE cuando termina una señal, así que le dice cuándo algo se ha ido.
 
 ## Ejemplo resuelto
 
@@ -107,13 +107,14 @@ Fíjese en lo que esta báscula le da resuelto y la estación de fusión no. Aqu
 
 ## Errores comunes
 
-- Comprobar `WaitA` y `WaitB` en dos sentencias `IF` separadas en lugar de un único `IF ... ELSIF`. Cuando ambos sensores están en TRUE en el mismo ciclo de escaneo, ambas concesiones se enclavan juntas y dos cajas chocan.
+- Comprobar `WaitA` y `WaitB` en dos instrucciones `IF` separadas en lugar de un único `IF ... ELSIF`. Cuando ambos sensores están en TRUE en el mismo ciclo de escaneo, ambas concesiones se enclavan juntas y dos cajas chocan.
 - Borrar una concesión en cuanto `Zone` está en FALSE. `Zone` ya es FALSE cuando se da la concesión, así que la concesión termina en el mismo ciclo de escaneo, el tope retráctil nunca se abre y las cajas esperan detrás de él.
 - Olvidar que los topes retráctiles retienen mientras su salida está en TRUE. Un tope escrito en FALSE mientras la línea funciona y nada está concedido deja que las cajas rueden directamente hacia la fusión.
 - Mantener Emit en TRUE. El emisor suelta una caja por flanco ascendente, así que una salida mantenida pone una sola caja en el alimentador; cada caja siguiente necesita que la salida pase a FALSE y de nuevo a TRUE.
+- Dejar un tope retráctil abajo hasta que termina la concesión. La concesión dura hasta que la caja sale de `Zone`, y para entonces la caja siguiente de ese alimentador ya llegó al tope abierto y la sigue hasta la fusión. La parte trasera de una caja pasa el tope medio segundo después de dejar el sensor, y la caja siguiente tarda unos dos segundos en llegar, así que cierre el tope un segundo después de que el sensor se apague.
 
 > [!NOTE]
-> Un enclavamiento en código del PLC protege la secuencia contra colisiones lógicas en simulación, no a las personas en una planta real. Los resguardos físicos y las paradas de emergencia pertenecen al hardware dedicado.
+> Un enclavamiento en código del PLC protege la secuencia contra colisiones lógicas en simulación, no a las personas en una planta real. Los resguardos físicos y los paros de emergencia pertenecen al hardware dedicado.
 
 ## Compruébelo usted
 
@@ -130,9 +131,9 @@ question: ¿Por qué la báscula espera a WeighDone para borrar AllowNorth en lu
 options:
   - { text: 'Porque el camión que sale de la barrera de entrada todavía está cruzando la báscula compartida, así que conceder el paso a Sur de inmediato causaría una colisión', correct: true, feedback: 'Correcto. Dejar el sensor de espera solo significa que la pieza empezó a moverse; la concesión debe mantenerse hasta que la zona compartida quede libre.' }
   - { text: 'Porque NorthReq sigue en TRUE hasta que el camión sale de la báscula', feedback: 'NorthReq está en la barrera de entrada y pasa a FALSE en cuanto el camión avanza hacia la báscula.' }
-  - { text: 'Porque AllowNorth no se puede borrar con una sentencia IF', feedback: 'Cualquier variable BOOL en VAR se puede borrar con un IF; la decisión es qué evento demuestra que la zona compartida quedó libre.' }
+  - { text: 'Porque AllowNorth no se puede borrar con una instrucción IF', feedback: 'Cualquier variable BOOL en VAR se puede borrar con un IF; la decisión es qué evento demuestra que la zona compartida quedó libre.' }
 ```
 
 ## Qué hará en la práctica
 
-El proyecto inicial en `src/MergeLines.st` declara las cuatro entradas y las ocho salidas y no acciona nada. El escenario acciona el pulsador de inicio a los {{t:200}} ms y comprueba que las seis cajas — tres de cada alimentador — salgan por la cinta de salida sin colisiones y con `Done` encendida a los {{t:25000}} ms. Escriba la carga de los alimentadores, el arbitraje por prioridad y los enclavamientos de los topes, guarde el archivo y pulse {{ui:learn.check}}.
+El proyecto inicial en `src/MergeLines.st` declara las cuatro entradas y las ocho salidas y no acciona nada. El escenario acciona el pulsador de inicio a los {{t:200}} ms y comprueba que las seis cajas — tres de cada alimentador — salgan por la cinta de salida sin colisiones y con `Done` encendida a los {{t:50000}} ms. Escriba la carga de los alimentadores, el arbitraje por prioridad y los enclavamientos de los topes, guarde el archivo y pulse {{ui:learn.check}}.

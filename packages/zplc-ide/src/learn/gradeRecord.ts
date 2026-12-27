@@ -7,6 +7,7 @@
  */
 import type { FailedAssertion, GradeRecord, NumericExpect } from '../../shared/learnProgressModel';
 import type { ScenarioExpectation, ScenarioFile } from './lessonPackage';
+import { unmetSignals } from '../test-engine';
 import { translate } from '../i18n/translate';
 
 export interface ObservedAssertion {
@@ -24,24 +25,6 @@ export interface TraceSample {
 /** The address of one sample of a recorded trace in the replay resource (`zplc://runtime/snapshot/...`). */
 export function snapshotUri(scenarioId: string, cursor: number, traceSha256: string): string {
   return `zplc://runtime/snapshot/${scenarioId}/${cursor}/${traceSha256}`;
-}
-
-/** One expectation as a learner reads it: its kind, its window and what it requires (a range of a scene fact by its range). */
-export function describeExpectation(expectation: ScenarioExpectation, locale: 'en' | 'es' = 'en'): string {
-  const conditionText = (condition: Record<string, boolean | number | NumericExpect>): string => valuesText(condition, '', locale);
-  const { kind, atMs, fromMs, withinMs, forMs } = expectation;
-  const window =
-    kind === 'AT'
-      ? ` ${atMs} ms`
-      : kind === 'FOR'
-        ? ` ${fromMs} to ${(fromMs ?? 0) + (forMs ?? 0)} ms`
-        : fromMs !== undefined && withinMs !== undefined
-          ? ` ${fromMs} to ${fromMs + withinMs} ms`
-          : fromMs !== undefined
-            ? ` from ${fromMs} ms`
-            : '';
-  const until = expectation.until ? ` until ${conditionText(expectation.until)}` : '';
-  return `${kind}${window}: ${conditionText(expectation.condition)}${until}`;
 }
 
 /**
@@ -87,32 +70,55 @@ export function failedAssertionsOf(
   return result;
 }
 
-const valueText = (value: boolean | number | NumericExpect | null, unknown: string, locale: 'en' | 'es'): string => {
-  if (value === null) return unknown;
-  if (typeof value !== 'object') return String(value);
+type Value = boolean | number | NumericExpect;
+
+const valueText = (value: Value | null | undefined, locale: 'en' | 'es'): string => {
+  if (value === null || value === undefined) return translate(locale, 'learn.failure.unknown');
+  if (typeof value === 'boolean') return value ? 'ON' : 'OFF';
+  if (typeof value === 'number') return String(value);
   const { min, max } = value;
   if (min !== undefined && max !== undefined) return translate(locale, 'learn.grade.range.between', { min, max });
   if (min !== undefined) return translate(locale, 'learn.grade.range.atLeast', { min });
   return translate(locale, 'learn.grade.range.atMost', { max: max ?? '' });
 };
 
-const valuesText = (values: Record<string, boolean | number | NumericExpect | null>, unknown: string, locale: 'en' | 'es'): string =>
+const valuesText = (values: Record<string, Value | null | undefined>, locale: 'en' | 'es'): string =>
   Object.entries(values)
-    .map(([signal, value]) => `${signal} = ${valueText(value, unknown, locale)}`)
+    .map(([signal, value]) => `${signal}${typeof value === 'object' && value !== null ? ' ' : ' = '}${valueText(value, locale)}`)
     .join(', ');
 
-/** One failed assertion as a sentence for the learner: what it required, at which instant, and what the trace holds. */
+/**
+ * One failed assertion as a sentence for the learner: what the lesson expected, when, and what happened. What is wrong is not always a
+ * value: NEVER fails because its condition held, RISING and FALLING because no change came, UNTIL also because its end never came. The
+ * value at the instant of the failure is then the expected one, so it is never set against it.
+ */
 export function describeFailure(failure: FailedAssertion, expectation: ScenarioExpectation | undefined, locale: 'en' | 'es'): string {
-  const what = expectation ? describeExpectation(expectation, locale) : failure.kind;
-  const when = failure.atMs === null ? '' : locale === 'es' ? `a ${failure.atMs} ms ` : `at ${failure.atMs} ms `;
-  return locale === 'es'
-    ? `${what} · ${when}se esperaba ${valuesText(
-        failure.expected,
-        'desconocido',
-        locale,
-      )}; se observó ${valuesText(failure.observed, 'desconocido', locale)}`
-    : `${what} · ${when}expected ${valuesText(failure.expected, 'unknown', locale)}; ` +
-        `observed ${valuesText(failure.observed, 'unknown', locale)}`;
+  const { expected, observed, kind, atMs } = failure;
+  const say = (key: string, values: Record<string, string | number> = {}) =>
+    translate(locale, `learn.failure.${key}` as Parameters<typeof translate>[1], { at: atMs ?? '', ...values });
+  const wrong = unmetSignals(Object.entries(expected).map(([signal, value]) => ({ signal, expected: value, observed: observed[signal] })));
+  const seen =
+    Object.keys(expected).length === 1
+      ? valueText(Object.values(observed)[0], locale)
+      : valuesText(Object.fromEntries(wrong.map(({ signal }) => [signal, observed[signal]])), locale);
+  const wanted = valuesText(expected, locale);
+  if (kind === 'NEVER') return say(atMs === null ? 'NEVER.plain' : 'NEVER', { wanted });
+  const from = expectation?.fromMs;
+  if (expectation && from !== undefined && atMs !== null) {
+    const window = { from, to: from + (expectation.withinMs ?? expectation.forMs ?? 0) };
+    if (kind === 'RISING' || kind === 'FALLING') return say(kind, { ...window, signal: Object.keys(expected)[0] ?? '', seen });
+    if (kind === 'UNTIL') {
+      const until = valuesText(expectation.until ?? {}, locale);
+      return say(wrong.length > 0 ? 'UNTIL' : 'UNTIL.open', { ...window, wanted, until, seen });
+    }
+    if (wrong.length > 0) {
+      if (kind === 'FOR') return say('FOR', { ...window, wanted, seen });
+      if (kind === 'WITHIN' || kind === 'EVENTUALLY') return say('WITHIN', { ...window, wanted, seen });
+    }
+  }
+  if (wrong.length === 0) return say('plain', { wanted });
+  if (kind === 'ALWAYS' && atMs !== null) return say('ALWAYS', { wanted, seen });
+  return say(atMs === null ? 'untimed' : 'AT', { wanted, seen });
 }
 
 export interface GradeInput {

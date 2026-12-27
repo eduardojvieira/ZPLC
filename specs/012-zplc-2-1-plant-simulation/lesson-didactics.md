@@ -22,7 +22,7 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 2 | `verify-my-board` | 0 | ST | 30 | yes | 1 | 6 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 3 | `ld-what-is-a-plc` | 1 | LD | 15 | yes |  | 1 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 4 | `ld-scan-cycle` | 1 | LD | 15 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 5 | `scan-cycle-one-scan-memory` | 1 | ST | 10 | yes | 15 | 3 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 5 | `scan-cycle-one-scan-memory` | 1 | ST | 10 | yes | 10 | 3 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 6 | `st-if-then-else` | 1 | ST | 12 | yes | 10 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 7 | `blinky-ladder-timer-feedback` | 1 | LD | 20 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 8 | `blink-structured-text` | 1 | ST | 15 | yes | 3 | 1 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
@@ -31,7 +31,7 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 11 | `boolean-logic-two-hand-guard` | 2 | ST | 15 | yes | 1 | 3 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 12 | `seal-in-ladder` | 2 | LD | 20 | yes |  | 1 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 13 | `set-reset-alarm-latch` | 2 | ST | 15 | yes | 2 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 14 | `motor-start-stop-safe` | 2 | ST | 20 | yes | 23 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 14 | `motor-start-stop-safe` | 2 | ST | 20 | yes | 17 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 15 | `boolean-logic-two-hand-guard-ladder` | 2 | LD | 20 | yes |  | 3 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 16 | `set-reset-alarm-latch-ladder` | 2 | LD | 20 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 17 | `boolean-logic-two-hand-guard-fbd` | 2 | FBD | 20 | yes |  | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
@@ -63,21 +63,21 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 43 | `types-arithmetic-comparison-il` | 4 | IL | 20 | yes | 12 | 11 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 44 | `ld-sequence-step-bits` | 5 | LD | 25 | yes |  | 10 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 45 | `step-sequence-ladder` | 5 | LD | 30 | yes |  | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 46 | `pedestrian-crossing-states` | 5 | ST | 25 | yes | 56 | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 46 | `pedestrian-crossing-states` | 5 | ST | 25 | yes | 49 | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 47 | `sfc-fill-mix-sequence` | 5 | SFC | 25 | yes |  | 4 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 48 | `pedestrian-crossing-sfc` | 5 | SFC | 25 | yes |  | 8 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 49 | `selection-branches-sfc` | 5 | SFC | 25 | yes |  | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 50 | `simultaneous-branches-sfc` | 5 | SFC | 30 | yes |  | 9 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 51 | `step-times-sfc` | 5 | SFC | 20 | yes |  | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 52 | `conveyor-sorting-sfc` | 5 | SFC | 30 | yes |  | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 53 | `motor-plant-feedback` | 6 | ST | 20 | yes | 28 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 54 | `interlock-guard-permissive` | 6 | ST | 20 | yes | 1 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 55 | `tank-level-fault-reset` | 6 | ST | 25 | yes | 36 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 53 | `motor-plant-feedback` | 6 | ST | 20 | yes | 9 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 54 | `interlock-guard-permissive` | 6 | ST | 20 | yes | 3 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 55 | `tank-level-fault-reset` | 6 | ST | 25 | yes | 28 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 56 | `interlock-reversing-ladder` | 6 | LD | 20 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 57 | `tank-level-fault-reset-ladder` | 6 | LD | 30 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 58 | `interlock-guard-permissive-fbd` | 6 | FBD | 25 | yes |  | 6 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 59 | `fault-stop-reset-sfc` | 6 | SFC | 25 | yes |  | 8 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 60 | `interlock-guard-permissive-il` | 6 | IL | 20 | yes | 1 | 6 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 60 | `interlock-guard-permissive-il` | 6 | IL | 20 | yes | 6 | 6 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 61 | `st-user-function` | 7 | ST | 25 | yes | 14 | 29 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 62 | `ld-function-blocks` | 7 | LD | 25 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 63 | `function-block-pump-pair` | 7 | ST | 25 | yes | 1 | 4 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
@@ -90,16 +90,16 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 70 | `function-block-valves-fbd` | 7 | FBD | 20 | yes |  | 5 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 71 | `function-block-call-il` | 7 | IL | 25 | yes | 3 | 4 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 72 | `ld-diagnosis-debugger` | 8 | LD | 40 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 73 | `conveyor-classification-jam` | 8 | ST | 25 | yes | 17 | 10 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 74 | `temporal-assertions-jam-fault` | 8 | ST | 25 | yes | 17 | 10 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 75 | `conveyor-two-parts-diagnosis` | 8 | ST | 20 | yes | 44 | 3 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 73 | `conveyor-two-parts-diagnosis` | 8 | ST | 20 | yes | 15 | 3 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 74 | `conveyor-classification-jam` | 8 | ST | 25 | yes | 12 | 10 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 75 | `temporal-assertions-jam-fault` | 8 | ST | 25 | yes | 30 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 76 | `instruction-list-door-alarm` | 9 | IL | 20 | yes | 2 | 3 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 77 | `one-logic-five-languages` | 9 | ST/LD/FBD/SFC/IL | 30 | yes |  | 1 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 78 | `modbus-register-round-trip` | 10 | ST | 25 | yes | 3 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 79 | `mqtt-publish-subscribe` | 10 | ST | 25 | yes | 4 | 4 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 80 | `st-strings` | 10 | ST | 25 | yes | 7 | 29 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 81 | `modbus-coil-fbd` | 10 | FBD | 25 | yes |  | 21 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 82 | `capstone-packing-station` | 11 | ST | 60 | yes | 5 | 1 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 82 | `capstone-packing-station` | 11 | ST | 60 | yes | 7 | 1 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 83 | `packing-station-sfc` | 11 | SFC | 60 | yes |  | 3 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 84 | `ld-final-project` | 11 | LD | 60 | yes |  | 1 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 85 | `plant-belt-to-sensor` | 12 | ST | 20 | yes | 11 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
@@ -115,14 +115,14 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 95 | `plant-tank-pid` | 13 | ST | 40 | yes | 8 | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 96 | `plant-tank-pid-fbd` | 13 | FBD | 40 | yes |  | 20 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 97 | `plant-buffer-release` | 14 | SFC | 45 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 98 | `plant-merge-lines` | 14 | ST | 45 | yes | 55 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 98 | `plant-merge-lines` | 14 | ST | 45 | yes | 62 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 99 | `plant-merge-lines-ladder` | 14 | LD | 45 | yes |  | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 100 | `plant-belt-transfer` | 15 | ST | 40 | yes | 83 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 101 | `plant-belt-transfer-ladder` | 15 | LD | 40 | yes |  | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 102 | `plant-assembler` | 15 | SFC | 50 | yes |  | 2 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 103 | `plant-assembler-numeric` | 15 | ST | 40 | yes | 94 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 104 | `plant-layer-palletizer` | 15 | ST | 50 | yes | 127 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 105 | `plant-xyz-palletizing` | 15 | ST | 50 | yes | 92 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 105 | `plant-xyz-palletizing` | 15 | ST | 50 | yes | 93 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 106 | `plant-colour-separation` | 16 | ST | 45 | yes | 45 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 107 | `plant-colour-separation-ladder` | 16 | LD | 45 | yes |  | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 108 | `plant-colour-separation-il` | 16 | IL | 50 | yes | 66 | 6 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
@@ -143,5 +143,5 @@ The last 10 columns are the rules of the script header: `ok`, or what breaks it.
 | 123 | `plant-fault-actions` | 18 | ST | 45 | yes | 10 | 44 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 124 | `plant-build-belt-scene` | 19 | ST | 25 | yes | 11 | 0 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
 | 125 | `plant-build-belt-scene-ladder` | 19 | LD | 25 | yes |  | 1 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 126 | `plant-change-scene` | 19 | ST | 20 | yes | 0 | 26 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
-| 127 | `plant-change-scene-ladder` | 19 | LD | 20 | yes |  | 17 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 126 | `plant-change-scene` | 19 | ST | 20 | yes | 0 | 30 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |
+| 127 | `plant-change-scene-ladder` | 19 | LD | 20 | yes |  | 20 | yes | yes | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok |

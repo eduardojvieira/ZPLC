@@ -73,15 +73,32 @@ Everything below is host, simulator and build-level evidence. No board has been 
 
 ### What is saved, and when
 
-| Moment                             | What happens                                                                                                                                |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Program load, and restore at boot  | The region is restored from the stored records before the first scan, or initialised to zero when no record matches. The status says which. |
-| `STOP` (commanded)                 | The region is stored with the values of the last complete scan. A stop of a faulted runtime stores nothing.                                 |
-| While running                      | The region is stored at most once per interval, at a scan boundary, and only when it changed since the last stored record.                  |
-| Clean shutdown of the host runtime | Stored like a `STOP`.                                                                                                                       |
-| Reset (`execution.reset`)          | A cold restart: the region is initialised and that initialised region is stored, so the old values do not come back.                        |
+| Moment                                      | What happens                                                                                                                                                                                                                                                       |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Program load, and restore at boot           | The region is restored from the stored records before the first scan, or initialised to zero when no record matches. The status says which.                                                                                                                        |
+| `STOP` (commanded)                          | The region is stored with the values of the last complete scan. A stop of a faulted runtime stores nothing.                                                                                                                                                        |
+| While running                               | The region is stored at most once per interval, at a scan boundary, and only when it changed since the last stored record.                                                                                                                                         |
+| Clean shutdown of the host runtime          | Stored like a `STOP`.                                                                                                                                                                                                                                              |
+| Reset in the simulation (`execution.reset`) | A cold restart: the region is initialised and that initialised region is stored, so the old values do not come back.                                                                                                                                               |
+| Reset on a board (`zplc reset`)             | The program stops, which stores the region, and the stored program is loaded again, which restores it: the values are kept. After a fault nothing is stored, and the last record comes back. Tested with the firmware application on `native_sim`, not on a board. |
 
 On the firmware a periodic save runs on its own work queue, outside the scan, and holds the memory lock only for the copy of the region, never during the write to storage. On the host it runs in the main loop between two scans. A power cut between two saves loses the changes since the last record, which is why the interval exists; the flash budget below bounds it from the other side.
+
+### How much a power cut can lose
+
+On a board the firmware looks once per interval, counted from the load of the program, and it skips the save when the last record is younger than one interval. So the loss depends on what happened before the cut:
+
+- A program that has run without a stop loses the changes of up to about one interval.
+- After a `STOP` and a start of the same program, the loss can reach about **two intervals**. The stop stored a record between two looks, so the next look finds it too recent and leaves the save to the one after.
+
+| Board                                                                        | Interval | The most after a stop and a start, about |
+| ---------------------------------------------------------------------------- | -------- | ---------------------------------------- |
+| ESP32-S3-DevKitC-1, Arduino GIGA R1, Arduino Opta WiFi, STM32F746G Discovery | 60 s     | 2 minutes                                |
+| Raspberry Pi Pico, Waveshare RP2040-Zero                                     | 300 s    | 10 minutes                               |
+| STM32 Nucleo-H743ZI                                                          | 600 s    | 20 minutes                               |
+| A board that sets no interval of its own                                     | 3600 s   | 2 hours                                  |
+
+A look that finds the runtime busy with a command, such as a load or a stop, and a save that fails, leave the save to the next look, which adds one interval more. The host runtime looks between two scans, so it loses up to about one interval. This was read in the code. In one walk of the firmware on `native_sim`, with an interval of 60 s, the store came 2 minutes after a stop and a start. No board was measured.
 
 ### The record
 
@@ -93,12 +110,16 @@ Two records alternate, so a power cut during a save never destroys the last good
 | 4      | 2    | Format version, 1                                           |
 | 6      | 2    | Reserved, zero                                              |
 | 8      | 4    | Sequence number, never 0                                    |
-| 12     | 4    | Program identity: the CRC32 word of the artifact header     |
+| 12     | 4    | Program identity: the identity word, described below        |
 | 16     | 4    | Program identity: the code-size word of the artifact header |
 | 20     | 4    | Layout hash                                                 |
 | 24     | 4    | Payload length, the size of the `RETAIN` region             |
 | 28     | n    | Payload, the region bytes                                   |
 | 28+n   | 4    | CRC-32 of every byte before it                              |
+
+The identity word is the CRC-32 of 8 bytes: the CRC32 word of the artifact header and the [build identity](./isa.md#task-depth-and-build-identity) of the program, little-endian. The build identity changes with the code and the tasks, and the header word changes with the communication tags and the safe values, so a change of any of them discards the retained values. The header word alone is not enough: in an artifact built by 2.0.0 or 2.0.1, it is the same for every program of one size that has neither tags nor safe values. For an artifact without a build identity the identity word is the header word.
+
+The runtime of 2.0.0 and 2.0.1 stored the header word alone. A later runtime refuses such a record once, with the reason `identity_mismatch`, and starts from an initialised region. [Retained variables](../guides/retained-variables.md#3-what-discards-the-values) says what to do with a board that still has that firmware.
 
 The layout hash is a CRC-32 over the region size, the region address, the ISA version, the contract draft counter and the program identity. A program that changes by one byte has another identity, so a rebuild discards the retained values: the runtime has no variable-level layout to carry them across a change.
 
@@ -114,7 +135,7 @@ The restore takes the valid record with the highest sequence whose identity and 
 | `layout_mismatch`   | The same program, but another region size, address or runtime layout.                                |
 | `corrupt`           | Records exist and none passes the format and checksum checks.                                        |
 | `io_error`          | The storage backend failed on both slots. Saves are refused until a restore reads the backend again. |
-| `reset`             | A reset command initialised the region.                                                              |
+| `reset`             | A reset in the simulation initialised the region. On a board a reset gives `restored`.               |
 | `not_restored`      | No program is loaded.                                                                                |
 
 The status of the native runtime carries this next to the existing fields:
@@ -147,15 +168,15 @@ Saves the flash takes = erase cycles x wear bytes / bytes per save, and life = s
 
 Every number below is an engineering estimate from the datasheet class of the part and the partition layout of the board file. No board was measured.
 
-| Board                            | Storage partition                                                                    | RETAIN | Rated cycles | Wear bytes | Interval | Estimated worst-case life |
-| -------------------------------- | ------------------------------------------------------------------------------------ | ------ | ------------ | ---------- | -------- | ------------------------- |
-| Raspberry Pi Pico (RP2040)       | 128 KB of the on-board QSPI NOR, 32 sectors of 4 KB                                  | 4 KB   | 100,000      | 67,000     | 300 s    | 14.3 years                |
-| Arduino GIGA R1 (STM32H747 M7)   | `zplc_nvs_partition`: 7 MB of the external QSPI NOR, 4 KB sectors assumed            | 4 KB   | 100,000      | 7,300,000  | 60 s     | more than 100 years       |
-| Arduino Opta WiFi (STM32H747 M7) | `zplc_nvs_partition`: 7 MB of the external QSPI NOR, 4 KB sectors assumed            | 4 KB   | 100,000      | 7,300,000  | 60 s     | more than 100 years       |
-| STM32F746G Discovery             | `zplc_nvs_partition`: 15 MB of the external QSPI NOR, 4 KB sub-sectors assumed       | 4 KB   | 100,000      | 15,700,000 | 60 s     | more than 100 years       |
-| ESP32-S3-DevKitC-1 (N8R8)        | `zplc_nvs_partition`: 192 KB of the module SPI NOR at 4 MB, 48 sectors of 4 KB       | 1 KB   | 100,000      | 184,000    | 60 s     | 29.5 years                |
-| STM32 Nucleo-H743ZI              | `zplc_nvs_partition`: 384 KB of the internal flash, 3 sectors of 128 KB, kept by ZMS | 4 KB   | 10,000       | 253,000    | 600 s    | 10.8 years                |
-| A board with no numbers          | any                                                                                  | any    | 10,000       | 40,000     | 3600 s   | 10.3 years for 4 KB       |
+| Board                                                | Storage partition                                                                    | RETAIN | Rated cycles | Wear bytes | Interval | Estimated worst-case life |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------ | ------ | ------------ | ---------- | -------- | ------------------------- |
+| Raspberry Pi Pico and Waveshare RP2040-Zero (RP2040) | 128 KB of the on-board QSPI NOR, 32 sectors of 4 KB                                  | 4 KB   | 100,000      | 67,000     | 300 s    | 14.3 years                |
+| Arduino GIGA R1 (STM32H747 M7)                       | `zplc_nvs_partition`: 7 MB of the external QSPI NOR, 4 KB sectors assumed            | 4 KB   | 100,000      | 7,300,000  | 60 s     | more than 100 years       |
+| Arduino Opta WiFi (STM32H747 M7)                     | `zplc_nvs_partition`: 7 MB of the external QSPI NOR, 4 KB sectors assumed            | 4 KB   | 100,000      | 7,300,000  | 60 s     | more than 100 years       |
+| STM32F746G Discovery                                 | `zplc_nvs_partition`: 15 MB of the external QSPI NOR, 4 KB sub-sectors assumed       | 4 KB   | 100,000      | 15,700,000 | 60 s     | more than 100 years       |
+| ESP32-S3-DevKitC-1 (N8R8)                            | `zplc_nvs_partition`: 192 KB of the module SPI NOR at 4 MB, 48 sectors of 4 KB       | 1 KB   | 100,000      | 184,000    | 60 s     | 29.5 years                |
+| STM32 Nucleo-H743ZI                                  | `zplc_nvs_partition`: 384 KB of the internal flash, 3 sectors of 128 KB, kept by ZMS | 4 KB   | 10,000       | 253,000    | 600 s    | 10.8 years                |
+| A board with no numbers                              | any                                                                                  | any    | 10,000       | 40,000     | 3600 s   | 10.3 years for 4 KB       |
 
 Read the Pico row twice: at 30 seconds, the host default, the same board would wear its storage out in about 1.4 years. The interval is a minimum, since a region that does not change is never written, so a program whose retained values change rarely wears the flash far less than this table says.
 
@@ -192,4 +213,4 @@ The settings file system now mounts on every board that builds it, and formats `
 - **ZMS:** the Nucleo-H743ZI keeps its records in ZMS, which `hal_persist_keys` runs on `native_sim`; no board has run it. Its profile saves the `RETAIN` region at most every 600 s, because its flash is rated for 10,000 erase cycles.
 - A rebuild of the program, even one that only moves code, changes its identity and discards the retained values.
 - The single-task firmware mode (scheduler disabled) does not persist `RETAIN`.
-- Do not rely on `RETAIN` for recovery-critical state until the hardware records of the exact profile exist: a power cut at the wrong time loses the values since the last save.
+- Do not rely on `RETAIN` for recovery-critical state until the hardware records of the exact profile exist: a power cut at the wrong time loses the values since the last save, [up to about two intervals of them](#how-much-a-power-cut-can-lose).

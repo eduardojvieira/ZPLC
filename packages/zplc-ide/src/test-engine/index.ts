@@ -1,6 +1,7 @@
 import type { DebugMap, DebugVarInfo } from '../compiler';
 import type { PlantSceneFile } from '../plant/contracts';
 import { catalogue as shippedCatalogue, type Catalogue } from '../plant/core/catalogue';
+import { PLANT_SIGNALS } from './plantSignals';
 import {
   FACT_READ,
   MAX_SCENE_SCRIPT,
@@ -464,6 +465,17 @@ function factHolds(fact: number, expect: FactExpect): boolean {
   return (expect.min === undefined || fact >= expect.min) && (expect.max === undefined || fact <= expect.max);
 }
 
+/**
+ * The signals of a failed expectation that are not known to have held what it required, for a message that sets the required value against
+ * the observed one. None: the condition held at that instant, and what failed is something else (NEVER, an edge that did not come, an
+ * UNTIL that did not end).
+ */
+export function unmetSignals<T extends { expected: boolean | FactExpect; observed?: boolean | number | null }>(checks: readonly T[]): T[] {
+  return checks.filter(({ expected, observed }) =>
+    typeof expected === 'boolean' ? observed !== expected : typeof observed !== 'number' || !factHolds(observed, expected),
+  );
+}
+
 function location(signal: Pick<ResolvedSignal, 'address' | 'bitOffset'>): string {
   return `${signal.address}:${signal.bitOffset}`;
 }
@@ -582,37 +594,37 @@ export function compileScenario(input: unknown, debugMap: DebugMap, sceneContext
           if (tickMs !== 10) fail('motor-v1 requires tickMs 10');
           return {
             kind: 'motor-v1' as const,
-            command: resolve(debugMap, 'MotorPlant.Command', 'OPI', false),
-            atSpeed: resolve(debugMap, 'MotorPlant.AtSpeed', 'IPI', false),
+            command: resolve(debugMap, PLANT_SIGNALS['motor-v1'].command, 'OPI', false),
+            atSpeed: resolve(debugMap, PLANT_SIGNALS['motor-v1'].atSpeed, 'IPI', false),
           };
         }
         if (source.plant === 'conveyor-v1') {
           if (tickMs !== 10) fail('conveyor-v1 requires tickMs 10');
           return {
             kind: 'conveyor-v1' as const,
-            beltCommand: resolve(debugMap, 'Conveyor.BeltCommand', 'OPI', false),
-            diverterCommand: resolve(debugMap, 'Conveyor.DiverterCommand', 'OPI', false),
-            partAtClassifier: resolve(debugMap, 'Conveyor.PartAtClassifier', 'IPI', false),
-            metalDetected: resolve(debugMap, 'Conveyor.MetalDetected', 'IPI', false),
-            partAtDiverter: resolve(debugMap, 'Conveyor.PartAtDiverter', 'IPI', false),
-            jamDetected: resolve(debugMap, 'Conveyor.JamDetected', 'IPI', false),
+            beltCommand: resolve(debugMap, PLANT_SIGNALS['conveyor-v1'].beltCommand, 'OPI', false),
+            diverterCommand: resolve(debugMap, PLANT_SIGNALS['conveyor-v1'].diverterCommand, 'OPI', false),
+            partAtClassifier: resolve(debugMap, PLANT_SIGNALS['conveyor-v1'].partAtClassifier, 'IPI', false),
+            metalDetected: resolve(debugMap, PLANT_SIGNALS['conveyor-v1'].metalDetected, 'IPI', false),
+            partAtDiverter: resolve(debugMap, PLANT_SIGNALS['conveyor-v1'].partAtDiverter, 'IPI', false),
+            jamDetected: resolve(debugMap, PLANT_SIGNALS['conveyor-v1'].jamDetected, 'IPI', false),
           };
         }
         if (source.plant === 'tank-v1') {
           if (tickMs !== 10) fail('tank-v1 requires tickMs 10');
           return {
             kind: 'tank-v1' as const,
-            pump: resolve(debugMap, 'TankLevel.Pump', 'OPI', false),
-            levelLow: resolve(debugMap, 'TankLevel.LevelLow', 'IPI', false),
-            levelHigh: resolve(debugMap, 'TankLevel.LevelHigh', 'IPI', false),
+            pump: resolve(debugMap, PLANT_SIGNALS['tank-v1'].pump, 'OPI', false),
+            levelLow: resolve(debugMap, PLANT_SIGNALS['tank-v1'].levelLow, 'IPI', false),
+            levelHigh: resolve(debugMap, PLANT_SIGNALS['tank-v1'].levelHigh, 'IPI', false),
           };
         }
         if (source.plant === 'pedestrian-v1') {
           if (tickMs !== 10) fail('pedestrian-v1 requires tickMs 10');
           return {
             kind: 'pedestrian-v1' as const,
-            pedRequest: resolve(debugMap, 'PedestrianCrossing.PedRequest', 'IPI', false),
-            pedWalk: resolve(debugMap, 'PedestrianCrossing.PedWalk', 'OPI', false),
+            pedRequest: resolve(debugMap, PLANT_SIGNALS['pedestrian-v1'].pedRequest, 'IPI', false),
+            pedWalk: resolve(debugMap, PLANT_SIGNALS['pedestrian-v1'].pedWalk, 'OPI', false),
           };
         }
         fail('plant must be motor-v1, conveyor-v1, tank-v1, or pedestrian-v1');
@@ -1020,15 +1032,22 @@ export async function runScenario(
   const assertions = outcomes.map((outcome, index): ScenarioAssertionResult => {
     if (outcome.passed) return outcome;
     const observedAt = trace.find((sample) => sample.atMs === outcome.atMs)?.outputs;
-    const checks = scenario.expectations[index]!.reads.slice(0, MAX_FAILURE_CHECKS).map(({ signal, value, fact, expect }) => {
-      if (expect !== undefined) {
-        const observed = rawFacts.get(outcome.atMs!)?.[signal];
-        return { signal: `fact:${fact}`, expected: expect, ...(observed === undefined ? {} : { observed }) };
-      }
-      const observed = observedAt?.[signal];
-      return { signal, expected: value, ...(typeof observed === 'boolean' ? { observed } : {}) };
-    });
-    return { ...outcome, index, checks };
+    const checks = scenario.expectations[index]!.reads.map(
+      ({ signal, value, fact, expect }): NonNullable<ScenarioAssertionResult['checks']>[number] => {
+        if (expect !== undefined) {
+          const observed = rawFacts.get(outcome.atMs!)?.[signal];
+          return { signal: `fact:${fact}`, expected: expect, ...(observed === undefined ? {} : { observed }) };
+        }
+        const observed = observedAt?.[signal];
+        return { signal, expected: value, ...(typeof observed === 'boolean' ? { observed } : {}) };
+      },
+    );
+    // a signal that explains the failure is among the reported ones, however many the condition has
+    if (checks.length > MAX_FAILURE_CHECKS) {
+      const unmet = new Set(unmetSignals(checks));
+      checks.sort((left, right) => Number(unmet.has(right)) - Number(unmet.has(left)));
+    }
+    return { ...outcome, index, checks: checks.slice(0, MAX_FAILURE_CHECKS) };
   });
   return { passed: assertions.every((assertion) => assertion.passed), trace, assertions, ...(observed ? { observed } : {}) };
 }

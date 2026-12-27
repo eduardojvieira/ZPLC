@@ -2,7 +2,7 @@
 
 Piense en un estacionamiento con un letrero de "LLENO" en la entrada. Un sensor en el pavimento detecta cada auto que entra. El letrero debe encenderse cuando el estacionamiento llega a su límite, y un encargado debe poder borrar la cuenta al comenzar el día. Alguien tiene que llevar el número, y ese alguien es el PLC.
 
-Contar está en todas partes en una planta: botellas por caja, piezas por lote, cajas por paleta, camiones por hora. Un PLC cuenta con un **contador**, un bloque que suma uno cada vez que algo ocurre.
+Contar está en todas partes en una planta: botellas por caja, piezas por lote, cajas por tarima, camiones por hora. Un PLC cuenta con un **contador**, un bloque que suma uno cada vez que algo ocurre.
 
 ## La idea
 
@@ -69,7 +69,7 @@ caption: El cuarto flanco ascendente activa Q; el reinicio la desactiva
 - Confiar en cada cuenta. Un sensor que rebota puede sumar cuentas falsas, y un pulso más corto que un ciclo puede perderse por completo.
 
 > [!WARNING]
-> Una cuenta en el programa es información. No la use como única protección de un límite peligroso: una parada de emergencia se cablea en hardware y nunca depende del programa del PLC.
+> Una cuenta en el programa es información. No la use como única protección de un límite peligroso: un paro de emergencia se cablea en hardware y nunca depende del programa del PLC.
 
 ## Compruébelo usted
 

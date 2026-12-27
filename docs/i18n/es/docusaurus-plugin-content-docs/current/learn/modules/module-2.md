@@ -13,7 +13,7 @@ displayed_sidebar: docsSidebar
 La lógica booleana es el vocabulario de todo programa. Se enseña en diagrama de escalera junto al texto estructurado, porque la lógica de relés es la forma tradicional de introducir el tema y las dos vistas de la misma lógica se refuerzan entre sí: contactos y bobinas, luego autorretención, set y reset, y una parada segura.
 
 - Nivel: Fundamentos
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 - Requiere el módulo: [1](./module-1.md)
 
 ## Lecciones
@@ -27,7 +27,7 @@ La lógica booleana es el vocabulario de todo programa. Se enseña en diagrama d
 | [Retener una alarma: set y reset, y cuál tiene prioridad](../lessons/set-reset-alarm-latch.md) | `set-reset-alarm-latch` | ST | 15 |
 | [Arranque y parada seguros](../lessons/motor-start-stop-safe.md) | `motor-start-stop-safe` | ST | 20 |
 | [Lógica booleana en escalera: un mando a dos manos](../lessons/boolean-logic-two-hand-guard-ladder.md) | `boolean-logic-two-hand-guard-ladder` | LD | 20 |
-| [Enclavar una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños](../lessons/set-reset-alarm-latch-ladder.md) | `set-reset-alarm-latch-ladder` | LD | 20 |
+| [Retener una alarma en escalera: bobinas SET y RESET, y el orden de los peldaños](../lessons/set-reset-alarm-latch-ladder.md) | `set-reset-alarm-latch-ladder` | LD | 20 |
 | [Diagrama de bloques de función: un mando a dos manos con protección](../lessons/boolean-logic-two-hand-guard-fbd.md) | `boolean-logic-two-hand-guard-fbd` | FBD | 20 |
 | [Lista de instrucciones: el resultado actual en un mando a dos manos](../lessons/boolean-logic-two-hand-guard-il.md) | `boolean-logic-two-hand-guard-il` | IL | 15 |
 | [Lista de instrucciones: S y R, y la línea que va al final](../lessons/set-reset-alarm-latch-il.md) | `set-reset-alarm-latch-il` | IL | 15 |

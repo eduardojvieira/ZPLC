@@ -36,13 +36,15 @@ ZPLC ejecutó este programa con un escenario en el que la puerta está cerrada d
 
 La misma ejecución con `Ram := Pedal;` dejó el pistón en ON desde los {{t:20}} ms hasta los {{t:100}} ms e ignoró la puerta.
 
-Para un pedal de acción mantenida, volver a moverse a los {{t:70}} ms es lo que el operador pidió. Una máquina que se arranca con un pulsador es distinta, y la práctica dice qué debe hacer esa máquina cuando su protección se cierra.
+Para un pedal de acción mantenida, volver a moverse a los {{t:70}} ms es lo que el operador pidió. Una máquina que se arranca con un pulsador es distinta: cuando su protección se cierra debe esperar una pulsación nueva. Un pulsador mantenido, o trabado, desde antes de que la protección se abriera no es una pulsación nueva. Lo que distingue los dos casos es el flanco ascendente del pulsador, no su nivel: lo da `R_TRIG`, de la lección sobre flancos y contadores.
 
 ## Errores comunes
 
 - Tratar el permisivo como una orden. Cerrar una puerta solo permite que la máquina funcione; nunca debe ponerla en marcha.
 - Leer la señal al revés. `GuardClosed` está en TRUE cuando la protección está cerrada, así que un programa que hace funcionar el motor mientras está en FALSE lo hace funcionar con la protección abierta.
 - Comprobar el permisivo solo en el momento de arrancar. Una protección abierta tiene que detener una máquina que ya está en marcha, no solo rechazar un arranque nuevo.
+- Leer el nivel de un pulsador de arranque. Si el pulsador sigue pulsado cuando la protección se cierra, su nivel arranca la máquina de inmediato. Un arranque nuevo es un flanco ascendente.
+- Llamar a `R_TRIG` solo mientras la protección está cerrada. Una instancia que no se llama no ve bajar el pulsador, y toma la pulsación vieja por una nueva cuando la protección se cierra. Llámela en cada ciclo de escaneo.
 - Olvidar la confirmación. Una protección cerrada no significa que el motor esté girando: `Running` todavía tiene que esperar a que la planta informe `AtSpeed`.
 
 > [!WARNING]
@@ -68,6 +70,8 @@ options:
 
 ## Qué hará en la práctica
 
-El proyecto inicial retiene `Command` una vez pulsado `Start` y lo suelta con `Stop`, pero nunca mira `GuardClosed`. Cuando la protección se abre a los {{t:50}} ms el motor sigue funcionando, y se detiene solo con `Stop` a los {{t:120}} ms.
+El proyecto inicial retiene `Command` una vez pulsado `Start` y lo suelta con `Stop`. Cuando la protección se abre a los {{t:50}} ms el motor sigue funcionando, y se detiene solo con `Stop` a los {{t:120}} ms.
 
-Usted hará que una protección abierta detenga el motor y que `Start` no haga nada mientras la protección esté abierta. La protección está cerrada al comienzo. `Start` a los {{t:10}} ms pasa `Command` a ON a los {{t:10}} ms y `Running` a ON a los {{t:30}} ms, cuando la planta informa `AtSpeed`. La protección se abre a los {{t:50}} ms: `Command` y `Running` pasan a OFF en ese ciclo de escaneo. `Start` a los {{t:60}} ms, con la protección abierta, no debe cambiar nada. La protección se cierra a los {{t:80}} ms y `Command` sigue en OFF, porque nadie ha pulsado `Start`. Un nuevo `Start` a los {{t:90}} ms pasa `Command` a ON, y `Running` lo sigue a los {{t:110}} ms. `Stop` a los {{t:120}} ms pasa ambos a OFF. Después pulse {{ui:learn.check}}.
+Usted hará que una protección abierta detenga el motor y que `Start` no haga nada mientras la protección esté abierta. La protección está cerrada al comienzo. `Start` a los {{t:10}} ms pasa `Command` a ON a los {{t:10}} ms y `Running` a ON a los {{t:30}} ms, cuando la planta informa `AtSpeed`. La protección se abre a los {{t:50}} ms: `Command` y `Running` pasan a OFF en ese ciclo de escaneo. `Start` a los {{t:60}} ms, con la protección abierta, no debe cambiar nada. La protección se cierra a los {{t:80}} ms y `Command` sigue en OFF, porque nadie ha pulsado `Start`. Un nuevo `Start` a los {{t:90}} ms pasa `Command` a ON, y `Running` lo sigue a los {{t:110}} ms. `Stop` a los {{t:120}} ms pasa ambos a OFF.
+
+Luego el escenario mantiene `Start` pulsado desde los {{t:140}} hasta los {{t:220}} ms. `Command` pasa a ON a los {{t:140}} ms, y la protección se abre a los {{t:170}} ms y se cierra a los {{t:190}} ms con `Start` todavía pulsado. `Command` debe seguir en OFF: nadie ha vuelto a pulsar `Start`. La pulsación nueva de los {{t:230}} ms lo pasa a ON. Al final la protección se abre a los {{t:250}} ms, `Start` se pulsa a los {{t:260}} ms con la protección abierta y sigue pulsado, y la protección se cierra a los {{t:280}} ms. Esa pulsación llegó demasiado pronto, así que `Command` debe seguir en OFF. Después pulse {{ui:learn.check}}.

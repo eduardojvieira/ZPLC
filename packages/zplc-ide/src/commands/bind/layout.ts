@@ -40,9 +40,9 @@ export const showPanel = (tab: ConsoleTab) => (): void => {
   focusSoon(`#console-tab-${tab}`);
 };
 
-export const showActivity = (view: ActivityView): void => {
+export const showActivity = (view: ActivityView, focus = `[data-activity="${view}"]`): void => {
   useShellLayout.getState().showActivity(view);
-  focusSoon(`[data-activity="${view}"]`);
+  focusSoon(focus);
 };
 
 export function useLayoutCommands(): void {

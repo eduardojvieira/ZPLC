@@ -953,6 +953,42 @@ int zplc_force_write_bytes(uint16_t addr, const uint8_t *bytes, uint16_t size);
 
 **Source return value:** 0 on success, negative on error
 
+#### `zplc_force_write_bit`
+
+```c
+int zplc_force_write_bit(uint16_t addr, uint8_t bit, uint8_t value);
+```
+
+**Source summary:** Write one bit of a byte, whether a force holds the byte or not.
+
+The other bits stay as they are. On a held byte they stay as they would be with no force, so a release does not leave the forced value in them: a caller that reads the byte, changes the bit and writes the byte would.
+
+**Parameters**
+
+| Name | Type | Source description |
+| --- | --- | --- |
+| `addr` | `uint16_t` | Absolute logical address of the byte |
+| `bit` | `uint8_t` | Bit number, 0 to 7 |
+| `value` | `uint8_t` | 0 to clear the bit, any other value to set it |
+
+**Source return value:** 0 on success, negative on error
+
+#### `zplc_force_swap_retained`
+
+```c
+void zplc_force_swap_retained(void);
+```
+
+**Source summary:** Exchange the forced bytes of the RETAIN region with what the program has there.
+
+Between two calls the region holds the values with no force, which is what a retained record stores: a force ends with its session and is no value of the program. The second call puts the forces back, and what was written to a forced byte in between is what the program has there from then on. Call both under the lock that keeps the scan and the forces out.
+
+**Parameters**
+
+| Name | Type | Source description |
+| --- | --- | --- |
+| — | — | None. |
+
 #### `zplc_pi_lock`
 
 ```c
@@ -1799,7 +1835,7 @@ None.
 
 The exchange between the scan and everything outside it: a write queue and a published snapshot (RT-010, RT-011, RT-012).
 
-Fieldbus servers, MQTT and the debug link run on their own threads. They must never see a value the scan is in the middle of writing, never change one in the middle of a scan, and never make the scan wait for them. The exchange gives them two things, and nothing else touches the live regions from outside the scan: - a READ comes from the snapshot: a copy of IPI, OPI, WORK and RETAIN that the scan publishes once per scan, at the output commit, and after every control-plane change of the memory (stop, load, force). A multi-byte value in the snapshot is whole: it was copied between scans, and the copy and every read are made under one short lock; - a WRITE is queued, whole, and applied by the scan at the input latch of its next scan, through the force-aware interface of the core (zplc_force_write_bytes): a forced variable keeps its forced value. While no scan is running (STOP, pause, fault) there is no latch to wait for, and the write is applied at once, under the lock of the image, and published. The lock of the exchange is held for a bounded copy and for nothing else: not across hardware I/O, not across a log line, not across the execution of a task. Lock order, everywhere: image lock (the scheduler's), then exchange lock. The exchange never takes the image lock while it holds its own.
+Fieldbus servers, MQTT and the debug link run on their own threads. They must never see a value the scan is in the middle of writing, never change one in the middle of a scan, and never make the scan wait for them. The exchange gives them two things, and nothing else touches the live regions from outside the scan: - a READ comes from the snapshot: a copy of IPI, OPI, WORK and RETAIN that the scan publishes once per scan, at the output commit, and after every control-plane change of the memory (stop, load, force). A multi-byte value in the snapshot is whole: it was copied between scans, and the copy and every read are made under one short lock; - a WRITE is queued, whole, and applied by the scan at the input latch of its next scan, through the force-aware interface of the core (zplc_force_write_bytes): a forced variable keeps its forced value. While no scan is running (STOP, pause, fault) there is no latch to wait for, and the write is applied at once, under the lock of the image, and published. It is then the newest value of its bytes: a write to them that still waits since before the scans ended does not come back over it. A write is made for the program that is loaded: the load of another one empties the queue and refuses the writers that were on their way. The lock of the exchange is held for a bounded copy and for nothing else: not across hardware I/O, not across a log line, not across the execution of a task. Lock order, everywhere: image lock (the scheduler's), then exchange lock. The exchange never takes the image lock while it holds its own.
 
 Source: `firmware/lib/zplc_core/include/zplc_exchange.h`
 
@@ -1971,6 +2007,24 @@ Called by the scan with the image lock held, before the inputs of the cycle are 
 | — | — | None. |
 
 **Source return value:** number of writes applied
+
+#### `zplc_exchange_discard`
+
+```c
+int zplc_exchange_discard(void);
+```
+
+**Source summary:** Empty the write queue because the program is replaced, and refuse the writes that began before.
+
+Called where the memory of a program becomes that of the next one, with the image lock held and no scan running.
+
+**Parameters**
+
+| Name | Type | Source description |
+| --- | --- | --- |
+| — | — | None. |
+
+**Source return value:** 0, or ZPLC_EXCHANGE_ERR_LOCK: the queue was not emptied and the new program must not run
 
 #### `zplc_exchange_publish`
 
@@ -3360,7 +3414,7 @@ void zplc_plant_get_stats(zplc_plant_stats_t *out);
 
 The durable store of the admitted program: two slots, one active pointer (RT-028, RT-031, RT-032).
 
-One implementation (zplc_pstore_commit, zplc_pstore_restore), used by the firmware (firmware/app/src/program_store.c) and by the host runtime (firmware/apps/posix_host/src/native_program_store.c). It sits on the HAL persistence calls, so it runs on NVS on a board and on files on the host, and it holds no state of its own: the caller supplies the buffers and serialises the calls. What is stored -------------- Two slots, A and B. A slot is a payload (the artifact, then an 8 byte footer "ZPE1" + length) and a 32 byte metadata record. A 16 byte active record names the slot that holds the program to run and its generation. All records carry a CRC-32 and the format version of the runtime. key                              content program_v1_slot_a_payload        payload of slot A, chunk 0 program_v1_slot_a_payload_N      chunk N (1, 2, ...) of the payload of slot A, when it is longer than one chunk program_v1_slot_a_meta           "ZPS1", slot, state (1 prepared, 2 committed), generation, length, header CRC (the same three for slot B) program_v1_active                "ZPA1", slot, generation code_len, code                   the single-key program of the first firmware, read and migrated, never written A payload is cut into chunks of ZPLC_PROGRAM_STORE_CHUNK_SIZE bytes, each stored under its own key, because a flash key-value store keeps an entry inside one erase sector (RT-028: an artifact as large as the code region, 45056 bytes by default, does not fit one 4 KB sector). A payload of at most one chunk is one key, which is exactly the layout of the first version of the store: a store written by it is read as it is. The commit ---------- The new program is written to the slot that is not active, read back and verified; its metadata is written as PREPARED and read back; then the active record is written, which is the single point at which the new program becomes the one to restore; last the metadata is rewritten as COMMITTED (best effort). A power cut at any step leaves the previous program restorable or the new one complete: - before the active record: restore finds the previous program through the active record, or, if that record is damaged, through the newest COMMITTED slot; - a half-written slot (some chunks new, some old) is never accepted: its metadata still describes the old program, the header CRC and the footer of the payload then disagree with it, and the artifact fails its own CRC-32 and the admission check; - a PREPARED slot that the active record does not name is not a program; - an active record that names a PREPARED slot is a deploy whose last metadata write was lost: the slot is complete (it was read back) and is restored. The first commit of a store that has never held a program can be interrupted too: nothing was published, and restore reports ZPLC_PROGRAM_STORE_EMPTY. Records that exist and verify as nothing are never mistaken for an empty store: restore reports ZPLC_PROGRAM_STORE_UNVERIFIABLE and commit refuses to write over them. A whole program of another contract is not such a record: its records verify and its CRC-32 matches, and the loader refuses it only for its draft counter or ISA version, which a runtime of another release wrote. Restore does not run it, and a commit goes on as if there were nothing to fall back to, writing the slot that does not hold it.
+One implementation (zplc_pstore_commit, zplc_pstore_restore), used by the firmware (firmware/app/src/program_store.c) and by the host runtime (firmware/apps/posix_host/src/native_program_store.c). It sits on the HAL persistence calls, so it runs on NVS on a board and on files on the host, and it holds no state of its own: the caller supplies the buffers and serialises the calls. What is stored -------------- Two slots, A and B. A slot is a payload (the artifact, then an 8 byte footer "ZPE1" + length) and a 32 byte metadata record. A 16 byte active record names the slot that holds the program to run and its generation. All records carry a CRC-32 and the format version of the runtime. key                              content program_v1_slot_a_payload        payload of slot A, chunk 0 program_v1_slot_a_payload_N      chunk N (1, 2, ...) of the payload of slot A, when it is longer than one chunk program_v1_slot_a_meta           "ZPS1", slot, state (1 prepared, 2 committed), generation, length, header CRC (the same three for slot B) program_v1_active                "ZPA1", slot, generation code_len, code                   the single-key program of the first firmware, read and migrated, never written A payload is cut into chunks of ZPLC_PROGRAM_STORE_CHUNK_SIZE bytes, each stored under its own key, because a flash key-value store keeps an entry inside one erase sector (RT-028: an artifact as large as the code region, 45056 bytes by default, does not fit one 4 KB sector). A payload of at most one chunk is one key, which is exactly the layout of the first version of the store: a store written by it is read as it is. The commit ---------- The new program is written to the slot that is not active, read back and verified; its metadata is written as PREPARED and read back; then the active record is written, which is the single point at which the new program becomes the one to restore; last the metadata is rewritten as COMMITTED (best effort). A power cut at any step leaves the previous program restorable or the new one complete: - before the active record: restore finds the previous program through the active record, or, if that record is damaged, through the newest COMMITTED slot; - a half-written slot (some chunks new, some old) is never accepted: the artifact fails its own CRC-32 and the admission check. Its metadata still describes the old program, and the header CRC and the length there need not disagree: two programs of one size that end with their build identity share both. So a payload written whole, before its metadata, can pass for the program the slot held before; it is a complete program that a deploy admitted, and it counts only when the active record or its slot is damaged; - a PREPARED slot that the active record does not name is not a program; - an active record that names a PREPARED slot is a deploy whose last metadata write was lost: the slot is complete (it was read back) and is restored. The first commit of a store that has never held a program can be interrupted too: nothing was published, and restore reports ZPLC_PROGRAM_STORE_EMPTY. Records that exist and verify as nothing are never mistaken for an empty store: restore reports ZPLC_PROGRAM_STORE_UNVERIFIABLE and commit refuses to write over them. A whole program of another contract is not such a record: its records verify and its CRC-32 matches, and the loader refuses it only for its draft counter or ISA version, which a runtime of another release wrote. Restore does not run it, and a commit goes on as if there were nothing to fall back to, writing the slot that does not hold it.
 
 Source: `firmware/lib/zplc_core/include/zplc_program_store.h`
 
@@ -3932,7 +3986,7 @@ void zplc_proto_session_end(zplc_proto_dev_t *dev, uint8_t reason);
 
 Persistence of the RETAIN region across power cycles (RT-025, RT-026, RT-027).
 
-Portable C99: no operating-system header. The module reads and writes the RETAIN region through the pointer the caller gives to zplc_retain_init() and stores records only through the HAL persistence API (zplc_hal_persist_*), so the POSIX host, the WASM runtime and the Zephyr firmware apply the same rules. ## Record A record is one little-endian byte string. It is stored under two alternating slots, "a" and "b", and every slot is cut into fixed-size chunks so that a backend with a small maximum entry (Zephyr NVS on a 4 KB sector) can hold it: key = "retain_" + ('a' | 'b') + chunk number ('0'..'7'), for example "retain_a0" offset  size  field 0     4  magic "ZRTN" (bytes 5A 52 54 4E) 4     2  format version (ZPLC_RETAIN_FORMAT_VERSION) 6     2  reserved, zero 8     4  sequence number, monotonic, never 0 12     4  program identity: CRC32 word of the artifact header (byte 12) 16     4  program identity: code size word of the artifact header (byte 16) 20     4  layout hash (see below) 24     4  payload length in bytes (the size of the RETAIN region) 28     n  payload: the RETAIN region bytes 28+n     4  CRC-32 (IEEE 802.3, as in the artifact header) of bytes 0 .. 28+n-1 ## Layout hash CRC-32 over these 24 bytes, little-endian: 0  u32  RETAIN region size in bytes (the runtime value, not the maximum) 4  u32  ZPLC_MEM_RETAIN_BASE 8  u16  ZPLC_VERSION_MAJOR 10  u16  ZPLC_VERSION_MINOR 12  u32  ZPLC_DRAFT_COUNTER 16  u32  program identity, CRC32 word 20  u32  program identity, code size word The region size and the address of the region decide where a retained value lives; the version and the draft counter decide what the program image means; the program identity decides which program wrote the values. Any change of one of them makes a stored record unusable. ## Rules - save writes the OLDER slot with sequence = newest + 1, so a power cut during a save never destroys the last good record; - restore picks the valid record with the highest sequence whose identity and layout match, and otherwise initialises (zeroes) the region and keeps the reason; - a periodic save is skipped when the region did not change since the last record and when the minimum interval has not passed (flash wear, RT-026); - a slot the backend cannot read counts as a damaged record, and the next save rewrites it; when the backend fails on both slots nothing can be decided: the reason is io_error and saves are refused until a restore reads the backend again. The module is not re-entrant. The caller serialises its calls, and gives lock hooks that make the copy of the region coherent with the scan; the hooks are never held across a HAL call (RT-012).
+Portable C99: no operating-system header. The module reads and writes the RETAIN region through the pointer the caller gives to zplc_retain_init() and stores records only through the HAL persistence API (zplc_hal_persist_*), so the POSIX host, the WASM runtime and the Zephyr firmware apply the same rules. ## Record A record is one little-endian byte string. It is stored under two alternating slots, "a" and "b", and every slot is cut into fixed-size chunks so that a backend with a small maximum entry (Zephyr NVS on a 4 KB sector) can hold it: key = "retain_" + ('a' | 'b') + chunk number ('0'..'7'), for example "retain_a0" offset  size  field 0     4  magic "ZRTN" (bytes 5A 52 54 4E) 4     2  format version (ZPLC_RETAIN_FORMAT_VERSION) 6     2  reserved, zero 8     4  sequence number, monotonic, never 0 12     4  program identity: identity word (see below) 16     4  program identity: code size word of the artifact header (byte 16) 20     4  layout hash (see below) 24     4  payload length in bytes (the size of the RETAIN region) 28     n  payload: the RETAIN region bytes 28+n     4  CRC-32 (IEEE 802.3, as in the artifact header) of bytes 0 .. 28+n-1 ## Identity word For an artifact with a build identity (the BUILD segment, CMP-056): the CRC-32 over 8 bytes, the CRC32 word of the artifact header and then the build identity, little-endian. For an artifact without one: the CRC32 word of the header. The header word alone does not name a program that ends with its build identity: it is the same for every such program of one size. A record written by a runtime before this rule (2.0.0, 2.0.1) carries the header word, so for a program with a build identity it is refused once, as identity_mismatch. ## Layout hash CRC-32 over these 24 bytes, little-endian: 0  u32  RETAIN region size in bytes (the runtime value, not the maximum) 4  u32  ZPLC_MEM_RETAIN_BASE 8  u16  ZPLC_VERSION_MAJOR 10  u16  ZPLC_VERSION_MINOR 12  u32  ZPLC_DRAFT_COUNTER 16  u32  program identity, identity word 20  u32  program identity, code size word The region size and the address of the region decide where a retained value lives; the version and the draft counter decide what the program image means; the program identity decides which program wrote the values. Any change of one of them makes a stored record unusable. ## Rules - save writes the OLDER slot with sequence = newest + 1, so a power cut during a save never destroys the last good record; - restore picks the valid record with the highest sequence whose identity and layout match, and otherwise initialises (zeroes) the region and keeps the reason; - a periodic save is skipped when the region did not change since the last record and when the minimum interval has not passed (flash wear, RT-026); - a slot the backend cannot read counts as a damaged record, and the next save rewrites it; when the backend fails on both slots nothing can be decided: the reason is io_error and saves are refused until a restore reads the backend again. The module is not re-entrant. The caller serialises its calls, and gives lock hooks that make the copy of the region coherent with the scan; the hooks are never held across a HAL call (RT-012).
 
 Source: `firmware/lib/zplc_core/include/zplc_retain.h`
 
@@ -3960,9 +4014,9 @@ int zplc_retain_init(const zplc_retain_config_t *config);
 int zplc_retain_identity_from_artifact(const uint8_t *artifact, size_t size, zplc_retain_identity_t *out);
 ```
 
-**Source summary:** Read the program identity from a .zplc artifact header.
+**Source summary:** Read the program identity from a .zplc artifact.
 
-Reads the magic, the CRC word and the code size word; the loader verified the rest. @return 0 on success, -1 when the buffer is too short or has no magic.
+Reads the magic, the CRC word, the code size word and the build identity, all inside `size`; the loader verified the rest.
 
 **Parameters**
 
@@ -3971,6 +4025,8 @@ Reads the magic, the CRC word and the code size word; the loader verified the re
 | `artifact` | `const uint8_t *` | — |
 | `size` | `size_t` | — |
 | `out` | `zplc_retain_identity_t *` | — |
+
+**Source return value:** 0 on success, -1 when the buffer is too short or has no magic.
 
 #### `zplc_retain_restore`
 

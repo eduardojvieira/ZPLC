@@ -11,9 +11,9 @@ const read = (name: string) => readFileSync(path.join(electronDir, name), 'utf8'
 const mainSource = read('main.ts');
 
 describe('recovery IPC boundary (IDE-006)', () => {
-  it('keeps the recovery files under the user-data directory and prunes forgotten projects when the app starts', () => {
+  it('keeps the recovery files under the user-data directory and prunes the leftovers of interrupted writes when the app starts', () => {
     expect(mainSource).toContain("recoveryStore = createRecoveryStore(app.getPath('userData'));");
-    expect(mainSource).toContain('recoveryStore.prune(new Set((await recentProjects.list()).map((entry) => entry.id)))');
+    expect(mainSource).toContain('await recoveryStore.prune();');
     const store = read('recoveryStore.ts');
     expect(store).not.toMatch(/process\.env|homedir|tmpdir|ipcMain|webContents/);
     expect(store).toContain('path.join(userDataPath, RECOVERY_DIRECTORY)');

@@ -32,14 +32,14 @@ export const toolchainEs: Record<keyof typeof toolchainEn, string> = {
   // ToolchainCard.tsx
   'toolchain.firmwareToolchain': 'Cadena de herramientas del firmware',
   'toolchain.checksOnlyLocalFirmware':
-    'Solo comprueba los requisitos locales para compilar el firmware. No compila, no graba, no despliega, no se conecta al hardware ni califica el hardware.',
+    'Solo comprueba los requisitos locales para compilar el firmware. No compila, no graba, no carga programas, no se conecta al hardware ni prueba que el hardware funcione.',
   'toolchain.chooseCheckoutCheck': 'Elegir la copia de trabajo y comprobar',
   'toolchain.firmwareToolchainChecks': 'Comprobaciones de la cadena de herramientas del firmware',
   'toolchain.ready': 'Lista',
   'toolchain.needsAttention': 'Requiere atención',
   'toolchain.localRuntimeBuild': 'Compilación local del runtime',
   'toolchain.compilesRuntimeFirmwareNot':
-    'Compila el firmware del runtime, no su programa de PLC. Ejecuta west, CMake, Kconfig y Python desde la copia de trabajo seleccionada; use solo una copia de trabajo de confianza. El ELF temporal se elimina. No graba, no despliega, no conecta ningún dispositivo ni califica el hardware. La identidad del código fuente no está verificada.',
+    'Compila el firmware del runtime, no su programa de PLC. Ejecuta west, CMake, Kconfig y Python desde la copia de trabajo seleccionada; use solo una copia de trabajo de confianza. El ELF temporal se elimina. No graba, no carga programas, no conecta ningún dispositivo ni prueba que el hardware funcione. La identidad del código fuente no está verificada.',
   'toolchain.buildRuntimeLocally': 'Compilar el runtime localmente',
   'toolchain.buildingLocally': 'Compilando localmente…',
   'toolchain.cancellingSafely': 'Cancelando de forma segura…',

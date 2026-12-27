@@ -13,7 +13,7 @@ import {
   runCommand,
 } from './bus';
 import { menuCategories, menuCommands, menuTranslator } from './menuEntry';
-import { filterEntries, fuzzyScore, nextIndex } from './palette';
+import { filterEntries, nextIndex } from './palette';
 import { COMMAND_CATEGORIES, COMMAND_LIST, INITIAL_COMMAND_STATE, commandById, isCommandEnabled, isCommandId } from './registry';
 import { AI_COMMAND_PROPOSALS } from '../ai/proposals';
 import { studioCommandsEn, studioCommandsEs } from '../i18n/catalog/studioCommands';
@@ -346,9 +346,27 @@ describe('command palette filter (UX-015)', () => {
     expect(filterEntries('zzz', entries)).toEqual([]);
   });
 
-  it('UX-015 scores a prefix above a scattered match, and keeps the order for equal scores', () => {
-    expect(fuzzyScore('save', 'Save')).toBeGreaterThan(fuzzyScore('save', 'Use a very safe theme'));
-    expect(fuzzyScore('abc', 'xyz')).toBe(-1);
+  it('UX-015 letters scattered over a title are no match, and an abbreviation gives way to a row with the word (SU-23)', () => {
+    const rows = ['Show or hide the primary sidebar', 'Compare the images of a project', 'Compile the project', 'Timers: on-delay'];
+    const named = rows.map((title, index) => ({ id: String(index), title, category: '' }));
+    const found = (query: string) => filterEntries(query, named).map((entry) => entry.title);
+    expect(found('timer')).toEqual(['Timers: on-delay']);
+    expect(found('cmp')).toEqual(['Compare the images of a project', 'Compile the project']);
+    expect(found('project compile')).toEqual(['Compile the project']);
+    expect(found('sidebar primary')).toEqual(['Show or hide the primary sidebar']);
+    expect(found('eac')).toEqual([]);
+  });
+
+  it('UX-015 finds a title without its accents, and by the other words of an entry', () => {
+    const rows = [
+      { id: 'settings', title: 'Configuración del proyecto', category: 'Proyecto' },
+      { id: 'stop', title: 'Detener', category: 'Depuración', words: 'parar frenar' },
+    ];
+    expect(filterEntries('configuracion', rows).map((row) => row.id)).toEqual(['settings']);
+    expect(filterEntries('parar', rows).map((row) => row.id)).toEqual(['stop']);
+  });
+
+  it('UX-015 keeps the order for equal scores', () => {
     expect(filterEntries('  ', entries).map((entry) => entry.id)).toEqual(entries.map((entry) => entry.id));
   });
 

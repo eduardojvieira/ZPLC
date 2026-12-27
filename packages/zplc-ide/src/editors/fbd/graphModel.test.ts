@@ -122,7 +122,7 @@ describe('LNG-013 drawing a wire between two pins', () => {
     const edges: Edge[] = [];
     const result = connectBlocks(diagram, flowNodes, edges, { source: 'level', sourceHandle: 'OUT', target: 'gate', targetHandle: 'IN1' });
     expect(result.edges).toBe(edges);
-    expect(result.refusal).toContain("'level.OUT' cannot feed 'gate.IN1'");
+    expect(result.refusal).toContain("'Level.OUT' cannot feed 'AND.IN1'");
     expect(result.refusal).toContain('REAL is a real number (REAL) and BOOL is a BOOL');
   });
 
@@ -141,7 +141,7 @@ describe('LNG-013 drawing a wire between two pins', () => {
       target: 'lamp',
       targetHandle: 'IN',
     });
-    expect(second.refusal).toContain("input 'lamp.IN' already has a wire");
+    expect(second.refusal).toContain("input 'Lamp.IN' already has a wire");
     expect(second.edges).toBe(first.edges);
   });
 });

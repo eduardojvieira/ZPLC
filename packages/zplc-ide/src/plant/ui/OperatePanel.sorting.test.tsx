@@ -115,6 +115,32 @@ describe('OperatePanel sorting parts', () => {
     expect(text('[data-plant-diverter="Turn1"]')).toBe('○ Turn1: centre');
   });
 
+  it('VIS-011 the position of a diverter is said in Spanish, in every word the parts use', () => {
+    const core = { operate: () => undefined, act: () => undefined } as unknown as PlantCore;
+    const said = (text: string) => {
+      const now = { ...snapshot, parts: [view(pusher, { text, fraction: 0 })] };
+      const { container, unmount } = dom.render(<OperatePanel scene={scene} core={core} snapshot={now} onChange={() => undefined} />, {
+        locale: 'es',
+      });
+      const words = container.querySelector('[data-plant-diverter="Pusher1"]')!.textContent;
+      unmount();
+      return words;
+    };
+    const words = ['extended', 'retracted', 'diverted', 'home', 'raised', 'lowered', 'left', 'right', 'centre', 'moving'];
+    expect(words.map(said)).toEqual([
+      '▲ Pusher1: extendido',
+      '○ Pusher1: retraído',
+      '▲ Pusher1: desviado',
+      '○ Pusher1: en reposo',
+      '▲ Pusher1: elevado',
+      '○ Pusher1: bajado',
+      '▲ Pusher1: izquierda',
+      '▲ Pusher1: derecha',
+      '○ Pusher1: centro',
+      '▲ Pusher1: en movimiento',
+    ]);
+  });
+
   it('PLT-011 every action of every M4 part has a plant.fault label in both catalogues', () => {
     for (const id of Object.keys(STANDINS))
       for (const action of catalogue.get(id)!.actions) {

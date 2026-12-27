@@ -82,12 +82,28 @@
       ]
     },
     {
+      "id": "step_ready",
+      "name": "READY",
+      "isInitial": false,
+      "position": {
+        "x": 300,
+        "y": 250
+      },
+      "actions": [
+        {
+          "qualifier": "N",
+          "actionName": "A_IDLE",
+          "comment": "Everything off; a press of Start counts from here"
+        }
+      ]
+    },
+    {
       "id": "step_run",
       "name": "RUN",
       "isInitial": false,
       "position": {
         "x": 300,
-        "y": 250
+        "y": 450
       },
       "actions": [
         {
@@ -103,7 +119,7 @@
       "isInitial": false,
       "position": {
         "x": 300,
-        "y": 450
+        "y": 650
       },
       "actions": [
         {
@@ -123,8 +139,8 @@
       "name": "BATCH_FULL",
       "isInitial": false,
       "position": {
-        "x": 150,
-        "y": 650
+        "x": 820,
+        "y": 1000
       },
       "actions": [
         {
@@ -144,8 +160,8 @@
       "name": "JAMMED",
       "isInitial": false,
       "position": {
-        "x": 450,
-        "y": 650
+        "x": 560,
+        "y": 850
       },
       "actions": [
         {
@@ -163,15 +179,39 @@
   ],
   "transitions": [
     {
-      "id": "t_start",
+      "id": "t_released",
       "fromStep": "step_idle",
-      "toStep": "step_run",
-      "condition": "Start AND NOT EStop",
-      "comment": "",
+      "toStep": "step_ready",
+      "condition": "NOT Start AND NOT Stop AND NOT EStop",
+      "comment": "Start is released and nothing stops the station",
       "position": {
         "x": 300,
         "y": 150
       }
+    },
+    {
+      "id": "t_stop_ready",
+      "fromStep": "step_ready",
+      "toStep": "step_idle",
+      "priority": 1,
+      "condition": "Stop OR EStop",
+      "comment": "A Start pressed during a stop does not count",
+      "position": {
+        "x": -20,
+        "y": 350
+      }
+    },
+    {
+      "id": "t_start",
+      "fromStep": "step_ready",
+      "toStep": "step_run",
+      "condition": "Start",
+      "comment": "A new press of Start",
+      "position": {
+        "x": 300,
+        "y": 350
+      },
+      "priority": 2
     },
     {
       "id": "t_stop_run",
@@ -181,8 +221,8 @@
       "condition": "Stop OR EStop",
       "comment": "Stop or emergency stop",
       "position": {
-        "x": 300,
-        "y": 350
+        "x": -20,
+        "y": 550
       }
     },
     {
@@ -194,7 +234,7 @@
       "comment": "A part reaches the sensor",
       "position": {
         "x": 300,
-        "y": 350
+        "y": 550
       }
     },
     {
@@ -205,8 +245,8 @@
       "condition": "Stop OR EStop",
       "comment": "Stop or emergency stop",
       "position": {
-        "x": 300,
-        "y": 550
+        "x": -20,
+        "y": 750
       }
     },
     {
@@ -217,8 +257,8 @@
       "condition": "step_seen.T >= T#50ms",
       "comment": "The sensor is blocked",
       "position": {
-        "x": 375,
-        "y": 550
+        "x": 560,
+        "y": 750
       }
     },
     {
@@ -229,8 +269,8 @@
       "condition": "NOT Part AND Count >= 3",
       "comment": "The third part has passed",
       "position": {
-        "x": 225,
-        "y": 550
+        "x": 820,
+        "y": 750
       }
     },
     {
@@ -242,7 +282,7 @@
       "comment": "The part has passed",
       "position": {
         "x": 300,
-        "y": 550
+        "y": 750
       }
     },
     {
@@ -252,8 +292,8 @@
       "condition": "Reset",
       "comment": "",
       "position": {
-        "x": 225,
-        "y": 750
+        "x": -20,
+        "y": 1100
       }
     },
     {
@@ -263,8 +303,8 @@
       "condition": "Reset AND NOT Part",
       "comment": "Reset works only once the sensor is clear",
       "position": {
-        "x": 375,
-        "y": 750
+        "x": -20,
+        "y": 950
       }
     }
   ],

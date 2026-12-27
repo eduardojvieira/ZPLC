@@ -5,8 +5,10 @@
  */
 
 import { memo } from 'react';
-import { Handle, Position, type NodeProps } from '@xyflow/react';
+import type { NodeProps } from '@xyflow/react';
 import NodeComment from './NodeComment';
+import { Pins } from './Pins';
+import { pinsOf } from './pinsOf';
 import { Tooltip } from '../../../ui';
 
 interface ConstantData {
@@ -19,6 +21,7 @@ interface ConstantData {
 
 const ConstantNode = memo(({ id, data, selected }: NodeProps) => {
   const { dataType = 'ANY', value, comment, onChangeData, readOnly } = data as ConstantData;
+  const pins = pinsOf(data);
 
   // The type is named by the label of the node; it is never a hue (UX-010), and amber and purple are not types.
   const getTypeColor = () => 'border-[var(--border-color)]';
@@ -60,13 +63,8 @@ const ConstantNode = memo(({ id, data, selected }: NodeProps) => {
             <span className="text-[length:var(--font-size-caption)] text-[var(--text-tertiary)] font-mono">{dataType}</span>
           </div>
 
-          {/* Output handle */}
-          <Handle
-            type="source"
-            position={Position.Right}
-            id="OUT"
-            className="!w-3 !h-3 !rounded-full !bg-[var(--visual-wire)] !border-2 !border-[var(--color-surface-300)]"
-          />
+          <Pins side="input" pins={pins.inputs} />
+          <Pins side="output" pins={pins.outputs} />
         </div>
       </Tooltip>
       <NodeComment nodeId={id} comment={comment} onChange={onChangeData} readOnly={readOnly} />

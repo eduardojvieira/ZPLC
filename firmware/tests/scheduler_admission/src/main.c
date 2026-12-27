@@ -1530,4 +1530,73 @@ ZTEST(zplc_scheduler_admission, test_external_write_without_a_scan_applies_at_on
   zassert_equal(zplc_mem_get_region(ZPLC_MEM_WORK_BASE)[0x44U], first, "and nothing was written");
 }
 
+/* Loads a one-task program with a scan every 100 ms, starts it and makes a write that no input latch has taken yet. */
+static void queue_a_write_in_a_running_program(uint16_t address, uint8_t value) {
+  uint8_t program[PROGRAM_CAPACITY];
+  const size_t size = build_program(program, 1U, ZPLC_TASK_CYCLIC, 100000U, 0x11U);
+
+  clear_scheduler();
+  zassert_equal(zplc_sched_load(program, size), 1, "load the first program");
+  zassert_ok(zplc_sched_start(), "start it");
+  zassert_ok(zplc_exchange_write(address, &value, 1U), "a write while scans run");
+  zassert_equal(zplc_mem_get_region(ZPLC_MEM_WORK_BASE)[address - ZPLC_MEM_WORK_BASE], 0U, "it waits for the latch");
+}
+
+/* RT-010, RT-016: a write that waited when its program stopped never reaches the program that is loaded next. */
+ZTEST(zplc_scheduler_admission, test_a_waiting_write_never_reaches_the_next_program) {
+  uint8_t program[PROGRAM_CAPACITY];
+  const uint16_t address = ZPLC_MEM_WORK_BASE + 0x48U;
+  const uint8_t *live = zplc_mem_get_region(ZPLC_MEM_WORK_BASE) + 0x48U;
+  size_t size;
+
+  queue_a_write_in_a_running_program(address, 0x5AU);
+  zassert_ok(zplc_sched_stop(), "stop before the next scan");
+  clear_scheduler();
+  size = build_program(program, 1U, ZPLC_TASK_CYCLIC, 10000U, 0x22U);
+  zassert_equal(zplc_sched_load(program, size), 1, "load another program");
+  zassert_equal(*live, 0U, "its memory starts at zero");
+  zassert_ok(zplc_sched_start(), "start it");
+  k_sleep(K_MSEC(50));
+  zassert_equal(zplc_opi_read8(0U), 0x22U, "the new program ran");
+  zassert_equal(*live, 0U, "the write made for the first program is not in the memory of the second");
+  zassert_ok(zplc_sched_stop(), "stop");
+}
+
+/* RT-010: a write to a paused or stopped program is the newest value of its bytes; the one that waited does not come
+ * back over it at the first scan. */
+ZTEST(zplc_scheduler_admission, test_a_write_without_a_scan_replaces_the_one_that_waited) {
+  const uint16_t address = ZPLC_MEM_WORK_BASE + 0x4CU;
+  const uint8_t *live = zplc_mem_get_region(ZPLC_MEM_WORK_BASE) + 0x4CU;
+  const uint8_t newest = 7U;
+
+  queue_a_write_in_a_running_program(address, 5U);
+  zassert_ok(zplc_sched_pause(), "pause before the next scan");
+  zassert_ok(zplc_exchange_write(address, &newest, 1U), "a write during the pause");
+  zassert_equal(*live, newest, "taken at once");
+  zassert_ok(zplc_sched_step(), "one scan");
+  zassert_equal(*live, newest, "the older write did not come back after a pause");
+
+  queue_a_write_in_a_running_program(address, 5U);
+  zassert_ok(zplc_sched_stop(), "stop before the next scan");
+  zassert_ok(zplc_exchange_write(address, &newest, 1U), "a write in STOP");
+  zassert_ok(zplc_sched_start(), "start again");
+  k_sleep(K_MSEC(250));
+  zassert_equal(*live, newest, "nor after a stop");
+  zassert_ok(zplc_sched_stop(), "stop");
+
+  /* With no newer write, the one that waited reaches the same program: after a pause, and after a stop and a start. */
+  queue_a_write_in_a_running_program(address, 5U);
+  zassert_ok(zplc_sched_pause(), "pause before the next scan");
+  zassert_equal(*live, 0U, "it still waits");
+  zassert_ok(zplc_sched_step(), "one scan");
+  zassert_equal(*live, 5U, "the next scan has it");
+  queue_a_write_in_a_running_program(address, 5U);
+  zassert_ok(zplc_sched_stop(), "stop before the next scan");
+  zassert_equal(*live, 0U, "it still waits in STOP");
+  zassert_ok(zplc_sched_start(), "start again");
+  k_sleep(K_MSEC(250));
+  zassert_equal(*live, 5U, "the first scan of the next run has it");
+  zassert_ok(zplc_sched_stop(), "stop");
+}
+
 ZTEST_SUITE(zplc_scheduler_admission, NULL, scheduler_setup, NULL, NULL, scheduler_teardown);

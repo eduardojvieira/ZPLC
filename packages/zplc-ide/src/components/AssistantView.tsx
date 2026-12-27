@@ -4,17 +4,19 @@
  * returns a proposal, a person reviews it, and the person's click is the only thing that writes (IDE-030). A reviewed proposal opens
  * as the review document of the editor area, with one notice (SHL-004, SHL-010): the review is held once, by its store.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { isCandidateSourcePath } from '../ai/candidatePaths';
-import { shownProjectBridge } from '../ipc/shownProjectBridge';
+import { cancelProjectTurn, projectTurn, shownProjectBridge } from '../ipc/shownProjectBridge';
 import { useT } from '../i18n';
 import { useAssistantProvider } from '../shell/useSelection';
 import { useIDEStore } from '../store/useIDEStore';
+import { useKept, useKeptValues } from '../store/useKept';
 import { useReviewDocument } from '../store/useReviewDocument';
 import { useAssistantEntry, type AttachedContext } from '../store/useAssistantEntry';
 import { presentAgentResponse } from './agent/agentResponse';
-import { addTurn, historyOf, type Turn } from './agent/conversation';
+import { addTurn, historyFor, type Turn } from './agent/conversation';
 import { presentAiProviderStatus, type AiProviderMode, type AiProviderStatusPresentation } from './aiProviderPresentation';
+import { focusFromProgram } from '../ui/logic/programFocus';
 import { sha256Text } from './candidateSources';
 import { AgentTab } from './console/AgentTab';
 import { type AgentState, type CandidateReviewState } from './ConsoleReviewPanels';
@@ -24,6 +26,19 @@ import { reviewProposal as reviewProposedChangeSet } from './reviewFlow';
 const staleReview = (): void => {
   if (useReviewDocument.getState().review.kind === 'result') useReviewDocument.setState({ review: { kind: 'stale' } });
 };
+
+const NO_TURNS: Turn[] = [];
+/** The states that say how the provider is, and not how a request went. */
+const isAboutProvider = (state: AgentState): boolean => state === 'idle' || state === 'loading' || state === 'unavailable';
+/** One request at a time: until it ends, nothing else says how the Assistant is, and no other can be sent. */
+const isUnderWay = (state: AgentState): boolean => state === 'sending' || state === 'cancelling';
+
+/** The attached context, and the address of the provider it was attached for; null until that is read, which the view does as it opens. */
+type Attached = AttachedContext & { to: string | null };
+const mayGoTo = (address: string | null, chip: Attached | null): chip is Attached => chip !== null && (chip.to ?? address) === address;
+
+/** The selection in the field of a view that has just gone with the focus in it, until the end of the same update. */
+let leaving: [start: number, end: number] | null = null;
 
 export function AssistantView() {
   const { t, locale } = useT();
@@ -38,67 +53,87 @@ export function AssistantView() {
   const nativeTrace = useIDEStore((state) => state.debug.nativeTrace);
   const stDiagnostics = useIDEStore((state) => state.stBufferDiagnostics);
   const refreshAvailability = useAssistantProvider((state) => state.refresh);
-  const [mode, setMode] = useState<AiProviderMode>('ask');
-  const [prompt, setPrompt] = useState('');
-  const [agentState, setAgentState] = useState<AgentState>('idle');
+  // Kept for the project that is open (AI-18): the view is made anew in the other sidebar when the window crosses the width of the small
+  // one, and an answer on its way lands here all the same, where the view that is shown then can cancel it.
+  const [mode, setMode] = useKept<AiProviderMode>('assistant.mode', 'ask');
+  const [prompt, setPrompt] = useKept('assistant.prompt', '');
+  const [agentState, setAgentState] = useKept<AgentState>('assistant.state', 'idle');
+  const [chip, setChip] = useKept<Attached | null>('assistant.chip', null);
+  const [turns, setTurns] = useKept<Turn[]>('assistant.turns', NO_TURNS);
   const [status, setStatus] = useState<AiProviderStatusPresentation>({ kind: 'invalid' });
   const review = useReviewDocument((state) => state.review) as CandidateReviewState;
   const reviewBusy = useReviewDocument((state) => state.busy);
-  const [chip, setChip] = useState<AttachedContext | null>(null);
-  const [turns, setTurns] = useState<Turn[]>([]);
-  const [session, setSession] = useState(projectSession);
   const promptRef = useRef<HTMLTextAreaElement>(null);
   const pending = useAssistantEntry((state) => state.pending);
-  const [applied, setApplied] = useState(0);
+  const address = useAssistantProvider((state) => state.address);
+  const chipGoes = mayGoTo(address, chip);
+  const said = historyFor(turns, address);
+  const providerChanged = address !== null && ((chip !== null && !chipGoes) || said.length < turns.length);
 
-  // A place that asked for the Assistant (AIX-003) sets its mode, prefills the request and attaches its context once.
-  if (pending && pending.id !== applied) {
-    setApplied(pending.id);
+  // The other sidebar takes the view in one update (UX-023): the keyboard goes with the field, at the same place of the text (UX-025).
+  useLayoutEffect(() => {
+    const field = promptRef.current;
+    if (field && leaving) {
+      focusFromProgram(field);
+      field.setSelectionRange(...leaving);
+    }
+    leaving = null;
+    return () => {
+      if (!field || document.activeElement !== field) return;
+      leaving = [field.selectionStart, field.selectionEnd];
+      queueMicrotask(() => {
+        leaving = null;
+      });
+    };
+  }, []);
+
+  // A place that asked for the Assistant (AIX-003) sets its mode, prefills the request and attaches its context once, before it is drawn.
+  useLayoutEffect(() => {
+    if (!pending) return;
     setMode(pending.mode);
     setPrompt(pending.prompt ?? '');
-    setChip(pending.context);
-    setAgentState('idle');
-  }
-  // Another project is another conversation (AI-18).
-  if (session !== projectSession) {
-    setSession(projectSession);
-    setTurns([]);
-    setChip(null);
-  }
-  useEffect(() => {
-    if (!pending) return;
+    setChip({ ...pending.context, to: useAssistantProvider.getState().address });
+    setAgentState((now) => (isUnderWay(now) ? now : 'idle'));
     useAssistantEntry.getState().take();
     promptRef.current?.focus();
-  }, [pending]);
-
-  const refresh = useCallback(async () => {
-    await Promise.resolve();
-    if (!aiProvider) {
-      setAgentState('unavailable');
-      setStatus({ kind: 'invalid' });
-      return;
-    }
-    setAgentState('loading');
-    try {
-      const statusValue = await aiProvider.getStatus();
-      const next = presentAiProviderStatus(statusValue);
-      setStatus(next);
-      setAgentState(next.kind === 'invalid' ? 'unavailable' : 'idle');
-      void refreshAvailability();
-    } catch {
-      setAgentState('unavailable');
-    }
-  }, [aiProvider, refreshAvailability]);
+  }, [pending, setMode, setPrompt, setChip, setAgentState]);
   useEffect(() => {
-    const timer = window.setTimeout(() => void refresh(), 0);
+    if (address !== null) setChip((now) => (now?.to === null ? { ...now, to: address } : now));
+  }, [address, chip, setChip]);
+
+  /** Reads the provider's status. The view that opens reads it too, and leaves a request on its way, and its answer, as they are. */
+  const readStatus = useCallback(
+    async (opening: boolean) => {
+      const show = (next: AgentState) => setAgentState((now) => (isUnderWay(now) || (opening && !isAboutProvider(now)) ? now : next));
+      await Promise.resolve();
+      if (!aiProvider) {
+        show('unavailable');
+        setStatus({ kind: 'invalid' });
+        return;
+      }
+      show('loading');
+      try {
+        const statusValue = await aiProvider.getStatus();
+        const next = presentAiProviderStatus(statusValue);
+        setStatus(next);
+        show(next.kind === 'invalid' ? 'unavailable' : 'idle');
+        void refreshAvailability();
+      } catch {
+        show('unavailable');
+      }
+    },
+    [aiProvider, refreshAvailability, setAgentState],
+  );
+  useEffect(() => {
+    const timer = window.setTimeout(() => void readStatus(true), 0);
     return () => window.clearTimeout(timer);
-  }, [refresh]);
+  }, [readStatus]);
 
   const hasLink = link?.projectSession === projectSession;
   // the open program, in any of the five languages, goes with a request in every mode; an edit also needs it saved and unmodified
   const contextFile = activeFile && isCandidateSourcePath(activeFile.path) && activeFile.handle ? activeFile : undefined;
   const editFile = contextFile && !contextFile.isModified ? contextFile : undefined;
-  const busy = agentState === 'sending' || agentState === 'cancelling';
+  const busy = isUnderWay(agentState);
   const proposalCurrent =
     typeof agentState === 'object' &&
     agentState.kind === 'response' &&
@@ -156,16 +191,32 @@ export function AssistantView() {
     setAgentState('sending');
     try {
       const sentFile = mode === 'edit' ? file : file && isCandidateSourcePath(file.path) && file.handle ? file : undefined;
-      const response = await aiProvider.request({
+      const request: Omit<Parameters<typeof aiProvider.request>[0], 'preparedFor'> = {
         workspaceId: currentLink.workspaceId,
         mode,
         prompt: prompt.trim(),
         locale,
         ...(sentFile ? { activeFile: { fileId: sentFile.id, path: sentFile.path } } : {}),
         ...(mode === 'debug' ? { diagnostics, trace } : {}),
-        // what the place that opened the Assistant attached (AIX-003): the fields of this same request, never a second context
-        ...(chip ? chip.fields : {}),
-        ...(turns.length > 0 ? { history: historyOf(turns) } : {}),
+      };
+      // The request is for the provider that this window knew when the person pressed Send. It can change while the request waits for a
+      // run or a build: then nothing goes, and the person decides whether the text is for the new one (AI-18).
+      const { address: known, readAddress } = useAssistantProvider.getState();
+      const to = known ?? (await readAddress());
+      const response = await projectTurn('assistant', async () => {
+        const now = await readAddress();
+        // a Cancel until here, from either sidebar, found no request in the main process to stop
+        if (useKeptValues.getState().values['assistant.state'] === 'cancelling') return { ok: false, code: 'AI_CANCELLED' };
+        if (to === null || now === null) throw new Error('The address of the provider cannot be read');
+        if (now !== to) return { ok: false, code: 'AI_CONTEXT_REJECTED', detail: 'provider-changed' };
+        const history = historyFor(turns, to);
+        return aiProvider.request({
+          ...request,
+          preparedFor: to, // the main process refuses it when another address is stored by then
+          // what the place that opened the Assistant attached (AIX-003): the fields of this same request, never a second context
+          ...(mayGoTo(to, chip) ? chip.fields : {}),
+          ...(history.length > 0 ? { history } : {}),
+        });
       });
       const latest = useIDEStore.getState();
       const latestFile = latest.activeFileId ? latest.loadedFiles.get(latest.activeFileId) : undefined;
@@ -201,7 +252,7 @@ export function AssistantView() {
           }
         : undefined;
       const presentation = presentAgentResponse(response, sent);
-      if (presentation.kind === 'answer') setTurns((previous) => addTurn(previous, prompt.trim(), presentation.answer));
+      if (presentation.kind === 'answer' && to !== null) setTurns((previous) => addTurn(previous, prompt.trim(), presentation.answer, to));
       setAgentState({ kind: 'response', presentation, ...(expectedEdit ? { expectedEdit } : {}) });
     } catch {
       setAgentState('error');
@@ -235,7 +286,7 @@ export function AssistantView() {
     setAgentState('cancelling');
     staleReview();
     try {
-      await aiProvider.cancel();
+      await cancelProjectTurn('assistant', () => aiProvider.cancel());
     } catch {
       /* the provider request remains authoritative */
     }
@@ -262,13 +313,16 @@ export function AssistantView() {
         workspaceTestBusy={reviewBusy}
         chip={chip}
         removeChip={() => setChip(null)}
-        turnCount={turns.length / 2}
+        chipGoes={chipGoes}
+        turnCount={said.length / 2}
+        providerChanged={providerChanged}
         newConversation={() => {
           setTurns([]);
+          if (!chipGoes) setChip(null);
           setAgentState('idle');
         }}
         promptRef={promptRef}
-        refreshAiProvider={refresh}
+        refreshAiProvider={() => readStatus(false)}
         sendAgentRequest={send}
         cancelAgentRequest={cancel}
         reviewAgentProposal={reviewProposal}

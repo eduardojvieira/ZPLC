@@ -1,0 +1,19 @@
+{
+  "$schema": "../../zplc.schema.json",
+  "schemaVersion": 2,
+  "name": "Motor Plant Feedback",
+  "version": "1.0.0",
+  "description": "Start and stop of a motor with speed feedback: the reference of the lesson",
+  "target": {
+    "board": "posix"
+  },
+  "tasks": [
+    {
+      "name": "MainTask",
+      "trigger": "cyclic",
+      "interval_ms": 10,
+      "priority": 1,
+      "programs": ["MotorPlant.st"]
+    }
+  ]
+}

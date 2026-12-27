@@ -1,6 +1,7 @@
 // The plant board port of the framed adapter (LNK-012, COM-025), on a scripted device behind the text shell bridge.
 import { describe, expect, it } from 'bun:test';
 
+import { uploadAnswers } from '../test/uploadAnswers';
 import type { SerialConnection } from '../uploader/webserial';
 import { FramedSerialAdapter } from './framedSerialAdapter';
 import { KIND, beginFrame, finishFrame, parseFrame } from './link/frame';
@@ -27,6 +28,7 @@ async function connect(capabilities: number | null): Promise<Fake> {
   let held: Promise<void> | null = null;
   let eventSequence = 1;
   let eventMask: number | null = null;
+  const shell = uploadAnswers();
   const deliver = (text: string) => {
     connection._rxBuffer += text;
     listeners.forEach((listener) => listener(text));
@@ -48,6 +50,8 @@ async function connect(capabilities: number | null): Promise<Fake> {
         });
       case 'SESSION_OPEN':
         return encodeResponse('SESSION_OPEN', { session_id: 1, idle_timeout_s: 30, authenticated: 0 });
+      case 'PROGRAM_INFO':
+        return encodeResponse('PROGRAM_INFO', { loaded: 1, size: 7, crc32: 9, generation: 1 });
       case 'MEM_READ':
         return encodeResponse('MEM_READ', { data: new Uint8Array([0]) });
       case 'PLANT_MIRROR':
@@ -106,7 +110,7 @@ async function connect(capabilities: number | null): Promise<Fake> {
           } else if (line.startsWith('zplc link ')) {
             deliver('Unknown command: link\r\n');
           } else {
-            deliver('OK: accepted\r\n');
+            deliver(shell(line));
           }
         }
       },
@@ -171,6 +175,14 @@ describe('FramedSerialAdapter.plantBoardPort (LNK-012, COM-025)', () => {
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(heard).toEqual([{ reason: 'TIMEOUT', frames: 1234 }]);
     off();
+  });
+
+  it('FLW-003 does not ask which program is loaded of a firmware that does not promise to answer about the loaded one', async () => {
+    const old = await connect(CAPABILITY.EVENTS | CAPABILITY.PROGRAM);
+    expect(await old.adapter.heldProgram()).toBeNull();
+    expect(old.log.filter((entry) => entry.startsWith('PROGRAM_INFO'))).toEqual([]);
+    const now = await connect(CAPABILITY.EVENTS | CAPABILITY.PROGRAM | CAPABILITY.PROGRAM_IDENTITY);
+    expect(await now.adapter.heldProgram()).toEqual({ loaded: true, size: 7, crc32: 9 });
   });
 
   it('asks for plant events only when the firmware has the bit', async () => {

@@ -403,7 +403,11 @@ export function createWasmSimulationApi(options: WasmSimulationOptions): WasmSim
     async request<TResult = unknown>(request: { id: string; type: 'request'; method: string; params: Record<string, unknown> }) {
       const answer = call(JSON.stringify(request));
       // events that the request raised were delivered before this reply resolves, as they are in the native process
-      if (answer.error) throw new Error(answer.error.message ?? answer.error.code ?? 'the runtime refused the request');
+      if (answer.error) {
+        // the code at the end, as the main process puts it for the native runtime (refusalText.ts)
+        const { message = 'the runtime refused the request', code } = answer.error;
+        throw new Error(code ? `${message} (${code})` : message);
+      }
       // the next poll follows the request at once, like the main loop of the native runtime
       if (runtime !== null && timer !== null) {
         cancel(timer);

@@ -20,7 +20,7 @@ Detenga un ciclo de alimentación y prensa en cuanto aparece una falla, mantenga
 - Nivel: Intermedio
 - Tiempo estimado: 25 minutos
 - Lenguajes: SFC
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [sfc-fill-mix-sequence](./sfc-fill-mix-sequence.md), [tank-level-fault-reset](./tank-level-fault-reset.md)

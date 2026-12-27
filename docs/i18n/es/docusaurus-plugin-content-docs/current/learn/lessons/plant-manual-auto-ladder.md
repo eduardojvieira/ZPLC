@@ -12,7 +12,7 @@ displayed_sidebar: docsSidebar
 
 Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
-Añada un modo al ensamblaje de dos ejes: avance el brazo a mano en manual, ejecute el ciclo en automático y no deje que uno se filtre en el otro.
+Agregue un modo al ensamblaje de dos ejes: avance el brazo a mano en manual, ejecute el ciclo en automático y no deje que uno se filtre en el otro.
 
 ## Datos
 
@@ -20,15 +20,15 @@ Añada un modo al ensamblaje de dos ejes: avance el brazo a mano en manual, ejec
 - Nivel: Avanzado
 - Tiempo estimado: 45 minutos
 - Lenguajes: LD
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Ensamble de dos ejes](../../plant/scenes/two-axis-assembly.md)
-- Requisitos previos: [plant-assembler](./plant-assembler.md), [plant-estop-interlocks](./plant-estop-interlocks.md)
+- Requisitos previos: [plant-assembler-numeric](./plant-assembler-numeric.md), [plant-estop-interlocks](./plant-estop-interlocks.md)
 
 ## Objetivos
 
-- Cambiar entre manual y automático con cada pulsación del pulsador de modo, y arrancar en manual.
-- Mover el brazo con los pulsadores de avance solo en manual, sin pasar de un final de carrera, y arrancar el ciclo con Start solo en automático.
+- Cambie entre manual y automático con cada pulsación del pulsador de modo, y arranque en manual.
+- Mueva el brazo con los pulsadores de avance solo en manual, sin pasar de un final de carrera, y arranque el ciclo con Start solo en automático.
 
 ## Etapas
 
@@ -45,7 +45,7 @@ Aprobar significa que su programa se comportó correctamente en el simulador de 
 
 ## En una placa
 
-Los peldaños leen cinco botones de panel y los finales de carrera de un brazo de dos ejes y gobiernan una ventosa; una placa del estudiante tiene cuatro entradas y ningún brazo, y la escena aporta el brazo, el panel y las cajas. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
+Los peldaños leen cinco pulsadores de panel y los finales de carrera de un brazo de dos ejes y gobiernan una ventosa; una placa del estudiante tiene cuatro entradas y ningún brazo, y la escena aporta el brazo, el panel y las cajas. Complétela en Simulación, donde la escena y sus cajas forman parte del escenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-manual-auto-ladder <<< */}
 

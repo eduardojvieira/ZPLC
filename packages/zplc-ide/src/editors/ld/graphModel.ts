@@ -1,5 +1,7 @@
 import { isContact, isFunctionBlock, type LDElement, type LDModel, type LDRung, type LDVariable } from '../../models/ld';
 import { transpileLDToST } from '../../transpiler/ldToST';
+import type { ProjectBlock } from '../../models/projectBlocks';
+import type { ProjectGlobal } from '../../models/projectGlobals';
 import { parseElement, rungElement, rungItemElement } from '../../models/sourceElements';
 
 /** What is selected in a ladder: a rung, and perhaps an element of it. */
@@ -22,6 +24,19 @@ export function ldSelectionOfIds(ids: readonly string[]): LDSelection {
     if (parsed?.kind === 'element') return { rungId: parsed.rung ?? null, elementId: parsed.id };
   }
   return NO_LD_SELECTION;
+}
+
+/**
+ * The field of an element that an edit changed, down to the pin of a block or the operand of a box: `variable.`, `parameters.PT.`.
+ * What is typed in one field is one gesture of the history, and the next field is another (LNG-010).
+ */
+export function changedField(before: unknown, after: unknown): string {
+  if (!before || !after || typeof before !== 'object' || typeof after !== 'object') return '';
+  const [old, now] = [before as Record<string, unknown>, after as Record<string, unknown>];
+  const field = [...new Set([...Object.keys(old), ...Object.keys(now)])].find(
+    (each) => JSON.stringify(old[each]) !== JSON.stringify(now[each]),
+  );
+  return field === undefined ? '' : `${field}.${changedField(old[field] ?? {}, now[field] ?? {})}`;
 }
 
 export interface LDClipboardFragment {
@@ -161,7 +176,13 @@ export function copyLDRungFragment(model: LDModel, rungId: string): LDClipboardF
 }
 
 /** Returns one fully validated model snapshot or nothing; no partial paste is exposed. */
-export function pasteLDRungFragment(model: LDModel, fragment: LDClipboardFragment, afterRungId: string): LDModel | undefined {
+export function pasteLDRungFragment(
+  model: LDModel,
+  fragment: LDClipboardFragment,
+  afterRungId: string,
+  blocks?: readonly ProjectBlock[],
+  globals?: readonly ProjectGlobal[],
+): LDModel | undefined {
   try {
     if (!fragment || typeof fragment !== 'object' || !fragment.rung || !Array.isArray(fragment.localVariables)) return undefined;
     const after = model.rungs.findIndex((rung) => rung.id === afterRungId);
@@ -188,7 +209,7 @@ export function pasteLDRungFragment(model: LDModel, fragment: LDClipboardFragmen
       variables: { ...model.variables, local: [...model.variables.local, ...(localVariables as LDVariable[])] },
       rungs,
     };
-    return transpileLDToST(candidate).success ? candidate : undefined;
+    return transpileLDToST(candidate, blocks, globals).success ? candidate : undefined;
   } catch {
     return undefined;
   }

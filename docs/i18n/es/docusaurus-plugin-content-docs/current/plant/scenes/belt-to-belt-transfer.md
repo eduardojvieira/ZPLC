@@ -1,7 +1,7 @@
 ---
 title: 'Transferencia entre cintas'
 sidebar_label: 'Transferencia entre cintas'
-description: 'La escena belt-to-belt-transfer: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena belt-to-belt-transfer: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -18,9 +18,9 @@ Tome cajas de una cinta con un manipulador de dos ejes y déjelas en otra cinta.
 
 Pasar una pieza de una máquina a otra y esperar a que quede en reposo antes de seguir.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Cinta transportadora | 2 |
 | Emisor de piezas | 1 |
@@ -43,17 +43,17 @@ Pasar una pieza de una máquina a otra y esperar a que quede en reposo antes de 
 | `Pick1.yAtMin` | sensor | BOOL | `BeltTransfer.YMin` |
 | `Pick1.yAtMax` | sensor | BOOL | `BeltTransfer.YMax` |
 | `Pick1.gripped` | sensor | BOOL | `BeltTransfer.Gripped` |
-| `Infeed.run` | command | BOOL | `BeltTransfer.RunIn` |
-| `Outfeed.run` | command | BOOL | `BeltTransfer.RunOut` |
-| `Source1.emit` | command | BOOL | `BeltTransfer.Emit` |
-| `Stop1.extend` | command | BOOL | `BeltTransfer.Hold` |
-| `Pick1.xPlus` | command | BOOL | `BeltTransfer.XPlus` |
-| `Pick1.xMinus` | command | BOOL | `BeltTransfer.XMinus` |
-| `Pick1.yPlus` | command | BOOL | `BeltTransfer.YPlus` |
-| `Pick1.yMinus` | command | BOOL | `BeltTransfer.YMinus` |
-| `Pick1.grip` | command | BOOL | `BeltTransfer.Grip` |
-| `Beacon.amber` | command | BOOL | `BeltTransfer.Busy` |
-| `Beacon.green` | command | BOOL | `BeltTransfer.Done` |
+| `Infeed.run` | orden | BOOL | `BeltTransfer.RunIn` |
+| `Outfeed.run` | orden | BOOL | `BeltTransfer.RunOut` |
+| `Source1.emit` | orden | BOOL | `BeltTransfer.Emit` |
+| `Stop1.extend` | orden | BOOL | `BeltTransfer.Hold` |
+| `Pick1.xPlus` | orden | BOOL | `BeltTransfer.XPlus` |
+| `Pick1.xMinus` | orden | BOOL | `BeltTransfer.XMinus` |
+| `Pick1.yPlus` | orden | BOOL | `BeltTransfer.YPlus` |
+| `Pick1.yMinus` | orden | BOOL | `BeltTransfer.YMinus` |
+| `Pick1.grip` | orden | BOOL | `BeltTransfer.Grip` |
+| `Beacon.amber` | orden | BOOL | `BeltTransfer.Busy` |
+| `Beacon.green` | orden | BOOL | `BeltTransfer.Done` |
 
 ## El escenario
 
@@ -84,7 +84,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/belt-to-belt-transfer <<< */}
 

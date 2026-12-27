@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "Cinta de clasificación y atasco seguro",
-  "summary": "Recorra la clasificación de piezas y el bloqueo seguro por atasco del ejemplo Conveyor 01.",
+  "summary": "Haga que una cinta clasificadora se detenga cuando una pieza se atasca, y que siga detenida mientras dure el atasco.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
     "Detenga la cinta y encienda FaultLamp mientras la planta informa JamDetected.",
@@ -12,7 +12,7 @@
       "key": "objective",
       "title": "Objetivo",
       "body": "En src/Conveyor.st el programa ya clasifica las piezas y maneja el desviador: Requested guarda la solicitud del operador de poner en marcha la cinta, y MetalLatched marca una pieza metálica en camino al desviador. Los sensores pertenecen a la planta. La cinta todavía no reacciona a un atasco.",
-      "checkpoint": "La lógica solo acciona salidas a partir de los sensores registrados por la planta."
+      "checkpoint": "Usted puede decir qué entrada informa el atasco y qué instrucción decide si la cinta funciona."
     },
     {
       "key": "predict",
@@ -23,20 +23,20 @@
     {
       "key": "edit",
       "title": "Edite",
-      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial no tiene el bloqueo determinista por atasco; detenga la cinta y encienda FaultLamp mientras la planta informa JamDetected, y no deje que Reset libere el bloqueo mientras el atasco continúe.",
+      "body": "Corrija esta omisión del proyecto inicial, guárdelo y pulse {{ui:learn.check}}: El proyecto inicial deja que la cinta siga en marcha durante un atasco; detenga la cinta y encienda FaultLamp mientras la planta informa JamDetected, y no deje que Reset libere la cinta mientras el atasco continúe.",
       "checkpoint": "{{ui:learn.check}} da el escenario de esta lección como aprobado."
     },
     {
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario requerido se llama Conveyor01 y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la cinta después de Start, el desviador cuando llega la pieza metálica, y el atasco: la cinta debe detenerse de inmediato y la lámpara de falla debe seguir en ON."
     },
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Revise la matriz: classifier+metal {{t:20}}, diverter+count=1 a {{t:30}}, jam {{t:50}}.",
-      "checkpoint": "El atasco enciende FaultLamp y detiene Belt."
+      "body": "Siga la pieza metálica: el clasificador la ve a los {{t:20}} ms, y el desviador actúa a los {{t:30}} ms, cuando la pieza llega a él. A los {{t:50}} ms empieza el atasco.",
+      "checkpoint": "En el ciclo del atasco BeltCommand pasa a OFF y FaultLamp a ON, y Reset a los {{t:60}} ms no cambia ninguna de las dos."
     },
     {
       "key": "reflect",
@@ -52,10 +52,10 @@
     },
     {
       "level": 2,
-      "text": "Un atasco debe tener prioridad sobre todo lo demás. Agregue Faulted : BOOL := FALSE; a la sección VAR. Cuando JamDetected sea TRUE, ponga Faulted en TRUE y borre Requested, de modo que la cinta quede detenida aunque la entrada de atasco desaparezca. Borre Faulted con Reset solo cuando JamDetected sea FALSE. Después calcule BeltCommand como Requested AND NOT Faulted y FaultLamp como Faulted OR JamDetected, en lugar de las instrucciones BeltCommand := Requested; y FaultLamp := JamDetected; del proyecto inicial. Ponga las instrucciones sobre Faulted antes de ellas."
+      "text": "El atasco necesita una memoria propia, Faulted, como la que ya tiene la solicitud de marcha. Un atasco activa Faulted y borra la solicitud; Reset la borra solo cuando el atasco ya no está. Luego pregunte por cada salida: ¿puede funcionar la cinta con la memoria activa, y puede apagarse la lámpara antes del reset? Escriba las instrucciones de la memoria antes de las dos salidas, para que usen el valor de este ciclo."
     }
   ],
   "faultCases": [
-    "El proyecto inicial no tiene el bloqueo determinista por atasco; detenga la cinta y encienda FaultLamp mientras la planta informa JamDetected, y no deje que Reset libere el bloqueo mientras el atasco continúe."
+    "El proyecto inicial deja que la cinta siga en marcha durante un atasco; detenga la cinta y encienda FaultLamp mientras la planta informa JamDetected, y no deje que Reset libere la cinta mientras el atasco continúe."
   ]
 }

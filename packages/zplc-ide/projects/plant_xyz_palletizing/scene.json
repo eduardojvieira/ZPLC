@@ -32,7 +32,7 @@
       "id": "gantry",
       "part": "gantry",
       "name": "Gantry1",
-      "position": [0, 0, 0],
+      "position": [0, 0, -0.72],
       "rotationYDeg": 0,
       "config": {
         "variant": "numeric",
@@ -45,7 +45,7 @@
         "maxLoadKg": 5
       }
     },
-    { "id": "pallet", "part": "pallet", "name": "Pallet1", "position": [1.1, 0, 0.7], "rotationYDeg": 0, "config": {} },
+    { "id": "pallet", "part": "pallet", "name": "Pallet1", "position": [1.1, 0, -0.02], "rotationYDeg": 0, "config": {} },
     { "id": "start", "part": "push-button", "name": "StartButton", "position": [-1.1, 0.3, -0.7], "rotationYDeg": 0, "config": {} },
     { "id": "light", "part": "stack-light", "name": "StackLight1", "position": [1.7, 0, -0.5], "rotationYDeg": 0, "config": {} }
   ],

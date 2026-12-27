@@ -12,6 +12,7 @@ import { isConfigEditorKind } from '../navigator/configEditors';
 import type { ViewId } from '../layout/documentKinds';
 import { useProjectSources } from '../store/projectSources';
 import { useIDEStore } from '../store/useIDEStore';
+import { useProjectTitle } from '../learn/useProjectTitle';
 import { useNavigatorReveal } from '../store/useNavigationHistory';
 import { useShellLayout } from '../store/useShellLayout';
 import { projectGlobalVariables } from '../project/globalVariables';
@@ -38,7 +39,7 @@ function find(groups: readonly NavigatorGroup[], viewId: ViewId, path: string | 
 export function PlaceBar({ viewId }: { viewId: ViewId | null }) {
   const translator = useT();
   const { t } = translator;
-  const projectName = useIDEStore((state) => state.projectName);
+  const projectTitle = useProjectTitle();
   const fileTree = useIDEStore((state) => state.fileTree);
   const config = useIDEStore((state) => state.projectConfig);
   const path = useIDEStore((state) => (viewId ? state.loadedFiles.get(viewId)?.path : undefined));
@@ -58,7 +59,7 @@ export function PlaceBar({ viewId }: { viewId: ViewId | null }) {
     useNavigatorReveal.getState().reveal(group, item);
   };
   const steps = [
-    { key: 'project', name: projectName ?? t('placeBar.project'), go: () => show(null, null) },
+    { key: 'project', name: projectTitle ?? t('placeBar.project'), go: () => show(null, null) },
     ...(found ? [{ key: 'group', name: t(found.group.titleKey), go: () => show(found.group.id, null) }] : []),
     ...(found?.item ? [{ key: 'item', name: found.item.label, go: () => show(found.group.id, found.item!.key) }] : []),
   ];

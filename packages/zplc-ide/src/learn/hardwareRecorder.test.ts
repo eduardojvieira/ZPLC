@@ -152,6 +152,17 @@ describe('the hardware recorder starts no physical operation (LRN-015)', () => {
     });
     expect(new Set(failing.calls)).toEqual(new Set(['readWatchVariables']));
   });
+
+  it('a variable that cannot be read ends the recording as a failed read: no trace with holes is judged', async () => {
+    const whole: Record<string, number> = { Start: 0, Motor: 0, Level: 1 };
+    const holed: Record<string, number> = { Start: 0, Level: 1 };
+    const partly = fakeSession(true, 'running', (read) => (read === 0 ? whole : holed));
+    expect(await recordHardwareTrace(partly.session, VARIABLES, { durationMs: 100, intervalMs: 50, ...clock() })).toEqual({
+      ok: false,
+      reason: 'read-failed',
+      trace: [{ atMs: 0, values: { Start: false, Motor: false, Level: 1 } }],
+    });
+  });
 });
 
 describe('the polling recorder with "arm, then the learner presses Run" (LRN-024)', () => {

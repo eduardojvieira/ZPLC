@@ -45,7 +45,7 @@ The grade runs the simulated tank in the simulator on this computer, with an ana
 
 ## On a board
 
-The MOVE, DIV and LIMIT boxes of this lesson scale a level that comes from the simulated tank, and the hardware track of the plant lessons opens in a later release, once the analog exchange of plant I/O mode has been measured on a learner board. Complete it in Simulation, where the tank, its level sensor and the potentiometers are part of the scenario.
+The MOVE, DIV and LIMIT boxes of this lesson scale a level that comes from the simulated tank; a learner board has no tank, valves or level sensor to connect. Complete it in Simulation, where the tank, its level sensor and the potentiometers are part of the scenario.
 
 {/* <<< END GENERATED: learn/lessons/plant-tank-level-scaling-ladder <<< */}
 

@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta el programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario se llama FillMix y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la válvula y después el mezclador: cuánto tiempo funciona cada uno, que un nuevo Start repita la secuencia, y que los dos nunca funcionen a la vez."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Como la transición que sale de MIX, la nueva lee el reloj de su propio paso. Agregue una transición con fromStep step_fill, toStep step_mix y la condición step_fill.T >= T#50ms."
+      "text": "Como la transición que sale de MIX, la nueva lee el reloj de su propio paso. Seleccione FILL y pulse T: aparece debajo una transición ya conectada a ese paso. Pulse Enter y escriba su condición, FILL.T >= T#50ms. Después pulse C y elija el cable que va a MIX."
     }
   ],
   "faultCases": [

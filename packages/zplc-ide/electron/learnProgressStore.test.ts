@@ -1,3 +1,6 @@
+import { LEARN_PROGRESS_NEWER } from '../shared/learnProgressModel';
+import { LEARN_PROGRESS_CHANNEL } from './ipcContract';
+import { createLearnProgressHandlers } from './learnProgressIpc';
 import { mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -92,7 +95,6 @@ describe('Learn progress main-process store (LRN-031, LRN-032)', () => {
 
   test('merges existing and concurrent progress monotonically without overwriting corruption', async () => {
     const directory = await fixture();
-    const file = join(directory, LEARN_PROGRESS_FILENAME);
     const store = createLearnProgressStore(directory);
     await store.merge(['conveyor-two-parts-diagnosis']);
     const merged = await store.merge(['motor-start-stop-safe']);
@@ -109,9 +111,48 @@ describe('Learn progress main-process store (LRN-031, LRN-032)', () => {
       'pedestrian-crossing-states',
       'tank-level-fault-reset',
     ]);
+  });
+
+  test('sets a damaged file aside at the first change, so that passes and imports are kept again (RB-08)', async () => {
+    const directory = await fixture();
+    const file = join(directory, LEARN_PROGRESS_FILENAME);
+    const store = createLearnProgressStore(directory, () => new Date('2026-12-23T10:00:00.000Z'));
+    await store.merge(['conveyor-two-parts-diagnosis']);
+    const exported = await store.exportProgress();
+    const aside = async () => (await readdir(directory)).filter((name) => name.includes('.damaged-'));
     await writeFile(file, '{broken');
-    await expect(store.merge(['motor-start-stop-safe'])).rejects.toThrow('Invalid Learn progress');
-    await expect(readFile(file, 'utf8')).resolves.toBe('{broken');
+    await expect(store.read()).rejects.toThrow('Invalid Learn progress'); // a look moves nothing
+    expect(await aside()).toEqual([]);
+    expect([...(await store.merge(['motor-start-stop-safe']))]).toEqual(['motor-start-stop-safe']);
+    expect(await aside()).toHaveLength(1);
+    expect(await readFile(join(directory, (await aside())[0]!), 'utf8')).toBe('{broken');
+    expect((await store.importProgress(exported)).lessons).toBe(1);
+    expect([...(await store.read())].sort()).toEqual(['conveyor-two-parts-diagnosis', 'motor-start-stop-safe']);
+
+    await rm(file);
+    await writeFile(join(directory, LEARN_PROGRESS_LEGACY_FILENAME), 'broken');
+    expect([...(await store.merge(['edge-counter-pulses']))]).toEqual(['edge-counter-pulses']);
+    expect(await readFile(join(directory, LEARN_PROGRESS_LEGACY_FILENAME), 'utf8')).toBe('broken');
+    await rm(file);
+    await symlink('/etc/passwd', file);
+    await expect(store.merge(['edge-counter-pulses'])).rejects.toThrow('Invalid Learn progress');
+  });
+
+  test('leaves a file of a newer ZPLC as it is, refuses every change, and says why', async () => {
+    const directory = await fixture();
+    const file = join(directory, LEARN_PROGRESS_FILENAME);
+    const store = createLearnProgressStore(directory);
+    const newer = JSON.stringify({ schemaVersion: 99, last: null, lessons: {}, streak: 4 });
+    await writeFile(file, newer);
+    await expect(store.readProgress()).rejects.toThrow(LEARN_PROGRESS_NEWER);
+    await expect(store.merge(['edge-counter-pulses'])).rejects.toThrow(LEARN_PROGRESS_NEWER);
+    await expect(store.noteLesson({ lessonId: 'edge-counter-pulses', started: true })).rejects.toThrow(LEARN_PROGRESS_NEWER);
+    expect(await readdir(directory)).toEqual([LEARN_PROGRESS_FILENAME]);
+    expect(await readFile(file, 'utf8')).toBe(newer);
+    const handler = createLearnProgressHandlers(() => store)[LEARN_PROGRESS_CHANNEL.READ_PROGRESS]!;
+    const told = typeof handler.failure === 'function' ? handler.failure : () => undefined;
+    expect(told(await store.readProgress().catch((error: unknown) => error))).toBe(LEARN_PROGRESS_NEWER);
+    expect(told(new Error('anything else'))).toBeUndefined();
   });
 
   test('fails closed for linked, malformed, and oversized progress files', async () => {

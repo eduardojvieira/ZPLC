@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """HIL-007: the serial port is a parameter or is detected from USB identifiers; no port is opened here."""
 # ---- HIL-007: the serial port is a parameter or is found from USB identifiers ----
+import os
+import socket
+import tempfile
 import unittest
 
 import hil_ports
-from hil_ports import PortError, resolve_port
+from hil_ports import DeviceRefused, PortError, require_board_serial_port, resolve_port
 
 PICO = ("/dev/ttyACM0", 0x2E8A, 0x000A, "ZPLC Runtime")
 ESP32S3 = ("/dev/ttyACM1", 0x303A, 0x1001, "USB JTAG/serial debug unit")
@@ -80,6 +83,49 @@ class ResolvePortTests(unittest.TestCase):
                 fresh.list_serial_ports()
         self.assertIn(sys.executable, str(caught.exception))
         self.assertIn(".venv/bin/python3", str(caught.exception))
+
+
+class BoardSerialPortTests(unittest.TestCase):
+    """Only a real serial port can carry level hil evidence (LNK-014)."""
+
+    def test_a_pseudo_terminal_is_not_a_board_serial_port(self):
+        master, slave = os.openpty()
+        self.addCleanup(os.close, master)
+        self.addCleanup(os.close, slave)
+        path = os.ttyname(slave)
+        self.assertTrue(path.startswith("/dev/pts/"))
+        with self.assertRaises(DeviceRefused) as caught:
+            require_board_serial_port("serial", path)
+        self.assertIn("pseudo-terminal", str(caught.exception))
+
+    def test_a_link_to_a_pseudo_terminal_is_refused_after_resolving_it(self):
+        master, slave = os.openpty()
+        self.addCleanup(os.close, master)
+        self.addCleanup(os.close, slave)
+        target = os.ttyname(slave)
+        with tempfile.TemporaryDirectory() as folder:
+            link = os.path.join(folder, "board-port")
+            os.symlink(target, link)
+            with self.assertRaises(DeviceRefused) as caught:
+                require_board_serial_port("serial", link)
+        self.assertIn("pseudo-terminal", str(caught.exception))
+        self.assertIn(target, str(caught.exception))
+
+    def test_a_socket_is_not_a_board_serial_port(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "board.sock")
+            server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            self.addCleanup(server.close)
+            server.bind(path)
+            with self.assertRaises(DeviceRefused) as caught:
+                require_board_serial_port("serial", path)
+        self.assertIn("socket", str(caught.exception))
+
+    def test_the_fake_device_and_the_host_runtime_are_refused(self):
+        for kind in ("fake", "null", "host-runtime"):
+            with self.subTest(kind=kind), self.assertRaises(DeviceRefused) as caught:
+                require_board_serial_port(kind, None)
+            self.assertIn(kind, str(caught.exception))
 
 
 if __name__ == "__main__":

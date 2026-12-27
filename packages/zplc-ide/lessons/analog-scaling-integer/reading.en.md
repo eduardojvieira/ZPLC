@@ -28,7 +28,9 @@ The first form divides twice and drops two remainders; the second adds first and
 
 **The rounding.** A division cuts, it does not round: `(7 + 8) / 2` gives 7, not 7.5. For values that are never negative, add half the divisor before you divide to round to the nearest: `(7 + 8 + 1) / 2` gives 8.
 
-**The range of an intermediate value.** The largest number of a computation can be a value it forms on its way, not the raw count and not the result. A count of 4000 times a width of 250 is 1000000, far above 32767, the largest INT. Choose the type for the largest value the computation forms: declare the variables DINT and it fits.
+**The range of a stored value.** ZPLC computes with 32 bits, also when the operands are INT, and cuts a result to 16 bits only when it is stored in an INT. ZPLC ran both forms with `A` and `B` as INT and 30000 in each. `(A + B) / 2`, in one expression, gave 30000. With `Total := A + B;` and `Total` an INT, `Total` held -5536, because 60000 is above 32767, the largest INT. With `Total` a DINT it held 60000. Give each variable a type wide enough for the largest value stored in it, which can be a value on the way and not the result.
+
+Another controller may compute INT in 16 bits and cut the value inside the expression. With DINT variables the program is right on both.
 
 ## Worked example
 
@@ -73,9 +75,9 @@ The practice scales a raw count, not an average. How its line keeps the remainde
 
 - Dividing each part before adding the parts. `7 / 2 + 9 / 2` is 7, not 8: each division drops its own remainder.
 - Expecting the division to round. `/` cuts the remainder; add half the divisor first when you need the nearest value.
-- Choosing the type from the raw count. An INT holds 4000, but a product of 4000 and 250 reaches 1000000, which does not fit in 16 bits.
+- Choosing the type from the raw count. An INT holds 4000, but the product of 4000 and 250 is 1000000: store it in an INT variable and it is cut to a wrong number.
 - Comparing raw counts with a limit in units. 200 counts are not 200 revolutions per minute; scale first, then compare.
-- Trusting a value outside the range. A broken wire or a short circuit gives counts below 0 or above full scale; keep the result inside its range with LIMIT, or raise a fault.
+- Trusting a value outside the range. A broken wire or a short circuit gives counts below 0 or above full scale; keep the result inside its range, or raise a fault. The standard function `LIMIT(0, Value, 100)` does the first: it gives 0 when Value is below 0, 100 when it is above 100, and Value itself in between.
 - Dividing by a span that can be zero. When the counts' range comes from a setting, test it first: a division by zero stops the program.
 
 ## Check yourself
@@ -89,13 +91,13 @@ options:
 ```
 
 ```quiz
-question: A totaliser adds the counts of two lines, each of up to 30000, before it averages them. Which type do the variables of the computation need?
+question: A and B are INT, each up to 30000. A totaliser stores Total := A + B; and averages it afterwards. Which type does Total need?
 options:
   - { text: 'DINT', correct: true, feedback: 'Right. The sum reaches 60000, above 32767, and a DINT holds it.' }
-  - { text: 'INT, because the average is at most 30000', feedback: 'The average fits, but the sum is formed on the way, and it does not fit in an INT.' }
-  - { text: 'INT, because each count is at most 30000', feedback: 'Each count fits, but the sum of two of them does not.' }
+  - { text: 'INT, because ZPLC computes the sum in 32 bits', feedback: 'It does, but storing the sum in an INT cuts it: 60000 becomes -5536.' }
+  - { text: 'INT, because each count is at most 30000', feedback: 'Each count fits, but the stored sum of two of them does not.' }
 ```
 
 ## What you will do in the practice
 
-The scenario sets only BOOL inputs, so the starting program makes its own raw count: Raw grows by 100 on each scan while Enable is TRUE, up to 1000, and goes back to 0 when Enable is FALSE. It then scales Raw to Percent, from 0 to 100, but Percent stays at 0 until full scale. You will make Percent the right percentage, so that Warn turns ON at 50 percent and Alarm at 80 percent. Enable rises at {{t:10}} ms and falls at {{t:110}} ms. Then press {{ui:learn.check}}.
+The scenario sets only BOOL inputs, so the starting program makes its own raw count: Raw grows by 100 on each scan while Enable is TRUE, up to 1000, and goes back to 0 when Enable is FALSE. The line uses `MIN`, a standard function that gives the smaller of its two values: `MIN(Raw + 100, 1000)` never goes above 1000. It then scales Raw to Percent, from 0 to 100, but Percent stays at 0 until full scale. You will make Percent the right percentage, so that Warn turns ON at 50 percent and Alarm at 80 percent. Enable rises at {{t:10}} ms and falls at {{t:110}} ms. Then press {{ui:learn.check}}.

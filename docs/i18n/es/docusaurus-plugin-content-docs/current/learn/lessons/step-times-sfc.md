@@ -20,7 +20,7 @@ Use el tiempo que un paso lleva activo en una transición, de modo que una bocin
 - Nivel: Intermedio
 - Tiempo estimado: 20 minutos
 - Lenguajes: SFC
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [sfc-fill-mix-sequence](./sfc-fill-mix-sequence.md)

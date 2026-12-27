@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The required scenario is named MotorStartStop and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the motor after each stop, emergency stop and overload: it must stop, it must not run again by itself, and it must run after a new press of Start."
     },
     {
       "key": "observe",

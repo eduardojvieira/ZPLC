@@ -20,15 +20,15 @@ Compare la lectura de una báscula con un límite y envíe las cajas pesadas a l
 - Nivel: Avanzado
 - Tiempo estimado: 50 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Clasificación por peso](../../plant/scenes/weight-sorting.md)
 - Requisitos previos: [plant-colour-separation](./plant-colour-separation.md), [plant-tank-level-scaling](./plant-tank-level-scaling.md)
 
 ## Objetivos
 
-- Clasificar una pieza comparando un valor analógico con un límite.
-- Leer el valor solo cuando la báscula indica que es estable.
+- Clasifique una pieza comparando un valor analógico con un límite.
+- Lea el valor solo cuando la báscula indica que es estable.
 
 ## Etapas
 

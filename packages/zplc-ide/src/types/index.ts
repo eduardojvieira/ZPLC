@@ -680,6 +680,7 @@ export interface LoadedProject {
 export interface ProjectFileWithHandle extends ProjectFile {
   handle?: FileSystemFileHandle; // Browser file handle (if opened from disk)
   parentPath: string; // Parent directory path
+  encoding?: string; // What the file on disk was read as, when it is not UTF-8
 }
 
 /** Directory tree node for sidebar rendering */

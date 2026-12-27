@@ -4,6 +4,8 @@ export const ldEn = {
   'ld.rungCount.other': '{count} rungs',
   // LDEditor.tsx
   'ld.elementProperties': 'Element properties',
+  'ld.closeProperties': 'Close the properties',
+  'ld.propertiesApply': 'What you type is in the diagram at once. Undo takes it back.',
   'ld.variableName': 'Variable name',
   'ld.instanceName': 'Instance name',
   'ld.functionName': 'Function',
@@ -11,9 +13,10 @@ export const ldEn = {
   'ld.functionOutput': 'Output',
   'ld.fbInputPin': 'Input {pin} ({type})',
   'ld.fbOutputPin': 'Output {pin} ({type})',
+  'ld.rungPower': 'Rung power',
   'ld.rungPowerDefault': 'Rung power (default)',
   'ld.fbOutputVariable': 'Variable',
-  'ld.fbPinPlaceholder': 'CONNECTED, value, or variable',
+  'ld.fbPinPlaceholder': 'Rung power, value, or variable',
   'ld.comment': 'Comment',
   'ld.optionalDescription': 'Optional description…',
   'ld.ladderDiagramEditor': 'Ladder diagram editor',
@@ -44,6 +47,8 @@ export const ldEs: Record<keyof typeof ldEn, string> = {
   'ld.rungCount.other': '{count} peldaños',
   // LDEditor.tsx
   'ld.elementProperties': 'Propiedades del elemento',
+  'ld.closeProperties': 'Cerrar las propiedades',
+  'ld.propertiesApply': 'Lo que escribe queda en el diagrama al momento. Deshacer lo quita.',
   'ld.variableName': 'Nombre de la variable',
   'ld.instanceName': 'Nombre de la instancia',
   'ld.functionName': 'Función',
@@ -51,9 +56,10 @@ export const ldEs: Record<keyof typeof ldEn, string> = {
   'ld.functionOutput': 'Salida',
   'ld.fbInputPin': 'Entrada {pin} ({type})',
   'ld.fbOutputPin': 'Salida {pin} ({type})',
+  'ld.rungPower': 'Energía del peldaño',
   'ld.rungPowerDefault': 'Energía del peldaño (predeterminada)',
   'ld.fbOutputVariable': 'Variable',
-  'ld.fbPinPlaceholder': 'CONNECTED, valor o variable',
+  'ld.fbPinPlaceholder': 'Energía del peldaño, valor o variable',
   'ld.comment': 'Comentario',
   'ld.optionalDescription': 'Descripción opcional…',
   'ld.ladderDiagramEditor': 'Editor de diagrama de escalera',
@@ -77,5 +83,5 @@ export const ldEs: Record<keyof typeof ldEn, string> = {
   'ld.r': '(R)',
   'ld.reset': 'Reset',
   'ld.arrowsMoveTheCursor':
-    'Las flechas mueven el cursor • I abre la paleta • F2 asigna una variable • F1 lista todas las teclas • Ctrl/Cmd+C/V copia el peldaño seleccionado • Supr elimina',
+    'Las flechas mueven el cursor • I abre la paleta • F2 enlaza una variable • F1 lista todas las teclas • Ctrl/Cmd+C/V copia el peldaño seleccionado • Supr elimina',
 };

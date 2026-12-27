@@ -30,7 +30,7 @@ Step 1 gives the table of signals.
 
 Step 2 gives three sentences: Start switches the fan on and keeps it on; Stop or an open door switches it off, and the door wins over a Start that arrives with it; the gun follows the trigger while the fan is on. Step 3 gives the tests. What must happen: the fan runs after Start, and the gun sprays while the trigger is pulled and the fan is on. What must not happen: the fan comes back by itself when the door closes, the fan starts with the door open, and the gun sprays while the fan is off.
 
-Step 4 is the program, one sentence at a time. The fan is a memory that Start turns on and that Stop or an open door turns off. It is an RS block, the latch of the set and reset lesson in which the reset wins, so a Start that comes and goes while the door is open does nothing.
+Step 4 is the program, one sentence at a time. The fan is a memory that Start turns on and that Stop or an open door turns off. It is an RS block, the latch of the set and reset lesson in which the reset wins, so a Start that comes and goes while the door is open does nothing. Its set input reads the rising edge of Start, not its level: a finger that stays on the button while the door opens and closes has not pressed it again.
 
 ```st
 PROGRAM Booth
@@ -39,9 +39,11 @@ VAR_INPUT
 END_VAR
 VAR_OUTPUT Fan AT %Q0.0 : BOOL; Gun AT %Q0.1 : BOOL; END_VAR
 VAR
+  StartPress : R_TRIG;
   Run : RS;
 END_VAR
-Run(S := Start, R1 := Stop OR DoorOpen);
+StartPress(CLK := Start);
+Run(S := StartPress.Q, R1 := Stop OR DoorOpen);
 Fan := Run.Q1;
 Gun := Trigger AND Fan;
 END_PROGRAM
@@ -90,4 +92,4 @@ options:
 
 ## What you will do in the practice
 
-A packing station has a belt, a part sensor and five inputs: Start, Stop, EStop, Part and Reset. The starting project holds the belt on after Start and lets Stop drop it, and nothing else. The objective is the description: five requirements. Apply the four steps to it. Make the table of the five inputs and the three outputs, write one sentence for each requirement, list the tests that must not happen, and then build one requirement at a time, pressing {{ui:learn.check}} after each. The scenario lasts {{t:640}} ms.
+A packing station has a belt, a part sensor and five inputs: Start, Stop, EStop, Part and Reset. The starting project holds the belt on after Start and lets Stop drop it, and nothing else. The objective is the description: five requirements. Apply the four steps to it. Make the table of the five inputs and the three outputs, write one sentence for each requirement, list the tests that must not happen, and then build one requirement at a time, pressing {{ui:learn.check}} after each. The scenario lasts {{t:740}} ms.

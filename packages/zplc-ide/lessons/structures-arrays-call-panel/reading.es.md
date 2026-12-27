@@ -2,13 +2,11 @@
 
 Una máquina suele tener varias cosas de un mismo tipo: cuatro plazas de estacionamiento, tres pulsadores de llamada, ocho válvulas. Cada una tiene los mismos pocos valores, por ejemplo un sensor y un estado. Dar a cada valor su propia variable y escribir las mismas instrucciones para cada cosa produce un programa largo, y cada cambio hay que hacerlo en todas las copias.
 
-El texto estructurado tiene tres herramientas para esto.
+Usted ya conoce por separado las tres herramientas para esto: una **estructura** agrupa los valores de una cosa bajo un nombre, un **arreglo** contiene varios valores de un mismo tipo, y un **bucle FOR** trata sus elementos uno tras otro. Lo nuevo aquí es unirlas.
 
-- Una **estructura** agrupa valores bajo un nombre. Cada valor es un **miembro** con su propio nombre y tipo. `TYPE Space : STRUCT Car : BOOL; Free : BOOL; END_STRUCT END_TYPE` declara un tipo `Space` con dos miembros.
-- Un **arreglo** contiene varios valores de un mismo tipo, a los que se llega con un número llamado **índice**. `Spaces : ARRAY[1..4] OF Space;` declara cuatro elementos de tipo `Space`, numerados de 1 a 4 como se declaró. `Spaces[2].Car` es el miembro `Car` del segundo elemento.
-- Un **bucle FOR** repite sus instrucciones una vez por cada valor de un contador. `FOR i := 1 TO 4 DO ... END_FOR;` ejecuta las instrucciones cuatro veces, con `i` igual a 1, luego 2, luego 3 y luego 4, y después el programa sigue con la instrucción siguiente. El contador es una variable que el programa declara, aquí de tipo `INT`.
+El tipo de los elementos de un arreglo puede ser una estructura. `TYPE Space : STRUCT Car : BOOL; Free : BOOL; END_STRUCT END_TYPE` declara una plaza de estacionamiento, y `Spaces : ARRAY[1..4] OF Space;` declara cuatro. Para llegar a un valor se dice primero qué elemento y después qué miembro: `Spaces[2].Car` es el miembro `Car` de la segunda plaza. Sin un miembro, `Spaces[2]` es la plaza entera, con sus dos valores.
 
-Juntas, `Spaces[i].Free` dentro del bucle significa «el miembro `Free` de la plaza número `i`», así que un solo conjunto de instrucciones sirve para todas las plazas. El bucle termina dentro del ciclo de escaneo que lo ejecuta.
+Dentro del bucle el índice es el contador, así que `Spaces[i].Free` significa «el miembro `Free` de la plaza número `i`», y un solo conjunto de instrucciones sirve para todas las plazas. El bucle termina dentro del ciclo de escaneo que lo ejecuta.
 
 ## Ejemplo resuelto
 
@@ -65,13 +63,13 @@ options:
 ```
 
 ```quiz
-question: ¿Qué hace FOR i := 1 TO 4 DO en un ciclo de escaneo?
+question: ¿Qué expresión dice si hay un auto en la plaza 3?
 options:
-  - { text: 'Ejecuta sus instrucciones cuatro veces, con i igual a 1, 2, 3 y 4', correct: true, feedback: 'Sí. Por eso Full pasó a ON en el mismo ciclo de escaneo en que entró el cuarto auto.' }
-  - { text: 'Ejecuta sus instrucciones una vez, y i sube una unidad en cada ciclo de escaneo', feedback: 'Entonces la cuenta necesitaría cuatro ciclos de escaneo. En la ejecución los dos letreros cambiaron en el ciclo del cuarto auto.' }
-  - { text: 'Repite sus instrucciones hasta que sale un auto', feedback: 'Un bucle FOR termina cuando el contador pasa su último valor. Después el programa sigue con la instrucción siguiente.' }
+  - { text: 'Spaces[3].Car', correct: true, feedback: 'Sí. El índice elige la tercera plaza, y el nombre del miembro elige uno de sus valores.' }
+  - { text: 'Spaces.Car[3]', feedback: 'Spaces es el arreglo, y no tiene un miembro Car. Cada uno de sus elementos lo tiene, así que el índice va primero.' }
+  - { text: 'Spaces[3]', feedback: 'Eso es la plaza entera, con Car y Free. Una condición necesita uno de los dos.' }
 ```
 
 ## Qué hará en la práctica
 
-Una sala de hospital tiene tres pulsadores de llamada y un pulsador de reconocimiento. El proyecto inicial guarda los tres pulsadores en un arreglo de estructuras llamado `Calls` y no tiene ningún bucle. Usted escribirá un bucle que trate las tres llamadas con las mismas instrucciones. Decidirá cómo se conserva una llamada después de soltar su pulsador y cómo se calculan las dos salidas a partir de las tres llamadas, y después pulsará {{ui:learn.check}}. El escenario dura {{t:110}} ms, con cuatro llamadas y un reconocimiento.
+Una sala de hospital tiene tres pulsadores de llamada y un pulsador de reconocimiento. El proyecto inicial guarda los tres pulsadores en un arreglo de estructuras llamado `Calls` y no tiene ningún bucle. Usted escribirá un bucle que trate las tres llamadas con las mismas instrucciones. Decidirá cómo se conserva una llamada después de soltar su pulsador y cómo se calculan las dos salidas a partir de las tres llamadas, y después pulsará {{ui:learn.check}}. El escenario dura {{t:150}} ms, con cinco llamadas y dos reconocimientos.

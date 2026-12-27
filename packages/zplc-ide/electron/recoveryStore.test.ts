@@ -45,6 +45,23 @@ describe('recovery store (IDE-006)', () => {
     },
   );
 
+  test('keeps the digest of the text a copy was made from, null for no file, and reads a copy of an older ZPLC that has none', async () => {
+    const store = createRecoveryStore(await fixture(), () => 7);
+    await store.write(PROJECT, 'src/A.st', 'mine', 'abc');
+    await store.write(PROJECT, 'src/B.st', 'mine', null);
+    await store.write(PROJECT, 'src/C.st', 'mine');
+    const kept = { content: 'mine', savedAt: 7 };
+    await expect(store.list(PROJECT)).resolves.toEqual([
+      { path: 'src/A.st', ...kept, disk: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad' },
+      { path: 'src/B.st', ...kept, disk: null },
+      { path: 'src/C.st', ...kept },
+    ]);
+    const write = { rootId: 'r', path: 'src/A.st', content: 'mine' };
+    expect(parseRecoveryWrite({ ...write, disk: 'abc' })).toEqual({ ...write, disk: 'abc' });
+    expect(parseRecoveryWrite({ ...write, disk: 7 })).toBeNull();
+    expect(parseRecoveryEntry({ path: 'src/A.st', ...kept, disk: 'abc' })).toBeNull();
+  });
+
   test('replaces the entry of a file that is written again, and lists several files by path', async () => {
     const store = createRecoveryStore(await fixture());
     await store.write(PROJECT, 'src/Pump.st', 'one');
@@ -136,15 +153,18 @@ describe('recovery store (IDE-006)', () => {
     expect(await readdir(elsewhere)).toEqual([`${'2'.repeat(64)}.json`]);
   });
 
-  test('prunes the projects it was not told to keep and the leftovers of an interrupted write', async () => {
+  test('prunes the leftovers of an interrupted write, and never a copy, whatever project it is of (RB-21)', async () => {
     const userData = await fixture();
     const store = createRecoveryStore(userData);
     await store.write(PROJECT, 'src/A.st', 'a');
     await store.write('/home/ana/forgotten', 'src/B.st', 'b');
     await writeFile(join(projectDirectory(userData), `.${'3'.repeat(64)}.json.leftover`), 'torn');
     await writeFile(join(userData, RECOVERY_DIRECTORY, 'notes.txt'), 'foreign');
-    await store.prune(new Set([projectKey(PROJECT)]));
-    expect((await readdir(join(userData, RECOVERY_DIRECTORY))).sort()).toEqual([projectKey(PROJECT), 'notes.txt'].sort());
+    await mkdir(join(userData, RECOVERY_DIRECTORY, '4'.repeat(64)));
+    await store.prune();
+    const kept = [projectKey(PROJECT), projectKey('/home/ana/forgotten'), 'notes.txt'];
+    expect((await readdir(join(userData, RECOVERY_DIRECTORY))).sort()).toEqual(kept.sort());
+    await expect(store.list('/home/ana/forgotten')).resolves.toHaveLength(1);
     expect(await readdir(projectDirectory(userData))).toHaveLength(1);
     await expect(store.list(PROJECT)).resolves.toHaveLength(1);
   });

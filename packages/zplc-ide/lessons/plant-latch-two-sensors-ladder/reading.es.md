@@ -2,16 +2,16 @@
 
 Esta estación mueve una caja desde el principio de `Belt1` hasta su otro extremo sin ningún pulsador del operador. La caja comienza ya apoyada delante del sensor `EyeA`. En cuanto la cinta avanza, la caja deja atrás `EyeA` y recorre el tramo vacío del centro de la cinta hasta llegar al sensor `EyeB`, donde debe detenerse.
 
-![La escena de enclavamiento entre dos sensores vista de frente. Una cinta transportadora sobre patas va de izquierda a derecha con una caja de cartón apoyada cerca del extremo izquierdo, justo delante del sensor EyeA. Cerca del extremo derecho, un segundo sensor óptico EyeB mira a través de la cinta. Cada elemento tiene una etiqueta con su nombre, su tipo y su señal conectada.](images/machine.es.png)
+![La escena de enclavamiento entre dos sensores vista de frente. Una cinta transportadora sobre patas va de izquierda a derecha con una caja de cartón apoyada cerca del extremo izquierdo, justo delante del sensor EyeA. Cerca del extremo derecho, un segundo sensor óptico EyeB mira a través de la cinta. Cada componente tiene una etiqueta con su nombre, su tipo y su señal conectada.](images/machine.es.png)
 
-La estación tiene cuatro elementos. La caja misma no está cableada al PLC: su programa sabe dónde está solo por los dos sensores.
+La estación tiene cuatro componentes. La caja misma no está cableada al PLC: su programa sabe dónde está solo por los dos sensores.
 
-| Elemento | Tipo                 | Qué es en una planta real                                                                                                             |
-| -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `Belt1`  | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
-| `Crate`  | Caja                 | Una caja de cartón o una cubeta: la mercancía que mueve la línea.                                                                     |
-| `EyeA`   | Sensor óptico difuso | Un sensor fotoeléctrico que emite luz y la ve rebotar en un objeto que tiene delante.                                                 |
-| `EyeB`   | Sensor óptico difuso | Un sensor fotoeléctrico que emite luz y la ve rebotar en un objeto que tiene delante.                                                 |
+| Componente | Tipo                 | Qué es en una planta real                                                                                                             |
+| ---------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `Belt1`    | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
+| `Crate`    | Caja                 | Una caja de cartón o una cubeta: la mercancía que mueve la línea.                                                                     |
+| `EyeA`     | Sensor óptico difuso | Un sensor fotoeléctrico que emite luz y la ve rebotar en un objeto que tiene delante.                                                 |
+| `EyeB`     | Sensor óptico difuso | Un sensor fotoeléctrico que emite luz y la ve rebotar en un objeto que tiene delante.                                                 |
 
 | Variable del PLC | Señal         | Dirección y tipo       | Significado                            |
 | ---------------- | ------------- | ---------------------- | -------------------------------------- |
@@ -95,4 +95,4 @@ options:
 
 ## Qué hará en la práctica
 
-El proyecto inicial declara las entradas EyeA y EyeB y la salida Run, y todavía no tiene peldaños. Una caja comienza delante de EyeA; usted dibujará los peldaños para que la cinta arranque cuando EyeA vea la caja, siga en marcha después de que EyeA se apague y se detenga cuando EyeB vea la caja. Después pulse {{ui:learn.check}}.
+El proyecto inicial declara las entradas EyeA y EyeB y la salida Run, y todavía no tiene peldaños. Una caja comienza delante de EyeA; usted dibujará los peldaños para que la cinta arranque cuando EyeA vea la caja, siga en marcha después de que EyeA se apague y se detenga cuando EyeB vea la caja. A los {{t:6000}} ms el escenario pone una segunda caja en EyeA mientras la primera está en EyeB. Después pulse {{ui:learn.check}}.

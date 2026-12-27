@@ -1,25 +1,39 @@
+import { absentFile } from '../test/absentFile';
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { isFocused, setupDom, stubProjectLoader } from '../test/dom';
 
 const dom = await setupDom();
 await stubProjectLoader();
 const { useIDEStore } = await import('../store/useIDEStore');
+const { compilerMessageText } = await import('../langsvc/compilerMessageText');
+const { entriesForLevel } = await import('../store/consoleEntries');
+const { translate } = await import('../i18n/translate');
+const { globalListMessage } = await import('../project/unlistedSources');
 const { Toolbar } = await import('./Toolbar');
 const { RunControls } = await import('./ToolbarRunControls');
 const { createRef } = await import('react');
+const { connectionManager } = await import('../runtime/connectionManager');
 const { ActionConfirmHost } = await import('./ActionConfirmHost');
 const { useNotifications } = await import('../store/notifications');
+const { useExternalConflicts } = await import('../store/externalChangeWatch');
 const { useAppSettings } = await import('../store/useAppSettings');
 const { AI_COMMAND_PROPOSALS } = await import('../ai/proposals');
 const { COMMANDS } = await import('../commands/registry');
-const { runCommand } = await import('../commands/bus');
+const { bindCommands, runCommand } = await import('../commands/bus');
 const { useLearnLayout } = await import('../store/useLearnLayout');
+const { bindIoModeLink, createFakeIoModeLink } = await import('../store/ioModeStatus');
 await import('../plant/core/plantCore'); // registers the shipped parts, as the application does
 const { usePlantEdit } = await import('../plant/editSession');
 const { usePlantDocument } = await import('../store/usePlantDocument');
 const { useConfigEditors } = await import('../store/useConfigEditors');
 const { plantTransport } = await import('../runtime/transport');
 const { registerPlantTransport } = await import('../store/useTransport');
+const { publishVmInfo } = await import('../store/vmInfo');
+const { LinkError } = await import('../runtime/link/deviceLink');
+const { crc32 } = await import('../runtime/link/frame');
+const { twinPrograms } = await import('../test/twinPrograms');
+const { shellJson } = await import('../test/firmwareShell');
+const { DEVICE_ADMISSION_CODE, DeviceAdmissionError, joinDeviceIo, parseDeviceSystemInfo } = await import('../runtime/deviceHandshake');
 type RunProps = Parameters<typeof RunControls>[0];
 
 const debugController = {} as never;
@@ -30,7 +44,7 @@ describe('Command bar (IDE-001, UX-011, UX-015) in a DOM', () => {
     expect(dom.screen.getByRole('toolbar', { name: dom.t('toolbar.label') })).toBeTruthy();
     expect(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.build.label')) })).toBeTruthy();
     expect(dom.screen.getByRole('button', { name: new RegExp(dom.t('studio.flow.target.simulation')) })).toBeTruthy();
-    expect(dom.screen.getByRole('button', { name: dom.t('toolbar.settings') })).toBeTruthy();
+    expect(dom.screen.getByRole('button', { name: dom.t('preferences.title') })).toBeTruthy();
   });
 
   it('Save is disabled without an active file', () => {
@@ -53,12 +67,13 @@ describe('Command bar (IDE-001, UX-011, UX-015) in a DOM', () => {
     expect(isFocused(trigger)).toBe(true);
   });
 
-  it('Settings toggles the project settings view', async () => {
-    const toggleSettings = mock(() => undefined);
-    dom.patchStore(useIDEStore, { toggleSettings });
+  it('SHL-011 the gear opens Preferences, not Project settings (SU-37)', async () => {
+    const open = mock(() => undefined);
+    const unbind = bindCommands({ 'file.preferences': open });
     const { user } = dom.render(<Toolbar debugController={debugController} />);
-    await user.click(dom.screen.getByRole('button', { name: dom.t('toolbar.settings') }));
-    expect(toggleSettings).toHaveBeenCalledTimes(1);
+    await user.click(dom.screen.getByRole('button', { name: dom.t('preferences.title') }));
+    expect(open).toHaveBeenCalledTimes(1);
+    unbind();
   });
 });
 
@@ -173,6 +188,16 @@ describe('Command bar transport (PLS-003, decision D-26) in a DOM', () => {
     },
   );
 
+  it('Reset in the simulation, which asks nothing, says before and after that the retained variables are lost', async () => {
+    const { controller } = liveController();
+    const { user } = dom.render(<Toolbar debugController={controller} />);
+    dom.act(() => button('toolbar.reset.label').focus());
+    const hint = await dom.screen.findByRole('tooltip');
+    expect(hint.textContent).toContain('the simulation erases the retained variables. Stop keeps them.');
+    await user.click(button('toolbar.reset.label'));
+    expect(useIDEStore.getState().consoleEntries.at(-1)!.message).toBe('Reset: the simulation erased the retained variables.');
+  });
+
   it('PLS-003 with a plant transport registered, the command bar drives the plant session and not the debug controller', async () => {
     const { controller, calls } = liveController();
     const plantCalls: string[] = [];
@@ -232,6 +257,12 @@ const BUILD_OK = {
   zplcEvidence: { sha256: 'a'.repeat(64), byteLength: 1 },
 };
 
+const UNREAD = {
+  code: 'SOURCE_NOT_COMPILED',
+  message: globalListMessage('src/globals.gvl', 'src/globals_2.st'),
+  path: 'src/globals.gvl',
+};
+
 /** A desktop host whose compile answers `response`, and a project that is open, linked and has one file. */
 function openProject(response: unknown, options: { modified?: boolean; board?: string } = {}) {
   const compile = mock(async () => response);
@@ -261,6 +292,10 @@ function openProject(response: unknown, options: { modified?: boolean; board?: s
   });
   return { compile, saved };
 }
+
+/** What the firmware of a Pico says of itself, by the recorded answers. */
+const picoSays = (line: string) => shellJson(line, 'rpi_pico', { state: 'idle', cycles: 0 });
+const PICO = await joinDeviceIo(parseDeviceSystemInfo(picoSays('zplc sys info --json')), async () => picoSays('zplc sys io --json'));
 
 /** A debug controller with no session yet: starting the simulator opens one, and every call is recorded. */
 function simulatorController(initial: { state: string; session: boolean } = { state: 'disconnected', session: false }) {
@@ -320,6 +355,9 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
         .filter((n) => n.status === 'success')
         .map((n) => n.title),
     ).toEqual([dom.t('studio.flow.done.run')]);
+    // ST-08 the save is a normal event, said with its way to the preference and with no warning
+    const said = notices().find((n) => n.title === dom.t('studio.flow.savedFirst'));
+    expect(said).toMatchObject({ status: 'info', recover: { label: dom.t('studio.flow.savedFirst.action') } });
   });
 
   it('FLW-001 Run by the keyboard leaves the focus on Pause once the sequence ends, not on a disabled button', async () => {
@@ -342,6 +380,10 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     runButton().focus();
     try {
       await user.keyboard('{Enter}');
+      // A browser takes the focus off a button that it disables, which this DOM does not; the bar then moves it to Pause.
+      const elsewhere = document.body.appendChild(document.createElement('button'));
+      dom.act(() => elsewhere.focus());
+      elsewhere.remove();
     } finally {
       await dom.settle();
     }
@@ -352,6 +394,36 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     HTMLButtonElement.prototype.focus = focus;
     expect(focusedWhileDisabled).toEqual([]);
     expect(document.activeElement).toBe(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.pause.label')) }));
+    // The program moved the focus: the hint of Pause stays closed, or it covers the notice of the run.
+    expect(dom.screen.queryAllByRole('tooltip').length).toBe(0);
+  });
+
+  it('Stop by the keyboard leaves the focus on Run, because Stop leaves the bar', async () => {
+    openProject(BUILD_OK);
+    const { controller, calls } = simulatorController({ state: 'running', session: true });
+    const { user, rerender } = dom.render(<Toolbar debugController={controller} />);
+    dom.act(() => button('toolbar.stop.label').focus());
+    await user.keyboard('{Enter}');
+    await dom.waitFor(() => expect(calls).toContain('stop'));
+    rerender(<Toolbar debugController={{ ...(controller as object) } as never} />);
+    await dom.waitFor(() => expect(document.activeElement === runButton()).toBe(true));
+    // the program moved the focus, so the hint of Run stays closed
+    expect(dom.screen.queryAllByRole('tooltip').length).toBe(0);
+  });
+
+  it('Stop by its key from the editor leaves the focus in the editor', async () => {
+    openProject(BUILD_OK);
+    const { controller, calls } = simulatorController({ state: 'running', session: true });
+    const editor = document.body.appendChild(document.createElement('textarea'));
+    const { rerender } = dom.render(<Toolbar debugController={controller} />);
+    editor.focus();
+    await dom.act(async () => void runCommand('debug.stop'));
+    await dom.waitFor(() => expect(calls).toContain('stop'));
+    rerender(<Toolbar debugController={{ ...(controller as object) } as never} />);
+    await dom.settle();
+    expect(runButton()).toBeTruthy();
+    expect(document.activeElement === editor).toBe(true);
+    editor.remove();
   });
 
   it('FLW-001 Run by the keyboard leaves the focus where a dialog that opened meanwhile put it, not on Pause', async () => {
@@ -421,6 +493,17 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     }
   });
 
+  it('FLW-001 a build that gives only warnings runs as one that gives none', async () => {
+    openProject({ ...BUILD_OK, warnings: [UNREAD, { code: 'OPTION_IGNORED', message: 'm', path: 'zplc.json' }] });
+    const { controller, calls } = simulatorController();
+    const { user } = dom.render(<Toolbar debugController={controller} />);
+    await user.click(runButton());
+    await dom.waitFor(() => expect(calls).toEqual(['startSimulation', 'loadProgram', 'start']));
+    await dom.waitFor(() => expect(notices().map((n) => [n.status, n.title])).toContainEqual(['success', dom.t('studio.flow.done.run')]));
+    expect(notices().some((n) => n.status === 'error' || n.status === 'warning')).toBe(false);
+    expect(useIDEStore.getState().compilerMessages.map(({ type }) => type)).toEqual(['warning', 'warning']);
+  });
+
   it('FLW-001 a build error stops Run: no simulator is started and the notice says which step stopped', async () => {
     openProject({ ok: false });
     const { controller, calls } = simulatorController();
@@ -457,11 +540,10 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     const { user } = dom.render(<Toolbar debugController={controller} />);
     await user.click(runButton());
     await dom.waitFor(() => expect(calls).toContain('start'));
-    const { entriesForLevel } = await import('../store/consoleEntries');
     await dom.waitFor(() => {
       const shown = entriesForLevel(useIDEStore.getState().consoleEntries, 'normal').map((entry) => entry.message);
       expect(shown).toContain(dom.t('toolbarMsg.buildingSavedWorkspaceLocally'));
-      expect(shown.some((message) => message.startsWith('Built the project:'))).toBe(true);
+      expect(shown.find((message) => message.startsWith('Built the project:'))).toMatch(/, 1 task\)$/);
     });
   });
 
@@ -482,6 +564,66 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     expect(notice.recover?.label).toBe(dom.t('toolbarMsg.buildFailed.action'));
     notice.recover?.run();
     expect(go).toHaveBeenCalledWith('src/main.st', 3, 2);
+  });
+
+  it.each([
+    ['en', 'passes', { ...BUILD_OK, warnings: [UNREAD] }],
+    ['es', 'passes', { ...BUILD_OK, warnings: [UNREAD] }],
+    [
+      'es',
+      'fails',
+      {
+        ok: false,
+        evidence: {
+          outcome: 'failed',
+          diagnostics: [{ code: 'UNKNOWN_IDENTIFIER', message: 'm', path: 'src/main.st', line: 3, column: 2 }],
+        },
+        warnings: [UNREAD],
+      },
+    ],
+  ] as const)('says in %s, when the build %s, that it does not read a .gvl file and where its text goes', async (locale, ends, answer) => {
+    openProject(answer);
+    dom.patchStore(useIDEStore, { consoleEntries: [] });
+    const { user } = dom.render(<Toolbar debugController={debugController} />, { locale });
+    await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.tFor(locale)('toolbar.build.label')) }));
+    await user.click(dom.screen.getAllByRole('menuitem')[0]!);
+    await dom.waitFor(() => expect(notices().some((n) => n.status === (ends === 'passes' ? 'success' : 'error'))).toBe(true));
+    const { compilerMessages, consoleEntries } = useIDEStore.getState();
+    expect(compilerMessages.map(({ type, file, line }) => [type, file, line])).toEqual([
+      ...(ends === 'passes' ? [] : [['error', 'src/main.st', 3]]),
+      ['warning', 'src/globals.gvl', 1],
+    ] as never);
+    // Output says that there is a warning; Problems translates the text of the compiler, which is the one kept
+    const said = translate(locale, 'compiler.globalListNotRead', { file: 'src/globals.gvl', target: 'src/globals_2.st' });
+    expect(
+      entriesForLevel(consoleEntries, 'normal')
+        .filter(({ type }) => type === 'warning')
+        .map(({ message }) => message),
+    ).toEqual([translate(locale, 'toolbarMsg.buildWarnings.one', { count: 1 })]);
+    expect(compilerMessageText(compilerMessages.at(-1)!.message, locale)).toBe(said);
+  });
+
+  it('a build error that has a translation is shown in the language of the interface, and kept as the compiler wrote it', async () => {
+    const message = 'the count N of SHL must be an integer and this is a value of type DATE: give an integer';
+    const failure = { code: 'UNSUPPORTED_ARGUMENT_TYPE', message, path: 'src/main.st', line: 3, column: 2 };
+    openProject({ ok: false, evidence: { outcome: 'failed', diagnostics: [failure], artifacts: [] } });
+    const { user } = dom.render(<Toolbar debugController={debugController} />, { locale: 'es' });
+    await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.tFor('es')('toolbar.build.label')) }));
+    await user.click(dom.screen.getAllByRole('menuitem')[0]!);
+    await dom.waitFor(() => expect(notices().some((n) => n.status === 'error')).toBe(true));
+    expect(notices().find((n) => n.status === 'error')!.detail).toStartWith('src/main.st:3: la cantidad N de SHL debe ser un entero');
+    expect(useIDEStore.getState().compilerMessages.map((each) => each.message)).toEqual([message]);
+  });
+
+  it('a build error with no translation: the notice says what is wrong in one line and sends to Problems', async () => {
+    const message = 'EXIT outside of loop';
+    const failure = { code: 'JUMP_OUTSIDE_LOOP', message, path: 'src/main.st', line: 5, column: 11 };
+    openProject({ ok: false, evidence: { outcome: 'failed', diagnostics: [failure], artifacts: [] } });
+    const { user } = dom.render(<Toolbar debugController={debugController} />, { locale: 'es' });
+    await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.tFor('es')('toolbar.build.label')) }));
+    await user.click(dom.screen.getAllByRole('menuitem')[0]!);
+    await dom.waitFor(() => expect(notices().some((n) => n.status === 'error')).toBe(true));
+    expect(notices().find((n) => n.status === 'error')!.detail).toBe(`src/main.st:5: ${message}. Vea “Problemas”.`);
   });
 
   it('FLW-004 no refusal is written to Output alone', async () => {
@@ -508,6 +650,24 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     expect(offer?.recover?.label).toBe(dom.t('studio.flow.offer.connect.action'));
   });
 
+  it('FLW-004 Deploy with no connection offers Connect, and with no build offers Build, and sends nothing', async () => {
+    withBoard();
+    const { controller, calls } = simulatorController();
+    const { user } = dom.render(<Toolbar debugController={controller} />);
+    await chooseBoard(user);
+    const offered = async () => {
+      await dom.act(async () => void runCommand('online.deploy'));
+      const offer = notices().find((n) => n.status === 'warning');
+      return [offer?.title, offer?.recover?.label];
+    };
+    expect(await offered()).toEqual([dom.t('studio.flow.offer.connect'), dom.t('studio.flow.offer.connect.action')]);
+    await dom.act(async () => void runCommand('online.connect'));
+    await dom.waitFor(() => expect(calls).toEqual(['connectHardware']));
+    await dom.settle();
+    expect(await offered()).toEqual([dom.t('studio.flow.offer.build'), dom.t('studio.flow.offer.build.action')]);
+    expect(calls).toEqual(['connectHardware']);
+  });
+
   it('FLW-003 on a board, Run never deploys: a current build that is not on the board offers Deploy', async () => {
     openProject(BUILD_OK, { board: 'rpi_pico' });
     const { controller, calls } = simulatorController({ state: 'idle', session: true });
@@ -522,6 +682,454 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     expect(calls).not.toContain('start');
     expect(calls).not.toContain('loadProgram');
     expect(notices().find((n) => n.status === 'warning')?.recover?.label).toBe(dom.t('studio.flow.offer.deploy.action'));
+  });
+
+  describe('FLW-003 Run after a new connection asks the board which program it holds', () => {
+    const artifact: Uint8Array = BUILD_OK.artifact.zplcFile;
+    type Held = { loaded: boolean; size: number; crc32: number } | null;
+    const buildOf = (file: Uint8Array) => ({
+      ...BUILD_OK,
+      artifact: { ...BUILD_OK.artifact, zplcFile: file },
+      zplcEvidence: { ...BUILD_OK.zplcEvidence, byteLength: file.length },
+    });
+    const builtOnBoard = async (held: Held | (() => Held | Promise<Held>), state = 'idle', file = artifact) => {
+      const { compile } = openProject(buildOf(file), { board: 'rpi_pico' });
+      const { controller, calls } = simulatorController({ state: 'idle', session: true });
+      const board = controller as unknown as Record<string, unknown>;
+      const newAdapter = () => ({ connected: true, type: 'serial', heldProgram: async () => (typeof held === 'function' ? held() : held) });
+      board.connectHardware = async () => {
+        calls.push('connectHardware');
+        board.adapter = newAdapter();
+        board.vmState = state;
+      };
+      board.getHardwareSystemInfo = () => PICO;
+      const bar = () => (
+        <>
+          <Toolbar debugController={controller} />
+          <ActionConfirmHost />
+        </>
+      );
+      const { user, rerender } = dom.render(bar());
+      /** A connection that the bar did not make, as the Terminal can. */
+      const connectElsewhere = () => {
+        board.adapter = newAdapter();
+        rerender(bar());
+      };
+      const build = async () => {
+        const before = compile.mock.calls.length;
+        await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.build.label')) }));
+        await user.click(dom.screen.getByRole('menuitem', { name: new RegExp(dom.t('toolbar.compile.label')) }));
+        await dom.waitFor(() => expect(compile.mock.calls.length).toBe(before + 1));
+        await dom.waitFor(() => expect(notices().some((n) => n.title === dom.t('toolbarMsg.buildSucceeded'))).toBe(true));
+        await dom.settle();
+      };
+      /** The project changed, and this is what its build gives now. */
+      const buildAgain = async (next: Uint8Array) => {
+        compile.mockImplementation(async () => buildOf(next));
+        await build();
+      };
+      await chooseBoard(user);
+      await build();
+      await user.click(dom.screen.getByRole('button', { name: dom.t('toolbar.connect') }));
+      await dom.waitFor(() => expect(calls).toContain('connectHardware'));
+      await dom.settle();
+      return { user, calls, board, connectElsewhere, buildAgain };
+    };
+    const offered = () => notices().find((n) => n.status === 'warning');
+    const deploy = async (user: Awaited<ReturnType<typeof builtOnBoard>>['user']) => {
+      await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.deploy.label')) }));
+      const dialog = await dom.screen.findByRole('alertdialog');
+      await user.click(dom.within(dialog).getAllByRole('button').at(-1)!);
+      await dom.waitFor(() => expect(notices().some((n) => n.title === dom.t('notices.deploy.done'))).toBe(true));
+    };
+
+    const twins = twinPrograms()[0]!;
+    const isOnBoard = (file: Uint8Array) => ({ loaded: true, size: file.length, crc32: crc32(file) });
+
+    it('starts it when it is the current build, with no deploy, and the rail says that it is deployed', async () => {
+      const { user, calls } = await builtOnBoard(isOnBoard(twins.current), 'idle', twins.current);
+      await dom.waitFor(() => expect(dom.screen.getByText(dom.t('studio.status.state.deployedStopped'))).toBeTruthy());
+      await user.click(runButton());
+      await dom.waitFor(() => expect(calls).toContain('start'));
+      expect(calls).not.toContain('loadProgram');
+      expect(offered()).toBeUndefined();
+    });
+
+    it('resumes it when the board stands paused with the current build', async () => {
+      const { user, calls } = await builtOnBoard(isOnBoard(twins.current), 'paused', twins.current);
+      await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.resume.label')) }));
+      await dom.waitFor(() => expect(calls).toContain('resume'));
+      expect(offered()).toBeUndefined();
+    });
+
+    it('starts nothing when the project was built again and the board holds the program of before, of the same size', async () => {
+      const { user, calls } = await builtOnBoard(isOnBoard(twins.onBoard), 'idle', twins.current);
+      expect(dom.screen.getByText(dom.t('studio.status.state.deployNeeded'))).toBeTruthy();
+      await user.click(runButton());
+      await dom.waitFor(() => expect(offered()?.title).toBe(dom.t('studio.flow.offer.deploy.other')));
+      expect(calls).not.toContain('start');
+    });
+
+    it('starts nothing when the board said that it is the current build before, and does not say it now', async () => {
+      let answer: Held = isOnBoard(twins.current);
+      const { user, calls } = await builtOnBoard(() => answer, 'idle', twins.current);
+      await dom.waitFor(() => expect(dom.screen.getByText(dom.t('studio.status.state.deployedStopped'))).toBeTruthy());
+      answer = null;
+      await user.click(runButton());
+      await dom.waitFor(() => expect(offered()?.title).toBe(dom.t('studio.flow.offer.deploy.untold')));
+      expect(calls).not.toContain('start');
+      expect(dom.screen.getByText(dom.t('studio.status.state.deployNeeded'))).toBeTruthy();
+    });
+
+    it('starts what it deployed in this connection to a firmware that does not say which program it holds', async () => {
+      const { user, calls } = await builtOnBoard(null, 'idle', twins.current);
+      await deploy(user);
+      await user.click(runButton());
+      await dom.waitFor(() => expect(calls.slice(-2)).toEqual(['loadProgram', 'start']));
+    });
+
+    it('COM-029 starts nothing after a deploy that failed, also after a good one, and says that the result is not known', async () => {
+      const { user, calls, board } = await builtOnBoard(null, 'idle', twins.current);
+      let fails = false;
+      board.loadProgram = async () => {
+        if (fails) throw new DeviceAdmissionError(DEVICE_ADMISSION_CODE.RESULT_UNKNOWN);
+      };
+      await deploy(user); // the bar takes the function above when it draws itself again
+      fails = true;
+      await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.deploy.label')) }));
+      await user.click(
+        dom
+          .within(await dom.screen.findByRole('alertdialog'))
+          .getAllByRole('button')
+          .at(-1)!,
+      );
+      await dom.waitFor(() => expect(notices().some((n) => n.detail === dom.t('deploy.unconfirmed'))).toBe(true));
+      expect(dom.screen.getByText(dom.t('studio.status.state.deployNeeded'))).toBeTruthy();
+      await user.click(runButton());
+      await dom.waitFor(() => expect(offered()?.title).toBe(dom.t('studio.flow.offer.deploy.untold')));
+      expect(calls).not.toContain('start');
+    });
+
+    it('does not start it in another connection to that firmware, whoever made the connection', async () => {
+      const { user, calls, connectElsewhere } = await builtOnBoard(null, 'idle', twins.current);
+      await deploy(user);
+      connectElsewhere();
+      await user.click(runButton());
+      await dom.waitFor(() => expect(offered()?.title).toBe(dom.t('studio.flow.offer.deploy.untold')));
+      expect(calls).not.toContain('start');
+    });
+
+    it('starts nothing after another build, also when the last one was deployed and the firmware does not say what it holds', async () => {
+      const { user, calls, buildAgain } = await builtOnBoard(null, 'idle', twins.onBoard);
+      await deploy(user);
+      await buildAgain(twins.current);
+      await user.click(runButton());
+      await dom.waitFor(() => expect(offered()?.title).toBe(dom.t('studio.flow.offer.deploy.untold')));
+      expect(calls).not.toContain('start');
+    });
+
+    it('starts nothing when the project is built while the board is asked', async () => {
+      let answer: (held: Held) => void = () => undefined;
+      let waits = false;
+      const { user, calls, buildAgain } = await builtOnBoard(
+        () => (waits ? new Promise<Held>((resolve) => (answer = resolve)) : isOnBoard(twins.onBoard)),
+        'idle',
+        twins.onBoard,
+      );
+      waits = true;
+      await user.click(runButton());
+      const told = answer;
+      await buildAgain(twins.current);
+      await dom.act(async () => told(isOnBoard(twins.onBoard))); // it was the current build when Run asked
+      await dom.settle();
+      expect(calls).not.toContain('start');
+    });
+
+    it('does not count its own deploy any more once the board said that it holds another program', async () => {
+      let answer: Held = null;
+      const { user, calls } = await builtOnBoard(() => answer, 'idle', twins.current);
+      await deploy(user);
+      answer = isOnBoard(twins.onBoard);
+      await user.click(runButton());
+      await dom.waitFor(() => expect(offered()?.title).toBe(dom.t('studio.flow.offer.deploy.other')));
+      answer = null;
+      await user.click(runButton());
+      await dom.waitFor(() => expect(offered()?.title).toBe(dom.t('studio.flow.offer.deploy.untold')));
+      expect(calls).not.toContain('start');
+    });
+
+    it.each(['idle', 'paused'])('Step steps the current build, and nothing else (%s)', async (state) => {
+      const step = () => dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.step.label')) });
+      let answer: Held = isOnBoard(twins.onBoard);
+      const { user, calls } = await builtOnBoard(() => answer, state, twins.current);
+      await user.click(step());
+      await dom.waitFor(() => expect(offered()?.title).toBe(dom.t('studio.flow.offer.deploy.other')));
+      expect(calls).not.toContain('step');
+      answer = isOnBoard(twins.current);
+      await user.click(step());
+      await dom.waitFor(() => expect(calls).toContain('step'));
+    });
+
+    it.each([
+      ['idle', 'toolbar.run.label', 'run', 'start'],
+      ['paused', 'toolbar.resume.label', 'resume', 'resume'],
+      ['idle', 'toolbar.step.label', 'step', 'step'],
+      ['paused', 'toolbar.step.label', 'step', 'step'],
+    ] as const)(
+      'a board that does not answer the question stops the command, and that is said (%s, %s)',
+      async (state, label, name, call) => {
+        let silent = false;
+        const { user, calls } = await builtOnBoard(
+          () => {
+            if (silent) throw new Error('The board did not answer.');
+            return isOnBoard(twins.current);
+          },
+          state,
+          twins.current,
+        );
+        silent = true;
+        await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.t(label)) }));
+        await dom.waitFor(() => expect(notices().some((n) => n.title === dom.t(`refusal.title.${name}`))).toBe(true));
+        expect(calls).not.toContain(call);
+      },
+    );
+
+    it('a disconnection while the board is asked leaves no offer behind', async () => {
+      let answer: (held: Held) => void = () => undefined;
+      let waits = false;
+      const { user, calls } = await builtOnBoard(
+        () => (waits ? new Promise<Held>((resolve) => (answer = resolve)) : isOnBoard(twins.onBoard)),
+        'idle',
+        twins.current,
+      );
+      waits = true;
+      await user.click(runButton());
+      const told = answer;
+      await user.click(dom.screen.getByRole('button', { name: dom.t('toolbar.disconnect') }));
+      await dom.waitFor(() => expect(calls.at(-1)).toBe('disconnect'));
+      await dom.settle();
+      await dom.act(async () => told(isOnBoard(twins.onBoard)));
+      await dom.settle();
+      expect(offered()).toBeUndefined();
+      expect(calls).not.toContain('start');
+    });
+
+    it('MSG-007 a pause of a program that is not the current build says that a deploy is needed', async () => {
+      await builtOnBoard(isOnBoard(twins.onBoard), 'paused', twins.current);
+      expect(dom.screen.getByText(dom.t('studio.status.state.pausedDeploy'))).toBeTruthy();
+    });
+
+    it('MSG-007 a board that runs another program than the current build, and says it, reads that a deploy is needed', async () => {
+      let answer: Held = isOnBoard(twins.onBoard);
+      const { buildAgain, connectElsewhere } = await builtOnBoard(() => answer, 'running', twins.onBoard);
+      const reads = (key: 'running' | 'runningDeploy') => dom.screen.getByText(dom.t(`studio.status.state.${key}`));
+      expect(reads('running')).toBeTruthy();
+      await buildAgain(twins.current);
+      expect(reads('runningDeploy')).toBeTruthy();
+      answer = null;
+      connectElsewhere();
+      await dom.settle();
+      expect(reads('running')).toBeTruthy(); // this board does not say it, and ZPLC does not guess
+    });
+
+    it('the rail says "deployed" only of the connection and the build it was said of, and not while a deploy goes on', async () => {
+      let answer: Held = isOnBoard(twins.current);
+      const { user, board, buildAgain, connectElsewhere } = await builtOnBoard(() => answer, 'idle', twins.current);
+      const reads = (key: 'deployedStopped' | 'deployNeeded') =>
+        dom.waitFor(() => expect(dom.screen.getByText(dom.t(`studio.status.state.${key}`))).toBeTruthy());
+      await reads('deployedStopped');
+      answer = null;
+      connectElsewhere();
+      await reads('deployNeeded');
+      answer = isOnBoard(twins.current);
+      connectElsewhere();
+      await reads('deployedStopped');
+      answer = null;
+      await buildAgain(twins.onBoard);
+      await reads('deployNeeded');
+
+      answer = isOnBoard(twins.onBoard);
+      let done: (() => void) | undefined;
+      board.loadProgram = () => new Promise<void>((resolve) => (done = resolve));
+      connectElsewhere();
+      await reads('deployedStopped');
+      await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.deploy.label')) }));
+      await user.click(
+        dom
+          .within(await dom.screen.findByRole('alertdialog'))
+          .getAllByRole('button')
+          .at(-1)!,
+      );
+      await dom.waitFor(() => expect(done).toBeDefined());
+      await reads('deployNeeded');
+      await dom.act(async () => done!());
+      await reads('deployedStopped');
+    });
+
+    it('an error of the question that comes after a disconnection is not shown', async () => {
+      let fail: (error: Error) => void = () => undefined;
+      let waits = false;
+      const { user, calls } = await builtOnBoard(
+        () => (waits ? new Promise<Held>((_resolve, reject) => (fail = reject)) : isOnBoard(twins.onBoard)),
+        'idle',
+        twins.current,
+      );
+      waits = true;
+      await user.click(runButton());
+      const failed = fail;
+      await user.click(dom.screen.getByRole('button', { name: dom.t('toolbar.disconnect') }));
+      await dom.waitFor(() => expect(calls.at(-1)).toBe('disconnect'));
+      await dom.settle();
+      await dom.act(async () => failed(new Error('Connection closed')));
+      await dom.settle();
+      expect(notices().some((n) => n.title === dom.t('refusal.title.run'))).toBe(false);
+    });
+
+    // `artifact` does not start with the identity of its program: its size and its CRC-32 are those of another one too
+    const sameSizeAndCrc = { loaded: true, size: artifact.length, crc32: crc32(artifact) };
+
+    it('does not resume a paused program that only has the size and the CRC-32 of the current build', async () => {
+      const { user, calls } = await builtOnBoard(sameSizeAndCrc, 'paused');
+      await user.click(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.resume.label')) }));
+      await dom.waitFor(() => expect(offered()?.title).toBe(dom.t('studio.flow.offer.deploy.untold')));
+      expect(calls).not.toContain('resume');
+    });
+
+    it('does not say that a build is deployed because the board has a program of its size and CRC-32', async () => {
+      await builtOnBoard(sameSizeAndCrc);
+      expect(dom.screen.getByText(dom.t('studio.status.state.deployNeeded'))).toBeTruthy();
+    });
+
+    it.each([
+      ['a program of the size and the CRC-32 of the current build', sameSizeAndCrc, 'studio.flow.offer.deploy.untold'],
+      ['another program', { loaded: true, size: artifact.length, crc32: 1 }, 'studio.flow.offer.deploy.other'],
+      ['no program', { loaded: false, size: 0, crc32: 0 }, 'studio.flow.offer.deploy.none'],
+      ['a program that the firmware does not name', null, 'studio.flow.offer.deploy.untold'],
+    ] as const)('starts nothing when it holds %s: it says so and offers Deploy', async (_what, held, title) => {
+      const { user, calls } = await builtOnBoard(held);
+      await user.click(runButton());
+      await dom.waitFor(() => expect(offered()?.title).toBe(dom.t(title)));
+      expect(offered()?.recover?.label).toBe(dom.t('studio.flow.offer.deploy.action'));
+      expect(calls).not.toContain('start');
+    });
+  });
+
+  describe('FLW-004 the offer of a deploy goes when what it says is not true any more', () => {
+    const twins = twinPrograms()[0]!;
+    const NONE = { loaded: false, size: 0, crc32: 0 };
+    /** A board that holds nothing, or does not say what it holds, and the offer that Run made of it. */
+    const offeredOnBoard = async (held: typeof NONE | null) => {
+      const say = { held: held as { loaded: boolean; size: number; crc32: number } | null };
+      const artifact = { ...BUILD_OK.artifact, zplcFile: twins.current };
+      const zplcEvidence = { ...BUILD_OK.zplcEvidence, byteLength: twins.current.length };
+      const { compile } = openProject({ ...BUILD_OK, artifact, zplcEvidence }, { board: 'rpi_pico' });
+      const { controller, calls } = simulatorController({ state: 'idle', session: true });
+      const board = controller as unknown as Record<string, unknown>;
+      const connection = () => ({ connected: true, type: 'serial', heldProgram: async () => say.held });
+      board.connectHardware = async () => {
+        board.adapter = connection();
+        board.vmState = 'idle';
+      };
+      board.getHardwareSystemInfo = () => PICO;
+      const bar = () => (
+        <>
+          <Toolbar debugController={controller} />
+          <ActionConfirmHost />
+        </>
+      );
+      const { user, rerender } = dom.render(bar());
+      const draw = async (change: Record<string, unknown>) => {
+        Object.assign(board, change);
+        rerender(bar());
+        await dom.settle();
+      };
+      const button = (key: Parameters<typeof dom.t>[0]) => dom.screen.getByRole('button', { name: new RegExp(dom.t(key)) });
+      const build = async () => {
+        const before = compile.mock.calls.length;
+        await user.click(button('toolbar.build.label'));
+        await user.click(dom.screen.getByRole('menuitem', { name: new RegExp(dom.t('toolbar.compile.label')) }));
+        await dom.waitFor(() => expect(compile.mock.calls.length).toBe(before + 1));
+        await dom.settle();
+      };
+      await chooseBoard(user);
+      await build();
+      await user.click(dom.screen.getByRole('button', { name: dom.t('toolbar.connect') }));
+      await dom.settle();
+      await user.click(runButton());
+      const title = dom.t(held ? 'studio.flow.offer.deploy.none' : 'studio.flow.offer.deploy.untold');
+      const shown = () => notices().some((n) => n.title === title);
+      await dom.waitFor(() => expect(shown()).toBe(true));
+      return { user, calls, say, shown, draw, build, button, connection };
+    };
+    const dialog = () => dom.screen.findByRole('alertdialog');
+
+    for (const held of [NONE, null]) {
+      const what = held ? 'a board with no program' : 'a board that does not say it';
+      it(`${what}: a good deploy, and not one that was cancelled`, async () => {
+        const { user, shown, button } = await offeredOnBoard(held);
+        await user.click(button('toolbar.deploy.label'));
+        await user.click(dom.within(await dialog()).getByRole('button', { name: dom.t('common.cancel') }));
+        await dom.settle();
+        expect(shown()).toBe(true);
+        await user.click(button('toolbar.deploy.label'));
+        await user.click(
+          dom
+            .within(await dialog())
+            .getAllByRole('button')
+            .at(-1)!,
+        );
+        await dom.waitFor(() => expect(notices().some((n) => n.title === dom.t('notices.deploy.done'))).toBe(true));
+        await dom.settle();
+        expect(shown()).toBe(false);
+      });
+
+      it(`${what}: a program that runs, whoever started it, and the breakpoints notice stays`, async () => {
+        const { shown, draw } = await offeredOnBoard(held);
+        const other = dom.t('refusal.title.breakpoints');
+        await draw({ vmState: 'running' });
+        expect(shown()).toBe(false);
+        await draw({ vmState: 'idle' });
+        useNotifications.getState().report({ kind: 'run', status: 'warning', title: other, details: 'output' });
+        await draw({ vmState: 'running' });
+        expect(notices().some((n) => n.title === other)).toBe(true);
+      });
+
+      it(`${what}: another connection, a disconnection, another build and another project`, async () => {
+        const { user, shown, draw, build, connection } = await offeredOnBoard(held);
+        const again = async () => {
+          await user.click(runButton());
+          await dom.waitFor(() => expect(shown()).toBe(true));
+        };
+        await draw({ adapter: connection() });
+        expect(shown()).toBe(false);
+        await again();
+        await build();
+        expect(shown()).toBe(false);
+        await again();
+        await draw({ adapter: null, vmState: 'disconnected' });
+        expect(shown()).toBe(false);
+        await draw({ adapter: connection(), vmState: 'idle' });
+        await again();
+        await dom.act(async () => useIDEStore.setState({ projectSession: useIDEStore.getState().projectSession + 1 } as never));
+        await dom.settle();
+        expect(shown()).toBe(false);
+      });
+    }
+
+    it('MSG-007 the rail goes on saying "deploy needed" while the dialog asks, and the dialog shows the program of the board', async () => {
+      const { user, say, draw, button, connection } = await offeredOnBoard(NONE);
+      say.held = { loaded: true, size: twins.onBoard.length, crc32: 0x1a2b };
+      await draw({ adapter: connection(), vmState: 'running' });
+      const needed = () => dom.screen.queryByText(dom.t('studio.status.state.runningDeploy')) !== null;
+      expect(needed()).toBe(true);
+      await user.click(button('toolbar.deploy.label'));
+      const { textContent } = await dialog();
+      expect(textContent).toContain(dom.t('deploy.value.held', { size: twins.onBoard.length, crc: '00001a2b' }));
+      expect(needed()).toBe(true);
+      await user.click(dom.within(await dialog()).getByRole('button', { name: dom.t('common.cancel') }));
+      await dom.settle();
+      expect(needed()).toBe(true);
+    });
   });
 
   it('FLW-006 Build with the preference on Always saves first and does not refuse', async () => {
@@ -553,6 +1161,216 @@ describe('Run in one action (FLW-001, FLW-006) in a DOM', () => {
     } finally {
       useAppSettings.getState().update({ saveBeforeRun: before });
     }
+  });
+});
+
+describe('Leaving a board (R4-10, R4-11) in a DOM', () => {
+  const running = 'studio.flow.leaveBoard.running';
+  const forces = 'studio.flow.leaveBoard.forces';
+  const forced = () =>
+    dom.patchStore(useIDEStore, {
+      debug: {
+        ...useIDEStore.getState().debug,
+        mode: 'hardware',
+        forcedValues: new Map([['Start', { path: 'Start', address: 0 } as never]]),
+      },
+    });
+  /** The command bar with the board as its target and a session with it, as after Connect. */
+  const onBoard = async (vmState: string) => {
+    const { controller, calls } = simulatorController();
+    withBoard();
+    const view = (made = controller) => (
+      <>
+        <Toolbar debugController={made} />
+        <ActionConfirmHost />
+      </>
+    );
+    const { user, rerender } = dom.render(view());
+    await chooseBoard(user);
+    Object.assign(controller, { adapter: { connected: true, type: 'serial' }, vmState });
+    rerender(view({ ...(controller as object) } as never));
+    return { user, calls };
+  };
+  const toSimulation = async (user: ReturnType<typeof dom.render>['user']) => {
+    await user.click(dom.screen.getByRole('button', { name: /rpi_pico/ }));
+    await user.click(dom.screen.getByRole('menuitem', { name: new RegExp(dom.t('studio.flow.target.simulation')) }));
+  };
+  const disconnectButton = () => dom.screen.getByRole('button', { name: dom.t('toolbar.disconnect') });
+
+  it('R4-10 a change of target says that the program on the board goes on, and never that it stops', async () => {
+    const { user, calls } = await onBoard('running');
+    await toSimulation(user);
+    const dialog = await dom.screen.findByRole('alertdialog');
+    expect(dialog.textContent).toContain(dom.t('studio.flow.target.change.title'));
+    expect(dialog.textContent).toContain(dom.t(running));
+    expect(dialog.textContent).not.toContain(dom.t('studio.flow.target.change.description'));
+    expect(dialog.textContent).not.toContain(dom.t(forces));
+    expect(calls).toEqual([]);
+    await user.click(dom.screen.getByRole('button', { name: dom.t('studio.flow.target.change.action') }));
+    // the same as before: the session closes and nothing is sent to stop the program
+    await dom.waitFor(() => expect(calls).toEqual(['disconnect']));
+  });
+
+  it('R4-11 Disconnect says that the forces are released, before it does it; Cancel leaves the board as it is', async () => {
+    forced();
+    const { user, calls } = await onBoard('running');
+    await user.click(disconnectButton());
+    const dialog = await dom.screen.findByRole('alertdialog');
+    expect(dialog.textContent).toContain(dom.t(running));
+    expect(dialog.textContent).toContain(dom.t(forces));
+    await user.click(dom.screen.getByRole('button', { name: dom.t('common.cancel') }));
+    expect(calls).toEqual([]);
+    await user.click(disconnectButton());
+    const confirm = [...(await dom.screen.findByRole('alertdialog')).querySelectorAll('button')].find(
+      (entry) => entry.textContent === dom.t('studio.flow.leaveBoard.disconnect.action'),
+    )!;
+    await user.click(confirm);
+    await dom.waitFor(() => expect(calls).toEqual(['disconnect']));
+  });
+
+  it('R4-11 a stopped board with a force asks before the target changes, and a stopped one with none does not ask', async () => {
+    forced();
+    const held = await onBoard('idle');
+    await toSimulation(held.user);
+    expect((await dom.screen.findByRole('alertdialog')).textContent).toContain(dom.t(forces));
+    await held.user.click(dom.screen.getByRole('button', { name: dom.t('common.cancel') }));
+    dom.patchStore(useIDEStore, { debug: { ...useIDEStore.getState().debug, forcedValues: new Map() } });
+    await held.user.click(disconnectButton());
+    await dom.waitFor(() => expect(held.calls).toEqual(['disconnect']));
+  });
+});
+
+describe('A command that the board or the simulation refuses (WE-06, WE-07) in a DOM', () => {
+  it('WE-07 a Stop that the board refused leaves a notice, in words, and not only a line of Output', async () => {
+    const { controller } = liveController();
+    Object.assign(controller, { adapter: { connected: true, type: 'serial' } });
+    withBoard();
+    const { user } = dom.render(
+      <>
+        <Toolbar debugController={controller} />
+        <ActionConfirmHost />
+      </>,
+    );
+    await chooseBoard(user);
+    await user.click(await dom.screen.findByRole('button', { name: dom.t('studio.flow.target.change.action') }));
+    await dom.waitFor(() => expect(dom.screen.getByRole('button', { name: /rpi_pico/ })).toBeTruthy());
+    Object.assign(controller, {
+      stop: async () => {
+        throw new LinkError('STOP was refused: BUSY', 16, 'BUSY');
+      },
+    });
+    await user.click(button('toolbar.stop.label'));
+    await user.click(await dom.screen.findByRole('button', { name: dom.t('confirm.stop.action') }));
+    await dom.waitFor(() =>
+      expect(notices().at(-1)).toMatchObject({
+        kind: 'run',
+        status: 'error',
+        title: dom.t('refusal.title.stop'),
+        detail: dom.t('refusal.board.busy'),
+      }),
+    );
+    expect(useIDEStore.getState().consoleEntries.at(-1)?.message).toBe(
+      dom.t('toolbarMsg.stopFailed', { value: dom.t('refusal.board.busy') }),
+    );
+  });
+
+  it('WE-06 Run that the simulation refuses says why, with no name of a channel', async () => {
+    openProject(BUILD_OK);
+    const { controller } = simulatorController();
+    Object.assign(controller, {
+      loadProgram: async () => {
+        throw new Error(
+          "Error invoking remote method 'native-simulation:request': Error: The native runtime could not load or store the program " +
+            '(PROGRAM_LOAD_FAILED).',
+        );
+      },
+    });
+    const { user } = dom.render(<Toolbar debugController={controller} />);
+    await user.click(runButton());
+    await dom.waitFor(() => expect(notices().at(-1)?.detail).toBe(dom.t('refusal.simulation.PROGRAM_LOAD_FAILED')));
+    expect(
+      useIDEStore
+        .getState()
+        .consoleEntries.map(({ message }) => message)
+        .join('\n'),
+    ).not.toContain('native-simulation:request');
+  });
+});
+
+describe('A program that stopped with a fault (R4-08) in a DOM', () => {
+  afterEach(() => publishVmInfo(null));
+  const fault = { pc: 0, sp: 0, halted: false, cycles: 9, error: 3, fault: 'vm_fault' };
+  const railText = () => dom.screen.getByRole('region', { name: dom.t('status.label') }).textContent;
+
+  it('on a board the notice names Reset, which is the way out there, and no button of it acts on the board', () => {
+    withBoard();
+    publishVmInfo(fault);
+    const { controller, calls } = simulatorController({ state: 'error', session: true });
+    (controller as unknown as { adapter: { type: string } }).adapter.type = 'serial';
+    dom.render(<Toolbar debugController={controller} />);
+    const [notice] = notices();
+    expect(notice).toMatchObject({ status: 'error', title: dom.t('fault.notice.title') });
+    expect(notice!.detail).toBe(dom.t('fault.notice.board', { fault: 'division by zero', reset: 'Reset runtime' }));
+    expect(notice!.detail).toContain('Reset');
+    expect(notice!.recover).toBeUndefined();
+    expect(calls).toEqual([]);
+  });
+
+  it('on a board the state comes before the cause: the notice waits, and never says that there is none before it is known', async () => {
+    withBoard();
+    publishVmInfo({ pc: 0, sp: 0, halted: false, cycles: 8, error: 0 }); // the last status, of the program that still ran
+    const { controller } = simulatorController({ state: 'error', session: true });
+    (controller as unknown as { adapter: { type: string } }).adapter.type = 'serial';
+    dom.render(<Toolbar debugController={controller} />);
+    await dom.act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(notices()).toEqual([]);
+    dom.act(() => publishVmInfo(fault));
+    expect(notices().map(({ detail }) => detail)).toEqual([
+      dom.t('fault.notice.board', { fault: 'division by zero', reset: 'Reset runtime' }),
+    ]);
+  });
+
+  it('a board that does not answer gets its notice after a limit, and the cause completes it when it comes', async () => {
+    withBoard();
+    publishVmInfo(null);
+    const { controller } = simulatorController({ state: 'error', session: true });
+    (controller as unknown as { adapter: { type: string } }).adapter.type = 'serial';
+    dom.render(<Toolbar debugController={controller} />);
+    await dom.waitFor(() => expect(notices()).toHaveLength(1), { timeout: 5_000 });
+    expect(notices()[0]!.detail).toContain(dom.t('fault.cause.noAnswer'));
+    expect(notices()[0]!.detail).not.toContain(dom.t('fault.cause.unknown'));
+    dom.act(() => publishVmInfo(fault));
+    expect(notices()).toHaveLength(1);
+    expect(notices()[0]!.detail).toContain('division by zero');
+  }, 10_000);
+
+  it('with the Terminal open ZPLC does not ask the board, and the notice says that and how to know the cause', async () => {
+    withBoard();
+    publishVmInfo(null);
+    connectionManager.enablePassthrough();
+    try {
+      const { controller } = simulatorController({ state: 'error', session: true });
+      (controller as unknown as { adapter: { type: string } }).adapter.type = 'serial';
+      dom.render(<Toolbar debugController={controller} />);
+      await dom.waitFor(() => expect(notices()).toHaveLength(1), { timeout: 5_000 });
+      expect(notices()[0]!.detail).toContain(dom.t('fault.cause.terminal'));
+    } finally {
+      connectionManager.disablePassthrough();
+    }
+  }, 10_000);
+
+  it('with a plant the rail says the cause too, and Step can start the program again', () => {
+    dom.patchStore(useIDEStore, { isProjectOpen: true });
+    publishVmInfo(fault);
+    const session = { state: 'faulted', slowdown: 1, onChange: () => () => undefined };
+    const unregister = registerPlantTransport(plantTransport(session as never));
+    try {
+      dom.render(<Toolbar debugController={simulatorController({ state: 'error', session: true }).controller} />);
+      expect(railText()).toContain('Fault: division by zero');
+    } finally {
+      unregister();
+    }
+    expect(dom.screen.getByRole('button', { name: new RegExp(dom.t('toolbar.step.label')) })).toBeTruthy();
   });
 });
 
@@ -931,6 +1749,68 @@ describe('Run while Build is building (JRN-008) in a DOM', () => {
   });
 });
 
+describe('Build and the other operations of the project in a DOM', () => {
+  /** The project in the desktop host, with an operation of the project that runs until `end`. */
+  async function whileAnotherRuns(refusal?: string) {
+    const { compile } = openProject(BUILD_OK);
+    if (refusal !== undefined) compile.mockImplementation(async () => Promise.reject(new Error(refusal)));
+    const api = (window as unknown as { electronAPI: { workspaceTests: Record<string, unknown> } }).electronAPI;
+    api.workspaceTests.registerProjectRoot = async () => ({ workspaceId: 'w1' });
+    const { chooseProjectFolder } = await import('../ipc/projectFilesHandles');
+    const directoryHandle = await chooseProjectFolder({
+      chooseFolder: async () => ({ ok: true, value: { rootId: 'root-1', name: 'blinky' } }),
+    } as never);
+    dom.patchStore(useIDEStore, { directoryHandle } as never);
+    const { controller, calls } = simulatorController();
+    const { user } = dom.render(<Toolbar debugController={controller} />);
+    await dom.settle(); // the bar links the project as it opens
+    const { takeTurn } = await import('../ipc/workspaceTurn');
+    const other = Promise.withResolvers<void>();
+    void takeTurn(api.workspaceTests, 'run', () => other.promise);
+    return { compile, calls, user, end: () => other.resolve() };
+  }
+  const running = () => notices().find((item) => item.status === 'running');
+
+  it('Build says at once that it waits, then that it builds, and builds', async () => {
+    const { compile, end } = await whileAnotherRuns();
+    runCommand('build.compile');
+    await dom.waitFor(() => expect(running()).toMatchObject({ kind: 'build', title: dom.t('u2Tests.waiting') }));
+    expect(compile).not.toHaveBeenCalled();
+    end();
+    await dom.waitFor(() => expect(notices().some((item) => item.kind === 'build' && item.status === 'success')).toBe(true));
+    expect(compile).toHaveBeenCalledTimes(1);
+  });
+
+  it('a Build that waits is cancelled at once and never builds', async () => {
+    const { compile, end } = await whileAnotherRuns();
+    runCommand('build.compile');
+    await dom.waitFor(() => expect(running()?.title).toBe(dom.t('u2Tests.waiting')));
+    running()!.cancel!();
+    await dom.waitFor(() => expect(notices().find((item) => item.kind === 'build')?.status).toBe('cancelled'));
+    end();
+    await dom.settle();
+    expect(compile).not.toHaveBeenCalled();
+  });
+
+  it('Run says in its notice that its build waits', async () => {
+    const { calls, end } = await whileAnotherRuns();
+    runCommand('debug.run');
+    await dom.waitFor(() => expect(running()).toMatchObject({ kind: 'run', title: dom.t('u2Tests.waiting') }));
+    end();
+    await dom.waitFor(() => expect(calls).toEqual(['startSimulation', 'loadProgram', 'start']));
+  });
+
+  it('a Build with no answer says the cause and what to do, in its notice and in Problems', async () => {
+    const { end } = await whileAnotherRuns('Workspace operation failed (timeout)');
+    end();
+    runCommand('build.compile');
+    const words = dom.t('u2Tests.unavailable.timeout');
+    await dom.waitFor(() => expect(notices().find((item) => item.kind === 'build')).toMatchObject({ status: 'error', detail: words }));
+    expect(useIDEStore.getState().compilerMessages.map((message) => message.message)).toEqual([words]);
+    expect(useIDEStore.getState().consoleEntries.some((entry) => entry.message.includes('(timeout)'))).toBe(true);
+  });
+});
+
 describe('Save all (FLW-005) in a DOM', () => {
   it('FLW-005 Save all is offered when any document is modified, and saves the configuration too', async () => {
     const { saved } = openProject(BUILD_OK);
@@ -960,6 +1840,7 @@ describe('Save of the plant document (FLW-005) in a DOM', () => {
     const handle = {
       getDirectoryHandle: async () => ({
         getFileHandle: async (name: string) => ({
+          getFile: absentFile,
           createWritable: async () => ({ write: async () => void written.push(name), close: async () => {} }),
         }),
       }),
@@ -1150,11 +2031,40 @@ describe('Command bar on a reading page (GDE-006)', () => {
     expect(dom.screen.getByRole('toolbar', { name: dom.t('toolbar.label') })).toBeTruthy();
   });
 
+  it('LNK-008 while a board is fed, a reading page keeps the status rail with the mark and the stop, and no run control', () => {
+    projectOpen();
+    useLearnLayout.setState({ reading: true });
+    const unbind = bindIoModeLink({ ...createFakeIoModeLink(), state: 'running', mirroring: true });
+    try {
+      const { container } = dom.render(<Toolbar debugController={debugController} />);
+      expect(container.querySelectorAll(RUN_CONTROLS).length).toBe(0);
+      const rail = dom.within(statusRail()!);
+      for (const text of ['status.ioMode.label', 'status.ioMode.mirroring'] as const) expect(rail.getByText(dom.t(text))).toBeTruthy();
+      expect(rail.getByRole('button', { name: dom.t('plant.ioMode.stop') })).toBeTruthy();
+    } finally {
+      dom.act(() => unbind());
+    }
+  });
+
   it('GDE-006 with the flag down the command bar renders as before: the run controls and the status rail are there', () => {
     projectOpen();
     useLearnLayout.setState({ reading: false });
     const { container } = dom.render(<Toolbar debugController={debugController} />);
     expect(container.querySelectorAll(RUN_CONTROLS).length).toBeGreaterThan(0);
     expect(statusRail()).not.toBeNull();
+  });
+
+  it('ST-09 both kinds of notice stand in the status rail, and stay on screen over a reading page, which has no rail', () => {
+    projectOpen();
+    dom.patchStore(useNotifications, {
+      items: [{ id: 'a', kind: 'build', status: 'error', title: 'Build failed', details: 'problems', startedAt: 0, finishedAt: 1 }],
+    } as never);
+    dom.patchStore(useExternalConflicts, { notices: [{ path: 'src/Main.st', name: 'Main.st', kind: 'file' }] } as never);
+    const { container } = dom.render(<Toolbar debugController={debugController} />);
+    const NOTICES = '[data-notification], [data-external-notice]';
+    expect(statusRail()!.querySelectorAll(NOTICES).length).toBe(2);
+    dom.act(() => useLearnLayout.setState({ reading: true }));
+    expect(statusRail()).toBeNull();
+    expect(container.querySelectorAll(NOTICES).length).toBe(2);
   });
 });

@@ -201,7 +201,7 @@
       "isInitial": false,
       "position": {
         "x": 200,
-        "y": 200
+        "y": 250
       },
       "actions": [
         {
@@ -222,7 +222,7 @@
       "isInitial": false,
       "position": {
         "x": 200,
-        "y": 350
+        "y": 450
       },
       "actions": [
         {
@@ -248,7 +248,7 @@
       "isInitial": false,
       "position": {
         "x": 200,
-        "y": 500
+        "y": 650
       },
       "actions": [
         {
@@ -269,7 +269,7 @@
       "isInitial": false,
       "position": {
         "x": 200,
-        "y": 650
+        "y": 850
       },
       "actions": [
         {
@@ -290,7 +290,7 @@
       "isInitial": false,
       "position": {
         "x": 200,
-        "y": 800
+        "y": 1050
       },
       "actions": [
         {
@@ -311,7 +311,7 @@
       "isInitial": false,
       "position": {
         "x": 200,
-        "y": 950
+        "y": 1250
       },
       "actions": [
         {
@@ -337,7 +337,7 @@
       "isInitial": false,
       "position": {
         "x": 200,
-        "y": 1100
+        "y": 1450
       },
       "actions": [
         {
@@ -358,7 +358,7 @@
       "isInitial": false,
       "position": {
         "x": 200,
-        "y": 1250
+        "y": 1650
       },
       "actions": [
         {
@@ -379,7 +379,7 @@
       "isInitial": false,
       "position": {
         "x": 200,
-        "y": 1400
+        "y": 1850
       },
       "actions": [
         {
@@ -400,7 +400,7 @@
       "isInitial": false,
       "position": {
         "x": 200,
-        "y": 1550
+        "y": 2050
       },
       "actions": [
         {
@@ -421,7 +421,7 @@
       "isInitial": false,
       "position": {
         "x": 200,
-        "y": 1700
+        "y": 2250
       },
       "actions": [
         {
@@ -446,8 +446,8 @@
       "name": "R_PICK",
       "isInitial": false,
       "position": {
-        "x": 200,
-        "y": 1850
+        "x": 580,
+        "y": 450
       },
       "actions": [
         {
@@ -472,8 +472,8 @@
       "name": "R_FORK_OUT",
       "isInitial": false,
       "position": {
-        "x": 200,
-        "y": 2000
+        "x": 580,
+        "y": 650
       },
       "actions": [
         {
@@ -493,8 +493,8 @@
       "name": "R_RAISE",
       "isInitial": false,
       "position": {
-        "x": 200,
-        "y": 2150
+        "x": 580,
+        "y": 850
       },
       "actions": [
         {
@@ -514,8 +514,8 @@
       "name": "R_LIFTED",
       "isInitial": false,
       "position": {
-        "x": 200,
-        "y": 2300
+        "x": 580,
+        "y": 1050
       },
       "actions": [
         {
@@ -535,8 +535,8 @@
       "name": "R_RETRACT",
       "isInitial": false,
       "position": {
-        "x": 200,
-        "y": 2450
+        "x": 580,
+        "y": 1250
       },
       "actions": [
         {
@@ -556,8 +556,8 @@
       "name": "R_TO_DOCK",
       "isInitial": false,
       "position": {
-        "x": 200,
-        "y": 2600
+        "x": 580,
+        "y": 1450
       },
       "actions": [
         {
@@ -582,8 +582,8 @@
       "name": "R_DOCK_OUT",
       "isInitial": false,
       "position": {
-        "x": 200,
-        "y": 2750
+        "x": 580,
+        "y": 1650
       },
       "actions": [
         {
@@ -603,8 +603,8 @@
       "name": "R_UNLOAD",
       "isInitial": false,
       "position": {
-        "x": 200,
-        "y": 2900
+        "x": 580,
+        "y": 1850
       },
       "actions": [
         {
@@ -624,8 +624,8 @@
       "name": "R_CLEAR",
       "isInitial": false,
       "position": {
-        "x": 200,
-        "y": 3050
+        "x": 580,
+        "y": 2050
       },
       "actions": [
         {
@@ -645,8 +645,8 @@
       "name": "R_BACK",
       "isInitial": false,
       "position": {
-        "x": 200,
-        "y": 3200
+        "x": 580,
+        "y": 2250
       },
       "actions": [
         {
@@ -666,8 +666,8 @@
       "name": "R_FINISH",
       "isInitial": false,
       "position": {
-        "x": 200,
-        "y": 3350
+        "x": 580,
+        "y": 2450
       },
       "actions": [
         {
@@ -697,7 +697,7 @@
       "comment": "",
       "position": {
         "x": 200,
-        "y": 100
+        "y": 150
       }
     },
     {
@@ -708,7 +708,7 @@
       "comment": "",
       "position": {
         "x": 200,
-        "y": 250
+        "y": 350
       },
       "priority": 1
     },
@@ -720,7 +720,7 @@
       "comment": "",
       "position": {
         "x": 200,
-        "y": 400
+        "y": 550
       }
     },
     {
@@ -731,7 +731,7 @@
       "comment": "",
       "position": {
         "x": 200,
-        "y": 550
+        "y": 750
       }
     },
     {
@@ -742,7 +742,7 @@
       "comment": "",
       "position": {
         "x": 200,
-        "y": 700
+        "y": 950
       }
     },
     {
@@ -753,7 +753,7 @@
       "comment": "",
       "position": {
         "x": 200,
-        "y": 850
+        "y": 1150
       }
     },
     {
@@ -764,7 +764,7 @@
       "comment": "",
       "position": {
         "x": 200,
-        "y": 1000
+        "y": 1350
       }
     },
     {
@@ -775,7 +775,7 @@
       "comment": "",
       "position": {
         "x": 200,
-        "y": 1150
+        "y": 1550
       }
     },
     {
@@ -786,7 +786,7 @@
       "comment": "",
       "position": {
         "x": 200,
-        "y": 1300
+        "y": 1750
       }
     },
     {
@@ -797,7 +797,7 @@
       "comment": "",
       "position": {
         "x": 200,
-        "y": 1450
+        "y": 1950
       }
     },
     {
@@ -808,7 +808,7 @@
       "comment": "",
       "position": {
         "x": 200,
-        "y": 1600
+        "y": 2150
       }
     },
     {
@@ -819,7 +819,7 @@
       "comment": "",
       "position": {
         "x": 200,
-        "y": 1750
+        "y": 2350
       }
     },
     {
@@ -829,8 +829,8 @@
       "condition": "(Want1 AND Held1) OR (Want2 AND Held2) OR (Want3 AND Held3)",
       "comment": "",
       "position": {
-        "x": 200,
-        "y": 1900
+        "x": 580,
+        "y": 350
       },
       "priority": 2
     },
@@ -841,8 +841,8 @@
       "condition": "step_r_pick.T >= T#300ms AND InPos",
       "comment": "",
       "position": {
-        "x": 200,
-        "y": 2050
+        "x": 580,
+        "y": 550
       }
     },
     {
@@ -852,8 +852,8 @@
       "condition": "AtRight",
       "comment": "",
       "position": {
-        "x": 200,
-        "y": 2200
+        "x": 580,
+        "y": 750
       }
     },
     {
@@ -863,8 +863,8 @@
       "condition": "Raised",
       "comment": "",
       "position": {
-        "x": 200,
-        "y": 2350
+        "x": 580,
+        "y": 950
       }
     },
     {
@@ -874,8 +874,8 @@
       "condition": "step_r_lifted.T >= T#300ms",
       "comment": "",
       "position": {
-        "x": 200,
-        "y": 2500
+        "x": 580,
+        "y": 1150
       }
     },
     {
@@ -885,8 +885,8 @@
       "condition": "Centre",
       "comment": "",
       "position": {
-        "x": 200,
-        "y": 2650
+        "x": 580,
+        "y": 1350
       }
     },
     {
@@ -896,8 +896,8 @@
       "condition": "step_r_to_dock.T >= T#300ms AND InPos",
       "comment": "",
       "position": {
-        "x": 200,
-        "y": 2800
+        "x": 580,
+        "y": 1550
       }
     },
     {
@@ -907,8 +907,8 @@
       "condition": "AtRight",
       "comment": "",
       "position": {
-        "x": 200,
-        "y": 2950
+        "x": 580,
+        "y": 1750
       }
     },
     {
@@ -918,8 +918,8 @@
       "condition": "NOT Loaded",
       "comment": "",
       "position": {
-        "x": 200,
-        "y": 3100
+        "x": 580,
+        "y": 1950
       }
     },
     {
@@ -929,8 +929,8 @@
       "condition": "step_r_clear.T >= T#800ms",
       "comment": "",
       "position": {
-        "x": 200,
-        "y": 3250
+        "x": 580,
+        "y": 2150
       }
     },
     {
@@ -940,8 +940,8 @@
       "condition": "Centre",
       "comment": "",
       "position": {
-        "x": 200,
-        "y": 3400
+        "x": 580,
+        "y": 2350
       }
     },
     {
@@ -951,8 +951,8 @@
       "condition": "step_r_finish.T >= T#500ms",
       "comment": "",
       "position": {
-        "x": 200,
-        "y": 3550
+        "x": 580,
+        "y": 2550
       }
     }
   ],

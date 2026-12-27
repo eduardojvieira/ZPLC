@@ -11,7 +11,7 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/StartupWarning.ld.json a request is kept in the memory bit Requested. After a start, WarningLamp must turn on at once and Motor must turn on only after the warning period kept in the TIME variable WarnTime. Stop turns both off.",
+      "body": "In src/StartupWarning.ld.json a request is kept in Requested. After a start, WarningLamp must turn on at once and Motor must turn on only after the warning period kept in WarnTime. Stop turns both off. In this exercise StopButton is TRUE while the button is pressed. A real stop button is wired normally closed, so that a broken wire also stops the machine.",
       "checkpoint": "You can say which variables of the program have an address and which are memory bits, and which type holds the warning period."
     },
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario is named StartupWarning and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the lamp and the motor before the warning period ends, after it, and after Stop."
     },
     {
       "key": "observe",
@@ -41,7 +41,7 @@
     {
       "key": "reflect",
       "title": "Reflect",
-      "body": "Give the memory bit Requested an output address such as %QX0.2 and run again. What changes in the {{ui:faceplate.title}} table, and why does the scenario still pass?",
+      "body": "Open the table with the Variables button above the diagram. Change the Section of the memory bit Requested to Output, write %QX0.2 as its Address, and run again. What changes in the {{ui:faceplate.title}} table, and why does the scenario still pass?",
       "checkpoint": "The variable is now part of the output image and appears in the I/O map, but the logic did not change, so the scenario still passes. A memory bit is a choice of where the value lives, not of what the program does."
     }
   ],
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Change the value of WarnTime to T#50ms. Then add a rung with a normally open contact on WarnTimer.Q and a coil on Motor."
+      "text": "The Variables button above the diagram opens the table. Compare the Initial value of WarnTime with the 50 milliseconds of this lesson. Then ask what tells the program that the period is over. A timer says it with its output Q, and a contact can read that output like any other variable."
     }
   ],
   "faultCases": ["The starting program never turns Motor ON, so Motor is OFF at {{t:100}} ms instead of ON."]

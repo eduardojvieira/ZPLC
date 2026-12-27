@@ -85,6 +85,39 @@ describe('Operational status bar and force banner (IDE-029, UX-018) in a DOM', (
     expect(dom.screen.getByText('2 active forces')).toBeTruthy();
   });
 
+  // so nothing below the rail moves with a force, and no long state cuts the count
+  it('keeps the active forces beside the line that scrolls and adds no line for them', () => {
+    dom.render(
+      <OperationalStatusView
+        indicator={{ state: 'simulation', label: 'Simulation', tone: 'info', icon: 'monitor' } as never}
+        presentation={
+          {
+            mode: 'Simulation',
+            runtime: 'Native',
+            status: { text: 'Fault', tone: 'danger' },
+            forceCount: 2,
+            forceSlot: true,
+            force: { kind: 'active', text: '2 active forces' },
+          } as never
+        }
+      />,
+    );
+    const chip = document.querySelector('[data-active-forces]') as HTMLElement;
+    expect(chip.textContent).toBe('2 active forces');
+    expect(chip.querySelector('svg')).not.toBeNull();
+    expect(chip.parentElement!.className).toContain('shrink-0');
+    expect(document.querySelector('.overflow-x-auto')!.contains(chip)).toBe(false);
+    expect(document.querySelectorAll('section > *')).toHaveLength(1);
+  });
+
+  it('keeps the place of the forces while a session runs, with none too, and has none without a session', () => {
+    const running = dom.render(<OperationalStatusView indicator={sim} presentation={view({})} />);
+    expect(dom.screen.getByText(dom.t('workbench.inspector.noForces')).parentElement!.className).toContain('min-w-40');
+    running.unmount();
+    dom.render(<OperationalStatusView indicator={sim} presentation={view({ connected: false })} />);
+    expect(dom.screen.queryByText(dom.t('workbench.inspector.noForces'))).toBeNull();
+  });
+
   it('shows the debug state and the limits note when given', () => {
     dom.render(
       <OperationalStatusView
@@ -131,7 +164,9 @@ describe('FLW-011 the status rail in one line', () => {
     expect(items[0]).toContain('Simulation');
     expect(items[1]).toContain('Running');
     expect(items[2]).toContain('10 ms');
-    expect(items[3]).toContain('2');
+    // the forces are not one of them: they have a place of their own beside Details, where nothing pushes them out
+    expect(items).toHaveLength(3);
+    expect(dom.screen.getByText('2 active forces').hasAttribute('data-active-forces')).toBe(true);
   });
 
   it('FLW-011 overruns appear only when they are not zero', () => {
@@ -166,7 +201,7 @@ describe('FLW-011 the status rail in one line', () => {
 
   it('IDE-025 the degraded label is visible without opening the details', () => {
     dom.render(<OperationalStatusView indicator={sim} presentation={view({ adapterType: 'wasm' })} />);
-    expect(dom.screen.getByRole('note').textContent).toContain('Software runtime');
+    expect(dom.screen.getByRole('note').textContent).toContain('Simulation, degraded');
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
@@ -390,6 +425,28 @@ describe('PLS-008 plant I/O mode is a third state of the status rail', () => {
     expect(panel.textContent).toContain('9');
     cleanup();
   });
+
+  for (const locale of ['en', 'es'] as const)
+    it(`LNK-014 the details give the pulse of the scene and the one the link needs, only while it warns (${locale})`, async () => {
+      resetCommandsForTest();
+      open();
+      const t = dom.tFor(locale);
+      const link = createFakeIoModeLink();
+      unbind = bindIoModeLink(link);
+      await dom.act(() => startIoMode());
+      dom.act(() => link.measure({ last: 38.40000000001, worst: 51.2 }));
+      dom.render(<OperationalStatusBar {...board} />, { locale });
+      dom.act(() => {
+        runCommand('view.statusDetails');
+      });
+      const panel = dom.screen.getByRole('dialog', { name: t('studio.status.detailsLabel') });
+      expect(panel.textContent).toContain(t('status.ioMode.latencyValue', { last: '38.4', worst: '51.2' }));
+      expect(dom.within(panel).queryByText(t('status.ioMode.pulse'))).toBeNull();
+      dom.act(() => link.warnPulse({ sceneMs: 40, worstGapMs: 51.2, scanMs: 10 }));
+      expect(dom.within(panel).getByText(t('status.ioMode.pulse'))).toBeTruthy();
+      expect(panel.textContent).toContain(t('status.ioMode.pulseValue', { sceneMs: '40', neededMs: '62' }));
+      cleanup();
+    });
 
   it('PLS-008 the rail shows starting, running and mirroring, then Board when the real link ends', async () => {
     resetCommandsForTest();

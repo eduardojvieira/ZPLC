@@ -27,7 +27,8 @@ and version when the release is cut (see `RELEASING.md`).
 - **A simulated plant.** Your program can run against a model of a small machine, in a 3D view that opens as a document
   beside it: 21 scenes, from one belt and one sensor to a warehouse with a stacker crane, made of belts, sensors, buttons,
   lamps, a tank, manipulators and stations. The plant and the program advance on one clock. The four plants of 2.0 (motor,
-  conveyor, tank and pedestrian crossing) keep their schematic.
+  conveyor, tank and pedestrian crossing) keep their schematic. The quality of the 3D view is a preference: **Automatic**
+  measures your computer and chooses, and **Low** serves one with little graphics power.
 - With a plant, Run after Stop starts a new run of the program with the values its variables had, `RETAIN` and the others
   alike, as on a board, while the plant goes on from where it stood; a notice offers **Reset plant** when the scene is not
   in its initial state. Run after a fault starts with a Reset, which returns the `RETAIN` variables to their declared
@@ -37,11 +38,16 @@ and version when the release is cut (see `RELEASING.md`).
   menu act on the scene, bindings included; its problems are in the **Problems** tab under Plant; and an edited scene
   counts as unsaved work when you save all, close the project or the window, run a lesson **Check** or export the project.
 - The **Plant** activity of the rail lists the parts and signals of the open plant, and **Show the plant** opens the plant.
-- **Feed the board from the plant** (the Online menu and a button of the plant document) works with a connected board whose
-  firmware offers plant I/O: it asks for confirmation first, the status bar shows the mode with its mirroring mark and
-  response time, and the mode ends, with the program stopped and the outputs safe, on Stop, disconnection, a project or
-  plant change and closing ZPLC. It is tested with a fake board, the native simulator and the board builds; the proof on a
-  physical board is pending its bench record, and on Windows and macOS it is not measured.
+- **Feed the board from the plant** (the Online menu and a button of the plant document) works with a connected board
+  whose firmware offers plant I/O: it asks for confirmation first, names the inputs that keep reading their terminals and
+  says that only the pins are held, not Modbus or MQTT. The status bar shows the mode with its mirroring mark and response
+  time, and beside it the way back to the plant and the stop. The layout of the window, the theme, the language and the
+  density do not end the mode. Closing the tab of the plant, the project or the window, and opening another project or a
+  lesson, ask first. Over anything that covers the plant, the status bar keeps the mark of the mode and its stop. A change
+  of the scene, the plant map or the loaded program, another plant, a disconnection and a minimized window end it. Every
+  end leaves the program stopped, or paused after a pause, with the outputs safe, and a message says so. While the link
+  can miss the shortest sensor pulse of the scene, the plant document and the details of the status bar say so, and the
+  mode goes on. No physical board has proven it yet: see the known limits.
 - A scenario can run on a plant scene, press its panel and check its facts: true or false, an exact count, or a range.
 - **The course grew.** It has 113 lessons in 20 modules, 14 of them in Structured Text and in Ladder, where 2.0 had 68 in 12
   modules. Modules 12 to 19 teach with simulated plants, and three new paths join the Ladder one: _Structured Text from
@@ -64,8 +70,11 @@ and version when the release is cut (see `RELEASING.md`).
   the **Lesson layout** command place the program, the plant and the Guide side by side. The primary sidebar is hidden
   while a lesson is open there, comes back when you leave the lesson unless you changed it yourself, and this hide is not
   saved as your choice.
+- The checks of some lessons are stricter: they now refuse the mistake that the lesson is about, and a program that starts a
+  machine by itself when a stop is released or a guard closes. A lesson that you passed stays passed; if you run **Check** on
+  it again, your old program may fail. **Continue** stays in your learning path.
 - The Reflect stage of a lesson opens once the lesson passes or you choose to see the solution. With the classroom setting
-  that hides solutions on, the last hint, which is the full answer, is hidden too.
+  that hides solutions on, the last hint, which goes closest to the answer, is hidden too.
 - **Check** publishes its scenario run to the **Test results** tab, with the recorded signals and assertions under
   **Details** → **Scenario evidence (recorded test result)**, without leaving the lesson. When it fails, the Guide names
   that tab and offers a button to open it.
@@ -80,10 +89,26 @@ and version when the release is cut (see `RELEASING.md`).
   project left running, as Stop does.
 - On Windows, the simulation loads a program again after the first time. In 2.0.1 a later load could
   fail with "The native runtime could not load or store the program (PROGRAM_LOAD_FAILED)."
+- **A failed Check says what your program did not do.** The Guide brings the result into view and names, in words, what was
+  expected and when. In 2.0.1 it could write "expected FirstBlink.Lamp = false; observed FirstBlink.Lamp = false", with the
+  address of a trace sample after it. If you close the Guide before the check ends, a notice gives the result, and the Guide
+  shows it when you open it again.
+- Pressing **Check** while the tests or a build run, or the tests while a check runs, no longer fails: the second one waits,
+  says so and can be cancelled. In 2.0.1 it ended with "The check did not finish; try again." or without a result. When
+  there is no result, ZPLC says why and what to do, and a check may now take 60 seconds on a slow computer, where 2.0.1 stopped
+  it at 30.
+- **The Trace tab shows your program.** Each scan has the outputs and inputs of the program, up to eight of them, and the
+  time counts from the start of the run. In 2.0.1 the tab had no signal of the program, the time was the clock of the
+  computer, and a healthy program showed "9 halted" as its error.
+- The editor and **Watch** read a value by its type. In 2.0.1 a timer or a structure could show its first bytes as a number,
+  such as `Clock=131072001`, and a `SINT` or a `USINT` could take in the byte next to it. The editor now shows the outputs
+  of a timer or another block, and **Watch** names a member to watch.
 - **The tabs under the editor are fewer.** Output, Problems, **Test results**, Trace and Watch stay, and Terminal shows for
   a board, or once you open it. The interlocks are a view of the **Tests** activity, which now lists the tests of the project and runs them; the
   review of a change is a document; the Lab tab is the plant document; and the Agent tab is the **Assistant**, a view of the
   right sidebar shown while an AI provider is configured.
+- **Output** keeps errors, warnings, successes and steps when the detailed lines are many. Before, after a failed deploy the
+  reason could be gone.
 - **Find all references** (`Shift+F12`) and **Go to definition** (`F12`) work across the five languages, the I/O mapping and
   the Watch table, Search reads the diagrams too, and **Go back** and **Go forward** return to the places you visited
   (`Alt+Left` and `Alt+Right`; `Ctrl+-` and `Ctrl+Shift+-` on macOS).
@@ -103,13 +128,18 @@ and version when the release is cut (see `RELEASING.md`).
   which never took rung power, now take it on `S1` and `S`.
 - The element properties of the Ladder editor edit every input and output pin of a function block, and a contact can read
   any `BOOL` output of a block instance, such as `C1.QU`, not only `.Q`.
+- A running Ladder rung shows its power as one continuous green and heavier line, from the left rail to the element that cuts
+  it, each path of a branch with its own. After Stop, and on a rung that you edit while the program runs, the wires are
+  neutral. In 2.0.1 the wires between elements stayed gray, and an open contact with power on its left was drawn as if it
+  conducted.
 - A `BYTE`, `WORD`, `DWORD` or `LWORD` variable of a Ladder file takes an initial value, checked against its type; 2.0
   refused it.
 - Every text of the Ladder editor and of the Ladder figures of Learn is at least 11 px high, where 2.0 went down to 7. A
-  name too long for its cell ends in an ellipsis and can be read whole in its tooltip; in a box it keeps its start and its
-  end (`Valve…ut1A`), so two names that differ near the end stay apart. A function box draws every operand, and in debug a
-  block draws each output's name and value side by side, with its instance and type (`C1:CTUD`) on top. A live number is
-  written whole or in E notation (`1.2E7`).
+  name or a value that a box, a contact or a coil cuts ends in an ellipsis and is whole in its tooltip, which opens with
+  the pointer or when you move the keyboard focus to it (Tab or the arrow keys); in a box a long name keeps its start and
+  its end (`Valve…ut1A`), so two names that differ near the end stay apart. A function box draws every operand, and in
+  debug a block draws each output's name and value side by side, with its instance and type (`C1:CTUD`) on top. A live
+  number is written whole or in E notation (`1.2E7`).
 - In the Sequential Function Chart and Function Block Diagram editors, a key typed right after inserting a step (S) or
   moving the cursor is no longer lost: S then F2 names the new step at once.
 - In Structured Text, `SEL` and `MUX` of two strings and the `STRING` result of a method can be stored in a `STRING`:
@@ -145,6 +175,12 @@ and version when the release is cut (see `RELEASING.md`).
   values. The 2.0 fields keep their shape and values.
 - The Assistant opens with its context attached from a problem, a failed test, a lesson or a selection, remembers the last
   three exchanges, turns the places its answer names into links, and has a **Test connection** button for its provider.
+- When the AI provider refuses a request, ZPLC says why: the key, a model it does not know, a limit of requests, an error of
+  the provider or a network that does not reach it. A provider on your own computer needs no key.
+- In a lesson, the Assistant is told to give a hint first and a solution only when you ask for it plainly, and never while
+  the classroom setting hides solutions.
+- The MCP server also answers clients of the 2025 revisions of the protocol, which open with `initialize`. 2.0 refused every
+  revision but 2026-07-28, so those clients could not connect.
 - Releasing a forced variable no longer leaves a stale force. Editing in the Watch table a value forced from the Live I/O
   panel added a second record, which stayed after the release and showed the variable as forced; on a board, two names of
   one address could do the same, and releasing the stale row marked every force unconfirmed. The Watch table and the Live
@@ -170,19 +206,18 @@ and version when the release is cut (see `RELEASING.md`).
   the full path of its input, such as `Mixer.Big`, so inputs with the same name in two programs can be told apart. Each
   self-check question of a reading page is a landmark named by its question, and the title block is no longer an unnamed
   one.
-- Notifications appear at the top right, beside the tabs of the editor and to the left of an open side panel. In 2.0 they
-  covered the lower right corner, the panel on the right included.
+- Notifications, and the notice that says a file changed outside ZPLC, appear in the status rail, under the command bar,
+  and cover no control. In 2.0 they covered the lower right corner, the panel on the right included.
 - Every dialog has one left edge for its title, fields, tables and buttons, and answers that do not fit on one row go on a
   second one. Closing a tab or the project with unsaved changes asks the same question, **Unsaved changes before you
   close**, in the language of the interface, with **Cancel**, **Discard and close** and the save answer.
 - A button label wider than its place wraps instead of running out of its panel, such as **Check declared interlocks** in
   Tests or **Fit to view** and **Add rung** in a narrow Ladder editor, which moves them under the program name.
-- In a narrow sidebar or panel, a search result shows its whole line instead of ending in "…", the names of the plant
-  schematic no longer cover each other, the **Live I/O** rows stack one cell per line, each led by its column name, the
-  replay of a run shows the whole name of its scenario, and the boundary badge of a test verdict goes below its sentence.
+- In a narrow sidebar or panel, a search result shows its whole line instead of ending in "…", the **Live I/O** rows stack
+  one cell per line, each led by its column name, and the replay of a run shows the whole name of its scenario.
 - A long project name at the head of the Project view takes a line of its own and wraps instead of ending in "...".
-- A sidebar shown again after it was hidden opens at the width it had, not at its minimum. With reduced motion set in the
-  system, usual in virtual machines and remote sessions, the Inspector opens and stays open.
+- A sidebar that was hidden when ZPLC started opens at 280 px. In 2.0 it could open at its minimum of 200 px.
+- With reduced motion set in the system, usual in virtual machines and remote sessions, the Inspector opens and stays open.
 - Drop-downs take exactly the control height of the chosen density.
 - The Watch addresses are readable in the light theme, a deploy mismatch in the dark theme, and the port types and the hint
   of a function-block monitor have enough contrast.
@@ -190,19 +225,54 @@ and version when the release is cut (see `RELEASING.md`).
 - After a crash, the offer to restore modified files shows when each file was kept in the language of the application, and
   its whole line can be read.
 - In the **Communication** editor every MQTT and Modbus field has a visible label, and the empty **Trace** says that
-  **Step one cycle** works while the program is loaded and not running.
+  **Step one cycle** collects trace samples after **Run** and then **Pause**.
 - In Spanish, the reason why breakpoints are not active in a project with more than one task and the hover of a breakpoint
   dot are translated, a failed region is named in Spanish, the Welcome page says "usted", and a single new line reads
   "1 nuevo".
 - The documentation gives the way from the install to the first plant lesson, with a time target of about 2 hours 15
   minutes. In Spanish, the navbar of the site shows "ZPLC" whole at 1024 px, and the search box, the search page, the
   color mode name, the admonition titles and the new-tab link label are translated.
+- A 64-bit count (`LINT`, `ULINT` or `LWORD`) now shifts and rotates a value of 32 bits or less correctly.
+- Instruction List accepts `a: INT;` with no space before the colon, a text as an initial value, and negative numbers.
+- The Arduino Opta shows the Ethernet settings, not the Wi-Fi ones: its firmware has no Wi-Fi.
+- Two different programs of the same size no longer give files with the same CRC-32. A board or a simulator with 2.0.0 or
+  2.0.1 now notices a changed program that was built with 2.1, and does not restore the retained values of the earlier one.
+- Ladder, FBD and SFC have a table of the variables of the program, and a variable can also be declared while you draw.
+- The actions of an SFC step and the priority of a transition are edited in a panel.
+- FBD draws every pin and wire of a block. An SFC condition is shown whole, or cut with "…" and whole when you point at it.
+- Ladder shows the name of a contact or a coil whole, on two lines when it is long, and the properties of a function block
+  say "Rung power" instead of `CONNECTED`; files do not change.
+- In SFC the lines between steps and transitions are continuous. In SFC and FBD, when a panel opens over the diagram, the
+  selected element is shown whole if any part of it was in view.
+- After a new connection, **Run** starts the program that the board already holds when it is the current build, with no new
+  deploy. If it is not, ZPLC says why and offers Deploy. With firmware older than 2.1.0, deploy once after each connection.
+- **Stop goes first.** On a board connected by the serial port, Stop does not wait behind another command: it goes out at
+  once, and ZPLC sends it again until the board confirms it, for up to 30 s. After 2 s without a confirmation, ZPLC says
+  that the program may still be running. In 2.0.1 a damaged Stop was sent once and waited behind the other commands.
+  Stop interrupts a deploy, and ZPLC says whether the board keeps the program it had or that it does not know. While a
+  Stop is not finished, Run, a force or a write is refused with a message and does not run later. With the framed link,
+  Stop also stops the board while another computer has it open; before, ZPLC refused it as in use.
+- On the text shell link, a force, a release, a write, a breakpoint or a Modbus address reaches the board only after the
+  board shows the whole line as it was typed. In 2.0.1 one damaged character of the cable could act on another address or
+  with another value, and ZPLC said OK. A line that did not arrive whole is typed again; if it still does not, ZPLC says
+  that nothing changed and asks you to check the cable and try again.
+- An upload counts as good only when the board says that it has every byte; in 2.0.1 an upload that lost bytes could
+  still end as done. On a board whose firmware reports it, the deploy dialog shows the size and CRC-32 of the program the
+  board holds, and whether that is the build you are deploying or a program that will be replaced; a firmware older than
+  2.1.0 says that it does not report it.
+- New projects keep their global variables in `src/globals.st`, which **Build** reads. Before, they were in
+  `src/globals.gvl`, which no build reads. If a project has a `.gvl` file, Build warns that it does not read it and says how
+  to move its variables. The project builds as before, and ZPLC does not change the file.
+- **Problems** shows the warnings of a build, in English and Spanish, and a click opens their place. Before, only the
+  command line showed them. The live check of Structured Text obeys the `warnings` option of the project.
+- The state of a board no longer stays on **Running** for some seconds after it pauses at a breakpoint.
 
 ### Breaking changes
 
-Each of the forms of Structured Text below built in 2.0 into a program that did something else. The build now stops, with
-the line and column of the form and a message that names it. No example project, lesson or documentation example of 2.0.1
-uses any of them, and the bytecode of every one is unchanged. The last two entries are about the MCP server.
+Almost every form below built in 2.0 into a program that did something else; the entry of a form that was right says so.
+The build now stops, with the line and column of the form, or the element of a diagram, and a message that names it. No
+example project, lesson or documentation example of 2.0.1 uses any of them, and the bytecode of every one is unchanged. The
+last two entries are about the MCP server.
 
 - `CONCAT` with an argument that is not a `STRING` (`CONCAT(n, t)`, `CONCAT(1, t)`, `CONCAT(t, TRUE)`): the number was read
   as the address of a string. The message names the argument. Write the text you mean; there is no function that turns a
@@ -228,6 +298,50 @@ uses any of them, and the bytecode of every one is unchanged. The last two entri
   global without declaring it is still accepted, as in a program.
 - A `VAR_EXTERNAL` in a `FUNCTION_BLOCK` or `METHOD` with the name of a variable of the block or of the method is
   `DUPLICATE_DECLARATION`: the variable was used in place of the global. Rename one of them.
+- `+` and `-` with a `DATE`, and a `DATE` compared or combined with a `TIME`, a `TOD` or a `DT`, are refused. A project that
+  uses them stops building; before, it built and most of these gave a wrong value (one day was 86400 ms). Two forms were
+  right and stop building too. In place of `d + 86400`, the next day, write `SEL(TRUE, d, UDINT_TO_DINT(d) + 86400)`. In
+  place of `TIME_TO_DINT(d - e) / 86400`, the days between two dates, write
+  `(UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / 86400`, which is right for dates up to 24855 days (68 years) apart. In LD and
+  FBD, place a block written in Structured Text that does it. For a date with its time use `DATE_AND_TIME` (`DT`): the
+  difference of two is a `TIME`, right up to 49 days; past that it wraps with no message.
+- `SHL`, `SHR`, `ROL` and `ROR` of a `REAL`, an `LREAL` or a `BOOL`, and a count that is not an integer, are refused. A
+  project that uses them stops building; before, the result was wrong. Use `*` or `/`, or convert the value first.
+- In Instruction List, a quoted text as the initial value of a variable that is not a `STRING` (`n : INT := '5';`,
+  `b : BOOL := 'TRUE';`, `t : TIME := 'T#1s';`) is refused: 2.0 dropped the quotes and it built. Write the value without
+  quotes.
+- Some Ladder and Function Block Diagram programs that built in 2.0.1 stop building. The message names the element or the
+  wire.
+  - In Ladder, one case: a parallel branch inside another one, and an element on the row that the inner branch added, to the
+    left of the column where the inner branch starts. The 2.0.1 editor drew a wire through that cell; 2.1 draws none, and
+    the message is `Rung 1, row 3, column 1: no wire reaches this element. Move it onto a wire, or delete it`. A coil or a
+    function block there took power as 2.0.1 drew it: from the point where the outer branch starts, through any contact
+    before it on its row. To keep it, delete it there and put it in a rung of its own, above this one, with the contacts
+    that lead to the outer branch and those before it on its row in front of it. For a function block, give the new one the
+    same instance name and type its preset again: the build does not stop without them. The output of a function block there
+    was drawn on the wire, but 2.0.1 ignored it for the output of the rung. A contact or a comparison (a function box such
+    as `GT`) there was drawn on the wire, but 2.0.1 ignored it for the output of the rung: it worked the comparison out,
+    and its result did not reach the rung. Delete it, and the output is the one that 2.0.1 built. If the rung needs that
+    contact or comparison, delete it there, insert a parallel branch around the contact above it and put it on the new row;
+    the output then changes: check the machine that it drives first.
+  - In FBD, a wire to an input that the block does not read, such as `IN3` of a `MAX` or a second input of a `NOT`. The
+    editor of 2.0.1 does not give a block such an input, so this is a file written by hand or by another program. The wire
+    did nothing: `MAX` of 1, 2 and 9, with the 9 on `IN3`, gave 2. The message names the block and the input, and goes on:
+    `it does not read the input 'IN3', so the wire to it does nothing. Remove the wire, or chain another MAX block`. Without
+    the wire the program is the one that 2.0.1 built; to compare three values, chain two `MAX` blocks. A `NOT` with a second
+    input does not build without the wire either: put a new `NOT` in its place.
+  - In FBD, a local variable with an address, such as `Motor` with `%QX0.0`, `%IX0.0` or `%MX0.0`. 2.0.1 built it and
+    ignored the address without a message: a local `Motor` at `%QX0.0` never moved the output. The message says
+    `a local variable takes no address`. The editor of 2.0.1 has no field for the address of a local variable, so this is
+    a file written by hand or by another program. Delete the address, and the program is the one that 2.0.1 built. If the
+    variable had to read an input or move an output, change its section to Input or Output; the program then reads or moves
+    it, so check the machine first.
+  - In FBD, two rare forms: a `SEL` of two `STRING` values whose output goes nowhere (with the output wired to a variable
+    2.0.1 refused it too), and a constant that starts as a time and goes on with other text: `T#5s; Q := TRUE` added a
+    statement to the program; `T#5s + T#1s` was right, write `T#6s`. Write the choice between two strings as an `IF` in
+    Structured Text.
+  - Not new: 2.0.1 refused a Ladder element in a lower row with no branch, a gap in a wire, an open branch, a path of a
+    branch with no element and a wire that belongs to no branch. Only the message changed.
 - `trace_get` without `mode` now answers in mode `changes`; the 2.0 answer is `mode: "full"`. Before, a call with only
   `scenarioId` answered the whole recorded trace; now it answers the first sample, every change of a program signal, the
   failed expectations and the last sample. To get the whole trace as 2.0 answered it, byte for byte, pass
@@ -248,30 +362,49 @@ are accepted as before.
 
 1. Build the project. Each string form listed under Breaking changes stops the build at its own line; the message says what to
    write instead. A `VAR_EXTERNAL` in a function block or a method must name a `VAR_GLOBAL` of the same type, and must not
-   share its name with a variable of the block or the method.
+   share its name with a variable of the block or the method. In a Ladder or Function Block Diagram program, go to the
+   element, the wire or the variable that the message names, and move it, delete it or remove its address. A Ladder coil
+   or function block that the build refuses did run in 2.0.1: before you delete it, read under Breaking changes where to
+   put it.
 2. If an MCP client calls `trace_get` with only `scenarioId`, or reads `zplc://runtime/trace/{scenarioId}`, and needs
    the whole trace, call `trace_get` with `mode: "full"`.
 3. Check a program that stores `LEN`, `FIND`, `STRCMP`, `UPTIME` or `CYCLE_TIME` in a `REAL` or an `LREAL`: the value changes
    and the build gives no error.
+4. Write down the retained values you need before you flash the firmware or deploy. The first deploy of a program built with
+   2.1 discards them once, even with no change in the program, and so does the new firmware. To lose them only once, flash
+   the firmware and deploy the new build before you start the program.
 
 ### Known limits
 
 Each limit says the evidence it holds: host (tests or screen captures on a computer), QEMU, target, HIL (hardware in the
 loop) or manual.
 
+- No call can read a `VAR_OUTPUT` or a `VAR_IN_OUT` of a `FUNCTION`; the build warns at the declaration
+  (`FUNCTION_OUTPUT_NOT_READABLE`). Return the value as the result, or use a `FUNCTION_BLOCK`. Left to 2.2. Evidence: host.
+- A `DATE` after 19 January 2038 compares as earlier than one up to that day: `D#2040-01-01 > D#2037-01-01` is `FALSE`.
+  `MAX`, `MIN` and `LIMIT` choose wrongly for the same reason, and no message says it. `=` and `<>` are right, and so are
+  the days between the two dates. The correction is planned for 2.2. Evidence: host.
+- ZPLC does not send the communication settings of a project (Modbus, MQTT, Wi-Fi, cloud) to a board, as in 2.0.1: a deploy
+  carries the program. Type them in the console of the board; see `docs/docs/runtime/connectivity.md`. An action that sends them is planned
+  for 2.2. Evidence: host (read in the code).
 - No board has a passing hardware record: every board is at the `cross-build` level, which says that the firmware builds.
   **Feed the board from the plant** is tested on the host with a fake board and in the native simulator; its proof on a
-  physical board is pending, and on Windows and macOS it is not measured.
+  physical board is pending, and on Windows and macOS it is not measured. Evidence: host and `cross-build`; HIL pending.
+- Stop, deploys and uploads over the serial links, and the rules of the bench tools, are tested with the firmware
+  application on a computer (`native_sim`); no board has proven them yet. Evidence: host.
 - In Plant I/O mode ZPLC reads the late and rejected counts of the board and does not show them; showing them is left to
-  2.2. It also gives no warning when the link is too slow for the shortest pulse of the scene. The plant response time is
-  in the status bar. This is a statement of a limit, not a measurement: no board was measured.
+  2.2. Evidence: host (read in the code); no board was measured.
+- **Find all references** does not read the plant map (`plant-map.json`): it lists the uses in the five languages, the I/O
+  mapping, the Watch table and the scenarios. Left to 2.2. Evidence: host (read in the code).
 - On Windows the simulator has no Modbus or MQTT blocks, no loopback and no device link, as in 2.0.1. The lessons that
   need them (`modbus-coil-fbd`, `modbus-register-round-trip`, `mqtt-publish-subscribe`) say so when they open, and run on
-  Linux and macOS. This is a statement of a limit, not a measurement.
-- The 3D view of the plant on macOS is checked by hand in the macOS release rehearsal, because the hosted macOS test
-  machine has no WebGL 2. Evidence: manual.
+  Linux and macOS. Evidence: host (read in the build configuration).
+- The 3D view of the plant has not been checked on macOS: the hosted macOS test machine has no WebGL 2, and nobody has looked
+  at it on a Mac yet. Evidence: none yet.
 - In FBD and Ladder the build refuses `SEL` and `MUX` with `STRING` inputs; in Structured Text they select strings. Write
   an `IF` in Structured Text. Evidence: host.
+- **Watch** and the editor show no value for an enumeration that is inside a function block or a structure; the row of
+  **Watch** says so. An enumeration declared in a program or as a global shows its number. Evidence: host.
 - An untyped integer literal is 32 bits wide, so `ROL(16#8000, 1)` into a `WORD` gives 0, not 1: the bit rotates out of the
   low 16 bits. Write the literal with its type, `ROL(WORD#16#8000, 1)`, to rotate within 16 bits. The same holds for `ROR`,
   `SHL` and `SHR`. Evidence: host.
@@ -280,13 +413,9 @@ loop) or manual.
   not build the alarm text. Compare your text with the reference solution. Checking the texts and numbers of a program is
   planned for 2.2. Evidence: host.
 - The Assistant does not carry out several steps by itself; that is left to 2.2. An agent works through the MCP server
-  from a client outside ZPLC. This is a decision of this release, not a measurement.
+  from a client outside ZPLC. Evidence: manual (a decision of this release, not a measurement).
 - A teacher cannot set a path for a class: ZPLC has no class list. Tell the class which path to open on the Learn home
-  and to choose **Continue the path:**. Left to 2.2. This is a statement of a limit, not a measurement.
-- A notification, or a floating notice such as the one that says a file changed outside ZPLC, can cover a control
-  beside it: a button at the top right of the document, the toolbar, the toolbar of the plant or the simulation badge.
-  Dismiss the notice to reach the control. A fixed place for notifications is left to 2.2. Evidence: host (screen captures
-  in development and of the packaged application on Linux).
+  and to choose **Continue the path:**. Left to 2.2. Evidence: host (read in the code).
 - In a Ladder rung, a function block with more than three outputs shows two of them and a mark such as "+2" while it runs,
   and a function box with four or more operands shortens their names. **Element properties** has them whole. Evidence: host.
 - The opening view of the plant leaves room around some scenes, and _Three-axis palletizing_ opens off centre. Move the
@@ -296,29 +425,51 @@ loop) or manual.
   packaged application on Linux).
 - With the Simulation target, the Terminal says "Use the shared connection from the toolbar" beside its own
   **Connect**, while in simulation the toolbar has no **Connect**. Left to 2.2. Evidence: host (screen captures).
-- A few names differ for the same thing: the breadcrumb of Network and Target says "Device" and Plant map has none,
+- A few names and places differ for the same thing: Network and Target have a breadcrumb and the plant map has none,
   Project settings says **Save config** where the editors say **Save configuration**, and the Learn home offers
   **Continue the path:** before any lesson is passed. Left to 2.2. Evidence: host (screen captures).
 - The controller view does not open in 2.1: no step of the application shows it. Whether it returns is decided in 2.2.
   Evidence: host (read in the code; the screen captures find no way to open it).
-- With the interface in a language other than that of the system, a few numbers keep the separators of the system, such as
-  the cycle count in the status line. Evidence: host (read in the code).
 - In a very low window, a long list of files to recover can be taller than the window, and the dialog does not scroll.
   Evidence: host (read in the code).
 - In Spanish the starter projects keep their English names, such as "Rack starter" and "Motor Plant starter", in the
   title bar: a project name is yours once the project is created, and ZPLC does not translate it. Left to 2.2. Evidence:
   host (seen in screen captures, not measured). The program of a lesson also stays in English, its comments included, by
-  a decision of the course.
+  a decision of the course. Evidence: manual (a decision of the course).
 - Not every state of the interface was looked at: 119 states of 55 surfaces have no screen capture, on an installer or in
-  development, some because they need a board. The list is in section 7 of
-  `specs/014-zplc-2-1-release-quality/cut-plan.md`. Evidence: none for how those states look.
+  development: for example, an editor with a forced value or a deploy in progress. Some need a board. Evidence: none for how
+  those states look.
 
 ### Details for contributors
 
+- FRZ-004: `tools/ci/scope-list.test.ts` fails when a row of the 2.1.0 scope list says that a commit is merged, or not
+  merged, and the history says the opposite. The evidence notes of spec 014 say what the code proves; UXV-003, AIX-004,
+  AIX-006, AIX-007 and JRN-003 are open again.
+- JRN-004: the corrected stumbles of the journeys, including journey 52's failed-check notice over Replay, are recorded in
+  `specs/014-zplc-2-1-release-quality/journeys.md`. The journey closes the notice from `fd160224b` (merge `7c967935f`);
+  notices now stand in the status rail and cover no control (`9fb5f9ec2`), held by `NotificationsList.test.tsx` (ST-09).
+- HIL-009: a tool that writes a record of hardware refuses everything but a real serial port (a pseudo-terminal, also behind a
+  link, a socket, the fake device and the host runtime) before it sends anything: `hil_ports.require_board_serial_port` and
+  `assertRealSerialPort` of `packages/zplc-hil`. Before, a simulator behind a pseudo-terminal could write `level: hil`.
+  `store_times.py` refuses a firmware that cannot name its program, and `BENCH-2.1.md` says what the tools and ZPLC show now.
+- COM-029, HIL-001: `packages/zplc-ide/src/runtime/checkedCommand.ts`, `packages/zplc-hil/src/checkedLine.ts` and
+  `tools/hil/checked_line.py` type a line that names an address or a value without Enter, compare the whole line the board
+  shows for it, and send Enter only then; a damaged line is typed again, and a byte over 0x7F is refused before sending because
+  `shell_cmds.c` drops it. Secrets (`wifi_pass`, `mqtt_username`, `mqtt_password`, `azure_sas_key`, `zplc cert chunk`,
+  the passphrase or `--psk` of `wifi connect`) stay hidden in errors, logs, answers and the run record from their first
+  byte. `ShellLink.load` requires the exact byte counts of `uploadProtocol.ts`. The bench tools stop the board before they
+  clear the forces, still try the other step when one fails, after an error too, and report the stop error first when
+  both fail: `ZPLCTester.stop_and_clear` is used by `BenchSteps`, `compare_sim.trace`, `run_chain.release` and
+  `LanguageTester`, and `HardwareRuntimePort.release` stops before `clearForces`. Tests: `checkedCommand.test.ts`,
+  `serialTransport.test.ts`, `tools/hil/test_hil_shell_line.py`, `test_hil_tester.py`, `test_comm_security.py`;
+  evidence: host with the firmware application on `native_sim`, no board yet.
 - FIX-004: what the known limits above do not say. F-036: no code draws the short message
   (toast) after an action, so it left `screens.md`; the notifications say the result. F-072: a development run carries no
-  `zplc-mcp`, so its MCP panel shows the missing-command line, and the packaged application shows the preview. The pulse
-  warning of LNK-014 is computed (`pulseWarningOf`) and no surface shows it.
+  `zplc-mcp`, so its MCP panel shows the missing-command line, and the packaged application shows the preview.
+- LNK-014: the pulse warning (`pulseWarningOf`) uses the interval of the task that runs a program the plant map binds, as
+  the status of the board gives it or else the project, not a fixed 10 ms (`plantScanMs`), and is held for 5 s after the condition leaves the window (`boardPlantLink.ts`).
+- LNK-008, LNK-011: a running Plant I/O mode is kept by `plant/ui/boardFeed.ts` and its plant core by `heldPlant.ts`, not by the
+  panel that started it, which the layout rebuilds; `store/feedGuard.ts` holds the question before the plant goes away.
 - The host HAL replaces an existing file with `MoveFileExA` on Windows (`zplc_hal_posix.c`): `rename()` failed when the
   target existed.
 - D-33 (spec 011 P1, "no silent failure"): the compiler checks a call of a string function against `STRING_SIGNATURES`

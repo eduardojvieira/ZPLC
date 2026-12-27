@@ -1,12 +1,12 @@
 ## La máquina
 
-Esta estación clasifica cajas por altura y es la primera máquina de su escena en el curso. Cajas de tres alturas llegan una a una por una cinta de entrada. Una cortina de luz junto a la cinta mide cada caja al pasar, y un tope retráctil retiene la caja delante de una mesa giratoria. La mesa gira la caja hacia una de tres cintas de salida, de frente, a la derecha o a la izquierda, y cada cinta termina en un contenedor de su propia clase: baja, media o alta. Izquierda y derecha son las que usted tendría si viajara sobre `Infeed` con las cajas. Las líneas reales dividen un flujo de mercancía en varios de la misma manera, según una propiedad que un sensor puede medir.
+Esta estación clasifica cajas por altura Cajas de tres alturas llegan una a una por una cinta de entrada. Una cortina de luz junto a la cinta mide cada caja al pasar, y un tope retráctil retiene la caja delante de una mesa giratoria. La mesa gira la caja hacia una de tres cintas de salida, de frente, a la derecha o a la izquierda, y cada cinta termina en un contenedor de su propia clase: baja, media o alta. Izquierda y derecha son las que usted tendría si viajara sobre `Infeed` con las cajas. Las líneas reales dividen un flujo de mercancía en varios de la misma manera, según una propiedad que un sensor puede medir.
 
-![La escena de clasificación por altura vista desde arriba en ángulo. Una cinta de entrada va desde la izquierda hasta una mesa giratoria cuadrada en el centro, con la cortina de luz sobre un poste junto a ella, cerca del extremo izquierdo de la cinta. Tres cintas salen de la mesa, una de frente hacia la derecha, otra hacia el observador y otra alejándose de él, y cada una termina en un contenedor. Marcas cian en las esquinas del extremo izquierdo de la cinta de entrada muestran dónde el emisor pone una caja. Cada elemento tiene una etiqueta con su nombre, su tipo y las variables conectadas a él.](images/machine.es.png)
+![La escena de clasificación por altura vista desde arriba en ángulo. Una cinta de entrada va desde la izquierda hasta una mesa giratoria cuadrada en el centro, con la cortina de luz sobre un poste junto a ella, cerca del extremo izquierdo de la cinta. Tres cintas salen de la mesa, una de frente hacia la derecha, otra hacia el observador y otra alejándose de él, y cada una termina en un contenedor. Marcas cian en las esquinas del extremo izquierdo de la cinta de entrada muestran dónde el emisor pone una caja. Cada componente tiene una etiqueta con su nombre, su tipo y las variables conectadas a él.](images/machine.es.png)
 
-Las tablas dicen qué es cada elemento en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+Las tablas dicen qué es cada componente en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento      | Tipo                 | Qué es en una planta real                                                                                                             |
+| Componente    | Tipo                 | Qué es en una planta real                                                                                                             |
 | ------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `Infeed`      | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
 | `Source1`     | Emisor de piezas     | Representa lo que alimenta la línea: la máquina anterior, un operario o un cargador que suelta una pieza.                             |
@@ -29,7 +29,7 @@ Las tablas dicen qué es cada elemento en una planta real y qué significa su se
 | `RunIn`          | `Infeed.run`          | Salida del PLC · BOOL                      | TRUE hace avanzar la cinta.                                                                                                   |
 | —                | `Source1`             | —                                          | No está cableado al PLC.                                                                                                      |
 | `ArrayBusy`      | `LightArray1.detect`  | Entrada del PLC · BOOL                     | TRUE mientras algún haz está cortado.                                                                                         |
-| `HeightCm`       | `LightArray1.height`  | Entrada del PLC · REAL, 0 a 60 = 0 a 0.6 m | La altura de la parte superior de la pieza en la cortina; 0 cuando ningún haz está cortado.                                   |
+| `HeightCm`       | `LightArray1.height`  | Entrada del PLC · REAL, 0 a 60 = 0 a 0,6 m | La altura de la parte superior de la pieza en la cortina; 0 cuando ningún haz está cortado.                                   |
 | `Hold`           | `Stop1.extend`        | Salida del PLC · BOOL                      | TRUE eleva el tope sobre la cinta; FALSE lo baja.                                                                             |
 | `AtBlade`        | `EyeStop.detect`      | Entrada del PLC · BOOL                     | TRUE mientras hay un objeto en el haz.                                                                                        |
 | `AtCentre`       | `Table1.atCentre`     | Entrada del PLC · BOOL                     | TRUE cuando la plataforma apunta de frente.                                                                                   |
@@ -49,7 +49,7 @@ Las tablas dicen qué es cada elemento en una planta real y qué significa su se
 | `Busy`           | `Beacon.amber`        | Salida del PLC · BOOL                      | TRUE enciende la lámpara ámbar.                                                                                               |
 | `Done`           | `Beacon.green`        | Salida del PLC · BOOL                      | TRUE enciende la lámpara verde.                                                                                               |
 
-Una salida del PLC acciona un elemento de la máquina; una entrada del PLC es lo que informa un elemento. El emisor y los tres contenedores no están cableados: su programa nunca ve una caja si no es a través de los sensores, y solo el escenario cuenta las cajas que llegan a cada contenedor. El escenario suelta siete cajas, una cada 8,5 segundos: una de 20 cm, cinco de 30 cm y una de 40 cm.
+Una salida del PLC acciona un componente de la máquina; una entrada del PLC es lo que informa un componente. El emisor y los tres contenedores no están cableados: su programa nunca ve una caja si no es a través de los sensores, y solo el escenario cuenta las cajas que llegan a cada contenedor. El escenario suelta siete cajas, una cada 8,5 segundos: una de 20 cm, cinco de 30 cm y una de 40 cm.
 
 ## Una lectura no es una altura
 
@@ -62,12 +62,12 @@ span: 8000
 signals:
   - { name: InCurtain, edges: [1000, 3000] }
   - { name: TooHigh, edges: [3000, 8000] }
-caption: Un palé cruza la cortina, y la respuesta existe desde el momento en que sale
+caption: Una tarima cruza la cortina, y la respuesta existe desde el momento en que sale
 ```
 
 ## Ejemplo resuelto
 
-Un muelle de recepción mueve palés sobre una vía de rodillos a través de una cortina de luz. `InCurtain` está en TRUE mientras hay un palé en la cortina y `Height` es la altura de la parte superior del palé en centímetros. El carril de la estantería alta admite palés de hasta 180 cm, así que un palé más alto debe ir al carril manual. `TooHigh` debe indicarlo en cuanto el palé haya salido de la cortina, y seguir indicándolo hasta que haya salido el palé siguiente:
+Un muelle de recepción mueve tarimas sobre una vía de rodillos a través de una cortina de luz. `InCurtain` está en TRUE mientras hay una tarima en la cortina y `Height` es la altura de la parte superior de la tarima en centímetros. El carril de la estantería alta admite tarimas de hasta 180 cm, así que una tarima más alta debe ir al carril manual. `TooHigh` debe indicarlo en cuanto la tarima haya salido de la cortina, y seguir indicándolo hasta que haya salido la tarima siguiente:
 
 ```st
 PROGRAM DockGate
@@ -86,9 +86,9 @@ IF Leave.Q THEN TooHigh := Top > 180.0; END_IF;
 END_PROGRAM
 ```
 
-Léalo desde arriba. `Enter.Q` está en TRUE durante un ciclo cuando un palé entra en la cortina, y borra `Top` para que el último palé no cuente para este. El segundo IF conserva el `Height` más alto mientras `InCurtain` está en TRUE. `Leave.Q` está en TRUE durante un ciclo cuando el palé ya se fue, y ese es el momento en que `Top` es definitivo, así que el programa lo compara con el límite ahí y no antes. Después `TooHigh` guarda la respuesta, aunque `Height` vuelva a ser 0.
+Léalo desde arriba. `Enter.Q` está en TRUE durante un ciclo cuando una tarima entra en la cortina, y borra `Top` para que la última tarima no cuente para esta. El segundo IF conserva el `Height` más alto mientras `InCurtain` está en TRUE. `Leave.Q` está en TRUE durante un ciclo cuando la tarima ya se fue, y ese es el momento en que `Top` es definitivo, así que el programa lo compara con el límite ahí y no antes. Después `TooHigh` guarda la respuesta, aunque `Height` vuelva a ser 0.
 
-Esta máquina tiene un palé a la vez y un solo sí o no. La estación de la práctica tiene tres clases de caja y una mesa giratoria que debe girar para la caja; cuántas clases distingue el programa y qué hace la mesa con cada una queda para que usted lo decida a partir de lo que debe pasarle a la caja.
+Esta máquina tiene una tarima a la vez y un solo sí o no. La estación de la práctica tiene tres clases de caja y una mesa giratoria que debe girar para la caja; cuántas clases distingue el programa y qué hace la mesa con cada una queda para que usted lo decida a partir de lo que debe pasarle a la caja.
 
 ## Errores comunes
 
@@ -108,11 +108,11 @@ options:
 ```
 
 ```quiz
-question: En el muelle, un palé de 190 cm sale de la cortina y luego cruza uno de 120 cm. Se quita el borrado de Top en Enter.Q. ¿Cuánto vale Top cuando el palé de 120 cm ha salido?
+question: En el muelle, una tarima de 190 cm sale de la cortina y luego cruza una de 120 cm. Se quita el borrado de Top en Enter.Q. ¿Cuánto vale Top cuando la tarima de 120 cm ha salido?
 options:
-  - { text: '190', correct: true, feedback: 'Correcto. Height nunca supera 190, así que el segundo IF conserva el valor anterior y TooHigh queda en TRUE para un palé que sí cabe.' }
-  - { text: '120', feedback: 'Esa es la altura del palé, pero Top cambia solo cuando Height es mayor que él, y 190 es mayor.' }
-  - { text: '0', feedback: 'Top vuelve a 0 solo con el borrado que se quitó. Que Height lea 0 después del palé no lo borra.' }
+  - { text: '190', correct: true, feedback: 'Correcto. Height nunca supera 190, así que el segundo IF conserva el valor anterior y TooHigh queda en TRUE para una tarima que sí cabe.' }
+  - { text: '120', feedback: 'Esa es la altura de la tarima, pero Top cambia solo cuando Height es mayor que él, y 190 es mayor.' }
+  - { text: '0', feedback: 'Top vuelve a 0 solo con el borrado que se quitó. Que Height lea 0 después de la tarima no lo borra.' }
 ```
 
 ## Qué hará en la práctica

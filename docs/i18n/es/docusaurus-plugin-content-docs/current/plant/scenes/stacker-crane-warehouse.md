@@ -1,7 +1,7 @@
 ---
 title: 'Almacén con transelevador'
 sidebar_label: 'Almacén con transelevador'
-description: 'La escena stacker-crane-warehouse: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena stacker-crane-warehouse: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -12,15 +12,15 @@ displayed_sidebar: docsSidebar
 
 {/* capture-pending: plant/scenes/stacker-crane-warehouse.png (SR-18) */}
 
-Almacene en las celdas de un estante, con un transelevador, las cajas que llegan por una cinta de entrada, y lleve la caja de una celda a la cinta de salida cuando se pulsa su botón de solicitud.
+Almacene en las celdas de una estantería, con un transelevador, las cajas que llegan por una cinta de entrada, y lleve la caja de una celda a la cinta de salida cuando se pulsa su botón de solicitud.
 
 ## Qué enseña
 
 Llevar una tabla de celdas ocupadas y una cola de solicitudes, posicionar dos ejes por número y mover una horquilla en un orden fijo.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Transelevador | 1 |
 | Cinta transportadora | 2 |
@@ -45,15 +45,15 @@ Llevar una tabla de celdas ocupadas y una cola de solicitudes, posicionar dos ej
 | `Crane1.forkAtLeft` | sensor | BOOL | `Warehouse.AtLeft` |
 | `Crane1.forkAtRight` | sensor | BOOL | `Warehouse.AtRight` |
 | `Crane1.loaded` | sensor | BOOL | `Warehouse.Loaded` |
-| `Crane1.bay` | command | INT | `Warehouse.Bay` |
-| `Crane1.level` | command | INT | `Warehouse.Level` |
-| `Crane1.raise` | command | BOOL | `Warehouse.Raise` |
-| `Crane1.forkLeft` | command | BOOL | `Warehouse.ForkLeft` |
-| `Crane1.forkRight` | command | BOOL | `Warehouse.ForkRight` |
-| `Crane1.beltRight` | command | BOOL | `Warehouse.BeltRight` |
-| `Infeed.run` | command | BOOL | `Warehouse.RunIn` |
-| `Outfeed.run` | command | BOOL | `Warehouse.RunOut` |
-| `StackLight1.green` | command | BOOL | `Warehouse.Green` |
+| `Crane1.bay` | orden | INT | `Warehouse.Bay` |
+| `Crane1.level` | orden | INT | `Warehouse.Level` |
+| `Crane1.raise` | orden | BOOL | `Warehouse.Raise` |
+| `Crane1.forkLeft` | orden | BOOL | `Warehouse.ForkLeft` |
+| `Crane1.forkRight` | orden | BOOL | `Warehouse.ForkRight` |
+| `Crane1.beltRight` | orden | BOOL | `Warehouse.BeltRight` |
+| `Infeed.run` | orden | BOOL | `Warehouse.RunIn` |
+| `Outfeed.run` | orden | BOOL | `Warehouse.RunOut` |
+| `StackLight1.green` | orden | BOOL | `Warehouse.Green` |
 
 ## El escenario
 
@@ -85,7 +85,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/stacker-crane-warehouse <<< */}
 

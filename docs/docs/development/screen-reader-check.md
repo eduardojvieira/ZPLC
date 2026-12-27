@@ -65,7 +65,7 @@ The check found these defects, and each was fixed in the same change.
 
 ### Left as they are
 
-- Monaco's own message about Tab ("Pressing Tab will now move focus…") and the compiler's diagnostics are in English in a Spanish session.
+- Monaco's own message about Tab ("Pressing Tab will now move focus…") is in English in a Spanish session. A compiler message that has no Spanish text of its own is read in English before the Spanish sentence of its code.
 - The editor shows the sticky line of Monaco as an extra tab stop ("PROGRAM Blinky, list item") when a program is scrolled.
 - A changing Watch value is not announced.
 
@@ -93,7 +93,7 @@ Each picture is the window as the step ended, taken by the script.
 
 ## The script for a person with a screen reader
 
-The rest of this page is the script that the recorded check follows. Run it with a screen reader to add the rows this record does not have: NVDA, Narrator and VoiceOver. Where a sentence under "Listen for" differs from the record above, the record is what the application did on 2026-10-20.
+The rest of this page is the script that the recorded check follows. Run it with a screen reader to add the rows this record does not have: NVDA, Narrator and VoiceOver. Where a sentence under "Listen for" differs from the record above, the record is what the application did on 2026-10-20. The windows of the pictures above are those of that day too: later versions arrange them differently, and a simulation no longer has a **Connect** step.
 
 ### What you need
 
@@ -149,11 +149,11 @@ Listen for the polite status "Build succeeded" (or "Build failed" in the alert r
 1. In the command bar, check that the target selector says **Simulation**. A simulation has no **Connect**.
 2. Press **Run** (F5).
 
-Listen for "Simulator ready" (polite), then the status bar saying "Running". "Execution started" is written to the Output panel only; the status bar is what says it.
+Listen for "Simulation ready" (polite), then the status bar saying "Running". "Execution started" is written to the Output panel only; the status bar is what says it.
 
 #### 5. Watch
 
-1. Open **Watch**, press **+** and type `LED_Output`.
+1. Open **Watch**, press **Add to watch** and type `LED_Output`.
 2. Wait a few seconds.
 
 Listen for the new row announced with its name and value, and the value changing between TRUE and FALSE. The table does not announce every change on its own, so move to the row and read it twice a second apart. Record whether you can tell that the value is changing.
@@ -161,7 +161,7 @@ Listen for the new row announced with its name and value, and the value changing
 #### 6. Force
 
 1. In **Watch**, mark **Force** on `LED_Output` and set a value.
-2. Release it. Then force it again and use the release-all command.
+2. Release it. Then force it again and choose **Release all forces**.
 
 Listen for "Forced LED_Output", then "Force released on LED_Output". When several forces are released together on a device, you hear "All forces released". If a device connection is lost while a force is active, the alert region says "A force is unconfirmed: verify and reconnect before operating". Neither of those two is reachable in the simulator, which clears its forces when the connection ends.
 
@@ -170,7 +170,7 @@ Listen for "Forced LED_Output", then "Force released on LED_Output". When severa
 The deploy dialog is shown for a device, not for the simulator. Without a board you cannot open it, so this step stays **not run** in a check on a bench without hardware. Record that, and do not mark it as passed. If a person at the bench has a board connected:
 
 1. Choose **Deploy**.
-2. Listen for the title "Deploy to the device?", the description (it says that deploy leaves the PLC stopped and that Run is a separate action), and the comparison table with its caption and column headers.
+2. Listen for the title "Deploy to the board?", the description (it says that deploy leaves the board stopped and that Run is a separate action), and the comparison table with its caption and column headers.
 3. Close the dialog with Escape.
 
 Listen for focus moving into the dialog on open, staying inside it with Tab, and returning to the **Deploy** button on close.
@@ -178,10 +178,10 @@ Listen for focus moving into the dialog on open, staying inside it with Tab, and
 #### 8. One Learn lesson
 
 1. From the welcome screen choose **Learn** and then **Start** on the first lesson.
-2. Read the lesson, make the edit it asks for, run the check.
-3. Use the reset action once.
+2. Read the reading page and choose **Practice**. Then follow the guide, make the edit it asks for and press **Check**.
+3. Use **Restore the starter** once.
 
-Listen for the lesson panel read in order, the result of the check, and after the reset the message "The starter was restored.". Listen also for the text equivalent of any plant picture: a change of situation must be said, not only shown.
+Listen for the reading page and the guide read in order, the result of the check, and after the reset the message "The starter was restored.". Listen also for the text equivalent of any plant picture: a change of situation must be said, not only shown.
 
 ### Record the results
 

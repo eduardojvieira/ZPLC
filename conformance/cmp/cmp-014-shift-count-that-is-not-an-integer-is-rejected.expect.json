@@ -1,0 +1,9 @@
+{
+  "requirement": "CMP-014",
+  "title": "a shift or rotation count that is not an integer is rejected",
+  "note": "the count N is an ANY_INT in IEC 61131-3; a REAL count was read as its bit pattern and the result was 0",
+  "build": "fails",
+  "lines": [6, 7],
+  "codes": ["UNSUPPORTED_ARGUMENT_TYPE", "UNSUPPORTED_ARGUMENT_TYPE"],
+  "messageIncludes": ["the count N of SHL must be an integer"]
+}

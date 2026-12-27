@@ -174,7 +174,7 @@ async function inMode(
   await app.until('the Assistant view', async () => (await app.visible(css(assistant()))) || undefined);
   const choice = css(`#agent-mode-${mode}`);
   // a person closes a notice that lies over the button (seen in es: the notice of the failed test over Ask); the table says so
-  const close = css('[data-notification] > div:first-child > button[aria-label]');
+  const close = css('[data-notification] [data-dismiss]');
   if (!(await app.clickable(choice)) && (await app.clickable(close))) {
     // the evidence of the overlap (UXV-004): which notice, its key, its box, what it covers, and that it still does after 25 s
     const started = Date.now();

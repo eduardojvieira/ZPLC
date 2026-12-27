@@ -7,7 +7,7 @@
 // The review folder must be inside a .cache folder. Nothing is overwritten: a commit already captured stops the pass.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { join, resolve, sep } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { nativeSim } from './gate';
@@ -47,7 +47,9 @@ if (import.meta.main) {
   const root = resolve(values.worktree);
   const review = resolve(values.review);
   // the rule of assertSafeOut (scripts/ux/capture.ts), before the builds
-  if (!(existsSync(review) ? realpathSync(review) : review).split(sep).includes('.cache')) stop(`${review} is not in a .cache folder`);
+  let made = review;
+  while (!existsSync(made)) made = dirname(made);
+  if (!(realpathSync(made) + review.slice(made.length)).split(sep).includes('.cache')) stop(`${review} is not in a .cache folder`);
   const git = (...args: string[]) => execFileSync('git', args, { cwd: root }).toString().trim();
   if (git('status', '--porcelain')) stop(`${root} is not clean`);
   const sha = git('rev-parse', '--short', 'HEAD');

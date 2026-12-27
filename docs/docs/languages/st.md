@@ -66,9 +66,10 @@ The control structures are:
 - `CASE ... OF ... ELSE ... END_CASE`;
 - `FOR ... TO ... BY ... DO ... END_FOR`;
 - `WHILE ... DO ... END_WHILE`;
-- `REPEAT ... UNTIL ... END_REPEAT`.
+- `REPEAT ... UNTIL ... END_REPEAT`;
+- `EXIT` and `CONTINUE` inside a loop, and `RETURN`.
 
-Names are not case sensitive: `MyVar`, `myvar` and `MYVAR` are one variable, `byte` is `BYTE` and `%ix0.0` is `%IX0.0`. Two declarations whose names differ only by case are a duplicate and a build error. `(* *)` and `/* */` comments are accepted, and so is a lone `;` as an empty statement.
+Names are not case sensitive: `MyVar`, `myvar` and `MYVAR` are one variable, `byte` is `BYTE` and `%ix0.0` is `%IX0.0`. Two declarations whose names differ only by case are a duplicate and a build error. `(* *)`, `/* */` and `//` comments are accepted, and so is a lone `;` as an empty statement.
 
 ## Numeric types
 
@@ -107,7 +108,7 @@ Division or `MOD` by zero ends the scan with the VM fault `ZPLC_VM_DIV_BY_ZERO` 
 - `SHL(IN, N)`, `SHR(IN, N)`, `ROL(IN, N)` and `ROR(IN, N)` are functions. A shift by 32 or more, or by a negative count, gives 0 (`cmp-016-shift-by-the-width-or-more`). `SHR` is logical: zeros enter on the left. An untyped integer literal is 32 bits wide, so `ROL(16#8000, 1)` assigned to a `WORD` gives 0: the bit leaves the low 16 bits. Write the literal with its type to rotate or shift within its width: `ROL(WORD#16#8000, 1)` gives 1.
 - A `BYTE`, a `WORD` and the 8-bit and 16-bit integers shift and rotate inside their own width (`cmp-014-shl-byte-keeps-8-bits`, `cmp-014-rol-byte-rotates-within-8-bits`). On `LWORD`, `LINT` and `ULINT` the width is 64: a shift by 64 or more gives 0, and a rotation takes its count modulo 64 and keeps every bit (`cmp-015-lword-shifts-and-rotates-use-64-bits`).
 - `AND`, `OR`, `XOR` and `NOT` work on the full declared width (`cmp-014-not-byte`, `cmp-014-and-or-xor-word`). `NOT` of an untyped integer literal, or of an expression of literals only, takes the width of its context like `AND`, `OR` and `XOR` (32 bits; 64 when the destination is 64 bits): `X : DWORD := NOT(1)` gives `16#FFFFFFFE`.
-- `w.0` reads and writes one bit of a `BYTE`, `WORD`, `INT`, `DWORD` or `LWORD`, of a structure member and of an array element; a write leaves the other bits alone. A bit number beyond the width and a bit of a `BOOL` are build errors (`cmp-032-bit-access`, `cmp-032-bit-number-out-of-range`).
+- `w.0` reads and writes one bit of any integer or bit-string variable, of a structure member and of an array element; a write leaves the other bits alone. A bit number beyond the width and a bit of a `BOOL` are build errors (`cmp-032-bit-access`, `cmp-032-bit-number-out-of-range`).
 
 ### Conversions
 
@@ -119,7 +120,7 @@ Division or `MOD` by zero ends the scan with the VM fault `ZPLC_VM_DIV_BY_ZERO` 
 - **`REAL_TO_INT` rounds to the nearest integer**, an exact half to the even integer, saturates at the limits of the destination and gives 0 for a NaN (`cmp-057-real-to-int-ties-go-to-even`, `cmp-057-real-to-integer-saturates-at-the-destination-range`). `REAL_TO_DINT(TRUNC(x))` truncates toward zero.
 - A conversion function `<FROM>_TO_<TO>` exists for every pair of different types among `BOOL`, the integers, the bit strings, `REAL`, `LREAL` and `TIME`. `DATE`, `TOD` and `DT` have none yet.
 - `BOOL` converts to and from nothing else, and neither do `TIME`, `DATE`, `TOD` and `DT`: `i := b;`, `b := 1;` and `n := t;` are build errors. A `STRING` or `WSTRING` is text and converts to no number, `BOOL` or time, and none converts to it (`cmp-005-string-assigned-to-int`).
-- The condition of `IF`, `ELSIF`, `WHILE` and `UNTIL` is a `BOOL`: write `IF count <> 0 THEN`, not `IF count THEN`. Arithmetic does not take a `BOOL`, and `AND`, `OR`, `XOR` and `NOT` take `BOOL` or bit strings, not `REAL`.
+- The condition of `IF`, `ELSIF`, `WHILE` and `UNTIL` is a `BOOL`: write `IF count <> 0 THEN`, not `IF count THEN`. Arithmetic does not take a `BOOL`, and `AND`, `OR`, `XOR` and `NOT` take `BOOL`, bit strings or integers, not `REAL`.
 - A constant expression must fit the type it goes into: `small : SINT := 300;` is a build error. A variable is checked by its type, not by its value. A literal above 2147483647 is an unsigned 32-bit value and goes to a `UDINT` or `DWORD`.
 
 Try the rounding rule:
@@ -167,12 +168,14 @@ END_PROGRAM
 - Comparison, addition, subtraction and division are unsigned 32-bit: `T#30d > T#1d` is TRUE. A timer preset above 24.8 days works.
 - **A negative duration cannot be represented.** A subtraction below zero wraps modulo 2^32: `T#0s - T#1s` is 4294966296 ms, and the build gives no warning. Check that the minuend is not smaller before you subtract.
 - The Watch table shows a `TIME` above 2147483647 ms (24d20h31m23s647ms) as a negative number, because the watch adapters read its 32 bits as signed. The value the program holds is the unsigned count.
-- Whether `TIME` stays an unsigned 32-bit count or becomes a signed 64-bit value is an open owner decision. This page announces no change.
 
 ### DATE, TOD and DT
 
-- `TOD` and `DT` hold milliseconds, the unit of `TIME`. `TOD#12:30:00 + T#1h` is 13:30:00, and the difference of two `DT` values is a `TIME`. All three types assign and compare.
-- `DATE` counts seconds, not milliseconds. It assigns and compares (`D#2024-01-01 < D#2025-06-30`), but adding a `TIME` to a `DATE` adds milliseconds to a count of seconds: do not do it. No conformance case covers arithmetic on `DATE`.
+- `TOD` and `DT` hold milliseconds, the unit of `TIME`. `TOD#12:30:00 + T#1h` is 13:30:00, and the difference of two `DT` values is a `TIME`, right up to the 49 days that a `TIME` holds. A `TOD` does not return to zero at midnight: `TOD#23:30:00 + T#1h` holds 24 h 30 min. All three types assign and compare.
+- `DATE` counts seconds, not milliseconds. It assigns to a `DATE` and compares with a `DATE` (`D#2024-01-01 < D#2025-06-30`). The build refuses a sum or a difference with a `DATE` (with a `TIME`, a number or another `DATE`: `cmp-017-date-arithmetic-is-rejected`), and a comparison, `MAX`, `MIN`, `LIMIT`, `SEL` or `MUX` that mixes a `DATE` with a `TIME`, a `TOD` or a `DT` (`cmp-017-date-mixed-with-dt-is-rejected`).
+- For the days between two dates write `(UDINT_TO_DINT(d) - UDINT_TO_DINT(e)) / 86400`, which is right for dates up to 24855 days (68 years) apart (`cmp-017-days-between-dates`). For the next day write `SEL(TRUE, d, UDINT_TO_DINT(d) + 86400)` (`cmp-017-next-day-of-a-date`). In LD and FBD, place a block written in Structured Text that does it.
+- Use `DT` for a date with its time, and only for spans up to 49 days: a longer difference of two `DT` values wraps with no message, so 1 March minus 1 January gives 10 days, not 60.
+- Known limit: a `DATE` after 19 January 2038 compares as earlier than one up to that day, so `D#2040-01-01 > D#2037-01-01` is `FALSE`. `MAX`, `MIN` and `LIMIT` choose wrongly for the same reason, and no message says it. `=` and `<>` are right, and so are the days between the two dates. The correction is planned for 2.2.
 - A `DT#` literal is read in the time zone of the machine that compiles, while `D#` and `TOD#` are read as UTC. The same source built in two time zones gives two different `DT` constants. This is a defect, not a design, and no conformance case pins it yet.
 
 ### Types that are not supported
@@ -185,7 +188,7 @@ Evidence level: host. The cases `cmp-017-*` build with the repository compiler a
 
 - **Number literals.** Based literals `2#1010`, `8#17` and `16#FF`, with a minus sign and with digit separators; `1_000`; and typed literals such as `INT#5`. A base other than 2, 8 and 16, and a typed literal outside the range of its type, are build errors (`cmp-031-hexadecimal-literal`, `cmp-031-typed-literal-out-of-range`). The older `0xFF` form still builds and the build reports the warning `NON_IEC_HEX_LITERAL`; `1e3`, a real literal with an exponent and no fraction, builds and is reported as `NON_IEC_REAL_LITERAL`. The warnings and the option that selects them are on the [compiler page](../ide/compiler.md#warnings).
 - **Operators.** `&` has the precedence of `AND`. `**` is the power: integer operands are converted to `REAL`, it binds tighter than the minus sign and the multiplication, and `0.0 ** -1.0` faults like a division by zero (`cmp-032-ampersand-operator`, `cmp-032-power-precedence`).
-- **Declarations.** `VAR RETAIN`, `VAR NON_RETAIN` and `VAR_GLOBAL RETAIN` are accepted. A retained variable takes its declared initial value only when the retentive region holds no saved state, so a restored region keeps its values. Several names in one declaration share its initial value. `VAR_EXTERNAL` must name a global of the same type, in a program, a function, a function block and a method alike. `VAR_TEMP` is accepted in a program and `VAR_OUTPUT` in a function. A type alias, also of a structure or an array, is accepted, and aliases that refer to each other are rejected. `VAR PERSISTENT` is a build error: declare the variables `RETAIN` to keep their value across a restart.
+- **Declarations.** `VAR RETAIN`, `VAR NON_RETAIN` and `VAR_GLOBAL RETAIN` are accepted. A retained variable takes its declared initial value only when the retentive region holds no saved state, so a restored region keeps its values. Several names in one declaration share its initial value. `VAR_EXTERNAL` must name a global of the same type, in a program, a function, a function block and a method alike. `VAR_TEMP` is accepted in a program. `VAR_OUTPUT` is accepted in a function, but no call can read it: `F(1, o => x)` and `F.o` are build errors. Use a function block when more than one value comes back. A type alias, also of a structure or an array, is accepted, and aliases that refer to each other are rejected. `VAR PERSISTENT` is a build error: declare the variables `RETAIN` to keep their value across a restart.
 - **Diagnostics.** A file with several independent errors reports each of them, in order, without the false errors that a broken `IF` used to leave. A duplicate declaration and an unknown member are reported at their own line, and a call that passes an argument no `VAR_INPUT` takes is rejected (`cmp-007-three-errors-three-diagnostics`, `cmp-035-unknown-argument-name`).
 
 ## Data, storage and initial values
@@ -197,7 +200,7 @@ Evidence level: host. The cases `cmp-017-*` build with the repository compiler a
 - A structure takes an initial value of the form `(x := 1, y := 2)`. A field left out keeps the default of its declaration.
 - An enumeration is stored as an `INT`. A value can be written `Type#Value`, which also tells apart a value name that two enumerations share.
 - An array has one to three dimensions, negative lower bounds and bounds that are constant expressions (`ARRAY[-N .. N * 2] OF INT`). Its elements can be of any type. An initial value is a list `[1, 2, 3]`, nested lists for more dimensions, and repeat counts `[100(0)]`.
-- A constant index outside the bounds is a build error. A variable index outside the bounds ends the scan with the VM fault `ZPLC_VM_OUT_OF_BOUNDS`. The check is on by default; the compiler option `arrayBoundsCheck: false` removes it.
+- A constant index outside the bounds is a build error. A variable index outside the bounds ends the scan with the VM fault `ZPLC_VM_OUT_OF_BOUNDS`. A project always builds with this check.
 
 ### Strings
 

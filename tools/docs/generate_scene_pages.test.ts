@@ -38,7 +38,9 @@ describe('CRS-011 the pages of the shipped scenes are generated from the scene d
     expect(body).toContain('| `Belt1.run` | command | BOOL | `BeltToSensor.Run` |');
     expect(body).toContain('(`shortestPulseMs`): 800 ms');
     expect(body).toContain('| Belt conveyor | 1 |');
-    expect(page('belt-to-sensor').body('es')).toContain('| Cinta transportadora | 1 |');
+    const es = page('belt-to-sensor').body('es');
+    expect(es).toContain('| Cinta transportadora | 1 |');
+    expect(es).toContain('| `Belt1.run` | orden | BOOL | `BeltToSensor.Run` |');
   });
 
   it('CRS-011 the page names the lessons of the scene and the check lists what the scenario asserts', () => {
@@ -46,6 +48,13 @@ describe('CRS-011 the pages of the shipped scenes are generated from the scene d
     expect(body).toContain('(../../learn/lessons/plant-belt-to-sensor.md)');
     expect(body).toContain('| at 100 ms | `BeltToSensor.Run = false` |');
     expect(body).toContain('| from 0 ms, within 8000 ms | `fact:count:EyeFar = true` |');
+  });
+
+  it('CRS-011 the page says what the scenario must never see, in each language', () => {
+    expect(page('merge-lines').body('en')).toContain('| never, all of them together | `fact:count:EyeB = 2`, ');
+    expect(page('merge-lines').body('es')).toContain('| nunca, todas a la vez | `fact:count:EyeB = 2`, ');
+    for (const { path, body } of pagesFor(scenes))
+      for (const lang of LANGS) expect([path, lang, /^\| undefined \|/m.test(body(lang))]).toEqual([path, lang, false]);
   });
 
   it('CRS-011 --check fails when a scene changes and its page does not', () => {

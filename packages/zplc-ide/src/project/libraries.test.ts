@@ -82,6 +82,11 @@ describe('projectSourceFiles (IDE-023)', () => {
     expect(paths(projectSourceFiles(tree, []))).toEqual(['src/Main.st']);
   });
 
+  it('leaves out a .gvl file, which the tree lists as Structured Text and no build reads', () => {
+    const gvl = { id: 'g', name: 'Vars.gvl', type: 'file', path: 'src/Vars.gvl', language: 'ST' } as FileTreeNode;
+    expect(paths(projectSourceFiles({ ...tree, children: [...tree.children!, gvl] }, []))).toEqual(['src/Main.st']);
+  });
+
   it('adds the Structured Text files directly in each library folder, and not those of its subfolders', () => {
     expect(paths(projectSourceFiles(tree, ['lib']))).toEqual(['src/Main.st', 'lib/Debounce.st']);
     expect(paths(projectSourceFiles(tree, ['lib', 'lib/math']))).toEqual(['src/Main.st', 'lib/Debounce.st', 'lib/math/Scale.st']);

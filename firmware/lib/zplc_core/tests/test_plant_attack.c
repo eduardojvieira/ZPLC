@@ -20,6 +20,7 @@
 #define _POSIX_C_SOURCE 200809L
 
 #include <pthread.h>
+#include <sched.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1015,6 +1016,7 @@ static void attack_mirror_rules(void) {
 /* ---- LNK-003, LNK-015: the scan thread and the link thread racing at the latch ---- */
 #define RACE_FRAMES 4000U
 static volatile int race_done;
+static volatile int race_first; /* the first frame was sent */
 static unsigned race_accepted;
 
 static void *race_link_thread(void *arg) {
@@ -1028,6 +1030,7 @@ static void *race_link_thread(void *arg) {
     if (send((uint8_t)(bit | (bit << 1)), 0x3F800000U | k, 1, rsp) == 0) {
       race_accepted++;
     }
+    race_first = 1;
     if ((k % 7U) == 0U) {
       zplc_plant_set_mirror((uint8_t)(k & 1U)); /* a person toggling mirroring */
     }
@@ -1051,9 +1054,15 @@ static void attack_latch_race_never_tears_an_image(void) {
   setup(0, 1);
   CHECK(enter_full(2000U) == 0, "entry E1, 2 s timeout");
   race_done = 0;
+  race_first = 0;
   race_accepted = 0U;
   CHECK(pthread_create(&thread, NULL, race_link_thread, NULL) == 0, "the link thread starts");
-  while (race_done == 0 && scans < 400000U) {
+  /* Each scan moves the clock 10 ms, so 200 scans before the first frame would end the mode by its timeout. And the link thread may
+   * send every frame before this one runs: go on until a scan has seen one. */
+  while (race_first == 0) {
+    (void)sched_yield();
+  }
+  while ((race_done == 0 || seen == 0U) && scans < 400000U) {
     uint32_t real;
     const uint8_t b0 = ipi()[0];
 

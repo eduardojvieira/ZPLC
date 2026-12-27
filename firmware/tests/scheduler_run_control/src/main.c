@@ -20,6 +20,7 @@
 #include <zephyr/devicetree.h>
 #include <zephyr/ztest.h>
 #include <zplc_core.h>
+#include <zplc_exchange.h>
 #include <zplc_hal.h>
 #include <zplc_isa.h>
 #include <zplc_scheduler.h>
@@ -666,6 +667,50 @@ ZTEST(zplc_scheduler_run_control, test_a_declaration_for_an_output_the_board_doe
                 "the declaration of an output that is not on this board is named as such");
   zassert_equal(zplc_sched_load(program, size), -3, "the load is refused");
   zassert_equal(zplc_core_declared_safe_count(), 1U, "and the program that was there is untouched");
+}
+
+/* A program that never writes output 0: its first part stores in OPI[2] instead. */
+static size_t build_program_without_output_0(uint8_t *program, uint32_t interval_us, int *slot) {
+  const size_t code_offset = ZPLC_FILE_HEADER_SIZE + 2U * ZPLC_SEGMENT_ENTRY_SIZE;
+  const size_t total = build_run_control_program(program, interval_us, 0x55U, false, slot);
+  uint32_t crc;
+
+  write_u16_le(program + code_offset + PART_ONE_VALUE_INDEX + 2U, OPI_BYTE_2);
+  crc = crc32_update(0xFFFFFFFFU, program, 12U);
+  crc = crc32_update(crc, program + 16U, total - 16U) ^ 0xFFFFFFFFU;
+  write_u32_le(program + 12U, crc);
+  return total;
+}
+
+/* RT-010, RT-016: a write that waited when its program stopped never reaches the program that is loaded next, neither its
+ * memory nor an output that it does not write. */
+ZTEST(zplc_scheduler_run_control, test_a_waiting_write_never_drives_an_output_of_the_next_program) {
+  uint8_t program[PROGRAM_CAPACITY];
+  const uint8_t on = 0x01U;
+  const uint16_t variable = ZPLC_MEM_WORK_BASE + 0x40U;
+  size_t size;
+  int slot;
+
+  clear_scheduler();
+  size = build_run_control_program(program, SLOW_INTERVAL_US, 0U, false, &slot);
+  zassert_equal(zplc_sched_load(program, size), 1, "load the first program");
+  zassert_ok(zplc_sched_start(), "start it");
+  zassert_ok(zplc_exchange_write(OPI_BYTE_0, &on, 1U), "a write to an output while scans run");
+  zassert_ok(zplc_exchange_write(variable, &on, 1U), "and one to a variable");
+  zassert_ok(zplc_sched_stop(), "stop before the next scan");
+  assert_physical_output(0, "the pin is off in STOP");
+
+  clear_scheduler();
+  size = build_program_without_output_0(program, FAST_INTERVAL_US, &slot);
+  zassert_equal(zplc_sched_load(program, size), 1, "load another program, which never writes output 0");
+  assert_physical_output(0, "the pin is off after the load");
+  zassert_ok(zplc_sched_start(), "start it");
+  k_msleep(350);
+  zassert_equal(zplc_opi_read8(2U), 0x55U, "the new program ran");
+  zexpect_equal(zplc_mem_get_region(ZPLC_MEM_WORK_BASE)[0x40U], 0U, "its variable was not written");
+  zexpect_equal(zplc_opi_read8(0U), 0U, "nor its output image");
+  assert_physical_output(0, "and the pin stays off while it runs");
+  zassert_ok(zplc_sched_stop(), "stop");
 }
 
 ZTEST_SUITE(zplc_scheduler_run_control, NULL, scheduler_setup, NULL, NULL, scheduler_teardown);

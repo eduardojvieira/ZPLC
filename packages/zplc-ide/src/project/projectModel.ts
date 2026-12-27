@@ -27,7 +27,8 @@ function isObject(value: unknown): value is JsonObject {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function sameJson(left: unknown, right: unknown): boolean {
+/** Whether two JSON values are the same, whatever the order of their keys. */
+export function sameJson(left: unknown, right: unknown): boolean {
   if (left === right) return true;
   if (Array.isArray(left) && Array.isArray(right))
     return left.length === right.length && left.every((value, index) => sameJson(value, right[index]));
@@ -219,7 +220,7 @@ export function parseAndMigrateProject(value: unknown): ProjectModelResult {
     if (!Array.isArray(task.programs) || task.programs.length === 0 || !task.programs.every(isNonEmptyString))
       return invalid(`${path}.programs`, 'Task programs must be a non-empty string array');
     if (task.trigger !== 'cyclic' && task.trigger !== 'event' && task.trigger !== 'freewheeling')
-      return invalid(`${path}.trigger`, 'Task trigger is invalid');
+      return invalid(`${path}.trigger`, `Task trigger is invalid: use cyclic, event or freewheeling`);
     if (!isPositiveInteger(task.interval_ms)) return invalid(`${path}.interval_ms`, 'Task interval must be a positive integer');
     if (!isPriority(task.priority)) return invalid(`${path}.priority`, 'Task priority must be an integer from 0 to 255');
   }

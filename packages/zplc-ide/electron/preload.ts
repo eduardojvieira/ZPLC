@@ -28,6 +28,7 @@ import {
   PORT_CHOICE_CHANNEL,
   SESSION_CHANNEL,
   WINDOW_PREFERENCES_CHANNEL,
+  WINDOW_VIEW_CHANNEL,
   TOOLCHAIN_CHANNEL,
   TOOL_EXECUTION_AUDIT_CHANNEL,
   UPDATE_CHECK_CHANNEL,
@@ -104,6 +105,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
   windowPreferences: {
     report: (preferences: { language: string; theme: string }) =>
       ipcRenderer.invoke(WINDOW_PREFERENCES_CHANNEL.REPORT, preferences) as Promise<null>,
+  },
+  // Plant I/O mode ends when the person can no longer see it (LNK-008): only the window knows that it was minimised.
+  windowView: {
+    onMinimised: (callback: () => void) => {
+      const listener = () => callback();
+      ipcRenderer.on(WINDOW_VIEW_CHANNEL.MINIMISED, listener);
+      return () => {
+        ipcRenderer.removeListener(WINDOW_VIEW_CHANNEL.MINIMISED, listener);
+      };
+    },
   },
   closeGuard: {
     setDirty: (dirty: boolean) => ipcRenderer.invoke(CLOSE_GUARD_CHANNEL.SET_DIRTY, dirty) as Promise<void>,
@@ -238,13 +249,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
     getConfig: () => ipcRenderer.invoke(AI_PROVIDER_CHANNEL.GET_CONFIG) as Promise<unknown>,
     saveConfig: (config: { enabled: boolean; endpoint: string; model: string }) =>
       ipcRenderer.invoke(AI_PROVIDER_CHANNEL.SAVE_CONFIG, config) as Promise<unknown>,
-    storeKey: (key: string) => ipcRenderer.invoke(AI_PROVIDER_CHANNEL.STORE_KEY, key) as Promise<unknown>,
+    storeKey: (key: string, typedFor: string) => ipcRenderer.invoke(AI_PROVIDER_CHANNEL.STORE_KEY, key, typedFor) as Promise<unknown>,
     clearKey: () => ipcRenderer.invoke(AI_PROVIDER_CHANNEL.CLEAR_KEY) as Promise<unknown>,
     testConnection: () => ipcRenderer.invoke(AI_PROVIDER_CHANNEL.TEST_CONNECTION) as Promise<unknown>,
     request: (request: {
       workspaceId: string;
       mode: 'ask' | 'plan' | 'edit' | 'debug';
       prompt: string;
+      preparedFor: string;
       activeFile?: { fileId: string; path: string };
       diagnostics?: Array<{ code: string; message?: string; path?: string; line?: number; column?: number; element?: string }>;
       trace?: Array<{ atMs: number; signal: string; value: boolean | number }>;
@@ -319,6 +331,9 @@ declare global {
         write: (request: { client: string; expected: string }) => Promise<unknown>;
         selfCheck: () => Promise<unknown>;
       };
+      windowView: {
+        onMinimised: (callback: () => void) => () => void;
+      };
       closeGuard: {
         setDirty: (dirty: boolean) => Promise<void>;
         closeNow: () => Promise<void>;
@@ -350,13 +365,14 @@ declare global {
         getStatus: () => Promise<unknown>;
         getConfig: () => Promise<unknown>;
         saveConfig: (config: { enabled: boolean; endpoint: string; model: string }) => Promise<unknown>;
-        storeKey: (key: string) => Promise<unknown>;
+        storeKey: (key: string, typedFor: string) => Promise<unknown>;
         clearKey: () => Promise<unknown>;
         testConnection: () => Promise<unknown>;
         request: (request: {
           workspaceId: string;
           mode: 'ask' | 'plan' | 'edit' | 'debug';
           prompt: string;
+          preparedFor: string;
           activeFile?: { fileId: string; path: string };
           diagnostics?: Array<{ code: string; message?: string; path?: string; line?: number; column?: number; element?: string }>;
           trace?: Array<{ atMs: number; signal: string; value: boolean | number }>;

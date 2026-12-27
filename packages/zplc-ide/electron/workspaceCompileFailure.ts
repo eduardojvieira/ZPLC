@@ -52,7 +52,7 @@ const ABSOLUTE_PATH = /(?<![\w.)\]\\/])(?:[A-Za-z]:[\\/]|\\\\|\/(?=[\w.~@+-]))[^
 /**
  * The compiler's own message as plain text: no control character, no absolute path, at most 300 characters; undefined when nothing is left.
  */
-function safeMessage(value: unknown): string | undefined {
+export function safeMessage(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
   const text = value
     .slice(0, 4096)
@@ -63,43 +63,64 @@ function safeMessage(value: unknown): string | undefined {
   return text === '' ? undefined : [...text].slice(0, MAX_MESSAGE_CHARS).join('').trim();
 }
 
+/** What the renderer may learn of one diagnostic. */
+export interface SafeDiagnostic {
+  code: string;
+  message?: string;
+  path?: string;
+  line?: number;
+  column?: number;
+  endLine?: number;
+  endColumn?: number;
+  element?: string;
+}
+
 export type WorkspaceCompileFailure = {
   ok: false;
-  evidence: {
-    outcome: 'failed';
-    diagnostics: Array<{
-      code: string;
-      message?: string;
-      path?: string;
-      line?: number;
-      column?: number;
-      endLine?: number;
-      endColumn?: number;
-      element?: string;
-    }>;
-  };
+  warnings?: SafeDiagnostic[];
+  evidence: { outcome: 'failed'; diagnostics: SafeDiagnostic[] };
 };
 
-export function workspaceCompileFailure(value: unknown): WorkspaceCompileFailure {
+const MAX_DIAGNOSTICS = 128;
+
+function safeDiagnostic(value: unknown): SafeDiagnostic[] {
+  const diagnostic = record(value);
+  if (!diagnostic || typeof diagnostic.code !== 'string' || diagnostic.code.length === 0 || diagnostic.code.length > 96) return [];
+  const message = safeMessage(diagnostic.message);
+  return [
+    {
+      code: diagnostic.code,
+      ...(message ? { message } : {}),
+      ...(safeRelativePath(diagnostic.path) ? { path: safeRelativePath(diagnostic.path) } : {}),
+      ...(safeLocation(diagnostic.line) ? { line: safeLocation(diagnostic.line) } : {}),
+      ...(safeLocation(diagnostic.column) ? { column: safeLocation(diagnostic.column) } : {}),
+      ...(safeLocation(diagnostic.endLine) ? { endLine: safeLocation(diagnostic.endLine) } : {}),
+      ...(safeLocation(diagnostic.endColumn) ? { endColumn: safeLocation(diagnostic.endColumn) } : {}),
+      ...(safeElement(diagnostic.element) ? { element: safeElement(diagnostic.element) } : {}),
+    },
+  ];
+}
+
+const diagnosticsOf = (value: unknown): unknown[] => {
   const evidence = record(record(value)?.evidence);
-  const diagnostics = Array.isArray(evidence?.diagnostics)
-    ? evidence.diagnostics.slice(0, 128).flatMap((value) => {
-        const diagnostic = record(value);
-        if (!diagnostic || typeof diagnostic.code !== 'string' || diagnostic.code.length === 0 || diagnostic.code.length > 96) return [];
-        const message = safeMessage(diagnostic.message);
-        return [
-          {
-            code: diagnostic.code,
-            ...(message ? { message } : {}),
-            ...(safeRelativePath(diagnostic.path) ? { path: safeRelativePath(diagnostic.path) } : {}),
-            ...(safeLocation(diagnostic.line) ? { line: safeLocation(diagnostic.line) } : {}),
-            ...(safeLocation(diagnostic.column) ? { column: safeLocation(diagnostic.column) } : {}),
-            ...(safeLocation(diagnostic.endLine) ? { endLine: safeLocation(diagnostic.endLine) } : {}),
-            ...(safeLocation(diagnostic.endColumn) ? { endColumn: safeLocation(diagnostic.endColumn) } : {}),
-            ...(safeElement(diagnostic.element) ? { element: safeElement(diagnostic.element) } : {}),
-          },
-        ];
-      })
-    : [];
-  return { ok: false, evidence: { outcome: 'failed', diagnostics } };
+  return Array.isArray(evidence?.diagnostics) ? evidence.diagnostics : [];
+};
+
+/** What a build that failed says beside its errors: the files that it did not read. */
+const isWarning = (value: unknown): boolean => record(value)?.code === 'SOURCE_NOT_COMPILED';
+
+/** The warnings of a build: all it says when it passed, and what is no error when it failed. */
+export function buildWarnings(value: unknown): SafeDiagnostic[] {
+  const said = diagnosticsOf(value);
+  return (record(value)?.ok === true ? said : said.filter(isWarning)).slice(0, MAX_DIAGNOSTICS).flatMap(safeDiagnostic);
+}
+
+export function workspaceCompileFailure(value: unknown): WorkspaceCompileFailure {
+  const errors = diagnosticsOf(value).filter((diagnostic) => !isWarning(diagnostic));
+  const warnings = buildWarnings(value);
+  return {
+    ok: false,
+    evidence: { outcome: 'failed', diagnostics: errors.slice(0, MAX_DIAGNOSTICS).flatMap(safeDiagnostic) },
+    ...(warnings.length > 0 ? { warnings } : {}),
+  };
 }

@@ -16,6 +16,8 @@ export interface TestRecord {
   compilerRunId: number;
   projectSession: number;
   at: number;
+  /** The surface that ran it (the Guide) says its verdict to a screen reader, so the results panel does not say it again. */
+  announced?: boolean;
 }
 /** Filled from the failure details of task T1. */
 export interface TestFailure {

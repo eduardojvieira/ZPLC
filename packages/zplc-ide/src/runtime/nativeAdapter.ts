@@ -19,7 +19,7 @@ import {
   MEMORY_MAP,
   WATCH_FORCE_STATE,
 } from './debugAdapter';
-import { assertMemoryAccess } from './memoryAccess';
+import { assertMemoryAccess, outputAddress } from './memoryAccess';
 import { WASM_PROFILE_ID, WASM_RUNTIME_KIND } from './wasmCapabilities';
 import {
   createNativeRequest,
@@ -36,6 +36,8 @@ import {
   type NativeSimulationInputResult,
   type NativeRuntimeSnapshot,
 } from './nativeProtocol';
+import { ProgramFaultError, vmInfoOf } from './programFault';
+import { forgetWrites, notingWrite } from './sharedByte';
 import { isNativeCapabilityProfile, normalizeNativeRuntimeSnapshot } from './runtimeSnapshot';
 
 interface NativeMemoryReadResult {
@@ -238,6 +240,18 @@ function isNativeRuntimeSnapshot(value: unknown): value is NativeRuntimeSnapshot
   );
 }
 
+/** The most bytes one `memory.read` or `memory.write` carries (native_runtime_session.c). */
+const MEMORY_REQUEST_BYTES = 64;
+
+/** The requests that empty the force table of the runtime, or may, also when they fail (native_runtime_session.c). */
+const MAY_EMPTY_FORCES: ReadonlySet<string> = new Set([
+  'program.load',
+  'execution.start',
+  'execution.stop',
+  'execution.reset',
+  'simulation.clock.set',
+]);
+
 /**
  * The adapter of a simulation session: the protocol of the native runtime over a transport. The transport is the
  * process of the desktop app, or the WebAssembly runtime of wasmRuntime.ts; the runtime says which in its handshake, and
@@ -264,6 +278,11 @@ export class NativeAdapter implements IDebugAdapter {
   private haltStands = false;
   private parityEvidence: NativeParityEvidenceRecord[] = [];
   private sessionGeneration = 0;
+  /**
+   * The tick of the first scan of this run, on the clock the runtime reports, which is the one of the computer: the time in motion counts
+   * from it. Null between the start of a run and its first scan. Under the virtual clock of a scenario it is 0, where that clock begins.
+   */
+  private runStartMs: number | null = 0;
   private programGeneration: number | null = null;
 
   constructor(api?: NativeSimulationApi) {
@@ -305,7 +324,12 @@ export class NativeAdapter implements IDebugAdapter {
     }
     const generation = this.sessionGeneration;
     const request = createNativeRequest(this.nextRequestId(), method, params);
-    const result = await this.api.request<TResult>(request);
+    // Every caller passes here, so this is the one place that sees each request that empties the force table (R4-11).
+    const result = await this.api.request<TResult>(request).finally(() => {
+      if (!MAY_EMPTY_FORCES.has(method)) return;
+      forgetWrites(this);
+      this.events.onForcesMayHaveChanged?.();
+    });
     if (!this._connected || generation !== this.sessionGeneration) {
       throw new Error('Native simulator session is no longer active');
     }
@@ -340,16 +364,14 @@ export class NativeAdapter implements IDebugAdapter {
       this.clearProgramGeneration();
       throw new Error('Invalid native runtime snapshot');
     }
-    const normalizedSnapshot = normalizeNativeRuntimeSnapshot(snapshot);
+    const normalizedSnapshot = {
+      ...normalizeNativeRuntimeSnapshot(snapshot),
+      // the runtime reports 0 after a load and a reset, and its clock is a uint32
+      uptimeMs: this.runStartMs === null || snapshot.uptime_ms === 0 ? 0 : (snapshot.uptime_ms - this.runStartMs) >>> 0,
+    };
     this.syncProgramGeneration(snapshot);
     this.setState(normalizedSnapshot.state);
-    this.events.onInfoUpdate?.({
-      pc: snapshot.focused_vm.pc,
-      sp: snapshot.focused_vm.sp,
-      halted: snapshot.focused_vm.halted,
-      cycles: snapshot.stats.cycles,
-      error: snapshot.focused_vm.error,
-    });
+    this.events.onInfoUpdate?.(vmInfoOf(snapshot));
     this.events.onRuntimeSnapshot?.(normalizedSnapshot);
     return normalizedSnapshot;
   }
@@ -375,6 +397,8 @@ export class NativeAdapter implements IDebugAdapter {
         // the pause or stop reply was emitted before it and only arrived late (events and replies take two channels).
         if (this.haltStands && snapshot.state === 'running') return;
         this.statusEventCount += 1;
+        // only a scan sends this event; the reply to a question before it still holds the tick of the run before
+        this.runStartMs ??= snapshot.uptime_ms;
         const normalizedSnapshot = this.publishSnapshot(snapshot, generation);
         // The runtime sends status.changed with `paused` once per stop (the tick that hit the breakpoint;
         // a paused runtime ticks no more) and answers pause/step through the reply, so every such event
@@ -383,6 +407,12 @@ export class NativeAdapter implements IDebugAdapter {
         if (normalizedSnapshot.state === 'paused') {
           this.events.onBreakpointHit?.(snapshot.focused_vm.pc);
         }
+      }
+      // The runtime latched a fault and runs no more scans: its status says which fault, and of which task.
+      if (event.method === 'runtime.error') {
+        void this.getRuntimeSnapshot().catch(() => {
+          if (this._connected && generation === this.sessionGeneration) this.setState('error');
+        });
       }
       if (event.method === 'capability.updated') {
         this.capabilityProfile = isNativeCapabilityProfile(event.params) ? event.params : null;
@@ -402,6 +432,7 @@ export class NativeAdapter implements IDebugAdapter {
         this.sessionGeneration += 1;
         this.setState('disconnected');
         this.events.onError?.('Native simulator session exited');
+        this.events.onSessionLost?.();
       }
     });
   }
@@ -409,6 +440,7 @@ export class NativeAdapter implements IDebugAdapter {
   async connect(): Promise<void> {
     const generation = this.sessionGeneration + 1;
     this.sessionGeneration = generation;
+    forgetWrites(this);
     const hello = await this.api.startSession();
     if (generation !== this.sessionGeneration) {
       try {
@@ -436,6 +468,7 @@ export class NativeAdapter implements IDebugAdapter {
       }
       throw new Error('Invalid native simulator capability profile');
     }
+    this.runStartMs = 0;
     this.capabilityProfile = capabilityProfile;
     this.runtimeKind = hello.runtime_kind;
     this.runtimeDraftCounter = typeof hello.draft_counter === 'number' ? hello.draft_counter : null;
@@ -498,6 +531,7 @@ export class NativeAdapter implements IDebugAdapter {
       message: `Loading ${bytecode.length} bytes into native simulator`,
     });
 
+    if (this._state === 'error') await this.leaveFault();
     const result = await this.request<unknown>('program.load', {
       bytecode_hex: bytesToHex(bytecode),
     });
@@ -522,13 +556,38 @@ export class NativeAdapter implements IDebugAdapter {
     }
   }
 
+  /**
+   * The runtime keeps a fault latched until a reset and refuses to load, run or step before it. What asks for a new run therefore
+   * resets first (a cold restart, as the reset of the person is); the reset empties the breakpoint table, which is put back.
+   */
+  private async leaveFault(): Promise<void> {
+    const breakpoints = await this.getBreakpoints().catch(() => []);
+    await this.reset();
+    for (const pc of breakpoints) await this.setBreakpoint(pc);
+  }
+
+  /** A scan that the person or a plant asked for. When it ends in a fault, the error says which one. */
+  private async requestScan(method: string, params?: Record<string, unknown>): Promise<NativeRuntimeSnapshot> {
+    try {
+      return await this.request<NativeRuntimeSnapshot>(method, params);
+    } catch (error) {
+      const snapshot = await this.request<NativeRuntimeSnapshot>('status.get').catch(() => null);
+      if (!isNativeRuntimeSnapshot(snapshot) || snapshot.state !== 'error') throw error;
+      this.publishSnapshot(snapshot, this.sessionGeneration);
+      throw new ProgramFaultError(error instanceof Error ? error.message : String(error), vmInfoOf(snapshot));
+    }
+  }
+
   async start(): Promise<void> {
+    if (this._state === 'error') await this.leaveFault();
+    this.runStartMs = null;
     await this.requestThenRun('execution.start');
   }
 
   async stop(): Promise<void> {
     await this.request('execution.stop');
-    this.setState('idle');
+    // Stop leaves a latched fault as it is
+    if (this._state !== 'error') this.setState('idle');
   }
 
   async pause(): Promise<void> {
@@ -543,8 +602,10 @@ export class NativeAdapter implements IDebugAdapter {
   }
 
   async step(): Promise<void> {
+    if (this._state === 'error') await this.leaveFault();
+    if (this._state === 'idle') this.runStartMs = null;
     const generation = this.sessionGeneration;
-    const snapshot = await this.request<NativeRuntimeSnapshot>('execution.step');
+    const snapshot = await this.requestScan('execution.step');
     const normalizedSnapshot = this.publishSnapshot(snapshot, generation);
     this.events.onStepComplete?.(normalizedSnapshot.focusedVm?.pc ?? 0);
   }
@@ -555,7 +616,7 @@ export class NativeAdapter implements IDebugAdapter {
     }
     const generation = this.sessionGeneration;
     const params: NativeScenarioStepParams = { at_ms: atMs };
-    const snapshot = await this.request<NativeRuntimeSnapshot>('scenario.step', params);
+    const snapshot = await this.requestScan('scenario.step', params);
     const normalizedSnapshot = this.publishSnapshot(snapshot, generation);
     this.events.onStepComplete?.(normalizedSnapshot.focusedVm?.pc ?? 0);
   }
@@ -563,6 +624,7 @@ export class NativeAdapter implements IDebugAdapter {
   /** Asks the idle session for the scenario (virtual) clock or the free clock; the answer names the clock and the scan interval. */
   async setClockMode(mode: 'virtual' | 'free'): Promise<{ scanIntervalMs: number }> {
     if (mode !== 'virtual' && mode !== 'free') throw new Error('Clock mode must be virtual or free');
+    if (this._state === 'error') await this.leaveFault();
     const generation = this.sessionGeneration;
     const result = await this.request<Record<string, unknown>>('simulation.clock.set', { mode });
     const interval = result?.scan_interval_ms;
@@ -575,6 +637,7 @@ export class NativeAdapter implements IDebugAdapter {
     ) {
       throw new Error('Invalid native clock reply');
     }
+    this.runStartMs = 0;
     this.publishSnapshot(result as unknown as NativeRuntimeSnapshot, generation);
     return { scanIntervalMs: interval };
   }
@@ -621,11 +684,15 @@ export class NativeAdapter implements IDebugAdapter {
 
   async peek(address: number, length: number): Promise<Uint8Array> {
     assertMemoryAccess(address, length, 'read');
-    const result = await this.request<NativeMemoryReadResult>('memory.read', {
-      address,
-      length,
-    });
-    return hexToBytes(result.bytes_hex);
+    const out = new Uint8Array(length);
+    for (let offset = 0; offset < length; offset += MEMORY_REQUEST_BYTES) {
+      const result = await this.request<NativeMemoryReadResult>('memory.read', {
+        address: address + offset,
+        length: Math.min(MEMORY_REQUEST_BYTES, length - offset),
+      });
+      out.set(hexToBytes(result.bytes_hex), offset);
+    }
+    return out;
   }
 
   async poke(address: number, value: number): Promise<void> {
@@ -634,10 +701,14 @@ export class NativeAdapter implements IDebugAdapter {
 
   async pokeN(address: number, bytes: Uint8Array): Promise<void> {
     assertMemoryAccess(address, bytes.length, 'write');
-    await this.request('memory.write', {
-      address,
-      bytes_hex: bytesToHex(bytes),
-    });
+    // The last part first: a scan between two parts never sees the new length of a text with its end still missing.
+    const parts = Math.max(1, Math.ceil(bytes.length / MEMORY_REQUEST_BYTES));
+    for (let offset = (parts - 1) * MEMORY_REQUEST_BYTES; offset >= 0; offset -= MEMORY_REQUEST_BYTES) {
+      const part = bytes.subarray(offset, offset + MEMORY_REQUEST_BYTES);
+      await notingWrite(this, address + offset, part, () =>
+        this.request('memory.write', { address: address + offset, bytes_hex: bytesToHex(part) }),
+      );
+    }
   }
 
   async setValue(address: number, bytes: Uint8Array): Promise<void> {
@@ -674,7 +745,7 @@ export class NativeAdapter implements IDebugAdapter {
   }
 
   async getOPI(offset: number): Promise<number> {
-    const bytes = await this.peek(MEMORY_MAP.opi.baseAddress + offset, 1);
+    const bytes = await this.peek(outputAddress(offset), 1);
     return bytes[0] ?? 0;
   }
 
@@ -694,13 +765,7 @@ export class NativeAdapter implements IDebugAdapter {
     }
     this.syncProgramGeneration(snapshot);
     this.setState(toVmState(snapshot.state));
-    return {
-      pc: snapshot.focused_vm.pc,
-      sp: snapshot.focused_vm.sp,
-      halted: snapshot.focused_vm.halted,
-      cycles: snapshot.stats.cycles,
-      error: snapshot.focused_vm.error,
-    };
+    return vmInfoOf(snapshot);
   }
 
   async getRuntimeSnapshot(): Promise<RuntimeSnapshot> {
@@ -719,13 +784,16 @@ export class NativeAdapter implements IDebugAdapter {
 
   async readWatchVariables(variables: WatchVariable[]): Promise<WatchVariable[]> {
     const results: WatchVariable[] = [];
+    let failures = 0;
     for (const variable of variables) {
-      const size = getTypeSize(variable.type, variable.maxLength);
-      const bytes = await this.peek(variable.address, size);
-      results.push({
-        ...variable,
-        value: bytesToValue(bytes, variable.type, variable.bitOffset),
-      });
+      try {
+        const bytes = await this.peek(variable.address, getTypeSize(variable.type, variable.maxLength));
+        results.push({ ...variable, value: bytesToValue(bytes, variable.type, variable.bitOffset) });
+      } catch (error) {
+        failures += 1;
+        if (failures === variables.length) throw error; // no variable could be read
+        results.push({ ...variable, value: undefined });
+      }
     }
     return results;
   }

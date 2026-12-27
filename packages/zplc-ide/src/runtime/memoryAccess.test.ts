@@ -8,6 +8,7 @@ import { SerialAdapter } from './serialAdapter';
 import { WASMAdapter } from './wasmAdapter';
 import { groupVariablesForBatchPeek } from './peekParser';
 import type { IDebugAdapter, WatchVariable } from './debugAdapter';
+import { shellLine } from '../test/shellLine';
 import type { SerialConnection } from '../uploader/webserial';
 
 // The access cases are written once, in tools/contract/protocol.json, and generated into the vectors file. The
@@ -55,15 +56,14 @@ function serialAdapter(): SerialAdapter {
     _rxBuffer: '',
     isConnected: true,
     writer: {
-      write: async (data: Uint8Array) => {
-        const command = new TextDecoder().decode(data).trim();
-        if (command) {
-          const peek = /dbg peek 0x([0-9a-f]+) (\d+)/.exec(command);
-          connection._rxBuffer = peek ? `Memory at 0x${peek[1]}:\r\n0000: ${'00 '.repeat(Number(peek[2]))}\r\nOK\r\n` : 'OK: accepted\r\n';
-        }
-      },
+      write: async (data: Uint8Array) => type(new TextDecoder().decode(data)),
     },
   } as unknown as SerialConnection;
+  const send = (text: string) => void (connection._rxBuffer += text);
+  const type = shellLine(send, (command) => {
+    const peek = /dbg peek 0x([0-9a-f]+) (\d+)/.exec(command);
+    send(peek ? `Memory at 0x${peek[1]}:\r\n0000: ${'00 '.repeat(Number(peek[2]))}\r\nOK\r\n` : 'OK: accepted\r\n');
+  });
   const internals = adapter as unknown as { _connected: boolean; connection: SerialConnection };
   internals._connected = true;
   internals.connection = connection;
@@ -174,6 +174,13 @@ describe('every adapter applies the same check before it touches the device (COM
       });
     }
   }
+
+  it('an output past the last one is refused, although the work memory begins there', async () => {
+    const adapter = serialAdapter();
+    await expect(adapter.getOPI(0xfff)).resolves.toBeNumber();
+    await expect(adapter.getOPI(0x1000)).rejects.toBeInstanceOf(MemoryAccessError);
+    await expect(adapter.getOPI(-1)).rejects.toBeInstanceOf(MemoryAccessError);
+  });
 
   it('the serial adapter uses the sizes the device reported', async () => {
     const adapter = serialAdapter();

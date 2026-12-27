@@ -10,7 +10,7 @@ import * as z from 'zod/v4';
 import { FBD_VALUE_BLOCKS, fbdPaletteBlocks } from '../editors/fbd/palette';
 import { fbdPlacesBlock } from '../transpiler/fbdToST';
 import { parseFBDModel, serializeFBDModel, type FBDModel } from './fbd';
-import { LD_COIL_TYPES, LD_CONTACT_TYPES } from './ldSupport';
+import { LD_BRANCH_SHAPE, LD_COIL_TYPES, LD_CONTACT_TYPES } from './ldSupport';
 import { parseLDModel, serializeLDModel, type LDModel } from './ld';
 import type { ProjectBlock } from './projectBlocks';
 import { SFC_QUALIFIERS, parseSFCModel, serializeSFCModel, type SFCModel } from './sfc';
@@ -70,6 +70,9 @@ const ldElement = z
         for (const issue of checked.error.issues) context.addIssue({ code: 'custom', message: issue.message, path: [field] });
     }
   });
+// what the model reads of a branch to lay out its rows; the build checks the rest of it
+const index = z.int().min(0);
+const ldBranch = z.looseObject({ startCol: index, endCol: index, rows: z.array(index) });
 const ldRung = z
   .looseObject({
     id,
@@ -77,6 +80,7 @@ const ldRung = z
     grid: z.array(z.array(z.looseObject({ element: ldElement.nullish() }))).optional(),
     elements: z.array(ldElement).optional(),
     gridConfig: z.looseObject({ cols: z.int().min(1), rows: z.int().min(1) }).optional(),
+    branches: z.array(z.unknown().refine((branch) => ldBranch.safeParse(branch).success, { message: LD_BRANCH_SHAPE })).nullish(),
   })
   .refine((rung) => rung.grid !== undefined || rung.elements !== undefined, { message: 'a rung needs a grid or elements' });
 const ldFile = z.looseObject({

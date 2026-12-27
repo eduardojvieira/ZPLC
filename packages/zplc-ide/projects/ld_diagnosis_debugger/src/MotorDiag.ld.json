@@ -43,7 +43,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "Start / stop with seal-in. The contact on Motor holds the coil on; StopOK and OverloadOK are in series after the branch, so either one drops the motor.",
+      "comment": "Seal-in; StopOK and OverloadOK come after the branch, so either one stops it.",
       "branches": [
         {
           "id": "branch_1",

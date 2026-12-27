@@ -15,7 +15,7 @@ A call can give the inputs by name, in any order, or by position, in the order o
 
 ## What the function does with the value
 
-The function ends when its last statement has run, or earlier at a `RETURN;` statement. `RETURN` carries no value: `RETURN X;` is refused with "Expected ; after RETURN, got IDENTIFIER 'X'". A function that assigned its name and then reached `RETURN;` inside an `IF` gave the caller the value it had assigned.
+The function ends when its last statement has run, or earlier at a `RETURN;` statement. `RETURN` carries no value: `RETURN X;` is refused with "Expected ; after RETURN, got 'X'". A function that assigned its name and then reached `RETURN;` inside an `IF` gave the caller the value it had assigned.
 
 If no statement that ran has assigned the name, the function gives back 0, and ZPLC says nothing about it. A function that assigned its name only when `X > 10` gave back 1 for `X := 20`, and in the next call, with `X := 5`, it gave back 0, not the 1 of the call before.
 
@@ -72,7 +72,35 @@ signals:
 caption: One function limits the requests of both valves
 ```
 
-A second program shows what a function does not keep. It holds a function `Nth` that declares `VAR Count : INT; END_VAR`, adds 1 to `Count` and assigns `Count` to its own name, and a function block `Counter` that does the same with its variable. The program calls both on every scan while `Go` is TRUE. ZPLC ran it with `Go` TRUE from {{t:100}} ms to the end of the run at {{t:400}} ms. A lamp that shows whether `Nth` gave back 1 came ON on the first call and stayed ON at every scan after it: the function started from 0 each time. A lamp that shows whether the block's count had reached 3 came ON at {{t:120}} ms, on the third call: the block kept its count from one scan to the next.
+A second program shows what a function does not keep. The function `Nth` adds 1 to a variable of its own and gives it back. `Counter` does the same, but it is a function block, like the timers and counters you have used: the program declares an instance of it, `Tally`, calls it and reads its output. Only read it here; the next lesson teaches how to write one.
+
+```st
+FUNCTION Nth : INT
+VAR Count : INT; END_VAR
+Count := Count + 1;
+Nth := Count;
+END_FUNCTION
+
+FUNCTION_BLOCK Counter
+VAR_OUTPUT Total : INT; END_VAR
+VAR Count : INT; END_VAR
+Count := Count + 1;
+Total := Count;
+END_FUNCTION_BLOCK
+
+PROGRAM Keep
+VAR_INPUT Go AT %I0.0 : BOOL; END_VAR
+VAR_OUTPUT NthIsOne AT %QX0.0 : BOOL; CounterAtThree AT %QX0.1 : BOOL; END_VAR
+VAR Tally : Counter; END_VAR
+IF Go THEN
+    NthIsOne := Nth() = 1;
+    Tally();
+    CounterAtThree := Tally.Total >= 3;
+END_IF;
+END_PROGRAM
+```
+
+The program calls both on every scan while `Go` is TRUE. ZPLC ran it with `Go` TRUE from {{t:100}} ms to the end of the run at {{t:400}} ms. A lamp that shows whether `Nth` gave back 1 came ON on the first call and stayed ON at every scan after it: the function started from 0 each time. A lamp that shows whether the block's count had reached 3 came ON at {{t:120}} ms, on the third call: the block kept its count from one scan to the next.
 
 ```timing
 span: 400

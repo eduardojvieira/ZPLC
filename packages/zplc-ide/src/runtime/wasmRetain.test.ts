@@ -112,6 +112,28 @@ describe('RETAIN on the WebAssembly runtime follows the rules of the firmware (R
     again.end();
   });
 
+  itWasm('starts a changed program of the same size from an initialised region, and says why', async () => {
+    const changed = assemble('    LOAD32 0x4000\n    PUSH32 2\n    ADD\n    STORE32 0x4000\n    HALT\n').zplcFile;
+    expect(changed.length).toBe(COUNTER.length);
+    expect(hex(changed)).not.toBe(hex(COUNTER));
+
+    const records = new MemoryRecordStore();
+    const clock = { now: 0 };
+    const first = await boot(records, clock);
+    first.load(COUNTER);
+    first.send('execution.start');
+    first.ticks(SCAN_MS, 3 * SCAN_MS);
+    first.send('execution.stop');
+    expect(first.counter()).toBe(3);
+    first.end();
+
+    const second = await boot(records, clock);
+    second.load(changed);
+    expect(second.status()).toMatchObject({ reason: 'identity_mismatch', restored: false });
+    expect(second.counter()).toBe(0);
+    second.end();
+  });
+
   itWasm(
     'refuses a record that is damaged, and one that was written for another layout, and says which',
     async () => {

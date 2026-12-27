@@ -2,11 +2,11 @@
 
 Esta estación es un tanque de proceso por lotes: el líquido entra por una válvula de entrada superior, permanece en el tanque y sale por una válvula de vaciado inferior. Las plantas reales usan tanques temporizados para enjuague, dosificación y remojo, donde un temporizador fija cuánto tiempo queda abierta una válvula o limita cuánto espera el programa a un interruptor de nivel.
 
-![La escena del tanque temporizado vista de frente. Un tanque alto y transparente sobre cuatro patas está en el centro, con una válvula de entrada en la tubería superior izquierda y una válvula de vaciado en la tubería inferior derecha. A la izquierda, un pedestal de control tiene un pulsador verde de arranque delante y un paro de emergencia rojo tipo hongo sobre base amarilla detrás. A la derecha hay una torre de tres luces sobre un poste. Los recuadros muestran el nombre, el tipo y las señales conectadas de cada elemento.](images/machine.es.png)
+![La escena del tanque temporizado vista de frente. Un tanque alto y transparente sobre cuatro patas está en el centro, con una válvula de entrada en la tubería superior izquierda y una válvula de vaciado en la tubería inferior derecha. A la izquierda, un pedestal de control tiene un pulsador verde de arranque delante y un paro de emergencia rojo tipo hongo sobre base amarilla detrás. A la derecha hay una torre de tres luces sobre un poste. Los recuadros muestran el nombre, el tipo y las señales conectadas de cada componente.](images/machine.es.png)
 
-La estación tiene cuatro elementos. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+La estación tiene cuatro componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento      | Tipo               | Qué es en una planta real                                                                                                       |
+| Componente    | Tipo               | Qué es en una planta real                                                                                                       |
 | ------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
 | `Tank1`       | Tanque             | Un tanque de proceso que se llena por una válvula de entrada y se vacía por una de salida, con instrumentos que miden su nivel. |
 | `StartButton` | Pulsador           | Un pulsador del panel del operador, presionado solo mientras un dedo lo mantiene.                                               |
@@ -98,7 +98,7 @@ END_PROGRAM
 
 Léalo de arriba abajo. La comprobación de seguridad va primero: siempre que `GuardClosed` es FALSE, `Phase` vuelve a `0` y la rama `ELSIF` no puede iniciar un ciclo nuevo. Ambos bloques `TON` se llaman en cada ciclo de escaneo, de modo que `WashT` corre solo en la fase 1 y `DryT` solo en la fase 2; en cuanto cambia `Phase`, el temporizador de la fase anterior ve `IN := FALSE` y se reinicia. Al final, cada salida se calcula desde `Phase` o `GuardClosed` en un solo lugar, así que ningún actuador puede quedar retenido por error.
 
-Esta lavadora tiene solo dos pasos activos y ninguna lámpara que permanezca encendida tras un ciclo terminado. En la práctica, el tanque añade un paso de espera entre el llenado y el vaciado, y una lámpara verde que debe quedar encendida tras un ciclo completo hasta que comience uno nuevo o se pulse el paro de emergencia.
+Esta lavadora tiene solo dos pasos activos y ninguna lámpara que permanezca encendida tras un ciclo terminado. En la práctica, el tanque agrega un paso de espera entre el llenado y el vaciado, y una lámpara verde que debe quedar encendida tras un ciclo completo hasta que comience uno nuevo o se pulse el paro de emergencia.
 
 ## Errores comunes
 
@@ -106,6 +106,7 @@ Esta lavadora tiene solo dos pasos activos y ninguna lámpara que permanezca enc
 - Reutilizar un mismo `TON` para dos pasos temporizados seguidos. Como `IN` sigue en TRUE del final de un paso al comienzo del siguiente, el temporizador nunca ve un ciclo de escaneo con IN en FALSE y nunca se reinicia.
 - Invertir la lógica del paro de emergencia. `EStopOk` está en TRUE cuando está liberado y en FALSE cuando está pulsado; detenerse con `EStopOk` en lugar de `NOT EStopOk` bloquea la máquina durante el funcionamiento normal.
 - Dejar encendida la lámpara de ciclo terminado después de un paro de emergencia o al iniciar un ciclo nuevo. Un ciclo abortado o recién iniciado no está terminado.
+- Cerrar las válvulas con `EStopOk` y dejar el paso como estaba, o recordar un `Start` que se pulsó durante el paro. En los dos casos una válvula se abre sola al liberar el paro.
 
 > [!NOTE]
 > Un paso temporizado mide tiempo, no volumen. Si cae la presión de suministro o una válvula abre más lento, los mismos 3,5 segundos meten menos líquido en el tanque. Por eso los tanques reales usan un sensor de nivel siempre que pueden y dejan un temporizador como límite de respaldo.
@@ -130,4 +131,4 @@ options:
 
 ## Qué hará en la práctica
 
-El proyecto inicial en `src/TimedTank.st` declara las cuatro entradas y las cinco salidas y todavía no acciona nada. Usted escribirá el ciclo del tanque: cada pulsación de Start mientras el paro de emergencia esté liberado y el tanque esté en reposo llena durante 3,5 segundos, espera 2 segundos, vacía hasta `LevelLow` o 20 segundos y enciende `Green` al terminar, y mantiene `Amber` encendida mientras el ciclo corre, mientras que un paro de emergencia aborta el ciclo y enciende `Red`. El escenario pulsa Start a los {{t:200}} ms, acciona el paro de emergencia a los {{t:1000}} ms, lo libera a los {{t:3000}} ms y vuelve a pulsar Start a los {{t:4000}} ms. Guarde su programa y pulse {{ui:learn.check}}.
+El proyecto inicial en `src/TimedTank.st` declara las cuatro entradas y las cinco salidas y todavía no acciona nada. Usted escribirá el ciclo del tanque: cada pulsación de Start mientras el paro de emergencia esté liberado y el tanque esté en reposo llena durante 3,5 segundos, espera 2 segundos, vacía hasta `LevelLow` o 20 segundos y enciende `Green` al terminar, y mantiene `Amber` encendida mientras el ciclo corre, mientras que un paro de emergencia aborta el ciclo y enciende `Red`. El escenario pulsa Start a los {{t:200}} ms, acciona el paro de emergencia a los {{t:1000}} ms, pulsa Start a los {{t:2000}} ms con el paro todavía pulsado, libera el paro a los {{t:3000}} ms y vuelve a pulsar Start a los {{t:4000}} ms. Acciona el paro por segunda vez a los {{t:16000}} ms, mientras el tanque se vacía, lo libera a los {{t:17000}} ms y vuelve a pulsar Start a los {{t:18000}} ms. Después de cada liberación las válvulas deben seguir cerradas hasta esa pulsación. A los {{t:36000}} ms la válvula de vaciado se atasca cerrada: el ciclo que empieza a los {{t:36500}} ms nunca llega a `LevelLow`, y solo el límite de veinte segundos lo termina. Guarde su programa y pulse {{ui:learn.check}}.

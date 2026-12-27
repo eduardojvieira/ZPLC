@@ -15,6 +15,9 @@
   "expectations": [
     { "kind": "FOR", "fromMs": 30000, "forMs": 8000, "condition": { "fact:inBand:Tank1": true } },
     { "kind": "FOR", "fromMs": 60000, "forMs": 8000, "condition": { "fact:inBand:Tank1": true } },
-    { "kind": "ALWAYS", "condition": { "fact:spilledL:Tank1": false } }
+    { "kind": "ALWAYS", "condition": { "fact:spilledL:Tank1": false } },
+    { "kind": "AT", "atMs": 2000, "condition": { "TankLevel.Green": false } },
+    { "kind": "AT", "atMs": 35000, "condition": { "TankLevel.Green": false } },
+    { "kind": "AT", "atMs": 69000, "condition": { "TankLevel.Green": true, "fact:level:Tank1": { "min": 0.45, "max": 0.5 } } }
   ]
 }

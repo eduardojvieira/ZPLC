@@ -1,26 +1,26 @@
 ---
-title: 'Unión de dos líneas'
-sidebar_label: 'Unión de dos líneas'
-description: 'La escena merge-lines: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+title: 'Fusión de dos líneas'
+sidebar_label: 'Fusión de dos líneas'
+description: 'La escena merge-lines: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
 
-# Unión de dos líneas
+# Fusión de dos líneas
 
 {/* >>> GENERATED (tools/docs/generate_scene_pages.ts): plant/scenes/merge-lines. Do not edit. >>> */}
 
 {/* capture-pending: plant/scenes/merge-lines.png (SR-18) */}
 
-Dos líneas de alimentación cargan tres cajas cada una y se encuentran en una zona de unión. El programa concede la zona a una línea a la vez, primero la línea A. Una concesión termina cuando su caja salió de la zona.
+Dos líneas de alimentación cargan tres cajas cada una y se encuentran en una zona de fusión. El programa concede la zona a una línea a la vez, primero la línea A. El tope vuelve a cerrar el paso detrás de la caja, para que ninguna otra la siga, y la concesión termina cuando la caja salió de la zona.
 
 ## Qué enseña
 
 Compartir un recurso entre dos solicitantes, de modo que dos cajas nunca coincidan en la zona.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Cinta transportadora | 3 |
 | Emisor de piezas | 2 |
@@ -38,19 +38,19 @@ Compartir un recurso entre dos solicitantes, de modo que dos cajas nunca coincid
 | `EyeA.detect` | sensor | BOOL | `MergeLines.WaitA` |
 | `EyeB.detect` | sensor | BOOL | `MergeLines.WaitB` |
 | `EyeZone.detect` | sensor | BOOL | `MergeLines.Zone` |
-| `FeedA.run` | command | BOOL | `MergeLines.RunA` |
-| `FeedB.run` | command | BOOL | `MergeLines.RunB` |
-| `Outfeed.run` | command | BOOL | `MergeLines.RunOut` |
-| `EmitterA.emit` | command | BOOL | `MergeLines.EmitA` |
-| `EmitterB.emit` | command | BOOL | `MergeLines.EmitB` |
-| `BladeA.extend` | command | BOOL | `MergeLines.HoldA` |
-| `BladeB.extend` | command | BOOL | `MergeLines.HoldB` |
-| `DoneLight.lit` | command | BOOL | `MergeLines.Done` |
+| `FeedA.run` | orden | BOOL | `MergeLines.RunA` |
+| `FeedB.run` | orden | BOOL | `MergeLines.RunB` |
+| `Outfeed.run` | orden | BOOL | `MergeLines.RunOut` |
+| `EmitterA.emit` | orden | BOOL | `MergeLines.EmitA` |
+| `EmitterB.emit` | orden | BOOL | `MergeLines.EmitB` |
+| `BladeA.extend` | orden | BOOL | `MergeLines.HoldA` |
+| `BladeB.extend` | orden | BOOL | `MergeLines.HoldB` |
+| `DoneLight.lit` | orden | BOOL | `MergeLines.Done` |
 
 ## El escenario
 
 - Ciclo: 10 ms
-- Duración del escenario: 25 s
+- Duración del escenario: 40 s
 - Pulso más corto (`shortestPulseMs`): 800 ms
 
 ### Qué comprueba el escenario
@@ -59,9 +59,10 @@ Compartir un recurso entre dos solicitantes, de modo que dos cajas nunca coincid
 | --- | --- |
 | a los 100 ms | `MergeLines.HoldA = false`, `MergeLines.HoldB = false`, `MergeLines.Done = false` |
 | a los 1000 ms | `MergeLines.HoldA = true`, `MergeLines.HoldB = true`, `fact:itemsRemoved = false` |
-| desde 0 ms, dentro de 25000 ms | `fact:delivered:Remover1 = true`, `fact:emitted:EmitterA = true`, `fact:emitted:EmitterB = true` |
-| a los 25000 ms | `MergeLines.Done = true`, `MergeLines.HoldA = true`, `MergeLines.HoldB = true` |
+| desde 0 ms, dentro de 40000 ms | `fact:delivered:Remover1 = true`, `fact:emitted:EmitterA = true`, `fact:emitted:EmitterB = true` |
+| a los 40000 ms | `MergeLines.Done = true`, `MergeLines.HoldA = true`, `MergeLines.HoldB = true` |
 | siempre | `fact:itemsDropped = false`, `fact:itemsCollided = false` |
+| nunca, todas a la vez | `fact:count:EyeB = 2`, `fact:count:EyeZone = 1`, `MergeLines.HoldB = false` |
 
 ## Lecciones que usan esta escena
 
@@ -78,7 +79,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/merge-lines <<< */}
 

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test';
+import { es } from '../i18n/es';
 import { answerConfirmation, currentConfirmation, mountConfirmHost } from '../store/actionConfirm';
 import {
   confirmForce,
@@ -37,11 +38,23 @@ describe('UX-020 physical actions on a device ask first', () => {
 
   it('UX-020 names the action on the button of STOP and RESET and treats both as destructive', async () => {
     const stop = await ask(confirmStop);
-    expect(stop.shown).toMatchObject({ title: 'Stop the PLC?', actionLabel: 'Stop PLC', cancelLabel: 'Cancel', destructive: true });
+    expect(stop.shown).toMatchObject({
+      title: 'Stop the program on the board?',
+      actionLabel: 'Stop program',
+      cancelLabel: 'Cancel',
+      destructive: true,
+    });
     expect(stop.result).toBe(true);
     const reset = await ask(confirmReset, false);
-    expect(reset.shown).toMatchObject({ title: 'Reset the PLC?', actionLabel: 'Reset PLC', destructive: true });
+    expect(reset.shown).toMatchObject({ title: 'Reset the program on the board?', actionLabel: 'Reset program', destructive: true });
     expect(reset.result).toBe(false);
+  });
+
+  it('the question of RESET, asked only for a board, says that the board keeps the retained variables, in both languages', async () => {
+    const { shown } = await ask(confirmReset, false);
+    expect(shown?.description).toContain('The board keeps the retained variables');
+    expect(shown?.description).not.toContain('initial state');
+    expect(es['confirm.reset.description']).toContain('La placa conserva las variables retenidas');
   });
 
   it('UX-020 says which variable is forced and to what value, and names the button after the action', async () => {

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "plant-change-scene-ladder",
-  "version": 5,
+  "version": 8,
   "order": 1192,
   "module": 19,
   "level": "advanced",
@@ -12,7 +12,7 @@
     "hardware": {
       "reason": {
         "en": "The Ladder version of the lesson changes a finished scene by adding a part and re-binding its signal; a learner board has no scene to change, and the scene is edited only in Simulation.",
-        "es": "La versión en Ladder de la lección modifica una escena terminada añadiendo una pieza y volviendo a enlazar su señal; una placa del estudiante no tiene escena que modificar, y la escena solo se edita en Simulación."
+        "es": "La versión en escalera de la lección modifica una escena terminada agregando un componente y volviendo a enlazar su señal; una placa del estudiante no tiene escena que modificar, y la escena solo se edita en Simulación."
       },
       "instead": {
         "en": "Complete it in Simulation, where the scene editor and the scene are part of the lesson.",
@@ -35,7 +35,7 @@
     "file": "scenario.json",
     "id": "change-scene",
     "path": "tests/change-scene.scenario.json",
-    "sha256": "8d890f9d7479f4b1e528b8fa1dea867082085080f3362e9034401b40fb15eb05"
+    "sha256": "12b7f9198dba378fa8102cab0573282393b86edf712b19470cc87737f38e2c28"
   },
   "regressionScenarios": []
 }

@@ -19,6 +19,7 @@ import { isGridBasedRung, convertToGridRung } from '../models/ld';
 import { getDefaultPorts } from '../models/fbd';
 import { ldFunctionHasOutput, ldFunctionPins, ldFunctionSpec } from '../models/ldSupport';
 import type { ProjectBlock } from '../models/projectBlocks';
+import type { ProjectGlobal } from '../models/projectGlobals';
 import {
   POWER_OUTPUT,
   rungKeyOf,
@@ -27,7 +28,7 @@ import {
   validateLDForTranspilation,
   type UnknownRecord,
 } from './ldToSTValidation';
-import { TRUE_POWER, and, atom, or, powerExpr, printPower, walkRung, type Power } from './ldPower';
+import { TRUE_POWER, and, atom, or, powerExpr, printPower, unpoweredMessage, walkRung, type Power } from './ldPower';
 import {
   ElementError,
   Listing,
@@ -59,9 +60,13 @@ interface TranspileResult {
 // Transpiler
 // =============================================================================
 
-export function transpileLDToST(input: unknown, blocks: readonly ProjectBlock[] = []): TranspileResult {
+export function transpileLDToST(
+  input: unknown,
+  blocks: readonly ProjectBlock[] = [],
+  globals: readonly ProjectGlobal[] = [],
+): TranspileResult {
   const lines = new Listing();
-  setTranspilationBlocks(blocks);
+  setTranspilationBlocks(blocks, globals);
 
   try {
     const problems = validateLDForTranspilation(input);
@@ -312,10 +317,7 @@ function generateRungCode(rung: LDRung, rungKey: string): RungCode {
     rail: TRUE_POWER,
     join: or,
     unpowered: (what, row, col) => {
-      throw new ElementError(
-        `Rung '${rung.id}' ${what}`,
-        row === undefined || col === undefined ? rungElement(rungKey) : cellElement(rungKey, row, col),
-      );
+      throw new ElementError(unpoweredMessage(rung, what, row, col), cellElement(rungKey, row, col));
     },
     element: (element, row, col, power) => {
       const out = emit(element, row, col, power);

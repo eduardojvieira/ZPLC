@@ -15,10 +15,12 @@ const { LearnPanel } = await import('./LearnPanel');
 const { LearnHome } = await import('./LearnHome');
 const { LearnReadingView } = await import('./LearnReadingView');
 const { LearnOutline } = await import('./learn/LearnOutline');
+const { useKeptValues } = await import('../store/useKept');
 const { useLearnLayout } = await import('../store/useLearnLayout');
 const { usePlantDocument } = await import('../store/usePlantDocument');
 const { useShellLayout } = await import('../store/useShellLayout');
 const { runCommand } = await import('../commands/bus');
+const { guardFeed } = await import('../store/feedGuard');
 const { useGuideCommands } = await import('../commands/bind/guide');
 
 // WITHOUT is named by id, a lesson with no reading page: the second lesson of the course has one since the explaining lessons
@@ -41,6 +43,7 @@ function Shell() {
 }
 
 beforeEach(() => {
+  useKeptValues.setState({ session: null, values: {} });
   (WITH as { reading?: unknown }).reading = PAGE;
   delete (WITHOUT as { reading?: unknown }).reading;
   (window as unknown as Record<string, unknown>).showDirectoryPicker = () => undefined;
@@ -94,6 +97,15 @@ describe('the reading view (LRN-039)', () => {
     expect(isFocused(dom.screen.getByRole('heading', { level: 2, name: WITH.text.en.title }))).toBe(true);
   });
 
+  it('LRN-039 the end of the page offers the way on: the last button starts the practice', async () => {
+    const { user } = await open(WITH.id);
+    const buttons = dom.within(dialog()!).getAllByRole('button');
+    expect(buttons.at(-1)!.textContent).toBe(dom.t('learnReading.view.practiceEnd'));
+    await user.click(buttons.at(-1)!);
+    expect(dialog()).toBeNull();
+    expect(isFocused(dom.screen.getByRole('heading', { level: 2, name: WITH.text.en.title }))).toBe(true);
+  });
+
   it('LRN-039 Escape does what Practice does', async () => {
     const { user } = await open(WITH.id);
     await user.keyboard('{Escape}');
@@ -142,8 +154,11 @@ describe('the reading view (LRN-039)', () => {
         expect(view.contains(document.activeElement)).toBe(true);
       }
     }
-    // Check is disabled until an answer is chosen, so TRUE is the last stop: Tab wraps to Back, Shift+Tab reaches Practice.
+    // Check is disabled until an answer is chosen, so the way on follows TRUE and is the last stop: Tab wraps from it to Back.
+    // Shift+Tab from TRUE reaches Practice.
     radio.focus();
+    await user.tab();
+    expect(isFocused(dom.within(view).getByRole('button', { name: dom.t('learnReading.view.practiceEnd') }))).toBe(true);
     await user.tab();
     expect(isFocused(dom.within(view).getByRole('button', { name: dom.t('learnReading.view.back') }))).toBe(true);
     radio.focus();
@@ -193,6 +208,14 @@ describe('the reading view (LRN-039)', () => {
     await dom.waitFor(() => expect(useLearnUi.getState().reading).toBeNull());
     expect(started).toEqual([WITH.id]);
     expect(dialog()).toBeNull();
+  });
+
+  it('GDE-001 the same lesson started again is at its first stage', async () => {
+    await open(WITH.id);
+    expect(useLearnUi.getState().workspace?.lessonId).toBe(WITH.id);
+    await dom.act(async () => useLearnUi.setState({ stage: { lessonId: WITH.id, index: 2 } }));
+    await dom.act(async () => void (await useLearnUi.getState().startLesson(WITH.id)));
+    expect(useLearnUi.getState().stage).toBeNull();
   });
 
   it('GDE-002 after Practice the workspace is open with the exercise in front, and the page can be read again', async () => {
@@ -268,6 +291,27 @@ describe('the reading frame and the lesson layout (GDE-006, GDE-007)', () => {
     expect(header.querySelector('[data-reading-position]')?.textContent).toMatch(/\d+/);
     expect(useLearnLayout.getState().reading).toBe(true);
     expect(container).toBeTruthy();
+  });
+
+  it('LNK-008 while a board is fed the page lets the keyboard out to the stop in the status bar, and holds it otherwise', async () => {
+    const { user } = await practiceSetup(NO_PLANT);
+    const page = () => dialog2(NO_PLANT);
+    const stop = document.createElement('button');
+    document.body.prepend(stop);
+    try {
+      page().querySelector<HTMLElement>('[data-learn-reading-back]')!.focus();
+      expect(page().getAttribute('aria-modal')).toBe('true');
+      await user.tab({ shift: true });
+      expect(page().contains(document.activeElement)).toBe(true);
+      dom.act(() => guardFeed(async () => false));
+      page().querySelector<HTMLElement>('[data-learn-reading-back]')!.focus();
+      expect(page().getAttribute('aria-modal')).toBeNull();
+      await user.tab({ shift: true });
+      expect(document.activeElement).toBe(stop);
+    } finally {
+      dom.act(() => guardFeed(undefined));
+      stop.remove();
+    }
   });
 
   it("GDE-006 the lab's own run controls are present on the page", async () => {

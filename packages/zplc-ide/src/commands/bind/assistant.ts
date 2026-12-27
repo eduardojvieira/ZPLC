@@ -7,7 +7,6 @@ import { selectionOfFile } from '../../langsvc/monacoProviders';
 import { useAssistantProvider, useSecondaryView, useSelection, type SecondaryView } from '../../shell/useSelection';
 import { useIDEStore } from '../../store/useIDEStore';
 import { openAssistantWith, selectionIntent } from '../../store/useAssistantEntry';
-import { shellDensity } from '../../shell/shellDensity';
 import { useShellLayout } from '../../store/useShellLayout';
 import { usePreferencesDocument } from '../../store/usePreferencesDocument';
 import { bindCommands } from '../bus';
@@ -15,13 +14,8 @@ import { focusSoon } from './layout';
 
 /** Shows a view of the secondary sidebar; where that sidebar has no room (UX-023) the view takes the place of the primary one. */
 function showSecondaryView(view: SecondaryView): void {
-  const layout = useShellLayout.getState();
-  const compact = shellDensity(window.innerWidth) === 'compact';
   useSecondaryView.getState().show(view);
-  useSecondaryView.getState().setInPrimary(compact);
-  if (compact) layout.setPrimaryVisible(true);
-  else layout.setSecondaryVisible(true);
-  focusSoon(`[data-sidebar-kind="${compact ? 'primary' : 'secondary'}"]`);
+  focusSoon(`[data-sidebar-kind="${useShellLayout.getState().showSecondary()}"]`);
 }
 
 /**

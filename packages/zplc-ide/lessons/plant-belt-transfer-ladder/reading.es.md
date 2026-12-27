@@ -2,11 +2,11 @@
 
 Esta estación traslada cajas a través de un espacio entre dos cintas transportadoras. `Source1` pone una caja al principio de `Infeed`, y al final de esa cinta un tope retráctil elevado detiene cada caja debajo de un manipulador de dos ejes. El manipulador baja una pinza, agarra la caja, la eleva, la lleva hasta el principio de `Outfeed` y la deposita para que esa cinta la lleve al contenedor de retiro. Las líneas reales de embalaje y ensamblaje usan estaciones como esta cuando un producto debe cruzar un pasillo, cambiar de altura o pasar de una línea a otra.
 
-![La escena de traslado entre cintas vista de frente. A la izquierda, una cinta de entrada sobre patas tiene cuatro marcas cian en las esquinas donde Source1 coloca las cajas, el pulsador StartButton detrás de su extremo izquierdo, un tope retráctil Stop1 cerca de su extremo derecho y un sensor óptico difuso EyePick mirando a través de la cinta. Cruzando el espacio entre ambas cintas se levanta Pick1, un pórtico de dos ejes con carro vertical y pinza. A la derecha, una cinta de salida lleva las cajas frente al sensor EyeOut y la torre de luces Beacon hasta el contenedor Remover1. Cada elemento lleva una etiqueta con su nombre, su tipo y sus señales conectadas.](images/machine.es.png)
+![La escena de traslado entre cintas vista de frente. A la izquierda, una cinta de entrada sobre patas tiene cuatro marcas cian en las esquinas donde Source1 coloca las cajas, el pulsador StartButton detrás de su extremo izquierdo, un tope retráctil Stop1 cerca de su extremo derecho y un sensor óptico difuso EyePick mirando a través de la cinta. Cruzando el espacio entre ambas cintas se levanta Pick1, un pórtico de dos ejes con carro vertical y pinza. A la derecha, una cinta de salida lleva las cajas frente al sensor EyeOut y la torre de luces Beacon hasta el contenedor Remover1. Cada componente lleva una etiqueta con su nombre, su tipo y sus señales conectadas.](images/machine.es.png)
 
-La estación tiene diez elementos. Las tablas dicen qué es cada uno en una planta real y qué significan sus señales para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+La estación tiene diez componentes. Las tablas dicen qué es cada uno en una planta real y qué significan sus señales para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento      | Tipo                    | Qué es en una planta real                                                                                                             |
+| Componente    | Tipo                    | Qué es en una planta real                                                                                                             |
 | ------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `Infeed`      | Cinta transportadora    | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
 | `Outfeed`     | Cinta transportadora    | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
@@ -42,7 +42,7 @@ La estación tiene diez elementos. Las tablas dicen qué es cada uno en una plan
 | `Busy`           | `Beacon.amber`        | Salida del PLC · BOOL  | TRUE enciende la lámpara ámbar.                             |
 | `Done`           | `Beacon.green`        | Salida del PLC · BOOL  | TRUE enciende la lámpara verde.                             |
 
-Una salida del PLC acciona un elemento de la máquina; una entrada del PLC es lo que informa un elemento. Su programa nunca ve una caja directamente: solo sabe lo que informan los sensores ópticos, los finales de carrera de los ejes y la señal de agarre.
+Una salida del PLC acciona un componente de la máquina; una entrada del PLC es lo que informa un componente. Su programa nunca ve una caja directamente: solo sabe lo que informan los sensores ópticos, los finales de carrera de los ejes y la señal de agarre.
 
 ## Una máquina de estados en escalera con EQ y MOVE
 
@@ -114,4 +114,8 @@ options:
 
 ## Qué hará en la práctica
 
-El diagrama inicial en `src/BeltTransfer.ld.json` declara todas las entradas y salidas de la estación y todavía no tiene peldaños. El escenario acciona `Start` a los {{t:200}} ms y lo suelta a los {{t:400}} ms. Usted construirá la máquina de estados con `EQ` y `MOVE` que alimenta cuatro cajas de una en una, detiene cada una en el tope, la toma y la deja sobre la cinta de salida detenida, enciende `Busy` mientras corre el traslado y enciende `Done` cuando la cuarta caja cruza `EyeOut`. Guarde el archivo y pulse {{ui:learn.check}}.
+El diagrama inicial en `src/BeltTransfer.ld.json` declara todas las entradas y salidas de la estación y todavía no tiene peldaños. El escenario acciona `Start` a los {{t:200}} ms y lo suelta a los {{t:400}} ms. Usted construirá la máquina de estados con `EQ` y `MOVE` que alimenta cuatro cajas de una en una, detiene cada una en el tope, la toma y la deja sobre la cinta de salida detenida, enciende `Busy` mientras corre el traslado y enciende `Done` cuando la cuarta caja cruza `EyeOut`.
+
+Las variables internas también están declaradas. `State` guarda el número del movimiento: 0 reposo, 2 esperar una caja, 3 bajar, 4 cerrar, 5 elevar, 6 llevar, 7 bajar, 8 abrir y asentar, 9 elevar, 10 volver, 11 terminado. `Active` recuerda que el traslado empezó. El temporizador `Settle` espera a que una caja quede quieta en el tope, y `Rest` deja reposar la caja que se dejó. Los contadores `Lifts`, `Placed` y `Delivered` cuentan las elevaciones en el tope, las cajas dejadas y las cajas que pasaron por `EyeOut`. Escriba los peldaños de un movimiento, ejecute, y siga con el siguiente.
+
+Guarde el archivo y pulse {{ui:learn.check}}.

@@ -243,9 +243,9 @@ const HAL_CORRUPT = -5;
 
 /**
  * Runs one suite with the imports of the HAL port: the clock of the host (milliseconds of performance.now, as the IDE
- * gives the runtime), a record store in memory and the log, which collects what the suite prints.
+ * gives the runtime) or the given one, a record store in memory and the log, which collects what the suite prints.
  */
-export async function runSuite(bytes: Uint8Array): Promise<SuiteRun> {
+export async function runSuite(bytes: Uint8Array, clock: () => number = () => performance.now()): Promise<SuiteRun> {
   const output: string[] = [];
   const records = new Map<string, Uint8Array>();
   const linear: { memory?: WebAssembly.Memory } = {};
@@ -258,7 +258,7 @@ export async function runSuite(bytes: Uint8Array): Promise<SuiteRun> {
   };
   const imports = {
     zplc_host: {
-      clock_ms: () => Math.trunc(performance.now()) >>> 0,
+      clock_ms: () => Math.trunc(clock()) >>> 0,
       persist_save: (key: number, data: number, length: number) => {
         records.set(text(key), heap().slice(data, data + length));
         return HAL_OK;

@@ -1,3 +1,4 @@
+import { absentFile } from '../test/absentFile';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -131,8 +132,6 @@ describe('useIDEStore native trace', () => {
     ipi: [0, 0, 0, 0, 0, 0, 0, 0],
     programGeneration: 1,
     forceCount: 0,
-    compilerRunId: 0,
-    receivedAtMs: 0,
   };
 
   it('appends bounded samples and clears them with the debug session', () => {
@@ -680,7 +679,7 @@ describe('useIDEStore folder opening', () => {
     expect(current.activeFileId).toBe(before.activeFileId);
     expect(current.openTabs).toBe(before.openTabs);
     expect(current.consoleEntries.at(-1)?.message).toContain('folder was not changed');
-    expect(current.consoleEntries.at(-1)?.message).toContain('New Project');
+    expect(current.consoleEntries.at(-1)?.message).toContain('New project');
   });
 
   it('opens a valid manifest and rejects an invalid one without writing', async () => {
@@ -1121,6 +1120,7 @@ describe('useIDEStore deferred saves', () => {
     const setup = (onClose: (write: number, id: string) => void) => {
       const writes: string[] = [];
       const handle = {
+        getFile: async () => (writes.length > 0 ? { text: async () => writes.at(-1)! } : absentFile()),
         createWritable: async () => {
           let text = '';
           return {
@@ -1185,6 +1185,7 @@ describe('useIDEStore deferred saves', () => {
 
   it('clears a migration preview only after saving its current configuration', async () => {
     const configHandle = {
+      getFile: absentFile,
       createWritable: async () => ({ write: async () => {}, close: async () => {} }),
     } as unknown as FileSystemFileHandle;
     const directoryHandle = {
@@ -1209,6 +1210,7 @@ describe('useIDEStore deferred saves', () => {
 
   it('keeps a migration preview when saving the configuration fails', async () => {
     const configHandle = {
+      getFile: absentFile,
       createWritable: async () => ({
         write: async () => {},
         close: async () => {
@@ -1240,6 +1242,7 @@ describe('useIDEStore deferred saves', () => {
     const closeStarted = deferred<void>();
     const completeWrite = deferred<void>();
     const configHandle = {
+      getFile: absentFile,
       createWritable: async () => ({
         write: async () => {},
         close: () => {
@@ -1271,6 +1274,7 @@ describe('useIDEStore deferred saves', () => {
     const closeStarted = deferred<void>();
     const completeWrite = deferred<void>();
     const configHandle = {
+      getFile: absentFile,
       createWritable: async () => ({
         write: async () => {},
         close: () => {
@@ -2387,7 +2391,7 @@ describe('useIDEStore project folders over the project-files bridge', () => {
     recordWrites('src/Main.scenario.json');
     await useIDEStore.getState().openProjectFromFolder();
     await expect(useIDEStore.getState().createFile('Main.scenario.json', 'SCENARIO', 'src', '{ "id": "Main" }\n')).rejects.toThrow(
-      'The file may exist on disk. Refresh',
+      'Could not create Main.scenario.json',
     );
     expect(existsSync(join(folder, 'src', 'Main.scenario.json'))).toBe(false);
   });
@@ -3344,12 +3348,17 @@ describe('useIDEStore project folders over the project-files bridge', () => {
 
 describe('useIDEStore breakpoint binding', () => {
   const motorStartStop = fileURLToPath(new URL('../../projects/motor_start_stop', import.meta.url));
-  // Lines of src/Motor.st (the header comment pushes everything down): `SealIn := FALSE;`, `Forward := SealIn;`, the
-  // VAR_INPUT declaration and the END_IF. The two executable lines bind to PCs 56 and 104, which a comment-only edit keeps.
-  const MOTOR_SEAL_IN_OFF_LINE = 38;
-  const MOTOR_FORWARD_LINE = 46;
-  const MOTOR_DECLARATION_LINE = 19;
-  const MOTOR_END_IF_LINE = 44;
+  // Looked up by their text, so that a comment of the lesson can move them. The two executable lines bind to PCs 56 and 104.
+  const motorLines = readFileSync(join(motorStartStop, 'src', 'Motor.st'), 'utf8').split('\n');
+  const lineOf = (text: string): number => {
+    const line = motorLines.findIndex((candidate) => candidate.trim() === text) + 1;
+    if (line === 0) throw new Error(`Motor.st has no line "${text}"`);
+    return line;
+  };
+  const MOTOR_SEAL_IN_OFF_LINE = lineOf('SealIn := FALSE;');
+  const MOTOR_FORWARD_LINE = lineOf('Forward := SealIn;');
+  const MOTOR_DECLARATION_LINE = lineOf('Start AT %I0.0 : BOOL;');
+  const MOTOR_END_IF_LINE = lineOf('END_IF;');
   const fileId = 'file:src/Motor.st';
   // The file exactly as an opened folder holds it: bare name, project-relative path.
   const motorFile: ProjectFileWithHandle = {

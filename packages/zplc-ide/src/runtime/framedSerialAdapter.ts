@@ -11,18 +11,11 @@
  */
 
 import { ZPLC_REPO_VERSION } from '../version';
-import {
-  MEMORY_MAP,
-  WATCH_FORCE_STATE,
-  type DebugAdapterEvents,
-  type LoadProgramOptions,
-  type VMState,
-  type WatchForceEntry,
-} from './debugAdapter';
+import { WATCH_FORCE_STATE, type DebugAdapterEvents, type LoadProgramOptions, type VMState, type WatchForceEntry } from './debugAdapter';
 import { assertMemoryAccess } from './memoryAccess';
 import { SerialAdapter } from './serialAdapter';
-import { addDataListener, removeDataListener } from '../uploader/webserial';
-import { DeviceLink, LinkError, plantReasonName, type LinkEvent } from './link/deviceLink';
+import { addDataListener, removeDataListener, type SerialConnection } from '../uploader/webserial';
+import { DeviceLink, LinkError, STORING_TIMEOUT_MS, plantReasonName, type LinkEvent } from './link/deviceLink';
 import type { PlantBoardPort } from '../plant/board/portTypes';
 import { EventRouter, type RouterStatus } from './link/eventRouter';
 import { crc32 } from './link/frame';
@@ -30,8 +23,17 @@ import { describeFirmware, type FirmwareReport } from './link/firmwareProtocol';
 import { ENUMS, EVENT_MASK } from './link/protocol.generated';
 import { ShellLineTransport, type ShellConsole } from './link/shellTransport';
 import { t } from '../i18n';
+import { DeployInterruptedError, StopCancelledError, StopInterruptedError } from './stopErrors';
+import { abortable } from './abortable';
+import { STOP_RETRY_MS, STOP_SLOW_AFTER_MS, STOP_SLOW_RETRY_MS, STOP_TIMEOUT_MS } from './serialAdapterTypes';
+import { TextStopSender } from './stopText';
 
 const SESSION_NAME = 'Studio';
+/** `error` of a VM that a breakpoint holds: ZPLC_VM_PAUSED of zplc_isa.h. */
+const VM_AT_BREAKPOINT = 10;
+/** Longer than the 20 ms between two looks of the firmware at its own state (LINK_SERVICE_MS, shell_cmds.c). */
+const SETTLE_MS = 60;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function vmStateOf(state: number): VMState {
   if (state === ENUMS.RUN_STATE.RUNNING) return 'running';
@@ -101,7 +103,10 @@ export class FramedSerialAdapter extends SerialAdapter {
     );
   }
 
-  /** How long one request to the device may wait for its answer. Tests on a loaded machine raise it. */
+  /**
+   * How long one request to the device may wait for its answer. Tests on a loaded machine raise it. A request that makes the board work
+   * on its flash waits for STORING_TIMEOUT_MS instead.
+   */
   linkRequestTimeoutMs = 1200;
 
   override async connect(): Promise<void> {
@@ -123,6 +128,17 @@ export class FramedSerialAdapter extends SerialAdapter {
     this.releaseTransport();
     this.linkEvents.stop();
     await super.disconnect();
+  }
+
+  protected override handleUnexpectedReaderTermination(connection: SerialConnection, attempt: number, message: string): void {
+    if (this.isCurrentConnection(connection, attempt)) {
+      // a request that waits for its answer fails now, and not when its time is over
+      void this.link?.close().catch(() => undefined);
+      this.link = null;
+      this.releaseTransport();
+      this.linkEvents.stop();
+    }
+    super.handleUnexpectedReaderTermination(connection, attempt, message);
   }
 
   // -------------------------------------------------------------------------------------------------------------
@@ -199,14 +215,31 @@ export class FramedSerialAdapter extends SerialAdapter {
     this.stopPolling(); // the device says when its state changes: this adapter does not ask
   }
 
+  private toldBreakpoint: number | null = null;
+
+  private tellBreakpoint(pc: number): void {
+    if (this.toldBreakpoint === pc) return;
+    this.toldBreakpoint = pc;
+    this.events.onBreakpointHit?.(pc);
+  }
+
+  /** A breakpoint in a program of one task pauses the whole runtime, and the firmware then sends its state and no EVT_BREAKPOINT. */
+  private async tellWhereItStopped(): Promise<void> {
+    const info = await this.getInfo().catch(() => null);
+    if (info?.error === VM_AT_BREAKPOINT && this._state === 'paused') this.tellBreakpoint(info.pc);
+  }
+
   private handleLinkEvent(event: LinkEvent): void {
     this.linkEvents.push(event);
     switch (event.name) {
       case 'EVT_STATUS':
+        this.statusEvents += 1;
         this.setState(vmStateOf((event.values as { state: number }).state));
+        if (this._state === 'paused') void this.tellWhereItStopped();
+        else this.toldBreakpoint = null;
         break;
       case 'EVT_BREAKPOINT':
-        this.events.onBreakpointHit?.((event.values as { pc: number }).pc);
+        this.tellBreakpoint((event.values as { pc: number }).pc);
         break;
       case 'EVT_FAULT':
         this.events.onError?.('The runtime latched a fault.');
@@ -227,27 +260,34 @@ export class FramedSerialAdapter extends SerialAdapter {
   // -------------------------------------------------------------------------------------------------------------
   // Requests
 
-  private async ask<R>(run: (link: DeviceLink) => Promise<R>): Promise<R> {
+  protected override abortTransportCommand(): void {
+    this.link?.abortPending(new StopInterruptedError());
+  }
+
+  private async ask<R>(run: (link: DeviceLink) => Promise<R>, options: { dangerous?: boolean; priority?: boolean } = {}): Promise<R> {
     const link = this.link;
     if (!link) throw new Error('Not connected');
-    return this.withCommandMutex(() => run(link));
+    return this.withCommandMutex(() => run(link), options);
+  }
+
+  private async ensureSession(link: DeviceLink): Promise<void> {
+    if (link.session !== null) return;
+    try {
+      await link.openSession({ name: SESSION_NAME });
+    } catch (error) {
+      if (error instanceof LinkError && error.errorName === 'SESSION_BUSY') {
+        throw new Error('The device is in use by another session. Close it, or wait until it times out, and try again.');
+      }
+      throw error;
+    }
   }
 
   /** A request that changes the device needs a session; Studio opens it when it first needs one, and again after it ended. */
-  private async changing<R>(run: (link: DeviceLink) => Promise<R>): Promise<R> {
+  private async changing<R>(run: (link: DeviceLink) => Promise<R>, options: { dangerous?: boolean; priority?: boolean } = {}): Promise<R> {
     return this.ask(async (link) => {
-      if (link.session === null) {
-        try {
-          await link.openSession({ name: SESSION_NAME });
-        } catch (error) {
-          if (error instanceof LinkError && error.errorName === 'SESSION_BUSY') {
-            throw new Error('The device is in use by another session. Close it, or wait until it times out, and try again.');
-          }
-          throw error;
-        }
-      }
+      await this.ensureSession(link);
       return run(link);
-    });
+    }, options);
   }
 
   // -------------------------------------------------------------------------------------------------------------
@@ -303,26 +343,26 @@ export class FramedSerialAdapter extends SerialAdapter {
           'ZPLC does not write it in parts: the scan could run between them.',
       );
     }
-    await this.changing((link) => link.request('MEM_WRITE', { address, data: bytes }));
+    await this.changing((link) => link.request('MEM_WRITE', { address, data: bytes }), { dangerous: true });
   }
 
   override async forceValue(address: number, bytes: Uint8Array): Promise<void> {
     if (!this.link) return super.forceValue(address, bytes);
     if (!this._connected) throw new Error('Not connected');
     assertMemoryAccess(address, bytes.length, 'force', this.regionSizes());
-    await this.changing((link) => link.request('FORCE_SET', { address, data: bytes }));
+    await this.changing((link) => link.request('FORCE_SET', { address, data: bytes }), { dangerous: true });
   }
 
   override async clearForcedValue(address: number): Promise<void> {
     if (!this.link) return super.clearForcedValue(address);
     if (!this._connected) throw new Error('Not connected');
     assertMemoryAccess(address, 1, 'force', this.regionSizes());
-    await this.changing((link) => link.request('FORCE_CLEAR', { address }));
+    await this.changing((link) => link.request('FORCE_CLEAR', { address }), { dangerous: true });
   }
 
   override async clearAllForcedValues(): Promise<void> {
     if (!this.link) return super.clearAllForcedValues();
-    await this.changing((link) => link.request('FORCE_CLEAR_ALL', {}));
+    await this.changing((link) => link.request('FORCE_CLEAR_ALL', {}), { dangerous: true });
   }
 
   override async listForcedValues(): Promise<WatchForceEntry[]> {
@@ -351,12 +391,6 @@ export class FramedSerialAdapter extends SerialAdapter {
     return entries;
   }
 
-  override async getOPI(offset: number): Promise<number> {
-    if (!this.link) return super.getOPI(offset);
-    const bytes = await this.peek(MEMORY_MAP.opi.baseAddress + offset, 1);
-    return bytes[0] ?? 0;
-  }
-
   override async setIPI(offset: number, value: number): Promise<void> {
     if (!this.link) return super.setIPI(offset, value);
     await this.poke(offset, value);
@@ -365,9 +399,30 @@ export class FramedSerialAdapter extends SerialAdapter {
   // -------------------------------------------------------------------------------------------------------------
   // Run control
 
+  /** The state changes that the device pushed; `control` compares it across a request. */
+  private statusEvents = 0;
+
   private async control(name: 'RUN' | 'STOP' | 'PAUSE' | 'RESUME' | 'STEP' | 'RESET'): Promise<void> {
-    const answer = await this.changing((link) => link.request(name, {}));
+    const eventsBefore = this.statusEvents;
+    const goesOn = name === 'RUN' || name === 'RESUME';
+    if (goesOn) this.toldBreakpoint = null;
+    // an answer that is an error, or that does not come, does not say that the board did nothing
+    const answer = await this.changing((link) => link.request(name, {}), {
+      dangerous: name === 'RUN' || name === 'RESUME' || name === 'STEP',
+    }).finally(() => {
+      if (name === 'RUN' || name === 'STOP' || name === 'RESET') this.events.onForcesMayHaveChanged?.();
+    });
+    // A program that faults or stops in its first scan says so before this reply is read: that event is newer than the `running` in it.
+    if (goesOn && this.statusEvents !== eventsBefore) return;
     this.setState(vmStateOf(answer.state));
+    if (!goesOn || answer.state !== ENUMS.RUN_STATE.RUNNING) return;
+    // Paused, running and paused again between two looks of the firmware is no change to it, and no event comes: ask once, after a look.
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    if (this.statusEvents !== eventsBefore) return;
+    const now = await this.ask((link) => link.request('STATUS', {})).catch(() => null);
+    if (now === null || this.statusEvents !== eventsBefore) return;
+    this.setState(vmStateOf(now.state));
+    if (now.state === ENUMS.RUN_STATE.PAUSED) await this.tellWhereItStopped();
   }
 
   override async start(): Promise<void> {
@@ -377,7 +432,97 @@ export class FramedSerialAdapter extends SerialAdapter {
 
   override async stop(): Promise<void> {
     if (!this.link) return super.stop();
-    await this.control('STOP');
+    await this.withCommandMutex(
+      async (signal) => {
+        try {
+          const link = this.link;
+          const connection = this.connection;
+          if (!link || !connection) throw new Error('Not connected');
+          const started = Date.now();
+          const deadline = started + STOP_TIMEOUT_MS;
+          const text = new TextStopSender(connection, started, { signal, firstDelayMs: STOP_RETRY_MS });
+          let lastFrameSent = 0;
+          let framePending = false;
+          let frameConfirmed: number | null = null;
+          let busyError: Error | null = null;
+          let opening: Promise<void> | null = null;
+          let lastOpenAt = 0;
+          const intervalAt = (now: number) => (now - started < STOP_SLOW_AFTER_MS ? STOP_RETRY_MS : STOP_SLOW_RETRY_MS);
+          const openSession = (now: number) => {
+            if (busyError !== null || link.session !== null || opening !== null) return;
+            if (lastOpenAt !== 0 && now - lastOpenAt < intervalAt(now)) return;
+            lastOpenAt = now;
+            opening = this.ensureSession(link)
+              .catch((error: unknown) => {
+                if (error instanceof Error && error.message.includes('another session')) busyError = error;
+              })
+              .finally(() => {
+                opening = null;
+              });
+          };
+          const sendFrame = (timeoutMs: number) => {
+            if (link.session === null || framePending) return;
+            framePending = true;
+            lastFrameSent = Date.now();
+            void link.request('STOP', {}, { timeoutMs }).then(
+              (answer) => {
+                framePending = false;
+                if (answer.state !== ENUMS.RUN_STATE.RUNNING) frameConfirmed = answer.state;
+              },
+              (error: unknown) => {
+                framePending = false;
+                if (error instanceof LinkError && error.errorName === 'NO_SESSION') return;
+                if (error instanceof LinkError && error.errorName === 'SESSION_BUSY')
+                  busyError = new Error('The device is in use by another session. Close it, or wait until it times out, and try again.');
+              },
+            );
+          };
+          const finish = () => {
+            if (signal.aborted) return;
+            link.abortPending(new Error('Stop confirmed'));
+            connection._rxBuffer = '';
+            connection.lineUnknown = false;
+          };
+          try {
+            while (Date.now() < deadline) {
+              if (signal.aborted) throw new StopInterruptedError();
+              if (frameConfirmed !== null) {
+                this.setState(vmStateOf(frameConfirmed));
+                finish();
+                return;
+              }
+              const now = Date.now();
+              const interval = intervalAt(now);
+              if (link.session === null) {
+                text.permit(now);
+                openSession(now);
+              }
+              const textAnswer = text.poll(now, true);
+              if (textAnswer !== undefined) {
+                if (/remains faulted/i.test(textAnswer)) this.setState('error');
+                else if (this._state !== 'error') this.setState('idle');
+                finish();
+                return;
+              }
+              if (link.session !== null && !framePending && (lastFrameSent === 0 || now - lastFrameSent >= interval)) {
+                sendFrame(interval);
+              }
+              await sleep(10);
+            }
+            if (signal.aborted) throw new StopInterruptedError();
+            finish();
+            if (busyError !== null) throw busyError;
+            throw new Error('Command timeout');
+          } catch (error) {
+            finish();
+            throw error;
+          }
+        } finally {
+          if (!signal.aborted) this.events.onForcesMayHaveChanged?.();
+        }
+      },
+      { priority: true },
+    );
   }
 
   override async pause(): Promise<void> {
@@ -393,6 +538,8 @@ export class FramedSerialAdapter extends SerialAdapter {
   override async step(): Promise<void> {
     if (!this.link) return super.step();
     await this.control('STEP');
+    // The device tells a change of its state, and after a step it is paused as before: where it stopped is asked for.
+    this.events.onStepComplete?.((await this.getInfo()).pc);
   }
 
   override async reset(): Promise<void> {
@@ -450,42 +597,89 @@ export class FramedSerialAdapter extends SerialAdapter {
   // -------------------------------------------------------------------------------------------------------------
   // Download (COM-028): checksum announced, chunks in order, a read-back that has to be the checksum
 
+  override async holdsProgram(): Promise<boolean> {
+    if (!this.link) return super.holdsProgram();
+    return (await this.ask((link) => link.request('STATUS', {}))).program_loaded !== 0;
+  }
+
+  override async heldProgram(): Promise<{ loaded: boolean; size: number; crc32: number } | null> {
+    // without the capability the checksum can be of a transfer that was cut or refused, while another program is loaded
+    if (!this.link?.has('PROGRAM_IDENTITY')) return super.heldProgram();
+    const { loaded, size, crc32: checksum } = await this.ask((link) => link.request('PROGRAM_INFO', {}));
+    return { loaded: loaded !== 0, size, crc32: checksum };
+  }
+
   override async loadProgram(bytecode: Uint8Array, options?: LoadProgramOptions): Promise<void> {
     if (!this.link) return super.loadProgram(bytecode, options);
     if (!this._connected) throw new Error('Not connected');
     const trace = options?.trace;
     const checksum = crc32(bytecode);
+    let commitSent = false;
     trace?.({ kind: 'stage', message: t('link.transferring', { bytes: bytecode.length, crc: checksum.toString(16).padStart(8, '0') }) });
     try {
-      const begun = await this.changing((link) => link.request('PROGRAM_BEGIN', { size: bytecode.length, crc32: checksum }));
-      const chunk = Math.max(1, begun.chunk_max);
-      const chunks = Math.ceil(bytecode.length / chunk);
-      for (let index = 0; index < chunks; index++) {
-        const offset = index * chunk;
-        await this.ask((link) => link.request('PROGRAM_CHUNK', { offset, data: bytecode.subarray(offset, offset + chunk) }));
-        trace?.({
-          kind: 'stage',
-          message: t('link.sent', { sent: Math.min(offset + chunk, bytecode.length), bytes: bytecode.length, index: index + 1, chunks }),
-        });
-      }
-      if (this.link.info?.signatureRequired) {
-        const signer = this.signer;
-        if (signer === null) {
-          throw new Error('This device accepts only signed programs and ZPLC has no signing key for it.');
-        }
-        const signature = await signer(bytecode);
-        trace?.({ kind: 'stage', message: t('link.signature') });
-        await this.ask((link) => link.request('PROGRAM_SIGN', { signature }));
-      }
-      const done = await this.ask((link) => link.request('PROGRAM_COMMIT', {}));
-      trace?.({ kind: 'response', message: t('link.holds', { bytes: done.size, crc: done.crc32.toString(16).padStart(8, '0') }) });
-      if (done.size !== bytecode.length || done.crc32 !== checksum) {
-        throw new Error('The device read back a program that is not the one that was sent.');
-      }
+      await this.withCommandMutex(
+        async (signal) => {
+          const link = this.link;
+          if (!link) throw new Error('Not connected');
+          const interrupted = () => new DeployInterruptedError(!commitSent);
+          try {
+            if (signal.aborted) throw interrupted();
+            await abortable(this.ensureSession(link), signal);
+            if (signal.aborted) throw interrupted();
+            const begun = await abortable(link.request('PROGRAM_BEGIN', { size: bytecode.length, crc32: checksum }), signal);
+            const chunk = Math.max(1, begun.chunk_max);
+            const chunks = Math.ceil(bytecode.length / chunk);
+            for (let index = 0; index < chunks; index++) {
+              if (signal.aborted) throw interrupted();
+              const offset = index * chunk;
+              await abortable(link.request('PROGRAM_CHUNK', { offset, data: bytecode.subarray(offset, offset + chunk) }), signal);
+              trace?.({
+                kind: 'stage',
+                message: t('link.sent', {
+                  sent: Math.min(offset + chunk, bytecode.length),
+                  bytes: bytecode.length,
+                  index: index + 1,
+                  chunks,
+                }),
+              });
+            }
+            if (signal.aborted) throw interrupted();
+            if (link.info?.signatureRequired) {
+              const signer = this.signer;
+              if (signer === null) {
+                throw new Error('This device accepts only signed programs and ZPLC has no signing key for it.');
+              }
+              const signature = await signer(bytecode);
+              trace?.({ kind: 'stage', message: t('link.signature') });
+              if (signal.aborted) throw interrupted();
+              await abortable(link.request('PROGRAM_SIGN', { signature }), signal);
+            }
+            trace?.({ kind: 'stage', message: t('link.storing', { seconds: STORING_TIMEOUT_MS / 1000 }) });
+            options?.onStoring?.();
+            if (signal.aborted) throw interrupted();
+            commitSent = true;
+            const done = await abortable(link.request('PROGRAM_COMMIT', {}), signal);
+            trace?.({ kind: 'response', message: t('link.holds', { bytes: done.size, crc: done.crc32.toString(16).padStart(8, '0') }) });
+            if (done.size !== bytecode.length || done.crc32 !== checksum) {
+              throw new Error('The device read back a program that is not the one that was sent.');
+            }
+          } catch (error) {
+            if (signal.aborted || error instanceof StopInterruptedError || error instanceof StopCancelledError) {
+              throw new DeployInterruptedError(!commitSent);
+            }
+            await link.request('PROGRAM_ABORT', {}).catch(() => undefined);
+            throw error;
+          }
+        },
+        { dangerous: true },
+      );
+      this.setState('idle');
     } catch (error) {
-      await this.ask((link) => link.request('PROGRAM_ABORT', {})).catch(() => undefined);
+      if (error instanceof DeployInterruptedError) throw error;
+      if (error instanceof StopCancelledError || error instanceof StopInterruptedError) throw new DeployInterruptedError(!commitSent);
       throw error;
+    } finally {
+      this.events.onForcesMayHaveChanged?.();
     }
-    this.setState('idle');
   }
 }

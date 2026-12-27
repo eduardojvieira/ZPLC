@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló.",
-      "checkpoint": "El escenario se llama LubePulse y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la bomba con una pulsación larga, con una corta, con la protección abierta y con la protección que se abre durante un pulso."
     },
     {
       "key": "observe",
@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza cerca de los {{t:800}} ms. Según el escenario, Press sigue en ON ahí: ¿está Pump en ON mientras lo está Press y qué instrucción de su programa decide cuándo Pump pasa a OFF? Después mire la traza cerca de los {{t:2400}} ms y cerca de los {{t:3000}} ms. Cuando la protección está abierta, ¿qué debe hacer una pulsación hecha y soltada y qué debe hacer la protección con un pulso que ya está en marcha?"
+      "text": "En la pestaña {{ui:u2Panel.testResults}}, abra {{ui:u2Tests.details.title}} y {{ui:console.scenarioEvidenceRecordedTest}}, y mire la traza cerca de los {{t:800}} ms, donde Press sigue en ON: ¿qué instrucción de su programa decide cuándo Pump pasa a OFF? Después mire cerca de los {{t:2400}} ms y cerca de los {{t:3000}} ms. Con la protección abierta, ¿qué debe hacer una pulsación nueva, y qué debe hacer la protección con un pulso que ya está en marcha?"
     },
     {
       "level": 2,
-      "text": "Añada VAR Shot : TP; END_VAR debajo de las declaraciones de las entradas y de la salida, borre la instrucción Pump := Press; y escriba Shot(IN := Press AND GuardClosed, PT := T#500ms); Pump := Shot.Q; La llamada va en el programa en cada ciclo de escaneo. El AND está dentro de la llamada, así que el pulso empieza solo en un ciclo de escaneo en que Press y GuardClosed son ambas TRUE. Pump no se combina otra vez con GuardClosed después de la llamada, así que un pulso ya iniciado termina por sí solo."
+      "text": "Declare una instancia de TP y llámela en cada ciclo de escaneo, con medio segundo como PT. El bloque fija la duración del pulso, así que Pump solo tiene que copiar su Q. La protección importa en un momento, el inicio del pulso, así que va en la condición de IN, junto con Press. ¿Qué le pasaría a un pulso en marcha si la protección estuviera también en la condición de Pump?"
     }
   ],
   "faultCases": [

@@ -122,6 +122,37 @@ const request = async <TResult = unknown>(message: NativeRequest): Promise<TResu
   return (await requestMock(message)) as TResult;
 };
 
+describe('R4-11 the requests that can empty the forces', () => {
+  const requests: Record<string, (adapter: NativeAdapter) => Promise<unknown>> = {
+    'program.load': (adapter) => adapter.loadProgram(new Uint8Array(8)),
+    'execution.start': (adapter) => adapter.start(),
+    'execution.stop': (adapter) => adapter.stop(),
+    'execution.reset': (adapter) => adapter.reset(),
+    'simulation.clock.set': (adapter) => adapter.setClockMode('free'),
+  };
+  for (const [method, ask] of Object.entries(requests))
+    it(`${method} says so, also when it fails, and a read does not`, async () => {
+      const asked: string[] = [];
+      const adapter = new NativeAdapter({
+        startSession,
+        stopSession: async () => undefined,
+        onEvent: () => () => undefined,
+        request: async (message: NativeRequest) => {
+          asked.push(message.method);
+          throw new Error('refused');
+        },
+      } as never);
+      let count = 0;
+      Object.assign(adapter, { _connected: true });
+      adapter.setEventHandlers({ onForcesMayHaveChanged: () => (count += 1) });
+      await ask(adapter).catch(() => undefined);
+      expect(asked).toContain(method);
+      expect(count).toBe(1);
+      await adapter.listForcedValues().catch(() => undefined);
+      expect(count).toBe(1);
+    });
+});
+
 function createEventApi() {
   let eventHandler: ((event: { type: 'event'; method: string; params: Record<string, unknown> }) => void) | null = null;
 
@@ -1041,7 +1072,9 @@ describe('NativeAdapter', () => {
     const adapter = new NativeAdapter({ startSession, stopSession, request, onEvent: eventApi.onEvent });
     const errors: string[] = [];
 
+    let lost = 0;
     adapter.setEventHandlers({
+      onSessionLost: () => (lost += 1),
       onError: (message) => {
         errors.push(message);
       },
@@ -1058,6 +1091,12 @@ describe('NativeAdapter', () => {
     expect(adapter.connected).toBe(false);
     expect(adapter.state).toBe('disconnected');
     expect(errors).toEqual(['Native simulator session exited']);
+    expect(lost).toBe(1);
+
+    // Leaving the simulator is not losing it.
+    await adapter.connect();
+    await adapter.disconnect();
+    expect(lost).toBe(1);
   });
 
   it('supports runtime-owned memory, breakpoint, and force commands', async () => {
@@ -1118,9 +1157,9 @@ describe('NativeAdapter', () => {
     await adapter.step();
 
     expect(adapter.state).toBe('paused');
-    expect(events).toEqual(['info:13:8', 'snapshot:124:1', 'step:13']);
+    expect(events).toEqual(['info:13:8', 'snapshot:0:1', 'step:13']);
     expect(snapshots[0]).toMatchObject({
-      uptimeMs: 124,
+      uptimeMs: 0,
       state: 'paused',
       stats: { cycles: 8, overruns: 1 },
       focusedVm: { pc: 13 },
@@ -1129,6 +1168,71 @@ describe('NativeAdapter', () => {
     });
     expect(snapshots[0]?.tasks).toHaveLength(1);
     expect(breakpoints).toEqual([]);
+  });
+
+  it('counts the time in motion from each run, not from the clock of the computer', async () => {
+    let emit: ((event: { type: 'event'; method: string; params: Record<string, unknown> }) => void) | undefined;
+    let tick = 0;
+    let state = 'idle';
+    const now = () => nativeSnapshot({ state, uptime_ms: tick });
+    const host = async <TResult = unknown>(message: NativeRequest): Promise<TResult> => {
+      if (message.method === 'execution.reset') {
+        tick = 0;
+        return { program_generation: 2 } as TResult;
+      }
+      if (message.method === 'execution.step') state = 'paused';
+      if (message.method === 'execution.step' || message.method === 'status.get') return now() as TResult;
+      return request<TResult>(message);
+    };
+    const onEvent = (callback: NonNullable<typeof emit>) => {
+      emit = callback;
+      return () => undefined;
+    };
+    const adapter = new NativeAdapter({ startSession, stopSession, request: host, onEvent } as never);
+    const seen: number[] = [];
+    adapter.setEventHandlers({ onRuntimeSnapshot: (snapshot) => seen.push(snapshot.uptimeMs) });
+    const scan = (at: number, next = 'running') => {
+      tick = at;
+      state = next;
+      emit!({ type: 'event', method: 'status.changed', params: now() as never });
+      return seen.at(-1);
+    };
+    const reading = async () => (await adapter.getRuntimeSnapshot()).uptimeMs;
+    await adapter.connect();
+    expect(await reading()).toBe(0);
+
+    await adapter.start();
+    expect([scan(72_030_416), scan(72_030_426), scan(72_033_396)]).toEqual([0, 10, 2980]);
+    // a pause does not end the run: it stands while the program does, and the wait counts when it goes on
+    state = 'paused';
+    await adapter.pause();
+    expect(seen.at(-1)).toBe(2980);
+    await adapter.step();
+    expect(seen.at(-1)).toBe(2980);
+    await adapter.resume();
+    expect(scan(72_040_416)).toBe(10_000);
+
+    // Stop and Run: a reading before the first scan is still of the run before
+    await adapter.stop();
+    expect(await reading()).toBe(10_000);
+    await adapter.start();
+    expect(await reading()).toBe(0);
+    expect([scan(72_050_000), scan(72_050_010)]).toEqual([0, 10]);
+
+    // a fault, Reset and Run
+    expect(scan(72_050_020, 'error')).toBe(20);
+    await adapter.reset();
+    expect(await reading()).toBe(0);
+    await adapter.start();
+    expect([scan(72_060_000), scan(72_060_010)]).toEqual([0, 10]);
+
+    // a first step from Stop begins a run of its own
+    await adapter.stop();
+    state = 'idle';
+    await adapter.step();
+    expect(seen.at(-1)).toBe(0);
+    await adapter.resume();
+    expect([scan(72_070_000), scan(72_070_010)]).toEqual([0, 10]);
   });
 
   it('sends a strict logical timestamp for scenario steps', async () => {

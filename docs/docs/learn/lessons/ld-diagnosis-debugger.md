@@ -45,7 +45,7 @@ Passing means your program behaved correctly in the simulator on this computer. 
 
 ## On a board
 
-This lesson uses the Watch table, breakpoints, forcing and the trace of the simulator, and the program reads three digital inputs where the learner boards have four. Complete it in Simulation, where forcing an input costs nothing and can be repeated.
+This lesson practises the Watch table, breakpoints, forcing and the trace in the simulator, and it ships no wiring for the learner boards. Complete it in Simulation, where forcing an input costs nothing and can be repeated.
 
 {/* <<< END GENERATED: learn/lessons/ld-diagnosis-debugger <<< */}
 

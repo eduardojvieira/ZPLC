@@ -1,7 +1,8 @@
 /** Text of milestone U2 of spec 013 for creation from the navigator (keys of the task that owns this file, plan-u2.md). */
 export const u2NavigatorEn = {
   'newObject.name.empty': 'Enter a name for the new object.',
-  'newObject.name.invalid': '"{name}" cannot be a name. Use letters, digits and underscores, start with a letter and avoid reserved words.',
+  'newObject.name.invalid':
+    '"{name}" cannot be a name. Use letters, digits and underscores, start with a letter or an underscore and avoid reserved words.',
   'newObject.name.long': '"{name}" is too long. Use 63 characters or fewer.',
   'newObject.name.taken': '"{name}" is already in use in this project. Choose another name.',
   'newObject.new': 'New',
@@ -32,7 +33,7 @@ export const u2NavigatorEn = {
 export const u2NavigatorEs: Record<keyof typeof u2NavigatorEn, string> = {
   'newObject.name.empty': 'Escriba un nombre para el objeto nuevo.',
   'newObject.name.invalid':
-    '"{name}" no puede ser un nombre. Use letras, dígitos y guiones bajos, empiece con una letra y evite las palabras reservadas.',
+    '"{name}" no puede ser un nombre. Use letras, dígitos y guiones bajos, empiece con una letra o un guion bajo y evite las palabras reservadas.',
   'newObject.name.long': '"{name}" es demasiado largo. Use 63 caracteres o menos.',
   'newObject.name.taken': '"{name}" ya se usa en este proyecto. Elija otro nombre.',
   'newObject.new': 'Nuevo',
@@ -50,7 +51,7 @@ export const u2NavigatorEs: Record<keyof typeof u2NavigatorEn, string> = {
   'newObject.language.IL': 'Lista de instrucciones',
   'newObject.language.LD': 'Escalera',
   'newObject.language.FBD': 'Diagrama de bloques de función',
-  'newObject.language.SFC': 'Diagrama de funciones secuenciales',
+  'newObject.language.SFC': 'Diagrama funcional secuencial',
   'newObject.itemActions': 'Acciones de {name}',
   'newObject.deleteTitle': '¿Eliminar {name}?',
   'newObject.deleteBody': 'El archivo {file} se quita del proyecto y del disco. No se puede deshacer.',

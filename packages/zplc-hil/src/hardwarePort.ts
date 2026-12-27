@@ -62,7 +62,7 @@ export interface ReleaseReport {
  * A scenario run on a board. Time is the device's: a tick is sampled once the device clock has reached it and a scan
  * has completed since its inputs were forced, so a sample is the outputs after one scan with those inputs, as on the
  * host's lock-step clock. Inputs are forced, not poked, because the HAL rewrites the input image on every scan; the
- * forced byte replaces all eight bits of it for the run. `release()` clears the forces and stops the board: the
+ * forced byte replaces all eight bits of it for the run. `release()` stops the board and clears the forces: the
  * caller must call it at the end and on abort (HIL-003), and the device releases the forces itself when the link is
  * lost (COM-020).
  */
@@ -162,23 +162,23 @@ export class HardwareRuntimePort implements ScenarioRuntimePort {
     return this.observations.reduce((most, observation) => Math.max(most, observation.lateMs), 0);
   }
 
-  /** Clear every force this port set and stop the board, whatever happened before. Safe to call twice. */
+  /** Stop the board and clear every force this port set, whatever happened before. Safe to call twice. */
   async release(): Promise<ReleaseReport> {
     if (this.released) return this.released;
     const report: ReleaseReport = { ok: false, forcesCleared: false, stopped: false, errors: [] };
-    try {
-      await this.link.clearForces();
-      report.forcesCleared = (await this.link.forces()).length === 0;
-      if (!report.forcesCleared) report.errors.push('forces are still listed after clear_all');
-    } catch (error) {
-      report.errors.push(`releasing the forces: ${(error as Error).message}`);
-    }
     try {
       await this.link.stop();
       report.stopped = (await this.link.status()).state.toLowerCase() !== 'running';
       if (!report.stopped) report.errors.push('the device still reports running after STOP');
     } catch (error) {
       report.errors.push(`stopping: ${(error as Error).message}`);
+    }
+    try {
+      await this.link.clearForces();
+      report.forcesCleared = (await this.link.forces()).length === 0;
+      if (!report.forcesCleared) report.errors.push('forces are still listed after clear_all');
+    } catch (error) {
+      report.errors.push(`releasing the forces: ${(error as Error).message}`);
     }
     report.ok = report.forcesCleared && report.stopped;
     this.released = report;

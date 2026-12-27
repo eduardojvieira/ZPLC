@@ -20,15 +20,15 @@ Mida la altura de las cajas con una cortina de luz y gire una mesa para que cada
 - Nivel: Avanzado
 - Tiempo estimado: 60 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Clasificación por altura con mesa giratoria](../../plant/scenes/height-sorting-turntable.md)
 - Requisitos previos: [plant-height-chain](./plant-height-chain.md)
 
 ## Objetivos
 
-- Distinguir cajas de tres alturas con una cortina de luz que informa una altura solo mientras hay una caja en ella.
-- Hacer que una mesa giratoria trabaje con la caja que gira, de modo que cada caja salga por la cinta de su clase.
+- Distinga cajas de tres alturas con una cortina de luz que informa una altura solo mientras hay una caja en ella.
+- Haga que una mesa giratoria trabaje con la caja que gira, de modo que cada caja salga por la cinta de su clase.
 
 ## Etapas
 

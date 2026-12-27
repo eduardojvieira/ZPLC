@@ -1,4 +1,5 @@
 import type { NativeAdapter } from '../runtime/nativeAdapter';
+import { byteWithBit } from '../runtime/sharedByte';
 import { cellLocation, cellSize, type Cell, type CellType, type RunExpectation } from './cases';
 import { ACCESS, label } from './harness';
 
@@ -33,8 +34,7 @@ export async function runScenario(
     for (const input of expectation.inputs.filter((candidate) => candidate.beforeScan === scan)) {
       const { address: where, size, bit } = cellLocation(input.at, input.type);
       if (bit !== undefined) {
-        const [current] = await adapter.peek(where, 1);
-        await adapter.pokeN(where, new Uint8Array([input.value ? current! | (1 << bit) : current! & ~(1 << bit)]));
+        await adapter.pokeN(where, await byteWithBit(adapter, { address: where, bitOffset: bit }, Boolean(input.value)));
       } else {
         const bytes = new Uint8Array(size);
         ACCESS[input.type as Exclude<CellType, 'BOOL'>][1](new DataView(bytes.buffer), input.value as number);

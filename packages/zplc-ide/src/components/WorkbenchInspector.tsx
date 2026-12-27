@@ -1,6 +1,6 @@
 import { useIDEStore } from '../store/useIDEStore';
 import { useT } from '../i18n';
-import { describeElementInUi } from '../models/sourceElements';
+import { elementPlace } from './elementPlace';
 import { statusOf, useProjectTests } from '../projectTests/useProjectTests';
 import { useSelection } from '../shell/useSelection';
 import { PanelEmptyState } from './panelStates';
@@ -31,6 +31,7 @@ export function WorkbenchInspector() {
   const controllerBoard = useIDEStore((state) => state.controllerInfo?.board ?? null);
   const projectSession = useIDEStore((state) => state.projectSession);
   const compilerRunId = useIDEStore((state) => state.compilerRunId);
+  const sameSourceRuns = useIDEStore((state) => state.sameSourceRuns);
   const element = useSelection((state) => state.element);
   const testPath = useSelection((state) => state.test);
   const test = useProjectTests((state) => (testPath === null ? undefined : state.tests.find((candidate) => candidate.path === testPath)));
@@ -71,7 +72,7 @@ export function WorkbenchInspector() {
         <h2 id="inspector-element">{t('inspector.element')}</h2>
         {element ? (
           <dl>
-            <Row label={t('inspector.elementKind')} value={describeElementInUi(element.element)} />
+            <Row label={t('inspector.elementKind')} value={elementPlace(element.file, element.element)} />
             {element.names.length > 0 && <Row label={t('inspector.elementNames')} value={element.names.join(', ')} mono />}
             <Row label={t('inspector.elementFile')} value={element.file} mono />
           </dl>
@@ -88,7 +89,7 @@ export function WorkbenchInspector() {
             {test && <Row label={t('inspector.testExpectations')} value={tn('inspector.testExpectationCount', test.expectations.length)} />}
             <Row
               label={t('inspector.testResult')}
-              value={t(`inspector.testStatus.${statusOf(record, { projectSession, compilerRunId })}`)}
+              value={t(`inspector.testStatus.${statusOf(record, { projectSession, compilerRunId, sameSourceRuns })}`)}
             />
           </dl>
         </section>

@@ -20,7 +20,7 @@ Use un contacto de flanco ascendente y un contacto de flanco descendente para qu
 - Nivel: Fundamentos
 - Tiempo estimado: 15 minutos
 - Lenguajes: LD
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [set-reset-alarm-latch-ladder](./set-reset-alarm-latch-ladder.md)

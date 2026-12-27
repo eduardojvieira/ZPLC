@@ -91,6 +91,8 @@ export interface NativeRuntimeSnapshot {
   program_generation: number;
   stats: NativeRuntimeStats;
   host_cadence?: NativeHostCadence;
+  /** The latched fault; the reason is `none` while there is none. */
+  fault?: { reason: string; task_id: number | null };
   focused_vm: NativeFocusedVm;
   tasks: NativeTaskSnapshot[];
   opi: number[];

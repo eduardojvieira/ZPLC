@@ -41,6 +41,18 @@ describe('Watch and force (CMP-054, IDE-019, UX-009) in a DOM', () => {
     expect(useIDEStore.getState().debug.watchVariables).toEqual([]);
   });
 
+  it('says where a value can be edited: on a board only a force changes it, in a simulation both', () => {
+    const force = async () => undefined;
+    prepare({ mode: 'hardware', watchVariables: ['Main.counter'] });
+    const board = dom.render(<DebugWatchPanel hasActiveSerialSession toggleForceValue={force} />);
+    expect(document.body.textContent).toContain('Direct value edits are simulation-only. Use Force for a board.');
+    board.unmount();
+    prepare({ mode: 'simulation', watchVariables: ['Main.counter'] });
+    dom.render(<DebugWatchPanel toggleForceValue={force} />);
+    expect(document.body.textContent).toContain(dom.t('workbench.watch.hintSimulation'));
+    expect(document.body.textContent).not.toContain(dom.t('workbench.watch.hintSerial'));
+  });
+
   it('closes the add form with its named button and clears it', async () => {
     prepare();
     const { user } = dom.render(<DebugWatchPanel />);
@@ -64,6 +76,24 @@ describe('Watch and force (CMP-054, IDE-019, UX-009) in a DOM', () => {
     expect(names).toEqual(['Alpha', 'Zeta']);
   });
 
+  it('a row that has no value to read says why, or names a member to watch', async () => {
+    const { compileSingleFileWithTask } = await import('../compiler');
+    const source = `TYPE Mode : (Idle, Busy); END_TYPE
+FUNCTION_BLOCK Station
+VAR State : Mode; END_VAR
+  State := Busy;
+END_FUNCTION_BLOCK
+PROGRAM Line
+VAR S : Station; Clock : TON; END_VAR
+  S(); Clock(IN := TRUE, PT := T#1s);
+END_PROGRAM`;
+    const { debugMap } = compileSingleFileWithTask(source, 'ST', { sourceRef: 'src/line.st', programName: 'Line' });
+    prepare({ watchVariables: ['S.State', 'Clock'], debugMap });
+    dom.render(<DebugWatchPanel />);
+    expect(dom.screen.getByText(dom.t('console.watchNotRead', { type: 'Mode' }))).toBeTruthy();
+    expect(dom.screen.getByText(dom.t('panel.watch.members', { path: 'Clock.Q' }))).toBeTruthy();
+  });
+
   it('clear all empties the watch list', async () => {
     prepare({ watchVariables: ['A', 'B'] });
     const { user } = dom.render(<DebugWatchPanel />);
@@ -84,10 +114,31 @@ describe('Watch and force (CMP-054, IDE-019, UX-009) in a DOM', () => {
     expect(dom.screen.getByText(dom.t('workbench.watch.startDebugging'))).toBeTruthy();
   });
 
-  it('announces unconfirmed forces as an alert', () => {
+  it('shows unconfirmed forces in words; the announcer raises them (utils/forceAnnouncements.test.ts)', () => {
     prepare({ watchVariables: ['A'], mode: 'running', forcesUnconfirmed: true });
     dom.render(<DebugWatchPanel hasActiveSerialSession />);
-    expect(dom.screen.getAllByRole('alert').length).toBeGreaterThan(0);
+    expect(document.querySelector('[data-forces]')!.textContent).toContain(dom.t('workbench.watch.forceUnconfirmed'));
+  });
+
+  it('a text that does not fit its STRING is not written, and the row says how much it holds', async () => {
+    const label = { addr: 0x2008, type: 'STRING', region: 'WORK', size: 10, capacity: 5, tags: {} };
+    prepare({
+      mode: 'simulate',
+      watchVariables: ['Label'],
+      liveValues: new Map([['Label', 'hi']]),
+      debugMap: { pou: { Motor: { type: 'PROGRAM', entryPoint: 0, vars: { Label: label }, sourceMap: [], breakpoints: [] } } },
+    });
+    const written: unknown[] = [];
+    const { user } = dom.render(<DebugWatchPanel setValue={async (...args) => void written.push(args)} />);
+    await user.dblClick(dom.screen.getByText("'hi'"));
+    const field = await dom.screen.findByDisplayValue('hi');
+    await user.clear(field);
+    await user.type(field, 'ááá{Enter}'); // 3 letters, 6 bytes
+    expect(await dom.screen.findByText(dom.t('panel.watch.textTooLong', { max: 5 }))).toBeTruthy();
+    expect(written).toEqual([]);
+    await user.clear(field);
+    await user.type(field, 'hello{Enter}');
+    expect(written).toEqual([[0x2008, 'hello', 'STRING', 5]]);
   });
 
   it('scrolls the message of a failed force into view, since the row that failed can lie far below it', async () => {

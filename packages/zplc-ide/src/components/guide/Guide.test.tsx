@@ -42,6 +42,7 @@ function open(withCheck = true) {
   dom.patchStore(useLearnProgress, { document: null, loaded: true, failed: false } as never);
   dom.patchStore(useLearnUi, {
     selected: lesson.id,
+    stage: null,
     starting: false,
     workspace: { lessonId: lesson.id, session: useIDEStore.getState().projectSession },
   } as never);
@@ -278,7 +279,12 @@ describe('The Guide asks the Assistant for a hint (AIX-003)', () => {
     await view.user.click(view.getByRole('button', { name: dom.t('assistant.askHint') }));
     const pending = useAssistantEntry.getState().pending;
     expect(pending?.mode).toBe('ask');
-    expect(pending?.context.fields.lessonContext).toEqual({ lessonId: lesson.id });
+    expect(pending?.context.fields.lessonContext).toEqual({ lessonId: lesson.id, stage: 'objective' });
+    useAssistantEntry.getState().take();
+    // the stage the learner has open goes with the question (AIX-002)
+    await view.user.click(view.getByRole('button', { name: dom.t('u3Guide.jump', { n: 3 }) }));
+    await view.user.click(view.getByRole('button', { name: dom.t('assistant.askHint') }));
+    expect(useAssistantEntry.getState().pending?.context.fields.lessonContext).toEqual({ lessonId: lesson.id, stage: 'edit' });
     useAssistantEntry.getState().take();
   });
 });
@@ -466,15 +472,16 @@ describe('Check is one action from the Guide (GDE-004)', () => {
 describe('Reflect is listed but locked until a pass or the solution (CRS-017)', () => {
   const last = lesson.stages.length;
   const reflect = () => dom.screen.getByRole('button', { name: new RegExp(`^${dom.t('u3Guide.jump', { n: last })}`) }) as HTMLButtonElement;
-  const text = () => dom.t('u3Guide.reflectLocked');
   const title = () => document.querySelector('[data-guide-stage] h3')!.textContent;
   const reflectTitle = lesson.stages[last - 1]!.title;
+  const text = () => dom.t('u3Guide.reflectLocked', { stage: reflectTitle });
 
   it('CRS-017 locked with no pass and no solution: the list says what opens it; jump and Next refuse it', async () => {
     open();
     const { user } = dom.render(<Guide />);
     expect(reflect().getAttribute('aria-disabled')).toBe('true');
-    expect(reflect().textContent).toContain(dom.t('u3Guide.locked'));
+    expect(reflect().textContent).toBe(String(last));
+    expect(reflect().querySelector('svg')).not.toBeNull();
     expect(document.getElementById(reflect().getAttribute('aria-describedby')!)!.textContent).toBe(text());
     reflect().focus();
     expect(document.activeElement).toBe(reflect());
@@ -566,6 +573,23 @@ describe('Reflect is found by its stage key (CRS-017)', () => {
     dom.render(<GuideStages stages={['objective', 'run'].map(stage)} reflectOpen={false} />);
     expect(document.querySelector('[data-guide-stage-locked]')).toBeNull();
     expect(jump(2).getAttribute('aria-disabled')).toBeNull();
+  });
+});
+
+describe('The fault of the lesson is shown from the Edit stage on (CR-02)', () => {
+  const stage = (n: number) => dom.screen.getByRole('button', { name: dom.t('u3Guide.jump', { n }) });
+  const times = () => document.body.textContent!.split(lesson.faultCases.join(' ')).length - 1;
+
+  it('CR-02 Objective and Predict do not say what the learner has to find; Edit and the stages after it say it once', async () => {
+    open();
+    const { user } = dom.render(<Guide />);
+    const edit = lesson.stageKeys.indexOf('edit');
+    expect(edit).toBeGreaterThan(0);
+    for (const [index, key] of lesson.stageKeys.entries()) {
+      if (key === 'reflect') continue; // locked until a pass
+      await user.click(stage(index + 1));
+      expect({ key, times: times() }).toEqual({ key, times: index >= edit ? 1 : 0 });
+    }
   });
 });
 
@@ -702,6 +726,8 @@ describe('JRN-008 Check from the Guide publishes its run to Test results', () =>
     expect(resultsView.container.textContent).toContain(lesson.requiredScenario);
     expect(resultsView.container.textContent).toContain(dom.t('console.scenarioEvidenceRecordedTest'));
     expect(resultsView.container.textContent).toContain('FirstBlink.Lamp');
+    // the Guide announced it: the results panel is not a second live region for the same result
+    expect(resultsView.container.querySelector('[data-test-verdict-sentence]')!.hasAttribute('role')).toBe(false);
     resultsView.unmount();
 
     // 2. Passed Check replaces the previous failed run

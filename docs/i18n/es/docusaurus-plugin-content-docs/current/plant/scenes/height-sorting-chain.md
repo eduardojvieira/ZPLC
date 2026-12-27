@@ -1,7 +1,7 @@
 ---
 title: 'Clasificación por altura con transferencia de cadenas'
 sidebar_label: 'Clasificación por altura con transferencia de cadenas'
-description: 'La escena height-sorting-chain: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena height-sorting-chain: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -12,15 +12,15 @@ displayed_sidebar: docsSidebar
 
 {/* capture-pending: plant/scenes/height-sorting-chain.png (SR-18) */}
 
-Clasifique cajas por altura en tres retiradores con dos sensores de barrera a distinta altura y una transferencia de cadenas. Las dos barreras distinguen cajas bajas, medianas y altas; las bajas siguen de largo, y la transferencia levanta las medianas y las altas y las mueve de lado hacia uno u otro costado.
+Clasifique cajas por altura en tres contenedores con dos sensores de barrera a distinta altura y una transferencia de cadenas. Las dos barreras distinguen cajas bajas, medianas y altas; las bajas siguen de largo, y la transferencia levanta las medianas y las altas y las mueve de lado hacia uno u otro costado.
 
 ## Qué enseña
 
 Leer una clase a partir de dos sensores de todo o nada en lugar de un solo número.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Cinta transportadora | 4 |
 | Emisor de piezas | 1 |
@@ -41,17 +41,17 @@ Leer una clase a partir de dos sensores de todo o nada en lugar de un solo núme
 | `EyeChain.detect` | sensor | BOOL | `HeightSortChain.AtBlade` |
 | `Chain1.raised` | sensor | BOOL | `HeightSortChain.Raised` |
 | `Chain1.lowered` | sensor | BOOL | `HeightSortChain.Lowered` |
-| `Infeed.run` | command | BOOL | `HeightSortChain.RunIn` |
-| `Chain1.run` | command | BOOL | `HeightSortChain.RunChain` |
-| `Chain1.lift` | command | BOOL | `HeightSortChain.Lift` |
-| `Chain1.moveRight` | command | BOOL | `HeightSortChain.MoveRight` |
-| `Chain1.moveLeft` | command | BOOL | `HeightSortChain.MoveLeft` |
-| `Straight.run` | command | BOOL | `HeightSortChain.RunStraight` |
-| `SideRight.run` | command | BOOL | `HeightSortChain.RunRight` |
-| `SideLeft.run` | command | BOOL | `HeightSortChain.RunLeft` |
-| `Stop1.extend` | command | BOOL | `HeightSortChain.Hold` |
-| `Beacon.amber` | command | BOOL | `HeightSortChain.Busy` |
-| `Beacon.green` | command | BOOL | `HeightSortChain.Done` |
+| `Infeed.run` | orden | BOOL | `HeightSortChain.RunIn` |
+| `Chain1.run` | orden | BOOL | `HeightSortChain.RunChain` |
+| `Chain1.lift` | orden | BOOL | `HeightSortChain.Lift` |
+| `Chain1.moveRight` | orden | BOOL | `HeightSortChain.MoveRight` |
+| `Chain1.moveLeft` | orden | BOOL | `HeightSortChain.MoveLeft` |
+| `Straight.run` | orden | BOOL | `HeightSortChain.RunStraight` |
+| `SideRight.run` | orden | BOOL | `HeightSortChain.RunRight` |
+| `SideLeft.run` | orden | BOOL | `HeightSortChain.RunLeft` |
+| `Stop1.extend` | orden | BOOL | `HeightSortChain.Hold` |
+| `Beacon.amber` | orden | BOOL | `HeightSortChain.Busy` |
+| `Beacon.green` | orden | BOOL | `HeightSortChain.Done` |
 
 ## El escenario
 
@@ -82,7 +82,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/height-sorting-chain <<< */}
 

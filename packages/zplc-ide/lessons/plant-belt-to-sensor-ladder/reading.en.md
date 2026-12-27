@@ -97,4 +97,4 @@ options:
 
 ## What you will do in the practice
 
-The starting program declares the inputs Start and EyeFar, the outputs Run and Emit, and the local variable Running, and has no rungs yet. You will draw the rungs of the station: a press of the start button, which the scenario gives at {{t:200}} ms, puts one box on the belt and runs it, and the belt stops when EyeFar sees the box. Then press {{ui:learn.check}}.
+The starting program declares the inputs Start and EyeFar, the outputs Run and Emit, and the local variable Running, and has no rungs yet. You will draw the rungs of the station: a press of the start button, which the scenario gives at {{t:200}} ms, puts one box on the belt and runs it, and the belt stops when EyeFar sees the box. At {{t:6000}} ms the scenario presses the button again, with the box still at the sensor: the box must not fall off the end. Then press {{ui:learn.check}}.

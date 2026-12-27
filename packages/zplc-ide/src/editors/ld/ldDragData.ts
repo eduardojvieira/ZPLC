@@ -7,7 +7,8 @@ export interface LDDropData {
   functionName?: string;
   category: 'contact' | 'coil' | 'function_block' | 'function' | 'structure';
   isMove?: boolean;
-  elementId?: string;
+  /** For an element that moves: its rung and its cell, which name it; two rungs of a file may use the same id. */
+  fromRung?: string;
   fromRow?: number;
   fromCol?: number;
 }

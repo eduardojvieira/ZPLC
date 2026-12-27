@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useIDEStore } from '../store/useIDEStore';
 import { useVmInfo } from '../store/vmInfo';
 import { useCurrentExecution } from '../hooks/useDebugValue';
@@ -9,13 +9,14 @@ import { presentConnection, type ConnectionIndicatorView } from './connectionPre
 import { runCommand } from '../commands/bus';
 import type { CommandId } from '../commands/registry';
 import { Badge, Button } from '../ui';
-import { Workflow } from 'lucide-react';
-import { useIoModeStatus, type IoModeStatus } from '../store/ioModeStatus';
+import { AlertTriangle, Workflow } from 'lucide-react';
+import { pulseValues, stopIoMode, useIoModeStatus, type IoModeStatus } from '../store/ioModeStatus';
 import { StatusDetails, type StatusDetailRow } from './StatusDetails';
 import { programStateOf, programStateText, type ProgramState, type ProgramStateInput } from './programState';
 import { useRegisteredPlantTransport } from '../store/useTransport';
 import type { DebugAdapterType } from '../runtime/debugAdapter';
 import type { ExecutionMode } from './runtimeArtifactSelection';
+import { faultText, locateFault } from '../runtime/programFault';
 import {
   presentOperationalStatus,
   reportedBoardOf,
@@ -33,6 +34,8 @@ interface OperationalStatusBarProps {
   connecting: boolean;
   /** The runtime reports a fault. */
   faulted: boolean;
+  /** The notices of the window, which stand in the free part of the rail (ST-09). */
+  notices?: ReactNode;
 }
 
 // The status dot is a tone of the signal vocabulary (UX-009): the same borders as a TRUE chip, a forced chip and a fault chip.
@@ -56,8 +59,8 @@ function Detail({ label, value, numeric = false }: { label: string; value: strin
 }
 
 /** Persistent, read-only operational truth for the current project session. */
-export function OperationalStatusBar({ mode, adapterType, connected, status, connecting, faulted }: OperationalStatusBarProps) {
-  const { t } = useT();
+export function OperationalStatusBar({ mode, adapterType, connected, status, connecting, faulted, notices }: OperationalStatusBarProps) {
+  const { t, locale } = useT();
   const isProjectOpen = useIDEStore((state) => state.isProjectOpen);
   const projectConfig = useIDEStore((state) => state.projectConfig);
   const controllerInfo = useIDEStore((state) => state.controllerInfo);
@@ -65,6 +68,7 @@ export function OperationalStatusBar({ mode, adapterType, connected, status, con
   const forcedValues = useIDEStore((state) => state.debug.forcedValues);
   const forcesUnconfirmed = useIDEStore((state) => state.debug.forcesUnconfirmed);
   const vmInfo = useVmInfo();
+  const debugMap = useIDEStore((state) => state.debug.debugMap);
   const nativeTrace = useIDEStore((state) => state.debug.nativeTrace);
   const { isPaused, currentLine, currentPOU } = useCurrentExecution();
   const [linkInfo, setLinkInfo] = useState<LinkInfo>(connectionManager.linkInfo);
@@ -82,6 +86,7 @@ export function OperationalStatusBar({ mode, adapterType, connected, status, con
     ...status.input,
     ...(plant ? { transport: plant.state, slowdown: plant.slowdown } : {}),
     ...(place ? { place } : {}),
+    ...(vmInfo?.fault === undefined ? {} : { reason: faultText(locateFault(vmInfo, debugMap), t) }),
   };
   const state = stateInput ? programStateOf(stateInput) : undefined;
   const shownStatus = state ? { text: programStateText(state, t), tone: state.tone } : status;
@@ -119,7 +124,7 @@ export function OperationalStatusBar({ mode, adapterType, connected, status, con
     { label: t('studio.status.detail.runtime'), value: presentation.runtime },
     {
       label: t('studio.status.detail.cycles'),
-      value: presentation.cycles?.toLocaleString() ?? none,
+      value: presentation.cycles?.toLocaleString(locale) ?? none,
       numeric: presentation.cycles !== undefined,
     },
     {
@@ -134,9 +139,12 @@ export function OperationalStatusBar({ mode, adapterType, connected, status, con
           {
             label: t('status.ioMode.latency'),
             value: ioMode.latencyMs
-              ? t('status.ioMode.latencyValue', { last: String(ioMode.latencyMs.last), worst: String(ioMode.latencyMs.worst) })
+              ? t('status.ioMode.latencyValue', { last: tenths(ioMode.latencyMs.last), worst: tenths(ioMode.latencyMs.worst) })
               : t('status.ioMode.latencyNone'),
           },
+          ...(ioMode.pulseWarning
+            ? [{ label: t('status.ioMode.pulse'), value: t('status.ioMode.pulseValue', pulseValues(ioMode.pulseWarning)) }]
+            : []),
         ]
       : []),
   ];
@@ -146,11 +154,15 @@ export function OperationalStatusBar({ mode, adapterType, connected, status, con
       presentation={presentation}
       indicator={indicator}
       rows={rows}
+      notices={notices}
       {...(ioModeShown(ioMode) ? { ioMode } : {})}
       {...(action ? { action } : {})}
     />
   );
 }
+
+/** A measured time without the tail of a binary fraction. */
+const tenths = (ms: number) => String(Number(ms.toFixed(1)));
 
 /** The third state of the rail shows while the mode starts or runs; a failed start leaves the rail at Board (PLS-008). */
 const ioModeShown = (status: IoModeStatus) => status.state === 'starting' || status.state === 'running';
@@ -185,7 +197,7 @@ function actionOf(
 
 /**
  * What the status bar shows, from values already worked out: the container above reads the store, this one only draws. One line:
- * the connection indicator, the program state (with its one action), the scan interval, the count of active forces, and the
+ * the connection indicator, the program state (with its one action), the scan interval, and the
  * overruns only when there are some (FLW-011). The rest is behind the details control.
  */
 export function OperationalStatusView({
@@ -195,6 +207,7 @@ export function OperationalStatusView({
   rows = [],
   action,
   ioMode,
+  notices,
 }: {
   presentation: OperationalStatusPresentation;
   indicator: ConnectionIndicatorView;
@@ -204,69 +217,100 @@ export function OperationalStatusView({
   action?: { label: string; run: () => void; command: CommandId };
   /** Plant I/O mode, when it starts or runs: its indicator replaces the connection indicator (PLS-008). */
   ioMode?: IoModeStatus;
+  notices?: ReactNode;
 }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   return (
     <section
       aria-label={t('status.label')}
       className="min-h-[34px] border-b border-[var(--color-surface-700)] bg-[var(--color-surface-900)] px-3 py-1.5"
     >
-      <div className="overflow-x-auto [scrollbar-width:thin]">
-        <div className="flex flex-nowrap items-center gap-x-3 whitespace-nowrap" data-status-line>
-          <span data-status-item>{ioMode ? <IoModeIndicator ioMode={ioMode} /> : <ConnectionIndicator indicator={indicator} />}</span>
-          <span className="h-3.5 w-px bg-[var(--color-surface-700)]" aria-hidden="true" />
-          <span className="flex items-center gap-2" data-status-item>
-            <span
-              role="status"
-              aria-live="polite"
-              aria-atomic="true"
-              className="flex items-center gap-1.5 text-xs font-medium text-[var(--color-surface-100)]"
-            >
+      <div className="flex items-start gap-x-3">
+        <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-1">
+          <div className="max-w-full overflow-x-auto [scrollbar-width:thin]">
+            <div className="flex min-h-[var(--control-height-sm)] flex-nowrap items-center gap-x-3 whitespace-nowrap" data-status-line>
+              <span data-status-item className="flex items-center gap-2">
+                {ioMode ? (
+                  <>
+                    <IoModeIndicator ioMode={ioMode} />
+                    {/* On screen whatever covers the plant: the way back to it, and the way out (LNK-008) */}
+                    <Button variant="secondary" size="sm" data-io-mode-show onClick={() => runCommand('view.plant')}>
+                      {t('command.view.plant')}
+                    </Button>
+                    <Button variant="secondary" size="sm" data-io-mode-stop onClick={() => void stopIoMode()}>
+                      {t('plant.ioMode.stop')}
+                    </Button>
+                  </>
+                ) : (
+                  <ConnectionIndicator indicator={indicator} />
+                )}
+              </span>
+              <span className="h-3.5 w-px bg-[var(--color-surface-700)]" aria-hidden="true" />
+              <span className="flex items-center gap-2" data-status-item>
+                <span
+                  role="status"
+                  aria-live="polite"
+                  aria-atomic="true"
+                  className="flex items-center gap-1.5 text-xs font-medium text-[var(--color-surface-100)]"
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ring-1 ring-[var(--color-surface-100)] ${TONE_DOT[presentation.status.tone]}`}
+                    aria-hidden="true"
+                  />
+                  <span>{presentation.status.text}</span>
+                </span>
+                {action && (
+                  <Button variant="secondary" size="sm" onClick={action.run} data-command={action.command}>
+                    {action.label}
+                  </Button>
+                )}
+              </span>
+              {presentation.taskIntervalMs !== undefined && (
+                <Detail label={t('studio.status.interval')} value={`${presentation.taskIntervalMs.toLocaleString(locale)} ms`} numeric />
+              )}
+              {debug !== undefined && <Detail label={t('status.debug')} value={debug} />}
+              {presentation.forceCount !== undefined && presentation.force?.kind !== 'active' && (
+                <Detail label={t('studio.status.forces')} value={presentation.forceCount.toLocaleString(locale)} numeric />
+              )}
+              {presentation.overruns !== undefined && presentation.overruns > 0 && (
+                <Detail label={t('studio.status.overruns')} value={presentation.overruns.toLocaleString(locale)} numeric />
+              )}
+            </div>
+          </div>
+          {notices}
+        </div>
+        {/* The place of the forces is there while a session runs, with or without one and always as wide: a force moves nothing below,
+            the rows of the Watch table too, and neither a long state nor a notice takes its place. */}
+        {(presentation.forceSlot || presentation.force?.kind === 'active') && (
+          <span className="flex min-h-[var(--control-height-sm)] min-w-40 shrink-0 items-center whitespace-nowrap text-xs">
+            {presentation.force?.kind === 'active' ? (
               <span
-                className={`h-1.5 w-1.5 rounded-full ring-1 ring-[var(--color-surface-100)] ${TONE_DOT[presentation.status.tone]}`}
-                aria-hidden="true"
-              />
-              <span>{presentation.status.text}</span>
-            </span>
-            {action && (
-              <Button variant="secondary" size="sm" onClick={action.run} data-command={action.command}>
-                {action.label}
-              </Button>
+                data-active-forces
+                className={
+                  'flex items-center gap-1.5 border-l-2 border-[var(--signal-forced-border)] pl-2 font-semibold ' +
+                  'text-[var(--color-surface-100)]'
+                }
+              >
+                <AlertTriangle size={14} className="text-[var(--color-accent-yellow)]" aria-hidden="true" />
+                {presentation.force.text}
+              </span>
+            ) : (
+              <span className="text-[var(--text-muted)]">{t('workbench.inspector.noForces')}</span>
             )}
           </span>
-          {presentation.taskIntervalMs !== undefined && (
-            <Detail label={t('studio.status.interval')} value={`${presentation.taskIntervalMs.toLocaleString()} ms`} numeric />
-          )}
-          {debug !== undefined && <Detail label={t('status.debug')} value={debug} />}
-          {presentation.forceCount !== undefined && (
-            <Detail label={t('studio.status.forces')} value={presentation.forceCount.toLocaleString()} numeric />
-          )}
-          {presentation.overruns !== undefined && presentation.overruns > 0 && (
-            <Detail label={t('studio.status.overruns')} value={presentation.overruns.toLocaleString()} numeric />
-          )}
-          <span className="ml-auto">
-            <StatusDetails rows={rows} />
-          </span>
-        </div>
-        {presentation.limits && (
-          <div role="note" className="mt-1 border-l-2 border-[var(--color-accent-orange)] px-2 text-xs text-[var(--color-surface-100)]">
-            {presentation.limits}
-          </div>
         )}
-        {presentation.force && (
-          <div
-            className={
-              `mt-1 border-l-2 px-2 text-xs ` +
-              `text-[var(--color-surface-100)] ${
-                presentation.force.kind === 'unconfirmed' ? 'border-[var(--signal-fault-border)]' : 'border-[var(--signal-forced-border)]'
-              }`
-            }
-            {...(presentation.force.kind === 'unconfirmed' ? { role: 'alert' } : {})}
-          >
-            {presentation.force.text}
-          </div>
-        )}
+        <StatusDetails rows={rows} />
       </div>
+      {presentation.limits && (
+        <div role="note" className="mt-1 border-l-2 border-[var(--color-accent-orange)] px-2 text-xs text-[var(--color-surface-100)]">
+          {presentation.limits}
+        </div>
+      )}
+      {presentation.force?.kind === 'unconfirmed' && (
+        <div role="alert" className="mt-1 border-l-2 border-[var(--signal-fault-border)] px-2 text-xs text-[var(--color-surface-100)]">
+          {presentation.force.text}
+        </div>
+      )}
     </section>
   );
 }

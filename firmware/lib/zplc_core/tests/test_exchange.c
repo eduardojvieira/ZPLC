@@ -174,6 +174,171 @@ static void test_the_queue_is_bounded_and_whole(void) {
   }
 }
 
+/* Makes one write alone or as a batch of one. */
+static int write_as(int batch, uint16_t addr, const uint8_t *bytes, uint16_t size) {
+  int result;
+
+  if (batch == 0) {
+    return zplc_exchange_write(addr, bytes, size);
+  }
+  result = zplc_exchange_write_begin(1U, size);
+  if (result == 0) {
+    result = zplc_exchange_write_add(addr, bytes, size);
+    zplc_exchange_write_end();
+  }
+  return result;
+}
+
+static void test_a_write_without_a_scan_is_the_newest(void) {
+  const uint8_t wide[4] = {0x11U, 0x22U, 0x33U, 0x44U};
+  const uint8_t other[1] = {0x66U};
+  const uint8_t middle[2] = {0xAAU, 0xBBU};
+  const uint8_t head[1] = {0xCCU};
+  const uint8_t tail[1] = {0xDDU};
+  const uint8_t across[6] = {1U, 2U, 3U, 4U, 5U, 6U};
+  const uint8_t forced[1] = {0xF0U};
+  int batch;
+
+  printf("\n=== Test: a write while no scan runs replaces what waits for its bytes, and only that (RT-010) ===\n");
+  for (batch = 0; batch <= 1; batch++) {
+    start(1);
+    (void)zplc_exchange_write(VAR, wide, 4U);
+    (void)zplc_exchange_write(OTHER, other, 1U);
+    scanning = 0;
+    CHECK(write_as(batch, VAR + 1U, middle, 2U) == 0, "a write to the middle of a wider one that waits");
+    CHECK(live(VAR)[1] == 0xAAU && live(VAR)[2] == 0xBBU, "is taken at once");
+    CHECK(live(VAR)[0] == 0U && live(VAR)[3] == 0U && live(OTHER)[0] == 0U, "and takes no other waiting byte with it");
+    CHECK(zplc_exchange_latch() == 2U, "the next scan takes the ones that waited");
+    CHECK(live(VAR)[0] == 0x11U && live(VAR)[1] == 0xAAU && live(VAR)[2] == 0xBBU && live(VAR)[3] == 0x44U,
+          "without going back over the newer bytes");
+    CHECK(live(OTHER)[0] == 0x66U, "and the other variable gets its value");
+
+    start(1);
+    (void)zplc_exchange_write(VAR, wide, 4U);
+    scanning = 0;
+    (void)write_as(batch, VAR, head, 1U);
+    (void)write_as(batch, VAR + 3U, tail, 1U);
+    (void)zplc_exchange_latch();
+    CHECK(live(VAR)[0] == 0xCCU && live(VAR)[1] == 0x22U && live(VAR)[2] == 0x33U && live(VAR)[3] == 0xDDU,
+          "nor over its head or its tail");
+
+    start(1);
+    (void)zplc_exchange_write(VAR, wide, 4U);
+    (void)zplc_exchange_write(VAR, wide, 2U);
+    scanning = 0;
+    (void)write_as(batch, VAR - 1U, across, 6U);
+    (void)zplc_exchange_latch();
+    CHECK(memcmp(live(VAR - 1U), across, 6U) == 0, "a write wider than all that wait replaces them all");
+
+    /* The bytes past the end of a waiting write are the next one of the queue, not its own. */
+    start(1);
+    (void)zplc_exchange_write(VAR, wide, 1U);
+    (void)zplc_exchange_write(OTHER, other, 1U);
+    scanning = 0;
+    (void)write_as(batch, VAR, middle, 2U);
+    CHECK(zplc_exchange_latch() == 2U && live(OTHER)[0] == 0x66U, "a write longer than the one that waits leaves the next one whole");
+    CHECK(memcmp(live(VAR), middle, 2U) == 0, "and is there itself");
+
+    /* The force holds over the write that waits and over the new one; its release gives the newest value back. */
+    start(1);
+    (void)zplc_exchange_write(VAR, wide, 1U);
+    (void)zplc_force_set_bytes(VAR, forced, 1U);
+    scanning = 0;
+    (void)write_as(batch, VAR, head, 1U);
+    CHECK(live(VAR)[0] == 0xF0U, "a held force still wins");
+    (void)zplc_exchange_latch();
+    CHECK(live(VAR)[0] == 0xF0U, "also over the write that waited");
+    (void)zplc_force_clear(VAR);
+    CHECK(live(VAR)[0] == 0xCCU, "and the release gives the newest value, not the one that waited");
+  }
+}
+
+/* The program is replaced while a writer is on its way: after it looked at the scans, or while it waits for the image. */
+static int replace_at_look;
+static int replace_at_image;
+static int look_and_replace(void) {
+  const int active = scanning;
+
+  if (replace_at_look != 0) {
+    replace_at_look = 0;
+    (void)zplc_exchange_discard();
+  }
+  return active;
+}
+static int lock_and_replace(void) {
+  if (replace_at_image != 0) {
+    replace_at_image = 0;
+    (void)zplc_exchange_discard();
+  }
+  return lock_image();
+}
+
+static void test_no_write_reaches_the_next_program(void) {
+  const uint8_t value[2] = {0x5AU, 0xA5U};
+  zplc_exchange_hooks_t hooks;
+  int batch;
+  int running;
+
+  printf("\n=== Test: a write made for one program never reaches the next one (RT-010, RT-016) ===\n");
+  start(1);
+  (void)zplc_exchange_write(VAR, value, 2U);
+  CHECK(zplc_exchange_discard() == 0, "the program is replaced");
+  CHECK(zplc_exchange_latch() == 0U && live(VAR)[0] == 0U, "what waited is gone");
+  CHECK(zplc_exchange_write(VAR, value, 2U) == 0 && zplc_exchange_latch() == 1U, "a write made after it is taken");
+
+  for (batch = 0; batch <= 1; batch++) {
+    for (running = 0; running <= 1; running++) {
+      start(running);
+      memset(&hooks, 0, sizeof(hooks));
+      hooks.scan_active = look_and_replace;
+      hooks.lock_image = lock_and_replace;
+      hooks.unlock_image = unlock_image;
+      (void)zplc_exchange_init(&hooks);
+      replace_at_look = 1;
+      CHECK(write_as(batch, VAR, value, 2U) == ZPLC_EXCHANGE_ERR_LOCK, "a writer that looked before the replacement is refused");
+      CHECK(zplc_exchange_latch() == 0U && live(VAR)[0] == 0U, "and leaves nothing");
+      CHECK(image_locks == image_unlocks, "with the image lock released");
+      CHECK(write_as(batch, VAR, value, 2U) == 0, "the next write is accepted: no lock was left taken");
+    }
+    start(0);
+    (void)zplc_exchange_init(&hooks);
+    replace_at_image = 1;
+    CHECK(write_as(batch, VAR, value, 2U) == ZPLC_EXCHANGE_ERR_LOCK, "and so is one that waited for the image lock");
+    CHECK(live(VAR)[0] == 0U && image_locks == image_unlocks, "with nothing written and the lock released");
+  }
+}
+
+/* The scans stop between the look of a writer and its turn: the write is not left to wait for a latch. */
+static int scans_stop_after_look;
+static int look_then_stop(void) {
+  const int active = scanning;
+
+  if (scans_stop_after_look != 0) {
+    scans_stop_after_look = 0;
+    scanning = 0;
+  }
+  return active;
+}
+
+static void test_a_write_that_meets_a_stop_is_taken_at_once(void) {
+  const uint8_t value[1] = {0x5AU};
+  zplc_exchange_hooks_t hooks;
+  int batch;
+
+  printf("\n=== Test: a write that meets a stop is taken at once ===\n");
+  for (batch = 0; batch <= 1; batch++) {
+    start(1);
+    memset(&hooks, 0, sizeof(hooks));
+    hooks.scan_active = look_then_stop;
+    hooks.lock_image = lock_image;
+    hooks.unlock_image = unlock_image;
+    (void)zplc_exchange_init(&hooks);
+    scans_stop_after_look = 1;
+    CHECK(write_as(batch, VAR, value, 1U) == 0 && live(VAR)[0] == 0x5AU, "it is in the memory");
+    CHECK(zplc_exchange_latch() == 0U, "and not in the queue");
+  }
+}
+
 /* ------------------------------------------------------------------------- */
 /* The concurrency test                                                        */
 /* ------------------------------------------------------------------------- */
@@ -317,6 +482,9 @@ int main(void) {
   test_a_forced_variable_keeps_its_value();
   test_extents_are_checked_when_the_write_is_made();
   test_the_queue_is_bounded_and_whole();
+  test_a_write_without_a_scan_is_the_newest();
+  test_no_write_reaches_the_next_program();
+  test_a_write_that_meets_a_stop_is_taken_at_once();
   test_no_value_is_observed_half_written();
   printf("\n%d checks, %d failed\n", test_count, fail_count);
   return fail_count == 0 ? 0 : 1;

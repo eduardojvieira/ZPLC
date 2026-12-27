@@ -71,6 +71,8 @@ const names = (label: string, mode: 'exact' | 'prefix' | 'contains') =>
 const query = (selector: string, label: string, mode: 'exact' | 'prefix' | 'contains') =>
   `[...document.querySelectorAll(${JSON.stringify(selector)})].find((el) => ${names(label, mode)})`;
 export const button = (label: string, mode: 'exact' | 'prefix' | 'contains' = 'exact'): Target => query('button', label, mode);
+/** A button of the Watch panel by its whole name: the variables of a program have an Add variable too, above it in the page. */
+export const watchButton = (label: string): Target => query('#console-panel-watch button', label, 'exact');
 export const tab = (label: string, mode: 'exact' | 'prefix' | 'contains' = 'prefix'): Target => query('[role="tab"]', label, mode);
 export const menuItem = (label: string): Target => query('[role="menuitem"]', label, 'prefix');
 export const css = (selector: string): Target => `document.querySelector(${JSON.stringify(selector)})`;
@@ -168,6 +170,24 @@ async function mouse(cdp: Cdp, x: number, y: number, clicks = 1, button: 'left' 
     await cdp.command('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button, buttons: 0, clickCount });
   }
 }
+
+/**
+ * What moved the page of the running journey (run-journeys.ts empties it at each start and prints it when the journey fails): the
+ * navigations of the main frame, and the lines in which Vite says that it reloads the page or why. `at` is Date.now().
+ */
+export const pageEvents: Array<{ at: number; what: string }> = [];
+
+/** The lines of Vite's output that name a reload or its cause, without their time and colours. */
+export const viteReloads = (output: string): string[] =>
+  Bun.stripANSI(output)
+    .split('\n')
+    .filter((line) => /\[vite\].*(?:dependencies optimized|reload)/.test(line))
+    .map((line) => line.replace(/^.*\[vite\]\s*(?:\(\w+\)\s*)?/, '').trim());
+
+export const pageEventLines = (events: typeof pageEvents, started: number): string[] =>
+  events.length === 0
+    ? ['  no page navigation and no reload by Vite']
+    : events.map(({ at, what }) => `  at ${((at - started) / 1000).toFixed(1)} s ${what}`);
 
 export interface Harness {
   vitePort: number;
@@ -343,6 +363,10 @@ async function connectApp(
     send(method, params).catch((error: Error) => {
       throw new Error(`${method}${method.startsWith('Input.') ? ` ${JSON.stringify(params)}` : ''}: ${error.message}`);
     });
+  page.on('Page.frameNavigated', (params) => {
+    const { frame } = params as { frame: { url: string; parentId?: string } };
+    if (frame.parentId === undefined) pageEvents.push({ at: Date.now(), what: `page: ${frame.url}` });
+  });
   for (const method of ['Runtime.enable', 'Log.enable', 'Page.enable', 'Page.bringToFront']) await page.command(method);
   await page.command('Emulation.setFocusEmulationEnabled', { enabled: true });
   // The window asks for 1440x900 (electron/main.ts) but the private display is smaller; lay the page out at the size the app asks for.
@@ -531,15 +555,16 @@ export async function launchApp(
   root: string,
   environment: Record<string, string> = {},
   /** `gl: 'software'` gives the window SwiftShader (WebGL 2 on a machine with no GPU); the default launch has none (`--disable-gpu`). */
-  options: { gl?: 'software'; stable?: boolean } = {},
+  options: { gl?: 'software'; stable?: boolean; netLog?: true } = {},
 ): Promise<{ app: App; notes: string[]; stop(): Promise<void>; crash(): Promise<void> }> {
+  const flags = [...chromiumFlags(options), ...HOST_FLAGS, ...(options.netLog ? [`--log-net-log=${join(root, 'network.json')}`] : [])];
   if (harness.executable !== undefined) {
     const refused = packagedRefusal({ environment });
     if (refused) throw new NotRunnablePackaged(refused);
     // the same switches, private profile and persistence folder as the development host; no smoke port and no folder hook
     return launchPackagedApp(harness.executable, root, [], {
       environment: { ZPLC_PERSIST_ROOT: join(root, 'persist'), ...environment },
-      flags: [...chromiumFlags(options), ...HOST_FLAGS],
+      flags,
     });
   }
   const notes: string[] = [];
@@ -552,8 +577,7 @@ export async function launchApp(
     [
       electronPath,
       '--headless',
-      ...chromiumFlags(options),
-      ...HOST_FLAGS,
+      ...flags,
       `--zplc-smoke-port=${harness.vitePort}`,
       `--remote-debugging-port=${cdpPort}`,
       `--user-data-dir=${join(root, 'profile')}`,
@@ -684,6 +708,27 @@ export async function launchPackagedApp(
   }
 }
 
+/**
+ * Stops what used a temporary folder, then removes the folder. Windows keeps the files of a process that has just ended locked for a
+ * moment (EBUSY), so the removal is tried again for 3 s; a folder that still stays is told and fails nothing. A process that does not
+ * stop is a failure. The tries are made here because Bun 1.3 reads `maxRetries` and `retryDelay` of rmSync and does not use them.
+ */
+export async function cleanUp(
+  stopProcess: () => Promise<void>,
+  folder: string,
+  { remove = (path: string) => rmSync(path, { recursive: true, force: true }), delayMs = 300 } = {},
+): Promise<void> {
+  await stopProcess();
+  for (let tries = 1; ; tries++) {
+    try {
+      return remove(folder);
+    } catch (error) {
+      if (tries > 10) return console.warn(`journeys: ${folder} was not removed: ${error instanceof Error ? error.message : String(error)}`);
+      await Bun.sleep(delayMs);
+    }
+  }
+}
+
 /** One Vite server for the whole run; every journey launches its own Electron against it. */
 export async function startHarness(
   env: Record<string, string | undefined> = process.env,
@@ -694,7 +739,7 @@ export async function startHarness(
     const scratch = mkdtempSync(join(tmpdir(), 'zplc-journeys-'));
     // the scripted MCP client of journey 5 starts the native runtime itself; the packaged app uses the one in its resources
     const harness = { vitePort: 0, rendererUrl: '', runtime: env.ZPLC_NATIVE_SIM_BIN ?? '', output: [], executable };
-    return { harness, scratch, stop: async () => rmSync(scratch, { recursive: true, force: true }) };
+    return { harness, scratch, stop: () => cleanUp(async () => undefined, scratch) };
   }
   const runtime = preflight();
   const vitePort = smokeVitePort();
@@ -706,11 +751,10 @@ export async function startHarness(
     stderr: 'pipe',
   });
   const output: string[] = [];
-  drain(vite, output, 'vite');
-  const dispose = async () => {
-    await stop(vite);
-    rmSync(scratch, { recursive: true, force: true });
-  };
+  drain(vite, output, 'vite', (text) => {
+    for (const line of viteReloads(text)) pageEvents.push({ at: Date.now(), what: `vite: ${line}` });
+  });
+  const dispose = () => cleanUp(() => stop(vite), scratch);
   try {
     await waitFor('Vite at the owned trusted origin', async () =>
       (await fetch(`http://${HOST}:${vitePort}/`).catch(() => null))?.ok ? true : undefined,

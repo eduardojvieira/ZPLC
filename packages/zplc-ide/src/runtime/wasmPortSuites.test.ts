@@ -36,6 +36,17 @@ describe('the port conformance suite on WebAssembly: the C suites of the core on
       60_000,
     );
   }
+
+  // the millisecond can change between two readings of one program, which a run on the real clock seldom shows
+  itWasm(
+    'opcodes: test_vm_core, with a clock that moves at every reading',
+    async () => {
+      let now = 1_000;
+      const run = await runSuite(built.get('test_vm_core')!, () => (now += 1));
+      expect({ code: run.code, failures: run.output.filter((line) => /FAIL|trapped/.test(line)) }).toEqual({ code: 0, failures: [] });
+    },
+    60_000,
+  );
 });
 
 // ---------------------------------------------------------------------------------------------------------------------

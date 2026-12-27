@@ -114,6 +114,30 @@ describe('the plant edit session (SCN-008, PLS-005)', () => {
     // ...and the bindings it had are kept
     expect(Object.keys(edit().mapEditor!.map().signals)).toEqual(bound);
   });
+  it('SCN-010 undoing the removal or the new name of a part brings its bindings back, and redo takes them again (R4-18)', () => {
+    const scene = sceneOf('belt-to-sensor');
+    const map = JSON.parse(readFileSync(join(SCENES, 'belt-to-sensor', 'plant-map.json'), 'utf8'));
+    const edit = usePlantEdit.getState;
+    edit().begin({ scene, map }, 'belt-to-sensor');
+    const before = edit().mapEditor!.map();
+    const belt = scene.parts.find((part) => part.name === 'Belt1')!;
+    const bound = () => Object.keys(edit().mapEditor!.map().signals);
+    edit().editor!.remove(belt.id);
+    expect(bound()).not.toContain('Belt1.run');
+    edit().undo();
+    expect(edit().mapEditor!.map()).toEqual(before);
+    edit().redo();
+    expect(bound()).not.toContain('Belt1.run');
+    edit().undo();
+    edit().editor!.configure(belt.id, { name: 'Infeed' });
+    edit().mapEditor!.bind('Infeed.run', 'BeltToSensor.Other');
+    edit().undo(); // the binding
+    edit().undo(); // the name
+    expect(edit().mapEditor!.map()).toEqual(before);
+    edit().redo();
+    edit().redo();
+    expect(edit().mapEditor!.map().signals['Infeed.run']?.point).toBe('BeltToSensor.Other');
+  });
   it('FLW-005 Save writes the edited scene when the active document is the plant document or the plant map editor', () => {
     const scene = sceneOf('belt-to-sensor');
     const edit = usePlantEdit.getState;

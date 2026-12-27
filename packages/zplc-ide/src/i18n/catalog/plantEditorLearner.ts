@@ -17,9 +17,9 @@ export const plantEditorLearnerEn = {
 export const plantEditorLearnerEs: Record<keyof typeof plantEditorLearnerEn, string> = {
   'plantEditor.declLanguage': 'Lenguaje del programa',
   'plantEditor.declCreate': 'Crear declaraciones',
-  'plantEditor.filterLabel': 'Filtrar piezas',
-  'plantEditor.noPartMatches': 'Ninguna pieza tiene ese nombre.',
-  'plantEditor.family.items': 'Elementos',
+  'plantEditor.filterLabel': 'Filtrar componentes',
+  'plantEditor.noPartMatches': 'Ningún componente tiene ese nombre.',
+  'plantEditor.family.items': 'Piezas',
   'plantEditor.family.sources': 'Fuentes',
   'plantEditor.family.conveyors': 'Transportadores',
   'plantEditor.family.flow': 'Flujo',

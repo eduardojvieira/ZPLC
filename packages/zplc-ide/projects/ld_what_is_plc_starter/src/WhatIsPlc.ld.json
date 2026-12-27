@@ -25,7 +25,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "Add a normally open contact on StartButton to the left of the Lamp coil. Without it, power always reaches the coil.",
+      "comment": "Goal: the lamp is lit only while the button is pressed.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

@@ -88,7 +88,7 @@ Las dos instancias se llaman en cada ciclo, hagan lo que hagan las entradas, y e
 
 - Llamar a un temporizador dentro de un IF. Cuando la condición es FALSE la instancia no se llama, así que su reloj y su Q quedan congelados donde estaban. Llame a cada temporizador en cada ciclo y ponga la condición en IN.
 - Leer Q antes de la llamada. Una instrucción que está arriba de la llamada ve la Q del ciclo anterior, un ciclo tarde.
-- Llamar a una misma instancia dos veces en un ciclo con entradas distintas. Cada retardo necesita su propia instancia, declarada una vez.
+- Medir dos señales con una sola instancia, llamada dos veces en un ciclo con entradas distintas. Cada retardo necesita su propia instancia, declarada una vez. La segunda llamada con `IN := FALSE` de las lecciones del parpadeador es otra cosa: no mide una segunda señal, solo devuelve el mismo temporizador a cero en el ciclo en que Q pasó a ON.
 - Escribir la unidad equivocada: `T#300s` son cinco minutos, no un tercio de segundo.
 - Esperar que un TON recuerde un pulso corto. Si IN cae antes del valor preestablecido, la cuenta se pierde.
 
@@ -115,4 +115,4 @@ options:
 
 ## Qué hará en la práctica
 
-El proyecto inicial declara dos temporizadores, HoldTimer (TOF) y FilterTimer (TON), y copia el pulsador y el sensor directamente a sus salidas. Usted hará que Light siga encendida después de soltar Button, y que Confirmed ignore el pulso breve de Sensor que empieza a los {{t:100}} ms pero le crea a Sensor cuando se mantiene en ON desde los {{t:500}} ms. Después pulse {{ui:learn.check}}.
+El proyecto inicial declara dos temporizadores, HoldTimer (TOF) y FilterTimer (TON), pero Light se apaga con el pulsador, y Confirmed le cree a cualquier señal del sensor. Usted hará que Light siga encendida después de soltar Button, y que Confirmed ignore el pulso breve de Sensor que empieza a los {{t:100}} ms pero le crea a Sensor cuando se mantiene en ON desde los {{t:500}} ms. Después pulse {{ui:learn.check}}.

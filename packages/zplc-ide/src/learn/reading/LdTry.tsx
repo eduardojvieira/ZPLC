@@ -54,7 +54,7 @@ export function LdTry({
       )}
       {rungs.ok && (
         <div role="group" aria-label={t('learnReading.try.diagram')} className="mb-3">
-          <LdRungs loaded={rungs} states={lab.states} />
+          <LdRungs loaded={rungs} states={lab.states} executing={operable} />
         </div>
       )}
       {!failure && (

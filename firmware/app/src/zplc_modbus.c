@@ -311,13 +311,9 @@ int zplc_modbus_write_mapped(uint16_t addr, uint16_t count, const uint8_t *req_d
     total_bytes += size;
   }
 
-  {
-    const int reserved = zplc_exchange_write_begin(records, total_bytes);
-
-    if (reserved != 0) {
-      /* A full queue is a busy server (the client may retry); anything else is a refusal. */
-      return reserved == ZPLC_EXCHANGE_ERR_FULL ? -EBUSY : -1;
-    }
+  /* The addresses are valid: a full queue, or a program that is being loaded, is a busy server and the client may retry. */
+  if (zplc_exchange_write_begin(records, total_bytes) != 0) {
+    return -EBUSY;
   }
 
   for (uint16_t i = 0; i < count; i++) {

@@ -63,8 +63,10 @@ function run(command: string[], options: { cwd?: string; input?: string } = {}):
 }
 
 /** Starts the MCP server executable, asks it for its tools the way a 2026-07-28 client does, and returns their count. */
-async function mcpToolCount(executable: string, workspace: string): Promise<number> {
+export async function mcpToolCount(executable: string, workspace: string, timeoutMs = 30_000): Promise<number> {
   const child = Bun.spawn([executable, '--workspace', workspace], { stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
+  // stopping the server ends the read below, which would otherwise wait for ever on a server that says nothing
+  const timer = setTimeout(() => child.kill('SIGKILL'), timeoutMs);
   try {
     const envelope = {
       'io.modelcontextprotocol/protocolVersion': '2026-07-28',
@@ -74,9 +76,8 @@ async function mcpToolCount(executable: string, workspace: string): Promise<numb
     child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: { _meta: envelope } })}\n`);
     child.stdin.flush();
     const reader = child.stdout.getReader();
-    const deadline = Date.now() + 30_000;
     let buffer = '';
-    while (Date.now() < deadline) {
+    for (;;) {
       const newline = buffer.indexOf('\n');
       if (newline < 0) {
         const { value, done } = await reader.read();
@@ -92,8 +93,10 @@ async function mcpToolCount(executable: string, workspace: string): Promise<numb
       if (message.error || !Array.isArray(message.result?.tools)) throw new Error(`tools/list failed: ${JSON.stringify(message)}`);
       return message.result.tools.length;
     }
-    throw new Error('the MCP server did not answer tools/list in 30 s');
+    const errors = (await new Response(child.stderr).text()).trim();
+    throw new Error(`the MCP server ended, or was stopped after ${timeoutMs / 1000} s, with no answer to tools/list ${errors}`.trim());
   } finally {
+    clearTimeout(timer);
     child.kill();
   }
 }

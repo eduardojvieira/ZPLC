@@ -41,7 +41,7 @@ describe('the part form in the Inspector (PLS-005, SCN-008, SCN-009)', () => {
     open();
     const { user } = dom.render(<PlantPartInspector />);
     const before = JSON.stringify(edit().editor?.toFile());
-    const field = dom.screen.getByLabelText('speedMps (m/s)');
+    const field = dom.screen.getByLabelText('Speed (m/s)');
     dom.act(() => field.focus());
     await user.keyboard('{Control>}a{/Control}99{Enter}');
     expect(dom.screen.getByRole('alert').textContent).toContain('limit');
@@ -104,7 +104,7 @@ describe('the part form in the Inspector (PLS-005, SCN-008, SCN-009)', () => {
   it('SCN-009 a refusal note is cleared when another part is selected and the first is selected again', async () => {
     open();
     const { user } = dom.render(<PlantPartInspector />);
-    const field = dom.screen.getByLabelText('speedMps (m/s)');
+    const field = dom.screen.getByLabelText('Speed (m/s)');
     dom.act(() => field.focus());
     await user.keyboard('{Control>}a{/Control}99{Enter}');
     expect(dom.screen.getByRole('alert').textContent).toContain('limit');

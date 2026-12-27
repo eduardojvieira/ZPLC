@@ -2,11 +2,11 @@
 
 Un paletizador de capas arma una capa completa de cajas en una cinta de alimentación, las escuadra en un bloque compacto, levanta la capa entera con un cabezal de pinza y la apila sobre una tarima. Las líneas de embalaje usan esta disposición cuando las cajas llegan en pares y deben salir sobre tarimas en capas ordenadas y repetidas.
 
-![La escena del paletizador de capas vista de frente. A la izquierda, una cinta de alimentación lleva cajas desde dos emisores de carril, pasando frente a un pulsador de inicio y un sensor óptico hasta una zona de formación con paredes. Sobre la zona, un pórtico lleva un cabezal de pinza vertical hacia la derecha hasta una tarima de madera, con una torre de luces junto a la tarima. Cada elemento tiene una etiqueta con su nombre, su tipo y su señal conectada.](images/machine.es.png)
+![La escena del paletizador de capas vista de frente. A la izquierda, una cinta de alimentación lleva cajas desde dos emisores de carril, pasando frente a un pulsador de inicio y un sensor óptico hasta una zona de formación con paredes. Sobre la zona, un pórtico lleva un cabezal de pinza vertical hacia la derecha hasta una tarima de madera, con una torre de luces junto a la tarima. Cada componente tiene una etiqueta con su nombre, su tipo y su señal conectada.](images/machine.es.png)
 
-La estación tiene ocho elementos. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+La estación tiene ocho componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento      | Tipo                 | Qué es en una planta real                                                                                                             |
+| Componente    | Tipo                 | Qué es en una planta real                                                                                                             |
 | ------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `Infeed`      | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
 | `Emitter1`    | Emisor de piezas     | Representa lo que alimenta la línea: la máquina anterior, un operario o un cargador que suelta una pieza.                             |
@@ -52,7 +52,7 @@ No hace falta buscar ese tiempo por ensayo. La configuración de la máquina da 
 - **Desplazamiento largo (alcanza la velocidad máxima, `t >= v / a`).** El eje acelera hasta `v`, avanza a velocidad constante `v` y frena con la misma tasa `a` cuando la salida se apaga. La distancia que se pierde al acelerar es igual a la distancia de inercia al frenar, así que se cancelan: `d = v * t`, lo que da `t = d / v`.
 - **Desplazamiento corto (no llega a la velocidad máxima, `t < v / a`).** El eje acelera durante `t` y frena por inercia durante otro tiempo `t`, recorriendo `0.5 * a * t * t` en cada mitad. La distancia total es `d = a * t * t`, lo que da `t = sqrt(d / a)`.
 
-En `Palletizer1`, el eje vertical tiene una carrera de `1.0 m`, velocidad máxima `1.5 m/s` y aceleración `2 m/s²`, así que alcanzar la velocidad máxima lleva `0.75 s`. Cada caja estándar mide `0.3 m` de alto. A partir de esos datos usted puede calcular la distancia desde `YMax` hasta cada capa y el tiempo de descenso de cada parada, y guardar la tabla de tiempos en un `ARRAY` llenado con un bucle `FOR` para que una sola secuencia atienda todas las capas.
+En `Palletizer1`, el eje vertical tiene una carrera de `1.0 m`, velocidad máxima `1.5 m/s` y aceleración `2 m/s²`, así que alcanzar la velocidad máxima lleva `0.75 s`. Cada caja estándar mide `0.3 m` de alto. La pinza toma la capa en la zona de formación desde `0.60 m` por debajo de `YMax`: sujeta a esa altura, la capa toca la tarima justo cuando el cabezal llega a `YMin`. A partir de esos datos usted puede calcular el descenso para tomar la capa, la distancia desde `YMax` hasta cada capa y el tiempo de descenso de cada parada, y guardar la tabla de tiempos en un `ARRAY` llenado con un bucle `FOR` para que una sola secuencia atienda todas las capas.
 
 ```timing
 span: 2400
@@ -61,10 +61,12 @@ signals:
   - { name: JogDown, edges: [200, 600] }
   - { name: Moving, edges: [200, 1000] }
   - { name: OpenClamp, edges: [1200, 2400] }
-caption: Un desplazamiento de 0.4 s en Palletizer1 queda en reposo 0.8 s después de empezar, y solo entonces se abre la pinza
+caption: Un desplazamiento de 0,4 s en Palletizer1 queda en reposo 0,8 s después de empezar, y solo entonces se abre la pinza
 ```
 
-Observe el margen entre el apagado de `JogDown` y el encendido de `OpenClamp`. Soltar la salida solo inicia el frenado; el cabezal sigue moviéndose hasta quedar en reposo. En `Palletizer1` este desplazamiento de 0.4 s es corto, así que el cabezal necesita otros 0.4 s para detenerse: queda en reposo 0.8 s después de que empezó el desplazamiento (`d = 2 * 0.4 * 0.4 = 0.32 m`). El diagrama muestra un desplazamiento ideal de exactamente 0.4 s. Un desplazamiento dura un ciclo de escaneo más que `PT` cuando el temporizador se llama antes de la línea que inicia el paso, porque la salida se enciende un ciclo de escaneo antes que el temporizador; el cabezal se detiene entonces un poco más abajo.
+Observe el margen entre el apagado de `JogDown` y el encendido de `OpenClamp`. Soltar la salida solo inicia el frenado; el cabezal sigue moviéndose hasta quedar en reposo. En `Palletizer1` este desplazamiento de 0,4 s es corto, así que el cabezal necesita otros 0,4 s para detenerse: queda en reposo 0,8 s después de que empezó el desplazamiento (`d = 2 * 0.4 * 0.4 = 0.32 m`). El diagrama muestra un desplazamiento ideal de exactamente 0,4 s. Un desplazamiento dura un ciclo de escaneo más que `PT` cuando el temporizador se llama antes de la línea que inicia el paso, porque la salida se enciende un ciclo de escaneo antes que el temporizador; el cabezal se detiene entonces un poco más abajo.
+
+Las cajas también piden cuidado: un sensor que ve una caja no dice que ya pasó. `F_TRIG`, de la lección Cargar y descargar tres cajas, da un ciclo en TRUE cuando termina la señal del sensor.
 
 ## Ejemplo resuelto
 
@@ -139,11 +141,11 @@ Este cargador suma tiempo en cada estante más bajo y mueve un solo eje. En el p
 ## Compruébelo usted
 
 ```quiz
-question: Un eje digital tiene velocidad máxima 1.0 m/s y aceleración 4.0 m/s² (tiempo de rampa 0.25 s). Partiendo del reposo en el límite superior, ¿cuánto tiempo debe permanecer en TRUE la salida de bajada para recorrer 0.50 m?
+question: Un eje digital tiene velocidad máxima 1,0 m/s y aceleración 4,0 m/s² (tiempo de rampa 0,25 s). Partiendo del reposo en el límite superior, ¿cuánto tiempo debe permanecer en TRUE la salida de bajada para recorrer 0,50 m?
 options:
-  - { text: '500 ms', correct: true, feedback: 'Sí. Como 0.50 s supera el tiempo de rampa de 0.25 s, la aceleración y el frenado se cancelan y t = d / v = 0.50 / 1.0 = 0.50 s.' }
-  - { text: '250 ms', feedback: '250 ms es solo el tiempo de rampa; a 1.0 m/s eso cubre 0.25 m, la mitad de la distancia pedida.' }
-  - { text: '1000 ms', feedback: 'Mantener la salida 1.0 s a 1.0 m/s recorrería 1.0 m, el doble de lo necesario.' }
+  - { text: '500 ms', correct: true, feedback: 'Sí. Como 0,50 s supera el tiempo de rampa de 0,25 s, la aceleración y el frenado se cancelan y t = d / v = 0.50 / 1.0 = 0,50 s.' }
+  - { text: '250 ms', feedback: '250 ms es solo el tiempo de rampa; a 1,0 m/s eso cubre 0,25 m, la mitad de la distancia pedida.' }
+  - { text: '1000 ms', feedback: 'Mantener la salida 1,0 s a 1,0 m/s recorrería 1,0 m, el doble de lo necesario.' }
 ```
 
 ```quiz

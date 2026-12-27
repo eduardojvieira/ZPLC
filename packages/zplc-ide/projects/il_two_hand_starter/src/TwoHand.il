@@ -10,7 +10,8 @@ VAR_OUTPUT
     OneHandWarning AT %Q0.2 : BOOL;
 END_VAR
 
-(* Exercise: PressEnable needs both hands AND a closed guard; GuardLamp shows an open guard; OneHandWarning shows exactly one hand. *)
+(* Exercise: PressEnable needs both hands AND a closed guard; GuardLamp shows an
+   open guard; OneHandWarning shows exactly one hand. *)
         LD    LeftHand
         OR    RightHand
         ST    PressEnable

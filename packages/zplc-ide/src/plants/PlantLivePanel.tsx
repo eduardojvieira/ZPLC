@@ -14,17 +14,16 @@ import type { DebugController } from '../hooks/useDebugController';
 import { useDeclaredInputs } from '../hooks/useDeclaredInputs';
 import { LESSON_INDEX } from '../generated/lessonIndex';
 import { useT } from '../i18n';
+import { refusalText } from '../runtime/refusalText';
 import { faceplateUnavailable } from '../runtime/faceplateState';
 import { listIoMap } from '../runtime/ioMap';
 import { useIDEStore } from '../store/useIDEStore';
 import { announce } from '../utils/announce';
 import { createPlantRun, type PlantKind } from './plantEngine';
 import { plantFacts } from './plantFacts';
-import { createPlantLoop } from './plantLoop';
+import { createPlantLoop, PLANT_POLL_MS } from './plantLoop';
 import { plantKindOf, resolvePlantMap, type PlantMap } from './plantMap';
 import { PlantView } from './PlantView';
-
-const POLL_MS = 100;
 
 interface Candidate {
   lessonId: string;
@@ -92,12 +91,13 @@ export function PlantLivePanel({ controller }: { controller: DebugController | u
 
   const attempt = useCallback(
     async (work: () => Promise<void>) => {
-      setMessage(undefined);
+      let said: string | undefined;
       try {
         await work();
       } catch (error) {
-        setMessage(error instanceof Error ? error.message : t('faceplate.failed'));
+        said = error instanceof Error ? refusalText(error, t) : t('faceplate.failed');
       }
+      setMessage(said); // only now: a refusal that lasts is said once, not taken away and said again at each poll
       refresh();
     },
     [refresh, t],
@@ -114,7 +114,7 @@ export function PlantLivePanel({ controller }: { controller: DebugController | u
       if (!cancelled)
         timer = setTimeout(() => {
           void tick();
-        }, POLL_MS);
+        }, PLANT_POLL_MS);
     };
     void tick();
     return () => {

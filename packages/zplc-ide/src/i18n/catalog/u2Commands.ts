@@ -28,7 +28,7 @@ export const u2CommandsEn = {
 } as const;
 export const u2CommandsEs: Record<keyof typeof u2CommandsEn, string> = {
   'command.view.testResults': 'Mostrar los resultados de las pruebas',
-  'command.view.resetLayout': 'Restablecer el diseño',
+  'command.view.resetLayout': 'Restablecer la disposición',
   'command.view.showInspector': 'Mostrar el inspector',
   'command.file.closeProject': 'Cerrar el proyecto',
   'command.file.preferences': 'Abrir las preferencias',

@@ -1,0 +1,15 @@
+{
+  "requirement": "CMP-017",
+  "title": "the days between two DATE values in FBD, with a block written in Structured Text",
+  "note": "the message of the build sends a diagram to a block in Structured Text, because a DATE has no integer conversion among the blocks",
+  "scans": 1,
+  "scanMs": 10,
+  "files": ["cmp-017-days-between-dates-block.st"],
+  "expect": [
+    {
+      "at": "%QD0",
+      "type": "DINT",
+      "value": 60
+    }
+  ]
+}

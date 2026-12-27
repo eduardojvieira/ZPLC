@@ -1,7 +1,7 @@
 ---
 title: 'Paletizado de tres ejes'
 sidebar_label: 'Paletizado de tres ejes'
-description: 'La escena three-axis-palletizing: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena three-axis-palletizing: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -18,9 +18,9 @@ Coloque cajas sobre una tarima en dos capas con un pórtico de tres ejes que rec
 
 Calcular posiciones de destino a partir de un número de lugar y un número de capa.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Cinta transportadora | 1 |
 | Emisor de piezas | 1 |
@@ -35,21 +35,21 @@ Calcular posiciones de destino a partir de un número de lugar y un número de c
 
 | Señal | Dirección | Tipo | Punto |
 | --- | --- | --- | --- |
-| `Gantry1.xSet` | command | INT | `Palletizing.XCmd` |
-| `Gantry1.ySet` | command | INT | `Palletizing.YCmd` |
-| `Gantry1.zSet` | command | INT | `Palletizing.ZCmd` |
+| `Gantry1.xSet` | orden | INT | `Palletizing.XCmd` |
+| `Gantry1.ySet` | orden | INT | `Palletizing.YCmd` |
+| `Gantry1.zSet` | orden | INT | `Palletizing.ZCmd` |
 | `Gantry1.xPos` | sensor | INT | `Palletizing.XPos` |
 | `Gantry1.yPos` | sensor | INT | `Palletizing.YPos` |
 | `Gantry1.zPos` | sensor | INT | `Palletizing.ZPos` |
-| `Gantry1.grip` | command | BOOL | `Palletizing.Grip` |
+| `Gantry1.grip` | orden | BOOL | `Palletizing.Grip` |
 | `Gantry1.gripped` | sensor | BOOL | `Palletizing.Gripped` |
 | `StartButton.pressed` | sensor | BOOL | `Palletizing.Start` |
 | `EyePick.detect` | sensor | BOOL | `Palletizing.EyePick` |
-| `Belt1.run` | command | BOOL | `Palletizing.RunBelt` |
-| `Emitter1.emit` | command | BOOL | `Palletizing.Emit` |
-| `Blade1.extend` | command | BOOL | `Palletizing.Hold` |
-| `StackLight1.green` | command | BOOL | `Palletizing.Green` |
-| `StackLight1.amber` | command | BOOL | `Palletizing.Amber` |
+| `Belt1.run` | orden | BOOL | `Palletizing.RunBelt` |
+| `Emitter1.emit` | orden | BOOL | `Palletizing.Emit` |
+| `Blade1.extend` | orden | BOOL | `Palletizing.Hold` |
+| `StackLight1.green` | orden | BOOL | `Palletizing.Green` |
+| `StackLight1.amber` | orden | BOOL | `Palletizing.Amber` |
 
 ## El escenario
 
@@ -79,7 +79,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/three-axis-palletizing <<< */}
 

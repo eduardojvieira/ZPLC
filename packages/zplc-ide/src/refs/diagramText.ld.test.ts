@@ -31,8 +31,8 @@ describe('Ladder document text', () => {
     const fields = diagramFields(sealIn);
     const rungComment = fields.find((f) => f.place.kind === 'element' && f.place.element === 'rung:rung_1' && f.field === 'comment');
     expect(rungComment?.kind).toBe('comment');
-    expect(rungComment?.text).toContain('seal-in');
     // "Motor" is written inside the rung comment and is not an occurrence there.
+    expect(rungComment?.text).toContain('Motor');
     const inComment = diagramOccurrences(sealIn).occurrences.filter((o) => o.place.kind === 'element' && o.place.element === 'rung:rung_1');
     expect(inComment).toEqual([]);
   });

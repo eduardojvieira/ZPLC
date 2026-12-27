@@ -50,7 +50,7 @@ describe('Inspector selection (SHL-009) in a DOM', () => {
       useSelection.getState().setElement({ file: 'src/SealIn.ld.json', element: 'rung:rung_1/element:c1', names: ['StopPB'] }),
     );
     expect(dom.screen.getByText(dom.t('inspector.elementNames')).nextElementSibling?.textContent).toBe('StopPB');
-    expect(dom.screen.getByText("LD rung 'rung_1', element 'c1'")).toBeTruthy();
+    expect(dom.screen.getByText('Rung rung_1, c1')).toBeTruthy();
     await dom.act(async () => useSelection.getState().clear());
   });
 

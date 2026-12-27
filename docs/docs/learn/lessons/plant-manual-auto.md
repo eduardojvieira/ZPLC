@@ -23,7 +23,7 @@ Add a mode to the two-axis assembly: jog the pad by hand in manual, run the asse
 - Tracks: Simulation
 - Reading page: yes
 - Plant: [Two-axis assembly](../../plant/scenes/two-axis-assembly.md)
-- Prerequisites: [plant-assembler](./plant-assembler.md), [plant-estop-interlocks](./plant-estop-interlocks.md)
+- Prerequisites: [plant-assembler-numeric](./plant-assembler-numeric.md), [plant-estop-interlocks](./plant-estop-interlocks.md)
 
 ## Objectives
 

@@ -18,7 +18,7 @@ Choose **Plant** on the activity rail, or run **Show the plant sidebar** from th
 - **No plant open.** The view says "No plant is open" and offers **Add a plant**, which opens the plant document.
 - **A plant open.** The view names the scene ("Scene:" and its name) and has the **Scene** list: **Empty floor**, the scenes that ship with ZPLC and the scenes of your project. While you edit a scene, choosing another one is refused with "Finish editing the scene first".
 - **The parts.** While a scene is being edited, the view holds the catalogue and the parts of the scene: **Filter parts**, **Part to add**, **Add part**, and a row for each part with **Duplicate** and **Delete**. While no scene is being edited it says "Edit the scene to add parts from the catalogue."
-- **Signals of the scene.** A table with **Signal**, **Type**, **Direction** (Command or Sensor) and **Binding**. A binding is a mark and words, never a colour alone: "○ Not bound", "● Bound to BeltToSensor.Run", or "⚠ Type mismatch" with the type of the variable and the type of the signal.
+- **Signals of the scene.** A table with two columns. **Signal** has the name and, under it, the type and the direction (Command or Sensor); **Binding** has the variable. A binding is a mark and words, never a colour alone: "○ Not bound", "● Bound to BeltToSensor.Run", or "⚠ Type mismatch" with the type of the variable and the type of the signal.
 
 ## Add a plant to a project
 
@@ -37,7 +37,8 @@ The plant map is what binds each signal of the scene to a variable of your progr
 {/* capture-pending: screens/plant-map-editor-en.png (U3-D2) */}
 
 - **No plant yet.** The tab says "This project has no plant yet" and offers **Add a plant**.
-- **Problems of the plant map.** Each signal that is not bound, or that is bound to a variable of another type, is listed: "BeltToSensor.Run is not bound to a program variable". Activating a problem moves the focus to the row of its signal. The same problems are in the **Problems** tab, under **Plant**.
+- **A map that cannot be read.** When the file is cut short, has a key that ZPLC does not know or comes from a newer version, the plant map and the plant document say so and name the file. Its bindings are not shown, and no save writes over it: correct the file, or delete it to start a new map. The scene can still be edited and saved.
+- **Problems of the plant map.** Each signal that is not bound, or that is bound to a variable of another type, is listed: "BeltToSensor.Run is not bound to a program variable". Activating a problem moves the focus to the row of its signal. The same problems are in the **Problems** tab, under **Plant**. A binding to a variable that the program does not have, or of another type, is listed and counted there after a Build too, with the plant map editor closed.
 - **Binding.** In the row of a signal, type the program point, written `Program.Variable`, and press **Bind**; **Unbind** removes it. ZPLC never binds a signal by guessing from a name.
 - **Create declarations.** Writes the declarations of the signals into the program open in the editor, in its language: the names and the types, never an address. When no program is open, choose the language in **Language of the program**; the declarations are then copied, and ZPLC says so, for you to paste. When every variable is already there, ZPLC says so and adds nothing.
 - **Save the plant map.** Writes the bindings next to the scene and says "Plant map saved." It is offered for the scene of the project and for its saved scenes while the scene is not being edited; while you edit, the plant map is saved with the scene.
@@ -65,7 +66,9 @@ Four commands of the **Edit** menu, also in the command palette, act on the plan
 
 ## Inputs that the plant sets
 
-While a plant runs with your program, the inputs that its sensors drive belong to the plant. In the [Live I/O faceplate](../learn/faceplate.md) and in the Watch table such an input says **From the plant**, with the hint "The plant sets this input. Force it to set it yourself." In the faceplate, its controls stay locked until you force it.
+While a [scene](./scenes.md) runs with your program, the inputs that its sensors drive belong to the plant. In the [Live I/O faceplate](../learn/faceplate.md) and in the Watch table such an input says **From the plant**, with the hint "The plant sets this input. Force it to set it yourself." In the faceplate, its controls stay locked until you force it.
+
+The inputs of a [live plant](./live-plants.md) are neither marked nor locked. A value that you set there stays until that sensor of the plant changes.
 
 ## Feed a board from the plant
 

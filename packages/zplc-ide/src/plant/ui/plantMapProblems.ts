@@ -8,51 +8,33 @@ import { openConfigEditorFromNavigator } from '../../navigator/openConfigEditor'
 import { serializeVisualDocument } from '../../models/visualFileFormat';
 import type { Declarations } from '../editor/declarations';
 import type { MapEditor } from '../editor/mapEditor';
+import { classify, type PlantMapProblem } from '../editor/mapProblemText';
 
-export type PlantMapProblemKind = 'unbound' | 'mismatch' | 'other';
-
-export interface PlantMapProblem {
-  /** The signal whose row the problem opens. */
-  signal: string;
-  kind: PlantMapProblemKind;
-  /** The located message as the map editor words it. */
-  message: string;
-  /** For a mismatch: what the program variable is and what the signal is. */
-  detail?: { point: string; found: string; type: string };
-}
-
-const MISMATCH = /^.+: (\S+) is (\w+), the signal is (\w+)$/;
+export { plantMapProblemText, type PlantMapProblem } from '../editor/mapProblemText';
 
 /** The problems of a map editor's bindings against the program's I/O map. */
-export function plantMapProblems(mapEditor: MapEditor, ioMap: IoMap): PlantMapProblem[] {
-  return mapEditor.check(ioMap).map((problem) => {
-    const signal = problem.path.replace(/^signals\./, '');
-    if (problem.message.includes('is not bound to a program point')) return { signal, kind: 'unbound', message: problem.message };
-    const mismatch = MISMATCH.exec(problem.message);
-    if (mismatch)
-      return {
-        signal,
-        kind: 'mismatch',
-        message: problem.message,
-        detail: { point: mismatch[1]!, found: mismatch[2]!, type: mismatch[3]! },
-      };
-    return { signal, kind: 'other', message: problem.message };
-  });
+export function plantMapProblems(mapEditor: MapEditor, ioMap: IoMap | null): PlantMapProblem[] {
+  return mapEditor.check(ioMap).map((problem) => classify(problem.path.replace(/^signals\./, ''), problem.message));
 }
 
 interface PlantMapProblemsState {
   problems: readonly PlantMapProblem[];
+  /** What the last build of the sources says of the bound points, whether the map editor is open or not (`useBuiltMapProblems.ts`). */
+  built: readonly PlantMapProblem[];
   /** The row to focus: `n` changes on every ask, so asking for the same signal again focuses it again. */
   row: { signal: string; n: number } | null;
   publish(problems: readonly PlantMapProblem[]): void;
+  tellBuilt(problems: readonly PlantMapProblem[]): void;
   focusRow(signal: string): void;
 }
 
 /** What the Problems tab reads (P5): the problems of the plant map being shown, empty while no plant map is. */
 export const usePlantMapProblems = create<PlantMapProblemsState>()((set) => ({
   problems: [],
+  built: [],
   row: null,
   publish: (problems) => set({ problems }),
+  tellBuilt: (built) => set((state) => (state.built.length + built.length === 0 ? state : { built })),
   focusRow: (signal) => set((state) => ({ row: { signal, n: (state.row?.n ?? 0) + 1 } })),
 }));
 

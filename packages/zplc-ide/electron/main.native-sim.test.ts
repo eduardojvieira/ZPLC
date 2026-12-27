@@ -265,6 +265,23 @@ describe('NativeSimulationSupervisor', () => {
     nextChild.stderr.end();
   });
 
+  it('a Stop that a frozen simulator does not answer ends it after the short limit, not the one of a request (RB-18)', async () => {
+    const supervisor = new NativeSimulationSupervisor({
+      clientName: 'zplc-ide',
+      clientVersion: '1.4.8',
+      lifecycleTimeoutMs: 5,
+      requestTimeoutMs: 60_000,
+      spawnProcess: () => child,
+    });
+    const events: string[] = [];
+    supervisor.onEvent((event) => events.push(event.method));
+    await startReadySession(supervisor, child);
+    await expect(supervisor.request(createNativeRequest('stop', 'execution.stop', {}))).rejects.toThrow('execution.stop timed out');
+    expect(child.kill).toHaveBeenNthCalledWith(1, 'SIGKILL'); // a frozen process does not take SIGTERM
+    child.emit('exit', null, 'SIGKILL');
+    expect(events).toEqual(['session.exited']);
+  });
+
   it('keeps a timed-out hello child owned until it actually exits before retrying', async () => {
     const retryChild = new FakeChildProcess();
     const spawnProcess = mock()

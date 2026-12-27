@@ -225,7 +225,7 @@
     {
       "id": "rung_2",
       "number": 2,
-      "comment": "Emit: one box on the infeed at the start, and the next one each time a box leaves the blade (the first three lifts).",
+      "comment": "Emit: a box at the start and one each time a box leaves the blade.",
       "branches": [
         {
           "id": "branch_2",
@@ -352,7 +352,7 @@
     {
       "id": "rung_3",
       "number": 3,
-      "comment": "Settle time: the box must stand still at the blade for a moment before the clamp comes down.",
+      "comment": "Settle time: the box stands still at the blade before the clamp comes down.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -424,7 +424,7 @@
     {
       "id": "rung_4",
       "number": 4,
-      "comment": "Rest time: after the release the box must lie still on the stopped outfeed belt before it runs again.",
+      "comment": "Rest time: the released box lies still before the outfeed runs again.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -636,7 +636,7 @@
     {
       "id": "rung_7",
       "number": 7,
-      "comment": "Count the boxes that pass the end of the outfeed: each rising edge of EyeOut adds one.",
+      "comment": "Count the boxes that pass the end of the outfeed, at EyeOut.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -1605,7 +1605,7 @@
     {
       "id": "rung_21",
       "number": 21,
-      "comment": "The outfeed belt stands still while a box is carried over it, put down and settling.",
+      "comment": "The outfeed stands still while a box is carried over it and put down.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

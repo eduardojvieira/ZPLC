@@ -20,7 +20,7 @@ Dibuje cada peldaño de un tanque de aire a partir de sus declaraciones: escale 
 - Nivel: Intermedio
 - Tiempo estimado: 30 minutos
 - Lenguajes: LD
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [ld-analog-scaling](./ld-analog-scaling.md)

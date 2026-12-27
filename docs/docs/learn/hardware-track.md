@@ -17,7 +17,7 @@ At the bottom of the Learn home, the **Hardware track** strip has a **Your board
 
 ## What a lesson shows for your board
 
-In the lesson panel, **On your board** shows, for the board you chose:
+In the lesson guide, **On your board** shows, for the board you chose:
 
 - the wiring of the lesson as a diagram, and the same wiring as a numbered list;
 - the pin map of the lesson: each part, its channel, the pin and where the pin is;
@@ -71,8 +71,8 @@ In simulation the scenario changes the inputs at exact times. On a board you cha
 
 ### What a check on the board cannot tell apart
 
-- A check recorded by polling has 130 ms of slack either way, and every hardware lesson asserts its outputs at times only one or two scans apart, 10 or 20 ms. Such a check cannot tell those assertions apart, so it is weaker than the check in simulation. With the device trace the slack is 20 ms and the check sees each scan.
-- After you press or release a button, the scenario moves its times onto your action. An assertion after it that depends on the program's own timer, not on your action, holds only if you acted near the time the scenario names. `verify-my-board` asserts the blink 100 ms and 230 ms after you release its button, so its check passes only when you release the button about 1.35 s after **Run**, give or take the tolerance.
+- A check recorded by polling has 130 ms of slack either way, and all but one of the hardware lessons assert their outputs at times only one or two scans apart, 10 or 20 ms. Such a check cannot tell those assertions apart, so it is weaker than the check in simulation. With the device trace the slack is 20 ms and the check sees each scan.
+- After you press or release a button, the scenario moves its times onto your action. An assertion after it that depends on the program's own timer, not on your action, holds only if you acted near the time the scenario names. `verify-my-board` avoids that: it asks for the LED to stay lit for a second from when you press its button, and to go off and blink again within about a second of when you release it, so you choose both moments. Hold the button for a count of two.
 - The assertions are not loosened for the board, and the check in simulation stays the pass of the course.
 
 ## A run on the board is labelled apart

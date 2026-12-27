@@ -119,7 +119,7 @@ describe('surface registry (SHL-001, SHL-002, SHL-004)', () => {
     const frame = dom.screen.getByRole('complementary', { name: dom.t('shell.secondary.label') });
     expect(frame.querySelector(':scope > h2')?.textContent).toBe(dom.t('shell.secondary.assistant'));
     const inspector = dom.screen.queryByRole('complementary', { name: dom.t('workbench.inspector.region') });
-    useSecondaryView.setState({ choice: null, inPrimary: false });
+    useSecondaryView.setState({ choice: null });
     expect(inspector).toBeNull();
   });
 

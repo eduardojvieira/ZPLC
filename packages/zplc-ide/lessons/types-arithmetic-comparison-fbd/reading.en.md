@@ -63,4 +63,4 @@ options:
 
 ## What you will do in the practice
 
-The starting diagram reads the INT Total, clears it with a SEL block while Reset is TRUE, and already compares it for Low, Exact and High, but nothing adds to Total. You will make each press of Step add 5 to Total once, however long the press lasts. The scenario presses Step three times, the first press lasting two scans, and presses Reset at {{t:80}} ms. Then press {{ui:learn.check}}.
+The starting diagram reads the INT Total, clears it with a SEL block while Reset is TRUE, and already compares it for Low, Exact and High, but Low stays ON however often Step is pressed. You will make each press of Step add 5 to Total once, however long the press lasts. The scenario presses Step three times, the first press lasting two scans, and presses Reset at {{t:80}} ms. Then press {{ui:learn.check}}.

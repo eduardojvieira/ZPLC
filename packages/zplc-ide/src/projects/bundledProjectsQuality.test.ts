@@ -99,9 +99,9 @@ describe('every example the test engine can run has a scenario', () => {
   // kitchen_sink is a ten-task conformance fixture owned by the work that made it build; its manifest is not edited here.
   const MULTI_TASK_EXEMPT = new Set(['kitchen_sink']);
   for (const name of exampleProjects.filter((example) => manifestOf(example).tasks.length > 1 && !MULTI_TASK_EXEMPT.has(example))) {
-    it(`${name} is multi-task, has no scenario and says so`, () => {
+    it(`${name} is multi-task, has no test and says so`, () => {
       expect(scenarioCount(name)).toBe(0);
-      expect(manifestOf(name).description).toMatch(/no scenario/i);
+      expect(manifestOf(name).description).toMatch(/no test/i);
       expect(manifestOf(name).description).toMatch(/one task/i);
     });
   }

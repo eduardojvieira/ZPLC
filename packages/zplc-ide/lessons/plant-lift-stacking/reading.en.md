@@ -133,7 +133,7 @@ This machine has no lift and no crate, and a screw is counted when it reaches th
 - Not setting a count to zero when a new job starts. A variable keeps its value between scans, so a count carries over from one bag to the next.
 
 > [!NOTE]
-> The grade cannot see how many workpieces rest in the crate. It sees that at least one did and that the crate reached its bin. Read the count in the facts text yourself.
+> The grade counts the workpieces that rest in the crate, five at the same time, and sees that the crate reached its bin. The facts text shows the same count while you watch.
 
 ## Check yourself
 

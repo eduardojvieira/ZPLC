@@ -1,7 +1,16 @@
 // A scene is saved with its project, as <project>/scenes/<name>.scene.json (SCN-006).
 import { describe, expect, it } from 'bun:test';
 import type { PlantSceneFile } from '../contracts';
-import { MAX_SCENE_BYTES, listScenes, openScene, readSceneTexts, sceneFilePath, saveScene, saveProjectScene } from './sceneFiles';
+import {
+  MAX_SCENE_BYTES,
+  listScenes,
+  openScene,
+  readProjectSceneTexts,
+  readSceneTexts,
+  sceneFilePath,
+  saveScene,
+  saveProjectScene,
+} from './sceneFiles';
 
 class FakeFile {
   constructor(public text = '') {}
@@ -23,7 +32,7 @@ class FakeDirectory {
   async getDirectoryHandle(name: string, options?: { create?: boolean }) {
     let directory = this.directories.get(name);
     if (!directory && options?.create) this.directories.set(name, (directory = new FakeDirectory()));
-    if (!directory) throw new Error('not found');
+    if (!directory) throw Object.assign(new Error('not found'), { name: 'NotFoundError' });
     return directory;
   }
   async *values() {
@@ -33,7 +42,7 @@ class FakeDirectory {
   async getFileHandle(name: string, options?: { create?: boolean }) {
     let file = this.files.get(name);
     if (!file && options?.create) this.files.set(name, (file = new FakeFile()));
-    if (!file) throw new Error('not found');
+    if (!file) throw Object.assign(new Error('not found'), { name: 'NotFoundError' });
     return file;
   }
 }
@@ -74,6 +83,22 @@ describe('scene files', () => {
       const opened = await openScene(asHandle(await project('old', text)), 'old');
       expect(`v${version}:${'scene' in opened}`).toBe(`v${version}:true`);
     }
+  });
+
+  it('a scene that another tool wrote in Windows-1252 keeps its letters', async () => {
+    const latin1 = Buffer.from(JSON.stringify(scene({ name: 'V\u00e1lvula' })), 'latin1');
+    const root = await project('line', '');
+    const file = {
+      size: latin1.length,
+      text: async () => new TextDecoder().decode(latin1),
+      arrayBuffer: async () => new Uint8Array(latin1).buffer,
+    };
+    root.directories.get('scenes')!.files.get('line.scene.json')!.getFile = async () => file;
+    root.files.set('scene.json', root.directories.get('scenes')!.files.get('line.scene.json')!);
+    expect(JSON.parse((await readSceneTexts(asHandle(root), 'line')).scene).name).toBe('V\u00e1lvula');
+    expect(JSON.parse((await readProjectSceneTexts(asHandle(root)))!.scene).name).toBe('V\u00e1lvula');
+    const opened = await openScene(asHandle(root), 'line');
+    expect('scene' in opened && opened.scene.name).toBe('V\u00e1lvula');
   });
 
   it('SCN-006 a scene of a newer version fails with a message that names the version', async () => {

@@ -1,8 +1,8 @@
 ## Por qué una prensa necesita dos manos
 
-Una prensa metálica puede aplastar una mano. Una protección clásica es el **mando a dos manos**: la prensa se mueve solo mientras el operador mantiene dos pulsadores, uno en cada mano, colocados tan separados que ninguna mano puede quedar bajo la herramienta. Una **protección** (guarda) añade una segunda defensa: si la tapa está abierta, la prensa no debe moverse en absoluto.
+Una prensa metálica puede aplastar una mano. Una protección clásica es el **mando a dos manos**: la prensa se mueve solo mientras el operador mantiene dos pulsadores, uno en cada mano, colocados tan separados que ninguna mano puede quedar bajo la herramienta. Una **protección** (guarda) agrega una segunda defensa: si la tapa está abierta, la prensa no debe moverse en absoluto.
 
-Las reglas de esa máquina son simples de decir: "ambos pulsadores pulsados, **y** la protección cerrada". También son un lugar perfecto para practicar los tres bloques de la lógica booleana: AND, NOT y OR exclusivo. Usted ya conoció AND y OR como serie y paralelo. Esta página añade los otros dos y muestra cómo se combinan.
+Las reglas de esa máquina son simples de decir: "ambos pulsadores pulsados, **y** la protección cerrada". También son un lugar perfecto para practicar los tres bloques de la lógica booleana: AND, NOT y OR exclusivo. Usted ya conoció AND y OR como serie y paralelo. Esta página agrega los otros dos y muestra cómo se combinan.
 
 ## AND: todas las condiciones juntas
 
@@ -84,4 +84,4 @@ options:
 
 ## Qué hará en la práctica
 
-El proyecto inicial es un mando a dos manos con tres peldaños: PressEnable, una GuardLamp que indica cuando la protección **no** está cerrada, y un OneHandWarning que indica cuando **exactamente una** mano está en un pulsador. En esa última regla el XOR es útil: una mano sola es sospechosa, mientras que cero o dos manos son estados normales. PressEnable revisa las dos manos pero olvida la protección, así que la prensa se habilita con la protección abierta. Usted hará que la prensa se habilite solo cuando el pulsador izquierdo **y** el derecho **y** la protección son TRUE, y después pulsará {{ui:learn.check}} y mirará en la traza cómo se comportan la lámpara de la protección y el aviso de una mano.
+El proyecto inicial es un mando a dos manos con tres peldaños: PressEnable, una GuardLamp que indica cuando la protección **no** está cerrada, y un OneHandWarning que indica cuando **exactamente una** mano está en un pulsador. En esa última regla el XOR es útil: una mano sola es sospechosa, mientras que cero o dos manos son estados normales. Hoy la prensa puede habilitarse con la protección abierta, y el peldaño del aviso solo tiene su bobina. Usted construirá los dos caminos del aviso, hará que la prensa se habilite solo cuando el pulsador izquierdo **y** el derecho **y** la protección son TRUE, y después pulsará {{ui:learn.check}} y mirará en la traza cómo se comportan la lámpara de la protección y el aviso de una mano.

@@ -45,7 +45,7 @@ export function PlantActivityView() {
   const [refused, setRefused] = useState<string | undefined>();
   const [blocked, setBlocked] = useState(false);
   const rootScene = useProjectSceneTexts().scene !== undefined;
-  const saved = useProjectScenes().names;
+  const saved = useProjectScenes();
   const debugMap = useIDEStore((state) => state.debug.debugMap);
   const ioMap = useMemo(() => listIoMap(debugMap), [debugMap]);
 
@@ -63,9 +63,9 @@ export function PlantActivityView() {
     return (
       <div role="region" aria-label={t('plant.activity.region')}>
         <EmptyState
-          title={t('plant.activity.empty')}
-          description={t('plant.activity.emptyHint')}
-          action={<Button onClick={() => runCommand('view.plant')}>{t('plant.activity.add')}</Button>}
+          title={t(rootScene ? 'plant.activity.closed' : 'plant.activity.empty')}
+          description={t(rootScene ? 'plant.activity.closedHint' : 'plant.activity.emptyHint')}
+          action={<Button onClick={() => runCommand('view.plant')}>{t(rootScene ? 'plant.activity.open' : 'plant.activity.add')}</Button>}
         />
       </div>
     );

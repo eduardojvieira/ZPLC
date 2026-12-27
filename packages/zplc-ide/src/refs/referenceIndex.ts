@@ -61,9 +61,10 @@ const sameText = (a: Place, b: Place): boolean => a.kind === 'text' && b.kind ==
 const covers = (place: Place, line: number, column: number): boolean =>
   place.kind === 'text' && place.line === line && column >= place.column && column <= place.column + place.length;
 
-const programName = (path: string): string => (path.split('/').pop() ?? path).replace(/\.(ld|fbd|sfc)\.json$/i, '').replace(/\.[^.]+$/, '');
+export const programName = (path: string): string =>
+  (path.split('/').pop() ?? path).replace(/\.(ld|fbd|sfc)\.json$/i, '').replace(/\.[^.]+$/, '');
 /** The scope of the locals of an IL file: its `PROGRAM` (or block) name, else the file. */
-function ilScope(path: string, content: string): { scope: string; program: string } {
+export function ilScope(path: string, content: string): { scope: string; program: string } {
   const unit = /^\s*(?:PROGRAM|FUNCTION_BLOCK|FUNCTION)\s+([A-Za-z_]\w*)/im.exec(content);
   return unit ? { scope: `${path}#${unit[1]}`, program: unit[1]! } : { scope: path, program: programName(path) };
 }

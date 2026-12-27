@@ -24,7 +24,7 @@ export const studioDocumentsEs: Record<keyof typeof studioDocumentsEn, string> =
   'studio.document.splitRight': 'Dividir a la derecha',
   'studio.document.moveToOther': 'Mover al otro grupo',
   'studio.document.maximise': 'Maximizar el documento',
-  'studio.document.maximised': 'El documento está maximizado. Use el mismo comando otra vez para restaurar el diseño.',
+  'studio.document.maximised': 'El documento está maximizado. Use el mismo comando otra vez para restaurar la disposición.',
   'studio.plant.views': 'Vista de la planta',
   'studio.plant.close': 'Cerrar la planta',
   'studio.plant.live': 'En vivo',

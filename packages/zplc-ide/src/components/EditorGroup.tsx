@@ -9,6 +9,7 @@ import { PLC_LANGUAGES, type FileLanguage, type PLCLanguage, type ProjectFileWit
 import { serializeFBDModel, type FBDModel } from '../models/fbd';
 import { serializeLDModel, type LDModel } from '../models/ld';
 import { serializeSFCModel, type SFCModel } from '../models/sfc';
+import { serializeVisualDocument } from '../models/visualFileFormat';
 import { loadFBDFile, loadLDFile, loadSFCFile, type VisualFileLoad } from '../models/visualFileLoad';
 import { visualViolationText } from '../models/visualFileText';
 import { displayEditorFileName } from './editorFilePresentation';
@@ -21,7 +22,6 @@ import { REVIEW_VIEW_ID } from '../store/useReviewDocument';
 import { PREFERENCES_VIEW_ID } from '../store/usePreferencesDocument';
 import { useSceneUnsaved } from '../plant/editSession';
 import { PLANT_VIEW_ID, SETTINGS_VIEW_ID, isVisualWorkflow, type ViewId } from '../layout/documentKinds';
-import type { DebugController } from '../hooks/useDebugController';
 import { Button, IconButton } from '../ui';
 import { PlaceBar } from './PlaceBar';
 
@@ -30,13 +30,13 @@ import { PlaceBar } from './PlaceBar';
 const FBDEditor = lazy(() => import('../editors/fbd').then((module) => ({ default: module.FBDEditor })));
 const LDEditor = lazy(() => import('../editors/ld').then((module) => ({ default: module.LDEditor })));
 const SFCEditor = lazy(() => import('../editors/sfc').then((module) => ({ default: module.SFCEditor })));
+const DeclarePane = lazy(() => import('../editors/declare/DeclarePane').then((module) => ({ default: module.DeclarePane })));
 const ConfigEditorHost = lazy(() => import('../navigator/ConfigEditorHost').then((module) => ({ default: module.ConfigEditorHost })));
 const ProjectSettings = lazy(() => import('./settings/ProjectSettings').then((module) => ({ default: module.ProjectSettings })));
 const PreferencesDocument = lazy(() =>
   import('./settings/PreferencesDocument').then((module) => ({ default: module.PreferencesDocument })),
 );
 const ReviewDocument = lazy(() => import('./ReviewDocument').then((module) => ({ default: module.ReviewDocument })));
-const PlantDocument = lazy(() => import('../shell/PlantDocument').then((module) => ({ default: module.PlantDocument })));
 const CodeEditor = lazy(() => import('./CodeEditor').then((module) => ({ default: module.CodeEditor })));
 
 const configKindOf = (viewId: ViewId): ConfigEditorKind | null => {
@@ -95,8 +95,8 @@ export interface EditorGroupProps {
   maximised: boolean;
   /** False below the compact width, where the area is one group (UX-023). */
   canMove: boolean;
-  /** The runtime the plant document shows; the plant is a view of the editor area (PLS-001). */
-  debugController?: DebugController;
+  /** The element that holds the plant document, a view of the editor area (PLS-001): the group that has its tab takes it in. */
+  plantHost: HTMLElement;
 }
 
 export function EditorGroup({
@@ -119,7 +119,7 @@ export function EditorGroup({
   onMaximise,
   maximised,
   canMove,
-  debugController,
+  plantHost,
 }: EditorGroupProps) {
   const { t } = useT();
   const activeFile = activeViewId ? (files.get(activeViewId) ?? null) : null;
@@ -232,19 +232,37 @@ export function EditorGroup({
     switch (file.language) {
       case 'FBD':
         return fbdLoad?.ok ? (
-          <FBDEditor model={fbdLoad.model} onChange={(model, gesture) => onVisualChange(file, serializeFBDModel(model), gesture)} />
+          <DeclarePane
+            file={file}
+            document={{ language: 'FBD', model: fbdLoad.model }}
+            onChange={(model, gesture) => onVisualChange(file, serializeVisualDocument(model), gesture)}
+          >
+            <FBDEditor model={fbdLoad.model} onChange={(model, gesture) => onVisualChange(file, serializeFBDModel(model), gesture)} />
+          </DeclarePane>
         ) : (
           renderFileError('FBD', fbdLoad)
         );
       case 'LD':
         return ldLoad?.ok ? (
-          <LDEditor model={ldLoad.model} onChange={(model, gesture) => onVisualChange(file, serializeLDModel(model), gesture)} />
+          <DeclarePane
+            file={file}
+            document={{ language: 'LD', model: ldLoad.model }}
+            onChange={(model, gesture) => onVisualChange(file, serializeVisualDocument(model), gesture)}
+          >
+            <LDEditor model={ldLoad.model} onChange={(model, gesture) => onVisualChange(file, serializeLDModel(model), gesture)} />
+          </DeclarePane>
         ) : (
           renderFileError('LD', ldLoad)
         );
       case 'SFC':
         return sfcLoad?.ok ? (
-          <SFCEditor model={sfcLoad.model} onChange={(model, gesture) => onVisualChange(file, serializeSFCModel(model), gesture)} />
+          <DeclarePane
+            file={file}
+            document={{ language: 'SFC', model: sfcLoad.model }}
+            onChange={(model, gesture) => onVisualChange(file, serializeVisualDocument(model), gesture)}
+          >
+            <SFCEditor model={sfcLoad.model} onChange={(model, gesture) => onVisualChange(file, serializeSFCModel(model), gesture)} />
+          </DeclarePane>
         ) : (
           renderFileError('SFC', sfcLoad)
         );
@@ -539,9 +557,12 @@ export function EditorGroup({
               </div>
             )}
             {plantOpen && (
-              <div className={plantActive ? 'h-full' : 'hidden'}>
-                <PlantDocument controller={debugController} visible={plantActive} />
-              </div>
+              <div
+                className={plantActive ? 'h-full' : 'hidden'}
+                ref={(slot) => {
+                  if (slot && plantHost.parentElement !== slot) slot.append(plantHost);
+                }}
+              />
             )}
           </Suspense>
         </ErrorBoundary>

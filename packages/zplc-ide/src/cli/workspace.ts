@@ -1,8 +1,9 @@
 import { constants, type BigIntStats, type Dirent } from 'node:fs';
 import { lstat, open, readdir, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { LocatedFault } from '../../shared/programFault';
 import { buildOptionsOf } from '../project/buildOptions';
-import { scanUnlistedSources } from '../project/unlistedSources';
+import { scanGlobalLists, scanUnlistedSources, type ListFolder } from '../project/unlistedSources';
 import { parseAndMigrateProject, type ProjectMigrationChange } from '../project/projectModel';
 import { getLanguageFromFilename, type PLCLanguage, type ZPLCProjectV2 } from '../types';
 
@@ -16,6 +17,7 @@ export interface ToolDiagnostic {
   /** The position just after the last character, when the phase knows where the error ends (CMP-006). */ endLine?: number;
   endColumn?: number;
   /** The element of a visual or IL source the diagnostic is about (LNG-003). */ element?: string;
+  /** The fault that stopped the program under test (R4-09). */ fault?: LocatedFault;
 }
 /** A source file of the project: `library` is the folder of `libraries` it was read from; absent for `src` (CMP-046). */
 export interface WorkspaceSource {
@@ -245,14 +247,10 @@ export async function readWorkspaceScenarios(root: string): Promise<WorkspaceSce
   return { ok: true, scenarios };
 }
 
-/**
- * Structured Text files of the project folder that are neither in `src` nor in a listed library, found by a
- * bounded scan: the folders next to `src` and the folders inside them. They are not compiled, and the build says so
- * (a library folder that was not listed is the usual cause). Links are not followed; an unreadable folder is skipped.
- */
-async function findUnlistedSources(root: string, listed: readonly string[]): Promise<string[]> {
-  // The walk is the rule of project/unlistedSources.ts, which Studio applies to its project tree.
-  return scanUnlistedSources(async (logical) => {
+/** The folders of the project on disk, for the walks of project/unlistedSources.ts, which Studio does over its project tree. */
+const foldersOf =
+  (root: string): ListFolder =>
+  async (logical) => {
     try {
       const entries = await readdir(logical === '' ? root : join(root, ...logical.split('/')), { withFileTypes: true });
       return entries.map((entry) => ({
@@ -268,8 +266,18 @@ async function findUnlistedSources(root: string, listed: readonly string[]): Pro
     } catch {
       return null;
     }
-  }, listed);
-}
+  };
+
+/**
+ * Structured Text files of the project folder that are neither in `src` nor in a listed library, found by a
+ * bounded scan: the folders next to `src` and the folders inside them. They are not compiled, and the build says so
+ * (a library folder that was not listed is the usual cause). Links are not followed; an unreadable folder is skipped.
+ */
+const findUnlistedSources = (root: string, listed: readonly string[]): Promise<string[]> => scanUnlistedSources(foldersOf(root), listed);
+
+/** The `.gvl` files of the project, which no build reads: a build says so and how to move them to Structured Text. */
+export const findGlobalLists = ({ root, project }: Pick<WorkspaceProject, 'root' | 'project'>): Promise<string[]> =>
+  scanGlobalLists(foldersOf(root), ['src', ...buildOptionsOf(project).libraries]);
 
 /** Reads the deliberately small local project layout without following links. */
 export async function readWorkspace(rootInput: string): Promise<WorkspaceResult> {

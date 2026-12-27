@@ -7,6 +7,8 @@ export interface PaletteItem {
   group: PaletteGroup;
   title: string;
   detail?: string;
+  /** Other words a person types for it. */
+  words?: string;
   run: () => void;
 }
 /** Pure over a snapshot: no store import in a provider's own module. */

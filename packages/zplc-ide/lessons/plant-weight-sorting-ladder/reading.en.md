@@ -109,4 +109,8 @@ options:
 
 ## What you will do in the practice
 
-The starting project has no rungs. It declares the inputs of the station and the outputs of its belts, blade, pusher and stack light, and drives none of them. You will build the rungs of the station: after the press of the start button, which the scenario gives at {{t:200}} ms, the line runs, each of the twelve boxes is weighed and ends in the bin its weight selects, and the green lamp lights when all twelve are sorted. Then press {{ui:learn.check}}.
+The starting project has no rungs. It declares the inputs of the station and the outputs of its belts, blade, pusher and stack light, and drives none of them. You will build the rungs of the station: after the press of the start button, which the scenario gives at {{t:200}} ms, the line runs, each of the twelve boxes is weighed and ends in the bin its weight selects, and the green lamp lights when all twelve are sorted.
+
+The internal variables are declared too. `Step` holds the number of the step: 0 wait for a stable box, 1 push it out, 2 pull the pusher back, 3 release it to the light bin. `Active` remembers that the line was started, the timer `Releasing` keeps the blade down long enough for a light box to leave the scale, and the counter `Boxes` counts the boxes.
+
+Then press {{ui:learn.check}}.

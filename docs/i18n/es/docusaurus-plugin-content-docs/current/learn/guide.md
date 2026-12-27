@@ -25,9 +25,9 @@ Elegir una lección abre su página de lectura cuando la tiene; si no, ZPLC abre
 
 ## Primero lea: la página de lectura
 
-La página de lectura cubre el entorno de trabajo mientras usted lee. Su cabecera tiene **Volver al curso**, que abre el inicio de Aprender, y **Practicar**. Debajo nombra el módulo, el tiempo que lleva la lección y, en una ruta, su lugar, por ejemplo "Lección 3 de 26".
+La página de lectura cubre el entorno de trabajo mientras usted lee. Mientras [la planta alimenta una placa](../plant/io-mode.md#qué-lo-termina-en-zplc-y-qué-no), la barra de estado queda encima de la página con **Dejar de alimentar la placa**. Su cabecera tiene **Volver al curso**, que abre el inicio de Aprender, y **Practicar**. Debajo nombra el módulo, el tiempo que lleva la lección y, en una ruta, su lugar, por ejemplo "Lección 3 de 26".
 
-La página explica una idea con palabras sencillas, con figuras de escalera y diagramas de tiempos; un diagrama de tiempos también se abre como tabla, **Cambios de las señales en una tabla**. Las preguntas **Compruebe lo aprendido** no se califican ni se guardan. Un bloque **Pruébelo** es un programa de escalera pequeño que corre junto a su diagrama: mantenga pulsado un pulsador o cambie un interruptor, pulse **Ejecutar** y observe cómo cambian las lámparas y el peldaño. **Pausar** y **Reiniciar** le permiten empezar de nuevo. Un bloque Pruébelo corre su propia simulación dentro de la página y nunca toca su proyecto.
+La página explica una idea con palabras sencillas, con figuras de escalera y diagramas de tiempos; un diagrama de tiempos también se abre como tabla, **Cambios de las señales en una tabla**. Las preguntas **Compruebe lo aprendido** no se califican ni se guardan. Un bloque **Pruébelo** es un programa de escalera pequeño que corre junto a su diagrama: mantenga pulsado un pulsador o cambie un interruptor, pulse **Ejecutar** y observe cómo cambian las lámparas y el peldaño. **Pausar** y **Restablecer** le permiten empezar de nuevo. Un bloque Pruébelo corre su propia simulación dentro de la página y nunca toca su proyecto.
 
 Mientras la página está abierta, Tab se queda dentro de ella. Escape la cierra y lleva el teclado a la guía.
 
@@ -37,7 +37,7 @@ Mientras la página está abierta, Tab se queda dentro de ella. Escape la cierra
 
 - el programa del proyecto inicial de la lección se abre en el área del editor;
 - el documento de la planta se abre a su lado cuando la lección tiene una planta o una escena;
-- la barra lateral secundaria muestra la guía, salvo cuando la ventana mide 1100 píxeles de ancho o menos, o mientras el editor está maximizado.
+- la barra lateral secundaria muestra la guía, salvo mientras el editor está maximizado. En una ventana de 1100 píxeles de ancho o menos la muestra la barra lateral principal: el selector **Aprender | Lección** de su parte superior alterna entre las lecciones y la guía, y la guía vuelve al lado del editor cuando usted ensancha la ventana.
 
 **Disposición de la lección** (menú Ver y paleta de comandos) vuelve a preparar el entorno de trabajo de este modo en cualquier momento. **Volver a leer**, en la guía, devuelve la página de lectura.
 
@@ -52,9 +52,9 @@ De arriba abajo:
 1. **La lección.** Su título, su lugar ("Lección 3 de 26" en una ruta; si no, "Lección 3 de 8 en el módulo 2"), sus objetivos y su progreso. Una lección bloqueada dice qué lecciones espera. En Windows, una lección que necesita Modbus o MQTT dice que allí no está disponible y por qué: el simulador de Windows no tiene los bloques Modbus ni MQTT, así que la lección se puede leer y escribir, pero no comprobar.
 2. **Las etapas.** Una etapa a la vez, de Objetivo a Reflexione, con "Etapa 2 de 6", **Atrás**, **Siguiente** y un botón numerado para cada etapa. **Ver el punto de control esperado** abre aquello a lo que debe llevar la etapa. Reflexione queda **Bloqueada** hasta que la lección se supera o usted elige ver la solución, y la guía lo dice.
 3. **Pistas.** **Pista 1** y **Pista 2** se abren de una en una, y su progreso registra cada una que usted abre. **Pedir una pista al Asistente** aparece solo mientras hay un proveedor de IA configurado. Una vez que usted elige verla, la **Solución de referencia** se muestra aquí.
-4. **El resultado de la última comprobación.** Una frase con el veredicto y después cada aserción fallida con su momento, el valor que esperaba y el valor que observó. Cuando un escenario indica un número o un rango para un dato de la planta (una señal `fact:`), la aserción fallida muestra ese número o rango ("entre 2 y 5", "al menos 2", "como máximo 5") y el número que tenía la planta en ese momento; las lecciones que vienen con ZPLC todavía no lo usan, porque sus escenarios solo comprueban verdadero o falso. **Mostrar los resultados de las pruebas** abre el panel de resultados en Resultados de las pruebas.
-5. **Archivos y registro de esta lección.** El escenario que califica la lección y la última comprobación registrada, o "Aún no hay ninguna comprobación registrada."
-6. **En su placa**, para una lección que ofrece la ruta de hardware. Consulte la [ruta de hardware](./hardware-track.md).
+4. **El resultado de la última comprobación.** La guía se desplaza hasta él cuando termina una comprobación. Una frase con el veredicto y después lo que falló, cada cosa con su momento: el valor que esperaba la lección y el valor que había, o el cambio que no llegó ("Lamp no cambió de ON a OFF"). Cuando un escenario indica un número o un rango para un dato de la planta (una señal `fact:`), la comprobación fallida muestra ese número o rango ("entre 2 y 5", "al menos 2", "como máximo 5") y el número que tenía la planta en ese momento; las lecciones que vienen con ZPLC todavía no lo usan, porque sus escenarios solo comprueban verdadero o falso. **Mostrar los resultados de las pruebas** abre el panel de resultados en Resultados de las pruebas.
+5. **Archivos y registro de esta lección.** El escenario que califica la lección y la última comprobación registrada, o "Aún no hay ninguna comprobación registrada." Después de una comprobación fallida tiene además la dirección de cada falla en la traza registrada.
+6. **En su placa**, para una lección que ofrece la modalidad de hardware. Consulte la [modalidad de hardware](./hardware-track.md).
 
 ## La barra de acciones
 
@@ -70,7 +70,7 @@ Donde ZPLC no puede ejecutar la comprobación de la lección, el primer botón e
 
 ## Teclado
 
-Cada control del índice, de la página de lectura y de la guía se alcanza con Tab. `Ctrl+Alt+C` (`Cmd+Option+C` en macOS), **Ir a la barra de comandos**, lleva el teclado a la barra de comandos desde cualquier lugar, por ejemplo desde la guía hasta **Ejecutar**; una segunda pulsación, o Escape, lo devuelve a donde estaba. **Disposición de la lección** y **Comprobar la lección** no tienen tecla y están en la paleta de comandos. La lista completa está en los [atajos del entorno de trabajo](../ide/features.md#menú-de-la-aplicación-paleta-de-comandos-y-atajos).
+Cada control del índice, de la página de lectura y de la guía se alcanza con Tab. `Ctrl+Alt+C` (`Cmd+Option+C` en macOS), **Ir a la barra de comandos**, lleva el teclado a la barra de comandos desde cualquier lugar, por ejemplo desde la guía hasta **Ejecutar**; una segunda pulsación, o Escape, lo devuelve a donde estaba. **Disposición de la lección** y **Comprobar la lección** no tienen tecla y están en la paleta de comandos. La lista completa está en los [atajos del entorno de trabajo](../ide/commands.md).
 
 ## Evidencia
 

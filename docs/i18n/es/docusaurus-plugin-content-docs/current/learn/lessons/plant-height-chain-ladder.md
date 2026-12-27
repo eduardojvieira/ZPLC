@@ -20,15 +20,15 @@ Distinga tres alturas de caja con dos barreras, recuerde la respuesta hasta que 
 - Nivel: Avanzado
 - Tiempo estimado: 60 minutos
 - Lenguajes: LD
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Clasificación por altura con transferencia de cadenas](../../plant/scenes/height-sorting-chain.md)
 - Requisitos previos: [plant-colour-separation](./plant-colour-separation.md)
 
 ## Objetivos
 
-- Decidir una ruta a partir de una combinación de dos sensores.
-- Recordar una decisión mientras la caja siguiente ya pasa por los sensores de altura.
+- Decida una ruta a partir de una combinación de dos sensores.
+- Recuerde una decisión mientras la caja siguiente ya pasa por los sensores de altura.
 
 ## Etapas
 

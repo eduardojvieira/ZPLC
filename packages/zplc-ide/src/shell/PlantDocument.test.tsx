@@ -115,6 +115,18 @@ describe('the plant document (PLS-001, PLS-002)', () => {
     expect(dom.screen.getByRole('slider', { name: dom.t('lab.recordedScenarioTimeline') })).toBeTruthy();
   });
 
+  it('LNK-008 "Show the plant" shows the live plant again, also from the replay view', () => {
+    useIDEStore.setState((state) => ({ debug: { ...state.debug, debugMap: motorLessonDebugMap() } }));
+    useWorkspaceTestResult.setState({ presentation: recordedMotorRun });
+    dom.render(<PlantDocument controller={undefined} visible />);
+    dom.act(() => usePlantDocument.getState().showReplay());
+    dom.act(() => usePlantDocument.getState().show());
+    expect(dom.screen.queryByText(dom.t('lab.labRecordedScenario'))).toBeNull();
+    expect(dom.screen.getByRole('region', { name: dom.t('plant.title') })).toBeTruthy();
+    dom.act(() => usePlantDocument.getState().showReplay());
+    expect(dom.screen.getByText(dom.t('lab.labRecordedScenario'))).toBeTruthy();
+  });
+
   it('TST-007 a result that recorded a plant trace offers Replay, and it asks for the replay view', async () => {
     useWorkspaceTestResult.setState({ presentation: recordedMotorRun });
     const { user } = dom.render(<TestResultsTab workspaceScenarioLink={null} canonicalWorkspaceBuildEvidence={null} />);
@@ -164,6 +176,57 @@ describe('the plant document (PLS-001, PLS-002)', () => {
       expect(dom.screen.queryByRole('button', { name: dom.t('studio.plant.openScene') })).toBeNull();
     } finally {
       useIDEStore.setState({ directoryHandle: null });
+    }
+  });
+
+  it('SCN-006 another project that opens with its scene.json does not keep the saved scene chosen in the one before', async () => {
+    const folder = {
+      async *values() {
+        yield { kind: 'file', name: 'first.scene.json' };
+        yield { kind: 'file', name: 'line.scene.json' };
+      },
+    };
+    const missing = () => Promise.reject(Object.assign(new Error('missing'), { name: 'NotFoundError' }));
+    const root = (scenes: () => Promise<unknown>) => ({ getDirectoryHandle: scenes, getFileHandle: missing }) as never;
+    const before = useIDEStore.getState();
+    useIDEStore.setState({ directoryHandle: root(async () => folder) });
+    const built: string[] = [];
+    const createPlantCore = (scene: { name: string }) => {
+      built.push(scene.name);
+      return new Promise<never>(() => undefined);
+    };
+    const deps = { loadEngine: async () => ({ createPlantCore }) as never };
+    try {
+      const { user, container } = dom.render(<PlantDocument controller={undefined} visible deps={deps} />);
+      const chosen = () => dom.screen.getByLabelText(dom.t('plant.panel.scene')) as HTMLSelectElement;
+      await dom.waitFor(() => expect(chosen().value).toBe('file:first'));
+      await user.selectOptions(chosen(), 'file:line');
+      expect(chosen().value).toBe('file:line');
+      // what opening a project does: the new folder and the files of its session, in one step
+      const content = JSON.stringify({
+        schemaVersion: 1,
+        name: 'Second',
+        parts: [],
+        cameras: [{ name: 'Overview', position: [0, 8, 8], target: [0, 0, 0] }],
+      });
+      const scene = { id: 'file:scene.json', name: 'scene.json', path: 'scene.json', parentPath: '', language: 'JSON', content };
+      dom.act(() =>
+        useIDEStore.setState((state) => ({
+          directoryHandle: root(missing),
+          loadedFiles: new Map([[scene.id, scene as never]]),
+          projectSession: state.projectSession + 1,
+        })),
+      );
+      await dom.waitFor(() => expect(built).toEqual(['Second']));
+      expect(container.textContent).not.toContain('file:line');
+    } finally {
+      dom.act(() =>
+        useIDEStore.setState({
+          directoryHandle: before.directoryHandle,
+          loadedFiles: before.loadedFiles,
+          projectSession: before.projectSession,
+        }),
+      );
     }
   });
 

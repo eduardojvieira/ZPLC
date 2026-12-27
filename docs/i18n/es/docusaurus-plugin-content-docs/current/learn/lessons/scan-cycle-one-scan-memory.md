@@ -20,7 +20,7 @@ Siga cómo una entrada produce la salida actual y una copia demorada un ciclo.
 - Nivel: Fundamentos
 - Tiempo estimado: 10 minutos
 - Lenguajes: ST
-- Rutas: Simulación, Hardware
+- Modalidades: Simulación, Hardware
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [first-blink-simulation](./first-blink-simulation.md)

@@ -14,6 +14,8 @@ This lesson opens in the ZPLC application, not in the browser: [download ZPLC](/
 
 Edit a Function Block Diagram so that MB_READ_COIL reads coil 4 back once MB_WRITE_COIL has written it, and Echo reports the coil read.
 
+On Windows you can read this lesson and write its program, but not check it: the simulator there has no Modbus or MQTT blocks ([known limit](../../getting-started/install.md#known-limit-on-windows-simulator-communication)).
+
 ## Facts
 
 - Module: [10](../modules/module-10.md)

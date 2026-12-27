@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado contra el escenario de esta lección y enumera cada aserción que falló. Con el proyecto inicial la primera de la lista está a los {{t:250}} ms. El escenario ve solo las cinco lámparas: no ve si usted llamó al bloque o copió la estructura completa.",
-      "checkpoint": "El escenario se llama Motor y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan las lámparas cuando el motor se dispara, mientras su lectura sigue cambiando, y después del reset: el registro debe conservar la lectura del disparo."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Agregue TripEdge : R_TRIG; al bloque VAR del programa, antes de END_VAR, y reemplace la línea Tripped := FALSE; por estas líneas: Guard(Sig := Live, Reset := Reset); Tripped := Guard.Tripped; TripEdge(CLK := Guard.Tripped); IF TripEdge.Q THEN AtTrip := Live; END_IF; La estructura Live completa entra en la entrada Sig del bloque como un solo valor. TripEdge.Q es TRUE durante un solo ciclo de escaneo, el ciclo en que el motor dispara, así que AtTrip := Live copia cada miembro de Live una vez, en ese instante, y AtTrip conserva lo que recibió mientras Live cambia. La misma asignación fuera del IF se ejecutaría en cada ciclo de escaneo, y el registro seguiría a Live."
+      "text": "Llame a Guard en cada ciclo de escaneo y dele la estructura Live completa como un solo valor; su salida dice que el motor se ha disparado. AtTrip debe recibir Live una vez, en el ciclo del disparo, y conservarla después. Una copia en cada ciclo seguiría a Live. ¿Qué bloque da un solo TRUE en el momento en que sube una señal? Una asignación copia todos los miembros, así que no necesita una por lámpara."
     }
   ],
   "faultCases": [

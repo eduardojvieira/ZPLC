@@ -10,17 +10,26 @@ await mock.module('./CodeEditor', () => ({
   ...realCodeEditor,
   CodeEditor: ({ fileId }: { fileId: string }) => <div data-code-editor={fileId} />,
 }));
+const realPlantDocument = { ...(await import('../shell/PlantDocument')) };
+await mock.module('../shell/PlantDocument', () => ({
+  ...realPlantDocument,
+  PlantDocument: ({ visible }: { visible: boolean }) => <div data-testid="plant" data-visible={String(visible)} />,
+}));
 afterAll(async () => {
   await mock.module('./CodeEditor', () => realCodeEditor);
+  await mock.module('../shell/PlantDocument', () => realPlantDocument);
 });
 const { useIDEStore } = await import('../store/useIDEStore');
 const { useReviewDocument } = await import('../store/useReviewDocument');
 const { useConfigEditors } = await import('../store/useConfigEditors');
+const { usePlantDocument } = await import('../store/usePlantDocument');
 const { useEditorGroups, restoreEditorGroups } = await import('../store/useEditorGroups');
 const { useShellLayout, toggleMaximise } = await import('../store/useShellLayout');
 const { ONE_GROUP } = await import('../layout/editorGroups');
 const { resetCommandsForTest, runCommand } = await import('../commands/bus');
-const { EditorArea } = await import('./EditorArea');
+// A module of its own: `lazy` keeps what it loaded first, which in the order of the CI is the plant document of another file.
+const FRESH = './EditorArea?split';
+const { EditorArea } = (await import(FRESH)) as typeof import('./EditorArea');
 const { WorkbenchShell } = await import('../shell/WorkbenchShell');
 
 const file = (name: string) => ({
@@ -165,6 +174,41 @@ describe('the editor area with two groups (SHL-006, SHL-007)', () => {
       window.dispatchEvent(new window.Event('resize'));
     });
     expect(group('second')).toBeTruthy();
+  });
+
+  it('SU-15 the plant document is the same one when the window becomes narrow, wide again, and when the plant moves across', async () => {
+    prepare();
+    dom.patchStore(usePlantDocument, { open: true, active: true, requests: 0 } as never);
+    dom.render(<EditorArea />);
+    await dom.settle();
+    const resize = (width: number) =>
+      dom.act(async () => {
+        window.innerWidth = width;
+        window.dispatchEvent(new window.Event('resize'));
+      });
+    const run = (command: Parameters<typeof runCommand>[0]) => dom.act(async () => void runCommand(command));
+    // a plant session lives in this document: one that is mounted again stops the program
+    const mounted = await dom.waitFor(() => dom.screen.getByTestId('plant'));
+    const same = () => expect(dom.screen.getByTestId('plant')).toBe(mounted);
+    await run('view.splitRight');
+    expect(group('second').contains(mounted)).toBe(true);
+    expect(mounted.dataset.visible).toBe('true'); // the active document of the second group, not of the first
+    same();
+    await resize(900);
+    expect(dom.screen.queryByRole('group', { name: dom.t('studio.document.group.second') })).toBeNull();
+    same();
+    await resize(1400);
+    expect(group('second').contains(mounted)).toBe(true);
+    same();
+    // a press inside the plant still gives its group the focus of the area
+    await run('view.focusOtherGroup');
+    expect(useEditorGroups.getState().groups.focused).toBe('first');
+    dom.fireEvent.pointerDown(mounted);
+    expect(useEditorGroups.getState().groups.focused).toBe('second');
+    await run('view.moveToOtherGroup');
+    same();
+    dom.act(() => usePlantDocument.getState().close());
+    expect(dom.screen.queryByTestId('plant')).toBeNull();
   });
 
   it(

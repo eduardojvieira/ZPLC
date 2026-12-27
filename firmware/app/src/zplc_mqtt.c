@@ -1890,6 +1890,13 @@ static void mqtt_evt_handler(struct mqtt_client *const client, const struct mqtt
           .message_id = evt->param.publish.message_id,
       };
       (void)mqtt_publish_qos1_ack(client, &ack);
+    } else if (s_connected && evt->param.publish.message.topic.qos == MQTT_QOS_2_EXACTLY_ONCE) {
+      /* QoS 2 subscribe, step 2: without it the broker keeps the message as undelivered, and at its limit of those it
+       * sends no other. The identifier is not kept here: a message that is sent again is written again. */
+      struct mqtt_pubrec_param received = {
+          .message_id = evt->param.publish.message_id,
+      };
+      (void)mqtt_publish_qos2_receive(client, &received);
     }
     break;
   }

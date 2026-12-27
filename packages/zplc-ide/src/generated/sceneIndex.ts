@@ -71,7 +71,7 @@ export const SCENE_INDEX: readonly { id: string; dir: string; names: { en: strin
     "dir": "plant-scenes/merge-lines",
     "names": {
       "en": "Merge two lines",
-      "es": "Unión de dos líneas"
+      "es": "Fusión de dos líneas"
     }
   },
   {

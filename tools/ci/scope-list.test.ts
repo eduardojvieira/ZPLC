@@ -97,6 +97,62 @@ function checkScopePages(body: string[][], enDocsDir: string, esDocsDir: string)
 
 const { header, body } = parseScopeTable(readFileSync(resolve(ROOT, 'specs/014-zplc-2-1-release-quality/scope.md'), 'utf8'));
 
+type CommitStatus = 'ancestor' | 'not-ancestor' | 'missing';
+
+/** One clause of a row: status words apply within it, not to a commit in another part of the row. */
+const clauses = (row: string[]) =>
+  row
+    .join(' | ')
+    .split(/;\s*|\.(?:\s+|$)/)
+    .map((clause) => clause.trim())
+    .filter(Boolean);
+
+const COMMIT_TOKEN = /(?<![0-9A-Za-z])[0-9a-f]{7,40}(?![0-9A-Za-z])/g;
+const NOT_MERGED = /\b(?:not merged|never merged|unmerged)\b|\bnothing\b[^.]*\bis merged\b/i;
+const MERGED = /\bmerged\b/i;
+
+/**
+ * A row that names a commit and claims a merge state must agree with the history at HEAD. A shallow clone cannot see
+ * old commits, so the history check is skipped there (tools/history/rewrite-history.test.ts and
+ * tools/docs/capture-screenshots.ts do the same).
+ */
+function checkScopeCommitClaims(rows: string[][], statusOf: (commit: string) => CommitStatus, shallow: boolean): string[] {
+  if (shallow) return [];
+  const errors: string[] = [];
+  for (const row of rows) {
+    const item = row[0] ?? '<unnamed row>';
+    const state = row[2] ?? '';
+    const doneCommits = state.startsWith('done') ? (state.match(/\(([^)]*)\)/)?.[1].split(/,\s*/) ?? []) : [];
+    for (const commit of doneCommits) {
+      if (!/^[0-9a-f]{7,40}$/.test(commit)) continue;
+      if (statusOf(commit) === 'not-ancestor') errors.push(`${item}: done row names ${commit}, which is not an ancestor of HEAD`);
+    }
+    for (const clause of clauses(row)) {
+      const commits = (clause.match(COMMIT_TOKEN) ?? []).filter((token) => statusOf(token) !== 'missing' || /[a-f]/.test(token));
+      if (commits.length === 0) continue;
+      const notMerged = NOT_MERGED.test(clause);
+      const merged = !notMerged && MERGED.test(clause);
+      if (!notMerged && !merged) continue;
+      for (const commit of commits) {
+        const status = statusOf(commit);
+        if (notMerged && status === 'ancestor') errors.push(`${item}: ${commit} is an ancestor of HEAD, but the row says it is not merged`);
+        if (merged && status === 'not-ancestor')
+          errors.push(`${item}: ${commit} is not an ancestor of HEAD, but the row says it is merged`);
+        if (merged && status === 'missing')
+          errors.push(`${item}: ${commit} is not a commit in this repository, but the row says it is merged`);
+      }
+    }
+  }
+  return errors;
+}
+
+function gitCommitStatus(commit: string): CommitStatus {
+  const exists = Bun.spawnSync(['git', 'cat-file', '-e', `${commit}^{commit}`], { cwd: ROOT });
+  if (exists.exitCode !== 0) return 'missing';
+  const ancestor = Bun.spawnSync(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'], { cwd: ROOT });
+  return ancestor.exitCode === 0 ? 'ancestor' : 'not-ancestor';
+}
+
 function indexIds(spec: string): Set<string> {
   const path = resolve(ROOT, `tools/ci/requirement-index-${spec}.json`);
   return new Set((JSON.parse(readFileSync(path, 'utf8')) as { id: string }[]).map((entry) => entry.id));
@@ -141,6 +197,44 @@ describe('FRZ-001 the scope list of 2.1.0', () => {
         }
       }
     }
+  });
+
+  it('agrees with HEAD when a row names a commit and says merged or not merged (FRZ-004)', () => {
+    const shallow = Bun.spawnSync(['git', 'rev-parse', '--is-shallow-repository'], { cwd: ROOT }).stdout.toString().trim() === 'true';
+    expect(checkScopeCommitClaims(body, gitCommitStatus, shallow)).toEqual([]);
+  });
+
+  it('refuses a commit claimed not merged that is an ancestor, and one claimed merged that is not (FRZ-004)', () => {
+    const statuses: Record<string, CommitStatus> = {
+      abc1234: 'ancestor',
+      def5678: 'not-ancestor',
+      fff9999: 'missing',
+    };
+    const table = (rows: string[]) =>
+      parseScopeTable(['| Item | Spec | State | Blocked by | Pages |', '|---|---|---|---|---|', ...rows].join('\n')).body;
+    const statusOf = (commit: string) => statuses[commit] ?? 'missing';
+    expect(
+      checkScopeCommitClaims(
+        table([
+          '| Says not merged but is | none | in progress | written (abc1234), not merged | none: test |',
+          '| Says merged but is not | none | in progress | merged in def5678 | none: test |',
+          '| Done but is not | none | done (def5678) | none | none: test |',
+          '| Says merged but missing | none | in progress | merged in fff9999 | none: test |',
+          '| Says merged and is | none | in progress | merged in abc1234 | none: test |',
+          '| Says not merged and is not | none | in progress | written (def5678), not merged | none: test |',
+        ]),
+        statusOf,
+        false,
+      ),
+    ).toEqual([
+      'Says not merged but is: abc1234 is an ancestor of HEAD, but the row says it is not merged',
+      'Says merged but is not: def5678 is not an ancestor of HEAD, but the row says it is merged',
+      'Done but is not: done row names def5678, which is not an ancestor of HEAD',
+      'Says merged but missing: fff9999 is not a commit in this repository, but the row says it is merged',
+    ]);
+    expect(
+      checkScopeCommitClaims(table(['| Shallow | none | in progress | written (abc1234), not merged | none: test |']), statusOf, true),
+    ).toEqual([]);
   });
 });
 

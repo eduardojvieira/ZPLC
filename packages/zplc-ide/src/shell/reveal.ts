@@ -54,6 +54,6 @@ export function reveal(event: ShellEvent, at?: { path: string; line: number; col
   const ide = useIDEStore.getState();
   if (move.panel !== undefined) ide.setActiveConsoleTab(move.panel);
   if (move.openPanel && ide.isConsoleCollapsed) ide.toggleConsole();
-  if (move.guide) useShellLayout.getState().setSecondaryVisible(true);
+  if (move.guide) useShellLayout.getState().showSecondary();
   if (move.openDocument && at) void ide.navigateToCompilerDiagnostic(at.path, at.line, at.column);
 }

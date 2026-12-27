@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecute",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección y enumera cada aserción que falló. Con el proyecto inicial la primera está a los {{t:200}} ms.",
-      "checkpoint": "El escenario se llama Alarms y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la sirena, el disparo y el aviso después de cada alarma, y después de Reset, que debe borrar solo una parte de las alarmas."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Dé a cada entrada de alarma su propio IF que active el bit de esa alarma y deje los demás bits como están: IF Overheat THEN Register := Register OR 16#0001; END_IF; IF LowOil THEN Register := Register OR 16#0002; END_IF; IF DoorOpen THEN Register := Register OR 16#0004; END_IF; IF Jam THEN Register := Register OR 16#0008; END_IF; Después escriba IF Reset THEN Register := Register AND NOT 16#000C; END_IF; que pone en cero los bits 2 y 3 con una sola máscara y deja los bits 0 y 1 como estaban. Por último escriba las salidas: Siren := Register <> 0; está en ON mientras haya algún bit activo, Trip := (Register AND 16#0003) = 16#0003; está en ON solo cuando los dos bits de su máscara están activos, y Warn := (Register AND 16#000C) <> 0; está en ON cuando al menos uno de los dos bits de su máscara está activo."
+      "text": "El bit 0 es 16#0001, el bit 1 es 16#0002, el bit 2 es 16#0004 y el bit 3 es 16#0008. OR con una máscara activa sus bits y deja los demás; AND NOT con una máscara los borra. Un IF por alarma activa su bit, y una sola máscara basta para Reset. Para las salidas, AND con una máscara conserva los bits que le interesan. ¿Cuándo compara el resultado con 0, y cuándo con la máscara completa?"
     }
   ],
   "faultCases": [

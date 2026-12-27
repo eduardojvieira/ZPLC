@@ -20,7 +20,7 @@ Combine contactos en serie para AND y en paralelo para OR, lea una tabla de verd
 - Nivel: Fundamentos
 - Tiempo estimado: 20 minutos
 - Lenguajes: LD
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [ld-no-nc-contacts](./ld-no-nc-contacts.md)

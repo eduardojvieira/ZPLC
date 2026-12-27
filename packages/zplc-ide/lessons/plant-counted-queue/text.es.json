@@ -4,14 +4,14 @@
   "summary": "Cuente cajas con dos contadores para ejecutar un lote fijo: cargue tres, descargue tres y encienda Done.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
-    "Contar elementos con un contador de valor preestablecido.",
-    "Usar un contador para dejar de cargar y otro para saber que el lote terminó."
+    "Cuente piezas con un contador de valor preestablecido.",
+    "Use un contador para dejar de cargar y otro para saber que el lote terminó."
   ],
   "stages": [
     {
       "key": "objective",
       "title": "Objetivo",
-      "body": "En src/CountedQueue.st, cuente las cajas en EyeIn con un CTU de preset 3 y las cajas en EyeOut con un segundo CTU de preset 3.",
+      "body": "En src/CountedQueue.st, cuente las cajas en EyeIn con un CTU con valor preestablecido 3 y las cajas en EyeOut con un segundo CTU con valor preestablecido 3.",
       "checkpoint": "Cargue una caja a la vez, deje de cargar en la tercera y encienda Done cuando el segundo contador llegue a 3."
     },
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario requerido se llama counted-queue y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan la estación en reposo antes de la pulsación, exactamente tres cajas puestas en la cinta y vistas en su extremo final, una caja retirada, la lámpara encendida con la cinta detenida y ninguna caja caída ni golpeada. La lámpara que indica el final del trabajo debe seguir apagada mientras falte una pieza."
     },
     {
       "key": "observe",
@@ -41,14 +41,14 @@
     {
       "key": "reflect",
       "title": "Reflexionar",
-      "body": "Un contador cuenta flancos ascendentes, así que una caja que permanece bajo un sensor cuenta una sola vez; la aserción AT final fija Done y la cinta detenida.",
+      "body": "Un contador cuenta flancos ascendentes, así que una caja que permanece bajo un sensor cuenta una sola vez; la aserción AT final fija Done, la cinta detenida y la cuenta de tres en los dos sensores.",
       "checkpoint": "Solo se prueba lo que comprueban las aserciones; nada más."
     }
   ],
   "hints": [
     {
       "level": 1,
-      "text": "Declare dos instancias CTU y llame a cada una con CU conectado a su sensor, R := FALSE y PV := 3; la salida Q se enciende cuando la cuenta llega al preset."
+      "text": "Declare dos instancias CTU y llame a cada una con CU conectado a su sensor, R := FALSE y PV := 3; la salida Q se enciende cuando la cuenta llega al valor preestablecido."
     },
     {
       "level": 2,

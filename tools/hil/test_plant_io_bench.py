@@ -7,12 +7,17 @@ in the scan arrives as EVT_PLANT_EXIT, and `late` counts scans that found no new
 tools/contract/plant_vectors.json. A fake that claims to be a serial port here is a stand-in for the logic; no evidence
 file made on it means anything about a board.
 """
+import hashlib
 import io
 import json
 import os
+import re
+import signal
+import socket
 import struct
 import sys
 import tempfile
+import threading
 import time
 import unittest
 import zlib
@@ -24,12 +29,53 @@ os.environ["ZPLC_HIL_FORBID_SERIAL"] = "1"  # a tripwire: nothing in this test r
 import plant_io_bench as bench  # noqa: E402
 import validate_plant_io_evidence as validator  # noqa: E402
 from hil_devices import ShellDevice  # noqa: E402
+from hil_ports import DeviceRefused, PortError, require_board_serial_port  # noqa: E402
+import inspect_zplc  # noqa: E402
+import zplc_contract as contract  # noqa: E402
 from zplc_tester import ZPLCTester  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 VECTORS = {v["name"]: v for v in json.loads((HERE.parents[0] / "contract" / "plant_vectors.json").read_text())["vectors"]}
 proto, DEF, MSG, ERR = bench.proto, bench.DEFINITION, bench.MSG, {v: k for k, v in bench.ERR.items()}
-PROGRAM = b"echo-program-bytes"
+
+
+def container(code: bytes, identity_first=True) -> bytes:
+    """A .zplc file with one CODE segment and its identity: first as the compiler of 2.1 writes it, last as the one of 2.0.x."""
+    build = ("BUILD", struct.pack("<I", zlib.crc32(code) or 1))
+    segments = [build, ("CODE", code)] if identity_first else [("CODE", code), build]
+    table = b"".join(struct.pack(contract.SEGMENT_ENTRY_STRUCT, contract.SEGMENT_TYPE[name], 0, len(body)) for name, body in segments)
+    rest = table + b"".join(body for _, body in segments)
+    fields = (len(code), 4, 0, 2, contract.ZPLC_DRAFT_COUNTER)
+    header = lambda crc: struct.pack(contract.HEADER_STRUCT, contract.ZPLC_MAGIC, 1, 0, 0, crc, *fields)  # noqa: E731
+    sealed = header(0)[: contract.CRC_OFFSET] + header(0)[contract.CRC_OFFSET + contract.CRC_SIZE :] + rest
+    return header(zlib.crc32(sealed)) + rest
+
+
+PROGRAM = container(b"echo-program-bytes")
+
+
+PLANT_S, SESSION_S = 0.5, 30  # the board leaves the plant mode, and ends the session, this long after the last frame or request
+
+
+class Clock:
+    """Time that only the bench's own pauses and the person move, so a person who takes 40 s takes no real time."""
+
+    def __init__(self):
+        self.now = 1000.0
+
+    def __call__(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.now += seconds
+        if threading.current_thread() is not threading.main_thread():
+            time.sleep(0)  # frames that go on while a question is open: let the person's thread see the time
+
+    def person_takes(self, seconds):
+        end = self.now + seconds
+        while threading.active_count() > 1 and self.now < end:
+            time.sleep(0.0001)
+        self.now = max(self.now, end)  # nobody sends frames: the time passes all the same
 
 
 class FakeBoard(ShellDevice):
@@ -39,12 +85,19 @@ class FakeBoard(ShellDevice):
 
     def __init__(self, program=PROGRAM, enter_status=0, exit_after=None, stale_session=False, powered_by_usb=False):
         super().__init__()
+        self.size, self.asked = len(program), []
         self.crc, self.enter_status, self.exit_after, self.stale = zlib.crc32(program) & 0xFFFFFFFF, enter_status, exit_after, stale_session
         self.running, self.active, self.mirror, self.frames, self.applied, self.image = True, False, 0, 0, 0, b"\x00\x00"
         self.plugged, self.pull_in, self.event_sequence = True, None, 0
         self.deaf = False  # answers nothing
+        self.clock = Clock()
+        self.fails, self.seen = {}, {}  # what happens at the nth message of a name: "gone", "silent", "late" or "ctrl-c"
+        self.between = None  # what another connection does between the two reads of the program
+        self.away = 0  # how many times the port cannot be opened after it went away
+        self.generation, self.last_frame, self.last_request, self.cut = 1, 0.0, 0.0, "port"
+        self.capabilities = bench.CAP_PLANT | bench.CAP_PROGRAM_IDENTITY
         # the board's own clock (`uptime_ms` of `zplc sys info --json`); a board powered by the cable restarts when it comes back
-        self.powered_by_usb, self.booted, self.mirror_at_pull = powered_by_usb, time.monotonic() - 120.0, None
+        self.powered_by_usb, self.booted, self.mirror_at_pull = powered_by_usb, self.clock() - 120.0, None
 
     # the person's hands ---------------------------------------------------------------------------
     def pull_cable(self):
@@ -54,7 +107,7 @@ class FakeBoard(ShellDevice):
     def plug(self):
         self.plugged = True
         if self.powered_by_usb:
-            self.booted = time.monotonic()
+            self.booted = self.clock()
 
     def write(self, data):
         if not self.plugged:
@@ -63,11 +116,37 @@ class FakeBoard(ShellDevice):
             self.pull_in -= 1
             if self.pull_in <= 0:
                 self.pull_cable()
+                if self.cut == "silence":
+                    self.plugged, self.deaf, self.pull_in = True, True, None
+                    return len(data)
                 raise OSError("the port is gone")
-        return super().write(data)
+        name = self.name_of(data)
+        self.seen[name] = self.seen.get(name, 0) + 1
+        what = self.fails.get((name, self.seen[name]))
+        self.clock.now += 1.5 if what == "late" else 0  # the board works before it answers
+        count = super().write(data)
+        if what == "gone":  # the board took it, and then its port went away
+            self.plugged = False
+            raise OSError("the port is gone")
+        if what == "ctrl-c":
+            raise KeyboardInterrupt
+        if what == "silent":
+            self._rx.clear()
+        return count
+
+    @staticmethod
+    def name_of(data):
+        frame = re.search(rb"zplc link ([0-9a-f]+)", data)
+        if not frame:
+            return data.decode().splitlines()[0].strip().lstrip("\x15")
+        decoder = proto.Decoder(DEF, 512)
+        decoder.push(bytes.fromhex(frame.group(1).decode()))
+        return {v: k for k, v in MSG.items()}[decoder.frames[0]["message"]]
 
     # the shell ----------------------------------------------------------------------------------------
     def handle(self, line):
+        if self.active and self.clock() - self.last_frame > PLANT_S:  # no frame in time: the mode ends and the program stops
+            self.active, self.running, self.image, self.mirror = False, False, b"\x00\x00", 0
         if line.startswith("zplc link "):
             decoder = proto.Decoder(DEF, 512)
             decoder.push(bytes.fromhex(line.split()[2]))
@@ -75,10 +154,16 @@ class FakeBoard(ShellDevice):
         if line == "zplc version":
             return "ZPLC 2.1.0-test\r\n"
         if line == "zplc sys info --json":
-            return '{"uptime_ms":%d}\r\n' % ((time.monotonic() - self.booted) * 1000)
+            return '{"uptime_ms":%d}\r\n' % ((self.clock() - self.booted) * 1000)
         if line.startswith("zplc sys"):
             return ""
-        if line == "zplc sched status --json":
+        if line == "zplc stop":
+            self.running = self.active = False
+            return "OK: Scheduler stopped\r\n"
+        if line in ("zplc sched status --json", "zplc status --json"):
+            if self.between:
+                happens, self.between = self.between, None
+                happens(self)
             return '{"state":"%s"}\r\n' % ("running" if self.running else "idle")
         if line.startswith("zplc dbg peek"):
             return self.dump(self.image, 0x1000)
@@ -90,14 +175,20 @@ class FakeBoard(ShellDevice):
     def link(self, frame):
         name = {v: k for k, v in MSG.items()}[frame["message"]]
         payload = frame["payload"]
+        self.asked.append(name)
+        if name not in ("HELLO", "SESSION_OPEN") and self.clock() - self.last_request > SESSION_S:
+            return [self.reply(frame, ERR["NO_SESSION"])]
+        self.last_request = self.clock()
+        if name in ("PLANT_ENTER", "PLANT_FRAME"):
+            self.last_frame = self.clock()
         if name == "HELLO":
-            return [self.reply(frame, 0, struct.pack("<BBHIBBHB", 1, 1, 512, 1 << 12, 0, 0, 30, 0))]
+            return [self.reply(frame, 0, struct.pack("<BBHIBBHB", 1, 1, 512, self.capabilities, 0, 0, 30, 0))]
         if name == "SESSION_OPEN":
             return [self.reply(frame, 0, struct.pack("<IHB", 7, 30, 0))]
         if name == "EVENTS_SET":
             return [self.reply(frame, 0)]
         if name == "PROGRAM_INFO":
-            return [self.reply(frame, 0, struct.pack("<BIII", 1, len(PROGRAM), self.crc, 1))]
+            return [self.reply(frame, 0, struct.pack("<BIII", 1, self.size, self.crc, self.generation))]
         if name == "RUN":
             self.running = True
             return [self.reply(frame, 0, b"\x01")]
@@ -107,6 +198,8 @@ class FakeBoard(ShellDevice):
             self.active = True
             return [self.reply(frame, 0, struct.pack("<HHHBH", 1, 7, 1, 32, 500))]
         if name == "PLANT_MIRROR":
+            if not self.active:
+                return [self.reply(frame, ERR["STATE"])]
             self.mirror = payload[0]
             return [self.reply(frame, 0, bytes([self.mirror]))]
         if name == "PLANT_EXIT":
@@ -130,15 +223,27 @@ class FakeBoard(ShellDevice):
 class Person:
     """A person at the keyboard: types the board id, confirms (or not), pulls and replugs the cable."""
 
-    def __init__(self, board, device, says=("yes", "yes", "yes", "yes")):
+    def __init__(self, board, device, says=("yes", "yes", "yes", "yes"), takes=0.0, meanwhile=None):
         self.board, self.device, self.says, self.prompts = board, device, list(says), []
+        self.takes, self.meanwhile = takes, meanwhile or {}  # seconds at every question; what happens while a question is open
 
     def __call__(self, prompt):
         self.prompts.append(prompt)
+        for words, happens in self.meanwhile.items():
+            if words in prompt and "board id" in prompt:
+                happens(self.device)
         if "board id" in prompt:
             return self.board
+        self.device.clock.person_takes(self.takes)
+        for words, happens in self.meanwhile.items():
+            if words in prompt:
+                happens(self.device)
         if "Plug the cable" in prompt:
-            self.device.plug()
+            self.device.deaf = False
+            if self.device.away:
+                self.device.plugged = False
+            else:
+                self.device.plug()
             return ""
         answer = self.says.pop(0)
         if "pull the cable" in prompt and answer == "yes":
@@ -164,16 +269,22 @@ class BenchCase(QuietCase):
         return ["--board", "esp32s3_devkitc", "--transport", "usb-serial", "--program", str(self.program), "--frames", frames,
                 "--frame-ms", "1", "--phase-s", "0.01", "--response-timeout-ms", "200", "--out", str(self.out), *extra]
 
-    def run_bench(self, device=None, person=None, tty=True, extra=(), **kwargs):
+    def run_bench(self, device=None, person=None, tty=True, extra=(), check_device=lambda kind, path: None, **kwargs):
         device = device or FakeBoard()
         opened = []
 
         def open_tester():
             opened.append(1)
+            if not device.plugged:
+                if device.away:
+                    device.away -= 1
+                    raise PortError("no port matches the board")
+                device.plugged = True
             return ZPLCTester(transport=device)
 
-        person = person or Person("esp32s3_devkitc", device)
-        code = bench.main(self.argv(*extra, **kwargs), is_tty=tty, ask=person, open_tester=open_tester, sleep=lambda s: None)
+        person, self.said = person or Person("esp32s3_devkitc", device), []
+        code = bench.main(self.argv(*extra, **kwargs), is_tty=tty, ask=person, open_tester=open_tester, clock=device.clock, sleep=device.clock.sleep,
+                          say=lambda text: self.said.append(str(text)), check_device=check_device)
         return code, opened, person
 
     def evidence(self):
@@ -193,9 +304,48 @@ class StartRulesTests(BenchCase):
     def test_a_fake_device_cannot_make_hil_evidence(self):
         device = FakeBoard()
         device.kind = "fake"
-        code, _, _ = self.run_bench(device)
-        self.assertEqual(code, 1)
-        self.assertIn("fake", self.evidence()["run"]["stopped_by"])
+        with redirect_stderr(io.StringIO()) as errors:
+            code, opened, _ = self.run_bench(device, check_device=require_board_serial_port)
+        self.assertEqual((code, len(opened), self.out.exists()), (2, 1, False))
+        self.assertIn("fake", errors.getvalue())
+        self.assertEqual(device.asked, [])
+
+    def test_the_host_runtime_cannot_make_hil_evidence(self):
+        device = FakeBoard()
+        device.kind = "host-runtime"
+        with redirect_stderr(io.StringIO()) as errors:
+            code, _, _ = self.run_bench(device, check_device=require_board_serial_port)
+        self.assertEqual((code, self.out.exists()), (2, False))
+        self.assertIn("host-runtime", errors.getvalue())
+
+    def test_a_pseudo_terminal_cannot_make_hil_evidence(self):
+        master, slave = os.openpty()
+        self.addCleanup(os.close, master)
+        self.addCleanup(os.close, slave)
+        for name, path in (("direct", os.ttyname(slave)), ("link", os.path.join(self.dir.name, "pty-link"))):
+            with self.subTest(port=name):
+                self.out.unlink(missing_ok=True)
+                if name == "link":
+                    os.symlink(os.ttyname(slave), path)
+                device = FakeBoard()
+                device.port = path
+                with redirect_stderr(io.StringIO()) as errors:
+                    code, _, _ = self.run_bench(device, check_device=require_board_serial_port)
+                self.assertEqual((code, self.out.exists()), (2, False))
+                self.assertIn("pseudo-terminal", errors.getvalue())
+                self.assertEqual((device.asked, device.seen), ([], {}))
+
+    def test_a_socket_cannot_make_hil_evidence(self):
+        path = os.path.join(self.dir.name, "port.sock")
+        server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.addCleanup(server.close)
+        server.bind(path)
+        device = FakeBoard()
+        device.port = path
+        with redirect_stderr(io.StringIO()) as errors:
+            code, _, _ = self.run_bench(device, check_device=require_board_serial_port)
+        self.assertEqual((code, self.out.exists()), (2, False))
+        self.assertIn("socket", errors.getvalue())
 
     def test_never_overwrites_evidence(self):
         self.out.write_text("{}")
@@ -319,11 +469,242 @@ class RunTests(BenchCase):
         self.assertEqual(code, 1)
         self.assertEqual(self.evidence()["measurements"]["timeouts"], 1)
 
-    def test_a_program_other_than_the_one_given_stops_the_run(self):
-        self.program.write_bytes(b"another program")
-        code, _, _ = self.run_bench()
+    def test_a_firmware_that_does_not_say_which_program_is_loaded_stops_the_run(self):
+        device = FakeBoard()
+        device.capabilities = bench.CAP_PLANT
+        code, _, _ = self.run_bench(device)
         self.assertEqual(code, 1)
-        self.assertIn("different program", self.evidence()["run"]["stopped_by"])
+        self.assertIn("PROGRAM_IDENTITY", self.evidence()["run"]["stopped_by"])
+
+    def test_a_program_other_than_the_one_given_stops_the_run(self):
+        for name, other in (("size", container(b"another program")), ("CRC-32", container(b"Echo-program-bytes"))):
+            with self.subTest(differs=name):
+                self.out.unlink(missing_ok=True)
+                device = FakeBoard(program=other)
+                device.running = False
+                code, _, _ = self.run_bench(device)
+                self.assertEqual(code, 1)
+                self.assertIn("different program", self.evidence()["run"]["stopped_by"])
+                self.assert_nothing_ran(device)
+
+    def assert_nothing_ran(self, device):
+        self.assertFalse({"RUN", "PLANT_ENTER"} & set(device.asked), device.asked)
+
+    def test_a_file_that_does_not_start_with_its_identity_proves_nothing_and_opens_no_port(self):
+        old, other = container(b"echo-program-bytes", False), container(b"Echo-program-bytes", False)
+        self.assertEqual((len(old), zlib.crc32(old)), (len(other), zlib.crc32(other)), "the defect: two programs, one size and one CRC-32")
+        for data, words in ((old, "does not start with its identity"), (b"not a program", "is not a .zplc file"), (PROGRAM[:44], "is not a .zplc file")):
+            with self.subTest(words=words):
+                self.program.write_bytes(data)
+                with redirect_stderr(io.StringIO()) as errors:
+                    code, opened, person = self.run_bench()
+                self.assertEqual((code, opened, person.prompts, self.out.exists()), (2, [], [], False))
+                self.assertIn(words, errors.getvalue())
+                self.assertIn("compile", errors.getvalue())
+
+    def test_the_evidence_names_the_file_by_its_sha256_and_its_identity(self):
+        self.run_bench()
+        evidence = self.evidence()
+        self.assertEqual(evidence["program"], {"size": len(PROGRAM), "crc32": f"{zlib.crc32(PROGRAM):08x}", "sha256": hashlib.sha256(PROGRAM).hexdigest(),
+                                               "build_id": f"{zlib.crc32(b'echo-program-bytes'):08x}"})
+        for key in ("sha256", "build_id"):
+            broken = json.loads(json.dumps(evidence))
+            del broken["program"][key]
+            self.assertTrue(any("SHA-256" in problem for problem in validator.problems_of(broken, "hil")), key)
+
+    def test_inspect_says_the_identity_and_what_the_crc_proves(self):
+        for first, words in ((True, "first in the file"), (False, "NOT first in the file")):
+            data = container(b"echo-program-bytes", first)
+            with redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(inspect_zplc.inspect(data), 0)
+            for text in (hashlib.sha256(data).hexdigest(), f"{zlib.crc32(b'echo-program-bytes'):08x}, {words}", f"{zlib.crc32(data):08x}"):
+                self.assertIn(text, out.getvalue())
+
+    def test_a_slow_person_can_finish_the_run(self):
+        for cut in ("port", "silence"):
+            for takes in (0.3, 1, 5, 40):
+                with self.subTest(cut=cut, takes=takes):
+                    self.out.unlink(missing_ok=True)
+                    device = FakeBoard()
+                    device.running, device.cut = False, cut
+                    code, _, person = self.run_bench(device, Person("esp32s3_devkitc", device, takes=takes))
+                    self.assertEqual((code, self.evidence()["run"].get("stopped_by")), (0, None))
+                    self.assertEqual((len(person.prompts), device.mirror_at_pull), (6, 1))
+                    self.assertEqual(self.evidence()["measurements"]["frames_ok"], 30, "the frames of the questions are not measured")
+
+    def test_a_cable_that_comes_out_before_the_yes_counts_too(self):
+        device = FakeBoard()
+
+        def pull(board):
+            board.pull_in = 1
+            while threading.active_count() > 1:
+                time.sleep(0.0001)
+
+        code, _, _ = self.run_bench(device, Person("esp32s3_devkitc", device, meanwhile={"pull the cable": pull}))
+        self.assertEqual(code, 0)
+
+    def test_a_refusal_is_not_a_cable_that_was_pulled(self):
+        for when in ("while the question is open", "after the yes"):
+            with self.subTest(when=when):
+                self.out.unlink(missing_ok=True)
+                device = FakeBoard()
+
+                def leave(board, when=when):
+                    board.exit_after = board.frames + (1 if when.startswith("while") else 3)
+                    while when.startswith("while") and board.active and threading.active_count() > 1:
+                        time.sleep(0.0001)
+
+                person = Person("esp32s3_devkitc", device, meanwhile={"pull the cable": leave})
+                plain = person.__call__
+
+                def ask(prompt, person=person, plain=plain, device=device):
+                    answer = plain(prompt)
+                    device.pull_in = None  # this person leaves the cable in
+                    return answer
+
+                code, _, _ = self.run_bench(device, ask)
+                self.assertEqual(code, 1)
+                self.assertIn("STATE", self.evidence()["run"]["stopped_by"])
+                self.assertFalse(any("Plug the cable" in prompt for prompt in person.prompts))
+
+    def test_the_frames_stop_when_the_person_interrupts_a_question(self):
+        def interrupt(_board):
+            raise KeyboardInterrupt
+
+        for words in ("stay off", "follow", "pull the cable", "Plug the cable", "go off when"):
+            for running in (False, True):
+                with self.subTest(question=words, running=running):
+                    self.out.unlink(missing_ok=True)
+                    device = FakeBoard()
+                    device.running = running
+                    code, _, _ = self.run_bench(device, Person("esp32s3_devkitc", device, meanwhile={words: interrupt}))
+                    self.assertEqual((code, threading.active_count()), (1, 1))
+                    self.assertIn("interrupted", self.evidence()["run"]["stopped_by"])
+                    self.assertFalse(device.running)
+                    about = [line for line in self.said if line.startswith(("The program is stopped. ", "The program that was", "Nothing was started"))]
+                    self.assertEqual(len(about), 1, self.said)
+                    self.assertIn("stopped", about[0])
+
+    def test_a_closed_terminal_and_a_kill_stop_the_program_too(self):
+        for number in (signal.SIGHUP, signal.SIGTERM):
+            self.addCleanup(signal.signal, number, signal.signal(number, signal.SIG_IGN))
+            for words in ("stay off", "Plug the cable"):
+                with self.subTest(signal=number.name, question=words):
+                    self.out.unlink(missing_ok=True)
+                    device = FakeBoard()
+                    device.running = False
+                    person = Person("esp32s3_devkitc", device, meanwhile={words: lambda _, number=number: os.kill(os.getpid(), number)})
+                    code, _, _ = self.run_bench(device, person)
+                    self.assertEqual((code, device.running, threading.active_count()), (1, False, 1))
+                    self.assertEqual(self.evidence()["run"]["stopped_by"], "interrupted by the person")
+
+    def test_the_evidence_is_written_also_when_nobody_can_read_the_last_lines(self):
+        def closed(text):
+            if text.startswith("The program is stopped. "):
+                raise OSError(5, "Input/output error")
+
+        device = FakeBoard()
+        with self.assertRaises(OSError):
+            bench.main(self.argv(), is_tty=True, ask=Person("esp32s3_devkitc", device), open_tester=lambda: ZPLCTester(transport=device), clock=device.clock,
+                       sleep=device.clock.sleep, say=closed, check_device=lambda kind, path: None)
+        self.assertIn("left", self.evidence()["run"])
+
+    def test_ctrl_c_at_the_board_id_starts_nothing(self):
+        def interrupt(_board):
+            raise KeyboardInterrupt
+
+        device = FakeBoard()
+        code, opened, _ = self.run_bench(device, Person("esp32s3_devkitc", device, meanwhile={"board id": interrupt}))
+        self.assertEqual((code, opened, self.out.exists()), (2, [], False))
+
+    def test_from_run_on_every_end_stops_the_program(self):
+        ends = [(name, 1, what) for name in ("RUN", "zplc sys info --json", "PLANT_ENTER") for what in ("gone", "ctrl-c")]
+        ends += [("RUN", 1, "silent"), ("PLANT_ENTER", 1, "silent"), ("PLANT_FRAME", 5, "gone"), ("PLANT_FRAME", 5, "ctrl-c"), ("PLANT_MIRROR", 1, "gone"), ("PLANT_MIRROR", 2, "ctrl-c")]
+        for name, nth, what in ends:
+            for away in (0, 5):
+                with self.subTest(at=name, nth=nth, what=what, away=away):
+                    self.out.unlink(missing_ok=True)
+                    device = FakeBoard()
+                    device.running, device.away, device.fails = False, away, {(name, nth): what}
+                    code, _, _ = self.run_bench(device)
+                    self.assertEqual((code, device.running), (1, False))
+                    self.assertTrue(self.evidence()["run"]["stopped_by"])
+                    self.assertEqual(sum(line.startswith("The program is stopped. ") for line in self.said), 1, self.said)
+
+    def test_a_refused_entry_stops_the_program_that_the_bench_started(self):
+        device = FakeBoard(enter_status=ERR["RANGE"])
+        device.running = False
+        self.assertEqual(self.run_bench(device)[0], 1)
+        self.assertIn("RUN", device.asked)
+        self.assertFalse(device.running)
+
+    def test_a_stop_that_is_not_confirmed_is_said(self):
+        for why in ("the port never comes back", "the board goes on"):
+            with self.subTest(why=why):
+                self.out.unlink(missing_ok=True)
+                device = FakeBoard()
+                device.running = False
+                if why.startswith("the port"):
+                    device.away, device.fails = 10**6, {("PLANT_ENTER", 1): "gone"}
+                else:
+                    device.fails, plain = {("RUN", 1): "silent"}, device.handle
+                    device.handle = lambda line, plain=plain: "ERROR: Scheduler stop failed (-1)\r\n" if line == "zplc stop" else plain(line)
+                self.assertEqual(self.run_bench(device)[0], 1)
+                self.assertIn("THE PROGRAM MAY BE RUNNING", self.evidence()["run"]["left"])
+                self.assertTrue(any("THE PROGRAM MAY BE RUNNING" in line and "power" in line for line in self.said))
+
+    def test_a_late_answer_to_run_does_not_end_the_run(self):
+        device = FakeBoard()
+        device.running, device.fails = False, {("RUN", 1): "late", ("PLANT_ENTER", 1): "late"}
+        self.assertEqual(self.run_bench(device)[0], 0)
+
+    def test_the_port_that_comes_back_late_is_waited_for(self):
+        for away, wanted in ((5, 0), (10**6, 1)):
+            with self.subTest(away=away):
+                self.out.unlink(missing_ok=True)
+                device = FakeBoard()
+                device.away = away
+                self.assertEqual(self.run_bench(device)[0], wanted)
+                self.assertEqual("did not come back" in str(self.evidence()["run"].get("stopped_by")), wanted == 1)
+
+    def test_a_port_that_never_opened_leaves_evidence_too(self):
+        device = FakeBoard()
+        device.plugged, device.away = False, 10**6
+        self.assertEqual(self.run_bench(device)[0], 1)
+        self.assertIn("no port matches", self.evidence()["run"]["stopped_by"])
+
+    def test_another_program_that_ran_before_is_left_running_and_said(self):
+        for running, words in ((True, "still runs"), (False, "stopped")):
+            with self.subTest(running=running):
+                self.out.unlink(missing_ok=True)
+                device = FakeBoard(program=container(b"another program"))
+                device.running = running
+                self.run_bench(device)
+                self.assertEqual(device.running, running)
+                self.assertTrue(any(words in line for line in self.said), self.said)
+
+    def test_the_program_is_read_again_right_before_run(self):
+        def other(board):
+            board.crc ^= 1
+
+        def again(board):
+            board.generation += 1
+
+        for name, happens in (("another program", other), ("one more deploy", again)):
+            for running in (False, True):
+                with self.subTest(deployed=name, running=running):
+                    self.out.unlink(missing_ok=True)
+                    device = FakeBoard()
+                    device.running, device.between = running, happens
+                    code, _, _ = self.run_bench(device)
+                    self.assertEqual(code, 1)
+                    self.assert_nothing_ran(device)
+                    self.assertIn("changed while this run started", self.evidence()["run"]["stopped_by"])
+        self.out.unlink()
+        device = FakeBoard()
+        device.running = False
+        self.assertEqual(self.run_bench(device)[0], 0)
+        self.assertEqual(device.asked[device.asked.index("RUN") - 1], "PROGRAM_INFO")
 
     def test_late_is_information_not_an_error(self):
         code, _, _ = self.run_bench()

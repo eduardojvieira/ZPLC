@@ -20,7 +20,7 @@ Conserve la falla por atasco y compruebe su temporización con aserciones AT, WI
 - Nivel: Avanzado
 - Tiempo estimado: 25 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: ninguna
 - Requisitos previos: [conveyor-classification-jam](./conveyor-classification-jam.md)

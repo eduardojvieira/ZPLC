@@ -47,7 +47,7 @@ The table is generated from `firmware/app/boards/boards.json`, the one board man
 | ESP32-S3-DevKitC-1 (N8R8) | `esp32s3_devkitc` | `esp32s3_devkitc/esp32s3/procpu` | Network-capable (Wi-Fi) | `cross-build` | none |
 | STM32F746G Discovery | `stm32f746g_disco` | `stm32f746g_disco/stm32f746xx` | Network-capable (Ethernet) | `cross-build` | none |
 | STM32 Nucleo-H743ZI | `nucleo_h743zi` | `nucleo_h743zi/stm32h743xx` | Network-capable (Ethernet) | `cross-build` | none |
-| Arduino Opta WiFi (STM32H747 M7) | `arduino_opta_wifi` | `arduino_opta/stm32h747xx/m7` | Network-capable (Wi-Fi) | `cross-build` | none |
+| Arduino Opta WiFi (STM32H747 M7) | `arduino_opta_wifi` | `arduino_opta/stm32h747xx/m7` | Network-capable (Ethernet) | `cross-build` | none |
 | Waveshare RP2040-Zero | `waveshare_rp2040_zero` | `rp2040_zero/rp2040` | Serial-focused | `cross-build` | none |
 
 No board has a hardware record: each row says that the firmware builds for that board, and nothing more.

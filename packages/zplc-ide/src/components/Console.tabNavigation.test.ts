@@ -8,7 +8,6 @@ const CONSOLE_MODULES = [
   'Console.tsx',
   'ConsoleTabStrip.tsx',
   'ConsoleReviewPanels.tsx',
-  'LiveNativeMotorControls.tsx',
   'WorkspaceTestResult.tsx',
   'console/TestsTab.tsx',
   'console/AgentTab.tsx',
@@ -35,7 +34,7 @@ describe('Console tab boundary', () => {
     expect(source).toContain('isWorkspaceManifestRegistrationCurrent(useIDEStore.getState().projectSession, expectedProjectSession)');
     expect(store).toContain('isWorkspaceTestRunCurrent(useIDEStore.getState(), expected)');
     expect(store).toContain('bridge.run({ workspaceId, ...(target ? { scenarioId: target.id } : {}) })');
-    expect(store).toContain('workspaceTests?.cancel()');
+    expect(store).toContain("shownProjectBridge(window.electronAPI?.workspaceTests)?.cancel('run')");
     // The chooser is the kit's FileInput: a hidden input (ui/Field.tsx) that the visible button of the Changes tab opens.
     expect(source).toContain('<FileInput');
     expect(source).toContain('data-workspace-manifest-input');
@@ -103,28 +102,5 @@ describe('Console tab boundary', () => {
     expect(source).toContain('Recorded native POSIX scenario result — not live runtime, hardware, or HIL evidence.');
     expect(source).not.toContain('Reset plant');
     expect(source).not.toContain('resetPlant');
-  });
-
-  it('keeps one read-only native motor module inside Trace; the faceplate owns the inputs (PLS-007)', () => {
-    const source = withEnglishMessages(consoleSources());
-
-    expect(source).toContain("activeConsoleTab === 'trace'");
-    expect(source).toContain('function LiveNativeMotorPanel');
-    expect(source.match(/<section aria-label="Live native POSIX motor"/g)).toHaveLength(1);
-    expect(source).toContain('Live native POSIX host motor — not hardware or HIL evidence.');
-    expect(source).toMatch(/<LiveNativeMotorPanel\s+adapterType=/);
-    expect(source).not.toMatch(/<LiveNativeMotorPanel\s+key=/);
-    expect(source).toContain('const controls = output ? presentLiveNativeMotorControls');
-    expect(source).toContain(
-      'simulationInputsAuthorized={debugController?.adapter instanceof NativeAdapter && debugController.adapter.supportsSimulationInput}',
-    );
-    expect(source).toContain('const nowMs = Date.now();');
-    expect(source).toContain('setFreshnessTick((tick) => tick + 1)');
-    expect(source).toContain('Set the inputs on the live I/O faceplate in the watch tab.');
-    // the inputs are set on the faceplate: the panel holds no command of its own
-    expect(source).not.toContain("command('motor.");
-    expect(source).not.toContain('setSimulationInput');
-    expect(source).not.toContain('Assert E-stop');
-    expect(source).not.toContain('setVirtualInput(inputId');
   });
 });

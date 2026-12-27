@@ -3,9 +3,9 @@
  * over the results panel, and the secondary sidebar, with a separator between each pair (UX-017). The sidebars collapse
  * rather than unmount their panels, so a layout saved with one hidden comes back the same.
  */
-import { useEffect, useRef, type ComponentType } from 'react';
+import { useCallback, useEffect, useRef, type ComponentType } from 'react';
 import { Group, Panel, useGroupCallbackRef, usePanelCallbackRef, type PanelSize } from 'react-resizable-panels';
-import { useCollapsible } from './useCollapsible';
+import { EDITOR_MIN_WIDTH, SIDEBAR_DEFAULT_WIDTH, useSidebarWidths } from './useSidebarWidths';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { LearnHome } from '../components/LearnHome';
 import { LearnReadingView } from '../components/LearnReadingView';
@@ -19,13 +19,12 @@ import { usePlantDocument } from '../store/usePlantDocument';
 import { lessonSurface, startShellRouting } from './shellRouting';
 import { toggleMaximise, useShellLayout } from '../store/useShellLayout';
 import { bindCommands } from '../commands/bus';
-import { onLayoutSizesReset, useShellLayoutSizes, useWorkspaceLayout } from '../utils/layoutStorage';
+import { onLayoutSizesReset, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH, useWorkspaceLayout } from '../utils/layoutStorage';
 import { workspaceLayoutFrom } from '../utils/sessionState';
 import { ActivityRail } from './ActivityRail';
 import { PrimarySidebar, SecondarySidebar } from './Sidebars';
-import { useSecondaryView } from './useSelection';
 import { claimLostFocus } from './claimLostFocus';
-import { COMPACT_MAX_WIDTH, useShellDensity } from './shellDensity';
+import { useShellDensity } from './shellDensity';
 
 interface WorkbenchShellProps {
   EditorArea: ComponentType<{ debugController?: DebugController }>;
@@ -47,7 +46,6 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
   const setSessionLayout = useIDEStore((s) => s.setSessionLayout);
   const projectSession = useIDEStore((s) => s.projectSession);
   const { defaultLayout, onLayoutChanged } = useWorkspaceLayout();
-  const shellSizes = useShellLayoutSizes();
   const maximised = useShellLayout((state) => state.maximised);
   const reading = useLearnLayout((state) => state.reading);
   const returnFocus = useLearnLayout((state) => state.returnFocus);
@@ -64,12 +62,14 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
   const [primaryPanel, setPrimaryPanel] = usePanelCallbackRef();
   const [secondaryPanel, setSecondaryPanel] = usePanelCallbackRef();
 
-  // The Welcome screen closes with the button that opened the project, so the focus would fall to the page body (UX-025, UX-028): it goes
-  // to the editor region.
+  // The Welcome screen closes with the button that opened the project, so the focus would fall to the page body (UX-025, UX-028), and
+  // so does Learn (SU-19): it goes to the diagram that is open, which hears the keys of its table, or to the editor region.
   const editorRegion = useRef<HTMLElement>(null);
   useEffect(() => {
-    claimLostFocus(editorRegion.current, document.activeElement, document.body);
-  }, []);
+    if (learnHomeOpen) return;
+    const diagram = editorRegion.current?.querySelector<HTMLElement>('[role="region"][aria-keyshortcuts="F1"]');
+    claimLostFocus(diagram ?? editorRegion.current, document.activeElement, document.body);
+  }, [learnHomeOpen]);
 
   // SHL-007: the command, and Escape when nothing else is open that would use it.
   useEffect(() => bindCommands({ 'view.maximiseDocument': toggleMaximise }), []);
@@ -109,8 +109,8 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
         // After the visibility effects have shown or hidden the sidebars, so that a hidden one is not opened by the resize.
         window.setTimeout(() => {
           for (const [panel, size] of [
-            [primaryPanel, '280px'],
-            [secondaryPanel, '280px'],
+            [primaryPanel, `${SIDEBAR_DEFAULT_WIDTH}px`],
+            [secondaryPanel, `${SIDEBAR_DEFAULT_WIDTH}px`],
             [consolePanel, '28%'],
           ] as const)
             if (panel && !panel.isCollapsed()) panel.resize(size);
@@ -119,42 +119,44 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
     [primaryPanel, secondaryPanel, consolePanel],
   );
 
-  useCollapsible(primaryPanel, primaryVisible);
-  useCollapsible(secondaryPanel, secondaryVisible);
+  const {
+    frame,
+    moved,
+    onLayoutChanged: onSidebarsChanged,
+  } = useSidebarWidths(primaryPanel, primaryVisible, secondaryPanel, secondaryVisible);
+  const primaryMoved = useCallback(() => moved('primary'), [moved]);
+  const secondaryMoved = useCallback(() => moved('secondary'), [moved]);
 
-  // The lesson moves to the secondary sidebar when the rail leaves Learn (LRN-004); that sidebar opens then, so the lesson never hides.
-  const lessonBeside = lessonSurface(activityView, lessonWorkspace !== null && lessonWorkspace.session === projectSession) === 'secondary';
+  // A window as narrow as the minimum has no room for the secondary sidebar (UX-023): the Guide of an open lesson moves to the primary
+  // one, and the sidebars of the wide window come back when it widens. The secondary one can be shown again from the View menu. This
+  // runs before the effect below, which places the Guide of a lesson in the window as it is.
   useEffect(() => {
-    if (lessonBeside && density !== 'compact' && !useShellLayout.getState().maximised) useShellLayout.getState().setSecondaryVisible(true);
-  }, [lessonBeside, density]);
+    if (density === 'compact') useShellLayout.getState().enterCompact();
+    else useShellLayout.getState().leaveCompact();
+  }, [density]);
 
-  // A lesson on the Learn activity leaves the primary sidebar nothing to show (the lesson is the Guide beside the editor, `LearnBody`
-  // an empty region), so the lesson layout hides it and the editor and the plant get its width (UXV F-029). The rail still opens it;
-  // the compact shell keeps it, as it holds the Guide there. It is hidden once per lesson, so a sidebar the person opened stays open
-  // through Restore the starter; leaving the lesson brings back only what was hidden here and the person has not changed since. While a
-  // lesson starts (`starting`) its project opens before its workspace is set: that gap is not the lesson being left.
-  const lessonOpen = lessonWorkspace !== null && lessonWorkspace.session === projectSession;
+  // The Guide shows each time a lesson opens, Restore the starter included; after that it is the person's to close.
+  // A lesson on the Learn activity leaves the primary sidebar of a wide window nothing to show (the lesson is the Guide beside the
+  // editor, `LearnBody` an empty region), so the lesson layout hides it and the editor and the plant get its width (UXV F-029). The rail
+  // still opens it. It is hidden once per lesson, so a sidebar the person opened stays open through Restore the starter; leaving the
+  // lesson brings back only what was hidden here and the person has not changed since. While a lesson starts (`starting`) its project
+  // opens before its workspace is set: that gap is not the lesson being left.
+  const lessonOpen = lessonSurface(activityView, lessonWorkspace !== null && lessonWorkspace.session === projectSession) === 'secondary';
   const lessonStarting = useLearnUi((s) => s.starting);
-  const handledLesson = useRef<string | null>(null);
+  const handledLesson = useRef<typeof lessonWorkspace>(null);
   useEffect(() => {
     const layout = useShellLayout.getState();
-    if (lessonOpen && lessonWorkspace.lessonId !== handledLesson.current) {
-      handledLesson.current = lessonWorkspace.lessonId;
-      if (layout.activityView === 'learn' && density !== 'compact' && !layout.maximised) layout.hidePrimaryForLesson();
+    if (lessonOpen && lessonWorkspace !== handledLesson.current) {
+      const another = lessonWorkspace?.lessonId !== handledLesson.current?.lessonId;
+      handledLesson.current = lessonWorkspace;
+      layout.showLesson();
+      if (another && layout.activityView === 'learn' && (layout.wide || !layout.maximised)) layout.hidePrimaryForLesson();
     } else if (!lessonOpen && !lessonStarting) {
       handledLesson.current = null;
       layout.showPrimaryAfterLesson();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- on the lesson opening and closing only, so the rail can open it again
+    // on the lesson opening and closing only, so the rail can open the sidebar again
   }, [lessonOpen, lessonWorkspace, lessonStarting]);
-
-  // A window as narrow as the minimum has no room for the secondary sidebar (UX-023); it can be shown again from the View menu.
-  useEffect(() => {
-    if (density === 'compact') useShellLayout.getState().setSecondaryVisible(false);
-  }, [density]);
-
-  // The notification stack stands left of the secondary sidebar (UXV F-067); a shell that goes away leaves it at the window edge.
-  useEffect(() => () => useSecondaryView.getState().setWidth(0), []);
 
   const follow =
     (visible: boolean, set: (visible: boolean) => void) =>
@@ -166,7 +168,7 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
   return (
     <div className="relative flex min-h-0 flex-1 ledger-workspace">
       {/* A reading page covers the whole workbench (GDE-006): what is under it leaves the tab order, and stays mounted. */}
-      <div inert={reading} className="flex min-h-0 min-w-0 flex-1">
+      <div ref={frame} inert={reading} className="flex min-h-0 min-w-0 flex-1">
         <span role="status" className="sr-only">
           {maximised ? t('studio.document.maximised') : ''}
         </span>
@@ -182,19 +184,13 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
             else showActivity(view);
           }}
         />
-        <Group
-          orientation="horizontal"
-          className="h-full min-w-0 flex-1"
-          defaultLayout={shellSizes.defaultLayout}
-          groupRef={setShellGroup}
-          onLayoutChanged={shellSizes.onLayoutChanged}
-        >
+        <Group orientation="horizontal" className="h-full min-w-0 flex-1" groupRef={setShellGroup} onLayoutChanged={onSidebarsChanged}>
           <Panel
             id="primary"
             panelRef={setPrimaryPanel}
-            defaultSize={primaryVisible ? '280px' : 0}
-            minSize="200px"
-            maxSize="520px"
+            defaultSize={primaryVisible ? `${SIDEBAR_DEFAULT_WIDTH}px` : 0}
+            minSize={`${SIDEBAR_MIN_WIDTH}px`}
+            maxSize={`${SIDEBAR_MAX_WIDTH}px`}
             collapsible
             collapsedSize={0}
             onResize={follow(primaryVisible, setPrimaryVisible)}
@@ -202,8 +198,15 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
           >
             {primaryVisible && <PrimarySidebar />}
           </Panel>
-          <PanelSeparator id="primary-separator" label={t('shell.resize.primary')} group={shellGroup} leading="primary" trailing="center" />
-          <Panel id="center" minSize={`${Math.round(COMPACT_MAX_WIDTH / 3)}px`} className="overflow-hidden">
+          <PanelSeparator
+            id="primary-separator"
+            label={t('shell.resize.primary')}
+            group={shellGroup}
+            leading="primary"
+            trailing="center"
+            onMoved={primaryMoved}
+          />
+          <Panel id="center" minSize={`${EDITOR_MIN_WIDTH}px`} className="overflow-hidden">
             <Group
               orientation="vertical"
               className="h-full min-w-0"
@@ -256,19 +259,17 @@ export function WorkbenchShell({ EditorArea, Console, debugController }: Workben
             group={shellGroup}
             leading="center"
             trailing="secondary"
+            onMoved={secondaryMoved}
           />
           <Panel
             id="secondary"
             panelRef={setSecondaryPanel}
-            defaultSize={secondaryVisible ? '280px' : 0}
-            minSize="200px"
-            maxSize="520px"
+            defaultSize={secondaryVisible ? `${SIDEBAR_DEFAULT_WIDTH}px` : 0}
+            minSize={`${SIDEBAR_MIN_WIDTH}px`}
+            maxSize={`${SIDEBAR_MAX_WIDTH}px`}
             collapsible
             collapsedSize={0}
-            onResize={(size) => {
-              useSecondaryView.getState().setWidth(size.inPixels);
-              follow(secondaryVisible, setSecondaryVisible)(size);
-            }}
+            onResize={follow(secondaryVisible, setSecondaryVisible)}
             className="overflow-hidden"
           >
             {secondaryVisible && <SecondarySidebar />}

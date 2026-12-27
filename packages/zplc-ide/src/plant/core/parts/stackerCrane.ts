@@ -381,22 +381,22 @@ export const stackerParts: readonly RuntimePartDefinition[] = [
         'loadedStuckOff, beltStall. Known limits: one rack, on one side, one box deep; the crane starts at bay 0, level 0, fork down.',
       es:
         'Una grúa que guarda cajas en un estante y las saca de nuevo. Los ejes siguen al mundo: X recorre el pasillo (+x local), Y es ' +
-        'el mástil, la horquilla se mueve a lo ancho (z local) y un pequeño eje de elevación la sube 0,06 m. La posición de la pieza ' +
+        'el mástil, la horquilla se mueve a lo ancho (z local) y un pequeño eje de elevación la sube 0,06 m. La posición del componente ' +
         'es el punto del piso bajo la grúa en la bahía 0. La consigna INT bay (0 a columns) lleva X a bay x bayPitchM y la consigna ' +
         'INT level (0 a levels) lleva Y a level x levelPitchM; inPosition es TRUE cuando ambos están a menos de 5 mm y en reposo. El ' +
         'nivel 0 es el muelle: los niveles 1 en adelante son los estantes. La parte superior de la horquilla está 0,03 m bajo la ' +
         'parte superior del estante del nivel indicado, y 0,03 m sobre ella mientras raise es TRUE (raised). Ponga las cintas del ' +
-        'muelle con su superficie a 0,13 m sobre la posición de la pieza, terminando en la punta de la horquilla (puntos de unión ' +
+        'muelle con su superficie a 0,13 m sobre la posición del componente, terminando en la punta de la horquilla (puntos de unión ' +
         'dockIn en -z y dockOut en +z). forkLeft extiende la horquilla hacia -z y forkRight hacia +z (mantener para extender, soltar ' +
         'para centrar, ambas la mantienen); forkCentre, forkAtLeft y forkAtRight informan su posición. La superficie de la horquilla ' +
         'es una cinta: beltRight la mueve hacia +z, beltLeft hacia -z (ambas no hacen nada). El estante está del lado +z: la columna c ' +
         '(1 a columns) y el nivel l (1 a levels) son un par de rieles, separados 0,24 m, cuyas partes superiores están a l x ' +
-        'levelPitchM + 0,1 m sobre la posición de la pieza; una caja de 0,3 m de ancho (x) y 0,4 m de largo (z) descansa sobre ambos ' +
+        'levelPitchM + 0,1 m sobre la posición del componente; una caja de 0,3 m de ancho (x) y 0,4 m de largo (z) descansa sobre ambos ' +
         'rieles y la horquilla de 0,16 m de ancho pasa entre ellos. Guardar: suba la horquilla cargada, extiéndala a la derecha, ' +
         'bájela y recójala. Retirar: extiéndala baja, súbala y recójala. X e Y se detienen mientras la horquilla está afuera (o la ' +
-        'carga supera maxLoadKg), y blocked cuenta cada petición rechazada una vez. La horquilla atraviesa los rieles: extiéndala ' +
+        'carga supera maxLoadKg), y blocked cuenta cada solicitud rechazada una vez. La horquilla atraviesa los rieles: extiéndala ' +
         'solo con inPosition. loaded es TRUE mientras una caja descansa en el centro de la horquilla. Hechos: stored:<Name> cuenta ' +
-        'las celdas con una caja en reposo, cell:<Name>:<c>:<l> es TRUE en cada celda ocupada, blocked:<Name> cuenta las peticiones ' +
+        'las celdas con una caja en reposo, cell:<Name>:<c>:<l> es TRUE en cada celda ocupada, blocked:<Name> cuenta las solicitudes ' +
         'rechazadas y axis:<Name>:x, :y y :z son posiciones en metros (z con signo, 0 en el centro). Fallas: stuckX, stuckY, ' +
         'forkStuck, loadedStuckOff, beltStall. Límites conocidos: un estante, de un solo lado, una caja de fondo; la grúa inicia en ' +
         'la bahía 0, nivel 0, con la horquilla abajo.',

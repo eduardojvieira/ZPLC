@@ -9,6 +9,7 @@
 
 import type { DebugMap, DebugPOUInfo, DebugVarInfo } from '@zplc/compiler';
 import { debugPouOf } from '../compiler/debugElements';
+import type { WatchVariable } from '../runtime/debugAdapter';
 
 export interface ResolvedVariable {
   /** The key the runtime read is made for: `address` and `bitOffset` say where. */
@@ -18,6 +19,53 @@ export interface ResolvedVariable {
   region: string;
   size: number;
   bitOffset?: number;
+  /** How the runtime reads it; null for what has no value of its own (see readTypeOf). */
+  readAs: ReadType | null;
+}
+
+export type ReadType = WatchVariable['type'];
+
+const READ_AS: Readonly<Record<string, ReadType>> = {
+  BOOL: 'BOOL',
+  // each integer is read by its own size and sign: two bytes for a one-byte type took in the byte of its neighbour
+  SINT: 'SINT',
+  USINT: 'BYTE',
+  INT: 'INT',
+  UINT: 'WORD',
+  DINT: 'DINT',
+  UDINT: 'DWORD',
+  // the 64-bit types are read as their 8 bytes (CMP-015): reading the low 4 bytes showed half of the value
+  LINT: 'LINT',
+  ULINT: 'ULINT',
+  LWORD: 'LWORD',
+  LREAL: 'LREAL',
+  REAL: 'REAL',
+  BYTE: 'BYTE',
+  WORD: 'WORD',
+  DWORD: 'DWORD',
+  TIME: 'TIME',
+  STRING: 'STRING',
+  DATE: 'DWORD',
+  TOD: 'DWORD',
+  TIME_OF_DAY: 'DWORD',
+  DT: 'DWORD',
+  DATE_AND_TIME: 'DWORD',
+};
+const BY_SIZE: Readonly<Record<number, ReadType>> = { 1: 'BYTE', 2: 'INT', 4: 'DWORD' };
+
+/**
+ * How the runtime reads a variable of the map, or null when it is a block instance, a structure, an array or a WSTRING: those have bytes
+ * and no value of their own, and their first bytes are never shown as a number. A type of the project with no members is an enumeration
+ * and is read by its size. The map does not give the members of a member, so a member of a type of the project is not read: it may be a
+ * block or a structure.
+ */
+export function readTypeOf(variable: { type: unknown; size: number; children?: object }, member = false): ReadType | null {
+  const { type, size, children } = variable;
+  if (typeof type !== 'string' || children !== undefined) return null;
+  const name = type.toUpperCase();
+  if (Object.hasOwn(READ_AS, name)) return READ_AS[name]!;
+  if (name === 'WSTRING' || (member && !name.startsWith('REF_TO '))) return null;
+  return BY_SIZE[size] ?? null;
 }
 
 function inside(pou: DebugPOUInfo, path: string): ResolvedVariable | undefined {
@@ -30,6 +78,7 @@ function inside(pou: DebugPOUInfo, path: string): ResolvedVariable | undefined {
       region: direct.region,
       size: direct.size,
       ...(direct.bitOffset === undefined ? {} : { bitOffset: direct.bitOffset }),
+      readAs: readTypeOf(direct),
     };
   const [root, ...rest] = path.split('.');
   const variable: DebugVarInfo | undefined = root === undefined ? undefined : pou.vars[root];
@@ -48,6 +97,7 @@ function inside(pou: DebugPOUInfo, path: string): ResolvedVariable | undefined {
         region: variable.region,
         size: member.size,
         ...(variable.bitOffset === undefined ? {} : { bitOffset: variable.bitOffset }),
+        readAs: readTypeOf(member, true),
       };
     }
     children = undefined;

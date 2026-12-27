@@ -59,8 +59,8 @@
     "display_name": "Arduino Opta WiFi (STM32H747 M7)",
     "zephyr_board": "arduino_opta/stm32h747xx/m7",
     "network": {
-      "en": "Network-capable (Wi-Fi)",
-      "es": "Capacidad de red (Wi-Fi)"
+      "en": "Network-capable (Ethernet)",
+      "es": "Capacidad de red (Ethernet)"
     },
     "learner": false,
     "level": "cross-build"

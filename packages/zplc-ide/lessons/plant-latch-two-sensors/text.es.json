@@ -4,8 +4,8 @@
   "summary": "Secuencie un movimiento con un set y un reset: haga correr la cinta desde el sensor A hasta que la caja llegue al sensor B.",
   "scope": "Aprobar significa que su programa se comportó correctamente en el simulador de esta computadora. No dice nada sobre una máquina real, sus tiempos ni su seguridad.",
   "objectives": [
-    "Usar un set y un reset para mantener una salida entre dos eventos.",
-    "Explicar por qué un sensor que se apaga no puede mantener la salida por sí solo."
+    "Use un set y un reset para mantener una salida entre dos eventos.",
+    "Explique por qué un sensor que se apaga no puede mantener la salida por sí solo."
   ],
   "stages": [
     {
@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Ejecutar",
       "body": "Pulse {{ui:learn.check}}. ZPLC ejecuta su programa guardado con el escenario de esta lección, con la planta respondiendo a sus salidas, y enumera cada aserción que falló. Para ver moverse la planta, pulse {{ui:toolbar.run.label}} (F5) y abra la {{ui:plant.panel.view3d}}.",
-      "checkpoint": "El escenario requerido se llama latch-two-sensors y contiene {{assertions}} aserciones."
+      "checkpoint": "El escenario contiene {{assertions}} aserciones. Revisan que los dos sensores vieron la caja, que la cinta sigue detenida cuando llega una segunda caja a A mientras la primera está en B, y que ninguna caja se cayó."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Añada después un segundo IF que escriba FALSE cuando EyeB sea TRUE, para que el reset gane cuando ambos sensores sean TRUE."
+      "text": "Agregue después un segundo IF que escriba FALSE cuando EyeB sea TRUE, para que el reset gane cuando ambos sensores sean TRUE."
     }
   ],
   "faultCases": ["El proyecto inicial nunca hace correr la cinta; active Run cuando EyeA vea la caja y bórrela cuando EyeB vea la caja."]

@@ -284,13 +284,13 @@ export const machiningParts: readonly RuntimePartDefinition[] = [
       es:
         'Una estación que convierte una pieza en una tapa o en una base. Su posición es el centro de la superficie superior de su cinta ' +
         'integrada, que corre a lo largo de +x mientras feed es TRUE; la cámara mide lengthM por widthM, con una puerta en cada ' +
-        'extremo que sube en 0,4 s. Una pieza en bruto es una pieza (un elemento con color y sin etiqueta; las cajas, las tapas y las ' +
+        'extremo que sube en 0,4 s. Una pieza en bruto es una pieza con color y sin etiqueta (las cajas, las tapas y las ' +
         'bases no lo son). ready es TRUE cuando exactamente una pieza en bruto está en reposo en la cámara y nada más lo está, así que ' +
         'detenga primero la cinta. Un flanco ascendente de start con ready cierra las puertas e inicia un ciclo de cycleMs: la cinta ' +
         'se detiene y busy es TRUE. Al final del ciclo la pieza en bruto se retira y un producto (una tapa o una base, según product, ' +
         '1 kg) aparece en su lugar en el centro de la cámara en el mismo paso, las puertas bajan y done es TRUE hasta que el ' +
-        'producto sale de la cámara o hasta el siguiente start. Este cambio es un evento del modelo, no física: cambia lo que es el ' +
-        'elemento, no dónde está, como el nivel de un tanque es un modelo; todo lo demás lo llevan, lo bloquean y lo empujan la física. ' +
+        'producto sale de la cámara o hasta el siguiente start. Este cambio es un evento del modelo, no física: cambia lo que es la ' +
+        'pieza, no dónde está, como el nivel de un tanque es un modelo; todo lo demás lo llevan, lo bloquean y lo empujan la física. ' +
         'Un start sin ready solo suma uno a misfires. Límites: una pieza en bruto a la vez. Señales: feed, start, ready, busy, done, ' +
         'doorClosed. Hechos: produced cuenta los ciclos terminados; misfires cuenta los flancos de start rechazados. Fallas: ' +
         'doorStuck, cycleSlow, readyStuckOff, stall.',

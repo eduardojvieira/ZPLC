@@ -20,15 +20,15 @@ Modele un ensamblador de dos ejes como un diagrama: tome una tapa de una cinta, 
 - Nivel: Avanzado
 - Tiempo estimado: 50 minutos
 - Lenguajes: SFC
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Ensamble de dos ejes](../../plant/scenes/two-axis-assembly.md)
 - Requisitos previos: [sfc-fill-mix-sequence](./sfc-fill-mix-sequence.md), [plant-belt-transfer](./plant-belt-transfer.md)
 
 ## Objetivos
 
-- Coordinar dos ejes y una ventosa en una sola secuencia, con un paso por movimiento.
-- Elegir entre dos pasos siguientes con condiciones de transición que se excluyen entre sí.
+- Coordine dos ejes y una ventosa en una sola secuencia, con un paso por movimiento.
+- Elija entre dos pasos siguientes con condiciones de transición que se excluyen entre sí.
 
 ## Etapas
 

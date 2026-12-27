@@ -1,12 +1,12 @@
 ## La máquina
 
-Esta estación es un tanque de control continuo de nivel: en lugar de interruptores de todo o nada y válvulas fijas, un transmisor de nivel informa la altura del líquido como un número entero bruto, y válvulas proporcionales se abren a cualquier porcentaje de 0 a 100 %. Dos potenciómetros en el panel del operador fijan la consigna de nivel y una perturbación manual de vaciado, un indicador numérico muestra el nivel en metros y una lámpara verde indica cuándo el nivel está en objetivo.
+Esta estación es un tanque de control continuo de nivel: en lugar de interruptores de todo o nada y válvulas fijas, un transmisor de nivel informa la altura del líquido como un número entero crudo, y válvulas proporcionales se abren a cualquier porcentaje de 0 a 100 %. Dos potenciómetros en el panel del operador fijan la consigna de nivel y una perturbación manual de vaciado, un indicador numérico muestra el nivel en metros y una lámpara verde indica cuándo el nivel está en objetivo.
 
-![La escena de control de nivel del tanque vista de frente. Un tanque alto y transparente sobre cuatro patas está en el centro con válvulas proporcionales de entrada y salida. A la izquierda, dos potenciómetros sobre pedestales ofrecen las perillas SetPoint y DrainPot. A la derecha se encuentran una torre de tres luces y un indicador numérico digital sobre un pedestal. Los recuadros muestran el nombre, el tipo y las señales conectadas de cada elemento.](images/machine.es.png)
+![La escena de control de nivel del tanque vista de frente. Un tanque alto y transparente sobre cuatro patas está en el centro con válvulas proporcionales de entrada y salida. A la izquierda, dos potenciómetros sobre pedestales ofrecen las perillas SetPoint y DrainPot. A la derecha se encuentran una torre de tres luces y un indicador numérico digital sobre un pedestal. Los recuadros muestran el nombre, el tipo y las señales conectadas de cada componente.](images/machine.es.png)
 
-La estación tiene cinco elementos. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+La estación tiene cinco componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento       | Tipo               | Qué es en una planta real                                                                                                       |
+| Componente     | Tipo               | Qué es en una planta real                                                                                                       |
 | -------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
 | `Tank1`        | Tanque             | Un tanque de proceso que se llena por una válvula de entrada y se vacía por una de salida, con instrumentos que miden su nivel. |
 | `SetPoint`     | Potenciómetro      | Una perilla del panel del operador que fija un valor, como una velocidad o una consigna.                                        |
@@ -24,13 +24,13 @@ La estación tiene cinco elementos. Las tablas dicen qué es cada uno en una pla
 | `LevelShown`     | `LevelDisplay.value` | Salida del PLC · REAL, 0 a 1 m              | El número que se muestra.                                                      |
 | `Green`          | `StackLight1.green`  | Salida del PLC · BOOL                       | TRUE enciende la lámpara verde.                                                |
 
-Observe los rangos brutos: el transmisor del tanque informa de `0` a `27648` (un rango industrial habitual de entrada analógica) para `0` a `1 m`, mientras que ambos potenciómetros del panel informan de `0` a `1000`. Las válvulas y el indicador esperan valores `REAL` en porcentaje o en metros.
+Observe los rangos crudos: el transmisor del tanque informa de `0` a `27648` (un rango industrial habitual de entrada analógica) para `0` a `1 m`, mientras que ambos potenciómetros del panel informan de `0` a `1000`. Las válvulas y el indicador esperan valores `REAL` en porcentaje o en metros.
 
-## De cuentas brutas a unidades de ingeniería
+## De cuentas crudas a unidades de ingeniería
 
-Una tarjeta de entrada analógica convierte una tensión o una corriente en un número entero (`INT`). Distintos dispositivos de la misma máquina suelen usar rangos brutos diferentes. Si la lógica de control opera directamente con cuentas brutas, cada fórmula queda atada al cableado de una tarjeta y se rompe en cuanto se cambia un sensor.
+Una tarjeta de entrada analógica convierte una tensión o una corriente en un número entero (`INT`). Distintos dispositivos de la misma máquina suelen usar rangos crudos diferentes. Si la lógica de control opera directamente con cuentas crudas, cada fórmula queda atada al cableado de una tarjeta y se rompe en cuanto se cambia un sensor.
 
-En su lugar, escale cada entrada bruta a **unidades de ingeniería** (`REAL` — metros, grados, bar, porcentaje) una sola vez, al principio del ciclo de escaneo, y escriba todos los cálculos siguientes en esas unidades físicas.
+En su lugar, escale cada entrada cruda a **unidades de ingeniería** (`REAL` — metros, grados, bar, porcentaje) una sola vez, al principio del ciclo de escaneo, y escriba todos los cálculos siguientes en esas unidades físicas.
 
 Cuide el orden entre la conversión y la división:
 
@@ -74,19 +74,19 @@ CoolWarn  := (TargetC - TempC) > 10.0;
 END_PROGRAM
 ```
 
-Léalo desde arriba. Ambos enteros brutos se convierten a `REAL` con `INT_TO_REAL` antes de multiplicar o dividir, de modo que una lectura bruta de `1000` pasa a ser `50.0` °C. Si la división `1000 / 4000` se hubiera ejecutado primero con los dos `INT`, habría dado `0` y la temperatura se habría perdido. Una vez que `TempC` y `TargetC` están ambos en °C, el error `TargetC - TempC` tiene sentido aunque el sensor y el dial tuvieran rangos brutos distintos. El bloque `IF` / `ELSIF` limita `Power` para que el calentador nunca reciba menos de `0.0 %` ni más de `100.0 %`.
+Léalo desde arriba. Ambos enteros crudos se convierten a `REAL` con `INT_TO_REAL` antes de multiplicar o dividir, de modo que una lectura cruda de `1000` pasa a ser `50.0` °C. Si la división `1000 / 4000` se hubiera ejecutado primero con los dos `INT`, habría dado `0` y la temperatura se habría perdido. Una vez que `TempC` y `TargetC` están ambos en °C, el error `TargetC - TempC` tiene sentido aunque el sensor y el dial tuvieran rangos crudos distintos. El bloque `IF` / `ELSIF` limita `Power` para que el calentador nunca reciba menos de `0.0 %` ni más de `100.0 %`.
 
 Este horno no tiene una segunda válvula que escalar desde una perilla del operador, y su lámpara solo avisa cuando la temperatura está más de 10 °C por debajo del objetivo. En la práctica, usted también pasa un segundo potenciómetro a la válvula de descarga en porcentaje, y la lámpara verde debe mantenerse encendida siempre que el nivel esté dentro del 5 por ciento de la consigna hacia cualquiera de los dos lados.
 
 ## Errores comunes
 
 - Dividir dos valores `INT` antes de llamar a `INT_TO_REAL`. Escribir `INT_TO_REAL(Raw / 27648)` ejecuta primero la división entera, produce `0` para cualquier nivel por debajo del lleno y deja la válvula de entrada abierta de par en par hasta que el tanque se derrama.
-- Comparar cuentas brutas directamente. `LevelRaw` usa un rango de `27648` mientras que `SetPointRaw` usa `1000`; compararlos sin escalar mezcla dos escalas completamente distintas.
+- Comparar cuentas crudas directamente. `LevelRaw` usa un rango de `27648` mientras que `SetPointRaw` usa `1000`; compararlos sin escalar mezcla dos escalas completamente distintas.
 - Olvidar limitar la orden proporcional. Cuando el nivel supera la consigna, el error es negativo; cuando está muy por debajo, el producto supera `100.0`.
 - Comprobar solo un lado de la banda de tolerancia o usar un margen fijo en metros en lugar del 5 por ciento de la consigna.
 
 > [!NOTE]
-> Un controlador proporcional no tiene memoria: cuando se abre el vaciado, el nivel se estabiliza algo por debajo de la consigna para que el pequeño error restante mantenga la entrada abierta lo suficiente para igualar la salida. La lección siguiente añade los términos integral y derivativo (`PID_Compact`) para eliminar ese desvío permanente.
+> Un controlador proporcional no tiene memoria: cuando se abre el vaciado, el nivel se estabiliza algo por debajo de la consigna para que el pequeño error restante mantenga la entrada abierta lo suficiente para igualar la salida. La lección siguiente agrega los términos integral y derivativo (`PID_Compact`) para eliminar ese desvío permanente.
 
 ## Compruébelo usted
 

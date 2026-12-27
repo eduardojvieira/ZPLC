@@ -285,6 +285,38 @@ describe('board plant link', () => {
     await fine.controller.stop();
   });
 
+  it('LNK-018 the fake board takes the bits of one byte, as the firmware does, and refuses the same bit twice', async () => {
+    const bits = (list: number[]) => list.map((bit) => ({ offset: 0, type: 'BOOL' as const, bit }));
+    const enter = (list: number[]) => createFakeBoard().port.enter({ timeoutMs: 100, inputs: bits(list), outputs: [] });
+    expect(await enter([0, 1, 2, 3])).toMatchObject({ inBytes: 1 });
+    await expect(enter([0, 1, 2, 1])).rejects.toThrow('overlap');
+  });
+
+  it('LNK-014 the pulse warning stays while the gap moves around the limit and goes when the link stays fast', async () => {
+    // one slow answer in every 250 (the window holds 200): without a hold the warning would go and come back every time
+    const rtt = Array.from({ length: 1400 }, (_, i) => (i > 0 && i < 800 && i % 250 === 0 ? 40 : 8));
+    const { board, controller } = setup({ rtt, pulse: 50 });
+    const seen: boolean[] = [];
+    controller.subscribe(() => controller.snapshot().phase === 'active' && seen.push(controller.snapshot().pulseWarning !== undefined));
+    await controller.start();
+    await until(() => board.received.length >= 1390, 'frames');
+    const changes = seen.filter((shown, i) => i > 0 && shown !== seen[i - 1]).length;
+    expect({ first: seen[0], changes, last: seen.at(-1) }).toEqual({ first: false, changes: 2, last: false });
+    await controller.stop();
+  });
+
+  it('LNK-014 there is no pulse warning before a gap is measured, nor after the mode ends', async () => {
+    const { board, controller } = setup({ rtt: [8, 40, 8], pulse: 5 });
+    const early: unknown[] = [];
+    controller.subscribe(() => controller.snapshot().frames < 2 && early.push(controller.snapshot().pulseWarning));
+    await controller.start();
+    await until(() => board.received.length >= 4, 'frames');
+    expect(controller.snapshot().pulseWarning).toBeDefined();
+    expect(early.every((warning) => warning === undefined)).toBe(true);
+    board.raiseExit('LINK_LOST');
+    expect(controller.snapshot().pulseWarning).toBeUndefined();
+  });
+
   it('unsupported firmware: phase unsupported with the reason in both languages and no frame is ever sent', async () => {
     const { board, controller } = setup({ supported: false });
     await controller.start();
@@ -317,6 +349,44 @@ describe('board plant link', () => {
     });
     await expect(broken.start()).rejects.toThrow(/Cell\.Missing/);
     expect(broken.snapshot().phase).toBe('idle');
+  });
+
+  it('LNK-011 an error of the plant before the first frame ends the mode as a fault, and the board is told to leave', async () => {
+    const board = createFakeBoard();
+    const { core } = stubCore();
+    core.sense = () => {
+      throw new Error('the plant broke');
+    };
+    const mode = createPlantIoController({ link: board.port, core, map, ioMap, scanMs: 10, frameMs: 5, timeoutMs: 100 });
+    await mode.start();
+    await until(() => mode.snapshot().phase === 'left', 'the end');
+    expect([mode.snapshot().reason, board.state.active, board.state.exits]).toEqual(['FAULT', false, 1]);
+  });
+
+  it('LNK-008 the board is told to leave at once, and not when the wait for the next frame is over', async () => {
+    const board = createFakeBoard();
+    const { core } = stubCore();
+    // the timers of a hidden window are this late
+    const pace = () => new Promise<void>((resolve) => setTimeout(resolve, 1000));
+    const mode = createPlantIoController({ link: board.port, core, map, ioMap, scanMs: 10, frameMs: 20, timeoutMs: 500, pace });
+    await mode.start();
+    await until(() => mode.snapshot().frames === 1, 'the first frame');
+    const at = performance.now();
+    await mode.stop();
+    expect(performance.now() - at).toBeLessThan(500);
+    expect([board.state.active, board.state.exits]).toEqual([false, 1]);
+  });
+
+  it('LNK-011 a wait between frames that fails ends the mode for its own reason, and the board is told to leave', async () => {
+    const board = createFakeBoard();
+    const { core } = stubCore();
+    const pace = async () => {
+      throw new Error('the worker died');
+    };
+    const mode = createPlantIoController({ link: board.port, core, map, ioMap, scanMs: 10, frameMs: 20, timeoutMs: 500, pace });
+    await mode.start();
+    await until(() => mode.snapshot().phase === 'left', 'the end');
+    expect([mode.snapshot().reason, board.state.active, board.state.exits]).toEqual(['pace', false, 1]);
   });
 });
 

@@ -2,11 +2,11 @@
 
 Una estación de búfer se sitúa entre dos máquinas que trabajan a distinta velocidad: acumula un lote de cajas sobre una cinta de retención, las detiene detrás de un tope retráctil y deja pasar una caja hacia la cinta siguiente cada vez que el tramo posterior pide una.
 
-![La escena de acumular y liberar vista de frente. Dos cintas transportadoras están alineadas de izquierda a derecha: Buffer1 a la izquierda y Release1 a la derecha. En el extremo izquierdo de Buffer1, cuatro marcas cian en las esquinas muestran Emitter1 con StartButton detrás. A lo largo de la línea están EyeFull, ReleaseButton, EyeBlade, el tope retráctil Blade1 entre ambas cintas y EyeRelease justo después del tope. Más a la derecha, detrás de Release1, están FaultLight y DoneLight, y en el extremo derecho se encuentra Remover1. Cada elemento tiene una etiqueta con su nombre, su tipo y su señal conectada.](images/machine.es.png)
+![La escena de acumular y liberar vista de frente. Dos cintas transportadoras están alineadas de izquierda a derecha: Buffer1 a la izquierda y Release1 a la derecha. En el extremo izquierdo de Buffer1, cuatro marcas cian en las esquinas muestran Emitter1 con StartButton detrás. A lo largo de la línea están EyeFull, ReleaseButton, EyeBlade, el tope retráctil Blade1 entre ambas cintas y EyeRelease justo después del tope. Más a la derecha, detrás de Release1, están FaultLight y DoneLight, y en el extremo derecho se encuentra Remover1. Cada componente tiene una etiqueta con su nombre, su tipo y su señal conectada.](images/machine.es.png)
 
-La estación tiene doce elementos. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+La estación tiene doce componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento        | Tipo                 | Qué es en una planta real                                                                                                             |
+| Componente      | Tipo                 | Qué es en una planta real                                                                                                             |
 | --------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `Buffer1`       | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |
 | `Release1`      | Cinta transportadora | Una cinta movida por un motor que lleva la mercancía a lo largo de una línea, la base de casi toda línea de embalaje o clasificación. |

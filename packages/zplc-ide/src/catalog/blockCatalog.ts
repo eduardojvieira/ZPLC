@@ -17,6 +17,27 @@ const CUSTOM_COMMUNICATION_BLOCKS = [
   'MB_HOLDING_REGISTER',
 ] as const;
 
+/** Every block that talks to another device or service. The group is the last of every list: a first program reaches for none of them. */
+const COMMUNICATION: BlockCategoryDefinition = {
+  name: 'Communication',
+  blocks: [
+    ...CUSTOM_COMMUNICATION_BLOCKS,
+    'MB_READ_COIL',
+    'MB_READ_HREG',
+    'MB_WRITE_COIL',
+    'MB_WRITE_HREG',
+    'MQTT_CONNECT',
+    'MQTT_PUBLISH',
+    'MQTT_SUBSCRIBE',
+    'SPB_REBIRTH',
+    'AWS_FLEET_PROV',
+    'AZURE_C2D_RECV',
+    'AZURE_DPS_PROV',
+    'AZURE_EG_PUB',
+  ],
+};
+
+/** In the order a person reaches for them. */
 const CATEGORY_RULES: Array<{ name: string; blocks: string[] }> = [
   { name: 'Timers', blocks: ['TON', 'TOF', 'TP'] },
   { name: 'Counters', blocks: ['CTU', 'CTD', 'CTUD'] },
@@ -25,7 +46,6 @@ const CATEGORY_RULES: Array<{ name: string; blocks: string[] }> = [
   { name: 'Generators', blocks: ['BLINK', 'PWM', 'PULSE'] },
   { name: 'Process Control', blocks: ['PID_Compact', 'HYSTERESIS', 'DEADBAND', 'LAG_FILTER', 'RAMP_REAL', 'INTEGRAL', 'DERIVATIVE'] },
   { name: 'System', blocks: ['FIFO', 'LIFO', 'UPTIME', 'CYCLE_TIME', 'WATCHDOG_RESET'] },
-  { name: 'Communication', blocks: [...CUSTOM_COMMUNICATION_BLOCKS] },
   { name: 'Logic Gates', blocks: ['AND', 'OR', 'NOT', 'XOR', 'NAND', 'NOR'] },
   { name: 'Comparison', blocks: ['EQ', 'NE', 'LT', 'LE', 'GT', 'GE'] },
   {
@@ -65,7 +85,8 @@ function collectKnownBlocks(): Set<string> {
 
 export function getBlockCategories(): BlockCategoryDefinition[] {
   const known = collectKnownBlocks();
-  const assigned = new Set<string>();
+  const communication = { ...COMMUNICATION, blocks: COMMUNICATION.blocks.filter((block) => known.has(block)) };
+  const assigned = new Set<string>(communication.blocks);
 
   const categories = CATEGORY_RULES.map((category) => {
     const blocks = category.blocks.filter((block) => known.has(block));
@@ -106,10 +127,11 @@ export function getBlockCategories(): BlockCategoryDefinition[] {
     });
   }
 
-  return categories;
+  return [...categories, communication];
 }
 
+/** The function blocks, in the order of the groups. */
 export function getFunctionBlockNamesForVisualEditors(): string[] {
   const names = new Set<string>([...getAllFBNames(), ...CUSTOM_COMMUNICATION_BLOCKS]);
-  return Array.from(names).sort();
+  return getBlockCategories().flatMap((category) => category.blocks.filter((block) => names.has(block)));
 }

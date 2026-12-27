@@ -1,4 +1,5 @@
 /** FLW-005: an edited and unsaved plant scene is unsaved work for the project close, the window close and the lesson Check. */
+import { absentFile } from '../test/absentFile';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it } from 'bun:test';
@@ -34,6 +35,7 @@ afterAll(() => {
 const { useIDEStore, unsavedSourceNames } = await import('../store/useIDEStore');
 const { usePlantEdit } = await import('../plant/editSession');
 const { saveAllDocuments, offerPlantMapSave, usePlantMapSave } = await import('../store/saveAll');
+const { guardFeed } = await import('../store/feedGuard');
 const { CloseGuard } = await import('./CloseGuard');
 const { NavigatorDialogs } = await import('../navigator/NewObjectMenu');
 const { closeProjectCommand, useNavigatorRequests } = await import('../navigator/navigatorRequests');
@@ -47,7 +49,10 @@ const { parseScene } = await import('../plant/core/scene');
 const { createSceneEditor } = await import('../plant/editor/model');
 const { catalogue } = await import('../plant/core/catalogue');
 
+const PROJECT_CONFIG = readFileSync(join(import.meta.dir, '../../projects/plant_colour_separation/zplc.json'), 'utf8');
+
 const writable = (label: string, name: string) => ({
+  getFile: absentFile,
   createWritable: async () => ({ write: async () => void written.push(`${label}:${name}`), close: async () => undefined }),
 });
 const handle = (label: string) =>
@@ -323,6 +328,122 @@ describe('bindings made in the plant map editor outside a scene edit', () => {
     expect(unsavedSourceNames()).toEqual([beltScene.name]);
     expect(await saveAllDocuments()).toEqual({ saved: 1, failed: [] });
     expect(JSON.parse(files['plant-map.json']!).signals[signal].point).toBe('Main.X');
+  });
+});
+
+describe('a board fed from the plant: the question is the last one (LNK-008)', () => {
+  /** What was asked, in order, and the answers to give. */
+  const asked: string[] = [];
+  const guard = (...answers: boolean[]) => {
+    asked.length = 0;
+    guardFeed(async (stay) => (asked.push(stay), answers.shift() ?? false));
+  };
+  const dialog = () => document.querySelector('[data-unsaved-changes-dialog]')?.textContent ?? null;
+  const pickerBefore = window.showDirectoryPicker;
+  afterEach(() => {
+    dom.act(() => guardFeed(undefined));
+    window.showDirectoryPicker = pickerBefore;
+    useIDEStore.setState((state) => ({ debug: { ...state.debug, forcedValues: new Map() } }));
+  });
+
+  it('LNK-008 the window is held while a board is fed: one answer keeps it, the other closes it', async () => {
+    openProject();
+    dom.render(createElement(CloseGuard));
+    await dom.settle();
+    expect(dirtyCalls.at(-1)).toBe(false);
+    dom.act(() => guard(false, true));
+    await dom.settle();
+    expect(dirtyCalls.at(-1)).toBe(true);
+    dom.act(() => onClose?.('close'));
+    await dom.settle();
+    expect([asked, closedNow]).toEqual([['window'], 0]);
+    dom.act(() => onClose?.('close'));
+    await dom.settle();
+    expect([asked, closedNow]).toEqual([['window', 'window'], 1]);
+  });
+
+  it('LNK-008 the unsaved work of the window is asked about first; Cancel there asks nothing about the board', async () => {
+    openProject();
+    const view = dom.render(createElement(CloseGuard));
+    dom.act(() => guard(false, true));
+    dom.act(() => editScene());
+    await dom.settle();
+    dom.act(() => onClose?.('close'));
+    await dom.settle();
+    expect(dialog()).toContain('Probe floor');
+    expect(asked).toEqual([]);
+    await view.user.keyboard('{Escape}');
+    await dom.settle();
+    expect([asked.length, dialog(), closedNow]).toEqual([0, null, 0]);
+    for (const closed of [0, 1]) {
+      dom.act(() => onClose?.('close'));
+      await dom.settle();
+      await view.user.click(button(dom.t('closeGuard.discard.close')));
+      await dom.settle();
+      expect([asked.length, dialog(), closedNow]).toEqual([closed + 1, null, closed]);
+      // to keep the window is to keep what was not saved
+      expect(unsavedSourceNames()).toEqual(['Probe floor']);
+    }
+  });
+
+  it('LNK-008 closing the project asks about the forced values and the unsaved work first', async () => {
+    openProject();
+    const view = dom.render(createElement(NavigatorDialogs));
+    dom.act(() => guard(false, true));
+    useIDEStore.setState((state) => ({ debug: { ...state.debug, forcedValues: new Map([['Main.X', 1]]) as never } }));
+    dom.act(() => closeProjectCommand());
+    await dom.settle();
+    expect([asked.length, useIDEStore.getState().isProjectOpen]).toEqual([0, true]);
+    useIDEStore.setState((state) => ({ debug: { ...state.debug, forcedValues: new Map() } }));
+    dom.act(() => editScene());
+    for (const open of [true, false]) {
+      dom.act(() => closeProjectCommand());
+      await dom.settle();
+      const before = asked.length;
+      expect(dialog()).toContain('Probe floor');
+      await view.user.click(button(dom.t('closeGuard.discard.close')));
+      await dom.settle();
+      expect([asked.slice(before), dialog(), useIDEStore.getState().isProjectOpen]).toEqual([['project'], null, open]);
+      expect(unsavedSourceNames()).toEqual(open ? ['Probe floor'] : []);
+    }
+  });
+
+  it('LNK-008 a new project asks after its folder was chosen, and writes nothing before the answer', async () => {
+    openProject();
+    const folders: FileSystemDirectoryHandle[] = [];
+    window.showDirectoryPicker = (async () => {
+      if (folders.length === 0) throw Object.assign(new Error('cancelled'), { name: 'AbortError' });
+      return folders[0];
+    }) as never;
+    dom.act(() => guard(false));
+    expect(await useIDEStore.getState().createNewProjectInFolder()).toBe(false);
+    expect([asked.length, written.length]).toEqual([0, 0]);
+    folders.push(handle('B'));
+    expect(await useIDEStore.getState().createNewProjectInFolder()).toBe(false);
+    expect([asked, written, useIDEStore.getState().projectName]).toEqual([['project'], [], 'A']);
+  });
+
+  it('LNK-008 another project asks after its folder was chosen and read, and a folder with no project asks nothing', async () => {
+    openProject();
+    const none = () => Object.assign(new Error('none'), { name: 'NotFoundError' });
+    const folder = (config?: string) => ({
+      kind: 'directory',
+      name: 'B',
+      async *entries() {},
+      async *values() {},
+      getDirectoryHandle: async () => Promise.reject(none()),
+      getFileHandle: async (name: string) => {
+        if (name !== 'zplc.json' || config === undefined) throw none();
+        return { kind: 'file', name, getFile: async () => new File([config], name) };
+      },
+    });
+    dom.act(() => guard(false));
+    window.showDirectoryPicker = (async () => folder()) as never;
+    expect(await useIDEStore.getState().openProjectFromFolder()).toBe(false);
+    expect(asked).toEqual([]);
+    window.showDirectoryPicker = (async () => folder(PROJECT_CONFIG)) as never;
+    expect(await useIDEStore.getState().openProjectFromFolder()).toBe(false);
+    expect([asked, useIDEStore.getState().projectName]).toEqual([['project'], 'A']);
   });
 });
 

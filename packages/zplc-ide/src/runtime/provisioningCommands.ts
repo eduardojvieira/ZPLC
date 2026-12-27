@@ -23,6 +23,38 @@ function assertSafeProjectConfigValue(value: unknown): void {
   }
 }
 
+/** The settings that go to the device as they are and have no default. A zplc.json written by hand can lack one. */
+function assertSettings(path: string, section: object | undefined, type: 'number' | 'string', names: readonly string[]): void {
+  if (!section) return;
+  for (const name of names) {
+    if (typeof (section as Record<string, unknown>)[name] !== type)
+      throw new Error(`The setting "${path}.${name}" of zplc.json is missing or is not a ${type}. Nothing was sent to the device.`);
+  }
+}
+
+function assertCommunicationSettings({ mqtt, modbus }: NonNullable<ZPLCProjectConfig['communication']>): void {
+  assertSettings('communication.mqtt', mqtt, 'string', ['broker', 'clientId', 'topicNamespace']);
+  assertSettings('communication.mqtt', mqtt, 'number', [
+    'port',
+    'keepAliveSec',
+    'publishIntervalMs',
+    'publishQos',
+    'subscribeQos',
+    'sessionExpirySec',
+    'lwtQos',
+  ]);
+  assertSettings('communication.modbus', modbus, 'number', ['unitId', 'tcpPort', 'rtuBaud']);
+  assertSettings('communication.modbus.client', modbus?.client, 'string', ['tcpClientHost']);
+  assertSettings('communication.modbus.client', modbus?.client, 'number', [
+    'rtuClientSlaveId',
+    'rtuClientPollMs',
+    'tcpClientPort',
+    'tcpClientUnitId',
+    'tcpClientPollMs',
+    'tcpClientTimeoutMs',
+  ]);
+}
+
 export function quoteZephyrShellArg(value: string): string {
   assertSafeProjectConfigValue(value);
   return `"${value.replace(/\\/g, '\\x5c').replace(/"/g, '\\"')}"`;
@@ -85,6 +117,7 @@ function modbusParityToRuntimeLevel(parity: string | undefined): number {
 
 export function buildProvisioningCommands(projectConfig: ZPLCProjectConfig): string[] {
   assertSafeProjectConfigValue(projectConfig);
+  assertCommunicationSettings(projectConfig.communication ?? {});
   const commands: string[] = [];
   const quote = quoteZephyrShellArg;
 

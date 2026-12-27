@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson and lists every assertion that failed.",
-      "checkpoint": "The scenario is named LubePulse and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the pump with a long press, with a short one, with the guard open and with the guard that opens during a pulse."
     },
     {
       "key": "observe",
@@ -48,11 +48,11 @@
   "hints": [
     {
       "level": 1,
-      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace near {{t:800}} ms. By the scenario, Press is still ON there: is Pump ON for as long as Press is, and which statement of your program decides when Pump goes OFF? Then look at the trace near {{t:2400}} ms and near {{t:3000}} ms. When the guard is open, what should a press made and released do, and what should the guard do to a pulse that is already running?"
+      "text": "In the {{ui:u2Panel.testResults}} tab, open {{ui:u2Tests.details.title}} and {{ui:console.scenarioEvidenceRecordedTest}}, and look at the trace near {{t:800}} ms, where Press is still ON: which statement of your program decides when Pump goes OFF? Then look near {{t:2400}} ms and near {{t:3000}} ms. With the guard open, what should a new press do, and what should the guard do to a pulse that is already running?"
     },
     {
       "level": 2,
-      "text": "Add VAR Shot : TP; END_VAR under the declarations of the inputs and the output, delete the statement Pump := Press; and write Shot(IN := Press AND GuardClosed, PT := T#500ms); Pump := Shot.Q; The call goes in the program on every scan. The AND stands inside the call, so the pulse starts only on a scan in which Press and GuardClosed are both TRUE. Pump is not combined with GuardClosed again after the call, so a pulse that has started ends by itself."
+      "text": "Declare an instance of TP and call it on every scan, with half a second as PT. The block sets the length of the pulse, so Pump only has to copy its Q. The guard matters at one moment, the start of the pulse, so it belongs in the condition of IN, together with Press. What would happen to a pulse that is running if the guard were in the condition of Pump too?"
     }
   ],
   "faultCases": [

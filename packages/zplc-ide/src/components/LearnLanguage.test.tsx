@@ -49,10 +49,10 @@ describe('LRN-029 Learn follows the language of the application', () => {
     expect(spanish).toContain('>Aprender<');
   });
 
-  it('LRN-029 names the tracks of a lesson "Rutas" in Spanish, because "Pistas" are its hints', () => {
+  it('LRN-029 names the tracks of a lesson "Modalidades" in Spanish: "Rutas" are the learning paths and "Pistas" the hints', () => {
     setLanguage('es');
     const spanish = renderToStaticMarkup(<LearnHome />);
-    expect(spanish).toContain('Rutas: ');
+    expect(spanish).toContain('Modalidades: ');
     expect(spanish).not.toContain('Pistas');
   });
 });

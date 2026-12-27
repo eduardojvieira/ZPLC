@@ -75,6 +75,6 @@ options:
 
 ## What you will do in the practice
 
-A test bench writes the number 1234 into register 8 when `Send` turns ON. The starting program already makes that write and shows it in `Written`. You will read the register back, with no button to press, as soon as the write has finished. `Match` must turn ON when the value that came back is 1234, and `Failed` must turn ON when either request reports an error. The scenario runs for {{t:20000}} ms and gives `Written` and `Match` a window to turn ON, not one exact scan. Then press {{ui:learn.check}}.
+A test bench writes the number 1234 into register 8 when `Send` turns ON. The starting program already makes that write and shows it in `Written`. You will read the register back, with no button to press, as soon as the write has finished. `Match` must turn ON when the value that came back is 1234, and `Failed` must turn ON when either request reports an error. The scenario runs for {{t:20000}} ms and gives `Written` and `Match` a window to turn ON, not one exact scan. `Written` comes first: the read is an exchange of its own, so there must be a moment with `Written` ON and `Match` still OFF. Then press {{ui:learn.check}}.
 
 On Windows the simulator has no Modbus or MQTT blocks, so {{ui:learn.check}} cannot run this lesson there. You can read it and write the program. To run it, open the lesson on Linux or macOS.

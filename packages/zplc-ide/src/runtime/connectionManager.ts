@@ -13,13 +13,16 @@
 import type { SerialAdapter } from './serialAdapter';
 import { FramedSerialAdapter } from './framedSerialAdapter';
 import type { PlantBoardPort } from '../plant/board/portTypes';
+import { LinkError } from './link/deviceLink';
 import type { FirmwareReport } from './link/firmwareProtocol';
 import type { RouterStatus } from './link/eventRouter';
 import type { CommunicationMapEntry, MqttRuntimeStatus, SystemInfo, StatusInfo } from './serialAdapter';
 import type { ZPLCProjectConfig } from '../types';
 import type { LoadProgramOptions, RuntimeSnapshot } from './debugAdapter';
+import { deriveHardwareDebugState } from './debugStatus';
 import type { UploadTraceCallback } from './uploadTrace';
 import { DeviceAdmissionError, DEVICE_ADMISSION_CODE, parseDeviceHandshake, validateHardwareDeployAdmission } from './deviceHandshake';
+import { DeployInterruptedError, StopCancelledError, StopInterruptedError } from './stopErrors';
 
 /** Connection state change callback */
 export type ConnectionCallback = (connected: boolean) => void;
@@ -41,6 +44,12 @@ export type LinkInfoCallback = (info: LinkInfo) => void;
 /** Communication map update callback */
 export type CommunicationMapCallback = (entries: CommunicationMapEntry[]) => void;
 export type MqttStatusCallback = (status: MqttRuntimeStatus | null) => void;
+
+/** The events after which a status that was asked for before them is old. */
+const STATE_EVENTS: ReadonlySet<string> = new Set(['EVT_STATUS', 'EVT_BREAKPOINT', 'EVT_FAULT', 'EVT_DROPPED']);
+
+/** An answer with another line of the board inside never gets whole: a pass gives up sooner than a command, and the next one asks again. */
+const STATUS_PASS_TIMEOUT_MS = 3000;
 
 /**
  * Global connection manager singleton
@@ -228,9 +237,11 @@ export class ConnectionManager {
         this.publishLinkInfo(adapter);
         this.linkUnsubscribe?.();
         this.linkUnsubscribe =
-          this.framedOf(adapter)?.linkEvents.subscribe(() => {
+          this.framedOf(adapter)?.linkEvents.subscribe((event) => {
             this.publishLinkInfo(adapter);
-            if (this.isCurrent(generation, adapter) && !this._passthroughMode) void this.poll(generation, adapter);
+            if (!this.isCurrent(generation, adapter) || this._passthroughMode) return;
+            if (this.pollInFlight && STATE_EVENTS.has(event.name)) this.pollAgain = this.stateMoved = true;
+            else void this.poll(generation, adapter);
           }) ?? null;
 
         try {
@@ -368,6 +379,7 @@ export class ConnectionManager {
     }
 
     if (this.connected) {
+      this.refreshStatus(); // nobody read it meanwhile: a fault of that time is still without its cause (R4-08)
       this.startPolling();
     }
   }
@@ -457,15 +469,27 @@ export class ConnectionManager {
     }
   }
 
+  /** Reads the status now, not at the next pass: a device that pushes its state says that it faulted, and only the status says why. */
+  refreshStatus(): void {
+    // a pass in flight can have read the status of before
+    if (this.pollInFlight) this.pollAgain = true;
+    else if (this.adapter) void this.poll(this.generation, this.adapter);
+  }
+
+  private pollAgain = false;
+  /** The board pushed another state while a pass was in flight: the status of that pass can be of before. */
+  private stateMoved = false;
+
   private async poll(generation: number, adapter: SerialAdapter): Promise<void> {
     if (!this.isCurrent(generation, adapter) || !this.connected || this._passthroughMode || this.pollInFlight) {
       return;
     }
 
     this.pollInFlight = true;
+    this.stateMoved = false;
     try {
-      const status = await adapter.getStatus();
-      if (!this.isCurrent(generation, adapter) || this._passthroughMode) return;
+      const status = await adapter.getStatus(STATUS_PASS_TIMEOUT_MS);
+      if (!this.isCurrent(generation, adapter) || this._passthroughMode || this.stateMoved) return;
       this._status = status;
       this.notifyStatus(status);
       const runtimeSnapshot = await adapter.getRuntimeSnapshot();
@@ -481,6 +505,10 @@ export class ConnectionManager {
       console.debug('Poll error:', e);
     } finally {
       this.pollInFlight = false;
+      if (this.pollAgain) {
+        this.pollAgain = false;
+        this.refreshStatus();
+      }
     }
   }
 
@@ -540,8 +568,8 @@ export class ConnectionManager {
       throw new Error('Not connected');
     }
 
-    await this.adapter.setModbusAddress(index, address);
-    await this.refreshCommunicationMap();
+    // also after a failure: the board says which address it has
+    await this.adapter.setModbusAddress(index, address).finally(() => this.refreshCommunicationMap());
   }
 
   async clearModbusAddress(index: number): Promise<void> {
@@ -549,8 +577,7 @@ export class ConnectionManager {
       throw new Error('Not connected');
     }
 
-    await this.adapter.clearModbusAddress(index);
-    await this.refreshCommunicationMap();
+    await this.adapter.clearModbusAddress(index).finally(() => this.refreshCommunicationMap());
   }
 
   // =========================================================================
@@ -689,9 +716,42 @@ export class ConnectionManager {
       throw new DeviceAdmissionError(DEVICE_ADMISSION_CODE.PREFLIGHT_STALE);
     }
 
+    // A program is replaced while the runtime is stopped (RT-023), and only the person stops it: the dialog said so, or nothing is sent.
+    const isStopped = async () => !['running', 'paused'].includes(deriveHardwareDebugState(await adapter.getStatus()).vmState);
+    let stopped: boolean;
+    let hadProgram: boolean;
+    try {
+      stopped = await isStopped();
+      hadProgram = await adapter.holdsProgram();
+    } catch {
+      throw new DeviceAdmissionError(DEVICE_ADMISSION_CODE.PREFLIGHT_STALE);
+    }
+    if (!stopped) {
+      if (!options?.stopAccepted) throw new DeviceAdmissionError(DEVICE_ADMISSION_CODE.RUNNING);
+      try {
+        await adapter.stop();
+      } catch {
+        throw new DeviceAdmissionError(DEVICE_ADMISSION_CODE.STOP_FAILED);
+      }
+    }
+
     try {
       await adapter.loadProgram(bytecode, options);
-    } catch {
+    } catch (error) {
+      if (error instanceof DeployInterruptedError)
+        throw new DeviceAdmissionError(
+          error.programKept ? DEVICE_ADMISSION_CODE.STOP_INTERRUPTED_KEPT : DEVICE_ADMISSION_CODE.STOP_INTERRUPTED_UNKNOWN,
+        );
+      if (error instanceof StopCancelledError || error instanceof StopInterruptedError)
+        throw new DeviceAdmissionError(DEVICE_ADMISSION_CODE.STOP_INTERRUPTED_KEPT);
+      // Only a refusal says what the board holds. After a lost answer it can have taken the program, and nothing it says later tells it.
+      // FAILED is no refusal at the commit: the device can have stored the new program, or cleared both (lk_program_commit, shell_cmds.c).
+      const refused = error instanceof LinkError && !(error.request === 'PROGRAM_COMMIT' && error.errorName === 'FAILED');
+      if (refused && this.isCurrent(generation, adapter) && (await isStopped().catch(() => false)))
+        throw new DeviceAdmissionError(
+          hadProgram ? DEVICE_ADMISSION_CODE.PROGRAM_KEPT : DEVICE_ADMISSION_CODE.PROGRAM_REFUSED,
+          error.message,
+        );
       throw new DeviceAdmissionError(DEVICE_ADMISSION_CODE.RESULT_UNKNOWN);
     }
     if (!this.isCurrent(generation, adapter) || !this.connected) {

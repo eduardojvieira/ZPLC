@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import { MCP_CLIENTS, previewClientConfig, writeClientConfig } from './clientConfig';
 
@@ -43,6 +43,9 @@ describe('the MCP config of one client (AIX-007)', () => {
     const claude = await previewClientConfig('claude-code', folder, withUserData);
     expect(claude.copy).toBe(`claude mcp add zplc -- zplc-mcp --workspace "${folder}" --user-data "/home/a/.config/zplc"`);
     expect(JSON.parse(claude.text).mcpServers.zplc.args).toEqual(['--workspace', folder, '--user-data', '/home/a/.config/zplc']);
+    // a program in a folder with a space is one word of the line, and a folder name is never run (AJ-20)
+    const spaced = await previewClientConfig('claude-code', folder, { command: '/opt/ZPLC Studio/zplc-mcp', userData: '/home/a/$(id)' });
+    expect(spaced.copy).toBe(`claude mcp add zplc -- "/opt/ZPLC Studio/zplc-mcp" --workspace "${folder}" --user-data '/home/a/$(id)'`);
     const cursor = await previewClientConfig('cursor', folder, options);
     expect(JSON.parse(cursor.copy)).toEqual(JSON.parse(cursor.text).mcpServers.zplc);
   });
@@ -51,7 +54,8 @@ describe('the MCP config of one client (AIX-007)', () => {
     const folder = await scratch();
     for (const client of MCP_CLIENTS) {
       const { text } = await previewClientConfig(client, folder, options);
-      expect(text).not.toMatch(/key|token|secret|password|env/i);
+      // the random name of the temporary folder can hold one of these words (CIKeyR did)
+      expect(text.replaceAll(basename(folder), '<folder>')).not.toMatch(/key|token|secret|password|env/i);
     }
   });
 

@@ -107,13 +107,13 @@ const schema: JsonSchema = {
 /** Drives the inputs of the Ladder example by hand. */
 const plain = {
   schemaVersion: 1,
-  id: 'belt-latch',
+  id: 'belt-held',
   tickMs: 10,
   durationMs: 2000,
   events: [
     { atMs: 100, set: { 'Belt.Start': true } },
-    { atMs: 200, set: { 'Belt.Start': false } },
     { atMs: 1000, set: { 'Belt.EyeFar': true } },
+    { atMs: 1500, set: { 'Belt.Start': false } },
   ],
   expectations: [
     { kind: 'AT', atMs: 50, condition: { 'Belt.Run': false } },
@@ -135,7 +135,7 @@ const onScene = {
     map: 'plant-map.json',
     script: [
       { atMs: 200, operate: { signal: 'StartButton.pressed', value: true } },
-      { atMs: 400, operate: { signal: 'StartButton.pressed', value: false } },
+      { atMs: 6000, operate: { signal: 'StartButton.pressed', value: false } },
     ],
   },
   events: [],

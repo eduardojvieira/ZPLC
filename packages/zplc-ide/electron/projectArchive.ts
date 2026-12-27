@@ -12,7 +12,8 @@
  * it was verified empty first, so everything in it is ours to remove.
  */
 import { randomUUID } from 'node:crypto';
-import { lstat, mkdir, readdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { access, lstat, mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import {
@@ -53,6 +54,8 @@ const ERRNO_CODES: Record<string, ProjectArchiveErrorCode> = {
   EACCES: 'denied',
   EPERM: 'denied',
   EROFS: 'denied',
+  ENOSPC: 'no-space',
+  EDQUOT: 'no-space',
   ENOTEMPTY: 'not-empty',
   ENAMETOOLONG: 'invalid-path',
 };
@@ -126,7 +129,19 @@ export function createProjectArchive(deps: ProjectArchiveDeps) {
     let target = await deps.dialogs.saveFile(ownerId, `${path.basename(root) || 'project'}.zplc.zip`);
     if (target === null) return null;
     if (path.extname(target) === '') target = `${target}.zip`;
-    await writeFile(target, bytes);
+    // A link goes on pointing to its archive, and an archive that somebody marked read-only stays (as a project file does, RB-20).
+    const archive = await realpath(target).catch(() => null);
+    if (archive !== null) await access(archive, constants.W_OK);
+    const destination = archive ?? target;
+    // Beside the target and then over it: an export that fails leaves the archive that was there (RB-16).
+    const temporary = path.join(path.dirname(destination), `.zplc-${randomUUID()}.tmp`);
+    try {
+      await writeFile(temporary, bytes, { flag: 'wx' });
+      await rename(temporary, destination);
+    } catch (error) {
+      await rm(temporary, { force: true });
+      throw error;
+    }
     return {
       fileName: path.basename(target),
       fileCount: entries.filter((entry) => entry.kind === 'file').length,

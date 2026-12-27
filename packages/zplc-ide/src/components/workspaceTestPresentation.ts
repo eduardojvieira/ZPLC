@@ -1,5 +1,7 @@
 import { isErrorCode } from '@zplc/compiler';
 import { isSourceElementId } from '../models/sourceElements';
+import { parseLocatedFault } from '../../shared/programFault';
+import { faultText } from '../runtime/programFault';
 import type { FactExpect, ScenarioKind } from '../test-engine';
 import type { CanonicalWorkspaceBuildEvidence, WorkspaceTestArtifact } from '../store/buildEvidence';
 import { t, type MessageKey } from '../i18n';
@@ -11,6 +13,11 @@ export interface WorkspaceTestDiagnostic {
   code: string;
   message: string;
   path?: string;
+  /** Where in the file, for an error of a program. */
+  line?: number;
+  column?: number;
+  /** What the test engine found wrong in a test or a scene file, in its own words. */
+  detail?: string;
 }
 
 export interface WorkspaceTestBuildLink {
@@ -75,16 +82,30 @@ export interface WorkspaceTestPresentation {
   savedTestInputIdentity?: SavedTestInputIdentity;
 }
 
-export interface CandidateChangeSetReviewPresentation {
-  kind: 'accepted' | 'rejected' | 'invalid';
-  diagnostics: Array<{ code: string }>;
-  artifacts: WorkspaceTestArtifact[];
-  savedTestInputIdentity?: SavedTestInputIdentity;
+/** A problem of a reviewed change: its code, and for the ones a person can act on, the words and the place (R4-33). */
+export interface ReviewDiagnostic {
+  code: string;
+  message?: string;
+  path?: string;
+  line?: number;
+  column?: number;
+}
+/** A failed expectation of a scenario that the reviewed change was run against. */
+export interface ReviewFailure {
+  id: string;
+  path: string;
+  kind: ScenarioKind;
+  index: number;
+  atMs?: number;
+  checks: Array<{ signal: string; expected: boolean | FactExpect; observed?: boolean | number }>;
 }
 
-export interface RecordedMotorOutput {
-  signals: Array<'Motor.Forward' | 'Motor.Reverse'>;
-  samples: Array<{ atMs: number; outputs: Partial<Record<'Motor.Forward' | 'Motor.Reverse', boolean>> }>;
+export interface CandidateChangeSetReviewPresentation {
+  kind: 'accepted' | 'rejected' | 'invalid';
+  diagnostics: ReviewDiagnostic[];
+  failures?: ReviewFailure[];
+  artifacts: WorkspaceTestArtifact[];
+  savedTestInputIdentity?: SavedTestInputIdentity;
 }
 
 export interface RecordedMotorPlant {
@@ -142,14 +163,16 @@ export interface WorkspaceCompileDiagnostic {
   element?: string;
 }
 
-export type WorkspaceCompilePresentation =
+/** `warnings`: what the build says beside its result, whether it passed or failed. */
+export type WorkspaceCompilePresentation = { warnings?: WorkspaceCompileDiagnostic[] } & (
   | {
       ok: true;
       summary: { name: string; taskCount: number; codeSize: number };
       artifact: { zplcFile: Uint8Array; bytecode: Uint8Array; assembly: string; debugMap: Record<string, unknown> };
       zplcEvidence: WorkspaceTestArtifact;
     }
-  | { ok: false; diagnostics: WorkspaceCompileDiagnostic[] };
+  | { ok: false; diagnostics: WorkspaceCompileDiagnostic[] }
+);
 
 /** Pure, non-authoritative Console copy state; store guards remain the authority. */
 export function workspaceTestAvailability(input: {
@@ -262,6 +285,11 @@ const DIAGNOSTIC_CODES = new Set([
   'SCENE_FACT_UNKNOWN',
   'SCENE_BINDING_INVALID',
 ]);
+/** The program under test stopped with a fault: the message says which one and where (R4-09). */
+const faultMessage = (code: string, value: unknown): string | undefined => {
+  const fault = code === 'RUNTIME_FAILED' ? parseLocatedFault(value) : undefined;
+  return fault && t('fault.test', { fault: faultText(fault, t) });
+};
 const diagnosticMessage = (code: string): string | undefined =>
   DIAGNOSTIC_CODES.has(code) ? t(`testDiag.${code}` as MessageKey) : undefined;
 const invalidDiagnostic = (): WorkspaceTestDiagnostic => ({ code: 'TEST_RESULT_INVALID', message: t('testDiag.resultInvalid') });
@@ -327,15 +355,19 @@ function safePath(value: unknown): string | undefined {
   return segments.some((segment) => segment === '..') ? undefined : value;
 }
 
-/** The compiler's own message (CMP-010 stopgap): plain text of 512 characters at most, else the fixed text. */
-function compilerMessage(value: unknown): string {
+/** Plain text of 512 characters at most. */
+function plainText(value: unknown): string | undefined {
   return typeof value === 'string' &&
     value.length >= 1 &&
     value.length <= 512 &&
     ![...value].some((char) => char < ' ' || char === '\u007f')
     ? value
-    : t('testDiag.COMPILER_MESSAGE_UNAVAILABLE');
+    : undefined;
 }
+/** The compiler's own message (CMP-010 stopgap), else the fixed text. */
+const compilerMessage = (value: unknown): string => plainText(value) ?? t('testDiag.COMPILER_MESSAGE_UNAVAILABLE');
+/** The codes of a file the person wrote, whose `detail` says what is wrong in it. */
+const FILE_CODES = /^(?:TEST_SCENARIO_INVALID|SCENE_\w+)$/;
 
 function diagnostics(value: unknown): WorkspaceTestDiagnostic[] | null {
   const items = array(value);
@@ -344,10 +376,17 @@ function diagnostics(value: unknown): WorkspaceTestDiagnostic[] | null {
   for (const item of items) {
     const diagnostic = record(item);
     if (!diagnostic || typeof diagnostic.code !== 'string' || diagnostic.code.length === 0) return null;
-    const message = isErrorCode(diagnostic.code) ? compilerMessage(diagnostic.message) : diagnosticMessage(diagnostic.code);
+    const message = isErrorCode(diagnostic.code)
+      ? compilerMessage(diagnostic.message)
+      : (faultMessage(diagnostic.code, diagnostic.fault) ?? diagnosticMessage(diagnostic.code));
+    const detail = FILE_CODES.test(diagnostic.code) ? plainText(diagnostic.detail) : undefined;
+    const [line, column] = [safeCompilerLocation(diagnostic.line), safeCompilerLocation(diagnostic.column)];
     result.push({
       ...(message ? { code: diagnostic.code, message } : invalidDiagnostic()),
       ...(safePath(diagnostic.path) ? { path: safePath(diagnostic.path) } : {}),
+      ...(line ? { line } : {}),
+      ...(column ? { column } : {}),
+      ...(detail ? { detail } : {}),
     });
   }
   return result;
@@ -357,10 +396,30 @@ function safeCompilerLocation(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 1 && value <= 1_000_000 ? value : undefined;
 }
 
+/** A warning of a build with its text, its place and its element; nothing for one that says nothing. */
+function compileWarning(value: unknown): WorkspaceCompileDiagnostic[] {
+  const warning = record(value);
+  const message = plainText(warning?.message);
+  if (typeof warning?.code !== 'string' || message === undefined) return [];
+  const [path, line, column] = [safePath(warning.path), safeCompilerLocation(warning.line), safeCompilerLocation(warning.column)];
+  return [
+    {
+      code: warning.code,
+      message,
+      ...(path ? { path } : {}),
+      ...(line ? { line } : {}),
+      ...(column ? { column } : {}),
+      ...(isSourceElementId(warning.element) ? { element: warning.element } : {}),
+    },
+  ];
+}
+
 /** Validates the deliberately small main-process compilation envelope before Toolbar uses it. */
 export function presentWorkspaceCompileResult(value: unknown): WorkspaceCompilePresentation {
   const result = record(value);
   if (!result || typeof result.ok !== 'boolean') return { ok: false, diagnostics: [] };
+  const said = (array(result.warnings) ?? []).slice(0, 128).flatMap(compileWarning);
+  const warnings = said.length > 0 ? { warnings: said } : {};
 
   if (!result.ok) {
     const evidence = record(result.evidence);
@@ -368,13 +427,12 @@ export function presentWorkspaceCompileResult(value: unknown): WorkspaceCompileP
     if (parsed === null) return { ok: false, diagnostics: [] };
     return {
       ok: false,
+      ...warnings,
       diagnostics: parsed.map((diagnostic, index) => {
         const rawDiagnostics = array(evidence?.diagnostics);
         const raw = rawDiagnostics ? record(rawDiagnostics[index]) : null;
         return {
           ...diagnostic,
-          ...(safeCompilerLocation(raw?.line) ? { line: safeCompilerLocation(raw?.line) } : {}),
-          ...(safeCompilerLocation(raw?.column) ? { column: safeCompilerLocation(raw?.column) } : {}),
           ...(isSourceElementId(raw?.element) ? { element: raw.element } : {}),
         };
       }),
@@ -418,6 +476,7 @@ export function presentWorkspaceCompileResult(value: unknown): WorkspaceCompileP
 
   return {
     ok: true,
+    ...warnings,
     summary: { name: summary.name, taskCount, codeSize },
     artifact: { zplcFile: artifact.zplcFile, bytecode: artifact.bytecode, assembly: artifact.assembly, debugMap },
     zplcEvidence: { kind: 'zplc', sha256: zplcEvidence.sha256, byteLength: zplcEvidence.byteLength },
@@ -446,6 +505,51 @@ function artifacts(value: unknown): WorkspaceTestArtifact[] | null {
   return result;
 }
 
+/** One problem of a review as the host passes it; null for anything else. Its words are the compiler's, or the ones of its code. */
+export function reviewDiagnostic(value: unknown): ReviewDiagnostic | null {
+  const diagnostic = record(value);
+  if (
+    !diagnostic ||
+    Object.keys(diagnostic).some((key) => !['code', 'message', 'path', 'line', 'column'].includes(key)) ||
+    typeof diagnostic.code !== 'string' ||
+    !/^[A-Z][A-Z0-9_]{0,95}$/.test(diagnostic.code)
+  )
+    return null;
+  const message = isErrorCode(diagnostic.code) ? compilerMessage(diagnostic.message) : diagnosticMessage(diagnostic.code);
+  const [line, column] = [safeCompilerLocation(diagnostic.line), safeCompilerLocation(diagnostic.column)];
+  return {
+    code: diagnostic.code,
+    ...(message ? { message } : {}),
+    ...(safePath(diagnostic.path) ? { path: safePath(diagnostic.path) } : {}),
+    ...(line ? { line } : {}),
+    ...(column ? { column } : {}),
+  };
+}
+
+/** The failed expectations of a review, none when the host sent none; null when one is malformed. */
+export function reviewFailures(value: unknown): ReviewFailure[] | null {
+  if (value === undefined) return [];
+  const items = array(value);
+  if (!items || items.length > 8) return null;
+  const failures: ReviewFailure[] = [];
+  for (const item of items) {
+    const failure = record(item);
+    if (!failure || !safeId(failure.id) || !safePath(failure.path) || !scenarioKind(failure.kind)) return null;
+    if (failure.atMs !== undefined && !boundedInteger(failure.atMs)) return null;
+    const detail = failureDetail({ passed: false, index: failure.index, checks: failure.checks });
+    if (detail?.index === undefined || !detail.checks) return null;
+    failures.push({
+      id: failure.id,
+      path: failure.path as string,
+      kind: failure.kind,
+      index: detail.index,
+      ...(failure.atMs === undefined ? {} : { atMs: failure.atMs }),
+      checks: detail.checks,
+    });
+  }
+  return failures;
+}
+
 const CANDIDATE_DIAGNOSTIC_CODES = new Set([
   'CHANGESET_INVALID',
   'CHANGESET_BASE_INVALID',
@@ -464,7 +568,16 @@ export function presentCandidateChangeSetReview(
     !result ||
     Object.keys(result).some(
       (key) =>
-        !['schemaVersion', 'accepted', 'evidenceScope', 'changeSet', 'diagnostics', 'evidence', 'savedTestInputIdentity'].includes(key),
+        ![
+          'schemaVersion',
+          'accepted',
+          'evidenceScope',
+          'changeSet',
+          'diagnostics',
+          'evidence',
+          'failures',
+          'savedTestInputIdentity',
+        ].includes(key),
     ) ||
     result.schemaVersion !== 1 ||
     typeof result.accepted !== 'boolean' ||
@@ -491,30 +604,25 @@ export function presentCandidateChangeSetReview(
   const rawEvidenceArtifacts = evidence && array(evidence.artifacts);
   const evidenceArtifacts = evidence && artifacts(evidence.artifacts);
   const evidenceDiagnostics = evidence && array(evidence.diagnostics);
-  const safeEvidenceDiagnostics: Array<{ code: string }> = [];
-  if (evidenceDiagnostics)
-    for (const item of evidenceDiagnostics) {
-      const diagnostic = record(item);
-      if (
-        !diagnostic ||
-        Object.keys(diagnostic).some((key) => !['code', 'path', 'line', 'column'].includes(key)) ||
-        typeof diagnostic.code !== 'string' ||
-        !/^[A-Z][A-Z0-9_]{0,95}$/.test(diagnostic.code)
-      )
-        return invalid();
-      safeEvidenceDiagnostics.push({ code: diagnostic.code });
-    }
+  const safeEvidenceDiagnostics: ReviewDiagnostic[] = [];
+  for (const item of evidenceDiagnostics ?? []) {
+    const diagnostic = reviewDiagnostic(item);
+    if (!diagnostic) return invalid();
+    safeEvidenceDiagnostics.push(diagnostic);
+  }
+  const failures = reviewFailures(result.failures);
+  if (!failures) return invalid();
   const validEvidence =
     evidence &&
     onlyKeys(evidence, ['schemaVersion', 'operation', 'outcome', 'diagnostics', 'artifacts']) &&
     evidence.schemaVersion === 1 &&
     evidence.operation === 'test' &&
     (evidence.outcome === 'passed' || evidence.outcome === 'failed') &&
-    rawEvidenceArtifacts?.length === 2 &&
     evidenceDiagnostics !== null &&
-    evidenceArtifacts?.length === 2 &&
-    evidenceArtifacts.filter((artifact) => artifact.kind === 'zplc').length === 1 &&
-    evidenceArtifacts.filter((artifact) => artifact.kind === 'trace').length === 1;
+    // a pass has its program and its trace; a program that does not compile leaves neither
+    (evidence.outcome === 'failed' || evidenceArtifacts?.length === 2) &&
+    evidenceArtifacts?.length === rawEvidenceArtifacts?.length &&
+    new Set(evidenceArtifacts?.map((artifact) => artifact.kind)).size === rawEvidenceArtifacts?.length;
   if (result.evidence !== undefined && !validEvidence) return invalid();
   const passedEvidence = validEvidence && evidence!.outcome === 'passed' && evidenceDiagnostics!.length === 0;
   const identity = savedTestInputIdentity(result.savedTestInputIdentity, { artifacts: evidenceArtifacts ?? [] });
@@ -547,6 +655,7 @@ export function presentCandidateChangeSetReview(
   return {
     kind: 'rejected',
     diagnostics: [...safeDiagnostics, ...safeEvidenceDiagnostics],
+    ...(failures.length > 0 ? { failures } : {}),
     artifacts: validEvidence ? evidenceArtifacts! : [],
     ...(identity ? { savedTestInputIdentity: identity } : {}),
   };
@@ -945,32 +1054,23 @@ function previewForFailure(
     : undefined;
 }
 
-/** Projects complete, already-validated scenario evidence; it never represents live output. */
-export function presentRecordedMotorOutput(scenario: WorkspaceTestPreview['scenarios'][number]): RecordedMotorOutput | undefined {
-  if (scenario.truncated || scenario.samples.length === 0) return undefined;
-  const signals = (['Motor.Forward', 'Motor.Reverse'] as const).filter((signal) => Object.hasOwn(scenario.samples[0]!.outputs, signal));
-  if (
-    signals.length === 0 ||
-    scenario.samples.some(
-      (sample) => Object.keys(sample.outputs).length !== signals.length || signals.some((signal) => !Object.hasOwn(sample.outputs, signal)),
-    )
-  )
-    return undefined;
-  return {
-    signals: [...signals],
-    samples: scenario.samples.map((sample) => ({
-      atMs: sample.atMs,
-      outputs: Object.fromEntries(signals.map((signal) => [signal, sample.outputs[signal]])) as Partial<
-        Record<'Motor.Forward' | 'Motor.Reverse', boolean>
-      >,
-    })),
-  };
+/**
+ * Whether the preview left out more than samples. A long run keeps the samples where an output changes (testPreview), so its recorded
+ * view still tells the truth as long as it says how many samples it shows; a run that lost a signal or an assertion does not.
+ */
+function evidenceIsCut(scenario: WorkspaceTestPreview['scenarios'][number]): boolean {
+  if (!scenario.truncated) return false;
+  return !(
+    scenario.totalSamples > scenario.samples.length &&
+    scenario.totalAssertions === scenario.assertions.length &&
+    scenario.samples.every((sample) => Object.keys(sample.outputs).length === scenario.totalSignals)
+  );
 }
 
-/** Projects complete, recorded motor-v1 evidence; it never represents a live plant. */
+/** Projects recorded motor-v1 evidence; it never represents a live plant. */
 export function presentRecordedMotorPlant(scenario: WorkspaceTestPreview['scenarios'][number]): RecordedMotorPlant | undefined {
   if (
-    scenario.truncated ||
+    evidenceIsCut(scenario) ||
     scenario.samples.length === 0 ||
     scenario.samples.some(
       (sample) =>
@@ -996,10 +1096,10 @@ export function presentRecordedMotorPlant(scenario: WorkspaceTestPreview['scenar
   };
 }
 
-/** Projects complete, recorded conveyor-v1 evidence; it never represents a live plant. */
+/** Projects recorded conveyor-v1 evidence; it never represents a live plant. */
 export function presentRecordedConveyorPlant(scenario: WorkspaceTestPreview['scenarios'][number]): RecordedConveyorPlant | undefined {
   if (
-    scenario.truncated ||
+    evidenceIsCut(scenario) ||
     scenario.samples.length === 0 ||
     scenario.samples.some(
       (sample) =>
@@ -1030,7 +1130,7 @@ export function presentRecordedConveyorPlant(scenario: WorkspaceTestPreview['sce
   };
 }
 
-/** Projects exact, complete pedestrian-v1 host evidence; it never represents a live crossing. */
+/** Projects exact pedestrian-v1 host evidence; it never represents a live crossing. */
 export function presentRecordedPedestrianCrossing(
   scenario: WorkspaceTestPreview['scenarios'][number],
 ): RecordedPedestrianCrossing | undefined {
@@ -1044,7 +1144,7 @@ export function presentRecordedPedestrianCrossing(
   if (
     scenario.id !== 'PedestrianCrossing' ||
     scenario.path !== 'tests/pedestrian-crossing.scenario.json' ||
-    scenario.truncated ||
+    evidenceIsCut(scenario) ||
     scenario.samples.length === 0 ||
     scenario.samples.some((sample) => {
       const outputs = sample.outputs;
@@ -1095,13 +1195,13 @@ export function presentRecordedPedestrianCrossing(
   return { kind: 'pedestrian-v1', samples };
 }
 
-/** Projects exact, complete tank-v1 host evidence; it never represents live process state. */
+/** Projects exact tank-v1 host evidence; it never represents live process state. */
 export function presentRecordedTankLevel(scenario: WorkspaceTestPreview['scenarios'][number]): RecordedTankLevel | undefined {
   const signals = ['TankLevel.Pump', 'TankLevel.Alarm'] as const;
   if (
     scenario.id !== 'TankLevel' ||
     scenario.path !== 'tests/tank-level.scenario.json' ||
-    scenario.truncated ||
+    evidenceIsCut(scenario) ||
     scenario.samples.length === 0 ||
     scenario.samples.some((sample) => {
       const outputs = sample.outputs;
@@ -1171,9 +1271,15 @@ export function presentWorkspaceTestResult(value: unknown): WorkspaceTestPresent
     return { kind: 'cancelled', message: t('testDiag.runCancelled'), diagnostics: evidence.diagnostics, artifacts: [], hasEvidence: false };
   if (codes.has('TEST_TIMEOUT'))
     return { kind: 'timeout', message: t('testDiag.runTimeout'), diagnostics: evidence.diagnostics, artifacts: [], hasEvidence: false };
-  if (codes.has('SIMULATOR_UNAVAILABLE') || codes.has('RUNTIME_FAILED')) {
-    return unavailable(evidence);
+  const stopped = evidence.diagnostics.findIndex((diagnostic) => diagnostic.code === 'RUNTIME_FAILED');
+  if (stopped >= 0 && !codes.has('SIMULATOR_UNAVAILABLE')) {
+    const { message } = evidence.diagnostics[stopped]!;
+    const raw = record(array(record(result.evidence)?.diagnostics)?.[stopped]);
+    return parseLocatedFault(raw?.fault)
+      ? { kind: 'invalid', message, ...evidence, hasEvidence: false }
+      : { ...unavailable(evidence), message };
   }
+  if (codes.has('SIMULATOR_UNAVAILABLE')) return unavailable(evidence);
   if (codes.has('SCENARIO_ASSERTION_FAILED')) {
     const safePreview = previewForFailure(result.preview, evidence);
     const identity = savedTestInputIdentity(result.savedTestInputIdentity, evidence);
@@ -1190,7 +1296,11 @@ export function presentWorkspaceTestResult(value: unknown): WorkspaceTestPresent
   }
   return {
     kind: 'invalid',
-    message: t('testDiag.couldNotRun'),
+    message: evidence.diagnostics.some(({ code }) => isErrorCode(code))
+      ? t('testDiag.doesNotBuild')
+      : evidence.diagnostics.some(({ code }) => FILE_CODES.test(code))
+        ? t('testDiag.fileError')
+        : t('testDiag.couldNotRun', { reason: evidence.diagnostics[0]!.message }),
     ...evidence,
     hasEvidence: evidence.artifacts.some((artifact) => artifact.kind === 'trace'),
   };

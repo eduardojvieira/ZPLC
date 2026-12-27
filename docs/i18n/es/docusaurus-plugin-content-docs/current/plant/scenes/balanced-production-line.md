@@ -1,7 +1,7 @@
 ---
 title: 'Línea de producción balanceada'
 sidebar_label: 'Línea de producción balanceada'
-description: 'La escena balanced-production-line: su meta, piezas, señales y lo que comprueba su escenario, generadas de sus archivos.'
+description: 'La escena balanced-production-line: su meta, componentes, señales y lo que comprueba su escenario, generados de sus archivos.'
 tags: [plant, scenes, generated]
 displayed_sidebar: docsSidebar
 ---
@@ -12,15 +12,15 @@ displayed_sidebar: docsSidebar
 
 {/* capture-pending: plant/scenes/balanced-production-line.png (SR-18) */}
 
-Produzca la misma cantidad de tapas y de bases con dos centros de maquinado. Las piezas en bruto llegan por una cinta y un brazo desviador envía una de cada dos a la máquina que hace bases; la otra máquina hace tapas y es más rápida. Los productos terminados salen por dos cintas.
+Produzca la misma cantidad de tapas y de bases con dos centros de mecanizado. Las piezas en bruto llegan por una cinta y un brazo desviador envía una de cada dos a la máquina que hace bases; la otra máquina hace tapas y es más rápida. Los productos terminados salen por dos cintas.
 
 ## Qué enseña
 
 Un bloque de función usado para dos máquinas y el reparto del trabajo entre máquinas con distinto tiempo de ciclo alternando las piezas.
 
-## Piezas
+## Componentes
 
-| Pieza | Cantidad |
+| Componente | Cantidad |
 | --- | --- |
 | Cinta transportadora | 4 |
 | Emisor de piezas | 1 |
@@ -43,16 +43,16 @@ Un bloque de función usado para dos máquinas y el reparto del trabajo entre m�
 | `MachineA.done` | sensor | BOOL | `ProductionLine.DoneA` |
 | `MachineB.ready` | sensor | BOOL | `ProductionLine.ReadyB` |
 | `MachineB.done` | sensor | BOOL | `ProductionLine.DoneB` |
-| `Infeed.run` | command | BOOL | `ProductionLine.RunInfeed` |
-| `BranchB.run` | command | BOOL | `ProductionLine.RunBranch` |
-| `OutA.run` | command | BOOL | `ProductionLine.RunOutA` |
-| `OutB.run` | command | BOOL | `ProductionLine.RunOutB` |
-| `Arm1.divert` | command | BOOL | `ProductionLine.Divert` |
-| `MachineA.feed` | command | BOOL | `ProductionLine.FeedA` |
-| `MachineA.start` | command | BOOL | `ProductionLine.StartA` |
-| `MachineB.feed` | command | BOOL | `ProductionLine.FeedB` |
-| `MachineB.start` | command | BOOL | `ProductionLine.StartB` |
-| `Beacon.green` | command | BOOL | `ProductionLine.Green` |
+| `Infeed.run` | orden | BOOL | `ProductionLine.RunInfeed` |
+| `BranchB.run` | orden | BOOL | `ProductionLine.RunBranch` |
+| `OutA.run` | orden | BOOL | `ProductionLine.RunOutA` |
+| `OutB.run` | orden | BOOL | `ProductionLine.RunOutB` |
+| `Arm1.divert` | orden | BOOL | `ProductionLine.Divert` |
+| `MachineA.feed` | orden | BOOL | `ProductionLine.FeedA` |
+| `MachineA.start` | orden | BOOL | `ProductionLine.StartA` |
+| `MachineB.feed` | orden | BOOL | `ProductionLine.FeedB` |
+| `MachineB.start` | orden | BOOL | `ProductionLine.StartB` |
+| `Beacon.green` | orden | BOOL | `ProductionLine.Green` |
 
 ## El escenario
 
@@ -81,7 +81,7 @@ La escena corre en el núcleo de la planta sin interfaz. Esta página no da tasa
 
 - [El reloj de la planta](../clock.md)
 - [Formato del archivo de escena](../scene-format.md)
-- [Referencia de piezas de la planta](../parts.md)
+- [Referencia de componentes de la planta](../parts.md)
 
 {/* <<< END GENERATED: plant/scenes/balanced-production-line <<< */}
 

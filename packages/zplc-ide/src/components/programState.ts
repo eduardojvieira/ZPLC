@@ -19,10 +19,12 @@ export type ProgramStateKey =
   | 'deployedStopped'
   | 'running'
   | 'runningOlder'
+  | 'runningDeploy'
   | 'runningSlow'
   | 'paused'
   | 'pausedAt'
   | 'pausedOlder'
+  | 'pausedDeploy'
   | 'fault'
   | 'faultReason';
 
@@ -42,6 +44,8 @@ export interface ProgramStateInput {
   currentBuild: boolean;
   /** The current build is in the runtime. */
   programLoaded: boolean;
+  /** The board said that it holds another program than the current build. A board that does not say it can hold any. */
+  otherProgram?: boolean;
   /** Where a pause is, already worded ("main.st, line 4"). A held scan reads Paused at its place too. */
   place?: string;
   /** Why the program or the plant faulted. */
@@ -65,12 +69,14 @@ export function programStateOf(input: ProgramStateInput): ProgramState {
   switch (transport) {
     case 'running':
       if (!currentBuild) return { key: 'runningOlder', params: {}, tone: 'attention', action };
+      if (board && !programLoaded && input.otherProgram) return { key: 'runningDeploy', params: {}, tone: 'attention' };
       return (input.slowdown ?? 1) < 1
         ? { key: 'runningSlow', params: {}, tone: 'attention' }
         : { key: 'running', params: {}, tone: 'success' };
     case 'paused':
     case 'held':
       if (!currentBuild) return { key: 'pausedOlder', params: {}, tone: 'attention', action };
+      if (board && !programLoaded) return { key: 'pausedDeploy', params: {}, tone: 'attention' };
       return input.place
         ? { key: 'pausedAt', params: { place: input.place }, tone: 'attention' }
         : { key: 'paused', params: {}, tone: 'attention' };
@@ -100,6 +106,8 @@ export interface StatusInput {
   executionMode: ExecutionMode;
   /** The current build is in the runtime. */
   programLoaded: boolean;
+  /** The board said that it holds another one. */
+  otherProgram?: boolean;
   /** The last build is of the current sources. */
   currentBuild: boolean;
   /** Some build was made in this session, current or not. */
@@ -119,6 +127,7 @@ export function programStateInputOf(input: StatusInput): ProgramStateInput {
     buildExists: input.anyBuild,
     currentBuild: input.currentBuild,
     programLoaded: input.programLoaded,
+    otherProgram: input.otherProgram,
   };
 }
 

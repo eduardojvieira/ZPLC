@@ -30,7 +30,7 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson.",
-      "checkpoint": "The scenario is named GateWarning and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check the horn and then the gate motor: how long each one runs, that a new request repeats them, and that the two are never ON together."
     },
     {
       "key": "observe",
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "step_warn.T is how long the step WARN has been active. A condition can compare it with a time literal such as T#30ms. Set the condition of the transition t_warn_done to step_warn.T >= T#30ms."
+      "text": "WARN.T is how long the step WARN has been active. A condition can compare it with a time literal such as T#30ms. Select the transition between WARN and OPEN, press Enter and write the condition WARN.T >= T#30ms."
     }
   ],
   "faultCases": [

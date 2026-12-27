@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'bun:test';
 import { isFocused, setupDom, stubMonaco, stubProjectLoader } from '../test/dom';
+import { memoryFolder } from '../test/memoryFolder';
 
 const dom = await setupDom();
 await stubProjectLoader();
 await stubMonaco();
 const { useIDEStore } = await import('../store/useIDEStore');
 const { Console } = await import('./Console');
+const { usePlantMapProblems } = await import('../plant/ui/plantMapProblems');
 const { publishCommandState, resetCommandsForTest } = await import('../commands/bus');
 
 function open(tab: string, over: Record<string, unknown> = {}) {
@@ -36,6 +38,71 @@ describe('Output, Problems and Tests tabs (IDE-020, IDE-031) in a DOM', () => {
     expect(selected).toHaveLength(1);
     expect(dom.screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(selected[0]!.id);
     expect(selected[0]!.tabIndex).toBe(0);
+  });
+
+  it('a wrong point of the plant map is a warning of the plant map, and no error of the build', () => {
+    const problem = {
+      signal: 'Belt1.run',
+      kind: 'unknown',
+      message: '',
+      detail: { point: 'Main.Nope', found: '', type: 'output' },
+    } as const;
+    open('problems', { compilerMessagesChecked: true, directoryHandle: null });
+    dom.patchStore(usePlantMapProblems, { problems: [], built: [problem], tellBuilt: () => undefined });
+    dom.render(<Console />);
+    expect(dom.screen.getByRole('tabpanel').textContent).toContain('0 errors · 1 warning');
+    expect(dom.screen.getByRole('button', { name: /Main\.Nope/ }).textContent).toContain(dom.t('configEditor.plantMap.title'));
+  });
+
+  it('checks the plant map of the project after a build, with nothing of the plant open', async () => {
+    const { disk, directory } = memoryFolder();
+    const signals = { 'Belt1.run': { direction: 'command', type: 'BOOL', point: 'Main.Nope' } };
+    disk.set('scene.json', '{}');
+    disk.set('plant-map.json', JSON.stringify({ schemaVersion: 2, target: { scene: 'S' }, signals }));
+    dom.patchStore(usePlantMapProblems, { problems: [], built: [] });
+    open('problems', { directoryHandle: directory(''), compilerRunId: 7, sameSourceRuns: undefined, builtProgram: null });
+    dom.render(<Console />);
+    await dom.settle();
+    expect(dom.screen.queryByRole('button', { name: /Main\.Nope/ })).toBeNull();
+    await dom.act(async () => useIDEStore.setState({ builtProgram: { debugMap: { pou: {} } as never, compilerRunId: 7 } }));
+    await dom.waitFor(() => expect(dom.screen.getByRole('button', { name: /Main\.Nope/ })).toBeTruthy());
+  });
+
+  it('a build error stays where it is when the live check and the plant report: a click aimed at it does not fall beside it', async () => {
+    const file = { id: 'a', name: 'a.st', path: 'src/a.st', type: 'file', language: 'ST', content: 'X := ;', isModified: false };
+    const identity = { projectSession: 7, compilerRunId: 3, fileId: 'a', file: 'src/a.st' };
+    open('problems', {
+      ...identity,
+      fileTree: { id: '', name: 'p', path: '', type: 'directory', children: [file] },
+      loadedFiles: new Map([['a', file]]),
+      activeFileId: 'a',
+      stBufferDiagnostics: null,
+      compilerMessages: [{ type: 'error', message: 'Build says no', file: 'src/a.st', line: 1, timestamp: new Date() }],
+      compilerMessagesChecked: true,
+    });
+    dom.patchStore(usePlantMapProblems, { problems: [] });
+    dom.render(<Console />);
+    const row = dom.screen.getByRole('button', { name: /Build says no/ });
+    /** The text of the tab above the row, which is what gives the row its height on the screen. */
+    const above = () => {
+      const range = document.createRange();
+      range.setStart(dom.screen.getByRole('tabpanel'), 0);
+      range.setEndBefore(row);
+      // the summary is one line that is always there; only its counts change
+      return range.toString().replace(/\d+ (error|warning)s?/g, '$1');
+    };
+    const before = above();
+
+    await dom.act(async () => {
+      useIDEStore.setState({
+        stBufferDiagnostics: { ...identity, diagnostics: [{ type: 'error', message: 'Live says no', line: 1, column: 6 }] } as never,
+      });
+      usePlantMapProblems.setState({ problems: [{ signal: 'run', kind: 'other', message: 'Plant says no' }] });
+    });
+    expect(dom.screen.getByText('Live says no')).toBeTruthy();
+    expect(dom.screen.getByText('Plant says no')).toBeTruthy();
+    expect(row.isConnected).toBe(true);
+    expect(above()).toBe(before);
   });
 
   it('the arrows, Home and End move the selection and the focus between tabs', async () => {

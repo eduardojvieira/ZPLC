@@ -2,11 +2,11 @@
 
 Esta estación es un tanque de proceso por lotes: el líquido entra por una válvula de entrada superior, permanece en el tanque y sale por una válvula de vaciado inferior. Las plantas reales usan tanques temporizados para enjuague, dosificación y remojo, donde un temporizador fija cuánto tiempo queda abierta una válvula o limita cuánto espera el programa a un interruptor de nivel.
 
-![La escena del tanque temporizado vista de frente. Un tanque alto y transparente sobre cuatro patas está en el centro, con una válvula de entrada en la tubería superior izquierda y una válvula de vaciado en la tubería inferior derecha. A la izquierda, un pedestal de control tiene un pulsador verde de arranque delante y un paro de emergencia rojo tipo hongo sobre base amarilla detrás. A la derecha hay una torre de tres luces sobre un poste. Los recuadros muestran el nombre, el tipo y las señales conectadas de cada elemento.](images/machine.es.png)
+![La escena del tanque temporizado vista de frente. Un tanque alto y transparente sobre cuatro patas está en el centro, con una válvula de entrada en la tubería superior izquierda y una válvula de vaciado en la tubería inferior derecha. A la izquierda, un pedestal de control tiene un pulsador verde de arranque delante y un paro de emergencia rojo tipo hongo sobre base amarilla detrás. A la derecha hay una torre de tres luces sobre un poste. Los recuadros muestran el nombre, el tipo y las señales conectadas de cada componente.](images/machine.es.png)
 
-La estación tiene cuatro elementos. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
+La estación tiene cuatro componentes. Las tablas dicen qué es cada uno en una planta real y qué significa su señal para su programa. La variable del PLC es el nombre que usa el programa: el mapa de planta de la lección une cada señal de la escena con ella.
 
-| Elemento      | Tipo               | Qué es en una planta real                                                                                                       |
+| Componente    | Tipo               | Qué es en una planta real                                                                                                       |
 | ------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
 | `Tank1`       | Tanque             | Un tanque de proceso que se llena por una válvula de entrada y se vacía por una de salida, con instrumentos que miden su nivel. |
 | `StartButton` | Pulsador           | Un pulsador del panel del operador, presionado solo mientras un dedo lo mantiene.                                               |
@@ -32,7 +32,7 @@ Observe `EStopOk`: un paro de emergencia usa un contacto normalmente cerrado, as
 Un ciclo por lotes avanza por pasos numerados en orden, desde un paso de reposo `0`. Guarde el paso en una variable `INT`. En Ladder, tres clases de peldaños forman el ciclo:
 
 - **Un peldaño de transición**: las condiciones del cambio y después una caja **MOVE** que escribe el número del paso siguiente. Una caja **EQ** compara el paso con un número y da TRUE mientras son iguales, así que funciona como un contacto que dice "el ciclo está en este paso".
-- **Un peldaño de temporizador**: una caja EQ del paso alimenta la entrada `IN` de un bloque **TON**. El bloque enciende su salida `Q` después de que `IN` lleva en TRUE el tiempo de su preselección `PT`.
+- **Un peldaño de temporizador**: una caja EQ del paso alimenta la entrada `IN` de un bloque **TON**. El bloque enciende su salida `Q` después de que `IN` lleva en TRUE el tiempo de su valor preestablecido `PT`.
 - **Un peldaño de salida**: una caja EQ del paso acciona la bobina de una salida. Cada salida se escribe en un solo peldaño.
 
 Un bloque TON en un peldaño se llama en cada ciclo de escaneo, le llegue corriente o no. Cuando el ciclo sale del paso, la caja EQ pasa a FALSE, `IN` es FALSE en la llamada siguiente y el temporizador empieza desde cero la próxima vez. Use un bloque TON por cada paso temporizado: un bloque compartido por dos pasos seguidos nunca ve `IN` en FALSE y nunca vuelve a empezar.
@@ -40,7 +40,7 @@ Un bloque TON en un peldaño se llama en cada ciclo de escaneo, le llegue corrie
 En una planta de proceso aparecen dos clases de pasos temporizados:
 
 - **Un paso temporizado sin sensor.** El temporizador es la medida: cuando su `Q` se enciende, el peldaño de transición hace avanzar el ciclo.
-- **Un paso por sensor con límite de tiempo.** El paso termina normalmente con un sensor, como un interruptor de nivel bajo. Un temporizador corre a su lado con una preselección amplia, y la transición toma el sensor **o** el temporizador, dos contactos en paralelo. Si el sensor nunca conmuta, la máquina no espera para siempre.
+- **Un paso por sensor con límite de tiempo.** El paso termina normalmente con un sensor, como un interruptor de nivel bajo. Un temporizador corre a su lado con un valor preestablecido amplio, y la transición toma el sensor **o** el temporizador, dos contactos en paralelo. Si el sensor nunca conmuta, la máquina no espera para siempre.
 
 Un paro de emergencia gana a cualquier transición. Ponga su peldaño primero, con el contacto `EStopOk` en forma normalmente cerrada alimentando un MOVE de `0`: `EStopOk` está en TRUE mientras el paro está liberado, así que un contacto normalmente cerrado deja pasar corriente solo mientras el paro está presionado.
 
@@ -73,6 +73,7 @@ Esta lavadora tiene dos pasos activos y ninguna lámpara que quede encendida des
 - Usar un contacto `EStopOk` normalmente abierto en el peldaño del paro. `EStopOk` está en TRUE mientras está liberado, así que el ciclo volvería a reposo mientras la máquina puede funcionar.
 - Poner el límite de tiempo en serie con el sensor. El paso terminaría solo cuando los dos estén encendidos, y un sensor averiado lo retendría para siempre.
 - Dejar encendida la lámpara de ciclo terminado después de un paro de emergencia o cuando empieza un ciclo nuevo. Un ciclo interrumpido o nuevo no está terminado.
+- Cerrar las válvulas con `EStopOk` y dejar el paso como estaba, o recordar un `Start` que se pulsó durante el paro. En los dos casos una válvula se abre sola al liberar el paro.
 
 > [!NOTE]
 > Un paso temporizado mide tiempo, no volumen. Si baja la presión de alimentación o una válvula abre más despacio, los mismos 3,5 segundos ponen menos líquido en el tanque. Por eso los tanques reales usan un sensor de nivel siempre que pueden y conservan un temporizador como límite.
@@ -97,4 +98,8 @@ options:
 
 ## Qué hará en la práctica
 
-El proyecto inicial `src/TimedTank.ld.json` declara las cuatro entradas y las cinco salidas y no tiene peldaños. Usted construirá el ciclo del tanque en peldaños: cada pulsación de Start con el paro de emergencia liberado y el tanque en reposo llena durante 3,5 segundos, espera 2 segundos, vacía hasta `LevelLow` o 20 segundos y enciende `Green` al terminar; `Amber` queda encendida mientras corre el ciclo, y el paro de emergencia termina el ciclo y enciende `Red`. El escenario pulsa Start a los {{t:200}} ms, acciona el paro de emergencia a los {{t:1000}} ms, lo libera a los {{t:3000}} ms y vuelve a pulsar Start a los {{t:4000}} ms. Guarde su programa y pulse {{ui:learn.check}}.
+El proyecto inicial `src/TimedTank.ld.json` declara las cuatro entradas y las cinco salidas y no tiene peldaños. Usted construirá el ciclo del tanque en peldaños: cada pulsación de Start con el paro de emergencia liberado y el tanque en reposo llena durante 3,5 segundos, espera 2 segundos, vacía hasta `LevelLow` o 20 segundos y enciende `Green` al terminar; `Amber` queda encendida mientras corre el ciclo, y el paro de emergencia termina el ciclo y enciende `Red`. El escenario pulsa Start a los {{t:200}} ms, acciona el paro de emergencia a los {{t:1000}} ms, pulsa Start a los {{t:2000}} ms con el paro todavía pulsado, libera el paro a los {{t:3000}} ms y vuelve a pulsar Start a los {{t:4000}} ms. Acciona el paro por segunda vez a los {{t:16000}} ms, mientras el tanque se vacía, lo libera a los {{t:17000}} ms y vuelve a pulsar Start a los {{t:18000}} ms. Después de cada liberación las válvulas deben seguir cerradas hasta esa pulsación. A los {{t:36000}} ms la válvula de vaciado se atasca cerrada: el ciclo que empieza a los {{t:36500}} ms nunca llega a `LevelLow`, y solo el límite de veinte segundos lo termina.
+
+Las variables internas también están declaradas. `Step` guarda el número del paso: 0 reposo, 1 llenado, 2 retención, 3 vaciado. Los temporizadores `FillT` y `HoldT` miden el llenado y la retención, y `DrainT` limita el vaciado. `DrainLimit` es para la salida de `DrainT`, y `Done` recuerda que un ciclo terminó.
+
+Guarde su programa y pulse {{ui:learn.check}}.

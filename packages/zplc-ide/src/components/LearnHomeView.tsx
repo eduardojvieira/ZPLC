@@ -32,7 +32,7 @@ export interface LearnHomeViewProps {
   /** The learner has not started any lesson: Continue says "Start the course". */
   fresh: boolean;
   loaded: boolean;
-  failed: boolean;
+  failed: boolean | 'newer';
   unlockAll: boolean;
   /** The classroom setting: reference solutions are not offered (LRN-033). */
   hideSolutions: boolean;
@@ -171,7 +171,7 @@ export function LearnHomeView(props: LearnHomeViewProps) {
 
         {failed && (
           <p role="alert" className="text-xs text-[var(--color-accent-red)]">
-            {t('learn.home.progressFailed')}
+            {t(failed === 'newer' ? 'learn.home.progressNewer' : 'learn.home.progressFailed')}
           </p>
         )}
         {!folderAccess && (

@@ -29,7 +29,7 @@ export async function prepareLearnWorkspace(root: string, lessonId: string): Pro
     await mkdir(directory, { recursive: true });
   }
   const fresh = await readFile(path.join(directory, 'zplc.json')).then(
-    () => false,
+    (bytes) => bytes.length === 0, // an empty one is what a cut left: it holds nothing of the learner's
     (error: unknown) => {
       if (isMissing(error)) return true;
       throw error;

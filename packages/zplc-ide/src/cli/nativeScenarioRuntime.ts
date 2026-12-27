@@ -5,6 +5,7 @@ import productManifest from '../../../../package.json';
 import { withNativeCommunicationEnvironment } from '../../shared/nativeSimulationEnvironment';
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
 import { NativeAdapter } from '../runtime/nativeAdapter';
+import { withBit } from '../runtime/sharedByte';
 import { withInstalledRuntime } from './installedRuntime';
 import type { NumericType, ScenarioRuntimePort } from '../test-engine';
 
@@ -131,8 +132,7 @@ export function createNativeScenarioRuntime(adapter: NativeScenarioAdapter): Sce
     hasForces: async () => (await adapter.listForcedValues()).length > 0,
     setInput: async (address, bitOffset, value) => {
       validateBit(address, bitOffset, 0, IPI_END, 'IPI');
-      const mask = 1 << bitOffset;
-      await setByte(address, (current) => (value ? current | mask : current & ~mask));
+      await setByte(address, (current) => withBit(current, bitOffset, value));
     },
     readOutput: async (address, bitOffset) => {
       validateBit(address, bitOffset, OPI_START, OPI_END, 'OPI');

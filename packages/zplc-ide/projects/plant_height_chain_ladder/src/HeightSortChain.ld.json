@@ -83,7 +83,7 @@
         "name": "AtBlade",
         "type": "BOOL",
         "address": "%I0.3",
-        "comment": "EyeBlade.detect: a box waits against the blade"
+        "comment": "EyeChain.detect: a box waits against the blade"
       },
       {
         "name": "Raised",
@@ -121,13 +121,13 @@
         "name": "MoveRight",
         "type": "BOOL",
         "address": "%Q0.3",
-        "comment": "Chain1.right: slide the chain module right"
+        "comment": "Chain1.moveRight: slide the chain module right"
       },
       {
         "name": "MoveLeft",
         "type": "BOOL",
         "address": "%Q0.4",
-        "comment": "Chain1.left: slide the chain module left"
+        "comment": "Chain1.moveLeft: slide the chain module left"
       },
       {
         "name": "RunStraight",
@@ -139,19 +139,19 @@
         "name": "RunRight",
         "type": "BOOL",
         "address": "%Q0.6",
-        "comment": "RightBelt.run: run the belt to the medium bin"
+        "comment": "SideRight.run: run the belt to the medium bin"
       },
       {
         "name": "RunLeft",
         "type": "BOOL",
         "address": "%Q0.7",
-        "comment": "LeftBelt.run: run the belt to the tall bin"
+        "comment": "SideLeft.run: run the belt to the tall bin"
       },
       {
         "name": "Hold",
         "type": "BOOL",
         "address": "%Q1.0",
-        "comment": "Blade1.extend: the blade holds the box while true"
+        "comment": "Stop1.extend: the blade holds the box while true"
       },
       {
         "name": "Busy",
@@ -1419,7 +1419,7 @@
     {
       "id": "rung_18",
       "number": 18,
-      "comment": "The next box passes the beams before this one is done: clear the low latch now, when the decision is made.",
+      "comment": "Decision made: clear the low latch now, before the next box arrives.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -1479,7 +1479,7 @@
     {
       "id": "rung_19",
       "number": 19,
-      "comment": "The next box passes the beams before this one is done: clear the high latch now, when the decision is made.",
+      "comment": "Decision made: clear the high latch now, before the next box arrives.",
       "branches": [],
       "gridConfig": {
         "cols": 8,
@@ -1848,7 +1848,7 @@
     {
       "id": "rung_25",
       "number": 25,
-      "comment": "The module carries a box straight on while it is down; with lift it must not run (a conflict).",
+      "comment": "The module carries a box straight on only while it is down.",
       "branches": [
         {
           "id": "branch_25",

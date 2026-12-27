@@ -233,7 +233,7 @@ describe('describeBreakpointSyncFailure', () => {
       new Error("Error invoking remote method 'native:request': Error: breakpoint operation requires an unambiguous task"),
     );
 
-    expect(plain).toBe('the runtime accepts breakpoints only in a program with one task, and this program has several');
+    expect(plain).toBe('the simulation stops at breakpoints only in a program with one task, and this one has several');
     expect(wrapped).toBe(plain);
   });
 
@@ -274,12 +274,21 @@ describe('reportBreakpointSync', () => {
       {
         type: 'warning',
         message:
-          'Breakpoints are not active: the runtime accepts breakpoints only in a program with one task, and this program has several. ' +
+          'Breakpoints are not active: the simulation stops at breakpoints only in a program with one task, and this one has several. ' +
           'The dots stay in the editor, but the program will not stop at them.',
         source: 'debugger',
       },
     ]);
-    expect(out.reasons).toEqual(['the runtime accepts breakpoints only in a program with one task, and this program has several']);
+    expect(out.reasons).toEqual(['the simulation stops at breakpoints only in a program with one task, and this one has several']);
+  });
+
+  it('SU-30 tells the person in a notice too, and takes it back when the runtime holds the breakpoints', () => {
+    const out = sinks();
+    const told: Array<string | null> = [];
+    const notify = (reason: string | null) => told.push(reason);
+    reportBreakpointSync(refused, { ...out.sinks, notify });
+    reportBreakpointSync({ pcs: [56], error: null, sent: true }, { ...out.sinks, notify });
+    expect(told).toEqual([out.reasons[0]!, null]);
   });
 
   it('marks the dots active again after a round the runtime accepted', () => {

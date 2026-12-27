@@ -7,8 +7,9 @@
  */
 
 import { offerVisualHistory } from '../commands/bind/plantEdit';
-import { discardEditedScenes, saveEditedScenes, unsavedSceneNames } from '../plant/editSession';
-import { useMemo, useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { discardEditedScenes, plantInView, saveEditedScenes, unsavedSceneNames, usePlantEdit } from '../plant/editSession';
+import { lazy, Suspense, useMemo, useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Group, Panel, useGroupCallbackRef } from 'react-resizable-panels';
 import { useT } from '../i18n';
 import { FileCode } from 'lucide-react';
@@ -38,17 +39,22 @@ import { ConfigCloseDialog } from '../navigator/ConfigEditorTab';
 import { configCloseNeedsConfirmation, configEditorViewId, isConfigEditorKind, type ConfigEditorKind } from '../navigator/configEditors';
 import { discardProjectConfigEdits } from '../navigator/discardConfigEdits';
 import { bindCommands, runCommand } from '../commands/bus';
+import { ErrorBoundary } from './ErrorBoundary';
 import { shownGroups } from '../layout/editorGroups';
 import { PLANT_VIEW_ID, SETTINGS_VIEW_ID, isVisualWorkflow, type ViewId } from '../layout/documentKinds';
 import { usePlantDocument } from '../store/usePlantDocument';
+import { whenPlantMayGo } from '../store/feedGuard';
 import { REVIEW_VIEW_ID, useReviewDocument } from '../store/useReviewDocument';
 import { PREFERENCES_VIEW_ID, usePreferencesDocument } from '../store/usePreferencesDocument';
 import type { DebugController } from '../hooks/useDebugController';
 import { useShellLayout } from '../store/useShellLayout';
 import { useShellDensity } from '../shell/shellDensity';
+import { isModalOpen } from '../ui/modalStack';
 
 const EDITOR_PANEL_ID = 'editor-panel';
 const SECOND_PANEL_ID = 'editor-panel-second';
+
+const PlantDocument = lazy(() => import('../shell/PlantDocument').then((module) => ({ default: module.PlantDocument })));
 
 interface VisualHistoryState {
   projectSession: number;
@@ -57,6 +63,8 @@ interface VisualHistoryState {
 
 function isEditableShortcutTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
+  // a field of the declarations that holds what the document holds: the last change is a step of the diagram (LNG-031)
+  if (target.matches('[data-applied]')) return false;
   return target.matches('input, textarea, select') || target.isContentEditable || target.closest('[contenteditable="true"]') !== null;
 }
 
@@ -146,6 +154,8 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
         : (views.at(-1) ?? null);
   const firstActive = activeOf(firstViews, activeFirst);
   const secondActive = activeOf(secondViews, groups.activeSecond);
+  const plantShown = firstActive === PLANT_VIEW_ID || secondActive === PLANT_VIEW_ID;
+  useEffect(() => usePlantDocument.setState({ shown: plantShown }), [plantShown]);
 
   // The groups follow what is open and which view is active (SHL-006): a closed view leaves the second group, and the group of the
   // active view has the focus.
@@ -284,25 +294,35 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
   useEffect(() => offerVisualHistory(applyVisualHistory), [applyVisualHistory]);
 
   const handleVisualHistoryShortcut = useCallback(
-    (event: KeyboardEvent<HTMLDivElement>) => {
+    (event: Pick<KeyboardEvent, 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey' | 'key' | 'target' | 'preventDefault'>) => {
       if ((!event.ctrlKey && !event.metaKey) || (event.ctrlKey && event.metaKey) || event.altKey || isEditableShortcutTarget(event.target))
         return;
       const key = event.key.toLowerCase();
-      const handled =
-        key === 'z'
-          ? applyVisualHistory(event.shiftKey ? 'redo' : 'undo')
-          : key === 'y' && !event.shiftKey
-            ? applyVisualHistory('redo')
-            : false;
-      if (handled) event.preventDefault();
+      const direction = key === 'z' ? (event.shiftKey ? 'redo' : 'undo') : key === 'y' && !event.shiftKey ? 'redo' : undefined;
+      if (direction === undefined) return;
+      // with nothing to undo too: the browser would undo the typing of a field that the document already took
+      event.preventDefault();
+      if (!isModalOpen()) applyVisualHistory(direction);
     },
     [applyVisualHistory],
   );
 
+  // The diagram in view is what Ctrl+Z undoes wherever the focus is, but in a field or an editor with a history of its own.
+  const diagramInView = tabFiles.some((file) => file.id === selectedViewId && file.id === activeFileId && isVisualWorkflow(file.language));
+  useEffect(() => {
+    if (!diagramInView) return undefined;
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.defaultPrevented || (plantInView() && usePlantEdit.getState().editor)) return;
+      handleVisualHistoryShortcut(event);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [diagramInView, handleVisualHistoryShortcut]);
+
   const focusTab = useCallback((viewId: ViewId | null) => {
     requestAnimationFrame(() => {
       if (viewId) document.getElementById(`editor-tab-${viewId}`)?.focus();
-      else document.querySelector<HTMLButtonElement>('button[data-project-settings]')?.focus();
+      else document.querySelector<HTMLButtonElement>('button[data-project-settings], button[data-command="file.preferences"]')?.focus();
     });
   }, []);
 
@@ -442,9 +462,12 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
       await saveEditedScenes();
       setSavingTab(false);
     }
-    if (choice === 'discard') discardEditedScenes();
-    if (unsavedOutcome(choice, unsavedSceneNames().length > 0) === 'proceed') closePlant();
     setClosingPlant(false);
+    if (unsavedOutcome(choice, unsavedSceneNames().length > 0) !== 'proceed') return;
+    whenPlantMayGo('tab', () => {
+      if (choice === 'discard') discardEditedScenes();
+      closePlant();
+    });
   };
 
   const closeView = (viewId: ViewId) => {
@@ -454,8 +477,9 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
       focusTab(selectedFileId);
     } else if (viewId === PLANT_VIEW_ID) {
       // a scene edited and not saved is asked about, as a modified program is (FLW-005)
+      // and after that a plant that feeds a board: the board is never fed by a plant nobody can see (LNK-008)
       if (unsavedSceneNames().length > 0) setClosingPlant(true);
-      else closePlant();
+      else whenPlantMayGo('tab', closePlant);
     } else if (viewId === REVIEW_VIEW_ID) {
       useReviewDocument.getState().close();
       focusTab(selectedFileId);
@@ -498,8 +522,12 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
   );
 
   // PLS-001: the plant opens beside the program when the window is wide enough and the first group has a view, else as a tab.
+  // An ask to show it also uncovers it: it takes the place of the preferences, a review or a configuration editor as the active view.
+  const shownRequests = useRef(plantRequests);
   useEffect(() => {
-    const { allViews: open, compact: narrow } = latest.current;
+    const { allViews: open, compact: narrow, selectView: select } = latest.current;
+    if (shownRequests.current !== plantRequests) select(PLANT_VIEW_ID);
+    shownRequests.current = plantRequests;
     const store = useEditorGroups.getState();
     if (plantRequests > 0 && !narrow && open.length > 1 && open.includes(PLANT_VIEW_ID) && !store.groups.second.includes(PLANT_VIEW_ID))
       store.move(PLANT_VIEW_ID, open);
@@ -512,6 +540,14 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
   };
 
   const [groupHandle, setGroupHandle] = useGroupCallbackRef();
+  // The plant document holds a running session, so it is one element for as long as its tab is open: a window that becomes narrow, and a
+  // move to the other group, take that element to another place and do not make the document again (SU-15).
+  const [plantHost] = useState(() => {
+    const host = document.createElement('div');
+    host.className = 'h-full';
+    return host;
+  });
+  const focusPlantGroup = () => focusGroup(secondViews.includes(PLANT_VIEW_ID) ? 'second' : 'first');
   const filesById = new Map<ViewId, ProjectFileWithHandle>(tabFiles.map((file) => [file.id, file]));
   const groupProps = {
     files: filesById,
@@ -528,7 +564,7 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
     moveLabel: t(shown === 2 ? 'studio.document.moveToOther' : 'studio.document.splitRight'),
     onMove: () => moveActive(false),
     canMove: !compact,
-    debugController,
+    plantHost,
   };
 
   // No open tabs state (only if settings not shown)
@@ -599,6 +635,20 @@ export function EditorArea({ debugController }: { debugController?: DebugControl
           onFocusGroup={() => {}}
         />
       )}
+      {plantOpen &&
+        createPortal(
+          <div className="h-full" onFocusCapture={focusPlantGroup} onPointerDownCapture={focusPlantGroup}>
+            <ErrorBoundary region="Editor">
+              <Suspense fallback={null}>
+                <PlantDocument
+                  controller={debugController}
+                  visible={(secondViews.includes(PLANT_VIEW_ID) ? secondActive : firstActive) === PLANT_VIEW_ID}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          </div>,
+          plantHost,
+        )}
       {closingConfig && <ConfigCloseDialog busy={savingConfig} onChoice={(choice) => void answerConfigClose(choice)} />}
       {closingPlant && (
         <UnsavedChangesDialog

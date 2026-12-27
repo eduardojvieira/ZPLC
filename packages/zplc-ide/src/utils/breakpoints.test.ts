@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -163,9 +163,24 @@ describe('breakpointFileKey', () => {
 
 describe('breakpoint binding against the real compiler output of motor_start_stop', () => {
   const motorStartStop = fileURLToPath(new URL('../../projects/motor_start_stop', import.meta.url));
-  // Motor.st executable lines and the PC the compiler assigns to each. The header comment of Motor.st and the comment above its first IF
-  // shifted every line by 17; the PCs are the ones the program had before the comments.
-  const PC_BY_LINE: Record<number, number> = { 37: 24, 38: 56, 39: 61, 41: 82, 43: 96, 46: 104, 47: 122 };
+  // The executable statements of Motor.st in order, looked up by their text so that a comment of the lesson can move them, and the PC
+  // the compiler assigns to each.
+  const motorLines = readFileSync(join(motorStartStop, 'src', 'Motor.st'), 'utf8').split('\n');
+  const lineOf = (text: string): number => {
+    const line = motorLines.findIndex((candidate) => candidate.trim() === text) + 1;
+    if (line === 0) throw new Error(`Motor.st has no line "${text}"`);
+    return line;
+  };
+  const PC_BY_LINE: Record<number, number> = {
+    [lineOf('IF Stop OR EStop OR Overload THEN')]: 24,
+    [lineOf('SealIn := FALSE;')]: 56,
+    [lineOf('StartArmed := FALSE;')]: 61,
+    [lineOf('StartArmed := TRUE;')]: 82,
+    [lineOf('SealIn := TRUE;')]: 96,
+    [lineOf('Forward := SealIn;')]: 104,
+    [lineOf('Reverse := FALSE;')]: 122,
+  };
+  const SEAL_IN_OFF = lineOf('SealIn := FALSE;');
   const fileId = 'file:src/Motor.st';
   const editorKey = breakpointFileKey({ name: 'Motor.st', path: 'src/Motor.st' }, fileId);
   let motorMap: DebugMap;
@@ -186,21 +201,21 @@ describe('breakpoint binding against the real compiler output of motor_start_sto
 
   // Fails without sourceRefMatchesFile comparing normalised project paths and the editor key being the path.
   it('makes exactly the executable lines eligible under the key the editor uses', () => {
-    expect(getEligibleBreakpointLines(motorMap, editorKey)).toEqual([37, 38, 39, 41, 43, 46, 47]);
-    for (let line = 1; line <= 50; line += 1) {
+    expect(getEligibleBreakpointLines(motorMap, editorKey)).toEqual(Object.keys(PC_BY_LINE).map(Number));
+    for (let line = 1; line <= motorLines.length; line += 1) {
       expect(getBreakpointPCForLine(motorMap, editorKey, line)).toBe(PC_BY_LINE[line] ?? null);
       expect(isLineBreakpointEligible(motorMap, editorKey, line)).toBe(line in PC_BY_LINE);
     }
-    expect(isLineBreakpointEligible(motorMap, editorKey, 19)).toBe(false); // VAR_INPUT declaration
-    expect(getBreakpointPCForLine(motorMap, editorKey, 44)).toBeNull(); // END_IF
+    expect(isLineBreakpointEligible(motorMap, editorKey, lineOf('Start AT %I0.0 : BOOL;'))).toBe(false);
+    expect(getBreakpointPCForLine(motorMap, editorKey, lineOf('END_IF;'))).toBeNull();
   });
 
   // Fails without sourceRefMatchesFile stripping "./", "file:" and backslashes before comparing.
   it('matches the same project file however its key is spelled, but not another folder', () => {
     for (const key of ['src/Motor.st', './src/Motor.st', 'src\\Motor.st', 'file:src/Motor.st', 'SRC/MOTOR.ST']) {
-      expect(isLineBreakpointEligible(motorMap, key, 38)).toBe(true);
+      expect(isLineBreakpointEligible(motorMap, key, SEAL_IN_OFF)).toBe(true);
     }
-    expect(isLineBreakpointEligible(motorMap, 'lib/Motor.st', 38)).toBe(false);
+    expect(isLineBreakpointEligible(motorMap, 'lib/Motor.st', SEAL_IN_OFF)).toBe(false);
     const ladder: DebugMap = { ...DEBUG_MAP, pou: { Main: { ...DEBUG_MAP.pou.main, sourceRef: 'src/main.ld' } } };
     expect(isLineBreakpointEligible(ladder, 'src/main.ld.json', 22)).toBe(true);
   });

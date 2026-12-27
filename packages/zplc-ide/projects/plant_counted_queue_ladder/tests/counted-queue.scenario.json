@@ -14,8 +14,18 @@
   "events": [],
   "expectations": [
     { "kind": "AT", "atMs": 100, "condition": { "CountedQueue.Run": false, "CountedQueue.Done": false } },
-    { "kind": "EVENTUALLY", "fromMs": 0, "withinMs": 20000, "condition": { "fact:delivered:Remover1": true, "fact:itemsEmitted": true } },
-    { "kind": "AT", "atMs": 20000, "condition": { "CountedQueue.Done": true, "CountedQueue.Run": false } },
-    { "kind": "ALWAYS", "condition": { "fact:itemsDropped": false, "fact:itemsCollided": false } }
+    {
+      "kind": "EVENTUALLY",
+      "fromMs": 0,
+      "withinMs": 20000,
+      "condition": { "fact:delivered:Remover1": true, "fact:itemsEmitted": true }
+    },
+    {
+      "kind": "AT",
+      "atMs": 20000,
+      "condition": { "CountedQueue.Done": true, "CountedQueue.Run": false, "fact:itemsEmitted": 3, "fact:count:EyeOut": 3 }
+    },
+    { "kind": "ALWAYS", "condition": { "fact:itemsDropped": false, "fact:itemsCollided": false } },
+    { "kind": "NEVER", "condition": { "CountedQueue.Done": true, "fact:count:EyeOut": 2 } }
   ]
 }

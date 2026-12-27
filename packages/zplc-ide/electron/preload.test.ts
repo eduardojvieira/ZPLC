@@ -99,6 +99,7 @@ describe('preload bridge (IDE-017)', () => {
     // The application menu (UX-014): one subscription that carries a command id, and nothing that sends one back.
     expect(methods('menu')).toEqual(['onCommand']);
     expect(methods('windowPreferences')).toEqual(['report']);
+    expect(methods('windowView')).toEqual(['onMinimised']);
     expect(methods('closeGuard')).toEqual(['setDirty', 'closeNow', 'onCloseRequested']);
     expect(methods('workspaceTests')).toEqual([
       'registerProjectFile',

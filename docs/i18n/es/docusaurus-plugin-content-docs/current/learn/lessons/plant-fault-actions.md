@@ -20,15 +20,15 @@ Detecte una barrera que se atasca en encendido mientras la línea clasifica y de
 - Nivel: Avanzado
 - Tiempo estimado: 45 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Clasificación por altura con transferencia de cadenas](../../plant/scenes/height-sorting-chain.md)
 - Requisitos previos: [plant-height-chain](./plant-height-chain.md)
 
 ## Objetivos
 
-- Diagnosticar un sensor atascado a partir de un hecho que el programa puede leer, no del propio sensor.
-- Elegir una reacción que se ajuste a la máquina: detener lo que trae cajas nuevas y dejar llegar las que ya se mueven.
+- Diagnostique un sensor atascado a partir de un hecho que el programa puede leer, no del propio sensor.
+- Elija una reacción que se ajuste a la máquina: detener lo que trae cajas nuevas y dejar llegar las que ya se mueven.
 
 ## Etapas
 

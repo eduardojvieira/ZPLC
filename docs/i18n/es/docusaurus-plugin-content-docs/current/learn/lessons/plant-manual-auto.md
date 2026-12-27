@@ -12,7 +12,7 @@ displayed_sidebar: docsSidebar
 
 Esta lección se abre en la aplicación ZPLC, no en el navegador: [descargue ZPLC](/download), abra la aplicación y elija **Aprender**. Esta página dice de qué trata la lección.
 
-Añada un modo al ensamblaje de dos ejes: avance el brazo a mano en manual, ejecute el ciclo en automático y no deje que uno se filtre en el otro.
+Agregue un modo al ensamblaje de dos ejes: avance el brazo a mano en manual, ejecute el ciclo en automático y no deje que uno se filtre en el otro.
 
 ## Datos
 
@@ -20,15 +20,15 @@ Añada un modo al ensamblaje de dos ejes: avance el brazo a mano en manual, ejec
 - Nivel: Avanzado
 - Tiempo estimado: 45 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
 - Planta: [Ensamble de dos ejes](../../plant/scenes/two-axis-assembly.md)
-- Requisitos previos: [plant-assembler](./plant-assembler.md), [plant-estop-interlocks](./plant-estop-interlocks.md)
+- Requisitos previos: [plant-assembler-numeric](./plant-assembler-numeric.md), [plant-estop-interlocks](./plant-estop-interlocks.md)
 
 ## Objetivos
 
-- Cambiar entre manual y automático con cada pulsación del pulsador de modo, y arrancar en manual.
-- Mover el brazo con los pulsadores de avance solo en manual, sin pasar de un final de carrera, y arrancar el ciclo con Start solo en automático.
+- Cambie entre manual y automático con cada pulsación del pulsador de modo, y arranque en manual.
+- Mueva el brazo con los pulsadores de avance solo en manual, sin pasar de un final de carrera, y arranque el ciclo con Start solo en automático.
 
 ## Etapas
 

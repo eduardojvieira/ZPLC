@@ -112,7 +112,8 @@ describe('canonical workspace build failures', () => {
 
   it('always creates one visible compiler problem when no safe diagnostic is available', () => {
     expect(toolbarSource).toContain('if (canonical.diagnostics.length === 0)');
-    expect(toolbarSource.match(/addCompilerMessage\(\{ type: 'error', message: The project build failed \}\);/g)?.length).toBe(2);
+    // the other place, a build with no answer, names its cause (Toolbar.dom.test.tsx)
+    expect(toolbarSource.match(/addCompilerMessage\(\{ type: 'error', message: The project build failed \}\);/g)?.length).toBe(1);
   });
 
   it('uses only the canonical workspace compiler and exposes recovery when unavailable', () => {
@@ -126,7 +127,7 @@ describe('canonical workspace build failures', () => {
 
   it('retains keyboard execution focus across Run, Pause, and Resume control replacement only', () => {
     expect(toolbarSource).toContain('const executionButtonRef = useRef<HTMLButtonElement>(null);');
-    expect(toolbarSource).toContain("const pendingExecutionFocusRef = useRef<'running' | 'paused' | null>(null);");
+    expect(toolbarSource).toContain("const pendingExecutionFocusRef = useRef<'running' | 'paused' | 'stopped' | null>(null);");
     expect(toolbarSource).toContain("pendingExecutionFocusRef.current = keyboardInitiated ? 'running' : null;");
     expect(toolbarSource).toContain("pendingExecutionFocusRef.current = keyboardInitiated ? 'paused' : null;");
     expect(toolbarSource).toContain('handleResume(true);');

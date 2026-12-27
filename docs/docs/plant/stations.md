@@ -1,6 +1,6 @@
 ---
 title: 'Stations: lifts, crates, cranes and machining'
-sidebar_label: 'Stations'
+sidebar_label: 'How stations work'
 description: 'How the crate, the lift, the stacker crane with its rack and the machining centre work in the plant: levels, the transfer sequences, the interlocks, the facts and the faults.'
 tags: [plant, reference]
 ---

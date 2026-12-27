@@ -492,7 +492,7 @@ The schema, the accepted values and worked examples of `tests/*.scenario.json`. 
 ```json
 {
   "schemaVersion": 1,
-  "id": "belt-latch",
+  "id": "belt-held",
   "tickMs": 10,
   "durationMs": 2000,
   "events": [
@@ -503,15 +503,15 @@ The schema, the accepted values and worked examples of `tests/*.scenario.json`. 
       }
     },
     {
-      "atMs": 200,
-      "set": {
-        "Belt.Start": false
-      }
-    },
-    {
       "atMs": 1000,
       "set": {
         "Belt.EyeFar": true
+      }
+    },
+    {
+      "atMs": 1500,
+      "set": {
+        "Belt.Start": false
       }
     }
   ],
@@ -577,7 +577,7 @@ The schema, the accepted values and worked examples of `tests/*.scenario.json`. 
         }
       },
       {
-        "atMs": 400,
+        "atMs": 6000,
         "operate": {
           "signal": "StartButton.pressed",
           "value": false

@@ -379,7 +379,6 @@ describe('rules, each failing when broken', () => {
     expect(run('a', 5, [{ id: 'st', lessons: ['a'] }])).toBeDefined();
     expect(Object.keys(GROWS_EXCEPTIONS).sort()).toEqual([
       'blinky-ladder-timer-feedback',
-      'conveyor-two-parts-diagnosis',
       'first-blink-simulation',
       'ld-diagnosis-debugger',
       'ld-final-project',

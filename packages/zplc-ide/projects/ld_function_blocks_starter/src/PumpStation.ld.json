@@ -60,7 +60,7 @@
     {
       "id": "rung_1",
       "number": 1,
-      "comment": "Pump 1: when Start1 is pressed the block Pump1Ctl starts the pump, and its Run output is written to Pump1.",
+      "comment": "Pump 1: Start1 starts it through the block Pump1Ctl.",
       "branches": [],
       "gridConfig": {
         "cols": 8,

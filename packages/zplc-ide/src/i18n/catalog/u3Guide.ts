@@ -9,14 +9,13 @@ export const u3GuideEn = {
   'u3Guide.stage': 'Stage {n} of {total}',
   'u3Guide.stages': 'Stages of the lesson',
   'u3Guide.jump': 'Go to stage {n}',
-  'u3Guide.locked': 'Locked',
-  'u3Guide.reflectLocked': 'Reflect opens when the lesson passes, or when you choose to see the solution.',
+  'u3Guide.reflectLocked': '“{stage}” opens when the lesson passes, or when you choose to see the solution.',
   'u3Guide.back': 'Back',
   'u3Guide.next': 'Next',
   'u3Guide.solution': 'Solution',
   'u3Guide.files.title': 'Files and record of this lesson',
   'u3Guide.files.scenario': 'Scenario: {scenario}',
-  'u3Guide.files.record': 'Last check: {result} on {time}',
+  'u3Guide.files.record': 'Last check: {result}, {time}',
   'u3Guide.files.noRecord': 'No check recorded yet.',
   'u3Guide.commLimit.title': 'Not available on Windows',
   'u3Guide.commLimit.body':
@@ -26,6 +25,7 @@ export const u3GuideEn = {
   'u3Guide.check.saveFailed': 'The check did not start: some documents could not be saved. Save them and press Check again.',
   'u3Guide.check.noProject': 'The check did not start: open the exercise folder first.',
   'u3Guide.check.noLink': 'The check did not start: the project could not be reached. Open the folder again and press Check.',
+  'u3Guide.check.otherRuns': 'The check of another lesson is running. Press Check when it ends.',
   'u3Guide.check.desktop': 'The check did not start: this window cannot run it.',
 } as const;
 export const u3GuideEs: Record<keyof typeof u3GuideEn, string> = {
@@ -38,14 +38,13 @@ export const u3GuideEs: Record<keyof typeof u3GuideEn, string> = {
   'u3Guide.stage': 'Etapa {n} de {total}',
   'u3Guide.stages': 'Etapas de la lección',
   'u3Guide.jump': 'Ir a la etapa {n}',
-  'u3Guide.locked': 'Bloqueada',
-  'u3Guide.reflectLocked': 'Reflexione se abre cuando la lección se supera, o cuando usted elige ver la solución.',
+  'u3Guide.reflectLocked': '“{stage}” se abre cuando usted aprueba la lección, o cuando elige ver la solución.',
   'u3Guide.back': 'Atrás',
   'u3Guide.next': 'Siguiente',
   'u3Guide.solution': 'Solución',
   'u3Guide.files.title': 'Archivos y registro de esta lección',
   'u3Guide.files.scenario': 'Escenario: {scenario}',
-  'u3Guide.files.record': 'Última comprobación: {result} el {time}',
+  'u3Guide.files.record': 'Última comprobación: {result}, {time}',
   'u3Guide.files.noRecord': 'Aún no hay ninguna comprobación registrada.',
   'u3Guide.commLimit.title': 'No disponible en Windows',
   'u3Guide.commLimit.body':
@@ -55,5 +54,6 @@ export const u3GuideEs: Record<keyof typeof u3GuideEn, string> = {
   'u3Guide.check.saveFailed': 'La comprobación no empezó: algunos documentos no se pudieron guardar. Guárdelos y pulse Comprobar de nuevo.',
   'u3Guide.check.noProject': 'La comprobación no empezó: abra primero la carpeta del ejercicio.',
   'u3Guide.check.noLink': 'La comprobación no empezó: no se pudo llegar al proyecto. Abra la carpeta de nuevo y pulse Comprobar.',
+  'u3Guide.check.otherRuns': 'La comprobación de otra lección está en curso. Pulse Comprobar cuando termine.',
   'u3Guide.check.desktop': 'La comprobación no empezó: esta ventana no puede ejecutarla.',
 };

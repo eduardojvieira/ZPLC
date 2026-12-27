@@ -9,7 +9,7 @@
  * a window's folder, so the renderer never names a location on the machine.
  */
 import { createHash, randomUUID } from 'node:crypto';
-import { lstat, mkdir, readFile, readdir, rename, rm, rmdir, unlink, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readFile, readdir, rename, rmdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { projectKey } from './recentProjects.js';
@@ -21,7 +21,8 @@ const PROJECT_DIRECTORY = /^[0-9a-f]{64}$/;
 /** What an interrupted write leaves behind: `.<name>.json.<uuid>`. */
 const LEFTOVER = /^\.[0-9a-f]{64}\.json\./;
 
-const fileNameOf = (relative: string) => `${createHash('sha256').update(relative, 'utf8').digest('hex')}.json`;
+const digestOf = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
+const fileNameOf = (relative: string) => `${digestOf(relative)}.json`;
 
 async function isRealDirectory(directory: string): Promise<boolean> {
   try {
@@ -71,9 +72,13 @@ export function createRecoveryStore(userDataPath: string, now: () => number = Da
       return entries.sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0));
     },
 
-    /** Keeps `content` as the recoverable state of `relative`. Rejects, and writes nothing, for anything it cannot keep. */
-    write(realPath: string, relative: string, content: string): Promise<void> {
-      const entry = parseRecoveryEntry({ path: relative, content, savedAt: now() });
+    /**
+     * Keeps `content` as the recoverable state of `relative`, made from the text `disk` (null: no file).
+     * Rejects, and writes nothing, for anything it cannot keep.
+     */
+    write(realPath: string, relative: string, content: string, disk?: string | null): Promise<void> {
+      const mark = disk === undefined ? {} : { disk: disk === null ? null : digestOf(disk) };
+      const entry = parseRecoveryEntry({ path: relative, content, savedAt: now(), ...mark });
       if (!entry) return Promise.reject(new Error('Invalid recovery entry'));
       return serial(async () => {
         const directory = directoryOf(realPath);
@@ -117,23 +122,20 @@ export function createRecoveryStore(userDataPath: string, now: () => number = Da
     },
 
     /**
-     * Removes the directories of projects whose key is not in `keep` (the remembered ones) and the leftovers of
-     * interrupted writes, so the store cannot grow without bound. Anything it did not create is left alone.
+     * Removes the leftovers of interrupted writes and the directories that hold nothing else. A copy is never removed here: a project that
+     * left the recent list, or a list that was damaged, is no reason to lose what a crash kept (RB-21). Only an answer removes one.
      */
-    prune(keep: ReadonlySet<string>): Promise<void> {
+    prune(): Promise<void> {
       return serial(async () => {
         if (!(await isRealDirectory(root))) return;
         for (const name of await readdir(root)) {
           if (!PROJECT_DIRECTORY.test(name)) continue;
           const directory = path.join(root, name);
-          if (!keep.has(name)) {
-            await rm(directory, { recursive: true, force: true }).catch(() => undefined);
-            continue;
-          }
           if (!(await isRealDirectory(directory))) continue;
           for (const leftover of await readdir(directory).catch(() => [] as string[])) {
             if (LEFTOVER.test(leftover)) await unlink(path.join(directory, leftover)).catch(() => undefined);
           }
+          await rmdir(directory).catch(() => undefined); // only when it is empty
         }
       });
     },

@@ -14,10 +14,12 @@ export interface GuideActionBarProps {
   onSolution: (() => void) | null;
   /** After a pass, the next lesson of the path (GDE-008); `null` when there is none. */
   next?: { title: string; disabled: boolean; onNext(): void } | null;
+  /** The last check passed, so the next lesson is the step to take; in any other state it is not the button that stands out. */
+  passed: boolean;
 }
 
 /** Fixed at the bottom edge of the sidebar: Check first (primary), then Reset, Read again and Solution (GDE-003). */
-export function GuideActionBar({ check, onOpenTests, resetRef, reset, onReadAgain, onSolution, next }: GuideActionBarProps) {
+export function GuideActionBar({ check, onOpenTests, resetRef, reset, onReadAgain, onSolution, next, passed }: GuideActionBarProps) {
   const { t } = useT();
   return (
     <section
@@ -31,6 +33,20 @@ export function GuideActionBar({ check, onOpenTests, resetRef, reset, onReadAgai
           'flex flex-wrap gap-2 [&>button]:h-auto [&>button]:max-w-full [&>button]:py-1 [&>button]:whitespace-normal [&>button]:text-left'
         }
       >
+        {/* a row of its own above the others: the button that was pressed stays under the pointer when this one appears */}
+        {next && (
+          <Button
+            variant={passed ? 'primary' : 'secondary'}
+            size="sm"
+            data-guide-next-lesson
+            className="w-full"
+            disabled={next.disabled}
+            onClick={next.onNext}
+          >
+            <SkipForward size={14} aria-hidden="true" />
+            {t('u3Guide.nextLesson')}: {next.title}
+          </Button>
+        )}
         {check.available ? (
           <Button
             variant="primary"
@@ -75,12 +91,6 @@ export function GuideActionBar({ check, onOpenTests, resetRef, reset, onReadAgai
           <Button variant="secondary" size="sm" data-learn-show-solution onClick={onSolution}>
             <Eye size={14} aria-hidden="true" />
             {t('u3Guide.solution')}
-          </Button>
-        )}
-        {next && (
-          <Button variant="primary" size="sm" data-guide-next-lesson disabled={next.disabled} onClick={next.onNext}>
-            <SkipForward size={14} aria-hidden="true" />
-            {t('u3Guide.nextLesson')}: {next.title}
           </Button>
         )}
       </div>

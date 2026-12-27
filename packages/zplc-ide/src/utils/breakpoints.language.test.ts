@@ -26,9 +26,9 @@ describe('the reason breakpoints are not active follows the language (UXV F-091)
   it('F-091 a language switch rewrites the kept reason', () => {
     useAppSettings.getState().update({ language: 'en' });
     reportBreakpointSync({ pcs: [12], error: SEVERAL, sent: true }, sinks);
-    expect(reason()).toBe(translatorFor('en').t('debugger.breakpointsOneTask'));
+    expect(reason()).toBe(translatorFor('en').t('refusal.simulation.BREAKPOINTS_ONE_TASK'));
     useAppSettings.getState().update({ language: 'es' });
-    expect(reason()).toBe(translatorFor('es').t('debugger.breakpointsOneTask'));
+    expect(reason()).toBe(translatorFor('es').t('refusal.simulation.BREAKPOINTS_ONE_TASK'));
   });
 
   it('F-091 a reason cleared by a later sync stays cleared when the language changes', () => {

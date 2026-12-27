@@ -165,7 +165,7 @@ const facts = (draft: number) =>
   `{ project: { name: 'Blinky', board: 'STM32F746G Discovery', boardProfile: 'stm32f746g_disco/stm32f746xx', ` +
   `abi: { major: 1, minor: 0, draft: ${draft} }, sha256: 'a1b2c3d4e5f6a7b8c9d0', byteLength: 512, taskCount: 1 }, ` +
   `device: { board: 'stm32f746g_disco', boardProfile: 'stm32f746g_disco/stm32f746xx', zplcVersion: '1.0.0', zephyrVersion: '4.0.0', ` +
-  `abi: { major: 1, minor: 0 }, draft: 6, maxArtifactBytes: 4096, maxTasks: 4 }, declaredSafe: [], transfer: 'framed' }`;
+  `abi: { major: 1, minor: 0 }, draft: 6, maxArtifactBytes: 4096, maxTasks: 4 }, held: null, declaredSafe: [], transfer: 'framed' }`;
 const ESCAPE_DIALOG = page(
   `for (let i = 0; i < 3 && document.querySelector('[role="dialog"], [role="alertdialog"]'); i++) { ` +
     `document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); ` +
@@ -193,7 +193,7 @@ const SHOW_ASSISTANT =
   `const { useShellLayout } = await import('/src/store/useShellLayout.ts'); ` +
   `const { shellDensity } = await import('/src/shell/shellDensity.ts'); ` +
   `const compact = shellDensity(window.innerWidth) === 'compact'; useSecondaryView.getState().show('assistant'); ` +
-  `useSecondaryView.getState().setInPrimary(compact); ` +
+  `useShellLayout.getState().setSecondaryInPrimary(compact); ` +
   `if (compact) useShellLayout.getState().setPrimaryVisible(true); else useShellLayout.getState().setSecondaryVisible(true); `;
 
 /** The routes of this share, in the order they run in their launch; each starts what it needs itself. */
@@ -402,7 +402,7 @@ export const EDITOR_ROUTES: Route[] = [
     ),
     marker: shown('[data-preferences-document] #assistant'),
   },
-  // the PLC runs: the question offers Stop PLC and deploy; a device that refuses the program: the dialog says why
+  // the board runs: the question offers Stop program and deploy; a device that refuses the program: the dialog says why
   {
     surface: 'dialog.deploy',
     state: 'confirming',

@@ -5,9 +5,8 @@
  */
 import { useEffect } from 'react';
 
-import { useSecondaryView } from '../shell/useSelection';
 import { useIDEStore } from '../store/useIDEStore';
-import { useNotifications } from '../store/notifications';
+import { leavesByItself, useNotifications } from '../store/notifications';
 import type { ConsoleTab } from '../types';
 import { NotificationList } from './NotificationsList';
 
@@ -16,9 +15,8 @@ export function Notifications() {
   const items = useNotifications((state) => state.items);
   const dismiss = useNotifications((state) => state.dismiss);
   const expire = useNotifications((state) => state.expire);
-  const sidebar = useSecondaryView((state) => state.width);
   useEffect(() => {
-    if (!items.some((entry) => entry.status === 'success')) return undefined;
+    if (!items.some(leavesByItself)) return undefined;
     const timer = window.setInterval(expire, 1_000);
     return () => window.clearInterval(timer);
   }, [items, expire]);
@@ -27,5 +25,5 @@ export function Notifications() {
     if (workbench.isConsoleCollapsed) workbench.toggleConsole();
     workbench.setActiveConsoleTab(tab);
   };
-  return <NotificationList items={items} rightInset={sidebar} onOpenDetails={openDetails} onDismiss={dismiss} />;
+  return <NotificationList items={items} onOpenDetails={openDetails} onDismiss={dismiss} />;
 }

@@ -8,6 +8,6 @@
   "es": {
     "name": "Búfer y liberación",
     "goal": "Cargue cinco cajas en una cinta de almacén, retenga las cajas en un tope retráctil y libere una caja por cada pulsación del botón de liberación. La caja siguiente no debe seguir a la liberada.",
-    "teaches": "Acumular piezas y liberarlas de una en una a petición."
+    "teaches": "Acumular piezas y liberarlas de una en una a solicitud."
   }
 }

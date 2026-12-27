@@ -17,6 +17,7 @@ import { courseOrder } from '../../src/learn/course';
 import { translate, translatePlural } from '../../src/i18n/translate';
 import { practiceFromReading } from './learnReading';
 import { holdPushButton, plantFacts } from './plantSupport';
+import { pressCheckOnce } from './pressCheck';
 
 const GUIDE = '[data-sidebar-kind="secondary"]';
 type Entry = (typeof LESSON_INDEX.lessons)[number];
@@ -24,6 +25,9 @@ type Entry = (typeof LESSON_INDEX.lessons)[number];
 // ---------------------------------------------------------------------------------------------------------------------
 // The text of a lesson, and the sentences the journey follows
 // ---------------------------------------------------------------------------------------------------------------------
+
+/** How the Run stage of a lesson says the number of assertions of its scenario. */
+export const RUN_ASSERTIONS = /The scenario contains (\d+) assertions/;
 
 /** The sentence of `body` that holds `fragment` (sentences end at a full stop followed by a space or the end). */
 const sentenceWith = (body: string, fragment: string): string =>
@@ -190,31 +194,18 @@ const gradeText = (app: App) => app.eval<string>(`${inGuide}?.querySelector('[da
 
 /** Presses Check (the button the text names) in the Guide and waits for its verdict. */
 async function pressCheck(app: App, label: string): Promise<{ kind: string; text: string; failures: string }> {
-  const refusal = () => app.eval<string>(`${inGuide}?.querySelector('[data-learn-check-status]')?.innerText ?? ''`);
-  const before = await app.eval<number>(`Date.now()`);
   await app.until(
-    `${label} to be enabled`,
-    async () => (await app.eval<boolean>(`${named('button', label, inGuide)}?.disabled === false`)) || undefined,
+    `the button ${label} of the Guide, which checks the lesson`,
+    () => app.eval<boolean>(`Boolean(${named('button', label, inGuide)}?.matches('[data-learn-check]'))`),
     45_000,
   );
-  await app.click(named('button', label, inGuide), `${label} in the Guide`);
-  await app.until(
-    `the verdict of ${label}`,
-    async () => {
-      const kind = await grade(app);
-      const running = await app.eval<boolean>(`${named('button', label, inGuide)}?.getAttribute('aria-disabled') === 'true'`);
-      const waited = (await app.eval<number>(`Date.now()`)) - before > 1500;
-      // a program that does not build is refused with a sentence in the status line, and no grade follows
-      return !running && waited && (kind === 'passed' || kind === 'failed' || (await refusal()) !== '') ? kind : undefined;
-    },
-    120_000,
-  );
-  return { kind: await grade(app), text: `${await gradeText(app)} ${await refusal()}`.trim(), failures: await gradeFailures(app) };
+  // a program that does not build is refused with a sentence in the status line, and no grade follows
+  const { grade: kind, status } = await pressCheckOnce(app);
+  return { kind: kind ?? 'none', text: `${await gradeText(app)} ${status}`.trim(), failures: await gradeFailures(app) };
 }
 
-/** The sentence of a passed Check, with the scenario and the number of assertions the text gives. */
-const passedSentence = (scenario: string, asserts: string) =>
-  translatePlural('en', 'learn.grade.passed.body', Number(asserts), { scenario });
+/** The sentence of a passed Check, with the number of assertions the text gives. */
+const passedSentence = (asserts: string) => translatePlural('en', 'learn.grade.passed.body', Number(asserts));
 
 /** Whether the open file has changes that are not saved (the mark of its tab). */
 const unsaved = (app: App) =>
@@ -299,7 +290,10 @@ async function openRecordedTrace(app: App, lesson: Reader): Promise<TraceRow[]> 
     /open (\w+) at the left edge of the window,? (?:and )?press ([\w ]+?)[.,].*? in the ([\w ]+) tab.*? open (\w+) and (.+?)[:;]/i,
   );
   await app.click(named('[data-activity]', activity!), `${activity} at the left edge of the window`);
-  await app.click(named('[data-sidebar-kind="primary"] button', runAll!), `${runAll} in ${activity}`);
+  const runTests = named('[data-sidebar-kind="primary"] button', runAll!);
+  await app.click(runTests, `${runAll} in ${activity}`);
+  // the trace is the one of this run, not of the check before it: the button is off while the tests run
+  await app.until(`the end of ${runAll}`, async () => (await app.eval<boolean>(`${runTests}?.disabled === false`)) || undefined, 60_000);
   await app.click(tabNamed(tab!), `the ${tab} tab`);
   const results = `document.querySelector('[data-test-results]')`;
   await app.click(named('summary', details!, results), `${details} in the ${tab} tab`);
@@ -473,7 +467,7 @@ export async function followFirstLesson(app: App): Promise<void> {
     const starter = await pressCheck(app, pressed!);
     assert(starter.kind === 'failed', `Check of the starting program says ${starter.kind}.`);
     assert(
-      new RegExp(`\\bat ${looked} ms\\b.*observed .*Lamp.*false`).test(starter.failures.replaceAll('\n', ' ')),
+      new RegExp(`\\bat ${looked} ms: .*Lamp = ON; it was OFF`, 'i').test(starter.failures.replaceAll('\n', ' ')),
       `The failed Check does not say that Lamp is OFF at the ${looked} ms of the text: ${starter.failures}`,
     );
   });
@@ -544,11 +538,8 @@ export async function followFirstLesson(app: App): Promise<void> {
   await step('run', 'Then press Check', async () => {
     const again = await pressCheck(app, pressed!);
     assert(again.kind === 'passed', `Check says ${again.kind}.`);
-    const [scenario, asserts] = L.checkpoint('run', /The scenario is named (\w+) and contains (\d+) assertions/);
-    assert(
-      again.text.includes(passedSentence(scenario!, asserts!)),
-      `The result does not name the scenario ${scenario} and its ${asserts} assertions: ${again.text}`,
-    );
+    const [asserts] = L.checkpoint('run', RUN_ASSERTIONS);
+    assert(again.text.includes(passedSentence(asserts!)), `The result does not name the ${asserts} assertions of the text: ${again.text}`);
   });
 
   // Observe
@@ -598,7 +589,7 @@ export async function followFirstLesson(app: App): Promise<void> {
     const wrong = await pressCheck(app, pressed!);
     assert(!(await unsaved(app)), 'Check did not save the project first, as the reading page says.');
     assert(wrong.kind === 'failed', `Check of the program with ${slower} says ${wrong.kind}, not that it is rejected.`);
-    assert(/\bat \d+ ms\b/.test(wrong.failures), `The rejection does not name a time of the scenario: ${wrong.failures}`);
+    assert(/\bat \d+ ms\b/i.test(wrong.failures), `The rejection does not name a time of the scenario: ${wrong.failures}`);
     await select(app, corrected.replace(/T#\d+ms/, slower!), 'text');
     await typeInEditor(app, corrected);
     await save(app);
@@ -610,7 +601,7 @@ export async function followFirstLesson(app: App): Promise<void> {
   await app.until('the stage before Reflect', async () => (await guideText(app)).includes(L.stage('observe').body) || undefined);
   assert((await grade(app)) === 'passed', 'The Guide does not show the lesson as passed.');
   assert(
-    (await app.eval<string>(`${inGuide}?.innerText ?? ''`)).includes(translate('en', 'learn.previouslyCompleted')),
+    (await app.eval<string>(`${inGuide}?.innerText ?? ''`)).includes(translate('en', 'learn.completed')),
     'The Guide does not say the lesson was completed.',
   );
   assert((await learnHomeShows(app, id)) === 'passed', 'The Learn home does not show the lesson as passed.');
@@ -689,7 +680,7 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
     const starter = await pressCheck(app, pressed!);
     assert(starter.kind === 'failed', `Check of the starting program says ${starter.kind}.`);
     assert(
-      starter.text.includes(`fact:count:${in2}`) && /observed fact:count:\w+ = false/.test(starter.text),
+      new RegExp(`expected fact:count:${in2} = ON at least once, and it never happened`).test(starter.failures.replaceAll('\n', ' ')),
       `The failed Check does not say that no box arrives (${in2} never true): ${starter.text}`,
     );
   });
@@ -718,10 +709,10 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
   await step('run', 'Press Check', async () => {
     const result = await pressCheck(app, again!);
     assert(result.kind === 'passed', `Check says ${result.kind}.`);
-    const [scenario, asserts] = L.checkpoint('run', /The required scenario is named ([\w-]+) and contains (\d+) assertions/);
+    const [asserts] = L.checkpoint('run', RUN_ASSERTIONS);
     assert(
-      result.text.includes(passedSentence(scenario!, asserts!)),
-      `The result does not name ${scenario} and ${asserts}: ${result.text}`,
+      result.text.includes(passedSentence(asserts!)),
+      `The result does not name the ${asserts} assertions of the text: ${result.text}`,
     );
   });
   const [run] = L.take('run', /press (Run \(F5\))/);
@@ -730,8 +721,7 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
     await app.until(
       'the status rail to say Running',
       async () =>
-        (await app.eval<string>(`document.querySelector('[aria-label="Operational status"]')?.innerText ?? ''`)).includes('Running') ||
-        undefined,
+        (await app.eval<string>(`document.querySelector('[data-status-line]')?.innerText ?? ''`)).includes('Running') || undefined,
       90_000,
     );
   });
@@ -831,9 +821,10 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
       endValue,
       `at the end, at ${end} ms`,
     );
-    // the press itself: the last hint copies it to the output Emit, which the trace lists
+    // the press itself: the last hint copies it to the output Emit, which the trace lists. The scenario presses Start again later,
+    // with the box at the sensor, so only what comes before the sensor sees the box is this press.
     assert(
-      emits.every(({ ms, v }) => v === (ms >= zeroAt! && ms < releasedAt!)),
+      seen > 0 && emits.slice(0, seen).every(({ ms, v }) => v === (ms >= zeroAt! && ms < releasedAt!)),
       `The trace does not show a press from ${zeroAt} to ${releasedAt} ms: ${JSON.stringify(emits)}`,
     );
   });
@@ -845,7 +836,8 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
     // tried during the ride (Observe): the belt already ran and the emitter holds one box, so nothing changed
     assert(secondPress?.emitted && secondPress.running, `The second press changed something: ${secondPress?.facts}`);
   });
-  await step('reflect', 'And with the box still standing in front of the sensor?', async () => {
+  await step('reflect', 'And which statement of yours keeps the box at the sensor?', async () => {
+    // with the box in front of the sensor a press moves nothing, and the statement on the sensor is the reason
     await app.until(
       'the box in front of the sensor',
       async () => (new RegExp(`Active:[^.]*\\b${in2}\\b`).test(await plantFacts(app)) ? true : undefined),
@@ -865,7 +857,7 @@ export async function followFirstPlantLesson(app: App): Promise<void> {
   await app.click(guideButton(translate('en', 'u3Guide.back')), 'Back in the Guide');
   assert((await grade(app)) === 'passed', 'The Guide does not show the lesson as passed.');
   assert(
-    (await app.eval<string>(`${inGuide}?.innerText ?? ''`)).includes(translate('en', 'learn.previouslyCompleted')),
+    (await app.eval<string>(`${inGuide}?.innerText ?? ''`)).includes(translate('en', 'learn.completed')),
     'The Guide does not say the lesson was completed.',
   );
   assert((await learnHomeShows(app, id)) === 'passed', 'The Learn home does not show the lesson as passed.');

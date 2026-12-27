@@ -20,15 +20,15 @@ Arbitre dos alimentadores que comparten una salida: dé prioridad a la línea A,
 - Nivel: Avanzado
 - Tiempo estimado: 45 minutos
 - Lenguajes: ST
-- Rutas: Simulación
+- Modalidades: Simulación
 - Página de lectura: sí
-- Planta: [Unión de dos líneas](../../plant/scenes/merge-lines.md)
+- Planta: [Fusión de dos líneas](../../plant/scenes/merge-lines.md)
 - Requisitos previos: [plant-counted-queue](./plant-counted-queue.md), [interlock-guard-permissive](./interlock-guard-permissive.md)
 
 ## Objetivos
 
-- Arbitrar dos peticiones con una prioridad: la línea A gana cuando ambas esperan.
-- Enclavar dos salidas para que nunca estén activas juntas y liberar la concesión solo cuando la caja haya despejado la fusión.
+- Arbitre dos solicitudes con una prioridad: la línea A gana cuando ambas esperan.
+- Enclave dos salidas para que nunca estén activas juntas y libere la concesión solo cuando la caja haya despejado la fusión.
 
 ## Etapas
 

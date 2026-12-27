@@ -1,22 +1,22 @@
 ---
 title: 'Señales numéricas'
 sidebar_label: 'Señales numéricas'
-description: 'Cómo viaja un valor INT o REAL entre una pieza de la planta y el programa: valores crudos y de ingeniería, escalado, saturación y los límites del intercambio.'
+description: 'Cómo viaja un valor INT o REAL entre un componente de la planta y el programa: valores crudos y de ingeniería, escalado, saturación y los límites del intercambio.'
 tags: [plant, reference]
 ---
 
 # Señales numéricas
 
-Una pieza de la planta puede tener señales numéricas: el nivel de un tanque, la posición de un potenciómetro, la apertura de una válvula. Una señal numérica es un `INT` o un `REAL`. Viaja entre la pieza y una variable del programa en cada ciclo, en la sesión en vivo y en la corrida evaluada, con el mismo escalado en ambas.
+Un componente de la planta puede tener señales numéricas: el nivel de un tanque, la posición de un potenciómetro, la apertura de una válvula. Una señal numérica es un `INT` o un `REAL`. Viaja entre el componente y una variable del programa en cada ciclo, en la sesión en vivo y en la corrida evaluada, con el mismo escalado en ambas.
 
 ## Valor crudo y valor de ingeniería
 
 Una señal numérica tiene dos valores.
 
-- El **valor de ingeniería** es el que usa la pieza, en la unidad de la señal: metros, litros por segundo, por ciento. La [referencia de piezas](./parts.md) indica la unidad y el rango de cada señal.
+- El **valor de ingeniería** es el que usa el componente, en la unidad de la señal: metros, litros por segundo, por ciento. La [referencia de componentes](./parts.md) indica la unidad y el rango de cada señal.
 - El **valor crudo** es el que contiene la variable del programa: un número entero para un `INT`, un número decimal para un `REAL`.
 
-El mapa de la planta une ambos con un `range` en cada señal numérica: `raw_min`, `raw_max`, `eng_min`, `eng_max` y `unit`. `eng_min`, `eng_max` y `unit` deben ser iguales al rango y a la unidad que la pieza declara para esa señal; ZPLC informa un mensaje con ubicación cuando difieren. El rango crudo es libre: lo elige quien escribe el mapa.
+El mapa de la planta une ambos con un `range` en cada señal numérica: `raw_min`, `raw_max`, `eng_min`, `eng_max` y `unit`. `eng_min`, `eng_max` y `unit` deben ser iguales al rango y a la unidad que el componente declara para esa señal; ZPLC informa un mensaje con ubicación cuando difieren. El rango crudo es libre: lo elige quien escribe el mapa.
 
 ## Las dos reglas
 
@@ -33,25 +33,25 @@ De ingeniería a crudo, para una señal que la planta escribe al programa:
 
 ### Ejemplo resuelto
 
-El tanque de la escena 12 tiene un sensor de nivel, `Tank1.level`, de 0 a 1 m. Su entrada en el mapa es un `INT` con un rango crudo de 0 a 27648 sobre 0 a 1 m.
+El tanque de la escena [Control de nivel de un tanque](./scenes/tank-level-control.md) tiene un sensor de nivel, `Tank1.level`, de 0 a 1 m. Su entrada en el mapa es un `INT` con un rango crudo de 0 a 27648 sobre 0 a 1 m.
 
 | Valor crudo que lee el programa | Valor de ingeniería (m) |
 | ------------------------------- | ----------------------- |
 | 0                               | 0                       |
-| 13824                           | 0.5                     |
+| 13824                           | 0,5                     |
 | 27648                           | 1                       |
 
-El tanque contiene 0.5 m. La planta escribe `raw = 0 + 0.5 / 1 * 27648 = 13824` en la variable `INT` del programa. En el otro sentido, un programa que envía 13824 a una señal con este rango ordena 0.5.
+El tanque contiene 0,5 m. La planta escribe `raw = 0 + 0.5 / 1 * 27648 = 13824` en la variable `INT` del programa. En el otro sentido, un programa que envía 13824 a una señal con este rango ordena 0,5.
 
 ## Saturación
 
-Un valor fuera de su rango **se satura**: se detiene en el extremo más cercano del rango y nunca da la vuelta. Un nivel de 1.2 m en una señal de 0 a 1 m se lee como 27648. Un valor crudo de 30000 en ese rango ordena 1 m.
+Un valor fuera de su rango **se satura**: se detiene en el extremo más cercano del rango y nunca da la vuelta. Un nivel de 1,2 m en una señal de 0 a 1 m se lee como 27648. Un valor crudo de 30000 en ese rango ordena 1 m.
 
 ## REAL e INT
 
 Un `REAL` es un flotante de 32 bits guardado en little-endian en 4 bytes. Un `INT` es un entero de 16 bits guardado en little-endian en 2 bytes, de -32768 a 32767.
 
-El tipo de la señal de la pieza y el tipo de la variable del programa son dos decisiones. Una señal de pieza que es `REAL` en la referencia de piezas puede enlazarse a una variable `INT` del programa, y al revés: el escalado convierte. Es el caso habitual de un canal analógico, donde un valor físico en una unidad llega al programa como un número entero. La variable que nombra el mapa debe tener el mismo tipo que el `type` que el mapa da a la señal.
+El tipo de la señal del componente y el tipo de la variable del programa son dos decisiones. Una señal de componente que es `REAL` en la referencia de componentes puede enlazarse a una variable `INT` del programa, y al revés: el escalado convierte. Es el caso habitual de un canal analógico, donde un valor físico en una unidad llega al programa como un número entero. La variable que nombra el mapa debe tener el mismo tipo que el `type` que el mapa da a la señal.
 
 Un `REAL` que envía el programa y que no es un número finito (no es un número, o es infinito) se ignora: la planta conserva el valor anterior de esa orden.
 
@@ -69,7 +69,7 @@ Una entrada `BOOL` forzada conserva su valor forzado: la escritura de la planta 
 
 Tres sensores de las escenas de clasificación publican un número, con los rangos de abajo. Siguen el mismo escalado y el mismo tramo de intercambio de 64 bytes que cualquier otra señal numérica. La [página de clasificación](./sorting.md) da la regla de cada lectura.
 
-| Señal    | Pieza            | Tipo   | Unidad | Rango                    | Lee                                                       |
+| Señal    | Componente       | Tipo   | Unidad | Rango                    | Lee                                                       |
 | -------- | ---------------- | ------ | ------ | ------------------------ | --------------------------------------------------------- |
 | `height` | cortina de luz   | `REAL` | m      | 0 a `beams` por `pitchM` | El borde superior de la pieza más alta, en pasos del paso |
 | `weight` | báscula          | `REAL` | kg     | 0 a `rangeKg`            | La masa en reposo, 0 mientras la carga se mueve           |
@@ -81,7 +81,7 @@ Una báscula vacía que no es estable y tiene la falla `readingOffset` lee 2 kg,
 
 El `stacker-crane` tiene dos señales de orden `INT`. Son consignas, así que el transelevador conserva el último valor; un valor fuera del rango se satura, como en la sección [Saturación](#saturación). La [página de estaciones](./stations.md) explica cómo las usa el transelevador.
 
-| Señal   | Pieza         | Tipo  | Unidad | Rango         | Ordena                                                               |
+| Señal   | Componente    | Tipo  | Unidad | Rango         | Ordena                                                               |
 | ------- | ------------- | ----- | ------ | ------------- | -------------------------------------------------------------------- |
 | `bay`   | transelevador | `INT` | bay    | 0 a `columns` | La columna a la que va el transelevador (0 es el extremo del muelle) |
 | `level` | transelevador | `INT` | level  | 0 a `levels`  | El nivel al que va el mástil (0 es el muelle)                        |

@@ -11,14 +11,14 @@
     {
       "key": "objective",
       "title": "Objective",
-      "body": "In src/HeightSortChain.st the sorter of lesson 16.4 works while the sensors tell the truth. At {{t:21000}} ms the upper beam, BeamHigh, sticks on and reads TRUE for ever. The line must notice it before it sends a box to the wrong bin: from then on the infeed and the chain module are off, the blade keeps holding, Busy is off, and the boxes already on their way still arrive.",
+      "body": "In src/HeightSortChain.st the sorter of lesson 16.4 works while the sensors tell the truth. At {{t:21000}} ms the upper beam, BeamHigh, sticks on and reads TRUE while no box is there. At {{t:30000}} ms its reading comes back to FALSE, but nobody has repaired it. The line must notice it before it sends a box to the wrong bin: from then on, also after the reading comes back, the infeed and the chain module are off, the blade keeps holding, Busy is off, and the boxes already on their way still arrive.",
       "checkpoint": "After the fault the infeed is off, Busy and Done are off, the blade still holds, and no box has gone to the wrong bin."
     },
     {
       "key": "predict",
       "title": "Predict",
-      "body": "The scenario triggers the fault action stuckOn on BeamHigh at {{t:21000}} ms, while boxes keep arriving every five seconds. Before running, say which boxes the stuck beam makes look different, and which bin a program without a diagnosis sends them to.",
-      "checkpoint": "Every box that is not tall seems to break the stuck BeamHigh, so it looks tall and goes to BinTall; the diagnosis must stop the line before that."
+      "body": "The scenario triggers the fault action stuckOn on BeamHigh at {{t:21000}} ms. The fourth box is then on its way to the beams, and the fifth and last one comes four seconds later. Before running, say which boxes the stuck beam makes look different, and which bin a program without a diagnosis sends them to.",
+      "checkpoint": "Every box that is not tall seems to break the stuck BeamHigh, so it looks tall and goes left to BinTall; the diagnosis must stop the line before that."
     },
     {
       "key": "edit",
@@ -30,12 +30,12 @@
       "key": "run",
       "title": "Run",
       "body": "Press {{ui:learn.check}}. ZPLC runs your saved program against the scenario of this lesson, with the plant answering your outputs, and lists every assertion that failed. To watch the plant move, press {{ui:toolbar.run.label}} (F5) and open the {{ui:plant.panel.view3d}}.",
-      "checkpoint": "The required scenario is named fault-actions and contains {{assertions}} assertions."
+      "checkpoint": "The scenario contains {{assertions}} assertions. They check a box in the medium bin and one in the tall bin, none in the wrong bin or dropped, also after the beam sticks, and from {{t:29000}} ms to the end the infeed and the chain module stopped, Busy off and the blade holding, also when the reading comes back at {{t:30000}} ms."
     },
     {
       "key": "observe",
       "title": "Observe",
-      "body": "Trigger the fault yourself in the {{ui:plant.panel.view3d}} (BeamHigh, stuckOn) and watch High in the {{ui:panel.watch}} tab: it stays TRUE while boxes come and go. A little later the line stops and Busy goes out.",
+      "body": "While Busy is on, trigger the fault yourself in the {{ui:plant.panel.view3d}} (BeamHigh, {{ui:plant.fault.stuckOn}}) and watch High in the {{ui:panel.watch}} tab: it stays TRUE, with a box at the beam and without one. A little later the line stops and Busy goes out.",
       "checkpoint": "High stays TRUE for far longer than any box needs to pass, and the stop follows the fault, not a box."
     },
     {
@@ -52,7 +52,7 @@
     },
     {
       "level": 2,
-      "text": "Declare Stuck : TON and Fault : BOOL in VAR. Before the Stand call, write Stuck(IN := High, PT := T#3000ms) and IF Stuck.Q THEN Fault := TRUE; END_IF; and never clear Fault, since a box breaks BeamHigh for 0.8 s and a beam that stays on for 3 s is stuck. Stop what brings new boxes: RunIn := Active AND NOT Fault, RunChain := Active AND NOT Fault AND (State = 1 OR State = 2), Stand(IN := AtBlade AND State = 1 AND NOT Fault, PT := T#1000ms) so that no box is routed on a reading you do not trust, and Busy := Active AND Handled < 9 AND NOT Fault. Leave RunStraight, RunRight and RunLeft as they are, so that a box already on its way arrives."
+      "text": "A healthy box breaks BeamHigh for less than a second, so time it: a TON of three seconds on High tells a stuck beam from a tall box. Latch the fault and do not clear it. Then go through the outputs one by one: which of them bring a new box or route one, and must stop with the fault? And which belts have to go on, so that a box already on its way arrives?"
     }
   ],
   "faultCases": [
