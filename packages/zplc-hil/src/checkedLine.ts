@@ -14,7 +14,10 @@
  */
 const TRIES = 3;
 const ECHO_MS_PER_CHARACTER = 2;
+const ECHO_QUIET_MS = 50;
 const PROMPT_WIDTH = 'zplc:~$ '.length;
+const PROMPT_ECHO = 'zplc:~$ ';
+const REFUSAL_TEXT = 'not terminated: "';
 const TERMINAL_WIDTH = 80;
 /** Ctrl+U at the start of a line clears to the end of the screen. */
 const CLEAR_ECHO = '\x1b[J';
@@ -217,37 +220,78 @@ export function stripMark(text: string): string {
     .join('');
 }
 
-/** What the shell echoes for `line` typed without damage: its bytes and the breaks at the width of the terminal. */
-export function expectedEcho(line: string): string {
+function wrappedEcho(line: string): string {
   const out: string[] = [];
   for (let index = 0; index < line.length; index += 1) {
     out.push(line[index]!);
     if ((PROMPT_WIDTH + index + 1) % TERMINAL_WIDTH === 0) out.push('\r\n');
   }
-  return CLEAR_ECHO + out.join('');
+  return out.join('');
 }
 
-/** Whether the bytes from the last clear of the line could still become the expected echo, have become it, or cannot. */
-export function echoState(raw: string, line: string): 'match' | 'possible' | 'mismatch' {
-  const expected = expectedEcho(line);
-  if (raw.endsWith(expected)) return 'match';
-  let at = raw.indexOf(CLEAR_ECHO);
-  if (at < 0) return 'possible';
-  while (at >= 0) {
-    const tail = raw.slice(at);
-    if (expected.startsWith(tail)) return 'possible';
-    at = raw.indexOf(CLEAR_ECHO, at + 1);
-  }
+/** What the shell echoes for `line` typed without damage: its bytes and the breaks at the width of the terminal. */
+export function expectedEcho(line: string): string {
+  return CLEAR_ECHO + wrappedEcho(line);
+}
+
+function tailState(tail: string, wrapped: string): 'match' | 'possible' | 'mismatch' {
+  if (tail === wrapped) return 'match';
+  if (wrapped.startsWith(tail)) return 'possible';
   return 'mismatch';
 }
 
-async function until(ms: number, seen: () => boolean): Promise<boolean> {
-  const end = Date.now() + ms;
-  while (!seen()) {
-    if (Date.now() > end) return false;
-    await new Promise((resolve) => setTimeout(resolve, 2));
+/** Whether the text from the last clear or the last prompt could still become the expected echo, has become it, or cannot. */
+export function echoState(raw: string, line: string): 'match' | 'possible' | 'mismatch' {
+  const wrapped = wrappedEcho(line);
+  const states: Array<'match' | 'possible' | 'mismatch'> = [];
+  const clearAt = raw.lastIndexOf(CLEAR_ECHO);
+  if (clearAt >= 0) states.push(tailState(raw.slice(clearAt + CLEAR_ECHO.length), wrapped));
+  const promptAt = raw.lastIndexOf(PROMPT_ECHO);
+  if (promptAt >= 0) {
+    let tail = raw.slice(promptAt + PROMPT_ECHO.length);
+    const colour = /^\x1b\[[0-9;]*m/.exec(tail);
+    if (colour) tail = tail.slice(colour[0].length);
+    states.push(tailState(tail, wrapped));
   }
-  return true;
+  if (states.includes('match')) return 'match';
+  if (states.includes('possible') || states.length === 0) return 'possible';
+  return 'mismatch';
+}
+
+export type MarkState = 'waiting' | 'settled' | 'damaged';
+
+/** The mark line is settled after the mark echo, a break, the refusal, a break and the prompt, with nothing else between. */
+export function markState(raw: string, mark: string): MarkState {
+  const plain = raw.replace(ANSI, '');
+  const at = plain.lastIndexOf(mark);
+  if (at < 0) return 'waiting';
+  const rest = plain.slice(at + mark.length);
+  let index = 0;
+  const breaks = (from: number): number => {
+    let at = from;
+    while (at < rest.length && (rest[at] === '\r' || rest[at] === '\n')) at += 1;
+    return at > from ? at : -1;
+  };
+  const literal = (from: number, text: string): { index: number; state: MarkState | 'ok' } => {
+    let at = from;
+    for (const char of text) {
+      if (at >= rest.length) return { index: at, state: 'waiting' };
+      if (rest[at] !== char) return { index: at, state: 'damaged' };
+      at += 1;
+    }
+    return { index: at, state: 'ok' };
+  };
+  index = breaks(0);
+  if (index < 0) return rest.length === 0 ? 'waiting' : 'damaged';
+  const refusal = literal(index, REFUSAL_TEXT);
+  if (refusal.state !== 'ok') return refusal.state;
+  index = refusal.index;
+  const beforeBreaks = index;
+  index = breaks(index);
+  if (index < 0) return beforeBreaks >= rest.length ? 'waiting' : 'damaged';
+  const prompt = literal(index, 'zplc:~$');
+  if (prompt.state !== 'ok') return prompt.state;
+  return 'settled';
 }
 
 let marks = 0;
@@ -257,18 +301,30 @@ let marks = 0;
  * On a new connection the history can hold a command of somebody else, and one byte 0x10 in one position of this first
  * line could repeat it. After every line sent by these tools the refused mark is already last.
  */
-async function startOver(line: ShellLine, ms: number): Promise<boolean> {
+export async function startOver(line: ShellLine, ms: number): Promise<boolean> {
   marks += 1;
   const mark = `zz${marks}"`; // an open quote: the shell never runs it, and it is the last history entry
   line.clear();
   await line.write(`${SPOIL_LINE}shell echo on\r\n${mark}\r\n`);
-  const ok = await until(ms, () => {
-    const plain = line.text().replace(ANSI, '');
-    const markAt = plain.lastIndexOf(mark);
-    return markAt >= 0 && plain.lastIndexOf('zplc:~$') > markAt;
-  });
-  if (ok) line.markConfirmed?.();
-  return ok;
+  const end = Date.now() + Math.max(0, ms);
+  let last = line.text();
+  let changed = Date.now();
+  for (;;) {
+    const now = Date.now();
+    const text = line.text();
+    if (text !== last) {
+      last = text;
+      changed = now;
+    }
+    const state = markState(text, mark);
+    if (state === 'settled') {
+      line.markConfirmed?.();
+      return true;
+    }
+    if (state === 'damaged' && now - changed >= ECHO_QUIET_MS) return false;
+    if (now >= end) return false;
+    await new Promise((resolve) => setTimeout(resolve, 2));
+  }
 }
 
 /** After the answer of a checked command, leave the refused mark last in the history; true when the prompt confirmed it. */
@@ -280,13 +336,21 @@ export async function closeLine(line: ShellLine, times: LineTimes): Promise<bool
   }
 }
 
-async function waitEcho(line: ShellLine, expectedLine: string, ms: number): Promise<boolean> {
+export async function waitEcho(line: ShellLine, expectedLine: string, ms: number): Promise<boolean> {
   const end = Date.now() + Math.max(0, ms);
+  let last = line.text();
+  let changed = Date.now();
   for (;;) {
-    const state = echoState(line.text(), expectedLine);
+    const now = Date.now();
+    const text = line.text();
+    if (text !== last) {
+      last = text;
+      changed = now;
+    }
+    const state = echoState(text, expectedLine);
     if (state === 'match') return true;
-    if (state === 'mismatch') return false;
-    if (Date.now() >= end) return false;
+    if (state === 'mismatch' && now - changed >= ECHO_QUIET_MS) return false;
+    if (now >= end) return false;
     await new Promise((resolve) => setTimeout(resolve, 2));
   }
 }

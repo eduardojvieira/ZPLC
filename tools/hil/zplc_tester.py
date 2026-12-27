@@ -40,6 +40,51 @@ ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 LOG_LINE = re.compile(r"^\s*(?:\[\d{2}:\d{2}:\d{2}\.\d{3},\d{3}\]\s*<(?:err|wrn|inf|dbg)>|-{3}\s*\d+\s+messages? dropped\s*-{3})")
 
 
+PROMPT_COLOURED = "\x1b[1;32mzplc:~$ \x1b[m"
+_LOG_ERASE = re.compile(r"(?:\x1b\[\d+[AD])+\x1b\[J")
+
+
+def _strip_log_blocks(text: str) -> str:
+    """Remove the shell's deferred log blocks: line erase, log text, prompt and the line typed again.
+
+    The block is structural: the shell erases with cursor moves and ESC[J, prints the log (whose text is arbitrary), then
+    prints its coloured prompt and the line from its buffer (which ends at a newline or the next erase)."""
+    out = text
+    at = 0
+    while True:
+        erase = _LOG_ERASE.search(out, at)
+        if not erase:
+            return out
+        prompt = out.find(PROMPT_COLOURED, erase.end())
+        if prompt < 0:
+            return out
+        stop = prompt + len(PROMPT_COLOURED)
+        col = 8  # visible width of the prompt: the colour is before it
+        while stop < len(out):
+            char = out[stop]
+            if char in "\r\n":
+                if col != 80:
+                    break
+                stop += 1
+                if char == "\r" and stop < len(out) and out[stop] == "\n":
+                    stop += 1
+                col = 0
+                continue
+            if char == "\x1b":
+                break
+            stop += 1
+            col += 1
+        out = out[: erase.start()] + out[stop:]
+        at = erase.start()
+
+
+def _is_command_echo(text: str, command: str) -> bool:
+    if not command:
+        return False
+    plain = text.strip()
+    return plain == command or plain.rstrip() == command
+
+
 def shell_answer(text: str, command: str, wait_for: str = PROMPT) -> str | None:
     """The answer to `command` in what the shell printed, or None while it is not complete.
 
@@ -47,38 +92,58 @@ def shell_answer(text: str, command: str, wait_for: str = PROMPT) -> str | None:
     and ends at a prompt that the command's own output ends with. Log lines go, and so does the prompt the shell prints
     again after one; with `wait_for` other than the prompt, the answer is complete when it holds that text.
     """
+    text = _strip_log_blocks(text)
     lines = ANSI.sub("", text).replace("\r", "").split("\n")
     start = 0
     if command:
-        echoes = [i for i, line in enumerate(lines) if line.rstrip().endswith(command) and not LOG_LINE.match(line)]
+        echoes = [i for i, line in enumerate(lines) if line.rstrip().endswith(command)]
         if not echoes:
             return None
         start = echoes[0] + 1
+    drop = set()
+    for index in range(start + 1, len(lines)):
+        stripped = lines[index].strip()
+        if not stripped.startswith(PROMPT):
+            continue
+        rest = stripped[len(PROMPT):].strip()
+        if _is_command_echo(rest, command):
+            back = index - 1
+            while back >= start and lines[back].strip() and not lines[back].strip().startswith(PROMPT):
+                drop.add(back)
+                back -= 1
     kept: list[str] = []
     after_log = False
     ended = False
     for index, line in enumerate(lines[start:], start):
+        if index in drop:
+            continue
         if LOG_LINE.match(line):
             after_log = True
             continue
         stripped = line.strip()
         if stripped.startswith(PROMPT):
             rest = stripped[len(PROMPT):].strip()
-            if after_log or (command and rest == command):
+            if after_log or _is_command_echo(rest, command):
                 after_log = False  # the prompt printed again after a log line, with the line being run
-                if rest and rest != command:
+                if rest and not _is_command_echo(rest, command):
                     kept.append(rest)
-                elif not rest and all(LOG_LINE.match(tail) or not tail.strip() for tail in lines[index + 1 :]):
+                elif not rest and all(
+                    LOG_LINE.match(tail) or not tail.strip() or _LOG_ERASE.match(tail) for tail in lines[index + 1 :]
+                ):
                     ended = True
                     break
                 continue
-            if not rest and all(LOG_LINE.match(tail) or not tail.strip() for tail in lines[index + 1 :]):
+            if not rest:
                 ended = True
                 break
             kept.append(rest)
             continue
         after_log = False
         kept.append(line)
+    for index, line in enumerate(kept):
+        if re.match(r"^(?:OK|WARN|ERROR):", line.strip()):
+            kept = kept[index:]
+            break
     answer = "\n".join(kept)
     if wait_for != PROMPT:
         return answer if wait_for in answer else None
