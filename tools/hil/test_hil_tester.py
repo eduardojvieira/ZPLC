@@ -629,6 +629,20 @@ class CleanupAndMark(unittest.TestCase):
                 self.assertIn("OK: done", answer or "")
                 self.assertNotIn('zzz"', answer or "")
                 self.assertNotIn("not terminated", answer or "")
+        for log in ("[SCHED] Scheduler stopped", "[00:00:01.100,000] <inf> zplc: a log line"):
+            raw = f"{log}\r\nzplc stop\r\n{log}\r\nprompted\r\nOK: Scheduler stopped\r\nzplc:~$ "
+            if log.startswith("["):
+                answer = zplc_tester.shell_answer(raw, "zplc stop")
+                self.assertIn("OK: Scheduler stopped", answer or "")
+                if not log.startswith("[00:"):
+                    self.assertNotIn("SCHED", answer or "")
+        answer = zplc_tester.shell_answer("zplc stop\r\n[SCHED] Scheduler stopped\r\nOK: Scheduler stopped\r\nzplc:~$ ", "zplc stop")
+        self.assertEqual(answer, "OK: Scheduler stopped\nzplc:~$")
+        command = "zplc config set wifi_ssid plant_" + "x" * 70
+        guarded = checked_line.guarded(command)
+        wrapped = guarded[:72] + "\r\n" + guarded[72:]
+        raw = f"{command}\x1b[80D\x1b[J[SCHED] stopped\r\n\x1b[1;32mzplc:~$ \x1b[m{wrapped}\r\nOK: Config updated\r\nzplc:~$ "
+        self.assertEqual(zplc_tester.shell_answer(raw, command, "OK:"), "OK: Config updated")
 
     def test_stop_and_clear_tries_both_in_order_and_returns_both_errors(self):
         tester = ZPLCTester(transport=Wire())

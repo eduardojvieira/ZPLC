@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { CLEAR_LINE, guarded, stripMark, toldAnswer } from '../src/checkedLine';
+import { CLEAR_LINE, echoState, guarded, markState, stripMark, toldAnswer, waitEcho } from '../src/checkedLine';
 import { SerialShellTransport } from '../src/serialTransport';
 import { ShellLink } from '../src/shellLink';
 import { allowed, COMMANDS, SimShell, tokensAndQuote } from './shellSim';
@@ -15,6 +15,9 @@ class Port {
   isOpen = true;
   echo = true;
   damage = (typed: string): string => typed;
+  logEvery = 0;
+  logText = '[SCHED] Scheduler stopped';
+  private typedSinceLog = 0;
   private line = '';
   private listener: (chunk: Buffer) => void = () => undefined;
 
@@ -31,8 +34,15 @@ class Port {
         this.line = '';
         news = this.echo ? '\x1b[J' : '';
       } else if (character === '\n') continue;
-      else if (character !== '\r') [this.line, news] = [this.line + character, news + character];
-      else {
+      else if (character !== '\r') {
+        this.line += character;
+        news += character;
+        this.typedSinceLog += 1;
+        if (this.logEvery && this.typedSinceLog >= this.logEvery) {
+          news += this.logBlock();
+          this.typedSinceLog = 0;
+        }
+      } else {
         const whole = this.line;
         this.line = '';
         if (this.echo) this.say(news);
@@ -58,6 +68,23 @@ class Port {
     const special = this.reply?.(whole);
     if (special !== undefined) return special;
     return `${this.answerExtra}OK: ${whole}\r\n`;
+  }
+
+  private logBlock(): string {
+    const total = 'zplc:~$ '.length + this.line.length;
+    let out = '';
+    const col = total % 80;
+    if (col) out += `\x1b[${col}D`;
+    const rows = Math.floor(total / 80);
+    if (rows) out += `\x1b[${rows}A`;
+    out += `\x1b[J${this.logText}\r\n\x1b[1;32mzplc:~$ \x1b[m`;
+    if (this.echo) {
+      for (let index = 0; index < this.line.length; index += 1) {
+        out += this.line[index]!;
+        if ((8 + index + 1) % 80 === 0) out += '\r\n';
+      }
+    }
+    return out;
   }
 
   private say(text: string): void {
@@ -143,6 +170,52 @@ describe('a line that names an address or a value runs only when the board has i
     }
   });
 
+  test('log lines with and without time during typing and start-over leave the line whole', async () => {
+    for (const log of ['[SCHED] Scheduler stopped', '[00:00:01.100,000] <inf> zplc: a log']) {
+      for (const every of [1, 4, 17]) {
+        const port = new Port();
+        port.logText = log;
+        port.logEvery = every;
+        const transport = open(port);
+        expect(await transport.send(FORCE, { waitFor: 'OK:' })).toContain(`OK: ${FORCE}`);
+        const long = `zplc config set wifi_ssid plant_${'x'.repeat(70)}`;
+        expect(await transport.send(long, { waitFor: 'OK:' })).toContain('OK:');
+        expect(port.ran).toEqual([FORCE, long]);
+      }
+    }
+  });
+
+  test('a prompt copy after a log is a whole echo, and an escape after it is damage', () => {
+    const line = guarded(FORCE);
+    const prompt = '\x1b[1;32mzplc:~$ \x1b[m';
+    expect(echoState(`\x1b[J${line}`, line)).toBe('match');
+    expect(echoState(`${prompt}${line}`, line)).toBe('match');
+    expect(echoState(`\x1b[90D\x1b[J[SCHED] stop\r\n${prompt}${line}`, line)).toBe('match');
+    expect(echoState(`${prompt}${line}\x1b[1D`, line)).toBe('mismatch');
+    expect(echoState(`\x1b[J${line.slice(0, -1)}x`, line)).toBe('mismatch');
+  });
+
+  test('a mark settles after its last echo with a raw log before it, and damage needs 50 ms of quiet', async () => {
+    const mark = 'zz12"';
+    expect(markState('zz12"\r\nnot terminated: "\r\nzplc:~$ ', mark)).toBe('settled');
+    expect(
+      markState('zz12"\x1b[1D\x1b[J[SCHED] Scheduler stopped\r\n\x1b[1;32mzplc:~$ \x1b[mzz12"\r\nnot terminated: "\r\nzplc:~$ ', mark),
+    ).toBe('settled');
+    expect(markState('zz12"\r\nOK: done\r\nzplc:~$ ', mark)).toBe('damaged');
+    let text = '\x1b[J' + guarded(FORCE).replace(/01" $/, '81" ');
+    const line = { text: () => text, clear: () => (text = ''), write: async () => undefined };
+    const started = Date.now();
+    expect(await waitEcho(line, guarded(FORCE), 300)).toBe(false);
+    expect(Date.now() - started).toBeGreaterThanOrEqual(45);
+    let late = '\x1b[J' + guarded(FORCE).slice(0, -2);
+    const line2 = { text: () => late, clear: () => (late = ''), write: async () => undefined };
+    const waiting = waitEcho(line2, guarded(FORCE), 300);
+    setTimeout(() => {
+      late = `\x1b[1;32mzplc:~$ \x1b[m${guarded(FORCE)}`;
+    }, 20);
+    expect(await waiting).toBe(true);
+  });
+
   test('every one byte damage of the typed line or its enter never acts on another address or value', () => {
     for (const command of COMMANDS) {
       const line = guarded(command);
@@ -172,6 +245,9 @@ describe('a line that names an address or a value runs only when the board has i
       for (let at = 0; at <= stream.length; at += 1) {
         for (let value = 0; value < 256; value += 1) mutations.push([`added@${at}=${value}`, set(stream, at, value, true)]);
       }
+      let seed = 20261226;
+      const rand = (): number => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0);
+      const logs = ['[SCHED] Scheduler stopped', '[00:00:01.100,000] <inf> zplc: a log'];
       for (const [what, damaged] of mutations) {
         const shell = new SimShell();
         shell.history = ['zplc dbg force set 0x1000 01', 'zz9"'];
@@ -183,6 +259,18 @@ describe('a line that names an address or a value runs only when the board has i
           expect(shell.actions).toEqual([]);
         } else {
           for (const action of shell.actions) expect(allowed(action, expected)).toBe(true);
+        }
+        const chatty = new SimShell();
+        chatty.history = ['zplc dbg force set 0x1000 01', 'zz9"'];
+        const at = rand() % (damaged.length + 1);
+        chatty.write(damaged.slice(0, at));
+        chatty.logLine(logs[rand() % logs.length]!);
+        chatty.write(damaged.slice(at));
+        if (echoState(chatty.rx, line) === 'match') {
+          expect(chatty.line.map((c) => String.fromCharCode(c)).join('')).toBe(line);
+          expect(chatty.actions).toEqual([]);
+        } else {
+          for (const action of chatty.actions) expect(allowed(action, expected)).toBe(true);
         }
       }
       const enters: Array<[string, string]> = [['lost', '']];
@@ -199,6 +287,15 @@ describe('a line that names an address or a value runs only when the board has i
         shell.rx = '';
         shell.write(enter);
         for (const action of shell.actions) expect(allowed(action as Action, expected)).toBe(true);
+        const chatty = new SimShell();
+        chatty.history = ['zplc dbg force set 0x1000 01', 'zz9"'];
+        chatty.write(CLEAR_LINE + line);
+        chatty.rx = '';
+        const at = rand() % (enter.length + 1);
+        chatty.write(enter.slice(0, at));
+        chatty.logLine(logs[rand() % logs.length]!);
+        chatty.write(enter.slice(at));
+        for (const action of chatty.actions) expect(allowed(action as Action, expected)).toBe(true);
       }
     }
   });

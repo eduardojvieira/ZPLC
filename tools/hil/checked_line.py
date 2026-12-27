@@ -26,6 +26,7 @@ from hil_devices import DeviceError
 TRIES = 3
 ECHO_S = 1.0  # for the echo of a line; a longer one has more time
 ECHO_S_PER_CHARACTER = 0.002
+ECHO_QUIET_S = 0.05
 SYNC_S = 2.0
 CLEAR = "\x15"  # Ctrl+U: what somebody left on the line is not part of the command
 # What stands on the line never runs. With its echo off the shell takes no Ctrl+U: the letters and the open quote make it refuse the line.
@@ -36,8 +37,11 @@ NAMES_SOMETHING = re.compile(r"[^a-z_ -]|\b(?:set|connect|load|data|chunk)\b")
 PROMPT_WIDTH = len("zplc:~$ ")
 TERMINAL_WIDTH = 80
 CLEAR_ECHO = b"\x1b[J"
+PROMPT_ECHO = b"zplc:~$ "
 HIDDEN = "(text hidden because the command carries a secret)"
 PROMPT_TEXT = "zplc:~$"
+MARK_BREAKS = "\r\n"
+REFUSAL_TEXT = 'not terminated: "'
 # Commands whose answer is not a verdict: they only read the board.
 READ_ONLY = re.compile(
     r"^(?:zplc (?:dbg (?:peek|mpeek|mem|watch|timer|task|info|force list|bp list|trace)|status|sys (?:info|build|io|reset)|"
@@ -200,8 +204,7 @@ def strip_mark(text: str) -> str:
     return "".join(kept)
 
 
-def expected_echo(line: str) -> bytes:
-    """What the shell echoes for `line` typed without damage: its bytes and the breaks at the width of the terminal."""
+def _wrapped_echo(line: str) -> bytes:
     data = line.encode("utf-8")
     out = bytearray()
     for index, byte in enumerate(data):
@@ -211,18 +214,39 @@ def expected_echo(line: str) -> bytes:
     return bytes(out)
 
 
-def _echo_state(raw: bytes, line: str) -> str:
-    expected = CLEAR_ECHO + expected_echo(line)
-    if raw.endswith(expected):
+def expected_echo(line: str) -> bytes:
+    """What the shell echoes for `line` typed without damage: its bytes and the breaks at the width of the terminal."""
+    return CLEAR_ECHO + _wrapped_echo(line)
+
+
+_SGR = re.compile(rb"^\x1b\[[0-9;]*m")
+
+
+def _tail_state(tail: bytes, wrapped: bytes) -> str:
+    if tail == wrapped:
         return "match"
-    at = raw.find(CLEAR_ECHO)
-    if at < 0:
+    if wrapped.startswith(tail):
         return "possible"
-    while at >= 0:
-        tail = raw[at:]
-        if expected.startswith(tail):
-            return "possible"
-        at = raw.find(CLEAR_ECHO, at + 1)
+    return "mismatch"
+
+
+def _echo_state(raw: bytes, line: str) -> str:
+    wrapped = _wrapped_echo(line)
+    states = []
+    at = raw.rfind(CLEAR_ECHO)
+    if at >= 0:
+        states.append(_tail_state(raw[at + len(CLEAR_ECHO):], wrapped))
+    prompt_at = raw.rfind(PROMPT_ECHO)
+    if prompt_at >= 0:
+        tail = raw[prompt_at + len(PROMPT_ECHO):]
+        colour = _SGR.match(tail)
+        if colour:
+            tail = tail[colour.end():]
+        states.append(_tail_state(tail, wrapped))
+    if "match" in states:
+        return "match"
+    if "possible" in states or not states:
+        return "possible"
     return "mismatch"
 
 
@@ -258,15 +282,19 @@ class _Reader:
 
     def wait_echo(self, seconds: float, line: str) -> bool:
         end = time.monotonic() + seconds
+        last, changed = len(self.raw), time.monotonic()
         while True:
             while self.ser.in_waiting:
                 self.raw += self.ser.read(self.ser.in_waiting)
+            now = time.monotonic()
+            if len(self.raw) != last:
+                last, changed = len(self.raw), now
             state = _echo_state(self.raw, line)
             if state == "match":
                 return True
-            if state == "mismatch":
+            if state == "mismatch" and now - changed >= ECHO_QUIET_S:
                 return False
-            if time.monotonic() > end:
+            if now >= end:
                 return False
             time.sleep(0.001)
 
@@ -277,6 +305,41 @@ _marks = 0
 def _refuse_non_ascii(command: str) -> None:
     if any(ord(char) > 0x7F for char in command):
         raise LineError("the shell drops every byte over 0x7F: the command was refused, nothing was sent")
+
+
+def _mark_state(plain: str, mark: str) -> str:
+    at = plain.rfind(mark)
+    if at < 0:
+        return "waiting"
+    rest = plain[at + len(mark):]
+
+    def breaks(index: int) -> int:
+        start = index
+        while index < len(rest) and rest[index] in MARK_BREAKS:
+            index += 1
+        return index if index > start else -1
+
+    def literal(index: int, text: str) -> tuple[int, str]:
+        for char in text:
+            if index >= len(rest):
+                return index, "waiting"
+            if rest[index] != char:
+                return index, "mismatch"
+            index += 1
+        return index, "ok"
+
+    index = breaks(0)
+    if index < 0:
+        return "waiting" if not rest else "mismatch"
+    index, state = literal(index, REFUSAL_TEXT)
+    if state != "ok":
+        return state
+    at = index
+    index = breaks(index)
+    if index < 0:
+        return "waiting" if at >= len(rest) else "mismatch"
+    index, state = literal(index, PROMPT_TEXT)
+    return "settled" if state == "ok" else state
 
 
 def start_over(ser) -> bool:
@@ -290,16 +353,23 @@ def start_over(ser) -> bool:
     mark = f'zz{_marks}"'  # an open quote: the shell never runs it, and it is the last history entry
     reader = _Reader(ser)
     ser.write(f"{SPOIL}shell echo on\r\n{mark}\r\n".encode())
-
-    def done() -> bool:
-        plain = reader.text()
-        mark_at = plain.rfind(mark)
-        return mark_at >= 0 and plain.rfind(PROMPT_TEXT) > mark_at
-
-    ok = reader.until(SYNC_S, done)
-    if ok:
-        _set_secret_window(ser, False)
-    return ok
+    end = time.monotonic() + SYNC_S
+    last, changed = len(reader.raw), time.monotonic()
+    while True:
+        while ser.in_waiting:
+            reader.raw += ser.read(ser.in_waiting)
+        now = time.monotonic()
+        if len(reader.raw) != last:
+            last, changed = len(reader.raw), now
+        state = _mark_state(reader.text(), mark)
+        if state == "settled":
+            _set_secret_window(ser, False)
+            return True
+        if state == "mismatch" and now - changed >= ECHO_QUIET_S:
+            return False
+        if now >= end:
+            return False
+        time.sleep(0.001)
 
 
 def type_line(ser, command: str, synced: bool = True) -> None:
