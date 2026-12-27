@@ -56,8 +56,9 @@ lista todas las lecciones.
   solución.
 - **El índice del curso.** Sin una lección abierta, la actividad Aprender muestra el **Índice del curso** y filtra sus
   lecciones por título o id.
-- **El marco de lectura.** Una lección con página de lectura la abre primero, sobre el banco de trabajo. **Practicar**, o
-  el comando **Disposición de la lección**, cierra la página y dispone la lección junto al editor.
+- **El marco de lectura.** Una lección con página de lectura la abre primero, sobre el banco de trabajo. **Practicar**
+  cierra la página y dispone la lección junto al editor; **Disposición de la lección** vuelve a disponer el entorno de
+  trabajo en cualquier momento.
 - **La actividad Planta.** La barra de actividades tiene una entrada **Planta** que lista los componentes y las señales de la
   planta abierta. Los problemas de una escena están en la pestaña **Problemas** bajo Planta, y al elegir uno se selecciona
   su componente.
@@ -68,6 +69,9 @@ lista todas las lecciones.
 - **El menú Edición.** **Editar la planta** y **Terminar de editar la planta** están en el menú Edición y en la paleta de
   comandos. Los botones Deshacer y Rehacer del documento de la planta ya no están: **Deshacer** y **Rehacer** del menú
   Edición actúan sobre la escena.
+- **Los editores de diagramas.** En escalera, diagrama de bloques de función y diagrama funcional secuencial, un panel
+  encima del diagrama, que se abre con **Variables**, enumera las variables del programa y declara una nueva mientras
+  usted dibuja. En SFC el mismo panel edita las acciones de un paso y la prioridad de una transición.
 
 {/* capture-pending: whats-new/guide-es.png (PUB-003) */}
 
@@ -102,10 +106,13 @@ serie en crudo ni ejecutan una shell. Consulte [Usar un asistente de IA y MCP co
 ## Placas
 
 **Alimentar la placa desde la planta** conecta una planta con una placa conectada cuyo firmware ofrece E/S de planta: la
-placa ejecuta el programa, y la planta le da sus entradas y toma sus salidas. Está probado con una placa simulada, el
-simulador nativo y las compilaciones para las placas. La prueba en una placa física espera su registro de banco, y en
-Windows y macOS no está medido. Cada placa del manifiesto está en el nivel `cross-build`: compila, y ninguna placa tiene
-todavía un registro de hardware aprobado. Consulte [E/S de planta](../plant/io-mode.md) y
+placa ejecuta el programa, la planta le da las entradas que enlaza su mapa de la planta y toma la imagen de salida de la
+placa, y solo se retienen los pines, así que el programa todavía puede mandar a otros equipos por Modbus o MQTT. El modo
+sobrevive a un cambio de disposición, tema, idioma o densidad; cerrar la planta, el proyecto o la ventana pregunta
+primero, y minimizar la ventana lo termina, con el programa detenido y las salidas seguras. Está probado con una placa
+simulada, el simulador nativo y las compilaciones para las placas. La prueba en una placa física espera su registro de
+banco, y en Windows y macOS no está medido. Cada placa del manifiesto está en el nivel `cross-build`: compila, y ninguna
+placa tiene todavía un registro de hardware aprobado. Consulte [E/S de planta](../plant/io-mode.md) y
 [Compatibilidad de hardware](../reference/capabilities-evidence.md).
 
 {/* capture-pending: whats-new/board-es.png (PUB-003) */}
@@ -115,13 +122,17 @@ todavía un registro de hardware aprobado. Consulte [E/S de planta](../plant/io-
 1. Compile el proyecto. Una forma de cadena que 2.0 compilaba en un programa que hacía otra cosa (como `CONCAT` con un
    número, o `<` entre dos cadenas) ahora detiene la compilación en su propia línea, y el mensaje dice qué escribir en su
    lugar. También dejan de compilar algunos diagramas: un elemento de escalera al que no llega ningún cable en una rama dentro
-   de otra rama, y un cable de FBD a una entrada que el bloque no lee. Consulte
+   de otra rama, y un cable de FBD a una entrada que el bloque no lee. La aritmética con `DATE`, los desplazamientos de un
+   `REAL` o un `BOOL` y un valor inicial entre comillas en la lista de instrucciones también dejan de compilar. Consulte
    [Pasar desde 2.0](./index.md#pasar-desde-20) en las notas de la versión.
 2. Si un cliente MCP llama a `trace_get` solo con `scenarioId`, o lee `zplc://runtime/trace/{scenarioId}`, y necesita la
    traza completa, llame a `trace_get` con `mode: "full"`.
 3. Revise un programa que guarda `LEN`, `FIND`, `STRCMP`, `UPTIME` o `CYCLE_TIME` en un `REAL` o un `LREAL`: el valor
    cambia y la compilación no da ningún error. Ahora se convierten como lo hace una variable `INT` (`LEN`, `FIND`,
    `STRCMP`) o `DINT` (`UPTIME`, `CYCLE_TIME`); en 2.0, `r := LEN(s)` daba un valor cercano a cero.
+4. Anote los valores retentivos que necesita antes de grabar el firmware o cargar el programa. La primera carga de un
+   programa compilado con 2.1 los descarta una vez, aunque el programa no haya cambiado, y el firmware nuevo también. Para
+   perderlos una sola vez, grabe el firmware y cargue la compilación nueva antes de iniciar el programa.
 
 La lista completa de cambios incompatibles está en `CHANGELOG.md`.
 

@@ -51,8 +51,8 @@ tab without leaving the lesson. The [course outline](../learn/course-outline.md)
   and **Check**. The Reflect stage opens once the lesson passes or you choose to see the solution.
 - **The course outline.** With no lesson open, the Learn activity shows the **Course outline**
   and filters its lessons by title or id.
-- **The reading frame.** A lesson with a reading page opens it first, over the workbench. **Practice**, or the
-  **Lesson layout** command, closes the page and lays out the lesson beside the editor.
+- **The reading frame.** A lesson with a reading page opens it first, over the workbench. **Practice** closes the page
+  and lays out the lesson beside the editor; **Lesson layout** arranges the workbench again at any time.
 - **The Plant activity.** The activity rail has a **Plant** entry that lists the parts and signals of the open plant. The
   problems of a scene are in the **Problems** tab under Plant, and selecting one selects its part.
 - **The Inspector.** The right sidebar holds the Inspector, with the form of the selected part of a scene.
@@ -60,6 +60,9 @@ tab without leaving the lesson. The [course outline](../learn/course-outline.md)
   in the Project activity or at the top of Preferences.
 - **The Edit menu.** **Edit the plant** and **Finish editing the plant** are in the Edit menu and the command palette.
   The Undo and Redo buttons of the plant document are gone: **Undo** and **Redo** of the Edit menu act on the scene.
+- **The diagram editors.** In Ladder, Function Block Diagram and Sequential Function Chart, a pane above the diagram,
+  opened by **Variables**, lists the variables of the program and declares a new one while you draw. In SFC the same
+  pane edits the actions of a step and the priority of a transition.
 
 {/* capture-pending: whats-new/guide-en.png (PUB-003) */}
 
@@ -91,7 +94,10 @@ shell. See [Use an AI assistant and MCP safely](../guides/ai-and-mcp.md) and [MC
 ## Boards
 
 **Feed the board from the plant** connects a plant to a connected board whose firmware offers plant I/O: the board runs
-the program, and the plant supplies its inputs and takes its outputs. It is tested with a fake board, the native simulator
+the program, the plant supplies the inputs its plant map binds and takes the board's output image, and only the pins are
+held, so the program can still command other devices over Modbus or MQTT. The mode survives a layout, theme, language or
+density change; closing the plant, the project or the window asks first, and minimizing the window ends it, with the
+program stopped and the outputs safe. It is tested with a fake board, the native simulator
 and the board builds. The proof on a physical board is pending its bench record, and on Windows and macOS it is not
 measured. Every board of the manifest is at the `cross-build` level: it builds, and no board has a passing hardware record
 yet. See [Plant I/O mode](../plant/io-mode.md) and [Hardware support](../reference/capabilities-evidence.md).
@@ -103,12 +109,16 @@ yet. See [Plant I/O mode](../plant/io-mode.md) and [Hardware support](../referen
 1. Build the project. A string form that 2.0 built into a program that did something else (such as `CONCAT` with a number,
    or `<` between two strings) now stops the build at its own line, and the message says what to write instead. Some
    diagrams stop building too: a Ladder element that no wire reaches in a branch inside another branch, and an FBD wire to an
-   input that the block does not read. See [Moving from 2.0](./index.md#moving-from-20) in the release notes.
+   input that the block does not read. The `DATE` arithmetic, the shifts of a `REAL` or a `BOOL` and a quoted initial
+   value in Instruction List stop building as well. See [Moving from 2.0](./index.md#moving-from-20) in the release notes.
 2. If an MCP client calls `trace_get` with only `scenarioId`, or reads `zplc://runtime/trace/{scenarioId}`, and needs the
    whole trace, call `trace_get` with `mode: "full"`.
 3. Check a program that stores `LEN`, `FIND`, `STRCMP`, `UPTIME` or `CYCLE_TIME` in a `REAL` or an `LREAL`: the value
    changes and the build gives no error. They now convert as an `INT` (`LEN`, `FIND`, `STRCMP`) or a `DINT` (`UPTIME`,
    `CYCLE_TIME`) variable does; in 2.0, `r := LEN(s)` gave a value near zero.
+4. Write down the retained values you need before you flash the firmware or deploy. The first deploy of a program built
+   with 2.1 discards them once, even with no change in the program, and so does the new firmware. To lose them only once,
+   flash the firmware and deploy the new build before you start the program.
 
 The full list of breaking changes is in `CHANGELOG.md`.
 
