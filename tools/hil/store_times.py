@@ -27,7 +27,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from inspect_zplc import proof_problem  # noqa: E402
-from plant_io_bench import ERR, MAX_PAYLOAD, BenchError, Link  # noqa: E402
+from plant_io_bench import ERR, MAX_PAYLOAD, BenchError, Link, require_program_identity  # noqa: E402
 from zplc_tester import MAY_BE_RUNNING, end_like_ctrl_c, leave_stopped  # noqa: E402
 
 BOARDS = HERE.parents[1] / "firmware" / "app" / "boards" / "boards.json"
@@ -93,7 +93,8 @@ class Times:
         self.note("whole deploy", (self.link.clock() - start) * 1000)
 
     def run(self, programs: list[bytes], deploys: int, run_s: float) -> None:
-        self.link.call("HELLO", bytes([1]) + struct.pack("<H", MAX_PAYLOAD))
+        hello = self.link.call("HELLO", bytes([1]) + struct.pack("<H", MAX_PAYLOAD))
+        require_program_identity(struct.unpack_from("<BBHI", hello, 0)[3])
         self.open()
         self.ask("STOP")
         self.say("times in ms\n deploy" + "".join(name.rjust(width) for name, width in COLUMNS.items()))

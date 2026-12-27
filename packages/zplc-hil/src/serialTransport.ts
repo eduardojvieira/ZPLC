@@ -11,6 +11,7 @@ import {
   typeLine,
 } from './checkedLine';
 import type { LineTimes, ShellLine } from './checkedLine';
+import { assertRealSerialPort } from './ports';
 import type { ListedPort } from './ports';
 import type { ShellTransport } from './shellLink';
 
@@ -82,6 +83,7 @@ export class SerialShellTransport implements ShellTransport {
   }
 
   static async open(path: string, baudRate = 115200): Promise<SerialShellTransport> {
+    assertRealSerialPort(path);
     if (process.env.ZPLC_HIL_FORBID_SERIAL)
       throw new Error('a serial port may not be opened here (ZPLC_HIL_FORBID_SERIAL is set: this is a test run)');
     const { SerialPort } = await import('serialport');

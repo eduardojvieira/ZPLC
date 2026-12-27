@@ -99,6 +99,18 @@ const damaged = (good: string, bad: string, times: number) => {
   return (typed: string) => (typed.includes(good) && left-- > 0 ? typed.replace(good, bad) : typed);
 };
 
+describe('a pseudo-terminal cannot be opened as a board serial port', () => {
+  test('opening /dev/pts fails before a port is opened, and says why', async () => {
+    const previous = process.env.ZPLC_HIL_FORBID_SERIAL;
+    delete process.env.ZPLC_HIL_FORBID_SERIAL;
+    try {
+      await expect(SerialShellTransport.open('/dev/pts/9')).rejects.toThrow(/pseudo-terminal/);
+    } finally {
+      if (previous !== undefined) process.env.ZPLC_HIL_FORBID_SERIAL = previous;
+    }
+  });
+});
+
 describe('a line that names an address or a value runs only when the board has it whole', () => {
   const FORCE = 'zplc dbg force set 0x1000 01';
 

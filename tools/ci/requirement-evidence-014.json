@@ -4,7 +4,7 @@
       "kind": "unit",
       "ref": "tools/ci/scope-list.test.ts",
       "test": "FRZ-001 the scope list of 2.1.0",
-      "note": "Opened: scope.md is one table with a known state per row, a real commit on each done row and ids its spec defines. The test does not know whether a state is true; the rows were read against the repository on 2026-12-22."
+      "note": "scope.md is one table with its five columns, a known state per row, a real commit on each done row, ids its spec defines and English/Spanish pages (scope-list.test.ts; PUB-001 in the same file). Since 2026-12-27 the test also fails when a row that names a commit says it is not merged while the commit is an ancestor of HEAD, or says it is merged while it is not (skipped in a shallow clone). requirement-coverage.ts --check refuses an open row with no blocker and a requirement of specs 012 to 014 in none of the covered, open or known-limit states. No check knows whether an item is missing from the list or whether a blocker is true; every row was read against HEAD on 2026-12-27. Host."
     }
   ],
   "FRZ-002": [
@@ -12,21 +12,21 @@
       "kind": "manual",
       "ref": "specs/014-zplc-2-1-release-quality/scope.md",
       "test": "nothing new enters the scope after 2026-11-25 (S-21)",
-      "note": "The commit that says so is ae33f3f9f (2026-11-25, merged in 80624007). The exceptions are statements of the owner: S-23 and D-37 (LNG-029, LNG-030), S-24 (UXV-009), S-25 (the 3D rework, plant-look-2.md) and S-26 (the site, site-redesign.md)."
+      "note": "the freeze is commit ae33f3f9f (2026-11-25, merged in 80624007): scope.md says nothing new enters after 2026-11-25 (S-21). The four exceptions of spec.md FRZ-002 are S-23 with D-37 (LNG-029, LNG-030), S-25 (plant-look-2.md), S-26 (site-redesign.md) and S-27 with D-38 (LNG-031 to LNG-033). S-24 rewrote UXV-009 and D-34/D-36; it added no item."
     }
   ],
   "FRZ-003": [
     {
       "kind": "gate",
-      "ref": "specs/014-zplc-2-1-release-quality/finish.md",
-      "note": "The reviewer, on the list of merges of candidate C: each change after 2026-11-25 names its finding or its journey step. No check reads this and nobody has audited it."
+      "ref": "specs/014-zplc-2-1-release-quality/reviews/merges.md",
+      "note": "The reviewer, on the list of merges of candidate C (reviews/merges.md, prepared on 2026-12-27 from the 349 first-parent commits that advanced feat/plant-simulation after the freeze merge 80624007c: 38 name a finding or a journey step and 311 name neither). Each change after 2026-11-25 must name its finding or its journey step; no check reads this and the reviewer has not audited it."
     }
   ],
   "FRZ-004": [
     {
       "kind": "gate",
       "ref": "specs/014-zplc-2-1-release-quality/scope.md",
-      "note": "The reviewer, with FRZ-003, on the list of merges of candidate C. The check exists: requirement-coverage.ts --check fails on a requirement of specs 012 to 014 in none of the three states, and on a known limit the changelog does not tell. No check sees a row that names no requirement and went out of date, or an item that is only in plant-look-2.md or site-redesign.md."
+      "note": "The reviewer, with FRZ-003, on the list of merges of candidate C. The check exists: requirement-coverage.ts --check fails on a requirement of specs 012 to 014 in none of the three states, and on a known limit the changelog does not tell; scope-list.test.ts fails when a row that names a commit says it is not merged while the commit is an ancestor of HEAD, or says it is merged while it is not (skipped in a shallow clone). No check sees a row that names no requirement and went out of date, or an item that is only in plant-look-2.md or site-redesign.md."
     }
   ],
   "BAR-001": [
@@ -98,31 +98,36 @@
       "kind": "manual",
       "ref": "docs/docs/getting-started/index.md",
       "test": "Going on to hardware: journey 2, 14 steps, about 45 minutes",
-      "note": "The documented time target and step count of journey 2 (en and es), summed from its parts with the install at about 5 minutes (getting-started/install.md)."
+      "note": "The documented time target and step count of journey 2 (en and es), derived from the docs (getting-started/index.md and tutorials/first-board.md): 5 minutes install + 10 Blink + 20 flash, connect and deploy + 10 feed and run = about 45 minutes, 14 steps. No walk measures it (journeys.md; JRN-006)."
     },
     {
       "kind": "manual",
       "ref": "docs/docs/guides/ai-and-mcp.md",
       "test": "Journey 5, 17 steps, about 30 minutes",
-      "note": "The documented time target and step count of journey 5 (en and es), summed from its parts with the install at about 5 minutes."
+      "note": "The documented time target and step count of journey 5 (en and es): 5 minutes install + 5 connect + about 15 for the agent's work + 5 review and run = about 30 minutes, 17 steps, derived from the parts because the docs give no time of their own; the automated form ran in 7.0 s on the packaged app, a floor and not a measured walk."
     },
     {
       "kind": "manual",
       "ref": "docs/docs/ide/ai-privacy.md",
       "test": "Journey 4, 15 steps, about 30 minutes",
-      "note": "The documented time target and step count of journey 4 (en and es), summed from its parts with the install at about 5 minutes."
+      "note": "The documented time target and step count of journey 4 (en and es): 5 minutes install + 3 setup + about 20 assistant work with the person's reading and review = about 30 minutes, 15 steps, derived from the parts because the docs give no time of their own; the automated form ran in 6.8 s on the packaged app, a floor and not a measured walk."
     },
     {
       "kind": "manual",
       "ref": "docs/docs/learn/educators.md",
       "test": "From a clean install to a class: journey 3, 11 steps, about 45 minutes",
-      "note": "The documented time target and step count of journey 3 (en and es), summed from its parts with the install at about 5 minutes."
+      "note": "The documented time target and step count of journey 3 (en and es): install 5 + course, outline and path 15 + classroom 1 + first lesson 10 + export, commands and check 10 + move 4 = about 45 minutes, 11 steps, derived from the docs; the automated run on the packaged app is under 10 s of machine time, a floor and not a measured walk."
     },
     {
       "kind": "manual",
       "ref": "docs/docs/learn/index.md",
       "test": "From the install to the first plant lesson: journey 1, 17 steps, about 2 hours 15 minutes",
-      "note": "The documented time target and step count of journey 1 (en and es): 5 + 10 + 100 + 20 minutes by the course outline, about 35 with Unlock all lessons. Walked and summarised in specs/014-zplc-2-1-release-quality/journeys.md on 2026-12-06."
+      "note": "The documented time target and step count of journey 1 (en and es): 17 steps, about 2 hours 15 minutes (install 5 + first lesson 10 + six-lesson chain 100 + plant lesson 20), about 35 with Unlock all lessons, by learn/course-outline.md; journeys.md records the walk of 2026-12-06 and an automated floor of about 20 s on the packaged app. No walk measures the target on the reference laptop."
+    },
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/journeys.md",
+      "note": "The owner (or the agent at the reference laptop): measure the time targets of the five journeys on the reference laptop with a clean profile, the design default of JRN-003. The documented targets and step counts are in the manual records; journeys.md says journey 2 has no measure yet. No measured walk is recorded."
     }
   ],
   "JRN-004": [
@@ -177,7 +182,7 @@
     {
       "kind": "gate",
       "ref": "specs/014-zplc-2-1-release-quality/journeys.md",
-      "note": "The walks of C by the agent and the owner (cut-plan.md steps 3 and 5) show no gap and no stumble. journeys.md has no gap left since 2026-12-22; the late and rejected counts of journey 2 step 13 are a known limit for 2.2 (owner, 2026-12-06). The external review 3 found four blockers on journey 1 (ST-01, ST-02, ST-04, ST-05), fixed on fix/first-lesson-blockers and not merged."
+      "note": "The walks of C by the agent and the owner (cut-plan.md steps 3 and 5) show no gap and no stumble. journeys.md has no gap left since 2026-12-22; the late and rejected counts of journey 2 step 13 are a known limit for 2.2 (owner, 2026-12-06). The external review 3 found four blockers on journey 1 (ST-01, ST-02, ST-04, ST-05), fixed and merged in 74880007b."
     }
   ],
   "REV-001": [
@@ -250,7 +255,12 @@
       "kind": "unit",
       "ref": "packages/zplc-ide/src/components/AssistantView.dom.test.tsx",
       "test": "AIX-004 a file and line of the answer is a button that opens that line; an unknown place stays text",
-      "note": "Opened: the places open on a click, and aiProvider.test.ts pins the one name and the glossary terms of the policy. Whether a real answer uses those words is seen in the run of JRN-007. Host."
+      "note": "AssistantView.dom.test.tsx proves a file and line of an answer is a button that opens it and an unknown place stays text; answerPlaces.test.ts finds files, lines and elements in text; aiProvider.test.ts pins the one Assistant name, the locale and the glossary words the policy asks for; AssistantView.dom.test.tsx and aiProviderPresentation.ts hold the one name in the interface. Whether a real answer uses those words and places is seen only in a run with a real model (JRN-007); none is recorded. Host."
+    },
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/journeys.md",
+      "note": "The owner: journey 4 with a real model and a real client (JRN-007), recorded with model, client and date, showing the answer uses the interface and glossary words and names places that open. No real answer has been run."
     }
   ],
   "AIX-005": [
@@ -266,7 +276,12 @@
       "kind": "unit",
       "ref": "packages/zplc-ide/electron/aiProvider.test.ts",
       "test": "assistant answer shapes (AI-14 / AIX-006)",
-      "note": "Opened: a fenced block and prose around the data still reach the person as a change; AssistantSettings.dom.test.tsx proves the reasons of a failed connection. Journey 4 was walked with a scripted local model, never a hosted provider. Host."
+      "note": "aiProvider.test.ts proves a fenced block, prose around data and extra metadata still reach the person as a change; a request not sent or an answer unusable says why; a local model on loopback needs no key; the connection test tells a wrong key, unknown model, rate limit and unreachable provider apart. providerEndpoint.test.ts pins the allowed endpoints; AssistantSettings.dom.test.tsx and AssistantView.dom.test.tsx prove the form, the failure sentences and the key-free endpoint in both languages. No hosted provider with a real key and no real model answer has been run: journey 4 was a scripted loopback model. Host."
+    },
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/journeys.md",
+      "note": "The owner: journey 4 and JRN-007 with a real hosted provider and key and with a real local model, recorded with model, client and date, covering the documented setup steps, every failure message and the answer shapes a common model gives. None is recorded."
     }
   ],
   "AIX-007": [
@@ -274,7 +289,12 @@
       "kind": "unit",
       "ref": "packages/zplc-ide/src/mcp/clientConfig.test.ts",
       "test": "the MCP config of one client (AIX-007)",
-      "note": "Opened: Claude Code, Cursor and VS Code, each with its file; server.test.ts serves the 2025-11-25 handshake and explains a failed start; readTools.test.ts proves the self-check. No client product has been run: that is JRN-007. Host."
+      "note": "clientConfig.test.ts proves the config of Claude Code, Cursor and VS Code in a temporary folder; mcpConfigIpc.test.ts, McpConnectionSettings.dom.test.tsx and commands.test.ts prove the one action, preview, write and self-check; shared/mcpCommand.test.ts proves where zplc-mcp is; server.test.ts serves the 2025-11-25 handshake and a failed start says why; readTools.test.ts and index.ts prove the self-check reports folder, tools and boundary. No client product (Claude Code, Cursor or VS Code) has been run: that is JRN-007. Host."
+    },
+    {
+      "kind": "gate",
+      "ref": "specs/014-zplc-2-1-release-quality/journeys.md",
+      "note": "The owner: connect Claude Code and two other client products with the documented action or command (JRN-007) and record model, client and date. No client product has been run."
     }
   ],
   "AIX-008": [
@@ -295,7 +315,7 @@
     {
       "kind": "gate",
       "ref": "packages/zplc-ide/src/mcp/resources.ts",
-      "note": "One part is left: a client that sends a forbidden argument, such as a port, gets the refusal of the MCP SDK (Unrecognized key), with no plain words on the boundary or on what the person can do (plan-aix.md 2.2, text 2). MCP_BOUNDARY, shown by the instructions, the self-check and zplc://docs/safety, now says the text the owner approved on 2026-11-26 and corrected on 2026-12-22 (readTools.test.ts). The rest is pinned: the closed list of 26 tools (deviceLink.test.ts, hilReach.test.ts), the proposals (proposals.test.ts), the sentence of the Assistant (aiProvider.test.ts) and the fields of a request against ai-privacy.md (jrn005Assistant.ts)."
+      "note": "The boundary is visible and pinned: MCP_BOUNDARY and MCP_INSTRUCTIONS say it in the instructions, the self-check and zplc://docs/safety (readTools.test.ts). A forbidden tool or argument now gets MCP_BOUNDARY_REFUSED with plain words and the next step (argumentsRefusal and unknownTool in refusals.ts:91-129, server.ts:836; refusals.test.ts:112-188); the 'Unrecognized key' gap is closed and merged (5fc13ac78). The closed tool list and no-physical-tool rule are pinned by hilReach.test.ts and deviceLink.test.ts, the proposals by proposals.test.ts, the Assistant sentence by aiProvider.test.ts, and the fields that leave the computer by jrn005Assistant.ts against docs/docs/ide/ai-privacy.md (partly). The reviewer still owes the confirmation that the boundary is visible and ai-privacy.md matches what leaves the computer (REV-001)."
     }
   ],
   "AIX-011": [
@@ -332,9 +352,22 @@
   ],
   "AIX-015": [
     {
-      "kind": "gate",
+      "kind": "unit",
+      "ref": "packages/zplc-ide/src/mcp/traceView.test.ts",
+      "test": "trace_get changes (AIX-015, AI-03)",
+      "note": "With the windows, the summary, the pages and the failed expectation of the same file. Host."
+    },
+    {
+      "kind": "unit",
+      "ref": "packages/zplc-ide/src/mcp/traceView.test.ts",
+      "test": "trace_get refusals name the cause and the valid values (AIX-015)",
+      "note": "With refusals.test.ts, where no refusal is a bare code. Host."
+    },
+    {
+      "kind": "manual",
       "ref": "packages/zplc-ide/src/mcp/traceSweep.test.ts",
-      "note": "The agent: find why trace_get answered MCP_INTERNAL_ERROR, which names no cause, in 2 of the 215 calls of the 43-lesson sweep (ZPLC_TRACE_SWEEP=1, run on 0479d895e on 2026-12-22, Linux, load about 25): plant-lift-stacking in mode changes and plant-estop-interlocks-ladder in mode window. The same two calls passed 20 of 20 right after, so it is intermittent. CI does not run the sweep. No other call failed and every trace hash held; the bounds, the modes and the refusals with valid names are covered by the scanned tests."
+      "test": "AIX-015 the sweep covers every scene lesson",
+      "note": "The sweep of the 43 lessons with a scene is opt-in (ZPLC_TRACE_SWEEP=1, some 6 min) and CI does not run it. On 2026-12-27 no call failed in four sweeps, 860 calls on the native simulator: two in a quiet machine, and two at once with a load of 20 to 33. The two MCP_INTERNAL_ERROR of 2026-12-22 came with a load of about 25; since then 82d7af5c6 and 7a05175ee name the cause of such a failure."
     }
   ],
   "UXV-001": [
@@ -357,7 +390,12 @@
       "kind": "unit",
       "ref": "packages/zplc-ide/scripts/ux/manifest.test.ts",
       "test": "UXV-003 a capture is named by surface, state and condition",
-      "note": "Opened: names, conditions and byte-identical manifests of one fixture; no check compares two real runs of one build; determinism.test.ts, compare.test.ts and uxvSet.test.ts hold the fixed data and the 3D set. The tool made whole runs with no person, the last one .cache/claude-ux-review/uxv-2026-12-06-77a381522. Host."
+      "note": "manifest.test.ts, capture.ts and compare.ts: a capture is named by surface, state and condition; conditions and manifests of one fixture are byte-identical; determinism.test.ts pins the volatile selectors, the steady pause and the route order; compare.test.ts pins the tolerance and the pair comparison; capture.ts fixes the data, the clock and the volatile values. No check compares two real whole runs of one build, and none is recorded: the last whole run is .cache/claude-ux-review/uxv-2026-12-06-77a381522 (2026-12-06), and the 3D set is apart. Host."
+    },
+    {
+      "kind": "gate",
+      "ref": "packages/zplc-ide/scripts/ux/compare.ts",
+      "note": "The agent: two whole real runs of one build, compared with compare:uxv, to show the same picture; no such pair is recorded. The last whole run is .cache/claude-ux-review/uxv-2026-12-06-77a381522 (2026-12-06)."
     }
   ],
   "UXV-004": [
@@ -435,7 +473,7 @@
       "kind": "manual",
       "ref": "README.md",
       "test": "one free desktop application",
-      "note": "Opened on 2026-12-22: the first screen says what ZPLC is in the four legs of section 2 and links the install of each system and the first lesson (eb9d31101); tools/docs/contributor_docs.test.ts holds its first lines and links. A stranger reads it in the Free project review (REV-001)."
+      "note": "Read on 2026-12-27: README.md's first screen says what ZPLC is in the four legs of spec 014 section 2 (Learn, Program, Simulate and check, Take it to hardware), links the install of Windows, macOS and Linux and links the first lesson; tools/docs/contributor_docs.test.ts holds its first lines (what ZPLC is, one status line, /releases, MIT) and that every linked repository page exists, not the four legs or the three install links. No person outside the run has read it yet: the Free project review (REV-001) is owed."
     }
   ],
   "OSS-002": [

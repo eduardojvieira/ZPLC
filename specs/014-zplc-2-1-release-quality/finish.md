@@ -89,8 +89,8 @@ Merged: #7 (CodeRabbit configuration, first version), #8, #9, #15 (the configura
   XR-20 and XR-21 are on PR #14; XR-17 to XR-19 are "later"; XR-22 is a known limit for 2.2.
 - Short review, part 1 (`.cache/claude-ux-review/review-2026-12-14/findings.md`): SR-01 open; SR-02 on a branch, not
   verified; SR-03 open (a frame of `colour-separation` with a red and a blue item in view, in dark and in high contrast);
-  SR-04 to look at in the final run; SR-05 open (the changelog says that a failure notice covers controls until it is
-  dismissed; the dismissal in journey 52 is recorded as a stumble, JRN-004).
+  SR-04 to look at in the final run; SR-05 fixed (`5474e5299`, `9fb5f9ec2`: the notices stand in the status rail and
+  cover no control; the stumble of journey 52 is in `journeys.md`, JRN-004).
 - The last full run is `uxv-2026-12-06-77a381522`. The final run in development ("pass 4") has not been made.
 - States that no capture produces: 119 on 55 surfaces (`cut-plan.md` section 7). They are verification limits that the
   owner signs.

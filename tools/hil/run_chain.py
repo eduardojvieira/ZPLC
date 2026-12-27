@@ -47,7 +47,7 @@ import hil_guard
 import hil_record
 import hil_steps
 from hil_devices import DeviceError, SerialTransport, open_fake
-from hil_ports import PortError
+from hil_ports import DeviceRefused, PortError, require_board_serial_port
 from language_tester import LanguageTester, fixtures_of
 from zplc_tester import MAY_BE_RUNNING, CompileError, UploadError, end_like_ctrl_c, leave_stopped
 
@@ -150,8 +150,9 @@ def find_board(name: str) -> dict:
 
 
 class Chain(hil_steps.BenchSteps):
-    def __init__(self, args, io, board, opener=open_fake, bench=None):
+    def __init__(self, args, io, board, opener=open_fake, bench=None, check_serial=require_board_serial_port):
         self.args, self.io, self.board, self.opener = args, io, board, opener
+        self.check_serial = check_serial
         self.build_command = build_command(board, args.hil_trace, watchdog=not args.no_watchdog_build)
         self.dry = args.dry_run
         self.bench = bench or benches.StandInBench("a dry run")
@@ -191,6 +192,8 @@ class Chain(hil_steps.BenchSteps):
         except AssertionError as error:
             entry["result"], entry["detail"] = "fail", str(error)
             self.stop = self.ends_run(step_id)
+        except DeviceRefused:
+            raise
         except (DeviceError, PortError, CompileError, UploadError, OSError, RuntimeError) as error:
             entry["result"], entry["detail"] = "error", f"{type(error).__name__}: {error}"
             self.stop = self.ends_run(step_id)
@@ -244,7 +247,12 @@ class Chain(hil_steps.BenchSteps):
         deadline = self.clock() + self.port_wait_s
         while True:
             try:
-                return SerialTransport(self.bench.port())
+                port = self.bench.port()
+                if getattr(self.bench, "level", None) != "emulated":
+                    self.check_serial("serial", port)
+                return SerialTransport(port)
+            except DeviceRefused:
+                raise
             except (PortError, DeviceError, OSError):
                 if self.clock() >= deadline:
                     raise
@@ -256,6 +264,12 @@ class Chain(hil_steps.BenchSteps):
             transport = self.opener(fake)
         else:
             transport = self._open_serial()
+        if transport.kind == "serial" and getattr(self.bench, "level", None) != "emulated":
+            try:
+                self.check_serial("serial", getattr(transport, "port", None))
+            except DeviceRefused:
+                transport.close()
+                raise
         self.tester = LanguageTester(transport=transport, board=self.board["ide_id"])
         if transport.kind == "serial":
             self.tester.again = lambda: LanguageTester(transport=SerialTransport(self.bench.port()), board=self.board["ide_id"])
@@ -482,7 +496,7 @@ def evidence_hint(record: dict, board_id: str) -> str:
     return f"{record.get('evidence_level') or record.get('evidence')} evidence: never added to evidence_refs, it never raises a support level"
 
 
-def run(args, io, stdout=None, opener=open_fake, bench=None) -> int:
+def run(args, io, stdout=None, opener=open_fake, bench=None, *, check_serial=require_board_serial_port) -> int:
     out = stdout or sys.stdout
     try:
         board = find_board(args.board)
@@ -507,8 +521,12 @@ def run(args, io, stdout=None, opener=open_fake, bench=None) -> int:
             args.operator = io.ask("Operator name for the record: ").strip() or "unknown"
         else:
             args.operator = os.environ.get("USER") or os.environ.get("USERNAME") or "dry-run"
-    chain = Chain(args, io, board, opener, bench)
-    code = chain.run()
+    chain = Chain(args, io, board, opener, bench, check_serial=check_serial)
+    try:
+        code = chain.run()
+    except DeviceRefused as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
     chain.record["operator"] = {"name": args.operator}
     stem = hil_record.record_stem(chain.record)
     summary, reason = hil_record.evidence_summary(chain.record, f"{stem}.json")
@@ -528,9 +546,9 @@ def run(args, io, stdout=None, opener=open_fake, bench=None) -> int:
     return code
 
 
-def main(argv=None, io=None, stdout=None, opener=open_fake, bench=None) -> int:
+def main(argv=None, io=None, stdout=None, opener=open_fake, bench=None, *, check_serial=require_board_serial_port) -> int:
     args = parse(argv)
-    return run(args, io or hil_guard.TerminalIo(), stdout, opener, bench)
+    return run(args, io or hil_guard.TerminalIo(), stdout, opener, bench, check_serial=check_serial)
 
 
 if __name__ == "__main__":

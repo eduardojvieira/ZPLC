@@ -13,7 +13,7 @@ os.environ["ZPLC_HIL_FORBID_SERIAL"] = "1"
 
 import hil_guard  # noqa: E402
 import run_chain  # noqa: E402
-from hil_ports import PortError  # noqa: E402
+from hil_ports import DeviceRefused, PortError  # noqa: E402
 
 
 class AppearsAfterFlash:
@@ -47,7 +47,7 @@ class FakeSerial:
 
 def chain_with(bench):
     args = run_chain.parse(["rpi_pico", "--operator", "CI"])
-    chain = run_chain.Chain(args, hil_guard.PipedIo(), run_chain.find_board("rpi_pico"), bench=bench)
+    chain = run_chain.Chain(args, hil_guard.PipedIo(), run_chain.find_board("rpi_pico"), bench=bench, check_serial=lambda kind, path: None)
     ticks = [0.0]
     chain.clock = lambda: ticks[0]
     chain.sleep = lambda seconds: ticks.__setitem__(0, ticks[0] + seconds)
@@ -86,6 +86,25 @@ class FlashOrderTests(unittest.TestCase):
         chain.flash_prompt()
         chain.open_device()
         self.assertEqual((FakeSerial.opened, bench.calls), (["/dev/ttyACM-new"], 4))
+
+    def test_a_pseudo_terminal_is_refused_before_a_hardware_record(self):
+        import os  # noqa: PLC0415
+
+        master, slave = os.openpty()
+        self.addCleanup(os.close, master)
+        self.addCleanup(os.close, slave)
+
+        class Bench:
+            level = "hardware"
+
+            def port(self):
+                return os.ttyname(slave)
+
+        chain = run_chain.Chain(run_chain.parse(["rpi_pico", "--operator", "CI"]), hil_guard.PipedIo(), run_chain.find_board("rpi_pico"), bench=Bench())
+        with self.assertRaises(DeviceRefused) as caught:
+            chain.open_device()
+        self.assertIn("pseudo-terminal", str(caught.exception))
+        self.assertIsNone(chain.tester)
 
     def test_a_port_that_never_comes_back_is_an_error_not_a_hang(self):
         chain = chain_with(AppearsAfterFlash(late=10**9))
