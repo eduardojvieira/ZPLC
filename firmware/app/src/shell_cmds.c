@@ -4573,9 +4573,10 @@ static int link_write(void *context, const uint8_t *frame, size_t length) {
 }
 
 /* COM-020: the line under the shell's link, where its driver reports one. On a USB CDC ACM console (the Raspberry Pi
- * Pico) DTR falls when the host closes the port and when the cable goes (the driver clears the line state on a USB
- * reset or disconnect): the session ends at once and its forces are released. A console that reports no line (a
- * plain UART, the ESP32-S3 USB-Serial/JTAG controller, native_sim) keeps the idle time as its one end. */
+ * Pico) DTR falls when the host closes the port: the session ends at once and its forces are released. With a second
+ * supply on the board a disconnected cable can be reported as a USB suspend with DTR still present, so no fall is
+ * seen and the idle time releases the forces instead. A console that reports no line (a plain UART, the ESP32-S3
+ * USB-Serial/JTAG controller, native_sim) keeps the idle time as its one end. */
 static void link_watch_line(void) {
 #if defined(CONFIG_UART_LINE_CTRL) && DT_HAS_CHOSEN(zephyr_shell_uart)
   uint32_t dtr = 0U;
