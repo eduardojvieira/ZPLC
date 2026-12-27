@@ -277,4 +277,29 @@ describe('the whole name of a contact and a coil of a Ladder rung', () => {
     expect(badgeText).not.toContain(LONG_VALUE);
     await expectWholeOnHoverAndFocus(container, user, 'e_value', ['Motor', LONG_VALUE], true);
   });
+
+  it('a focused contact keeps its DOM node and its focus when its name becomes cut, and when it becomes whole again', async () => {
+    const draw = (variable: string) => (
+      <svg>
+        <LDElement
+          element={{ id: 'e_keep', type: 'contact_no', variable, row: 0, col: 0 } as LDElementModel}
+          x={0}
+          y={0}
+          onClick={() => undefined}
+        />
+      </svg>
+    );
+    const { container, user, rerender } = dom.render(draw(SHORT_TAG));
+    const first = container.querySelector('[data-ld-element-id="e_keep"]') as HTMLElement;
+    await user.tab();
+    expect(document.activeElement).toBe(first);
+    rerender(draw(LONG_TAG));
+    const cut = container.querySelector('[data-ld-element-id="e_keep"]') as HTMLElement;
+    expect(cut).toBe(first);
+    expect(document.activeElement).toBe(first);
+    rerender(draw(SHORT_TAG));
+    const whole = container.querySelector('[data-ld-element-id="e_keep"]') as HTMLElement;
+    expect(whole).toBe(first);
+    expect(document.activeElement).toBe(first);
+  });
 });

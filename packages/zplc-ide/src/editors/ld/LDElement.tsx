@@ -790,13 +790,9 @@ export default function LDElement({
       {/* foreignObject overlay for drag-and-drop support */}
       {/* SVG <g> elements don't support HTML5 drag, so we use foreignObject */}
       <foreignObject x={0} y={0} width={CELL_WIDTH} height={CELL_HEIGHT}>
-        {elementTip ? (
-          <Tooltip content={elementTip} describes={describesTip}>
-            {interactive}
-          </Tooltip>
-        ) : (
-          interactive
-        )}
+        <Tooltip content={elementTip} describes={describesTip}>
+          {interactive}
+        </Tooltip>
       </foreignObject>
     </g>
   );
