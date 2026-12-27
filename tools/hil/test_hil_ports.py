@@ -98,10 +98,12 @@ class SerialTransportTests(unittest.TestCase):
 
         class FakeSerial:
             def __init__(self, *args, **kwargs):
-                created.append((args, kwargs))
+                created.append((args, kwargs, []))
                 self.port = args[0]
+                self.writes = created[-1][2]
 
             def write(self, data):
+                self.writes.append(data)
                 return len(data)
 
             def close(self):
@@ -111,9 +113,10 @@ class SerialTransportTests(unittest.TestCase):
             os.environ.pop("ZPLC_HIL_FORBID_SERIAL", None)
             hil_devices.SerialTransport("/dev/ttyACM9")
         self.assertEqual(len(created), 1)
-        _args, kwargs = created[0]
+        _args, kwargs, writes = created[0]
         self.assertIs(kwargs.get("exclusive"), True)
         self.assertEqual(kwargs.get("write_timeout"), 2)
+        self.assertEqual(writes[:1], [hil_devices.SPOIL_LINE], "the line another program left typed is cleared before any command")
 
     def test_a_stop_that_the_port_does_not_take_ends_and_says_the_program_may_be_running(self):
         import hil_devices  # noqa: PLC0415

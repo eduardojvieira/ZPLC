@@ -24,6 +24,9 @@ import threading
 from pathlib import Path
 
 PROMPT = "zplc:~$ "
+# Ctrl+U twice (the shell's ESC state can swallow one), an open-quote line the shell never runs, and Enter: the line
+# another program left typed is cleared before the first command, also with the echo off.
+SPOIL_LINE = b'\x15\x15zzz"\r\n'
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -50,6 +53,7 @@ class SerialTransport:
             raise DeviceError(f"pyserial is not installed for {sys.executable}: run this script with the Python of the firmware workspace (${{ZPLC_FW_WS:-~/zplc-zephyr-ws}}/.venv/bin/python3), which has it, or pip install pyserial") from error
         self.port = port
         self._serial = serial.Serial(port, baud, timeout=timeout, exclusive=True, write_timeout=2)
+        self._serial.write(SPOIL_LINE)
 
     @property
     def in_waiting(self) -> int:

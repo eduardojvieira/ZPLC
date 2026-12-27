@@ -363,6 +363,28 @@ class StopConfirmation(unittest.TestCase):
                 self.assertGreater(stops, 1, "Stop is sent again while the state is not known")
 
 
+class RawSerialToolsClearLine(unittest.TestCase):
+    def test_each_raw_serial_script_clears_the_line_before_its_first_newline(self):
+        import test_comm_security as security  # noqa: PLC0415
+        import test_modbus_tcp as modbus  # noqa: PLC0415
+        from hil_devices import SPOIL_LINE  # noqa: PLC0415
+
+        for module in (modbus, security):
+            with self.subTest(script=module.__name__):
+                class Recorder:
+                    def __init__(self):
+                        self.writes = []
+
+                    def write(self, data):
+                        self.writes.append(data)
+                        return len(data)
+
+                ser = Recorder()
+                with mock.patch.object(module, "send_cmd", lambda *_, **__: ["ZPLC Runtime v1"]):
+                    module.wait_for_shell_ready(ser, timeout_s=1)
+                self.assertEqual(ser.writes[:1], [SPOIL_LINE], "cleared before the first bare CR")
+
+
 class ModbusScript(unittest.TestCase):
     def test_a_failure_after_the_start_stops_the_program(self):
         import test_modbus_tcp as script  # noqa: PLC0415

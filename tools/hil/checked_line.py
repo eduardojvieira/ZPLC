@@ -21,7 +21,7 @@ import re
 import time
 from contextlib import suppress
 
-from hil_devices import DeviceError
+from hil_devices import SPOIL_LINE as SPOIL_LINE_BYTES, DeviceError
 
 TRIES = 3
 ECHO_S = 1.0  # for the echo of a line; a longer one has more time
@@ -31,7 +31,7 @@ SYNC_S = 2.0
 CLEAR = "\x15"  # Ctrl+U: what somebody left on the line is not part of the command
 # What stands on the line never runs. With its echo off the shell takes no Ctrl+U: the letters and the open quote make it refuse the line.
 # Two Ctrl+U: if the last byte arrived as ESC, the shell's ESC state swallows the first one.
-SPOIL = f'{CLEAR}{CLEAR}zzz"\r\n'
+SPOIL = SPOIL_LINE_BYTES.decode()
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 NAMES_SOMETHING = re.compile(r"[^a-z_ -]|\b(?:set|connect|load|data|chunk)\b")
 PROMPT_WIDTH = len("zplc:~$ ")
