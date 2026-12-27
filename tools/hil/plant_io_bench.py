@@ -496,6 +496,8 @@ def main(argv=None, *, is_tty=None, ask=input, open_tester=None, clock=time.mono
         return fail("--frames and --frame-ms must be positive")
     if args.out.exists():
         return fail(f"{args.out} exists: a run never overwrites evidence")
+    if not args.out.parent.is_dir():
+        return fail(f"the folder of --out does not exist: {args.out.parent}. Create it first; nothing was started")
     if not Path(args.program).is_file():
         return fail(f"--program {args.program} is not a file")
     if problem := proof_problem(args.program):
@@ -548,8 +550,10 @@ def main(argv=None, *, is_tty=None, ask=input, open_tester=None, clock=time.mono
                                 "applied_seq": {"regressions": s["regressions"], "max_lag": s["max_lag"]}, "echo_mismatches": s["echo_mismatches"]}
     evidence["limits"] = {"max_gap_ms": args.max_gap_ms}
     evidence.setdefault("physical", [])
-    args.out.write_text(json.dumps(evidence, indent=2) + "\n")  # before the last words: the terminal can be gone
-    say(evidence["run"]["left"])
+    try:
+        say(evidence["run"]["left"])
+    finally:
+        args.out.write_text(json.dumps(evidence, indent=2) + "\n")
     problems = problems_of(evidence)
     for problem in problems if evidence["run"].get("stopped_by") != "interrupted by the person" else []:
         say(f"FAIL  {problem}")

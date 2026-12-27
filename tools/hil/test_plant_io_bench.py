@@ -361,6 +361,13 @@ class StartRulesTests(BenchCase):
         self.assertEqual(self.run_bench()[0], 2)
         self.assertEqual(self.out.read_text(), "{}")
 
+    def test_the_folder_of_out_is_checked_at_the_start(self):
+        self.out = Path(self.dir.name) / "missing-folder" / "evidence.json"
+        with redirect_stderr(io.StringIO()) as errors:
+            code, opened, _ = self.run_bench()
+        self.assertEqual((code, opened, self.out.exists()), (2, [], False))
+        self.assertIn("folder", errors.getvalue().lower())
+
     def test_refuses_another_board_a_dirty_image_or_another_commit_and_writes_no_file(self):
         cases = (
             ("board", {"board": "rp2040_zero/rp2040"}, ("firmware", "flash", "board")),
@@ -652,6 +659,20 @@ class RunTests(BenchCase):
             bench.main(self.argv(), is_tty=True, ask=Person("esp32s3_devkitc", device), open_tester=lambda: ZPLCTester(transport=device), clock=device.clock,
                        sleep=device.clock.sleep, say=closed, check_device=lambda kind, path: None)
         self.assertIn("left", self.evidence()["run"])
+
+    def test_the_line_that_says_how_the_board_was_left_comes_before_writing_any_file(self):
+        folder = Path(self.dir.name) / "evidence-folder"
+        folder.mkdir()
+        self.out = folder / "evidence.json"
+        device = FakeBoard()
+
+        def remove(_board):
+            folder.rmdir()
+
+        person = Person("esp32s3_devkitc", device, meanwhile={"stay off": remove})
+        with self.assertRaises(FileNotFoundError):
+            self.run_bench(device, person)
+        self.assertTrue(any(line.startswith("The program is stopped. ") for line in self.said), self.said)
 
     def test_ctrl_c_at_the_board_id_starts_nothing(self):
         def interrupt(_board):
