@@ -167,16 +167,23 @@ describe('missing stateful kinds capture fixture', () => {
     v.part === 'sensor' ? `sensor ${String(v.state.kind)}` : v.part;
 
   it('VIS-016 validates with the core and covers every stateful part kind absent from shipped scenes', async () => {
-    const shipped = new Set<string>();
     const scenesRoot = join(import.meta.dir, '..', '..', 'plant-scenes');
-    for (const { id } of SCENE_INDEX) {
+    // Every core loads its own Jolt module (about a second on macOS), so one core reads the views of all shipped parts.
+    const parts = SCENE_INDEX.flatMap(({ id }) => {
       const scene = JSON.parse(readFileSync(join(scenesRoot, id, 'scene.json'), 'utf8')) as PlantSceneFile;
-      const core = await createPlantCore(scene);
-      try {
-        for (const v of core.snapshot().parts) shipped.add(keyOf(v));
-      } finally {
-        core.dispose();
-      }
+      return scene.parts;
+    }).map((part, index) => ({ ...part, id: `s${index + 1}`, name: `S${index + 1}` }));
+    const shippedCore = await createPlantCore({
+      schemaVersion: 1,
+      name: 'all shipped scenes',
+      parts,
+      cameras: [],
+    } as PlantSceneFile);
+    const shipped = new Set<string>();
+    try {
+      for (const v of shippedCore.snapshot().parts) shipped.add(keyOf(v));
+    } finally {
+      shippedCore.dispose();
     }
 
     const fixtureCore = await createPlantCore(missingStateKindsScene as unknown as PlantSceneFile);
