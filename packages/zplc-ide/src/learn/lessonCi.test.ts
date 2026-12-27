@@ -9,7 +9,7 @@ import { itNative, nativeRuntimeBinary, platformLimit } from '../cli/nativeRunti
 import { lessonCheck } from './lessonCheck';
 import { lessonNeedsComm } from './commLimit';
 import { citedFiles, canonicalJson, expandText, textShape, type LessonProgramCheck } from './lessonPackage';
-import { PROJECTS_DIRECTORY, loadLessonPackages, validateCourse, type LessonPackage } from './lessonPackageFiles';
+import { PROJECTS_DIRECTORY, SCENES_DIRECTORY, loadLessonPackages, validateCourse, type LessonPackage } from './lessonPackageFiles';
 
 /**
  * Lesson CI (LRN-025). Every lesson package is checked, in both languages, against the real compiler, test engine and
@@ -137,6 +137,43 @@ if (part === 1) {
       expect(loaded.problems).toEqual([]);
       expect(validateCourse(loaded.packages)).toEqual([]);
       expect(loaded.packages.length).toBeGreaterThanOrEqual(10);
+    });
+
+    it('a scene lesson project carries the shipped scene, unless the lesson builds or changes it', () => {
+      const known = new Set([
+        'plant-fault-actions starter plant_fault_actions_starter',
+        'plant-fault-actions solution plant_fault_actions',
+        'plant-manual-auto starter plant_manual_auto_starter',
+        'plant-manual-auto solution plant_manual_auto',
+        'plant-manual-auto-ladder starter plant_manual_auto_ladder_starter',
+        'plant-manual-auto-ladder solution plant_manual_auto_ladder',
+        'plant-tank-level-scaling starter plant_tank_level_scaling_starter',
+        'plant-tank-level-scaling solution plant_tank_level_scaling',
+        'plant-tank-level-scaling-ladder starter plant_tank_level_scaling_ladder_starter',
+        'plant-tank-level-scaling-ladder solution plant_tank_level_scaling_ladder',
+        'plant-tank-pid starter plant_tank_pid_starter',
+        'plant-tank-pid solution plant_tank_pid',
+        'plant-tank-pid-fbd starter plant_tank_pid_fbd_starter',
+        'plant-tank-pid-fbd solution plant_tank_pid_fbd',
+        'plant-timed-tank starter plant_timed_tank_starter',
+        'plant-timed-tank solution plant_timed_tank',
+        'plant-timed-tank-ladder starter plant_timed_tank_ladder_starter',
+        'plant-timed-tank-ladder solution plant_timed_tank_ladder',
+        'plant-warehouse starter plant_warehouse_starter',
+        'plant-warehouse solution plant_warehouse',
+      ]);
+      const mismatches: string[] = [];
+      for (const { manifest } of loaded.packages) {
+        if (typeof manifest.scene !== 'string' || manifest.module === 19) continue;
+        const shipped = readFileSync(join(SCENES_DIRECTORY, manifest.scene, 'scene.json'), 'utf8');
+        for (const role of ['starter', 'solution'] as const) {
+          const project = manifest[role].project;
+          const file = join(PROJECTS_DIRECTORY, project, 'scene.json');
+          if (!existsSync(file) || readFileSync(file, 'utf8') !== shipped)
+            mismatches.push(`${manifest.id} ${role} ${project}`);
+        }
+      }
+      expect(mismatches.sort()).toEqual([...known].sort());
     });
   });
 }
