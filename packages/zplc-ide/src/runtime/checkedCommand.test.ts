@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 
 import { runChecked } from './checkedCommand';
+import { SerialAdapter } from './serialAdapter';
 import { SPOIL_LINE, checkedLine } from './shellText';
 import { shellLine } from '../test/shellLine';
 import type { SerialConnection } from '../uploader/webserial';
@@ -301,6 +302,52 @@ describe('COM-029 the checked command of the text link', () => {
     await runChecked(made.connection, target, 100, SYNCHRONOUS).catch(() => undefined);
     expect(made.executed.filter((line) => line === previous)).toHaveLength(0);
     expect(made.executed).toContain(target);
+  });
+
+  it('a damaged closing mark on paced output never gives its repeat OK to the next plain command', async () => {
+    let push: (text: string) => void = () => undefined;
+    let hurt = false;
+    const connection = {
+      _rxBuffer: '',
+      isConnected: true,
+      lineUnknown: false,
+      writer: { write: async () => undefined },
+    } as unknown as SerialConnection;
+    const command = `zplc dbg force set 0x100 ${'01'.repeat(64)}`;
+    const type = shellLine(
+      (text) => push(text),
+      (line, reply) => {
+        if (line === command) reply('OK: Forced 64 byte(s) at 0x0100\r\n');
+        else if (line === 'zplc start') reply('ERROR: Scheduler start failed (-2)\r\n');
+      },
+      { byteMs: 0.08 },
+    );
+    connection.writer = {
+      write: async (data: Uint8Array) => {
+        let text = new TextDecoder().decode(data);
+        if (!hurt && text.startsWith('\x15\x15zz') && !text.includes('zplc stop') && text.endsWith('"\r\n')) {
+          hurt = true;
+          text = text.replace(/\r\n$/, '\x10\r\n');
+        }
+        type(text);
+      },
+    } as unknown as SerialConnection['writer'];
+    push = (text) => {
+      connection._rxBuffer += text;
+    };
+    const adapter = new SerialAdapter();
+    const internals = adapter as unknown as { _connected: boolean; connection: SerialConnection };
+    internals._connected = true;
+    internals.connection = connection;
+    await runChecked(connection, command, 2000, { answerTimeoutMs: 2000 });
+    const error = await adapter.start().then(
+      () => null,
+      (cause: Error) => cause,
+    );
+    expect(hurt).toBe(true);
+    expect(error).toBeInstanceOf(Error);
+    expect(error?.message).toMatch(/Scheduler start failed/);
+    expect(adapter.state).not.toBe('running');
   });
 
   it('covers the lines of startOver too: a damaged byte there never acts on another address or value', async () => {

@@ -137,7 +137,16 @@ function parseLine(text: string): ParsedLine {
   return { args, openQuote: quote === '' ? null : quote };
 }
 
-export function shellLine(send: (text: string) => void, run: (line: string) => void): (typed: string) => void {
+export interface ShellLineOptions {
+  /** Deliver the shell's output one byte at a time, each after this many milliseconds, as a serial line does. */
+  byteMs?: number;
+}
+
+export function shellLine(
+  send: (text: string) => void,
+  run: (line: string, reply: (text: string) => void) => void,
+  options: ShellLineOptions = {},
+): (typed: string) => void {
   let line = '';
   let cursor = 0;
   let echo = true;
@@ -147,12 +156,24 @@ export function shellLine(send: (text: string) => void, run: (line: string) => v
   const history: string[] = [];
   let historyAt: number | null = null;
   let historyBackup = '';
+  const byteMs = options.byteMs ?? 0;
+  let due = 0;
+  const emit = (text: string): void => {
+    if (byteMs <= 0) {
+      send(text);
+      return;
+    }
+    for (const character of text) {
+      due = Math.max(due, performance.now()) + byteMs;
+      setTimeout(() => send(character), Math.max(0, due - performance.now()));
+    }
+  };
 
   const outFor = (typed: string): void => {
     let output = '';
     const flush = (): void => {
       if (output !== '') {
-        send(output);
+        emit(output);
         output = '';
       }
     };
@@ -383,7 +404,7 @@ export function shellLine(send: (text: string) => void, run: (line: string) => v
       const parsed = parseLine(raw);
       const whole = parsed.args.join(' ');
       if (parsed.openQuote !== null) {
-        send(`not terminated: ${parsed.openQuote}\r\n`);
+        emit(`not terminated: ${parsed.openQuote}\r\n`);
         return;
       }
       if (whole === '') return;
@@ -395,7 +416,7 @@ export function shellLine(send: (text: string) => void, run: (line: string) => v
         echo = false;
         return;
       }
-      run(whole);
+      run(whole, emit);
     };
 
     for (const character of typed) {

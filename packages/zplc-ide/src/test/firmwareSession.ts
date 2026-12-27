@@ -679,6 +679,68 @@ describe('a session with the real firmware on native_sim, not a physical board',
       await adapter.disconnect();
     });
 
+    it('a damaged closing mark on a paced link makes start fail instead of taking the repeated OK', async () => {
+      folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
+      board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
+      const wire = damaged(board.port, { byteMs: 0.08 });
+      let hurt = false;
+      wire.on.typed = (text) => {
+        if (!hurt && text.startsWith('\x15\x15zz') && !text.includes('zplc stop') && text.endsWith('"\r\n')) {
+          hurt = true;
+          return text.replace(/\r\n$/, '\x10\r\n');
+        }
+        return text;
+      };
+      plugIn(wire.line);
+      const adapter = new SerialAdapter();
+      adapter.disableAutoPolling = true;
+      await adapter.connect();
+      await adapter.forceValue(0x1000, new Uint8Array(64).fill(1));
+      wire.on.typed = (text) => text;
+      const error = await adapter.start().then(
+        () => null,
+        (cause: Error) => cause,
+      );
+      expect(hurt).toBe(true);
+      expect(error).toBeInstanceOf(Error);
+      expect(error?.message).toMatch(/Scheduler start failed/);
+      expect(adapter.state).not.toBe('running');
+      expect((await adapter.getStatus()).state).toBe('idle');
+      await adapter.disconnect();
+    });
+
+    it('a damaged closing mark on a paced link makes saveRuntimeConfig wait for its own answer', async () => {
+      folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
+      board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
+      const wire = damaged(board.port, { byteMs: 0.08 });
+      plugIn(wire.line);
+      const adapter = new SerialAdapter();
+      adapter.disableAutoPolling = true;
+      await adapter.connect();
+      await adapter.loadProgram(
+        compiled('Lamp := TRUE;', {
+          declared: 'VAR N : INT {modbus:1}; M : INT {modbus:100}; Lamp AT %Q0.0 : BOOL; END_VAR',
+        }),
+      );
+      let hurt = false;
+      wire.on.typed = (text) => {
+        if (!hurt && text.startsWith('\x15\x15zz') && !text.includes('zplc stop') && text.endsWith('"\r\n')) {
+          hurt = true;
+          return text.replace(/\r\n$/, '\x10\r\n');
+        }
+        if (text.startsWith('zplc config save')) return text.replace('zplc config save', 'zplc dbg force set zz "01"');
+        return text;
+      };
+      const failure = await adapter.setModbusAddress(0, 40).then(
+        () => null,
+        (cause: Error) => cause,
+      );
+      expect(hurt).toBe(true);
+      expect(failure).toBeInstanceOf(Error);
+      expect(failure?.message).toMatch(/Invalid address/);
+      await adapter.disconnect();
+    });
+
     it('Stop by text keeps the faulted state the board reports', async () => {
       folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
       board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
@@ -1124,6 +1186,64 @@ describe('a session with the real firmware on native_sim, not a physical board',
       await adapter.disconnect();
     });
   }
+  it('a second framed Stop during the first sends one STOP frame and ends in under 100 ms', async () => {
+    folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
+    board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
+    const wire = damaged(board.port);
+    plugIn(wire.line);
+    const adapter = new FramedSerialAdapter();
+    adapter.disableAutoPolling = true;
+    adapter.linkRequestTimeoutMs = 1200;
+    await adapter.connect();
+    expect(adapter.framed).toBe(true);
+    await adapter.stop();
+    const link = (adapter as unknown as { link: DeviceLink }).link;
+    const request = link.request.bind(link);
+    let secondStartedAt = 0;
+    let afterSecond = 0;
+    let second: Promise<string> | null = null;
+    let armed = false;
+    link.request = ((name: MessageName, values: never, options?: never) => {
+      if (name !== 'STOP') return request(name, values, options);
+      if (secondStartedAt !== 0) afterSecond += 1;
+      const answer = request(name, values, options);
+      if (!armed) {
+        armed = true;
+        void answer.then(
+          () => {
+            if (secondStartedAt !== 0) return;
+            wire.on.hold = true;
+            setTimeout(() => {
+              wire.on.hold = false;
+              wire.release();
+            }, 30);
+            secondStartedAt = Date.now();
+            second = adapter.stop().then(
+              () => 'ok',
+              (error: Error) => error.message,
+            );
+          },
+          () => undefined,
+        );
+      }
+      return answer;
+    }) as typeof link.request;
+    const first = adapter.stop().then(
+      () => 'ok',
+      (error: Error) => error.message,
+    );
+    const end = Date.now() + 3000;
+    while (second === null && Date.now() < end) await Bun.sleep(1);
+    expect(second).not.toBeNull();
+    const outcome = await second!;
+    const elapsed = Date.now() - secondStartedAt;
+    expect(outcome).toBe('ok');
+    expect(afterSecond).toBe(1);
+    expect(elapsed).toBeLessThan(100);
+    expect(await first).toMatch(/interrupted/i);
+    await adapter.disconnect();
+  });
+
   it('300 random damaged lines with a fixed seed run the same on the double and on the firmware image', async () => {
     let seed = 0x1234abcd;
     const random = () => {
