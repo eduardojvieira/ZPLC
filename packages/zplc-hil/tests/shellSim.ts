@@ -244,6 +244,29 @@ export class SimShell {
     else this.pending.push(text);
   }
 
+  /** Write a log line as the shell does: erase the current line, print the log, reprint prompt and line. */
+  logLine(text: string): void {
+    const line = this.line.map((c) => String.fromCharCode(c)).join('');
+    const total = PROMPT.length + line.length;
+    let out = '';
+    const col = total % WIDTH;
+    if (col) out += `\x1b[${col}D`;
+    const rows = Math.floor(total / WIDTH);
+    if (rows) out += `\x1b[${rows}A`;
+    out += '\x1b[J';
+    const log = text.endsWith('\n') ? text : `${text}\n`;
+    out += log.replace(/\r\n/g, '\n').replace(/\n/g, '\r\n');
+    out += `\x1b[1;32m${PROMPT}\x1b[m`;
+    if (this.echo) {
+      for (let index = 0; index < line.length; index += 1) {
+        out += line[index]!;
+        if ((PROMPT.length + index + 1) % WIDTH === 0) out += '\r\n';
+      }
+      if (this.pos < line.length) out += `\x1b[${line.length - this.pos}D`;
+    }
+    this.out(out);
+  }
+
   private emit(text: string): void {
     if (this.echo) this.out(text);
   }

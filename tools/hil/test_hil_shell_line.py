@@ -7,9 +7,13 @@ make_argv does. It echoes the raw VT100 bytes of those edits, so stripping them 
 """
 from __future__ import annotations
 
+import binascii
 import os
+import queue
 import re
+import struct
 import sys
+import threading
 import tempfile
 import time
 import unittest
@@ -219,6 +223,30 @@ class SimShell:
 
     def close(self) -> None:
         pass
+
+    def log_line(self, text: str) -> None:
+        """Write a log line as the shell does: erase the current line, print the log, reprint prompt and line."""
+        line = bytes(self.line).decode("latin-1")
+        total = len(PROMPT) + len(line)
+        out = bytearray()
+        col = total % WIDTH
+        if col:
+            out += f"\x1b[{col}D".encode()
+        rows = total // WIDTH
+        if rows:
+            out += f"\x1b[{rows}A".encode()
+        out += b"\x1b[J"
+        log = text if text.endswith("\n") else text + "\n"
+        out += log.replace("\r\n", "\n").replace("\n", "\r\n").encode("latin-1")
+        out += b"\x1b[1;32m" + PROMPT.encode() + b"\x1b[m"
+        if self.echo:
+            for index, char in enumerate(line):
+                out += char.encode("latin-1")
+                if (len(PROMPT) + index + 1) % WIDTH == 0:
+                    out += b"\r\n"
+            if self.pos < len(line):
+                out += f"\x1b[{len(line) - self.pos}D".encode()
+        self.rx += out
 
     def emit(self, text: bytes | str) -> None:
         if not self.echo:
@@ -502,6 +530,65 @@ def allowed(action: tuple, expected: tuple) -> bool:
     return action[0] == "peek" and expected[0] == "peek" and action[1] == expected[1]
 
 
+LOGS = ("[SCHED] Scheduler stopped", "[00:00:01.100,000] <inf> zplc: a log")
+
+
+def _with_log(shell: SimShell, data: bytes, at: int, log: str) -> None:
+    shell.write(data[:at])
+    shell.log_line(log)
+    shell.write(data[at:])
+
+
+class PacedShell(SimShell):
+    """The shell behind a transport that delivers input bytes over time, so log lines can arrive while a line is typed."""
+
+    def __init__(self, delay=0.0003):
+        super().__init__()
+        self.delay, self.lock, self.queue = delay, threading.RLock(), queue.Queue()
+        self._stopping = False
+        self.worker = threading.Thread(target=self._feed, daemon=True)
+        self.worker.start()
+
+    @property
+    def in_waiting(self) -> int:
+        with self.lock:
+            return len(self.rx)
+
+    def read(self, size: int = 1) -> bytes:
+        with self.lock:
+            chunk = bytes(self.rx[:size])
+            del self.rx[:size]
+            return chunk
+
+    def reset_input_buffer(self) -> None:
+        with self.lock:
+            self.rx.clear()
+
+    def write(self, data: bytes) -> int:
+        for byte in data:
+            self.queue.put(byte)
+        return len(data)
+
+    def _feed(self) -> None:
+        while True:
+            byte = self.queue.get()
+            if byte is None:
+                return
+            time.sleep(self.delay)
+            with self.lock:
+                SimShell.write(self, bytes([byte]))
+
+    def inject(self, text: str) -> None:
+        with self.lock:
+            SimShell.log_line(self, text)
+
+    def close(self) -> None:
+        if not self._stopping:
+            self._stopping = True
+            self.queue.put(None)
+            self.worker.join(timeout=2)
+
+
 class OneByteDamage(unittest.TestCase):
     """One lost, changed or added byte of the typed line or of its Enter never acts on another address or value."""
 
@@ -543,6 +630,7 @@ class OneByteDamage(unittest.TestCase):
             for at in range(len(stream) + 1):
                 for value in range(256):
                     mutations.append((f"added@{at}={value}", stream[:at] + bytes([value]) + stream[at:]))
+            rng = __import__("random").Random(20261226)
             for what, damaged in mutations:
                 with self.subTest(command=command, what=what):
                     shell = SimShell()
@@ -557,6 +645,15 @@ class OneByteDamage(unittest.TestCase):
                         # type_line sends no Enter: only an early Enter made by this byte could have run anything.
                         for action in shell.actions:
                             self.assertTrue(allowed(action, expected), f"{action} ran instead of {expected}")
+                    chatty = SimShell()
+                    chatty.history = ["zplc dbg force set 0x1000 01", 'zz9"']
+                    _with_log(chatty, damaged, rng.randrange(len(damaged) + 1), rng.choice(LOGS))
+                    if checked_line._echo_state(bytes(chatty.rx), guarded) == "match":
+                        self.assertEqual(chatty.line.decode("latin-1"), guarded, f"log: same echo, another line ({what})")
+                        self.assertEqual(chatty.actions, [], f"log: an action ran on a matching echo ({what})")
+                    else:
+                        for action in chatty.actions:
+                            self.assertTrue(allowed(action, expected), f"log: {action} ran instead of {expected} ({what})")
 
     def test_one_damaged_byte_of_enter_never_acts_on_another_address_or_value(self):
         for command in COMMANDS:
@@ -568,6 +665,7 @@ class OneByteDamage(unittest.TestCase):
                 enter_mutations.append((f"added-before={value}", byte + b"\r"))
                 enter_mutations.append((f"added-after={value}", b"\r" + byte))
             enter_mutations.append(("added-at-end", b"\r" + b"x" + b"y"))
+            rng = __import__("random").Random(20261226)
             for what, enter in enter_mutations:
                 with self.subTest(command=command, what=what):
                     shell = SimShell()
@@ -577,6 +675,13 @@ class OneByteDamage(unittest.TestCase):
                     shell.write(enter)
                     for action in shell.actions:
                         self.assertTrue(allowed(action, expected), f"{action} ran instead of {expected} after Enter {what}")
+                    chatty = SimShell()
+                    chatty.history = ["zplc dbg force set 0x1000 01", 'zz9"']
+                    chatty.write((checked_line.CLEAR + guarded).encode())
+                    chatty.rx.clear()
+                    _with_log(chatty, enter, rng.randrange(len(enter) + 1), rng.choice(LOGS))
+                    for action in chatty.actions:
+                        self.assertTrue(allowed(action, expected), f"log: {action} ran instead of {expected} after Enter {what}")
 
     def test_a_control_character_added_to_the_typed_line_is_not_accepted(self):
         for command in ("zplc dbg force clear 0x1000", "zplc dbg poke 0x28 12", "zplc dbg force set 0x1000 01"):
@@ -615,6 +720,106 @@ class OneByteDamage(unittest.TestCase):
                 self.assertNotIn(("poke", 0x28, 120), wiring.actions)
                 for action in wiring.actions:
                     self.assertEqual(action, ("poke", 0x28, 12))
+
+    def test_echo_damage_waits_for_50_ms_of_quiet_and_a_late_log_can_make_it_whole(self):
+        line = checked_line.guarded("zplc dbg poke 0x28 12")
+        damaged = b"\x1b[J" + line.replace("0x28", "0x29").encode()
+
+        class Timed:
+            def __init__(self, chunks):
+                self.chunks = [[time.monotonic() + delay, bytearray(data)] for delay, data in chunks]
+
+            @property
+            def in_waiting(self):
+                now = time.monotonic()
+                return sum(len(data) for due, data in self.chunks if due <= now)
+
+            def read(self, size=1):
+                now = time.monotonic()
+                for chunk in self.chunks:
+                    if chunk[0] <= now and chunk[1]:
+                        out = bytes(chunk[1][:size])
+                        del chunk[1][:size]
+                        return out
+                return b""
+
+        broken = Timed([(0.005, damaged)])
+        reader = checked_line._Reader(broken)
+        started = time.monotonic()
+        self.assertFalse(reader.wait_echo(1.0, line))
+        elapsed = time.monotonic() - started
+        self.assertGreaterEqual(elapsed, 0.045)
+        self.assertLess(elapsed, 0.5)
+        late = Timed([(0.005, damaged), (0.020, b"\x1b[1;32mzplc:~$ \x1b[m" + line.encode())])
+        reader = checked_line._Reader(late)
+        self.assertTrue(reader.wait_echo(1.0, line))
+
+    def test_log_lines_with_and_without_time_during_typing_and_start_over_do_no_damage(self):
+        log = "[SCHED] Scheduler stopped"
+
+        class Chatty(SimShell):
+            def __init__(self, positions):
+                super().__init__()
+                self.positions, self.at = set(positions), 0
+
+            def write(self, data: bytes) -> int:
+                for byte in data:
+                    if self.at in self.positions:
+                        super().log_line(log)
+                    super().write(bytes([byte]))
+                    self.at += 1
+                return len(data)
+
+        for text in (log, "[00:00:01.100,000] <inf> fs_nvs: 8 Sectors"):
+            command = "zplc dbg force set 0x1000 01"
+            for at in (0, 1, 6, 20, len(checked_line.guarded(command)) + 1):
+                shell = Chatty([at])
+                shell.history = ['zz9"']
+                checked_line.send_line(shell, command, synced=True)
+                self.assertEqual(shell.actions, [("force_set", 0x1000, "01")], f"{text} at {at}")
+            long_command = "zplc config set wifi_ssid " + "plant_" + "x" * 70
+            for at in (0, 10, 72, 90, 150):
+                shell = Chatty([at])
+                shell.history = ['zz9"']
+                checked_line.send_line(shell, long_command, synced=True)
+                self.assertEqual(shell.actions, [("config_set", "wifi_ssid", "plant_" + "x" * 70)], f"long {text} at {at}")
+            for at in (0, 5, 15, 30):
+                shell = Chatty([at])
+                self.assertTrue(checked_line.start_over(shell), f"start over {text} at {at}")
+
+    def test_50_commands_with_log_lines_at_intervals_and_without_run_once(self):
+        from zplc_tester import ZPLCTester  # noqa: PLC0415
+
+        short = "zplc dbg force set 0x1000 01"
+        long = "zplc config set wifi_ssid " + "plant_" + "x" * 70
+        expected = [("force_set", 0x1000, "01"), ("config_set", "wifi_ssid", "plant_" + "x" * 70)]
+        for interval in (0.005, 0.020, 0.050, None):
+            shell = PacedShell()
+            stop = threading.Event()
+
+            def logs(interval=interval, shell=shell, stop=stop):
+                n = 0
+                while not stop.wait(interval or 0.001):
+                    if interval is None:
+                        continue
+                    shell.inject("[SCHED] Scheduler stopped" if n % 2 else "[00:00:01.100,000] <inf> zplc: a log")
+                    n += 1
+
+            thread = threading.Thread(target=logs, daemon=True)
+            thread.start()
+            started = time.monotonic()
+            try:
+                tester = ZPLCTester(transport=shell)
+                for index in range(50):
+                    answer = tester.send(short if index % 2 == 0 else long, wait_for="OK:")
+                    self.assertIn("OK: ran", answer, f"interval {interval} command {index}")
+            finally:
+                stop.set()
+                thread.join(timeout=1)
+                shell.close()
+            elapsed = time.monotonic() - started
+            self.assertEqual(shell.actions, [expected[i % 2] for i in range(50)], f"interval {interval}")
+            print(f"\n50 commands, log every {interval}: {elapsed:.2f} s")
 
     def test_the_double_keeps_history_without_repeats_and_models_tab_ctrl_t_and_esc(self):
         shell = SimShell()
@@ -852,6 +1057,40 @@ class FirmwareShell(unittest.TestCase):
             except checked_line.LineError:
                 pass
         self.assertNotIn("0x2000", self.forces())
+
+    def test_start_and_stop_log_lines_while_commands_go(self):
+        from zplc_tester import ZPLCTester  # noqa: PLC0415
+        from zplc_contract import SEGMENT_TYPE, TASK_TYPE, ZPLC_DRAFT_COUNTER, ZPLC_MAGIC, ZPLC_VERSION_MAJOR, ZPLC_VERSION_MINOR  # noqa: PLC0415
+
+        code = bytes([0x00, 0x01])
+        task = struct.pack("<HBBIHHi", 0, TASK_TYPE["CYCLIC"], 0, 10_000, 0, 16, 0)
+        segments = [(SEGMENT_TYPE["CODE"], code), (SEGMENT_TYPE["TASK"], task)]
+        header = struct.pack(
+            "<IHHIIIIHHI", ZPLC_MAGIC, ZPLC_VERSION_MAJOR, ZPLC_VERSION_MINOR, 0, 0, len(code), len(task), 0, len(segments),
+            ZPLC_DRAFT_COUNTER,
+        )
+        table = b"".join(struct.pack("<HHI", kind, 0, len(payload)) for kind, payload in segments)
+        artifact = header + table + code + task
+        crc = binascii.crc32(artifact[:12])
+        crc = binascii.crc32(artifact[16:], crc)
+        program = artifact[:12] + struct.pack("<I", crc & 0xFFFFFFFF) + artifact[16:]
+
+        tester = ZPLCTester(transport=self.port)
+        tester.send("zplc stop")
+        tester.send_program(program, "zplc sched")
+        for _ in range(5):
+            answer = tester.send("zplc start", wait_for="OK:")
+            self.assertIn("OK: Scheduler started", answer)
+            self.assertNotIn("[SCHED]", answer)
+            self.assertIn("[SCHED]", tester.log[-1][1])
+            peek = tester.send("zplc dbg peek 0x1000 1", wait_for="Memory")
+            self.assertIn("Memory at 0x1000", peek)
+            self.assertNotIn("[SCHED]", peek)
+            answer = tester.send("zplc stop", wait_for="OK:")
+            self.assertIn("OK: Scheduler stopped", answer)
+            self.assertNotIn("[SCHED]", answer)
+            self.assertNotIn("[HAL]", answer)
+            self.assertIn("[SCHED]", tester.log[-1][1])
 
     def test_start_over_after_start_or_force_repeats_neither_on_damage(self):
         from zplc_tester import ZPLCTester  # noqa: PLC0415
