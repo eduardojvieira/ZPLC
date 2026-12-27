@@ -96,6 +96,52 @@ describe('a session with the real firmware on native_sim, not a physical board',
     expect(await askLinkQuestions(board.port, recorded.programs)).toEqual(recorded.answers);
   });
 
+  it('force: on the text link a board release found at a status pass tells the page to read the list again', async () => {
+    folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
+    board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
+    plugIn(board.port);
+    const adapter = new SerialAdapter();
+    adapter.disableAutoPolling = true;
+    await adapter.connect();
+    let count = 0;
+    adapter.setEventHandlers({ onForcesMayHaveChanged: () => (count += 1) });
+    await adapter.forceValue(0x1000, new Uint8Array([1]));
+    await adapter.getRuntimeSnapshot();
+    expect(count).toBe(0);
+    await adapter.sendRaw('zplc dbg force clear 0x1000\r\n');
+    const end = Date.now() + 3000;
+    while (count === 0 && Date.now() < end) {
+      await Bun.sleep(50);
+      await adapter.getRuntimeSnapshot();
+    }
+    expect(count).toBeGreaterThan(0);
+    expect(await adapter.listForcedValues()).toEqual([]);
+    await adapter.disconnect();
+  });
+
+  it('session: a framed force stays while the Terminal is open past 30 s, kept by the keepalive', async () => {
+    folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
+    board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
+    plugIn(board.port);
+    const adapter = new FramedSerialAdapter();
+    adapter.disableAutoPolling = true;
+    adapter.linkRequestTimeoutMs = 1200;
+    await adapter.connect();
+    expect(adapter.framed).toBe(true);
+    await adapter.loadProgram(
+      compiled('Lamp := TRUE;', {
+        declared: 'VAR Lamp AT %Q0.0 : BOOL; END_VAR',
+      }),
+    );
+    await adapter.start();
+    await adapter.forceValue(0x1000, new Uint8Array([0]));
+    adapter.setPassthroughMode(true);
+    await Bun.sleep(32_000);
+    expect((await adapter.listForcedValues()).map((entry) => entry.bytesHex)).toEqual(['00']);
+    expect((await adapter.peek(0x1000, 1))[0]).toBe(0);
+    await adapter.disconnect();
+  }, 50_000);
+
   it('COM-029 a lost character of the hello is tried again, and the board is used on the framed link', async () => {
     folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
     board = await startFirmwareBoard(image, join(folder, 'flash.bin'));

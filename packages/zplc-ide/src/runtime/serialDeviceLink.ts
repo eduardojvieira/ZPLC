@@ -579,6 +579,11 @@ export abstract class SerialDeviceLink {
     return this.commandRunning?.priority === true || this.commandQueue.some((job) => job.priority);
   }
 
+  /** A command is in flight or waits in the queue: nothing else may be written beside it. */
+  protected commandBusy(): boolean {
+    return this.commandRunning !== null || this.commandQueue.length > 0;
+  }
+
   private interruptForStop(): void {
     const keep: CommandJob[] = [];
     for (const job of this.commandQueue) {
