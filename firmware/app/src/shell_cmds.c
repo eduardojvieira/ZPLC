@@ -3919,6 +3919,15 @@ static const struct shell *link_sh;
 static uint32_t link_generation;
 static char link_line[ZPLC_PROTO_FRAME_MAX * 2U + 4U];
 
+/* RT-030: a release of the scheduler lock that fails is reported in the log of the link, as the text shell reports it. */
+static void lk_sched_unlock_reported(void) {
+  const int rc = zplc_sched_unlock();
+
+  if (rc != 0 && link_started) {
+    zplc_proto_log(&link_dev, ZPLC_PROTO_LOG_LEVEL_ERROR, "scheduler lock release failed");
+  }
+}
+
 /* A frame arrives as one line of the shell, `zplc link ` and the frame in hexadecimal. The shell drops the
  * characters of a line that does not fit its command buffer (data_insert() in shell_ops.c: a line takes at most
  * CONFIG_SHELL_CMD_BUFF_SIZE - 1 of them) and then runs what is left, so a frame longer than that is never seen
@@ -4109,7 +4118,7 @@ static int lk_force_set(void *context, uint16_t address, const uint8_t *data, ui
   }
   rc = zplc_force_set_bytes(address, data, length);
   zplc_exchange_publish();
-  (void)zplc_sched_unlock();
+  lk_sched_unlock_reported();
   switch (rc) {
   case 0:
     return 0;
@@ -4131,7 +4140,7 @@ static int lk_force_clear(void *context, uint16_t address) {
   }
   rc = zplc_force_clear(address);
   zplc_exchange_publish();
-  (void)zplc_sched_unlock();
+  lk_sched_unlock_reported();
   return rc == 0 ? 0 : (int)ZPLC_PROTO_ERR_RANGE;
 }
 
@@ -4142,7 +4151,7 @@ static int lk_force_clear_all(void *context) {
   }
   zplc_force_clear_all();
   zplc_exchange_publish();
-  (void)zplc_sched_unlock();
+  lk_sched_unlock_reported();
   return 0;
 }
 

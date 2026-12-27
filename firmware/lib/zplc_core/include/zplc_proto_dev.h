@@ -248,6 +248,8 @@ struct zplc_proto_dev {
   uint32_t session_id;
   uint32_t last_session_id;
   uint32_t plant_session; /**< session that entered plant I/O mode, 0 when none (D-16: the mode belongs to it) */
+  uint8_t plant_exit_pending; /**< session ended but the port was BUSY leaving plant I/O mode */
+  uint8_t plant_exit_reason;  /**< the reason to give the port when the exit is retried */
   uint32_t last_activity_ms;
   uint8_t session_key[ZPLC_PROTO_KEY_BYTES];
   uint16_t owned[ZPLC_PROTO_OWNED_FORCES];

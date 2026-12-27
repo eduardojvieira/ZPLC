@@ -489,11 +489,37 @@ static int leave_plant(zplc_proto_dev_t *dev, uint8_t reason, uint8_t *out) {
   result = ops_error(dev->ops->plant_exit(dev->ops->context, reason, body, &length));
   if (result == 0) {
     dev->plant_session = 0U;
+    dev->plant_exit_pending = 0U;
     event[ZPLC_PROTO_EVT_PLANT_EXIT_REASON_OFF] = reason;
     (void)memcpy(event + ZPLC_PROTO_EVT_PLANT_EXIT_FRAMES_OFF, body + 1U, 4U);
     post_internal(dev, ZPLC_PROTO_EVT_PLANT_EXIT, event, ZPLC_PROTO_EVT_PLANT_EXIT_FIXED);
+  } else if (result == (int)ZPLC_PROTO_ERR_STATE) {
+    dev->plant_session = 0U; /* the port says no mode is active: nothing is left to leave */
+    dev->plant_exit_pending = 0U;
   }
   return result;
+}
+
+/* A session that ends while the port is BUSY (a scan holds the scheduler lock) owes the exit: the service tick
+ * tries it again with the reason of that session, and the outputs stay held until the port performs it. */
+static void leave_plant_for_session_end(zplc_proto_dev_t *dev, uint8_t reason) {
+  const int result = leave_plant(dev, reason, NULL);
+
+  if (result != 0 && result != (int)ZPLC_PROTO_ERR_STATE && result != (int)ZPLC_PROTO_ERR_UNSUPPORTED) {
+    dev->plant_exit_pending = 1U;
+    dev->plant_exit_reason = reason;
+  }
+}
+
+static void retry_plant_exit(zplc_proto_dev_t *dev) {
+  if (dev->plant_exit_pending == 0U) {
+    return;
+  }
+  if (dev->plant_session == 0U) {
+    dev->plant_exit_pending = 0U;
+    return;
+  }
+  (void)leave_plant(dev, dev->plant_exit_reason, NULL);
 }
 
 static void finish_session(zplc_proto_dev_t *dev, zplc_proto_link_t *link, uint8_t reason, int notify, uint8_t released) {
@@ -525,10 +551,9 @@ static void end_session(zplc_proto_dev_t *dev, uint8_t reason, int notify) {
     return;
   }
   /* Plant I/O mode belongs to the session (COM-020): it ends first, before anything else is released. */
-  leave_plant(dev,
-              reason == (uint8_t)ZPLC_PROTO_SESSION_END_LINK_LOST ? (uint8_t)ZPLC_PROTO_PLANT_EXIT_REASON_LINK_LOST
-                                                                  : (uint8_t)ZPLC_PROTO_PLANT_EXIT_REASON_SESSION_END,
-              NULL);
+  leave_plant_for_session_end(
+      dev, reason == (uint8_t)ZPLC_PROTO_SESSION_END_LINK_LOST ? (uint8_t)ZPLC_PROTO_PLANT_EXIT_REASON_LINK_LOST
+                                                               : (uint8_t)ZPLC_PROTO_PLANT_EXIT_REASON_SESSION_END);
   released = release_owned_forces(dev);
   finish_session(dev, link, reason, notify, released);
 }
@@ -1075,7 +1100,7 @@ static void do_session_close(const request_t *r) {
   uint8_t released = 0U;
 
   if (dev->session_open != 0U) {
-    leave_plant(dev, (uint8_t)ZPLC_PROTO_PLANT_EXIT_REASON_SESSION_END, NULL);
+    leave_plant_for_session_end(dev, (uint8_t)ZPLC_PROTO_PLANT_EXIT_REASON_SESSION_END);
     released = release_owned_forces(dev);
   }
   body_of(dev)[0] = released;
@@ -2119,6 +2144,7 @@ static void drain_queue(zplc_proto_dev_t *dev, zplc_proto_link_t *const *links, 
 void zplc_proto_dev_service(zplc_proto_dev_t *dev, zplc_proto_link_t *const *links, size_t link_count) {
   const uint32_t now = now_ms(dev);
 
+  retry_plant_exit(dev);
   {
     const uint8_t released = release_pending_forces(dev);
 
