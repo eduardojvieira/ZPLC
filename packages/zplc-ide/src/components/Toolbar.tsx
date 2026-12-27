@@ -45,6 +45,7 @@ import { useNotifications } from '../store/notifications';
 import { subscribeVmInfo, vmInfoNow } from '../store/vmInfo';
 import { faultText, locateFault, ProgramFaultError } from '../runtime/programFault';
 import { LinkLostError } from '../hooks/boardCommand';
+import { StopInterruptedError } from '../runtime/stopErrors';
 import { refusalText } from '../runtime/refusalText';
 import { activeTransport, useRegisteredPlantTransport } from '../store/useTransport';
 import { ExternalNotices } from './ExternalChangePrompt';
@@ -789,11 +790,19 @@ export function Toolbar({ debugController }: ToolbarProps) {
   /** The session is with a board. A simulation ends with its session, so nothing of it is left behind. */
   const onBoard = adapter?.type === 'serial';
 
+  /** A confirmed Stop makes the notice of the one before false, whatever had stopped it from answering. */
+  const dismissStopFailure = () => {
+    const { items, dismiss } = useNotifications.getState();
+    for (const item of items) if (item.title === t('refusal.title.stop')) dismiss(item.id);
+  };
+
   /** A command that the simulation or the board refused, in Output and where a person looks when Output is closed (WE-07). */
   const reportRefusal = (command: 'run' | 'pause' | 'resume' | 'stop' | 'step' | 'reset' | 'modeChange', error: unknown) => {
     // The command did run: what failed is the program, and the notice of its fault says that (R4-08).
     if (error instanceof ProgramFaultError) return;
     if (error instanceof LinkLostError) return; // the notice that the board did not confirm it is there already
+    // Another Stop replaced this one: it did not fail, and the Stop that replaced it answers.
+    if (command === 'stop' && error instanceof StopInterruptedError) return;
     const detail = refusalText(error, t);
     addConsoleEntry({ type: 'error', message: t(`toolbarMsg.${command}Failed`, { value: detail }), source: 'runtime' });
     useNotifications.getState().report({ kind: 'run', status: 'error', title: t(`refusal.title.${command}`), detail, details: 'output' });
@@ -1169,7 +1178,10 @@ export function Toolbar({ debugController }: ToolbarProps) {
     const plan = planRun(runSituation(), 'rebuildAndRestart');
     if (plan.kind === 'offer') return offerStep(plan.offer);
     if (plan.kind !== 'steps') return;
-    if (isRunning || isPaused) await transport.stop();
+    if (isRunning || isPaused) {
+      await transport.stop();
+      dismissStopFailure();
+    }
     await executeSteps(plan, false);
   };
 
@@ -1263,6 +1275,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
   const stopTransport = async (target: typeof transport) => {
     try {
       await target.stop();
+      dismissStopFailure();
       addConsoleEntry({ type: 'info', message: t('toolbarMsg.stopped'), step: true, source: 'runtime' });
     } catch (e) {
       pendingExecutionFocusRef.current = null;

@@ -30,6 +30,7 @@ const { plantTransport } = await import('../runtime/transport');
 const { registerPlantTransport } = await import('../store/useTransport');
 const { publishVmInfo } = await import('../store/vmInfo');
 const { LinkError } = await import('../runtime/link/deviceLink');
+const { StopInterruptedError } = await import('../runtime/stopErrors');
 const { crc32 } = await import('../runtime/link/frame');
 const { twinPrograms } = await import('../test/twinPrograms');
 const { shellJson } = await import('../test/firmwareShell');
@@ -1272,6 +1273,43 @@ describe('A command that the board or the simulation refuses (WE-06, WE-07) in a
     expect(useIDEStore.getState().consoleEntries.at(-1)?.message).toBe(
       dom.t('toolbarMsg.stopFailed', { value: dom.t('refusal.board.busy') }),
     );
+  });
+
+  it('a second Stop leaves no notice of the first, and a confirmed Stop takes away the earlier failure, but another failure stays', async () => {
+    const { controller } = liveController();
+    withBoard();
+    const { user } = dom.render(<Toolbar debugController={controller} />);
+    const toolbarStop = () => dom.within(dom.screen.getByRole('toolbar')).getByRole('button', { name: /Stop/ });
+    Object.assign(controller, {
+      stop: async () => {
+        throw new LinkError('STOP was refused: BUSY', 16, 'BUSY');
+      },
+    });
+    await user.click(toolbarStop());
+    await dom.waitFor(() => expect(notices().find((notice) => notice.title === dom.t('refusal.title.stop'))).toBeTruthy());
+
+    Object.assign(controller, { stop: async () => undefined });
+    await user.click(toolbarStop());
+    await dom.waitFor(() => expect(notices().find((notice) => notice.title === dom.t('refusal.title.stop'))).toBeUndefined());
+
+    Object.assign(controller, {
+      stop: async () => {
+        throw new StopInterruptedError();
+      },
+    });
+    const before = useIDEStore.getState().consoleEntries.length;
+    await user.click(toolbarStop());
+    await dom.settle();
+    expect(notices().find((notice) => notice.title === dom.t('refusal.title.stop'))).toBeUndefined();
+    expect(useIDEStore.getState().consoleEntries.slice(before)).toEqual([]);
+
+    Object.assign(controller, {
+      stop: async () => {
+        throw new LinkError('STOP was refused: BUSY', 16, 'BUSY');
+      },
+    });
+    await user.click(toolbarStop());
+    await dom.waitFor(() => expect(notices().find((notice) => notice.title === dom.t('refusal.title.stop'))).toBeTruthy());
   });
 
   it('WE-06 Run that the simulation refuses says why, with no name of a channel', async () => {
