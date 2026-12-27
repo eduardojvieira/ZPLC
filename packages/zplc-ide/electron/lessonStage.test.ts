@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -60,6 +60,24 @@ describe('AIX-002 the store of the open stage in <userData>', () => {
       lessonId: LESSON,
       stage: 'edit',
     });
+  });
+
+  it('read waits for a write in flight', async () => {
+    const userData = await scratch();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const slowRename = (async (from: string, to: string) => {
+      await gate;
+      await rename(from, to);
+    }) as unknown as typeof rename;
+    const store = createLessonStageStore(userData, { rename: slowRename });
+    const saving = store.save({ lessonId: LESSON, stage: 'observe' });
+    const reading = store.read();
+    release();
+    await saving;
+    expect(await reading).toEqual({ status: 'ok', stage: { lessonId: LESSON, stage: 'observe' } });
   });
 
   it('removes the file when the Guide or the lesson closes, and removing it when absent succeeds', async () => {

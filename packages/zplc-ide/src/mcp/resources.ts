@@ -498,7 +498,9 @@ async function openStageOf(
   own: boolean,
   stages: readonly { key: string; title: string }[],
 ): Promise<{ stage?: { key: string; title: string }; note?: string }> {
-  const saved = own && workspace.userData ? await readLessonStage(workspace.userData.root) : ({ status: 'missing' } as const);
+  if (!workspace.userData || !own)
+    return { note: 'ZPLC cannot read the lesson stage without the user-data folder that holds this lesson: ask them which one it is.' };
+  const saved = await readLessonStage(workspace.userData.root);
   if (saved.status === 'missing') return { note: 'ZPLC has not saved a stage for the lesson guide: ask them which one it is.' };
   if (saved.status === 'unreadable') return { note: 'The saved stage of the lesson guide cannot be read: ask them which one it is.' };
   if (saved.stage.lessonId !== lessonId) return { note: 'The saved stage belongs to another lesson: ask them which one it is.' };

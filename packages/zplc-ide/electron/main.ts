@@ -32,7 +32,7 @@ import { createAiProvider } from './aiProvider.js';
 import { readSolutionsHidden } from '../shared/learnPolicyModel.js';
 import { createLessonIndex, lessonIndexPath, type LessonIndexReader } from './lessonIndexLoader.js';
 import { createLearnProgressStore } from './learnProgressStore.js';
-import { createLessonStageStore, readOpenLessonStage } from './lessonStage.js';
+import { createLessonStageStore } from './lessonStage.js';
 import { createRecentProjects } from './recentProjects.js';
 import { registerAppLifecycle } from './appLifecycle.js';
 import { PRODUCT_NAME as APP_WINDOW_TITLE } from './productName.js';
@@ -658,15 +658,19 @@ app
     lessonIndex = createLessonIndex(
       lessonIndexPath({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath, mainDirectory: __dirname }),
     );
+    const lessonStageStore = createLessonStageStore(app.getPath('userData'));
+    lessonStage = lessonStageStore;
     aiProvider = createAiProvider({
       userDataPath: app.getPath('userData'),
       vault: safeStorage,
       solutionsHidden: () => readSolutionsHidden(app.getPath('userData')),
-      lessonStage: () => readOpenLessonStage(app.getPath('userData')),
+      lessonStage: async () => {
+        const read = await lessonStageStore.read();
+        return read.status === 'ok' ? read.stage : undefined;
+      },
       lessonOf: lessonIndex.lessonOf,
     });
     learnProgress = createLearnProgressStore(app.getPath('userData'));
-    lessonStage = createLessonStageStore(app.getPath('userData'));
     recentProjects = createRecentProjects(app.getPath('userData'));
     sessionStore = createSessionStore(app.getPath('userData'));
     recoveryStore = createRecoveryStore(app.getPath('userData'));

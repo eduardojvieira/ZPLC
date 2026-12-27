@@ -150,6 +150,25 @@ describe('AIX-002 zplc://lesson/current reads the lesson goal and never its solu
     },
   );
 
+  test('gives a note of its own when there is no user-data folder or the lesson folder is not one ZPLC made', async () => {
+    const missing = await lessonCurrentResource(await lessonWorkspace(JSON.stringify({ hideSolutions: true })));
+    const noUserData = await lessonCurrentResource(await lessonWorkspace(JSON.stringify({ hideSolutions: true }), false));
+    const foreignRoot = await mkdtemp(join(tmpdir(), 'zplc-mcp-foreign-lesson-'));
+    temporary.push(foreignRoot);
+    const root = join(foreignRoot, 'learn-workspaces', LESSON);
+    await mkdir(join(foreignRoot, 'learn-workspaces'));
+    await cp(fileURLToPath(new URL(`../../projects/${entry.starter.project}`, import.meta.url)), root, { recursive: true });
+    const otherData = await mkdtemp(join(tmpdir(), 'zplc-mcp-other-data-'));
+    temporary.push(otherData);
+    const workspace = await openMcpWorkspace(root);
+    const foreign = await lessonCurrentResource({ ...workspace!, userData: (await openMcpUserData(otherData))! });
+    const note = (body: unknown) => (body as { lesson: { stageNote?: string } }).lesson.stageNote;
+    expect(note(noUserData)).toContain('user-data folder');
+    expect(note(foreign)).toContain('user-data folder');
+    expect(note(noUserData)).not.toBe(note(missing));
+    expect(note(foreign)).not.toContain(otherData);
+  });
+
   test('a missing or broken policy file is read as hidden', async () => {
     for (const policy of [undefined, '{', JSON.stringify({ hideSolutions: 'no' }), JSON.stringify({ hideSolutions: false, extra: 1 })]) {
       const body = await lessonCurrentResource(await lessonWorkspace(policy));

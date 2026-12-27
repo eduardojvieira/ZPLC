@@ -1646,6 +1646,7 @@ describe('the system policy (AIX-005, AI-21, rule 8)', () => {
     expect(SYSTEM_POLICY).toContain('give a solution only when the person asks for it plainly and lesson.solutionsHidden is false');
     expect(SYSTEM_POLICY).toContain('never give a solution when lesson.solutionsHidden is true');
     expect(SYSTEM_POLICY).toContain('never say that a lesson is passed; only the Check control marks it');
+    expect(SYSTEM_POLICY).toContain('When a lesson has no stage, ask the person which stage they have open');
   });
 
   it('asks for a change set in edit mode only (R4-30)', () => {

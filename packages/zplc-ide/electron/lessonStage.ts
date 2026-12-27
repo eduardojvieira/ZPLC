@@ -1,9 +1,11 @@
 /**
  * The last stage the person had open in the lesson Guide, as the main process holds it (AIX-002): the lesson id and the
  * key of the stage, in one small private file under `<userData>`. Studio writes it from the Guide (src/learn/lessonStageMirror.ts);
- * the assistant and `zplc-mcp --user-data` read it here or through shared/lessonStageModel.ts. The file can be old after a
- * crash or from another window or copy of ZPLC: its reader checks only the shape, and every caller matches the lesson id and
- * stage key against the lesson before using them.
+ * the assistant and `zplc-mcp --user-data` read it here or through shared/lessonStageModel.ts. The file says the last stage the
+ * person had open in the lesson that is open: it stays while that lesson stays open (also with the Guide hidden, or after ZPLC
+ * closes) and is removed when the lesson closes or another project opens. The file can be old after a crash or from another
+ * window or copy of ZPLC: its reader checks only the shape, and every caller matches the lesson id and stage key against the
+ * lesson before using them.
  */
 import { createPrivateFile, type PrivateFileIo } from './privateFile.js';
 import {

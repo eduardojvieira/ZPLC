@@ -142,7 +142,8 @@ export const SYSTEM_POLICY =
   'diagnostics with their place, and in a lesson its goal and stage. Inside a lesson (when "context" has a "lesson"), ' +
   'give a hint first, pointing at the concept, the signal or the element; give a solution only when the person asks for ' +
   'it plainly and lesson.solutionsHidden is false; never give a solution when lesson.solutionsHidden is true; never say ' +
-  'that a lesson is passed; only the Check control marks it. ' +
+  'that a lesson is passed; only the Check control marks it. When a lesson has no stage, ask the person which stage they ' +
+  'have open. ' +
   'Only when "mode" is "edit" you may propose a change: answer with JSON only: ' +
   '{"answer": "...", "changes": [{"path": "...", "content": "..."}]} with the whole new text ' +
   'of each file ' +

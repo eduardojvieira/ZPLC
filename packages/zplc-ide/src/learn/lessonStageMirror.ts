@@ -1,14 +1,13 @@
 /**
- * Mirrors the stage open in the Guide to the main process (AIX-002): the lesson id and the stage key go to the private file
- * under `<userData>` that the assistant and `zplc-mcp --user-data` read; nothing a page sends turns hidden solutions on.
- * The file is removed when the Guide closes, except while the Assistant opened from the Guide is showing (it reads the stage
- * from that file), and when the lesson closes.
+ * Mirrors the latest stage open in the Guide to the main process (AIX-002): the lesson id and the stage key go to the
+ * private file under `<userData>` that the assistant and `zplc-mcp --user-data` read; nothing a page sends turns hidden
+ * solutions on. The file is the last stage the person had open in the lesson that is open, so it does not depend on the
+ * Guide being on screen: it is replaced when another lesson opens and removed when the lesson closes or another project
+ * opens (`WorkbenchShell.tsx`).
  */
 import { useEffect } from 'react';
 
 import type { LessonStage } from '../../shared/lessonStageModel';
-import { useSecondaryView } from '../shell/useSelection';
-import { useLearnUi } from './learnUi';
 
 type LessonStageBridge = {
   report(stage: LessonStage): Promise<unknown>;
@@ -17,28 +16,18 @@ type LessonStageBridge = {
 
 const bridge = (): LessonStageBridge | undefined => (typeof window === 'undefined' ? undefined : window.electronAPI?.lessonStage);
 
-/** Tells the main process that no Guide is open. */
+/** Tells the main process that the lesson is closed and no stage is open. */
 export function clearLessonStage(): void {
   void bridge()
     ?.clear()
     .catch(() => undefined);
 }
 
-/** Reports the stage now and on each change of lesson or stage, and clears it when the Guide unmounts or the lesson closes. */
+/** Reports the stage now and on each change of lesson or stage; the file stays while the lesson stays open. */
 export function useLessonStageMirror(lessonId: string, stage: string): void {
   useEffect(() => {
     void bridge()
       ?.report({ lessonId, stage })
       .catch(() => undefined);
   }, [lessonId, stage]);
-  useEffect(
-    () => () => {
-      const choice = useSecondaryView.getState().choice;
-      const workspace = useLearnUi.getState().workspace;
-      // Asking the Assistant from the Guide replaces its view; the Assistant reads the stage from the file just written.
-      const assistantFromGuide = choice?.view === 'assistant' && choice.lesson === workspace && workspace !== null;
-      if (!assistantFromGuide) clearLessonStage();
-    },
-    [],
-  );
 }

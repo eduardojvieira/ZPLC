@@ -68,7 +68,7 @@ export const LEARN_PROGRESS_CHANNEL = {
 /** Opening the app-owned workspace of a lesson (LRN-003): one lesson id in, the window's project folder out. */
 export const LEARN_WORKSPACE_CHANNEL = { OPEN: 'learn-workspace:open' } as const;
 
-/** The lesson and stage the Guide has open (AIX-002): reported on each change and cleared when the Guide closes. */
+/** The lesson and stage the Guide last had open (AIX-002): reported on each change and cleared when the lesson closes. */
 export const LESSON_STAGE_CHANNEL = { REPORT: 'lesson-stage:report', CLEAR: 'lesson-stage:clear' } as const;
 
 /**

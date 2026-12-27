@@ -16,7 +16,7 @@ const { buildCourseView } = await import('../../learn/course');
 const { Guide } = await import('./Guide');
 const { GuideStages } = await import('./GuideStages');
 const { useAssistantEntry } = await import('../../store/useAssistantEntry');
-const { useAssistantProvider } = await import('../../shell/useSelection');
+const { useAssistantProvider, useSecondaryView } = await import('../../shell/useSelection');
 const { useWorkspaceTestResult } = await import('../../shell/workspaceTestResult');
 const { useProjectTests } = await import('../../projectTests/useProjectTests');
 const { TestResultsTab } = await import('../TestResultsTab');
@@ -822,36 +822,50 @@ describe('The lesson counter of the Guide is the course counter of the Learn hom
 });
 
 describe('The Guide keeps the lesson and stage open for the assistant and MCP (AIX-002)', () => {
-  it('reports the first stage on open, each stage change, another lesson, and clears when the Guide closes', async () => {
-    open();
-    const reports: unknown[] = [];
-    let cleared = 0;
-    host.electronAPI = {
-      ...host.electronAPI,
-      lessonStage: {
-        report: async (stage: unknown) => {
-          reports.push(stage);
-          return null;
+  it(
+    'reports the first stage on open, each stage change and another lesson, and keeps it when the Guide gives way to the Assistant and ' +
+      'then the Inspector',
+    async () => {
+      open();
+      const reports: unknown[] = [];
+      let cleared = 0;
+      host.electronAPI = {
+        ...host.electronAPI,
+        lessonStage: {
+          report: async (stage: unknown) => {
+            reports.push(stage);
+            return null;
+          },
+          clear: async () => {
+            cleared += 1;
+            return null;
+          },
         },
-        clear: async () => {
-          cleared += 1;
-          return null;
-        },
-      },
-    };
-    const { unmount } = dom.render(<Guide />);
-    await dom.waitFor(() => expect(reports.at(-1)).toEqual({ lessonId: lesson.id, stage: lesson.stageKeys[0] }));
-    await dom.act(async () => {
-      dom.screen.getByRole('button', { name: dom.t('u3Guide.next') }).click();
-    });
-    await dom.waitFor(() => expect(reports.at(-1)).toEqual({ lessonId: lesson.id, stage: lesson.stageKeys[1] }));
-    const other = learnLessonCatalog.en.find((candidate) => candidate.id !== lesson.id)!;
-    await dom.act(async () => {
-      dom.patchStore(useLearnUi, { selected: other.id, stage: null } as never);
-    });
-    await dom.waitFor(() => expect(reports.at(-1)).toEqual({ lessonId: other.id, stage: other.stageKeys[0] }));
-    const before = cleared;
-    unmount();
-    expect(cleared).toBe(before + 1);
-  });
+      };
+      const { unmount } = dom.render(<Guide />);
+      await dom.waitFor(() => expect(reports.at(-1)).toEqual({ lessonId: lesson.id, stage: lesson.stageKeys[0] }));
+      await dom.act(async () => {
+        dom.screen.getByRole('button', { name: dom.t('u3Guide.next') }).click();
+      });
+      await dom.waitFor(() => expect(reports.at(-1)).toEqual({ lessonId: lesson.id, stage: lesson.stageKeys[1] }));
+      const other = learnLessonCatalog.en.find((candidate) => candidate.id !== lesson.id)!;
+      await dom.act(async () => {
+        dom.patchStore(useLearnUi, { selected: other.id, stage: null } as never);
+      });
+      await dom.waitFor(() => expect(reports.at(-1)).toEqual({ lessonId: other.id, stage: other.stageKeys[0] }));
+      await dom.act(async () => {
+        useSecondaryView.setState({ choice: { view: 'assistant', lesson: useLearnUi.getState().workspace } });
+      });
+      unmount();
+      await dom.act(async () => {
+        useSecondaryView.getState().show('inspector');
+      });
+      await dom.settle();
+      expect(cleared).toBe(0);
+      const again = dom.render(<Guide />);
+      await dom.waitFor(() => expect(reports.length).toBeGreaterThanOrEqual(4));
+      again.unmount();
+      expect(cleared).toBe(0);
+    },
+  );
 });
