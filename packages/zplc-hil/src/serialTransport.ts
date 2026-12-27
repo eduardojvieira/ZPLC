@@ -59,6 +59,9 @@ export class SerialShellTransport implements ShellTransport {
       this.buffer = '';
       this.pendingLine = '';
     },
+    secretTyped: () => {
+      this.secretWindow = true;
+    },
   };
 
   private constructor(port: OpenPort, times: LineTimes) {
@@ -131,7 +134,6 @@ export class SerialShellTransport implements ShellTransport {
     let closed = false;
     try {
       if (checked) await typeLine(this.line, line, synced, this.times);
-      if (carries) this.secretWindow = true;
       this.buffer = checked ? line : ''; // the echo came before the Enter
       const rawAnswer = await new Promise<string>((resolve, reject) => {
         const started = Date.now();

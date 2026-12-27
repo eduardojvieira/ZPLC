@@ -317,8 +317,11 @@ class BenchSteps:
         return _signed32(found)
 
     def stop_and_clear(self) -> None:
-        self.tester.send("zplc dbg force clear_all")
-        self.tester.send("zplc stop", wait_for="OK:")
+        """Stop first: it waits for nothing, and it goes out whatever happens to the forces."""
+        try:
+            self.tester.send("zplc stop", wait_for="OK:")
+        finally:
+            self.tester.send("zplc dbg force clear_all")
 
     def reconnect(self, seconds: float = 30.0) -> None:
         """After a reset the USB port of a board goes away and comes back: open it again and wait for the shell."""

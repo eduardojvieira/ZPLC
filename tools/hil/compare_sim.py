@@ -88,7 +88,7 @@ def trace(tester: LanguageTester, program: list[int], stimulus: list[tuple[int, 
                 time.sleep(SAMPLE_S)
         return changes
     finally:
-        for command in ("zplc dbg force clear_all", "zplc stop"):
+        for command in ("zplc stop", "zplc dbg force clear_all"):  # Stop first: it waits for nothing
             with suppress(Exception):
                 tester.send(command)
 

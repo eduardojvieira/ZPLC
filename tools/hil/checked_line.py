@@ -299,6 +299,8 @@ def type_line(ser, command: str, synced: bool = True) -> None:
             if (attempt > 0 or not synced) and not start_over(ser):
                 continue
             reader = _Reader(ser)
+            if carries_secret(command):  # its echo comes before Enter, and start_over closed the window of an earlier try
+                _set_secret_window(ser, True)
             ser.write((CLEAR + line).encode())
             if reader.wait_echo(ECHO_S + len(line) * ECHO_S_PER_CHARACTER, line):
                 return
@@ -316,8 +318,6 @@ def send_line(ser, command: str, synced: bool = True) -> None:
     _refuse_non_ascii(command)
     if is_checked(command):
         type_line(ser, command, synced)
-        if carries_secret(command):
-            _set_secret_window(ser, True)
         ser.write(b"\r")
     else:
         if carries_secret(command):

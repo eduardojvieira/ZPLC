@@ -33,6 +33,8 @@ export interface ShellLine {
   write(typed: string): Promise<void>;
   /** A confirmed refused mark closes a secret window and discards what came before it. */
   markConfirmed?(): void;
+  /** A line with a secret goes out now: its echo comes before Enter. */
+  secretTyped?(): void;
 }
 
 export interface LineTimes {
@@ -280,6 +282,7 @@ export async function typeLine(line: ShellLine, command: string, synced: boolean
     for (let attempt = 0; attempt < TRIES; attempt += 1) {
       if ((attempt > 0 || !synced) && !(await startOver(line, times.syncMs))) continue;
       line.clear();
+      if (carriesSecret(command)) line.secretTyped?.();
       await line.write(CLEAR_LINE + guardedLine);
       if (await waitEcho(line, guardedLine, times.echoMs + guardedLine.length * ECHO_MS_PER_CHARACTER)) return;
       if (/(?:^|[\r\n])(?:OK|WARN|ERROR):/.test(line.text().replace(ANSI, '')))
