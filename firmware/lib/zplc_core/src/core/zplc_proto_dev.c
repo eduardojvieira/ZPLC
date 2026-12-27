@@ -359,16 +359,68 @@ static void owned_add(zplc_proto_dev_t *dev, uint16_t address) {
   }
 }
 
-static uint8_t release_owned_forces(zplc_proto_dev_t *dev) {
-  const uint8_t released = dev->owned_count;
+static void pending_remove(zplc_proto_dev_t *dev, uint16_t address) {
   uint8_t i;
 
-  for (i = 0U; i < dev->owned_count; i++) {
-    if (dev->ops->force_clear != NULL) {
-      (void)dev->ops->force_clear(dev->ops->context, dev->owned[i]);
+  for (i = 0U; i < dev->pending_count; i++) {
+    if (dev->pending[i] == address) {
+      dev->pending[i] = dev->pending[dev->pending_count - 1U];
+      dev->pending_count--;
+      return;
     }
   }
-  dev->owned_count = 0U;
+}
+
+static void pending_add(zplc_proto_dev_t *dev, uint16_t address) {
+  uint8_t i;
+
+  for (i = 0U; i < dev->pending_count; i++) {
+    if (dev->pending[i] == address) {
+      return;
+    }
+  }
+  if (dev->pending_count < sizeof(dev->pending) / sizeof(dev->pending[0])) {
+    dev->pending[dev->pending_count++] = address;
+  }
+}
+
+/* A release the port refused (usually BUSY while a scan holds the lock) stays owed for the service tick. Only an
+ * answer that the force does not exist ends it, because there is nothing left to hold an output. */
+static uint8_t release_owned_forces(zplc_proto_dev_t *dev) {
+  const uint8_t released = dev->owned_count;
+  uint8_t i = 0U;
+
+  while (i < dev->owned_count) {
+    const uint16_t address = dev->owned[i];
+    const int result = dev->ops->force_clear != NULL ? ops_error(dev->ops->force_clear(dev->ops->context, address))
+                                                     : (int)ZPLC_PROTO_ERR_FAILED;
+
+    if (result != 0 && result != (int)ZPLC_PROTO_ERR_RANGE) {
+      pending_add(dev, address);
+    }
+    owned_remove(dev, address);
+  }
+  return released;
+}
+
+static uint8_t release_pending_forces(zplc_proto_dev_t *dev) {
+  uint8_t released = 0U;
+  uint8_t i = 0U;
+
+  while (i < dev->pending_count) {
+    const uint16_t address = dev->pending[i];
+    const int result = dev->ops->force_clear != NULL ? ops_error(dev->ops->force_clear(dev->ops->context, address))
+                                                     : (int)ZPLC_PROTO_ERR_FAILED;
+
+    if (result == 0) {
+      pending_remove(dev, address);
+      released++;
+    } else if (result == (int)ZPLC_PROTO_ERR_RANGE) {
+      pending_remove(dev, address);
+    } else {
+      i++;
+    }
+  }
   return released;
 }
 
@@ -2023,6 +2075,7 @@ static void drain_queue(zplc_proto_dev_t *dev, zplc_proto_link_t *const *links, 
 void zplc_proto_dev_service(zplc_proto_dev_t *dev, zplc_proto_link_t *const *links, size_t link_count) {
   const uint32_t now = now_ms(dev);
 
+  (void)release_pending_forces(dev);
   /* idle session */
   if (dev->session_open != 0U && elapsed_ms(now, dev->last_activity_ms) >= (uint32_t)dev->idle_timeout_s * 1000U) {
     end_session(dev, (uint8_t)ZPLC_PROTO_SESSION_END_IDLE, 1);
