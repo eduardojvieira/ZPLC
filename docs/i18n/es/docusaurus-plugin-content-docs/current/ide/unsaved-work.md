@@ -33,7 +33,7 @@ Nivel de evidencia: host. `packages/zplc-ide/electron/recoveryStore.test.ts` cub
 
 ## Dónde guarda ZPLC las sesiones y las copias de recuperación
 
-La lista de proyectos recientes, la sesión de cada proyecto y las copias de recuperación viven en la carpeta de datos de usuario de ZPLC para su cuenta (`%APPDATA%\ZPLC` en Windows), nunca en la carpeta del proyecto. Importan porque una copia de recuperación guarda el texto de un archivo modificado tal como usted lo escribió, y un archivo del proyecto como `zplc.json` puede contener contraseñas. Cada sistema los protege de los demás usuarios de la computadora a su manera:
+La lista de proyectos recientes, la sesión de cada proyecto y las copias de recuperación viven en la carpeta de datos de usuario de ZPLC para su cuenta (`%APPDATA%\ZPLC` en Windows), nunca en la carpeta del proyecto. La última etapa abierta en la guía de la lección es un archivo pequeño más allí, con solo el id de la lección y la clave de la etapa; se elimina al cerrar la guía o la lección. Importan porque una copia de recuperación guarda el texto de un archivo modificado tal como usted lo escribió, y un archivo del proyecto como `zplc.json` puede contener contraseñas. Cada sistema los protege de los demás usuarios de la computadora a su manera:
 
 | Sistema       | Cómo se protegen los archivos                                                                                                                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
