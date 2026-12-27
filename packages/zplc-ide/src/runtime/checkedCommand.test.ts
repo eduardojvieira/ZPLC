@@ -693,7 +693,7 @@ describe('COM-029 the checked command of the text link', () => {
     await expect(attempt(() => '\r\nOK: Forced\r\nzplc:~$ ')).resolves.toBe(true);
   });
 
-  it('a board that is quiet for 150 ms in the middle of its answer, as when it writes its flash, is not taken for a damaged one', async () => {
+  it('a board that is quiet for 150 ms in its answer, as when it writes its flash, is no damaged line', async () => {
     const connection = { _rxBuffer: '', isConnected: true, lineUnknown: true } as unknown as SerialConnection;
     connection.writer = {
       write: async (data: Uint8Array) => {

@@ -34,7 +34,7 @@ const ansi = /\x1B\[[0-9;]*[a-zA-Z]/g;
 const plain = (connection: SerialConnection) => connection._rxBuffer.replace(ansi, '');
 const REFUSAL = 'not terminated: "';
 const PROMPT = 'zplc:~$ ';
-/** How long the line can be quiet before what it has cannot be the echo or the mark on its way. A board that writes its flash is quiet too. */
+/** How long the line can be quiet before what it has is damaged. A board that writes its flash is quiet too. */
 export const LINE_QUIET_MS = 250;
 
 export type LineMarkState = 'waiting' | 'settled';
