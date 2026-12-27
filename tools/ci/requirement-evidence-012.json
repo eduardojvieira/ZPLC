@@ -31,7 +31,7 @@
     {
       "kind": "gate",
       "ref": "specs/012-zplc-2-1-plant-simulation/plan-m6.md",
-      "note": "USB serial on a board needs the same HIL runs (plan-m6 Task H8, tools/hil/BENCH-2.1.md); TCP waits for plan-m6 open question 2: the Zephyr firmware has no TCP transport for the device link, and only the host engine test of a network link exists."
+      "note": "USB serial on a board needs the same HIL runs (plan-m6 Task H8, tools/hil/BENCH-2.1.md); TCP is a known limit of 2.1 (owner, 2026-12-27; plan-m6 question 2, CHANGELOG Known limits): the Zephyr firmware has no TCP transport for the device link, and only the host engine test of a network link exists."
     }
   ],
   "CRS-001": [
