@@ -15,6 +15,7 @@ import { randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
 import { access, lstat, mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { removeTemporary } from '../shared/temporaryRemoval';
 
 import {
   PROJECT_ARCHIVE_CHANNEL,
@@ -139,7 +140,7 @@ export function createProjectArchive(deps: ProjectArchiveDeps) {
       await writeFile(temporary, bytes, { flag: 'wx' });
       await rename(temporary, destination);
     } catch (error) {
-      await rm(temporary, { force: true });
+      await removeTemporary(temporary);
       throw error;
     }
     return {

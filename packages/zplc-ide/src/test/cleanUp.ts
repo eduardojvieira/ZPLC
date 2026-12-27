@@ -1,22 +1,21 @@
-import { rmSync } from 'node:fs';
+import { removeTemporary } from '../../shared/temporaryRemoval';
 
 /**
- * Stops what used a temporary folder, then removes the folder. Windows keeps the files of a process that has just ended locked for a
- * moment (EBUSY), so the removal is tried again for 3 s; a folder that still stays is told and fails nothing. A process that does not
- * stop is a failure. The tries are made here because Bun 1.3 reads `maxRetries` and `retryDelay` of rmSync and does not use them.
+ * Stops what used a temporary folder, then removes the folder through the product helper that retries while Windows keeps it
+ * locked for a moment. A folder that still stays is told and fails nothing; a process that does not stop is a failure.
  */
 export async function cleanUp(
   stopProcess: () => Promise<void>,
   folder: string,
-  { remove = (path: string) => rmSync(path, { recursive: true, force: true }), delayMs = 300 } = {},
+  { remove, delayMs }: { remove?: (path: string) => void; delayMs?: number } = {},
 ): Promise<void> {
   await stopProcess();
-  for (let tries = 1; ; tries++) {
-    try {
-      return remove(folder);
-    } catch (error) {
-      if (tries > 10) return console.warn(`cleanup: ${folder} was not removed: ${error instanceof Error ? error.message : String(error)}`);
-      await Bun.sleep(delayMs);
-    }
+  const result = await removeTemporary(folder, {
+    ...(remove ? { remove: (path: string) => remove(path) } : {}),
+    ...(delayMs === undefined ? {} : { delayMs }),
+  });
+  if (!result.removed) {
+    const detail = result.error instanceof Error ? result.error.message : String(result.error);
+    console.warn(`cleanup: ${folder} was not removed: ${detail}`);
   }
 }

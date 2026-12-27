@@ -1,9 +1,10 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import productManifest from '../../../../package.json';
 import { withNativeCommunicationEnvironment } from '../../shared/nativeSimulationEnvironment';
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
+import { removeTemporary } from '../../shared/temporaryRemoval';
 import { NativeAdapter } from '../runtime/nativeAdapter';
 import { withBit } from '../runtime/sharedByte';
 import { withInstalledRuntime } from './installedRuntime';
@@ -158,17 +159,14 @@ async function cleanupSession(
   persistRoot: string,
 ): Promise<void> {
   let failure: Error | undefined;
-  for (const operation of [
-    () => adapter.disconnect(),
-    () => supervisor.stopSession(),
-    () => rm(persistRoot, { recursive: true, force: true }),
-  ]) {
+  for (const operation of [() => adapter.disconnect(), () => supervisor.stopSession()]) {
     try {
       await operation();
     } catch (error) {
       failure ??= toError(error);
     }
   }
+  await removeTemporary(persistRoot);
   if (failure) throw failure;
 }
 
@@ -213,7 +211,7 @@ export async function createNativeScenarioSession(
   if (options.signal?.aborted) throw cancelled();
   const persistRoot = await mkdtemp(join(tmpdir(), 'zplc-scenario-'));
   if (options.signal?.aborted) {
-    await rm(persistRoot, { recursive: true, force: true });
+    await removeTemporary(persistRoot);
     throw cancelled();
   }
   const lifecycle = options.createLifecycle?.(persistRoot) ?? nativeScenarioLifecycle(environment, persistRoot);

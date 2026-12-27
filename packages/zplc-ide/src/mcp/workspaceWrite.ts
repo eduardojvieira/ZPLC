@@ -18,7 +18,9 @@
  * It opens no device, port, socket or process (AGENTS.md rule 8).
  */
 import { randomBytes, randomUUID } from 'node:crypto';
-import { lstat, mkdir, mkdtemp, open, readFile, readdir, realpath, rename, rm, unlink, writeFile } from 'node:fs/promises';
+
+import { removeTemporary } from '../../shared/temporaryRemoval';
+import { lstat, mkdir, mkdtemp, open, readFile, readdir, realpath, rename, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { candidateLanguageOf, isCandidateSourcePath } from '../ai/candidatePaths';
@@ -355,7 +357,7 @@ async function checkTogether(
     }
     return { compiled: checked.ok && leftOut.length === 0, compileDiagnostics, ...(notCompiled.length > 0 ? { notCompiled } : {}) };
   } finally {
-    await rm(copy, { recursive: true, force: true });
+    await removeTemporary(copy);
   }
 }
 
