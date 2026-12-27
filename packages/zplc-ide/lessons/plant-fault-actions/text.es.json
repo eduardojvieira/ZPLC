@@ -18,7 +18,7 @@
       "key": "predict",
       "title": "Predecir",
       "body": "El escenario provoca la acción de falla stuckOn en BeamHigh a los {{t:21000}} ms. La cuarta caja va entonces camino de las barreras, y la quinta y última llega cuatro segundos después. Antes de ejecutar, diga qué cajas distingue mal la barrera atascada y a qué contenedor las envía un programa sin diagnóstico.",
-      "checkpoint": "Toda caja que no es alta parece interrumpir el BeamHigh atascado, así que parece alta y va a la izquierda, a BinTall; el diagnóstico debe detener la línea antes."
+      "checkpoint": "Toda caja que no es alta parece interrumpir el BeamHigh atascado, así que parece alta y va a BinTall; el diagnóstico debe detener la línea antes."
     },
     {
       "key": "edit",
