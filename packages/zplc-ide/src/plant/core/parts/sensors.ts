@@ -143,13 +143,13 @@ export const sensorParts: readonly RuntimePartDefinition[] = [
     inductiveConfig,
     {
       en:
-        'Detects metal items only; plastic items, boxes and pallets pass unseen. The beam starts at the part position, runs along +x for ' +
-        'rangeM ' +
-        'and sits heightM above it. Signal: detect. Faults: stuckOn, stuckOff.',
+        'Detects metal items only; plastic items, boxes and pallets pass unseen; the floor and belts never count. The sensing range ' +
+        'starts heightM above the part position and runs along +x for rangeM; the 3D view draws it as a line. Signal: detect. ' +
+        'Faults: stuckOn, stuckOff.',
       es:
-        'Detecta solo piezas metálicas; las piezas de plástico, las cajas y las tarimas pasan sin ser vistas. El haz parte de la ' +
-        'posición del componente, corre a lo largo de +x durante rangeM y está heightM por encima. Señal: detect. Fallas: stuckOn, ' +
-        'stuckOff.',
+        'Detecta solo piezas metálicas; las piezas de plástico, las cajas y las tarimas pasan sin ser vistas; el piso y las cintas ' +
+        'nunca cuentan. La zona de detección empieza a heightM sobre la posición del componente y corre a lo largo de +x durante ' +
+        'rangeM; la vista 3D la dibuja como una línea. Señal: detect. Fallas: stuckOn, stuckOff.',
     },
     inductive,
   ),
@@ -160,13 +160,12 @@ export const sensorParts: readonly RuntimePartDefinition[] = [
     capacitiveConfig,
     {
       en:
-        'Detects any item or pallet, metal or not. The beam starts at the part position, runs along +x for rangeM and sits heightM above ' +
-        'it. ' +
-        'Signal: detect. Faults: stuckOn, stuckOff.',
+        'Detects any item or pallet, metal or not; the floor and belts never count. The sensing range starts heightM above the part ' +
+        'position and runs along +x for rangeM; the 3D view draws it as a line. Signal: detect. Faults: stuckOn, stuckOff.',
       es:
-        'Detecta cualquier pieza o tarima, sea metálica o no. El haz parte de la posición del componente, corre a lo largo de +x durante ' +
-        'rangeM y ' +
-        'está heightM por encima. Señal: detect. Fallas: stuckOn, stuckOff.',
+        'Detecta cualquier pieza o tarima, sea metálica o no; el piso y las cintas nunca cuentan. La zona de detección empieza a ' +
+        'heightM sobre la posición del componente y corre a lo largo de +x durante rangeM; la vista 3D la dibuja como una línea. ' +
+        'Señal: detect. Fallas: stuckOn, stuckOff.',
     },
     capacitive,
   ),
