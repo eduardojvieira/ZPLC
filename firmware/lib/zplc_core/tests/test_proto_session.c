@@ -960,8 +960,7 @@ static void test_a_release_that_could_not_be_made_is_retried(void) {
   CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, data, 3U) == ZPLC_PROTO_ERR_OK && forces_in_use() == 1U, "a session sets a force");
   fake.force_clear_busy = 2U;
   CHECK(ask(&c, ZPLC_PROTO_MSG_SESSION_CLOSE, NULL, 0U) == ZPLC_PROTO_ERR_OK, "the session closes");
-  CHECK(!zplc_proto_session_is_open(&dev) && forces_in_use() == 1U,
-        "a release that got BUSY stays held after the session is gone");
+  CHECK(!zplc_proto_session_is_open(&dev) && forces_in_use() == 1U, "a release that got BUSY stays held after the session is gone");
   zplc_proto_dev_service(&dev, links, 1U);
   CHECK(forces_in_use() == 1U, "a second BUSY leaves it held");
   zplc_proto_dev_service(&dev, links, 1U);
@@ -1068,8 +1067,7 @@ static void test_a_new_session_does_not_inherit_a_pending_release(void) {
 
     CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, ninth, 3U) == ZPLC_PROTO_ERR_FULL && forces_in_use() == FORCE_SLOTS,
           "a full force table refuses a ninth force while the releases are pending");
-    CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, owner, 3U) == ZPLC_PROTO_ERR_OK,
-          "the new session takes one pending address as its own force");
+    CHECK(ask(&c, ZPLC_PROTO_MSG_FORCE_SET, owner, 3U) == ZPLC_PROTO_ERR_OK, "the new session takes one pending address as its own force");
   }
   zplc_proto_dev_service(&dev, links, 1U);
   CHECK(forces_in_use() == 1U && fake_force_value(0x2023U, &value) && value == 0x77U,
@@ -1094,8 +1092,7 @@ static void test_a_new_session_does_not_inherit_a_pending_release(void) {
           "a session sets two forces");
   }
   fake.force_clear_busy = 2U;
-  CHECK(ask(&c, ZPLC_PROTO_MSG_SESSION_CLOSE, NULL, 0U) == ZPLC_PROTO_ERR_OK && forces_in_use() == 2U,
-        "both releases are pending");
+  CHECK(ask(&c, ZPLC_PROTO_MSG_SESSION_CLOSE, NULL, 0U) == ZPLC_PROTO_ERR_OK && forces_in_use() == 2U, "both releases are pending");
   CHECK(port_force_clear_all(NULL) == 0 && forces_in_use() == 0U, "the force table is emptied meanwhile");
   zplc_proto_dev_service(&dev, links, 1U);
   open_serial_session(&c, 0U);
@@ -1108,8 +1105,7 @@ static void test_a_new_session_does_not_inherit_a_pending_release(void) {
               ask(&c, ZPLC_PROTO_MSG_FORCE_SET, two_b, 3U) == ZPLC_PROTO_ERR_OK,
           "a new session sets forces at the same addresses");
     zplc_proto_dev_service(&dev, links, 1U);
-    CHECK(forces_in_use() == 2U && fake.calls_force_clear == before,
-          "the old pending releases are gone and do not touch the new forces");
+    CHECK(forces_in_use() == 2U && fake.calls_force_clear == before, "the old pending releases are gone and do not touch the new forces");
   }
 }
 
@@ -1184,8 +1180,7 @@ static void test_a_force_still_held_is_not_reported_as_released(void) {
     for (i = 0U; i < c.seen_count; i++) {
       if (c.seen[i].kind == ZPLC_PROTO_KIND_EVENT && c.seen[i].message == ZPLC_PROTO_EVT_SESSION_END) {
         saw_end = 1;
-        CHECK(c.seen[i].payload[ZPLC_PROTO_EVT_SESSION_END_FORCES_RELEASED_OFF] == 0U,
-              "EVT_SESSION_END says zero forces were released");
+        CHECK(c.seen[i].payload[ZPLC_PROTO_EVT_SESSION_END_FORCES_RELEASED_OFF] == 0U, "EVT_SESSION_END says zero forces were released");
       }
       released_events += c.seen[i].kind == ZPLC_PROTO_KIND_EVENT && c.seen[i].message == ZPLC_PROTO_EVT_FORCE &&
                          c.seen[i].payload[ZPLC_PROTO_EVT_FORCE_CHANGE_OFF] == ZPLC_PROTO_FORCE_CHANGE_RELEASED;

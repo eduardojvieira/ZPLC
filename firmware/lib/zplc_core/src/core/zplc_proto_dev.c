@@ -425,8 +425,8 @@ static uint8_t release_owned_forces(zplc_proto_dev_t *dev) {
 
   while (i < dev->owned_count) {
     const uint16_t address = dev->owned[i];
-    const int result = dev->ops->force_clear != NULL ? ops_error(dev->ops->force_clear(dev->ops->context, address))
-                                                     : (int)ZPLC_PROTO_ERR_FAILED;
+    const int result =
+        dev->ops->force_clear != NULL ? ops_error(dev->ops->force_clear(dev->ops->context, address)) : (int)ZPLC_PROTO_ERR_FAILED;
 
     if (result == 0) {
       released++;
@@ -444,8 +444,8 @@ static uint8_t release_pending_forces(zplc_proto_dev_t *dev) {
 
   while (i < dev->pending_count) {
     const uint16_t address = dev->pending[i];
-    const int result = dev->ops->force_clear != NULL ? ops_error(dev->ops->force_clear(dev->ops->context, address))
-                                                     : (int)ZPLC_PROTO_ERR_FAILED;
+    const int result =
+        dev->ops->force_clear != NULL ? ops_error(dev->ops->force_clear(dev->ops->context, address)) : (int)ZPLC_PROTO_ERR_FAILED;
 
     if (result == 0) {
       pending_remove(dev, address);
@@ -551,9 +551,8 @@ static void end_session(zplc_proto_dev_t *dev, uint8_t reason, int notify) {
     return;
   }
   /* Plant I/O mode belongs to the session (COM-020): it ends first, before anything else is released. */
-  leave_plant_for_session_end(
-      dev, reason == (uint8_t)ZPLC_PROTO_SESSION_END_LINK_LOST ? (uint8_t)ZPLC_PROTO_PLANT_EXIT_REASON_LINK_LOST
-                                                               : (uint8_t)ZPLC_PROTO_PLANT_EXIT_REASON_SESSION_END);
+  leave_plant_for_session_end(dev, reason == (uint8_t)ZPLC_PROTO_SESSION_END_LINK_LOST ? (uint8_t)ZPLC_PROTO_PLANT_EXIT_REASON_LINK_LOST
+                                                                                       : (uint8_t)ZPLC_PROTO_PLANT_EXIT_REASON_SESSION_END);
   released = release_owned_forces(dev);
   finish_session(dev, link, reason, notify, released);
 }
