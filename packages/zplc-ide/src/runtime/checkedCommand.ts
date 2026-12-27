@@ -7,7 +7,7 @@
  */
 import type { SerialConnection } from '../uploader/webserial';
 import { WriteNotSentError } from './sharedByte';
-import { CLEAR_LINE, SPOIL_LINE, checkedEcho, checkedLine } from './shellText';
+import { CLEAR_ECHO, CLEAR_LINE, SPOIL_LINE, checkedLine, shellWrap } from './shellText';
 import { abortable } from './abortable';
 import { StopInterruptedError } from './stopErrors';
 
@@ -32,43 +32,41 @@ const throwIfAborted = (signal: AbortSignal | undefined) => {
 const ansi = /\x1B\[[0-9;]*[a-zA-Z]/g;
 /** What the board sent, without colours and cursor moves. */
 const plain = (connection: SerialConnection) => connection._rxBuffer.replace(ansi, '');
-// eslint-disable-next-line no-control-regex
-const incomplete = /(?:\x1B(?:\[[0-9;]*)?|\[(?:\d[^\r\n]*)?)$/;
-/** A line of the log of the board, which can come at any moment. After it the shell prints its prompt and the line again. */
-const LOG_LINE = /\[\d{2}:\d{2}:\d{2}\.[^\r\n]*[\r\n]+/g;
 const REFUSAL = 'not terminated: "';
 const PROMPT = 'zplc:~$ ';
+/** How long the line can be quiet before what it has cannot be the echo or the mark on its way. */
+export const LINE_QUIET_MS = 50;
 
-export type LineMarkState = 'waiting' | 'settled' | 'damaged';
+export type LineMarkState = 'waiting' | 'settled';
 
 /**
- * Whether a refused mark has finished its line: its echo, then the refusal `not terminated: "` and then the prompt. Anything else after
- * the mark (a repeated command's OK, an ERROR, a prompt without the refusal) means the mark was damaged.
+ * Whether the text without colours has the mark, breaks, `not terminated: "`, breaks and the prompt, one after the other, after the
+ * mark's last echo. A log line can come before or after it; anything else waits for 50 ms of quiet or the end of its time.
  */
 export function lineMarkState(connection: SerialConnection, mark: string): LineMarkState {
-  const text = connection._rxBuffer.replace(ansi, '').replace(LOG_LINE, '');
+  const text = plain(connection);
   const at = text.lastIndexOf(mark);
   if (at < 0) return 'waiting';
-  let after = text.slice(at + mark.length);
-  const pending = incomplete.exec(after);
-  if (pending) after = after.slice(0, pending.index);
+  const after = text.slice(at + mark.length);
   let index = 0;
-  const skipBreaks = (): void => {
+  const breaks = (): boolean => {
+    const from = index;
     while (index < after.length && (after[index] === '\r' || after[index] === '\n')) index += 1;
+    return index > from;
   };
-  skipBreaks();
+  if (!breaks()) return 'waiting';
   for (const character of REFUSAL) {
     if (index >= after.length) return 'waiting';
-    if (after[index] !== character) return 'damaged';
+    if (after[index] !== character) return 'waiting';
     index += 1;
   }
-  skipBreaks();
+  if (!breaks()) return 'waiting';
   for (const character of PROMPT) {
     if (index >= after.length) return 'waiting';
-    if (after[index] !== character) return 'damaged';
+    if (after[index] !== character) return 'waiting';
     index += 1;
   }
-  return pending ? 'waiting' : 'settled';
+  return 'settled';
 }
 /** Text of a whole terminal line (terminated by a break), or a refusal of the shell itself. */
 const lineIn = (text: string, pattern: RegExp) => {
@@ -94,41 +92,33 @@ function outcomeIn(connection: SerialConnection): Outcome | undefined {
   return undefined;
 }
 
-async function until<T>(connection: SerialConnection, ms: number, read: () => T | undefined, signal?: AbortSignal): Promise<T | undefined> {
-  const end = Date.now() + Math.max(0, ms);
-  for (;;) {
-    throwIfAborted(signal);
-    const found = read();
-    if (found !== undefined) return found;
-    if (connection.isConnected === false) throw new Error('Connection closed');
-    if (Date.now() >= end) return undefined;
-    await sleep(5);
-  }
+/** Whether the raw buffer ends with our clear and the wrapped line, or with the prompt and colour change the shell reprints before it. */
+function echoState(raw: string, wrapped: string): 'match' | 'mismatch' {
+  if (raw.endsWith(CLEAR_ECHO + wrapped)) return 'match';
+  const at = raw.lastIndexOf(PROMPT);
+  if (at < 0) return 'mismatch';
+  const afterPrompt = raw.slice(at + PROMPT.length);
+  // eslint-disable-next-line no-control-regex
+  const color = /^\x1b\[[0-9;]*m/.exec(afterPrompt);
+  if (!color) return 'mismatch';
+  return afterPrompt.slice(color[0].length) === wrapped ? 'match' : 'mismatch';
 }
 
-/** Whether the bytes after the last clear could still become the expected echo, have become it, or cannot. */
-function echoState(raw: string, expected: string): 'match' | 'possible' | 'mismatch' {
-  if (raw.endsWith(expected)) return 'match';
-  const marker = '\x1b[J';
-  let at = raw.indexOf(marker);
-  if (at < 0) return 'possible'; // something older can still precede the echo
-  while (at >= 0) {
-    const tail = raw.slice(at);
-    if (expected.startsWith(tail)) return 'possible';
-    at = raw.indexOf(marker, at + 1);
-  }
-  return 'mismatch';
-}
-
-async function waitEcho(connection: SerialConnection, expected: string, ms: number, signal?: AbortSignal): Promise<boolean> {
+async function waitEcho(connection: SerialConnection, wrapped: string, ms: number, signal?: AbortSignal): Promise<boolean> {
   const end = Date.now() + Math.max(0, ms);
+  let lastRaw = connection._rxBuffer;
+  let changedAt = Date.now();
   for (;;) {
     throwIfAborted(signal);
-    const state = echoState(connection._rxBuffer, expected);
-    if (state === 'match') return true;
-    if (state === 'mismatch') return false;
+    const raw = connection._rxBuffer;
+    if (raw !== lastRaw) {
+      lastRaw = raw;
+      changedAt = Date.now();
+    }
+    if (echoState(raw, wrapped) === 'match') return true;
     if (connection.isConnected === false) throw new Error('Connection closed');
-    if (Date.now() >= end) return false;
+    const now = Date.now();
+    if (now >= end || now - changedAt >= LINE_QUIET_MS) return false;
     await sleep(5);
   }
 }
@@ -176,16 +166,28 @@ export async function startOver(connection: SerialConnection, options: StartOver
   const mark = nextMark(connection);
   connection._rxBuffer = '';
   await write(connection, `${SPOIL_LINE}shell echo on\r\n${mark}\r\n`, options.signal);
-  const state = await until(
-    connection,
-    options.syncTimeoutMs ?? SYNC_MS,
-    () => {
-      const current = lineMarkState(connection, mark);
-      return current === 'waiting' ? undefined : current;
-    },
-    options.signal,
-  );
-  connection.lineUnknown = state !== 'settled';
+  const end = Date.now() + (options.syncTimeoutMs ?? SYNC_MS);
+  let last = connection._rxBuffer;
+  let changedAt = Date.now();
+  for (;;) {
+    throwIfAborted(options.signal);
+    const raw = connection._rxBuffer;
+    if (raw !== last) {
+      last = raw;
+      changedAt = Date.now();
+    }
+    if (lineMarkState(connection, mark) === 'settled') {
+      connection.lineUnknown = false;
+      return;
+    }
+    if (connection.isConnected === false) throw new Error('Connection closed');
+    const now = Date.now();
+    if (now >= end || now - changedAt >= LINE_QUIET_MS) {
+      connection.lineUnknown = true;
+      return;
+    }
+    await sleep(5);
+  }
 }
 
 function leaveUnknown(connection: SerialConnection, signal?: AbortSignal): void {
@@ -209,7 +211,7 @@ export async function runChecked(
   options: RunCheckedOptions = {},
 ): Promise<string> {
   const line = checkedLine(command);
-  const echo = checkedEcho(line);
+  const echo = shellWrap(line);
   const echoTimeout = options.echoTimeoutMs ?? ECHO_MS + line.length * ECHO_MS_PER_CHARACTER;
   const answerTimeout = options.answerTimeoutMs ?? timeoutMs;
   for (let attempt = 0; attempt < TRIES; attempt += 1) {

@@ -25,7 +25,7 @@ function confirmedInText(text: string): string | undefined {
   const lines = plain(text).split(/\r?\n/);
   lines.pop(); // a line still on its way is no answer
   for (const line of lines) {
-    const trimmed = line.trim();
+    const trimmed = line.trim().replace(/^(?:zplc:~\$ )+/, '');
     if (confirmsStop(trimmed)) return trimmed;
   }
   return undefined;
