@@ -1623,6 +1623,7 @@ static void do_plant_enter_or_frame(const request_t *r) {
                          : dev->ops->plant_frame(dev->ops->context, r->payload, (uint16_t)r->length, body_of(dev), &length));
   if (result == 0 && r->frame->message == ZPLC_PROTO_MSG_PLANT_ENTER) {
     dev->plant_session = dev->session_id;
+    dev->plant_exit_pending = 0U; /* a mode entered now is the new session's; an old exit debt is over */
   }
   respond_plant_body(r, result, length);
 }

@@ -567,6 +567,54 @@ static void test_proto_plant_exit_busy_stays_owed_and_is_retried(void) {
         "the retry leaves the mode for LINK_LOST");
 }
 
+static void test_proto_plant_new_session_does_not_inherit_an_owed_exit(void) {
+  client_t a;
+  client_t b;
+  zplc_proto_link_t *links[2];
+
+  /* the old mode still active: the new session is refused the entry until the owed exit goes */
+  reset_world(1);
+  open_and_enter(&a, links);
+  links[1] = &b.link;
+  client_init(&b, ZPLC_PROTO_TRANSPORT_SERIAL);
+  fake.exit_busy = 1U;
+  CHECK(ask(&a, ZPLC_PROTO_MSG_SESSION_CLOSE, NULL, 0U) == 0 && fake.active, "the old session ends with its exit owed");
+  open_serial_session(&b, 0U);
+  CHECK(last_status(&b) == 0, "a new session opens");
+  CHECK(ask(&b, ZPLC_PROTO_MSG_PLANT_ENTER, V_ENTER_REQ, sizeof(V_ENTER_REQ)) == (int)ZPLC_PROTO_ERR_STATE && fake.active,
+        "the new session is refused the mode while the old one is still active");
+  zplc_proto_dev_service(&dev, links, 2U);
+  CHECK(!fake.active && fake.exits == 1U && fake.last_exit_reason == ZPLC_PROTO_PLANT_EXIT_REASON_SESSION_END,
+        "the retry leaves the old mode for SESSION_END");
+  CHECK(ask(&b, ZPLC_PROTO_MSG_PLANT_ENTER, V_ENTER_REQ, sizeof(V_ENTER_REQ)) == 0 && fake.active,
+        "the new session then enters the mode");
+  zplc_proto_dev_service(&dev, links, 2U);
+  CHECK(fake.active && fake.exits == 1U, "a later tick does not end the new session's mode");
+
+  /* the old mode ended by itself before the retry, and the new session entered: the old debt must not end it */
+  reset_world(1);
+  open_and_enter(&a, links);
+  client_init(&b, ZPLC_PROTO_TRANSPORT_SERIAL);
+  links[1] = &b.link;
+  fake.exit_busy = 1U;
+  CHECK(ask(&a, ZPLC_PROTO_MSG_SESSION_CLOSE, NULL, 0U) == 0 && fake.active, "the old session ends with its exit owed");
+  fake.active = 0; /* the scan's timeout left the old mode meanwhile */
+  fake.exits++;
+  fake.last_exit_reason = ZPLC_PROTO_PLANT_EXIT_REASON_TIMEOUT;
+  open_serial_session(&b, 0U);
+  CHECK(last_status(&b) == 0, "a new session opens after the old mode ended");
+  CHECK(ask(&b, ZPLC_PROTO_MSG_PLANT_ENTER, V_ENTER_REQ, sizeof(V_ENTER_REQ)) == 0 && fake.active,
+        "the new session enters a mode of its own");
+  {
+    const unsigned exit_calls = fake.exit_calls;
+
+    zplc_proto_dev_service(&dev, links, 2U);
+    CHECK(fake.active && fake.exit_calls == exit_calls && fake.exits == 1U &&
+              fake.last_exit_reason == ZPLC_PROTO_PLANT_EXIT_REASON_TIMEOUT,
+          "the old retry does not leave the new session's mode");
+  }
+}
+
 static void test_proto_plant_network_transport_requires_authentication(void) {
   client_t net;
   zplc_proto_link_t *links[1];
@@ -634,6 +682,7 @@ int main(void) {
   test_proto_plant_exit_event_is_pushed_once_with_the_reason();
   test_proto_plant_frame_counts_as_session_activity();
   test_proto_plant_exit_busy_stays_owed_and_is_retried();
+  test_proto_plant_new_session_does_not_inherit_an_owed_exit();
   test_proto_plant_network_transport_requires_authentication();
   test_proto_plant_bad_length_is_bad_request();
   printf("%d checks, %d failed\n", test_count, fail_count);
