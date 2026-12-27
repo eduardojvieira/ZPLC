@@ -98,6 +98,20 @@ repository.
 - Releasing a forced variable no longer leaves a stale force in the Watch table, and the Live I/O panel shows the same
   forces as the Watch table. With a value forced, the **Watch** list can be scrolled to its row, and the message of a value
   that could not be written stays on screen.
+- **Stop goes first.** On a board connected by the serial port, Stop does not wait behind another command: it goes out at
+  once, and ZPLC sends it again until the board confirms it, for up to 30 s. After 2 s without a confirmation, ZPLC says
+  that the program may still be running. In 2.0.1 a damaged Stop was sent once and waited behind the other commands.
+  Stop interrupts a deploy, and ZPLC says whether the board keeps the program it had or that it does not know. While a
+  Stop is not finished, Run, a force or a write is refused with a message and does not run later. With the framed link,
+  Stop also stops the board while another computer has it open; before, ZPLC refused it as in use.
+- On the text shell link, a force, a release, a write, a breakpoint or a Modbus address reaches the board only after the
+  board shows the whole line as it was typed. In 2.0.1 one damaged character of the cable could act on another address or
+  with another value, and ZPLC said OK. A line that did not arrive whole is typed again; if it still does not, ZPLC says
+  that nothing changed and asks you to check the cable and try again.
+- An upload counts as good only when the board says that it has every byte; in 2.0.1 an upload that lost bytes could
+  still end as done. On a board whose firmware reports it, the deploy dialog shows the size and CRC-32 of the program the
+  board holds, and whether that is the build you are deploying or a program that will be replaced; a firmware older than
+  2.1.0 says that it does not report it.
 
 ### The plant
 
@@ -281,6 +295,8 @@ manual.
 - **Feed the board from the plant** is tested with a fake board, the native simulator (host) and the board builds (`cross-build`). The
   proof on a physical board is pending its bench record, and on Windows and macOS it is not measured. Every board is at
   the `cross-build` level: it builds, and no board has a passing hardware record yet.
+- Stop, deploys and uploads over the serial links, and the rules of the bench tools, are tested with the firmware
+  application on a computer; no board has proven them yet. Evidence: host.
 - The Assistant does not carry out several steps by itself; that is left to 2.2. An agent works through the MCP server
   from a client outside ZPLC. This is a decision of this release, not a measurement.
 - In Spanish the starter projects keep their English names, such as "Rack starter" and "Motor Plant starter", in the

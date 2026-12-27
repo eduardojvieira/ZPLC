@@ -243,6 +243,20 @@ and version when the release is cut (see `RELEASING.md`).
   selected element is shown whole if any part of it was in view.
 - After a new connection, **Run** starts the program that the board already holds when it is the current build, with no new
   deploy. If it is not, ZPLC says why and offers Deploy. With firmware older than 2.1.0, deploy once after each connection.
+- **Stop goes first.** On a board connected by the serial port, Stop does not wait behind another command: it goes out at
+  once, and ZPLC sends it again until the board confirms it, for up to 30 s. After 2 s without a confirmation, ZPLC says
+  that the program may still be running. In 2.0.1 a damaged Stop was sent once and waited behind the other commands.
+  Stop interrupts a deploy, and ZPLC says whether the board keeps the program it had or that it does not know. While a
+  Stop is not finished, Run, a force or a write is refused with a message and does not run later. With the framed link,
+  Stop also stops the board while another computer has it open; before, ZPLC refused it as in use.
+- On the text shell link, a force, a release, a write, a breakpoint or a Modbus address reaches the board only after the
+  board shows the whole line as it was typed. In 2.0.1 one damaged character of the cable could act on another address or
+  with another value, and ZPLC said OK. A line that did not arrive whole is typed again; if it still does not, ZPLC says
+  that nothing changed and asks you to check the cable and try again.
+- An upload counts as good only when the board says that it has every byte; in 2.0.1 an upload that lost bytes could
+  still end as done. On a board whose firmware reports it, the deploy dialog shows the size and CRC-32 of the program the
+  board holds, and whether that is the build you are deploying or a program that will be replaced; a firmware older than
+  2.1.0 says that it does not report it.
 - New projects keep their global variables in `src/globals.st`, which **Build** reads. Before, they were in
   `src/globals.gvl`, which no build reads. If a project has a `.gvl` file, Build warns that it does not read it and says how
   to move its variables. The project builds as before, and ZPLC does not change the file.
@@ -365,6 +379,8 @@ loop) or manual.
 - No board has a passing hardware record: every board is at the `cross-build` level, which says that the firmware builds.
   **Feed the board from the plant** is tested on the host with a fake board and in the native simulator; its proof on a
   physical board is pending, and on Windows and macOS it is not measured.
+- Stop, deploys and uploads over the serial links, and the rules of the bench tools, are tested with the firmware
+  application on a computer (`native_sim`); no board has proven them yet. Evidence: host.
 - In Plant I/O mode ZPLC reads the late and rejected counts of the board and does not show them; showing them is left to
   2.2. This is a statement of a limit, not a measurement: no board was measured.
 - **Find all references** does not read the plant map (`plant-map.json`): it lists the uses in the five languages, the I/O
@@ -417,6 +433,16 @@ loop) or manual.
 
 ### Details for contributors
 
+- COM-029, HIL-001: `packages/zplc-ide/src/runtime/checkedCommand.ts`, `packages/zplc-hil/src/checkedLine.ts` and
+  `tools/hil/checked_line.py` type a line that names an address or a value without Enter, compare the whole line the board
+  shows for it, and send Enter only then; a damaged line is typed again, and a byte over 0x7F is refused before sending because
+  `shell_cmds.c` drops it. Secrets (`wifi_pass`, `mqtt_username`, `mqtt_password`, `azure_sas_key`, `zplc cert chunk`,
+  the passphrase or `--psk` of `wifi connect`) stay hidden in errors, logs, answers and the run record from their first
+  byte. `ShellLink.load` requires the exact byte counts of `uploadProtocol.ts`. `ZPLCTester.stop_and_clear`, used by
+  `BenchSteps`, `compare_sim.trace` and `run_chain.release`, sends `zplc stop` before `zplc dbg force clear_all`, also on
+  error. Tests: `checkedCommand.test.ts`, `serialTransport.test.ts`, `tools/hil/test_hil_shell_line.py`,
+  `test_hil_tester.py`, `test_comm_security.py`; evidence: host with the firmware application on `native_sim`, no board
+  yet.
 - FIX-004: what the known limits above do not say. F-036: no code draws the short message
   (toast) after an action, so it left `screens.md`; the notifications say the result. F-072: a development run carries no
   `zplc-mcp`, so its MCP panel shows the missing-command line, and the packaged application shows the preview.
