@@ -138,11 +138,11 @@ function siteOf(view: PartView, context: ModelContext): Site {
   const own = new Set([view.id, `${view.id}-frame`, `${view.id}-beam`]);
   const others = (context.parts ?? []).filter((p) => !own.has(p.id));
   const taken = others.map((p) => withFootRoom(withPlateRoom(p, others)));
-  // A person works where most of the sensors and controls are; the columns stand on the other side.
+  // A person works where most of the sensors and controls are, beside the middle of the stroke; the columns stand on the other side.
   let front = 0;
   for (const { pose } of others) {
-    const z = rotate(conjugate(view.pose.q), [pose.p[0] - view.pose.p[0], 0, pose.p[2] - view.pose.p[2]])[2] - home[2];
-    if (z > sz + 0.3) front++;
+    const z = rotate(conjugate(view.pose.q), [pose.p[0] - view.pose.p[0], 0, pose.p[2] - view.pose.p[2]])[2] - home[2] - sz / 2;
+    if (z > 0.3) front++;
     else if (z < -0.3) front--;
   }
   const side = front < 0 ? -1 : 1;
