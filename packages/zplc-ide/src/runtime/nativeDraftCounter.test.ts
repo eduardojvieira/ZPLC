@@ -2,7 +2,7 @@
 // draft (or before the counter) is refused with both numbers, by Studio first and by the runtime itself when a client
 // skips Studio, and the refusal leaves the loaded program running. The runtime tests drive the real zplc_runtime binary.
 import { describe, expect } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -11,6 +11,7 @@ import { ZPLC_CONSTANTS, compileToBinary } from '@zplc/compiler';
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
 import { isAllowedNativeSimulationRequest } from '../../electron/security';
 import { itNative, nativeRuntimeBinary } from '../cli/nativeRuntimeGuard';
+import { cleanUp } from '../test/cleanUp';
 import { bytesToHex } from './debugAdapter';
 import { NativeAdapter } from './nativeAdapter';
 
@@ -74,8 +75,7 @@ async function withSession<T>(
     return await run({ adapter, supervisor, hello });
   } finally {
     await adapter.disconnect().catch(() => undefined);
-    await supervisor.stopSession().catch(() => undefined);
-    await rm(persistRoot, { recursive: true, force: true });
+    await cleanUp(() => supervisor.stopSession().catch(() => undefined), persistRoot);
   }
 }
 

@@ -5,7 +5,7 @@
  * reference and one per source type of the conversions, each with its own time limit.
  */
 import { afterEach, describe, expect, it } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -14,6 +14,7 @@ import { CONVERSION_TYPES, FUNCTION_DOCS } from '@zplc/compiler';
 import productManifest from '../../../../package.json';
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
 import { itNative, nativeRuntimeBinary } from '../cli/nativeRuntimeGuard';
+import { cleanUp } from '../test/cleanUp';
 import { compileMultiTaskProject, transpileToST } from '../compiler';
 import { NativeAdapter } from '../runtime/nativeAdapter';
 import { stdFunction } from '../catalog/stdFunctions';
@@ -67,8 +68,7 @@ async function differential(name: string, discardResults = false): Promise<strin
   const adapter = new NativeAdapter(supervisor);
   const stop = async () => {
     await adapter.disconnect().catch(() => undefined);
-    await supervisor.stopSession().catch(() => undefined);
-    await rm(persist, { recursive: true, force: true });
+    await cleanUp(() => supervisor.stopSession().catch(() => undefined), persist);
   };
   try {
     await adapter.connect();

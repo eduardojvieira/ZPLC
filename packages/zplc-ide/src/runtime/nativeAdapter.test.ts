@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -8,6 +8,7 @@ import { assemble, ZPLC_CONSTANTS } from '@zplc/compiler';
 import { withNativeCommunicationEnvironment } from '../../shared/nativeSimulationEnvironment';
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
 import { itNative, nativeRuntimeBinary } from '../cli/nativeRuntimeGuard';
+import { cleanUp } from '../test/cleanUp';
 
 import { NATIVE_PROGRAM_MAX_BYTES } from '../../electron/security';
 import { DEBUG_ADAPTER_TYPE } from './debugAdapter';
@@ -1517,8 +1518,7 @@ describe('NativeAdapter on the native runtime (LNK-004)', () => {
       await refusalOf(adapter.scenarioStep(2 * scanIntervalMs));
     } finally {
       await adapter.disconnect().catch(() => undefined);
-      await supervisor.stopSession().catch(() => undefined);
-      await rm(persistRoot, { recursive: true, force: true });
+      await cleanUp(() => supervisor.stopSession().catch(() => undefined), persistRoot);
     }
   });
 });

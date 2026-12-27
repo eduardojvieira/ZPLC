@@ -1,11 +1,12 @@
 // ST-06: the trace is of the program that runs, over the real zplc_runtime. An edit that is not built yet does not stop it.
 import { afterAll, expect } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
 import { itNative, nativeRuntimeBinary } from '../cli/nativeRuntimeGuard';
+import { cleanUp } from '../test/cleanUp';
 import { setupDom, stubMonaco, stubProjectLoader } from '../test/dom';
 
 const dom = await setupDom();
@@ -78,7 +79,7 @@ itNative(
       expect(samples()).toBe(0);
     } finally {
       await dom.act(async () => controller.disconnect().catch(() => undefined));
-      await rm(persistRoot, { recursive: true, force: true });
+      await cleanUp(() => supervisor.stopSession().catch(() => undefined), persistRoot);
     }
   },
   30_000,

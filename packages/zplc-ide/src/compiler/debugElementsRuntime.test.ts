@@ -1,5 +1,5 @@
 import { afterEach, describe, expect } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import productManifest from '../../../../package.json';
 import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervisor';
 import { itNative, nativeRuntimeBinary } from '../cli/nativeRuntimeGuard';
+import { cleanUp } from '../test/cleanUp';
 import { NativeAdapter } from '../runtime/nativeAdapter';
 import { compileSingleFileWithTask, type DebugMap, type PLCLanguage } from './index';
 import { elementAtPc, elementBreakpointLine } from './debugElements';
@@ -45,8 +46,7 @@ async function session(
     hits,
     async stop() {
       await adapter.disconnect().catch(() => undefined);
-      await supervisor.stopSession().catch(() => undefined);
-      await rm(persist, { recursive: true, force: true });
+      await cleanUp(() => supervisor.stopSession().catch(() => undefined), persist);
     },
   };
   open.push(current);

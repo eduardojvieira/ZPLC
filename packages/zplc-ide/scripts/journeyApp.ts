@@ -4,7 +4,7 @@
  * answered by the main-process hook that exists only when the app is not packaged. Native POSIX only, never HIL.
  */
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { trustedDevelopmentRendererUrl } from '../electron/security';
@@ -25,6 +25,9 @@ import {
 import { DEV_ONLY_VARIABLE, DEV_ONLY_VARIABLES } from './run-packaged-desktop-smoke';
 import { checkWithin, pause, timedOut, waitBound, waiting, waitFor } from './journeyTiming';
 import { deliverKey, KEY_MARK, KEY_RECORDER_SOURCE, keyWait, typeSettle, type KeyMark, type KeyRead } from './journeyKeys';
+import { cleanUp } from '../src/test/cleanUp';
+
+export { cleanUp };
 
 export class NotPossible extends Error {}
 /** A journey that cannot be performed because the product has no way to do it. */
@@ -705,27 +708,6 @@ export async function launchPackagedApp(
   } catch (error) {
     await stopApp();
     throw new Error(`${error instanceof Error ? error.message : String(error)}\n${output.join('').slice(-4_000)}`);
-  }
-}
-
-/**
- * Stops what used a temporary folder, then removes the folder. Windows keeps the files of a process that has just ended locked for a
- * moment (EBUSY), so the removal is tried again for 3 s; a folder that still stays is told and fails nothing. A process that does not
- * stop is a failure. The tries are made here because Bun 1.3 reads `maxRetries` and `retryDelay` of rmSync and does not use them.
- */
-export async function cleanUp(
-  stopProcess: () => Promise<void>,
-  folder: string,
-  { remove = (path: string) => rmSync(path, { recursive: true, force: true }), delayMs = 300 } = {},
-): Promise<void> {
-  await stopProcess();
-  for (let tries = 1; ; tries++) {
-    try {
-      return remove(folder);
-    } catch (error) {
-      if (tries > 10) return console.warn(`journeys: ${folder} was not removed: ${error instanceof Error ? error.message : String(error)}`);
-      await Bun.sleep(delayMs);
-    }
   }
 }
 

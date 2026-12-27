@@ -11,6 +11,7 @@ import { NativeSimulationSupervisor } from '../../shared/nativeSimulationSupervi
 import { cellLocation, cellSize, CELL_TYPES, type CellType } from '../conformance/cases';
 import { NativeAdapter } from '../runtime/nativeAdapter';
 import { itNative, nativeRuntimeBinary } from './nativeRuntimeGuard';
+import { cleanUp } from '../test/cleanUp';
 import { compilerCompile } from './toolApi';
 
 // The language fixtures of tools/hil (HIL-005, HIL-006). tools/hil/fixtures.json holds the expected values of every one of
@@ -179,8 +180,7 @@ async function runFixture(fixture: Fixture): Promise<string[]> {
     return [`the run failed: ${(error as Error).message}`];
   } finally {
     await adapter.disconnect().catch(() => undefined);
-    await supervisor.stopSession().catch(() => undefined);
-    await rm(persist, { recursive: true, force: true });
+    await cleanUp(() => supervisor.stopSession().catch(() => undefined), persist);
     await rm(root, { recursive: true, force: true });
   }
 }

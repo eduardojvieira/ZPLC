@@ -1,11 +1,12 @@
 import { afterEach, describe, expect } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import productManifest from '../../../../../package.json';
 import { NativeSimulationSupervisor } from '../../../shared/nativeSimulationSupervisor';
 import { itNative, nativeRuntimeBinary } from '../../cli/nativeRuntimeGuard';
+import { cleanUp } from '../../test/cleanUp';
 import { itWasm, builtWasmModule } from '../../cli/wasmModuleGuard';
 import { createNativeScenarioRuntime } from '../../cli/nativeScenarioRuntime';
 import { compileSingleFileWithTask } from '../../compiler';
@@ -84,7 +85,7 @@ const DONE = 0x1000;
 const open: Array<() => Promise<void>> = [];
 const cores: PlantCore[] = [];
 afterEach(async () => {
-  for (const stop of open.splice(0)) await stop();
+  for (const stop of open.splice(0).reverse()) await stop();
   for (const core of cores.splice(0)) core.dispose();
 });
 
@@ -103,8 +104,7 @@ async function nativeAdapter(virtualByEnvironment = false): Promise<NativeAdapte
   const adapter = new NativeAdapter(supervisor);
   open.push(async () => {
     await adapter.disconnect().catch(() => undefined);
-    await supervisor.stopSession().catch(() => undefined);
-    await rm(persist, { recursive: true, force: true });
+    await cleanUp(() => supervisor.stopSession().catch(() => undefined), persist);
   });
   await adapter.connect();
   await adapter.loadProgram(built.zplcFile);
@@ -349,7 +349,6 @@ END_PROGRAM`;
     'RETAIN variables keep their values on Stop then Run on the native runtime, and Reset discards them as on a board',
     async () => {
       const persist = await mkdtemp(join(tmpdir(), 'zplc-plant-retain-'));
-      open.push(() => rm(persist, { recursive: true, force: true }).catch(() => undefined));
       const startNative = async () => {
         const supervisor = new NativeSimulationSupervisor({
           clientName: 'zplc-plant-retain',
@@ -358,7 +357,10 @@ END_PROGRAM`;
         });
         const adapter = new NativeAdapter(supervisor);
         await adapter.connect();
-        open.push(() => adapter.disconnect().catch(() => undefined));
+        open.push(async () => {
+          await adapter.disconnect().catch(() => undefined);
+          await cleanUp(() => supervisor.stopSession().catch(() => undefined), persist);
+        });
         await adapter.loadProgram(retainBuilt.zplcFile);
         return adapter;
       };
@@ -475,7 +477,6 @@ END_PROGRAM`;
     'a running timer measures one more scan on Stop then Run on the native runtime, as on a board',
     async () => {
       const persist = await mkdtemp(join(tmpdir(), 'zplc-plant-timer-'));
-      open.push(() => rm(persist, { recursive: true, force: true }).catch(() => undefined));
       const supervisor = new NativeSimulationSupervisor({
         clientName: 'zplc-plant-timer',
         clientVersion: productManifest.version,
@@ -483,7 +484,10 @@ END_PROGRAM`;
       });
       const adapter = new NativeAdapter(supervisor);
       await adapter.connect();
-      open.push(() => adapter.disconnect().catch(() => undefined));
+      open.push(async () => {
+        await adapter.disconnect().catch(() => undefined);
+        await cleanUp(() => supervisor.stopSession().catch(() => undefined), persist);
+      });
       await timerAcrossStop(adapter);
     },
     REAL_CORE_TIMEOUT_MS,
