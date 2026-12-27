@@ -437,6 +437,10 @@ const CASES: Record<TemplateKey, [messages: () => string | string[] | Promise<st
   'compiler.ldTypeName': [() => variables('LD', { name: 'Lamp', type: '2x' }), ["El tipo '2x' (Local) no es un identificador"]],
   'compiler.fbdName': [() => variables('FBD', { name: '2L', type: 'BOOL' }), ["Variable '2L' (Local): su nombre no es un identificador"]],
   'compiler.fbdTypeName': [() => variables('FBD', { name: 'Lamp', type: '2x' }), ["'2x' no es el nombre de un tipo"]],
+  'compiler.fbdLocalAddress': [
+    () => variables('FBD', { name: 'Lamp', type: 'BOOL', address: '%QX0.0' }),
+    ["Variable 'Lamp' (Local): una variable local no lleva dirección"],
+  ],
   'compiler.sfcName': [() => variables('SFC', { name: '2L', type: 'BOOL' }), ['debe ser un identificador']],
   'compiler.sfcKeyword': [() => variables('SFC', { name: 'IF', type: 'BOOL' }), ['es una palabra reservada']],
   'compiler.sfcTypeName': [() => variables('SFC', { name: 'Lamp', type: '2x' }), ['El tipo de la variable Lamp no es']],
