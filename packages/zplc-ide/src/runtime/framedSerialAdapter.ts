@@ -29,6 +29,7 @@ import { DeployInterruptedError, StopCancelledError, StopInterruptedError } from
 import { abortable } from './abortable';
 import { STOP_RETRY_MS, STOP_SLOW_AFTER_MS, STOP_SLOW_RETRY_MS, STOP_TIMEOUT_MS } from './serialAdapterTypes';
 import { TextStopSender } from './stopText';
+import { BoardStillForcesError } from './sharedByte';
 
 const SESSION_NAME = 'Studio';
 /** `error` of a VM that a breakpoint holds: ZPLC_VM_PAUSED of zplc_isa.h. */
@@ -357,12 +358,26 @@ export class FramedSerialAdapter extends SerialAdapter {
     return this.withCommandMutex(() => run(link), options);
   }
 
-  private async ensureSession(link: DeviceLink): Promise<void> {
+  private async ensureSession(
+    link: DeviceLink,
+    options: { skipForceLook?: boolean; emptiesForces?: boolean } = {},
+  ): Promise<void> {
     if (link.session !== null) return;
+    if (!options.skipForceLook) {
+      const listed = await this.linkRequest(link, 'FORCE_LIST', {});
+      if (listed.count > 0 && !options.emptiesForces) {
+        const message = t(
+          listed.count === 1 ? 'refusal.board.forcesStillHeld.one' : 'refusal.board.forcesStillHeld.other',
+          { count: listed.count },
+        );
+        throw new BoardStillForcesError(listed.count, message);
+      }
+    }
     try {
       await link.openSession({ name: SESSION_NAME });
       this.lastRequestAt = Date.now();
       this.scheduleKeepalive();
+      this.events.onForcesMayHaveChanged?.();
     } catch (error) {
       if (error instanceof LinkError && error.errorName === 'SESSION_BUSY') {
         throw new Error('The device is in use by another session. Close it, or wait until it times out, and try again.');
@@ -372,9 +387,12 @@ export class FramedSerialAdapter extends SerialAdapter {
   }
 
   /** A request that changes the device needs a session; Studio opens it when it first needs one, and again after it ended. */
-  private async changing<R>(run: (link: DeviceLink) => Promise<R>, options: { dangerous?: boolean; priority?: boolean } = {}): Promise<R> {
+  private async changing<R>(
+    run: (link: DeviceLink) => Promise<R>,
+    options: { dangerous?: boolean; priority?: boolean; emptiesForces?: boolean } = {},
+  ): Promise<R> {
     return this.ask(async (link) => {
-      await this.ensureSession(link);
+      await this.ensureSession(link, { emptiesForces: options.emptiesForces === true });
       return run(link);
     }, options);
   }
@@ -451,7 +469,7 @@ export class FramedSerialAdapter extends SerialAdapter {
 
   override async clearAllForcedValues(): Promise<void> {
     if (!this.link) return super.clearAllForcedValues();
-    await this.changing((link) => this.linkRequest(link, 'FORCE_CLEAR_ALL', {}), { dangerous: true });
+    await this.changing((link) => this.linkRequest(link, 'FORCE_CLEAR_ALL', {}), { dangerous: true, emptiesForces: true });
   }
 
   override async listForcedValues(): Promise<WatchForceEntry[]> {
@@ -498,6 +516,7 @@ export class FramedSerialAdapter extends SerialAdapter {
     // an answer that is an error, or that does not come, does not say that the board did nothing
     const answer = await this.changing((link) => this.linkRequest(link, name, {}), {
       dangerous: name === 'RUN' || name === 'RESUME' || name === 'STEP',
+      emptiesForces: name === 'RESET',
     }).finally(() => {
       if (name === 'RUN' || name === 'STOP' || name === 'RESET') this.events.onForcesMayHaveChanged?.();
     });
@@ -541,7 +560,7 @@ export class FramedSerialAdapter extends SerialAdapter {
             if (busyError !== null || link.session !== null || opening !== null) return;
             if (lastOpenAt !== 0 && now - lastOpenAt < intervalAt(now)) return;
             lastOpenAt = now;
-            opening = this.ensureSession(link)
+            opening = this.ensureSession(link, { skipForceLook: true })
               .catch((error: unknown) => {
                 if (error instanceof Error && error.message.includes('another session')) busyError = error;
               })
@@ -713,7 +732,7 @@ export class FramedSerialAdapter extends SerialAdapter {
           const interrupted = () => new DeployInterruptedError(!commitSent);
           try {
             if (signal.aborted) throw interrupted();
-            await abortable(this.ensureSession(link), signal);
+            await abortable(this.ensureSession(link, { emptiesForces: true }), signal);
             if (signal.aborted) throw interrupted();
             const begun = await abortable(this.linkRequest(link, 'PROGRAM_BEGIN', { size: bytecode.length, crc32: checksum }), signal);
             const chunk = Math.max(1, begun.chunk_max);

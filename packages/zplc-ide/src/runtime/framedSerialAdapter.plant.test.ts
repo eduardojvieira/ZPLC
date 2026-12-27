@@ -52,6 +52,8 @@ async function connect(capabilities: number | null): Promise<Fake> {
         return encodeResponse('SESSION_OPEN', { session_id: 1, idle_timeout_s: 30, authenticated: 0 });
       case 'PROGRAM_INFO':
         return encodeResponse('PROGRAM_INFO', { loaded: 1, size: 7, crc32: 9, generation: 1 });
+      case 'FORCE_LIST':
+        return encodeResponse('FORCE_LIST', { count: 0, entries: new Uint8Array() });
       case 'MEM_READ':
         return encodeResponse('MEM_READ', { data: new Uint8Array([0]) });
       case 'PLANT_MIRROR':
@@ -158,8 +160,14 @@ describe('FramedSerialAdapter.plantBoardPort (LNK-012, COM-025)', () => {
     const frame = port.frame(1, 1, new Uint8Array([0]));
     const read = fake.adapter.peek(0x2000, 1);
     await new Promise((resolve) => setTimeout(resolve, 30));
-    // the session opened for the change, then the frame went out; the read waits for the answer
-    expect(fake.log).toEqual(['SESSION_OPEN:in', 'SESSION_OPEN:out', 'PLANT_FRAME:in']);
+    // the forces were looked at, the session opened for the change, then the frame went out; the read waits for the answer
+    expect(fake.log).toEqual([
+      'FORCE_LIST:in',
+      'FORCE_LIST:out',
+      'SESSION_OPEN:in',
+      'SESSION_OPEN:out',
+      'PLANT_FRAME:in',
+    ]);
     gate.release();
     await Promise.all([frame, read]);
     expect(fake.log.slice(-4)).toEqual(['PLANT_FRAME:in', 'PLANT_FRAME:out', 'MEM_READ:in', 'MEM_READ:out']);

@@ -17,6 +17,10 @@ export const refusalEn = {
   'refusal.board.timeout': 'The board did not answer. Check the cable and look at the board: its program may be running.',
   'refusal.board.other': 'The board refused it ({code}).',
   'refusal.board.answered': 'The board answered: {text}',
+  'refusal.board.forcesStillHeld.one':
+    'The board still holds {count} force from before the link was lost. Release all forces, or wait until the board lets go of them, and try again.',
+  'refusal.board.forcesStillHeld.other':
+    'The board still holds {count} forces from before the link was lost. Release all forces, or wait until the board lets go of them, and try again.',
   'refusal.title.run': 'The program did not start',
   'refusal.title.pause': 'The program did not pause',
   'refusal.title.resume': 'The program did not resume',
@@ -88,6 +92,10 @@ export const refusalEs: Record<keyof typeof refusalEn, string> = {
   'refusal.board.timeout': 'La placa no respondió. Revise el cable y mire la placa: su programa puede estar en ejecución.',
   'refusal.board.other': 'La placa lo rechazó ({code}).',
   'refusal.board.answered': 'La placa respondió: {text}',
+  'refusal.board.forcesStillHeld.one':
+    'La placa aún mantiene {count} forzado de antes de que se perdiera el enlace. Libere todos los forzados, o espere hasta que la placa los suelte, e inténtelo de nuevo.',
+  'refusal.board.forcesStillHeld.other':
+    'La placa aún mantiene {count} forzados de antes de que se perdiera el enlace. Libere todos los forzados, o espere hasta que la placa los suelte, e inténtelo de nuevo.',
   'refusal.title.run': 'El programa no se inició',
   'refusal.title.pause': 'El programa no se pausó',
   'refusal.title.resume': 'El programa no se reanudó',

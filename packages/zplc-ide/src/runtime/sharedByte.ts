@@ -15,7 +15,7 @@ export interface MemoryPoint {
   bitOffset?: number | undefined;
 }
 
-type NotSentReason = 'unreadable' | 'held' | 'garbled';
+type NotSentReason = 'unreadable' | 'held' | 'garbled' | 'board-forced';
 
 /**
  * Nothing changed in the runtime. `unreadable`: the byte could not be read. `held`: the forces of `names` hold these bytes. `garbled`: the
@@ -31,11 +31,24 @@ export class WriteNotSentError extends Error {
         held: `Nothing was sent: the force on ${names.join(', ')} holds this byte.`,
         unreadable: 'Nothing was sent: the byte that holds this variable could not be read.',
         garbled: 'Nothing was changed: the command did not reach the board whole, and it was not run.',
+        'board-forced': 'Nothing was sent: the board still holds forces from before the link was lost.',
       }[reason],
     );
     this.name = 'WriteNotSentError';
     this.reason = reason;
     this.names = names;
+  }
+}
+
+/** Nothing was sent: opening a session now would end the one that holds these forces. */
+export class BoardStillForcesError extends WriteNotSentError {
+  readonly count: number;
+
+  constructor(count: number, message: string) {
+    super('board-forced');
+    this.name = 'BoardStillForcesError';
+    this.message = message;
+    this.count = count;
   }
 }
 

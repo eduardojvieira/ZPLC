@@ -2,6 +2,9 @@ import { describe, expect, it } from 'bun:test';
 
 import { FramedSerialAdapter } from './framedSerialAdapter';
 import { LinkError } from './link/deviceLink';
+import { refusalText } from './refusalText';
+import { BoardStillForcesError } from './sharedByte';
+import { translatorFor } from '../i18n';
 import type { SerialConnection } from '../uploader/webserial';
 
 interface FakeLink {
@@ -145,5 +148,109 @@ describe('F2 the framed session is kept alive while it is open, but no keepalive
     await waitFor(() => requests.includes('STATUS'));
     await waitFor(() => count > 0);
     link.session = null;
+  });
+});
+
+describe('F3 the board still holds forces of the session before', () => {
+  const entriesOf = (count: number) =>
+    new Uint8Array(
+      Array.from({ length: count }, (_, index) => [index * 4, 0, 1, 0, 1]).flat(),
+    );
+
+  it('refuses a request that is not one that empties them, and names what to do in both languages', async () => {
+    const { adapter, link, requests } = framed({
+      request: async (name: string) => {
+        requests.push(name);
+        if (name === 'FORCE_LIST') return { count: 2, entries: entriesOf(2) };
+        if (name === 'FORCE_SET') return { forces: 1 };
+        return { state: 0, forces: 1 };
+      },
+    });
+    let count = 0;
+    adapter.setEventHandlers({ onForcesMayHaveChanged: () => (count += 1) });
+    const error = await adapter.forceValue(0x2020, new Uint8Array([1])).then(
+      () => null,
+      (cause: Error) => cause,
+    );
+    expect(error).toBeInstanceOf(BoardStillForcesError);
+    expect(error?.message).toBe(
+      'The board still holds 2 forces from before the link was lost. ' +
+        'Release all forces, or wait until the board lets go of them, and try again.',
+    );
+    expect(refusalText(error, translatorFor('es').t)).toBe(
+      'La placa aún mantiene 2 forzados de antes de que se perdiera el enlace. ' +
+        'Libere todos los forzados, o espere hasta que la placa los suelte, e inténtelo de nuevo.',
+    );
+    expect(requests).toContain('FORCE_LIST');
+    expect(requests).not.toContain('FORCE_SET');
+    expect(link.session).toBeNull();
+    expect(count).toBe(0);
+  });
+
+  it('asks for the forces again after it opens a session', async () => {
+    const { adapter } = framed({
+      request: async (name: string) => {
+        if (name === 'FORCE_LIST') return { count: 0, entries: new Uint8Array() };
+        return { forces: 1 };
+      },
+    });
+    let count = 0;
+    adapter.setEventHandlers({ onForcesMayHaveChanged: () => (count += 1) });
+    await adapter.forceValue(0x2020, new Uint8Array([1]));
+    expect(count).toBeGreaterThan(0);
+  });
+
+  it('releases all the forces of before without refusing, and Reset too', async () => {
+    for (const releaseAll of [true, false]) {
+      const { adapter, link, requests } = framed({
+        request: async (name: string) => {
+          requests.push(name);
+          if (name === 'FORCE_LIST') return { count: 1, entries: entriesOf(1) };
+          return { state: 0 };
+        },
+      });
+      if (releaseAll) await adapter.clearAllForcedValues();
+      else await adapter.reset();
+      expect(link.session).not.toBeNull();
+      expect(requests).toContain(releaseAll ? 'FORCE_CLEAR_ALL' : 'RESET');
+    }
+  });
+
+  it('refuses releasing one force of several held from before with the same text', async () => {
+    const { adapter, link, requests } = framed({
+      request: async (name: string) => {
+        requests.push(name);
+        if (name === 'FORCE_LIST') return { count: 3, entries: entriesOf(3) };
+        return { forces: 2 };
+      },
+    });
+    const error = await adapter.clearForcedValue(0x2020).then(
+      () => null,
+      (cause: Error) => cause,
+    );
+    expect(error).toBeInstanceOf(BoardStillForcesError);
+    expect(error?.message).toContain('still holds 3 forces');
+    expect(requests).not.toContain('FORCE_CLEAR');
+    expect(link.session).toBeNull();
+  });
+
+  it('never makes Stop wait for the list or refuse it', async () => {
+    let listed = false;
+    const { adapter, link, requests } = framed({
+      request: async (name: string) => {
+        requests.push(name);
+        if (name === 'FORCE_LIST') {
+          listed = true;
+          return new Promise(() => undefined);
+        }
+        if (name === 'STOP') return { state: 0 };
+        return { state: 0 };
+      },
+    });
+    await adapter.stop();
+    expect(listed).toBe(false);
+    expect(requests).not.toContain('FORCE_LIST');
+    expect(link.session).not.toBeNull();
+    expect(requests).toContain('STOP');
   });
 });

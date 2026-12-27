@@ -18,6 +18,7 @@ import { crc32 } from '../runtime/link/frame';
 import type { MessageName } from '../runtime/link/protocol.generated';
 import { SerialAdapter } from '../runtime/serialAdapter';
 import { SPOIL_LINE, checkedLine } from '../runtime/shellText';
+import { BoardStillForcesError } from '../runtime/sharedByte';
 import { shellLine } from './shellLine';
 import { runChecked } from '../runtime/checkedCommand';
 import { damaged, plugIn, startFirmwareBoard, type FirmwareBoard } from './firmwareBoard';
@@ -117,6 +118,45 @@ describe('a session with the real firmware on native_sim, not a physical board',
     expect(count).toBeGreaterThan(0);
     expect(await adapter.listForcedValues()).toEqual([]);
     await adapter.disconnect();
+  });
+
+  it('force: after a lost link the board still holds its forces, and a new force is refused until they are released', async () => {
+    folder = mkdtempSync(join(tmpdir(), 'zplc-firmware-session-'));
+    board = await startFirmwareBoard(image, join(folder, 'flash.bin'));
+    plugIn(board.port);
+    const first = new FramedSerialAdapter();
+    first.disableAutoPolling = true;
+    await first.connect();
+    expect(first.framed).toBe(true);
+    await first.loadProgram(
+      compiled('Lamp := TRUE;', {
+        declared: 'VAR Lamp AT %Q0.0 : BOOL; END_VAR',
+      }),
+    );
+    await first.start();
+    await first.forceValue(0x1000, new Uint8Array([0]));
+    board.unplug();
+    await until('ZPLC sees the cable out', () => !first.connected);
+    plugIn(board.port);
+    const second = new FramedSerialAdapter();
+    second.disableAutoPolling = true;
+    await second.connect();
+    expect(second.framed).toBe(true);
+    expect((await second.listForcedValues()).map((entry) => entry.bytesHex)).toEqual(['00']);
+    const error = await second.forceValue(0x1000, new Uint8Array([1])).then(
+      () => null,
+      (cause: Error) => cause,
+    );
+    expect(error).toBeInstanceOf(BoardStillForcesError);
+    expect(error?.message).toContain('still holds 1 force');
+    let count = 0;
+    second.setEventHandlers({ onForcesMayHaveChanged: () => (count += 1) });
+    await second.clearAllForcedValues();
+    expect(await second.listForcedValues()).toEqual([]);
+    expect(count).toBeGreaterThan(0);
+    await second.forceValue(0x1000, new Uint8Array([1]));
+    expect((await second.listForcedValues()).map((entry) => entry.bytesHex)).toEqual(['01']);
+    await second.disconnect();
   });
 
   it('session: a framed force stays while the Terminal is open past 30 s, kept by the keepalive', async () => {
