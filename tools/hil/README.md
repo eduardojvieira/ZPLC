@@ -28,6 +28,19 @@ Without a board, a script can run on a fake device with `ZPLC_HIL_DEVICE=null` (
 `ZPLC_HIL_DEVICE=host` with `ZPLC_NATIVE_SIM_BIN` naming the native runtime (`zplc_runtime`). A record made on a fake
 says so and is never hardware evidence.
 
+## A line that arrives damaged
+
+The text shell has no checksum: when a digit of a force, a write or an address is lost on the cable, the board acts on something else and
+still answers `OK`. So every tool sends its lines through `send_line` of `checked_line.py`: it types the line without Enter, compares the
+echo of the board, and only then sends Enter. A damaged line is cleared and typed again, three times at most, and then the tool says that
+nothing was run. The echo of the shell must be on: no tool here turns it off, and one that finds it off turns it on. A stop goes out at once,
+with no such wait.
+
+The values that are secrets stay out of the errors, the log, the run record and a printed answer: the Wi-Fi and MQTT passwords,
+`mqtt_username`, the Azure SAS token, certificate and key chunks, and the passphrase or `--psk` of `wifi connect` show `***`. The
+config keys are `wifi_pass`, `mqtt_username`, `mqtt_password` and `azure_sas_key`, the ones that `zplc config get` reports only as set
+or not set. The command that is really sent to the board is unchanged.
+
 ## Exit status (HIL-004)
 
 | Status | Meaning                                                                                                          |
@@ -62,10 +75,9 @@ table and with the directory.
 | `check_alive.py`    | Wake a board's shell with a CR, ask `help`, and print what comes back.                                                                 |
 | `check_hw.py`       | Open the port, wake the shell, ask `help` and print the first bytes of the answer.                                                     |
 | `debug_peek.py`     | Write the input and output images with `zplc dbg poke` while the board is stopped, then read them back.                                |
-| `inspect_zplc.py`   | Print the header, segment table and contract draft of a `.zplc` file (no device).                                                      |
+| `inspect_zplc.py`   | Print the SHA-256, the identity, the header and the segment table of a `.zplc` file, and what its CRC-32 proves (no device).           |
 | `rescue.py`         | Send a break, then `zplc stop` ten times and `zplc reset`, to bring back a board that is stuck.                                        |
 | `rescue_device.py`  | Send Ctrl+C and Enter five times, then `zplc stop`, and say whether the board answered.                                                |
-| `sniff.py`          | Load a four-byte program, start it in verbose HIL mode and print every line the shell says for five seconds.                           |
 | `plant_io_bench.py` | Plant I/O mode on a board: latency per frame, continuity and three physical checks a person confirms (see below).                      |
 | `store_times.py`    | Deploy, run and stop two programs in turn, and print how long the board takes to answer while its store fills up (`BENCH-2.1.md`, S3). |
 
@@ -75,16 +87,31 @@ table and with the directory.
 records the round trip and the exchange gap of every frame, and asks a person to confirm three physical behaviours.
 `validate_plant_io_evidence.py` judges the file it writes against
 `specs/012-zplc-2-1-plant-simulation/evidence/plant-io.schema.json`. **A person runs both; no agent does.** The bench
-refuses to start unless stdin is a terminal and the person types the board id. It never flashes and never deploys: it
-checks that the program the board holds has the CRC-32 of the file given with `--program`. It sends RUN only if that
-program is stopped, and says so first.
+refuses to start unless stdin is a terminal and the person types the board id. It never flashes and never deploys. It
+goes on, and sends RUN if the program is stopped, only when three things hold. Otherwise it stops and says what to do:
+
+1. The file given with `--program` **starts with its identity**. The compiler of 2.1 writes it there. Up to 2.0.1 it comes after the
+   program, and then every program of one size has the same CRC-32: compile the program again.
+2. The firmware has the capability `PROGRAM_IDENTITY`: it names the program that it runs, and not its transfer buffer. Firmware up to 2.0.1 does not.
+3. The board reports the **size and the CRC-32** of that file. The bench reads them again right before RUN, with the generation, and stops if
+   one changed.
+
+From RUN on, every end that is not the normal one stops the program: an error, a port that goes away, Ctrl+C, a closed terminal, or `kill`. The bench opens the
+port again for up to 30 s if it has to, asks the board if it stopped, and says so in one line. If the board does not confirm it, the line is
+**THE PROGRAM MAY BE RUNNING**: look at the outputs and take the power away, both sources. A program that was running before, and that
+is not the one of `--program`, is **not** stopped, because this run did not start it: the bench says that it still runs, and how to stop it. The evidence file is
+written in every end. The other tools here that start a program keep the same rule (`left_stopped` in `zplc_tester.py`).
+
+The evidence and the bench record name the file by its **SHA-256** and its **identity**, which
+`python3 tools/hil/inspect_zplc.py echo.zplc` prints. `store_times.py`, which deploys its programs itself, refuses a file that breaks the first rule too.
 
 The synthetic map: inputs are 4 BOOL (IPI 0.0 to 0.3), an INT (IPI 2) and a REAL (IPI 4); outputs are 2 BOOL (OPI 0.0
 and OPI 0.1). The echo program copies IPI 0.0 and IPI 0.1 to OPI 0.0 and OPI 0.1, so every response must carry the
-two input bits of the frame the scan latched (`applied_seq`).
+two input bits of the frame the scan latched (`applied_seq`). A file with `level: "hil"` that comes from a simulator is
+never evidence of a board, also if its level was edited or copied: only a real serial port writes `level: "hil"`.
 
 What the evidence holds: `level` (`hil` only for a real serial port; `native-sim` for the rehearsal), the commit of this
-checkout, the firmware identity and `zplc version` output, the date, the tool versions, `rtt_ms` and `gap_ms`
+checkout, the firmware identity and `zplc version` output, the program (size, CRC-32, SHA-256 and identity), the date, the tool versions, `rtt_ms` and `gap_ms`
 (`count`, `p50`, `p95`, `p99`, `max`), the counts the board reports (`late`, `rejected`) and the bench's own
 (`timeouts`, `refused`, `applied_seq` regressions, `echo_mismatches`), and the three physical sequences. `rtt_ms` is the
 time from writing a request to reading its response; `gap_ms` is the time between two consecutive responses. `late`
@@ -98,7 +125,8 @@ negotiated payload, and a frame from a session that does not own the mode answer
 The three sequences (each announced, each confirmed by typing `yes`): **mirror off** (outputs toggle, the LED stays
 off), **mirror on** (the LED follows the outputs), **link loss** (mirroring stays on; the script keeps streaming, you
 pull the USB cable, it waits ten seconds, you plug it back; it then reads `zplc sched status --json` and the output image,
-which must be `idle` and all zero, and you confirm the LED went off when the cable came out and is off now). The script
+which must be `idle` and all zero, and you confirm the LED went off when the cable came out and is off now). The frames go on while the first three questions are
+open, because the board leaves the mode half a second after the last one. The script
 reads `uptime_ms` from `zplc sys info --json` before the mode and after the replug, and the validator refuses the run if
 the board restarted while the cable was out. [BENCH-2.1.md](BENCH-2.1.md) has the full run sheet for the two learner boards.
 
@@ -135,6 +163,7 @@ port, the six runs, what the person sees at each prompt, the evidence files and 
 
    ```bash
    bun packages/zplc-ide/src/cli/index.ts compile echo.st --output echo.zplc
+   python3 tools/hil/inspect_zplc.py echo.zplc   # the identity must be "first in the file"
    ```
 
 3. Run the bench once per board and frame period (20 ms, then 10 ms and 50 ms: the latency evidence at three frame
@@ -207,6 +236,14 @@ A hardware run that ends in pass or fail, of an image named with `--firmware-ima
 commit and a clean tree, also writes `<run>.evidence.json`: the flat `zplc.hil-record/1` record that
 `firmware/zephyr/scripts/zplc_boards.py` reads for the support level of a board. The run record's `evidence-record`
 log says when it was not written and why. Adding it to `evidence_refs` of the board is a person's edit.
+
+### Open: the forces after 30 s of silence on the ESP32-S3
+
+On 2026-12-25 the chain ran on the emulated ESP32-S3 (QEMU), and its step `stop-and-link-loss-safe` failed: the forces of the console were still on after
+the link was lost and 30 s of silence. It failed in the same way before and after the check of the echo (`checked_line.py`). CI does not run `run_chain.py` on an
+emulator, so nothing there shows it. It is not known if a real board does the same: step **B9** of [`BENCH-2.1.md`](BENCH-2.1.md) must pass for the
+ESP32-S3, with a force of ZPLC and nothing dangerous connected to the outputs, and the step of the chain on the real board looks at it with a force of the
+console.
 
 ## What a person must do
 

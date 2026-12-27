@@ -33,10 +33,6 @@
     "rescue_device.py": {
       "purpose": "Send Ctrl+C and Enter five times, then `zplc stop`, and say whether the board answered.",
       "reason": "A recovery action on a board, run by a person; it has no pass or fail beyond the answer it prints."
-    },
-    "sniff.py": {
-      "purpose": "Load a four-byte program, start it in verbose HIL mode and print every line the shell says for five seconds.",
-      "reason": "A protocol sniffer for a person to read; there is no expected output."
     }
   }
 }

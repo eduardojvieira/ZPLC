@@ -56,7 +56,7 @@ FIXTURE_SCRIPTS = {
 SERIAL_SCRIPTS = ["test_modbus_rtu_serial", "test_modbus_tcp", "test_comm_security"]
 # what a script is when it is not a device script: libraries, host checks with their own exit status, and unit tests
 LIBRARIES = {
-    "zplc_tester", "language_tester", "fixture_script", "opcode_cases", "hil_ports", "hil_devices", "hil_record", "hil_guard",
+    "zplc_tester", "checked_line", "language_tester", "fixture_script", "opcode_cases", "hil_ports", "hil_devices", "hil_record", "hil_guard",
     "bench", "hil_steps", "hil_endpoints",  # the bench of the chain, its measuring steps and its fieldbus endpoints (test_hil_bench.py)
 }
 # unit tests of the board I/O description (WS-29, IO-001): unittest modules of their own, not device scripts
@@ -121,14 +121,14 @@ class DeviceScriptsFailTests(QuietCase):
 
 class ScriptsAreSafeToImportAndRunTests(QuietCase):
     def test_every_script_imports_without_a_port_or_pyserial(self):
-        for module in [*OPCODE_SCRIPTS, *FIXTURE_SCRIPTS, *SERIAL_SCRIPTS, "check_alive", "check_hw", "debug_peek", "sniff", "rescue", "rescue_device", "inspect_zplc"]:
+        for module in [*OPCODE_SCRIPTS, *FIXTURE_SCRIPTS, *SERIAL_SCRIPTS, "check_alive", "check_hw", "debug_peek", "rescue", "rescue_device", "inspect_zplc"]:
             with self.subTest(script=module):
                 load(module)
 
     def test_a_script_with_no_port_to_use_exits_2_and_says_what_to_pass(self):
         env = {k: v for k, v in os.environ.items() if k not in ("ZPLC_SERIAL_PORT", "ZPLC_PORT", "ZPLC_HIL_DEVICE")}
         env["ZPLC_HIL_FORBID_SERIAL"] = "1"
-        for script in ["test_loop.py", "test_system.py", "check_alive.py", "sniff.py", "debug_peek.py", "rescue.py", "test_modbus_tcp.py", "test_comm_security.py"]:
+        for script in ["test_loop.py", "test_system.py", "check_alive.py", "debug_peek.py", "rescue.py", "test_modbus_tcp.py", "test_comm_security.py"]:
             with self.subTest(script=script):
                 done = subprocess.run([sys.executable, "-B", str(HERE / script)], capture_output=True, text=True, env=env, cwd=ROOT)
                 self.assertEqual(done.returncode, 2, done.stdout + done.stderr)

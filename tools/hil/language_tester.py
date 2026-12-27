@@ -123,24 +123,24 @@ class LanguageTester(ZPLCTester):
             bytecode = self.compile_project(source) if source.is_dir() else self.compile_st(str(source))
         self.upload_bytecode(bytecode)
         self.send("zplc hil mode off")
-        self.send("zplc start")
-        shadow: dict[int, int] = {}
-        try:
-            total = 0
-            for number, phase in enumerate(fixture["phases"], start=1):
-                for cell in phase.get("inputs", []):
-                    self.force_input(shadow, cell)
-                watch = [c for c in phase["expect"] if c.get("op") == "toggles"]
-                changes = self.wait_scans(phase["scans"], scan_ms, watch)
-                total += phase["scans"]
-                for cell in phase["expect"]:
-                    seen = self.read_cell(cell) if cell.get("op") != "toggles" else None
-                    why = "the cell could not be read" if seen is None and cell.get("op") != "toggles" else judge(cell, seen, changes.get(cell["at"], 0))
-                    if why:
-                        problems.append(f"phase {number} after {total} scans: {why}")
-        finally:
-            self.send("zplc dbg force clear_all")
-            self.send("zplc stop")
+        with self.left_stopped():
+            self.send("zplc start")
+            shadow: dict[int, int] = {}
+            try:
+                total = 0
+                for number, phase in enumerate(fixture["phases"], start=1):
+                    for cell in phase.get("inputs", []):
+                        self.force_input(shadow, cell)
+                    watch = [c for c in phase["expect"] if c.get("op") == "toggles"]
+                    changes = self.wait_scans(phase["scans"], scan_ms, watch)
+                    total += phase["scans"]
+                    for cell in phase["expect"]:
+                        seen = self.read_cell(cell) if cell.get("op") != "toggles" else None
+                        why = "the cell could not be read" if seen is None and cell.get("op") != "toggles" else judge(cell, seen, changes.get(cell["at"], 0))
+                        if why:
+                            problems.append(f"phase {number} after {total} scans: {why}")
+            finally:
+                self.send("zplc dbg force clear_all")
         return problems
 
     def run_fixtures(self, fixtures: list[dict]) -> int:

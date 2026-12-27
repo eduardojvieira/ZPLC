@@ -5,7 +5,7 @@ commands; the tasks the device reports after each upload must be exactly one. Ex
 """
 import re
 
-from zplc_tester import ZPLCTester, cli
+from zplc_tester import UploadError, ZPLCTester, cli
 
 PROJECT = "packages/zplc-ide/projects/pico_blinky"
 
@@ -13,14 +13,10 @@ PROJECT = "packages/zplc-ide/projects/pico_blinky"
 def upload_sched_bytecode(tester, bytecode):
     """Replace the program through `zplc sched load` and `zplc sched data`; the answers of the device are the result."""
     tester.send("zplc stop")
-    reply = tester.send(f"zplc sched load {len(bytecode)}", wait_for="OK:", timeout=10.0)
-    if "OK:" not in reply:
-        return f"sched load failed: {reply.strip()}"
-    hex_data = bytes(bytecode).hex()
-    for at in range(0, len(hex_data), 32):
-        reply = tester.send(f"zplc sched data {hex_data[at : at + 32]}", wait_for="OK:", timeout=5.0)
-        if "OK:" not in reply:
-            return f"sched data failed at byte {at // 2}: {reply.strip()}"
+    try:
+        tester.send_program(bytecode, "zplc sched")
+    except UploadError as error:
+        return str(error)
     return None
 
 

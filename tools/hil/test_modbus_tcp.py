@@ -89,7 +89,9 @@ except ImportError:
 # generated contract (tools/contract/contract.json); this script keeps no copy (HIL-008).
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "contract"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from checked_line import close_line, is_checked, send_line, strip_mark, told, told_answer  # noqa: E402
 from hil_ports import PortError, resolve_port  # noqa: E402
+from zplc_tester import MAY_BE_RUNNING, ZPLCTester, data_answer, end_like_ctrl_c, leave_stopped, load_answer  # noqa: E402
 from zplc_contract import (  # noqa: E402
     DATA_TYPE_ID,
     MEMORY_REGION,
@@ -119,7 +121,7 @@ def clean(line: bytes) -> str:
 def send_cmd(
     ser: serial.Serial, cmd: str, wait: float = 0.8, max_read_s: float = 3.0
 ) -> list[str]:
-    ser.write((cmd + "\r\n").encode())
+    send_line(ser, cmd, synced=False)
     time.sleep(wait)
     lines: list[str] = []
     deadline = time.time() + max_read_s
@@ -132,10 +134,13 @@ def send_cmd(
                 break
             continue
         consecutive_empty = 0
-        line = clean(raw)
+        line = strip_mark(clean(raw))
         if line:
             lines.append(line)
-    return lines
+    result = [line for line in told_answer("\n".join(lines), cmd, ser).splitlines() if line]
+    if is_checked(cmd):
+        close_line(ser)
+    return result
 
 
 def wait_for_shell_ready(ser: serial.Serial, timeout_s: float = 25.0) -> None:
@@ -162,7 +167,7 @@ def collect_logs(ser: serial.Serial, timeout_s: float) -> list[str]:
         raw = ser.readline()
         if not raw:
             continue
-        line = clean(raw)
+        line = strip_mark(clean(raw))
         if line:
             lines.append(line)
     return lines
@@ -304,7 +309,7 @@ def send_cmd_wait_for(
     This is robust against boot-log noise that would otherwise fill the read window.
     """
     ser.reset_input_buffer()
-    ser.write((cmd + "\r\n").encode())
+    send_line(ser, cmd, synced=False)
     lines: list[str] = []
     deadline = time.time() + timeout_s
     while time.time() < deadline:
@@ -316,14 +321,17 @@ def send_cmd_wait_for(
             continue
         lines.append(line)
         if success in line:
-            return lines
+            result = [item for item in told_answer("\n".join(lines), cmd, ser).splitlines() if item]
+            close_line(ser)
+            return result
         if any(needle in line for needle in error_needles):
-            raise AssertionError(
-                f"Command {cmd!r} returned error: {line!r}\nAll lines: {lines}"
-            )
+            said = told_answer(chr(10).join(lines), cmd, ser)
+            close_line(ser)
+            raise AssertionError(f"Command {told(cmd)!r} returned error: {said!r}")
+    said = told_answer("\n".join(lines[-30:]), cmd, ser)
+    close_line(ser)
     raise AssertionError(
-        f"Timeout waiting for {success!r} after command {cmd!r}\nLines seen:\n"
-        + "\n".join(lines[-30:])
+        f"Timeout waiting for {success!r} after command {told(cmd)!r}\nLines seen:\n" + said
     )
 
 
@@ -338,7 +346,7 @@ def upload_bytecode(ser: serial.Serial, bytecode: bytes) -> None:
     send_cmd_wait_for(
         ser,
         f"zplc sched load {len(bytecode)}",
-        success="OK:",
+        success=load_answer(len(bytecode)),
         timeout_s=10.0,
     )
 
@@ -350,7 +358,7 @@ def upload_bytecode(ser: serial.Serial, bytecode: bytes) -> None:
         send_cmd_wait_for(
             ser,
             f"zplc sched data {chunk}",
-            success="OK:",
+            success=data_answer(len(chunk) // 2, (i + len(chunk)) // 2, len(bytecode)),
             timeout_s=5.0,
         )
 
@@ -459,27 +467,29 @@ def peek_u16(ser: serial.Serial, addr: int) -> int:
     )
 
     ser.reset_input_buffer()
-    ser.write((f"zplc dbg peek {hex(addr)} 2\r\n").encode())
-
-    deadline = time.time() + 8.0
-    lines: list[str] = []
-    while time.time() < deadline:
-        raw = ser.readline()
-        if not raw:
-            continue
-        line = clean(raw)
-        if not line:
-            continue
-        lines.append(line)
-        m = hex_dump_re.search(line)
-        if m:
-            lo = int(m.group(2), 16)
-            hi = int(m.group(3), 16)
-            return lo | (hi << 8)
-    raise AssertionError(
-        f"peek {hex(addr)}: hex dump line never appeared within 8s.\nLines:\n"
-        + "\n".join(lines[-20:])
-    )
+    send_line(ser, f"zplc dbg peek {hex(addr)} 2", synced=False)
+    try:
+        deadline = time.time() + 8.0
+        lines: list[str] = []
+        while time.time() < deadline:
+            raw = ser.readline()
+            if not raw:
+                continue
+            line = strip_mark(clean(raw))
+            if not line:
+                continue
+            lines.append(line)
+            m = hex_dump_re.search(line)
+            if m:
+                lo = int(m.group(2), 16)
+                hi = int(m.group(3), 16)
+                return lo | (hi << 8)
+        raise AssertionError(
+            f"peek {hex(addr)}: hex dump line never appeared within 8s.\nLines:\n"
+            + "\n".join(lines[-20:])
+        )
+    finally:
+        close_line(ser)
 
 
 # ---------------------------------------------------------------------------
@@ -530,6 +540,8 @@ def main() -> int:
     ser.rts = False
     time.sleep(0.5)
     ser.reset_input_buffer()
+    started = False
+    stopped = True
 
     try:
         # ----------------------------------------------------------------
@@ -615,6 +627,7 @@ def main() -> int:
         bytecode = build_zplc_binary()
         print(f"[HIL] Binary size: {len(bytecode)} bytes")
         upload_bytecode(ser, bytecode)
+        started = True
         send_cmd_wait_for(ser, "zplc start", success="OK:", timeout_s=5.0)
 
         # Give Modbus server a moment to spin up (it starts on boot, but just in case)
@@ -737,10 +750,20 @@ def main() -> int:
             ser.close()
         except Exception:
             pass
+        if started:  # whatever ended it, an error or Ctrl+C too
+            stopped = leave_stopped(None, lambda: ZPLCTester(port=args.port, board=args.board))
+            print("[HIL] The program is stopped." if stopped else MAY_BE_RUNNING)
 
+    if not stopped:
+        return 1
     print("PASS: Modbus TCP HIL checks (FC03 read, FC06 write, unmapped exception)")
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    end_like_ctrl_c()
+    try:
+        raise SystemExit(main())
+    except KeyboardInterrupt:
+        print("interrupted", file=sys.stderr)
+        raise SystemExit(130) from None

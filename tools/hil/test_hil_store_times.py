@@ -3,6 +3,7 @@
 import io
 import json
 import os
+import signal
 import struct
 import tempfile
 import unittest
@@ -16,6 +17,7 @@ import store_times  # noqa: E402
 from hil_devices import ShellDevice  # noqa: E402
 from hil_record import IDENTITY_KEYS  # noqa: E402
 from plant_io_bench import DEFINITION, ERR, MSG, proto  # noqa: E402
+from test_plant_io_bench import container  # noqa: E402
 from zplc_tester import ZPLCTester  # noqa: E402
 
 NAMES = {number: name for name, number in MSG.items()}
@@ -31,6 +33,7 @@ class Board(ShellDevice):
         self.slow, self.corrupt, self.board, self.act = {k: list(v) for k, v in (slow or {}).items()}, corrupt, board, act
         self.now, self.asked, self.running, self.stored = 0.0, [], False, b""
         self.session, self.received = False, None
+        self.back = None  # what opening the port once more does
 
     def clock(self):
         return self.now
@@ -43,6 +46,12 @@ class Board(ShellDevice):
     def handle(self, line):
         if line == "zplc sys build --json":
             return json.dumps({**dict.fromkeys(IDENTITY_KEYS, 0), "board": self.board}) + "\r\n"
+        if line == "zplc stop":
+            self.asked.append("STOP")
+            self.running = False
+            return "OK: Scheduler stopped\r\n"
+        if line == "zplc status --json":
+            return '{"state":"%s"}\r\n' % ("running" if self.running else "idle")
         if not line.startswith("zplc link "):
             return "ERROR: unknown\r\n"
         decoder = proto.Decoder(DEFINITION, 512)
@@ -84,18 +93,26 @@ class Board(ShellDevice):
 
 
 class StoreTimesTest(unittest.TestCase):
-    def run_on(self, board, deploys=3, typed="rpi_pico", is_tty=True, keep=None):
+    def run_on(self, board, deploys=3, typed="rpi_pico", is_tty=True, keep=None, identity_first=True):
         said = []
         with tempfile.TemporaryDirectory() as folder, redirect_stderr(io.StringIO()) as errors:
             paths = [Path(folder) / name for name in ("a", "b")]
             for path in paths:
-                path.write_bytes(path.name.encode() * 250)
+                path.write_bytes(container(path.name.encode() * 200, identity_first))
             out = Path(folder) / "times.txt"
             if keep is not None:
                 out.write_text(keep)
+            self.opened = 0
+
+            def open_tester():
+                self.opened += 1
+                if self.opened > 1 and board.back:
+                    board.back()
+                return ZPLCTester(transport=board)
+
             code = store_times.main(
                 ["--board", "rpi_pico", "--deploys", str(deploys), "--out", str(out), "--programs", *map(str, paths)],
-                is_tty=is_tty, ask=lambda _: typed, open_tester=lambda: ZPLCTester(transport=board), clock=board.clock,
+                is_tty=is_tty, ask=lambda _: typed, open_tester=open_tester, clock=board.clock,
                 sleep=board.sleep, say=lambda text, end="\n": said.append(text + end),
             )
             self.file = out.read_text() if out.exists() else None
@@ -107,7 +124,7 @@ class StoreTimesTest(unittest.TestCase):
         code, said = self.run_on(board)
         self.assertEqual(code, 0, said)
         self.assertEqual([board.asked.count(name) for name in ("PROGRAM_BEGIN", "PROGRAM_CHUNK", "PROGRAM_COMMIT", "RUN")], [3, 9, 3, 3])
-        self.assertEqual((board.running, board.stored), (False, b"a" * 250))
+        self.assertEqual((board.running, board.stored), (False, container(b"a" * 200)))
         self.assertIn("longest: first command 700 ms, store 2000 ms", said)
         self.assertIn("stop 1500 ms", said)
         self.assertIn("The program is stopped", said)
@@ -157,6 +174,19 @@ class StoreTimesTest(unittest.TestCase):
         self.assertEqual((code, board.asked[-1], board.running), (1, "STOP", False))
         self.assertIn("Interrupted. The program is stopped. Look at the outputs: they must be off.", said)
 
+    def test_a_closed_terminal_and_a_kill_stop_the_program_too(self):
+        for number in (signal.SIGHUP, signal.SIGTERM):
+            self.addCleanup(signal.signal, number, signal.signal(number, signal.SIG_IGN))
+            with self.subTest(signal=number.name):
+                def end(board, number=number):
+                    board.act = None
+                    os.kill(os.getpid(), number)
+
+                board = Board(act=end)
+                code, _ = self.run_on(board)
+                self.assertEqual((code, board.asked[-1], board.running), (1, "STOP", False))
+                self.assertIn("The program is stopped", self.file)
+
     def test_an_interrupted_wait_is_told_in_seconds_and_never_judged_enough(self):
         for waited, verdict in ((12.0, "NOT KNOWN for: store"), (40.0, "NOT enough for: store")):
             with self.subTest(waited=waited):
@@ -188,7 +218,25 @@ class StoreTimesTest(unittest.TestCase):
         code, said = self.run_on(Board(act=gone))
         self.assertEqual(code, 1)
         self.assertIn("THE PROGRAM MAY BE RUNNING", said)
-        self.assertIn("take both power sources away", said)
+        self.assertIn("take its power away", said)
+        self.assertGreater(self.opened, 2, "the port was opened again and again")
+
+    def test_a_port_that_comes_back_is_opened_again_for_the_stop(self):
+        def gone(board):
+            plain = board.handle
+
+            def dead(_line):
+                raise OSError("the port is gone")
+
+            def back():
+                board.handle = plain
+
+            board.act, board.handle, board.back = None, dead, back
+
+        board = Board(act=gone)
+        code, said = self.run_on(board)
+        self.assertEqual((code, board.running, board.asked[-1]), (1, False, "STOP"))
+        self.assertIn("The program is stopped", said)
 
     def test_only_a_person_who_types_the_board_id_starts_it(self):
         for options in ({"typed": "yes"}, {"is_tty": False}):
@@ -202,6 +250,12 @@ class StoreTimesTest(unittest.TestCase):
             self.assertEqual(self.run_on(board)[0], 2)
             self.assertEqual(board.asked, [])
             self.assertIn("rpi_pico/rp2040", self.errors)
+
+    def test_a_file_that_does_not_start_with_its_identity_is_not_deployed(self):
+        board = Board()
+        self.assertEqual(self.run_on(board, identity_first=False)[0], 2)
+        self.assertEqual(board.asked, [])
+        self.assertIn("does not start with its identity", self.errors)
 
     def test_the_file_of_an_earlier_try_is_never_written_over(self):
         board = Board()

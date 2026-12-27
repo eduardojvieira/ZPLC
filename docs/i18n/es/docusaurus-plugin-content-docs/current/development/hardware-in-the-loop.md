@@ -64,7 +64,7 @@ Cada registro declara además su nivel de evidencia:
 | 2      | No se pudo usar ningún dispositivo: no se eligió puerto, el puerto no abrió o un programa no compiló. |
 | 77     | Omitido: la imagen de firmware no tiene traza HIL. No es un resultado correcto.                       |
 
-Una herramienta iniciada sin terminal interactiva termina con estado 2 y dice por qué, antes de abrir un puerto. Los scripts que solo observan una placa y no juzgan nada (`check_alive.py`, `check_hw.py`, `debug_peek.py`, `inspect_zplc.py`, `rescue.py`, `rescue_device.py`, `sniff.py`) figuran con su motivo en `tools/hil/non-gating.json`, y también `plant_io_bench.py`, cuyo registro juzga otro script.
+Una herramienta iniciada sin terminal interactiva termina con estado 2 y dice por qué, antes de abrir un puerto. Los scripts que solo observan una placa y no juzgan nada (`check_alive.py`, `check_hw.py`, `debug_peek.py`, `inspect_zplc.py`, `rescue.py`, `rescue_device.py`) figuran con su motivo en `tools/hil/non-gating.json`, y también `plant_io_bench.py`, cuyo registro juzga otro script.
 
 ## La cadena
 
@@ -251,7 +251,7 @@ Una persona no puede cortar la energía en el momento exacto en que se escribe e
 Ninguna placa tiene todavía evidencia de hardware del [modo E/S de planta](../plant/io-mode.md). La herramienta que la hará es `tools/hil/plant_io_bench.py`, y su hoja de ejecución, con las dos placas de aprendizaje, es `tools/hil/BENCH-2.1.md`.
 
 1. Usted graba la placa y carga el programa de eco de la hoja de ejecución. La herramienta no hace ninguna de las dos cosas.
-2. La herramienta solo empieza en una terminal interactiva, después de que usted escribe el id de la placa. Comprueba el CRC-32 del programa, envía RUN si el programa está detenido, entra al modo con su propio patrón de prueba (sin ventana de ZPLC y sin escena) y transmite los frames, 5000 por defecto, uno cada 20 ms.
+2. La herramienta solo empieza en una terminal interactiva, después de que usted escribe el id de la placa. Rechaza un archivo de programa que no empieza con su identidad y un firmware que no nombra el programa que ejecuta. Compara con el archivo el tamaño y el CRC-32 que informa la placa, y los lee otra vez justo antes de RUN. Solo entonces envía RUN si el programa está detenido, entra al modo con su propio patrón de prueba (sin ventana de ZPLC y sin escena) y transmite los frames, 5000 por defecto, uno cada 20 ms.
 3. Usted confirma tres comprobaciones físicas: con la réplica desactivada el LED queda apagado, con la réplica activa sigue las salidas, y al desconectar el cable se apaga y la placa termina detenida con sus salidas en cero.
 
 El registro JSON contiene el viaje de ida y vuelta y el intervalo entre respuestas, los conteos de **tardíos** y **rechazados** de la placa, cómo terminó el modo, y las tres comprobaciones con quién las confirmó. `tools/hil/validate_plant_io_evidence.py` rechaza uno incompleto. La hoja de ejecución tiene también los pasos que prueban en la misma placa la acción **Alimentar la placa desde la planta** de la aplicación ZPLC.

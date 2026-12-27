@@ -124,6 +124,14 @@
         "crc32": {
           "type": "string",
           "pattern": "^[0-9a-f]{8}$"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "build_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}$"
         }
       }
     },

@@ -21,6 +21,7 @@ from pathlib import Path
 
 import hil_endpoints
 from bench import Unsupported
+from zplc_tester import PIECE, note_cleanup_errors
 
 ROOT = Path(__file__).resolve().parents[2]
 CLI = ROOT / "packages/zplc-ide/src/cli/index.ts"
@@ -316,8 +317,15 @@ class BenchSteps:
         return _signed32(found)
 
     def stop_and_clear(self) -> None:
-        self.tester.send("zplc dbg force clear_all")
-        self.tester.send("zplc stop", wait_for="OK:")
+        """Stop first and clear the forces; a body error stays the one read, with any cleanup errors noted."""
+        errors = self.tester.stop_and_clear()
+        if not errors:
+            return
+        body = sys.exc_info()[1]
+        if body is not None:
+            note_cleanup_errors(body, errors)
+            return
+        raise errors[0]
 
     def reconnect(self, seconds: float = 30.0) -> None:
         """After a reset the USB port of a board goes away and comes back: open it again and wait for the shell."""
@@ -554,47 +562,50 @@ class BenchSteps:
         """Outputs safe after a commanded STOP with forces active, and after the link is lost with forces active: the
         console's force belongs to a session (COM-020), which ends when the line falls or, on a console that reports no
         line, after the idle time; the outputs then follow the program, which holds them low."""
-        self.deploy_program("hold")
-        self.tester.send("zplc start")
-        self.tester.send(f"zplc dbg force set 0x{OPI:04x} 0f", wait_for="OK:")
-        self.wait(0.1)
-        forced = self.outputs()
-        self.tester.send("zplc stop", wait_for="OK:")
-        self.wait(0.2)
-        after_stop = self.outputs()
-        self.tester.send("zplc dbg force clear_all")
-        problems = [] if not after_stop else [f"outputs 0x{after_stop:02x} after STOP with forces active"]
-        idle = ShellLink(self.tester).idle_seconds()
-        self.tester.send("zplc start")
-        self.tester.send(f"zplc dbg force set 0x{OPI:04x} 0f", wait_for="OK:")  # a lease of the link's session
-        self.wait(0.1)
-        forced_link = self.outputs()
-        uptime_before = self.status().get("uptime_ms", 0)
-        lost_at = self.now()
-        self.drop_link()
-        released_by, forces_left = "line", self.forces_on()
-        if forces_left:  # a console that reports no line (the ESP32-S3 USB-Serial/JTAG): the idle time is the backstop
-            self.wait(idle + 3)
-            released_by, forces_left = "idle time", self.forces_on()
-        released_ms = round(self.now() - lost_at)
-        after_loss = self.outputs()
-        uptime_after = self.status().get("uptime_ms", uptime_before)
-        if uptime_after < uptime_before:
-            released_by = "reset"  # the board restarted when its port was closed: STOP after a reset (RT-022)
-        self.stop_and_clear()
-        self.measure(
-            forced_outputs=forced, outputs_after_stop=after_stop, session_idle_s=idle, forced_by_session=forced_link,
-            released_by=released_by, released_within_ms=released_ms, outputs_after_link_loss=after_loss,
-            forces_left=forces_left, uptime_before_ms=uptime_before, uptime_after_ms=uptime_after,
-            link_loss="the port was closed and opened again; the device ends the session when DTR falls, else after the idle time",
-        )
-        if forced != 0x0F or forced_link != 0x0F:
-            problems.append(f"the forces did not reach the outputs (0x{forced:02x}, 0x{forced_link:02x})")
-        if forces_left or after_loss:
-            problems.append(f"after the link was lost and {idle} s of silence the session's forces are still on (outputs 0x{after_loss:02x})")
-        if problems:
-            raise AssertionError("; ".join(problems))
-        return f"outputs off after STOP and after the link was lost with forces active: released by the {released_by} within {released_ms} ms"
+        try:
+            self.deploy_program("hold")
+            self.tester.send("zplc start")
+            self.tester.send(f"zplc dbg force set 0x{OPI:04x} 0f", wait_for="OK:")
+            self.wait(0.1)
+            forced = self.outputs()
+            self.tester.send("zplc stop", wait_for="OK:")
+            self.wait(0.2)
+            after_stop = self.outputs()
+            self.tester.send("zplc dbg force clear_all")
+            problems = [] if not after_stop else [f"outputs 0x{after_stop:02x} after STOP with forces active"]
+            idle = ShellLink(self.tester).idle_seconds()
+            self.tester.send("zplc start")
+            self.tester.send(f"zplc dbg force set 0x{OPI:04x} 0f", wait_for="OK:")  # a lease of the link's session
+            self.wait(0.1)
+            forced_link = self.outputs()
+            uptime_before = self.status().get("uptime_ms", 0)
+            lost_at = self.now()
+            self.drop_link()
+            released_by, forces_left = "line", self.forces_on()
+            if forces_left:  # a console that reports no line (the ESP32-S3 USB-Serial/JTAG): the idle time is the backstop
+                self.wait(idle + 3)
+                released_by, forces_left = "idle time", self.forces_on()
+            released_ms = round(self.now() - lost_at)
+            after_loss = self.outputs()
+            uptime_after = self.status().get("uptime_ms", uptime_before)
+            if uptime_after < uptime_before:
+                released_by = "reset"  # the board restarted when its port was closed: STOP after a reset (RT-022)
+            self.measure(
+                forced_outputs=forced, outputs_after_stop=after_stop, session_idle_s=idle, forced_by_session=forced_link,
+                released_by=released_by, released_within_ms=released_ms, outputs_after_link_loss=after_loss,
+                forces_left=forces_left, uptime_before_ms=uptime_before, uptime_after_ms=uptime_after,
+                link_loss="the port was closed and opened again; the device ends the session when DTR falls, else after the idle time",
+            )
+            if forced != 0x0F or forced_link != 0x0F:
+                problems.append(f"the forces did not reach the outputs (0x{forced:02x}, 0x{forced_link:02x})")
+            if forces_left or after_loss:
+                problems.append(f"after the link was lost and {idle} s of silence the session's forces are still on (outputs 0x{after_loss:02x})")
+            if problems:
+                raise AssertionError("; ".join(problems))
+            return f"outputs off after STOP and after the link was lost with forces active: released by the {released_by} within {released_ms} ms"
+
+        finally:
+            self.stop_and_clear()
 
     def watchdog_reset_time(self):
         """A program that never ends its scan: the hardware watchdog resets the board into STOP, outputs off (RT-020)."""
@@ -606,12 +617,15 @@ class BenchSteps:
         self.deploy_program("hang")
         started = self.now()
         self.tester.send("zplc start")
-        self.wait(timeout / 1000 + 2)
-        self.reconnect()
-        status, reached = self.status(), self.now()
-        reset_at = reached - status.get("uptime_ms", 0)
-        measured = reset_at - started
-        after = self.outputs()
+        try:
+            self.wait(timeout / 1000 + 2)
+            self.reconnect()
+            status, reached = self.status(), self.now()
+            reset_at = reached - status.get("uptime_ms", 0)
+            measured = reset_at - started
+            after = self.outputs()
+        finally:
+            self.stop_and_clear()
         self.measure(timeout_ms=timeout, measured_ms=round(measured), reset_cause=status.get("reset_cause"), state=status.get("state"), outputs_after=after)
         problems = []
         if status.get("reset_cause") != "watchdog":
@@ -636,19 +650,21 @@ class BenchSteps:
         address = symbols.get("scans")
         if address is None:
             raise AssertionError("the RETAIN program has no address for its variable")
-        self.tester.send("zplc start")
-        self.wait(1.0)
-        self.tester.send("zplc stop", wait_for="OK:")  # STOP saves the retained values
-        kept = self.dint(address)
-        before = self.status().get("uptime_ms", 0)
-        self.bench.power_cycle()
-        self.reconnect()
-        status = self.status()
-        restored = self.dint(address)
-        self.tester.send("zplc start")
-        self.wait(0.5)
-        runs = self.dint(address)
-        self.stop_and_clear()
+        try:
+            self.tester.send("zplc start")
+            self.wait(1.0)
+            self.tester.send("zplc stop", wait_for="OK:")  # STOP saves the retained values
+            kept = self.dint(address)
+            before = self.status().get("uptime_ms", 0)
+            self.bench.power_cycle()
+            self.reconnect()
+            status = self.status()
+            restored = self.dint(address)
+            self.tester.send("zplc start")
+            self.wait(0.5)
+            runs = self.dint(address)
+        finally:
+            self.stop_and_clear()
         self.measure(retain_before=kept, retain_after=restored, retain_after_run=runs, state=status.get("state"), reset_cause=status.get("reset_cause"), uptime_before_ms=before, uptime_after_ms=status.get("uptime_ms"))
         problems = []
         if status.get("uptime_ms", before) >= before:
@@ -664,15 +680,12 @@ class BenchSteps:
         return f"STOP after the power cycle, program restored, RETAIN kept ({kept})"
 
     def _upload_part(self, bytecode: list[int], fraction: float) -> int:
-        """Send `fraction` of a program's chunks; return how many bytes went."""
-        if "OK:" not in self.tester.send(f"zplc load {len(bytecode)}", wait_for="OK:"):
-            raise AssertionError("the board did not accept `zplc load`")
-        data = bytes(bytecode)
-        chunks = [data[at : at + 16] for at in range(0, len(data), 16)]
-        count = round(len(chunks) * fraction)
-        for chunk in chunks[:count]:
-            self.tester.send(f"zplc data {chunk.hex()}", wait_for="OK:")
-        return sum(len(c) for c in chunks[:count])
+        """Send `fraction` of a program and stop there, on purpose: the power is cut next. Return how many bytes went. Every piece that
+        goes is counted as in a whole deploy, so the cut is where the record says; only at 1.0 does the board load the program."""
+        chunks = -(-len(bytecode) // PIECE)
+        sent = min(round(chunks * fraction) * PIECE, len(bytecode))
+        self.tester.send_program(bytecode, upto=sent)
+        return sent
 
     def deploy_interruptions(self):
         """20 power cuts during deploys, at points spread over the transfer: the program is always A or B whole."""
@@ -689,9 +702,11 @@ class BenchSteps:
             status = self.status()
             state, restarted = status.get("state"), status.get("uptime_ms", before) < before
             self.tester.send("zplc start")
-            self.wait(0.3)
-            outputs = self.outputs() & 0x0F
-            self.stop_and_clear()
+            try:
+                self.wait(0.3)
+                outputs = self.outputs() & 0x0F
+            finally:
+                self.stop_and_clear()
             found = whole.get(outputs)
             outcomes.append({"cut": cut, "bytes_sent": sent, "of": len(program_b), "restarted": restarted, "state_after": state, "outputs": outputs, "program": found})
             if found is None or state == "running":
@@ -768,9 +783,11 @@ class BenchSteps:
                 symbols = self.deploy_program("modbus-rtu")
                 self.tester.send("zplc start")
                 found = self._read_results(symbols, ("got", "done", "err"))
-                self.stop_and_clear()
         finally:
-            os.close(descriptor)
+            try:
+                self.stop_and_clear()
+            finally:
+                os.close(descriptor)
         self.measure(protocol="modbus-rtu", requests_seen=len(server.requests), **found)
         if found["got"] != RTU_VALUE or found["err"]:
             raise AssertionError(f"Modbus RTU read {found['got']} (error {found['err']}), the server holds {RTU_VALUE}")
@@ -791,11 +808,13 @@ class BenchSteps:
             symbols = self.deploy_program("modbus-tcp-mqtt", host=host, modbus_port=modbus.port, mqtt_port=mqtt.port)
             self.tester.send("zplc start")
             found = self._read_results(symbols, ("got", "done", "err", "heard"))
-            self.stop_and_clear()
         finally:
-            modbus.close()
-            mqtt.close()
-            endpoints.close()
+            try:
+                self.stop_and_clear()
+            finally:
+                modbus.close()
+                mqtt.close()
+                endpoints.close()
         self.measure(protocol="modbus-tcp+mqtt", board_address=address, host=host, modbus_port=modbus.port, mqtt_port=mqtt.port, **found)
         if found["got"] != RTU_VALUE or found["err"] or found["heard"] <= 0:
             raise AssertionError(f"Modbus TCP read {found['got']} (error {found['err']}); MQTT messages heard back: {found['heard']}")
