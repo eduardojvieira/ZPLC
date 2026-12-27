@@ -76,7 +76,8 @@ versión parte por parte, con las cifras del curso y de las escenas. El registro
   un bloque de función dicen "Energía del peldaño" en lugar de `CONNECTED`; los archivos no cambian.
 - El editor de escalera y las figuras de escalera de Aprender dibujan los nombres de las variables y cada texto de un
   bloque de función con el mínimo de texto de 11 px. Un nombre demasiado largo para su celda termina en puntos
-  suspensivos y se puede leer completo en su información emergente; en un bloque de función conserva su inicio y su final
+  suspensivos y se puede leer completo en su información emergente, que se abre cuando usted pasa el puntero por él o
+  mueve el foco del teclado hasta él; en un bloque de función conserva su inicio y su final
   (`Valve…ut1A`). Un bloque de función dibuja cada operando, y en depuración un bloque dibuja el nombre y el valor de cada
   salida uno al lado del otro, con su instancia y su tipo (`C1:CTUD`) arriba. Un número en vivo se escribe completo o en
   notación E (`1.2E7`).
