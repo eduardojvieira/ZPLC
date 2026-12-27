@@ -410,15 +410,15 @@ class Bench:
 
     def physical_mirror(self, link, plant_id, phase, evidence) -> None:
         link.call("PLANT_MIRROR", b"\x00")
-        self.say("\n1. MIRROR OFF. For about %g s the program's outputs toggle; the board's LED must stay OFF." % self.args.phase_s)
+        self.say("\n1. MIRROR OFF. For about %g s the program's outputs toggle; the board's LEDs must stay OFF." % self.args.phase_s)
         seen = self.stream(link, plant_id, phase)
         step = {"step": "mirror-off", "device_check": {"outputs_toggled": len(set(seen)) > 1, "mirror_flag": self.mirror_flag}}
-        self.confirm_step(link, plant_id, step, "Did the LED stay off?", evidence)
+        self.confirm_step(link, plant_id, step, "Did the LEDs stay off?", evidence)
         link.call("PLANT_MIRROR", b"\x01")
-        self.say("\n2. MIRROR ON. The LED must now follow the outputs. Mirroring stays on into the cable pull of sequence 3.")
+        self.say("\n2. MIRROR ON. The LEDs must now light and blink. Mirroring stays on into the cable pull of sequence 3.")
         seen = self.stream(link, plant_id, phase)
         step = {"step": "mirror-on", "device_check": {"outputs_toggled": len(set(seen)) > 1, "mirror_flag": self.mirror_flag}}
-        self.confirm_step(link, plant_id, step, "Did the LED follow the outputs?", evidence)
+        self.confirm_step(link, plant_id, step, "Did the LEDs light and blink?", evidence)
 
     def confirm_step(self, link, plant_id, step, text, evidence) -> None:
         said, ended = self.confirm_feeding(link, plant_id, text)
@@ -429,8 +429,8 @@ class Bench:
 
     def physical_loss(self, tester, link, plant_id, evidence) -> bool:
         """True when the cable was pulled, so the mode ended by itself; False when the person declined."""
-        self.say("\n3. LINK LOSS. Mirroring is still on, so the LED keeps following the outputs while the script streams. UNPLUG THE\n"
-                 "USB CABLE now: the LED must go off as the board leaves the mode. The script notices, waits %d s, then asks you to\n"
+        self.say("\n3. LINK LOSS. Mirroring is still on, so the LEDs keep following the outputs while the script streams. UNPLUG THE\n"
+                 "USB CABLE now: the LEDs must go off as the board leaves the mode. The script notices, waits %d s, then asks you to\n"
                  "plug it back." % LOSS_WAIT_S)
         ready, ended = self.confirm_feeding(link, plant_id, "Ready to pull the cable?")
         if ended and not isinstance(ended, (Silence, OSError)):
@@ -468,7 +468,7 @@ class Bench:
             # ponytail: a 32-bit uptime wraps after 49.7 days of running; a board on the bench never runs that long
             check.update(uptime_before_ms=before, uptime_after_ms=after, host_elapsed_ms=round((after_at - before_at) * 1000),
                          read_slack_ms=round(before_rtt + after_rtt + 50))
-            step["confirmed"], step["confirmed_by"] = self.confirm("Did the LED go off when the cable came out, and is it off now?"), "person"
+            step["confirmed"], step["confirmed_by"] = self.confirm("Did the LEDs go off when the cable came out, and are they off now?"), "person"
         else:
             step["confirmed"], step["confirmed_by"] = False, "person"
         evidence["physical"].append(step)

@@ -440,7 +440,8 @@ class RunTests(BenchCase):
         self.assertEqual(code, 0)
         self.assertEqual(device.mirror_at_pull, 1)  # the LED followed the outputs when the cable went out
         self.assertEqual(self.evidence()["physical"][2]["device_check"]["mirror_flag"], 1)
-        self.assertTrue(any("LED" in prompt and "go off" in prompt for prompt in person.prompts))
+        self.assertTrue(any("LEDs" in prompt and "go off" in prompt for prompt in person.prompts))
+        self.assertTrue(any("Did the LEDs light and blink?" in prompt for prompt in person.prompts))
 
     def test_an_uptime_marker_spans_the_cable_pull(self):
         self.run_bench()
@@ -622,7 +623,7 @@ class RunTests(BenchCase):
         def interrupt(_board):
             raise KeyboardInterrupt
 
-        for words in ("stay off", "follow", "pull the cable", "Plug the cable", "go off when"):
+        for words in ("stay off", "light and blink", "pull the cable", "Plug the cable", "go off when"):
             for running in (False, True):
                 with self.subTest(question=words, running=running):
                     self.out.unlink(missing_ok=True)

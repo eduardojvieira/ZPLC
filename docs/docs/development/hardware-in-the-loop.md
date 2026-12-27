@@ -252,7 +252,7 @@ No board has hardware evidence for [plant I/O mode](../plant/io-mode.md) yet. Th
 
 1. You flash the board and deploy the echo program of the run sheet. The tool does neither.
 2. The tool starts only at an interactive terminal, after you type the id of the board. It refuses a program file that does not start with its identity, and a firmware that does not name the program that it runs. At the start, without writing an evidence file, it also refuses a firmware built for another board than the one you typed, a dirty image, or firmware from another commit than this checkout; the validator checks the same fields in a `hil` file. It compares the size and the CRC-32 that the board reports with the file, and reads them again right before RUN. Only then does it send RUN if the program is stopped, enter the mode with its own test pattern (no ZPLC window and no scene) and stream the frames, 5000 by default, one every 20 ms.
-3. You confirm three physical checks: with mirroring off the LED stays off, with mirroring on it follows the outputs, and when you pull the cable it goes off and the board ends stopped with its outputs at zero.
+3. You confirm three physical checks: with mirroring off the LEDs stay off, with mirroring on they light and blink with the echo program, and when you pull the cable they go off and the board ends stopped with its outputs at zero.
 
 The JSON record holds the round trip and the gap between responses, the **late** and **rejected** counts of the board, how the mode ended, and the three checks with who confirmed them. `tools/hil/validate_plant_io_evidence.py` refuses an incomplete one. The run sheet also has the steps that try the action **Feed the board from the plant** of the ZPLC application on the same board.
 
