@@ -542,7 +542,7 @@ def _with_log(shell: SimShell, data: bytes, at: int, log: str) -> None:
 class PacedShell(SimShell):
     """The shell behind a transport that delivers input bytes over time, so log lines can arrive while a line is typed."""
 
-    def __init__(self, delay=0.0003):
+    def __init__(self, delay=0.0001):
         super().__init__()
         self.delay, self.lock, self.queue = delay, threading.RLock(), queue.Queue()
         self._stopping = False
