@@ -107,6 +107,8 @@ and version when the release is cut (see `RELEASING.md`).
   a board, or once you open it. The interlocks are a view of the **Tests** activity, which now lists the tests of the project and runs them; the
   review of a change is a document; the Lab tab is the plant document; and the Agent tab is the **Assistant**, a view of the
   right sidebar shown while an AI provider is configured.
+- **Output** keeps errors, warnings, successes and steps when the detailed lines are many. Before, after a failed deploy the
+  reason could be gone.
 - **Find all references** (`Shift+F12`) and **Go to definition** (`F12`) work across the five languages, the I/O mapping and
   the Watch table, Search reads the diagrams too, and **Go back** and **Go forward** return to the places you visited
   (`Alt+Left` and `Alt+Right`; `Ctrl+-` and `Ctrl+Shift+-` on macOS).
@@ -133,10 +135,11 @@ and version when the release is cut (see `RELEASING.md`).
 - A `BYTE`, `WORD`, `DWORD` or `LWORD` variable of a Ladder file takes an initial value, checked against its type; 2.0
   refused it.
 - Every text of the Ladder editor and of the Ladder figures of Learn is at least 11 px high, where 2.0 went down to 7. A
-  name too long for its cell ends in an ellipsis and can be read whole in its tooltip; in a box it keeps its start and its
-  end (`Valve…ut1A`), so two names that differ near the end stay apart. A function box draws every operand, and in debug a
-  block draws each output's name and value side by side, with its instance and type (`C1:CTUD`) on top. A live number is
-  written whole or in E notation (`1.2E7`).
+  name or a value that a box, a contact or a coil cuts ends in an ellipsis and is whole in its tooltip, which opens with
+  the pointer or when you move the keyboard focus to it (Tab or the arrow keys); in a box a long name keeps its start and
+  its end (`Valve…ut1A`), so two names that differ near the end stay apart. A function box draws every operand, and in
+  debug a block draws each output's name and value side by side, with its instance and type (`C1:CTUD`) on top. A live
+  number is written whole or in E notation (`1.2E7`).
 - In the Sequential Function Chart and Function Block Diagram editors, a key typed right after inserting a step (S) or
   moving the cursor is no longer lost: S then F2 names the new step at once.
 - In Structured Text, `SEL` and `MUX` of two strings and the `STRING` result of a method can be stored in a `STRING`:
@@ -316,16 +319,23 @@ last two entries are about the MCP server.
     before it on its row. To keep it, delete it there and put it in a rung of its own, above this one, with the contacts
     that lead to the outer branch and those before it on its row in front of it. For a function block, give the new one the
     same instance name and type its preset again: the build does not stop without them. The output of a function block there
-    was drawn on the wire, but 2.0.1 ignored it for the output of the rung, as it did with a contact. A contact there was
-    drawn on the wire, but 2.0.1 ignored it for the output of the rung. Delete it, and the output is the one that 2.0.1
-    built. If the rung needs that contact, delete it there, insert a parallel branch around the contact above it and put it
-    on the new row; the output then changes.
+    was drawn on the wire, but 2.0.1 ignored it for the output of the rung. A contact or a comparison (a function box such
+    as `GT`) there was drawn on the wire, but 2.0.1 ignored it for the output of the rung: it worked the comparison out,
+    and its result did not reach the rung. Delete it, and the output is the one that 2.0.1 built. If the rung needs that
+    contact or comparison, delete it there, insert a parallel branch around the contact above it and put it on the new row;
+    the output then changes: check the machine that it drives first.
   - In FBD, a wire to an input that the block does not read, such as `IN3` of a `MAX` or a second input of a `NOT`. The
     editor of 2.0.1 does not give a block such an input, so this is a file written by hand or by another program. The wire
     did nothing: `MAX` of 1, 2 and 9, with the 9 on `IN3`, gave 2. The message names the block and the input, and goes on:
     `it does not read the input 'IN3', so the wire to it does nothing. Remove the wire, or chain another MAX block`. Without
     the wire the program is the one that 2.0.1 built; to compare three values, chain two `MAX` blocks. A `NOT` with a second
     input does not build without the wire either: put a new `NOT` in its place.
+  - In FBD, a local variable with an address, such as `Motor` with `%QX0.0`, `%IX0.0` or `%MX0.0`. 2.0.1 built it and
+    ignored the address without a message: a local `Motor` at `%QX0.0` never moved the output. The message says
+    `a local variable takes no address`. The editor of 2.0.1 has no field for the address of a local variable, so this is
+    a file written by hand or by another program. Delete the address, and the program is the one that 2.0.1 built. If the
+    variable had to read an input or move an output, change its section to Input or Output; the program then reads or moves
+    it, so check the machine first.
   - In FBD, two rare forms: a `SEL` of two `STRING` values whose output goes nowhere (with the output wired to a variable
     2.0.1 refused it too), and a constant that starts as a time and goes on with other text: `T#5s; Q := TRUE` added a
     statement to the program; `T#5s + T#1s` was right, write `T#6s`. Write the choice between two strings as an `IF` in
@@ -353,8 +363,9 @@ are accepted as before.
 1. Build the project. Each string form listed under Breaking changes stops the build at its own line; the message says what to
    write instead. A `VAR_EXTERNAL` in a function block or a method must name a `VAR_GLOBAL` of the same type, and must not
    share its name with a variable of the block or the method. In a Ladder or Function Block Diagram program, go to the
-   element or the wire that the message names, and move it or delete it. A Ladder coil or function block that the build
-   refuses did run in 2.0.1: before you delete it, read under Breaking changes where to put it.
+   element, the wire or the variable that the message names, and move it, delete it or remove its address. A Ladder coil
+   or function block that the build refuses did run in 2.0.1: before you delete it, read under Breaking changes where to
+   put it.
 2. If an MCP client calls `trace_get` with only `scenarioId`, or reads `zplc://runtime/trace/{scenarioId}`, and needs
    the whole trace, call `trace_get` with `mode: "full"`.
 3. Check a program that stores `LEN`, `FIND`, `STRCMP`, `UPTIME` or `CYCLE_TIME` in a `REAL` or an `LREAL`: the value changes
