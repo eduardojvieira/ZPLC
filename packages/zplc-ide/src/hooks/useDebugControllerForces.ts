@@ -24,7 +24,7 @@ import type { DebugMap } from '../compiler';
 import { confirmedByBoard } from './boardCommand';
 import { isCurrentSerialAdapter, shouldMarkForceCommandFailureUnconfirmed } from './forceReconciliation';
 import { BoardProgramMismatchError, refuseForceUnlessBoardHolds } from './boardForceGuard';
-import { useBoardProgram } from '../store/boardProgram';
+import { useBoardProgram, type BoardProgramState } from '../store/boardProgram';
 
 const forceEntries = (): WatchForceEntry[] => [...useIDEStore.getState().debug.forcedValues.values()];
 
@@ -53,7 +53,7 @@ export function useDebugControllerForces({
   const clearForcedValue = useIDEStore((state) => state.clearForcedValue);
   const clearForcedValues = useIDEStore((state) => state.clearForcedValues);
   const markForcedValuesUnconfirmed = useIDEStore((state) => state.markForcedValuesUnconfirmed);
-  const setSession = useBoardProgram((state) => state.setSession);
+  const setSession = useBoardProgram((state: BoardProgramState) => state.setSession);
   useEffect(() => {
     setSession(adapter);
   }, [adapter, setSession]);

@@ -140,7 +140,9 @@ describe('S2 a force by name on a board that does not hold the build of the debu
   it('refuses the call itself, for every caller, when the board is not known to hold the build of the map', async () => {
     dom.render(<Bench />);
     await dom.act(async () => {
-      await expect(api.toggleForceValue('Test', 0x1000, true, 'BOOL', true, undefined, 0)).rejects.toBeInstanceOf(BoardProgramMismatchError);
+      await expect(api.toggleForceValue('Test', 0x1000, true, 'BOOL', true, undefined, 0)).rejects.toBeInstanceOf(
+        BoardProgramMismatchError,
+      );
     });
     expect(calls).toEqual([]);
   });
@@ -174,7 +176,9 @@ describe('S2 a force by name on a board that does not hold the build of the debu
     dom.act(() => useBoardProgram.getState().recordBuild({ compilerRunId: 8, debugMap: DEBUG_MAP }));
     expect(box().disabled).toBe(true);
     await dom.act(async () => {
-      await expect(api.toggleForceValue('Test', 0x1000, true, 'BOOL', true, undefined, 0)).rejects.toBeInstanceOf(BoardProgramMismatchError);
+      await expect(api.toggleForceValue('Test', 0x1000, true, 'BOOL', true, undefined, 0)).rejects.toBeInstanceOf(
+        BoardProgramMismatchError,
+      );
     });
   });
 
@@ -192,7 +196,9 @@ describe('S2 a force by name on a board that does not hold the build of the debu
     dom.render(<Bench />);
     expect(box().disabled).toBe(true);
     await dom.act(async () => {
-      await expect(api.toggleForceValue('Test', 0x1000, true, 'BOOL', true, undefined, 0)).rejects.toBeInstanceOf(BoardProgramMismatchError);
+      await expect(api.toggleForceValue('Test', 0x1000, true, 'BOOL', true, undefined, 0)).rejects.toBeInstanceOf(
+        BoardProgramMismatchError,
+      );
     });
   });
 

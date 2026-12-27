@@ -1275,11 +1275,14 @@ describe('A command that the board or the simulation refuses (WE-06, WE-07) in a
     );
   });
 
-  it('a second Stop leaves no notice of the first, and a confirmed Stop takes away the earlier failure, but another failure stays', async () => {
+  it(
+    'a second Stop leaves no notice of the first, and a confirmed Stop takes away the earlier failure, but another failure stays',
+    async () => {
     const { controller } = liveController();
     withBoard();
     const { user } = dom.render(<Toolbar debugController={controller} />);
-    const toolbarStop = () => dom.within(dom.screen.getByRole('toolbar')).getByRole('button', { name: /Stop/ });
+    const toolbarStop = () =>
+      dom.within(dom.screen.getByRole('toolbar')).getByRole('button', { name: /Stop/ });
     Object.assign(controller, {
       stop: async () => {
         throw new LinkError('STOP was refused: BUSY', 16, 'BUSY');
@@ -1310,7 +1313,8 @@ describe('A command that the board or the simulation refuses (WE-06, WE-07) in a
     });
     await user.click(toolbarStop());
     await dom.waitFor(() => expect(notices().find((notice) => notice.title === dom.t('refusal.title.stop'))).toBeTruthy());
-  });
+    },
+  );
 
   it('WE-06 Run that the simulation refuses says why, with no name of a channel', async () => {
     openProject(BUILD_OK);

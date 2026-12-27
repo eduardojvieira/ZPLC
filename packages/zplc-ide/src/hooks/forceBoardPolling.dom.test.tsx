@@ -1,6 +1,5 @@
 /** S2: watched values and inline editor values are not read by the map of a build the board does not hold. */
 import { describe, expect, it } from 'bun:test';
-import { useEffect } from 'react';
 
 import type { IDebugAdapter } from '../runtime/debugAdapter';
 import { setupDom, stubProjectLoader } from '../test/dom';
@@ -46,9 +45,21 @@ function Poll() {
 
 describe('S2 polling a board that does not hold the build of the debug map', () => {
   it('reads nothing and clears the stale values until the board is known to hold the build', async () => {
-    useBoardProgram.setState({ buildEpoch: 1, build: { compilerRunId: 1, debugMap: DEBUG_MAP }, session: adapter, deployed: null, told: null });
+    useBoardProgram.setState({
+      buildEpoch: 1,
+      build: { compilerRunId: 1, debugMap: DEBUG_MAP },
+      session: adapter,
+      deployed: null,
+      told: null,
+    });
     dom.patchStore(useIDEStore, {
-      debug: { ...useIDEStore.getState().debug, mode: 'hardware', debugMap: DEBUG_MAP, watchVariables: ['Test'], liveValues: new Map([['Test', true]]) },
+      debug: {
+        ...useIDEStore.getState().debug,
+        mode: 'hardware',
+        debugMap: DEBUG_MAP,
+        watchVariables: ['Test'],
+        liveValues: new Map([['Test', true]]),
+      },
     } as never);
     const view = dom.render(<Poll />);
     await dom.act(async () => {

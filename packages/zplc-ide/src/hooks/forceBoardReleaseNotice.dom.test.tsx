@@ -81,7 +81,13 @@ async function open() {
   adapterRef.current = adapter;
   held = new Map();
   lastCommandEpoch = { current: -1 };
-  useBoardProgram.setState({ buildEpoch: 1, build: { compilerRunId: 1, debugMap: DEBUG_MAP }, session: adapter, deployed: null, told: null });
+  useBoardProgram.setState({
+    buildEpoch: 1,
+    build: { compilerRunId: 1, debugMap: DEBUG_MAP },
+    session: adapter,
+    deployed: null,
+    told: null,
+  });
   useBoardProgram.getState().recordHeld(adapter, 1, DEBUG_MAP, 'current');
   dom.patchStore(useIDEStore, {
     debug: {

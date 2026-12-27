@@ -48,7 +48,7 @@ export interface AppNotification {
   cancel?: () => void;
   /** Present on a failure or a warning that the person can recover from in one step (UX-021), and on an information that offers one. */
   recover?: NotificationRecovery;
-  /** What the notice is about, where the rules of its kind must tell two of them apart (a force the board released stays when none is held). */
+  /** What the notice is about when the rules of its kind must tell two apart: a board release stays when no force is held. */
   tag?: 'board-release';
   startedAt: number;
   finishedAt?: number;

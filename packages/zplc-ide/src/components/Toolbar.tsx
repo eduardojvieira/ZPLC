@@ -190,8 +190,7 @@ export function Toolbar({ debugController }: ToolbarProps) {
   // A connection has an adapter of its own. A deploy counts for the connection that confirmed it, and so does what a board said it holds.
   const boardState = useBoardProgram();
   const board = boardProgramView(boardState, adapter, { compilerRunId: compilerRunIdNow, debugMap: debugMapNow });
-  const deployedHere = board.deployedHere;
-  const held = board.held;
+  const { deployedHere, held } = board;
   const programLoaded =
     executionMode === EXECUTION_MODE.SIMULATE ? programLoadState === PROGRAM_LOAD_STATE.LOADED : board.programLoaded;
   // Read from a ref: a step of Run's sequence runs after the build that made the result, in the same closure.
@@ -205,7 +204,6 @@ export function Toolbar({ debugController }: ToolbarProps) {
     useBoardProgram.getState().recordBuild({ compilerRunId: result.compilerRunId, debugMap: result.debugMap });
     if (result.debugMap) useIDEStore.setState({ builtProgram: { debugMap: result.debugMap, compilerRunId: result.compilerRunId } });
   };
-
   useEffect(() => {
     if (isConnecting || pendingConnectionFocusRef.current !== isConnected) return;
     pendingConnectionFocusRef.current = null;
@@ -795,7 +793,6 @@ export function Toolbar({ debugController }: ToolbarProps) {
     const { items, dismiss } = useNotifications.getState();
     for (const item of items) if (item.title === t('refusal.title.stop')) dismiss(item.id);
   };
-
   /** A command that the simulation or the board refused, in Output and where a person looks when Output is closed (WE-07). */
   const reportRefusal = (command: 'run' | 'pause' | 'resume' | 'stop' | 'step' | 'reset' | 'modeChange', error: unknown) => {
     // The command did run: what failed is the program, and the notice of its fault says that (R4-08).
@@ -926,7 +923,8 @@ export function Toolbar({ debugController }: ToolbarProps) {
         systemInfo: getHardwareSystemInfo,
         heldProgram: async () => (await adapter?.heldProgram?.()) ?? null,
         loadProgram: (...program) => {
-          if (adapter) deploy = useBoardProgram.getState().beginDeploy(adapter); // neither the program of before nor the new one is certain yet
+          // neither the program of before nor the new one is certain yet
+          if (adapter) deploy = useBoardProgram.getState().beginDeploy(adapter);
           return loadProgram(...program);
         },
         setProgramLoadState: (state) => {

@@ -39,7 +39,7 @@ import { refusalText } from '../runtime/refusalText';
 import { WriteNotSentError, alsoHeldBy, forcesOn, heldVariables, samePoint } from '../runtime/sharedByte';
 import type { DebugController } from '../hooks/useDebugController';
 import { BoardProgramMismatchError } from '../hooks/boardForceGuard';
-import { boardMapHeld as boardHoldsBuild, useBoardProgram } from '../store/boardProgram';
+import { boardMapHeld as boardHoldsBuild, useBoardProgram, type BoardProgramState } from '../store/boardProgram';
 
 /** What the force checkbox of a row says when the pointer or the focus is on it. */
 function forceHint(
@@ -174,7 +174,7 @@ export function DebugWatchPanel({
   const liveValues = useIDEStore((state) => state.debug.liveValues);
   const forcedValues = useIDEStore((state) => state.debug.forcedValues);
   const forcesUnconfirmed = useIDEStore((state) => state.debug.forcesUnconfirmed);
-  const boardHoldsMap = useBoardProgram((state) =>
+  const boardHoldsMap = useBoardProgram((state: BoardProgramState) =>
     hasActiveSerialSession ? boardHoldsBuild(state, state.session, debugMap) : true,
   );
   const boardBlocksForce = hasActiveSerialSession && debugMap !== null && !boardHoldsMap;

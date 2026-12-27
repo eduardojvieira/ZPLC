@@ -52,11 +52,16 @@ export const useBoardProgram = create<BoardProgramState>((set) => ({
     })),
   beginDeploy: (adapter) => {
     deploySeq += 1;
-    set((state) => ({
-      deployed: state.deployed?.adapter === adapter ? null : state.deployed,
-      told: state.told?.adapter === adapter ? null : state.told,
-    }));
-    return { token: deploySeq, epoch: useBoardProgram.getState().buildEpoch };
+    const token = deploySeq;
+    let epoch = 0;
+    set((state) => {
+      epoch = state.buildEpoch;
+      return {
+        deployed: state.deployed?.adapter === adapter ? null : state.deployed,
+        told: state.told?.adapter === adapter ? null : state.told,
+      };
+    });
+    return { token, epoch };
   },
   finishDeploy: (deploy, adapter, debugMap) =>
     set((state) => {
