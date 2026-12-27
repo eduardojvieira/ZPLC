@@ -70,6 +70,7 @@ export const PLATFORM_NOT_POSSIBLE: Partial<Record<NodeJS.Platform, Record<strin
     '53 Ctrl+R in the development host asks before it discards unsaved work, through a real key press': XDOTOOL,
     'VIS-002 the first view fits the 21 scenes at four panel sizes and no box is drawn twice (real window, software GL)': NO_WEBGL,
     'VIS-016 the state of belt-to-sensor parts is drawn, the look follows the quality level and item colours match (real window)': NO_WEBGL,
+    '73 A plant lesson, its Guide, the plant running, the Plant activity and the plant map, for the pictures of the site': NO_WEBGL,
   },
 };
 

@@ -9,7 +9,7 @@ import { learnLessonCatalog } from '../../src/components/learnLesson';
 import { LESSON_INDEX } from '../../src/generated/lessonIndex';
 import { translate } from '../../src/i18n/translate';
 import { assert, MONACO_MODULE, packageRoot } from '../run-desktop-smoke';
-import { button, css, type App } from '../journeyApp';
+import { button, css, notPossible, type App } from '../journeyApp';
 import { pressMod } from '../journeyKeys';
 import { pause } from '../journeyTiming';
 import { holdPushButton } from './plantSupport';
@@ -138,6 +138,11 @@ export const journeysSiteCaptures: Journey[] = [
         async () => (await app.visible(css(`${GUIDE} [data-guide-actions]`))) || undefined,
         45_000,
       );
+      // The plant beside the Guide is its 3D view: without WebGL 2 the canvas is hidden as soon as the renderer reports it unavailable.
+      if (!(await app.eval<boolean>(`Boolean(document.createElement('canvas').getContext('webgl2'))`)))
+        notPossible(
+          'the window has no WebGL 2, so the 3D view cannot draw; the course outline was taken, the plant pictures were not measured',
+        );
       await app.until('the plant beside the program', async () => (await app.visible(css('[data-plant-canvas]'))) || undefined, 45_000);
       await take('guide');
 
