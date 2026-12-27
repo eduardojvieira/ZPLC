@@ -24,6 +24,8 @@ sys.path.insert(0, str(HERE))
 import hil_record  # noqa: E402
 
 SCHEMA = HERE.parents[1] / "specs/012-zplc-2-1-plant-simulation/evidence/plant-io.schema.json"
+MANIFEST = HERE.parents[1] / "firmware/app/boards/boards.json"
+BOARD_TARGETS = {entry["ide_id"]: entry["zephyr_board"] for entry in json.loads(MANIFEST.read_text(encoding="utf-8"))}
 STEPS = ("mirror-off", "mirror-on", "link-loss")
 
 
@@ -36,6 +38,17 @@ def problems_of(record, level: str | None = None, max_gap_ms: float | None = Non
         found.append(f"level is {record['level']!r}, {level!r} was required: a file made elsewhere is not evidence of this level")
     if record["level"] == "hil" and not record["repository"]["commit"]:
         found.append("a hil file names the commit it ran from")
+    if record["level"] == "hil":
+        firmware = record.get("firmware") or {}
+        expected = BOARD_TARGETS.get(record["board"])
+        if expected is None:
+            found.append(f"board {record['board']!r} is not an ide_id of firmware/app/boards/boards.json")
+        elif firmware.get("board_target") != expected:
+            found.append(f"firmware.board_target is {firmware.get('board_target')!r}, and board {record['board']!r} is {expected!r}: the image is another board's")
+        if firmware.get("commit") != record["repository"]["commit"]:
+            found.append(f"firmware.commit is {firmware.get('commit')!r} and the checkout is {record['repository']['commit']!r}: the image is another firmware")
+        if firmware.get("dirty") is not False:
+            found.append(f"firmware.dirty is {firmware.get('dirty')!r}: a hil image must be built from a clean tree")
     if record["level"] == "hil" and not {"sha256", "build_id"} <= set(record.get("program", {})):
         found.append("a hil file names its program by the SHA-256 of the file and its identity: a CRC-32 alone does not")
     if run.get("stopped_by"):

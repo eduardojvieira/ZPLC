@@ -28,13 +28,18 @@ os.environ["ZPLC_HIL_FORBID_SERIAL"] = "1"  # a tripwire: nothing in this test r
 
 import plant_io_bench as bench  # noqa: E402
 import validate_plant_io_evidence as validator  # noqa: E402
+import hil_record  # noqa: E402
 from hil_devices import ShellDevice  # noqa: E402
 from hil_ports import DeviceRefused, PortError, require_board_serial_port  # noqa: E402
+from hil_record import IDENTITY_KEYS  # noqa: E402
 import inspect_zplc  # noqa: E402
 import zplc_contract as contract  # noqa: E402
 from zplc_tester import ZPLCTester  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+BOARDS = {b["ide_id"]: b for b in json.loads((ROOT / "firmware/app/boards/boards.json").read_text())}
+COMMIT = hil_record.repository_state()["commit"]
 VECTORS = {v["name"]: v for v in json.loads((HERE.parents[0] / "contract" / "plant_vectors.json").read_text())["vectors"]}
 proto, DEF, MSG, ERR = bench.proto, bench.DEFINITION, bench.MSG, {v: k for k, v in bench.ERR.items()}
 
@@ -98,6 +103,8 @@ class FakeBoard(ShellDevice):
         self.capabilities = bench.CAP_PLANT | bench.CAP_PROGRAM_IDENTITY
         # the board's own clock (`uptime_ms` of `zplc sys info --json`); a board powered by the cable restarts when it comes back
         self.powered_by_usb, self.booted, self.mirror_at_pull = powered_by_usb, self.clock() - 120.0, None
+        self.identity = {**dict.fromkeys(IDENTITY_KEYS, 0), "version": "2.1.0-test", "commit": COMMIT, "dirty": False,
+                         "board": BOARDS["esp32s3_devkitc"]["zephyr_board"], "options": "none", "options_hash": "x"}
 
     # the person's hands ---------------------------------------------------------------------------
     def pull_cable(self):
@@ -153,6 +160,8 @@ class FakeBoard(ShellDevice):
             return "".join(f"ZF:{frame.hex()}\r\n" for frame in self.link(decoder.frames[0])) if not self.deaf else ""
         if line == "zplc version":
             return "ZPLC 2.1.0-test\r\n"
+        if line == "zplc sys build --json":
+            return json.dumps(self.identity) + "\r\n"
         if line == "zplc sys info --json":
             return '{"uptime_ms":%d}\r\n' % ((self.clock() - self.booted) * 1000)
         if line.startswith("zplc sys"):
@@ -351,6 +360,26 @@ class StartRulesTests(BenchCase):
         self.out.write_text("{}")
         self.assertEqual(self.run_bench()[0], 2)
         self.assertEqual(self.out.read_text(), "{}")
+
+    def test_refuses_another_board_a_dirty_image_or_another_commit_and_writes_no_file(self):
+        cases = (
+            ("board", {"board": "rp2040_zero/rp2040"}, ("firmware", "flash", "board")),
+            ("dirty", {"dirty": True}, ("dirty", "clean")),
+            ("commit", {"commit": "f" * 40}, ("commit", "build and flash")),
+            ("unknown", {"commit": None, "dirty": None, "board": None}, ("firmware", "flash", "target")),
+        )
+        for name, changes, words in cases:
+            with self.subTest(refusal=name):
+                self.out.unlink(missing_ok=True)
+                device = FakeBoard()
+                device.identity = {**device.identity, **changes}
+                with redirect_stderr(io.StringIO()) as errors:
+                    code, _, _ = self.run_bench(device)
+                self.assertEqual((code, self.out.exists()), (2, False))
+                self.assertFalse({"RUN", "PLANT_ENTER"} & set(device.asked))
+                text = errors.getvalue().lower()
+                for word in words:
+                    self.assertIn(word, text)
 
 
 class MeasureTests(QuietCase):
@@ -730,6 +759,21 @@ class RunTests(BenchCase):
 
 
 class ValidatorTests(BenchCase):
+    def test_a_hil_file_must_name_the_board_and_the_clean_checkout_firmware(self):
+        self.run_bench()
+        evidence = self.evidence()
+        self.assertEqual(evidence["firmware"]["board_target"], BOARDS["esp32s3_devkitc"]["zephyr_board"])
+        self.assertEqual((evidence["firmware"]["commit"], evidence["firmware"]["dirty"]), (COMMIT, False))
+        self.assertEqual(validator.problems_of(evidence, "hil"), [])
+        for key, value, words in (("board_target", "rp2040_zero/rp2040", "another board"),
+                                  ("commit", "f" * 40, "another firmware"),
+                                  ("dirty", True, "clean tree"), ("dirty", None, "clean tree")):
+            with self.subTest(field=key, value=value):
+                broken = json.loads(json.dumps(evidence))
+                broken["firmware"][key] = value
+                problems = validator.problems_of(broken, "hil")
+                self.assertTrue(any(words in problem for problem in problems), problems)
+
     def test_a_trace_with_a_gap_above_the_limit_makes_the_validator_exit_1(self):
         self.run_bench()
         evidence = self.evidence()

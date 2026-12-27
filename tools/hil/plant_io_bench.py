@@ -67,6 +67,8 @@ BOOL, INT, REAL = 0, 1, 2
 INPUTS = [(0, BOOL, 0), (0, BOOL, 1), (0, BOOL, 2), (0, BOOL, 3), (2, INT, 0), (4, REAL, 0)]
 OUTPUTS = [(0, BOOL, 0), (0, BOOL, 1)]
 STEPS = ("mirror-off", "mirror-on", "link-loss")
+BOARDS = HERE.parents[1] / "firmware" / "app" / "boards" / "boards.json"
+TARGETS = {entry["ide_id"]: entry["zephyr_board"] for entry in json.loads(BOARDS.read_text(encoding="utf-8"))}
 LOSS_WAIT_S = 10
 BACK_S = 30  # how long a port that went away is waited for
 START_S = 10  # RUN and PLANT_ENTER can take longer than a frame: a late answer is not a lost one
@@ -78,6 +80,27 @@ class BenchError(Exception):
 
 class Silence(BenchError):
     """A frame that nobody answered: the board or its cable is gone. A refusal is an answer, and not this."""
+
+
+class RefusedStart(BenchError):
+    """A run that did not start: the board is not the one asked for, or its firmware is not this checkout's clean build."""
+
+
+def require_firmware_identity(firmware: dict, board: str, checkout: str | None) -> None:
+    """Refuse a board of another target, a dirty image, or firmware from another commit than this checkout."""
+    target = TARGETS.get(board)
+    if target is None:
+        raise RefusedStart(f"--board {board} is not an ide_id of firmware/app/boards/boards.json: use one of {', '.join(sorted(TARGETS))}. Nothing was started")
+    actual = firmware.get("board_target")
+    if actual != target:
+        raise RefusedStart(f"the board says its firmware was built for {actual or 'an unknown target'}, and --board {board} is {target}: "
+                           f"flash the firmware built for {board}, or pass --board for the board in your hand. Nothing was started")
+    if firmware.get("dirty") is not False:
+        state = "built from a dirty tree" if firmware.get("dirty") else "does not say whether its tree was dirty"
+        raise RefusedStart(f"the firmware is {state}: build it from a clean checkout (git status --short must print nothing) and flash it. Nothing was started")
+    if not firmware.get("commit") or firmware.get("commit") != checkout:
+        raise RefusedStart(f"the board runs firmware commit {firmware.get('commit') or 'unknown'}, and this checkout is {checkout or 'unknown'}: "
+                           "build and flash this checkout (git log -1), then run again. Nothing was started")
 
 
 def require_program_identity(capabilities: int) -> None:
@@ -284,9 +307,19 @@ class Bench:
                 except Exception:  # noqa: BLE001
                     pass
                 raise
-        link = Link(tester, args.response_timeout_ms / 1000, self.clock, self.sleep)
-        evidence["firmware"] = {**{k: v for k, v in hil_record.firmware_identity(tester.build_identity()).items() if k in ("commit", "version", "dirty", "board_target")},
+        firmware = hil_record.firmware_identity(tester.build_identity())
+        evidence["firmware"] = {**{k: v for k, v in firmware.items() if k in ("commit", "version", "dirty", "board_target")},
                                 "version_output": tester.send("zplc version").strip()}
+        if args.level == "hil":
+            try:
+                require_firmware_identity(firmware, args.board, evidence["repository"].get("commit"))
+            except RefusedStart:
+                try:
+                    tester.close()
+                except Exception:  # noqa: BLE001
+                    pass
+                raise
+        link = Link(tester, args.response_timeout_ms / 1000, self.clock, self.sleep)
         hello = link.call("HELLO", bytes([1]) + struct.pack("<H", MAX_PAYLOAD))
         _version, _transport, max_payload, capabilities = struct.unpack_from("<BBHI", hello, 0)
         if not capabilities & CAP_PLANT:
@@ -500,7 +533,7 @@ def main(argv=None, *, is_tty=None, ask=input, open_tester=None, clock=time.mono
     bench = Bench(args, open_tester, ask, clock, sleep, say, check_device=check_device)
     try:
         bench.run(evidence)
-    except DeviceRefused as error:
+    except (DeviceRefused, RefusedStart) as error:
         return fail(str(error))
     except KeyboardInterrupt:
         evidence["run"]["stopped_by"] = "interrupted by the person"
