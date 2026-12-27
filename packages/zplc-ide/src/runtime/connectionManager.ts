@@ -423,10 +423,23 @@ export class ConnectionManager {
    * Send raw data (for terminal)
    */
   async sendRaw(data: string): Promise<void> {
-    if (!this.adapter) {
+    const adapter = this.adapter;
+    if (!adapter) {
       throw new Error('Not connected');
     }
-    await this.adapter.sendRaw(data);
+    const generation = this.generation;
+    await adapter.sendRaw(data);
+    if (this._passthroughMode && this.isCurrent(generation, adapter) && /[\r\n]$/.test(data)) {
+      void this.readTerminalStatus(generation, adapter);
+    }
+  }
+
+  /** With the Terminal open polling is off: the state after a line of the person is read once, without showing it in the Terminal. */
+  private async readTerminalStatus(generation: number, adapter: SerialAdapter): Promise<void> {
+    const status = await adapter.readStatusAfterTerminalLine(STATUS_PASS_TIMEOUT_MS).catch(() => null);
+    if (status === null || !this.isCurrent(generation, adapter) || !this.connected) return;
+    this._status = status;
+    this.notifyStatus(status);
   }
 
   /**
